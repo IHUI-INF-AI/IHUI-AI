@@ -7,7 +7,7 @@ import { StyleSheet, Text, TouchableOpacity, View, FlatList, RefreshControl } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -151,6 +151,7 @@ export function BankCardScreen({
             <Text style={styles.label}>{t('bankCard.bankName')}</Text>
             <TextField
               colorScheme={colorScheme}
+              testID="bank-card-bank-name"
               style={styles.input}
               value={bankName}
               onChangeText={setBankName}
@@ -164,6 +165,7 @@ export function BankCardScreen({
             <Text style={styles.label}>{t('bankCard.holder')}</Text>
             <TextField
               colorScheme={colorScheme}
+              testID="bank-card-holder"
               style={styles.input}
               value={holder}
               onChangeText={setHolder}
@@ -177,6 +179,7 @@ export function BankCardScreen({
             <Text style={styles.label}>{t('bankCard.number')}</Text>
             <TextField
               colorScheme={colorScheme}
+              testID="bank-card-number"
               style={styles.input}
               value={number}
               onChangeText={setNumber}
@@ -194,6 +197,7 @@ export function BankCardScreen({
             onPress={() => setFormDefault((value) => !value)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: formDefault }}
+            testID="bank-card-form-default"
           >
             <View style={[styles.toggleBox, formDefault ? styles.toggleBoxOn : null]}>
               {formDefault ? <Text style={styles.toggleCheck}>✓</Text> : null}
@@ -217,6 +221,7 @@ export function BankCardScreen({
               onPress={() => void submitAdd()}
               disabled={formBusy}
               accessibilityRole="button"
+              testID="bank-card-save"
             >
               <Text style={styles.primaryBtnText}>
                 {formBusy ? t('bankCard.saving') : t('common.save')}
@@ -444,7 +449,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: 'rgba(255,255,255,0.45)',
+      borderColor: rnCssLight.white45,
     },
     badgeText: { fontSize: rnType.badge.size, color: tk.surface.light },
     cardNumber: {
@@ -471,13 +476,13 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
     },
     actionBtn: { paddingVertical: rnSpacing['2xs'] },
-    actionText: { fontSize: rnType.body.size, color: 'rgba(255,255,255,0.9)' },
+    actionText: { fontSize: rnType.body.size, color: rnCssLight.white90 },
     actionDeleteText: { fontSize: rnType.body.size, color: tk.danger.light },
     confirmBox: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: 'rgba(255,255,255,0.12)',
+      backgroundColor: rnCssLight.white12,
       gap: rnSpacing.sm,
     },
     confirmText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },

@@ -39,6 +39,7 @@
     "test:real": "pnpm --filter @ihui/api run test:real",
     "test:scripts": "node scripts/run-script-tests.mjs",
     "test:e2e": "turbo run test:e2e",
+    "demo:gen-ui": "pnpm --filter @ihui/web run demo:gen-ui",
     "check:pytest": "pnpm --filter @ihui/ai-service run test:py",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
     "format:check": "node scripts/check-format-changed.mjs",

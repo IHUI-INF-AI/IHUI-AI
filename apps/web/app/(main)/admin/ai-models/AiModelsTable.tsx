@@ -117,7 +117,7 @@ function GradeCell({ metric, ready }: { metric: ConfigTelemetry | undefined; rea
     >
       <button
         type="button"
-        className="inline-flex cursor-default border-0 bg-transparent p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
+        className="inline-flex cursor-default rounded-sm border-0 bg-transparent p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
       >
         <GradeBadge grade={grade} />
       </button>
@@ -248,7 +248,7 @@ export function AiModelsTable({
                             {badges.map((badge) => (
                               <span
                                 key={badge.text}
-                                className={`rounded-md border px-1 py-0 text-[10px] ${badge.tone}`}
+                                className={`rounded border px-1 py-0 text-[10px] ${badge.tone}`}
                               >
                                 {badge.text}
                               </span>
@@ -265,7 +265,7 @@ export function AiModelsTable({
                       <span>{item.providerCode}</span>
                       {item.isRelayProvider && (
                         <Tooltip content={t('providerRelayHint')}>
-                          <span className="cursor-help whitespace-nowrap rounded-md border border-violet-200 bg-violet-50 px-1 py-0.5 font-sans text-[10px] font-medium leading-4 text-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-300">
+                          <span className="cursor-help whitespace-nowrap rounded border border-violet-200 bg-violet-50 px-1 py-0.5 font-sans text-[10px] font-medium leading-4 text-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-300">
                             {t('providerRelay')}
                           </span>
                         </Tooltip>
@@ -310,17 +310,31 @@ export function AiModelsTable({
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     {item.lastTestStatus ? (
-                      <span
-                        className={`text-label ${
-                          item.lastTestStatus === 'success'
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-red-600 dark:text-red-400'
-                        }`}
+                      <Tooltip
+                        content={
+                          [
+                            item.lastTestError ||
+                              (item.lastTestStatus === 'success' ? '连通成功' : '连通测试失败'),
+                            item.lastTestedAt
+                              ? `最近测试 ${new Date(item.lastTestedAt).toLocaleString('zh-CN', { hour12: false })}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        }
                       >
-                        {item.lastTestStatus === 'success'
-                          ? `成功 ${item.lastTestResponseMs ?? 0}ms`
-                          : '失败'}
-                      </span>
+                        <span
+                          className={`cursor-help text-label ${
+                            item.lastTestStatus === 'success'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-red-600 dark:text-red-400'
+                          }`}
+                        >
+                          {item.lastTestStatus === 'success'
+                            ? `成功 ${item.lastTestResponseMs ?? 0}ms`
+                            : '失败'}
+                        </span>
+                      </Tooltip>
                     ) : (
                       <span className="text-label text-muted-foreground">未测试</span>
                     )}

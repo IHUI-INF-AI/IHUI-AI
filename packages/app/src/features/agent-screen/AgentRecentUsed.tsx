@@ -76,8 +76,8 @@ function createStyles(colorScheme: AppThemeMode) {
       paddingVertical: rnSpacing.sm,
     },
     title: {
-      fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontSize: rnType.heading.size,
+      fontWeight: '600',
       color: tokens.text.primary,
       marginBottom: rnSpacing.sm,
     },

@@ -500,6 +500,15 @@ progress {
   box-sizing: border-box;
 }
 
+/* 社区 banner 无图兜底:旧版是品牌灰蓝浅渐变,三条并排时像三块未加载的骨架。
+   2026-11-27 改为「深底 + 白字 + 同心圆纹理」;三档色值唯一源是
+   packages/shared/src/ui/community-banner-spec.ts,由 Carousel 的 inline
+   backgroundColor 注入(这里只负责摘掉通用 fallback 的浅色渐变)。 */
+.community-banner-fallback {
+  background-color: #312e81;
+  background-image: none !important;
+}
+
 /* ===== H5 轮播图渐变背景兜底(2026-09-03 亮色化)=====
    Taro H5 构建时 inline style.backgroundImage(linear-gradient)偶发被样式序列化丢弃,
    导致 banner 首屏只剩纯色。兜底渐变统一亮色 token 同族(与 web 端 bg-muted 兜底同族),

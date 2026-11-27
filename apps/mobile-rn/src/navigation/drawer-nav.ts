@@ -111,6 +111,7 @@ import type { DrawerTab } from '../components/Drawer'
  */
 type DrawerNavRouteName =
   // 热门组(发布 / AI 世界 / 模型广场)为 RN 独立高频入口,同列一处
+  | 'Community'
   | 'Publish'
   | 'AiWorld'
   | 'ModelPlaza'
@@ -312,6 +313,15 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
     variant: 'hot',
     defaultOpen: true,
     items: [
+      {
+        // 社区是 Web / 小程序的第三主入口;RN 第三 tab 仍是 AI 对话工作区,
+        // 这里补侧栏入口,让共享社区屏在不牺牲对话主入口的前提下可达。
+        // 标签复用 community.title(五语言在位,与主 tab 的“智汇AI”同名)。
+        labelKey: 'community.title',
+        Icon: Users,
+        route: 'Community',
+        target: { type: 'route', name: 'Community' },
+      },
       {
         labelKey: 'menu.publish',
         Icon: Send,

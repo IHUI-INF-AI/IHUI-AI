@@ -127,6 +127,9 @@ export default function CustomTabBar() {
           justifyContent: 'space-around',
           height: `${TAB_BAR_HEIGHT}px`,
           ...barSurface,
+          // blur 在开发者工具/部分真机上不稳定,0.6 玻璃底会把下方卡片透出来、标签对比度掉档。
+          // 底部悬浮栏改为 bgSecondary 实底(亮 #fff / 暗 #1a1a1a),顶栏的 0.6 玻璃不变。
+          backgroundColor: COLORS.bgSecondary[resolved],
         }}
       >
         {TABS.map((item) => {

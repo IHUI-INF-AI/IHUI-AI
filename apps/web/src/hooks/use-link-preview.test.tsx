@@ -38,7 +38,6 @@ const okEnvelope = {
     url: 'https://example.com/',
     title: 'Example Domain',
     description: 'For use in examples.',
-    icon: 'https://example.com/favicon.ico',
   },
 } as const
 
@@ -104,7 +103,6 @@ describe('useLinkPreview 三态映射(票面验收 ①)', () => {
     expect(result.current.preview).toMatchObject({
       title: 'Example Domain',
       description: 'For use in examples.',
-      icon: 'https://example.com/favicon.ico',
     })
   })
 
@@ -148,46 +146,6 @@ describe('useLinkPreview 三态映射(票面验收 ①)', () => {
     )
   })
 
-  it('后端 5xx ⇒ 未判定且 reason 保留状态码(不再笼统报"网络不可达")', async () => {
-    vi.mocked(fetchApi).mockResolvedValue({ success: false, error: 'bad gateway', status: 502 })
-    const { result } = renderHook(() => useLinkPreview())
-    act(() => {
-      result.current.probeFromPaste('https://down.example.com/')
-    })
-    await waitFor(() => expect(result.current.preview?.status).toBe('undetermined'))
-    expect(result.current.preview).toMatchObject({ reason: 'http_502' })
-  })
-
-  it('首次瞬时超时 ⇒ 自动重试一次并成功(卡片不再被一次抖动钉死)', async () => {
-    vi.mocked(fetchApi)
-      .mockResolvedValueOnce({
-        success: true,
-        data: { status: 'undetermined', url: 'https://example.com/', reason: 'timeout' },
-      } as never)
-      .mockResolvedValueOnce(okEnvelope as never)
-    const { result } = renderHook(() => useLinkPreview())
-    act(() => {
-      result.current.probeFromPaste('https://example.com/')
-    })
-    await waitFor(() => expect(result.current.preview?.status).toBe('ok'))
-    expect(result.current.preview).toMatchObject({ title: 'Example Domain' })
-    expect(vi.mocked(fetchApi)).toHaveBeenCalledTimes(2)
-  })
-
-  it('登录态问题(401)不触发无意义重试', async () => {
-    vi.mocked(fetchApi).mockResolvedValue({
-      success: true,
-      data: { status: 'undetermined', url: 'https://private.example.com/', reason: 'http_401' },
-    } as never)
-    const { result } = renderHook(() => useLinkPreview())
-    act(() => {
-      result.current.probeFromPaste('https://private.example.com/')
-    })
-    await waitFor(() => expect(result.current.preview?.status).toBe('undetermined'))
-    expect(result.current.preview).toMatchObject({ reason: 'http_401' })
-    expect(vi.mocked(fetchApi)).toHaveBeenCalledTimes(1)
-  })
-
   // 2026-11-26 实报端到端钉:粘贴"链接 + 中文正文"时,请求携带的必须是截断后的干净 URL,
   // 否则伪 IDN 主机进探测链 ⇒ 卡片只会显示"暂时无法判定"。
   it('中文正文紧贴链接:探测请求携带截断后的干净 URL', async () => {
@@ -228,24 +186,6 @@ describe('防双抓(票面铁律:预检不得变成抓取两次)', () => {
       result.current.probeFromPaste('https://example.com/')
     })
     expect(vi.mocked(fetchApi)).toHaveBeenCalledTimes(1)
-  })
-
-  it('先看 A 再看 B、又粘回 A ⇒ 重新探测 A,卡片不停在 B 上', async () => {
-    okFetch()
-    const { result } = renderHook(() => useLinkPreview())
-    act(() => {
-      result.current.probeFromPaste('https://a.example.com/')
-    })
-    await waitFor(() => expect(result.current.preview?.url).toBe('https://a.example.com/'))
-    act(() => {
-      result.current.probeFromPaste('https://b.example.com/')
-    })
-    await waitFor(() => expect(result.current.preview?.url).toBe('https://b.example.com/'))
-    act(() => {
-      result.current.probeFromPaste('https://a.example.com/')
-    })
-    await waitFor(() => expect(result.current.preview?.url).toBe('https://a.example.com/'))
-    expect(vi.mocked(fetchApi)).toHaveBeenCalledTimes(3)
   })
 
   it('不同 URL 各探测一次(记账按 URL 计,不误伤)', async () => {

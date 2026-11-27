@@ -12,6 +12,7 @@ import Taro, { useRouter, useDidHide, useDidShow, useShareAppMessage } from '@ta
 // BUG-67 提问卡:浮层节点已下沉到 ./chat-shell-extras 的 overlaySlot(共享屏既有槽位),
 // 页内不再挂 Taro View/Text 节点;本页 return 只保留 ThemeRoot + SharedChatScreen。
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
+import { useChatDraftSync } from './use-chat-draft-sync'
 import {
   chatStream,
   // G-425:done 帧 finishReason 判"输出被 max_tokens 截断"(判据唯一实现住 api/index)
@@ -561,6 +562,8 @@ export default function ChatPage() {
   const shareMsgRef = useRef<ChatMessage | null>(null)
   // 复用问题到输入框(对齐原 ai_assistant.vue copyToInput)
   const [inputValue, setInputValue] = useState('')
+  // I-03:输入草稿三端共享(本端 Taro storage 保底 + /api/chat/drafts 跨端)
+  useChatDraftSync({ conversationId, value: inputValue, setValue: setInputValue })
   // 附件列表(受控模式由父组件管理,对齐原项目 imgs_list)
   const [imgsList, setImgsList] = useState<InputFileItem[]>([])
 
@@ -1253,6 +1256,8 @@ export default function ChatPage() {
           sessionId,
           {
             model: roundModel || undefined,
+            // 2026-11-16 Web 用户定档:手动 ChatMode 已移除,发送链固定 build。
+            mode: 'build',
             agentId: activeAgentId || undefined,
             materialContent: selectedMaterial?.content || undefined,
             // 票59 小程序腿:sibling 新回复的族坐标经请求体 metadata 透传(键与 web 同形)

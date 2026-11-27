@@ -1838,11 +1838,11 @@ export default function AiAssistantN8nScreen() {
   const closeDrawer = (): void => setDrawerVisible(false)
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     if (tab === 'square') {
-      navigation.navigate('Plaza')
+      navigation.navigate('Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      navigation.navigate('News')
+      navigation.navigate('Main', { screen: 'NewsMain' })
       return
     }
     // DrawerTab('mine'等)必须先映射成 RN Tab 路由名('ProfileMain'),直接 cast 会静默跳转失败

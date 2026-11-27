@@ -751,10 +751,13 @@ export function parseExports(text) {
   const src = text.replace(/^\s*\/\/.*$/gm, '')
   if (/export\s*\*\s*(?:as\s+[A-Za-z_$][\w$]*)?\s*from/.test(src)) opaque = true
   if (/export\s+default\b/.test(src)) names.add('default')
+  // `export const enum Foo` 必须整体认成 enum 名，不能被 `const` 分支截成名为 `enum` 的导出：
+  //   旧正则先命中 `const`，随后把关键字 `enum` 当标识符，`Foo` 反而丢失 ⇒ archify 的
+  //   39 枚 `const enum` 全被误报成 D1。这里把 `(const|let|var) enum` 放在普通 const 之前。
   for (const m of src.matchAll(
-    /export\s+(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(function\*?|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)/g,
+    /export\s+(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:(?:const|let|var)\s+enum|function\*?|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)/g,
   ))
-    names.add(m[2])
+    names.add(m[1])
   // 解构导出:`export const { useAuthStore, useThemeStore } = rnAuthStore`(mobile-rn 有 7 处
   //   消费者,首版把它看成"导出了一个名叫 `{` 的东西"⇒ 7 处假红)
   for (const m of src.matchAll(/export\s+(?:const|let|var)\s*[\{\[]([^}\]]*)[\}\]]\s*=/g)) {

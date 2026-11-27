@@ -204,7 +204,7 @@ export function DocumentAnnotationsPanel({
     >
       <div className="flex shrink-0 items-start justify-between gap-2 border-b border-stroke-subtle p-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
+          <div className="flex items-center gap-1.5 text-body font-semibold">
             <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
             文档批注
             <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
@@ -249,7 +249,7 @@ export function DocumentAnnotationsPanel({
           rows={3}
           maxLength={4000}
           placeholder="写一条文档批注,或先在正文选中文字再添加到任务…"
-          className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1.5 text-label text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           data-testid="annotation-composer"
         />
         <div className="flex items-center justify-between gap-2">
@@ -274,12 +274,12 @@ export function DocumentAnnotationsPanel({
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] flex items-center justify-center py-8 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             正在加载批注
           </div>
         ) : roots.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] flex flex-col items-center justify-center gap-2 py-8 text-center text-label text-muted-foreground">
             <MessageSquare className="h-5 w-5 opacity-40" />
             <p>还没有批注</p>
             <p className="text-[10px]">点查看器里的「AI 预审」让 AI 自动落点,也可选中文字留下人工上下文</p>
@@ -328,7 +328,7 @@ export function DocumentAnnotationsPanel({
                     {root.excerpt}
                   </blockquote>
                 ) : null}
-                <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">
+                <p className="font-[weight:inherit] mt-1.5 whitespace-pre-wrap break-words text-label leading-relaxed text-foreground">
                   {root.body}
                 </p>
 

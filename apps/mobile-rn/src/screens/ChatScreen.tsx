@@ -153,11 +153,7 @@ import {
 } from '@ihui/shared/chat/question-response'
 
 import { apiFailureToText, logger, toFriendlyOr } from '@ihui/shared/utils'
-import {
-  FALLBACK_MODELS as SHARED_FALLBACK_MODELS,
-  isDeadFallbackModelId,
-  toUserFriendlyMessage,
-} from '@ihui/shared'
+import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
 // 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身,父入口取不到本模块
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
 // D3(2026-11-12 修"RN 流式逐 token 全量 setState 卡顿"):打字机合帧泵三端同源(同一条子路径纪律)
@@ -256,6 +252,7 @@ import { useChatInput } from '../hooks/useChatInput'
 // D153b / D154(2026-09-30 立)per-user 广播消费面:会话元数据覆盖 + MCP 状态行。
 // 跨端判据在 @ihui/shared/chat/user-broadcast-store,本端只做接线与 FloatBox 提示出口适配。
 import { useUserBroadcastSync } from '../hooks/use-user-broadcast-sync'
+import { useChatDraftSync } from '../hooks/use-chat-draft-sync'
 // 票 #71(2026-10-31):chat 消息面广播 → 共享 store → 本页消息列表。
 // 幂等/四态裁定在 @ihui/shared/chat 的 chat-sync-store(本屏只订阅 + 投影,不复制判据)。
 import { useRemoteChatSyncMessages } from '../stores/chat-sync'
@@ -659,6 +656,8 @@ export function ChatScreen() {
     route.params?.conversationId ?? null,
   )
   const [prompt, setPrompt] = useState('')
+  // I-03:输入草稿三端共享(本端 AsyncStorage 保底 + /api/chat/drafts 跨端)
+  useChatDraftSync({ conversationId, value: prompt, setValue: setPrompt })
   useUiTextField({
     label: t('chat.inputPlaceholder'),
     value: prompt,
@@ -1045,12 +1044,6 @@ export function ChatScreen() {
   // 注释还写着「刻意只做可见,不造假可交互控件」。但那不是"不造假",是**半个功能**:
   // 用户看到 AI 在问,却无处作答,而服务端那条流挂着等到超时(阻塞式提问)。
   // 现在补齐作答闭环:选中态 + 提交 + 撤回,走共享判据与 api-client 统一传输封装。
-  /**
-   * 会话模式(2026-11-13 立):ChatMode 5 态。null = 不传(后端按默认)。
-   * **通道在先、控件另票**:本端暂无模式选择 UI,但链路必须通 —— 否则将来加控件时
-   * 才发现请求体根本没这个字段(与 miniapp 的 plan_mode 同一条纪律)。
-   */
-  const [chatMode] = useState<string | null>(null)
   const [pendingQuestions, setPendingQuestions] = useState<PendingQuestionEntry[]>([])
   /** 当前展开作答的提问 id(同时只展开一条:手机上多卡并排会互相挤压) */
   const [answeringQuestionId, setAnsweringQuestionId] = useState<string | null>(null)
@@ -1165,17 +1158,10 @@ export function ChatScreen() {
     fetchModels()
       .then((res) => {
         if (cancelled) return
-        // 2026-11-27 止血:后端目录若还残留 ihui/* 等死档,先剔掉再选默认 ——
-        // 避免"列表拉到了,默认却是一条必失败的档";剔空则退回兜底(auto 哨兵)。
-        const fetched = (res?.models ?? []).filter((m) => !isDeadFallbackModelId(m.id))
-        const list = fetched.length ? fetched : FALLBACK_MODELS
+        const list = res?.models?.length ? res.models : FALLBACK_MODELS
         setModels(list)
         const def =
-          res.default &&
-          !isDeadFallbackModelId(res.default) &&
-          list.some((m) => m.id === res.default)
-            ? res.default
-            : list[0]!.id
+          res.default && list.some((m) => m.id === res.default) ? res.default : list[0]!.id
         setModel(def)
       })
       .catch(() => {
@@ -1436,9 +1422,9 @@ export function ChatScreen() {
       //    与本端首帧 onDelta 已证明的事同义反复(台账禁止接进没有信息量的出口)。
       // 会话主键取本屏的会话 id:无会话(纯本地新聊)时不补 —— 那时服务端也无从配对。
       inputId: roundInputId,
-      // 2026-11-13:会话模式通道(与 web extraBody.mode 同键)。通道在先,控件另票 ——
-      // 与 miniapp 的 plan_mode 同一条纪律:先把链路打通,不让 UI 缺位把通道也堵死。
-      ...(chatMode ? { mode: chatMode } : {}),
+      // 2026-11-16 Web 用户定档:ChatMode 手动切换已全部移除,发送链固定 build
+      // (全工具开放,由 AI 自主决定是否用工具)。与 Web 同键同值,走 extraBody。
+      extraBody: { mode: 'build' },
       ...(conversationId ? { metadata: { conversationId } } : {}),
       // 不命中意图时连字段都不出现,请求体与改造前逐字节一致
       ...(agentTools.length > 0 ? { agentTools } : {}),
@@ -3136,11 +3122,11 @@ export function ChatScreen() {
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     // square/share 是 RootStack 路由(非 Main),直接 navigate 到根路由
     if (tab === 'square') {
-      navigation.navigate('Plaza')
+      navigation.navigate('Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      navigation.navigate('News')
+      navigation.navigate('Main', { screen: 'NewsMain' })
       return
     }
     // home/ai/mine 是 MainStack 路由,通过 Main navigator 跳转

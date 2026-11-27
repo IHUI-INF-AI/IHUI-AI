@@ -209,9 +209,9 @@ export default function AgentPage() {
     Taro.navigateTo({ url: `/pkg-ai/ai/chat?prompt=${encodeURIComponent(keyword)}` })
   }, [keyword])
 
-  /** 跳转开发者中心创建智能体(原项目 dev_enter 入口) */
+  /** 创建运行时智能体：与 RN 原生 AgentCreateScreen 同一壳；市场智能体走 Web `/agents/create` 门户 */
   const onCreateAgent = useCallback(() => {
-    Taro.navigateTo({ url: '/pkg-ai/dev-enter/cover/index' })
+    Taro.navigateTo({ url: '/pkg-ai/agent-create/index' })
   }, [])
 
   /** 切换收藏快捷 Tab */

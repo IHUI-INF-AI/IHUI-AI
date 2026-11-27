@@ -23,6 +23,7 @@ export type { AgentCreateScreenProps }
 
 export function AgentCreateScreen({
   t,
+  variant = 'market',
   name,
   description,
   systemPrompt,
@@ -65,26 +66,30 @@ export function AgentCreateScreen({
         placeholder={t('agentCreate.namePlaceholder')}
         placeholderTextColor={tk.text.secondary}
       />
-      <Text style={styles.label}>{t('agent.fieldCategory')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={category}
-        onChangeText={onCategoryChange}
-        placeholder={t('agentCreate.categoryPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <Text style={styles.label}>{t('agent.fieldDescription')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[styles.input, styles.inputMultiline]}
-        value={description}
-        onChangeText={onDescriptionChange}
-        placeholder={t('agentCreate.descPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
+      {variant === 'market' ? (
+        <>
+          <Text style={styles.label}>{t('agent.fieldCategory')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={category}
+            onChangeText={onCategoryChange}
+            placeholder={t('agentCreate.categoryPlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+          />
+          <Text style={styles.label}>{t('agent.fieldDescription')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={[styles.input, styles.inputMultiline]}
+            value={description}
+            onChangeText={onDescriptionChange}
+            placeholder={t('agentCreate.descPlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            multiline
+            textAlignVertical="top"
+          />
+        </>
+      ) : null}
       <Text style={styles.label}>{t('agentCreate.systemPrompt')}</Text>
       <TextField
         colorScheme={colorScheme}
@@ -96,12 +101,14 @@ export function AgentCreateScreen({
         multiline
         textAlignVertical="top"
       />
-      <TouchableOpacity style={styles.publicToggle} onPress={onTogglePublic}>
-        <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
-        <Text style={styles.publicValue}>
-          {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
-        </Text>
-      </TouchableOpacity>
+      {variant === 'market' ? (
+        <TouchableOpacity style={styles.publicToggle} onPress={onTogglePublic}>
+          <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
+          <Text style={styles.publicValue}>
+            {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
       <TouchableOpacity
         style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
         onPress={onSubmit}

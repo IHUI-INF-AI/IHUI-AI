@@ -4,14 +4,16 @@
 
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Loader2, Bot, Sparkles, LogIn } from 'lucide-react'
+import { Loader2, Bot, LogIn } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { Grid } from '@/components/layout'
-import { Avatar, VipBadge } from '@/components/data'
+import { VipBadge } from '@/components/data'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
+import { toMediaImageUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
 import type { Agent } from './types'
 
@@ -19,6 +21,54 @@ interface Props {
   agents: Agent[]
   isLoading: boolean
   error: unknown
+}
+
+/** 头像/封面加载失败时回落首字母牌 —— 避免 next/image 在灰底上留下破图图标 + alt 文案。 */
+function AgentAvatarImage({ src, name }: { src?: string | null; name: string }) {
+  const [failed, setFailed] = useState(false)
+  const initial = (name || '?').trim().charAt(0).toUpperCase()
+  if (!src || failed) {
+    return (
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-2xl font-semibold text-foreground">
+        {initial}
+      </div>
+    )
+  }
+  return (
+    <Image
+      width={64}
+      height={64}
+      unoptimized
+      src={toMediaImageUrl(src)}
+      alt=""
+      onError={() => setFailed(true)}
+      className="h-16 w-16 rounded-[14px] object-cover"
+    />
+  )
+}
+
+function AgentCoverImage({ src, name }: { src?: string | null; name: string }) {
+  const [failed, setFailed] = useState(false)
+  const initial = (name || '?').trim().charAt(0).toUpperCase()
+  if (!src || failed) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-2xl font-semibold text-foreground">
+          {initial}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <Image
+      fill
+      unoptimized
+      src={toMediaImageUrl(src)}
+      alt=""
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover transition-transform group-hover:scale-105"
+    />
+  )
 }
 
 export function AgentGrid({ agents, isLoading, error }: Props) {
@@ -69,18 +119,19 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
     <Grid cols={1} smCols={2} lgCols={3} gap="md">
       {agents.map((a) => (
         <Link key={a.agentId} href={`/agents/${a.agentId}`} className="group">
-          <Card className="flex h-full flex-col overflow-hidden transition-colors hover:bg-accent">
+          <Card className="flex h-full min-h-[264px] flex-col overflow-hidden transition-colors hover:bg-accent">
             <div className="relative h-32 w-full overflow-hidden bg-muted">
               {a.cover ? (
-                <Image
-                  fill
-                  src={a.cover}
-                  alt={a.name}
-                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                />
+                <AgentCoverImage src={a.cover} name={a.name} />
               ) : (
-                <div className="flex h-full items-center justify-center text-muted-foreground/40">
-                  <Sparkles className="h-8 w-8" />
+                <div className="flex h-full items-center justify-center">
+                  {a.avatar ? (
+                    <AgentAvatarImage src={a.avatar} name={a.name} />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card text-2xl font-semibold text-foreground">
+                      {(a.name || '?').trim().charAt(0).toUpperCase()}
+                    </div>
+                  )}
                 </div>
               )}
               {a.isVipExclusive && (
@@ -89,21 +140,20 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
                 </div>
               )}
             </div>
-            <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-2 p-3">
-              <div className="flex items-center gap-2">
-                <Avatar src={a.avatar ?? undefined} name={a.name ?? 'A'} size="sm" />
-                <span className="break-words font-medium">{a.name}</span>
-              </div>
-              <p className="flex-1 text-body text-muted-foreground">
+            <CardContent className="flex flex-1 flex-col gap-1.5 p-3">
+              <span className="line-clamp-2 min-h-[2.75rem] break-words text-[16px] font-semibold leading-[22px]">
+                {a.name}
+              </span>
+              <p className="line-clamp-2 min-h-[2.25rem] flex-1 text-body-sm text-muted-foreground">
                 {a.description || t('noDescription')}
               </p>
-              <div className="flex items-center justify-between pt-1">
+              <div className="mt-auto flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span
                     className={cn(
-                      'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                      'inline-flex items-center rounded px-1.5 py-0.5 text-label font-medium',
                       a.isFree
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                        ? 'bg-success/10 text-success-deep-text'
                         : 'bg-primary/10 text-primary',
                     )}
                   >

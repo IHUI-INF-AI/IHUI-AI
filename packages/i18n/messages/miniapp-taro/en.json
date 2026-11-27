@@ -449,7 +449,16 @@
     "totalRecharge": "Total recharge",
     "totalWithdraw": "Total withdrawal",
     "withdraw": "Withdraw",
-    "points": "Points"
+    "points": "Points",
+    "flowRecharge": "Recharge",
+    "flowDeduct": "Deduct",
+    "flowExpire": "Expired",
+    "flowRefund": "Refund clawback",
+    "flowRelayRecharge": "Transfer to API key",
+    "flowAdminAdjust": "Admin adjustment",
+    "flowQuota": "Quota change",
+    "flowPointsExchange": "Exchange for AI credits",
+    "flowOther": "Other"
   },
   "community": {
     "posts": "Posts",
@@ -472,7 +481,7 @@
     "pay18": "Invalid payment parameters",
     "m1": "AI App Store",
     "m2": "AI App Store",
-    "m3": "Enter agent name to search",
+    "m3": "Search agents",
     "y1": "{p1} duration",
     "y2": "Buy agent: {p1}",
     "follow": "Following",
@@ -3680,7 +3689,18 @@
     },
     "questionNoSession": "Cannot locate the session — this question cannot be answered",
     "questionFailed": "Submit failed, please retry",
-    "hookFailureTitle": "Hook execution failed: {name}"
+    "hookFailureTitle": "Hook execution failed: {name}",
+    "modeAsk": "Ask",
+    "modeAskDesc": "AI only answers questions, no tools are executed",
+    "modeBuild": "Build",
+    "modeBuildDesc": "AI will execute normally with all tools enabled",
+    "modePlan": "Plan",
+    "modePlanDesc": "AI will only plan, not execute tools",
+    "modeReview": "Review",
+    "modeReviewDesc": "AI will review code read-only",
+    "modeSpec": "Spec",
+    "modeSpecDesc": "AI will reverse-generate spec docs from code",
+    "modeSwitcherLabel": "Switch AI mode"
   },
   "tabBar": {
     "community": "Community",
@@ -4450,6 +4470,9 @@
     "loadFailed": "Failed to load"
   },
   "webViewPortal": {
+    "agentCreate": "Create Agent",
+    "learnHome": "Learning Center",
+    "publishAccountPool": "Publish Account Pool",
     "hrMyPerf": "My performance",
     "hrMyTraining": "My training",
     "hrMyExpense": "My expenses",
@@ -4991,6 +5014,8 @@
     "confirmBtn": "Confirm",
     "empty": "No covers",
     "loadFailed": "Failed to load",
+    "saved": "Cover updated",
+    "saveFailed": "Failed to update cover",
     "subtitle": "Choose or generate a cover",
     "title": "Cover",
     "workTitleDefault": "Untitled work"
@@ -7504,9 +7529,67 @@
     "delegateOfflineHint": "It is offline now; the task will start automatically once it comes online."
   },
   "uiText": {
-    "nicknameLengthHint": "2–16 characters"
+    "nicknameLengthHint": "2–20 characters"
   },
   "commission": {
     "myLabel": "My commission"
+  },
+  "addresses": {
+    "title": "Shipping addresses"
+  },
+  "invoices": {
+    "title": "Invoices"
+  },
+  "dataRights": {
+    "title": "Data Rights"
+  },
+  "subagents": {
+    "title": "Subagents"
+  },
+  "myPapersPage": {
+    "title": "My Papers"
+  },
+  "deepResearch": {
+    "title": "Deep Research"
+  },
+  "modelsPrompts": {
+    "title": "Prompt Library"
+  },
+  "purchase": {
+    "title": "Purchase"
+  },
+  "slashCmd": {
+    "paletteTitle": "Slash commands",
+    "paletteEmpty": "No matching commands",
+    "new": "New chat",
+    "newDesc": "Start a new conversation",
+    "clear": "Clear",
+    "clearDesc": "Clear the current input and context",
+    "model": "Switch model",
+    "modelDesc": "Open the model list to switch model",
+    "compact": "Compact context",
+    "compactDesc": "Compact this conversation history to save context",
+    "status": "Session status",
+    "statusDesc": "Show current model, message count and generation state",
+    "help": "Help",
+    "helpDesc": "See the available slash commands and their usage",
+    "summary": "Summarize",
+    "summaryDesc": "Summarize the given content",
+    "translate": "Translate",
+    "translateDesc": "Translate the content into English",
+    "explain": "Explain",
+    "explainDesc": "Explain the given content",
+    "code": "Code",
+    "codeDesc": "Write code that implements the requirement",
+    "polish": "Polish",
+    "polishDesc": "Polish and refine the given text",
+    "wechatArticle": "WeChat article",
+    "wechatArticleDesc": "Write a WeChat official account article from it",
+    "kouboScript": "Voice-over script",
+    "kouboScriptDesc": "Write a voice-over script from it",
+    "helpPrefix": "Available commands: {list}",
+    "statusToast": "Model {model} · {count} messages · {state}",
+    "stateIdle": "Idle",
+    "stateStreaming": "Generating"
   }
 }

@@ -209,8 +209,8 @@ export default function AccountPoolPage() {
         <div className="flex items-start gap-3">
           <BackButton />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">发布账号池</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h1 className="text-display font-semibold tracking-tight">发布账号池</h1>
+            <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
               一个平台多个号统一管理:自动取号、真实登录态体检、掉线一键重扫、扫完回池。
             </p>
           </div>
@@ -218,7 +218,7 @@ export default function AccountPoolPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div
             className={cn(
-              'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs',
+              'font-[weight:inherit] flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-label',
               keeper?.active
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                 : 'border-amber-200 bg-amber-50 text-amber-700',
@@ -241,14 +241,14 @@ export default function AccountPoolPage() {
 
       {loading ? (
         <Card>
-          <CardContent className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+          <CardContent className="font-[weight:inherit] flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> 正在加载账号池…
           </CardContent>
         </Card>
       ) : pools.length === 0 ? (
         <Card>
           <CardContent className="space-y-4 py-14 text-center">
-            <div className="text-sm text-muted-foreground">
+            <div className="font-[weight:inherit] text-body text-muted-foreground">
               还没有账号池。点「一键建池」会按平台把现有启用账号收进去;之后发布任务不指定账号时,系统就从这个池里取号。
             </div>
             <Button onClick={() => void bootstrap()} disabled={busy === 'bootstrap'}>
@@ -271,13 +271,13 @@ export default function AccountPoolPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="truncate text-base font-semibold">{poolName(pool.platform)}</span>
-                          <span className="text-xs text-muted-foreground">{pool.name}</span>
+                          <span className="font-[weight:inherit] text-label text-muted-foreground">{pool.name}</span>
                           <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]', meta.className)}>
                             <Icon className="h-3 w-3" />
                             {meta.label}
                           </span>
                         </div>
-                        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <div className="font-[weight:inherit] mt-1 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
                           <span>在线 {pool.healthy}/{pool.total}</span>
                           <span>需重登 {pool.reauthRequired}</span>
                           <span>体检间隔 {pool.probeIntervalMinutes} 分钟</span>
@@ -316,7 +316,7 @@ export default function AccountPoolPage() {
                           <div key={member.accountId} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="truncate text-sm font-medium">{member.displayName}</span>
+                                <span className="truncate text-body font-medium">{member.displayName}</span>
                                 <span className={cn('rounded-full px-2 py-0.5 text-[11px]', s.className)}>{s.label}</span>
                                 {member.accountStatus !== 'active' ? (
                                   <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">账号已停用</span>
@@ -359,7 +359,7 @@ export default function AccountPoolPage() {
                       })}
                     </div>
                   ) : detail ? (
-                    <div className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">
+                    <div className="font-[weight:inherit] rounded-lg border border-dashed py-6 text-center text-body text-muted-foreground">
                       这个池还没有成员。
                     </div>
                   ) : null}
@@ -371,7 +371,7 @@ export default function AccountPoolPage() {
       )}
 
       <Card>
-        <CardContent className="grid gap-3 p-4 text-xs text-muted-foreground md:grid-cols-3">
+        <CardContent className="font-[weight:inherit] grid gap-3 p-4 text-label text-muted-foreground md:grid-cols-3">
           <div>
             <div className="font-medium text-foreground">怎么取号</div>
             发布任务只写平台、不写账号时,按「优先级 → 会话健康 → 最久未用」自动取号;池里全失效会直接 409,不会硬发。

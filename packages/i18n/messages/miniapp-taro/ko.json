@@ -449,7 +449,16 @@
     "totalRecharge": "누적 충전",
     "totalWithdraw": "누적 출금",
     "withdraw": "출금",
-    "points": "포인트"
+    "points": "포인트",
+    "flowRecharge": "충전",
+    "flowDeduct": "차감",
+    "flowExpire": "만료",
+    "flowRefund": "환불 회수",
+    "flowRelayRecharge": "API 키 이체",
+    "flowAdminAdjust": "관리자 조정",
+    "flowQuota": "할당량 변동",
+    "flowPointsExchange": "AI 포인트로 교환",
+    "flowOther": "기타"
   },
   "community": {
     "posts": "게시물",
@@ -3680,7 +3689,18 @@
     },
     "questionNoSession": "세션을 찾을 수 없어 답변할 수 없습니다",
     "questionFailed": "제출 실패, 다시 시도하세요",
-    "hookFailureTitle": "Hook 실행 실패: {name}"
+    "hookFailureTitle": "Hook 실행 실패: {name}",
+    "modeAsk": "질문",
+    "modeAskDesc": "AI가 질문에만 답변하고 도구를 실행하지 않습니다",
+    "modeBuild": "빌드",
+    "modeBuildDesc": "AI가 모든 도구를 활성화하여 정상 실행합니다",
+    "modePlan": "계획",
+    "modePlanDesc": "AI가 도구를 실행하지 않고 계획만 수행합니다",
+    "modeReview": "리뷰",
+    "modeReviewDesc": "AI가 코드를 읽기 전용으로 리뷰합니다",
+    "modeSpec": "스펙",
+    "modeSpecDesc": "AI가 코드에서 spec 문서를 역방향 생성합니다",
+    "modeSwitcherLabel": "AI 모드 전환"
   },
   "tabBar": {
     "community": "커뮤니티",
@@ -4450,6 +4470,9 @@
     "loadFailed": "불러오기 실패"
   },
   "webViewPortal": {
+    "agentCreate": "에이전트 생성",
+    "learnHome": "학습 센터",
+    "publishAccountPool": "게시 계정 풀",
     "hrMyPerf": "내 성과",
     "hrMyTraining": "내 교육",
     "hrMyExpense": "내 경비 정산",
@@ -4991,6 +5014,8 @@
     "confirmBtn": "확인",
     "empty": "표지가 없습니다",
     "loadFailed": "불러오기 실패",
+    "saved": "표지를 업데이트했습니다",
+    "saveFailed": "표지 업데이트에 실패했습니다",
     "subtitle": "표지 선택 또는 생성",
     "title": "표지",
     "workTitleDefault": "이름 없는 작품"
@@ -7504,9 +7529,67 @@
     "delegateOfflineHint": "지금은 오프라인이라, 기기가 온라인이 되면 작업이 자동으로 시작됩니다."
   },
   "uiText": {
-    "nicknameLengthHint": "2~16자"
+    "nicknameLengthHint": "2~20자"
   },
   "commission": {
     "myLabel": "내 커미션"
+  },
+  "addresses": {
+    "title": "배송지"
+  },
+  "invoices": {
+    "title": "청구서"
+  },
+  "dataRights": {
+    "title": "데이터 권리"
+  },
+  "subagents": {
+    "title": "서브 에이전트"
+  },
+  "myPapersPage": {
+    "title": "내 시험지"
+  },
+  "deepResearch": {
+    "title": "심층 연구"
+  },
+  "modelsPrompts": {
+    "title": "프롬프트 라이브러리"
+  },
+  "purchase": {
+    "title": "구매"
+  },
+  "slashCmd": {
+    "paletteTitle": "슬래시 명령",
+    "paletteEmpty": "일치하는 명령이 없습니다",
+    "new": "새 대화",
+    "newDesc": "새 대화를 시작합니다",
+    "clear": "지우기",
+    "clearDesc": "현재 입력과 컨텍스트를 지웁니다",
+    "model": "모델 전환",
+    "modelDesc": "모델 목록을 열어 모델을 전환합니다",
+    "compact": "컨텍스트 압축",
+    "compactDesc": "이 대화 기록을 압축해 컨텍스트를 절약합니다",
+    "status": "세션 상태",
+    "statusDesc": "현재 모델, 메시지 수, 생성 상태를 표시합니다",
+    "help": "도움말",
+    "helpDesc": "사용 가능한 슬래시 명령과 사용법을 확인합니다",
+    "summary": "요약",
+    "summaryDesc": "주어진 내용을 요약합니다",
+    "translate": "번역",
+    "translateDesc": "내용을 영어로 번역합니다",
+    "explain": "설명",
+    "explainDesc": "주어진 내용을 설명합니다",
+    "code": "코드",
+    "codeDesc": "요구사항을 구현하는 코드를 작성합니다",
+    "polish": "윤문",
+    "polishDesc": "주어진 텍스트를 다듬습니다",
+    "wechatArticle": "위챗 기사",
+    "wechatArticleDesc": "이를 바탕으로 위챗 공식계정 글을 작성합니다",
+    "kouboScript": "나레이션 대본",
+    "kouboScriptDesc": "나레이션 대본을 작성합니다",
+    "helpPrefix": "사용 가능한 명령: {list}",
+    "statusToast": "모델 {model} · 메시지 {count}개 · {state}",
+    "stateIdle": "대기 중",
+    "stateStreaming": "생성 중"
   }
 }

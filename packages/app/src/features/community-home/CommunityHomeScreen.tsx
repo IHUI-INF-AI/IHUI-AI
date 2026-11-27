@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 23,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: rnCssLight.white12,
     right: 30,
     top: 26,
   },

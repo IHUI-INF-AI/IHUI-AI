@@ -88,7 +88,7 @@ export default function GroupWritePolicyCard({
     (targetsLimit !== policy.maxTargetsPerAction || actionsLimit !== policy.maxActionsPerHour)
 
   return (
-    <div className="space-y-3 rounded-lg border border-stroke-field p-3">
+    <div className="space-y-3 rounded-md border border-stroke-field p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4" />
@@ -108,7 +108,10 @@ export default function GroupWritePolicyCard({
           </p>
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="wechat-group-max-targets" className="font-[weight:inherit] text-label text-muted-foreground">
+              <Label
+                htmlFor="wechat-group-max-targets"
+                className="font-[weight:inherit] text-label text-muted-foreground"
+              >
                 单次人数上限
               </Label>
               <Input
@@ -125,7 +128,10 @@ export default function GroupWritePolicyCard({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="wechat-group-max-actions" className="font-[weight:inherit] text-label text-muted-foreground">
+              <Label
+                htmlFor="wechat-group-max-actions"
+                className="font-[weight:inherit] text-label text-muted-foreground"
+              >
                 每小时次数上限
               </Label>
               <Input
@@ -177,7 +183,11 @@ export default function GroupWritePolicyCard({
         </p>
       )}
       {policyError ? (
-        <Alert variant="danger" title={policyError.title} description={policyError.detail || undefined} />
+        <Alert
+          variant="danger"
+          title={policyError.title}
+          description={policyError.detail || undefined}
+        />
       ) : null}
     </div>
   )

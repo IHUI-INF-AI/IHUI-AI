@@ -30,6 +30,11 @@ import MessageVersionMenu from './message-version-menu'
 import ContextUsageStrip from './context-usage-strip'
 import CompactionBoundaryStrip from './compaction-boundary-strip'
 import { budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
+import {
+  matchSlashCommands,
+  resolveSlashCommands,
+  type SlashCommand,
+} from '@ihui/shared/chat/slash-commands'
 import { describeBudgetStopMeta } from './chat-cap-text'
 import type { BudgetStopView } from '@/lib/chat-budget-ledger-frames'
 import McpStatusStrip from './mcp-status-strip'
@@ -402,9 +407,99 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     />
   )
 
+  /**
+   * 斜杠命令:2026-11-27 与 RN 同源下沉 `@ihui/shared/chat/slash-commands`。
+   * 本端可真执行 `/new /clear /model /status /help` 与模板类;`/compact` 依赖手动压缩端点,
+   * 小程序暂未接,先不出现在候选里,避免"点了没反应"的假 affordance。
+   */
+  const slashCommands = resolveSlashCommands(t).filter((cmd) => cmd.id !== 'slashCompact')
+  const slashCandidates = inputValue.trimStart().startsWith('/')
+    ? matchSlashCommands(inputValue, slashCommands)
+    : []
+
+  const runSlashCommand = (cmd: SlashCommand): void => {
+    if (cmd.id === 'slashNew') {
+      setInputValue('')
+      clearChat()
+      return
+    }
+    if (cmd.id === 'slashClear') {
+      setInputValue('')
+      return
+    }
+    if (cmd.id === 'slashModel') {
+      setInputValue('')
+      openModelDrawer()
+      return
+    }
+    if (cmd.id === 'slashStatus') {
+      setInputValue('')
+      onToast(
+        t('slashCmd.statusToast', {
+          model: currentModelName || currentModel || t('chat.modelLabel'),
+          count: messages.length,
+          state: t(thinking ? 'slashCmd.stateStreaming' : 'slashCmd.stateIdle'),
+        }),
+        { kind: 'info', duration: 3000 },
+      )
+      return
+    }
+    if (cmd.id === 'slashHelp') {
+      setInputValue('')
+      // 只列本端真能执行的命令:共享 formatSlashHelp 会带上 /compact,本端暂未接。
+      onToast(
+        t('slashCmd.helpPrefix', {
+          list: slashCommands.map((c) => `${c.trigger} ${c.title}`).join(' · '),
+        }),
+        { kind: 'info', duration: 4000 },
+      )
+      return
+    }
+    if (cmd.promptTemplate !== undefined) {
+      setInputValue(cmd.promptTemplate)
+      return
+    }
+    setInputValue('')
+  }
+
   const inputSlot = (
     <View className="input-box-content safe-area-bottom">
+      {/* 斜杠命令候选:输入以 `/` 开头时出现;点一条即执行或填充模板。 */}
+      {slashCandidates.length > 0 ? (
+        <View className="mx-[8rpx] mb-[8rpx] overflow-hidden rounded-md border border-border bg-card">
+          <ScrollView scrollY showScrollbar={false} className="max-h-[360rpx]">
+            {slashCandidates.map((cmd) => (
+              <View
+                key={cmd.id}
+                className="px-[20rpx] py-[14rpx]"
+                hoverClass="opacity-60"
+                onClick={() => runSlashCommand(cmd)}
+              >
+                <View className="flex flex-row items-center justify-between">
+                  <Text className="text-body font-medium text-foreground">{cmd.title}</Text>
+                  <Text className="text-caption text-muted-foreground">{cmd.trigger}</Text>
+                </View>
+                {cmd.description ? (
+                  <Text className="mt-[2rpx] text-caption text-muted-foreground">
+                    {cmd.description}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
       <View className="tool-icons">
+        {/* `/` 入口:小程序没有键盘斜杠习惯,给一个可见触发钮,点一下即打开候选。 */}
+        <View
+          className="tool-icon flex h-[40rpx] w-[40rpx] items-center justify-center"
+          hoverClass="opacity-60"
+          ariaRole="button"
+          ariaLabel={t('slashCmd.paletteTitle')}
+          onClick={() => setInputValue('/')}
+        >
+          <Text className="text-[26rpx] font-semibold text-muted-foreground">/</Text>
+        </View>
         <Image
           ariaLabel={t('ai.materialPopup.title')}
           src={floderInputIcon}

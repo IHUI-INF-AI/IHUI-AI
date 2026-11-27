@@ -52,7 +52,7 @@ export default function MyTrainingPage() {
 
   if (ready === null) {
     return (
-      <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
+      <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -64,16 +64,16 @@ export default function MyTrainingPage() {
     <FeaturePageShell title={t('myTrainingTitle')}>
       <div className="mb-3 rounded-lg border border-stroke-subtle bg-card p-3">
         <p className="text-[11px] text-muted-foreground">{t('trTotalHours')}</p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">
+        <p className="mt-1 text-display font-semibold tabular-nums">
           {hours?.totalHours ?? '0.0'}
-          <span className="ml-1 text-xs font-normal text-muted-foreground">{t('hoursLabel')}</span>
+          <span className="ml-1 text-label font-normal text-muted-foreground">{t('hoursLabel')}</span>
         </p>
         <p className="mt-0.5 text-[11px] text-muted-foreground">
           {t('trCourseTitle')}: {hours?.courses ?? 0}
         </p>
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('noData')}</p>
+        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noData')}</p>
       ) : (
         <table className="w-full">
           <thead>
@@ -86,7 +86,7 @@ export default function MyTrainingPage() {
           </thead>
           <tbody>
             {rows.map((e) => (
-              <tr key={e.id} className="border-t border-stroke-subtle text-xs">
+              <tr key={e.id} className="font-[weight:inherit] border-t border-stroke-subtle text-label">
                 <td className="px-2 py-1 font-mono">{e.courseId.slice(0, 8)}</td>
                 <td className="px-2 py-1">{e.status}</td>
                 <td className="px-2 py-1 tabular-nums">{e.hoursAtCompletion ?? '-'}</td>

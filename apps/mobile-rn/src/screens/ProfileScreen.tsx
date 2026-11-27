@@ -253,10 +253,10 @@ export function ProfileScreen() {
         navigation.navigate('HomeMain')
         break
       case 'plaza':
-        rootNav?.navigate('Plaza')
+        rootNav?.navigate('Main', { screen: 'PlazaMain' })
         break
       case 'news':
-        rootNav?.navigate('News')
+        rootNav?.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
         break // 当前 Tab
@@ -421,11 +421,11 @@ export function ProfileScreen() {
     setDrawerVisible(false)
     // square/share 无对应 RN Tab,跳转独立 RootStack 页(对齐 Uniapp 广场页/资讯页)
     if (tab === 'square') {
-      rootNav?.navigate('Plaza')
+      rootNav?.navigate('Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      rootNav?.navigate('News')
+      rootNav?.navigate('Main', { screen: 'NewsMain' })
       return
     }
     navigateDrawerTab(rootNav, tab)

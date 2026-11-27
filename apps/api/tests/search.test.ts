@@ -43,6 +43,15 @@ describe('search routes', () => {
     expect(res.statusCode).toBe(401)
   })
 
+  it('POST /api/search/history 未登录返?401', async () => {
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/search/history',
+      payload: { query: '未登录写入' },
+    })
+    expect(res.statusCode).toBe(401)
+  })
+
   it('DELETE /api/search/history 未登录返?401', async () => {
     const res = await server.inject({ method: 'DELETE', url: '/api/search/history' })
     expect(res.statusCode).toBe(401)

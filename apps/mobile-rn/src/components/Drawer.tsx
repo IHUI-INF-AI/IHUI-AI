@@ -37,7 +37,7 @@
  * 平台特有:依赖 RN Animated/PanResponder/Modal/SafeAreaContext,不适合共享。
  */
 import { tokens } from '../theme/active-tokens'
-import { ELEVATION_STEPS, rnGeometry, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { ELEVATION_STEPS, rnGeometry, rnRadius, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated,
@@ -97,11 +97,7 @@ import {
 } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { favoriteConversation, unfavoriteConversation } from '@ihui/api-client'
-import {
-  archiveConversation,
-  unarchiveConversation,
-  updateConversation,
-} from '@ihui/api-client'
+import { archiveConversation, unarchiveConversation, updateConversation } from '@ihui/api-client'
 // logo 取源:亮/暗双图(与 LoginScreen 主题感知同款资产;logo.png 同时是 App 图标流水线源,勿删)
 // 静态 import 走 declarations.d.ts 的图片模块声明(Metro 标准形态,无需 lint 抑制)
 import LOGO_LIGHT from '../../assets/images/logo.png' // icon-bitmap-exempt: 品牌多色插画 logo(非线形 UI 图标,web 同一资产,暂无矢量等价物) until 2027-01-15
@@ -1137,7 +1133,10 @@ export function Drawer(props: DrawerProps) {
                   </View>
 
                   {batchMode ? (
-                    <View className="mx-2.5 mt-2 rounded-md p-2" style={{ backgroundColor: tokens.surface.muted }}>
+                    <View
+                      className="mx-2.5 mt-2 rounded-md p-2"
+                      style={{ backgroundColor: tokens.surface.muted }}
+                    >
                       <Text
                         style={{ color: tokens.text.secondary, fontSize: rnGeometry.textCaption }}
                       >
@@ -1166,10 +1165,7 @@ export function Drawer(props: DrawerProps) {
                           label={t(drawerActionKey('archive'))}
                           onPress={handleBatchArchive}
                         />
-                        <BatchAction
-                          label={t('drawer.unarchive')}
-                          onPress={handleBatchUnarchive}
-                        />
+                        <BatchAction label={t('drawer.unarchive')} onPress={handleBatchUnarchive} />
                         <BatchAction
                           label={t(drawerActionKey('delete'))}
                           onPress={handleBatchDelete}
@@ -1233,7 +1229,8 @@ export function Drawer(props: DrawerProps) {
                                 onToggleFavorite={handleToggleFavoriteConversation}
                                 selected={selectedIds.includes(item.id)}
                                 folderName={
-                                  folderNameById(orgFolders, membership[item.id] ?? null) ?? undefined
+                                  folderNameById(orgFolders, membership[item.id] ?? null) ??
+                                  undefined
                                 }
                                 onLongPress={openRename}
                               />
@@ -1373,7 +1370,13 @@ export function Drawer(props: DrawerProps) {
                 </Text>
               </Pressable>
               <Pressable onPress={confirmRename} className="px-3 py-2">
-                <Text style={{ color: tokens.brand.DEFAULT, fontSize: rnGeometry.textBody, fontWeight: '600' }}>
+                <Text
+                  style={{
+                    color: tokens.brand.DEFAULT,
+                    fontSize: rnGeometry.textBody,
+                    fontWeight: '600',
+                  }}
+                >
                   {t('common.confirm')}
                 </Text>
               </Pressable>
@@ -1443,7 +1446,7 @@ const styles = StyleSheet.create({
   renameCard: {
     width: '82%' as const,
     padding: rnSpacing.md,
-    borderRadius: rnRadiusFor.panel,
+    borderRadius: rnRadius.lg,
     backgroundColor: tokens.surface.card,
   },
   renameTitle: {
@@ -1491,7 +1494,7 @@ const styles = StyleSheet.create({
     // 不写 px 字面量)。原写 `rnRadiusFor.chip`(md=6)是"导航项/chip"那一档,与小程序端
     // 同一枚元素差两档 ⇒ 守门 128 的 RD 维实测为"圆角 3 > 锚点 2"那一笔红的来源。
     // 定档依据:仓内头像族(UserInfoCard 两端)逐档同值取 2xl,本端照抄同一档而不是各取直觉。
-    borderRadius: rnRadiusFor.hero,
+    borderRadius: rnRadius['2xl'],
   },
   userAvatarFallback: {
     alignItems: 'center',

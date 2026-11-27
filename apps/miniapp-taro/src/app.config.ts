@@ -43,6 +43,7 @@ export default defineAppConfig({
         'ai/image',
         'ai/voice',
         'ai/agent',
+        'agent-create/index',
         'ai/agent-detail',
         'ai/video',
         'ai/special',
@@ -69,6 +70,8 @@ export default defineAppConfig({
         'dev-enter/cover/index',
         'dev-enter/model-edit/index',
         'dev-enter/n8n-model/index',
+        // 三端一致性补齐(2026-11-27):原走 WebView,改为渲染 RN 原生深度研究屏
+        'deep-research/index',
       ],
     },
     {
@@ -214,6 +217,13 @@ export default defineAppConfig({
         'finance-ai-hub/index',
         // 设备与派单(手机端派单入口,2026-11-26):屏体在 packages/app,壳只注入平台差异
         'devices/index',
+        // 三端一致性补齐(2026-11-27):这 6 页原走 WebView,改为渲染 RN 原生屏的壳承载页
+        'addresses/index',
+        'invoices/index',
+        'data-rights/index',
+        'subagents/index',
+        'my-papers/index',
+        'models-prompts/index',
       ],
     },
     {

@@ -963,8 +963,19 @@
     "questionSubmit": "提交",
     "questionWithdraw": "撤回",
     "questionAnswer": "回答",
-    "questionNoSession": "無法定位會話,此題無法作答",
-    "questionFailed": "提交失敗,請重試"
+    "questionNoSession": "無法定位會話，此題無法作答",
+    "questionFailed": "提交失敗，請重試",
+    "modeAsk": "問答",
+    "modeAskDesc": "AI 只回答問題,不執行任何工具",
+    "modeBuild": "構建",
+    "modeBuildDesc": "AI 將正常執行,全工具開放",
+    "modePlan": "計劃",
+    "modePlanDesc": "AI 將只制定計劃,不執行工具",
+    "modeReview": "審查",
+    "modeReviewDesc": "AI 將只讀審查代碼",
+    "modeSpec": "規格",
+    "modeSpecDesc": "AI 將從代碼反向生成 spec 文檔",
+    "modeSwitcherLabel": "切換 AI 模式"
   },
   "settings": {
     "title": "設定",
@@ -1336,6 +1347,8 @@
     "confirmBtn": "確定",
     "empty": "暫無封面",
     "loadFailed": "載入失敗",
+    "saved": "封面已更新",
+    "saveFailed": "封面更新失敗",
     "subtitle": "選擇或生成封面",
     "title": "封面",
     "workTitleDefault": "未命名作品",
@@ -1871,7 +1884,21 @@
   },
   "community": {
     "follow": "關注",
-    "follower": "粉絲"
+    "follower": "粉絲",
+    "title": "智匯AI",
+    "subtitle": "智慧體社群：發現並用好每一個 AI",
+    "posts": "貼文",
+    "searchPlaceholder": "搜尋智慧體",
+    "banners": "精選推薦",
+    "categories": "分類",
+    "recent": "最近使用",
+    "recentHint": "最近用過",
+    "recentEmpty": "還沒有使用紀錄，去挑一個智慧體吧",
+    "myAgents": "我的智慧體",
+    "recommended": "智慧體推薦",
+    "unknownAgent": "未知智慧體",
+    "voiceHint": "語音搜尋請在完整版使用",
+    "imageHint": "圖片搜尋請在完整版使用"
   },
   "coupon": {
     "subtitle": "領券下單,更划算",
@@ -3816,7 +3843,16 @@
     "rechargeMethod": "支付方式",
     "flowBalance": "餘額",
     "loading": "加載中...",
-    "rechargeOrderNo": "訂單號"
+    "rechargeOrderNo": "訂單號",
+    "flowRecharge": "充值",
+    "flowDeduct": "扣減",
+    "flowExpire": "過期",
+    "flowRefund": "退款扣回",
+    "flowRelayRecharge": "轉帳至 API Key",
+    "flowAdminAdjust": "管理員調整",
+    "flowQuota": "配額類變動",
+    "flowPointsExchange": "兌換 AI 積分",
+    "flowOther": "其他變動"
   },
   "activity": {
     "empty": "暫無活動",
@@ -4784,6 +4820,9 @@
     "loadFailed": "載入失敗"
   },
   "webViewPortal": {
+    "agentCreate": "建立智慧體",
+    "learnHome": "學習中心",
+    "publishAccountPool": "發布帳號池",
     "hrMyPerf": "我的績效",
     "hrMyTraining": "我的培訓",
     "hrMyExpense": "我的報銷",
@@ -7933,7 +7972,7 @@
     "userAgreementTitle": "《使用者協議》",
     "and": "與",
     "privacyPolicyTitle": "《隱私權政策》",
-    "nicknameLengthHint": "最多 3 個漢字或 6 個字母/數字",
+    "nicknameLengthHint": "2-20 個字元",
     "cumulativeIncome": "累計收入(元):",
     "withdrawableAmount": "可提領金額:",
     "pleaseReadAndAgree": "請閱讀並同意以下內容後繼續使用",

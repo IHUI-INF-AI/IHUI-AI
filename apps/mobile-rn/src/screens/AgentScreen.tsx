@@ -667,10 +667,10 @@ export function AgentScreen() {
         rootNav?.navigate('Main', { screen: 'HomeMain' })
         break
       case 'plaza':
-        rootNav?.navigate('Plaza')
+        rootNav?.navigate('Main', { screen: 'PlazaMain' })
         break
       case 'news':
-        rootNav?.navigate('News')
+        rootNav?.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
         rootNav?.navigate('Main', { screen: 'ProfileMain' })

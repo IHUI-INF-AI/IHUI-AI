@@ -22,6 +22,8 @@ import { useTt } from '@/i18n'
  *   （2026-11-23 用户定档：按钮下方不再带功能说明文字，语义只由 ariaLabel 承担）
  */
 export interface FloatBoxProps {
+  /** 首次渲染是否展开（默认 true，对齐原项目）；社区首屏卡片密集，传 false 避免压住内容 */
+  defaultOpen?: boolean
   /** 分享按钮点击回调（默认提示） */
   onShare?: () => void
   /** 客服按钮点击回调（默认提示） */
@@ -43,8 +45,8 @@ const ICON_SIZE = rpx(72)
 const ITEM_PADDING_Y = '12rpx'
 const ITEM_PADDING_X = '16rpx'
 
-export default function FloatBox({ onShare, onService, onFeedback }: FloatBoxProps) {
-  const [isOpen, setIsOpen] = useState(true)
+export default function FloatBox({ defaultOpen = true, onShare, onService, onFeedback }: FloatBoxProps) {
+  const [isOpen, setIsOpen] = useState(defaultOpen)
   const tt = useTt()
 
   const handleShare = () => {

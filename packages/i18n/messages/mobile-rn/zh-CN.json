@@ -963,8 +963,19 @@
     "questionSubmit": "提交",
     "questionWithdraw": "撤回",
     "questionAnswer": "回答",
-    "questionNoSession": "无法定位会话,此题无法作答",
-    "questionFailed": "提交失败,请重试"
+    "questionNoSession": "无法定位会话，此题无法作答",
+    "questionFailed": "提交失败，请重试",
+    "modeAsk": "问答",
+    "modeAskDesc": "AI 只回答问题,不执行任何工具",
+    "modeBuild": "构建",
+    "modeBuildDesc": "AI 将正常执行,全工具开放",
+    "modePlan": "计划",
+    "modePlanDesc": "AI 将只制定计划,不执行工具",
+    "modeReview": "审查",
+    "modeReviewDesc": "AI 将只读审查代码",
+    "modeSpec": "规格",
+    "modeSpecDesc": "AI 将从代码反向生成 spec 文档",
+    "modeSwitcherLabel": "切换 AI 模式"
   },
   "settings": {
     "title": "设置",
@@ -1336,6 +1347,8 @@
     "confirmBtn": "确定",
     "empty": "暂无封面",
     "loadFailed": "加载失败",
+    "saved": "封面已更新",
+    "saveFailed": "封面更新失败",
     "subtitle": "选择或生成封面",
     "title": "封面",
     "workTitleDefault": "未命名作品",
@@ -1871,7 +1884,21 @@
   },
   "community": {
     "follow": "关注",
-    "follower": "粉丝"
+    "follower": "粉丝",
+    "title": "智汇AI",
+    "subtitle": "智能体社区：发现并用好每一个 AI",
+    "posts": "帖子",
+    "searchPlaceholder": "搜索智能体",
+    "banners": "精选推荐",
+    "categories": "分类",
+    "recent": "最近使用",
+    "recentHint": "最近用过",
+    "recentEmpty": "还没有使用记录，去挑一个智能体吧",
+    "myAgents": "我的智能体",
+    "recommended": "智能体推荐",
+    "unknownAgent": "未知智能体",
+    "voiceHint": "语音搜索请在完整版使用",
+    "imageHint": "图片搜索请在完整版使用"
   },
   "coupon": {
     "subtitle": "领券下单,更划算",
@@ -3816,7 +3843,16 @@
     "rechargeMethod": "支付方式",
     "flowBalance": "余额",
     "loading": "加载中...",
-    "rechargeOrderNo": "订单号"
+    "rechargeOrderNo": "订单号",
+    "flowRecharge": "充值",
+    "flowDeduct": "扣减",
+    "flowExpire": "过期",
+    "flowRefund": "退款扣回",
+    "flowRelayRecharge": "转账至 API Key",
+    "flowAdminAdjust": "管理员调整",
+    "flowQuota": "配额类变动",
+    "flowPointsExchange": "兑换 AI 积分",
+    "flowOther": "其他变动"
   },
   "activity": {
     "empty": "暂无活动",
@@ -4784,6 +4820,9 @@
     "loadFailed": "加载失败"
   },
   "webViewPortal": {
+    "agentCreate": "创建智能体",
+    "learnHome": "学习中心",
+    "publishAccountPool": "发布账号池",
     "hrMyPerf": "我的绩效",
     "hrMyTraining": "我的培训",
     "hrMyExpense": "我的报销",
@@ -7933,7 +7972,7 @@
     "userAgreementTitle": "《用户协议》",
     "and": "与",
     "privacyPolicyTitle": "《隐私政策》",
-    "nicknameLengthHint": "最多 3 个汉字或 6 个字母/数字",
+    "nicknameLengthHint": "2-20 个字符",
     "cumulativeIncome": "累计收入(元):",
     "withdrawableAmount": "可提现金额:",
     "pleaseReadAndAgree": "请阅读并同意以下内容后继续使用",

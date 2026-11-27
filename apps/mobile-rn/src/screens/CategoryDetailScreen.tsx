@@ -9,7 +9,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useI18n } from '../i18n'
 import { CategoryDetailScreen as SharedCategoryDetailScreen } from '@ihui/rn-app'
-import { getAgents } from '@ihui/api-client'
+import { getAgents, getCategoryDetail } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -43,12 +43,29 @@ export default function CategoryDetailScreen() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
+  const [meta, setMeta] = useState<{ name: string; description?: string | null; icon?: string | null } | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const res = await getCategoryDetail(route.params.categoryId)
+      if (!cancelled && res.success && res.data) setMeta(res.data)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [route.params.categoryId])
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      const agentsRes = await getAgents({ page, pageSize: 20 })
+      const agentsRes = await getAgents({
+        page,
+        pageSize: 20,
+        categoryId: route.params.categoryId,
+        status: 'published',
+      })
       // success:false 不会抛异常,旧代码把它当空列表 ⇒ 用户看到"暂无数据"以为分类下真没智能体
       if (!agentsRes.success) {
         setError(apiFailureToText(agentsRes, t('common.loadFailPullRetry')))
@@ -72,7 +89,7 @@ export default function CategoryDetailScreen() {
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [activeTab, page, t])
+  }, [activeTab, page, route.params.categoryId, t])
 
   useEffect(() => {
     void load()
@@ -116,8 +133,12 @@ export default function CategoryDetailScreen() {
       }}
       colorScheme={resolvedTheme}
       title="分类详情"
-      // 分类头与 web 共用同一段(CategoryHeader);RN 只有路由 title,不伪造状态/时间
-      header={{ name: route.params.title }}
+      // 分类头与 web 共用同一段(CategoryHeader);详情端点补齐后展示名称/描述/图标
+      header={{
+        name: meta?.name || route.params.title,
+        description: meta?.description,
+        icon: meta?.icon,
+      }}
       tabLabels={['推荐', '热门', '最新']}
     />
   )

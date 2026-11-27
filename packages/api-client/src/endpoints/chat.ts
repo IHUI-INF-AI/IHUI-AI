@@ -1225,3 +1225,50 @@ export async function getAgentTerminalFace(
   const error = typeof data.error === 'string' ? data.error : 'terminal face unavailable'
   return { ok: false, notFound: error === 'terminal not found', error }
 }
+
+/** 会话输入草稿(I-03,2026-11-27):同一账号三端共享的待发送文本。 */
+export interface ChatDraft {
+  text: string
+  attachments?: unknown[]
+  updatedAt: string | null
+  source: 'web' | 'rn' | 'miniapp' | null
+}
+
+export interface ChatDraftKey {
+  conversationId?: string
+  /** 非会话桶(如 'new');优先于 conversationId,供多窗格等自定 key 使用。 */
+  draftKey?: string
+}
+
+function chatDraftQuery(input: ChatDraftKey): string {
+  const qs = new URLSearchParams()
+  if (input.conversationId) qs.set('conversationId', input.conversationId)
+  if (input.draftKey) qs.set('draftKey', input.draftKey)
+  const s = qs.toString()
+  return s ? `?${s}` : ''
+}
+
+/** 读取会话草稿;未登录/无草稿返回空草稿。 */
+export async function getChatDraft(input: ChatDraftKey) {
+  return fetchApi<{ draft: ChatDraft }>(`/api/chat/drafts${chatDraftQuery(input)}`, {
+    method: 'GET',
+  })
+}
+
+/** 保存会话草稿;正文与附件都为空时服务端删除该桶。 */
+export async function saveChatDraft(
+  input: ChatDraftKey & { text: string; attachments?: unknown[]; source?: ChatDraft['source'] },
+) {
+  return fetchApi<{ draft: ChatDraft }>('/api/chat/drafts', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+/** 清空会话草稿。 */
+export async function clearChatDraft(input: ChatDraftKey) {
+  return fetchApi<{ draft: ChatDraft }>(`/api/chat/drafts${chatDraftQuery(input)}`, {
+    method: 'DELETE',
+  })
+}
+

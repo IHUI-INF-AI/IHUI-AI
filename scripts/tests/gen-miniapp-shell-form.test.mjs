@@ -58,6 +58,21 @@ test('B2 壳有默认导出 ⇒ 产出默认取用(反控:别把对的形态一�
   assert.match(out, /^import DomainHubScreenShell from '@rn-shells\/DomainHubScreen'$/m)
 })
 
+test('B2b customNav ⇒ 生成页用 RnShellPage 垫状态栏', () => {
+  const out = G.buildShellPage({
+    ...shell('CircleIndex'),
+    customNav: true,
+    shellText: 'export function CircleIndexScreen() {}\n',
+  })
+  assert.ok(
+    out.split('\n').includes("import RnShellPage from '@/components/RnShellPage'"),
+    '生成页应导入 RnShellPage',
+  )
+  assert.match(out, /<RnShellPage>/)
+  assert.match(out, /<\/RnShellPage>/)
+  assert.equal(/^import ThemeRoot from/m.test(out), false)
+})
+
 test('B3 两种都不认 ⇒ error(交上层 refuse),不猜一个能编过的空壳', () => {
   const r = G.buildShellPage({ ...shell('Login'), shellText: 'export const unrelated = 1\n' })
   assert.equal(typeof r, 'object')

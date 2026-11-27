@@ -26,7 +26,10 @@ const require = createRequire(import.meta.url)
 const wasmPath = require.resolve('sql.js/dist/sql-wasm.wasm')
 
 async function makeCcSwitchDb(): Promise<Buffer> {
-  const SQL = await initSqlJs({ locateFile: () => wasmPath })
+  const SQL = await initSqlJs({
+    locateFile: (_url: string, _scriptDirectory: string) => wasmPath,
+    useOldExtensionFunctions: true,
+  })
   const db = new SQL.Database()
   try {
     db.run('PRAGMA user_version = 16')

@@ -1,9 +1,10 @@
 {
-  "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。已有 not-applicable 裁决的屏不重复派单，其余才需产品/端侧裁决补页或接受平台差。",
-  "totalRoutes": 63,
-  "totalScreens": 52,
-  "decidedNotApplicable": 10,
-  "needsReview": 42,
+  "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
+  "totalRoutes": 62,
+  "totalScreens": 51,
+  "decidedNotApplicable": 51,
+  "decidedPlatformDifference": 41,
+  "needsReview": 0,
   "screens": [
     {
       "rn": "apps/mobile-rn/src/screens/AgentCategoriesScreen.tsx",
@@ -12,7 +13,13 @@
         "agents/categories/[id]"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: Web/RN /agents/categories 走 /api/categories/list 与 /api/categories/:id；小程序 pages/agent-market/index 渲染 AgentMarketScreen，只走 /api/agents，是应用市场列表，不是分类管理页 ⇒ 平台差，不造第二套分类页。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx",
@@ -20,7 +27,13 @@
         "agent-runtime"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: RN 原生 Agent 运行时控制台；小程序只有 components/AgentRuntimePanel 作为聊天内嵌面板，无独立 runtime 页 ⇒ 平台差，保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/AgreementByTypeScreen.tsx",
@@ -28,7 +41,13 @@
         "agreement/[type]"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-about/about/agreement/index 只渲染静态 AgreementScreen，没有路由 type 与 GET /api/agreements/current 取当前版协议；Web/RN 的按类型协议页不冒充同一页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/AiCareerScreen.tsx",
@@ -42,6 +61,7 @@
           "at": "2026-11-02"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -50,7 +70,13 @@
         "ai-world/create"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror2/ai-world-edit 承载 AiWorldEditScreen（编辑壳），没有 /ai-world/create 的创建页；创建对象与编辑对象不同 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/AiWorldHistoryScreen.tsx",
@@ -58,7 +84,13 @@
         "ai-world/history"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-user/ai-world-collection 承载 AiWorldFavoritesScreen（收藏），不是 /ai-world/history 的历史版本列表 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/ApiKeysScreen.tsx",
@@ -73,6 +105,7 @@
           "at": "2026-11-11T05:10:05+08:00"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -81,7 +114,13 @@
         "articles/edit"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pages/study/publish 承载 StudyPublishScreen（学习计划发布），不是文章新建/编辑页；业务对象不同 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/ArticleHotScreen.tsx",
@@ -89,7 +128,13 @@
         "articles/hot"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-content/news-article 只承载 NewsArticleScreen（文章详情），没有热门文章聚合页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/AskEditScreen.tsx",
@@ -97,7 +142,13 @@
         "asks/edit/[id]"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pages/ask/create 承载 AskCreateScreen，只有新建；RN AskEditScreen 支持 ?id 与 PATCH /api/asks/:id 编辑，二者不是同一动作 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/BusinessCardEditScreen.tsx",
@@ -105,7 +156,13 @@
         "business-card/edit"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-ai/business-card 页头仍声明对齐 BusinessCardScreen（展示/上传分享），RN BusinessCardEditScreen 是名片资料编辑；对象不同 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/BusinessCardScreen.tsx",
@@ -119,6 +176,7 @@
           "at": "2026-11-06"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -127,7 +185,13 @@
         "chat/templates"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 343 页清单无对话模板页，RN ChatTemplatesScreen 是模板管理/套用入口 ⇒ 平台差，模板管理保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/DashboardScreen.tsx",
@@ -141,6 +205,7 @@
           "at": "2026-10-25"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -149,7 +214,13 @@
         "developer/conversations"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序开发者域只有 hub/income/withdrawal/subscribe 四页，无中转会话 ConsoleTableScreen ⇒ 平台差，开发者控制台保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/DeveloperLimitsScreen.tsx",
@@ -157,7 +228,13 @@
         "developer/limits"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序开发者域无限额 ConsoleTableScreen 对应页 ⇒ 平台差，限额读取保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/DeveloperNotificationsScreen.tsx",
@@ -165,7 +242,13 @@
         "developer/notifications"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序开发者域无通知偏好 SwitchPrefsScreen 对应页 ⇒ 平台差，通知偏好在 Web/RN 设置。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/DeveloperSettingsScreen.tsx",
@@ -173,7 +256,13 @@
         "developer/settings"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序开发者域无 sandboxAutoRun/errorReport 设置页 ⇒ 平台差，开发者设置保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/DistributionCompanyScreen.tsx",
@@ -182,7 +271,13 @@
         "distribution/company"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pages/distribution/company 渲染 TeamScreen（团队页），不是 DistributionCompanyScreen 的佣金汇总/下属列表 ⇒ 平台差，不冒充企业中心。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx",
@@ -190,7 +285,13 @@
         "edu/edu-management/attendance"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: RN 扫码签到依赖 expo-camera + react-native-qrcode-svg；小程序 pkg-user/edu-mgmt-attendance 是教师考勤列表，只有 camera 能力没有二维码签到页 ⇒ 平台差，扫码入口保留 RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduEnrollmentScreen.tsx",
@@ -198,7 +299,13 @@
         "edu/edu-management/enrollment"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序教育域有 dashboard、家长/学生子页，无招生班级 ConsoleTableScreen 对应页 ⇒ 平台差，招生管理保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduMealScreen.tsx",
@@ -206,7 +313,13 @@
         "edu/edu-management/meal"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-user/edu-child/meals 承载 EduChildMealsScreen（家长看孩子餐食），不是 EduMealScreen 的食堂餐次模板管理 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduParentBindScreen.tsx",
@@ -214,7 +327,13 @@
         "edu/parent/bind"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-user/edu-parent 承载 EduParentScreen（家长中心），没有家长绑定审核列表/确认动作 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduScheduleScreen.tsx",
@@ -222,7 +341,13 @@
         "edu/edu-management/schedule"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-user/edu-child/schedule 承载 EduChildScheduleScreen（孩子课表），不是校园课表管理 ConsoleTable ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduSchedulingScreen.tsx",
@@ -230,7 +355,13 @@
         "edu/edu-management/scheduling"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序教育域无教师排班时段 ConsoleTableScreen 对应页 ⇒ 平台差，排班管理保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/GroupsScreen.tsx",
@@ -244,6 +375,7 @@
           "at": "2026-11-11T05:10:05+08:00"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -252,7 +384,13 @@
         "image-gen"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: RN ImageGenCreateScreen 走 /api/image-gen/generate；小程序 pkg-ai/ai/image 的 generateImage 走 /ai/agnes/image，模型/后端不同，不是同一创建页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx",
@@ -261,7 +399,13 @@
         "knowledge-base/edit/[id]"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror/knowledge-create 承载 KnowledgeCreateScreen（只新建），RN KnowledgeBaseEditScreen 支持 ?id 与 PUT 编辑 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx",
@@ -269,7 +413,13 @@
         "knowledge-cards"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror/knowledge-doc 承载 KnowledgeDocScreen（文档详情/切片），不是 KnowledgeRagManageScreen 的管理列表 + 批量删除 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/KnowledgeRagScreen.tsx",
@@ -277,7 +427,13 @@
         "knowledge-rag"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror/knowledge-base 承载 KnowledgeBaseScreen（文档列表），没有 RN 的语义搜索 + 详情/切片视图 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/LearnMapScreen.tsx",
@@ -286,7 +442,13 @@
         "learn/map"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-learn/learn 承载 LearnScreen 学习中心，没有 /learn/map 的学习地图路径页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/LearnReviewScreen.tsx",
@@ -294,7 +456,13 @@
         "learn/review"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序学习域无 /learn/review 每日复习页 ⇒ 平台差，复习计划保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/LoginScreen.tsx",
@@ -308,6 +476,7 @@
           "at": "2026-10-25"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -323,15 +492,8 @@
           "at": "2026-10-25"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
-    },
-    {
-      "rn": "apps/mobile-rn/src/screens/MemoryNewScreen.tsx",
-      "routes": [
-        "memory/new"
-      ],
-      "priorVerdicts": [],
-      "disposition": "needs-review"
     },
     {
       "rn": "apps/mobile-rn/src/screens/PatrolScreen.tsx",
@@ -345,6 +507,7 @@
           "at": "2026-11-11T05:10:05+08:00"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -353,7 +516,13 @@
         "tools/pdf"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: RN PdfToolsScreen 是单文件 PDF 转换页；小程序 pkg-user/pdf-tools-hub 承载 PdfToolsHubScreen 的 merge/split/watermark 三工具，功能集不同 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/PlazaNewScreen.tsx",
@@ -361,7 +530,13 @@
         "plaza/new"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-content/plaza/set-need 是 /plaza/need 需求方向/预算偏好，RN PlazaNewScreen 是 /plaza/new 发需求表单（title/description/lowestPrice/peakPrice/closingTime） ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishAccountsScreen.tsx",
@@ -369,7 +544,13 @@
         "publish/accounts"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror/publish 承载 PublishScreen 任务列表，没有平台账号绑定/刷新页 ⇒ 平台差，账号管理保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx",
@@ -377,7 +558,13 @@
         "publish/analytics"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序发布域无 /publish/analytics 概览聚合页 ⇒ 平台差，数据分析保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishCalendarScreen.tsx",
@@ -385,7 +572,13 @@
         "publish/calendar"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序发布域无 /publish/calendar 发布日历页 ⇒ 平台差，日历排期保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishNewScreen.tsx",
@@ -393,7 +586,13 @@
         "publish/new"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror/publish 承载 PublishScreen 任务列表，不是 PublishNewScreen 的新建任务表单 ⇒ 平台差，新建发布保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/PurchaseScreen.tsx",
@@ -402,7 +601,13 @@
         "wallet/recharge"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-shop/pay 是订单支付页；RN PurchaseScreen 是购买中枢（purchase / wallet/recharge 入口），页面职责不同 ⇒ 平台差，支付仍按平台通道。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/RepoWikiScreen.tsx",
@@ -416,6 +621,7 @@
           "at": "2026-11-11T05:10:05+08:00"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -425,7 +631,13 @@
         "resources/[id]"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror2/my-resources 承载 MyResourcesScreen（学生我的资源），RN ResourcesScreen 是 /resources 资源中心（分类/下载/详情），对象不同 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/SecurityCenterScreen.tsx",
@@ -434,7 +646,13 @@
         "settings/security-log"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror3/security-settings 承载只读 SecuritySettingsScreen；RN SecurityCenterScreen 还包含 2FA、授权会话、登录历史、IP 白名单 ⇒ 平台差，安全中心保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/SelfHealingScreen.tsx",
@@ -442,7 +660,13 @@
         "self-healing"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序无验证自愈引擎页，RN 原生 SelfHealingScreen 消费 self-healing 端点 ⇒ 平台差，运维动作保留 Web/RN。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx",
@@ -456,6 +680,7 @@
           "at": "2026-11-11T05:10:05+08:00"
         }
       ],
+      "decision": null,
       "disposition": "decided-not-applicable"
     },
     {
@@ -464,7 +689,13 @@
         "team-memory"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-mirror3/team-detail 承载 TeamDetailScreen（团队详情），没有 TeamMemoryScreen 的团队共享记忆 CRUD ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/UserArticlesScreen.tsx",
@@ -473,7 +704,13 @@
         "user/articles"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序无学生/用户文章列表页；UserArticlesScreen 是 /user/articles 与 /student/my-articles 的文章聚合 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/VoiceSttScreen.tsx",
@@ -481,7 +718,13 @@
         "tools/voice-stt"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-ai/ai/voice 是语音对话（voiceChat），RN VoiceSttScreen 是 /api/voice/stt 文件转写；能力对象不同 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     },
     {
       "rn": "apps/mobile-rn/src/screens/WorkspaceScreen.tsx",
@@ -490,7 +733,13 @@
         "workspace/permissions"
       ],
       "priorVerdicts": [],
-      "disposition": "needs-review"
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-user/ai-workspace-project 是 AI 工作区项目页，RN WorkspaceScreen 是 /workspace 工作区列表 + /workspace/permissions 权限页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
     }
   ]
 }

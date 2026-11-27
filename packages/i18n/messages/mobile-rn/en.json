@@ -964,7 +964,18 @@
     "questionWithdraw": "Withdraw",
     "questionAnswer": "Answer",
     "questionNoSession": "Cannot locate the session, so this question cannot be answered",
-    "questionFailed": "Submission failed, please retry"
+    "questionFailed": "Submission failed, please retry",
+    "modeAsk": "Ask",
+    "modeAskDesc": "AI only answers questions, no tools are executed",
+    "modeBuild": "Build",
+    "modeBuildDesc": "AI will execute normally with all tools enabled",
+    "modePlan": "Plan",
+    "modePlanDesc": "AI will only plan, not execute tools",
+    "modeReview": "Review",
+    "modeReviewDesc": "AI will review code read-only",
+    "modeSpec": "Spec",
+    "modeSpecDesc": "AI will reverse-generate spec docs from code",
+    "modeSwitcherLabel": "Switch AI mode"
   },
   "settings": {
     "title": "Settings",
@@ -1336,6 +1347,8 @@
     "confirmBtn": "Confirm",
     "empty": "No covers",
     "loadFailed": "Failed to load",
+    "saved": "Cover updated",
+    "saveFailed": "Failed to update cover",
     "subtitle": "Choose or generate a cover",
     "title": "Cover",
     "workTitleDefault": "Untitled work",
@@ -1871,7 +1884,21 @@
   },
   "community": {
     "follow": "Following",
-    "follower": "Followers"
+    "follower": "Followers",
+    "title": "IHUI AI",
+    "subtitle": "The agent community — find and get the most from every AI",
+    "posts": "Posts",
+    "searchPlaceholder": "Search agents",
+    "banners": "Featured",
+    "categories": "Categories",
+    "recent": "Recently used",
+    "recentHint": "Last used recently",
+    "recentEmpty": "No usage yet — pick an agent to get started",
+    "myAgents": "My agents",
+    "recommended": "Recommended agents",
+    "unknownAgent": "Unknown agent",
+    "voiceHint": "Voice search is available in the full version",
+    "imageHint": "Image search is available in the full version"
   },
   "coupon": {
     "subtitle": "Grab coupons and save more",
@@ -3816,7 +3843,16 @@
     "rechargeMethod": "Payment Method",
     "flowBalance": "Balance",
     "loading": "Loading...",
-    "rechargeOrderNo": "Order No."
+    "rechargeOrderNo": "Order No.",
+    "flowRecharge": "Recharge",
+    "flowDeduct": "Deduct",
+    "flowExpire": "Expired",
+    "flowRefund": "Refund clawback",
+    "flowRelayRecharge": "Transfer to API key",
+    "flowAdminAdjust": "Admin adjustment",
+    "flowQuota": "Quota change",
+    "flowPointsExchange": "Exchange for AI credits",
+    "flowOther": "Other"
   },
   "activity": {
     "empty": "No activities",
@@ -4784,6 +4820,9 @@
     "loadFailed": "Failed to load"
   },
   "webViewPortal": {
+    "agentCreate": "Create Agent",
+    "learnHome": "Learning Center",
+    "publishAccountPool": "Publish Account Pool",
     "hrMyPerf": "My performance",
     "hrMyTraining": "My training",
     "hrMyExpense": "My expenses",
@@ -7933,7 +7972,7 @@
     "userAgreementTitle": "User Agreement",
     "and": "and",
     "privacyPolicyTitle": "Privacy Policy",
-    "nicknameLengthHint": "Up to 3 Chinese characters or 6 letters/digits",
+    "nicknameLengthHint": "2–20 characters",
     "cumulativeIncome": "Total income (CNY):",
     "withdrawableAmount": "Withdrawable:",
     "pleaseReadAndAgree": "Please read and agree to the following to continue",

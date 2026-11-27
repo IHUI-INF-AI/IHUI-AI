@@ -246,6 +246,7 @@ export async function collectAiModelGovernance(now: Date = new Date()): Promise<
     if (!config.enabled) return false
     const rows = enabledRowsByConfig.get(Number(config.id)) ?? []
     if (!rows.some((model) => model.isRelayPublic)) return false
+    if (config.hasApiKey) return false
     if (providerRuntimeMode(config.providerCode) !== 'account_pool') return false
     return (byProvider[String(config.providerCode)]?.opsHealthy ?? 0) === 0
   })
@@ -264,7 +265,9 @@ export async function collectAiModelGovernance(now: Date = new Date()): Promise<
       enabled: config.enabled,
       ownerUuid: config.ownerUuid,
       hasApiKey: config.hasApiKey === true,
-      runtimeMode: providerRuntimeMode(config.providerCode),
+      runtimeMode: providerRuntimeMode(config.providerCode, {
+        hasApiKey: config.hasApiKey === true,
+      }),
       modelCount: list.length,
       enabledModelCount: list.filter((model) => model.enabled).length,
       publicModelCount: list.filter((model) => model.isRelayPublic).length,

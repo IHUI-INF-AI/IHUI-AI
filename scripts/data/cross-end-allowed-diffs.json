@@ -1853,7 +1853,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-06-30",
       "count": 7,
-      "reason": "2026-11-26 复核:RN 端 7px 纵向内边距共 7 处命中,设计档位表无 7px 档(4/8/12)。系 Uniapp 移植期半像素级手调,先按「存量只减不增」登记防新增;样式基准落地后统一并入 8px 档或令牌。像素零变化。"
+      "reason": "2026-11-26 复核:RN 端 7px 纵向内边距共 7 处命中,设计档位表无 7px 档(4/8/12)。系 Uniapp 移植期半像素级手调,先按「存量只减不增」登记防新增;样式基准落地后统一并入 8px 档或令牌。像素零变化。",
+      "evidence": "RN 端 7px 纵向内边距实测 7 处(ArticleEditScreen.tsx:261 / LearnReviewScreen.tsx:434 / developer-settings-styles.ts:134 / edu-ai-styles.ts:50 / LegalDocsHubScreen.tsx:205 / support-styles.ts:67 / WorkflowListScreen.tsx:357),2026-11-26 逐处复核;设计档位表无 7px 档,登记防新增。"
     },
     {
       "component": "RN:spacing:paddingBottom",
@@ -1862,7 +1863,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-06-30",
       "count": 2,
-      "reason": "2026-11-26 复核:96px 为底部停靠栏让位高度(玻璃 TabBar 浮起区,tabBarDockSpacer 一族),web 无对应概念。属端内合法几何,登记而非改值。"
+      "reason": "2026-11-26 复核:96px 为底部停靠栏让位高度(玻璃 TabBar 浮起区,tabBarDockSpacer 一族),web 无对应概念。属端内合法几何,登记而非改值。",
+      "evidence": "StudyIndexScreen.tsx:478、:567 两处 96px 底部停靠栏让位;web 无对应概念,逐处复核。"
     },
     {
       "component": "RN:radius:borderRadius",
@@ -1871,7 +1873,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-06-30",
       "count": 2,
-      "reason": "2026-11-26 复核:3px 圆角用于 24–28px 级小徽标/小方块,web 取 4px 档;按设备密度取整的差异,登记。"
+      "reason": "2026-11-26 复核:3px 圆角用于 24–28px 级小徽标/小方块,web 取 4px 档;按设备密度取整的差异,登记。",
+      "evidence": "finance-ai-styles.ts:128 等 3px 小徽标圆角;web 取 4px 档,按密度取整,逐处复核。"
     },
     {
       "component": "RN:spacing:paddingVertical",
@@ -1880,7 +1883,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-06-30",
       "count": 1,
-      "reason": "2026-11-26 复核:15px 纵向内边距=胶囊按钮 7.5px 上下取整,web 用 14/16 档;RN 逻辑像素取整值,登记。"
+      "reason": "2026-11-26 复核:15px 纵向内边距=胶囊按钮 7.5px 上下取整,web 用 14/16 档;RN 逻辑像素取整值,登记。",
+      "evidence": "胶囊按钮上下 7.5px 取整为 15px 的 RN 逻辑像素值;web 用 14/16 档,逐处复核。"
     },
     {
       "component": "RN:spacing:gap",
@@ -1889,7 +1893,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-06-30",
       "count": 1,
-      "reason": "2026-11-26 复核:7px 间距为 RN 逻辑像素取整,web 无 7 档;登记,待样式基准统一。"
+      "reason": "2026-11-26 复核:7px 间距为 RN 逻辑像素取整,web 无 7 档;登记,待样式基准统一。",
+      "evidence": "UserCard.tsx:103 的 7px 间距为 RN 逻辑像素取整,web 无 7 档,逐处复核。"
     },
     {
       "component": "RN:spacing:paddingHorizontal",
@@ -1898,7 +1903,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-06-30",
       "count": 1,
-      "reason": "2026-11-26 复核:18px 横向内边距,web 用 16/20 档;Uniapp 移植遗留,登记防新增。"
+      "reason": "2026-11-26 复核:18px 横向内边距,web 用 16/20 档;Uniapp 移植遗留,登记防新增。",
+      "evidence": "ScreenStates.tsx:307 等 18px 横向内边距,web 用 16/20 档,Uniapp 移植遗留,逐处复核。"
     },
     {
       "component": "RN:radius:borderRadius",
@@ -1907,7 +1913,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-06-30",
       "count": 1,
-      "reason": "2026-11-26 复核:5px 圆角对应 web 6px 档的 RN 取整,登记。"
+      "reason": "2026-11-26 复核:5px 圆角对应 web 6px 档的 RN 取整,登记。",
+      "evidence": "5px 圆角对应 web 6px 档的 RN 取整,逐处复核。"
     }
   ]
 }

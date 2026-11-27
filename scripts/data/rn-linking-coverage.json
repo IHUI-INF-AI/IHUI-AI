@@ -1,0 +1,506 @@
+{
+  "generatedAt": "2026-11-27T09:34:23.610Z",
+  "inputSha256": {
+    "contract": "220d60f6bd5d299e973e0f2925423f6b279f445a8b5bed6d39b44c343d28a740",
+    "navigator": "03af851d7dd0091ea153056d8ced26588f92f0fd9bc36087ce02bd14b33663d1",
+    "overrides": "10b9981656fc7df350b36b653915b3596ca568a44a3905ca558d312a0d523e8b"
+  },
+  "contractRowsWithRn": 300,
+  "coveredRows": 300,
+  "resolvedRows": 299,
+  "aliasMerged": 1,
+  "unresolvedRows": 0,
+  "screenCount": 239,
+  "aliasRows": 60,
+  "nestedTabs": 1,
+  "unresolved": [],
+  "screens": {
+    "About": "about",
+    "AccountPool": "account-pool",
+    "Activity": "activities",
+    "ActivityDetail": "activities/:slug",
+    "AgentRuntime": "agent-runtime",
+    "Subagents": {
+      "path": "subagents",
+      "alias": [
+        "agent-teams",
+        "subagents/topology"
+      ]
+    },
+    "Agent": "agents",
+    "AgentDetail": "agents/:id",
+    "AgentCategories": {
+      "path": "agents/categories",
+      "alias": [
+        "agents/categories/:id"
+      ]
+    },
+    "AgentCreate": "agents/create",
+    "AgentEdit": "agents/edit/:id",
+    "AgentMarket": "agents/featured",
+    "MyAgents": "agents/my",
+    "AgentStat": "agents/stats",
+    "Agreement": "agreement",
+    "AgreementByType": "agreement/:type",
+    "AiCareer": "ai-career",
+    "AiSkill": {
+      "path": "ai-skills",
+      "alias": [
+        "models/skills"
+      ]
+    },
+    "AiSkillDetail": "ai-skills/:id",
+    "AiWorld": "ai-world",
+    "AiWorldDetail": "ai-world/:id",
+    "AiWorldCreate": "ai-world/create",
+    "AiWorldEdit": "ai-world/edit/:id",
+    "AiWorldFavorites": "ai-world/favorites",
+    "AiWorldHistory": "ai-world/history",
+    "Announcement": "announcements",
+    "AnnouncementDetail": "announcements/:id",
+    "AppPermission": "app-permissions",
+    "ArticleList": "articles",
+    "ArticleDetail": "articles/:id",
+    "ArticleEdit": "articles/edit",
+    "ArticleHot": "articles/hot",
+    "AskList": {
+      "path": "asks",
+      "alias": [
+        "student/my-asks",
+        "user/ask"
+      ]
+    },
+    "AskDetail": "asks/:id",
+    "AskCreate": "asks/edit",
+    "AskEdit": "asks/edit/:id",
+    "Automations": "automations",
+    "Dashboard": "bi-dashboard",
+    "BusinessCard": "business-card",
+    "BusinessCardEdit": "business-card/edit",
+    "BusinessLicense": "business-license",
+    "Carte": "carte",
+    "Certificate": "certificate",
+    "CertDetail": {
+      "path": "certificate/:id",
+      "alias": [
+        "edu/certificates/:id"
+      ]
+    },
+    "CertVerify": "certificate/verify",
+    "Chat": {
+      "path": "chat",
+      "alias": [
+        "chat/history"
+      ]
+    },
+    "ChatTemplates": "chat/templates",
+    "ChatWorkbench": "chat/workbench",
+    "CheckinAssistant": "checkin",
+    "CircleIndex": {
+      "path": "plaza",
+      "alias": [
+        "circles"
+      ]
+    },
+    "CircleDetail": "circles/:id",
+    "CirclePost": "circles/post",
+    "MyComments": {
+      "path": "comments",
+      "alias": [
+        "student/my-comments",
+        "user/comment"
+      ]
+    },
+    "Invite": {
+      "path": "commission/plan",
+      "alias": [
+        "distribution/team/:id"
+      ]
+    },
+    "Community": "community",
+    "Connectors": {
+      "path": "connectors",
+      "alias": [
+        "ecosystem/connectors/:key"
+      ]
+    },
+    "Context": {
+      "path": "context",
+      "alias": [
+        "context/compression",
+        "context/mentions"
+      ]
+    },
+    "Home": {
+      "path": "home",
+      "alias": [
+        "dashboard"
+      ]
+    },
+    "DeepResearch": "deep-research",
+    "Developer": "developer",
+    "DeveloperConversations": "developer/conversations",
+    "DeveloperLimits": "developer/limits",
+    "DeveloperNotifications": "developer/notifications",
+    "DeveloperSettings": "developer/settings",
+    "Distribution": "distribution",
+    "DistributionCompany": {
+      "path": "distribution/company",
+      "alias": [
+        "distribution/commission"
+      ]
+    },
+    "DistributionOrderList": "distribution/orders",
+    "Referrer": "distribution/referrer",
+    "Team": "distribution/team",
+    "EduAi": {
+      "path": "edu-ai/policy",
+      "alias": [
+        "edu-ai/aigc-tools",
+        "edu-ai/certification",
+        "edu-ai/courses"
+      ]
+    },
+    "LearnMap": {
+      "path": "learn/map",
+      "alias": [
+        "edu-ai/map"
+      ]
+    },
+    "EduAiVideoCompose": "edu-ai/video-compose",
+    "EduMyAttendance": "edu/attendance",
+    "CertList": {
+      "path": "edu/certificates",
+      "alias": [
+        "student/certificates"
+      ]
+    },
+    "CourseDetail": {
+      "path": "learn/:id",
+      "alias": [
+        "edu/courses/:id"
+      ]
+    },
+    "CourseChapter": "edu/courses/:courseId/learn",
+    "EduDashboard": "edu/dashboard",
+    "EduAttendanceQr": "edu/edu-management/attendance",
+    "EduEnrollment": "edu/edu-management/enrollment",
+    "EduFinance": "edu/edu-management/finance",
+    "EduGrades": "edu/edu-management/grades",
+    "EduGradeTrend": "edu/edu-management/grades/trend/:studentId",
+    "EduMeal": "edu/edu-management/meal",
+    "EduSchedule": "edu/edu-management/schedule",
+    "EduScheduling": "edu/edu-management/scheduling",
+    "EduTeacherStudyPlan": "edu/edu-management/study-plan",
+    "Exam": {
+      "path": "exam",
+      "alias": [
+        "edu/exam",
+        "user/exam"
+      ]
+    },
+    "ExamQuestion": "edu/exam/:id",
+    "ExamResult": {
+      "path": "exam/:id/result",
+      "alias": [
+        "edu/exam/:id/result"
+      ]
+    },
+    "NoteList": {
+      "path": "edu/notes",
+      "alias": [
+        "student/notes"
+      ]
+    },
+    "EduParent": "edu/parent",
+    "EduParentBind": "edu/parent/bind",
+    "EduChildAttendance": "edu/parent/children/:childId/attendance",
+    "EduChildSchedule": "edu/parent/children/:childId/courses",
+    "EduChildGrades": "edu/parent/children/:childId/grades",
+    "EduChildMeals": "edu/parent/children/:childId/meals",
+    "EduChildStudyPlans": "edu/parent/children/:childId/study-plans",
+    "StudyProgress": "edu/progress",
+    "CourseQAList": "edu/qa",
+    "EduShop": "edu/shop",
+    "ExamIntro": "exam/:id",
+    "WrongQuestions": {
+      "path": "student/wrong-book",
+      "alias": [
+        "exam/wrong-questions"
+      ]
+    },
+    "Favorite": {
+      "path": "favorites",
+      "alias": [
+        "member/favorites"
+      ]
+    },
+    "Feedback": {
+      "path": "feedback",
+      "alias": [
+        "member/feedback"
+      ]
+    },
+    "FeedbackDetail": "feedback/:id",
+    "FinanceAi": "finance-ai",
+    "Follow": {
+      "path": "following",
+      "alias": [
+        "user/follow"
+      ]
+    },
+    "Groups": "groups",
+    "Help": {
+      "path": "help",
+      "alias": [
+        "help/:slug",
+        "member/help"
+      ]
+    },
+    "ImageGenCreate": "image-gen",
+    "ImageGenHistory": {
+      "path": "image-gen/history",
+      "alias": [
+        "image-gen/favorites"
+      ]
+    },
+    "ImageGenGallery": "image-gen/gallery",
+    "ImageGenTemplates": "image-gen/templates",
+    "Invitations": "invitations",
+    "Invoices": "invoices",
+    "KnowledgeBaseList": "knowledge-base",
+    "KnowledgeEntryReading": "knowledge-base/:id",
+    "KnowledgeBaseEdit": {
+      "path": "knowledge-base/edit",
+      "alias": [
+        "knowledge-base/edit/:id"
+      ]
+    },
+    "KnowledgeRagManage": "knowledge-cards",
+    "KnowledgePlanet": "knowledge-planet",
+    "KnowledgeRag": "knowledge-rag",
+    "KnowledgeDoc": {
+      "path": "knowledge-rag/:id",
+      "alias": [
+        "knowledge-rag/:id/chunks"
+      ]
+    },
+    "KnowledgeBase": "knowledge-rag/manage",
+    "Learn": "learn",
+    "CourseHomework": "learn/:id/homework",
+    "CourseComment": "learn/:courseId/rate",
+    "Payment": {
+      "path": "payment",
+      "alias": [
+        "learn/payment/confirm",
+        "payment/checkout"
+      ]
+    },
+    "LearnReview": "learn/review",
+    "TopicDetail": "learn/topic/:id",
+    "LecturerList": "lecturers",
+    "LecturerProfile": "lecturers/:id",
+    "LegalDoc": {
+      "path": "legal/terms",
+      "alias": [
+        "legal/service-specific-terms",
+        "legal/supported-regions",
+        "legal/usage-policy"
+      ]
+    },
+    "Letters": "letters",
+    "Live": "live",
+    "LiveDetail": "live/:id",
+    "LivePlayback": "live/:id/play",
+    "LiveHost": "live/host",
+    "Login": "login",
+    "McpStore": {
+      "path": "registry",
+      "alias": [
+        "mcp-store"
+      ]
+    },
+    "Addresses": "member/addresses",
+    "VipBenefit": "member/benefits",
+    "Coupon": "member/coupons",
+    "MemberDashboard": "member/dashboard",
+    "ExamHistory": "member/exam/record",
+    "History": "member/history",
+    "MemberSettings": "member/settings",
+    "Subscriptions": {
+      "path": "subscriptions",
+      "alias": [
+        "member/subscription",
+        "user/subscription"
+      ]
+    },
+    "Memory": {
+      "path": "memory",
+      "alias": [
+        "memory/scope/:scope"
+      ]
+    },
+    "MemoryNew": "memory/new",
+    "MessageCenter": "messages/:type",
+    "ModelPlaza": "models",
+    "ApiKeys": {
+      "path": "models/keys",
+      "alias": [
+        "settings/api-keys"
+      ]
+    },
+    "ModelsPrompts": "models/prompts",
+    "Usage": {
+      "path": "models/usage",
+      "alias": [
+        "settings/usage"
+      ]
+    },
+    "N8nModel": "n8n-agents",
+    "NewsArticle": "news/:id",
+    "NewsCategory": "news/category/:id",
+    "NotificationList": "notifications",
+    "Order": {
+      "path": "orders",
+      "alias": [
+        "settings/billing"
+      ]
+    },
+    "OrderDetail": "orders/:id",
+    "Patrol": "patrol",
+    "Plan": "plan",
+    "PlanDetail": "plan/:id",
+    "PlanNew": "plan/new",
+    "PlazaNew": "plaza/new",
+    "Points": "points",
+    "PointsMall": "points/mall",
+    "CheckIn": "points/sign-in",
+    "TaskCenter": "points/tasks",
+    "Publish": {
+      "path": "publish",
+      "alias": [
+        "publish/history"
+      ]
+    },
+    "PublishAccounts": "publish/accounts",
+    "PublishAnalytics": "publish/analytics",
+    "PublishCalendar": "publish/calendar",
+    "PublishNew": "publish/new",
+    "Purchase": {
+      "path": "purchase",
+      "alias": [
+        "wallet/recharge"
+      ]
+    },
+    "Ranking": "ranking",
+    "RefundHistory": "refund",
+    "RefundDetail": "refund/:id",
+    "RepoWiki": "repo-wiki",
+    "Resources": {
+      "path": "resources",
+      "alias": [
+        "resources/:id"
+      ]
+    },
+    "Sag2": "sag2",
+    "Search": "search",
+    "SearchHistory": "search/history",
+    "SecurityAudit": "security-audit",
+    "SelfHealing": "self-healing",
+    "SecuritySettings": "settings",
+    "AccountCancel": "settings/account-deletion",
+    "SecurityCenter": {
+      "path": "settings/security-log",
+      "alias": [
+        "settings/authorizations"
+      ]
+    },
+    "ConnectedAccounts": "settings/connected-accounts",
+    "DataRights": {
+      "path": "settings/data-export",
+      "alias": [
+        "settings/data-rights"
+      ]
+    },
+    "Devices": "settings/devices",
+    "IcpRecord": "settings/icp-record",
+    "ConversationImport": "settings/import",
+    "LlmSettings": "settings/llm",
+    "NotificationSettings": "settings/notifications",
+    "Privacy": "settings/privacy",
+    "SkillMarketList": "skills-market",
+    "SkillMarketDetail": "skills-market/:name",
+    "Spec": {
+      "path": "spec/generate",
+      "alias": [
+        "spec/:id"
+      ]
+    },
+    "Status": "status",
+    "Student": "student",
+    "UserArticles": {
+      "path": "user/articles",
+      "alias": [
+        "student/my-articles"
+      ]
+    },
+    "CircleMember": {
+      "path": "user/circle",
+      "alias": [
+        "student/my-circles"
+      ]
+    },
+    "MyLessons": "student/my-lessons",
+    "MyResources": "student/my-resources",
+    "OfflineRecords": "student/offline-records",
+    "MyPapers": "student/papers",
+    "Support": "support",
+    "Tags": "tags",
+    "TagDetail": "tags/:slug",
+    "TeamKnowledge": "team-knowledge",
+    "TeamMemory": "team-memory",
+    "Teams": "teams",
+    "TeamWorkspace": "teams/:teamId",
+    "TokenValue": "token-value",
+    "Tools": "tools",
+    "PdfTools": "tools/pdf",
+    "PdfToolsHub": {
+      "path": "tools/pdf/merge",
+      "alias": [
+        "tools/pdf/split",
+        "tools/pdf/watermark"
+      ]
+    },
+    "VoiceStt": "tools/voice-stt",
+    "TopicList": "topics",
+    "UserPublic": "user/:userId",
+    "UserFans": "user/fans",
+    "StudyRecord": "user/learn-record",
+    "ProfileEdit": "user/profile",
+    "QrCode": "user/qr-code",
+    "RealNameAuth": "user/realname",
+    "ChangePhone": "user/security",
+    "SignUp": "user/sign-up",
+    "Vip": {
+      "path": "vip",
+      "alias": [
+        "vip/details"
+      ]
+    },
+    "VipTrader": "vip/trader",
+    "Wallet": "wallet",
+    "TopupFail": "wallet/recharge/fail",
+    "TopupSuccess": "wallet/recharge/success",
+    "Withdraw": "wallet/withdraw",
+    "WorkflowList": "workflows",
+    "WorkflowDetail": "workflows/:id",
+    "WorkflowInstanceDetail": "workflows/instances/:id",
+    "Workspace": {
+      "path": "workspace",
+      "alias": [
+        "workspace/permissions"
+      ]
+    },
+    "AiWorkspaceProject": "workspace/:id"
+  }
+}

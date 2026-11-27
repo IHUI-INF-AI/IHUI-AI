@@ -24,6 +24,8 @@
     "test:e2e:edge": "playwright test --config=playwright.edge.config.ts",
     "test:sidebar-verify": "playwright test --config=playwright.sidebar-verify.config.ts",
     "e2e": "playwright test",
+    "e2e:gen-ui": "playwright test e2e/gen-ui-spec-page.spec.ts",
+    "demo:gen-ui": "node scripts/demo-gen-ui.mjs",
     "e2e:ui": "playwright test --ui",
     "e2e:install": "playwright install chromium",
     "clean": "rimraf .next .turbo node_modules",

@@ -1089,6 +1089,22 @@ test('D1 CJS 导出面:CJS/ESM 静态导出放行、真悬空判红、动态写�
   assert.match(src, /cjsUnpending\.length\)\s*\{[\s\S]{0,240}process\.exit\(2\)/, '不可判定必须 exit 2(不记绿也不冒红)')
 })
 
+test('parseExports 识别 const enum / declare const enum(不得把 enum 关键字当导出名)', () => {
+  const { names } = parseExports(
+    [
+      'export const enum TokenType { Invalid, EndOfStream }',
+      'export declare const enum OperatorFlags { Unary = 1 }',
+      'export enum PlainEnum { A }',
+      'export const normalConst = 1',
+    ].join('\n'),
+  )
+  assert.ok(names.has('TokenType'), 'export const enum 的枚举名必须进导出面')
+  assert.ok(names.has('OperatorFlags'), 'declare const enum 的枚举名必须进导出面')
+  assert.ok(names.has('PlainEnum'), '普通 enum 必须仍进导出面(回归)')
+  assert.ok(names.has('normalConst'), '普通 const 必须仍进导出面(回归)')
+  assert.ok(!names.has('enum'), '关键字 enum 不得被当成导出标识符')
+})
+
 // 第 86 项(2026-11-21):这段文案此前把"立门当天清过零"写成"现读均为 0",而 HEAD 实测 4 处红
 // —— 一句写在代码里的历史快照冒充了读数(§0.3 的反面)。钉住:判红文案只能以现算 total 为现状,
 // 历史清零日只能作为"历史读数"出现,不得带"现读"字样。

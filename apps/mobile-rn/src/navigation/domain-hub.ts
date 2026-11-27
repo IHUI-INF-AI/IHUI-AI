@@ -89,8 +89,8 @@ export const DOMAIN_HUBS: Record<DomainKey, HubDomain> = {
       {
         labelKey: 'nav.courses',
         Icon: GraduationCap,
-        route: 'CourseMain',
-        target: { type: 'main', screen: 'CourseMain' },
+        route: 'Course',
+        target: { type: 'route', name: 'Course' },
       },
       {
         // 旧键 nav.live 五语言包均缺失(既有小缺口),改用真实存在的 live.title
@@ -242,8 +242,8 @@ export const DOMAIN_HUBS: Record<DomainKey, HubDomain> = {
       {
         labelKey: 'drawer.plaza',
         Icon: LayoutGrid,
-        route: 'Plaza',
-        target: { type: 'route', name: 'Plaza' },
+        route: 'PlazaMain',
+        target: { type: 'main', screen: 'PlazaMain' },
       },
       {
         labelKey: 'menu.articleList',

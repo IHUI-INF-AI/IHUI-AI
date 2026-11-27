@@ -449,7 +449,16 @@
     "totalRecharge": "累計チャージ",
     "totalWithdraw": "累計出金",
     "withdraw": "出金",
-    "points": "トークン"
+    "points": "トークン",
+    "flowRecharge": "チャージ",
+    "flowDeduct": "減算",
+    "flowExpire": "期限切れ",
+    "flowRefund": "返金取消",
+    "flowRelayRecharge": "APIキーへ振替",
+    "flowAdminAdjust": "管理者調整",
+    "flowQuota": "クォータ変更",
+    "flowPointsExchange": "AIポイントに交換",
+    "flowOther": "その他"
   },
   "community": {
     "posts": "投稿",
@@ -3680,7 +3689,18 @@
     },
     "questionNoSession": "セッションを特定できないため回答できません",
     "questionFailed": "送信に失敗しました。再試行してください",
-    "hookFailureTitle": "Hook の実行に失敗:{name}"
+    "hookFailureTitle": "Hook の実行に失敗:{name}",
+    "modeAsk": "質問",
+    "modeAskDesc": "AIは質問にのみ回答し、ツールを実行しません",
+    "modeBuild": "ビルド",
+    "modeBuildDesc": "AIが全ツールを有効にして正常実行します",
+    "modePlan": "計画",
+    "modePlanDesc": "AIがツールを実行せず計画のみ行います",
+    "modeReview": "レビュー",
+    "modeReviewDesc": "AIがコードを読取専用でレビューします",
+    "modeSpec": "スペック",
+    "modeSpecDesc": "AIがコードから spec ドキュメントを逆方向生成します",
+    "modeSwitcherLabel": "AI モード切替"
   },
   "tabBar": {
     "community": "コミュニティ",
@@ -4450,6 +4470,9 @@
     "loadFailed": "読み込み失敗"
   },
   "webViewPortal": {
+    "agentCreate": "エージェント作成",
+    "learnHome": "学習センター",
+    "publishAccountPool": "配信アカウントプール",
     "hrMyPerf": "自分の評価",
     "hrMyTraining": "自分の研修",
     "hrMyExpense": "自分の経費精算",
@@ -4991,6 +5014,8 @@
     "confirmBtn": "確定",
     "empty": "表紙がありません",
     "loadFailed": "読み込みに失敗しました",
+    "saved": "表紙を更新しました",
+    "saveFailed": "表紙の更新に失敗しました",
     "subtitle": "表紙を選択または生成",
     "title": "表紙",
     "workTitleDefault": "名称未設定の作品"
@@ -7504,9 +7529,67 @@
     "delegateOfflineHint": "現在オフラインのため、タスクはオンラインになった時点で自動的に開始されます。"
   },
   "uiText": {
-    "nicknameLengthHint": "2〜16文字"
+    "nicknameLengthHint": "2〜20文字"
   },
   "commission": {
     "myLabel": "マイコミッション"
+  },
+  "addresses": {
+    "title": "配送先住所"
+  },
+  "invoices": {
+    "title": "請求書"
+  },
+  "dataRights": {
+    "title": "データの権利"
+  },
+  "subagents": {
+    "title": "サブエージェント"
+  },
+  "myPapersPage": {
+    "title": "マイ試験用紙"
+  },
+  "deepResearch": {
+    "title": "ディープリサーチ"
+  },
+  "modelsPrompts": {
+    "title": "プロンプトライブラリ"
+  },
+  "purchase": {
+    "title": "購入"
+  },
+  "slashCmd": {
+    "paletteTitle": "スラッシュコマンド",
+    "paletteEmpty": "一致するコマンドがありません",
+    "new": "新しい会話",
+    "newDesc": "新しい会話を開始します",
+    "clear": "クリア",
+    "clearDesc": "現在の入力とコンテキストを消去します",
+    "model": "モデル切替",
+    "modelDesc": "モデル一覧を開いてモデルを切り替えます",
+    "compact": "コンテキスト圧縮",
+    "compactDesc": "この会話履歴を圧縮してコンテキストを節約します",
+    "status": "セッション状態",
+    "statusDesc": "現在のモデル・メッセージ数・生成状態を表示します",
+    "help": "ヘルプ",
+    "helpDesc": "利用可能なスラッシュコマンドと使い方を確認します",
+    "summary": "要約",
+    "summaryDesc": "指定された内容を要約します",
+    "translate": "翻訳",
+    "translateDesc": "内容を英語に翻訳します",
+    "explain": "解説",
+    "explainDesc": "指定された内容を説明します",
+    "code": "コード",
+    "codeDesc": "要件を実装するコードを作成します",
+    "polish": "推敲",
+    "polishDesc": "指定されたテキストを推敲します",
+    "wechatArticle": "公式アカウント記事",
+    "wechatArticleDesc": "WeChat 公式記事を作成します",
+    "kouboScript": "ナレーション原稿",
+    "kouboScriptDesc": "ナレーション原稿を作成します",
+    "helpPrefix": "利用可能なコマンド: {list}",
+    "statusToast": "モデル {model} · メッセージ {count} 件 · {state}",
+    "stateIdle": "待機中",
+    "stateStreaming": "生成中"
   }
 }
