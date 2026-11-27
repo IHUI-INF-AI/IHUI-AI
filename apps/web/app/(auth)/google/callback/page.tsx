@@ -4,10 +4,11 @@
 
 import { Suspense } from 'react'
 import { OAuthCallbackHandler } from '../../callback/OAuthCallbackHandler'
+import { OAuthStatusSkeleton } from '../../callback/OAuthStatusView'
 
 export default function GoogleCallbackPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<OAuthStatusSkeleton />}>
       <OAuthCallbackHandler provider="google" />
     </Suspense>
   )
