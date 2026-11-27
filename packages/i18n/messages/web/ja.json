@@ -20604,6 +20604,14 @@
     "minutesAgo": "{min}"
   },
   "oAuthCallbackPage": {
+    "aiAssistAction": "AI に任せる",
+    "aiAssistDescription": "エラー原文・経路・時刻をそのまま渡し、原因と次の操作を説明します。",
+    "aiAssistDone": "AI に引き継ぎ済み",
+    "aiAssistDrafted": "AI との会話に追加しました。送信すると分析します。",
+    "aiAssistSent": "AI に送信しました。この失敗を分析しています。",
+    "aiAssistTitle": "この失敗を AI に引き継ぐ",
+    "aiPrompt": "IHUI AI の{provider}ログインに失敗しました。\nエラー: {message}\n時刻: {time}\n原因と次の操作を教えてください。",
+    "backToHome": "ホームに戻る",
     "backToLogin": "ログインに戻る",
     "error": {
       "emptyData": "ログインの応答データが空です",
@@ -20612,14 +20620,41 @@
       "missingPlatform": "platform パラメータが不足しています。再度ログインを開始してください",
       "network": "ネットワークエラー、接続を確認してください"
     },
+    "eyebrow": "外部アカウント認可",
+    "failedDescription": "外部アカウントの認可が完了しなかったため、今回のログインは成立していません。",
     "failedTitle": "ログイン失敗",
+    "footerCopyright": "© 2026 IHUI AI · IHUI",
+    "helpTip": "認可画面で利用規約とプライバシーポリシーに同意してから確定してください。",
     "loading": "{provider}ログインを処理中...",
+    "loadingDescription": "{provider} からの認可情報を確認しています。しばらくお待ちください…",
+    "loadingTitle": "ログインを完了しています",
+    "metaChannel": "チャネル",
+    "metaTime": "時刻",
+    "nextStepsTitle": "次にできること",
+    "pageEyebrow": "認証センター",
+    "progressLabel": "ログインの進行状況",
     "provider": {
       "apple": "Apple",
       "google": "Google",
       "thirdParty": "サードパーティ"
     },
-    "success": "ログイン成功、間もなくリダイレクトします..."
+    "reasonLabel": "失敗した理由",
+    "secureChip": "安全な接続",
+    "securityNote": "認証情報は送信時に暗号化されます。IHUI AI が外部アカウントのパスワードを取得することはありません。",
+    "statusDone": "完了",
+    "statusFailed": "未完了",
+    "statusProcessing": "処理中",
+    "step1": "ログインページに戻り、外部アカウントで再度ログインしてください",
+    "step2": "認可画面で利用規約とプライバシーポリシーに同意してください",
+    "step3": "それでも失敗する場合は、電話番号など別の方法でログインしてください",
+    "stepAuthorize": "認可の確認",
+    "stepEnter": "ワークスペースへ",
+    "stepVerify": "認証情報の確認",
+    "stillFailing": "まだログインできない場合",
+    "success": "ログイン成功、間もなくリダイレクトします...",
+    "successDescription": "本人確認が完了しました。AI ワークスペースを開いています…",
+    "successTitle": "ログイン成功",
+    "supportLink": "サポートに連絡"
   },
   "oauth": {
     "approve": "承認",
