@@ -53,6 +53,7 @@ Cross-end UI parity across web, mini-program and React Native is enforced by
 [`scripts/check-cross-end-ui-parity.mjs`](./scripts/check-cross-end-ui-parity.mjs) — a blocking gate
 that reconciles geometry, radius and per-element radius anchors over the three ends and fails on any
 divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`.
+Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mjs`](./scripts/check-skin-surface-coverage.mjs): every new `--color-*` role must declare its skin behavior, with exemptions tracked in `scripts/data/skin-surface-exemptions.json`.
 <!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->
 | 指标 | 现值 | 取数键 |
 | ---- | ---- | ------ |
@@ -83,7 +84,45 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-11-28**
+- 🔧 工程/其他:restore local snapshot after gitdir metadata loss (original HEAD a613f7a4) (be7a7082ff)
+
 **2026-11-27**
+- 🐞 修复:AI 结论交回主 AI 时按窗格投递且不重复落人工批注 (a564d527c9)
+- 🚀 新功能/改进:按 message_id 定点反查单条消息(B2-11 收口) (38f50decab)
+- 🔧 工程/其他:restore BankCard store provenance watermark (9206e08be0)
+- 🐞 修复:serialize BankCard writes per user (59905430a8)
+- 🚀 新功能/改进:首屏队列卡直达对应状态筛选 (a33d12c499)
+- 🚀 新功能/改进:AI 全文预审按 block 落点并支持交回主 AI (2c1b3d6331)
+- 🐞 修复:校准 5 条判据到真实符号,基线 20/5/18/1 → 24/1/18/1 (7e31d0f1de)
+- 🔧 工程/其他:补齐 BankCard 收口文档溯源水印 (4a897d3afb)
+- 📚 文档:记录 Web 银行卡页承载与 933 行契约快照 (a42154ef36)
+- 🔧 工程/其他:补回 CircleIndex 共享屏登记 (539656ad34)
+- 🐞 修复:keep failed models unpublished during price sync (3a4b187a99)
+- 🔧 工程/其他:补登记 Web 专属 start 入口 (0e920e7638)
+- 🔧 工程/其他:重生成 ui-routes 纳入银行卡页 (d06fbdeeaa)
+- 🚀 新功能/改进:补齐银行卡管理页承载 (f2be21b244)
+- 🚀 新功能/改进:契约同源到 Python 侧 —— 导出器 + 契约层 + 决策链接线 (ddfdd9c887)
+- 🐞 修复:收敛登录异地提醒，回环/内网/自动化出口不再误报 (28b43ed6c3)
+- 📚 文档:BankCard push receipt and 6f032256 alignment (28afe1cf97)
+- 🔧 工程/其他:Add Gemini non-text model catalog probe (41359ce8d6)
+- 🚀 新功能/改进:一句话出草稿 prepare_publish_draft (618d563f43)
+- 🚀 新功能/改进:AI 预审官生成可落点 findings 与页内 pin (81ca5904a2)
+- 🐞 修复:normalize migration journal order and unify third-party 503 contract (e16457b92b)
+- 🚀 新功能/改进:publish draft/edit/acceptance/queue + start workbench (a4c5594a09)
+- 🐞 修复:safeFetch 支持调用方 dispatcher,LLM 代理真正生效 (c370360418)
+- 🐞 修复:固定国际站点白名单走本机代理，GitHub 预览不再直连超时 (783f676a0c)
+- 🚀 新功能/改进:文档批注页内 pin 与线程聚焦 (d1cdb8fb3f)
+- 📚 文档:决策账第八节——W4-14 真实状态(零件/接线/16条测试均在工作树,待整链交付) (a98fb46b21)
+- 📚 文档:不许再犯补第6条——只查单文件就断言全仓(并行度读数第三次失实,agent.ts:3152 早有 Promise.all) (f645b6f442)
+- 🐞 修复:连通测试走 LLM 出站代理 (10604b5a33)
+- 🐞 修复:restore shared webview and visual-size modules for typecheck (d642600571)
+- 🐞 修复:预览卡支持 A→B→A 重新探测,避免停在旧卡 (7b3783be6c)
+- 🐞 修复:补出 CircleIndexScreen 与 Circle 类型导出，CirclePost 路由参数按屏补型 (f637b72394)
+- 📚 文档:AGENTS.md 工具清单补 check-cross-end-route-contract(取远端超集,消除同文档行级误判) (289e93be79)
+- 🚀 新功能/改进:114 枚工具契约铺满 + 输出预算对齐默认档(providerVisible 72_000/preview 3_600,不削可见量) (aa5437802c)
+- 🐞 修复:export shared index screen and correct CirclePost route params (884c3a8a16)
+- 🐞 修复:收口 main 新增圆角角色违规（AI 模型徽章/chip 2 处、圈子卡片与徽章、正圆 FAB） (8c23b12a96)
 - 🐞 修复:合入 origin 社区登记并保留 start 行 (7d6e63cd)
 - 🚀 新功能/改进:三端社区首页视觉与字段对齐收口 (1ac070a6)
 - 📚 文档:BankCard write closure evidence (e8142039)

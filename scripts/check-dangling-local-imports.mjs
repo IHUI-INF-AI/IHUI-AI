@@ -169,7 +169,8 @@ const EXT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
 /** 带 `?raw` / `?url` 后缀的导入(Vite/测试里读源码文本):查询串在 resolveSpec 里剥掉,
  *  剩下的路径仍须存在 —— 首版把 6 处 `?raw` 全误判成 D2。 */
 const SRC_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
-const SKIP_DIR = /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios|coverage)\//
+const SKIP_DIR =
+  /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios)\/|^(?:apps|packages)\/[^/]+\/coverage\/|^coverage[/]/
 /** 夹具树:里面的源码是**故意写坏**的样例(benchmark 任务),不参与任何真实对账 */
 const FIXTURE_ROOT = /^(benchmarks|testdata|fixtures)\//
 const GIT_TIMEOUT = 120000

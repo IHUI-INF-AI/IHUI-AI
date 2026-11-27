@@ -1105,6 +1105,16 @@ test('parseExports 识别 const enum / declare const enum(不得把 enum 关键�
   assert.ok(!names.has('enum'), '关键字 enum 不得被当成导出标识符')
 })
 
+test('SKIP_DIR 只跳过构建产物 coverage,不跳过源码里名为 coverage 的功能目录', () => {
+  assert.equal(
+    D6KIT.SKIP_DIR.test('apps/web/src/components/connectors/coverage/coverage-panel.tsx'),
+    false,
+    'components/connectors/coverage 是源码目录,不能被构建产物过滤吞掉',
+  )
+  assert.equal(D6KIT.SKIP_DIR.test('apps/web/coverage/index.html'), true, '工作区根下的 coverage 产物仍须跳过')
+  assert.equal(D6KIT.SKIP_DIR.test('coverage/report.html'), true, '仓库根下的 coverage 产物仍须跳过')
+})
+
 // 第 86 项(2026-11-21):这段文案此前把"立门当天清过零"写成"现读均为 0",而 HEAD 实测 4 处红
 // —— 一句写在代码里的历史快照冒充了读数(§0.3 的反面)。钉住:判红文案只能以现算 total 为现状,
 // 历史清零日只能作为"历史读数"出现,不得带"现读"字样。
