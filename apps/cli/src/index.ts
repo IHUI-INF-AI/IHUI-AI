@@ -1097,8 +1097,17 @@ program.hook('preAction', async () => {
     setLocale(effectiveLocale as Locale);
     if (!process.env.IHUI_LOCALE) process.env.IHUI_LOCALE = effectiveLocale;
   }
+  // 根命令 --api-url 在子命令后置形态下会被 Commander 根层吞掉；
+  // 启动期版本门/登录/更新检查都早于子命令 action,这里直接按原始 argv 兜底。
+  const argvApiUrl = (() => {
+    const argv = process.argv
+    const inlined = argv.find((a) => a.startsWith('--api-url='))
+    if (inlined) return inlined.slice('--api-url='.length)
+    const at = argv.indexOf('--api-url')
+    return at >= 0 ? argv[at + 1] : undefined
+  })()
   const cfg = resolveEffectiveConfig({
-    cliApiUrl: typeof opts.apiUrl === 'string' ? opts.apiUrl : undefined,
+    cliApiUrl: argvApiUrl || (typeof opts.apiUrl === 'string' ? opts.apiUrl : undefined),
     cliApiKey: typeof opts.apiKey === 'string' ? opts.apiKey : undefined,
   });
   setBaseUrl(cfg.apiUrl);
