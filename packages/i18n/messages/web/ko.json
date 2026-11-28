@@ -14543,6 +14543,10 @@
       "revisePrevHunk": "이전 변경",
       "reviseNextHunk": "다음 변경",
       "reviseHunkPosition": "{total}개 중 {current}번째",
+      "reviseSaveToDocs": "문서 센터에 저장",
+      "reviseSavingToDocs": "저장 중…",
+      "reviseSavedToDocs": "문서 센터에 저장됨: {name}",
+      "reviseSaveToDocsFailed": "문서 센터 저장에 실패했습니다. 잠시 후 다시 시도하세요",
       "reviseNoChanges": "AI가 수정할 내용을 찾지 못했습니다. 현재 버전이 이미 요구를 충족합니다."
     },
     "navAgent": "Agent 개발",

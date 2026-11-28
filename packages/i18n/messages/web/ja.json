@@ -14543,6 +14543,10 @@
       "revisePrevHunk": "前の変更",
       "reviseNextHunk": "次の変更",
       "reviseHunkPosition": "{total} 件中 {current} 件目",
+      "reviseSaveToDocs": "ドキュメントに保存",
+      "reviseSavingToDocs": "保存中…",
+      "reviseSavedToDocs": "ドキュメントに保存しました:{name}",
+      "reviseSaveToDocsFailed": "ドキュメントへの保存に失敗しました。後でもう一度お試しください",
       "reviseNoChanges": "AI は変更が必要な箇所を見つけませんでした。現在の版は要件を満たしています。"
     },
     "navAgent": "Agent開発",
