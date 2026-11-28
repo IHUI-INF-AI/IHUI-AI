@@ -10747,12 +10747,12 @@
       "atomicrollback": "Full-stack Rollback"
     },
     "agentPlatform": {
-      "title": "智能体 agents",
+      "title": "Agents",
       "hint": "Pick a synced community agent and test it with a real message.",
       "searchPlaceholder": "Search agents",
       "loading": "Loading…",
       "loadFailed": "Failed to load agents",
-      "empty": "No synced 智能体 agents",
+      "empty": "No synced Agents",
       "switch": "Switch",
       "loadingCapabilities": "Loading upstream capabilities…",
       "plugins": "Plugins",

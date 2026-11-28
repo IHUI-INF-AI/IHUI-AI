@@ -2134,9 +2134,9 @@
       "resetTip": "기본값으로 재설정되었습니다",
       "testSuccess": "연결 성공",
       "testFailed": "연결 실패",
-      "cozeTitle": "Coze API 구성",
+      "capabilitiesTitle": "에이전트 API 구성",
       "apiToken": "API 토큰(Token)",
-      "tokenPlaceholder": "Coze API 토큰을 입력하세요",
+      "tokenPlaceholder": "에이전트 API 토큰을 입력하세요",
       "workflowId": "워크플로 ID(Workflow ID)",
       "workflowPlaceholder": "워크플로 ID를 입력하세요",
       "saveBtn": "설정 저장",
@@ -2144,7 +2144,7 @@
       "diagnoseTitle": "네트워크 진단",
       "copied": "복사됨",
       "title": "API 설정",
-      "tokenHint": "팁: Coze 플랫폼에서 API 토큰과 워크플로 ID를 얻을 수 있습니다"
+      "tokenHint": "팁: 에이전트 플랫폼에서 API 토큰과 워크플로 ID를 얻을 수 있습니다"
     },
     "copyright": "© 2026 IHUI AI. All rights reserved."
   },
@@ -6737,14 +6737,14 @@
   },
   "apiSettings": {
     "title": "API 설정",
-    "cozeTitle": "Coze 구성",
+    "capabilitiesTitle": "에이전트 구성",
     "apiToken": "API Token",
     "tokenPlaceholder": "API Token을 입력하세요",
     "baseUrl": "인터페이스 주소",
     "botId": "Bot ID",
     "botIdPlaceholder": "Bot ID를 입력하세요",
     "timeout": "타임아웃(초)",
-    "tokenHint": "Coze 인터페이스 호출에 사용하는 액세스 토큰",
+    "tokenHint": "에이전트 인터페이스 호출에 사용하는 액세스 토큰",
     "save": "저장",
     "reset": "초기화",
     "diagnoseTitle": "연결성 진단",
@@ -6962,13 +6962,13 @@
     "price": "가격",
     "rating": "평점",
     "uses": "사용 횟수",
-    "cozeTitle": "업스트림 기능",
-    "cozePrologue": "오프닝",
-    "cozeSuggested": "추천 질문",
-    "cozePlugins": "플러그인",
-    "cozeWorkflows": "워크플로",
-    "cozeKnowledge": "지식",
-    "cozeShortcuts": "단축 명령"
+    "capabilitiesTitle": "업스트림 기능",
+    "capabilitiesPrologue": "오프닝",
+    "capabilitiesSuggested": "추천 질문",
+    "capabilitiesPlugins": "플러그인",
+    "capabilitiesWorkflows": "워크플로",
+    "capabilitiesKnowledge": "지식",
+    "capabilitiesShortcuts": "단축 명령"
   },
   "articleDetail": {
     "loadFailed": "게시글 불러오기 실패",

@@ -2134,9 +2134,9 @@
       "resetTip": "已重置為預設值",
       "testSuccess": "連線成功",
       "testFailed": "連線失敗",
-      "cozeTitle": "Coze API 配置",
+      "capabilitiesTitle": "智能体 API 配置",
       "apiToken": "API 令牌(Token)",
-      "tokenPlaceholder": "請輸入您的 Coze API 令牌",
+      "tokenPlaceholder": "請輸入您的 智能體 API 令牌",
       "workflowId": "工作流 ID(Workflow ID)",
       "workflowPlaceholder": "請輸入工作流 ID",
       "saveBtn": "儲存設定",
@@ -2144,7 +2144,7 @@
       "diagnoseTitle": "網路診斷",
       "copied": "已複製",
       "title": "API 設定",
-      "tokenHint": "提示:您可以從 Coze 平臺取得 API 令牌和工作流 ID"
+      "tokenHint": "提示:您可以從 智能體 平臺取得 API 令牌和工作流 ID"
     },
     "copyright": "© 2026 智匯 AI. 保留所有權利"
   },
@@ -6737,14 +6737,14 @@
   },
   "apiSettings": {
     "title": "API 設定",
-    "cozeTitle": "Coze 配置",
+    "capabilitiesTitle": "智能体配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "請輸入 API Token",
     "baseUrl": "介面位址",
     "botId": "Bot ID",
     "botIdPlaceholder": "請輸入 Bot ID",
     "timeout": "逾時時間(秒)",
-    "tokenHint": "用於呼叫 Coze 介面的存取權杖",
+    "tokenHint": "用於呼叫 智能體 介面的存取權杖",
     "save": "儲存",
     "reset": "重設",
     "diagnoseTitle": "連通性診斷",
@@ -6962,13 +6962,13 @@
     "price": "價格",
     "rating": "評分",
     "uses": "使用次數",
-    "cozeTitle": "上游能力",
-    "cozePrologue": "開場白",
-    "cozeSuggested": "建議問題",
-    "cozePlugins": "外掛",
-    "cozeWorkflows": "工作流",
-    "cozeKnowledge": "知識庫",
-    "cozeShortcuts": "快捷指令"
+    "capabilitiesTitle": "上游能力",
+    "capabilitiesPrologue": "開場白",
+    "capabilitiesSuggested": "建議問題",
+    "capabilitiesPlugins": "外掛",
+    "capabilitiesWorkflows": "工作流",
+    "capabilitiesKnowledge": "知識庫",
+    "capabilitiesShortcuts": "快捷指令"
   },
   "articleDetail": {
     "loadFailed": "載入文章失敗",
