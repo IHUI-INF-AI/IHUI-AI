@@ -217,7 +217,7 @@ export default function MySkillPurchasesPage() {
                         <button
                           type="button"
                           onClick={() => openRequest(item)}
-                          className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle px-3 py-1.5 text-label font-medium hover:bg-muted/40"
+                          className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-label font-medium hover:bg-muted/40"
                         >
                           <Undo2 className="h-3.5 w-3.5" />
                           {request?.status === 'rejected' ? '重新申请' : '申请退款'}
@@ -241,8 +241,24 @@ export default function MySkillPurchasesPage() {
       )}
 
       {target && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl">
+        // 2026-11-28:z-50 → z-modal(低于 AI 面板 z-sticky=990 会被盖住),对齐项目手搓 dialog 惯例
+        // (connectors/hooks-manager 同形):role/aria-modal + 遮罩点击关闭
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- 模态遮罩点击外部关闭;键盘用户通过取消按钮提供等价交互
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="申请退款"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
+          onClick={() => {
+            setTarget(null)
+            setError(null)
+          }}
+        >
+          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 仅阻止冒泡,避免点击面板内部触发遮罩关闭 */}
+          <div
+            className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2 className="text-title font-semibold">申请退款</h2>
             <p className="mt-2 text-body text-muted-foreground">
               技能「{target.skillName}」成交价 {yuan(target.priceCents)}
@@ -259,7 +275,7 @@ export default function MySkillPurchasesPage() {
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
-                className="rounded-md border border-stroke-subtle px-3 py-1.5 text-label"
+                className="rounded-md border px-3 py-1.5 text-label"
                 disabled={requestMutation.isPending}
                 onClick={() => {
                   setTarget(null)

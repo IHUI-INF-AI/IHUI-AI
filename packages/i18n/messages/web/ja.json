@@ -8998,6 +8998,30 @@
           "title": "メディアファイルの数が上限を超えています",
           "action": "添付を減らして再試行"
         },
+        "MEMORY_DREAM_FAILED": {
+          "title": "記憶の整理に失敗しました",
+          "action": "しばらくして再試行してください。続く場合は現在の会話を続けられます"
+        },
+        "MEMORY_FORGET_FAILED": {
+          "title": "記憶の削除に失敗しました",
+          "action": "しばらくして再試行してください。削除が反映されていない場合は再送信しないでください"
+        },
+        "MEMORY_PROCEDURAL_SAVE_FAILED": {
+          "title": "手順記憶の保存に失敗しました",
+          "action": "しばらくして再試行してください。この手順の結果は記録されません"
+        },
+        "MEMORY_RECALL_FAILED": {
+          "title": "記憶の読み出しに失敗しました",
+          "action": "しばらくして再試行してください。今回の回答には過去の文脈が欠ける可能性があります"
+        },
+        "MEMORY_SAVE_FAILED": {
+          "title": "記憶の保存に失敗しました",
+          "action": "しばらくして再試行してください。今回の内容は記憶されない可能性があります"
+        },
+        "MEMORY_TOPICS_FAILED": {
+          "title": "記憶トピックの読み込みに失敗しました",
+          "action": "しばらくして再試行してください。現在の会話は続けられます"
+        },
         "MISSING_DATA": {
           "title": "必須パラメータがありません",
           "action": "パラメータを補って再試行"
@@ -25060,6 +25084,23 @@
     "flowTime": "時間",
     "flowType": "タイプ",
     "flows": "取引明細",
+    "ledgerTitle": "アカウント明細",
+    "flowTabBalance": "残高",
+    "flowTabCommission": "コミッション",
+    "flowTabWithdrawal": "出金",
+    "flowStatus": "ステータス",
+    "flowFee": "手数料",
+    "flowMethod": "方法",
+    "commissionTypeRegular": "紹介報酬",
+    "commissionTypeVip": "VIP報酬",
+    "commissionTypeTrader": "トレーダー報酬",
+    "commissionTypeSkill": "スキル分配",
+    "commissionActive": "入金済み",
+    "commissionInvalid": "取消済み",
+    "withdrawStatusPending": "審査待ち",
+    "withdrawStatusProcessing": "処理中",
+    "withdrawStatusCompleted": "完了",
+    "withdrawStatusFailed": "失敗",
     "loading": "読み込み中...",
     "methodAlipay": "い",
     "methodBank": "カード",
@@ -29990,10 +30031,6 @@
   "tradeHub": {
     "title": "取引",
     "subtitle": "収益・注文・決済・会員ポイント"
-  },
-  "personalHub": {
-    "title": "マイページ",
-    "subtitle": "アカウント・お気に入り・学習・サブスクリプション"
   },
   "developerHub": {
     "title": "開発者",

@@ -84,79 +84,33 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-28**
+- 🔧 工程/其他:收敛全仓守门存量并同步跨端修复 (83edf5d26)
 - 🔧 工程/其他:补齐错误目录与工具状态五语言词包 (1873ac8e8)
-- 🐞 修复:合并后修复 chat.ts 重复导入与 usage 类型收窄 (228e33207)
-- 🔧 工程/其他:对齐协议与预算变更后的源锁断言 (7a506ede2)
-- 🐞 修复:ws-coze 计费引用提升到 try 外，修复 catch 作用域编译错误 (d0a49fcdf)
-- 🚀 新功能/改进:权威榜接入 9 个官方源并全量展示 (520f7888c)
-- 🚀 新功能/改进:/api/chat/coze/stream 切本地执行——顺带修复 uuid 列失效的存量 500 (6fcca14c8)
-- 🐞 修复:validate MCP EMA and client-credentials config fields (3ec851205)
-- 🚀 新功能/改进:complete MCP auth extensions and real-model A/B comparison (069c549a5)
-- 🚀 新功能/改进:设备执行面结构化上屏,对齐 TRAE 三端任务视图 (2e6b7791e)
-- 🐞 修复:生产 API 启动优先使用已上线工作树 (2af920ca9)
-- 🚀 新功能/改进:finish native tool loop, MCP 2026 extensions, and real-model A/B (cda68e992)
-- 🐞 修复:本地执行身份声明移至末尾（长 prompt 前置会淹没名称指令） (7d78cdd02)
-- 🚀 新功能/改进:RN 购买退款与统一账户钱包总览 (cd9fb63de)
+- 🔧 工程/其他:G-17 运营内容工具显示名五语言(21 键,含修复 9 枚存量键缺失) (8d42005570)
+- 🚀 新功能/改进:运营内容 agent 手第一腿(G-17)——公告/轮播 CRUD 接入对话 tool loop (e8e1efbcb8)
+- 🐞 修复:设备请求带指纹并豁免机器链路 CSRF，修复 claim 过期参数序列化 (695368e82b)
+- 🚀 新功能/改进:权威榜新增九源平均总榜与厂商图标 (d4de982a1a)
+- 🔧 工程/其他:干净工作树先建 .ihui-agent/tmp (a3fe30053e)
+- 🔧 工程/其他:新增 PostgreSQL 看门狗脚本 (3ba75675a8)
+- 🚀 新功能/改进:技能市场人工出款参考清单与后台视图 (73a1b43abc)
+- 🐞 修复:技能工具补齐 ITCP 契约 (76ba9d9b7c)
+- 🐞 修复:本地执行改走内部系统票据，避免普通用户被 ai-service 403 (9a6d97d219)
+- 🐞 修复:PTC runtime 改惰性加载,解除可选依赖对 CLI 构建的硬卡死 (d1bd4904dc)
+- 🐞 修复:去掉 user 首段人格复写，修复长提示词 agent 自称底层模型 (622e3404cc)
+- 🐞 修复:去掉 user 首段人格复写，修复长提示词 agent 自称底层模型 (e8f8100175)
+- 🐞 修复:PTC runtime 改惰性加载,解除可选依赖对 CLI 构建的硬卡死 (035587747a)
+- 🐞 修复:恢复异源 WS origin 覆盖 (b28ee7100d)
+- 🚀 新功能/改进:补 ihui mcp discover 用户入口 (f28084defa)
+- 🚀 新功能/改进:AI Catalog 发现与 hub 技能工具接线 (ef250ed8cb)
+- 🐞 修复:模板字符串占位名不再冒充字面量工具 (062f7e7107)
+- 🚀 新功能/改进:落地 Server Cards 与 Skills over MCP 扩展 (0648170093)
+- 🚀 新功能/改进:统一账户流水三视图与移动端收益入口 (1994cd83bb)
+- 🐞 修复:合并后修复 chat.ts 重复导入与 usage 类型收窄 (228e332075)
+- 🔧 工程/其他:对齐协议与预算变更后的源锁断言 (7a506ede2e)
+- 🚀 新功能/改进:/api/chat/coze/stream 切本地执行——顺带修复 uuid 列失效的存量 500 (6fcca14c81)
+- 🚀 新功能/改进:设备执行面结构化上屏,对齐 TRAE 三端任务视图 (2e6b7791e9)
+- 🔧 工程/其他:G-17 运营内容工具显示名五语言(21 键,含修复 9 枚存量键缺失) (f6fb6e8a3a)
 - 🚀 新功能/改进:/ws/coze/chat 本地执行接积分预扣/结算 + 会话历史落库 (ed5a640e7)
-- 🚀 新功能/改进:执行面随会话实时互通(工具卡/计划/终端三端镜像) (9f1f58834)
-- 🐞 修复:设备 diff 五语补键并收口 Coze 状态与 tab 结构守门 (5c7c01cdc)
-- 🐞 修复:本地执行人格补齐 bot 名称——Coze 人格=名称+描述，缺名导致模型自称底层模型 (c447b3191)
-- 🐞 修复:本地执行 system 人格双写 + 结构化日志（定位 prompt 取值） (2b4d8e077)
-- 🐞 修复:本地执行人格改走 system_prompt 置顶注入（messages 仅对话，避免被注入链覆盖） (3cbf0ccaf)
-- 🚀 新功能/改进:/ws/coze/chat 切本地 LLM 执行，完全弃用 Coze 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf)
-- 🔧 工程/其他:accept provenance watermark on MCP 2026 test (9d57f1794)
-- 🚀 新功能/改进:hybrid lexical + BM25 scoring, golden 49/49 and natural 48/48 unchanged (56119149a)
-- 🚀 新功能/改进:native tool protocol, PTC writable bindings, MCP 2026 stateless HTTP, depth 5 (ede83556c)
-- 🔧 工程/其他:合并远端词条后重生成派生包 (9f24f1220)
-- 🐞 修复:历史版本下载文件名带原文件名 (c82e834c2)
-- 🚀 新功能/改进:文件版本链 —— 修订稿存为新版本 + 历史回读 (8df05b1ec)
-- 🚀 新功能/改进:主 AI 主动发起修订 —— document.revise 命令 + 附件登记簿 (24ef7e05c)
-- 🚀 新功能/改进:修订稿保存后文档中心即时刷新 (ae0fab617)
-- 🚀 新功能/改进:修订稿保存支持选项目 —— 对话附件也能存进文档中心 (29bc7f6d3)
-- 🐞 修复:修订面板窄屏默认单栏 —— 手机不再横向溢出 (efe0c1aa7)
-- 🚀 新功能/改进:修订稿保存回文档中心 —— 按项目上传,原文件不动 (1a19c8dd8)
-- 🚀 新功能/改进:修订逐处导航 —— 上一处/下一处 + 当前处高亮 (683ef907d)
-- 🚀 新功能/改进:修订差异行内高亮 —— 只标真正改动的那几个字 (6c6285775)
-- 🚀 新功能/改进:多轮修订(在此稿上继续)+ 对话入口接线锁 (4f765bcb2)
-- 🚀 新功能/改进:对话侧反向驱动文档修订 —— 附件卡一键出稿 + 同一套双栏/接受驳回/导出 (b6c7b39bd)
-- 🚀 新功能/改进:文档 AI 修订稿 —— 双栏差异对比 / 逐处接受驳回 / 原格式导出 (e85f7b2d3)
-- 🐞 修复:skill-market 余下 2 处 shadow-xl + BankCard R3 配对成文 (3b3c28d33)
-- 🐞 修复:补齐五语键集并清偿 Web 存量测试壳 (7f5017c93)
-- 🔧 工程/其他:补 DevicesScreen 双端屏水印 (9de584564)
-- 🔧 工程/其他:同步自动维护 README 与移动端路由生成物 (0dddd1cb3)
-- 🐞 修复:emoji 清偿/shadow 唯一源收口/市场族墨档 hover/CTA 配对违规族(逐页分析第五批) (cf68d4ed8)
-- 🚀 新功能/改进:内容复盘展开平台贡献与直达链接 (8063f7f71)
-- 🚀 新功能/改进:文件级 diff 审批(G4)+ macOS 执行器宿主 (78f76b29c)
-- 🚀 新功能/改进:AA 详情补首答案 token、缓存写入价格与分钟级耗时 (f6bfafd67)
-- 🚀 新功能/改进:买家退款申请与运营审核闭环 (2b2a17387)
-- 🐞 修复:面板对话接通 Coze v3/chat，补 agent_id 解析、OAuth 鉴权与 SSE 事件名 (7583ac902)
-- 🐞 修复:终端等待提示带 prompt 占位并补推理默认档五语 (f574c8c8e)
-- 🔧 工程/其他:收口 13 个存量失败套件（动态高亮/胶囊/守卫/移动路由/权限） (d7397b867)
-- 🚀 新功能/改进:wire full AA metrics and LMArena categories (b36cab4f6)
-- 🚀 新功能/改进:内容复盘合并标签显示重复发布次数 (4a4fbf24c)
-- ⚡ 性能:部分重复检索只补新 schema，11 次累计 10870B→6588B (4b976e891)
-- 🔧 工程/其他:固定 48 条自然说法检索回归 (7d0c267c8)
-- 🚀 新功能/改进:中文检索补意图词与短语兜底，自然说法 hit@1 97/97 (5610e6f91)
-- 🚀 新功能/改进:内容复盘按同题同日跨平台聚合，保留平台明细 (a8baa95b7)
-- 🐞 修复:补导航五项/终端标题/选区/回合过期/审核目标/额度链接五语 (cfe1e28d1)
-- 🐞 修复:指标回收按上次采集时间轮转，未采优先，避免老内容被新内容饿死 (9cb8988ad)
-- 🔧 工程/其他:通知权限门补稳定 t/setter 并认两次补拉 (19e2421b3)
-- 🔧 工程/其他:两个发送用例补 canSendReferences 等引用门导出 (b3dc39e76)
-- 🚀 新功能/改进:卖家账户对账与佣金缺口标记 (839b9258e)
-- 🚀 新功能/改进:能力模式拒绝补结构化归因 code-mode/mode-deny (9f5f31c9e)
-- 🔧 工程/其他:扫码弹窗 lucide mock 补 Import 图标 (4c623a816)
-- 🐞 修复:web 五语补 HR 考勤同步面板 14 键 (ee50993af)
-- 🚀 新功能/改进:指标回收心跳进 scheduler 状态，生产可验证后台循环 (343abf68d)
-- 🐞 修复:agents 工作台状态色对齐 + orchestration 亮色档 + 证书描边角色化 + edu 族暗色遗漏补齐(逐页分析第四批) (0b087e533)
-- 🚀 新功能/改进:能力模式执行闸, 提示面白名单同时约束执行面 (95e2eb91c)
-- 🚀 新功能/改进:作者收益页接入提现入口 (7312a30f8)
-- 🔧 工程/其他:面板契约对齐现代词包与 19 例全绿 (8a6385ed6)
-- 🐞 修复:清偿他席收尾后释放的 3 文件 4 处描边旧名 (08b2892d3)
-- 🐞 修复:受限模式边界修正, 白名单写真实工具名, no-shell 按族禁执行 (1a1a6f6f7)
-- 🐞 修复:作者收益页兼容旧接口滚动期 (7a91425a0)
-- 🔧 工程/其他:补测试溯源水印头 (7022e81b0)
-- 🐞 修复:指标回收失败任务冷却，避免占住队首饿死后续内容 (332471ebf)
-- 🐞 修复:web 五语补 wallboard 142 键并对齐号池读数为密钥口径 (fa785a158)
 - 🐞 修复:本地执行人格改走 system_prompt 置顶注入（messages 仅对话，避免被注入链覆盖） (3cbf0ccafa)
 - 🚀 新功能/改进:/ws/coze/chat 切本地 LLM 执行，完全弃用 Coze 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf2)
 - 🔧 工程/其他:accept provenance watermark on MCP 2026 test (9d57f17940)
@@ -224,6 +178,33 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 - 🔧 工程/其他:kind 徽标断言对齐 camelCase 词键 (237fe597e4)
 - 🐞 修复:web 五语补预测编辑开关两键 (f99fc74386)
 - 🐞 修复:authoritative sync falls back to HTTPS_PROXY (8b877df2ac)
+- 🔧 工程/其他:同步自动维护 README 与移动端路由生成物 (0dddd1cb3)
+- 🚀 新功能/改进:AA 详情补首答案 token、缓存写入价格与分钟级耗时 (f6bfafd67)
+- 🚀 新功能/改进:wire full AA metrics and LMArena categories (b36cab4f6)
+- 🚀 新功能/改进:内容复盘合并标签显示重复发布次数 (4a4fbf24c)
+- ⚡ 性能:部分重复检索只补新 schema，11 次累计 10870B→6588B (4b976e891)
+- 🔧 工程/其他:固定 48 条自然说法检索回归 (7d0c267c8)
+- 🚀 新功能/改进:中文检索补意图词与短语兜底，自然说法 hit@1 97/97 (5610e6f91)
+- 🚀 新功能/改进:内容复盘按同题同日跨平台聚合，保留平台明细 (a8baa95b7)
+- 🐞 修复:补导航五项/终端标题/选区/回合过期/审核目标/额度链接五语 (cfe1e28d1)
+- 🐞 修复:指标回收按上次采集时间轮转，未采优先，避免老内容被新内容饿死 (9cb8988ad)
+- 🔧 工程/其他:通知权限门补稳定 t/setter 并认两次补拉 (19e2421b3)
+- 🔧 工程/其他:两个发送用例补 canSendReferences 等引用门导出 (b3dc39e76)
+- 🚀 新功能/改进:卖家账户对账与佣金缺口标记 (839b9258e)
+- 🚀 新功能/改进:能力模式拒绝补结构化归因 code-mode/mode-deny (9f5f31c9e)
+- 🔧 工程/其他:扫码弹窗 lucide mock 补 Import 图标 (4c623a816)
+- 🐞 修复:web 五语补 HR 考勤同步面板 14 键 (ee50993af)
+- 🚀 新功能/改进:指标回收心跳进 scheduler 状态，生产可验证后台循环 (343abf68d)
+- 🐞 修复:agents 工作台状态色对齐 + orchestration 亮色档 + 证书描边角色化 + edu 族暗色遗漏补齐(逐页分析第四批) (0b087e533)
+- 🚀 新功能/改进:能力模式执行闸, 提示面白名单同时约束执行面 (95e2eb91c)
+- 🚀 新功能/改进:作者收益页接入提现入口 (7312a30f8)
+- 🔧 工程/其他:面板契约对齐现代词包与 19 例全绿 (8a6385ed6)
+- 🐞 修复:清偿他席收尾后释放的 3 文件 4 处描边旧名 (08b2892d3)
+- 🐞 修复:受限模式边界修正, 白名单写真实工具名, no-shell 按族禁执行 (1a1a6f6f7)
+- 🐞 修复:作者收益页兼容旧接口滚动期 (7a91425a0)
+- 🔧 工程/其他:补测试溯源水印头 (7022e81b0)
+- 🐞 修复:指标回收失败任务冷却，避免占住队首饿死后续内容 (332471ebf)
+- 🐞 修复:web 五语补 wallboard 142 键并对齐号池读数为密钥口径 (fa785a158)
 - 🐞 修复:exempt public leaderboard metrics from token masking (6810e3378)
 - 🚀 新功能/改进:作者收益净值与退款明细 (6b060cf69)
 - 🔧 工程/其他:连接器回调断言对齐 query 参数实际形态 (2a60643e0)
@@ -2203,3 +2184,349 @@ Two structural gates are named here so they cannot be re-invented or bypassed si
 - 🐞 修复:预览卡图标去掉懒加载,内联 data URL 即时显示 (a14f9eef3)
 - 🐞 修复:主题色更名「芭比粉」并同步描述(五语言) (e4621ea85)
 - 🐞 修复:限定 isJoined 子查询外层 circles.id (77ccee1a6)
+
+<!-- 守门脚本索引(自动生成,供守门 89 R4 点名;按 scripts/guardian-runner.mjs 注册面为准)
+check-aasa-public-health
+check-acp-error-mapping
+check-acp-method-registration
+check-acp-three-end-contract
+check-adapter-style-parity
+check-adapter-wiring
+check-admin-gate-consistency
+check-agent-engine-parity
+check-agent-event-parity
+check-agent-status-vocabulary-parity
+check-agents-doc-size
+check-ai-panel-mount-guards
+check-ai-task-background-reference
+check-analytics-page-coverage
+check-api-client-utf8
+check-api-credential-prefix
+check-api-endpoint-delta
+check-api-failure-throw
+check-api-key-leak
+check-api-key-permission-labels
+check-api-liveness
+check-api-migration-completeness
+check-api-route-uniqueness
+check-api-routes
+check-apk-abi
+check-app-version-latest
+check-architecture-policy
+check-artifact-budget
+check-asset-path-health
+check-auth-cookie-domain-scope
+check-auth-handler-registration-parity
+check-auth-refresh-singleton
+check-authorization-column-isolation
+check-autonomy-invariants
+check-autonomy-leg-health
+check-background-task-type-parity
+check-baseline-freshness
+check-biz-day-single-source
+check-bpe-encoding-parity
+check-brand-email-channel
+check-brand-foreground
+check-button-border-color
+check-button-text-wrap
+check-bypass-landing-scope
+check-capability-catalog
+check-capability-field-not-client-supplied
+check-capability-matrix
+check-chat-element-coverage
+check-ci-failure-triage-wiring
+check-cli-i18n-parity
+check-compaction-denominator
+check-config-table-existence
+check-crash-report-redaction
+check-credential-health
+check-credential-leak-in-message
+check-credential-presence-bypass
+check-cross-end-component-props-parity
+check-cross-end-parity-drift
+check-cross-end-route-contract
+check-cross-end-screen-coverage
+check-cross-end-spec-coverage
+check-cross-store-parity
+check-csrf-exemption-shape
+check-db-blind-updatedat-set
+check-db-migration-gaps
+check-db-schema-drift
+check-ddos-guard-wiring
+check-dead-script-refs
+check-declared-carriage
+check-declared-outbound-routes
+check-declared-shortcuts
+check-dedupe
+check-design-tokens-sync
+check-desktop-cache-plaintext
+check-desktop-event-wiring
+check-desktop-installer-e2e
+check-desktop-release-discovery-budget
+check-dev-db-rotation-window
+check-diagnostic-redaction
+check-digest-name-reality
+check-direct-backend-calls
+check-dist-encoding
+check-dockerfile-copy-paths
+check-docs-public-health
+check-doom-loop-parity
+check-downloads-live-health
+check-drizzle-journal-sync
+check-e2e-coverage-gap
+check-edu-arrears-single-source
+check-egress-facts
+check-egress-ip-drift
+check-enum-default-widening
+check-enum-fallback-terminal
+check-error-attribution-single-source
+check-error-code-coverage
+check-error-code-not-text-matching
+check-error-message-bounded
+check-exemption-expiry
+check-face-empty-guard-coverage
+check-face-spec-hardcode
+check-file-size
+check-file-write-safety
+check-format-support-parity
+check-gate-face-discipline
+check-gate-owner-declaration
+check-gate-presence-exemption
+check-gate-rot
+check-gate-triggers
+check-generated-pin-face
+check-generator-resource-release
+check-git-probe-headroom
+check-git-read-timeout
+check-grafana-metric-exists
+check-guarded-write-affected
+check-guardian-review-wired
+check-hairline-separator
+check-hand-migration-snapshot
+check-head-recall-stock
+check-head-typecheck
+check-home-junctions
+check-hook-audit-health
+check-hook-chain-refs
+check-host-timezone
+check-hover-lift-single-source
+check-husky-hook-form
+check-i18n-cross-end-wording
+check-i18n-messages-exist
+check-i18n-namespace-passing
+check-i18n-parity
+check-icu-locale-support
+check-identity-principal-source
+check-image-placeholders
+check-image-source-domains
+check-immutable-guard
+check-import-integrity
+check-inbound-schema-strict
+check-index-reverse-staged
+check-index-unmerged-age
+check-inline-back-button
+check-input-border-var
+check-input-focus-feedback
+check-installer-assets
+check-killer-parity-ends
+check-knip-ratchet
+check-landed-reverts
+check-lesson-draft
+check-like-wildcard-escape
+check-line-split-parity
+check-lint-staged-stdio-pin
+check-list-cap-honesty
+check-list-predicate-has-positive-proof
+check-live-doc-duplicates
+check-live-doc-merge-recall
+check-live-doc-pathspec
+check-live-doc-references
+check-llm-provider-schema
+check-load-state-loaded-marks
+check-load-state-projection-parity
+check-lock-manifest-consistency
+check-lsp-language-table
+check-mass-deletion
+check-mcp-loopback-route-parity
+check-memory-owner-binding
+check-mention-engine-wired
+check-metric-existence
+check-migration-bookkeeping
+check-migration-from-zero
+check-migration-immutable
+check-migration-ledger-drift
+check-miniapp-build-artifacts
+check-miniapp-chrome
+check-miniapp-interaction-hygiene
+check-miniapp-mirror-fidelity
+check-miniapp-replace-antipattern
+check-miniapp-shell-form
+check-miniapp-taro-design-tokens
+check-mirror-purge-intact
+check-mjs-export-resolution
+check-mjs-syntax
+check-mobile-api-base-bake
+check-mobile-download-leg
+check-mobile-download-leg-cn
+check-mobile-rn-style-parity
+check-mobile-version-code
+check-modal-keyboard-avoid
+check-mode-permission-matrix
+check-model-capacity-parity
+check-money-display-single-source
+check-monitor-alert-vocabulary
+check-mrn-vitest-mock-alias-surface
+check-mypy
+check-native-title-tooltip
+check-nativewind-status
+check-nested-additional-properties
+check-next-env-dist
+check-no-conflict-markers
+check-no-important
+check-no-nested-git-sites-durability
+check-no-visible-spawn
+check-no-warm-border
+check-origin-guard-liveness
+check-orphan-deletion-refs
+check-overlay-zindex
+check-package-barrel-export
+check-panel-datasource-wiring
+check-panel-metric-exists
+check-parent-pollution
+check-percent-clamp-single-source
+check-permission-lease-bounded
+check-permission-mode-vocabulary
+check-pkg-installable
+check-plan-archive-monotonic
+check-plan-claims-vs-head
+check-plan-deferred-expiry
+check-plan-dup-pointer-ratchet
+check-plan-id-pool
+check-plan-line-loss
+check-plan-row-length
+check-plan-sha-form
+check-plan-sha-resolvable
+check-plan-truncated-rows
+check-plugin-manifest-integrity
+check-pool-isolation
+check-popover-trigger-data-state
+check-port-registry
+check-portal-fixed
+check-principal-consumed
+check-process-exit-attribution
+check-prod-checkout-foreign-work
+check-prod-dep-advisories
+check-project-plan-size
+check-provider-health-vocabulary
+check-ps1-bom
+check-public-admin-default
+check-push-sync
+check-pwsh-version
+check-python-import-landed
+check-qoder-session-sync-task
+check-readme-recent-containment
+check-readout-and-timer-hygiene
+check-readout-no-break
+check-redirect-target-origin-pinned
+check-registry-sync-health
+check-registry-worktree-superset
+check-relay-capacity-zero
+check-relay-queue-db-isolation
+check-replacement-chars
+check-retry-aliases
+check-rich-anchor-renderer-single-source
+check-rn-app-migration
+check-rn-compat-coverage
+check-rn-double-header
+check-rn-global-css-sync
+check-rn-host-shell-coverage
+check-rn-interaction-hygiene
+check-rn-interop-fn-style
+check-rn-readout-cell
+check-rn-type-floor
+check-root-guard-consistency
+check-root-guard-manifest-sync
+check-rounded-overflow
+check-ruff-python
+check-safe-parse
+check-screen-registration-sync
+check-shadow-single-source
+check-site-footer
+check-skip-env-promise
+check-slash-command-wired
+check-sms-channel-health
+check-solito-residue
+check-sqlite-write-paths
+check-sse-dispatch-parity
+check-sse-frame-watermark
+check-sse-no-blind-merge
+check-sse-parser-parity
+check-staged-artifacts
+check-staged-deletions
+check-staged-files
+check-staged-files-count
+check-staged-pollution
+check-staged-resurrection
+check-stale-baseline-sentinel
+check-stale-copy
+check-stale-dist
+check-stale-revert
+check-stale-stashes
+check-style-key-consumption
+check-subagent-permission-inherited
+check-sweeper-liveness
+check-tagsview-visual
+check-tailwind-class-conflict
+check-test-collection-runs
+check-theme-prop-wiring
+check-token-literal-debt
+check-token-sync-registry
+check-tool-activity-coverage
+check-tool-arg-routing-identity
+check-tool-arg-validation-wired
+check-tool-contract-declared
+check-tool-display-resolvable
+check-tool-exec-budget
+check-tool-family-registered
+check-tool-name-display-coverage
+check-tool-registry-integrity
+check-tool-schema-projection
+check-tracked-ignored
+check-truncation-accounting
+check-ts-ignore
+check-turn-ordinal-lock
+check-txn-cancel-boundary
+check-typecheck
+check-typography-face-coverage
+check-ui-react-usage
+check-ui-spec-mirror
+check-uncommitted-age
+check-upload-budget
+check-v3-62-conversation-mount
+check-verbatim-resurrection
+check-version-drift
+check-watermark-syntax
+check-web-mp-route-carriers
+check-web-portal-label-keys
+check-web-rn-copy-parity
+check-web-rn-gap-ratchet
+check-web-rn-parity
+check-web-rn-screen-parity
+check-web-rn-style-tiers
+check-web-tokens-sync
+check-wire-strictness
+check-word-table-resolvable
+check-workflow-step-order
+check-workspace-dep-links
+check-worktree-dev-banned
+check-worktree-link-integrity
+check-write-owner-predicate
+check-z-index-guard
+check-zh-term-quality
+scan-dead-i18n-keys
+scan-desktop-dead-i18n-keys
+scan-extension-dead-i18n-keys
+scan-miniapp-taro-dead-i18n-keys
+scan-mobile-rn-dead-i18n-keys
+scan-web-dead-i18n-keys
+-->
