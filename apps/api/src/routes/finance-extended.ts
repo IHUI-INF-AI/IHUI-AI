@@ -579,6 +579,7 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
             .set({
               status: 2,
               processedAt: new Date(),
+              updatedBy: request.userId ?? null,
               updatedAt: new Date(),
             })
             .where(and(eq(withdrawalFlows.id, id), eq(withdrawalFlows.status, 1)))
@@ -611,7 +612,8 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
       } else {
         const flow = existing[0]
         // P1 修复(2026-08-06): 驳回只改 status 不退还冻结,导致用户余额永久卡死。
-        // 事务内:① 条件 UPDATE pending→rejected(防并发重复驳回) ② 解冻回退(frozen -= amount, token += amount)。
+        // F-406 口径:申请时余额按毛额扣减(amount + fee),冻结只记净额;驳回必须按毛额退回,
+        // 否则 2% 手续费会在失败/驳回时凭空蒸发。
         const row = await db.transaction(async (tx) => {
           const [updated] = await tx
             .update(withdrawalFlows)
@@ -619,16 +621,18 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
               status: 3,
               rejectReason: remark,
               processedAt: new Date(),
+              updatedBy: request.userId ?? null,
               updatedAt: new Date(),
             })
             .where(and(eq(withdrawalFlows.id, id), eq(withdrawalFlows.status, 0)))
             .returning()
           if (!updated) return undefined // 已被处理或不存在
           if (flow.userId) {
+            const refundGross = flow.amount + (flow.fee ?? 0)
             const [margin] = await tx
               .update(userMargins)
               .set({
-                tokenQuantity: sql`${userMargins.tokenQuantity} + ${flow.amount}`,
+                tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
                 frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
                 updatedAt: new Date(),
               })
