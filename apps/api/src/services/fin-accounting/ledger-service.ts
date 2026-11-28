@@ -178,9 +178,10 @@ export async function archiveClient(id: string) {
       'FIN_CLIENT_HAS_LEDGER',
     )
   }
+  const changed = { status: 'closed', deletedAt: new Date() }
   const [row] = await db
     .update(finClient)
-    .set({ status: 'closed', deletedAt: new Date(), updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(finClient.id, id))
     .returning()
   return row!

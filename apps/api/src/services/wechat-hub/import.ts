@@ -247,9 +247,10 @@ export async function importWechatMessages(
     if (!conversationId || !lastAt) continue
     const current = existingByChat.get(chatId)
     if (current?.lastMessageAt && current.lastMessageAt >= lastAt) continue
+    const changed = { lastMessageAt: lastAt }
     await db
       .update(wechatHubConversations)
-      .set({ lastMessageAt: lastAt, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(eq(wechatHubConversations.id, conversationId))
   }
 

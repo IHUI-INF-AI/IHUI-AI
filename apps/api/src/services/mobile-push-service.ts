@@ -166,9 +166,10 @@ export async function sendMobilePushToUser(
 
     if (deadTokenIds.length > 0) {
       try {
+        const changed = { isActive: false }
         await db
           .update(deviceTokens)
-          .set({ isActive: false, updatedAt: new Date() })
+          .set({ ...changed, updatedAt: new Date() })
           .where(inArray(deviceTokens.id, deadTokenIds))
       } catch (err) {
         logger.warn('mobile-push: 停用死 token 失败', { err, userId: input.userId })

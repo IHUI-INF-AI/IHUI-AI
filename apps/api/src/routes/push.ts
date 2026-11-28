@@ -238,10 +238,11 @@ export function collectDeadTokens(
 async function deactivateDeadTokens(tokens: readonly string[]): Promise<number> {
   if (tokens.length === 0) return 0
   try {
+    const changed = { isActive: false }
     await db
       .update(deviceTokens)
-      .set({ isActive: false, updatedAt: new Date() })
-      .where(inArray(deviceTokens.token, [...tokens]))
+      .set({ ...changed, updatedAt: new Date() })
+      .where(and(inArray(deviceTokens.token, [...tokens]), eq(deviceTokens.isActive, true)))
     return tokens.length
   } catch (e) {
     console.warn(`[push] 失效 token 清理失败（不影响本次投递结果）: ${(e as Error).message}`)

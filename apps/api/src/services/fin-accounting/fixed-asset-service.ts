@@ -198,9 +198,10 @@ export async function disposeAsset(assetId: string, disposalPeriod: string) {
   assertPeriod(disposalPeriod, 'disposalPeriod')
   const asset = await getAsset(assetId)
   if (asset.status === 'disposed') return { ...asset, idempotent: true }
+  const changed = { status: 'disposed', disposalPeriod }
   const [row] = await db
     .update(finFixedAsset)
-    .set({ status: 'disposed', disposalPeriod, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(finFixedAsset.id, assetId))
     .returning()
   return { ...row!, idempotent: false }

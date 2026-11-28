@@ -111,7 +111,8 @@ export async function setCycleStatus(cycleId: string, status: 'open' | 'reviewin
   if (!(flow[c.status] ?? []).includes(status)) {
     throw new AppError(`周期状态 ${c.status} 不可直接到 ${status}`, 409, 'PERF_CYCLE_FLOW')
   }
-  const [row] = await db.update(hrPerfCycle).set({ status, updatedAt: new Date() }).where(eq(hrPerfCycle.id, cycleId)).returning()
+  const changed = { status }
+  const [row] = await db.update(hrPerfCycle).set({ ...changed, updatedAt: new Date() }).where(eq(hrPerfCycle.id, cycleId)).returning()
   return row!
 }
 
@@ -156,7 +157,8 @@ export async function launchReviews(cycleId: string, assignments: Array<{ employ
   // 周期自动进入 reviewing
   const firstOpen = c.status === 'open' && created.length > 0
   if (firstOpen) {
-    await db.update(hrPerfCycle).set({ status: 'reviewing', updatedAt: new Date() }).where(eq(hrPerfCycle.id, cycleId))
+    const changed = { status: 'reviewing' as const }
+    await db.update(hrPerfCycle).set({ ...changed, updatedAt: new Date() }).where(eq(hrPerfCycle.id, cycleId))
   }
   return { created: created.length, skipped, ids: created.map((r) => r.id) }
 }
@@ -231,7 +233,8 @@ export async function managerScore(
 export async function employeeDecide(id: string, actor: { employeeId?: string }, action: 'confirm' | 'refuse') {
   const review = await getReview(id)
   const tr = reviewTransition(review, { kind: 'employee', employeeId: actor.employeeId }, action)
-  const [row] = await db.update(hrPerfReview).set({ status: tr.status, updatedAt: new Date() }).where(eq(hrPerfReview.id, id)).returning()
+  const changed = { status: tr.status }
+  const [row] = await db.update(hrPerfReview).set({ ...changed, updatedAt: new Date() }).where(eq(hrPerfReview.id, id)).returning()
   await notify(review.reviewerId, action === 'refuse' ? '员工申诉退回绩效单' : '员工已确认绩效', row!.grade ?? '', id)
   return row!
 }
@@ -247,9 +250,10 @@ export async function adminReviewDecide(
   const tr = reviewTransition(review, { kind: 'admin', userId: operatorUserId ?? undefined }, action)
   const stamp = new Date().toISOString()
   const appended = `${review.note ? review.note + '\n' : ''}[admin-${action} @${stamp} op=${operatorUserId ?? '?'}] ${reason}`
+  const changed = { status: tr.status, note: appended.slice(0, 4000) }
   const [row] = await db
     .update(hrPerfReview)
-    .set({ status: tr.status, note: appended.slice(0, 4000), updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrPerfReview.id, id))
     .returning()
   await notify(review.reviewerId, `管理员代${action === 'refuse' ? '退回应确认' : '确认'}绩效单`, reason, id)
@@ -276,7 +280,9 @@ export async function closeCycle(cycleId: string) {
     .from(hrPerfReview)
     .where(and(eq(hrPerfReview.cycleId, cycleId), isNull(hrPerfReview.deletedAt)))
   assertCycleCloseable(rows, c.name)
-  const [row] = await db.update(hrPerfCycle).set({ status: 'closed', updatedAt: new Date() }).where(eq(hrPerfCycle.id, cycleId)).returning()
+  if (c.status === 'closed') return c
+  const changed = { status: 'closed' as const }
+  const [row] = await db.update(hrPerfCycle).set({ ...changed, updatedAt: new Date() }).where(eq(hrPerfCycle.id, cycleId)).returning()
   return row!
 }
 
