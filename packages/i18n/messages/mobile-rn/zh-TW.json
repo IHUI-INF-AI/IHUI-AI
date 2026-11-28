@@ -1784,7 +1784,7 @@
     "botId": "Bot ID",
     "botIdPlaceholder": "請輸入 Bot ID",
     "timeout": "逾時時間(秒)",
-    "tokenHint": "用於呼叫 Coze 介面的存取權杖",
+    "tokenHint": "用於呼叫智能體介面的存取權杖",
     "save": "儲存",
     "reset": "重設",
     "diagnoseTitle": "連通性診斷",
