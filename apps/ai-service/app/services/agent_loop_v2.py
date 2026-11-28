@@ -831,6 +831,11 @@ def _pending_approvals_for_user(user_id: str | None) -> int:
     return count
 
 
+# 浮窗注意力投递的强持有集合(asyncio 弱引用陷阱:create_task 只被事件循环弱持有,
+# 不持引用的任务可能被 GC,审批提醒静默丢失;done 回调负责摘除)。
+_BG_ATTENTION_TASKS: set[asyncio.Task[None]] = set()
+
+
 def _sync_browser_approval_attention(user_id: str | None) -> None:
     """把"有没有审批在等"投递给该用户的浏览器浮窗。
 
@@ -847,9 +852,11 @@ def _sync_browser_approval_attention(user_id: str | None) -> None:
         from . import browser_hub as _browser_hub
 
         active = _pending_approvals_for_user(user_id) > 0
-        loop.create_task(
+        attention_task = loop.create_task(
             _browser_hub.set_user_attention(user_id, "tool-approval", active)
         )
+        _BG_ATTENTION_TASKS.add(attention_task)
+        attention_task.add_done_callback(_BG_ATTENTION_TASKS.discard)
     except Exception:
         return
 
