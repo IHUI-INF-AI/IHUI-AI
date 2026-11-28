@@ -109,8 +109,16 @@ pwsh -File scripts/build-mobile-rn-release.ps1 -VersionCode 26112806 -VersionNam
 
 1. 标准脚本**整跑成功**：prebuild → patch → `assembleRelease` + `bundleRelease` → 基址回读 → 签名验收 → 体积基线，全程一次跑通（最后一次全量约 14 分钟）。
 2. AAB 已产出并通过 `jarsigner` 验签，可与 APK 一同上架/分发。
-3. 端侧模型文件仍未预置：默认 `Qwen3-1.7B-Instruct Q4_K_M`（约 1.1GB）需通过 `EXPO_PUBLIC_ON_DEVICE_MODEL_URL` 或 `importModelFromUri` 导入；仓库里没有 `.env`（只有 `.env.example`）。
-4. 真机验收 14 条用例未跑（当前 `adb devices` 无设备）；验收表见 `docs/engineering/on-device-model-rn-device-acceptance-2026-11-28.md`。
+3. 端侧模型文件已托管（1.28.1 起）：`Qwen3-1.7B-Q4_K_M.gguf`，1,107,409,472 bytes，SHA-256 `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`，GitHub Release 资产零托管费；App「设置 → 端侧模型」可下载/导入/删除/重载，安装包本身仍不含 1.1GB 模型。
+4. 真机验收 14 条用例未跑（当前 `adb devices` 无设备；本机两个 AVD 均为 x86_64，装不了 arm64 生产包）；验收表见 `docs/engineering/on-device-model-rn-device-acceptance-2026-11-28.md`。
+
+### 5.3 1.28.1 追加（端侧模型下载入口）
+
+- 版本：`1.28.1` / `26112807`，六端同步（三版本门全 exit 0）；APK/AAB 归档 `artifacts/android/ihui-ai-1.28.1-arm64-release.*`，SHA-256 见 `artifacts/android/SHA256SUMS`。
+- 构建：`.tmp/official-build15.log` 整跑成功；bundle 内已含模型下载地址串，APK 173.6 MiB、AAB 137.8 MiB、arm64 单 ABI、签名与 1.28.0 同证书。
+- 发布：固定地址已翻到 `ihui-ai-1.28.1-26112807.apk`，`app_versions latest=1.28.1/26112807`。
+- 下载源：`https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/models-qwen3-1.7b-q4-k-m-20261128/Qwen3-1.7B-Q4_K_M.gguf`；有 `EXPO_PUBLIC_ON_DEVICE_MODEL_URL` 时 env 优先，可换自建 CDN。
+- 取舍：GitHub Release 单文件 2GB 内免费，故选它；Gitee 免费版单附件仅 100MB、整仓附件 1GB，放不下 1.1GB 单文件（拆片需 App 多片合并，暂不做）。
 
 ### 5.2 门链基线红（本轮顺手修掉 7 条，剩余未修）
 

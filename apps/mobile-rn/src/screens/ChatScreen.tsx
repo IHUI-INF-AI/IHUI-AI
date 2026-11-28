@@ -258,7 +258,7 @@ import { useChatDraftSync } from '../hooks/use-chat-draft-sync'
 import { useRemoteChatSyncMessages } from '../stores/chat-sync'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab } from '../navigation/tab-utils'
-import { uiControlToolsFor } from '../lib/ui-control-tools'
+import { useOnDeviceIntent } from '../lib/on-device/use-on-device-intent'
 import { useUiTextField } from '../lib/use-ui-text-field'
 // D135:额度分档告警一行措辞(两屏共用同一份,键挂 common.*)
 import { budgetNoteText, nextBudgetLevel } from '../utils/budget-note'
@@ -713,6 +713,9 @@ export function ChatScreen() {
   const [fangdaVisible, setFangdaVisible] = useState(false)
   // 输入框键盘焦点状态(handleInputFocus/handleInputBlur 维护,供 SharedChatScreen isInputFocused 等 UI 调整)
   const [inputFocused, setInputFocused] = useState(false)
+  // 端侧模型(2026-11-28):输入停顿期预热意图分类,发送时同步读判据 —— 发送链零 await,
+  // 不会把端侧推理的耗时加到首字延迟上;模型不可用时内部自动回落关键词。
+  const onDeviceIntent = useOnDeviceIntent()
   // 功能面板/来源面板占位弹窗(对齐 Uniapp function-handle / source-handle,后续任务对接真实面板)
   const [functionPanelVisible, setFunctionPanelVisible] = useState<boolean>(false)
   /** 输入区滑出面板(对齐 Uniapp isShowIcon:辅助按钮行 + 图标按钮组,默认隐藏,
@@ -1412,7 +1415,7 @@ export function ChatScreen() {
       .map((m) => ({ role: m.role, content: m.content }))
     // AI 操控本端(2026-09-21):只对"这一句"做意图判定,system/历史不参与 ——
     // 否则提示词里的"打开/进入"字样会让每次请求都带上工具,打字机流式首字延迟被拖进 tool 往返。
-    const agentTools = uiControlToolsFor(text)
+    const agentTools = onDeviceIntent.resolveTools(text)
     // 票 68:把 payload 交出去之前复核一次档位 —— streamChat 在触达网关前仍有 await,这期间用户
     // 换了档就得跟到新档(而不是拿入口快照发新一轮);最新档为空(回填中间态)则退回入口档。
     const roundModel = resolveRoundModel(model, modelRef.current)

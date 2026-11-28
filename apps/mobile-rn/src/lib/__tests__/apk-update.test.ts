@@ -23,7 +23,7 @@ import type * as RangedDownloadModule from '../ranged-download'
 const LATEST_VERSION = (() => {
   const parts = PKG_VERSION.split('.').map((n) => Number.parseInt(n, 10) || 0)
   while (parts.length < 3) parts.push(0)
-  parts[2] += 1
+  parts[2] = (parts[2] ?? 0) + 1
   return parts.join('.')
 })()
 
