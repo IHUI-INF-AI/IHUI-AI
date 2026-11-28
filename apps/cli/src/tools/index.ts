@@ -1706,7 +1706,7 @@ async function executeToolCallInner(
     );
     if (hubAxisRejection) return hubAxisRejection;
     // 权限轴缺席时 gatePermissionAxis 整段不介入;注册声明 ask 不能因此漏问。
-    if (isAskApproval(hubTool?.registration?.approval) && !ctx.permissionAxis) {
+    if (hubTool && isAskApproval(hubTool.registration?.approval) && !ctx.permissionAxis) {
       const denied = await denyOrApproveDangerous(hubTool, call, ctx);
       if (denied) return denied;
     }

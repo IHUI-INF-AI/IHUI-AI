@@ -51,8 +51,8 @@ async function reservePointsOrNull(
 }
 
 /** 积分占用释放的静默处置:失败不影响主流程,也不把异常抛回 WS 循环。 */
-function releasePointsHoldQuietly(args: Parameters<typeof releasePointsHold>[0]): Promise<void> {
-  return releasePointsHold(args).catch(() => undefined)
+function releasePointsHoldQuietly(args: Parameters<typeof releasePointsHold>[0]): void {
+  void releasePointsHold(args).catch(() => undefined)
 }
 
 /** 读取上游错误正文的兜底:读不到就当空串,调用方只看 status + 截断正文。 */
@@ -751,7 +751,11 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
           })
           if (!resp.ok || !resp.body) {
             const errText = await readTextOrEmpty(resp)
-            await releasePointsHoldQuietly()
+            await releasePointsHoldQuietly({
+              userId,
+              source: 'llm_chat',
+              referenceId: billingReference,
+            })
             send(socket, {
               event: 'capability.error',
               message: `AI service ${resp.status}`,
@@ -842,10 +846,18 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
               server.log.error({ err: e, userId, billingReference }, 'ws-capability 积分结算失败')
             }
           } else {
-            await releasePointsHoldQuietly()
+            await releasePointsHoldQuietly({
+              userId,
+              source: 'llm_chat',
+              referenceId: billingReference,
+            })
           }
         } catch (e) {
-          await releasePointsHoldQuietly()
+          await releasePointsHoldQuietly({
+            userId,
+            source: 'llm_chat',
+            referenceId: billingReference,
+          })
           if ((e as Error).name !== 'AbortError') {
             send(socket, {
               event: 'capability.error',
@@ -983,7 +995,11 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             })
             if (!resp.ok || !resp.body) {
               const errText = await readTextOrEmpty(resp)
-              await releasePointsHoldQuietly()
+              await releasePointsHoldQuietly({
+                userId,
+                source: 'llm_chat',
+                referenceId: billingReference,
+              })
               send(socket, {
                 event: 'capability.error',
                 provider,
@@ -1081,10 +1097,18 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
                 )
               }
             } else {
-              await releasePointsHoldQuietly()
+              await releasePointsHoldQuietly({
+                userId,
+                source: 'llm_chat',
+                referenceId: billingReference,
+              })
             }
           } catch (e) {
-            await releasePointsHoldQuietly()
+            await releasePointsHoldQuietly({
+              userId,
+              source: 'llm_chat',
+              referenceId: billingReference,
+            })
             if ((e as Error).name !== 'AbortError') {
               send(socket, {
                 event: 'capability.error',
@@ -1576,7 +1600,11 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             })
           } catch (e) {
             stopHeartbeat()
-            await releasePointsHoldQuietly()
+            await releasePointsHoldQuietly({
+              userId,
+              source: 'llm_chat',
+              referenceId: billingReference,
+            })
             send(socket, {
               code: 500,
               event: 'conversation.chat.failed',
