@@ -9,7 +9,8 @@
  * 不在本门禁射程。
  *
  * 判据:
- *  T1 fontSize 裸数值 / px / rpx 字面量 / rpx(n) / toUnit(n) ⇒ 红
+ *  T1 fontSize 裸数值 / px / rpx 字面量 / rpx(n) / toUnit(n) / JSX fontSize={字面量}
+ *     / Tailwind 任意 text-[Npx|Nrpx]（text-[length:*] 属图标盒,不计）⇒ 红
  *  T2 `const *_FONT* = 数字` 的第二份字号真相 ⇒ 红
  *  T3 fontWeight 数值或 'bold'/'normal' 字面量 ⇒ 红
  *  T4 fontFamily 字符串字面量 ⇒ 红
@@ -48,6 +49,9 @@ const GLYPH_KEY_RE =
   /(glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|chevron|caret|star|diamond|bullet|mark|close)/i
 const RAW_FONT_SIZE =
   /\bfontSize\s*:\s*(?:'(\d+(?:\.\d+)?)(?:px|rpx)?'|"(\d+(?:\.\d+)?)(?:px|rpx)?"|(\d+(?:\.\d+)?)(?![\w.])|\s*rpx\s*\(\s*\d+(?:\.\d+)?\s*\)|\s*toUnit\s*\(\s*\d+(?:\.\d+)?\s*\))/
+const RAW_FONT_SIZE_JSX =
+  /\bfontSize\s*=\s*\{\s*(?:'\d+(?:\.\d+)?(?:px|rpx)?'|"\d+(?:\.\d+)?(?:px|rpx)?"|\d+(?:\.\d+)?(?![\w.])|rpx\s*\(|toUnit\s*\()/
+const RAW_TEXT_CLASS = /\btext-\[(\d+(?:\.\d+)?)(px|rpx)\]/
 const RAW_FONT_WEIGHT =
   /\bfontWeight\s*:\s*(?:'(?:\d{3}|bold|normal|bolder|lighter)'|"(?:\d{3}|bold|normal|bolder|lighter)"|(\d{3})(?![\w.]))/
 const RAW_FONT_FAMILY = /\bfontFamily\s*:\s*(?:'([^']+)'|"([^"]+)")/
@@ -117,6 +121,12 @@ function scanText(rel, text, sink = violations) {
       }
     }
 
+    const jsxSize = RAW_FONT_SIZE_JSX.exec(line)
+    if (jsxSize) sink.push({ file: rel, line: lineNo, kind: 'fontSize', value: jsxSize[0].trim() })
+
+    const textClass = RAW_TEXT_CLASS.exec(line)
+    if (textClass) sink.push({ file: rel, line: lineNo, kind: 'fontClass', value: textClass[0].trim() })
+
     const weight = RAW_FONT_WEIGHT.exec(line)
     if (weight) sink.push({ file: rel, line: lineNo, kind: 'fontWeight', value: weight[0].trim() })
 
@@ -144,6 +154,10 @@ if (process.argv.includes('--self-test')) {
     { name: 'raw rpx', text: "const s = { body: { fontSize: '28rpx' } }", want: 1 },
     { name: 'raw rpx()', text: 'const s = { body: { fontSize: rpx(28) } }', want: 1 },
     { name: 'raw toUnit()', text: 'const s = { body: { fontSize: toUnit(14) } }', want: 1 },
+    { name: 'raw jsx prop', text: 'const x = <Text fontSize={14} />', want: 1 },
+    { name: 'raw text class', text: 'const x = <Text className="text-[15px]" />', want: 1 },
+    { name: 'raw rpx text class', text: 'const x = <Text className="text-[26rpx]" />', want: 1 },
+    { name: 'icon length class', text: 'const x = <Text className="text-[length:44rpx]" />', want: 0 },
     { name: 'token size', text: 'const s = { body: { fontSize: rnType.body.size } }', want: 0 },
     { name: 'glyph key', text: 'const s = { stateGlyph: { fontSize: 26 } }', want: 0 },
     { name: 'glyph marker', text: 'const s = {\n  // @font-glyph\n  fontSize: 32,\n}', want: 0 },

@@ -484,7 +484,7 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 
 ### 第 332 项 check-typography-tokens.mjs(字体排版唯一 token;pre-commit 332 / push 332p)
 
-- **判什么**:共享屏(`packages/app/src`)、RN 壳(`apps/mobile-rn/src`)、`packages/ui-native/src`、共享 UI spec(`packages/shared/src`)、小程序(`apps/miniapp-taro/src`)里再出现 `fontSize` 裸数值 / px / rpx 字面量 / `rpx(n)` / `toUnit(n)`、`const *_FONT* = 数字`、`fontWeight` 数值或 `'bold'` / `'normal'`、`fontFamily` 字符串、`fontStyle` 字符串、`fontSize: rnGeometry.text*`,即红。唯一源:字号 `rnType` / `taroType` 的 15 档、字重 `FONT_WEIGHTS`(300–800)、字族 `RN_FONT_FAMILIES`(`sans` / `mono` / `monoIos`)、字形 `FONT_STYLES`。
+- **判什么**:共享屏(`packages/app/src`)、RN 壳(`apps/mobile-rn/src`)、`packages/ui-native/src`、共享 UI spec(`packages/shared/src`)、小程序(`apps/miniapp-taro/src`)里再出现 `fontSize` 裸数值 / px / rpx 字面量 / `rpx(n)` / `toUnit(n)` / JSX `fontSize={字面量}` / Tailwind 任意 `text-[Npx|Nrpx]`、`const *_FONT* = 数字`、`fontWeight` 数值或 `'bold'` / `'normal'`、`fontFamily` 字符串、`fontStyle` 字符串、`fontSize: rnGeometry.text*`,即红。唯一源:字号 `rnType` / `taroType` 的 15 档、字重 `FONT_WEIGHTS`(300–800)、字族 `RN_FONT_FAMILIES`(`sans` / `mono` / `monoIos`)、字形 `FONT_STYLES`。
 - **豁免**:图标 / emoji / 头像首字母 / logo / 装饰符等字形盒不是文字号阶,按 style key(`glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|close` 等)或 `@font-glyph` 显式标注豁免;门会打印豁免条数,豁免不等于文字排版合规。Web 侧字号由 Tailwind / `globals.css` 的 `--text-*` / `--font-*` 体系承载,不在本门射程。
 - **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;门体自带 `--self-test`(18 个正反样本)。现读 `TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 24 glyph-box exemptions)`。
 - **出口**:`node scripts/check-typography-tokens.mjs [--staged|--worktree|--self-test]`。提交面编号 `332`,push 面编号 `332p`;应急 `HUSKY_SKIP_TYPOGRAPHY=1`。

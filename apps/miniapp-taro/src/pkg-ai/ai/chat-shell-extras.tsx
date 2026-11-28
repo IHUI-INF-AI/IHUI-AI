@@ -498,7 +498,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           ariaLabel={t('slashCmd.paletteTitle')}
           onClick={() => setInputValue('/')}
         >
-          <Text className="text-[26rpx] font-semibold text-muted-foreground">/</Text>
+          <Text className="font-semibold text-muted-foreground" style={{ fontSize: taroType.bodySm.fontSize }}>/</Text>
         </View>
         <Image
           ariaLabel={t('ai.materialPopup.title')}

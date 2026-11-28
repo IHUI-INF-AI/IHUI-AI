@@ -50,9 +50,9 @@
 新增 `scripts/check-typography-tokens.mjs`(pre-commit 332 / push 332p):
 
 - **射程**:`packages/app/src`、`apps/mobile-rn/src`、`packages/ui-native/src`、`packages/shared/src`、`apps/miniapp-taro/src`。
-- **红**:`fontSize` 裸数值 / `px` / `rpx` 字面量 / `rpx(n)` / `toUnit(n)`;`const *_FONT* = 数字`;`fontWeight` 数值或 `'bold'`/`'normal'`;`fontFamily` 字符串;`fontStyle` 字符串;`fontSize: rnGeometry.text*`。
+- **红**:`fontSize` 裸数值 / `px` / `rpx` 字面量 / `rpx(n)` / `toUnit(n)` / JSX `fontSize={字面量}` / Tailwind 任意 `text-[Npx|Nrpx]`;`const *_FONT* = 数字`;`fontWeight` 数值或 `'bold'`/`'normal'`;`fontFamily` 字符串;`fontStyle` 字符串;`fontSize: rnGeometry.text*`。
 - **豁免**:图标、emoji、头像首字母、logo、装饰符等字形盒不是文字号阶,按 style key(`glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|close` 等)或 `@font-glyph` 标注豁免;门打印豁免条数,豁免不等于文字排版合规。
-- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;自带 `--self-test` 18 个正反样本。
+- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;自带 `--self-test` 22 个正反样本。
 - **现读**:`TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 24 glyph-box exemptions, face=worktree)`。
 - **接线**:`scripts/guardian-runner.mjs` 注册 332/332p;`docs/GATEKEEPERS.md` 增条目与汇总表;根护栏清单重封。
 
@@ -68,11 +68,12 @@
 | `pnpm --filter @ihui/miniapp-taro typecheck` | 0 |
 | `node scripts/check-typography-tokens.mjs --worktree` | PASS(0 裸值,24 字形豁免) |
 | `node scripts/check-rn-type-floor.mjs --worktree` | 0 低于地板;T2 有档不取档由 3 降到 1 |
-| `GUARDIAN_SELFTEST_ONLY=332 node scripts/guardian-runner.mjs --self-test` | PASS(1/1 门,18 样本) |
+| `GUARDIAN_SELFTEST_ONLY=332 node scripts/guardian-runner.mjs --self-test` | PASS(1/1 门,22 样本) |
 
 ## 6. 边界
 
 - **Web 未纳入本轮**:`apps/web` 的字号由 Tailwind `text-*` 与 `globals.css` 的 `--text-*` / `--font-*` 体系承载,不在 332 射程。跨端字号比对的共享源仍是 `TYPE_STEPS`。
 - **字形盒不套文字档**:图标/emoji 的 26/32/36/48/56/64 不是 `TYPE_STEPS` 档位,强行套档会改变图标视觉;门按字形盒豁免并保留审计条数。
 - **`lineHeight` 未强制收口**:本轮只判 `fontSize` / `fontWeight` / `fontFamily` / `fontStyle`。大量既有行高是为具体屏调过的,统一改会引发布局漂移;行高继续随 `rnType.<档>` 的 `lineHeight` 走,未单独设门。
+- **字体类未强制收口**:NativeWind 的 Tailwind `text-[Npx|Nrpx]` 已纳入 332;`text-[length:*]` 属图标盒,保留给图标尺寸。
 - **视觉未重跑 H5 实拍**:本轮只改字体取值来源,档值与迁移前逐处等值(低于地板的 9px/18rpx/rpx(11–13) 例外,已收到 badge 10);控件高度 H5 三张截图仍可复验控件层,字体层建议后续补一轮视觉走查。
