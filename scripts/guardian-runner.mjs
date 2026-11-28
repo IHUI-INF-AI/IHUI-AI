@@ -135,7 +135,7 @@ const checks = [
     args: ['--staged'],
     // 全量档必须退回脚本默认的工作树全量面:沿用 --staged 会在空索引上判成"无输入"
     // (不是红,但也不是绿)。2026-11-28 全量 364 实测 2h 因此落未判定。
-    fullFaceArgs: [],
+    fullFaceArgs: ['--worktree'],
     mode: 'blocking',
     stagedTriggers: [
       'apps/web/',
@@ -168,7 +168,7 @@ const checks = [
     script: 'check-i18n-placeholder-arity.mjs',
     args: ['--staged'],
     // 同上:全量档走脚本默认工作树面,别在空索引上落未判定。
-    fullFaceArgs: [],
+    fullFaceArgs: ['--worktree'],
     mode: 'blocking',
     stagedTriggers: [
       'apps/web/',
