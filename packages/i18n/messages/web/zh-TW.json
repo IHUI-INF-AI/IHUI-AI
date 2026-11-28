@@ -14482,6 +14482,10 @@
       "reviseSavingToDocs": "儲存中…",
       "reviseSavedToDocs": "已儲存到文件中心:{name}",
       "reviseSaveToDocsFailed": "儲存到文件中心失敗,請稍後重試",
+      "revisePickProject": "選擇專案",
+      "reviseLoadingProjects": "載入專案中…",
+      "reviseSaveConfirm": "儲存",
+      "reviseNoProjects": "尚無專案,請先在工作區建立專案",
       "reviseNoChanges": "AI 沒有給出需要修改的內容，目前版本已符合要求。"
     },
     "navAgent": "Agent 開發",

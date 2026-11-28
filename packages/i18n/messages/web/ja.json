@@ -14547,6 +14547,10 @@
       "reviseSavingToDocs": "保存中…",
       "reviseSavedToDocs": "ドキュメントに保存しました:{name}",
       "reviseSaveToDocsFailed": "ドキュメントへの保存に失敗しました。後でもう一度お試しください",
+      "revisePickProject": "プロジェクトを選択",
+      "reviseLoadingProjects": "プロジェクトを読み込み中…",
+      "reviseSaveConfirm": "保存",
+      "reviseNoProjects": "プロジェクトがありません。先にワークスペースで作成してください",
       "reviseNoChanges": "AI は変更が必要な箇所を見つけませんでした。現在の版は要件を満たしています。"
     },
     "navAgent": "Agent開発",

@@ -14473,6 +14473,10 @@
       "reviseSavingToDocs": "Saving…",
       "reviseSavedToDocs": "Saved to docs: {name}",
       "reviseSaveToDocsFailed": "Failed to save to docs, please retry later",
+      "revisePickProject": "Choose project",
+      "reviseLoadingProjects": "Loading projects…",
+      "reviseSaveConfirm": "Save",
+      "reviseNoProjects": "No projects yet — create one in the workspace first",
       "reviseNoChanges": "AI found nothing to change; the current version already meets the requirements."
     },
     "navAgent": "Agent Development",
