@@ -5298,7 +5298,8 @@
             "id": "ID",
             "reviewer": "審査者",
             "status": "ステータス",
-            "user": "ユーザー"
+            "user": "ユーザー",
+            "paymentNo": "レシート番号"
           },
           "noData": "引き出し詳細なし",
           "reject": "却下",
@@ -5315,17 +5316,29 @@
             "createdAt": "作成日時",
             "reviewer": "審査者",
             "status": "ステータス",
-            "user": "ユーザー"
+            "user": "ユーザー",
+            "paymentNo": "レシート番号"
           },
           "toast": {
             "created": "引き出し詳細を作成しました",
             "deleted": "引き出し詳細を削除しました",
             "reviewed": "審査完了",
-            "updated": "引き出し詳細を更新しました"
+            "updated": "引き出し詳細を更新しました",
+            "completed": "出金完了を登録しました"
           },
           "validation": {
             "userRequired": "ユーザーを入力してください"
-          }
+          },
+          "complete": {
+            "action": "出金済みを登録",
+            "title": "出金レシートの登録",
+            "description": "この出金がオフラインで送金済みであることを確認します。登録後、出金は完了になります。",
+            "receiptNo": "レシート/取引番号",
+            "receiptPlaceholder": "銀行取引番号やAlipay送金番号など",
+            "warning": "レシート番号は出金台帳に記録されます。同じ番号は2件の出金に使えません。",
+            "confirm": "送金済みを確認"
+          },
+          "receiptRequired": "4文字以上のレシート番号を入力してください"
         },
         "export": "エクスポート",
         "flow": {

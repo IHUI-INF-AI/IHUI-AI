@@ -59,10 +59,12 @@ export function WithdrawalDetailTable(props: Props) {
     dTotalPages,
     dLoading,
     auditMut,
+    completeMut,
     openCreateDetail,
     openEditDetail,
     handleDeleteDetail,
     openReview,
+    openComplete,
     handleResetDetail,
   } = props
 
@@ -180,6 +182,7 @@ export function WithdrawalDetailTable(props: Props) {
               <th className="px-4 py-2.5 font-medium">{t('withdrawals.detail.table.amount')}</th>
               <th className="px-4 py-2.5 font-medium">{t('withdrawals.detail.table.channel')}</th>
               <th className="px-4 py-2.5 font-medium">{t('withdrawals.detail.table.account')}</th>
+              <th className="px-4 py-2.5 font-medium">{t('withdrawals.detail.table.paymentNo')}</th>
               <th className="px-4 py-2.5 font-medium">{t('withdrawals.detail.table.status')}</th>
               <th className="px-4 py-2.5 font-medium">{t('withdrawals.detail.table.reviewer')}</th>
               <th className="px-4 py-2.5 font-medium">{t('withdrawals.detail.table.createdAt')}</th>
@@ -191,13 +194,13 @@ export function WithdrawalDetailTable(props: Props) {
           <tbody>
             {dLoading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 </td>
               </tr>
             ) : dList.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">
                   {t('withdrawals.detail.noData')}
                 </td>
               </tr>
@@ -209,6 +212,9 @@ export function WithdrawalDetailTable(props: Props) {
                   <td className="px-4 py-2.5">{t(CHANNEL_LABEL[w.channel] ?? '')}</td>
                   <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
                     {w.account}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
+                    {w.paymentNo ?? '-'}
                   </td>
                   <td className="px-4 py-2.5">
                     <span
@@ -227,6 +233,19 @@ export function WithdrawalDetailTable(props: Props) {
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <div className="flex justify-end gap-1">
+                      {w.status === 'approved' && (
+                        <HasPermi code="ai:withdrawaldetail:edit">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={completeMut.isPending}
+                            onClick={() => openComplete(w)}
+                          >
+                            <Check className="h-3.5 w-3.5 text-sky-600" />
+                            {t('withdrawals.detail.complete.action')}
+                          </Button>
+                        </HasPermi>
+                      )}
                       {w.status === 'pending' && (
                         <>
                           <Button
