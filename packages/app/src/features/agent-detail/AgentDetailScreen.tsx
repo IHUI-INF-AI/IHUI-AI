@@ -88,20 +88,20 @@ export function AgentDetailScreen({
             : `¥${(typeof item.price === 'number' && Number.isFinite(item.price) ? item.price : 0).toFixed(2)}`}
         </Text>
       </View>
-      {item.cozePublic ? (
+      {item.agentPublic ? (
         <View style={styles.cozeCard}>
           <Text style={styles.cozeTitle}>{t('agentDetail.cozeTitle')}</Text>
-          {item.cozePublic.prologue ? (
+          {item.agentPublic.prologue ? (
             <>
               <Text style={styles.cozeLabel}>{t('agentDetail.cozePrologue')}</Text>
-              <Text style={styles.cozeValue}>{item.cozePublic.prologue}</Text>
+              <Text style={styles.cozeValue}>{item.agentPublic.prologue}</Text>
             </>
           ) : null}
-          {item.cozePublic.suggestedQuestions?.length ? (
+          {item.agentPublic.suggestedQuestions?.length ? (
             <>
               <Text style={styles.cozeLabel}>{t('agentDetail.cozeSuggested')}</Text>
               <View style={styles.chipRow}>
-                {item.cozePublic.suggestedQuestions.map((q) => (
+                {item.agentPublic.suggestedQuestions.map((q) => (
                   <View key={q} style={styles.chip}>
                     <Text style={styles.chipText}>{q}</Text>
                   </View>
@@ -109,10 +109,10 @@ export function AgentDetailScreen({
               </View>
             </>
           ) : null}
-          {item.cozePublic.plugins?.length ? (
+          {item.agentPublic.plugins?.length ? (
             <>
               <Text style={styles.cozeLabel}>{t('agentDetail.cozePlugins')}</Text>
-              {item.cozePublic.plugins.map((p, idx) => (
+              {item.agentPublic.plugins.map((p, idx) => (
                 <Text key={`${p.name ?? 'plugin'}-${idx}`} style={styles.cozeValue}>
                   {p.name ?? '—'}
                   {p.tools.length > 0
@@ -122,30 +122,30 @@ export function AgentDetailScreen({
               ))}
             </>
           ) : null}
-          {item.cozePublic.workflows?.length ? (
+          {item.agentPublic.workflows?.length ? (
             <>
               <Text style={styles.cozeLabel}>{t('agentDetail.cozeWorkflows')}</Text>
-              {item.cozePublic.workflows.map((w, idx) => (
+              {item.agentPublic.workflows.map((w, idx) => (
                 <Text key={`${w.name ?? 'workflow'}-${idx}`} style={styles.cozeValue}>
                   {w.name ?? '—'}
                 </Text>
               ))}
             </>
           ) : null}
-          {item.cozePublic.knowledge?.length ? (
+          {item.agentPublic.knowledge?.length ? (
             <>
               <Text style={styles.cozeLabel}>{t('agentDetail.cozeKnowledge')}</Text>
-              {item.cozePublic.knowledge.map((k, idx) => (
+              {item.agentPublic.knowledge.map((k, idx) => (
                 <Text key={`${k.name ?? 'knowledge'}-${idx}`} style={styles.cozeValue}>
                   {k.name ?? '—'}
                 </Text>
               ))}
             </>
           ) : null}
-          {item.cozePublic.shortcutCommands?.length ? (
+          {item.agentPublic.shortcutCommands?.length ? (
             <>
               <Text style={styles.cozeLabel}>{t('agentDetail.cozeShortcuts')}</Text>
-              {item.cozePublic.shortcutCommands.map((s, idx) => (
+              {item.agentPublic.shortcutCommands.map((s, idx) => (
                 <Text key={`${s.command ?? s.name ?? 'shortcut'}-${idx}`} style={styles.cozeValue}>
                   {s.command ? `/${s.command}` : (s.name ?? '—')}
                   {s.description ? ` · ${s.description}` : ''}

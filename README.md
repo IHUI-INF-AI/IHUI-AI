@@ -83,7 +83,16 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-11-29**
+- 🐞 修复:驳回/失败按毛额退款，手续费不再蒸发 (2ad506593)
+- 🐞 修复:设备配对 --api-url 增加原始 argv 兜底，启动期版本门同步使用该地址 (97b9cda3b)
+- 🐞 修复:并发撞回单唯一索引返回 409 而非 500 (bffdabf55)
+- 🐞 修复:回单号加存储层唯一索引，兜住并发重复付款 (e1f540f43)
+- 🚀 新功能/改进:线下出款回单登记，已审批单可置完成并防回单复用 (9af6f5b92)
+- 🔧 工程/其他:Top-5 线性重排把隐藏集 Top-1 抬到 60.3%，证明手工特征到顶 (485f54eb1)
+
 **2026-11-28**
+- 🐞 修复:收窄运营内容工具名单 includes 的入参类型，修复 Web 构建 TS2345 (7f72e52fe)
 - 🔧 工程/其他:隐藏集复验推翻别名 100% 结论；中英词典只改文档把 Top-5 做到 93.5% (5b5c139bd)
 - 🐞 修复:结算月份边界按 ISO 字符串传参，修复作者结算 500 (feaf0cda2)
 - 🐞 修复:macOS Universal tool-host 双架构编译 + lipo 合并 (d5b3d62c6)
