@@ -85,6 +85,11 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-28**
+- 🚀 新功能/改进:回放腿分块续发,大会话全文进新号不再截断 (a5b7e038dd)
+- 📚 文档:结清 G-17 运营内容 agent 委托工具(完成即删) (bc23a15aad)
+- 📚 文档:登记运营内容 agent 委托工具任务(进行中@2026-11-28/ZCode) (9f9502bcea)
+- 🐞 修复:keep UPTXNAXN as formatted JS, avoid TS-side .js resolves that re-opened D6 (3394b7d3a1)
+- 🐞 修复:close G-204 D2/D6, fix SKIP_DIR coverage false positive, document skin gate (R4) (7535ccf732)
 - 🔧 工程/其他:restore local snapshot after gitdir metadata loss (original HEAD a613f7a4) (be7a7082ff)
 
 **2026-11-27**
@@ -1792,6 +1797,19 @@ Publish-line cookie probing (`services/publish/cookie_refresh_daemon.py`) and AI
 - **Alert outlet**: the site-wide `notifications` table, **one aggregated notification per owner per round** (19 accounts expiring at once must not send 19 messages — users then mute it and never see the real one); non-uuid owners such as `probe-user` are dropped and counted, because one bad owner aborts the whole batch insert; a missing table is reported as a warning rather than pretended delivered. `KEEPALIVE_ALERT_WEBHOOK` adds an extra leg. The whole path is fail-open — a failed notification never interrupts keepalive.
 - **Switches**: `KEEPALIVE_ENABLED`, inherited from `COOKIE_REFRESH_ENABLED` / `CHECKIN_CRON_ENABLED` when unset; `resolve_config()` re-reads every round, so an `.env` change takes effect on the next round without a restart. Related defaults: `INTERVAL_HOURS`=6, `RETRY_MAX`=3, `RETRY_BASE_SECONDS`=300, `RETRY_CAP_SECONDS`=21600, `ALERT_AFTER_FAILURES`=3, `ALERT_REPEAT_HOURS`=24, `EXPIRE_WARN_DAYS`=3, `ALERT_INAPP`=true, `PROBE_CONCURRENCY`=4, `EVENT_RETENTION_DAYS`=90.
 - **Bounds**: it judges credential liveness only — publishing still belongs to the publish scheduler and daily check-in to `checkin_scheduler`, otherwise one account gets hit by two writers at once. Front end: `apps/web/src/components/publish/KeepaliveCenterPanel.tsx` on `/publish/accounts`; client wrappers in `packages/api-client/src/endpoints/keepalive.ts`.
+### Ops content tools in chat (added 2026-11-28 — G-17)
+Site operators can now manage announcements and carousels from the chat itself instead of switching to the admin console. Six purpose-built tools are registered into the AI tool loop (`apps/ai-service/app/services/ops_content_tools.py`, loaded at startup in `app/main.py`): `announce_list` / `carousel_list` (read) and `announce_create` / `announce_update` / `carousel_create` / `carousel_update` (write). Say "发一条公告说今晚维护" or "把首页轮播图下架" and the agent drafts the change.
+| Tool | Danger tier | What it does |
+| ---- | ----------- | ------------ |
+| `announce_list` | read | List announcements (page/pageSize/title/isPublished filters; drafts via `isPublished=false`) |
+| `announce_create` | high → approval card | Create an announcement (`title`+`content` required; `type`/`isPinned`/`isPublished` optional) |
+| `announce_update` | high → approval card | Partial update / publish toggle by announcement id |
+| `carousel_list` | read | List carousels with position/status |
+| `carousel_create` | high → approval card | Create a carousel entry (position/imageUrl/linkUrl/sort/status) |
+| `carousel_update` | high → approval card | Partial update — typical use: `status` on/off shelf |
+- **Execution shape is browser-delegated, never server-side**: the api admin surface (`requireAdmin`) deliberately refuses internal service identities (`includeInternalChannel: false`), so the tools are members of `llm.py::_ADMIN_DELEGATE_TOOLS` and are delegated to the browser even without a workspace context (the `_ADMIN_DELEGATE_TOOLS` branch relaxes the `workspace_context` requirement for this family only). The web executor (`apps/web/src/lib/admin-content-ops.ts` → shared `executeAdminContentTool`) replays the call against the existing admin endpoints **with the signed-in user's own session** — the agent never gains privileges beyond the human who approved it, and non-admins get a clean 403 back as tool result.
+- **Advertising is intent-gated**: the keyword table lives in one place (`@ihui/shared/chat/ops-content-intent.ts`); web merges `opsContentToolsFor(text)` into `agentTools` on both send paths. Plain chat stays tool-free (typewriter streaming preserved); RN/desktop do not advertise these names, so the model never sees them there. Display names are registered in `tool-display.ts` + five languages (`taskStatus.toolAnnounce*` / `toolCarousel*`).
+- **Pinned by tests**: `apps/ai-service/tests/test_ops_content_tools.py` (registration idempotency, schema shape, danger tiers, delegate-set ↔ module-set equality, admin matrix coverage, fail-closed local handler) and `packages/shared/src/chat/__tests__/ops-content-intent.test.ts` (intent/tool-name agreement, read-vs-write gating, no delete verbs — deletion stays in the admin console).
 ## 🚀 Quick start
 ```bash
 git clone https://github.com/IHUI-INF-AI/IHUI-AI.git
