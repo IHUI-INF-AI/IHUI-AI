@@ -115,13 +115,25 @@ vi.mock('../src/db/index.js', async () => {
     update: (table: unknown) => ({
       set: (values: Record<string, unknown>) => ({
         where: (condition: unknown) => {
-          const rows =
-            tableName(table) === 'user_margins' ? applyMarginUpdate(values, condition) : []
+          const name = tableName(table)
+          let rows: unknown[] = []
+          if (name === 'user_margins') rows = applyMarginUpdate(values, condition)
+          if (name === 'withdrawal_flows') {
+            const ids = stringsIn(condition)
+            const nums = numbersIn(condition)
+            const flow = H.flows.find(
+              (f) => ids.includes(f.id as string) && nums.includes(f.status as number),
+            )
+            if (flow) {
+              Object.assign(flow, values)
+              rows = [{ ...flow }]
+            }
+          }
           const pending = Promise.resolve(rows) as Promise<unknown[]> & {
             returning: (selector?: unknown) => Promise<unknown[]>
           }
           pending.returning = async (selector?: unknown) => {
-            if (tableName(table) !== 'user_margins' || !selector) return rows
+            if (name !== 'user_margins' || !selector) return rows
             return rows.map((r) => ({
               tokenQuantity: (r as { tokenQuantity: number }).tokenQuantity,
             }))
@@ -323,5 +335,33 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     expect(res.json().code).toBe(409)
     expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 300 })
     expect(H.flows).toHaveLength(1)
+  })
+
+  it('⑦ 驳回 pending:按毛额(到账额+手续费)退款,手续费不蒸发', async () => {
+    // 申请 306：可用扣 306，冻结 300，手续费 6；驳回必须退 306，而不是只退 300。
+    H.margin = { tokenQuantity: 694, frozenQuantity: 300 }
+    H.flows = [
+      {
+        id: '66666666-6666-4666-8666-666666666666',
+        userId: H.userId,
+        amount: 300,
+        fee: 6,
+        originalAmount: 306,
+        status: 0,
+      },
+    ]
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/admin/shop/withdrawals/66666666-6666-4666-8666-666666666666/reject',
+      headers: AUTH,
+      payload: { notes: '账户异常' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toMatchObject({ status: 'rejected' })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
+    expect(H.flows[0]!.status).toBe(3)
+    expect(H.flows[0]!.rejectReason).toBe('账户异常')
   })
 })

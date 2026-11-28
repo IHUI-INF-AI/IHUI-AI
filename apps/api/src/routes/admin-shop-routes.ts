@@ -572,6 +572,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .set({
             status: WITHDRAWAL_INT.approved,
             processedAt: new Date(),
+            updatedBy: request.userId ?? null,
             updatedAt: new Date(),
           })
           .where(
@@ -635,22 +636,31 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
         .limit(1)
       if (used) return reply.status(409).send(error(409, '该回单号已被其他提现单使用'))
 
-      const [updated] = await db
-        .update(withdrawalFlows)
-        .set({
-          status: WITHDRAWAL_INT.completed,
-          paymentNo,
-          processedAt: new Date(),
-          updatedBy: request.userId ?? null,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(withdrawalFlows.id, p.data.id),
-            eq(withdrawalFlows.status, WITHDRAWAL_INT.approved),
-          ),
-        )
-        .returning()
+      let updated: { id: string } | undefined
+      try {
+        const rows = await db
+          .update(withdrawalFlows)
+          .set({
+            status: WITHDRAWAL_INT.completed,
+            paymentNo,
+            processedAt: new Date(),
+            updatedBy: request.userId ?? null,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(withdrawalFlows.id, p.data.id),
+              eq(withdrawalFlows.status, WITHDRAWAL_INT.approved),
+            ),
+          )
+          .returning()
+        updated = rows[0]
+      } catch (err) {
+        // 存储层唯一索引兜底：另一笔并发登记抢先写入同一回单号时，转成可读 409 而不是 500。
+        if ((err as { code?: string }).code === '23505')
+          return reply.status(409).send(error(409, '该回单号已被其他提现单使用'))
+        throw err
+      }
       if (updated) {
         return reply.send(
           success({ id: updated.id, status: 'completed', paymentNo, idempotent: false }),
@@ -687,7 +697,8 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       const b = z.object({ notes: z.string().max(500).optional() }).safeParse(request.body)
       if (!b.success) return reply.status(400).send(error(400, '参数错误'))
       // P1 修复(2026-08-06): 驳回只改 status 不退还冻结,导致用户余额永久卡死。
-      // 事务内:① 条件 UPDATE pending→rejected(防并发重复驳回) ② 解冻回退(frozen -= amount, token += amount)。
+      // F-406 口径:申请时余额按毛额扣减(amount + fee),冻结只记净额;驳回必须按毛额退回,
+      // 否则 2% 手续费会在失败/驳回时凭空蒸发。
       const row = await db.transaction(async (tx) => {
         const [flow] = await tx
           .update(withdrawalFlows)
@@ -695,6 +706,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
             status: WITHDRAWAL_INT.rejected,
             rejectReason: b.data.notes ?? null,
             processedAt: new Date(),
+            updatedBy: request.userId ?? null,
             updatedAt: new Date(),
           })
           .where(
@@ -706,10 +718,11 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .returning()
         if (!flow) return undefined // 已被处理或不存在
         if (flow.userId) {
+          const refundGross = flow.amount + (flow.fee ?? 0)
           const [margin] = await tx
             .update(userMargins)
             .set({
-              tokenQuantity: sql`${userMargins.tokenQuantity} + ${flow.amount}`,
+              tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
               frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
               updatedAt: new Date(),
             })
