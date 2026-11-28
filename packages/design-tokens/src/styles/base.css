@@ -13,7 +13,7 @@
  * 内容:
  * - margin/padding/width/height reset(html/body 100% height 用于 flex 布局)
  * - font-family(统一字体回退栈,优先 var(--font-sans),降级中文优先栈)
- * - font-size: 14px(仅 body/page,不含 html — web/extension 的 html font-size 不同,
+ * - font-size: var(--text-body)(仅 body/page,取字号令牌;未定义时回落 14px — web/extension 的 html font-size 不同,
  *   web 16px(browser default)/extension 14px(本地 override),统一 html font-size 会破坏 rem 单位)
  * - background-color / color(绑定 --color-background / --color-foreground)
  *
@@ -52,7 +52,66 @@ page {
 
 body,
 page {
-  font-size: 14px;
+  font-size: var(--text-body, 14px);
+}
+
+/**
+ * 字号档运行期变量 —— 必须落在真实选择器上,不能只写 `@theme static`。
+ *
+ * H5/微信实测:`@theme static` 经 Taro 产物后只是未知 at-rule,里面的自定义属性不会挂到根上,
+ * 页面 CSS 里的 `var(--text-body)` 全部取空、退回 Taro 根字号 20.8px。故这里再落一份真实变量:
+ *   - web / extension / H5 走 `:root`(值为逻辑 px,与 `TYPE_STEPS.<档>.size` 逐字同值)
+ *   - 小程序走 `page`;WXSS 的 pxtransform 按 designWidth 750 把 10px → 20rpx,
+ *     与 `taroType` 的 2 倍换算同一结果
+ * 值是 `TYPE_STEPS` 的派生态,不是第二套档位;`typography-css-vars.test.ts` 逐档对账,改档不跟随即红。
+ */
+:root,
+page {
+  --text-badge: 10px;
+  --text-badge--line-height: 12px;
+  --text-badge--font-weight: 600;
+  --text-caption: 11px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 400;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+  --text-label--font-weight: 400;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-body-sm--font-weight: 400;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-body--font-weight: 400;
+  --text-strong: 15px;
+  --text-strong--line-height: 22px;
+  --text-strong--font-weight: 500;
+  --text-title: 16px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 600;
+  --text-title-lg: 17px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--font-weight: 600;
+  --text-subtitle: 18px;
+  --text-subtitle--line-height: 26px;
+  --text-subtitle--font-weight: 600;
+  --text-heading-sm: 19px;
+  --text-heading-sm--line-height: 28px;
+  --text-heading-sm--font-weight: 700;
+  --text-heading: 20px;
+  --text-heading--line-height: 28px;
+  --text-heading--font-weight: 700;
+  --text-headline: 22px;
+  --text-headline--line-height: 30px;
+  --text-headline--font-weight: 700;
+  --text-display: 24px;
+  --text-display--line-height: 32px;
+  --text-display--font-weight: 700;
+  --text-display-xl: 28px;
+  --text-display-xl--line-height: 36px;
+  --text-display-xl--font-weight: 700;
+  --text-display-lg: 30px;
+  --text-display-lg--line-height: 38px;
+  --text-display-lg--font-weight: 700;
 }
 
 /**

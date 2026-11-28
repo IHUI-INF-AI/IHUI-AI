@@ -120,8 +120,39 @@ export const RN_FONT_FAMILIES = {
   monoIos: 'Menlo',
 } as const
 
-/** RN / 共享包侧消费入口:Text style 里写 `{ ...rnType.body }` */
-export const rnType = TYPE_STEPS
+/**
+ * RN / 共享包侧消费入口:Text style 里写 `{ ...rnType.body }`。
+ *
+ * ⚠️ 形状纪律(2026-11-28 H5 实拍补):`rnType` 必须直接产出 RN style 键
+ * `{ fontSize, lineHeight, fontWeight }` —— 不是内部表键 `{ size, lineHeight, weight }`。
+ * 旧实现 `rnType = TYPE_STEPS` 把 `size`/`weight` 原样 spread 进 Text style,H5 内联样式变成
+ * `size:14px`(非法 CSS),浏览器整条丢弃、全部文字退回根字号 20.8px ⇒ 字号层级全平。
+ * `.size` 仍被大量屏当只读取值用,故以**不可枚举 getter** 保留别名:可读、但不参与 spread。
+ */
+export type RnTypeStep = {
+  fontSize: number
+  lineHeight: number
+  fontWeight: (typeof FONT_WEIGHTS)[keyof typeof FONT_WEIGHTS]
+  readonly size: number
+}
+
+function toRnTypeStep(step: TypeStep): RnTypeStep {
+  const value = {
+    fontSize: step.size,
+    lineHeight: step.lineHeight,
+    fontWeight: step.weight as RnTypeStep['fontWeight'],
+  } as RnTypeStep
+  Object.defineProperty(value, 'size', {
+    get: () => step.size,
+    enumerable: false,
+    configurable: false,
+  })
+  return value
+}
+
+export const rnType = Object.fromEntries(
+  Object.entries(TYPE_STEPS).map(([step, value]) => [step, toRnTypeStep(value)]),
+) as Record<keyof typeof TYPE_STEPS, RnTypeStep>
 
 /** 小程序侧消费入口:rpx 字符串形式(字号 / 行高已折 2 倍) */
 export const taroType = Object.fromEntries(
@@ -162,8 +193,8 @@ export const TYPE_ROLES = {
 
 /** 角色 → 档值(RN 直接消费):与 TYPE_STEPS 逐档同值,不另立数字 */
 export const rnTypeFor = Object.fromEntries(
-  Object.entries(TYPE_ROLES).map(([role, step]) => [role, TYPE_STEPS[step]]),
-) as Record<keyof typeof TYPE_ROLES, TypeStep>
+  Object.entries(TYPE_ROLES).map(([role, step]) => [role, toRnTypeStep(TYPE_STEPS[step])]),
+) as Record<keyof typeof TYPE_ROLES, RnTypeStep>
 
 /** 角色 → rpx 字符串(小程序直接消费):2 倍换算只发生在 taroType 这一处,本表复用其结果 */
 export const taroTypeFor = Object.fromEntries(

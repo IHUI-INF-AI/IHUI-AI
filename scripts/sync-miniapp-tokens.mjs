@@ -644,6 +644,18 @@ function normalizeCssWs(text) {
 }
 
 /**
+ * base.css 的字体运行期变量是**逻辑 px**(web/extension 直接用),小程序要按 designWidth 750
+ * 折成 rpx(10px→20rpx),与 `taroType` 的 2 倍换算同一口径。
+ * 只改 `--text-*:` 的自定义属性值;`font-size: var(--text-body, 14px)` 里的 fallback 不动。
+ */
+export function projectFontVarsForWeapp(css) {
+  return String(css).replace(
+    /(--text-[\w-]+):\s*(-?\d*\.?\d+)px;/g,
+    (_all, name, value) => `${name}: ${toTaroRpxLen(`${value}px`)};`,
+  )
+}
+
+/**
  * base.css 段原位写回:只换两段标记注释之间的内容,标记本身与块外一行不碰。
  * 块内是**按目标端投影**(wxss 不认的 `:where()` 拆包,见 projectSelectorsForWeapp);
  * base.css 自带的 §5c 零宽横幅原样搬,不剥不改。
@@ -651,7 +663,7 @@ function normalizeCssWs(text) {
  * 解析不到 `../../../packages/...` → [WXSS 文件编译错误]。
  */
 export function mergeAppCssBase(css, baseCss) {
-  const body = `\n${projectSelectorsForWeapp(baseCss).trim()}\n`
+  const body = `\n${projectFontVarsForWeapp(projectSelectorsForWeapp(baseCss)).trim()}\n`
   const open = css.indexOf(BASE_OPEN)
   if (open >= 0) {
     if (css.indexOf(BASE_OPEN, open + 1) >= 0) throw new Undetermined('base.css 受管段起始标记重复')
