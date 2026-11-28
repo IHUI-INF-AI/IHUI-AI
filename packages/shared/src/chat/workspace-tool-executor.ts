@@ -544,14 +544,14 @@ function applyUnifiedDiff(original: string, patch: string): string | null {
  * G-17 运营内容工具的**执行器清单**(与 chat/ops-content-intent.ts 的读/写两族一致)。
  * 两处名单由 ops-content-intent 单测强制对齐;这里只做稳定导出,避免消费方各抄一份。
  */
-export const ADMIN_CONTENT_TOOL_NAMES = [
+export const ADMIN_CONTENT_TOOL_NAMES: readonly string[] = [
   'announce_list',
   'announce_create',
   'announce_update',
   'carousel_list',
   'carousel_create',
   'carousel_update',
-] as const
+]
 
 /** 运营内容工具的执行结果(端侧执行器注入形态)。 */
 export interface AdminContentOpOutcome {

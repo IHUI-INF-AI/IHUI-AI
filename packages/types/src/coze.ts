@@ -401,3 +401,6 @@ export interface AgentPublicCapabilities {
   botMode: number | null
   voiceCallClosed: boolean | null
 }
+
+/** 公开能力面的新命名；保留 AgentPublicCapabilities 作为兼容别名。 */
+export type CozePublicCapabilities = AgentPublicCapabilities
