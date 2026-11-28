@@ -50,8 +50,7 @@ export interface AgentForm {
   remark: string
 }
 
-/** GET /api/agents/:agentId/coze/config 的返回体（管理员） */
-export interface CozeConfigView {
+xport interface CozeConfigView {
   agentId: string
   name: string
   botId: string | null
