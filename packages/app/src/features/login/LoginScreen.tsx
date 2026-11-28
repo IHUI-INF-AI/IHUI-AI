@@ -25,6 +25,7 @@ import {
   rnType,
   withAlpha,
   rnControlHeight,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import type { LoginScreenProps, TFunction } from '../../types'
 // LoginTab / QrLoginConfig / QrLoginStatus / ThirdPartyLoginOption / ThirdPartyPlatform
@@ -402,7 +403,7 @@ function ThirdPartyLoginArea({
           style={{
             color: tk.surface.light,
             fontSize: rnType.caption.size,
-            fontWeight: '600',
+            fontWeight: FONT_WEIGHTS.semibold,
             lineHeight: 13,
           }}
         >
@@ -1123,7 +1124,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
                       style={{
                         color: tk.surface.light,
                         fontSize: rnType.badge.size,
-                        fontWeight: '600',
+                        fontWeight: FONT_WEIGHTS.semibold,
                         lineHeight: rnType.badge.lineHeight,
                       }}
                     >
@@ -1601,12 +1602,12 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     logoText: {
       color: onBrandText,
       fontSize: rnType.body.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       letterSpacing: 0.5,
     },
     welcomeText: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       letterSpacing: 0.5,
     },
@@ -1671,7 +1672,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     tabText: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       // 中文字体度量光学居中
@@ -1702,7 +1703,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 压缩内容区、把框内文字/提示顶起约 3px,2026-10-20 实测)。
     label: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     input: {
@@ -1751,7 +1752,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     areaText: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     areaArrow: {
@@ -1798,7 +1799,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     nationTitleActive: {
       color: tk.brand.DEFAULT,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
     },
     nationCode: {
       fontSize: rnType.strong.size,
@@ -1806,7 +1807,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     nationCodeActive: {
       color: tk.brand.DEFAULT,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
     },
     sendCodeBtn: {
       height: rnControlHeight.medium,
@@ -1820,7 +1821,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     sendCodeBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     // ===== 密码输入 + 眼睛 =====
@@ -1878,7 +1879,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     checkmark: {
       color: onBrandText,
       fontSize: rnType.caption.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       lineHeight: 14,
     },
     agreementText: {
@@ -1963,7 +1964,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     loginBtnText: {
       color: onBrandText,
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       lineHeight: rnType.body.lineHeight,
       // 光学居中:中文回退字体度量导致墨迹重心偏下(像素实测 ~0.5-1px + 汉字下重视觉),
       // 上移 1.5px 校正(2026-09-04 像素级测量)
@@ -1985,7 +1986,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     wechatLoginBtnText: {
       color: OAUTH_BUTTON_FOREGROUND,
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       lineHeight: rnType.body.lineHeight,
       // 与 loginBtnText 同一光学居中校正
       transform: [{ translateY: -1.5 }],
@@ -2008,7 +2009,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     ssoBtnText: {
       color: tk.text.secondary,
       fontSize: rnType.bodySm.size,
-      fontWeight: '400',
+      fontWeight: FONT_WEIGHTS.regular,
       lineHeight: rnType.bodySm.lineHeight,
       // 与 loginBtnText 同一光学居中校正(中文字体度量偏下)
       transform: [{ translateY: -1 }],
@@ -2027,7 +2028,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     registerLink: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.brand.DEFAULT,
     },
     // ===== 第三方登录区 =====
@@ -2072,7 +2073,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderWidth: 1,
       borderColor: tk.border.light,
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       textAlign: 'center',
       lineHeight: 34,
@@ -2119,7 +2120,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     qrRefreshText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     // ===== QR 平台切换 tab(2026-08-04 新增,对齐 web 端 qr-tab.tsx) =====
@@ -2167,7 +2168,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // web 端激活文字:text-foreground font-medium(主文字色,非白色)
     qrPlatformTabTextActive: {
       color: tk.text.primary,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
     },
     // QR 二维码占位图标(无真实二维码时显示)
     qrPlaceholderIcon: {
@@ -2197,7 +2198,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     qrOpenWebText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: onBrandText,
     },
   })

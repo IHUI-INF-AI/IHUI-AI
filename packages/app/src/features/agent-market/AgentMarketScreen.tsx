@@ -8,7 +8,7 @@ import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentMarketScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import {
   EmptyState,
@@ -126,7 +126,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,
       fontSize: rnType.display.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     searchRow: {
@@ -163,7 +163,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardDesc: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.sm },
     category: { marginRight: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
@@ -171,7 +171,7 @@ function createStyles(tk: AppThemeTokens) {
     price: {
       marginLeft: 'auto',
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
     listBody: {

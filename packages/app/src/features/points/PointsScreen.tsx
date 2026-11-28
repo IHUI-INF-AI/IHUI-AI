@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native'
 import { Award, Gift, ListChecks, ShoppingBag, Stamp } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -422,13 +422,13 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     body: { padding: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     textButton: { paddingVertical: rnSpacing.xs, paddingHorizontal: rnSpacing.sm },
     // 2026-11-25(C9):statGrid 卡片间距统一 cardGap 12(rnSpacing.md),原 8 与其它统计栅格不同档
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
@@ -444,7 +444,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
     },
     statLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    statValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     card: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -454,7 +454,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { flex: 1, fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardMuted: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -468,7 +468,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     buttonDisabled: { opacity: 0.5 },
-    buttonText: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    buttonText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     entryRow: { flexDirection: 'row', gap: rnSpacing.sm },
     entryBtn: {
       flex: 1,
@@ -493,7 +493,7 @@ function createStyles(tk: AppThemeTokens) {
     txMain: { flex: 1, gap: rnSpacing['2xs'] },
     txSource: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     txRight: { alignItems: 'flex-end', gap: rnSpacing['2xs'] },
-    txAmount: { fontSize: rnType.body.size, fontWeight: '700' },
+    txAmount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
     txIn: { color: tk.success.deepText },
     txOut: { color: tk.danger.deepText },
     moreBtn: {

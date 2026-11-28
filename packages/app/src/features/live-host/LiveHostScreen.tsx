@@ -12,7 +12,7 @@ import type {
   LiveHostScreenProps,
 } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
@@ -214,7 +214,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.sm,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     badge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
@@ -249,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
@@ -287,7 +287,7 @@ function createStyles(tk: AppThemeTokens) {
     actionBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     actionBtnTextDanger: {
       color: tk.surface.onBrand,
@@ -295,7 +295,7 @@ function createStyles(tk: AppThemeTokens) {
     statsRow: { flexDirection: 'row', flexWrap: 'wrap' },
     statItem: { width: '50%', marginBottom: rnSpacing.sm },
     statLabel: { fontSize: rnType.body.size, color: tk.text.medium },
-    statValue: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    statValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     productHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -333,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
     },
-    productPrice: { fontSize: rnType.title.size, fontWeight: '600', color: tk.danger.deepText },
+    productPrice: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

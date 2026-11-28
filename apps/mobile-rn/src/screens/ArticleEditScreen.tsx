@@ -12,7 +12,7 @@ import {
   publishArticle,
   updateArticle,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -296,7 +296,7 @@ function makeStyles() {
     submitDisabled: { opacity: 0.5 },
     submitText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     muted: { fontSize: rnType.body.size, color: tokens.text.secondary },

@@ -19,7 +19,7 @@ import { useNotificationStore } from '../stores/notification'
 import { formatShortDateTime } from '../utils/date-utils'
 import { Bell, X } from 'lucide-react-native'
 import { useI18n, t as tStatic } from '../i18n'
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   info: { flex: 1, minWidth: 0 } as ViewStyle,
   title: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rnSpacing['2xs'],
   } as TextStyle,

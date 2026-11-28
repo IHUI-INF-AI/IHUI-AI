@@ -25,7 +25,7 @@ import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 
 export type { PlazaScreenProps } from '@ihui/types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { CategoryDropdown } from '../../components/category/CategoryDropdown'
@@ -448,7 +448,7 @@ function createStyles(tk: AppThemeTokens) {
     // 体系正面冲突。归位到 ink 档:强调靠字号与字重,不靠色相。
     emptyTextStrong: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       textAlign: 'center',
     } as TextStyle,
@@ -462,7 +462,7 @@ function createStyles(tk: AppThemeTokens) {
     emptyBtnText: {
       fontSize: rnType.title.size,
       color: tk.brand.ctaForeground,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
     // 外层只留"在 column 里排下一张"的布局档;卡面档(内边距/圆角/底色/描边)在下面的 card,
     // 由内层 View 承载 —— 拆层是为了把按压态从 Pressable 的 style 上摘下来(守门 131 那一型)。
@@ -481,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     cardTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     } as TextStyle,
@@ -540,12 +540,12 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     price: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     priceUnit: {
       fontSize: rnType.caption.size,
-      fontWeight: '400',
+      fontWeight: FONT_WEIGHTS.regular,
     } as TextStyle,
     priceDone: {
       color: tk.success.deepText,
@@ -562,7 +562,7 @@ function createStyles(tk: AppThemeTokens) {
     chatBtnText: {
       fontSize: rnType.caption.size,
       color: tk.brand.ctaForeground,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
     statusDone: {
       fontSize: rnType.caption.size,
@@ -599,7 +599,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       lineHeight: 50,
       fontSize: rnType.displayXl.size,
-      fontWeight: '300',
+      fontWeight: FONT_WEIGHTS.light,
     } as TextStyle,
   })
 }

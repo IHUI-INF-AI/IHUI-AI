@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import {
@@ -279,12 +279,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     titleText: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     addText: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.brandAccent.deep,
     },
     /* 文档列表 */
@@ -299,7 +299,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
     },
     toolbarActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    toolbarLink: { fontSize: rnType.body.size, fontWeight: '500', color: tk.brandAccent.deep },
+    toolbarLink: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.brandAccent.deep },
     toolbarCount: { fontSize: rnType.label.size, color: tk.text.secondary },
     batchBtn: {
       height: rnControlHeight.compact,
@@ -310,7 +310,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     batchBtnDisabled: { opacity: 0.4 },
-    batchText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.surface.onBrand },
+    batchText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.onBrand },
     cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
     cardBody: { flex: 1 },
     checkBox: {
@@ -336,7 +336,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     cardMeta: {

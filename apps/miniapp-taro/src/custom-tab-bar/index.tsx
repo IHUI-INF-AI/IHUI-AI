@@ -20,7 +20,7 @@
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
-import { rnRadius, withAlpha } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, withAlpha } from '@ihui/design-tokens'
 import { glassBarSurface } from '@/constants/glass-bar-surface'
 import { useAppTheme } from '@/lib/theme'
 import LineIcon, { type IconName } from '@/components/LineIcon'
@@ -172,7 +172,7 @@ export default function CustomTabBar() {
                   marginTop: 2,
                   fontSize: `${active ? TAB_BAR_FONT_SIZE_ACTIVE : TAB_BAR_FONT_SIZE}px`,
                   lineHeight: `${(active ? TAB_BAR_FONT_SIZE_ACTIVE : TAB_BAR_FONT_SIZE) + 2}px`,
-                  fontWeight: active ? '600' : '400',
+                  fontWeight: active ? FONT_WEIGHTS.semibold : FONT_WEIGHTS.regular,
                   color: active ? ink : muted,
                 }}
               >

@@ -9,7 +9,7 @@
  * SideMenu 是轻量级菜单列表(仅 key+label+icon)。
  * 平台特有:依赖 react-native Modal + Animated,不适合共享层。
  */
-import { rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { useEffect, useRef } from 'react'
 import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tk.text.medium,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   labelActive: {
     color: tk.brand.DEFAULT,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   labelInactive: {
     color: tk.text.primary,

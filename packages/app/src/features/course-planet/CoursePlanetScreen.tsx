@@ -18,7 +18,7 @@ import { BookOpen } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
@@ -209,7 +209,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     scroll: { flex: 1 },
     bannerWrap: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -253,7 +253,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     typeTabTextActive: {
       color: tk.surface.light,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     section: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -261,7 +261,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -297,13 +297,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     courseTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       lineHeight: rnType.bodySm.lineHeight,
     },
     coursePrice: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
     },
   })

@@ -38,7 +38,7 @@ const erweimaImg = aizhsUrl('remote-images/erweima.png')
 import { rpx, px } from '@/utils/rpx'
 import type { CarouselItem } from '@ihui/types'
 import type { TitleSwitchScrollTitleItem } from '@ihui/types'
-import { rnRadius, taroType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, taroType } from '@ihui/design-tokens'
 import type { AgentInfo } from '@/components/AgentListPanel'
 import type { DrawerModelGroup, DrawerUserInfo, DrawerChatItem } from '@/components/DrawerComponent'
 import './index.css'
@@ -782,7 +782,7 @@ export default function Community() {
                     display: 'block',
                     fontSize: taroType.display.fontSize,
                     lineHeight: taroType.display.lineHeight,
-                    fontWeight: 700,
+                    fontWeight: FONT_WEIGHTS.bold,
                     color: 'var(--color-foreground)',
                   }}
                 >
@@ -978,9 +978,9 @@ export default function Community() {
                 <Text
                   style={{
                     display: 'block',
-                    fontSize: '20px',
+                    fontSize: taroType.heading.fontSize,
                     lineHeight: '28px',
-                    fontWeight: 600,
+                    fontWeight: FONT_WEIGHTS.semibold,
                     color: 'var(--color-foreground)',
                   }}
                 >
@@ -1059,9 +1059,9 @@ export default function Community() {
                   <Text
                     style={{
                       display: 'block',
-                      fontSize: '20px',
+                      fontSize: taroType.heading.fontSize,
                       lineHeight: '28px',
-                      fontWeight: 600,
+                      fontWeight: FONT_WEIGHTS.semibold,
                       color: 'var(--color-foreground)',
                     }}
                   >
@@ -1232,7 +1232,7 @@ export default function Community() {
                             <Text
                               style={{
                                 fontSize: px(24),
-                                fontWeight: 700,
+                                fontWeight: FONT_WEIGHTS.bold,
                                 color: 'var(--color-foreground)',
                               }}
                             >
@@ -1256,7 +1256,7 @@ export default function Community() {
                             minHeight: px(44),
                             fontSize: px(16),
                             lineHeight: px(22),
-                            fontWeight: 600,
+                            fontWeight: FONT_WEIGHTS.semibold,
                             color: 'var(--color-foreground)',
                           }}
                         >
@@ -1286,7 +1286,7 @@ export default function Community() {
                               : 'var(--color-success-light)',
                             fontSize: px(12),
                             lineHeight: px(16),
-                            fontWeight: 600,
+                            fontWeight: FONT_WEIGHTS.semibold,
                             color: a.price
                               ? 'var(--color-primary)'
                               : 'var(--color-success-deep-text)',

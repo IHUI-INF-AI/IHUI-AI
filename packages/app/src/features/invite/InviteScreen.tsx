@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, FlatList, RefreshControl, StyleSheet } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { InviteInfo, InviteRecordItem, InviteScreenProps } from '@ihui/types'
 
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -132,7 +132,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -153,14 +153,14 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
     },
     codeLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
-    codeValue: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    codeValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     statsRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       marginTop: rnSpacing.md,
     },
     statItem: { flex: 1, alignItems: 'center', minWidth: 96 },
-    statValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.success.deepText },
+    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
     statLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     shareBtn: {
       marginTop: rnSpacing.md,
@@ -170,12 +170,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
     },
-    shareBtnText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.surface.light },
+    shareBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
     sectionTitle: {
       marginTop: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     card: {
@@ -193,11 +193,11 @@ function createStyles(tk: AppThemeTokens) {
     cardName: {
       flex: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
     },
-    cardStatus: { fontSize: rnType.caption.size, fontWeight: '600' },
+    cardStatus: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     statusDone: { color: tk.success.deepText },
     statusPending: { color: tk.warning.amberText },
     metaRow: {
@@ -207,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     cardTime: { fontSize: rnType.caption.size, color: tk.text.medium },
-    cardReward: { fontSize: rnType.title.size, fontWeight: '700', color: tk.success.deepText },
+    cardReward: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

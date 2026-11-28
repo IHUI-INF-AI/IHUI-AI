@@ -9,6 +9,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 
 import { useMemo, useState } from 'react'
@@ -468,11 +469,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     avatarText: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brandAccent.foreground,
     },
     userMeta: { flex: 1, gap: rnSpacing['2xs'] },
-    nickname: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    nickname: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     subText: { fontSize: rnType.body.size, color: tk.text.secondary },
     section: { gap: rnSpacing.sm },
     sectionTitle: { fontSize: rnType.body.size, color: sectionTitleColor },
@@ -503,7 +504,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     /** 副行容器(仅 description 存在时渲染;RN 不传 ⇒ 这两格不进布局) */
     rowMeta: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
     rowSubLabel: { fontSize: rnType.label.size, color: tk.text.medium },
-    checkMark: { fontSize: rnType.title.size, color: tk.brandAccent.deep, fontWeight: '700' },
+    checkMark: { fontSize: rnType.title.size, color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.bold },
     switchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -521,7 +522,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    logoutText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.danger.deepText },
+    logoutText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
     versionText: {
       textAlign: 'center',
       fontSize: rnType.label.size,
@@ -542,7 +543,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     modalTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
     },
@@ -570,13 +571,13 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     modalBtnSecondary: { backgroundColor: tk.surface.card },
     modalBtnSecondaryText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
     modalBtnPrimary: { backgroundColor: tk.brandAccent.DEFAULT },
     modalBtnPrimaryText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brandAccent.foreground,
     },
   })

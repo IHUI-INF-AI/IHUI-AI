@@ -12,7 +12,7 @@ import type {
   TFunction,
 } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -242,11 +242,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing['3xl'],
     },
     header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     timer: {
       flexShrink: 0,
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
       fontVariant: ['tabular-nums'],
     },
@@ -255,13 +255,13 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,
       color: tk.success.deepText,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     qType: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     qContent: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.lg,
     },
@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     optionSelected: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
     optionText: { fontSize: rnType.title.size, color: tk.text.medium },
-    optionTextSelected: { color: tk.success.deepText, fontWeight: '500' },
+    optionTextSelected: { color: tk.success.deepText, fontWeight: FONT_WEIGHTS.medium },
     input: {
       minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
@@ -327,7 +327,7 @@ function createStyles(tk: AppThemeTokens) {
     submitText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
   })
 }

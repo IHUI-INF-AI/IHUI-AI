@@ -20,7 +20,7 @@ import {
   type QueueDeniedAction,
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
-import { rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   },
   textBtnPrimary: {
     fontSize: rnType.label.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.cta,
   },
   textBtnSecondary: {
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   },
   modeTextActive: {
     fontSize: rnType.label.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   degradedNote: {

@@ -29,7 +29,7 @@ import { useI18n, t as tStatic } from '../i18n'
  * - onUpgrade? / onUpgradeTrader?:升级入口回调(跳会员/操盘手介绍弹窗)
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { withAlpha, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, withAlpha, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import {
   LOGIN_POPUP_AVATAR_BOX_PX,
   LOGIN_POPUP_AVATAR_HINT_GAP_PX,
@@ -679,12 +679,12 @@ const styles = StyleSheet.create({
     fontSize: LOGIN_POPUP_CLOSE_ICON_FONT_PX,
     lineHeight: LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX,
     color: tokens.text.secondary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     textAlign: 'center',
   },
   title: {
     fontSize: LOGIN_POPUP_TITLE_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     textAlign: 'center',
     marginBottom: LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
@@ -720,7 +720,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonLabel: {
     fontSize: LOGIN_POPUP_BUTTON_FONT_PX,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
     textAlign: 'center',
   },
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
     fontSize: LOGIN_POPUP_AGREEMENT_MARK_PX,
     lineHeight: LOGIN_POPUP_AGREEMENT_MARK_PX,
     color: tokens.brand.ctaForeground,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   },
   agreementText: {
     fontSize: LOGIN_POPUP_AGREEMENT_FONT_PX,
@@ -831,7 +831,7 @@ const styles = StyleSheet.create({
   },
   avatarPlaceholder: {
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   changeAvatar: {
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
   roleText: {
     flex: 1,
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   upgradeButton: {
     height: LOGIN_POPUP_PILL_HEIGHT_PX,
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
   },
   upgradeLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.danger.deepText,
   },
   bindButton: {
@@ -905,7 +905,7 @@ const styles = StyleSheet.create({
   },
   bindLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   hintText: {
@@ -944,7 +944,7 @@ const styles = StyleSheet.create({
   },
   footerLabel: {
     fontSize: LOGIN_POPUP_BUTTON_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.DEFAULT,
   },
   footerLabelLogout: {

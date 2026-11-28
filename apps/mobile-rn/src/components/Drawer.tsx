@@ -44,6 +44,8 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnControlHeight,
+  FONT_WEIGHTS,
+  rnType,
 } from '@ihui/design-tokens'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -435,7 +437,7 @@ function SwipeableConversationItem({
           ) : null}
           <Text
             className="flex-1"
-            style={{ color: tokens.text.primary, fontSize: rnGeometry.textBody }}
+            style={{ color: tokens.text.primary, fontSize: rnType.body.size }}
             numberOfLines={1}
           >
             {item.title}
@@ -445,7 +447,7 @@ function SwipeableConversationItem({
               <FolderOpen size={rnGeometry.glyphSm} color={tokens.text.medium} />
               <Text
                 numberOfLines={1}
-                style={{ color: tokens.text.medium, fontSize: rnGeometry.textCaption }}
+                style={{ color: tokens.text.medium, fontSize: rnType.caption.size }}
               >
                 {folderName}
               </Text>
@@ -466,7 +468,7 @@ function BatchAction({ label, onPress }: { label: string; onPress: () => void })
       className="rounded-md px-2 py-1 active:opacity-60"
       style={{ backgroundColor: tokens.surface.card }}
     >
-      <Text style={{ color: tokens.text.primary, fontSize: rnGeometry.textCaption }}>{label}</Text>
+      <Text style={{ color: tokens.text.primary, fontSize: rnType.caption.size }}>{label}</Text>
     </Pressable>
   )
 }
@@ -1096,7 +1098,7 @@ export function Drawer(props: DrawerProps) {
                     <Text
                       numberOfLines={1}
                       className="flex-1 font-medium"
-                      style={{ color: tokens.text.primary, fontSize: rnGeometry.textBody }}
+                      style={{ color: tokens.text.primary, fontSize: rnType.body.size }}
                     >
                       {t('drawer.newChat')}
                     </Text>
@@ -1113,12 +1115,12 @@ export function Drawer(props: DrawerProps) {
                   <View className="mt-3 flex-row items-center justify-between px-2.5">
                     <Text
                       className="font-bold"
-                      style={{ color: tokens.text.primary, fontSize: rnGeometry.textStrong }}
+                      style={{ color: tokens.text.primary, fontSize: rnType.strong.size }}
                     >
                       {t('drawer.history')}
                     </Text>
                     <View className="flex-row items-center gap-2">
-                      <Text style={{ color: tokens.text.medium, fontSize: rnGeometry.textCaption }}>
+                      <Text style={{ color: tokens.text.medium, fontSize: rnType.caption.size }}>
                         {t('drawer.swipeHint')}
                       </Text>
                       <Pressable
@@ -1145,7 +1147,7 @@ export function Drawer(props: DrawerProps) {
                       style={{ backgroundColor: tokens.surface.muted }}
                     >
                       <Text
-                        style={{ color: tokens.text.secondary, fontSize: rnGeometry.textCaption }}
+                        style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}
                       >
                         {t('drawer.selectedCount', { count: selectedIds.length })}
                       </Text>
@@ -1187,7 +1189,7 @@ export function Drawer(props: DrawerProps) {
 
                   {modelGroups.length === 0 ? (
                     <View className="items-center px-2.5 py-8">
-                      <Text style={{ color: tokens.text.medium, fontSize: rnGeometry.textLabel }}>
+                      <Text style={{ color: tokens.text.medium, fontSize: rnType.label.size }}>
                         {t('drawer.noHistory')}
                       </Text>
                     </View>
@@ -1206,7 +1208,7 @@ export function Drawer(props: DrawerProps) {
                           <Text
                             numberOfLines={1}
                             className="flex-1 font-semibold"
-                            style={{ color: tokens.text.secondary, fontSize: rnGeometry.textLabel }}
+                            style={{ color: tokens.text.secondary, fontSize: rnType.label.size }}
                           >
                             {mg.modelName === DEFAULT_MODEL_NAME
                               ? t('drawer.defaultModel')
@@ -1220,7 +1222,7 @@ export function Drawer(props: DrawerProps) {
                               className="px-2.5 py-1"
                               style={{
                                 color: tokens.text.medium,
-                                fontSize: rnGeometry.textCaption,
+                                fontSize: rnType.caption.size,
                               }}
                             >
                               {t(`drawer.${dg.bucket}`)}
@@ -1319,7 +1321,7 @@ export function Drawer(props: DrawerProps) {
                 <Text
                   numberOfLines={1}
                   className="flex-1"
-                  style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}
+                  style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
                 >
                   {isLoggedIn ? user.nickname : t('common.login')}
                 </Text>
@@ -1345,7 +1347,7 @@ export function Drawer(props: DrawerProps) {
                       <Text
                         numberOfLines={1}
                         className="flex-1"
-                        style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}
+                        style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
                       >
                         {t(labelKey)}
                       </Text>
@@ -1372,7 +1374,7 @@ export function Drawer(props: DrawerProps) {
             />
             <View className="mt-3 flex-row justify-end gap-3">
               <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
-                <Text style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}>
+                <Text style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}>
                   {t('drawer.cancel')}
                 </Text>
               </Pressable>
@@ -1380,8 +1382,8 @@ export function Drawer(props: DrawerProps) {
                 <Text
                   style={{
                     color: tokens.brand.DEFAULT,
-                    fontSize: rnGeometry.textBody,
-                    fontWeight: '600',
+                    fontSize: rnType.body.size,
+                    fontWeight: FONT_WEIGHTS.semibold,
                   }}
                 >
                   {t('common.confirm')}
@@ -1403,11 +1405,11 @@ const styles = StyleSheet.create({
   },
   navRowActiveText: {
     color: tokens.brand.ctaForeground,
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
   },
   navRowText: {
     color: tokens.text.secondary,
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
   },
   // 左滑露出的收藏/删除滑动按钮(纯静态,提取为模块级避免每次渲染重建内联对象):
   // swipeRow=露出的总宽度容器,swipeFavoriteBtn/swipeDeleteBtn=两块实底按钮,
@@ -1429,7 +1431,7 @@ const styles = StyleSheet.create({
   },
   swipeBtnText: {
     color: tokens.surface.light,
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
   },
   // 扫一扫快捷区与上方列表的分隔线(2026-10-27 立)
   scanDivider: {
@@ -1459,8 +1461,8 @@ const styles = StyleSheet.create({
   renameTitle: {
     marginBottom: rnSpacing.sm,
     color: tokens.text.primary,
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '600',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   renameInput: {
     height: rnControlHeight.medium,
@@ -1469,7 +1471,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.light,
     color: tokens.text.primary,
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
   },
   drawer: {
     position: 'absolute',
@@ -1509,8 +1511,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   userAvatarInitials: {
-    fontSize: rnGeometry.textLabel,
-    fontWeight: '600',
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   menuScrim: {

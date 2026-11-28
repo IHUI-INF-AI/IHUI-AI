@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -29,7 +29,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     },
     paperTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
     },
@@ -52,7 +52,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginBottom: rnSpacing.xs,
     },
-    statValue: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    statValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     sectionCard: {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
@@ -63,7 +63,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
     },
@@ -73,7 +73,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     partLabel: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    partValue: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: '500' },
+    partValue: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     ruleItem: {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
@@ -87,9 +87,9 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     historyLeft: { flex: 1, gap: rnSpacing['2xs'] },
-    historyStatus: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: '500' },
+    historyStatus: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     historyMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
-    historyScore: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: '600' },
+    historyScore: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     historyScoreFailed: { color: tk.danger.deepText },
     startBtn: {
       alignItems: 'center',
@@ -98,7 +98,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     startBtnDisabled: { opacity: 0.6 },
-    startText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    startText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     errorText: {
       fontSize: rnType.bodySm.size,
       color: tk.danger.deepText,

@@ -17,7 +17,7 @@ import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../them
 import type { AppIcon } from '@ihui/types'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
@@ -301,7 +301,7 @@ function createStyles(tk: AppThemeTokens) {
     headerPrice: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.display.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: baseTokens.vip.gold,
     },
     membershipHead: {
@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
     membershipHeadMain: { flex: 1 },
     introduceLink: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: baseTokens.vip.gold,
     },
     featuresSection: {
@@ -326,7 +326,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     featuresTitle: {
       ...rnType.title,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -337,7 +337,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     featureTextWrap: { flex: 1 },
-    featureTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    featureTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     featureDesc: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.label.size,
@@ -349,13 +349,13 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: baseTokens.vip.gold,
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     viewBenefits: { alignItems: 'center', paddingTop: rnSpacing.md },
     viewBenefitsText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: baseTokens.vip.gold,
     },
     checkbox: {
@@ -381,13 +381,13 @@ function createStyles(tk: AppThemeTokens) {
     buyPrice: { flexDirection: 'row', alignItems: 'flex-end' },
     buyPriceSymbol: {
       fontSize: rnType.label.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: baseTokens.vip.gold,
       marginBottom: rnSpacing.xs,
     },
     buyPriceNumber: {
       fontSize: rnType.display.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: baseTokens.vip.gold,
     },
     buyBtn: {
@@ -399,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: baseTokens.vip.gold,
       paddingHorizontal: rnSpacing.lg,
     },
-    buyBtnText: { fontSize: rnType.title.size, fontWeight: '700', color: tk.text.primary },
+    buyBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     overlay: {
       position: 'absolute',
       top: 0,
@@ -430,7 +430,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginBottom: rnSpacing.md,
     },
-    overlayTitle: { ...rnType.title, fontWeight: '700', color: tk.text.primary },
+    overlayTitle: { ...rnType.title, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     overlayClose: { fontSize: rnType.display.size, color: tk.text.secondary },
     overlayLine: {
       marginBottom: rnSpacing.sm,
@@ -446,10 +446,10 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     overlayPlanRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    overlayPlanName: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    overlayPlanName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     overlayPlanPrice: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: baseTokens.vip.gold,
     },
     overlayPlanMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -467,7 +467,7 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomColor: tk.border.light,
     },
     overlayBenefitTextWrap: { flex: 1 },
-    overlayBenefitTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    overlayBenefitTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     overlayBenefitDesc: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.label.size,
@@ -513,13 +513,13 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: baseTokens.vip.gold,
     },
-    overlayPrimaryText: { fontSize: rnType.title.size, fontWeight: '700', color: tk.text.primary },
+    overlayPrimaryText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { paddingBottom: rnSpacing['3xl'] },
     header: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     subtitle: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.text.secondary },
@@ -539,7 +539,7 @@ function createStyles(tk: AppThemeTokens) {
     membershipLevel: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     },
     membershipMeta: {

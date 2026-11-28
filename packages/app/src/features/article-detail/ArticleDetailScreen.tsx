@@ -8,7 +8,7 @@ import { Heart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleDetailItem, ArticleDetailScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -91,7 +91,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     metaRow: {
@@ -100,7 +100,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       marginBottom: rnSpacing['xs-loose'],
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: '500' },
+    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.medium },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     statRow: { flexDirection: 'row', gap: rnSpacing.md, marginBottom: rnSpacing.md },
     stat: {

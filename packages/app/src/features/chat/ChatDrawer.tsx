@@ -29,6 +29,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 // 2026-11-23:会话标题显示兜底 —— 与 web 侧栏/生成侧同一份净化规则。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
@@ -294,7 +295,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     closeButton: {
@@ -353,7 +354,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     newChatGlyph: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     newChatText: {
@@ -362,7 +363,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     sectionLabel: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.medium,
       marginBottom: rnSpacing.xs,
     },

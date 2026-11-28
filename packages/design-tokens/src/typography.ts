@@ -92,12 +92,32 @@ export const TYPE_STEPS = {
  * 唯一字重例外:`pages/study/ai-tutor/index.tsx` 的标题保留 `font-semibold`,把 headline
  * 档默认 700 显式覆盖回原稿 600(刻意零字重变化),勿按"冗余类"删除。
  */
-/** 字重单一真相源 */
+/** 字重单一真相源（覆盖项目实际用到的 300–800，禁止再写字面量） */
 export const FONT_WEIGHTS = {
+  light: 300,
   regular: 400,
   medium: 500,
   semibold: 600,
   bold: 700,
+  extrabold: 800,
+} as const
+
+/** 字形单一真相源（正常 / 斜体） */
+export const FONT_STYLES = {
+  normal: 'normal',
+  italic: 'italic',
+} as const
+
+/**
+ * RN 字体家族单一真相源。
+ * `sans` 与 App.tsx 注入的全局默认字体逐字同源；`mono` 只用于代码/日志等等宽场景。
+ * iOS 没有 `monospace` 通用族，需 `Platform.select` 落到 Menlo —— 平台名字也收在这里，
+ * 屏里只许组合 `monoIos` / `mono`，不许再写 `'Menlo'` 字面量。
+ */
+export const RN_FONT_FAMILIES = {
+  sans: 'AlimamaFangYuanTiVF-Thin',
+  mono: 'monospace',
+  monoIos: 'Menlo',
 } as const
 
 /** RN / 共享包侧消费入口:Text style 里写 `{ ...rnType.body }` */

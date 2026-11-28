@@ -17,7 +17,7 @@
 import { Text, View, ScrollView, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { ReactNode } from 'react'
-import { rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
 import { getModelContextCapacity } from '@ihui/api-client'
 import { onToast } from '@/host/on-toast'
@@ -219,7 +219,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         {/* 对齐 RN ChatScreen modelBar 的「{模型}: {当前模型}」:选择器此前没有字段名,只有值 */}
         <Text
           style={{
-            fontSize: '22rpx',
+            fontSize: taroType.caption.fontSize,
             color: 'var(--color-muted-foreground)',
             marginRight: 'var(--spacing-xs)',
           }}
@@ -247,7 +247,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           </View>
         ) : null}
         <View hoverClass="opacity-60" onClick={() => setAgentTipVisible(true)}>
-          <Text className="nav-history" style={{ fontSize: '30rpx', fontWeight: '600' }}>
+          <Text className="nav-history" style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.semibold }}>
             ?
           </Text>
         </View>
@@ -275,7 +275,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           className="permission-tier"
           style={{ padding: `${rpx(taroSpacing.xs)} ${rpx(taroSpacing.md)}` }}
         >
-          <Text style={{ fontSize: '22rpx', color: 'var(--color-muted-foreground)' }}>
+          <Text style={{ fontSize: taroType.caption.fontSize, color: 'var(--color-muted-foreground)' }}>
             {tierText.label}: {tierText.title} · {tierText.desc}
           </Text>
         </View>
@@ -654,7 +654,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             boxShadow: '0 2px 12px rgba(0,0,0,0.18)',
           }}
         >
-          <Text style={{ fontSize: '15px', fontWeight: 'bold', color: 'var(--color-foreground)' }}>
+          <Text style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.bold, color: 'var(--color-foreground)' }}>
             {pendingQuestion.prompt}
           </Text>
           {pendingQuestion.options.map((o: { id: string; label: string }) => (
@@ -675,7 +675,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                 borderColor: 'var(--color-border)',
               }}
             >
-              <Text style={{ fontSize: '14px', color: 'var(--color-foreground)' }}>{o.label}</Text>
+              <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-foreground)' }}>{o.label}</Text>
             </View>
           ))}
           <View
@@ -687,7 +687,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             }}
             style={{ marginTop: '10px', padding: '8px' }}
           >
-            <Text style={{ fontSize: '13px', color: 'var(--color-muted-foreground)' }}>
+            <Text style={{ fontSize: taroType.bodySm.fontSize, color: 'var(--color-muted-foreground)' }}>
               {pendingQuestion.allowCustom
                 ? pendingQuestion.allowMultiple
                   ? '可多选 / 自行输入,也可关闭'
@@ -735,7 +735,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               }}
             >
               <Text
-                style={{ fontSize: '28rpx', fontWeight: '600', color: 'var(--color-foreground)' }}
+                style={{ fontSize: taroType.body.fontSize, fontWeight: FONT_WEIGHTS.semibold, color: 'var(--color-foreground)' }}
               >
                 {t('ai.chatMessageItem.thinkingProcess')}
               </Text>
@@ -750,7 +750,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             </View>
             <Text
               style={{
-                fontSize: '24rpx',
+                fontSize: taroType.label.fontSize,
                 color: 'var(--color-foreground)',
                 lineHeight: '1.6',
                 whiteSpace: 'pre-wrap',
@@ -830,7 +830,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               >
                 <Text
                   className="bubble-text"
-                  style={{ fontSize: '24rpx', color: 'var(--color-muted-foreground)' }}
+                  style={{ fontSize: taroType.label.fontSize, color: 'var(--color-muted-foreground)' }}
                 >
                   {t('ai.stream.title')} ({streamActivities.length}){' '}
                   {streamActivityExpanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}
@@ -842,7 +842,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                     <Text
                       key={a.id}
                       className="bubble-text"
-                      style={{ display: 'block', fontSize: '22rpx', lineHeight: '1.6' }}
+                      style={{ display: 'block', fontSize: taroType.caption.fontSize, lineHeight: '1.6' }}
                     >
                       · {a.text}
                     </Text>

@@ -25,7 +25,7 @@ import * as React from 'react'
 import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native'
 import { Download, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brandAccent.light,
   },
   titleWrap: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing['2xs'] },
-  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: '600' },
+  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { color: tokens.text.secondary, fontSize: rnType.label.size },
   closeBtn: {
     width: rnSpacing.xl + rnSpacing.sm,
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.medium,
   },
-  ghostText: { color: tokens.text.secondary, fontSize: rnType.bodySm.size, fontWeight: '600' },
+  ghostText: { color: tokens.text.secondary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   actionBtn: {
     flexShrink: 0,
     minWidth: 76,
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   actionText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   btnPressed: { opacity: 0.85 },
 })

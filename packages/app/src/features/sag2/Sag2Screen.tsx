@@ -30,7 +30,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { BackChevron } from '../../components/BackChevron'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     navTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     body: { flex: 1 } as ViewStyle,
@@ -389,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     header: { gap: rnSpacing.xs } as ViewStyle,
     title: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     subtitle: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -408,7 +408,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     badgeReady: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta } as ViewStyle,
     badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.border.medium } as ViewStyle,
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' } as TextStyle,
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
     meta: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -437,7 +437,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
     modeText: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
-    modeTextActive: { color: tk.brandAccent.deep, fontWeight: '600' } as TextStyle,
+    modeTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     input: {
       borderWidth: 1,
       borderColor: tk.border.medium,
@@ -458,7 +458,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     primaryBtnText: {
       color: tk.brand.ctaForeground,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       fontSize: rnType.body.size,
     } as TextStyle,
     modelCalls: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -481,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     resultPath: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     hit: { backgroundColor: tk.surface.muted, color: tk.text.primary } as TextStyle,
@@ -499,7 +499,7 @@ function createStyles(tk: AppThemeTokens) {
     fuseBtnText: {
       color: tk.text.primary,
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
     fuseResult: { gap: rnSpacing.xs } as ViewStyle,
     fuseRow: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -507,7 +507,7 @@ function createStyles(tk: AppThemeTokens) {
     section: { gap: rnSpacing.xs, marginTop: rnSpacing.xs } as ViewStyle,
     sectionTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     citation: {
@@ -519,7 +519,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     citationTitle: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     citationPassage: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -531,7 +531,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     traceHopTitle: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
   })

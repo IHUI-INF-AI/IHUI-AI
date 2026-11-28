@@ -16,7 +16,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Search } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type {
   KnowledgeBaseCategoryItem,
   KnowledgeBaseListItem,
@@ -276,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flexShrink: 1,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     headerSpacer: {
@@ -330,7 +330,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipTextActive: {
       color: tk.brandAccent.foreground,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     /* 文章卡 */
     card: {
@@ -344,7 +344,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     cardSummary: {

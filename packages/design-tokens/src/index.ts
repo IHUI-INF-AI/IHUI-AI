@@ -224,6 +224,8 @@ export {
   TYPE_STEPS,
   TYPE_ROLES,
   FONT_WEIGHTS,
+  FONT_STYLES,
+  RN_FONT_FAMILIES,
   rnType,
   taroType,
   rnTypeFor,

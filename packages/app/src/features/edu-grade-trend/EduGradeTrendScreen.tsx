@@ -25,6 +25,7 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import type {
   EduGradeTrendEntry,
@@ -354,7 +355,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     headerSpacer: {
@@ -396,7 +397,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipActiveText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     /* 卡片 */
@@ -416,7 +417,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     /* 趋势分组 */
@@ -432,7 +433,7 @@ function createStyles(tk: AppThemeTokens) {
     examName: {
       flexShrink: 1,
       fontSize: rnType.label.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     examDate: {
@@ -481,7 +482,7 @@ function createStyles(tk: AppThemeTokens) {
     weakSubject: {
       flexShrink: 1,
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     weakBadge: {

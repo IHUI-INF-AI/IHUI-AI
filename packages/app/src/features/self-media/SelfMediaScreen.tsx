@@ -17,7 +17,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
 
@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       textAlign: 'center',
     },
@@ -399,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary, // text-gray-600 dark:text-neutral-300
     },
     tabBtnTextActive: {
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.surface.light, // text-white
     },
     /* 滚动区 */
@@ -428,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     skillName: {
       fontSize: rnType.body.size, // text-sm
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.text.primary, // dark:text-neutral-100
     },
     categoryBadge: {
@@ -472,7 +472,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     invokeBtnText: {
       fontSize: rnType.label.size, // text-xs
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.brand.ctaForeground, // text-white
     },
     /* 结果卡 */
@@ -511,7 +511,7 @@ function createStyles(tk: AppThemeTokens) {
     recordTitle: {
       flex: 1,
       fontSize: rnType.body.size, // text-sm
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.text.primary, // dark:text-neutral-100
     },
     recordMeta: {

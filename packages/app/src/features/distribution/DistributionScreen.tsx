@@ -35,6 +35,7 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
@@ -490,7 +491,7 @@ function createStyles(tk: AppThemeTokens) {
     functionBlockIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     functionBlockIconImg: { width: 28, height: 28 },
     functionBlockText: { flex: 1, gap: rnSpacing['2xs'] },
-    functionBlockLabel: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    functionBlockLabel: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     functionBlockDesc: { fontSize: rnType.caption.size, color: tk.text.medium },
     qrBackdrop: {
       flex: 1,
@@ -514,7 +515,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    qrTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    qrTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     qrCloseBtn: { padding: rnSpacing.sm },
     qrClose: { fontSize: rnType.heading.size, color: tk.text.secondary },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
@@ -552,12 +553,12 @@ function createStyles(tk: AppThemeTokens) {
     qrActionDisabled: { opacity: 0.6 },
     qrActionText: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     qrActionGhostText: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
     overviewCard: {
@@ -583,11 +584,11 @@ function createStyles(tk: AppThemeTokens) {
     overviewAvatarImg: { width: 48, height: 48 },
     overviewAvatarText: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
     overviewInfo: { flex: 1, gap: rnSpacing['2xs'] },
-    overviewName: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    overviewName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     overviewIdentity: { fontSize: rnType.caption.size, color: tk.text.secondary },
     overviewCompany: { fontSize: rnType.caption.size, color: tk.text.medium },
     earningsTabsCard: {
@@ -607,9 +608,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     earningsTabActive: { backgroundColor: tk.brand.cta },
     earningsTabText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    earningsTabTextActive: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    earningsTabTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
-    earningsItemValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    earningsItemValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     earningsItemPrimary: { color: tk.brand.cta },
     earningsItemWarning: { color: tk.success.deepText },
     earningsItemLabel: {
@@ -626,7 +627,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     earningsFooterValue: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     serviceFloat: {
@@ -646,7 +647,7 @@ function createStyles(tk: AppThemeTokens) {
     serviceFloatLabel: { fontSize: rnType.caption.size, color: tk.brand.ctaForeground },
     serviceFloatAmount: {
       fontSize: rnType.body.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
     errorText: {
@@ -656,7 +657,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    title: { fontSize: rnType.display.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     levelCard: {
       marginHorizontal: rnSpacing['sm-loose'],
@@ -669,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
     levelValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
     commissionBox: { alignItems: 'flex-end' },
@@ -677,7 +678,7 @@ function createStyles(tk: AppThemeTokens) {
     commissionValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
     earningsCard: {
@@ -690,7 +691,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     earningsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     earningsItem: { alignItems: 'center', flex: 1, minWidth: 88 },
-    earningsValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    earningsValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     pendingValue: { color: tk.success.deepText },
     earningsLabel: {
       marginTop: rnSpacing.sm,
@@ -708,7 +709,7 @@ function createStyles(tk: AppThemeTokens) {
     withdrawBtnDisabled: { backgroundColor: tk.border.light },
     withdrawBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     withdrawHint: {
@@ -725,7 +726,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    ratesTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    ratesTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     rateRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -734,7 +735,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     rateLevel: { flex: 1, fontSize: rnType.body.size, color: tk.text.secondary },
-    rateValue: { fontSize: rnType.title.size, fontWeight: '700', color: tk.success.deepText },
+    rateValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
     ratesEmpty: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -745,7 +746,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     productsList: { marginHorizontal: rnSpacing['sm-loose'], marginBottom: rnSpacing['2xl'] },
@@ -757,7 +758,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       backgroundColor: tk.surface.bg,
     },
-    productTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    productTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     productMeta: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -765,7 +766,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       flexWrap: 'wrap',
     },
-    productPrice: { fontSize: rnType.body.size, fontWeight: '600', color: tk.success.deepText },
+    productPrice: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
     productCommission: { fontSize: rnType.caption.size, color: tk.text.secondary },
     productSales: { fontSize: rnType.caption.size, color: tk.text.medium },
   })

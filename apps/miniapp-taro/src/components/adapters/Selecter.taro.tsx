@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTt, t } from '@/i18n'
 import type { CSSProperties } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
-import { getRnTokens, type RnThemeTokens, type RnThemeMode } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, getRnTokens, type RnThemeTokens, type RnThemeMode } from '@ihui/design-tokens'
 import { useAppTheme } from '@/lib/theme'
 
 /**
@@ -164,11 +164,11 @@ const textStyles = {
   sizeLabel: (): CSSProperties => ({
     fontSize: toRpx(14),
     lineHeight: toRpx(25),
-    fontWeight: 700,
+    fontWeight: FONT_WEIGHTS.bold,
   }),
   ratioSelected: (tk: RnThemeTokens): CSSProperties => ({
     fontSize: toRpx(15),
-    fontWeight: 700,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tk.brand.DEFAULT,
   }),
 }

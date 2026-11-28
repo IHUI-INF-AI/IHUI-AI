@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ClipboardList } from 'lucide-react-native'
-import { rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -133,7 +133,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.strong.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     scroll: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     list: { gap: rnSpacing.sm },
     centerBlock: {
@@ -151,7 +151,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
     chip: {
       borderRadius: rnRadius.md,
@@ -165,7 +165,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     dateText: { fontSize: rnType.caption.size, color: tk.text.medium, marginLeft: 'auto' },
   })
 }

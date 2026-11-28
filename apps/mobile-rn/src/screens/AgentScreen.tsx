@@ -70,7 +70,7 @@ import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { type LucideIcon, Bot, Film, LayoutGrid, Palette, Search } from 'lucide-react-native'
 
-import { rnRadius, rnCssLight, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnCssLight, rnType, taroSpacing } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
@@ -970,7 +970,7 @@ const styles = StyleSheet.create({
   tabTextActive: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.primary,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   viewport: { minHeight: 400, paddingHorizontal: rpx(taroSpacing['sm-loose']) },
   // 已选模型操作条(模型选择视图下方,消费 selectedModelIds)
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
   modelStartBtnText: {
     fontSize: rnType.bodySm.size,
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   loadMoreBtn: {
     marginTop: rpx(12),
@@ -1010,7 +1010,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.card,
   },
-  loadMoreText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+  loadMoreText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
   // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
   trackOverlay: { flex: 1, backgroundColor: rnCssLight.black50 },

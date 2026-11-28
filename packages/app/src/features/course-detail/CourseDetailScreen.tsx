@@ -13,7 +13,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    cardTitle: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     cardDesc: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.medium },
     actionRow: {
@@ -202,7 +202,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.md,
     },
-    price: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.brand.DEFAULT },
+    price: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
     enrolledBadge: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
@@ -218,7 +218,7 @@ function createStyles(tk: AppThemeTokens) {
     sectionTitle: {
       marginBottom: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     lessonItem: {

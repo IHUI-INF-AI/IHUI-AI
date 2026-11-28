@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
 import { getDueReviews, getReviewStats, submitReview } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
-  retryText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+  retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   statsCard: {
     flexDirection: 'row',
     padding: rnSpacing.md,
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   },
   statCell: { flex: 1, alignItems: 'center', gap: rnSpacing['2xs'] },
   statLabel: { fontSize: rnType.badge.size, color: tokens.text.medium, textAlign: 'center' },
-  statValue: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tokens.text.primary },
+  statValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   finishedCard: {
     alignItems: 'center',
     gap: rnSpacing.sm,
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: tokens.success.light,
   },
-  finishedTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tokens.text.primary },
+  finishedTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   card: {
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: rnRadius.md,
   },
-  qualityText: { fontSize: rnType.label.size, fontWeight: '600' },
+  qualityText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
   disabled: { opacity: 0.5 },
   inlineLoading: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
   resultArea: { gap: rnSpacing['sm-loose'] },
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
     textAlign: 'center',
   },
-  resultCellValue: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+  resultCellValue: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   primaryBtn: {
     height: rnControlHeight.medium,
     borderRadius: rnRadius.md,
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   progressLine: {

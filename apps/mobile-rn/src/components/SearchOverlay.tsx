@@ -43,7 +43,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Clock, Flame, Search } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { POPULAR_SEARCHES } from '@ihui/shared/utils/search-suggestions'
 import { SearchInput, type SearchScreenItem } from '@ihui/rn-app'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -70,9 +70,9 @@ const SUGGESTION_LIMIT = 8
 /** 词行规格(对齐 web `px-2 py-1.5 text-sm`) */
 const WORD_ROW_PADDING_H = rnSpacing.sm
 const WORD_ROW_PADDING_V = 6
-const WORD_ROW_FONT = 14
+const WORD_ROW_FONT = rnType.body.size
 /** 段标题规格(对齐 web `text-xs`) */
-const SECTION_LABEL_FONT = 12
+const SECTION_LABEL_FONT = rnType.label.size
 /** 行左图标(对齐 web `h-3 w-3` = 12px) */
 const ROW_ICON_SIZE = 12
 
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   cardSummary: {

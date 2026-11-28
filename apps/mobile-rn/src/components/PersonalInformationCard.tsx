@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 /**
  * PersonalInformationCard 个人信息卡片 (mobile-rn 端)
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   nickname: {
     flex: 1,
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: MEDIA_TEXT,
   } as TextStyle,
   avatar: {
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   avatarFallbackText: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.brandAccent.foreground,
   } as TextStyle,
   incomeRow: {
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   incomeValue: {
     marginLeft: rnSpacing.sm,
     fontSize: rnType.heading.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: MEDIA_TEXT,
   } as TextStyle,
   withdrawRow: {
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   withdrawValue: {
     marginLeft: rnSpacing.sm,
     fontSize: rnType.heading.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: MEDIA_TEXT,
   } as TextStyle,
   withdrawBtn: {

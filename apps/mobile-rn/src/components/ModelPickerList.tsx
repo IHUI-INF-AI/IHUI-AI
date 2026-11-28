@@ -44,7 +44,7 @@ import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 
-import { rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   },
   toggleText: {
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   /** 父级 archiveSection 已分到 flex:2,这里 flex:1 吃掉去掉搜索框后的剩余空间 */

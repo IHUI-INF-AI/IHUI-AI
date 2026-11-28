@@ -44,6 +44,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
@@ -525,7 +526,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     previewModelName: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     previewModelDesc: {
@@ -619,12 +620,12 @@ function createStyles(tk: AppThemeTokens) {
     gridCoverTitle: {
       flex: 1,
       fontSize: rnType.badge.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
     gridCoverDate: {
       fontSize: rnType.badge.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginLeft: rnSpacing.sm,
     } as TextStyle,
@@ -647,7 +648,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ImageStyle,
     gridAuthor: {
       fontSize: rnType.caption.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.overlay.modal,
       flex: 1,
     } as TextStyle,
@@ -681,7 +682,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     tipText: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.secondary,
       paddingRight: rnSpacing['sm-loose'],
     } as TextStyle,
@@ -698,7 +699,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     tipMyModelText: {
       fontSize: rnType.body.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
     // 没有更多了(§4 禁分割线:两侧细线已清,文字居中留白)

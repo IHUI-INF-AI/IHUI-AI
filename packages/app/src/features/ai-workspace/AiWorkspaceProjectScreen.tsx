@@ -22,7 +22,7 @@ import {
   Users,
   X,
 } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -377,7 +377,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     headerSpacer: {
@@ -398,7 +398,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     projectName: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     projectDesc: {
@@ -440,7 +440,7 @@ function createStyles(tk: AppThemeTokens) {
     sectionTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     sectionCount: {
@@ -458,7 +458,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowTitle: {
       fontSize: rnType.label.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     rowMeta: {
@@ -492,7 +492,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     uploadBtnText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     btnDisabled: {

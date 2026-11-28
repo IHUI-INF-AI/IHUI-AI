@@ -9,7 +9,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { rnRadius, rnCssLight, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnCssLight, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -160,7 +160,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginBottom: rnSpacing.sm,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     list: { flex: 1 },
     msg: {
       padding: rnSpacing['sm-loose'],
@@ -196,7 +196,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     sendDisabled: { backgroundColor: tk.text.secondary },
-    sendText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: '600' },
+    sendText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     btn: {
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing.lg,

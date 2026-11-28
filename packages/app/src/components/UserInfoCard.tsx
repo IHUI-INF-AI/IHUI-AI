@@ -6,7 +6,7 @@ import type { CSSProperties } from 'react'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../theme/tokens'
 import type { UserInfo } from '@ihui/types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 /**
  * UserInfoCard 用户信息卡片(跨端共享层)。
@@ -179,13 +179,13 @@ const viewStyles = {
 const textStyles = {
   loginBtnText: (tk: AppThemeTokens): CSSProperties => ({
     fontSize: rnType.title.size,
-    fontWeight: 700,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tk.text.primary,
   }),
   name: (tk: AppThemeTokens): CSSProperties => ({
     flex: 1,
     fontSize: rnType.title.size,
-    fontWeight: 700,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tk.text.primary,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -199,7 +199,7 @@ const textStyles = {
   }),
   roleText: (tk: AppThemeTokens, isVip: boolean): CSSProperties => ({
     fontSize: rnType.caption.size,
-    fontWeight: 500,
+    fontWeight: FONT_WEIGHTS.medium,
     color: isVip ? tk.warning.DEFAULT : tk.gray[600],
   }),
   tokenLabel: (tk: AppThemeTokens): CSSProperties => ({
@@ -208,14 +208,14 @@ const textStyles = {
   }),
   tokenValue: (tk: AppThemeTokens): CSSProperties => ({
     fontSize: rnType.label.size,
-    fontWeight: 700,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tk.text.primary,
     marginLeft: rnSpacing.xs,
   }),
   rechargeBtnText: (tk: AppThemeTokens): CSSProperties => ({
     fontSize: rnType.label.size,
     color: tk.brand.ctaForeground,
-    fontWeight: 500,
+    fontWeight: FONT_WEIGHTS.medium,
   }),
 }
 
@@ -303,7 +303,7 @@ export function UserInfoCard({
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: rnType.heading.size,
-                fontWeight: 600,
+                fontWeight: FONT_WEIGHTS.semibold,
                 color: tk.text.primary,
               }}
             >

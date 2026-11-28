@@ -11,7 +11,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Mic, X } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
-import { rnRadius, rnSpacing, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   },
   listDialogTitle: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   listDialogClose: {
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   },
   newRecordText: {
     fontSize: rnType.strong.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   // ── 列表区三态 ──
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   },
   retryText: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   // ── 底部取消 ──
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   },
   panelCancelText: {
     fontSize: rnType.title.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
 })

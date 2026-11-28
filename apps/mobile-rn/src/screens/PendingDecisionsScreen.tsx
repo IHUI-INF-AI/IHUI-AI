@@ -25,7 +25,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
 import { listPendingDecisions, type PendingDecisionItem } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -208,7 +208,7 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     countBadge: {
       minWidth: 18,
       paddingHorizontal: rnSpacing.xs,
@@ -218,14 +218,14 @@ function makeStyles() {
     },
     countBadgeText: {
       fontSize: rnType.badge.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tokens.brand.ctaForeground,
     },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+    emptyTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     outlineButton: {
       height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
@@ -247,7 +247,7 @@ function makeStyles() {
     itemSummary: {
       flex: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     // 超时未审:红边 + 红底醒目(纯前端按 createdAt 距今 >30min 计算)
@@ -259,7 +259,7 @@ function makeStyles() {
       borderColor: tokens.danger.DEFAULT,
       backgroundColor: tokens.surface.card,
     },
-    overdueText: { fontSize: rnType.badge.size, fontWeight: '700', color: tokens.danger.deepText },
+    overdueText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.danger.deepText },
     itemMetaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     typeChip: {
       paddingHorizontal: rnSpacing['xs-loose'],

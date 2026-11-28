@@ -26,7 +26,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import { ChevronRight, Clock, Image as ImageIcon, Mic, Plus, Search } from 'lucide-react-native'
 
@@ -155,7 +155,7 @@ function AvatarDot({
         { alignItems: 'center', justifyContent: 'center', backgroundColor: tk.surface.muted },
       ]}
     >
-      <Text style={{ fontSize: rnType.caption.size, fontWeight: '600', color: tk.text.secondary }}>
+      <Text style={{ fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary }}>
         {(agent.name || '?').trim().charAt(0).toUpperCase()}
       </Text>
     </View>
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] },
   header: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.lg },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  title: { fontSize: rnType.display.size, lineHeight: 32, fontWeight: '700' },
+  title: { fontSize: rnType.display.size, lineHeight: 32, fontWeight: FONT_WEIGHTS.bold },
   subtitle: {
     marginTop: rnSpacing.xs,
     fontSize: rnType.body.size,
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: rnSpacing.md,
   },
-  sectionTitle: { fontSize: rnType.heading.size, lineHeight: 28, fontWeight: '600' },
+  sectionTitle: { fontSize: rnType.heading.size, lineHeight: 28, fontWeight: FONT_WEIGHTS.semibold },
   more: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   bannerRow: { gap: rnSpacing.md, paddingVertical: 2 },
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     right: rnSpacing.lg,
     top: rnSpacing.xs,
     fontSize: 36,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     opacity: 0.1,
   },
   bannerRingLarge: {
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   bannerTitle: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: rnCssLight.white98,
   },
   bannerSubtitle: {
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     padding: rnSpacing.sm,
   },
-  recentName: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: '500' },
+  recentName: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.medium },
   recentHintRow: { marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
   recentHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
   grid: {
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     fontSize: rnType.title.size,
     lineHeight: 22,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   cardDesc: { minHeight: 36, minWidth: 0, fontSize: rnType.bodySm.size, lineHeight: 18 },
 })
@@ -738,7 +738,7 @@ export function CommunityHomeScreen({
                         <Image source={{ uri: a.avatar }} style={styles.cardAvatarLarge} />
                       ) : (
                         <View style={[styles.cardInitial, { backgroundColor: surface.card }]}>
-                          <Text style={{ fontSize: 24, fontWeight: '700', color: txt.primary }}>
+                          <Text style={{ fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: txt.primary }}>
                             {(a.name || '?').trim().charAt(0).toUpperCase()}
                           </Text>
                         </View>
@@ -748,7 +748,7 @@ export function CommunityHomeScreen({
                   {a.isVipExclusive ? (
                     <View style={[styles.vipBadge, { backgroundColor: tk.brand.cta }]}>
                       <Text
-                        style={{ fontSize: 10, fontWeight: '700', color: tk.brand.ctaForeground }}
+                        style={{ fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.ctaForeground }}
                       >
                         VIP
                       </Text>
@@ -777,7 +777,7 @@ export function CommunityHomeScreen({
                     <Text
                       style={{
                         fontSize: rnType.label.size,
-                        fontWeight: '600',
+                        fontWeight: FONT_WEIGHTS.semibold,
                         color: a.isFree ? tk.success.deepText : tk.brand.cta,
                       }}
                     >

@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { MessageSquare } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -138,7 +138,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
     searchBox: { marginTop: rnSpacing.md },
@@ -176,7 +176,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
-    avatarText: { fontSize: rnType.label.size, fontWeight: '500', color: tk.text.secondary },
+    avatarText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.secondary },
     unreadDot: {
       position: 'absolute',
       top: -1,
@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    rowName: { flex: 1, fontSize: rnType.body.size, fontWeight: '500', color: tk.text.primary },
+    rowName: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     rowTime: { fontSize: rnType.caption.size, color: tk.text.medium, flexShrink: 0 },
     rowPreview: { fontSize: rnType.label.size, color: tk.text.secondary },
   })

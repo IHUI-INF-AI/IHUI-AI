@@ -7,7 +7,7 @@ import { Text, TouchableOpacity, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
-import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
@@ -270,7 +270,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     bankCardText: { ...rnType.caption, color: tk.text.secondary },
-    bankCardTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
+    bankCardTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     methodItem: {
       paddingHorizontal: rnSpacing.lg,
       // 与银行卡 chip 同档,避免两个按钮容器一个 38 一个 36。
@@ -283,7 +283,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     methodItemActive: { borderColor: tk.brandAccent.deep },
     methodText: { ...rnType.body, color: tk.text.secondary },
-    methodTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
+    methodTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,

@@ -25,7 +25,7 @@ import {
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 
-import { rnRadiusFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
 export type PayButtonType = 'freeuse' | 'freetime' | 'hasbuy' | 'monthly'
@@ -156,12 +156,12 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 } as ViewStyle,
   text: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,
   typeText: {
     fontSize: rnType.body.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,
 })
 

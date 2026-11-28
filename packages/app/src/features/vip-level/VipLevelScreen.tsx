@@ -8,7 +8,7 @@
  * 平台无关:负责渲染 header(返回 + 标题)+ levelName + price/duration 行 + benefits,
  * 以及 loading / error 态。平台特定(导航 / API 调用)由 wrapper 通过 props 注入。
  */
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -83,8 +83,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     body: { padding: rnSpacing['md-loose'] },
-    title: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
-    levelName: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.success.deepText },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    levelName: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
     row: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -92,12 +92,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
     },
     label: { fontSize: rnType.body.size, color: tk.text.secondary },
-    price: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.danger.deepText },
-    value: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: '500' },
+    price: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    value: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     benefitsTitle: {
       marginTop: rnSpacing.lg,
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     benefits: {

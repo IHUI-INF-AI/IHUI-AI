@@ -48,7 +48,7 @@ import {
   type NativeSyntheticEvent,
   type TextInputSubmitEditingEventData,
 } from 'react-native'
-import { getRnTokens, rnRadiusFor, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
+import { rnType, getRnTokens, rnRadiusFor, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
@@ -79,12 +79,12 @@ const CONTAINER_HEIGHT = 40
 const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
 const CONTAINER_BORDER_WIDTH = 1
 const CONTAINER_GAP = 8
-const ICON_FONT_SIZE = 16
-const INPUT_FONT_SIZE = 14
+const ICON_FONT_SIZE = rnType.title.size
+const INPUT_FONT_SIZE = rnType.body.size
 const CLEAR_BUTTON_SIZE = 16
 const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
-const CLEAR_ICON_FONT_SIZE = 12
-const VOICE_ICON_FONT_SIZE = 20
+const CLEAR_ICON_FONT_SIZE = rnType.label.size
+const VOICE_ICON_FONT_SIZE = rnType.heading.size
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const VOICE_LONG_PRESS_DELAY = 500
 const VOICE_IDLE_TEXT = '按住说话'

@@ -28,6 +28,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
@@ -312,7 +313,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
       backgroundColor: tk.surface.bg,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     compareBtn: {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
@@ -322,7 +323,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    compareText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.DEFAULT },
+    compareText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
     providerScroll: { maxHeight: 48, backgroundColor: 'transparent' },
     providerScrollContent: {
       paddingHorizontal: rnSpacing.md,
@@ -365,12 +366,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     providerTabIconText: {
       fontSize: rnType.caption.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.surface.light,
       lineHeight: 13,
     },
     providerText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    providerTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
+    providerTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     providerHeader: {
       marginHorizontal: rnSpacing.md,
       marginBottom: rnSpacing.md,
@@ -380,7 +381,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
       ...shadowCard,
     },
-    providerName: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    providerName: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     providerMeta: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.text.medium },
     providerDesc: {
       marginTop: rnSpacing['xs-loose'],
@@ -412,7 +413,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     typeTabActive: { backgroundColor: rnCssLight.black8 },
     typeTabText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    typeTabTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
+    typeTabTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     listBody: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.md,
@@ -431,14 +432,14 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginBottom: rnSpacing.sm,
     },
-    modelName: { flex: 1, fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    modelName: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     typeBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 3,
       borderRadius: rnRadius.md,
       marginLeft: rnSpacing.sm,
     },
-    typeBadgeText: { fontSize: rnType.label.size, fontWeight: '600' },
+    typeBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -447,7 +448,7 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
     },
     priceLabel: { fontSize: rnType.body.size, color: tk.text.medium },
-    priceValue: { fontSize: rnType.body.size, color: tk.brand.DEFAULT, fontWeight: '600' },
+    priceValue: { fontSize: rnType.body.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     priceDivider: {
       fontSize: rnType.body.size,
       color: tk.border.medium,

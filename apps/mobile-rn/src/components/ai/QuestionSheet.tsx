@@ -21,7 +21,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check, HelpCircle, X } from 'lucide-react-native'
 import { fetchAiServiceJson } from '@ihui/api-client'
 import type { StreamChatOptions } from '@ihui/api-client'
-import { rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import {
   buildLegacyAnswerText,
@@ -395,7 +395,7 @@ function createStyles() {
     title: {
       flexShrink: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     status: { fontSize: rnType.caption.size, color: tokens.text.secondary },

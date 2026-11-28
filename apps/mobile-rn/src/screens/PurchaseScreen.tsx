@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { fetchApi } from '@ihui/api-client'
-import { rnLightTokens, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnLightTokens, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -444,7 +444,7 @@ function makeStyles() {
     },
     tabActive: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.brandAccent.light },
     tabText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-    tabTextActive: { color: tokens.brandAccent.deep, fontWeight: '600' },
+    tabTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -452,7 +452,7 @@ function makeStyles() {
       paddingVertical: rnSpacing['5xl'],
     },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
@@ -465,11 +465,11 @@ function makeStyles() {
     cardTitle: {
       flex: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    cardValue: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tokens.text.primary },
-    price: { fontSize: rnType.title.size, fontWeight: '700', color: tokens.brandAccent.deep },
+    cardValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.primary },
+    price: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.brandAccent.deep },
     muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     featureRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     featureText: { flex: 1, fontSize: rnType.label.size, color: tokens.text.secondary },
@@ -499,7 +499,7 @@ function makeStyles() {
       backgroundColor: tokens.brandAccent.light,
     },
     quickText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    quickTextActive: { color: tokens.brandAccent.deep, fontWeight: '600' },
+    quickTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     methodRow: { flexDirection: 'row', gap: rnSpacing.sm },
     methodChip: {
       flex: 1,
@@ -515,7 +515,7 @@ function makeStyles() {
       backgroundColor: tokens.brandAccent.light,
     },
     methodText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-    methodTextActive: { color: tokens.brandAccent.deep, fontWeight: '600' },
+    methodTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     noteBox: {
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
@@ -540,7 +540,7 @@ function makeStyles() {
     btnDisabled: { opacity: 0.5 },
     payBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     qrBox: {
@@ -554,8 +554,8 @@ function makeStyles() {
       borderRadius: rnRadius.md,
       backgroundColor: rnLightTokens.surface.light,
     },
-    qrTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
-    paidText: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.success.deepText },
+    qrTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    paidText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.success.deepText },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

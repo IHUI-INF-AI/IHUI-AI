@@ -17,7 +17,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -191,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     scrollContent: {
@@ -220,7 +220,7 @@ function createStyles(tk: AppThemeTokens) {
     entryIcon: { fontSize: 32 } as TextStyle,
     entryTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     entryDesc: {
@@ -254,12 +254,12 @@ function createStyles(tk: AppThemeTokens) {
     detailsButtonPressed: { opacity: 0.8 } as ViewStyle,
     detailsButtonText: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.gray.black,
     } as TextStyle,
     sectionTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginTop: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
@@ -293,13 +293,13 @@ function createStyles(tk: AppThemeTokens) {
     courseBody: { flex: 1, gap: rnSpacing.xs } as ViewStyle,
     courseTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     courseMeta: { fontSize: rnType.label.size, color: tk.text.secondary } as TextStyle,
     coursePrice: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
   })

@@ -12,7 +12,7 @@ import type {
   StudyRecordStatus,
 } from '@ihui/types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -187,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     titleBox: { flex: 1 },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -209,7 +209,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     statItem: { flex: 1, alignItems: 'center' },
-    statValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     statLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -231,7 +231,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
     },
@@ -243,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
     statusCompleted: { backgroundColor: tk.success.light },
     statusPaused: { backgroundColor: tk.surface.card },
     statusInProgress: { backgroundColor: tk.warning.light },
-    statusText: { fontSize: rnType.badge.size, fontWeight: '600' },
+    statusText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

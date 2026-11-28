@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native'
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -296,7 +296,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     filterZone: { paddingHorizontal: rnSpacing.md, paddingTop: rnSpacing.sm, gap: rnSpacing.sm },
@@ -311,7 +311,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
     },
     statLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    statValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing.md,
@@ -324,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    chipOnText: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     listBody: {
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
     itemTitle: {
       flex: 1,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       lineHeight: rnType.body.lineHeight,
     },
@@ -366,7 +366,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
     },
-    actionText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.secondary },
+    actionText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     moreBtn: {
       height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
@@ -395,7 +395,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    sheetTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    sheetTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     explainText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.strong.lineHeight,

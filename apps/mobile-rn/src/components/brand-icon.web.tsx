@@ -138,6 +138,7 @@ import Qoder from '@lobehub/icons/es/Qoder/components/Mono'
 // === 无 lobehub 真实矢量的 provider:lucide 语义化兜底(语义同 web 端) ===
 //   Server=云服务 / Cpu=本地算力 / Globe=网络服务 / Boxes=聚合平台 / AppWindow=Chrome / Video=视频
 import { AppWindow, Boxes, Cpu, Globe, Server, Video } from 'lucide-react-native'
+import { FONT_WEIGHTS } from '@ihui/design-tokens'
 
 /**
  * 图标组件类型(VENDOR_COMPONENTS 的值类型)
@@ -332,7 +333,7 @@ export function BrandIcon({ vendor, size = 16, color }: BrandIconProps): React.R
         style={{
           fontSize: Math.max(10, Math.round(size * 0.8)),
           color: color ?? tokens.text.secondary,
-          fontWeight: '600',
+          fontWeight: FONT_WEIGHTS.semibold,
         }}
       >
         {letter}

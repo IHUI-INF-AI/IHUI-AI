@@ -23,7 +23,7 @@ import { useMemo } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { BarChart3 } from 'lucide-react-native'
 import { getTokens, type ConsoleBadgeTone } from '@ihui/rn-app'
-import { rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { attendanceStatusLabel } from './attendance-status'
 import {
   OTHER_SEGMENT,
@@ -205,7 +205,7 @@ function createPanelStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.card,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    cardTitle: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     scopeText: {
       flexShrink: 0,
       fontSize: rnType.caption.size,
@@ -222,7 +222,7 @@ function createPanelStyles(tk: ReturnType<typeof getTokens>) {
     },
     readoutValue: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       flexShrink: 0,
     },

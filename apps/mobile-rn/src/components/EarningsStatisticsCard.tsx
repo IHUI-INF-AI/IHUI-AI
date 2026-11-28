@@ -18,7 +18,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { tokens } from '../theme/active-tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 export type EarningsTrendDirection = 'up' | 'down'
 
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   label: {
     fontSize: rnType.label.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   title: {
     fontSize: rnType.display.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
   trend: {
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   tabTextActive: {
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   // ── 数据行 ──
   dataRow: {
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   dataValue: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
   dataLabel: {
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   statValue: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   statLabel: {

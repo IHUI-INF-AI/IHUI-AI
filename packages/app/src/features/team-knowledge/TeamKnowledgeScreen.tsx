@@ -26,7 +26,7 @@ import {
   View,
 } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
@@ -655,7 +655,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
@@ -670,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     outlineBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    dangerText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.danger.deepText },
+    dangerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
     selfStart: { alignSelf: 'flex-start' },
     disabled: { opacity: 0.5 },
     sectionHead: {
@@ -680,7 +680,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.xs,
     },
-    sectionTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    sectionTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     card: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -694,7 +694,7 @@ function createStyles(tk: AppThemeTokens) {
     itemTitle: {
       flexShrink: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     badge: {
@@ -733,7 +733,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     toggleText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    toggleTextActive: { fontSize: rnType.badge.size, color: tk.text.primary, fontWeight: '600' },
+    toggleTextActive: { fontSize: rnType.badge.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     formCard: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -742,7 +742,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    formTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    formTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',

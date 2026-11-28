@@ -8,7 +8,7 @@ import { useTt, useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import { useState, useCallback } from 'react'
-import { rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { getBuyInfo, getBuyList, getDeveloperWithdrawalList, post } from '@/api'
@@ -382,8 +382,8 @@ export default function DeveloperIncome() {
           >
             <Text
               style={{
-                fontSize: '36rpx',
-                fontWeight: 600,
+                fontSize: taroType.subtitle.fontSize,
+                fontWeight: FONT_WEIGHTS.semibold,
                 color: 'var(--color-foreground)',
                 marginBottom: 'var(--spacing-md)',
               }}
@@ -392,7 +392,7 @@ export default function DeveloperIncome() {
             </Text>
             <Text
               style={{
-                fontSize: '28rpx',
+                fontSize: taroType.body.fontSize,
                 color: 'var(--color-muted-foreground)',
                 marginBottom: 'var(--spacing-md)',
               }}
@@ -414,8 +414,8 @@ export default function DeveloperIncome() {
             >
               <Text
                 style={{
-                  fontSize: '32rpx',
-                  fontWeight: 600,
+                  fontSize: taroType.title.fontSize,
+                  fontWeight: FONT_WEIGHTS.semibold,
                   color: 'var(--color-foreground)',
                   marginRight: 'var(--spacing-xs-loose)',
                 }}
@@ -423,7 +423,7 @@ export default function DeveloperIncome() {
                 ¥
               </Text>
               <FocusInput
-                style={{ flex: 1, fontSize: '32rpx', color: 'var(--color-foreground)' }}
+                style={{ flex: 1, fontSize: taroType.title.fontSize, color: 'var(--color-foreground)' }}
                 type="digit"
                 placeholder={tt('developer.income.withdrawPlaceholder', '请输入提现金额')}
                 value={amount}
@@ -435,7 +435,7 @@ export default function DeveloperIncome() {
               onClick={() => setAmount(String(available))}
               hoverClass="opacity-60"
             >
-              <Text style={{ fontSize: '28rpx', color: 'var(--color-primary)' }}>
+              <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-primary)' }}>
                 {tt('developer.income.withdrawAll', '全部提现')}
               </Text>
             </View>
@@ -451,7 +451,7 @@ export default function DeveloperIncome() {
                 onClick={closePopup}
                 hoverClass="opacity-60"
               >
-                <Text style={{ fontSize: '28rpx', color: 'var(--color-secondary-foreground)' }}>
+                <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-secondary-foreground)' }}>
                   {tt('common.cancel', '取消')}
                 </Text>
               </View>
@@ -468,9 +468,9 @@ export default function DeveloperIncome() {
               >
                 <Text
                   style={{
-                    fontSize: '28rpx',
+                    fontSize: taroType.body.fontSize,
                     color: 'var(--color-primary-foreground)',
-                    fontWeight: 600,
+                    fontWeight: FONT_WEIGHTS.semibold,
                   }}
                 >
                   {submitting

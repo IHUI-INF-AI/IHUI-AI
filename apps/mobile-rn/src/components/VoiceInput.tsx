@@ -50,6 +50,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.title.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   imagePopup: {
     position: 'absolute',

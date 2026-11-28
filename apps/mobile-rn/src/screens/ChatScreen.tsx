@@ -292,6 +292,8 @@ import {
   rnSpacing,
   rnType,
   taroSpacing,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
@@ -4363,7 +4365,7 @@ const styles = StyleSheet.create({
     marginBottom: rpx(8),
   },
   tishiBtnText: {
-    fontSize: rpx(13),
+    fontSize: rnType.badge.size,
     color: tokens.text.secondary,
   },
   tishiCardWrap: {
@@ -4378,13 +4380,13 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   compactionTitle: {
-    fontSize: rpx(13),
-    fontWeight: '600',
+    fontSize: rnType.badge.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     marginBottom: rpx(4),
   },
   compactionMessage: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.secondary,
   },
   // ── D135 执行/交互帧最小可视态 ──
@@ -4393,7 +4395,7 @@ const styles = StyleSheet.create({
     gap: rpx(4),
   },
   execRowText: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.medium,
   },
   interactionCard: {
@@ -4420,7 +4422,7 @@ const styles = StyleSheet.create({
   },
   questionSubmitText: {
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     fontSize: rnType.label.size,
   },
   questionWithdraw: { paddingVertical: rpx(8), paddingHorizontal: rpx(taroSpacing.xs) },
@@ -4438,12 +4440,12 @@ const styles = StyleSheet.create({
     gap: rpx(4),
   },
   interactionTitle: {
-    fontSize: rpx(13),
-    fontWeight: '600',
+    fontSize: rnType.badge.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   interactionMeta: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.secondary,
   },
   // ── 消息列表 ──
@@ -4511,7 +4513,7 @@ const styles = StyleSheet.create({
   },
   msgErrorTitle: {
     fontSize: rnType.label.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.error.text,
   },
   msgErrorBody: {
@@ -4578,7 +4580,7 @@ const styles = StyleSheet.create({
     // 代码块恒用暗底(gray[800]/gray[700],不随主题翻面),语言标签取固定语法高亮蓝。
     // 原为内联散写 hex,现收敛为语义常量(全仓唯一一处,见文件顶部 CODE_BLOCK_* 区)。
     color: CODE_BLOCK_LANG_COLOR,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     flexShrink: 1,
     marginRight: rnSpacing.sm,
   },
@@ -4602,7 +4604,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: 17,
     color: tokens.gray['200'],
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
   },
   // ── 消息富内容:思考过程(推理 reasoning,对齐 ai_index2 thinking-process) ──
   // 用浅灰/中性色区分代码块(深色底):思考过程是半成品,别和最终代码混淆
@@ -4621,7 +4623,7 @@ const styles = StyleSheet.create({
   },
   thinkingTitle: {
     fontSize: rnType.label.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     flexShrink: 1,
   },
@@ -4714,7 +4716,7 @@ const styles = StyleSheet.create({
   materialCardTitle: {
     fontSize: rnType.label.size,
     color: tokens.text.primary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   materialCardPreview: {
     fontSize: rnType.caption.size,
@@ -4778,7 +4780,7 @@ const styles = StyleSheet.create({
   },
   modelTypeLabelActive: {
     color: tokens.brand.DEFAULT,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   // ── 功能开关组(ToggleButtonGroup 容器) ──
   toggleGroupWrap: {
@@ -4855,7 +4857,7 @@ const styles = StyleSheet.create({
   },
   qrCodeTitle: {
     fontSize: rnType.title.size,
-    fontWeight: 'bold',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rpx(20),
   },
@@ -4863,7 +4865,7 @@ const styles = StyleSheet.create({
     padding: rpx(8),
   },
   qrCodeHintText: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   // ── 列表弹窗(ModelList / AgentList 共用容器) ──
@@ -4883,8 +4885,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   listDialogTitle: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '600',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   listDialogClose: {
@@ -4910,13 +4912,13 @@ const styles = StyleSheet.create({
   },
   detailDialogFieldLabel: {
     width: rpx(140),
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.medium,
   },
   detailDialogFieldValue: {
     flex: 1,
-    fontSize: rnGeometry.textBody,
-    lineHeight: rnGeometry.textBody + 4,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.size + 4,
     color: tokens.text.primary,
   },
   detailDialogErrorWrap: {
@@ -4925,7 +4927,7 @@ const styles = StyleSheet.create({
     gap: rpx(16),
   },
   detailDialogErrorText: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   detailDialogRetryBtn: {
@@ -4935,9 +4937,9 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brand.cta,
   },
   detailDialogRetryText: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
   panelItem: {
@@ -4962,7 +4964,7 @@ const styles = StyleSheet.create({
   panelItemText: {
     flex: 1,
     // 入口行走 geometry 的正文档(原 16 不在档上,与 MaterialList 行标题同归 textBody)
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.primary,
   },
   panelCancelBtn: {
@@ -4990,8 +4992,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   panelCancelText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '500',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   // ── 放大输入区弹窗(对齐 Uniapp fangdaVisible) ──
@@ -5010,7 +5012,7 @@ const styles = StyleSheet.create({
   },
   fangdaTitle: {
     fontSize: rnType.subtitle.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   fangdaCloseBtn: {
@@ -5037,7 +5039,7 @@ const styles = StyleSheet.create({
   },
   fangdaSendBtnText: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   // ── P1.1 转语音 Modal ──
@@ -5047,7 +5049,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ttsLoadingText: {
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.secondary,
   },
   ttsOptions: {
@@ -5066,7 +5068,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ttsOptionText: {
-    fontSize: rnGeometry.textStrong,
+    fontSize: rnType.strong.size,
     color: tokens.text.primary,
   },
   ttsCancelBtn: {
@@ -5083,7 +5085,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(20),
     borderRadius: rnRadius.lg,
     backgroundColor: tokens.surface.muted,
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.primary,
   },
   urlInputConfirmBtn: {
@@ -5093,8 +5095,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   urlInputConfirmText: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '500',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
   // ── P1.5 文件上传 Modal ──
@@ -5103,9 +5105,9 @@ const styles = StyleSheet.create({
     gap: rpx(24),
   },
   fileUploadDesc: {
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.primary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   fileUploadTypeList: {
     flexDirection: 'row',
@@ -5119,11 +5121,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   fileUploadTypeText: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   fileUploadHint: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.medium,
   },
   fileUploadConfirmBtn: {
@@ -5134,8 +5136,8 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
   },
   fileUploadConfirmText: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '500',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
 })

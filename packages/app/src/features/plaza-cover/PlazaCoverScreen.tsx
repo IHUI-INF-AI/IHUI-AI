@@ -17,7 +17,7 @@ import type { PlazaCoverScreenProps } from '../../types'
 import type { AppIcon } from '@ihui/types'
 import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -102,7 +102,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     headerTitle: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     scrollContent: {
@@ -118,7 +118,7 @@ function createStyles(tk: AppThemeTokens) {
     heroEmoji: { fontSize: 64 } as TextStyle,
     heroTitle: {
       fontSize: rnType.display.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
     heroSubtitle: {
@@ -145,7 +145,7 @@ function createStyles(tk: AppThemeTokens) {
     featureIcon: { fontSize: 32 } as TextStyle,
     featureLabel: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     featureDesc: {
@@ -162,7 +162,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     primaryBtnText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     } as TextStyle,
     secondaryBtn: {
@@ -174,7 +174,7 @@ function createStyles(tk: AppThemeTokens) {
     secondaryBtnText: {
       fontSize: rnType.title.size,
       color: tk.text.secondary,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
     } as TextStyle,
     footerNote: {
       fontSize: rnType.body.size,

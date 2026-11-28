@@ -20,7 +20,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-native'
 import type { LearnCategory, LearnScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** LearnScreen props re-export(单一来源 @ihui/types) */
@@ -247,7 +247,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     scroll: { flex: 1 } as ViewStyle,
@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     progressNum: {
       fontSize: rnType.display.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       marginBottom: rnSpacing.sm,
     } as TextStyle,
@@ -314,7 +314,7 @@ function createStyles(tk: AppThemeTokens) {
     pathTitle: {
       padding: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
 
@@ -366,7 +366,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     courseTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     courseDesc: {
@@ -389,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     levelText: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     } as TextStyle,
     durationText: {

@@ -482,6 +482,13 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 - **面**:默认 worktree、`--staged` 索引;门体自带 `--self-test`(8 个正反样本)满足单门直跑预检。现读 `CONTROL_HEIGHT_TOKEN=PASS (0 raw numeric control heights)`。
 - **出口**:`node scripts/check-control-height-tokens.mjs [--staged|--worktree|--self-test]`;H5 实拍复验 `node scripts/verify-control-height-h5.mjs`。提交面编号 `331`,push 面编号 `331p`;应急 `HUSKY_SKIP_CONTROL_HEIGHT=1`。
 
+### 第 332 项 check-typography-tokens.mjs(字体排版唯一 token;pre-commit 332 / push 332p)
+
+- **判什么**:共享屏(`packages/app/src`)、RN 壳(`apps/mobile-rn/src`)、`packages/ui-native/src`、共享 UI spec(`packages/shared/src`)、小程序(`apps/miniapp-taro/src`)里再出现 `fontSize` 裸数值 / px / rpx 字面量 / `rpx(n)` / `toUnit(n)`、`const *_FONT* = 数字`、`fontWeight` 数值或 `'bold'` / `'normal'`、`fontFamily` 字符串、`fontStyle` 字符串、`fontSize: rnGeometry.text*`,即红。唯一源:字号 `rnType` / `taroType` 的 15 档、字重 `FONT_WEIGHTS`(300–800)、字族 `RN_FONT_FAMILIES`(`sans` / `mono` / `monoIos`)、字形 `FONT_STYLES`。
+- **豁免**:图标 / emoji / 头像首字母 / logo / 装饰符等字形盒不是文字号阶,按 style key(`glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|close` 等)或 `@font-glyph` 显式标注豁免;门会打印豁免条数,豁免不等于文字排版合规。Web 侧字号由 Tailwind / `globals.css` 的 `--text-*` / `--font-*` 体系承载,不在本门射程。
+- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;门体自带 `--self-test`(18 个正反样本)。现读 `TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 24 glyph-box exemptions)`。
+- **出口**:`node scripts/check-typography-tokens.mjs [--staged|--worktree|--self-test]`。提交面编号 `332`,push 面编号 `332p`;应急 `HUSKY_SKIP_TYPOGRAPHY=1`。
+
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)
 
 - **判什么**:不是 60min 巡检专属读数,`guardian-runner` 已登记为提交链 `302`(commit blocking,`--gate`+索引面)与 `302p`(push blocking,全维)。跨端承载/镜像/对齐/样式档六维与仓内基线 `scripts/data/cross-end-drift-gate-baseline.json` 比:commit 面只拦承载削减与对齐回退,新登记/样式档上涨只报数;push 面任一维恶化即红。取不到子尺结论一律 exit 2,不折成绿。
@@ -617,6 +624,8 @@ HUSKY_SKIP_TYPECHECK=1 git push   # 紧急 push,不推荐
 | 330p | `scripts/check-cross-end-route-contract.mjs` | `HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 331 | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(单行控件 height/minHeight 裸数值即红;多行输入按规则豁免) |
 | 331p | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
+| 332 | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(字号/字重/字族/字形裸值即红;字形盒按 key/标注豁免) |
+| 332p | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 86 | `scripts/check-verify-tmp-files.mjs` | `HUSKY_SKIP_VERIFY_TMP_FILES=1` | blocking(2026-11-06 由 warn 升档;前置 = 全量档存量 0) |
 
 > 各跳过变量名以 `scripts/guardian-runner.mjs` 的 `skipEnv` 现值为准(`AGENTS.md §0.8`);跳过只免本次退出码,不销账、不删台账,且必须留痕(守门 89 同款纪律)。

@@ -15,7 +15,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 export type ParentT = (key: string, params?: Record<string, string | number>) => string
@@ -64,11 +64,11 @@ export function createParentStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontVariant: ['tabular-nums'],
     },
-    strong: { flexShrink: 1, ...rnType.body, fontWeight: '600', color: tk.text.primary },
+    strong: { flexShrink: 1, ...rnType.body, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     strongValue: {
       flexShrink: 0,
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
       fontVariant: ['tabular-nums'],
     },

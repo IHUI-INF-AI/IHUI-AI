@@ -30,10 +30,9 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { tokens } from '../theme/active-tokens'
-import { rpx } from '../utils/rpx'
 import { Check } from 'lucide-react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
 /** 单个 Agent 条目(对齐 Uniapp AgentListItem 核心字段) */
@@ -306,7 +305,7 @@ const styles = StyleSheet.create({
   },
   iconFallbackText: {
     fontSize: rnType.badge.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   text: {
@@ -317,7 +316,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   textActive: {
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   },
   // 有副标题时承载 name+subtitle 的纵向列,接管原 text 的 flex:1 水平分配
   nameCol: {
@@ -331,7 +330,7 @@ const styles = StyleSheet.create({
   },
   // 人格副标题:小字号 rpx(11)+ tertiary 色,单行截断,行距紧凑(仅 +1 marginTop)
   subtitle: {
-    fontSize: rpx(11),
+    fontSize: rnType.badge.size,
     color: tokens.text.medium,
     marginTop: 1,
   },
@@ -361,7 +360,7 @@ const styles = StyleSheet.create({
   selectedIconText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.caption.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     lineHeight: 13,
   },
   loadingText: {

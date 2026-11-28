@@ -16,7 +16,7 @@ import type {
   MessageTab,
 } from '../../types'
 
-import { rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -331,7 +331,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     headerAction: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
@@ -380,7 +380,7 @@ function createStyles(tk: AppThemeTokens) {
       includeFontPadding: false,
       color: tk.text.secondary,
     },
-    tabTextActive: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    tabTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     // 未读徽标唯一形状(tab 与会话头像角标共用;角标只叠加定位)
     badge: {
       minWidth: 16,
@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingHorizontal: rnSpacing['2xs'],
     },
-    badgeText: { fontSize: rnType.badge.size, color: tk.surface.light, fontWeight: '700' },
+    badgeText: { fontSize: rnType.badge.size, color: tk.surface.light, fontWeight: FONT_WEIGHTS.bold },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -402,7 +402,7 @@ function createStyles(tk: AppThemeTokens) {
     convSection: { marginBottom: rnSpacing['xs-loose'] },
     convTitle: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
     },
@@ -422,7 +422,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     convAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
-    convAvatarText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    convAvatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     convUnread: { position: 'absolute', top: -4, right: -4 },
     convContent: { flex: 1 },
     convHeader: {
@@ -431,7 +431,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    convName: { flex: 1, fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    convName: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     convTime: { fontSize: rnType.label.size, color: tk.text.medium },
     convPreview: {
       marginTop: rnSpacing['2xs'],

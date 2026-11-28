@@ -8328,6 +8328,31 @@ const checks = [
       '     应急放行：HUSKY_SKIP_CONTROL_HEIGHT=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
+  // 332:字体排版唯一 token。射程 = 共享屏 / RN 壳 / ui-native / 共享 UI spec / 小程序。
+  {
+    id: '332',
+    label: '🔤 字体排版唯一 token 门(字号/字重/字族/字形裸值即红)',
+    script: 'check-typography-tokens.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/app/src/',
+      'apps/mobile-rn/src/',
+      'packages/ui-native/src/',
+      'packages/shared/src/',
+      'apps/miniapp-taro/src/',
+      'packages/design-tokens/src/typography.ts',
+      'scripts/check-typography-tokens.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_TYPOGRAPHY',
+    onFailHint: [
+      '  💡 红 = 字号/字重/字族/字形又写了字面量，或 `const *_FONT* = 数字` 的第二份真相。',
+      '     改法：fontSize 用 rnType/taroType.<档>.size，字重用 FONT_WEIGHTS.<档>，',
+      '     字族用 RN_FONT_FAMILIES.<sans|mono|monoIos>，字形用 FONT_STYLES.<normal|italic>。',
+      '     图标/emoji/头像首字母等字形盒按 style key 或 @font-glyph 显式豁免，不算文字号阶。',
+      '     应急放行：HUSKY_SKIP_TYPOGRAPHY=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
 
 ]
 
@@ -8560,6 +8585,31 @@ const pushGateChecks = [
       '     改法：height: rnControlHeight.<mini|compact|regular|medium|touch>，见 packages/design-tokens/src/control-height.ts',
       '     多行输入/富文本/取色盘/开关轨道/图片按钮按 key 显式豁免，不要一刀切。',
       '     应急放行：HUSKY_SKIP_CONTROL_HEIGHT=1 git push ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
+  // 332p:字体排版唯一 token（push 面同样拦截，防止绕过 pre-commit 直推；主 checks 用 332）。
+  {
+    id: '332p',
+    label: '🔤 字体排版唯一 token 门(字号/字重/字族/字形裸值即红)',
+    script: 'check-typography-tokens.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/app/src/',
+      'apps/mobile-rn/src/',
+      'packages/ui-native/src/',
+      'packages/shared/src/',
+      'apps/miniapp-taro/src/',
+      'packages/design-tokens/src/typography.ts',
+      'scripts/check-typography-tokens.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_TYPOGRAPHY',
+    onFailHint: [
+      '  💡 红 = 字号/字重/字族/字形又写了字面量，或 `const *_FONT* = 数字` 的第二份真相。',
+      '     改法：fontSize 用 rnType/taroType.<档>.size，字重用 FONT_WEIGHTS.<档>，',
+      '     字族用 RN_FONT_FAMILIES.<sans|mono|monoIos>，字形用 FONT_STYLES.<normal|italic>。',
+      '     图标/emoji/头像首字母等字形盒按 style key 或 @font-glyph 显式豁免，不算文字号阶。',
+      '     应急放行：HUSKY_SKIP_TYPOGRAPHY=1 git push ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
 

@@ -23,7 +23,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -336,7 +336,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     closeButton: {
@@ -379,7 +379,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     iconGlyph: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.secondary,
     },
     cover: {
@@ -398,7 +398,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     rowTitleActive: {
       color: tokens.text.primary,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     rowDescription: {
       fontSize: rnType.label.size,

@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
-  retryText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+  retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brandAccent.light,
   },
   summaryMain: { flex: 1, gap: rnSpacing['2xs'] },
-  summaryLabel: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.text.primary },
+  summaryLabel: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   summaryHint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   card: {
     borderRadius: rnRadius.lg,
@@ -286,9 +286,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
   },
-  stepBadgeText: { fontSize: rnType.label.size, fontWeight: '600', color: tokens.text.secondary },
+  stepBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.secondary },
   cardMain: { flex: 1, gap: rnSpacing.xs },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.text.primary },
+  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   cardDesc: { fontSize: rnType.bodySm.size, lineHeight: 19, color: tokens.text.secondary },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   },
   nodesTitle: {
     fontSize: rnType.label.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     paddingTop: rnSpacing.sm,
   },
@@ -325,11 +325,11 @@ const styles = StyleSheet.create({
   },
   nodeIndexText: {
     fontSize: rnType.caption.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.deep,
   },
   nodeMain: { flex: 1, gap: rnSpacing['2xs'] },
-  nodeTitle: { fontSize: rnType.bodySm.size, fontWeight: '500', color: tokens.text.primary },
+  nodeTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
   nodeDesc: {
     fontSize: rnType.label.size,
     lineHeight: rnType.bodySm.lineHeight,

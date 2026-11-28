@@ -47,7 +47,7 @@ import aiIconLocal from '@/assets/remote-images/ai-icon.svg'
 import courseIconLocal from '@/assets/remote-images/course-icon.svg'
 import vipActIconLocal from '@/assets/remote-images/user-vip-act.svg'
 
-import { rnRadius, getRnTokens, taroSpacing, taroType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, getRnTokens, taroSpacing, taroType } from '@ihui/design-tokens'
 const dingdanIcon = aizhsUrl('remote-images/dingdan.jpg')
 const gerenIcon = aizhsUrl('remote-images/geren-icon.png')
 const shezhiIcon = aizhsUrl('remote-images/shezhi.png')
@@ -284,7 +284,7 @@ function renderMarkdown(content: string): ReactNode {
             <Text
               style={{
                 fontSize: taroType.label.fontSize,
-                fontFamily: 'monospace',
+                fontFamily: RN_FONT_FAMILIES.mono,
                 color: 'var(--color-foreground)',
               }}
             >
@@ -309,7 +309,7 @@ function renderMarkdown(content: string): ReactNode {
           >
             {boldParts.map((part, i) =>
               i % 2 === 1 ? (
-                <Text key={i} style={{ fontWeight: 'bold' }}>
+                <Text key={i} style={{ fontWeight: FONT_WEIGHTS.bold }}>
                   {part}
                 </Text>
               ) : (
@@ -1538,8 +1538,8 @@ export default function UserIndex() {
                 <CoverView
                   style={{
                     color: 'var(--color-white-98)',
-                    fontSize: '60rpx',
-                    fontWeight: 'bold',
+                    fontSize: taroType.displayLg.fontSize,
+                    fontWeight: FONT_WEIGHTS.bold,
                     lineHeight: '80rpx',
                     textAlign: 'center',
                   }}

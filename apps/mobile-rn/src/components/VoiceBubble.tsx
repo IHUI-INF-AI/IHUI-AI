@@ -17,7 +17,7 @@ import { useCallback } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Pause, Play } from 'lucide-react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from '@/platform/audio'
-import { rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { formatShortDuration } from '@ihui/shared/utils'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   duration: {
     fontSize: rnType.label.size,
     fontVariant: ['tabular-nums'],
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
 })
 

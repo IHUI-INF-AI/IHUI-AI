@@ -49,6 +49,8 @@ import {
   rnGeometry,
   rnRadius,
   rnSpacing,
+  FONT_WEIGHTS,
+  rnType,
 } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
@@ -67,7 +69,7 @@ const DRAG_CLOSE_THRESHOLD = 80 // 下拉超过此阈值触发关闭
 
 const HEADER_PADDING_H = rnSpacing.xl
 const HEADER_PADDING_V = 15
-const TITLE_FONT_SIZE = 17
+const TITLE_FONT_SIZE = rnType.titleLg.size
 const CLOSE_BUTTON_SIZE = 32
 const CONTENT_PADDING_H = rnSpacing.xl
 const CONTENT_PADDING_B = 16
@@ -407,7 +409,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 4,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
   closeButton: {
@@ -428,8 +430,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   // ── AppConfirm 确认弹层(共享,替代原生 Alert) ──
   confirmMessage: {
-    fontSize: rnGeometry.textBody,
-    lineHeight: rnGeometry.textBody + 6,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.size + 6,
     color: tokens.text.secondary,
     paddingTop: rnSpacing.xs,
     paddingBottom: rnSpacing.xl,
@@ -453,24 +455,24 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   } as ViewStyle,
   confirmBtnCancelText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '600',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   confirmBtnPrimary: {
     backgroundColor: tokens.brand.cta,
   } as ViewStyle,
   confirmBtnPrimaryText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '600',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,
   confirmBtnDanger: {
     backgroundColor: tokens.error.bg,
   } as ViewStyle,
   confirmBtnDangerText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '600',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.error.text,
   } as TextStyle,
 })

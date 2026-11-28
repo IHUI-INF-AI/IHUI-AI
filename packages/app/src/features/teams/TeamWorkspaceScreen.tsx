@@ -15,7 +15,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
@@ -442,7 +442,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    title: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     center: {
       alignItems: 'center',
@@ -458,7 +458,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    infoName: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    infoName: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     infoDesc: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     infoMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
     tabBody: { gap: rnSpacing.sm },
@@ -480,12 +480,12 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarInitial: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.secondary },
+    avatarInitial: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     rowTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       flexShrink: 1,
     },
@@ -496,7 +496,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: 1,
       borderRadius: rnRadius.md,
     },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
     textBtn: {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
@@ -523,11 +523,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     inviteBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     formTitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    fieldLabel: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.medium },
+    fieldLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
     input: {
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
@@ -558,7 +558,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    submitBtnText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    submitBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     btnDisabled: { opacity: 0.6 },
     dangerCard: {
       padding: rnSpacing['md-loose'],
@@ -568,7 +568,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.danger.light,
       backgroundColor: tk.surface.light,
     },
-    dangerTitle: { fontSize: rnType.body.size, fontWeight: '700', color: tk.danger.deepText },
+    dangerTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.danger.deepText },
     dangerDesc: { fontSize: rnType.label.size, color: tk.text.secondary },
     deleteBtn: {
       alignSelf: 'flex-start',
@@ -578,7 +578,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.danger.DEFAULT,
     },
-    deleteBtnText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.danger.deepText },
+    deleteBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     emptyText: { fontSize: rnType.body.size, color: tk.text.medium },
     retryBtn: {
