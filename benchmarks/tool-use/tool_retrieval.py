@@ -40,16 +40,33 @@ def load_tools():
     return {tool.name: tool for tool in mcp_server.list_tools()}
 
 
-def document(tool, aliases: list[str] | None = None) -> list[str]:
+def _contains(text: str, variant: str) -> bool:
+    if variant.isascii():
+        return re.search(rf"(?<![a-z0-9_]){re.escape(variant)}(?![a-z0-9_])", text) is not None
+    return variant in text
+
+
+def expand_terms(text: str, lexicon: list[dict[str, Any]] | None = None) -> str:
+    parts = [text or ""]
+    lower = (text or "").lower()
+    for entry in lexicon or []:
+        variants = [*(entry.get("zh") or []), *(entry.get("en") or [])]
+        if any(_contains(lower, str(v).lower()) for v in variants):
+            parts.extend(entry.get("zh") or [])
+            parts.extend(entry.get("en") or [])
+    return " ".join(dict.fromkeys(parts))
+
+
+def document(tool, aliases: list[str] | None = None, lexicon: list[dict[str, Any]] | None = None) -> list[str]:
     schema = tool.input_schema or {}
     props = schema.get("properties") or {}
     tokens: list[str] = []
     tokens.extend(tokenize(tool.name) * 3)
-    tokens.extend(tokenize(tool.description))
+    tokens.extend(tokenize(expand_terms(tool.description, lexicon)))
     for name, value in props.items():
         tokens.extend(tokenize(name) * 2)
         if isinstance(value, dict):
-            tokens.extend(tokenize(value.get("description") or ""))
+            tokens.extend(tokenize(expand_terms(value.get("description") or "", lexicon)))
     tokens.extend(tokenize(" ".join(aliases or [])) * 2)
     return tokens
 
@@ -90,13 +107,35 @@ def load_cases(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def evaluate(cases: list[dict[str, Any]], tools: dict[str, Any], topk: int = 5, aliases: dict[str, list[str]] | None = None) -> dict[str, Any]:
+def expand_query(text: str, synonyms: list[dict[str, Any]] | None = None) -> str:
+    parts = [text]
+    lower = (text or "").lower()
+    for entry in synonyms or []:
+        variants = entry.get("variants") or []
+        if any(_contains(lower, str(v).lower()) for v in variants):
+            parts.append(entry["canonical"])
+            parts.extend(variants)
+    return " ".join(dict.fromkeys(parts))
+
+
+def evaluate(
+    cases: list[dict[str, Any]],
+    tools: dict[str, Any],
+    topk: int = 5,
+    aliases: dict[str, list[str]] | None = None,
+    synonyms: list[dict[str, Any]] | None = None,
+    lexicon: list[dict[str, Any]] | None = None,
+    lexicon_scope: str = "both",
+) -> dict[str, Any]:
     aliases = aliases or {}
-    bm25 = BM25({name: document(tool, aliases.get(name)) for name, tool in tools.items()})
+    doc_lexicon = lexicon if lexicon_scope in ("docs", "both") else None
+    query_lexicon = lexicon if lexicon_scope in ("query", "both") else None
+    bm25 = BM25({name: document(tool, aliases.get(name), doc_lexicon) for name, tool in tools.items()})
     results = []
     for case in cases:
         accepted = {case["expected_tools"][0], *(case.get("alternatives") or [])}
-        ranking = bm25.rank(case["user"])
+        query = expand_terms(expand_query(case["user"], synonyms), query_lexicon)
+        ranking = bm25.rank(query)
         rank = next((i + 1 for i, (name, _) in enumerate(ranking) if name in accepted), None)
         results.append(
             {
@@ -119,7 +158,11 @@ def evaluate(cases: list[dict[str, Any]], tools: dict[str, Any], topk: int = 5, 
 
 
 def render(report: dict[str, Any], topk: int = 5) -> str:
-    title = "工具检索基线（BM25 + 手工别名）" if report.get("aliases") else "工具检索基线（BM25，无 embedding、无模型）"
+    title = "工具检索基线（BM25"
+    title += " + 手工别名" if report.get("aliases") else ""
+    title += " + 查询扩展" if report.get("synonyms") else ""
+    title += " + 中英词典" if report.get("lexicon") else ""
+    title += "；无 embedding、无模型）"
     lines = [
         title,
         "",
@@ -141,6 +184,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cases", default="benchmarks/tool-use/cases/golden.jsonl")
     parser.add_argument("--aliases", default=None)
+    parser.add_argument("--synonyms", default=None)
+    parser.add_argument("--lexicon", default=None)
+    parser.add_argument("--lexicon-scope", choices=["docs", "query", "both"], default="both")
     parser.add_argument("--topk", type=int, default=5)
     parser.add_argument("--json-out", default="benchmarks/tool-use/reports/tool-retrieval-baseline.json")
     parser.add_argument("--md-out", default="benchmarks/tool-use/reports/tool-retrieval-baseline.md")
@@ -149,9 +195,16 @@ def main() -> int:
     cases = load_cases(REPO_ROOT / args.cases)
     tools = load_tools()
     aliases = json.loads((REPO_ROOT / args.aliases).read_text(encoding="utf-8")) if args.aliases else None
-    report = evaluate(cases, tools, args.topk, aliases)
+    synonyms = json.loads((REPO_ROOT / args.synonyms).read_text(encoding="utf-8")) if args.synonyms else None
+    lexicon = json.loads((REPO_ROOT / args.lexicon).read_text(encoding="utf-8")) if args.lexicon else None
+    report = evaluate(cases, tools, args.topk, aliases, synonyms, lexicon, args.lexicon_scope)
     if aliases:
         report["aliases"] = args.aliases
+    if synonyms:
+        report["synonyms"] = args.synonyms
+    if lexicon:
+        report["lexicon"] = args.lexicon
+        report["lexicon_scope"] = args.lexicon_scope
     json_path = REPO_ROOT / args.json_out
     md_path = REPO_ROOT / args.md_out
     json_path.parent.mkdir(parents=True, exist_ok=True)

@@ -8,7 +8,7 @@
 // 与 src/assets/remote-locales/<locale>.b64.txt(CDN 部署),三者同批派生、同钉对账。
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: 12efec58f7c45ac8e3a2291ef87cb7778bbeb16b
+// sourceCommit: 6057501dd7c30d42d36161180f0d851b4a59f0a5
 // inputsSha256: 0105eac258befec0847aebf56161bf364d2245e28df6eb1a73ab2dbed23a2799
 // input: packages/i18n/messages/miniapp-taro/en.json a4bf886347dbc9d6d5794833f874302c302c5bccd9a2f1b6562eaac6c56f9d6a
 // input: packages/i18n/messages/miniapp-taro/ja.json 4963959324218edfd178e21afb105bfeba77aeb341d65d3677a05f9fc9955bc8
@@ -24,7 +24,7 @@
 // input: packages/i18n/messages/shared/zh-TW.json 4e818d5d6f8db0139a7936c9a7f025be06866ed25bbc83f5b0145df923ae7842
 // carried: present
 // carriedKeys: en=1242 ja=1242 ko=1242 zh-TW=1242
-// generatedAt: 2026-11-28T15:34:54.955Z
+// generatedAt: 2026-11-28T16:07:15.700Z
 // IHUI-GEN-PIN-END
 export type RemoteLocale = 'en' | 'ja' | 'ko' | 'zh-TW'
 export const REMOTE_LOCALE_MANIFEST: Record<RemoteLocale, { version: string; bytes: number }> = {

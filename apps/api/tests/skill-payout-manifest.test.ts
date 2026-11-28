@@ -36,6 +36,7 @@ function seller(overrides: Partial<SkillSellerAccountRow> = {}): SkillSellerAcco
     withdrawalOccupiedCents: 0,
     pendingWithdrawalCents: 0,
     completedWithdrawalCents: 0,
+    monthWithdrawnCents: 0,
     withdrawableCents: 0,
     commissionGapCents: 0,
     flags: [],
@@ -51,6 +52,7 @@ function accounts(items: SkillSellerAccountRow[]): SkillSellerAccountsResponse {
       platformBorneCents: items.reduce((sum, item) => sum + item.platformBorneCents, 0),
       walletBalanceCents: items.reduce((sum, item) => sum + item.walletBalanceCents, 0),
       withdrawableCents: items.reduce((sum, item) => sum + item.withdrawableCents, 0),
+      monthWithdrawnCents: items.reduce((sum, item) => sum + item.monthWithdrawnCents, 0),
       mismatchCount: items.filter((item) => item.commissionGapCents !== 0).length,
     },
     currency: 'CNY',
@@ -101,8 +103,10 @@ describe('skill payout manifest', () => {
     expect(data.summary).toEqual({
       sellers: 5,
       monthAuthorNetCents: 2700,
+      monthWithdrawnCents: 0,
       suggestedPayoutCents: 1700,
       readyCount: 2,
+      alreadyWithdrawnCount: 0,
       needsReviewCount: 1,
       notWithdrawableCount: 1,
     })
@@ -111,6 +115,32 @@ describe('skill payout manifest', () => {
   it('固定免责声明说明不发起转账', () => {
     expect(data.disclaimer).toContain('不发起转账')
     expect(data.period.month).toBe('2026-11')
+  })
+
+  it('本月已提/在途从参考上限中扣除，提满后不再建议付款', () => {
+    const partial = computeSkillPayoutManifest(
+      accounts([
+        seller({
+          sellerUserId: 'partial',
+          authorNetCents: 1000,
+          monthWithdrawnCents: 600,
+          withdrawableCents: 1200,
+        }),
+        seller({
+          sellerUserId: 'settled',
+          authorNetCents: 500,
+          monthWithdrawnCents: 500,
+          withdrawableCents: 500,
+        }),
+      ]),
+    )
+    expect(partial.items[0]?.remainingMonthNetCents).toBe(400)
+    expect(partial.items[0]?.suggestedPayoutCents).toBe(400)
+    expect(partial.items[0]?.status).toBe('ready')
+    expect(partial.items[1]?.suggestedPayoutCents).toBe(0)
+    expect(partial.items[1]?.status).toBe('already_withdrawn')
+    expect(partial.summary.monthWithdrawnCents).toBe(1100)
+    expect(partial.summary.alreadyWithdrawnCount).toBe(1)
   })
 })
 
@@ -126,8 +156,10 @@ describe('payout manifest CSV', () => {
     summary: {
       sellers: 2,
       monthAuthorNetCents: 1400,
+      monthWithdrawnCents: 200,
       suggestedPayoutCents: 400,
       readyCount: 1,
+      alreadyWithdrawnCount: 0,
       needsReviewCount: 1,
       notWithdrawableCount: 0,
     },
@@ -136,6 +168,8 @@ describe('payout manifest CSV', () => {
         sellerUserId: 's1',
         sellerNickname: '=evil, "seller"',
         monthAuthorNetCents: 1000,
+        monthWithdrawnCents: 200,
+        remainingMonthNetCents: 800,
         withdrawableCents: 400,
         pendingWithdrawalCents: 0,
         completedWithdrawalCents: 200,
@@ -147,6 +181,8 @@ describe('payout manifest CSV', () => {
         sellerUserId: 's2',
         sellerNickname: '卖家二',
         monthAuthorNetCents: 400,
+        monthWithdrawnCents: 0,
+        remainingMonthNetCents: 400,
         withdrawableCents: 400,
         pendingWithdrawalCents: 100,
         completedWithdrawalCents: 0,
@@ -164,6 +200,8 @@ describe('payout manifest CSV', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true)
     expect(csv).toContain('技能市场人工出款参考清单')
     expect(csv).toContain('参考出款上限(元)')
+    expect(csv).toContain('本月已提/在途(元)')
+    expect(csv).toContain('剩余本月净额(元)')
     expect(csv).toContain('可进入人工复核')
     expect(csv).toContain('被可提现余额截断')
     expect(csv).toContain('"\'=evil, ""seller"""')
