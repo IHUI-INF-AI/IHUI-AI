@@ -4,6 +4,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { PgDialect } from 'drizzle-orm/pg-core'
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
@@ -58,6 +59,34 @@ const emptyTx = {
     from: () => ({ where: () => ({ for: () => ({ limit: async () => [] }) }) }),
   }),
   update: () => ({ set: () => ({ where: async () => undefined }) }),
+}
+
+function tableName(table: unknown): string {
+  return (table as Record<symbol, string> | undefined)?.[Symbol.for('drizzle:Name')] ?? ''
+}
+
+function feeFlowTx(
+  updates: Array<{ table: string; values: Record<string, unknown> }>,
+  flow: Record<string, unknown>,
+) {
+  return {
+    select: () => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          for: () => ({
+            limit: async () => (tableName(table) === 'withdrawal_flows' ? [flow] : []),
+          }),
+        }),
+      }),
+    }),
+    update: (table: unknown) => ({
+      set: (values: Record<string, unknown>) => ({
+        where: async () => {
+          updates.push({ table: tableName(table), values })
+        },
+      }),
+    }),
+  }
 }
 
 describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
@@ -127,6 +156,41 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
 
     expect(res.statusCode).toBe(500)
     expect(res.json().code).toBe('FAIL')
+  })
+
+  it('F-406:FAIL 回调按毛额退 token，手续费不蒸发', async () => {
+    const updates: Array<{ table: string; values: Record<string, unknown> }> = []
+    const flow = {
+      id: 'flow-fee-1',
+      userId: 'user-fee-1',
+      amount: 980,
+      fee: 20,
+      originalAmount: 1000,
+      status: 1,
+      partnerTradeNo: 'BILL-FEE',
+    }
+    mockTransaction.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb(feeFlowTx(updates, flow)),
+    )
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload: '{"out_bill_no":"BILL-FEE","state":"FAIL","fail_reason":"账户异常"}',
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().code).toBe('SUCCESS')
+    const flowUpdate = updates.find((u) => u.table === 'withdrawal_flows')
+    expect(flowUpdate?.values).toMatchObject({ status: 3, rejectReason: '账户异常' })
+    const margin = updates.find((u) => u.table === 'user_margins')
+    expect(margin).toBeDefined()
+    const dialect = new PgDialect()
+    const token = dialect.sqlToQuery(margin!.values.tokenQuantity as never)
+    const frozen = dialect.sqlToQuery(margin!.values.frozenQuantity as never)
+    // 申请扣 1000、冻结 980；失败必须退 1000，而不是只退净额 980
+    expect(token.params).toContain(1000)
+    expect(frozen.params).toContain(980)
   })
 
   it('F-17:事务成功后 nonce=ok → SUCCESS(正常路径不回退)', async () => {
