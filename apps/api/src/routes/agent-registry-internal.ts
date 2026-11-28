@@ -234,6 +234,7 @@ const registryOpsSchema = z
     reason: z.string().max(500).optional(),
     query: z.string().max(80).optional(),
     status: z.enum(['active', 'disabled', 'deleted']).optional(),
+    mine: z.boolean().optional(),
     runStatus: z
       .enum(['queued', 'running', 'paused', 'succeeded', 'failed', 'canceled', 'timeout', 'blocked'])
       .optional(),
@@ -346,6 +347,7 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
         result = await listAgentDefinitions(actor, {
           status: body.status,
           search: body.query,
+          mine: body.mine,
           limit: body.limit,
           cursor: body.cursor,
         })

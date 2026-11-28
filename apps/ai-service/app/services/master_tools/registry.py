@@ -69,6 +69,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "includeVersions": {"type": "boolean", "default": False},
         "query": {"type": "string", "maxLength": 80},
         "status": {"type": "string", "enum": ["active", "disabled", "deleted"]},
+        "mine": {"type": "boolean", "default": False},
         "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
         "cursor": {"type": "string", "maxLength": 256},
     },
@@ -76,8 +77,8 @@ INPUT_SCHEMA: dict[str, Any] = {
 
 DESCRIPTION = (
     "管理智能体定义：list/inspect/create/update/clone/disable/enable/rollback/"
-    "precheck_delete/delete/restore。delete 只发起审批，不立即删除；"
-    "不确定工具名先 inspect 内置样例。"
+    "precheck_delete/delete/restore。list 传 mine=true 只列当前用户自己创建的定义。"
+    "delete 只发起审批，不立即删除；不确定工具名先 inspect 内置样例。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())

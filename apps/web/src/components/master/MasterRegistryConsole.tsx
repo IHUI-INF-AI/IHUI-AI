@@ -127,7 +127,7 @@ export function MasterRegistryConsole({
   /**
    * 2026-11-28 用户定档:总管不再单独做页。
    * embedded = true 时本组件只作为"右侧工作展示区"里的一块面板:
-   * 不画顶部菜单栏、不画左栏导航,只保留今日 / 总管智能体 / 待你确认 / 任务运行。
+   * 不画顶部菜单栏、不画左栏导航,只保留今日 / 我的智能体 / 待你确认 / 任务运行。
    * 对话在 AI 面板里(`MasterAssistantPanel`),不在工作区。
    */
   embedded?: boolean
@@ -211,7 +211,7 @@ export function MasterRegistryConsole({
   useEffect(() => {
     const label =
       view === 'registry'
-        ? '总管智能体'
+        ? '我的智能体'
         : view === 'approvals'
           ? '待你确认'
           : view === 'run'
@@ -546,7 +546,7 @@ export function MasterRegistryConsole({
                 {(
                   [
                     { key: 'workbench' as const, label: '今日' },
-                    { key: 'registry' as const, label: '总管创建的智能体' },
+                    { key: 'registry' as const, label: '我的智能体' },
                     { key: 'approvals' as const, label: '待你确认' },
                     { key: 'run' as const, label: '任务运行' },
                   ] satisfies Array<{ key: ConsoleView; label: string }>

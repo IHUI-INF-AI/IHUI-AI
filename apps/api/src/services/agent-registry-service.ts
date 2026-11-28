@@ -100,6 +100,8 @@ export interface AgentDefinitionListQuery {
   role?: AgentRegistryRole
   teamId?: string
   search?: string
+  /** 只列当前用户自己创建的智能体（created_by = 当前用户），不看 system/他人。 */
+  mine?: boolean
   limit?: number
   offset?: number
   cursor?: string
@@ -434,6 +436,11 @@ export async function listAgentDefinitions(
   const offset = Math.max(query.offset ?? 0, 0)
 
   const filters = []
+  if (query.mine === true) {
+    filters.push(eq(agentDefinitions.createdBy, actor.userId))
+    // “我的智能体”只展示还能管理/调度的行；已软删的在 30 天回收站里，不混进日常列表。
+    if (query.status === undefined) filters.push(sql`${agentDefinitions.status} <> 'deleted'`)
+  }
   if (query.scope !== undefined) filters.push(eq(agentDefinitions.scope, query.scope))
   if (query.status !== undefined) filters.push(eq(agentDefinitions.status, query.status))
   if (query.role !== undefined) filters.push(eq(agentDefinitions.role, query.role))

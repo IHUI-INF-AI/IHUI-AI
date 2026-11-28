@@ -116,7 +116,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   {
     href: '/master/agents',
     spec: { ns: 'nav', key: 'masterConsole' },
-    dynamicLabel: '总管智能体',
+    dynamicLabel: '我的智能体',
   },
   {
     href: '/master/approvals',

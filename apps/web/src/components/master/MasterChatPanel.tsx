@@ -29,7 +29,7 @@ interface MasterChatPanelProps {
   masterName?: string
   /** 当前总管对话 sessionId(面板重开时继续同一会话;由 ai-panel store 提供) */
   initialSessionId?: string
-  /** 会话创建/续接时把 sessionId 交给外层,供右侧「总管创建的智能体」按会话拉运行 */
+  /** 会话创建/续接时把 sessionId 交给外层,供总管对话续接；运行列表按 owner 收口，不再按会话裁剪 */
   onSessionIdChange?: (sessionId: string) => void
 }
 

@@ -5,8 +5,8 @@ import type { Metadata } from 'next'
 import { MasterRegistryConsole } from '@/components/master/MasterRegistryConsole'
 
 export const metadata: Metadata = {
-  title: '总管智能体 · 总管 | 智汇 AI',
-  description: '总管在对话中派出去、正在跑或已经跑完的智能体。',
+  title: '我的智能体 · 总管 | 智汇 AI',
+  description: '当前账号创建的全部智能体，以及所有对话发起过的运行。',
   robots: { index: false, follow: false },
 }
 

@@ -51,7 +51,7 @@ describe('MasterAssistantPanel', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
     expect(screen.getByTestId('master-open-today').textContent).toContain('今日')
-    expect(screen.getByTestId('master-open-agents').textContent).toContain('总管创建的智能体')
+    expect(screen.getByTestId('master-open-agents').textContent).toContain('我的智能体')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('待你确认')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('1')
   })
