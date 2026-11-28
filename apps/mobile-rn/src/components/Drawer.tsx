@@ -692,6 +692,9 @@ export function Drawer(props: DrawerProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [renameTarget, setRenameTarget] = useState<DrawerConversationItem | null>(null)
   const [renameText, setRenameText] = useState('')
+  // TextInput 普查锁(G-978007):value 受控输入必须接 onFocus/focused —— 否则键盘弹起/失焦时
+  // 光标与 IME 组词会被整树重渲染打断;重命名浮层是 Drawer 里唯一的裸 TextInput。
+  const [renameFocused, setRenameFocused] = useState(false)
   // 文件夹归属读 shared 服务端分组表(单一真相源,不再用端内本地元数据)
   const orgFolders = useOrgServerStore((s) => s.folders)
   const membership = useOrgServerStore((s) => s.membership)
@@ -1369,7 +1372,9 @@ export function Drawer(props: DrawerProps) {
               value={renameText}
               onChangeText={setRenameText}
               autoFocus
-              style={styles.renameInput}
+              onFocus={() => setRenameFocused(true)}
+              onBlur={() => setRenameFocused(false)}
+              style={[styles.renameInput, renameFocused && styles.renameInputFocused]}
               placeholderTextColor={tokens.text.medium}
             />
             <View className="mt-3 flex-row justify-end gap-3">
@@ -1472,6 +1477,9 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.light,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
+  },
+  renameInputFocused: {
+    borderColor: tokens.border.medium,
   },
   drawer: {
     position: 'absolute',
