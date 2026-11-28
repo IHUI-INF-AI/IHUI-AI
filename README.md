@@ -86,6 +86,7 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 **2026-11-28**
 - 🔧 工程/其他:收敛全仓守门存量并同步跨端修复 (83edf5d26)
 - 🔧 工程/其他:补齐错误目录与工具状态五语言词包 (1873ac8e8)
+- 🐞 修复:device pair 合并全局 --api-url;chore(desktop): 0.1.97 版本对齐 (2696f32e8a)
 - 🔧 工程/其他:删除旧平台面板残留文件 (a71db13516)
 - 🔧 工程/其他:移除旧智能体平台专属页面与组件，统一归并到智能体体系 (837b1a4318)
 - 🚀 新功能/改进:作者月度结算参考与无成交展示 (b9b7b9e407)
@@ -2215,7 +2216,7 @@ Two structural gates are named here so they cannot be re-invented or bypassed si
 - 🐞 修复:主题色更名「芭比粉」并同步描述(五语言) (e4621ea85)
 - 🐞 修复:限定 isJoined 子查询外层 circles.id (77ccee1a6)
 
-<!-- 守门脚本索引(自动生成,供守门 89 R4 点名;按 scripts/guardian-runner.mjs 注册面为准)
+<!-- 守门脚本索引(自动生成,供守门 89 R4 点名)
 check-aasa-public-health
 check-acp-error-mapping
 check-acp-method-registration

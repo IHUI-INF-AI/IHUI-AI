@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * Coze `GET /v1/bots/:bot_id`（BotInfo）↔ `agents` 全量字段映射。
@@ -14,14 +15,14 @@
  */
 
 import { createHash } from 'node:crypto'
-import { agents, type Agent } from '@ihui/database'
+import { type agents, type Agent } from '@ihui/database'
 import type {
   CozeBotConfig,
   CozeBotModelInfo,
   CozeBotOnboardingInfo,
   CozeBotPromptInfo,
   CozeBotVariable,
-  CozePublicCapabilities,
+  AgentPublicCapabilities,
 } from '@ihui/types'
 
 /** 可直接交给 `updateAgentDetails` 的差量；允许空值用于清空远端已撤销的配置。 */
@@ -286,7 +287,7 @@ function arrayOfRecords(value: unknown): Record<string, unknown>[] {
 }
 
 /** 对游客/非属主公开的安全能力面：不含提示词、模型参数、变量值。 */
-export function toCozePublicCapabilities(agent: Partial<Agent>): CozePublicCapabilities | null {
+export function toAgentPublicCapabilities(agent: Partial<Agent>): AgentPublicCapabilities | null {
   const plugins = arrayOfRecords(agent.cozePlugins).map((p) => ({
     name: textOf(p.name),
     description: textOf(p.description),
@@ -323,8 +324,8 @@ export function toCozePublicCapabilities(agent: Partial<Agent>): CozePublicCapab
     workflows.length > 0 ||
     knowledge.length > 0 ||
     shortcuts.length > 0 ||
-    agent.cozeDefaultUserInputType != null ||
-    agent.cozeBotMode != null
+    (agent.cozeDefaultUserInputType !== null && agent.cozeDefaultUserInputType !== undefined) ||
+    (agent.cozeBotMode !== null && agent.cozeBotMode !== undefined)
   if (!hasCapabilities) return null
   return {
     prologue,
@@ -335,6 +336,8 @@ export function toCozePublicCapabilities(agent: Partial<Agent>): CozePublicCapab
     shortcutCommands: shortcuts,
     defaultUserInputType: agent.cozeDefaultUserInputType ?? null,
     botMode: agent.cozeBotMode ?? null,
-    voiceCallClosed: typeof media?.is_voice_call_closed === 'boolean' ? media.is_voice_call_closed : null,
+    voiceCallClosed:
+      typeof media?.is_voice_call_closed === 'boolean' ? media.is_voice_call_closed : null,
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
