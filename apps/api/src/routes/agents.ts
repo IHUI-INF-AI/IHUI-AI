@@ -74,14 +74,14 @@ import {
   type CreateSettlementInput,
   type UpdateExamineInput,
 } from '../db/agents-queries.js'
-import { toAgentPublicCapabilities } from '../lib/coze-bot-config.js'
+import { toAgentPublicCapabilities } from '../lib/agent-bot-config.js'
 import {
   getCozeAgentConfigView,
   getCozeCoverage,
   syncAgentCozeConfig,
   syncManyCozeAgents,
   CozeSyncError,
-} from '../services/coze-bot-sync.js'
+} from '../services/agent-bot-sync.js'
 import { listOAuthApps, findAuditLogList, findAuditLogStats } from '../db/oauth-queries.js'
 import {
   findOAuthAppByClientId,

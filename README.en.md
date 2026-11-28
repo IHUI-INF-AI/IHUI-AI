@@ -98,6 +98,14 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 ## Recent updates (auto-maintained)
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-11-29**
+- 📚 Docs:移除OpenAPI中的旧平台路径与名称 (a972c8b0cb)
+- 🔧 Chore/Other:头像迁至文件CDN，移除项目内静态头像目录 (d5d392e062)
+- 🐞 Fix:成绩趋势筛选 chip 实高 34dp 兜到 36dp 可点下限 (b7e17bd4e2)
+- 🐞 Fix:驳回/失败按毛额退款，手续费不再蒸发 (2ad5065930)
+- 🐞 Fix:设备配对 --api-url 增加原始 argv 兜底，启动期版本门同步使用该地址 (97b9cda3ba)
+- 🐞 Fix:并发撞回单唯一索引返回 409 而非 500 (bffdabf550)
+
 **2026-11-28**
 - ♻️ Refactor:彻底清除旧平台残留命名，头像与协议前缀统一归并 (e6ef2b9c28)
 - 🚀 Feature/Improvement:22 枚存量工具补齐显示名 + 五语言 Activity 词条 (5dcc1f48df)

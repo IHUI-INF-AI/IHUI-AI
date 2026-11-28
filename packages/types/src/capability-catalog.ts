@@ -575,7 +575,7 @@ export const CAPABILITY_CATALOG: readonly CapabilityEntry[] = [
     thirdPartyEligible: true,
     idempotencyRequired: true,
     description: '工作流实例执行(可能触发外部动作)',
-    routes: ['POST /v1/workflows/instances', 'POST /v1/workflows/coze/run'],
+    routes: ['POST /v1/workflows/instances'],
   }),
   // ===== Stats / Billing =====
   c({

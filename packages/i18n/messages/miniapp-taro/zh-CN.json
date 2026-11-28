@@ -2134,9 +2134,9 @@
       "resetTip": "已重置为默认值",
       "testSuccess": "连接成功",
       "testFailed": "连接失败",
-      "cozeTitle": "Coze API 配置",
+      "capabilitiesTitle": "智能体 API 配置",
       "apiToken": "API 令牌(Token)",
-      "tokenPlaceholder": "请输入您的 Coze API 令牌",
+      "tokenPlaceholder": "请输入您的 智能体 API 令牌",
       "workflowId": "工作流 ID(Workflow ID)",
       "workflowPlaceholder": "请输入工作流 ID",
       "saveBtn": "保存设置",
@@ -2144,7 +2144,7 @@
       "diagnoseTitle": "网络诊断",
       "copied": "已复制",
       "title": "API 设置",
-      "tokenHint": "提示:您可以从 Coze 平台获取 API 令牌和工作流 ID"
+      "tokenHint": "提示:您可以从 智能体 平台获取 API 令牌和工作流 ID"
     },
     "copyright": "© 2026 智汇 AI. 保留所有权利"
   },
@@ -6740,14 +6740,14 @@
   },
   "apiSettings": {
     "title": "API 设置",
-    "cozeTitle": "Coze 配置",
+    "capabilitiesTitle": "智能体配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "请输入 API Token",
     "baseUrl": "接口地址",
     "botId": "Bot ID",
     "botIdPlaceholder": "请输入 Bot ID",
     "timeout": "超时时间(秒)",
-    "tokenHint": "用于调用 Coze 接口的访问令牌",
+    "tokenHint": "用于调用智能体接口的访问令牌",
     "save": "保存",
     "reset": "重置",
     "diagnoseTitle": "连通性诊断",
@@ -6965,13 +6965,13 @@
     "price": "价格",
     "rating": "评分",
     "uses": "使用次数",
-    "cozeTitle": "上游能力",
-    "cozePrologue": "开场白",
-    "cozeSuggested": "建议问题",
-    "cozePlugins": "插件",
-    "cozeWorkflows": "工作流",
-    "cozeKnowledge": "知识库",
-    "cozeShortcuts": "快捷指令"
+    "capabilitiesTitle": "上游能力",
+    "capabilitiesPrologue": "开场白",
+    "capabilitiesSuggested": "建议问题",
+    "capabilitiesPlugins": "插件",
+    "capabilitiesWorkflows": "工作流",
+    "capabilitiesKnowledge": "知识库",
+    "capabilitiesShortcuts": "快捷指令"
   },
   "articleDetail": {
     "loadFailed": "加载文章失败",

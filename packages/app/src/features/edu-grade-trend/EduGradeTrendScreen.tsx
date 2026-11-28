@@ -379,8 +379,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     chip: {
       paddingHorizontal: rnSpacing.md,
-      // 2026-11-28:paddingVertical xs(4)实高≈24dp 低于 36dp 可点下限 → 提到 sm 补足触达
+      // 2026-11-28:paddingVertical xs(4)实高≈24dp 低于 36dp 可点下限 → 提到 sm;
+      // 但 sm(8)+label 行高 16+上下描边 2 实算仍只有 34dp,故再显式兜 36dp 最小高度。
       paddingVertical: rnSpacing.sm,
+      minHeight: 36,
+      justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tk.border.light,
