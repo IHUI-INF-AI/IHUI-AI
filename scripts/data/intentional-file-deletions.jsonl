@@ -575,3 +575,28 @@
 {"path":"apps/web/public/agents/coze/7591790539230986281.webp","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 Coze 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/src/components/agents/CozePublicPanel.tsx","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 Coze 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/src/components/ai/coze-agent-panel.tsx","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 Coze 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/scripts/coze-sync-all.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/src/lib/coze-bot-config.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/src/lib/coze-integration.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/src/lib/coze-online-info.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/src/services/__tests__/coze-bot-config.test.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/src/services/coze-auth-utils.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/src/services/coze-bot-sync.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/src/services/coze-oauth-apps.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/tests/coze-online-info-map.test.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/tests/coze-variables-admin-gate.test.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/tests/f-203-coze-billing.test.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/tests/f-54-coze-chat-history-ownership.test.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/tests/f270-coze-token-cache.test.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/tests/f474-coze-sse-timeout.test.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/mobile-rn/src/api/coze.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/footer/awsp/coze.png","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/api-client/src/endpoints/coze.test.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/api-client/src/endpoints/coze.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/database/drizzle/0041_agents_coze_fields.sql","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/database/drizzle/20261114030000_coze_variables_bot_name_uniq.sql","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/database/drizzle/20261114091300_coze_variables_bot_name_uniq.sql","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/database/drizzle/20261128030000_agents_coze_full_config.sql","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/database/src/schema/coze-chat-history.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/shared/src/constants/coze.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"packages/types/src/coze.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交把 Coze 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
