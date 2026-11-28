@@ -118,19 +118,21 @@ export async function executeWorkspaceTool(
       case 'generate_test':
         return await toolReadFile(args, handle)
       case 'announce_list':
-        return await toolAdminContent(adminContentOps?.listAnnouncements(args))
+        return await toolAdminContentOutcome(adminContentOps?.listAnnouncements(args))
       case 'announce_create':
-        return await toolAdminContent(adminContentOps?.createAnnouncement(args))
+        return await toolAdminContentOutcome(adminContentOps?.createAnnouncement(args))
       case 'announce_update':
-        return await toolAdminContent(
+        return await toolAdminContentOutcome(
           adminContentOps?.updateAnnouncement(String(args.id ?? ''), args),
         )
       case 'carousel_list':
-        return await toolAdminContent(adminContentOps?.listCarousels(args))
+        return await toolAdminContentOutcome(adminContentOps?.listCarousels(args))
       case 'carousel_create':
-        return await toolAdminContent(adminContentOps?.createCarousel(args))
+        return await toolAdminContentOutcome(adminContentOps?.createCarousel(args))
       case 'carousel_update':
-        return await toolAdminContent(adminContentOps?.updateCarousel(String(args.id ?? ''), args))
+        return await toolAdminContentOutcome(
+          adminContentOps?.updateCarousel(String(args.id ?? ''), args),
+        )
       default:
         return { result: null, error: `浏览器端不支持工具: ${toolName}` }
     }
@@ -140,7 +142,7 @@ export async function executeWorkspaceTool(
 }
 
 /** 运营内容工具必须由具备管理员会话的端注入执行器,共享层只做统一结果整形。 */
-async function toolAdminContent(
+async function toolAdminContentOutcome(
   pending: Promise<AdminContentOpOutcome> | undefined,
 ): Promise<ToolExecutionResult> {
   if (!pending) {
@@ -581,14 +583,14 @@ function applyUnifiedDiff(original: string, patch: string): string | null {
  * G-17 运营内容工具的**执行器清单**(与 chat/ops-content-intent.ts 的读/写两族一致)。
  * 两处名单由 ops-content-intent 单测强制对齐;这里只做稳定导出,避免消费方各抄一份。
  */
-export const ADMIN_CONTENT_TOOL_NAMES: readonly string[] = [
+export const ADMIN_CONTENT_TOOL_NAMES = [
   'announce_list',
   'announce_create',
   'announce_update',
   'carousel_list',
   'carousel_create',
   'carousel_update',
-]
+] as const
 
 /** 运营内容工具的执行结果(端侧执行器注入形态)。 */
 export interface AdminContentOpOutcome {
@@ -607,54 +609,147 @@ export interface AdminContentOps {
   updateCarousel(id: string, body: Record<string, unknown>): Promise<AdminContentOpOutcome>
 }
 
+function pickString(args: Record<string, unknown>, key: string): string | undefined {
+  const v = args[key]
+  return typeof v === 'string' && v.length > 0 ? v : undefined
+}
+
+function pickBoolean(args: Record<string, unknown>, key: string): boolean | undefined {
+  const v = args[key]
+  return typeof v === 'boolean' ? v : undefined
+}
+
+function pickNumber(args: Record<string, unknown>, key: string): number | undefined {
+  const v = args[key]
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined
+}
+
 /**
- * 执行 G-17 运营内容工具。共享层只负责分发与参数拆包，真正的 admin API
- * 调用由注入的 `AdminContentOps` 完成，避免在 web 端复制第二份实现。
+ * 运营内容工具的**唯一委托入口**(G-17,2026-11-28)。
+ * 与 executeWorkspaceTool 分立:fs 工具依赖 FileSystemDirectoryHandle,运营内容工具
+ * 走用户本人会话调 admin 端点,不依赖工作区句柄。
  */
 export async function executeAdminContentTool(
   toolName: string,
   args: Record<string, unknown>,
-  ops: AdminContentOps,
+  adminOps?: AdminContentOps,
 ): Promise<ToolExecutionResult> {
   try {
-    let outcome: AdminContentOpOutcome
-    switch (toolName) {
-      case 'announce_list':
-        outcome = await ops.listAnnouncements(args)
-        break
-      case 'announce_create':
-        outcome = await ops.createAnnouncement(args)
-        break
-      case 'announce_update': {
-        const { id, ...body } = args
-        if (typeof id !== 'string' || !id) {
-          return { result: null, error: 'announce_update: id 参数缺失' }
-        }
-        outcome = await ops.updateAnnouncement(id, body)
-        break
-      }
-      case 'carousel_list':
-        outcome = await ops.listCarousels(args)
-        break
-      case 'carousel_create':
-        outcome = await ops.createCarousel(args)
-        break
-      case 'carousel_update': {
-        const { id, ...body } = args
-        if (typeof id !== 'string' || !id) {
-          return { result: null, error: 'carousel_update: id 参数缺失' }
-        }
-        outcome = await ops.updateCarousel(id, body)
-        break
-      }
-      default:
-        return { result: null, error: `浏览器端不支持工具: ${toolName}` }
-    }
-    return {
-      result: outcome.ok ? JSON.stringify(outcome.data ?? null) : null,
-      error: outcome.ok ? null : (outcome.message ?? `${toolName}: 执行失败`),
-    }
+    return await toolAdminContent(toolName, args, adminOps)
   } catch (err) {
     return { result: null, error: (err as Error).message }
   }
+}
+
+async function toolAdminContent(
+  toolName: string,
+  args: Record<string, unknown>,
+  adminOps?: AdminContentOps,
+): Promise<ToolExecutionResult> {
+  if (!adminOps) {
+    return {
+      result: null,
+      error: `${toolName}: 运营内容工具由浏览器端以用户本人会话执行,当前端未接入执行面(仅 web 聊天可用)`,
+    }
+  }
+  let outcome: AdminContentOpOutcome
+  switch (toolName) {
+    case 'announce_list': {
+      const query: Record<string, unknown> = {}
+      const page = pickNumber(args, 'page')
+      if (page !== undefined) query.page = page
+      const pageSize = pickNumber(args, 'pageSize')
+      if (pageSize !== undefined) query.pageSize = pageSize
+      const title = pickString(args, 'title')
+      if (title !== undefined) query.title = title
+      const isPublished = pickBoolean(args, 'isPublished')
+      if (isPublished !== undefined) query.isPublished = isPublished
+      outcome = await adminOps.listAnnouncements(query)
+      break
+    }
+    case 'announce_create': {
+      const title = pickString(args, 'title')
+      const content = args.content
+      if (!title) return { result: null, error: 'announce_create: title 参数缺失' }
+      if (typeof content !== 'string' || content.length === 0) {
+        return { result: null, error: 'announce_create: content 参数缺失' }
+      }
+      const body: Record<string, unknown> = { title, content }
+      const type = pickString(args, 'type')
+      if (type !== undefined) body.type = type
+      const isPinned = pickBoolean(args, 'isPinned')
+      if (isPinned !== undefined) body.isPinned = isPinned
+      const isPublished = pickBoolean(args, 'isPublished')
+      if (isPublished !== undefined) body.isPublished = isPublished
+      outcome = await adminOps.createAnnouncement(body)
+      break
+    }
+    case 'announce_update': {
+      const id = pickString(args, 'id')
+      if (!id) return { result: null, error: 'announce_update: id 参数缺失(先用 announce_list 查)' }
+      const body: Record<string, unknown> = {}
+      const title = pickString(args, 'title')
+      if (title !== undefined) body.title = title
+      if (typeof args.content === 'string' && args.content.length > 0) body.content = args.content
+      const type = pickString(args, 'type')
+      if (type !== undefined) body.type = type
+      const isPinned = pickBoolean(args, 'isPinned')
+      if (isPinned !== undefined) body.isPinned = isPinned
+      const isPublished = pickBoolean(args, 'isPublished')
+      if (isPublished !== undefined) body.isPublished = isPublished
+      if (Object.keys(body).length === 0) {
+        return { result: null, error: 'announce_update: 没有要更新的字段' }
+      }
+      outcome = await adminOps.updateAnnouncement(id, body)
+      break
+    }
+    case 'carousel_list': {
+      const query: Record<string, unknown> = {}
+      const page = pickNumber(args, 'page')
+      if (page !== undefined) query.page = page
+      const pageSize = pickNumber(args, 'pageSize')
+      if (pageSize !== undefined) query.pageSize = pageSize
+      const search = pickString(args, 'search')
+      if (search !== undefined) query.search = search
+      outcome = await adminOps.listCarousels(query)
+      break
+    }
+    case 'carousel_create': {
+      const body: Record<string, unknown> = {}
+      for (const key of ['title', 'position', 'imageUrl', 'linkUrl', 'description'] as const) {
+        const v = pickString(args, key)
+        if (v !== undefined) body[key] = v
+      }
+      const sort = pickNumber(args, 'sort')
+      if (sort !== undefined) body.sort = sort
+      const status = pickNumber(args, 'status')
+      if (status !== undefined) body.status = status
+      outcome = await adminOps.createCarousel(body)
+      break
+    }
+    case 'carousel_update': {
+      const id = pickString(args, 'id')
+      if (!id) return { result: null, error: 'carousel_update: id 参数缺失(先用 carousel_list 查)' }
+      const body: Record<string, unknown> = {}
+      for (const key of ['title', 'position', 'imageUrl', 'linkUrl', 'description'] as const) {
+        const v = pickString(args, key)
+        if (v !== undefined) body[key] = v
+      }
+      const sort = pickNumber(args, 'sort')
+      if (sort !== undefined) body.sort = sort
+      const status = pickNumber(args, 'status')
+      if (status !== undefined) body.status = status
+      if (Object.keys(body).length === 0) {
+        return { result: null, error: 'carousel_update: 没有要更新的字段' }
+      }
+      outcome = await adminOps.updateCarousel(id, body)
+      break
+    }
+    default:
+      return { result: null, error: `浏览器端不支持工具: ${toolName}` }
+  }
+  if (!outcome.ok) {
+    return { result: null, error: `${toolName}: ${outcome.message ?? '后台请求失败'}` }
+  }
+  return { result: JSON.stringify(outcome.data ?? {}), error: null }
 }

@@ -53,12 +53,12 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   generate_report: 'toolGenerateReport',
   // 2026-11-21:人事六枚 hr_* 此前在这张表里一行都没有 ⇒ 界面上退化成裸码名
   // (用户实报"一堆英文的调用普通用户哪会知道")。这里补全五语言功能名。
-  hr_insurance_readiness: 'toolHrInsuranceReadiness',
-  hr_payroll_calc: 'toolHrPayrollCalc',
-  hr_my_payroll: 'toolHrMyPayroll',
-  hr_my_payroll_periods: 'toolHrMyPayrollPeriods',
-  hr_my_attendance: 'toolHrMyAttendance',
-  hr_my_leaves: 'toolHrMyLeaves',
+  hr_insurance_readiness: 'toolHrInsuranceReadinessCard',
+  hr_payroll_calc: 'toolHrPayrollCalcCard',
+  hr_my_payroll: 'toolHrMyPayrollCard',
+  hr_my_payroll_periods: 'toolHrMyPayrollPeriodsCard',
+  hr_my_attendance: 'toolHrMyAttendanceCard',
+  hr_my_leaves: 'toolHrMyLeavesCard',
   // G3 Beyond-Coding 泛化(2026-10-30 立):统一交付物工具
   create_artifact: 'toolCreateArtifact',
   // G2 Automations 产品闭环(2026-10-30 立):对话式创建定时自动化
@@ -247,23 +247,38 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   sheet_formula_validate: 'toolSheetFormulaValidate',
   subagent_job: 'toolSubagentJob',
   terminal: 'toolTerminal',
-  // 2026-11-28 补齐(守门 55):远端 6fcca 后新增的发布/财务/人事/代码导航工具,
-  // 此前在 _TOOLS 注册但本表与词表都缺 ⇒ 界面会退化裸码名。
+  // 2026-11-28 补齐(守门 55 三方比对 `mcp_server._TOOLS × 本表 × 五语言 taskStatus` 停在
+  // 134/156):22 枚存量无显示名工具一次归零,界面不再退化成裸码名。分四族登记:
+  // ① 代码面四枚 —— **apply_patch_set** 与 write_file 分工是"单文件原子写 / 一组文件同成功同恢复",
+  //    故叫"多文件批量写入"而不是"改文件";**auto_rebuild_codebase** 与 index_codebase 同出域同意闸,
+  //    措辞按"重建索引"与本表既有 toolIndexCodebase 区分;find_import_edges / list_symbol_definitions
+  //    是两档检索(导入关系 × 跨文件定义),都只读。
+  // ② 发布族十枚 —— create/update/prepare_publish_draft 是草稿三态(建/改/一句话备稿),
+  //    get_publish_task / list_publish_tasks 是查(单条 × 队列),get_publish_stats / get_publish_acceptance
+  //    是数(统计 × 验收),publish_preflight 与 precheck_content 的分工是"连账号/凭据/适配器一起预检"
+  //    与"只判内容合规",措辞不合并。generate_content 只写稿不发布。
+  // ③ 财务两枚动作型 ops —— finance_ledger_ops 落正式账套(客户/凭证/结账),
+  //    finance_tax_ops 管税务/发票/银行,与既有 ai_bookkeeping / ai_tax_filing(记账/报税顾问)不同层。
+  // ④ 人事三枚动作型 ops —— hr_gap_ops 是排班/社保增减员/年终奖/经济补偿的补口,
+  //    hr_lifecycle_ops 走合同/转正/离职/招聘,hr_payout_ops 走卡号/代发批次/工资条;
+  //    与既有 hr_payroll_calc(算)、hr_my_payroll(看自己)明确分层。
+  // 规则面两枚(list_project_rules / read_project_rule)按"Cursor 规则 picker / Agent Requested 等价"落地:
+  // 前者是选择结果清单,后者按 locator 取正文,措辞用"读取这条规则"避免与清单同词。
   apply_patch_set: 'toolApplyPatchSet',
   auto_rebuild_codebase: 'toolAutoRebuildCodebase',
   find_import_edges: 'toolFindImportEdges',
   list_symbol_definitions: 'toolListSymbolDefinitions',
-  generate_content: 'toolGenerateContent',
-  precheck_content: 'toolPrecheckContent',
-  publish_preflight: 'toolPublishPreflight',
   create_publish_draft: 'toolCreatePublishDraft',
-  prepare_publish_draft: 'toolPreparePublishDraft',
   update_publish_draft: 'toolUpdatePublishDraft',
+  prepare_publish_draft: 'toolPreparePublishDraft',
   get_publish_task: 'toolGetPublishTask',
+  list_publish_tasks: 'toolListPublishTasks',
   get_publish_stats: 'toolGetPublishStats',
   get_publish_acceptance: 'toolGetPublishAcceptance',
+  publish_preflight: 'toolPublishPreflight',
+  precheck_content: 'toolPrecheckContent',
+  generate_content: 'toolGenerateContent',
   list_publish_accounts: 'toolListPublishAccounts',
-  list_publish_tasks: 'toolListPublishTasks',
   finance_ledger_ops: 'toolFinanceLedgerOps',
   finance_tax_ops: 'toolFinanceTaxOps',
   hr_gap_ops: 'toolHrGapOps',

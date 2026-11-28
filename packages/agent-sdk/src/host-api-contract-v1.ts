@@ -10,7 +10,7 @@
  * 21 个服务的全量收口不在本轮;新增服务必须先登记类型与事件 payload。
  */
 
-import type { HostApiContract } from './host-api-contract-types.js'
+import type { HostApiContract } from './host-api-contract-types.js';
 
 export const HOST_API_CONTRACT_V1: HostApiContract = {
   version: 1,
@@ -36,11 +36,7 @@ export const HOST_API_CONTRACT_V1: HostApiContract = {
       methods: [
         { name: 'session/new', requestType: 'SessionNewRequest', responseType: 'SessionRef' },
         { name: 'session/load', requestType: 'SessionRef', responseType: 'SessionSnapshot' },
-        {
-          name: 'x.ai/session/snapshot',
-          requestType: 'SessionRef',
-          responseType: 'SessionSnapshot',
-        },
+        { name: 'x.ai/session/snapshot', requestType: 'SessionRef', responseType: 'SessionSnapshot' },
       ],
       events: [
         { name: 'session.created', payloadType: 'SessionRef' },
@@ -76,11 +72,7 @@ export const HOST_API_CONTRACT_V1: HostApiContract = {
     {
       name: 'prompt',
       methods: [
-        {
-          name: 'session/prompt',
-          requestType: 'TurnPromptRequest',
-          responseType: 'PromptEnvelope',
-        },
+        { name: 'session/prompt', requestType: 'TurnPromptRequest', responseType: 'PromptEnvelope' },
         { name: 'x.ai/prompt/estimate', requestType: 'TurnPromptRequest', responseType: 'Void' },
       ],
       events: [
@@ -89,5 +81,5 @@ export const HOST_API_CONTRACT_V1: HostApiContract = {
       ],
     },
   ],
-}
+};
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
