@@ -713,6 +713,10 @@ export type RootStackParamList = {
   History: undefined
   Bookmark: undefined
   Share: undefined
+  /** 广场（从 MainTabs 下移为 RootStack 屏，Drawer/TabBar 统一入口） */
+  Plaza: undefined
+  /** 资讯（从 MainTabs 下移为 RootStack 屏，Drawer/TabBar 统一入口） */
+  News: undefined
   // 门 301 还账(2026-11-06):分享落地页 RN 腿,入口为 web 分享链接 h5/share/:code deep link
   ShareLanding: { code: string }
   SharedDemo: undefined
@@ -868,9 +872,7 @@ function MainNavigator() {
       }}
     >
       <MainTabs.Screen name="AiMain" component={AgentScreen} />
-      <MainTabs.Screen name="PlazaMain" component={PlazaScreen} />
       <MainTabs.Screen name="HomeMain" component={CommunityMainScreen} />
-      <MainTabs.Screen name="NewsMain" component={NewsScreen} />
       <MainTabs.Screen name="ProfileMain" component={ProfileScreen} />
     </MainTabs.Navigator>
   )
@@ -1349,6 +1351,8 @@ function RootNavigatorInner() {
             <RootStack.Screen name="History" component={HistoryScreen} />
             <RootStack.Screen name="Bookmark" component={BookmarkScreen} />
             <RootStack.Screen name="Share" component={ShareScreen} />
+            <RootStack.Screen name="Plaza" component={PlazaScreen} />
+            <RootStack.Screen name="News" component={NewsScreen} />
             <RootStack.Screen name="ShareLanding" component={ShareLandingScreen} />
             <RootStack.Screen name="SharedDemo" component={SharedDemoScreen} />
             {/* Recharge 指向完整充值页 AppTopup(真实微信支付链),替代此前复用钱包页的占位 */}

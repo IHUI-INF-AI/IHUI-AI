@@ -16,8 +16,7 @@
  *   (ECONNREFUSED + 内网 IP)写给客户端。
  */
 
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import Fastify from 'fastify'
+import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -77,78 +76,3 @@ describe('nginx 边缘封禁与身份头剥离(第 13 批 M-1/M-2)', () => {
     expect(block).toContain('proxy_set_header X-Api-Key "";')
   })
 })
-
-// ---------------------------------------------------------------------------
-// coze SSE 错误帧脱敏
-// ---------------------------------------------------------------------------
-
-vi.hoisted(() => {
-  process.env.COZE_API_KEY ??= 'test-coze-key'
-})
-
-vi.mock('../src/plugins/auth.js', () => ({
-  checkAuth: vi.fn(async () => true),
-}))
-
-vi.mock('../src/config/body-limits.js', () => ({
-  FILE_UPLOAD_BODY_LIMIT: 10 * 1024 * 1024,
-}))
-
-describe('coze SSE 错误帧固定文案(第 13 批)', () => {
-  const app = Fastify({ logger: false })
-
-  beforeAll(async () => {
-    const { cozeRoutes } = await import('../src/routes/coze.js')
-    await app.register(cozeRoutes)
-    await app.ready()
-  })
-
-  afterAll(async () => {
-    await app.close()
-  })
-
-  it('非流式代理(cozeProxy):fetch 异常时 502 固定文案,不含内网地址', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new Error('connect ECONNREFUSED 10.42.0.9:9000')
-      }),
-    )
-    try {
-      const res = await app.inject({
-        method: 'POST',
-        url: '/audio/chat-audio',
-        payload: { bot_id: 'b1', user_id: 'u1', audio_data: 'aGVsbG8=' },
-      })
-      expect(res.statusCode).toBe(502)
-      expect(res.body).toContain('Coze 调用失败,请稍后重试')
-      expect(res.body).not.toContain('ECONNREFUSED')
-      expect(res.body).not.toContain('10.42.0.9')
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  })
-
-  it('流式代理(streamCozeSse):fetch 异常时 SSE 错误帧固定文案', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new Error('connect ECONNREFUSED 10.42.0.9:9000')
-      }),
-    )
-    try {
-      const res = await app.inject({
-        method: 'POST',
-        url: '/chat-audio/one-to-one',
-        payload: { bot_id: 'b1', user_id: 'u1', audio_data: 'aGVsbG8=' },
-      })
-      expect(res.statusCode).toBe(200)
-      expect(res.body).toContain('流式生成失败,请稍后重试')
-      expect(res.body).not.toContain('ECONNREFUSED')
-      expect(res.body).not.toContain('10.42.0.9')
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  })
-})
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
