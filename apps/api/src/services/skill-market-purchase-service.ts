@@ -929,6 +929,8 @@ export async function getSkillMarketSettlement(input?: {
  */
 export async function getSkillMarketSellerAccounts(input?: {
   month?: string
+  /** 仅聚合指定卖家；用于作者本人的结算参考，避免把其他卖家的行算进汇总。 */
+  sellerUserId?: string
 }): Promise<SkillSellerAccountsResponse> {
   const settlement = await getSkillMarketSettlement(input)
   const zeroTotals = (): SkillMarketSettlementTotals => ({
@@ -956,6 +958,7 @@ export async function getSkillMarketSellerAccounts(input?: {
   >()
   for (const row of settlement.items) {
     if (!row.sellerUserId) continue
+    if (input?.sellerUserId && row.sellerUserId !== input.sellerUserId) continue
     let entry = bySeller.get(row.sellerUserId)
     if (!entry) {
       entry = { sellerNickname: row.sellerNickname, totals: zeroTotals() }
@@ -964,6 +967,12 @@ export async function getSkillMarketSellerAccounts(input?: {
     for (const key of Object.keys(entry.totals) as Array<keyof SkillMarketSettlementTotals>) {
       entry.totals[key] += row[key]
     }
+  }
+
+  // 作者本人接口即使本月无成交也要返回账户级可提现，避免收益页只显示空态。
+  // 管理员清单不传 sellerUserId，保持“只列有本期交易的卖家”。
+  if (input?.sellerUserId && !bySeller.has(input.sellerUserId)) {
+    bySeller.set(input.sellerUserId, { sellerNickname: null, totals: zeroTotals() })
   }
 
   const sellerIds = Array.from(bySeller.keys())
@@ -981,6 +990,9 @@ export async function getSkillMarketSellerAccounts(input?: {
       period: settlement.period,
     }
   }
+
+  const periodFrom = settlement.period.from ?? null
+  const periodTo = settlement.period.to ?? null
 
   const [marginRows, commissionRows, withdrawalRows] = await Promise.all([
     db
@@ -1002,6 +1014,10 @@ export async function getSkillMarketSellerAccounts(input?: {
         userId: withdrawalFlows.userId,
         status: withdrawalFlows.status,
         total: sql<string>`COALESCE(SUM(${withdrawalFlows.originalAmount}), 0)::bigint`,
+        monthTotal:
+          periodFrom && periodTo
+            ? sql<string>`COALESCE(SUM(${withdrawalFlows.originalAmount}) FILTER (WHERE ${withdrawalFlows.createdAt} >= ${periodFrom} AND ${withdrawalFlows.createdAt} < ${periodTo} AND ${withdrawalFlows.status} IN (0, 1, 2)), 0)::bigint`
+            : sql<string>`0::bigint`,
       })
       .from(withdrawalFlows)
       .where(inArray(withdrawalFlows.userId, sellerIds))
@@ -1031,15 +1047,21 @@ export async function getSkillMarketSellerAccounts(input?: {
 
   const withdrawalBySeller = new Map<
     string,
-    { occupied: number; pending: number; completed: number }
+    { occupied: number; pending: number; completed: number; monthly: number }
   >()
   for (const row of withdrawalRows) {
     if (!row.userId) continue
-    const current = withdrawalBySeller.get(row.userId) ?? { occupied: 0, pending: 0, completed: 0 }
+    const current = withdrawalBySeller.get(row.userId) ?? {
+      occupied: 0,
+      pending: 0,
+      completed: 0,
+      monthly: 0,
+    }
     const amount = settlementInt(row.total)
     if (row.status === 0 || row.status === 1) current.pending += amount
     if (row.status === 2) current.completed += amount
     if (row.status === 0 || row.status === 1 || row.status === 2) current.occupied += amount
+    current.monthly += settlementInt(row.monthTotal)
     withdrawalBySeller.set(row.userId, current)
   }
 
@@ -1055,10 +1077,12 @@ export async function getSkillMarketSellerAccounts(input?: {
       occupied: 0,
       pending: 0,
       completed: 0,
+      monthly: 0,
     }
     const walletBalanceCents = walletBySeller.get(sellerUserId) ?? 0
     const commissionGapCents = commission.skillActive - totals.authorShareActiveCents
     const withdrawableCents = Math.max(0, commission.activeAll - withdrawal.occupied)
+    const monthWithdrawnCents = settlement.period.month ? withdrawal.monthly : withdrawal.occupied
     const flags: SkillSellerAccountFlag[] = []
     if (totals.platformBorneCents > 0) flags.push('platform_borne')
     if (totals.clawbackMissingCount > 0) flags.push('clawback_missing')
@@ -1076,6 +1100,7 @@ export async function getSkillMarketSellerAccounts(input?: {
       withdrawalOccupiedCents: withdrawal.occupied,
       pendingWithdrawalCents: withdrawal.pending,
       completedWithdrawalCents: withdrawal.completed,
+      monthWithdrawnCents,
       withdrawableCents,
       commissionGapCents,
       flags,
@@ -1109,8 +1134,8 @@ export async function getSkillMarketSellerAccounts(input?: {
  *
  * 安全边界：
  * - 纯计算，不读钱包写接口、不创建提现、不改任何账；
- * - `suggestedPayoutCents` 永远不超过当前 `withdrawableCents`，避免“月净额”与
- *   “卖家已提现”叠加造成重复付款；
+ * - `suggestedPayoutCents` 先扣本月已提/在途，再受当前 `withdrawableCents` 约束，
+ *   避免“月净额”与“本月已提现”叠加造成重复付款；
  * - `needs_review` 优先于可打款，佣金缺口/缺扣回记录的账户先人工核查。
  */
 export function computeSkillPayoutManifest(
@@ -1118,14 +1143,19 @@ export function computeSkillPayoutManifest(
 ): SkillPayoutManifestResponse {
   const items: SkillPayoutManifestRow[] = accounts.items.map((account) => {
     const monthAuthorNetCents = account.authorNetCents
+    const monthWithdrawnCents = account.monthWithdrawnCents
+    const remainingMonthNetCents = Math.max(0, monthAuthorNetCents - monthWithdrawnCents)
     const withdrawableCents = account.withdrawableCents
-    const suggestedPayoutCents = Math.max(0, Math.min(monthAuthorNetCents, withdrawableCents))
+    const suggestedPayoutCents = Math.max(
+      0,
+      Math.min(remainingMonthNetCents, withdrawableCents),
+    )
     const flags: SkillPayoutManifestFlag[] = [...account.flags]
     const pushFlag = (flag: SkillPayoutManifestFlag) => {
       if (!flags.includes(flag)) flags.push(flag)
     }
     if (monthAuthorNetCents < 0) pushFlag('month_negative')
-    if (monthAuthorNetCents > withdrawableCents && monthAuthorNetCents > 0) {
+    if (remainingMonthNetCents > withdrawableCents && remainingMonthNetCents > 0) {
       pushFlag('capped_by_withdrawable')
     }
 
@@ -1137,6 +1167,8 @@ export function computeSkillPayoutManifest(
       status = 'needs_review'
     } else if (monthAuthorNetCents <= 0) {
       status = 'no_net'
+    } else if (monthWithdrawnCents >= monthAuthorNetCents) {
+      status = 'already_withdrawn'
     } else if (suggestedPayoutCents <= 0 || withdrawableCents <= 0) {
       status = 'not_withdrawable'
     } else {
@@ -1147,6 +1179,8 @@ export function computeSkillPayoutManifest(
       sellerUserId: account.sellerUserId,
       sellerNickname: account.sellerNickname,
       monthAuthorNetCents,
+      monthWithdrawnCents,
+      remainingMonthNetCents,
       withdrawableCents,
       pendingWithdrawalCents: account.pendingWithdrawalCents,
       completedWithdrawalCents: account.completedWithdrawalCents,
@@ -1160,8 +1194,10 @@ export function computeSkillPayoutManifest(
     (acc, item) => {
       acc.sellers += 1
       acc.monthAuthorNetCents += item.monthAuthorNetCents
+      acc.monthWithdrawnCents += item.monthWithdrawnCents
       acc.suggestedPayoutCents += item.suggestedPayoutCents
       if (item.status === 'ready') acc.readyCount += 1
+      if (item.status === 'already_withdrawn') acc.alreadyWithdrawnCount += 1
       if (item.status === 'needs_review') acc.needsReviewCount += 1
       if (item.status === 'not_withdrawable') acc.notWithdrawableCount += 1
       return acc
@@ -1169,8 +1205,10 @@ export function computeSkillPayoutManifest(
     {
       sellers: 0,
       monthAuthorNetCents: 0,
+      monthWithdrawnCents: 0,
       suggestedPayoutCents: 0,
       readyCount: 0,
+      alreadyWithdrawnCount: 0,
       needsReviewCount: 0,
       notWithdrawableCount: 0,
     },
@@ -1188,6 +1226,8 @@ export function computeSkillPayoutManifest(
 
 export async function getSkillMarketPayoutManifest(input?: {
   month?: string
+  /** 仅返回指定卖家的参考行；作者本人接口使用。 */
+  sellerUserId?: string
 }): Promise<SkillPayoutManifestResponse> {
   const accounts = await getSkillMarketSellerAccounts(input)
   return computeSkillPayoutManifest(accounts)

@@ -292,6 +292,9 @@ export default defineConfig(async (merge) => {
       // Taro 不转译 node_modules 的 .ts ⇒ 整轮构建死在同一处。端内没有 Expo 配置，
       // 用 rn-compat/expo-constants.ts 如实返回空配置，版本回退同源 package.json。
       'expo-constants$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-constants.ts'),
+      // 2026-11-28:RN 壳 config.ts 读 expo-constants 的 extra.appVersion，真包入口会
+      // 拉 expo-modules-core(src/index.ts 未编译 TS)，Taro 不转译 node_modules/.ts。
+      // 端内没有 Expo 配置，替身如实返回空配置，版本回退同源 package.json。
       'expo-media-library$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
       'expo-linking$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-extras'),
       'expo-web-browser$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-extras'),
@@ -415,6 +418,9 @@ export default defineConfig(async (merge) => {
         // Taro 不转译 node_modules 的 .ts ⇒ 整轮构建死在同一处。端内没有 Expo 配置，
         // 用 rn-compat/expo-constants.ts 如实返回空配置，版本回退同源 package.json。
         'expo-constants$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-constants.ts'),
+        // 2026-11-28:RN 壳 config.ts 读 expo-constants 的 extra.appVersion，真包入口会
+        // 拉 expo-modules-core(src/index.ts 未编译 TS)，Taro 不转译 node_modules/.ts。
+        // 端内没有 Expo 配置，替身如实返回空配置，版本回退同源 package.json。
         'expo-media-library$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
         'expo-linking$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-extras'),
         'expo-web-browser$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-extras'),
@@ -803,6 +809,7 @@ export default defineConfig(async (merge) => {
           .options({
             presets: [['taro', { framework: 'react', ts: true, compiler: 'webpack5' }]],
           })
+        chain.plugin('expoNativeBoundary').use(ExpoNativeBoundaryPlugin)
         chain.module
           .rule('script')
           .use('babelLoader')

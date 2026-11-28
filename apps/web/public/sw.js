@@ -35,6 +35,9 @@ const SW_BUILD_ID = 'bmwym3mqamtvnbh'
 ,
 const SW_BUILD_ID = 'bmwwyb9sum71dta'
 const SW_BUILD_ID = 'bmx0bcy21pz11tx'
+,
+const SW_BUILD_ID = 'bmwwyb9sum71dta'
+const SW_BUILD_ID = 'bmx0i841nb83ka3'
 const CACHE_VERSION =
   SW_BUILD_ID === 'SW_BUILD_ID_PLACEHOLDER' ? 'dev-' + Date.now() : SW_BUILD_ID
 const CORE_CACHE = `ihui-core-${CACHE_VERSION}`

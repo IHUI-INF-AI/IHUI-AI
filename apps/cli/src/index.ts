@@ -16,6 +16,12 @@
  *   ihui sessions                 # 列出历史会话
  */
 
+// Windows Node 默认 verbatim DNS 顺序,api.aizhs.top 的 AAAA 记录若不可达会让
+// fetch 偶发 "fetch failed"(PowerShell/curl 走 IPv4 却正常)。统一 IPv4 优先:
+// 设备派单的认领/心跳/流式上报都走 fetch,一次解析踩空就是一条空任务。
+import { setDefaultResultOrder } from 'node:dns'
+setDefaultResultOrder('ipv4first')
+
 import 'dotenv/config';
 import { Command, type OptionValues } from 'commander';
 import chalk from 'chalk';
@@ -1091,8 +1097,17 @@ program.hook('preAction', async () => {
     setLocale(effectiveLocale as Locale);
     if (!process.env.IHUI_LOCALE) process.env.IHUI_LOCALE = effectiveLocale;
   }
+  // 根命令 --api-url 在子命令后置形态下会被 Commander 根层吞掉；
+  // 启动期版本门/登录/更新检查都早于子命令 action,这里直接按原始 argv 兜底。
+  const argvApiUrl = (() => {
+    const argv = process.argv
+    const inlined = argv.find((a) => a.startsWith('--api-url='))
+    if (inlined) return inlined.slice('--api-url='.length)
+    const at = argv.indexOf('--api-url')
+    return at >= 0 ? argv[at + 1] : undefined
+  })()
   const cfg = resolveEffectiveConfig({
-    cliApiUrl: typeof opts.apiUrl === 'string' ? opts.apiUrl : undefined,
+    cliApiUrl: argvApiUrl || (typeof opts.apiUrl === 'string' ? opts.apiUrl : undefined),
     cliApiKey: typeof opts.apiKey === 'string' ? opts.apiKey : undefined,
   });
   setBaseUrl(cfg.apiUrl);
