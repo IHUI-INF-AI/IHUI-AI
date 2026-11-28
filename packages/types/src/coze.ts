@@ -404,3 +404,4 @@ export interface AgentPublicCapabilities {
 
 /** 公开能力面的新命名；保留 AgentPublicCapabilities 作为兼容别名。 */
 export type CozePublicCapabilities = AgentPublicCapabilities
+// [收敛暂留] 2026-11-28:origin 已把 Coze 整体迁移到 Agent 新入口,本侧引用面尚未收口(见旁路删除门报)⇒ 本文件暂留,待引用清理后再随上游下线。
