@@ -31,9 +31,11 @@ const COMMAND_ATTR = /^\s*#\[tauri::command/
 
 function listFiles() {
   try {
-    return execFileSync('git', ['grep', '-l', '-F', '#[tauri::command]', '--', SCAN_PATH], { windowsHide: true,
+    return execFileSync('git', ['grep', '-l', '-F', '#[tauri::command]', '--', SCAN_PATH], {
+      windowsHide: true,
       cwd: ROOT,
       encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
       .split(/\r?\n/)
       .map((l) => l.trim())
