@@ -85,20 +85,8 @@ export const MARKET_PLUGINS_PART_7: MarketPlugin[] = [
   },
 
   // ========================================
-  // ★ AI 应用开发平台 — 12 项
+  // ★ AI 应用开发平台 — 11 项
   // ========================================
-  {
-    id: 'coze',
-    name: 'Coze 扣子',
-    description: '字节跳动 AI Bot 开发平台,可视化编排 / 插件市场 / 知识库 / 工作流',
-    url: 'https://www.coze.com',
-    vendor: 'coze',
-    fallbackIcon: Bot,
-    tags: ['Bot', '字跳'],
-    category: 'market',
-    free: true,
-    official: true,
-  },
   {
     id: 'dify',
     name: 'Dify',

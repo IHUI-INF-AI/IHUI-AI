@@ -99,12 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
-- 🐞 Fix:驳回/失败按毛额退款，手续费不再蒸发 (2ad506593)
-- 🐞 Fix:设备配对 --api-url 增加原始 argv 兜底，启动期版本门同步使用该地址 (97b9cda3b)
-- 🐞 Fix:并发撞回单唯一索引返回 409 而非 500 (bffdabf55)
-- 🐞 Fix:回单号加存储层唯一索引，兜住并发重复付款 (e1f540f43)
-- 🚀 Feature/Improvement:线下出款回单登记，已审批单可置完成并防回单复用 (9af6f5b92)
-- 🔧 Chore/Other:Top-5 线性重排把隐藏集 Top-1 抬到 60.3%，证明手工特征到顶 (485f54eb1)
+- 📚 Docs:移除OpenAPI中的旧平台路径与名称 (a972c8b0cb)
+- 🔧 Chore/Other:头像迁至文件CDN，移除项目内静态头像目录 (d5d392e062)
+- 🐞 Fix:成绩趋势筛选 chip 实高 34dp 兜到 36dp 可点下限 (b7e17bd4e2)
+- 🐞 Fix:驳回/失败按毛额退款，手续费不再蒸发 (2ad5065930)
+- 🐞 Fix:设备配对 --api-url 增加原始 argv 兜底，启动期版本门同步使用该地址 (97b9cda3ba)
+- 🐞 Fix:并发撞回单唯一索引返回 409 而非 500 (bffdabf550)
 
 **2026-11-28**
 - 🐞 Fix:收窄运营内容工具名单 includes 的入参类型，修复 Web 构建 TS2345 (7f72e52fe)

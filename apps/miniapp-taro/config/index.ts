@@ -15,6 +15,7 @@ import type { UserConfig } from 'vite'
 import { WeappTailwindcss } from 'weapp-tailwindcss/webpack'
 // RN 壳复用腿:把壳里的两个相对请求按"发起方是 RN 侧目录"这一条件换到端内真相源。
 import { RnShellReplacePlugin } from './rn-shell-replace-plugin'
+import { ExpoNativeBoundaryPlugin } from './expo-native-boundary-plugin'
 
 export default defineConfig(async (merge) => {
   // Taro CLI 在调用 config 前会用 --type 覆盖 process.env.TARO_ENV(见
@@ -274,6 +275,10 @@ export default defineConfig(async (merge) => {
       // 无替身时解析到真身 ⇒ 其 `BlurView → NativeBlurModule → expo-modules-core(src/index.ts)`
       // 把未编译 TS 拖进构建,整轮死在 ModuleParseError(5:7)。承载实现见 rn-compat/expo-blur.tsx。
       'expo-blur$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-blur.tsx'),
+      // 2026-11-28:RN 壳 config.ts 读 expo-constants 的 extra.appVersion，真包入口会
+      // 拉 expo-modules-core(src/index.ts 未编译 TS)，Taro 不转译 node_modules/.ts。
+      // 端内没有 Expo 配置，替身如实返回空配置，版本回退同源 package.json。
+      'expo-constants$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-constants.ts'),
       'expo-media-library$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
       'expo-linking$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-extras'),
       'expo-web-browser$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-extras'),
@@ -392,6 +397,10 @@ export default defineConfig(async (merge) => {
         // 同顶层 alias:expo-blur 必须指到端内承载面,否则其入口再引 expo-modules-core 的未编译
         // TS(`main: src/index.ts`)⇒ weapp webpack 无 loader 处理,整轮 ModuleParseError(5:7)。
         'expo-blur$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-blur.tsx'),
+        // 2026-11-28:RN 壳 config.ts 读 expo-constants 的 extra.appVersion，真包入口会
+        // 拉 expo-modules-core(src/index.ts 未编译 TS)，Taro 不转译 node_modules/.ts。
+        // 端内没有 Expo 配置，替身如实返回空配置，版本回退同源 package.json。
+        'expo-constants$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-constants.ts'),
         'expo-media-library$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
         'expo-linking$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-extras'),
         'expo-web-browser$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-extras'),
@@ -515,6 +524,7 @@ export default defineConfig(async (merge) => {
               })(),
             },
             webpackChain: (chain: any) => {
+              chain.plugin('expoNativeBoundary').use(ExpoNativeBoundaryPlugin)
               chain.module
                 .rule('script')
                 .use('babelLoader')
@@ -732,6 +742,7 @@ export default defineConfig(async (merge) => {
       // - runtime: webpack 运行时单独抽出，利于长缓存
       // 优化前 app.js 单文件 823 KiB（含全部 vendor + runtime），优化后主 bundle 显著下降
       webpackChain: (chain: any) => {
+        chain.plugin('expoNativeBoundary').use(ExpoNativeBoundaryPlugin)
         chain.module
           .rule('script')
           .use('babelLoader')

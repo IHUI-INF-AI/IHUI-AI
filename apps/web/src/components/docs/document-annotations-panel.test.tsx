@@ -9,6 +9,13 @@ vi.mock('@/lib/api', () => ({
   fetchApi: vi.fn(),
 }))
 
+vi.mock('@/hooks/use-confirm', () => ({
+  useConfirm: () => ({
+    confirm: vi.fn().mockResolvedValue(true),
+    ConfirmDialogRenderer: () => null,
+  }),
+}))
+
 import { fetchApi } from '@/lib/api'
 import { ADD_TEXT_REFERENCE_EVENT, type AnchorReferenceDetail } from '@/components/chat/annotation-anchor'
 import {

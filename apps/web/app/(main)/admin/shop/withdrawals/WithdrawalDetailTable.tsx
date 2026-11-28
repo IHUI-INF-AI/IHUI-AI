@@ -60,11 +60,13 @@ export function WithdrawalDetailTable(props: Props) {
     dLoading,
     auditMut,
     completeMut,
+    failMut,
     openCreateDetail,
     openEditDetail,
     handleDeleteDetail,
     openReview,
     openComplete,
+    openFail,
     handleResetDetail,
   } = props
 
@@ -238,11 +240,21 @@ export function WithdrawalDetailTable(props: Props) {
                           <Button
                             size="sm"
                             variant="ghost"
-                            disabled={completeMut.isPending}
+                            disabled={completeMut.isPending || failMut.isPending}
                             onClick={() => openComplete(w)}
                           >
                             <Check className="h-3.5 w-3.5 text-sky-600" />
                             {t('withdrawals.detail.complete.action')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive"
+                            disabled={completeMut.isPending || failMut.isPending}
+                            onClick={() => openFail(w)}
+                          >
+                            <X className="h-3.5 w-3.5" />
+                            {t('withdrawals.detail.fail.action')}
                           </Button>
                         </HasPermi>
                       )}

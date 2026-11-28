@@ -681,7 +681,12 @@
     "fieldCategory": "分类",
     "fieldDescription": "描述",
     "fieldPrice": "价格",
-    "createTitle": "创建智能体"
+    "createTitle": "创建智能体",
+    "mainAll": "全部",
+    "mainWriting": "写作",
+    "mainCoding": "编程",
+    "mainOffice": "办公",
+    "mainLearning": "学习"
   },
   "chat": {
     "assetCatText": "文本",
@@ -1258,7 +1263,8 @@
     "loadMore": "加载更多",
     "user": "用户",
     "retryShort": "重试",
-    "known": "知道了"
+    "known": "知道了",
+    "free": "免费"
   },
   "network": {
     "offline": "网络已断开,部分功能不可用",
@@ -1843,7 +1849,21 @@
   },
   "community": {
     "follow": "关注",
-    "follower": "粉丝"
+    "follower": "粉丝",
+    "title": "智汇AI",
+    "subtitle": "智能体社区：发现并用好每一个 AI",
+    "posts": "帖子",
+    "searchPlaceholder": "搜索智能体",
+    "banners": "精选推荐",
+    "categories": "分类",
+    "recent": "最近使用",
+    "recentHint": "最近用过",
+    "recentEmpty": "还没有使用记录，去挑一个智能体吧",
+    "myAgents": "我的智能体",
+    "recommended": "智能体推荐",
+    "unknownAgent": "未知智能体",
+    "voiceHint": "语音搜索请在完整版使用",
+    "imageHint": "图片搜索请在完整版使用"
   },
   "coupon": {
     "subtitle": "领券下单,更划算",
@@ -3781,7 +3801,6 @@
     "totalRecharge": "累计充值",
     "totalWithdraw": "累计提现",
     "withdraw": "提现",
-    "incomeDetail": "收益明细",
     "flowsTitle": "资金流水",
     "flowsEmpty": "暂无流水记录",
     "flowsLoadFailed": "流水加载失败",

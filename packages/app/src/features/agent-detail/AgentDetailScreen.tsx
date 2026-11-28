@@ -89,17 +89,17 @@ export function AgentDetailScreen({
         </Text>
       </View>
       {item.agentPublic ? (
-        <View style={styles.cozeCard}>
-          <Text style={styles.cozeTitle}>{t('agentDetail.cozeTitle')}</Text>
+        <View style={styles.capabilitiesCard}>
+          <Text style={styles.capabilitiesTitle}>{t('agentDetail.capabilitiesTitle')}</Text>
           {item.agentPublic.prologue ? (
             <>
-              <Text style={styles.cozeLabel}>{t('agentDetail.cozePrologue')}</Text>
-              <Text style={styles.cozeValue}>{item.agentPublic.prologue}</Text>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesPrologue')}</Text>
+              <Text style={styles.capabilitiesValue}>{item.agentPublic.prologue}</Text>
             </>
           ) : null}
           {item.agentPublic.suggestedQuestions?.length ? (
             <>
-              <Text style={styles.cozeLabel}>{t('agentDetail.cozeSuggested')}</Text>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesSuggested')}</Text>
               <View style={styles.chipRow}>
                 {item.agentPublic.suggestedQuestions.map((q) => (
                   <View key={q} style={styles.chip}>
@@ -111,9 +111,9 @@ export function AgentDetailScreen({
           ) : null}
           {item.agentPublic.plugins?.length ? (
             <>
-              <Text style={styles.cozeLabel}>{t('agentDetail.cozePlugins')}</Text>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesPlugins')}</Text>
               {item.agentPublic.plugins.map((p, idx) => (
-                <Text key={`${p.name ?? 'plugin'}-${idx}`} style={styles.cozeValue}>
+                <Text key={`${p.name ?? 'plugin'}-${idx}`} style={styles.capabilitiesValue}>
                   {p.name ?? '—'}
                   {p.tools.length > 0
                     ? ` · ${p.tools.map((tool) => tool.name).filter(Boolean).join(', ')}`
@@ -124,9 +124,9 @@ export function AgentDetailScreen({
           ) : null}
           {item.agentPublic.workflows?.length ? (
             <>
-              <Text style={styles.cozeLabel}>{t('agentDetail.cozeWorkflows')}</Text>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesWorkflows')}</Text>
               {item.agentPublic.workflows.map((w, idx) => (
-                <Text key={`${w.name ?? 'workflow'}-${idx}`} style={styles.cozeValue}>
+                <Text key={`${w.name ?? 'workflow'}-${idx}`} style={styles.capabilitiesValue}>
                   {w.name ?? '—'}
                 </Text>
               ))}
@@ -134,9 +134,9 @@ export function AgentDetailScreen({
           ) : null}
           {item.agentPublic.knowledge?.length ? (
             <>
-              <Text style={styles.cozeLabel}>{t('agentDetail.cozeKnowledge')}</Text>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesKnowledge')}</Text>
               {item.agentPublic.knowledge.map((k, idx) => (
-                <Text key={`${k.name ?? 'knowledge'}-${idx}`} style={styles.cozeValue}>
+                <Text key={`${k.name ?? 'knowledge'}-${idx}`} style={styles.capabilitiesValue}>
                   {k.name ?? '—'}
                 </Text>
               ))}
@@ -144,9 +144,9 @@ export function AgentDetailScreen({
           ) : null}
           {item.agentPublic.shortcutCommands?.length ? (
             <>
-              <Text style={styles.cozeLabel}>{t('agentDetail.cozeShortcuts')}</Text>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesShortcuts')}</Text>
               {item.agentPublic.shortcutCommands.map((s, idx) => (
-                <Text key={`${s.command ?? s.name ?? 'shortcut'}-${idx}`} style={styles.cozeValue}>
+                <Text key={`${s.command ?? s.name ?? 'shortcut'}-${idx}`} style={styles.capabilitiesValue}>
                   {s.command ? `/${s.command}` : (s.name ?? '—')}
                   {s.description ? ` · ${s.description}` : ''}
                 </Text>
@@ -204,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    cozeCard: {
+    capabilitiesCard: {
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
@@ -213,9 +213,9 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       gap: rnSpacing.sm,
     },
-    cozeTitle: { fontSize: rnType.body.size, fontWeight: '700', color: tk.text.primary },
-    cozeLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
-    cozeValue: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
+    capabilitiesTitle: { fontSize: rnType.body.size, fontWeight: '700', color: tk.text.primary },
+    capabilitiesLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
+    capabilitiesValue: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
     chipRow: { marginTop: rnSpacing.sm, flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     chip: {
       borderRadius: rnRadius.md,

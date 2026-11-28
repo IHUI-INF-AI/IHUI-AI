@@ -681,7 +681,12 @@
     "fieldCategory": "カテゴリ",
     "fieldDescription": "説明",
     "fieldPrice": "価格",
-    "createTitle": "エージェント"
+    "createTitle": "エージェント",
+    "mainAll": "すべて",
+    "mainWriting": "執筆",
+    "mainCoding": "コーディング",
+    "mainOffice": "オフィス",
+    "mainLearning": "学習"
   },
   "chat": {
     "assetCatText": "文本",
@@ -1258,7 +1263,8 @@
     "loadMore": "さらに読み込む",
     "user": "ユーザー",
     "retryShort": "再試行",
-    "known": "了解"
+    "known": "了解",
+    "free": "無料"
   },
   "network": {
     "offline": "ネットワークが切断されました。一部の機能は利用できません",
@@ -1843,7 +1849,21 @@
   },
   "community": {
     "follow": "フォロー",
-    "follower": "フォロワー"
+    "follower": "フォロワー",
+    "title": "IHUI AI",
+    "subtitle": "エージェントコミュニティ：すべての AI を見つけて活用する",
+    "posts": "投稿",
+    "searchPlaceholder": "エージェントを検索",
+    "banners": "おすすめ",
+    "categories": "カテゴリ",
+    "recent": "最近使用",
+    "recentHint": "最近使用した",
+    "recentEmpty": "まだ使用履歴がありません。エージェントを選んでみましょう",
+    "myAgents": "マイエージェント",
+    "recommended": "おすすめエージェント",
+    "unknownAgent": "不明なエージェント",
+    "voiceHint": "音声検索は完全版でご利用ください",
+    "imageHint": "画像検索は完全版でご利用ください"
   },
   "coupon": {
     "subtitle": "クーポンを使ってお得にご購入",
@@ -3781,7 +3801,6 @@
     "totalRecharge": "累計チャージ",
     "totalWithdraw": "累計出金",
     "withdraw": "出金",
-    "incomeDetail": "収益明細",
     "flowsTitle": "資金履歴",
     "flowsEmpty": "履歴がありません",
     "flowsLoadFailed": "履歴の読み込みに失敗しました",

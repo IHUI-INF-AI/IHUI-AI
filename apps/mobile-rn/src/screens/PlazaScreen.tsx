@@ -163,7 +163,7 @@ export function PlazaScreen() {
         navigation.navigate('Main', { screen: 'HomeMain' })
         break
       case 'news':
-        navigation.navigate('News')
+        navigation.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
         navigation.navigate('Main', { screen: 'ProfileMain' })
@@ -341,11 +341,11 @@ export function PlazaScreen() {
   const handleDrawerNavigate = (tab: DrawerTab) => {
     setDrawerVisible(false)
     if (tab === 'square') {
-      navigateRoot(rootNav, 'Plaza')
+      navigateRoot(rootNav, 'Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      navigateRoot(rootNav, 'News')
+      navigateRoot(rootNav, 'Main', { screen: 'NewsMain' })
       return
     }
     navigateDrawerTab(rootNav, tab)

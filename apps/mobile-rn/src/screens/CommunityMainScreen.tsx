@@ -307,10 +307,10 @@ export default function CommunityMainScreen(): React.JSX.Element {
           rootNav?.navigate('Main', { screen: 'AiMain' })
           break
         case 'plaza':
-          rootNav?.navigate('Plaza')
+          rootNav?.navigate('Main', { screen: 'PlazaMain' })
           break
         case 'news':
-          rootNav?.navigate('News')
+          rootNav?.navigate('Main', { screen: 'NewsMain' })
           break
         case 'mine':
           rootNav?.navigate('Main', { screen: 'ProfileMain' })
@@ -382,7 +382,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
           onPressRecent={openAgent}
           onPressMyAgent={openAgent}
           onPressRecommended={openAgent}
-          onPressPosts={() => rootNav?.navigate('Plaza')}
+          onPressPosts={() => rootNav?.navigate('Main', { screen: 'PlazaMain' })}
           onPressMore={() => rootNav?.navigate('Main', { screen: 'AiMain' })}
           onVoiceHint={() => showHostToast(labels.voiceHint, { kind: 'info' })}
           onImageHint={() => showHostToast(labels.imageHint, { kind: 'info' })}

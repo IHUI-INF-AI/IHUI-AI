@@ -681,7 +681,12 @@
     "fieldCategory": "카테고리",
     "fieldDescription": "설명",
     "fieldPrice": "가격",
-    "createTitle": "에이전트 생성"
+    "createTitle": "에이전트 생성",
+    "mainAll": "전체",
+    "mainWriting": "글쓰기",
+    "mainCoding": "프로그래밍",
+    "mainOffice": "사무",
+    "mainLearning": "학습"
   },
   "chat": {
     "assetCatText": "텍스트",
@@ -1258,7 +1263,8 @@
     "loadMore": "더 불러오기",
     "user": "사용자",
     "retryShort": "재시도",
-    "known": "확인"
+    "known": "확인",
+    "free": "무료"
   },
   "network": {
     "offline": "네트워크가 연결되지 않아 일부 기능을 사용할 수 없습니다",
@@ -1843,7 +1849,21 @@
   },
   "community": {
     "follow": "팔로우",
-    "follower": "팔로워"
+    "follower": "팔로워",
+    "title": "IHUI AI",
+    "subtitle": "에이전트 커뮤니티: 모든 AI를 발견하고 활용하세요",
+    "posts": "게시물",
+    "searchPlaceholder": "에이전트 검색",
+    "banners": "추천",
+    "categories": "카테고리",
+    "recent": "최근 사용",
+    "recentHint": "최근 사용함",
+    "recentEmpty": "아직 사용 기록이 없습니다. 에이전트를 선택해 보세요.",
+    "myAgents": "내 에이전트",
+    "recommended": "추천 에이전트",
+    "unknownAgent": "알 수 없는 에이전트",
+    "voiceHint": "음성 검색은 정식 버전에서 사용하세요",
+    "imageHint": "이미지 검색은 정식 버전에서 사용하세요"
   },
   "coupon": {
     "subtitle": "쿠폰 발급으로 더 합리적인 구매를",
@@ -3781,7 +3801,6 @@
     "totalRecharge": "누적 충전",
     "totalWithdraw": "누적 출금",
     "withdraw": "출금",
-    "incomeDetail": "수익 내역",
     "flowsTitle": "자금 내역",
     "flowsEmpty": "내역이 없습니다",
     "flowsLoadFailed": "내역을 불러오지 못했습니다",

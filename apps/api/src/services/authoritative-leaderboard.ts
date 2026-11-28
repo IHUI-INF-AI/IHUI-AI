@@ -1319,7 +1319,7 @@ export function buildAuthoritativeLeaderboard(
   return {
     schemaVersion: AUTHORITATIVE_LEADERBOARD_SCHEMA_VERSION,
     generatedAt,
-    title: '全球模型权威榜',
+    title: '全球模型榜',
     subtitle:
       '9 个官方榜单：AA · LMArena · OpenRouter · HELM · OpenCompass · SuperCLUE · LiveBench · SWE-bench · Epoch ECI，不做自建评测；总榜为榜内名次百分位平均，覆盖≥5 家进主榜',
     sources,
