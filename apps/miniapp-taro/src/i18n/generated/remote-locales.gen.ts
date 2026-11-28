@@ -6,7 +6,7 @@
 // 非中文语言包离线 gzip+base64 内联,运行时经 fflate 解压,数据与源 JSON 无损等价(见 __tests__/i18n-compressed.test.ts)
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: 2c5ddcb685386fdd06b9907a44d8dca8f5794216
+// sourceCommit: 44c2f2405fe1c2a78e57d42ce98b69c8c130d5d5
 // inputsSha256: 76c3a1eafb61819490f83900180b10a85f1c88504dd280387c69b0d221df352e
 // input: packages/i18n/messages/miniapp-taro/en.json f7096d80ac2cd0d2e3c2c9a6d1c444e148bc9a3c6a51aeba60b033d25ad4b2be
 // input: packages/i18n/messages/miniapp-taro/ja.json 77ba67a56c80b1fe7e41db2da237f4078ebe8bd0f2929fbc5a827ef9af6c01ec
@@ -22,7 +22,7 @@
 // input: packages/i18n/messages/shared/zh-TW.json 9c1c38cfeb25ae9538d1a00707b2a773c9235c884a906158611d0178d0fe1c7e
 // carried: present
 // carriedKeys: en=1246 ja=1246 ko=1246 zh-TW=1246
-// generatedAt: 2026-11-28T18:32:39.464Z
+// generatedAt: 2026-11-28T19:15:11.145Z
 // IHUI-GEN-PIN-END
 export type RemoteLocale = 'en' | 'ja' | 'ko' | 'zh-TW'
 export const REMOTE_LOCALE_B64: Record<RemoteLocale, string> = {
