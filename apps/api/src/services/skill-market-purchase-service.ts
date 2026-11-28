@@ -991,8 +991,8 @@ export async function getSkillMarketSellerAccounts(input?: {
     }
   }
 
-  const periodFrom = settlement.period.from ? new Date(settlement.period.from) : null
-  const periodTo = settlement.period.to ? new Date(settlement.period.to) : null
+  const periodFrom = settlement.period.from ?? null
+  const periodTo = settlement.period.to ?? null
 
   const [marginRows, commissionRows, withdrawalRows] = await Promise.all([
     db
