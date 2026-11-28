@@ -10,7 +10,7 @@
  * 新增皮肤:在此加常量,并在外观设置的主题卡里加一个入口。
  */
 
-import type { CustomThemeConfig } from '@/stores/appearance-settings'
+import type { CustomThemeConfig } from '../stores/appearance-settings'
 
 export const PINK_SKIN: CustomThemeConfig = {
   enabled: true,

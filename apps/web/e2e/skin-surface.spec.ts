@@ -39,7 +39,7 @@ async function neutralLargeSurfaces(page: Page): Promise<Surface[]> {
       const parse = (c: string) => {
         const m = c && c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/)
         if (!m) return null
-        return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] }
+        return { r: +m[1]!, g: +m[2]!, b: +m[3]!, a: m[4] === undefined ? 1 : +m[4] }
       }
       const desc = (el: Element) => {
         const cls = String((el as HTMLElement).className || '').slice(0, 70)
