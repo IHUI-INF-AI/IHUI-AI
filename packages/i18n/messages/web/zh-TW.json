@@ -7527,7 +7527,7 @@
     "signup": "立即注冊"
   },
   "agent": {
-    "agentPlatform": {
+      "agentPlatform": {
       "title": "上游能力",
       "prologue": "開場白",
       "suggested": "建議問題",
@@ -8810,6 +8810,10 @@
         "47902": {
           "title": "本輪對話次數已達上限",
           "action": "稍後再試或升級方案"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "需要瀏覽器端執行",
+          "action": "請在網頁端聊天中使用該工具，本機直調會被拒絕"
         },
         "ACCOUNT_RESTRICTED": {
           "title": "帳戶受限",
@@ -10870,7 +10874,7 @@
     "viewCount": "{count} 次瀏覽"
   },
   "aiToolsPanel": {
-    "agentPlatform": {
+      "agentPlatform": {
       "title": "智能体 智能體",
       "hint": "選一個已同步的社群智能體，直接發訊息聯調。",
       "searchPlaceholder": "搜尋智能體",

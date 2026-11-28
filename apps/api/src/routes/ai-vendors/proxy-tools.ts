@@ -247,6 +247,48 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  // POST /coze/bot/update
+  server.post(
+    '/coze/bot/update',
+    {
+      schema: buildSchema({
+        summary: 'Coze 更新智能体',
+        description: '代理调用 Coze v1/bot/update 接口更新智能体(透传请求体)',
+        tags: ['AI', 'Coze'],
+      }),
+    },
+    async (request, reply) => {
+      const data = await callVendor('coze', 'https://api.coze.cn/v1/bot/update', reply, {
+        method: 'POST',
+        body: JSON.stringify(request.body),
+      })
+      if (data === null) return
+      recordUsage(request.userId!, 'coze')
+      return reply.send(success(data))
+    },
+  )
+
+  // POST /coze/bot/delete
+  server.post(
+    '/coze/bot/delete',
+    {
+      schema: buildSchema({
+        summary: 'Coze 删除智能体',
+        description: '代理调用 Coze v1/bot/delete 接口删除智能体(透传请求体)',
+        tags: ['AI', 'Coze'],
+      }),
+    },
+    async (request, reply) => {
+      const data = await callVendor('coze', 'https://api.coze.cn/v1/bot/delete', reply, {
+        method: 'POST',
+        body: JSON.stringify(request.body),
+      })
+      if (data === null) return
+      recordUsage(request.userId!, 'coze')
+      return reply.send(success(data))
+    },
+  )
+
   // GET /coze/bots
   server.get(
     '/coze/bots',

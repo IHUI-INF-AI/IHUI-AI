@@ -7527,7 +7527,7 @@
     "signup": "Sign Up"
   },
   "agent": {
-    "agentPlatform": {
+      "agentPlatform": {
       "title": "Upstream capabilities",
       "prologue": "Prologue",
       "suggested": "Suggested questions",
@@ -8810,6 +8810,10 @@
         "47902": {
           "title": "You have reached the turn limit for this session",
           "action": "Try again later or upgrade your plan"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "Browser session required",
+          "action": "Use this tool in the web chat; local direct calls are rejected"
         },
         "ACCOUNT_RESTRICTED": {
           "title": "Account is restricted",
@@ -10870,7 +10874,7 @@
     "viewCount": "{count} views"
   },
   "aiToolsPanel": {
-    "agentPlatform": {
+      "agentPlatform": {
       "title": "智能体 agents",
       "hint": "Pick a synced community agent and test it with a real message.",
       "searchPlaceholder": "Search agents",

@@ -24,6 +24,7 @@ from typing import Any
 
 import httpx
 
+from app.core.background_tasks import spawn
 from app.core.logging import get_logger
 
 from ..anti_risk import create_stealth_browser_context
@@ -118,7 +119,7 @@ class WeiboAdapter(BasePlatformAdapter):
                             return
                         updates.append({"status": r.status, "data": data})
 
-                    page.on("response", lambda r: asyncio.create_task(_on_update(r)))
+                    page.on("response", lambda r: spawn(_on_update(r), name="weibo-response-update"))
                     await area.press("Control+Enter")
                     for _ in range(20):
                         await asyncio.sleep(0.5)

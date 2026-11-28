@@ -247,6 +247,30 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   sheet_formula_validate: 'toolSheetFormulaValidate',
   subagent_job: 'toolSubagentJob',
   terminal: 'toolTerminal',
+  // 2026-11-28 补齐(守门 55):发布草稿/发布任务/财务/人事/代码检索与项目规则 22 枚工具
+  // 在 mcp_server 已注册但本表无映射,界面会退化成英文码名。
+  apply_patch_set: 'toolApplyPatchSet',
+  auto_rebuild_codebase: 'toolAutoRebuildCodebase',
+  create_publish_draft: 'toolCreatePublishDraft',
+  finance_ledger_ops: 'toolFinanceLedgerOps',
+  finance_tax_ops: 'toolFinanceTaxOps',
+  find_import_edges: 'toolFindImportEdges',
+  generate_content: 'toolGenerateContent',
+  get_publish_acceptance: 'toolGetPublishAcceptance',
+  get_publish_stats: 'toolGetPublishStats',
+  get_publish_task: 'toolGetPublishTask',
+  hr_gap_ops: 'toolHrGapOps',
+  hr_lifecycle_ops: 'toolHrLifecycleOps',
+  hr_payout_ops: 'toolHrPayoutOps',
+  list_project_rules: 'toolListProjectRules',
+  list_publish_accounts: 'toolListPublishAccounts',
+  list_publish_tasks: 'toolListPublishTasks',
+  list_symbol_definitions: 'toolListSymbolDefinitions',
+  precheck_content: 'toolPrecheckContent',
+  prepare_publish_draft: 'toolPreparePublishDraft',
+  publish_preflight: 'toolPublishPreflight',
+  read_project_rule: 'toolReadProjectRule',
+  update_publish_draft: 'toolUpdatePublishDraft',
 }
 
 export function toolDisplayKey(toolName: string): string | null {

@@ -7558,7 +7558,7 @@
     "signup": "今すぐ登録"
   },
   "agent": {
-    "agentPlatform": {
+      "agentPlatform": {
       "title": "上流機能",
       "prologue": "開始メッセージ",
       "suggested": "候補質問",
@@ -8841,6 +8841,10 @@
         "47902": {
           "title": "このセッションの対話回数が上限に達しました",
           "action": "後でもう一度試すか、プランをアップグレード"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "ブラウザ側での実行が必要",
+          "action": "Webチャットでこのツールを使用してください。ローカルからの直接呼び出しは拒否されます"
         },
         "ACCOUNT_RESTRICTED": {
           "title": "アカウントが制限されています",
@@ -10901,7 +10905,7 @@
     "viewCount": "{count} 回閲覧"
   },
   "aiToolsPanel": {
-    "agentPlatform": {
+      "agentPlatform": {
       "title": "智能体 エージェント",
       "hint": "同期済みのコミュニティエージェントを選び、実メッセージで疎通確認します。",
       "searchPlaceholder": "エージェントを検索",

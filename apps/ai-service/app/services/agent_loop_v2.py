@@ -841,15 +841,16 @@ def _sync_browser_approval_attention(user_id: str | None) -> None:
     if not user_id:
         return
     try:
-        loop = asyncio.get_running_loop()
+        asyncio.get_running_loop()
     except RuntimeError:
         return
     try:
         from . import browser_hub as _browser_hub
 
         active = _pending_approvals_for_user(user_id) > 0
-        loop.create_task(
-            _browser_hub.set_user_attention(user_id, "tool-approval", active)
+        spawn(
+            _browser_hub.set_user_attention(user_id, "tool-approval", active),
+            name="tool-approval-attention",
         )
     except Exception:
         return

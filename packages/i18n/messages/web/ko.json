@@ -7558,7 +7558,7 @@
     "signup": "바로 가입"
   },
   "agent": {
-    "agentPlatform": {
+      "agentPlatform": {
       "title": "업스트림 기능",
       "prologue": "오프닝",
       "suggested": "추천 질문",
@@ -8841,6 +8841,10 @@
         "47902": {
           "title": "대화 횟수 제한 도달",
           "action": "다시 시도하거나 요금제 업그레이드"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "브라우저 세션 필요",
+          "action": "웹 채팅에서 이 도구를 사용하세요. 로컬 직접 호출은 거부됩니다"
         },
         "ACCOUNT_RESTRICTED": {
           "title": "계정이 제한되었습니다",
@@ -10901,7 +10905,7 @@
     "viewCount": "{count}회 조회"
   },
   "aiToolsPanel": {
-    "agentPlatform": {
+      "agentPlatform": {
       "title": "智能体 에이전트",
       "hint": "동기화된 커뮤니티 에이전트를 선택해 실제 메시지로 연결을 확인합니다.",
       "searchPlaceholder": "에이전트 검색",

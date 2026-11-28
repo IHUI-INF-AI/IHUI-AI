@@ -15,6 +15,7 @@
  */
 
 import { AppError } from '../../errors/AppError.js'
+import { describeBoundedJsonValue } from '@ihui/shared/chat/business-forms'
 
 /**
  * 金额非法/超限。继承 AppError ⇒ 路由层与全局 errorHandler 直接回 400,
@@ -35,7 +36,7 @@ export function toCents(raw: string | number | null | undefined, where = 'amount
   if (raw === null || raw === undefined || raw === '') return 0
   const text = typeof raw === 'number' ? decimalString(raw) : raw.trim()
   if (!/^-?\d+(\.\d{0,2})?$/.test(text)) {
-    throw new MoneyError(`${where} 必须是两位以内小数的金额,收到 ${JSON.stringify(raw)}`)
+    throw new MoneyError(`${where} 必须是两位以内小数的金额,收到 ${describeBoundedJsonValue(JSON.stringify(raw))}`)
   }
   const negative = text.startsWith('-')
   const unsigned = negative ? text.slice(1) : text

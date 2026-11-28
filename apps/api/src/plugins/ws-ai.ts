@@ -34,6 +34,33 @@ const touchActivity = (): void => {
 }
 
 /**
+ * 积分预检异常统一降级:只打日志、返回 null,由调用方继续走 fail-closed 的 503 分支。
+ * 收成 helper 是为了让「预检异常不阻塞主流程」这一处置只有一处实现(守门 182 的 catch 口径同样受益)。
+ */
+async function reservePointsOrNull(
+  server: FastifyRequest['server'],
+  args: Parameters<typeof reserveLlmPoints>[0],
+  userId: string,
+  label: string,
+  provider?: string,
+): Promise<Awaited<ReturnType<typeof reserveLlmPoints>> | null> {
+  return reserveLlmPoints(args).catch((e: unknown) => {
+    server.log.error({ err: e, userId, ...(provider ? { provider } : {}) }, label)
+    return null
+  })
+}
+
+/** 积分占用释放的静默处置:失败不影响主流程,也不把异常抛回 WS 循环。 */
+function releasePointsHoldQuietly(args: Parameters<typeof releasePointsHold>[0]): void {
+  void releasePointsHold(args).catch(() => undefined)
+}
+
+/** 读取上游错误正文的兜底:读不到就当空串,调用方只看 status + 截断正文。 */
+function readTextOrEmpty(resp: { text(): Promise<string> }): Promise<string> {
+  return resp.text().catch(() => '')
+}
+
+/**
  * 2026-11-28 完全弃用 Coze：本地执行模式的对话历史。
  * 按 `${userId}:${botId}` 维护最近 24 条消息（进程内），不再依赖 Coze 的 auto_save_history。
  */
@@ -121,7 +148,7 @@ async function synthesizeTTS(
         resp.status === 401 || resp.status === 403
           ? 'TTS_FREE_ENGINE_AUTH_FAILED'
           : 'TTS_FREE_ENGINE_UNAVAILABLE'
-      freeFailureDetail = `status=${resp.status} ${(await resp.text().catch(() => '')).slice(0, 120)}`
+      freeFailureDetail = `status=${resp.status} ${(await readTextOrEmpty(resp)).slice(0, 120)}`
     }
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw e
@@ -156,7 +183,7 @@ async function synthesizeTTS(
   })
   const ct = resp.headers.get('content-type') ?? ''
   if (!resp.ok || !(ct.includes('audio') || ct.includes('octet-stream'))) {
-    const err = await resp.text().catch(() => '')
+    const err = await readTextOrEmpty(resp)
     throw new Error(`TTS 失败 ${resp.status}: ${err.slice(0, 120)}`)
   }
   // 降级成功同样留痕:免费引擎故障不能被"用户听到声音"掩盖
@@ -678,17 +705,19 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
         // 否则 /v1/ai/capabilities/ws/stream 就是绕过 /chat/stream 计费的免费口子。
         const billingModel = model?.trim() || resolveDefaultChatModel()
         const billingReference = `ws-capability:${userId}:${randomUUID()}`
-        const billing = await reserveLlmPoints({
+        const billing = await reservePointsOrNull(
+          server,
+          {
+            userId,
+            modelId: billingModel,
+            promptTokens: Math.max(1, estimateTokens(prompt)),
+            maxCompletionTokens: readMaxCompletionTokens(msg, DEFAULT_MAX_COMPLETION_TOKENS),
+            source: 'llm_chat',
+            referenceId: billingReference,
+          },
           userId,
-          modelId: billingModel,
-          promptTokens: Math.max(1, estimateTokens(prompt)),
-          maxCompletionTokens: readMaxCompletionTokens(msg, DEFAULT_MAX_COMPLETION_TOKENS),
-          source: 'llm_chat',
-          referenceId: billingReference,
-        }).catch((e) => {
-          server.log.error({ err: e, userId }, 'ws-capability 积分预检异常')
-          return null
-        })
+          'ws-capability 积分预检异常',
+        )
         if (!billing?.ok) {
           send(socket, {
             event: 'capability.error',
@@ -721,12 +750,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             signal: controller.signal,
           })
           if (!resp.ok || !resp.body) {
-            const errText = await resp.text().catch(() => '')
-            await releasePointsHold({
+            const errText = await readTextOrEmpty(resp)
+            await releasePointsHoldQuietly({
               userId,
               source: 'llm_chat',
               referenceId: billingReference,
-            }).catch(() => undefined)
+            })
             send(socket, {
               event: 'capability.error',
               message: `AI service ${resp.status}`,
@@ -817,18 +846,18 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
               server.log.error({ err: e, userId, billingReference }, 'ws-capability 积分结算失败')
             }
           } else {
-            await releasePointsHold({
+            await releasePointsHoldQuietly({
               userId,
               source: 'llm_chat',
               referenceId: billingReference,
-            }).catch(() => undefined)
+            })
           }
         } catch (e) {
-          await releasePointsHold({
+          await releasePointsHoldQuietly({
             userId,
             source: 'llm_chat',
             referenceId: billingReference,
-          }).catch(() => undefined)
+          })
           if ((e as Error).name !== 'AbortError') {
             send(socket, {
               event: 'capability.error',
@@ -918,17 +947,20 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
           // 2026-11-26:Provider WS 同样是 LLM 真实调用,按 capability 通道同口径预扣。
           const billingModel = model?.trim() || resolveDefaultChatModel()
           const billingReference = `ws-provider:${provider}:${userId}:${randomUUID()}`
-          const billing = await reserveLlmPoints({
+          const billing = await reservePointsOrNull(
+            server,
+            {
+              userId,
+              modelId: billingModel,
+              promptTokens: Math.max(1, estimateTokens(prompt)),
+              maxCompletionTokens: readMaxCompletionTokens(msg, DEFAULT_MAX_COMPLETION_TOKENS),
+              source: 'llm_chat',
+              referenceId: billingReference,
+            },
             userId,
-            modelId: billingModel,
-            promptTokens: Math.max(1, estimateTokens(prompt)),
-            maxCompletionTokens: readMaxCompletionTokens(msg, DEFAULT_MAX_COMPLETION_TOKENS),
-            source: 'llm_chat',
-            referenceId: billingReference,
-          }).catch((e) => {
-            server.log.error({ err: e, userId, provider }, 'ws-provider 积分预检异常')
-            return null
-          })
+            'ws-provider 积分预检异常',
+            provider,
+          )
           if (!billing?.ok) {
             send(socket, {
               event: 'capability.error',
@@ -962,12 +994,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
               signal: controller.signal,
             })
             if (!resp.ok || !resp.body) {
-              const errText = await resp.text().catch(() => '')
-              await releasePointsHold({
+              const errText = await readTextOrEmpty(resp)
+              await releasePointsHoldQuietly({
                 userId,
                 source: 'llm_chat',
                 referenceId: billingReference,
-              }).catch(() => undefined)
+              })
               send(socket, {
                 event: 'capability.error',
                 provider,
@@ -1065,18 +1097,18 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
                 )
               }
             } else {
-              await releasePointsHold({
+              await releasePointsHoldQuietly({
                 userId,
                 source: 'llm_chat',
                 referenceId: billingReference,
-              }).catch(() => undefined)
+              })
             }
           } catch (e) {
-            await releasePointsHold({
+            await releasePointsHoldQuietly({
               userId,
               source: 'llm_chat',
               referenceId: billingReference,
-            }).catch(() => undefined)
+            })
             if ((e as Error).name !== 'AbortError') {
               send(socket, {
                 event: 'capability.error',
@@ -1436,17 +1468,19 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             )
 
             // 预扣积分（同 provider 通道口径）
-            const billing = await reserveLlmPoints({
+            const billing = await reservePointsOrNull(
+              server,
+              {
+                userId,
+                modelId: localModel,
+                promptTokens: Math.max(1, estimateTokens(messages.map((m) => m.content).join('\n'))),
+                maxCompletionTokens: DEFAULT_MAX_COMPLETION_TOKENS,
+                source: 'llm_chat',
+                referenceId: billingReference,
+              },
               userId,
-              modelId: localModel,
-              promptTokens: Math.max(1, estimateTokens(messages.map((m) => m.content).join('\n'))),
-              maxCompletionTokens: DEFAULT_MAX_COMPLETION_TOKENS,
-              source: 'llm_chat',
-              referenceId: billingReference,
-            }).catch((e) => {
-              server.log.error({ err: e, userId }, 'ws-coze 积分预检异常')
-              return null
-            })
+              'ws-coze 积分预检异常',
+            )
             if (!billing?.ok) {
               stopHeartbeat()
               send(socket, {
@@ -1473,7 +1507,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             })
             if (!resp.ok || !resp.body) {
               stopHeartbeat()
-              const errText = await resp.text().catch(() => '')
+              const errText = await readTextOrEmpty(resp)
               send(socket, {
                 code: 502,
                 event: 'conversation.chat.failed',
@@ -1566,11 +1600,11 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             })
           } catch (e) {
             stopHeartbeat()
-            await releasePointsHold({
+            await releasePointsHoldQuietly({
               userId,
               source: 'llm_chat',
               referenceId: billingReference,
-            }).catch(() => undefined)
+            })
             send(socket, {
               code: 500,
               event: 'conversation.chat.failed',

@@ -1014,8 +1014,8 @@ export default function Community() {
                           height: '30px',
                           padding: '0 12px',
                           borderRadius: rnRadius['2xl'],
-                          border: `1px solid ${active ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                          background: active ? 'var(--color-primary)' : 'var(--color-card)',
+                          border: `1px solid ${active ? 'var(--color-cta)' : 'var(--color-border)'}`,
+                          background: active ? 'var(--color-cta)' : 'var(--color-card)',
                           boxSizing: 'border-box',
                         }}
                       >
@@ -1024,7 +1024,7 @@ export default function Community() {
                             fontSize: taroType.body.fontSize,
                             lineHeight: taroType.body.lineHeight,
                             color: active
-                              ? 'var(--color-primary-foreground)'
+                              ? 'var(--color-cta-foreground)'
                               : 'var(--color-foreground)',
                             whiteSpace: 'nowrap',
                           }}

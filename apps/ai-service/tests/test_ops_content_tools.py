@@ -15,7 +15,6 @@
 
 import ast
 import asyncio
-import importlib
 from pathlib import Path
 
 import pytest
@@ -59,7 +58,7 @@ def _load_llm_dict_keys(var_name: str) -> dict[str, str]:
             if t.id == var_name and isinstance(node.value, ast.Dict):
                 return {
                     ast.literal_eval(k): ast.literal_eval(v)
-                    for k, v in zip(node.value.keys, node.value.values)
+                    for k, v in zip(node.value.keys, node.value.values, strict=True)
                 }
     pytest.fail(f"未在 llm.py 中找到 {var_name}")
 
