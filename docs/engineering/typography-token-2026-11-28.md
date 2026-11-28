@@ -96,11 +96,26 @@ H5 实拍反查又补了两处「令牌形状/变量落点」事故:
 | `node scripts/check-miniapp-tokens-sync.mjs --worktree` | PASS(614/614 受管档逐位同值,0 缺档;字形盒 11 档以 rpx 落 `@theme`) |
 | `GUARDIAN_SELFTEST_ONLY=332 node scripts/guardian-runner.mjs --self-test` | PASS(1/1 门,54 样本) |
 | Tailwind `fontSize` 映射程序化编译 | PostCSS + tailwindcss 3.4.19 直接载入 `dist/tailwind-preset.js`:`text-xs` 12/16、`text-sm` 14/20、`text-base` 16/24、`text-lg` 18/26、`text-xl` 20/28、`text-2xl` 24/32、`text-3xl` 30/38、`text-4xl` 36/44、`text-5xl` 48/56、`text-6xl` 60/68 全部产出 |
-| H5 构建 `pnpm --filter @ihui/miniapp-taro build:h5` | 本轮未通过(与字体改动无关):workspace junction 修复后 92% 报 `ModuleParseError: export type *`;字体面由小程序 `typecheck` 0 + 上一条 preset 程序化编译单独取证 |
-| 微信小程序构建 `pnpm --filter @ihui/miniapp-taro build:weapp` | 本轮未复跑(同一构建环境问题);`typecheck` 0,标准字号类由共享 preset 派生 |
+| H5 构建 `pnpm --filter @ihui/miniapp-taro build:h5` | exit 0,`Compiled successfully in 1.80m`;根因与修法见 5.1;须带 `NODE_OPTIONS=--max-old-space-size=12288`(无此上限时本轮曾一次 `DataCloneError` OOM,复跑即过) |
+| 微信小程序构建 `pnpm --filter @ihui/miniapp-taro build:weapp` | exit 0,`Compiled successfully in 3.33m`;后续 `patch-entry-chunks` 341 入口、`strip-scrollview-padding`、CSS landing 门全部通过;C3 主包 1,866,608 B / 上限 2,097,152 B,余量 230,544 B |
 | H5 提现页字体实拍 | 标题 20/700、金额 24/700、正文 14/400、提交 16/600、手续费 11/400;内联样式只含 `font-size`/`line-height`/`font-weight` |
 
 实拍证据:`docs/engineering/assets/typography-2026-11-28/font-withdraw-01-default.png`(默认态)、`font-withdraw-02-filled.png`(填写态)、`typography-measurements.json`(逐元素字号/字重/字族/内联样式)。
+
+### 5.1 小程序构建面根因:expo-constants 拉进未编译的 expo-modules-core
+
+H5/weapp 的 `ModuleParseError (5:7)` 与字体改动无关,实际链路已按 webpack 解析面取证:
+
+1. RN 壳的 `apps/mobile-rn/src/lib/config.ts` 为读 `extra.appVersion` 引入 `expo-constants`;
+2. `expo-constants` 真包入口链式 import `expo-modules-core`;后者 SDK 57 的 `main` 是 `src/index.ts`,发布的是未编译 TS;
+3. Taro webpack 不转译 `node_modules` 里的 `.ts`,于是整轮构建在 `export type * from './ts-declarations/global'` 处中止。
+
+根治不是把这一个包“临时放过”,而是两层收口:
+
+- **承载面**:新增 `apps/miniapp-taro/src/rn-compat/expo-constants.ts`,端内没有 Expo 配置时如实返回空 `expoConfig`;`config.ts` 落回同源 `apps/mobile-rn/package.json` 的 version(当前 1.28.1,与小程序端一致)。`config/index.ts` 的 h5 / mini 两份 alias 同源登记 `expo-constants$`,不靠某一平台段的默认合并。
+- **硬边界**:新增 `apps/miniapp-taro/config/expo-native-boundary-plugin.ts`,在 `normalModuleFactory.afterResolve` 拦截任何真实 `node_modules/expo-modules-core/` 资源,报出“谁 import 的、请求是什么”并直接中止。插件同时挂到 h5 与 mini 的 `webpackChain`;新增 Expo 依赖若没走 `rn-compat` 承载面,会在解析期失败,不会再拖到 92% 产物阶段。`tests/expo-native-boundary-plugin.test.ts` 锁住“真包抛错 / 替身放行”两态。
+
+验证读数:H5 `Compiled successfully in 1.80m`、exit 0;weapp `Compiled successfully in 3.33m`、exit 0,`patch-entry-chunks` 补挂 341 个入口、`strip-scrollview-padding` 移除 4 处、CSS landing 门 exit 0;C3 主包 1,866,608 B / 2,097,152 B,余量 230,544 B。令牌门禁不受本次构建修复影响:91 个 CSS 变量、614/614 小程序受管档同源。
 
 ## 6. 边界
 

@@ -489,6 +489,7 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 - **其它文件级标注**:`@font-doc` 用于 PDF/PPTX/证书/分享图/导出 HTML/独立打印面保真;`@font-display` 品牌展示字族;`@font-config` 外观枚举;`@font-runtime` 代码编辑器/外观面板字号上下限;`@font-fallback` 独立错误页系统字体;`@font-ios` Safari 输入框 ≥16px 防缩放。`@font-face` 字体资源元数据不判。
 - **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;门体自带 `--self-test`(54 个正反样本)。现读 `TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 0 glyph-box exemptions, 1 ios exemptions, 15 doc files)`。
 - **出口**:`node scripts/check-typography-tokens.mjs [--staged|--worktree|--self-test]`。提交面编号 `332`,push 面编号 `332p`;应急 `HUSKY_SKIP_TYPOGRAPHY=1`。
+- **关联小程序构建边界(2026-11-28)**:`apps/miniapp-taro/config/expo-native-boundary-plugin.ts` 在 h5/mini 两段 `webpackChain` 拦截真实 `node_modules/expo-modules-core/`,报出 issuer + request 并中止;新增 Expo 依赖必须走 `src/rn-compat/*` 承载面 + config alias,不得把未编译 TS 拖到产物阶段。单测 `apps/miniapp-taro/tests/expo-native-boundary-plugin.test.ts`。
 
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)
 
