@@ -28,6 +28,7 @@ type WebViewHandle = {
   stopLoading: () => void
   injectJavaScript: (script: string) => void
 }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- RN WebView 上游类型与本屏自定义 props 不兼容,仅运行期组件直传
 const WebView = WebViewRN as any
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -222,11 +223,7 @@ export function WebViewScreen() {
   return (
     <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
       <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-        <BackChevron
-          onPress={handleBack}
-          label={t('common.back')}
-          colorScheme={resolvedTheme}
-        />
+        <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
         <Text
           className="max-w-[60%] truncate text-base font-medium"
           style={{ color: tokens.text.primary }}

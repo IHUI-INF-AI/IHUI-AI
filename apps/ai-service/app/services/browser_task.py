@@ -217,6 +217,10 @@ def _normalize_checkpoint_timeout(raw: object) -> int:
         raise TaskValidationError(
             "task_invalid_checkpoint_timeout", "checkpoint_timeout_seconds 必须是整数秒"
         )
+    if not isinstance(raw, (int, float, str)):
+        raise TaskValidationError(
+            "task_invalid_checkpoint_timeout", "checkpoint_timeout_seconds 必须是整数秒"
+        )
     try:
         value = int(raw)
     except (TypeError, ValueError):
@@ -352,6 +356,8 @@ def find_checkpoint(task: dict[str, Any] | None, checkpoint_id: str) -> dict[str
         return None
     target = str(checkpoint_id or "").strip().lower()
     for cp in task.get("checkpoints") or []:
+        if not isinstance(cp, dict):
+            continue
         if cp.get("id") == target:
             return cp
     return None
@@ -361,6 +367,8 @@ def active_checkpoint(task: dict[str, Any] | None) -> dict[str, Any] | None:
     if not task:
         return None
     for cp in task.get("checkpoints") or []:
+        if not isinstance(cp, dict):
+            continue
         if cp.get("status") == CHECKPOINT_ACTIVE:
             return cp
     return None
@@ -412,6 +420,8 @@ def first_unfinished_match(task: dict[str, Any] | None, url: str | None) -> dict
     if not task or not url:
         return None
     for cp in task.get("checkpoints") or []:
+        if not isinstance(cp, dict):
+            continue
         if cp.get("status") == CHECKPOINT_DONE:
             continue
         if checkpoint_matches_url(cp.get("match"), url):
@@ -433,7 +443,7 @@ def _template(
     *,
     checkpoint_timeout_seconds: int = CHECKPOINT_WAIT_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
-    def _one(cp: tuple) -> dict[str, Any]:
+    def _one(cp: tuple[Any, ...]) -> dict[str, Any]:
         cp_id, label, match = cp[0], cp[1], cp[2]
         out: dict[str, Any] = {"id": cp_id, "label": label, "match": match}
         if len(cp) > 3 and cp[3]:

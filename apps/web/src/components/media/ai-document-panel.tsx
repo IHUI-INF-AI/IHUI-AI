@@ -442,7 +442,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               {answer.model ? <span className="truncate">{answer.model}</span> : null}
               <button
                 type="button"
-                className="ml-auto inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-muted"
+                className="ml-auto inline-flex items-center gap-1 rounded border border-stroke-subtle px-2 py-1 hover:bg-muted"
                 onClick={() => void copy()}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

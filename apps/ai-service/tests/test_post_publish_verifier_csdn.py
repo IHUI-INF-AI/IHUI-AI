@@ -22,7 +22,7 @@ class _FakeClient:
     def __init__(self, response: _FakeResponse) -> None:
         self.response = response
 
-    async def __aenter__(self) -> "_FakeClient":
+    async def __aenter__(self) -> _FakeClient:
         return self
 
     async def __aexit__(self, *args: Any) -> None:

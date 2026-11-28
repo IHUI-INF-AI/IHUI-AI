@@ -4895,6 +4895,35 @@ export interface BrowseEntry {
   modified: number
 }
 
+const RAW_MIME_BY_EXT: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.bmp': 'image/bmp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.zip': 'application/zip',
+}
+
+/** 原始字节下载的 MIME 判定:只认扩展名白名单,未知一律 octet-stream(不猜内容)。 */
+function rawMimeForPath(fullPath: string): string {
+  return RAW_MIME_BY_EXT[extname(fullPath).toLowerCase()] ?? 'application/octet-stream'
+}
+
 class FSBridge {
   browse(path?: string): BrowseEntry[] {
     // 2026-10-27 收口:原实现压根没有 workspacePath 概念 —— 无 path 时枚举 `A:\`~`Z:\`
@@ -4959,6 +4988,27 @@ class FSBridge {
       return { content: lines.slice(start, end).join('\n'), lines: end - start, path: params.path }
     }
     return { content, lines: lines.length, path: params.path }
+  }
+
+  /**
+   * 读取原始字节(2026-11-28,二进制预览)。read() 走 UTF-8 文本,图片/PDF/Office
+   * 用它会被解码成乱码;这里只做字节直出,并用扩展名白名单给出 Content-Type。
+   */
+  readRaw(params: { path: string; workspacePath: string }): {
+    content: Buffer
+    size: number
+    mimeType: string
+    path: string
+  } {
+    const full = this.resolvePath(params.path, params.workspacePath)
+    if (!existsSync(full)) throw new Error(`文件不存在: ${params.path}`)
+    const content = readFileSync(full)
+    return {
+      content,
+      size: statSync(full).size,
+      mimeType: rawMimeForPath(full),
+      path: params.path,
+    }
   }
 
   write(params: { path: string; workspacePath: string; content: string; createDirs?: boolean }): {

@@ -236,7 +236,7 @@ export default function Carousel({
                       top: '-26px',
                       width: '88px',
                       height: '88px',
-                      borderRadius: '44px',
+                      borderRadius: '50%',
                       borderWidth: '1px',
                       borderStyle: 'solid',
                       borderColor: 'rgba(255,255,255,0.16)',
@@ -252,7 +252,7 @@ export default function Carousel({
                       top: '26px',
                       width: '46px',
                       height: '46px',
-                      borderRadius: '23px',
+                      borderRadius: '50%',
                       borderWidth: '1px',
                       borderStyle: 'solid',
                       borderColor: 'rgba(255,255,255,0.12)',
@@ -269,6 +269,22 @@ export default function Carousel({
                       // @font-glyph: banner 角上的装饰符 ✦，不参与文字号阶。
                       fontSize: toUnit(GLYPH_BOX_SIZES.lg),
                       fontWeight: FONT_WEIGHTS.semibold,
+                      color: '#ffffff',
+                      opacity: 0.16,
+                    }}
+                  >
+                    ✦
+                  </Text>
+                ) : null}
+,
+                {!hasImg && variant === 'banner' ? (
+                  <Text
+                    style={{
+                      position: 'absolute',
+                      right: '36rpx',
+                      top: '18rpx',
+                      fontSize: '72rpx',
+                      fontWeight: 600,
                       color: '#ffffff',
                       opacity: 0.16,
                     }}

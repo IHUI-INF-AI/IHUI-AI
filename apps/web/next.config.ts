@@ -287,7 +287,7 @@ const nextConfig: NextConfig = {
     // 2026-08-04 22:45 修正:限制 webpack 编译并行度,降低峰值内存。
     // SWC 大分配(15GB) + V8 堆组合在满并行时触发提交量上限,限 4 核压缩峰值。
     // 2026-08-28 内存排障:进一步降低并行度,尝试完成构建
-    cpus: 4,
+    cpus: 1,
     // 2026-08-04 生产构建排障(核心修复#1):Next.js 构建默认 fork 多个独立 worker
     // 进程(server/edge/client + 静态预渲染),每个进程独立 V8 堆 + SWC 实例,
     // 提交量(commit charge)叠加逼近 Windows 上限(物理31.8GB+pagefile16GB=47.8GB)

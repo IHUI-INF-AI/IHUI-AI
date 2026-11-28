@@ -21,6 +21,7 @@ import json
 import os
 from typing import Any
 
+import asyncpg
 import pytest
 
 from app.core.config import settings
@@ -343,7 +344,7 @@ def test_pg_real_roundtrip_isolation_and_unique():
         assert store.get(TENANT_B, a_key, tenant_id=TENANT_B) is None
 
         # 个人行唯一冲突:同租户同属主同 key 第二条
-        with pytest.raises(Exception):
+        with pytest.raises(asyncpg.UniqueViolationError):
             session.execute(
                 """INSERT INTO connector_instances
                    (tenant_id, owner_user_id, key, conn_type, name, enabled, app_id,
@@ -365,7 +366,7 @@ def test_pg_real_roundtrip_isolation_and_unique():
                        '','','','[]')""",
             (TENANT_A, shared_key),
         )
-        with pytest.raises(Exception):
+        with pytest.raises(asyncpg.UniqueViolationError):
             session.execute(
                 """INSERT INTO connector_instances
                    (tenant_id, owner_user_id, key, conn_type, name, enabled, app_id,

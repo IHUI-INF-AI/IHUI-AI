@@ -87,11 +87,10 @@ async function getOrCreateKey(): Promise<CryptoKey> {
   try {
     const existing = await idbGet<CryptoKey>(db, KEY_ID)
     if (existing) return existing
-    const candidate = await crypto.subtle.generateKey(
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt'],
-    )
+    const candidate = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+      'encrypt',
+      'decrypt',
+    ])
     try {
       await idbPut(db, KEY_ID, candidate)
       return candidate
@@ -236,9 +235,7 @@ export async function saveRememberedPasswordForAccount(
 }
 
 /** 读回某账号的加密口令;账号不匹配 / 无记录 / 解密失败一律返回 ''。 */
-export async function getRememberedPasswordForAccount(
-  account: string,
-): Promise<string> {
+export async function getRememberedPasswordForAccount(account: string): Promise<string> {
   const normalized = account.trim()
   if (!normalized) return ''
   const legacy = await consumeLegacyRecord(normalized)

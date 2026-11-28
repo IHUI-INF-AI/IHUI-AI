@@ -22,10 +22,11 @@ import json
 import os
 import tempfile
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 PERMISSION_FILENAME = "permission.json"
 TRACE_FILENAME = "trace.jsonl"

@@ -33,7 +33,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from .tool_contract import human_approval_mandated, may_write_workspace, touches_external_world
 
@@ -247,18 +247,21 @@ def load_registry(path: str | Path | None = None) -> ContractRegistry:
                 path=str(target),
             )
         entries[entry.name] = entry
+    raw_source = data.get("source")
+    source_map: Mapping[str, Any] = (
+        cast(Mapping[str, Any], raw_source) if isinstance(raw_source, Mapping) else {}
+    )
     if not entries:
         return ContractRegistry(
             state=RegistryState.EMPTY,
-            source=data.get("source") if isinstance(data.get("source"), Mapping) else {},
+            source=source_map,
             entries={},
             reason="注册表里 0 枚工具(空表不得读成'全部无契约')",
             path=str(target),
         )
-    source = data.get("source") if isinstance(data.get("source"), Mapping) else {}
     return ContractRegistry(
         state=RegistryState.LOADED,
-        source=source,
+        source=source_map,
         entries=entries,
         path=str(target),
     )

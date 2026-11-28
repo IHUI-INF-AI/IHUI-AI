@@ -453,7 +453,7 @@ async def mjpeg_stream(
             while True:
                 try:
                     data_b64, _meta = await asyncio.wait_for(queue.get(), timeout=2.0)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     continue
                 if min_interval:
                     now = time.monotonic()
@@ -472,7 +472,7 @@ async def mjpeg_stream(
                     + jpeg + b"\r\n"
                 )
         finally:
-            session.remove_frame_handler(on_frame)
+            await session.remove_frame_handler(on_frame)
 
     return StreamingResponse(
         generate(),

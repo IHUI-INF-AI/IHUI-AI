@@ -69,7 +69,7 @@ from ..services.model_catalog import annotate_models, pick_fim_model
 try:
     import redis.asyncio as aioredis
 except ImportError:  # pragma: no cover — CI/精简环境无 redis 包
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 logger = logging.getLogger(__name__)
 

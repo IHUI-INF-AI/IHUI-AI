@@ -93,6 +93,8 @@ import {
 } from '../utils/sse-stream-registry.js'
 import { getReplayWindowStatus, isStreamActive } from '../utils/sse-replay-buffer.js'
 import { appendElementPackFrame } from '../db/element-pack-queries.js'
+import { notifyUser } from '../services/business-notify.js'
+import { buildAiQuestionNotification } from '../services/business-notification-catalog.js'
 // 票71 剩余缺口①:广播入参类型取 ws-broadcast 的发射契约(单源,不另抄形状)。
 // import type 编译后擦除 ⇒ 路由不因类型依赖把插件运行时(ioredis/rooms)拉进本模块。
 import type {
@@ -1745,6 +1747,29 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                 'chat 消息终态房间广播发射失败(流已收尾,另一端退回打开会话时拉取)',
               )
             })
+          // 生成期错误（上游/网关）不是用户主动停止：手机若已切后台，必须以系统通知告知，
+          // 否则用户会以为 AI 还在生成。aborted（用户主动停止）不发。
+          if (reason === 'error' && memberUserId) {
+            void notifyUser(server, {
+              userId: memberUserId,
+              type: 'system',
+              title: 'AI 回复生成失败',
+              content: '生成过程中出现错误，点开会话查看并重试。',
+              data: {
+                kind: 'ai_error',
+                event: 'failed',
+                conversationId,
+                messageId,
+                clickUrl: `https://www.aizhs.top/chat?conversationId=${encodeURIComponent(conversationId)}&messageId=${encodeURIComponent(messageId)}`,
+              },
+              idempotencyKey: `ai-stream-error:${conversationId}:${messageId}`,
+            }).catch((err: unknown) => {
+              request.log.warn(
+                { err, conversationId, messageId },
+                'AI 生成失败的系统通知发送失败',
+              )
+            })
+          }
         }
       }
     }
@@ -2607,6 +2632,24 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     } catch {
       /* 推送失败不阻塞 */
     }
+
+    // 3. 手机系统通知：用户可能已经离开当前设备，AI 挂起等待回答必须能叫醒他。
+    //    与 ai_question WS 帧分开：WS 负责在线端弹窗，本条负责落站内信 + 锁屏/后台系统通知。
+    const questionNotification = buildAiQuestionNotification({
+      conversationId,
+      questionId,
+      prompt,
+    })
+    void notifyUser(server, {
+      userId,
+      type: questionNotification.type,
+      title: questionNotification.title,
+      content: questionNotification.content,
+      data: questionNotification.data,
+      idempotencyKey: questionNotification.idempotencyKey,
+    }).catch((err) => {
+      server.log.warn({ err, conversationId, questionId }, 'AI question mobile push failed')
+    })
 
     return reply.send(success({ ok: true, persisted: true }))
   })

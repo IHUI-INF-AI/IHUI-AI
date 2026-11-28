@@ -28,9 +28,10 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import asdict
-from datetime import datetime, timezone
-from typing import Any, Iterable
+from datetime import UTC, datetime
+from typing import Any
 
 import asyncpg
 from fastapi import APIRouter, HTTPException, Request
@@ -52,7 +53,7 @@ def _pool_sort_key(row: Any, strategy: str) -> tuple[Any, ...]:
       - least_recent:健康 → 最久未用(默认;priority 只作同刻打平)
       - round_robin: 健康 → 最久未用(与 least_recent 同构,靠 last_used_at 轮换)
     """
-    last_used = row["last_used_at"] or datetime(1970, 1, 1, tzinfo=timezone.utc)
+    last_used = row["last_used_at"] or datetime(1970, 1, 1, tzinfo=UTC)
     health = _HEALTH_RANK.get(row["session_status"], 1)
     if strategy == "priority":
         return (health, -int(row["priority"] or 100), last_used)
@@ -60,7 +61,7 @@ def _pool_sort_key(row: Any, strategy: str) -> tuple[Any, ...]:
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _get_user_id(request: Request) -> str:
@@ -89,6 +90,8 @@ async def ensure_tables(conn: asyncpg.Connection | None = None) -> None:
     owns = conn is None
     if owns:
         conn = await get_db_conn()
+    if conn is None:
+        raise RuntimeError("publish account pool: 数据库连接不可用")
     try:
         await conn.execute(
             """
@@ -169,7 +172,7 @@ def _serialize_pool(
 
 
 def _serialize_member(row: asyncpg.Record) -> dict[str, Any]:
-    state = (row["session_status"] or "unknown") if "session_status" in row.keys() else "unknown"
+    state = (row["session_status"] or "unknown") if "session_status" in row else "unknown"
     return {
         "accountId": int(row["account_id"]),
         "platform": row["platform"],
@@ -357,7 +360,7 @@ async def delete_pool(conn: asyncpg.Connection, user_id: str, pid: str) -> bool:
     result = await conn.execute(
         "DELETE FROM publish_pools WHERE pool_id=$1 AND user_id=$2", pid, user_id
     )
-    return result.endswith("1")
+    return str(result).endswith("1")
 
 
 # =============================================================================
@@ -398,7 +401,7 @@ async def remove_member(conn: asyncpg.Connection, user_id: str, pid: str, accoun
         "DELETE FROM publish_pool_members WHERE pool_id=$1 AND user_id=$2 AND account_id=$3",
         pid, user_id, account_id,
     )
-    return result.endswith("1")
+    return str(result).endswith("1")
 
 
 async def pool_detail(conn: asyncpg.Connection, user_id: str, pid: str) -> dict[str, Any] | None:
@@ -836,8 +839,8 @@ async def api_reauth(request: Request, account_id: int) -> dict[str, Any]:
     finally:
         await conn.close()
 
-    from app.services.scan_login import start_scan_task
     from app.services.publish import session_keeper
+    from app.services.scan_login import start_scan_task
 
     task = start_scan_task(
         user_id=user_id, platform=account["platform"], reuse_session=False, account_id=account_id

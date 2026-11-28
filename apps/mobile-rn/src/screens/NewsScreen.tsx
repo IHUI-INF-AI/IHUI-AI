@@ -81,10 +81,17 @@ interface NewsCategoryRow {
   name?: string
 }
 
-const navigateRoot = (nav: RootNav | undefined, route: keyof RootStackParamList | string) => {
+const navigateRoot = (
+  nav: RootNav | undefined,
+  route: keyof RootStackParamList | string,
+  params?: Record<string, unknown>,
+) => {
   if (!nav) return
   try {
-    nav.navigate(route as never)
+    const loose = nav as unknown as {
+      navigate: (name: string, params?: Record<string, unknown>) => void
+    }
+    loose.navigate(route, params)
   } catch {
     // ignore
   }
@@ -203,7 +210,7 @@ export default function NewsScreenWrapper() {
     (tab: DrawerTab) => {
       setDrawerVisible(false)
       if (tab === 'square') {
-        navigateRoot(rootNav, 'Plaza')
+        navigateRoot(rootNav, 'Main', { screen: 'PlazaMain' })
         return
       }
       if (tab === 'share') return // 已在 AI资讯页,仅收起抽屉

@@ -256,7 +256,7 @@ export default function MySkillPurchasesPage() {
         >
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 仅阻止冒泡,避免点击面板内部触发遮罩关闭 */}
           <div
-            className="w-full max-w-md rounded-lg border bg-background p-5 shadow-xl"
+            className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-title font-semibold">申请退款</h2>
@@ -286,7 +286,7 @@ export default function MySkillPurchasesPage() {
               </button>
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground disabled:opacity-60"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground disabled:opacity-60"
                 disabled={requestMutation.isPending || reason.trim().length < 5}
                 onClick={() =>
                   requestMutation.mutate({ purchaseId: target.id, reason: reason.trim() })

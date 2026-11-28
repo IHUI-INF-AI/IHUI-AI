@@ -35,9 +35,9 @@ import httpx
 
 from app.core.logging import get_logger
 
-from ..base_adapter import BasePlatformAdapter, PublishContent, PublishResult
 from ..anti_risk import create_stealth_browser_context, human_pause
 from ..anti_risk.browser_factory import close_stealth_context
+from ..base_adapter import BasePlatformAdapter, PublishContent, PublishResult
 
 logger = get_logger(__name__)
 

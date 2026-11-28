@@ -250,6 +250,7 @@ from ..core.tool_contract_registry import (
 from ..core.tool_contract_registry import (
     load_registry as _load_tool_contract_registry,
 )
+
 # 第五遍对标(2026-11-14,DSH dsh-tool-call-timeout-policy):per-tool 超时预算。
 # 外层 wait_for 不得早于工具自己声明的 timeout/max_timeout 与 handler 内部超时
 # (run_command 120s / dispatch_subagent 300s / office_document 300s);
@@ -9538,7 +9539,7 @@ class AgentLoopV2:
                         reported_by=_SCOPE_LOOP_GUARD,
                         elapsed_s=(time.time() - start),
                         budget_s=_budget.tool_budget_s,
-                        loop_guard_s=_budget.loop_guard_s,
+                        loop_guard_s=_budget.loop_timeout_s,
                     )
                     # B1-01:文案逐字保持历史形态(模型观感零差异);归因只随事件流出。
                     error_msg = _format_timeout_message(_budget.tool_budget_s)

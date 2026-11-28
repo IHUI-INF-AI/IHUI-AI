@@ -9,7 +9,12 @@ import type { AskListScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, ErrorState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import {
+  EmptyState,
+  ErrorState,
+  PressableCard,
+  ScreenSkeleton,
+} from '../../components/ScreenStates'
 
 /** 问答列表共享屏 — props 注入式跨端组件 */
 export type { AskListScreenProps }
@@ -21,6 +26,7 @@ export function AskListScreen({
   refreshing,
   error,
   onRefresh,
+  onRetry = onRefresh,
   onLoadMore,
   onPressItem,
   onCreate,
@@ -42,7 +48,7 @@ export function AskListScreen({
         </View>
         <ErrorState
           message={error}
-          onRetry={onRefresh}
+          onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />

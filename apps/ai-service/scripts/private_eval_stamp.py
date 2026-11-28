@@ -30,7 +30,6 @@ import json
 import os
 import sys
 import tempfile
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +38,6 @@ if str(_APP_ROOT) not in sys.path:
     sys.path.insert(0, str(_APP_ROOT))
 
 from app.services.private_eval_store import template_path  # noqa: E402
-from app.services.pairwise_eval import EvalItem  # noqa: E402
 
 EXIT_OK = 0
 EXIT_UNDETERMINED = 2

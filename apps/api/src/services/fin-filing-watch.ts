@@ -17,6 +17,7 @@ import { db } from '../db/index.js'
 import { finFilingTask } from '@ihui/database'
 import { bizDayKey, shiftBizDayKey } from '../utils/biz-day.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
+import { deliverNotificationPush } from './business-notify.js'
 
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`)
@@ -100,6 +101,7 @@ export async function scanFilingDeadlines(now: Date = new Date()): Promise<Filin
       data: { taskId: task.id, taxType: task.taxType, period: task.period, kind, days },
       idempotencyKey: `fin-filing-due:${task.id}:${todayIso}`,
     })
+    await deliverNotificationPush(res.notification)
     if (res.created) reminded += 1
     else deduped += 1
   }

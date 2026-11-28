@@ -20,7 +20,7 @@ import swaggerUi from '@fastify/swagger-ui'
 import underPressure from '@fastify/under-pressure'
 import websocket from '@fastify/websocket'
 import { pino } from 'pino'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { mkdirSync } from 'node:fs'
 
 import { registerRoutes } from './routes/index.js'
@@ -822,9 +822,12 @@ async function registerPlugins(server: FastifyInstance) {
   // 猜 UUID 访问。现在 root 改为 uploads/public —— 公开资源(头像/图片/附件)写入
   // public 子目录且 URL 不变，私有文件写入 uploads/private/ 不再对外提供。
   // 确保公开静态目录存在(全新环境首启时目录缺失会让 fastify-static WARN "must exist")
-  mkdirSync(join(process.cwd(), 'uploads', 'public'), { recursive: true })
+  const publicUploadRoot = process.env.UPLOAD_DIR
+    ? join(resolve(process.env.UPLOAD_DIR), 'public')
+    : join(process.cwd(), 'uploads', 'public')
+  mkdirSync(publicUploadRoot, { recursive: true })
   await server.register(fastifyStatic, {
-    root: join(process.cwd(), 'uploads', 'public'),
+    root: publicUploadRoot,
     prefix: '/uploads/',
     decorateReply: false,
   })

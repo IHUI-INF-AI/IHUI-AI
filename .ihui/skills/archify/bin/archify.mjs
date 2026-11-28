@@ -2281,7 +2281,7 @@ function rendererPath(type) {
 const DEFAULT_MAX_BUFFER = 64 * 1024 * 1024;
 
 function runNode(args, options = {}) {
-  const result = spawnSync(process.execPath, args, {
+  const result = spawnSync(process.execPath, args, { windowsHide: true,
     cwd: options.cwd || process.cwd(),
     encoding: 'utf8',
     stdio: options.stdio || 'inherit',

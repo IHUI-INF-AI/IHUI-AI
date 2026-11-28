@@ -118,8 +118,8 @@ def validate_rrule(rrule: Any) -> str | None:
         raw = parts["BYMONTHDAY"]
         if not re.fullmatch(r"-?\d+", raw):
             return "rrule 的 BYMONTHDAY 必须是整数(1-31,或 -1 表示月末)"
-        value = int(raw)
-        if value != -1 and not 1 <= value <= 31:
+        month_day = int(raw)
+        if month_day != -1 and not 1 <= month_day <= 31:
             return "rrule 的 BYMONTHDAY 必须在 1-31 之间,或 -1 表示月末"
     # 段与 FREQ 的语义匹配(api parseNextRun:HOURLY 走绝对 +1h、忽略全部 BY* 墙钟段;
     # DAILY 忽略 BYDAY)。api 对不匹配的段静默忽略 = "虚假承诺"排程(用户要"每周一

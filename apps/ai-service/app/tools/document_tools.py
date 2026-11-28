@@ -34,8 +34,8 @@ try:
 
     _ANYDOC_OK: bool = True
 except ImportError:  # pragma: no cover - 依赖缺失环境
-    _anydoc = None  # type: ignore[assignment]
-    _AnydocError = Exception  # type: ignore[assignment,misc]
+    _anydoc = None
+    _AnydocError = Exception
     _ANYDOC_OK = False
 
 # 显式导出清单(含供 document_asset_tools 复用的 anydoc 别名/辅助函数;

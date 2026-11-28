@@ -24,7 +24,7 @@ import hashlib
 import os
 import random
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Final, Literal
 
 RetryMode = Literal["normal", "always"]
@@ -89,9 +89,9 @@ class LlmRetryPolicy:
         self, attempt: int, *, rng: Callable[[], float] | None = None
     ) -> float:
         """本地指数退避。曲线与既有实现逐字同形：initial * 2^attempt * (1-j+r*j)。"""
-        factor = 1.0 - self.jitter_ratio + (rng or random.random)() * self.jitter_ratio
-        delay = self.initial_delay_s * (2 ** max(0, attempt)) * factor
-        return min(delay, self.max_delay_s)
+        factor: float = 1.0 - self.jitter_ratio + (rng or random.random)() * self.jitter_ratio
+        delay: float = self.initial_delay_s * (2 ** max(0, attempt)) * factor
+        return float(min(delay, self.max_delay_s))
 
 
 def retry_id_for(session_id: str | None, iteration: int) -> str:
@@ -142,12 +142,12 @@ def with_policy_overrides(
     max_retries: int | None = None,
 ) -> LlmRetryPolicy:
     """测试/调用方显式覆盖入口；未给的字段保持原值。"""
-    updates: dict[str, object] = {}
-    if mode is not None:
-        updates["mode"] = mode
-    if retryable_codes is not None:
-        updates["retryable_codes"] = retryable_codes
-    if max_retries is not None:
-        updates["max_retries"] = max_retries
-    return replace(policy, **updates)
+    return LlmRetryPolicy(
+        mode=policy.mode if mode is None else mode,
+        retryable_codes=policy.retryable_codes if retryable_codes is None else retryable_codes,
+        initial_delay_s=policy.initial_delay_s,
+        max_delay_s=policy.max_delay_s,
+        jitter_ratio=policy.jitter_ratio,
+        max_retries=policy.max_retries if max_retries is None else max_retries,
+    )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

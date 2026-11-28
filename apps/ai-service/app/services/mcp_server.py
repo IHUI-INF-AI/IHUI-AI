@@ -10255,11 +10255,22 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     create_automation as _create_automation,
 )
+from ..tools import (  # noqa: E402
+    create_publish_draft as _create_publish_draft,
+)
 from ..tools import (
     document_tables as _document_tables,
 )
 from ..tools import (
     extract_document_assets as _extract_document_assets,
+)
+
+# 动作型财务/人事工具(2026-11-23 立):一枚工具 + action 路由表,见 api_ops_common
+from ..tools import (  # noqa: E402
+    finance_ledger_ops as _finance_ledger_ops,
+)
+from ..tools import (  # noqa: E402
+    finance_tax_ops as _finance_tax_ops,
 )
 
 # P0 新增工具(chart_tools / document_tools,零新依赖,2026-09-01 竞品对齐补齐)
@@ -10274,28 +10285,12 @@ from ..tools import (  # noqa: E402
     generate_content as _generate_content,
 )
 
-# 2026-11-27(超级 App 内容链路第三步):发布前合规自检。本地确定性规则,
-# 不调模型、不扣点数;阻断项与风险项逐条回传,不改稿。
+# PROJECT_PLAN #81 最小一环:报表模板生成器(report_tools,同 chart 的零依赖路线)
 from ..tools import (  # noqa: E402
-    precheck_content as _precheck_content,
+    generate_report as _generate_report,
 )
 from ..tools import (  # noqa: E402
-    prepare_publish_draft as _prepare_publish_draft,
-)
-
-# 2026-11-27(超级 App 发布链路只读段):账号清单 + 发布前预检。
-# 只读数据库与本地适配器,不解密凭据、不创建发布任务、不打开浏览器。
-from ..tools import (  # noqa: E402
-    list_publish_accounts as _list_publish_accounts,
-)
-from ..tools import (  # noqa: E402
-    list_publish_tasks as _list_publish_tasks,
-)
-from ..tools import (  # noqa: E402
-    publish_preflight as _publish_preflight,
-)
-from ..tools import (  # noqa: E402
-    create_publish_draft as _create_publish_draft,
+    get_publish_acceptance as _get_publish_acceptance,
 )
 from ..tools import (  # noqa: E402
     get_publish_stats as _get_publish_stats,
@@ -10304,38 +10299,13 @@ from ..tools import (  # noqa: E402
     get_publish_task as _get_publish_task,
 )
 from ..tools import (  # noqa: E402
-    get_publish_acceptance as _get_publish_acceptance,
+    hr_gap_ops as _hr_gap_ops,
 )
 from ..tools import (  # noqa: E402
-    update_publish_draft as _update_publish_draft,
-)
-
-# PROJECT_PLAN #81 最小一环:报表模板生成器(report_tools,同 chart 的零依赖路线)
-from ..tools import (  # noqa: E402
-    generate_report as _generate_report,
-)
-
-# D07 残余②:「/init 式 AGENTS.md」能力接入(实现已入库,此前未注册 ⇒ 外部不可调用)
-from ..tools import (
-    init_agents_md as _init_agents_md,
-)
-from ..tools import (
-    parse_document as _parse_document,
-)
-
-# G1(2026-11-14,遵循统一工程规范):xlsx 公式重算/校验。
-# 零新增依赖(zipfile+ElementTree),逐格 provenance + 依赖图 + 结构化错误。
-from ..tools import (
-    sheet_formula_eval as _sheet_formula_eval,
-)
-from ..tools import (
-    sheet_formula_validate as _sheet_formula_validate,
+    hr_insurance_readiness as _hr_insurance_readiness,
 )
 from ..tools import (  # noqa: E402
-    social_insurance_calc as _social_insurance_calc,
-)
-from ..tools import (  # noqa: E402
-    special_deduction_calc as _special_deduction_calc,
+    hr_lifecycle_ops as _hr_lifecycle_ops,
 )
 
 # 人事部 AI 工具(2026-11-21 实装):员工自助 4 枚 + 月度算薪 1 枚。
@@ -10356,35 +10326,61 @@ from ..tools import (  # noqa: E402
     hr_my_payroll_periods as _hr_my_payroll_periods,
 )
 from ..tools import (  # noqa: E402
+    hr_payout_ops as _hr_payout_ops,
+)
+from ..tools import (  # noqa: E402
     hr_payroll_calc as _hr_payroll_calc,
 )
-from ..tools import (  # noqa: E402
-    hr_insurance_readiness as _hr_insurance_readiness,
+
+# D07 残余②:「/init 式 AGENTS.md」能力接入(实现已入库,此前未注册 ⇒ 外部不可调用)
+from ..tools import (
+    init_agents_md as _init_agents_md,
 )
-# 动作型财务/人事工具(2026-11-23 立):一枚工具 + action 路由表,见 api_ops_common
+
+# 2026-11-27(超级 App 发布链路只读段):账号清单 + 发布前预检。
+# 只读数据库与本地适配器,不解密凭据、不创建发布任务、不打开浏览器。
 from ..tools import (  # noqa: E402
-    finance_ledger_ops as _finance_ledger_ops,
-)
-from ..tools import (  # noqa: E402
-    finance_tax_ops as _finance_tax_ops,
-)
-from ..tools import (  # noqa: E402
-    hr_gap_ops as _hr_gap_ops,
+    list_publish_accounts as _list_publish_accounts,
 )
 from ..tools import (  # noqa: E402
-    hr_lifecycle_ops as _hr_lifecycle_ops,
+    list_publish_tasks as _list_publish_tasks,
+)
+from ..tools import (
+    parse_document as _parse_document,
+)
+
+# 2026-11-27(超级 App 内容链路第三步):发布前合规自检。本地确定性规则,
+# 不调模型、不扣点数;阻断项与风险项逐条回传,不改稿。
+from ..tools import (  # noqa: E402
+    precheck_content as _precheck_content,
 )
 from ..tools import (  # noqa: E402
-    hr_payout_ops as _hr_payout_ops,
+    prepare_publish_draft as _prepare_publish_draft,
+)
+from ..tools import (  # noqa: E402
+    publish_preflight as _publish_preflight,
+)
+
+# G1(2026-11-14,遵循统一工程规范):xlsx 公式重算/校验。
+# 零新增依赖(zipfile+ElementTree),逐格 provenance + 依赖图 + 结构化错误。
+from ..tools import (
+    sheet_formula_eval as _sheet_formula_eval,
+)
+from ..tools import (
+    sheet_formula_validate as _sheet_formula_validate,
+)
+from ..tools import (  # noqa: E402
+    social_insurance_calc as _social_insurance_calc,
+)
+from ..tools import (  # noqa: E402
+    special_deduction_calc as _special_deduction_calc,
+)
+from ..tools import (  # noqa: E402
+    update_publish_draft as _update_publish_draft,
 )
 from ..tools.finance_ops_tools import (  # noqa: E402
     FINANCE_LEDGER_DESCRIPTION,
     FINANCE_TAX_DESCRIPTION,
-)
-from ..tools.hr_ops_tools import (  # noqa: E402
-    HR_GAP_DESCRIPTION,
-    HR_LIFECYCLE_DESCRIPTION,
-    HR_PAYOUT_DESCRIPTION,
 )
 
 # 财务部插件描述常量(RP-46):与上方 ai_* import 同源,文案单源在 finance_tools
@@ -10392,10 +10388,10 @@ from ..tools.finance_tools import (  # noqa: E402
     AI_BOOKKEEPING_DESCRIPTION,
     AI_TAX_FILING_DESCRIPTION,
 )
-
-# 人事部→财务部交割描述常量(2026-11-13 立):文案单源在 payroll_handoff_tools
-from ..tools.payroll_handoff_tools import (  # noqa: E402
-    PAYROLL_HANDOFF_DESCRIPTION,
+from ..tools.hr_ops_tools import (  # noqa: E402
+    HR_GAP_DESCRIPTION,
+    HR_LIFECYCLE_DESCRIPTION,
+    HR_PAYOUT_DESCRIPTION,
 )
 
 # 人事部自助/算薪描述常量(2026-11-21 实装):文案单源在 hr_tools
@@ -10406,6 +10402,11 @@ from ..tools.hr_tools import (  # noqa: E402
     HR_MY_PAYROLL_DESCRIPTION,
     HR_MY_PAYROLL_PERIODS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
+)
+
+# 人事部→财务部交割描述常量(2026-11-13 立):文案单源在 payroll_handoff_tools
+from ..tools.payroll_handoff_tools import (  # noqa: E402
+    PAYROLL_HANDOFF_DESCRIPTION,
 )
 
 # 财务部五腿扩展描述常量(2026-11-13):文案单源在各工具文件

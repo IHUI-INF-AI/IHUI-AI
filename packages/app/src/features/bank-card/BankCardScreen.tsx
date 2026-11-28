@@ -138,9 +138,7 @@ export function BankCardScreen({
             accessibilityRole="button"
             testID="bank-card-add"
           >
-            <Text style={styles.addBtnText}>
-              {adding ? t('common.cancel') : t('bankCard.add')}
-            </Text>
+            <Text style={styles.addBtnText}>{adding ? t('common.cancel') : t('bankCard.add')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -463,7 +461,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'rgba(255,255,255,0.45)',
     },
-    badgeText: { fontSize: rnType.badge.size, color: tk.surface.light },
+    badgeText: { fontSize: rnType.badge.size, color: tk.brand.ctaForeground },
     cardNumber: {
       marginTop: rnSpacing['sm-loose'],
       fontSize: rnType.heading.size,
@@ -488,7 +486,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
     },
     actionBtn: { paddingVertical: rnSpacing['2xs'] },
-    actionText: { fontSize: rnType.body.size, color: 'rgba(255,255,255,0.9)' },
+    actionText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
     actionDeleteText: { fontSize: rnType.body.size, color: tk.danger.light },
     confirmBox: {
       marginTop: rnSpacing.md,

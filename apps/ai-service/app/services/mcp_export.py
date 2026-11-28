@@ -543,7 +543,7 @@ async def call_exported_tool(
     )
 
 
-class _CapabilityProxyServer(MCPServer):
+class _CapabilityProxyServer(MCPServer):  # type: ignore[misc]
     """把内部真实工具集代理到 MCP export 面,并强制走能力闸的 MCPServer。
 
     mcp SDK 2.x 取消了 1.x 的 ``@server.list_tools()`` / ``@server.call_tool()`` 装饰器,

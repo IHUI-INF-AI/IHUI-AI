@@ -89,6 +89,7 @@ export async function executeWorkspaceTool(
   args: Record<string, unknown>,
   handle: FileSystemDirectoryHandle,
   attribution?: AttributionTrace,
+  adminContentOps?: AdminContentOps,
 ): Promise<ToolExecutionResult> {
   try {
     switch (toolName) {
@@ -116,8 +117,46 @@ export async function executeWorkspaceTool(
         return await toolReadFile(args, handle)
       case 'generate_test':
         return await toolReadFile(args, handle)
+      case 'announce_list':
+        return await toolAdminContentOutcome(adminContentOps?.listAnnouncements(args))
+      case 'announce_create':
+        return await toolAdminContentOutcome(adminContentOps?.createAnnouncement(args))
+      case 'announce_update':
+        return await toolAdminContentOutcome(
+          adminContentOps?.updateAnnouncement(String(args.id ?? ''), args),
+        )
+      case 'carousel_list':
+        return await toolAdminContentOutcome(adminContentOps?.listCarousels(args))
+      case 'carousel_create':
+        return await toolAdminContentOutcome(adminContentOps?.createCarousel(args))
+      case 'carousel_update':
+        return await toolAdminContentOutcome(
+          adminContentOps?.updateCarousel(String(args.id ?? ''), args),
+        )
       default:
         return { result: null, error: `浏览器端不支持工具: ${toolName}` }
+    }
+  } catch (err) {
+    return { result: null, error: (err as Error).message }
+  }
+}
+
+/** 运营内容工具必须由具备管理员会话的端注入执行器,共享层只做统一结果整形。 */
+async function toolAdminContentOutcome(
+  pending: Promise<AdminContentOpOutcome> | undefined,
+): Promise<ToolExecutionResult> {
+  if (!pending) {
+    return { result: null, error: '运营内容工具需要管理员端注入 AdminContentOps 执行器' }
+  }
+  try {
+    const outcome = await pending
+    if (!outcome.ok) {
+      return { result: null, error: outcome.message ?? '运营内容操作失败' }
+    }
+    const data = outcome.data
+    return {
+      result: data === undefined ? null : typeof data === 'string' ? data : JSON.stringify(data),
+      error: null,
     }
   } catch (err) {
     return { result: null, error: (err as Error).message }

@@ -48,6 +48,13 @@ export const notifications = pgTable(
      */
     emailClaimedAt: timestamp('email_claimed_at', { withTimezone: true }),
     emailSentAt: timestamp('email_sent_at', { withTimezone: true }),
+    /**
+     * 移动端系统推送的"投递占位/完成"两戳，与邮件两戳同构：
+     * 先 CAS 抢占 claimed_at，跨实例只有一个能向 Expo/FCM 发；发成功后写 sent_at。
+     * sent_at 非空即"已尝试送达"，队列重投不再重复弹系统通知。
+     */
+    pushClaimedAt: timestamp('push_claimed_at', { withTimezone: true }),
+    pushSentAt: timestamp('push_sent_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({

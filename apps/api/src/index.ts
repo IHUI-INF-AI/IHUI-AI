@@ -109,6 +109,8 @@ import {
 } from './services/agent-automation-scheduler.js'
 // G2 结果推送(2026-10-30):把 server.pushNotification 注入自动化通知出口(调度器本身无 server)
 import { setAutomationNotificationPusher } from './services/automations/goal-loop.js'
+import { deliverNotificationPush } from './services/business-notify.js'
+import type { Notification } from '@ihui/database'
 import { startPatrolScheduler, stopPatrolScheduler } from './services/patrol-scheduler.js'
 import { startQoderBridge, stopQoderBridge } from './services/qoder-bridge-client.js'
 import { routineManager } from './services/workspace-ai-service.js'
@@ -407,7 +409,16 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   // 启动用户侧 Agent 定时自动化调度器(60s tick,到点执行 active 的自动化任务)
   // G2 结果推送(2026-10-30):先注 WS 出口再起调度器 —— 终态通知落库后同步推 WS,
   // Web 侧栏 NotificationCenter 才能即时收到并带出「查看会话」深链(侧栏不读 REST 列表)。
-  setAutomationNotificationPusher((userId, payload) => server.pushNotification(userId, payload))
+  // G2 结果推送 + 移动系统推送：自动化终态既有 createNotification 落库，
+  // 这里同时补 WS 站内信与手机系统通知（两者共用同一条通知 id 去重）。
+  setAutomationNotificationPusher((userId, payload) => {
+    server.pushNotification(userId, payload)
+    const id = typeof payload.id === 'string' ? payload.id : null
+    if (!id) return
+    void deliverNotificationPush(payload as unknown as Notification).catch((err) =>
+      logger.warn('automation mobile push failed', { err, userId, notificationId: id }),
+    )
+  })
   startAgentAutomationScheduler()
 
   // 启动主动巡逻调度器(P3 #40,60s tick,到点执行 active 的巡检任务)

@@ -147,7 +147,7 @@ def _instantiate(name: str) -> Any | None:
             )
             return None
         if name in ("kling", "可灵"):
-            p: Any = KlingProvider(None)
+            p = KlingProvider(None)
             if p.configured:
                 _report_credential_state(name, True)
                 return p

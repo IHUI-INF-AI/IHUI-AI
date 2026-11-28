@@ -13,8 +13,6 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import pytest
-
 from app.tools import api_ops_common
 from app.tools.finance_ops_tools import FINANCE_LEDGER_ROUTES, FINANCE_TAX_ROUTES
 from app.tools.hr_ops_tools import HR_LIFECYCLE_ROUTES, HR_PAYOUT_ROUTES
@@ -110,8 +108,8 @@ def test_route_tables_cover_key_actions():
 
 
 def test_tool_descriptions_mention_all_actions():
-    from app.tools.hr_ops_tools import HR_LIFECYCLE_DESCRIPTION, HR_PAYOUT_DESCRIPTION
     from app.tools.finance_ops_tools import FINANCE_LEDGER_DESCRIPTION, FINANCE_TAX_DESCRIPTION
+    from app.tools.hr_ops_tools import HR_LIFECYCLE_DESCRIPTION, HR_PAYOUT_DESCRIPTION
 
     for text, table in (
         (FINANCE_LEDGER_DESCRIPTION, FINANCE_LEDGER_ROUTES),

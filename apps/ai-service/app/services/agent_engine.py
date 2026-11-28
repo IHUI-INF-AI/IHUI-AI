@@ -3211,7 +3211,8 @@ class AgentEngine:
                     }
                     for _change in changes:
                         _stat = _snapshot_stats.get(str(_change["path"]))
-                        _change.update(
+                        _change_any = cast(dict[str, Any], _change)
+                        _change_any.update(
                             {
                                 "additions": _stat.additions if _stat else 0,
                                 "deletions": _stat.deletions if _stat else 0,

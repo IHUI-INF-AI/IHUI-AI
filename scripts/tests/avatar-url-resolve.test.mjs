@@ -9,18 +9,18 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveAvatarUrlCore } from '../../apps/miniapp-taro/src/utils/avatar-url-core.ts'
+import { resolveAvatarUrlCore } from '../../packages/shared/src/utils/avatar-url-core.ts'
 
 const FALLBACK = '/pkg-ai/assets/default-agent.png'
 /** 等价端侧 resolveWebAssetUrl:站内相对路径拼站点底座;绝对 URL 由 core 先拦截透传 */
 const resolveAsset = (path) => `https://aizhs.top${path}`
 
-test('相对路径(后端下发 /agents/coze/<bot>.webp)补全站点底座', () => {
-  const out = resolveAvatarUrlCore('/agents/coze/7496003839914115111.webp', {
+test('相对路径(后端下发 /agents/example/<bot>.webp)补全站点底座', () => {
+  const out = resolveAvatarUrlCore('/agents/example/7496003839914115111.webp', {
     fallback: FALLBACK,
     resolveAsset,
   })
-  assert.equal(out, 'https://aizhs.top/agents/coze/7496003839914115111.webp')
+  assert.equal(out, 'https://aizhs.top/agents/example/7496003839914115111.webp')
 })
 
 test('http/https 绝对 URL 原样透传,不拼 base', () => {

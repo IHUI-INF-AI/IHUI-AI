@@ -168,7 +168,7 @@ async function getFcmAccessToken(): Promise<string | null> {
   const resp = await fetchWithTimeout(sa.token_uri, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt&assertion=${jwt}`,
+    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
   })
   if (!resp.ok) return null
   const data = (await resp.json()) as { access_token?: string }

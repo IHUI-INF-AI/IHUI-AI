@@ -11,8 +11,7 @@
   ③ callback router 端点本身没有用户身份 Depends —— 不会因"取不到 JWT"500。
 """
 import app.core.jwt_auth as jwt_auth
-from app.core.jwt_auth import _ALWAYS_PUBLIC, _resolve_public_paths, _is_never_public
-
+from app.core.jwt_auth import _ALWAYS_PUBLIC, _is_never_public, _resolve_public_paths
 
 CALLBACK_PATH = "/api/connectors/oauth/callback"
 
@@ -44,6 +43,7 @@ def test_never_public_roots_do_not_cover_callback():
 def test_callback_router_has_no_jwt_dependency():
     """callback handler 不声明 require_request_user_id 等 JWT 依赖(靠 state 自证)。"""
     import inspect
+
     import app.routers.connectors as connectors
 
     sig = inspect.signature(connectors.oauth_callback)

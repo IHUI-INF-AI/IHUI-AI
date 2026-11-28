@@ -4,7 +4,7 @@ import path from 'node:path';
 import { toPosix } from './files.mjs';
 
 function git(cwd, args) {
-  const result = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
+  const result = spawnSync('git', ['-C', cwd, ...args], { windowsHide: true, encoding: 'utf8' });
   return result.status === 0 ? result.stdout.trim() : null;
 }
 

@@ -77,6 +77,7 @@ export function CircleIndexScreen() {
         refreshing={refreshing}
         error={error}
         onRefresh={refresh}
+        onRetry={refresh}
         onPressItem={(item) => navigation.navigate('CircleDetail', { id: String(item.id) })}
         onCreatePost={() => navigation.navigate('CirclePost')}
         onBack={() => navigation.goBack()}

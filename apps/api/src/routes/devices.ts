@@ -30,6 +30,10 @@ import {
   requestTaskCancel,
   retryTask,
 } from '../services/device-task-runtime.js'
+import { notifyUser } from '../services/business-notify.js'
+import {
+  buildDeviceTaskNotification,
+} from '../services/business-notification-catalog.js'
 import {
   claimNextTask,
   completeTask,
@@ -296,6 +300,45 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
     }
   }
 
+  /**
+   * 跨端 AI 任务的"手机要知道"三个终态：完成 / 失败（含取消）/ 等待审批。
+   * 站内信与手机系统通知统一走 notifyUser；幂等键含 attempt，重试代数不互相吞。
+   * 不阻塞设备回报：失败只记 warn，任务状态已落库，端侧仍可拉列表看到。
+   */
+  const notifyDeviceTaskLifecycle = (task: DeviceTask): void => {
+    let event: 'completed' | 'failed' | 'approval' | null = null
+    if (task.status === 'completed') event = 'completed'
+    else if (task.status === 'failed' || task.status === 'expired') event = 'failed'
+    else if (task.approvalRequest && !task.approvalDecision) event = 'approval'
+    if (!event) return
+
+    const cancelled =
+      event === 'failed' &&
+      task.progress !== null &&
+      typeof task.progress === 'object' &&
+      (task.progress as { stage?: unknown }).stage === 'cancelled'
+    const built = buildDeviceTaskNotification(event, {
+      taskId: task.id,
+      attempt: task.attempt,
+      conversationId: task.sessionId,
+      messageId: task.messageId,
+      deviceId: task.targetDeviceId,
+      taskPayload: task.payload,
+      error: task.error,
+      cancelled,
+    })
+    void notifyUser(server, {
+      userId: task.createdBy,
+      type: built.type,
+      title: built.title,
+      content: built.content,
+      data: built.data,
+      idempotencyKey: built.idempotencyKey,
+    }).catch((err) => {
+      server.log.warn({ err, taskId: task.id }, 'device task notification failed')
+    })
+  }
+
   // POST /api/devices - 注册设备(同 user+name 重复注册=幂等刷新 last_seen 并返回原行)
   server.post('/devices', async (request, reply) => {
     const userId = await requireUser(request, reply)
@@ -516,6 +559,7 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         parsed.data.progress ? toProgress(parsed.data.progress) : null,
       )
       broadcastDeviceTask(device.userId, task)
+      notifyDeviceTaskLifecycle(task)
       // 消息面收尾:任务输出在会话里是一条 assistant 消息,终态必须发 terminal 帧,
       // 否则端侧那条"正在生成"的气泡永远转圈(内容已落库,但状态位没到)。
       if (task.messageId) {
@@ -557,6 +601,7 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         parsed.data.progress ? toProgress(parsed.data.progress) : null,
       )
       broadcastDeviceTask(device.userId, task)
+      notifyDeviceTaskLifecycle(task)
       if (task.messageId) {
         // 用户取消走 aborted(端侧显示"已取消"),其余失败走 error(端侧显示失败原因)。
         const cancelled =
@@ -734,6 +779,7 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
           : {}),
       })
       broadcastDeviceTask(device.userId, task)
+      notifyDeviceTaskLifecycle(task)
       return reply.send(success({ task_id: task.id, stage: 'awaiting_approval' }))
     } catch (e) {
       return replyServiceError(reply, e)

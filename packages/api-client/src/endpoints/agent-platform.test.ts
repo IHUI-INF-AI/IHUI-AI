@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCozeClient } from './agent-platform.js'
@@ -9,11 +10,12 @@ afterEach(() => {
 })
 
 function mockFetch(data: unknown): ReturnType<typeof vi.fn> {
-  const fn = vi.fn(async () =>
-    new Response(JSON.stringify({ code: 0, msg: 'success', data }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+  const fn = vi.fn(
+    async () =>
+      new Response(JSON.stringify({ code: 0, msg: 'success', data }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
   )
   vi.stubGlobal('fetch', fn)
   return fn
@@ -22,7 +24,12 @@ function mockFetch(data: unknown): ReturnType<typeof vi.fn> {
 describe('Coze client bot config endpoints', () => {
   it('uses GET /v1/bots with all documented list params', async () => {
     const fetchMock = mockFetch({ items: [], total: 0 })
-    const client = createCozeClient({ token: 't', baseUrl: 'https://api.coze.cn', botId: '', timeout: 1000 })
+    const client = createCozeClient({
+      token: 't',
+      baseUrl: 'https://api.coze.cn',
+      botId: '',
+      timeout: 1000,
+    })
 
     await client.listBots('ws-1', {
       publishStatus: 'published_online',
@@ -43,7 +50,12 @@ describe('Coze client bot config endpoints', () => {
   it('uses GET /v1/bots/:bot_id?is_published=', async () => {
     const payload = { bot_id: 'b1', name: 'Bot 1', prompt_info: { prompt: 'p' } }
     const fetchMock = mockFetch(payload)
-    const client = createCozeClient({ token: 't', baseUrl: 'https://api.coze.cn', botId: '', timeout: 1000 })
+    const client = createCozeClient({
+      token: 't',
+      baseUrl: 'https://api.coze.cn',
+      botId: '',
+      timeout: 1000,
+    })
 
     const result = await client.getBotConfig('b1', false)
 
@@ -55,7 +67,12 @@ describe('Coze client bot config endpoints', () => {
 
   it('uses GET /v1/bot/get_online_info?bot_id= for the legacy endpoint', async () => {
     const fetchMock = mockFetch({ bot_id: 'b1', name: 'Bot 1' })
-    const client = createCozeClient({ token: 't', baseUrl: 'https://api.coze.cn', botId: '', timeout: 1000 })
+    const client = createCozeClient({
+      token: 't',
+      baseUrl: 'https://api.coze.cn',
+      botId: '',
+      timeout: 1000,
+    })
 
     await client.getBotOnlineInfo('b1')
 
@@ -64,3 +81,4 @@ describe('Coze client bot config endpoints', () => {
     expect(url.searchParams.get('bot_id')).toBe('b1')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

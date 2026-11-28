@@ -11,11 +11,11 @@ function resolveThrough(plugin: ExpoNativeBoundaryPlugin, data: Record<string, u
   plugin.apply({
     hooks: {
       normalModuleFactory: {
-        tap: (_name, fn) => {
+        tap: (_name: string, fn: (factory: Record<string, unknown>) => void) => {
           fn({
             hooks: {
               afterResolve: {
-                tap: (_hookName, handler) => {
+                tap: (_hookName: string, handler: (input: Record<string, unknown>) => void) => {
                   afterResolve = handler
                 },
               },

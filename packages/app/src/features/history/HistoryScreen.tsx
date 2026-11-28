@@ -123,6 +123,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
+      borderColor: tk.stroke.subtle,
       marginBottom: rnSpacing.sm,
     },
     cardHead: {

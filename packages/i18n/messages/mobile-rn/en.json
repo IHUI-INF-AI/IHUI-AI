@@ -1803,7 +1803,7 @@
     "botId": "Bot ID",
     "botIdPlaceholder": "Enter Bot ID",
     "timeout": "Timeout (seconds)",
-    "tokenHint": "Access token for calling the Coze API",
+    "tokenHint": "Access token for calling the Agent API",
     "save": "Save",
     "reset": "Reset",
     "diagnoseTitle": "Connectivity Diagnostics",

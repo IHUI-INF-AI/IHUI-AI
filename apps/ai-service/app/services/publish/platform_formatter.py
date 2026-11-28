@@ -35,7 +35,7 @@ try:
     _HAS_BS4 = True
 except ImportError:
     _HAS_BS4 = False
-    BeautifulSoup = None  # type: ignore
+    BeautifulSoup = None
 
 
 # ---------------------------------------------------------------------------

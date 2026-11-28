@@ -27,7 +27,11 @@ export function createURL(path: string, queryParams?: QueryParams): string {
   return `ihui://${path.replace(/^\//, '')}${qs ? `?${qs}` : ''}`
 }
 
-export function parse(url: string): { hostname: string | null; path: string | null; queryParams: QueryParams } {
+export function parse(url: string): {
+  hostname: string | null
+  path: string | null
+  queryParams: QueryParams
+} {
   try {
     const u = new URL(url)
     return {

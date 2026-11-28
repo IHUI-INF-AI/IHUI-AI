@@ -28,7 +28,15 @@ import {
 } from 'react-native'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
-import { ChevronRight, Clock, Image as ImageIcon, Mic, Plus, Search, Sparkle } from 'lucide-react-native'
+import {
+  ChevronRight,
+  Clock,
+  Image as ImageIcon,
+  Mic,
+  Plus,
+  Search,
+  Sparkle,
+} from 'lucide-react-native'
 
 /**
  * banner 文案压暗层:1×128 的透明→黑 60% 竖向渐变 PNG(data URI)。
@@ -179,6 +187,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
     height: rnControlHeight.regular,
@@ -213,12 +222,15 @@ const styles = StyleSheet.create({
     height: rnControlHeight.medium,
     minHeight: rnControlHeight.medium,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingLeft: 36,
     paddingRight: 12,
     fontSize: rnType.body.size,
   },
   searchBtn: {
+    backgroundColor: rnCssLight.cta,
+    color: rnCssLight.ctaForeground,
     width: 40,
     height: rnControlHeight.medium,
     borderRadius: 20,
@@ -246,6 +258,7 @@ const styles = StyleSheet.create({
   banner: {
     borderRadius: rnRadius.lg,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
@@ -306,7 +319,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
-    borderRadius: 999,
+    borderColor: rnCssLight.strokeSubtle,
+    borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
     height: rnControlHeight.compact,
   },
@@ -320,6 +334,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.lg,
     padding: rnSpacing.sm,
   },
@@ -339,13 +354,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
     minHeight: 264,
     borderWidth: 1,
+    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.lg,
     overflow: 'hidden',
   },
   cardCover: { height: 128, width: '100%' },
   cardCoverImg: { width: '100%', height: '100%' },
   cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
-  cardAvatarLarge: { width: 64, height: 64, borderRadius: 14 },
+  cardAvatarLarge: { width: 64, height: 64, borderRadius: 32 },
   cardInitial: {
     width: 64,
     height: 64,
@@ -355,17 +371,19 @@ const styles = StyleSheet.create({
   },
   cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: 6 },
   vipBadge: {
+    backgroundColor: rnCssLight.cta,
+    color: rnCssLight.ctaForeground,
     position: 'absolute',
     top: 8,
     left: 8,
-    borderRadius: 4,
+    borderRadius: rnRadius.md,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
   priceBadge: {
     alignSelf: 'flex-start',
     marginTop: 'auto',
-    borderRadius: 4,
+    borderRadius: rnRadius.md,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -499,7 +517,7 @@ export function CommunityHomeScreen({
             ) : null}
           </View>
           <TouchableOpacity
-            style={[styles.searchBtn, { backgroundColor: tk.brand.cta }]}
+            style={styles.searchBtn}
             onPress={onSearch}
             accessibilityRole="button"
             accessibilityLabel={labels.searchPlaceholder}
@@ -542,7 +560,12 @@ export function CommunityHomeScreen({
                       <View style={styles.bannerRingSmall} />
                       {/* 2026-11-28:字符 ✦ → lucide 矢量图标(web PageClient 装饰星同型) */}
                       <View style={[styles.bannerSparkle, { opacity: 0.16 }]}>
-                        <Sparkle size={36} color="#fff" fill="#fff" strokeWidth={0} />
+                        <Sparkle
+                          size={36}
+                          color={rnCssLight.ctaForeground}
+                          fill={rnCssLight.ctaForeground}
+                          strokeWidth={0}
+                        />
                       </View>
                     </>
                   ) : null}
@@ -747,7 +770,7 @@ export function CommunityHomeScreen({
                     </View>
                   )}
                   {a.isVipExclusive ? (
-                    <View style={[styles.vipBadge, { backgroundColor: tk.brand.cta }]}>
+                    <View style={styles.vipBadge}>
                       <Text
                         style={{ fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.ctaForeground }}
                       >

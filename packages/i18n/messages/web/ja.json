@@ -9377,6 +9377,62 @@
         "invalid_arguments": {
           "title": "送信情報が不正です",
           "action": "確認して再試行してください"
+        },
+        "ACCOUNT_LOOKUP_FAILED": {
+          "title": "アカウント照会に失敗",
+          "action": "アカウント情報を確認して再試行"
+        },
+        "CAP_CHECK_FAILED": {
+          "title": "機能チェックに失敗",
+          "action": "アカウント権限を確認して再試行"
+        },
+        "CURSORIGNORE_DENIED": {
+          "title": "カーソル無視が拒否されました",
+          "action": "カーソル設定を調整して再試行"
+        },
+        "LIST_FAILED": {
+          "title": "一覧の読み込みに失敗",
+          "action": "後でもう一度お試しください"
+        },
+        "NO_ACCOUNT": {
+          "title": "アカウントが見つかりません",
+          "action": "先にアカウントを連携してください"
+        },
+        "NO_PRINCIPAL": {
+          "title": "操作主体がありません",
+          "action": "再度ログインしてください"
+        },
+        "PREFLIGHT_BLOCKED": {
+          "title": "事前チェック未通過",
+          "action": "指摘を修正して再試行"
+        },
+        "PROVIDER_CALL_FAILED": {
+          "title": "モデル呼び出しに失敗",
+          "action": "後でもう一度お試しください、またはモデルを切り替えてください"
+        },
+        "PROVIDER_UNAVAILABLE": {
+          "title": "モデルサービス利用不可",
+          "action": "後でもう一度お試しください、またはモデルを切り替えてください"
+        },
+        "READ_ONLY_DENIED": {
+          "title": "読み取り専用操作が拒否されました",
+          "action": "コネクタ権限を確認してください"
+        },
+        "SUBAGENT_FORK_SEED_MISSING": {
+          "title": "サブエージェントのシードがありません",
+          "action": "サブエージェントを再起動してください"
+        },
+        "TERMINAL_INVALID_INPUT": {
+          "title": "ターミナル入力が無効です",
+          "action": "入力を確認して再試行"
+        },
+        "TERMINAL_MOUSE_DISABLED": {
+          "title": "ターミナルのマウスモードは利用できません",
+          "action": "マウスモードを無効にして再試行"
+        },
+        "WRITE_NOT_ALLOWED": {
+          "title": "書き込みは許可されていません",
+          "action": "コネクタの書き込み権限を確認してください"
         }
       },
       "worktree": {
@@ -29831,7 +29887,8 @@
     "oauthManage": "OAuth アプリ管理",
     "mcpConnect": "MCP サーバー接続",
     "opsExecute": "運用タスクの実行",
-    "voiceStt": "音声からテキストへの変換"
+    "voiceStt": "音声からテキストへの変換",
+    "publishSubmit": "コンテンツの公開申請"
   },
   "apiKeysPage": {
     "title": "マイ API キー",

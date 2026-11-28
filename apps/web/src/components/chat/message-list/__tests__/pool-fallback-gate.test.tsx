@@ -56,7 +56,11 @@ const messages: ChatMessage[] = [
   { id: 'a1', role: 'assistant', content: '随便答一句', createdAt: 2 },
 ]
 
-function renderList(fallbackNotice?: { primaryModel: string; backupModel: string; reason: string }) {
+function renderList(fallbackNotice?: {
+  primaryModel: string
+  backupModel: string
+  reason: string
+}) {
   return render(
     <TooltipProvider>
       <MessageList

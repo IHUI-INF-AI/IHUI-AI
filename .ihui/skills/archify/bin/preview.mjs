@@ -790,7 +790,7 @@ export async function startPreview(options) {
     if (options.repoRoot) args.push('--repo-root', path.resolve(options.repoRoot));
     let stdout = '';
     let stderr = '';
-    child = spawn(process.execPath, args, {
+    child = spawn(process.execPath, args, { windowsHide: true,
       cwd: options.cwd || process.cwd(),
       env: process.env,
       stdio: ['ignore', 'pipe', 'pipe'],

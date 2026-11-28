@@ -50,7 +50,7 @@ export function exportOutputPaths(output, themes) {
 // Runs the native renderer once and returns the offline HTML it wrote to `out`.
 export function renderDiagramHtml({ type, input, out, env = {} }) {
   const renderer = path.join(skillRoot, 'renderers', type, `render-${type}.mjs`);
-  const result = spawnSync(process.execPath, [renderer, input, out], {
+  const result = spawnSync(process.execPath, [renderer, input, out], { windowsHide: true,
     encoding: 'utf8',
     stdio: 'pipe',
     maxBuffer: 64 * 1024 * 1024,

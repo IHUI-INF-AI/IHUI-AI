@@ -329,3 +329,18 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - 人工在自己已打开的终端里排障可以直跑(**窗口是用户主动开的**);机器派生、脚本派生、agent 派生一律走上面唯一入口。Node 派生侧的 `windowsHide` 由 §5f 的机器级钩子兜底;PowerShell 派生同受本条约束。
 - **项目愿景(2026-11-27 机主定案)**:做 AI 时代第一 AI Super App、做这个时代最前沿的项目——以「以人为本、重交付结果」为总纲,把 AI 能力收束为用户真正能用、能验收、能付费的结果;交付至上,只卖已交付的价值,不卖过程、不卖概念、不卖未落地功能;用户只为结果付费,不为预期预付。交付价值是唯一增长飞轮。
 - **双远端逐 sha 同源(强制,2026-11-27 机主令)**:本仓 `main` 同时写 `origin`(GitHub) 与 `gitee`(Gitee),两者是同一生产分支的两个写远端,**不是主备关系**。任何“推送 / 收尾 / 完成”的硬判据只有一个:`local HEAD == origin/main == gitee/main`(逐 sha 相等);任一边 behind / ahead / diverged / 分支缺失 / remote 未配置都不得报完成。唯一收尾出口 = `node scripts/git-push-converge.mjs --branch main`(默认自动纳入已配置的 origin+gitee,并在推送后强制跑 `check-remote-parity`);只读复核 = `node scripts/check-remote-parity.mjs --branch main`。**禁止**只跑 `git push origin` 或 `git push gitee` 单腿后宣称完成;并发远端推进时先 `fetch` + `git merge-tree --write-tree` + `git commit-tree` 对象层合并,再双推;分叉/失败先收敛,禁止强推。推送前先对全部远端做只读预检,任一边 UNREACHABLE/BEHIND/DIVERGED 则本轮**一枚远端都不推**;推送中途失败立即停止,不推剩余远端,禁止留下“一边已推、一边没推”的单腿现场。完整口径见 `docs/git-remote-parity.md`。
+> 2026-11-28 门 207 体积清偿：本区原 56 条逐门说明（17,372 字节）已整区逐字移入 `.ihui-agent/archive/AGENTS_guardian-index-2026-11-28.md`；下方只保留门名与脚本入口，判据/档位/豁免以 `scripts/guardian-runner.mjs` 与 `docs/GATEKEEPERS.md` 现值为准。
+- **两端同名组件 props 对账由门 288 判**；判据与档位见 `docs/GATEKEEPERS.md`。
+- **小程序交互卫生由门 290 判**；判据与档位见 `docs/GATEKEEPERS.md`。
+- **web↔RN 措辞一致性由门 291 判**；判据与档位见 `docs/GATEKEEPERS.md`。
+- **API 端点扫描(生成器,非门,2026-11-09)** — `scripts/scan-api-routes.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+- **A8 黑腿探测器(2026-11-04)** — `scripts/lib/autonomy-leg-liveness.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+- **读准防线元门点名(R4,2026-11-07)**；判据与档位见 `docs/GATEKEEPERS.md`。
+- **门名点名(R4 去后缀同名命中面;2026-11-18 由 7 条历史重复行合并为一枚并集,门名一枚未减,并补登 320/守夜人两门)**；判据与档位见 `docs/GATEKEEPERS.md`。
+- **临时派生检出寿命由 Y-71 判** — `scripts/check-temp-worktree-lifetime.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+- **屏/路由/小程序页登记同步由门 302r 判**；判据与档位见 `docs/GATEKEEPERS.md`。
+- **12i 旧 blob 回写由门 298 判** — `scripts/check-staged-downgrade.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+- **207 体积对账**；判据与档位见 `docs/GATEKEEPERS.md`。
+- **门名点名(R4)全量补登(2026-11-22,共 294 枚)** — `scripts/guardian-runner.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+- **防膨胀器物存活由门判** — `scripts/check-bloat-guards-alive.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+- **横向边线单一源由门判** — `scripts/check-horizontal-gutter.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。

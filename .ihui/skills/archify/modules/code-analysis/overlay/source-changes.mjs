@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 
 const LIMIT = 64 * 1024 * 1024;
 function git(root, args, input) {
-  return spawnSync('git', ['--no-replace-objects', '-C', root, ...args], {
+  return spawnSync('git', ['--no-replace-objects', '-C', root, ...args], { windowsHide: true,
     input, maxBuffer: LIMIT, timeout: 10000,
     env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0' },
   });

@@ -150,7 +150,7 @@ function main() {
   )
   const scorecard = {
     generatedAt: new Date().toISOString(),
-    commit: spawnSync('git rev-parse HEAD', { cwd: root, shell: true, encoding: 'utf8' }).stdout?.trim() || null,
+    commit: spawnSync('git rev-parse HEAD', { windowsHide: true, cwd: root, shell: true, encoding: 'utf8' }).stdout?.trim() || null,
     totals,
     records,
     unjudged,

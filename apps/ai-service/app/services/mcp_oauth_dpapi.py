@@ -37,7 +37,7 @@ def available() -> bool:
     if sys.platform != "win32":
         return False
     try:
-        return bool(ctypes.windll.crypt32)  # type: ignore[attr-defined]
+        return bool(ctypes.windll.crypt32)
     except Exception:  # noqa: BLE001 - 加载失败即视为不可用
         return False
 
@@ -45,8 +45,8 @@ def available() -> bool:
 def _call(data: bytes, *, protect: bool) -> bytes:
     if not available():
         raise OSError("DPAPI 在当前平台不可用")
-    crypt32 = ctypes.windll.crypt32  # type: ignore[attr-defined]
-    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
     buf = ctypes.create_string_buffer(data, len(data))
     blob_in = _DataBlob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
     blob_out = _DataBlob()

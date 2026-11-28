@@ -176,6 +176,8 @@ export interface HelpScreenProps {
   error: string
   expandedId: string | null
   onRefresh: () => void
+  /** 错误态真重载(不传则退化为下拉刷新,宿主可注入真实 reload) */
+  onRetry?: () => void
   onToggle: (id: string) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'

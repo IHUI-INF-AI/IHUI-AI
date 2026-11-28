@@ -52,8 +52,10 @@ import {
   Animated,
   Easing,
   Image,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
+  Platform,
   type PanResponderInstance,
   Pressable,
   ScrollView,
@@ -1027,7 +1029,10 @@ export function Drawer(props: DrawerProps) {
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View className="flex-1">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         {/* 半透明遮罩 */}
         <Animated.View
           pointerEvents={visible ? 'auto' : 'none'}
@@ -1361,7 +1366,6 @@ export function Drawer(props: DrawerProps) {
             ) : null}
           </View>
         </Animated.View>
-      </View>
 
       {renameTarget ? (
         <View style={styles.renameOverlay}>
@@ -1394,10 +1398,64 @@ export function Drawer(props: DrawerProps) {
                   {t('common.confirm')}
                 </Text>
               </Pressable>
+,
+      {renameTarget ? (
+        <View style={styles.renameOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
+          <View style={styles.renameCard}>
+            <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
+            <TextInput
+              value={renameText}
+              onChangeText={setRenameText}
+              autoFocus
+              style={styles.renameInput}
+              placeholderTextColor={tokens.text.medium}
+            />
+            <View className="mt-3 flex-row justify-end gap-3">
+              <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
+                <Text style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}>
+                  {t('drawer.cancel')}
+                </Text>
+              </Pressable>
+              <Pressable onPress={confirmRename} className="px-3 py-2">
+                <Text style={{ color: tokens.brand.DEFAULT, fontSize: rnGeometry.textBody, fontWeight: '600' }}>
+                  {t('common.confirm')}
+                </Text>
+              </Pressable>
+        {renameTarget ? (
+          <View style={styles.renameOverlay}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
+            <View style={styles.renameCard}>
+              <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
+              <TextInput
+                value={renameText}
+                onChangeText={setRenameText}
+                autoFocus
+                style={styles.renameInput}
+                placeholderTextColor={tokens.text.medium}
+              />
+              <View className="mt-3 flex-row justify-end gap-3">
+                <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
+                  <Text style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}>
+                    {t('drawer.cancel')}
+                  </Text>
+                </Pressable>
+                <Pressable onPress={confirmRename} className="px-3 py-2">
+                  <Text
+                    style={{
+                      color: tokens.brand.DEFAULT,
+                      fontSize: rnGeometry.textBody,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {t('common.confirm')}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </KeyboardAvoidingView>
     </Modal>
   )
 }

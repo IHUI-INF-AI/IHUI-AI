@@ -35,11 +35,9 @@ from ..anti_risk import (
     create_stealth_browser_context,
     human_click,
     human_pause,
-    human_type,
     simulate_reading,
 )
 from ..base_adapter import BasePlatformAdapter, PublishContent, PublishResult
-from ..published_url import content_id_after_segment, public_view_url
 
 logger = get_logger(__name__)
 
@@ -254,7 +252,7 @@ class CsdnAdapter(BasePlatformAdapter):
         ):
             value = str(credentials.get(key) or "").strip()
             if value and not any(n == name for n, _ in present):
-                cookies.append({  # type: ignore[arg-type]
+                cookies.append({
                     "name": name,
                     "value": value,
                     "domain": ".csdn.net",

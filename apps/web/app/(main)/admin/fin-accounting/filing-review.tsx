@@ -208,7 +208,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
               />
             </label>
             <button
-              className="font-[weight:inherit] rounded-md bg-primary px-2.5 py-1 text-label text-primary-foreground disabled:opacity-50"
+              className="font-[weight:inherit] rounded-md bg-cta px-2.5 py-1 text-label text-cta-foreground disabled:opacity-50"
               disabled={generateMut.isPending}
               onClick={() => generateMut.mutate()}
             >

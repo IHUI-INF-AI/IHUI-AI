@@ -1419,6 +1419,8 @@ class BrowserSession:
     def _schedule_checkpoint_timeout(self, checkpoint: dict[str, Any] | None) -> None:
         """给 active 检查点挂一次性超时提醒;只广播 timed_out,绝不自动恢复。"""
         self._cancel_checkpoint_timeout()
+        if checkpoint is None:
+            return
         remaining = checkpoint_wait_remaining(
             checkpoint, timeout_seconds=self._checkpoint_timeout_seconds()
         )
@@ -1540,7 +1542,7 @@ class BrowserSession:
         def _sync() -> dict[str, Any] | None:
             try:
                 state = self._context.storage_state()
-                return state if isinstance(state, dict) else None
+                return cast(dict[str, Any], state) if isinstance(state, dict) else None
             except Exception as exc:  # noqa: BLE001
                 logger.debug(f"[browser_hub] 抓取 storage_state 失败 {self.session_id}: {exc}")
                 return None
@@ -1738,15 +1740,6 @@ class BrowserSession:
             self._screencast_frame_queue = None
             self._screenshot_task = asyncio.create_task(self._screenshot_loop())
 
-    def remove_frame_handler(
-        self, on_frame: Callable[[str, dict[str, Any]], Coroutine[Any, Any, None]]
-    ) -> None:
-        """摘掉一个观众回调（HTTP MJPEG 断开时用）；不主动停流，其他观众还在收。"""
-        try:
-            self._frame_handlers.remove(on_frame)
-        except ValueError:
-            pass
-
     def _enqueue_screencast_frame(self, params: dict[str, Any]) -> None:
         """主 loop 回调:把同步 CDP 线程送来的帧放进 asyncio 队列。"""
         if not self._screencast_running:
@@ -1835,14 +1828,16 @@ class BrowserSession:
             meta = {}
         width = meta.get("deviceWidth")
         height = meta.get("deviceHeight")
+        width_i: int
+        height_i: int
         try:
-            width = int(width)
-            height = int(height)
+            width_i = int(width or 0)
+            height_i = int(height or 0)
         except (TypeError, ValueError):
-            width, height = 1280, 720
+            width_i, height_i = 1280, 720
         return data, {
-            "deviceWidth": max(1, width),
-            "deviceHeight": max(1, height),
+            "deviceWidth": max(1, width_i),
+            "deviceHeight": max(1, height_i),
         }
 
     async def _pump_screencast_events(self) -> None:
@@ -3039,7 +3034,7 @@ class BrowserHub:
         最多 6 个会话,轮询成本被压在个位数页面读取。
         """
         rows: list[dict[str, Any]] = []
-        for sid, session in list(self._sessions.items()):
+        for _sid, session in list(self._sessions.items()):
             if owner_user_id is not None and not _same_owner(
                 session.owner_user_id, owner_user_id
             ):

@@ -11,6 +11,7 @@
  *   - Android AndroidManifest + WXEntryActivity / WXPayEntryActivity
  */
 const pkg = require('./package.json')
+const { existsSync } = require('node:fs')
 
 /**
  * 对外版本号的单一真源(2026-11-28 立,李总:"app 版本号多端全部统一为 1.28")。
@@ -189,10 +190,23 @@ module.exports = ({ config }) => {
         'expo-channel-name': process.env.IHUI_OTA_CHANNEL || 'production',
       },
     },
-    android: { ...config.android, versionCode: buildNumber },
+    android: {
+      ...config.android,
+      versionCode: buildNumber,
+      // FCM 客户端配置：本机由 scripts/mobile/fetch-firebase-android-config.mjs 从
+      // Firebase Management API 生成（不进仓）。缺文件时不硬塞路径，避免 prebuild 直接崩；
+      // 真正出带推送的原生包时由 scripts 先行生成，再把路径交给 expo prebuild/EAS。
+      ...(existsSync('./google-services.json')
+        ? { googleServicesFile: './google-services.json' }
+        : {}),
+    },
     ios: { ...config.ios, buildNumber: String(buildNumber) },
     plugins: [
       'expo-secure-store',
+      // 系统推送原生模块（2026-11-29）：此前 package.json autolinking exclude 把
+      // expo-notifications 排除在原生包外，usePush 的 getExpoPushTokenAsync 必然失败，
+      // 设备 token 永远为 0。现在恢复原生链接，并由本插件注入 Android 通知权限/渠道默认。
+      'expo-notifications',
       ...(config.plugins || []),
       ['./plugins/withWechat.cjs', { appId, universalLink, androidPackage }],
       // 运营商一键登录骨架(可选;未配置时 UI 隐藏该入口,走免费自动回填降级)
