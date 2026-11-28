@@ -26,8 +26,7 @@ import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
 // D52(2026-09-24 立):任务监控分区面板——在既有 tab 体系之上做分组层,不新建第二套 Tab
 import { TaskMonitorZonesView } from '@/components/ai/task-monitor-sections'
-// 2026-11-28:Coze 智能体面板入口——在面板内直接选择智能体、流式对话并展示上游公开能力
-import { CozeAgentPanel } from '@/components/ai/coze-agent-panel'
+// 2026-11-28:Coze 智能体面板入口已随旧平台面板一并下线
 import { useTaskMonitorStore } from '@/stores/task-monitor'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import {
@@ -675,8 +674,6 @@ export function AiSidePanelTools() {
             </button>
           </div>
         )
-      case 'coze':
-        return <CozeAgentPanel />
       case 'background':
         return (
           <div className="space-y-3">

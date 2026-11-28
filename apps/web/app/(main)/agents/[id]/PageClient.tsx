@@ -16,7 +16,6 @@ import { cn } from '@/lib/utils'
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Avatar, VipBadge } from '@/components/data'
 import { DescriptionList } from '@/components/data/DescriptionList'
-import { CozePublicPanel } from '@/components/agents/CozePublicPanel'
 import { AgentProgressPanel } from '@/components/ai/agent-progress-panel'
 import { PlanReviewPanel } from '@/components/ai/plan-review-panel'
 import { TaskListPanel } from '@/components/ai/task-list-panel'
@@ -306,7 +305,6 @@ export default function AgentDetailPage() {
               <p className="whitespace-pre-wrap text-body leading-relaxed">
                 {agent.description || t('noDescription')}
               </p>
-              <CozePublicPanel capabilities={agent.cozePublic} />
               <div className="mt-4 pt-4">
                 <DescriptionList
                   column={3}
