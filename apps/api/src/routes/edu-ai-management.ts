@@ -5598,7 +5598,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
 
     // 站内信必达:sms/wechat 亦同步发一条站内通知兜底
     try {
-      await createNotification({
+      const notification = await createNotification({
         userId: enrollment.studentId,
         type: 'edu_fee_reminder',
         title: '学费催缴通知',
@@ -5608,8 +5608,11 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
           enrollmentId: enrollment.id,
           dueAmount,
           channel: parsed.data.channel,
+          kind: 'edu_fee_reminder',
         },
       })
+      const { deliverNotificationPush } = await import('../services/business-notify.js')
+      void deliverNotificationPush(notification).catch(() => {})
     } catch (_err) {
       // 通知失败不回滚催费留痕,仅标记发送失败
       const [failed] = await db
@@ -5751,7 +5754,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
       if (rowWxOk) wxSentCount += 1
       if (entries.length) await attachReminderDelivery(row.id, entries)
       try {
-        await createNotification({
+        const notification = await createNotification({
           userId: row.studentId,
           type: 'edu_fee_reminder',
           title: '学费催缴通知',
@@ -5761,8 +5764,11 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
             enrollmentId: row.enrollmentId,
             dueAmount: row.dueAmount,
             channel: row.channel,
+            kind: 'edu_fee_reminder',
           },
         })
+        const { deliverNotificationPush } = await import('../services/business-notify.js')
+        void deliverNotificationPush(notification).catch(() => {})
         notified += 1
       } catch (_err) {
         // 先取现值、按键比较:只有状态真的不是 failed 才写(守门 161 出口形态)。

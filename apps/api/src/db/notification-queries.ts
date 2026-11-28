@@ -256,6 +256,57 @@ export async function markNotificationEmailSent(id: string): Promise<void> {
   }
 }
 
+/**
+ * 抢占移动推送出口（跨实例互斥）。返回 true = 本次可向 Expo/FCM 发。
+ * 判据与邮件出口同构：push_sent_at 为空，且 claim 为空/已过期才命中。
+ * 缺列（迁移未执行）⇒ 放行并告警一次，保持推送可用。
+ */
+export async function claimNotificationPush(
+  id: string,
+  staleMs: number = 5 * 60_000,
+): Promise<boolean> {
+  const now = new Date()
+  try {
+    const rows = await db
+      .update(notifications)
+      .set({ pushClaimedAt: now })
+      .where(
+        and(
+          eq(notifications.id, id),
+          isNull(notifications.pushSentAt),
+          or(
+            isNull(notifications.pushClaimedAt),
+            lt(notifications.pushClaimedAt, new Date(now.getTime() - staleMs)),
+          ),
+        ),
+      )
+      .returning({ id: notifications.id })
+    return rows.length > 0
+  } catch (err) {
+    if (pgErrorCode(err) !== '42703') throw err
+    warnMissingIdemSchemaOnce('缺列 push_claimed_at/push_sent_at')
+    return true
+  }
+}
+
+/** 释放移动推送抢占（上游失败/无通道）：让重投能再抢。 */
+export async function releaseNotificationPushClaim(id: string): Promise<void> {
+  try {
+    await db.update(notifications).set({ pushClaimedAt: null }).where(eq(notifications.id, id))
+  } catch (err) {
+    if (pgErrorCode(err) !== '42703') throw err
+  }
+}
+
+/** 标记移动推送已尝试送达：此后再重投不重复弹系统通知。 */
+export async function markNotificationPushSent(id: string): Promise<void> {
+  try {
+    await db.update(notifications).set({ pushSentAt: new Date() }).where(eq(notifications.id, id))
+  } catch (err) {
+    if (pgErrorCode(err) !== '42703') throw err
+  }
+}
+
 export async function findNotificationById(
   id: string,
   userId?: string,

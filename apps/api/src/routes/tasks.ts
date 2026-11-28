@@ -27,6 +27,11 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { checkAuth } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
+import { notifyUser } from '../services/business-notify.js'
+import {
+  buildDispatchTaskNotification,
+  clipText,
+} from '../services/business-notification-catalog.js'
 import type {
   TaskDispatch,
   TaskResult,
@@ -359,6 +364,24 @@ export const tasksRoutes: FastifyPluginAsync = async (server) => {
         ? { type: 'task-approval', taskId: task.id, payload: task, deviceId: fromDevice }
         : { type: 'task-dispatch', taskId: task.id, payload: task },
     )
+    // 需要审批的委派必须先叫醒人：票只在 5 分钟（可配）内有效，错过就是任务静默卡死。
+    // 免审下发不推手机——发起人通常正在操作，系统通知只会重复打扰。
+    if (task.approval) {
+      const built = buildDispatchTaskNotification('approval', {
+        taskId: task.id,
+        title: clipText(task.command),
+      })
+      void notifyUser(server, {
+        userId,
+        type: built.type,
+        title: built.title,
+        content: built.content,
+        data: built.data,
+        idempotencyKey: built.idempotencyKey,
+      }).catch((err) => {
+        request.log.warn({ err, taskId: task.id }, 'dispatch approval mobile push failed')
+      })
+    }
 
     const response: TaskDispatchResponse = { task }
     return reply.status(201).send(success(response))
@@ -413,6 +436,28 @@ export const tasksRoutes: FastifyPluginAsync = async (server) => {
         finishedAt: task.updatedAt,
       } as TaskResult,
     })
+    // 跨端任务结果：成功/失败都要让手机知道；进行中的中间帧不推，避免刷屏。
+    if (status === 'completed' || status === 'failed' || status === 'cancelled') {
+      const built = buildDispatchTaskNotification(
+        status === 'completed' ? 'completed' : 'failed',
+        {
+          taskId,
+          title: clipText(task.command),
+          error: taskError ?? (status === 'cancelled' ? '任务已取消' : null),
+          cancelled: status === 'cancelled',
+        },
+      )
+      void notifyUser(server, {
+        userId,
+        type: built.type,
+        title: built.title,
+        content: built.content,
+        data: built.data,
+        idempotencyKey: built.idempotencyKey,
+      }).catch((err) => {
+        request.log.warn({ err, taskId }, 'dispatch result mobile push failed')
+      })
+    }
 
     return reply.send(success({ task }))
   })

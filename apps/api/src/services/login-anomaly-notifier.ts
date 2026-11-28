@@ -428,19 +428,30 @@ async function sendInAppNotification(
   input: LoginAnomalyInput,
 ): Promise<boolean> {
   try {
-    await db.insert(notifications).values({
-      userId,
-      type: NOTIFICATION_TYPE,
-      title,
-      content,
-      data: {
-        eventType: input.eventType,
-        ip: input.ip,
-        location: input.location,
-        deviceFingerprint: input.deviceFingerprint,
-        timestamp: new Date().toISOString(),
-      },
-    })
+    const [row] = await db
+      .insert(notifications)
+      .values({
+        userId,
+        type: NOTIFICATION_TYPE,
+        title,
+        content,
+        data: {
+          kind: 'security_alert',
+          eventType: input.eventType,
+          ip: input.ip,
+          location: input.location,
+          deviceFingerprint: input.deviceFingerprint,
+          timestamp: new Date().toISOString(),
+        },
+      })
+      .returning()
+    if (row) {
+      // 安全提醒必须打到手机：账号异常登录是用户最需要"离开电脑也能知道"的事件之一。
+      const { deliverNotificationPush } = await import('./business-notify.js')
+      void deliverNotificationPush(row).catch((e) =>
+        logger.warn('login-anomaly: mobile push failed', { err: e, userId }),
+      )
+    }
     return true
   } catch (e) {
     logger.warn('login-anomaly: in-app notification failed', { err: e, userId })

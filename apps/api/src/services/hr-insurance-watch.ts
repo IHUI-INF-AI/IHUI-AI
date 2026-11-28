@@ -226,13 +226,15 @@ export async function notifyHrAdmins(params: {
     const recipients = await resolveHrAdminRecipients(params.excludeUserId)
     for (const userId of recipients) {
       try {
-        await createNotification({
+        const notification = await createNotification({
           userId,
           type: HR_INSURANCE_NOTIFY_TYPE,
           title: params.title,
           content: params.content,
-          data: params.data ?? {},
+          data: { ...(params.data ?? {}), kind: 'hr_insurance' },
         })
+        const { deliverNotificationPush } = await import('./business-notify.js')
+        void deliverNotificationPush(notification).catch(() => {})
         sent += 1
       } catch (err) {
         logger.warn('社保配置站内信单条发送失败', {
