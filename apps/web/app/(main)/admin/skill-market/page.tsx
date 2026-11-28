@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
+import { formatPrice } from '@ihui/shared/utils'
 import type {
   AdminSkillRefundRequestItem,
   AdminSkillRefundRequestListResponse,
@@ -86,10 +87,6 @@ const REFUND_REQUEST_STATUS_LABEL: Record<string, string> = {
   cancelled: '已撤回',
 }
 
-function yuan(cents: number): string {
-  return `¥${(cents / 100).toFixed(2)}`
-}
-
 function shortId(id: string): string {
   return id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id
 }
@@ -131,23 +128,23 @@ function SettlementPanel({
   const cards = [
     {
       label: '净成交额',
-      value: yuan(s.netGmvCents),
-      detail: `累计成交 ${yuan(s.grossSalesCents)} · 退款 ${yuan(s.refundedGrossCents)}`,
+      value: formatPrice(s.netGmvCents),
+      detail: `累计成交 ${formatPrice(s.grossSalesCents)} · 退款 ${formatPrice(s.refundedGrossCents)}`,
     },
     {
       label: '作者净分成',
-      value: yuan(s.authorNetCents),
-      detail: `销售应得 ${yuan(s.authorShareEarnedCents)} · 已扣回 ${yuan(s.sellerClawbackCents)}`,
+      value: formatPrice(s.authorNetCents),
+      detail: `销售应得 ${formatPrice(s.authorShareEarnedCents)} · 已扣回 ${formatPrice(s.sellerClawbackCents)}`,
     },
     {
       label: '平台净收益',
-      value: yuan(s.platformNetCents),
-      detail: `销售留存 ${yuan(s.platformShareEarnedCents)} · 平台承担 ${yuan(s.platformBorneCents)}`,
+      value: formatPrice(s.platformNetCents),
+      detail: `销售留存 ${formatPrice(s.platformShareEarnedCents)} · 平台承担 ${formatPrice(s.platformBorneCents)}`,
     },
     {
       label: '交易 / 退款',
       value: `${s.paidCount} / ${s.refundedCount}`,
-      detail: `在购作者分成 ${yuan(s.authorShareActiveCents)} · 在购平台留存 ${yuan(s.platformShareActiveCents)}`,
+      detail: `在购作者分成 ${formatPrice(s.authorShareActiveCents)} · 在购平台留存 ${formatPrice(s.platformShareActiveCents)}`,
     },
   ]
 
@@ -206,22 +203,22 @@ function SettlementPanel({
                   {item.paidCount} / {item.refundedCount}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 font-medium">
-                  {yuan(item.netGmvCents)}
+                  {formatPrice(item.netGmvCents)}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
-                  {yuan(item.authorNetCents)}
+                  {formatPrice(item.authorNetCents)}
                   <div className="text-label text-muted-foreground">
-                    应得 {yuan(item.authorShareEarnedCents)}
+                    应得 {formatPrice(item.authorShareEarnedCents)}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                  应冲 {yuan(item.authorShareOnRefundedCents)}
+                  应冲 {formatPrice(item.authorShareOnRefundedCents)}
                   <div className="text-label">
-                    实扣 {yuan(item.sellerClawbackCents)} · 平台担 {yuan(item.platformBorneCents)}
+                    实扣 {formatPrice(item.sellerClawbackCents)} · 平台担 {formatPrice(item.platformBorneCents)}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 font-medium">
-                  {yuan(item.platformNetCents)}
+                  {formatPrice(item.platformNetCents)}
                 </td>
               </tr>
             ))}
@@ -309,7 +306,7 @@ function RefundRequestsPanel({
                     (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
                 </div>
               </td>
-              <td className="whitespace-nowrap px-4 py-3 font-medium">{yuan(item.priceCents)}</td>
+              <td className="whitespace-nowrap px-4 py-3 font-medium">{formatPrice(item.priceCents)}</td>
               <td className="max-w-64 px-4 py-3">
                 <div className="text-label text-muted-foreground">{item.reason}</div>
               </td>
@@ -391,16 +388,16 @@ function SellerAccountsPanel({
     {
       label: '卖家账户',
       value: String(s.sellers),
-      detail: `钱包余额合计 ${yuan(s.walletBalanceCents)}`,
+      detail: `钱包余额合计 ${formatPrice(s.walletBalanceCents)}`,
     },
     {
       label: '平台已承担',
-      value: yuan(s.platformBorneCents),
+      value: formatPrice(s.platformBorneCents),
       detail: '退款时卖家余额不足，平台兜底的部分',
     },
     {
       label: '可提现合计',
-      value: yuan(s.withdrawableCents),
+      value: formatPrice(s.withdrawableCents),
       detail: '已扣除在途与已完成提现占用',
     },
     {
@@ -464,39 +461,39 @@ function SellerAccountsPanel({
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
                   {item.paidCount} / {item.refundedCount}
-                  <div className="text-label">净成交 {yuan(item.netGmvCents)}</div>
+                  <div className="text-label">净成交 {formatPrice(item.netGmvCents)}</div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
-                  <div className="font-medium">{yuan(item.authorNetCents)}</div>
+                  <div className="font-medium">{formatPrice(item.authorNetCents)}</div>
                   <div className="text-label text-muted-foreground">
-                    应得 {yuan(item.authorShareEarnedCents)} · 扣回 {yuan(item.sellerClawbackCents)}
+                    应得 {formatPrice(item.authorShareEarnedCents)} · 扣回 {formatPrice(item.sellerClawbackCents)}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
                   <div className={item.platformBorneCents > 0 ? 'font-medium text-amber-700' : ''}>
-                    {yuan(item.platformBorneCents)}
+                    {formatPrice(item.platformBorneCents)}
                   </div>
                   <div className="text-label text-muted-foreground">
-                    应冲 {yuan(item.authorShareOnRefundedCents)}
+                    应冲 {formatPrice(item.authorShareOnRefundedCents)}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
-                  <div className="font-medium">余额 {yuan(item.walletBalanceCents)}</div>
+                  <div className="font-medium">余额 {formatPrice(item.walletBalanceCents)}</div>
                   <div className="text-label text-muted-foreground">
-                    可提 {yuan(item.withdrawableCents)} · 占用 {yuan(item.withdrawalOccupiedCents)}
+                    可提 {formatPrice(item.withdrawableCents)} · 占用 {formatPrice(item.withdrawalOccupiedCents)}
                   </div>
                   <div className="text-label text-muted-foreground">
-                    在途 {yuan(item.pendingWithdrawalCents)} · 已提{' '}
-                    {yuan(item.completedWithdrawalCents)}
+                    在途 {formatPrice(item.pendingWithdrawalCents)} · 已提{' '}
+                    {formatPrice(item.completedWithdrawalCents)}
                   </div>
                 </td>
                 <td className="px-4 py-2.5">
                   <div className="font-medium">
-                    有效技能佣金 {yuan(item.skillActiveCommissionCents)}
+                    有效技能佣金 {formatPrice(item.skillActiveCommissionCents)}
                   </div>
                   <div className="text-label text-muted-foreground">
-                    缺口 {yuan(item.commissionGapCents)} · 已冲正{' '}
-                    {yuan(item.skillInvalidCommissionCents)}
+                    缺口 {formatPrice(item.commissionGapCents)} · 已冲正{' '}
+                    {formatPrice(item.skillInvalidCommissionCents)}
                   </div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {item.flags.length === 0 ? (
@@ -561,12 +558,12 @@ function PayoutManifestPanel({
   const cards = [
     {
       label: '本月卖家净分成',
-      value: yuan(s.monthAuthorNetCents),
-      detail: `${s.sellers} 个卖家，本月已提/在途 ${yuan(s.monthWithdrawnCents)}`,
+      value: formatPrice(s.monthAuthorNetCents),
+      detail: `${s.sellers} 个卖家，本月已提/在途 ${formatPrice(s.monthWithdrawnCents)}`,
     },
     {
       label: '参考出款上限',
-      value: yuan(s.suggestedPayoutCents),
+      value: formatPrice(s.suggestedPayoutCents),
       detail: '先扣本月已提/在途，再看当前可提现',
     },
     {
@@ -642,22 +639,22 @@ function PayoutManifestPanel({
                   <span
                     className={item.monthAuthorNetCents < 0 ? 'font-medium text-destructive' : ''}
                   >
-                    {yuan(item.monthAuthorNetCents)}
+                    {formatPrice(item.monthAuthorNetCents)}
                   </span>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
-                  <div className="text-muted-foreground">{yuan(item.monthWithdrawnCents)}</div>
+                  <div className="text-muted-foreground">{formatPrice(item.monthWithdrawnCents)}</div>
                   <div className="text-label font-medium">
-                    剩余 {yuan(item.remainingMonthNetCents)}
+                    剩余 {formatPrice(item.remainingMonthNetCents)}
                   </div>
                 </td>
-                <td className="whitespace-nowrap px-4 py-2.5">{yuan(item.withdrawableCents)}</td>
+                <td className="whitespace-nowrap px-4 py-2.5">{formatPrice(item.withdrawableCents)}</td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                  在途 {yuan(item.pendingWithdrawalCents)} · 已提{' '}
-                  {yuan(item.completedWithdrawalCents)}
+                  在途 {formatPrice(item.pendingWithdrawalCents)} · 已提{' '}
+                  {formatPrice(item.completedWithdrawalCents)}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 font-semibold tabular-nums">
-                  {yuan(item.suggestedPayoutCents)}
+                  {formatPrice(item.suggestedPayoutCents)}
                 </td>
                 <td className="px-4 py-2.5">
                   <span
@@ -787,7 +784,7 @@ export default function AdminSkillMarketPage() {
         result.alreadyReviewed
           ? '该申请此前已处理，本次未重复执行。'
           : input.action === 'approve'
-            ? `退款申请已通过：退回买家 ${yuan(result.refundedAmountCents)}，从卖家扣回 ${yuan(result.sellerClawbackCents)}。`
+            ? `退款申请已通过：退回买家 ${formatPrice(result.refundedAmountCents)}，从卖家扣回 ${formatPrice(result.sellerClawbackCents)}。`
             : '退款申请已拒绝，未改动买家余额与购买状态。',
       )
       void qc.invalidateQueries({ queryKey: ['admin', 'skill-market'] })
@@ -856,7 +853,7 @@ export default function AdminSkillMarketPage() {
       setBanner(
         result.alreadyRefunded
           ? '该笔交易此前已退款，本次未重复退钱。'
-          : `已退款 ${yuan(result.refundedAmountCents)}；从卖家扣回 ${yuan(result.sellerClawbackCents)}，买家余额 ${result.buyerBalanceAfter === null ? '未知' : yuan(result.buyerBalanceAfter)}。`,
+          : `已退款 ${formatPrice(result.refundedAmountCents)}；从卖家扣回 ${formatPrice(result.sellerClawbackCents)}，买家余额 ${result.buyerBalanceAfter === null ? '未知' : formatPrice(result.buyerBalanceAfter)}。`,
       )
       void qc.invalidateQueries({ queryKey: ['admin', 'skill-market'] })
     },
@@ -1155,19 +1152,19 @@ export default function AdminSkillMarketPage() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 font-medium">
-                        {yuan(item.priceCents)}
+                        {formatPrice(item.priceCents)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                        作者 {yuan(item.authorShareCents)} / 平台 {yuan(item.platformShareCents)}
+                        作者 {formatPrice(item.authorShareCents)} / 平台 {formatPrice(item.platformShareCents)}
                       </td>
                       <td className="px-4 py-2.5">
                         <div>{STATUS_LABEL[item.status] ?? item.status}</div>
                         {item.status === 'refunded' && item.refundedAt && (
                           <div className="text-label text-muted-foreground">
-                            退 {yuan(item.refundAmountCents)} · 扣回{' '}
+                            退 {formatPrice(item.refundAmountCents)} · 扣回{' '}
                             {item.sellerClawbackCents === null
                               ? '未记录'
-                              : yuan(item.sellerClawbackCents)}{' '}
+                              : formatPrice(item.sellerClawbackCents)}{' '}
                             · {dateFmt.format(new Date(item.refundedAt))}
                           </div>
                         )}
@@ -1222,8 +1219,8 @@ export default function AdminSkillMarketPage() {
           <div className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl">
             <h2 className="text-title font-semibold">确认退款</h2>
             <p className="mt-2 text-body text-muted-foreground">
-              技能「{target.skillName}」将全额退回 {yuan(target.priceCents)}；卖家已到账的{' '}
-              {yuan(target.authorShareCents)} 会尽量扣回，余额不足部分由平台承担。
+              技能「{target.skillName}」将全额退回 {formatPrice(target.priceCents)}；卖家已到账的{' '}
+              {formatPrice(target.authorShareCents)} 会尽量扣回，余额不足部分由平台承担。
             </p>
             <p className="mt-2 text-label text-muted-foreground">
               买家 {target.buyerNickname ?? shortId(target.buyerUserId)} · 购买 {shortId(target.id)}
@@ -1270,7 +1267,7 @@ export default function AdminSkillMarketPage() {
             </h2>
             <p className="mt-2 text-body text-muted-foreground">
               {reviewAction === 'approve'
-                ? `批准后立即退回买家 ${yuan(reviewTarget.priceCents)}；卖家已到账分成会尽量扣回，余额不足部分由平台承担。`
+                ? `批准后立即退回买家 ${formatPrice(reviewTarget.priceCents)}；卖家已到账分成会尽量扣回，余额不足部分由平台承担。`
                 : '拒绝只改申请状态，不改买家余额与购买状态。'}
             </p>
             <p className="mt-2 text-label text-muted-foreground">

@@ -24,10 +24,7 @@ import type { SkillMyPurchaseItem } from '@ihui/shared/skills/market'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { fetchMySkillPurchases, requestSkillRefund } from '@/lib/skills-market-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-
-function yuan(cents: number): string {
-  return `¥${(cents / 100).toFixed(2)}`
-}
+import { formatPrice } from '@ihui/shared/utils'
 
 const REQUEST_STATUS_LABEL: Record<string, string> = {
   pending: '审核中',
@@ -171,7 +168,7 @@ export default function MySkillPurchasesPage() {
                       )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 font-medium">
-                      {yuan(item.priceCents)}
+                      {formatPrice(item.priceCents)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                       {dateFmt.format(new Date(item.createdAt))}
@@ -181,7 +178,7 @@ export default function MySkillPurchasesPage() {
                         <div>
                           <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-label text-slate-700">
                             <CheckCircle2 className="h-3 w-3" />
-                            已退款 {yuan(item.refundAmountCents)}
+                            已退款 {formatPrice(item.refundAmountCents)}
                           </span>
                           {item.refundedAt && (
                             <div className="mt-1 text-label text-muted-foreground">
@@ -261,7 +258,7 @@ export default function MySkillPurchasesPage() {
           >
             <h2 className="text-title font-semibold">申请退款</h2>
             <p className="mt-2 text-body text-muted-foreground">
-              技能「{target.skillName}」成交价 {yuan(target.priceCents)}
+              技能「{target.skillName}」成交价 {formatPrice(target.priceCents)}
               。提交后进入运营审核，审核通过才退款，不是立即到账。
             </p>
             <textarea
