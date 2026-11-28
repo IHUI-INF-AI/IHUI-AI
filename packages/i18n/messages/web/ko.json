@@ -9273,6 +9273,62 @@
         "invalid_arguments": {
           "title": "입력 정보 오류",
           "action": "확인 후 재시도"
+        },
+        "ACCOUNT_LOOKUP_FAILED": {
+          "title": "계정 조회 실패",
+          "action": "계정 정보를 확인한 후 다시 시도"
+        },
+        "CAP_CHECK_FAILED": {
+          "title": "권한 확인 실패",
+          "action": "계정 권한을 확인한 후 다시 시도"
+        },
+        "CURSORIGNORE_DENIED": {
+          "title": "커서 무시 거부됨",
+          "action": "커서 매개변수를 조정한 후 다시 시도"
+        },
+        "LIST_FAILED": {
+          "title": "목록 로드 실패",
+          "action": "잠시 후 다시 시도"
+        },
+        "NO_ACCOUNT": {
+          "title": "계정을 찾을 수 없음",
+          "action": "먼저 계정을 연결"
+        },
+        "NO_PRINCIPAL": {
+          "title": "작업 주체 없음",
+          "action": "다시 로그인"
+        },
+        "PREFLIGHT_BLOCKED": {
+          "title": "사전 검사 차단됨",
+          "action": "안내에 따라 수정한 후 다시 시도"
+        },
+        "PROVIDER_CALL_FAILED": {
+          "title": "모델 호출 실패",
+          "action": "잠시 후 다시 시도하거나 모델 전환"
+        },
+        "PROVIDER_UNAVAILABLE": {
+          "title": "모델 서비스 사용 불가",
+          "action": "잠시 후 다시 시도하거나 모델 전환"
+        },
+        "READ_ONLY_DENIED": {
+          "title": "읽기 전용 작업 거부됨",
+          "action": "커넥터 권한 확인"
+        },
+        "SUBAGENT_FORK_SEED_MISSING": {
+          "title": "하위 에이전트 시드 없음",
+          "action": "하위 에이전트 작업 다시 시작"
+        },
+        "TERMINAL_INVALID_INPUT": {
+          "title": "터미널 입력이 유효하지 않음",
+          "action": "입력을 확인한 후 다시 시도"
+        },
+        "TERMINAL_MOUSE_DISABLED": {
+          "title": "터미널 마우스 모드 사용 불가",
+          "action": "마우스 모드를 끄고 다시 시도"
+        },
+        "WRITE_NOT_ALLOWED": {
+          "title": "쓰기 허용되지 않음",
+          "action": "커넥터 쓰기 권한 확인"
         }
       },
       "worktree": {
@@ -29654,7 +29710,8 @@
     "oauthManage": "OAuth 앱 관리",
     "mcpConnect": "MCP 서버 연결",
     "opsExecute": "운영 작업 실행",
-    "voiceStt": "음성 텍스트 변환"
+    "voiceStt": "음성 텍스트 변환",
+    "publishSubmit": "콘텐츠 게시 제출"
   },
   "apiKeysPage": {
     "title": "내 API 키",

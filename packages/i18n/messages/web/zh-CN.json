@@ -9242,6 +9242,62 @@
         "invalid_arguments": {
           "title": "提交的信息有误",
           "action": "检查后重试"
+        },
+        "ACCOUNT_LOOKUP_FAILED": {
+          "title": "账号查询失败",
+          "action": "检查账号信息后重试"
+        },
+        "CAP_CHECK_FAILED": {
+          "title": "能力校验失败",
+          "action": "确认账号权限后重试"
+        },
+        "CURSORIGNORE_DENIED": {
+          "title": "忽略游标被拒绝",
+          "action": "调整游标参数后重试"
+        },
+        "LIST_FAILED": {
+          "title": "列表加载失败",
+          "action": "稍后重试"
+        },
+        "NO_ACCOUNT": {
+          "title": "未找到账号",
+          "action": "先绑定账号"
+        },
+        "NO_PRINCIPAL": {
+          "title": "缺少操作身份",
+          "action": "请重新登录"
+        },
+        "PREFLIGHT_BLOCKED": {
+          "title": "预检未通过",
+          "action": "按预检提示修正后重试"
+        },
+        "PROVIDER_CALL_FAILED": {
+          "title": "模型服务调用失败",
+          "action": "稍后重试或切换模型"
+        },
+        "PROVIDER_UNAVAILABLE": {
+          "title": "模型服务不可用",
+          "action": "稍后重试或切换模型"
+        },
+        "READ_ONLY_DENIED": {
+          "title": "只读操作被拒绝",
+          "action": "检查连接器权限"
+        },
+        "SUBAGENT_FORK_SEED_MISSING": {
+          "title": "子代理缺少种子",
+          "action": "重新发起子代理任务"
+        },
+        "TERMINAL_INVALID_INPUT": {
+          "title": "终端输入无效",
+          "action": "检查输入后重试"
+        },
+        "TERMINAL_MOUSE_DISABLED": {
+          "title": "终端鼠标模式不可用",
+          "action": "关闭鼠标模式后重试"
+        },
+        "WRITE_NOT_ALLOWED": {
+          "title": "不允许写入",
+          "action": "检查连接器写权限"
         }
       },
       "worktree": {
@@ -29934,7 +29990,8 @@
     "billingRead": "读取账单额度",
     "oauthManage": "OAuth 应用管理",
     "mcpConnect": "MCP Server 接入",
-    "opsExecute": "运维操作执行"
+    "opsExecute": "运维操作执行",
+    "publishSubmit": "提交发布内容"
   },
   "apiKeysPage": {
     "title": "我的 API 密钥",

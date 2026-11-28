@@ -9242,6 +9242,62 @@
         "invalid_arguments": {
           "title": "The submitted information is invalid",
           "action": "Check it and retry"
+        },
+        "ACCOUNT_LOOKUP_FAILED": {
+          "title": "Account lookup failed",
+          "action": "Check the account and try again"
+        },
+        "CAP_CHECK_FAILED": {
+          "title": "Capability check failed",
+          "action": "Verify account permissions and try again"
+        },
+        "CURSORIGNORE_DENIED": {
+          "title": "Cursor ignore denied",
+          "action": "Adjust cursor parameters and try again"
+        },
+        "LIST_FAILED": {
+          "title": "Failed to load list",
+          "action": "Try again later"
+        },
+        "NO_ACCOUNT": {
+          "title": "Account not found",
+          "action": "Bind an account first"
+        },
+        "NO_PRINCIPAL": {
+          "title": "Missing principal",
+          "action": "Sign in again"
+        },
+        "PREFLIGHT_BLOCKED": {
+          "title": "Preflight blocked",
+          "action": "Fix the preflight issues and try again"
+        },
+        "PROVIDER_CALL_FAILED": {
+          "title": "Provider call failed",
+          "action": "Try again later or switch models"
+        },
+        "PROVIDER_UNAVAILABLE": {
+          "title": "Provider unavailable",
+          "action": "Try again later or switch models"
+        },
+        "READ_ONLY_DENIED": {
+          "title": "Read-only operation denied",
+          "action": "Check connector permissions"
+        },
+        "SUBAGENT_FORK_SEED_MISSING": {
+          "title": "Subagent fork seed missing",
+          "action": "Start the subagent task again"
+        },
+        "TERMINAL_INVALID_INPUT": {
+          "title": "Invalid terminal input",
+          "action": "Check the input and try again"
+        },
+        "TERMINAL_MOUSE_DISABLED": {
+          "title": "Terminal mouse mode unavailable",
+          "action": "Disable mouse mode and try again"
+        },
+        "WRITE_NOT_ALLOWED": {
+          "title": "Write not allowed",
+          "action": "Check connector write permissions"
         }
       },
       "worktree": {
@@ -29773,7 +29829,8 @@
     "oauthManage": "Manage OAuth apps",
     "mcpConnect": "Connect MCP servers",
     "opsExecute": "Run operations tasks",
-    "voiceStt": "Speech to text"
+    "voiceStt": "Speech to text",
+    "publishSubmit": "Submit content for publishing"
   },
   "apiKeysPage": {
     "title": "My API Keys",

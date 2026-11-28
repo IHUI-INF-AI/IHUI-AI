@@ -9242,6 +9242,62 @@
         "invalid_arguments": {
           "title": "提交的資訊有誤",
           "action": "檢查後重試"
+        },
+        "ACCOUNT_LOOKUP_FAILED": {
+          "title": "帳號查詢失敗",
+          "action": "檢查帳號資訊後重試"
+        },
+        "CAP_CHECK_FAILED": {
+          "title": "能力校驗失敗",
+          "action": "確認帳號權限後重試"
+        },
+        "CURSORIGNORE_DENIED": {
+          "title": "忽略游標被拒絕",
+          "action": "調整游標參數後重試"
+        },
+        "LIST_FAILED": {
+          "title": "列表載入失敗",
+          "action": "稍後重試"
+        },
+        "NO_ACCOUNT": {
+          "title": "未找到帳號",
+          "action": "先綁定帳號"
+        },
+        "NO_PRINCIPAL": {
+          "title": "缺少操作身分",
+          "action": "請重新登入"
+        },
+        "PREFLIGHT_BLOCKED": {
+          "title": "預檢未通過",
+          "action": "按預檢提示修正後重試"
+        },
+        "PROVIDER_CALL_FAILED": {
+          "title": "模型服務呼叫失敗",
+          "action": "稍後重試或切換模型"
+        },
+        "PROVIDER_UNAVAILABLE": {
+          "title": "模型服務不可用",
+          "action": "稍後重試或切換模型"
+        },
+        "READ_ONLY_DENIED": {
+          "title": "只讀操作被拒絕",
+          "action": "檢查連接器權限"
+        },
+        "SUBAGENT_FORK_SEED_MISSING": {
+          "title": "子代理缺少種子",
+          "action": "重新發起子代理任務"
+        },
+        "TERMINAL_INVALID_INPUT": {
+          "title": "終端輸入無效",
+          "action": "檢查輸入後重試"
+        },
+        "TERMINAL_MOUSE_DISABLED": {
+          "title": "終端滑鼠模式不可用",
+          "action": "關閉滑鼠模式後重試"
+        },
+        "WRITE_NOT_ALLOWED": {
+          "title": "不允許寫入",
+          "action": "檢查連接器寫入權限"
         }
       },
       "worktree": {
@@ -29924,7 +29980,8 @@
     "billingRead": "讀取賬單額度",
     "oauthManage": "OAuth 應用管理",
     "mcpConnect": "MCP Server 接入",
-    "opsExecute": "運維操作執行"
+    "opsExecute": "運維操作執行",
+    "publishSubmit": "提交發布內容"
   },
   "apiKeysPage": {
     "title": "我的 API 密鑰",
