@@ -41,19 +41,20 @@
 | 组件本地字号常量 | 126 个 `const *_FONT* = 数字` 改为 `rnType.<档>.size`;保留常量名作为语义别名,数值不再有第二份 |
 | 共享 UI spec | `packages/shared/src/ui/*-spec.ts` 的 `*_FONT_PX` / `*_FONT_SIZE` 数值改为 `rnType.<档>.size`,小程序 `toUnit()` 与 RN 直取继续共用同一 spec |
 | 小程序 | 35 处数字/px 字号改 `taroType.<档>.fontSize`;38 处 rpx 字面量改 `taroType`;53 处字重改 `FONT_WEIGHTS`;1 处 `fontFamily: 'monospace'` 改 `RN_FONT_FAMILIES.mono`;9px / 18rpx 等低于地板的历史值收到 badge |
+| 小程序 CSS | `body/page`、`.btn`、登录 label/input 改 `var(--text-body)`;`.cs-float-*`、社区标题、审批说明、支付/余额金额改对应 `--text-*`;图标/空态/字形选择器按字形盒豁免 |
 | 共享 Taro 样式 | `ChatMessageItem` 等共享屏里的 `'20rpx'/'22rpx'/'24rpx'` 改 `taroType.badge/caption/label.fontSize` |
 
-最终复扫:裸 `fontWeight` / `fontFamily` / `fontStyle` / 数值 `*_FONT*` 常量为 0;裸 `fontSize` 只剩 24 处图标/emoji/头像首字母/装饰符字形盒,均由 style key 或 `@font-glyph` 显式豁免。
+最终复扫:裸 `fontWeight` / `fontFamily` / `fontStyle` / 数值 `*_FONT*` 常量为 0;裸 `fontSize` 与小程序 CSS 裸 `font-size` 只剩 32 处图标/emoji/头像首字母/空态/装饰符字形盒,均由 style key、CSS 选择器或 `@font-glyph` 显式豁免。
 
 ## 4. 门禁 332
 
 新增 `scripts/check-typography-tokens.mjs`(pre-commit 332 / push 332p):
 
 - **射程**:`packages/app/src`、`apps/mobile-rn/src`、`packages/ui-native/src`、`packages/shared/src`、`apps/miniapp-taro/src`。
-- **红**:`fontSize` 裸数值 / `px` / `rpx` 字面量 / `rpx(n)` / `toUnit(n)` / JSX `fontSize={字面量}` / Tailwind 任意 `text-[Npx|Nrpx]`;`const *_FONT* = 数字`;`fontWeight` 数值或 `'bold'`/`'normal'`;`fontFamily` 字符串;`fontStyle` 字符串;`fontSize: rnGeometry.text*`。
+- **红**:`fontSize` 裸数值 / `px` / `rpx` 字面量 / `rpx(n)` / `toUnit(n)` / JSX `fontSize={字面量}` / Tailwind 任意 `text-[Npx|Nrpx]`;`const *_FONT* = 数字`;`fontWeight` 数值或 `'bold'`/`'normal'`;`fontFamily` 字符串;`fontStyle` 字符串;`fontSize: rnGeometry.text*`;小程序 CSS 裸 `font-size: Npx|Nrpx`。
 - **豁免**:图标、emoji、头像首字母、logo、装饰符等字形盒不是文字号阶,按 style key(`glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|close` 等)或 `@font-glyph` 标注豁免;门打印豁免条数,豁免不等于文字排版合规。
-- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;自带 `--self-test` 22 个正反样本。
-- **现读**:`TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 24 glyph-box exemptions, face=worktree)`。
+- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;自带 `--self-test` 27 个正反样本。
+- **现读**:`TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 32 glyph-box exemptions, face=worktree)`。
 - **接线**:`scripts/guardian-runner.mjs` 注册 332/332p;`docs/GATEKEEPERS.md` 增条目与汇总表;根护栏清单重封。
 
 ## 5. 验证
@@ -68,7 +69,7 @@
 | `pnpm --filter @ihui/miniapp-taro typecheck` | 0 |
 | `node scripts/check-typography-tokens.mjs --worktree` | PASS(0 裸值,24 字形豁免) |
 | `node scripts/check-rn-type-floor.mjs --worktree` | 0 低于地板;T2 有档不取档由 3 降到 1 |
-| `GUARDIAN_SELFTEST_ONLY=332 node scripts/guardian-runner.mjs --self-test` | PASS(1/1 门,22 样本) |
+| `GUARDIAN_SELFTEST_ONLY=332 node scripts/guardian-runner.mjs --self-test` | PASS(1/1 门,27 样本) |
 
 ## 6. 边界
 

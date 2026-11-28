@@ -59,7 +59,7 @@ page {
 
 body,
 page {
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 /**
@@ -1044,13 +1044,13 @@ iframe#webpack-dev-server-client-overlay {
 }
 
 .cs-float-icon {
-  font-size: 32rpx;
+  font-size: var(--text-title);
   line-height: 1;
   color: var(--color-cta-foreground);
 }
 
 .cs-float-label {
-  font-size: 20rpx;
+  font-size: var(--text-badge);
   color: var(--color-cta-foreground);
   margin-top: 4rpx;
   line-height: 1;
@@ -1392,7 +1392,7 @@ iframe#webpack-dev-server-client-overlay {
   line-height: 88rpx;
   text-align: center;
   border-radius: var(--radius-md);
-  font-size: 28rpx;
+  font-size: var(--text-body);
   transition: all 0.2s;
   position: relative;
   overflow: hidden;
@@ -1462,7 +1462,7 @@ image {
 }
 
 .login-label {
-  font-size: 28rpx;
+  font-size: var(--text-body);
   font-weight: 500;
   color: var(--color-foreground);
   margin-bottom: 8rpx;
@@ -1477,7 +1477,7 @@ image {
   border: 1rpx solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 0 24rpx;
-  font-size: 28rpx;
+  font-size: var(--text-body);
   color: var(--color-foreground);
   background-color: transparent;
   box-sizing: border-box;

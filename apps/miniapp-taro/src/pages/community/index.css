@@ -442,7 +442,7 @@
 }
 
 .community-agent-list-title {
-  font-size: 20px;
+  font-size: var(--text-heading);
   line-height: 28px;
   font-weight: 600;
   color: var(--color-foreground);

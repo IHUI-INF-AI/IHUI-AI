@@ -43,15 +43,16 @@ const TARGETS = [
   'packages/shared/src',
   'apps/miniapp-taro/src',
 ]
-const FILE_RE = /\.(tsx|ts)$/
+const FILE_RE = /\.(tsx|ts|css)$/
 const EXCLUDE_RE = /(\.d\.ts$|\.test\.|__tests__[/\\]|[/\\]tests?[/\\]|node_modules|[/\\]dist[/\\])/
 const GLYPH_KEY_RE =
-  /(glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|chevron|caret|star|diamond|bullet|mark|close)/i
+  /(glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|chevron|caret|star|diamond|bullet|mark|close|empty)/i
 const RAW_FONT_SIZE =
   /\bfontSize\s*:\s*(?:'(\d+(?:\.\d+)?)(?:px|rpx)?'|"(\d+(?:\.\d+)?)(?:px|rpx)?"|(\d+(?:\.\d+)?)(?![\w.])|\s*rpx\s*\(\s*\d+(?:\.\d+)?\s*\)|\s*toUnit\s*\(\s*\d+(?:\.\d+)?\s*\))/
 const RAW_FONT_SIZE_JSX =
   /\bfontSize\s*=\s*\{\s*(?:'\d+(?:\.\d+)?(?:px|rpx)?'|"\d+(?:\.\d+)?(?:px|rpx)?"|\d+(?:\.\d+)?(?![\w.])|rpx\s*\(|toUnit\s*\()/
 const RAW_TEXT_CLASS = /\btext-\[(\d+(?:\.\d+)?)(px|rpx)\]/
+const RAW_CSS_FONT_SIZE = /\bfont-size\s*:\s*(\d+(?:\.\d+)?)\s*(px|rpx)\s*(?:;|!)/
 const RAW_FONT_WEIGHT =
   /\bfontWeight\s*:\s*(?:'(?:\d{3}|bold|normal|bolder|lighter)'|"(?:\d{3}|bold|normal|bolder|lighter)"|(\d{3})(?![\w.]))/
 const RAW_FONT_FAMILY = /\bfontFamily\s*:\s*(?:'([^']+)'|"([^"]+)")/
@@ -146,6 +147,37 @@ function scanText(rel, text, sink = violations) {
   }
 }
 
+/** CSS 文件的最近规则选择器;跳过 @media/@supports 这类 at-rule。 */
+function cssSelector(rawLines, idx) {
+  for (let i = idx - 1; i >= Math.max(0, idx - 60); i -= 1) {
+    const line = rawLines[i]
+    const brace = line.indexOf('{')
+    if (brace < 0) continue
+    const selector = line.slice(0, brace).trim()
+    if (!selector || selector.startsWith('@')) continue
+    return selector
+  }
+  return null
+}
+
+/** 小程序 CSS:字号只许 var(--text-*);图标/空态/字形选择器按字形盒豁免。 */
+function scanCssText(rel, text, sink = violations) {
+  const rawLines = text.split('\n')
+  const maskedLines = maskComments(text).split('\n')
+  if (rawLines.length !== maskedLines.length) throw new Error(`mask line drift ${rel}`)
+
+  for (let i = 0; i < maskedLines.length; i += 1) {
+    const hit = RAW_CSS_FONT_SIZE.exec(maskedLines[i])
+    if (!hit) continue
+    const selector = cssSelector(rawLines, i)
+    if (selector && GLYPH_KEY_RE.test(selector)) {
+      glyphExempt += 1
+      continue
+    }
+    sink.push({ file: rel, line: i + 1, kind: 'cssFontSize', value: hit[0].trim() })
+  }
+}
+
 // 单门直跑预检:固定样本证明「该红的红、该免的免」，不读仓库文件。
 if (process.argv.includes('--self-test')) {
   const cases = [
@@ -182,8 +214,24 @@ if (process.argv.includes('--self-test')) {
       console.error(`SELF_TEST=FAIL case=${c.name} want=${c.want} got=${sink.length} ${JSON.stringify(sink)}`)
     }
   }
+  const cssCases = [
+    { name: 'css raw px', text: '.btn {\n  font-size: 14px;\n}', want: 1 },
+    { name: 'css raw rpx', text: '.btn {\n  font-size: 28rpx;\n}', want: 1 },
+    { name: 'css token', text: '.btn {\n  font-size: var(--text-body);\n}', want: 0 },
+    { name: 'css glyph', text: '.empty-icon {\n  font-size: 80rpx;\n}', want: 0 },
+    { name: 'css state glyph', text: '.ihui-state-glyph {\n  font-size: 52rpx;\n}', want: 0 },
+  ]
+  for (const c of cssCases) {
+    const sink = []
+    glyphExempt = 0
+    scanCssText('self-test.css', c.text, sink)
+    if (sink.length !== c.want) {
+      bad += 1
+      console.error(`SELF_TEST=FAIL case=${c.name} want=${c.want} got=${sink.length} ${JSON.stringify(sink)}`)
+    }
+  }
   if (bad) process.exit(1)
-  console.log(`SELF_TEST=PASS (${cases.length} cases)`)
+  console.log(`SELF_TEST=PASS (${cases.length + cssCases.length} cases)`)
   process.exit(0)
 }
 
@@ -237,7 +285,11 @@ function main() {
       unjudged.push(rel)
       continue
     }
-    scanText(rel, text)
+    if (rel.endsWith('.css')) {
+      if (rel.startsWith('apps/miniapp-taro/')) scanCssText(rel, text)
+    } else {
+      scanText(rel, text)
+    }
   }
   if (unjudged.length > 0) {
     console.error(`TYPOGRAPHY_TOKEN=UNDETERMINED (${unjudged.length} files unreadable, face=${face})`)

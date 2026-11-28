@@ -240,7 +240,7 @@
 .tac-override-desc {
   display: block;
   margin-top: var(--spacing-2xs);
-  font-size: 18rpx;
+  font-size: var(--text-badge);
   line-height: 26rpx;
   color: var(--color-muted-foreground);
 }
