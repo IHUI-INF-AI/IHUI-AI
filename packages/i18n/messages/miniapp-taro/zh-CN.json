@@ -4652,7 +4652,8 @@
     "hrLeave": "我的请假",
     "hrPayroll": "工资条",
     "settingsAppearance": "外观与排版",
-    "appsStudio": "AI 应用台"
+    "appsStudio": "AI 应用台",
+    "publishAiDraft": "AI 出稿"
   },
   "accountPool": {
     "title": "个人号池",
@@ -5469,7 +5470,10 @@
     "notFound": "消息不存在或已删除",
     "from": "发件人",
     "createdAt": "时间",
-    "loadFailed": "加载消息详情失败"
+    "viewSession": "查看会话",
+    "loadFailed": "加载消息详情失败",
+    "copy": "复制",
+    "copied": "已复制"
   },
   "messageDirect": {
     "empty": "暂无私信",
@@ -6984,7 +6988,14 @@
     "loadFailed": "加载智能体详情失败",
     "price": "价格",
     "rating": "评分",
-    "uses": "使用次数"
+    "uses": "使用次数",
+    "cozeTitle": "上游能力",
+    "cozePrologue": "开场白",
+    "cozeSuggested": "建议问题",
+    "cozePlugins": "插件",
+    "cozeWorkflows": "工作流",
+    "cozeKnowledge": "知识库",
+    "cozeShortcuts": "快捷指令"
   },
   "articleDetail": {
     "loadFailed": "加载文章失败",
@@ -7067,7 +7078,9 @@
     "title": "消息",
     "type": {
       "course": "课程",
-      "order": "订单"
+      "order": "订单",
+      "social": "社交",
+      "system": "系统"
     }
   },
   "modelEdit": {
@@ -7463,7 +7476,7 @@
   "devices": {
     "title": "设备管理",
     "pairTitle": "配对码",
-    "pairHint": "只给没有登录态的机器用(纯命令行 / 服务器):在目标机器执行 ihui device pair <码>。本机桌面端不需要配对码,点上方「一键启用」即可。",
+    "pairHint": "只给没有登录态的机器用(纯命令行 / 服务器):在目标机器执行 ihui device pair 「码」。本机桌面端不需要配对码,点上方「一键启用」即可。",
     "pairGenerate": "生成配对码",
     "pairRegenerate": "重新生成",
     "pairFailed": "配对码生成失败",

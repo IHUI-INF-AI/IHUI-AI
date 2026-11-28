@@ -16,7 +16,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps } from '@ihui/types'
 import { Star } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabActive: { backgroundColor: tk.brand.cta },
     tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
+    tabTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     separator: { height: 12 },
     footer: { alignItems: 'center', paddingVertical: rnSpacing.lg },

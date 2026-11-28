@@ -7,7 +7,8 @@ import { StyleSheet, Text, TouchableOpacity, View, FlatList, RefreshControl } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -200,7 +201,13 @@ export function BankCardScreen({
             testID="bank-card-form-default"
           >
             <View style={[styles.toggleBox, formDefault ? styles.toggleBoxOn : null]}>
-              {formDefault ? <Text style={styles.toggleCheck}>✓</Text> : null}
+              {formDefault ? (
+                <Check
+                  size={rnType.badge.size}
+                  color={styles.toggleBoxOnText.color}
+                  strokeWidth={3}
+                />
+              ) : null}
             </View>
             <Text style={styles.toggleLabel}>{t('bankCard.formDefault')}</Text>
           </TouchableOpacity>
@@ -395,7 +402,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     toggleBoxOn: { borderColor: tk.brand.cta, backgroundColor: tk.brand.cta },
-    toggleCheck: { fontSize: rnType.badge.size, color: tk.brand.ctaForeground },
+    // R3 配对成文:toggleBoxOn 的前景档(Check 图标 color 从此条目取值)
+    toggleBoxOnText: { color: tk.brand.ctaForeground },
     toggleLabel: { fontSize: rnType.body.size, color: tk.text.primary },
     formError: { fontSize: rnType.body.size, color: tk.danger.deepText },
     formActions: {
@@ -449,7 +457,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: rnCssLight.white45,
+      borderColor: 'rgba(255,255,255,0.45)',
     },
     badgeText: { fontSize: rnType.badge.size, color: tk.surface.light },
     cardNumber: {
@@ -476,13 +484,13 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
     },
     actionBtn: { paddingVertical: rnSpacing['2xs'] },
-    actionText: { fontSize: rnType.body.size, color: rnCssLight.white90 },
+    actionText: { fontSize: rnType.body.size, color: 'rgba(255,255,255,0.9)' },
     actionDeleteText: { fontSize: rnType.body.size, color: tk.danger.light },
     confirmBox: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: rnCssLight.white12,
+      backgroundColor: 'rgba(255,255,255,0.12)',
       gap: rnSpacing.sm,
     },
     confirmText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },

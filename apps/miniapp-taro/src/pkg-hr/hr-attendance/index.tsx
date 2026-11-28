@@ -10,15 +10,17 @@
 // POST /hr-attendance/attendance/check-in)、上海业务日口径、状态词条与空态全部与 RN 同源。
 // 鉴权就绪由 AuthReadyGate 承接(壳挂载即取数,等冷启动鉴权落定再放行)。
 import AuthReadyGate from '@/components/AuthReadyGate'
-import ThemeRoot from '@/components/ThemeRoot'
+import RnShellPage from '@/components/RnShellPage'
 import HrAttendanceScreenShell from '@rn-shells/HrAttendanceScreen'
 
+// RN 壳自带页内 header(BackChevron + 标题)⇒ 页面必须 custom nav,否则原生导航栏 +
+// 页内 header 会出双头;RnShellPage 只补状态栏顶距,不替代 RN 的安全区。
 export default function Page() {
   return (
-    <ThemeRoot>
+    <RnShellPage>
       <AuthReadyGate>
         <HrAttendanceScreenShell />
       </AuthReadyGate>
-    </ThemeRoot>
+    </RnShellPage>
   )
 }

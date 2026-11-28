@@ -4,6 +4,7 @@
 
 // 镜像 packages/app/src/features/course-tab/CourseTabScreen.tsx(经 RN 壳 CourseScreenView 承载)
 import { useRouter, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
+import AuthReadyGate from '@/components/AuthReadyGate'
 import ThemeRoot from '@/components/ThemeRoot'
 import { CourseScreenView } from '@rn-shells/CourseScreen'
 import { t } from '@/i18n'
@@ -30,7 +31,9 @@ export default function CourseList() {
 
   return (
     <ThemeRoot className="min-h-screen bg-background flex flex-col">
-      <CourseScreenView initialKeyword={initialKeyword} showTabBar={false} />
+      <AuthReadyGate>
+        <CourseScreenView initialKeyword={initialKeyword} showTabBar={false} />
+      </AuthReadyGate>
     </ThemeRoot>
   )
 }

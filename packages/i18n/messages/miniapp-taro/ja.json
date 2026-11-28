@@ -4652,7 +4652,8 @@
     "hrLeave": "自分の休暇",
     "hrPayroll": "給与明細",
     "settingsAppearance": "外観とタイポグラフィ",
-    "appsStudio": "AI アプリスタジオ"
+    "appsStudio": "AI アプリスタジオ",
+    "publishAiDraft": "AI ドラフト"
   },
   "accountPool": {
     "title": "マイアカウントプール",
@@ -5466,7 +5467,10 @@
     "notFound": "メッセージが見つからないか、削除されました",
     "from": "送信者",
     "createdAt": "時間",
-    "loadFailed": "メッセージ詳細の読み込みに失敗"
+    "viewSession": "会話を表示",
+    "loadFailed": "メッセージ詳細の読み込みに失敗",
+    "copy": "コピー",
+    "copied": "コピー済み"
   },
   "messageDirect": {
     "empty": "ダイレクトメッセージなし",
@@ -6981,7 +6985,14 @@
     "loadFailed": "エージェント詳細の読み込みに失敗",
     "price": "価格",
     "rating": "評価",
-    "uses": "利用回数"
+    "uses": "利用回数",
+    "cozeTitle": "上流機能",
+    "cozePrologue": "開始メッセージ",
+    "cozeSuggested": "候補質問",
+    "cozePlugins": "プラグイン",
+    "cozeWorkflows": "ワークフロー",
+    "cozeKnowledge": "ナレッジ",
+    "cozeShortcuts": "ショートカット"
   },
   "articleDetail": {
     "loadFailed": "記事の読み込みに失敗",
@@ -7064,7 +7075,9 @@
     "title": "メッセージ",
     "type": {
       "course": "コース",
-      "order": "注文"
+      "order": "注文",
+      "social": "ソーシャル",
+      "system": "システム"
     }
   },
   "modelEdit": {
@@ -7463,7 +7476,7 @@
   "devices": {
     "title": "デバイス管理",
     "pairTitle": "ペアリングコード",
-    "pairHint": "ログイン状態のないマシン(CLI / サーバー)専用です。対象マシンで ihui device pair <コード> を実行してください。この PC のデスクトップアプリはコード不要で、上の「ワンクリック有効化」を押すだけです。",
+    "pairHint": "ログイン状態のないマシン(CLI / サーバー)専用です。対象マシンで ihui device pair 「コード」 を実行してください。この PC のデスクトップアプリはコード不要で、上の「ワンクリック有効化」を押すだけです。",
     "pairGenerate": "コードを生成",
     "pairRegenerate": "再生成",
     "pairFailed": "コードの生成に失敗しました",

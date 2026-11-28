@@ -8,7 +8,7 @@ import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentMarketScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import {
   EmptyState,
@@ -59,10 +59,14 @@ export function AgentMarketScreen({
 
   return (
     <View style={styles.container}>
-      {showBack ? (
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      ) : null}
-      <Text style={styles.title}>{t('agentMarket.title')}</Text>
+      {/* 2026-11-28:返回键与大标题包回同一 header row(与 Wallet/AgentChat/ProfileEdit 页头惯例一致;
+          原先缩进显示 BackChevron 从 header View 里掉出,孤行返回箭头 + 标题下移) */}
+      <View style={styles.header}>
+        {showBack ? (
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        ) : null}
+        <Text style={styles.title}>{t('agentMarket.title')}</Text>
+      </View>
       <View style={styles.searchRow}>
         <TextField
           colorScheme={colorScheme}
@@ -120,6 +124,12 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: rnSpacing.md,
+      gap: rnSpacing.md,
     },
     btnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
     title: {

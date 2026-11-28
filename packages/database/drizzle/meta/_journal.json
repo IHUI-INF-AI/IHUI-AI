@@ -3170,21 +3170,21 @@
     {
       "version": "7",
       "idx": 456,
-      "when": 1795395600000,
+      "when": 1795484100000,
       "tag": "20261123090000_ai_model_chat_history_pinned",
       "breakpoints": true
     },
     {
       "version": "7",
       "idx": 457,
-      "when": 1795406400000,
+      "when": 1795484400000,
       "tag": "20261123120000_ai_model_chat_history_folder",
       "breakpoints": true
     },
     {
       "version": "7",
       "idx": 458,
-      "when": 1795406400000,
+      "when": 1795484700000,
       "tag": "20261123140000_ai_model_chat_history_title",
       "breakpoints": true
     },
@@ -3205,21 +3205,21 @@
     {
       "version": "7",
       "idx": 461,
-      "when": 1795417200000,
+      "when": 1795496600000,
       "tag": "20261123170000_fin_filing_return",
       "breakpoints": true
     },
     {
       "version": "7",
       "idx": 462,
-      "when": 1795489054875,
+      "when": 1795496700000,
       "tag": "0456_fin_gap_close",
       "breakpoints": true
     },
     {
       "version": "7",
       "idx": 463,
-      "when": 1795490031597,
+      "when": 1795496800000,
       "tag": "0457_hr_gap_close",
       "breakpoints": true
     },
@@ -3368,6 +3368,62 @@
       "version": "7",
       "when": 1795585800003,
       "tag": "20261126235000_guard_token_price_floor",
+      "breakpoints": true
+    },
+    {
+      "idx": 491,
+      "version": "7",
+      "when": 1795585800004,
+      "tag": "20261127120000_ai_cost_idempotency_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 492,
+      "version": "7",
+      "when": 1795585800005,
+      "tag": "20261128030000_agents_coze_full_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 493,
+      "version": "7",
+      "when": 1795835100000,
+      "tag": "20261128100000_publish_api_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 494,
+      "version": "7",
+      "when": 1795837200000,
+      "tag": "20261128120000_publish_api_usage_pricing",
+      "breakpoints": true
+    },
+    {
+      "idx": 495,
+      "version": "7",
+      "when": 1795840800000,
+      "tag": "20261128140000_skill_market_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 496,
+      "version": "7",
+      "when": 1795845600000,
+      "tag": "20261128160000_skill_market_refund",
+      "breakpoints": true
+    },
+    {
+      "idx": 497,
+      "version": "7",
+      "when": 1795852800000,
+      "tag": "20261128180000_skill_market_settlement",
+      "breakpoints": true
+    },
+    {
+      "idx": 498,
+      "version": "7",
+      "when": 1795860000000,
+      "tag": "20261128200000_skill_market_refund_requests",
       "breakpoints": true
     }
   ]

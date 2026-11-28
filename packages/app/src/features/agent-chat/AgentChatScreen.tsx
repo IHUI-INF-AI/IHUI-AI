@@ -9,7 +9,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
     msgUser: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },
     msgAssistant: { alignSelf: 'flex-start', backgroundColor: tk.surface.card },
     msgText: { fontSize: rnType.title.size },
-    msgTextUser: { color: tk.surface.light },
+    msgTextUser: { color: tk.brand.ctaForeground },
     msgTextAssistant: { color: tk.text.primary },
     inputRow: {
       flexDirection: 'row',
@@ -205,7 +205,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    sendBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    sendBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     /** 停止钮底是 surface.muted(不是 brand.cta):共用 sendBtnText 会让白字压浅灰/同深灰,故单列一档。 */
     stopBtnText: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     sendError: {

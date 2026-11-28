@@ -4652,7 +4652,8 @@
     "hrLeave": "My leave",
     "hrPayroll": "Payslips",
     "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio"
+    "appsStudio": "AI app studio",
+    "publishAiDraft": "AI Draft"
   },
   "accountPool": {
     "title": "My Account Pool",
@@ -5466,7 +5467,10 @@
     "notFound": "Message not found or deleted",
     "from": "From",
     "createdAt": "Time",
-    "loadFailed": "Failed to load message"
+    "viewSession": "View conversation",
+    "loadFailed": "Failed to load message",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "messageDirect": {
     "empty": "No direct messages",
@@ -6981,7 +6985,14 @@
     "loadFailed": "Failed to load agent details",
     "price": "Price",
     "rating": "Rating",
-    "uses": "Uses"
+    "uses": "Uses",
+    "cozeTitle": "Upstream capabilities",
+    "cozePrologue": "Prologue",
+    "cozeSuggested": "Suggested questions",
+    "cozePlugins": "Plugins",
+    "cozeWorkflows": "Workflows",
+    "cozeKnowledge": "Knowledge",
+    "cozeShortcuts": "Shortcut commands"
   },
   "articleDetail": {
     "loadFailed": "Failed to load article",
@@ -7064,7 +7075,9 @@
     "title": "Messages",
     "type": {
       "course": "Course",
-      "order": "Order"
+      "order": "Order",
+      "social": "Social",
+      "system": "System"
     }
   },
   "modelEdit": {
@@ -7463,7 +7476,7 @@
   "devices": {
     "title": "Devices",
     "pairTitle": "Pairing code",
-    "pairHint": "Only for machines without a signed-in session (CLI / server): run ihui device pair <code> on that machine. The desktop app on this computer does not need a code — click “Enable” above.",
+    "pairHint": "Only for machines without a signed-in session (CLI / server): run ihui device pair CODE on that machine. The desktop app on this computer does not need a code — click “Enable” above.",
     "pairGenerate": "Generate code",
     "pairRegenerate": "Regenerate",
     "pairFailed": "Failed to generate code",

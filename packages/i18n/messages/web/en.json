@@ -1001,7 +1001,40 @@
       "subtitle": "Manage all platform agents",
       "title": "Agent Management",
       "total": "Total {total}",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "coze": {
+        "title": "Coze upstream config",
+        "coverageTitle": "Coze coverage",
+        "coverageSubtitle": "Field-by-field audit of the real upstream config for 116 bots",
+        "syncOne": "Sync this bot",
+        "syncSuccess": "Synced ({status})",
+        "batchSync": "Sync {count}",
+        "batchResult": "Sync complete: synced {synced}, partial {partial}, failed {errors}, upstream removed {notFound}",
+        "totalBots": "Total bots",
+        "fieldCoverage": "Field coverage",
+        "variablesCoverage": "{rows} variables / {bots} bots",
+        "lastSyncedAt": "Last synced",
+        "batchHint": "Default batch {size}, max {max}, concurrency {concurrency}",
+        "credentialsConfigured": "Credential configured: {envName}",
+        "credentialsMissing": "No Coze credential; batch sync returns 503",
+        "prompt": "Prompt",
+        "model": "Model parameters",
+        "onboarding": "Prologue & suggested questions",
+        "capabilities": "Plugins / workflows / knowledge / commands",
+        "metadata": "Bot metadata",
+        "variables": "Variables",
+        "publicProjection": "Public capability projection",
+        "snapshots": "Snapshots",
+        "rawConfig": "Raw BotInfo",
+        "noVariables": "No upstream variables",
+        "noSnapshots": "No snapshots",
+        "status_synced": "Synced",
+        "status_partial": "Partial",
+        "status_error": "Error",
+        "status_not_found": "Deleted upstream",
+        "status_skipped_no_token": "No credential",
+        "status_never": "Never synced"
+      }
     },
     "agreements": {
       "colActions": "Actions",
@@ -6095,13 +6128,252 @@
       "usersActive": "Active Users",
       "usersNewToday": "New Today",
       "usersRegistered": "Registered",
-      "wsConnections": "WS Connections"
+      "wsConnections": "WS Connections",
+      "durationSecs": "{s} sec",
+      "durationDaysOnly": "{d}d",
+      "durationHoursOnly": "{h}h",
+      "unitPv": "PV",
+      "visitHourlyPv": "Hourly PV",
+      "visitHourlyUv": "Hourly UV",
+      "unitUser": "users",
+      "edgeSparkName": "Edge Nodes",
+      "srcEdge": "Edge Source",
+      "exitDutyMode": "Exit Duty Mode",
+      "dutyMode": "Duty Mode",
+      "noDiskData": "No disk data",
+      "noScrapeTargets": "No scrape targets",
+      "firingRowsSplit": "{total} total, showing {shown}",
+      "moreActiveAlerts": "{count} more active alerts",
+      "moreRecentAlerts": "{count} more recent alerts",
+      "usersVip": "VIP Users",
+      "usersTrader": "Traders",
+      "usersInvited": "Invited Signups",
+      "usersInvited7d": "Invited (7d)",
+      "activeUsers7d": "Active (7d)",
+      "levelDistTitle": "Level Distribution",
+      "level0": "Level 0",
+      "level1": "Level 1",
+      "level2": "Level 2",
+      "level3": "Level 3",
+      "userGrowth14d": "User Growth 14d",
+      "signInTitle": "Sign In",
+      "signInToday": "Signed In Today",
+      "signInUnsigned": "Unsigned In",
+      "signInStreak": "Max Streak",
+      "unitDay": "days",
+      "signInReward": "Today Rewards",
+      "unitPoint": "pts",
+      "signIn7d": "Sign In 7d",
+      "noSignIn7d": "No Data",
+      "panelEdge": "Edge Network",
+      "edgeUpdatedAgo": "Updated {ago} ago",
+      "edgeHeadlineMs": "Latency (ms)",
+      "edgeHeadlineHit": "Hit Rate",
+      "edgeStatP50": "P50",
+      "edgeStatP95": "P95",
+      "edgeStatWorst": "Worst",
+      "edgeStatSamples": "Samples",
+      "edgeControlLeg": "Edge Control Leg",
+      "edgeSparkTitle": "Edge Traffic Trend",
+      "edgeNoSeries": "No data",
+      "panelTrafficRobot": "Traffic & Bots",
+      "trafficAggAge": "{ago} ago",
+      "pv24h": "24h PV",
+      "uv24h": "24h UV",
+      "humanPv": "Human PV",
+      "botPv": "Bot PV",
+      "pv1h": "1h PV",
+      "uv1h": "1h UV",
+      "trafficTruncated": "Data truncated",
+      "familyBreakdown": "IP Family Breakdown",
+      "moreFamilies": "{count} more",
+      "noTrafficData": "No traffic data",
+      "panelPageUsage": "Page Usage",
+      "onlineNow": "{count} online",
+      "pv5mNow": "{count} PV in 5m",
+      "pageUsageScope": "Scope",
+      "scopePublic": "Public",
+      "scopeAdmin": "Admin",
+      "scopeAuth": "Auth Required",
+      "pageUsageTop": "Top Pages",
+      "avgDwellSec": "Avg. Dwell (s)",
+      "pageUsageNoData": "No page data",
+      "panelHourlyVisits": "Hourly Visits",
+      "hourlyVisitWindow": "Last 24h",
+      "panelPlatforms": "Platforms",
+      "platformNoData": "No platform data",
+      "platformRn": "Native App",
+      "platformMp": "Mini Program",
+      "platformEx": "Extension",
+      "platformWeb": "Web",
+      "platformNever": "No visits in 90d",
+      "platformQuiet": "No traffic",
+      "panelAudience": "Audience",
+      "audienceTotal": "{count} Active Users",
+      "audienceNew": "New",
+      "audienceReturning": "Returning",
+      "audienceRevisitRate": "Revisit Rate",
+      "panelSessionQuality": "Session Quality",
+      "sessionQualitySessions": "{count} Sessions",
+      "sessionQualitySinglePage": "Single Page Sessions",
+      "sessionQualityAvgPv": "Avg. PV",
+      "sessionQualityDepth": "Session Quality · Depth",
+      "sessionDepth1": "1",
+      "sessionDepth23": "2-3",
+      "sessionDepth47": "4-7",
+      "sessionDepth8Plus": "8+",
+      "sessionQualityNoData": "No Data",
+      "sessionQualityEntryTop": "Session Quality · Entry",
+      "sessionQualityExitTop": "Session Quality · Exit",
+      "panelEngagement": "Engagement",
+      "engagementAvgStay": "Avg Stay",
+      "engagementEvents": "Events",
+      "engagementClicks": "Clicks",
+      "engagementNoData": "No Data",
+      "panelVisitSource": "Visit Source",
+      "visitSourceTotal": "{count} views total",
+      "visitSourceBuckets": "Source Buckets",
+      "visitSourceLocal": "Local",
+      "visitSourceInternal": "Internal",
+      "visitSourceExternal": "External",
+      "visitSourceDirect": "Direct",
+      "visitSourceHosts": "Hosts",
+      "visitSourceNoData": "No Data",
+      "poolBlockedAccounts": "Blocked Accounts in Pool",
+      "poolBlockedExpiredHint": "{count} blocked accounts expired",
+      "accountRefreshAge": "Account Refresh Age",
+      "poolLatestRefreshHint": "Last refreshed {ago} ago",
+      "poolRefreshBudgetHint": "Refresh cycle: {days} days",
+      "poolProviderKeyTitle": "Provider Key",
+      "noPoolRows": "No pool data",
+      "poolProviderAccountTitle": "Provider Account",
+      "panelUptime": "Uptime",
+      "footerDataAge": "Data updated {duration} ago",
+      "panelVisitTransition": "Visit Transition",
+      "visitTransitionMoves": "{count} moves",
+      "visitTransitionTop": "Top Paths",
+      "visitTransitionNoData": "No data",
+      "panelRelayPool": "Relay Pool",
+      "poolStale": "Stale",
+      "poolKey": "Keys",
+      "poolKeySchedulable": "Schedulable Keys",
+      "poolKeyAbnormal": "Abnormal Keys",
+      "poolKeyAbnormalHint": "{count} recoverable",
+      "poolBalanceLow": "Low Balance",
+      "poolRowsUnclassified": "Unclassified",
+      "poolAccount": "Accounts",
+      "poolHealthHealthy": "Healthy",
+      "poolHealthDegraded": "Degraded",
+      "poolHealthDown": "Down",
+      "poolHealthUnknown": "Unknown",
+      "poolAccountSchedulable": "Schedulable Accounts",
+      "poolTokenExpiry": "Earliest Token Expiry",
+      "expired": "Expired",
+      "poolTokenExpiryScope": "Earliest expiry",
+      "poolExpiring24h": "Expiring within 24h"
     },
     "smsOperations": {
       "send": {
         "dryRunPassed": "{channel} <badge>dry run</badge> passed (not sent)",
         "confirmLabel": "Enter <code>{word}</code> to confirm",
         "broadcastSummary": "{total} total: <ok>{sent} sent</ok>, <bad>{failed} failed</bad>, {suppressed} suppressed"
+      },
+      "log": {
+        "colSendTime": "Send Time",
+        "exportFileName": "SMS Logs",
+        "exported": "Exported {count} records",
+        "allStatuses": "All Statuses",
+        "exportLimitHint": "Export up to {limit}",
+        "totalCount": "Total: {count}",
+        "loadFailed": "Load failed",
+        "empty": "No data",
+        "pagination": "Page {page} of {size}, total {total}"
+      },
+      "field": {
+        "channel": "Channel",
+        "category": "Category",
+        "template": "Template",
+        "templateId": "Template ID",
+        "phone": "Phone",
+        "status": "Status",
+        "reason": "Reason",
+        "bizType": "Business Type",
+        "bizId": "Business ID",
+        "time": "Time",
+        "number": "Number",
+        "phoneInvalid": "Invalid phone number",
+        "usage": "Usage",
+        "fallbackContent": "Fallback Content",
+        "source": "Source",
+        "rawReply": "Raw Reply",
+        "updateTime": "Update Time"
+      },
+      "pager": {
+        "loading": "Loading",
+        "prev": "Previous",
+        "next": "Next"
+      },
+      "page": {
+        "title": "SMS Operations",
+        "loadingStatus": "Loading...",
+        "tabStatus": "Status",
+        "tabSend": "Send",
+        "tabLogs": "Logs",
+        "tabUnsubscribes": "Unsubscribes"
+      },
+      "status": {
+        "cardCurrentChannel": "Current Channel",
+        "autoModeHint": "Auto Mode Hint",
+        "signName": "Signature Name",
+        "signReview": "Signature Review",
+        "signId": "Signature ID",
+        "region": "Region",
+        "codeTemplate": "Code Template",
+        "codeTemplateColumn": "Code Template Column",
+        "notifyTemplate": "Notification Template",
+        "noNotifyTemplateHint": "No Notification Template Configured",
+        "cardCallbackCompliance": "Callback & Compliance",
+        "callbackToken": "Callback Token",
+        "callbackIpAllowlist": "Callback IP Allowlist",
+        "unsubscribeFailClosed": "Unsubscribe Fail-Closed",
+        "marketingSwitch": "Marketing Switch",
+        "callbackPath": "Callback Path",
+        "marketingWindow": "Marketing Window",
+        "cardRateLimit": "Rate Limit",
+        "noticePerNumber": "Notification: Per Number",
+        "perHourPerDay": "{hourly}/hr · {daily}/day",
+        "marketingPerNumber": "Marketing: Per Number",
+        "perDayPerMonth": "{daily}/day · {monthly}/month",
+        "marketingGlobalDailyCap": "Marketing: Global Daily Cap",
+        "perDay": "{count}/day",
+        "broadcastLimit": "Broadcast Limit",
+        "countUnit": "{count}",
+        "unsubscribeCount": "Unsubscribe Count",
+        "cardTemplateMatrix": "Card Template Matrix",
+        "reviewSource": "Reviewed at {time}",
+        "reviewUnavailableWithCode": "Review unavailable ({code})",
+        "reviewUnavailable": "Review unavailable",
+        "colEnvKey": "Environment Key",
+        "colTencentTemplateId": "Tencent Template ID",
+        "colBackfilled": "Backfilled",
+        "colReviewStatus": "Review Status",
+        "colReviewReply": "Review Reply"
+      },
+      "provider": {
+        "tencent": "Tencent Cloud",
+        "aliyun": "Aliyun",
+        "proxy": "Proxy"
+      },
+      "unsub": {
+        "addedToast": "Unsubscribe added",
+        "restoredToast": "Unsubscribe restored",
+        "restore": "Restore Unsubscribe",
+        "restoreDesc": "Restore unsubscribe status for {phone}?",
+        "reasonPlaceholder": "Enter unsubscribe reason",
+        "addToList": "Add to Blocklist",
+        "listSummary": "Total {total}, Page {page} / {totalPages}",
+        "empty": "No unsubscribes yet",
+        "restoreAction": "Restore"
       }
     }
   },
@@ -7268,7 +7540,17 @@
     "viewPermissionExample": "View Permission Example",
     "vipExclusive": "VIP Exclusive",
     "config": "Configuration",
-    "dispatchSubagent": "Dispatch Subagent"
+    "dispatchSubagent": "Dispatch Subagent",
+    "coze": {
+      "title": "Upstream capabilities",
+      "prologue": "Prologue",
+      "suggested": "Suggested questions",
+      "plugins": "Plugins",
+      "workflows": "Workflows",
+      "knowledge": "Knowledge",
+      "shortcuts": "Shortcut commands",
+      "multiAgent": "Multi-agent"
+    }
   },
   "agentRuntimePanel": {
     "resumeUnavailable": "Unable to resume this run",
@@ -7732,7 +8014,10 @@
             "cause": {
               "streaming": "The reply is still generating, so the queue order is locked for now",
               "emptyQueue": "There are no queued messages left to undo",
-              "runtimeNoInterject": "This runtime has no interjection support; the message stays in the queue"
+              "runtimeNoInterject": "This runtime has no interjection support; the message stays in the queue",
+              "queueChanged": "The queue changed concurrently, so the current order is stale",
+              "controlCommand": "Control commands can't be injected into a running turn; the message stays queued",
+              "awaitingApproval": "A risky action is awaiting approval; interjection waits until you decide"
             }
           },
           "blocked": {
@@ -7745,7 +8030,8 @@
           },
           "outcome": {
             "deferred": "Message not sent; it is kept in the queue",
-            "failed": "Message failed to send; please retry"
+            "failed": "Message failed to send; please retry",
+            "sent": "Message sent"
           },
           "reorderAria": "Drag to reorder queued messages; use the up and down arrow keys while focused"
         }
@@ -7812,7 +8098,7 @@
           "hour": "h",
           "minute": "m"
         },
-        "degradeHint": "Your free tier is still available. Switch to a free model to continue — no top-up needed",
+        "degradeHint": "Your free tier is still available. Switch to a free model to continue — no top-up needed. View usage details at <link>/models/usage</link>",
         "ariaLabel": "Quota ownership and suggested actions"
       },
       "moveToWorktree": {
@@ -8681,6 +8967,30 @@
           "title": "Too many media files",
           "action": "Reduce attachments and retry"
         },
+        "MEMORY_DREAM_FAILED": {
+          "title": "Memory consolidation failed",
+          "action": "Try again later"
+        },
+        "MEMORY_FORGET_FAILED": {
+          "title": "Memory cleanup failed",
+          "action": "Try again later"
+        },
+        "MEMORY_PROCEDURAL_SAVE_FAILED": {
+          "title": "Failed to save tool-usage memory",
+          "action": "Try again later"
+        },
+        "MEMORY_RECALL_FAILED": {
+          "title": "Memory recall failed",
+          "action": "Try again later"
+        },
+        "MEMORY_SAVE_FAILED": {
+          "title": "Failed to save memory",
+          "action": "Try again later"
+        },
+        "MEMORY_TOPICS_FAILED": {
+          "title": "Failed to generate memory topics",
+          "action": "Try again later"
+        },
         "MISSING_DATA": {
           "title": "Required parameters are missing",
           "action": "Fill them in and retry"
@@ -9280,10 +9590,34 @@
       "targetPlaceholder": "e.g. Top high school, 985 university"
     },
     "options": {
-      "classLevel": "Excellent (Top 10%)",
-      "difficulty": "Chinese Reading",
-      "obstacle": "Poor Focus",
-      "school": "Key Middle School"
+      "classLevel": [
+        "Excellent (top 10% of class)",
+        "Good (10–30%)",
+        "Average (30–70%)",
+        "Below average (bottom 30%)"
+      ],
+      "difficulty": [
+        "Chinese reading comprehension",
+        "English listening and speaking",
+        "Math calculation",
+        "Physics concepts",
+        "Chemistry memorization",
+        "Humanities recitation"
+      ],
+      "obstacle": [
+        "Lack of focus",
+        "Poor time management",
+        "Ineffective study methods",
+        "Low motivation",
+        "Exam anxiety",
+        "Family environment"
+      ],
+      "school": [
+        "Top-tier secondary school",
+        "Standard secondary school",
+        "International school",
+        "Private school"
+      ]
     },
     "result": {
       "failed": "AI analysis failed",
@@ -9434,7 +9768,7 @@
       "createDraftPullRequest": "Create Draft PR",
       "createDraftPullRequestOk": "Draft PR created",
       "createDraftPullRequestFailed": "Failed to create Draft PR",
-      "overflowMenu": "More options",
+      "overflowMenu": "Panel menu",
       "groupPanel": "Panel",
       "groupTools": "Tools",
       "groupSession": "Session"
@@ -9563,7 +9897,8 @@
       "noIntegration": "No integration",
       "running": "Running",
       "exited": "Exited",
-      "links": "Links"
+      "links": "Links",
+      "title": "Terminal"
     },
     "pictureInPicture": {
       "autoMonitor": "Auto-monitor new sessions",
@@ -9995,7 +10330,18 @@
       "datePublished": "2026-07-26",
       "description": "IHUI AI News: aggregating 41 authoritative sources (Weibo/Zhihu/36Kr/HackerNews/TechCrunch/OpenAI Blog/Arxiv, etc.), auto-collected every 6 hours, with real-time category tags (models/products/industry/papers) and trend signals.",
       "headline": "AI News · Real-time Aggregation",
-      "keywords": "AI News"
+      "keywords": [
+        "AI news",
+        "large language models",
+        "OpenAI",
+        "GPT",
+        "Claude",
+        "Hacker News",
+        "TechCrunch",
+        "arXiv",
+        "trend signals",
+        "IHUI AI"
+      ]
     },
     "compare": {
       "capabilityOverlay": "Capability Radar Overlay",
@@ -10402,6 +10748,7 @@
       "tasks": "Tasks",
       "progress": "Progress",
       "agents": "Agents",
+      "coze": "Coze agents",
       "background": "Background",
       "swarm": "Swarm",
       "orchestration": "Orchestration",
@@ -10422,6 +10769,34 @@
       "agenttasks": "Agent Runs",
       "unified": "Task Hub",
       "atomicrollback": "Full-stack Rollback"
+    },
+    "coze": {
+      "title": "Coze agents",
+      "hint": "Pick a synced community agent and test it with a real message.",
+      "searchPlaceholder": "Search agents",
+      "loading": "Loading…",
+      "loadFailed": "Failed to load agents",
+      "empty": "No synced Coze agents",
+      "switch": "Switch",
+      "loadingCapabilities": "Loading upstream capabilities…",
+      "plugins": "Plugins",
+      "workflows": "Workflows",
+      "knowledge": "Knowledge",
+      "shortcuts": "Shortcuts",
+      "chatEmpty": "Select an agent, then send a message below to start.",
+      "streaming": "Generating…",
+      "inputPlaceholder": "Message, press Enter to send",
+      "send": "Send",
+      "clear": "Clear",
+      "ready": "Connected",
+      "connecting": "Connecting…",
+      "loginRequired": "Sign in to test",
+      "failed": "Connection failed",
+      "closed": "Disconnected",
+      "notConnected": "Connection is not ready yet",
+      "connectFailed": "Failed to connect to Coze",
+      "upstreamFailed": "Upstream failed",
+      "publicOnly": "Public capabilities only; prompt and model parameters are hidden"
     },
     "applied": "Applied",
     "apply": "Apply",
@@ -11279,10 +11654,12 @@
       "title": "Changes in this turn",
       "revert": "Revert this turn",
       "noCheckpoints": "No checkpoint available",
-      "revertConfirm": "This will restore the conversation and files to before this AI reply. All {count} file changes will be reverted. This cannot be undone.",
+      "revertConfirm": "This will restore the conversation and files to before this AI reply. All {count} file changes will be reverted. This cannot be undone. The task record will not be deleted.",
       "changedFile": "Modified file",
       "createdFile": "Created file",
-      "deletedFile": "Deleted file"
+      "deletedFile": "Deleted file",
+      "expiredNote": "The checkpoint expired and was cleared from disk after {hours} hours. The change list is still available, but you cannot revert from here.",
+      "revertConfirmWithTurns": "This will restore the conversation and files to before this AI reply. All {count} file changes across {turns} turns will be reverted. This cannot be undone. The task record will not be deleted."
     },
     "addContextHint": "Add context file or reference",
     "addContextReference": "Add as Context Reference",
@@ -12338,8 +12715,8 @@
     "reasoningEffortFallback": "Reasoning depth adjusted by the server: {requested} → {effective}",
     "analysisOpen": "View Scenario Analysis",
     "terminal": {
-      "waitingInput": "Waiting for input",
-      "promptLabel": "Terminal input",
+      "waitingInput": "Waiting for your input",
+      "promptLabel": "Prompt: {prompt}",
       "submit": "Send"
     },
     "titleAutoUpdate": {
@@ -12356,7 +12733,18 @@
     "interruptedNotice": "This answer was interrupted, content may be incomplete",
     "interruptedNoticeUserCancelled": "You cancelled this answer, content may be incomplete",
     "secretMaskShow": "Show credentials",
-    "secretMaskHide": "Hide credentials"
+    "secretMaskHide": "Hide credentials",
+    "resizeComposerHint": "Drag to resize the composer height",
+    "predictiveEditSetting": "Predictive Editing",
+    "predictiveEditSettingDesc": "Intelligently suggest edits based on context",
+    "reviewTargetBranch": "Specific branch",
+    "reviewTargetBranchLabel": "Branch name",
+    "reviewTargetBranchPlaceholder": "Enter a branch name",
+    "reviewTargetCommit": "Specific commit",
+    "reviewTargetCommitLabel": "Commit SHA",
+    "reviewTargetCommitPlaceholder": "Enter a commit SHA",
+    "reasoningEffortDefault": "Default",
+    "officePreviewLabel": "Preview"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -12811,7 +13199,8 @@
         "description": "Manage and invoke AI skills",
         "keywords": [
           "Skill",
-          "Capability"
+          "Capability",
+          "capability"
         ],
         "label": "Skills"
       },
@@ -12819,7 +13208,8 @@
         "description": "Open the integrated terminal",
         "keywords": [
           "Terminal",
-          "Command Line"
+          "Command Line",
+          "shell"
         ],
         "label": "Terminal"
       },
@@ -12837,7 +13227,8 @@
         "keywords": [
           "Chat",
           "Conversation",
-          "AI"
+          "AI",
+          "chat"
         ],
         "label": "AI Chat"
       },
@@ -12846,7 +13237,8 @@
         "keywords": [
           "Drama",
           "Video",
-          "AI"
+          "AI",
+          "drama"
         ],
         "label": "AI Drama"
       },
@@ -12854,7 +13246,8 @@
         "description": "Manage your profile and settings",
         "keywords": [
           "Profile",
-          "Settings"
+          "Settings",
+          "settings"
         ],
         "label": "Profile"
       },
@@ -12862,7 +13255,8 @@
         "description": "Global content search",
         "keywords": [
           "Search",
-          "Find"
+          "Find",
+          "search"
         ],
         "label": "Search"
       },
@@ -12870,7 +13264,8 @@
         "description": "System preferences and configuration",
         "keywords": [
           "Settings",
-          "Preferences"
+          "Preferences",
+          "config"
         ],
         "label": "Settings"
       },
@@ -12878,7 +13273,9 @@
         "description": "Browse and install self-evolving skills",
         "keywords": [
           "Skill",
-          "Market"
+          "Market",
+          "market",
+          "marketplace"
         ],
         "label": "Skill Market"
       },
@@ -13994,7 +14391,7 @@
     "exampleStep2": "output cost = 1200 ÷ 1000 × 10 = 12 cents",
     "exampleTitle": "Billing Example",
     "examplesSubtitle": "Auth via HTTP Bearer Token, POST application/json",
-    "examplesTip": "Tip: replace YOUR_API_KEY with the key from /developer/keys, and adjust baseURL to your actual endpoint.",
+    "examplesTip": "Tip: replace YOUR_API_KEY with the key from <link>/developer/keys</link>, and adjust baseURL to your actual endpoint.",
     "examplesTitle": "Code Examples",
     "formula": "Cost formula",
     "formulaBody": "Total = (input_tokens ÷ 1000 × input_price) + (output_tokens ÷ 1000 × output_price)",
@@ -14395,7 +14792,6 @@
       "aiClose": "Close AI analyze",
       "aiContinueChat": "Continue in chat",
       "aiContinuePrompt": "Please read this file and tell me its 3 most important points.",
-
       "aiCopy": "Copy",
       "aiCopied": "Copied",
       "aiError": "AI analysis failed. Please retry.",
@@ -15532,20 +15928,33 @@
     "subtitle": "This week's class schedule",
     "title": "Class Schedule",
     "today": "Today",
-    "weekdays": "[]"
+    "weekdays": []
   },
   "enterprise": {
     "architecture": {
-      "effectFlow": "[]",
-      "effectMetrics": "[]",
+      "effectFlow": [],
+      "effectMetrics": [],
       "effectTitle": "AI Transformation Effects",
-      "infoAdvanced": "[]",
+      "infoAdvanced": [],
       "infoAdvancedLabel": "Advanced Information World",
-      "infoBasic": "[]",
+      "infoBasic": [],
       "infoBasicLabel": "Basic Information World",
       "infoTitle": "Information World",
       "label": "Enterprise AI Transformation Architecture",
-      "physicalItems": "[{\"desc\":\"Streamline organization structure and define digital roles\",\"title\":\"Organization Structure\"},{\"desc\":\"Analyze forward and reverse flows to optimize efficiency\",\"title\":\"Process Optimization\"},{\"desc\":\"Values: culture, vision, critical thinking, and humility\",\"title\":\"Human Values\"}]",
+      "physicalItems": [
+        {
+          "desc": "Streamline organization structure and define digital roles",
+          "title": "Organization Structure"
+        },
+        {
+          "desc": "Analyze forward and reverse flows to optimize efficiency",
+          "title": "Process Optimization"
+        },
+        {
+          "desc": "Values: culture, vision, critical thinking, and humility",
+          "title": "Human Values"
+        }
+      ],
       "physicalTitle": "Physical World",
       "title": "From the physical world to the information world, building a human-machine collaborative super enterprise"
     },
@@ -15571,13 +15980,142 @@
     "compass": {
       "adoptionLabel": "{percent}% of enterprises adopted",
       "label": "Agent Scenario Compass",
-      "quadrants": "[{\"description\":\"Simple decision + simple execution, rapid deployment\",\"examples\":[\"Q&A\",\"Process Automation\"],\"tag\":\"Q1\",\"title\":\"Efficient Assistant\"},{\"description\":\"Complex decision + simple execution, deep analysis\",\"examples\":[\"Data Analysis\",\"Decision Support\"],\"tag\":\"Q2\",\"title\":\"Smart Advisor\"},{\"description\":\"Simple decision + complex execution, cross-system tasks\",\"examples\":[\"Scheduling\",\"Approvals\"],\"tag\":\"Q3\",\"title\":\"Execution Expert\"},{\"description\":\"Complex decision + complex execution, multi-agent collaboration\",\"examples\":[\"Marketing\",\"Multi-Agent\"],\"tag\":\"Q4\",\"title\":\"All-Rounder\"}]",
+      "quadrants": [
+        {
+          "description": "Simple decision + simple execution, rapid deployment",
+          "examples": [
+            "Q&A",
+            "Process Automation"
+          ],
+          "tag": "Q1",
+          "title": "Efficient Assistant"
+        },
+        {
+          "description": "Complex decision + simple execution, deep analysis",
+          "examples": [
+            "Data Analysis",
+            "Decision Support"
+          ],
+          "tag": "Q2",
+          "title": "Smart Advisor"
+        },
+        {
+          "description": "Simple decision + complex execution, cross-system tasks",
+          "examples": [
+            "Scheduling",
+            "Approvals"
+          ],
+          "tag": "Q3",
+          "title": "Execution Expert"
+        },
+        {
+          "description": "Complex decision + complex execution, multi-agent collaboration",
+          "examples": [
+            "Marketing",
+            "Multi-Agent"
+          ],
+          "tag": "Q4",
+          "title": "All-Rounder"
+        }
+      ],
       "subtitle": "Helping enterprises identify and plan agent application scenarios, advancing AI transformation progressively from simple to complex",
       "title": "Scenario planning based on task complexity and autonomy"
     },
     "courses": {
       "label": "Curriculum",
-      "phases": "[{\"courses\":[{\"duration\":\"1 lesson\",\"isNew\":true,\"name\":\"AI Tech History\"},{\"duration\":\"1 lesson\",\"isNew\":true,\"name\":\"AI Productivity Tools\"},{\"duration\":\"1 lesson\",\"isNew\":true,\"name\":\"Top AI Platforms\"},{\"duration\":\"1 lesson\",\"isNew\":true,\"name\":\"No-Code Agents\"},{\"duration\":\"1 lesson\",\"isNew\":true,\"name\":\"Enterprise AI Analysis\"},{\"duration\":\"1 lesson\",\"isNew\":true,\"name\":\"Critical Thinking\"}],\"description\":\"Master top AI tools and platforms\",\"tag\":\"PHASE 01\",\"title\":\"AI Tools Course\"},{\"courses\":[{\"duration\":\"1 lesson\",\"isNew\":false,\"name\":\"Structured Problem Solving\"},{\"duration\":\"1 lesson\",\"isNew\":false,\"name\":\"Overcoming Barriers\"},{\"duration\":\"1 lesson\",\"isNew\":false,\"name\":\"Creative Learning\"},{\"duration\":\"1 lesson\",\"isNew\":false,\"name\":\"Change Management\"}],\"description\":\"Solve problems and manage change\",\"tag\":\"PHASE 02\",\"title\":\"Thinking Course\"},{\"courses\":[{\"duration\":\"1 lesson\",\"isNew\":false,\"name\":\"Company Culture\"},{\"duration\":\"1 lesson\",\"isNew\":false,\"name\":\"Vision & Values\"},{\"duration\":\"Series\",\"isNew\":false,\"name\":\"Chinese Philosophy\"},{\"duration\":\"Series\",\"isNew\":false,\"name\":\"Western Philosophy\"}],\"description\":\"Build consensus through philosophy\",\"tag\":\"PHASE 03\",\"title\":\"Culture Course\"}]",
+      "phases": [
+        {
+          "courses": [
+            {
+              "duration": "1 lesson",
+              "isNew": true,
+              "name": "AI Tech History"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": true,
+              "name": "AI Productivity Tools"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": true,
+              "name": "Top AI Platforms"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": true,
+              "name": "No-Code Agents"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": true,
+              "name": "Enterprise AI Analysis"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": true,
+              "name": "Critical Thinking"
+            }
+          ],
+          "description": "Master top AI tools and platforms",
+          "tag": "PHASE 01",
+          "title": "AI Tools Course"
+        },
+        {
+          "courses": [
+            {
+              "duration": "1 lesson",
+              "isNew": false,
+              "name": "Structured Problem Solving"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": false,
+              "name": "Overcoming Barriers"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": false,
+              "name": "Creative Learning"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": false,
+              "name": "Change Management"
+            }
+          ],
+          "description": "Solve problems and manage change",
+          "tag": "PHASE 02",
+          "title": "Thinking Course"
+        },
+        {
+          "courses": [
+            {
+              "duration": "1 lesson",
+              "isNew": false,
+              "name": "Company Culture"
+            },
+            {
+              "duration": "1 lesson",
+              "isNew": false,
+              "name": "Vision & Values"
+            },
+            {
+              "duration": "Series",
+              "isNew": false,
+              "name": "Chinese Philosophy"
+            },
+            {
+              "duration": "Series",
+              "isNew": false,
+              "name": "Western Philosophy"
+            }
+          ],
+          "description": "Build consensus through philosophy",
+          "tag": "PHASE 03",
+          "title": "Culture Course"
+        }
+      ],
       "subtitle": "Helping enterprise decision-makers fully understand the opportunities and challenges of the AI era",
       "title": "Systematic AI Cognition and Practice Courses"
     },
@@ -15596,7 +16134,7 @@
       "title": "IHUI AI Enterprise Services"
     },
     "join": {
-      "benefits": "[]",
+      "benefits": [],
       "consultHint": "Scan to consult or contact us directly",
       "joinNow": "Join Now",
       "label": "Join IHUI AI Community",
@@ -15606,13 +16144,44 @@
     },
     "modules": {
       "coreServiceBadge": "Core Service",
-      "items": "[{\"description\":\"Offline courses and communities for decision-makers\",\"features\":[\"Systematic Courses\",\"Exploration\",\"Support\"],\"tag\":\"MODULE 01\",\"title\":\"Local Community\"},{\"description\":\"Convenient online platform for information and support\",\"features\":[\"Exchange Platform\",\"Sharing\",\"Resources\"],\"tag\":\"MODULE 02\",\"title\":\"Online Community\"},{\"description\":\"Professional AI models and consulting services\",\"features\":[\"LLMs\",\"Agents\",\"Consulting\"],\"tag\":\"MODULE 03\",\"title\":\"AI Services\"}]",
+      "items": [
+        {
+          "description": "Offline courses and communities for decision-makers",
+          "features": [
+            "Systematic Courses",
+            "Exploration",
+            "Support"
+          ],
+          "tag": "MODULE 01",
+          "title": "Local Community"
+        },
+        {
+          "description": "Convenient online platform for information and support",
+          "features": [
+            "Exchange Platform",
+            "Sharing",
+            "Resources"
+          ],
+          "tag": "MODULE 02",
+          "title": "Online Community"
+        },
+        {
+          "description": "Professional AI models and consulting services",
+          "features": [
+            "LLMs",
+            "Agents",
+            "Consulting"
+          ],
+          "tag": "MODULE 03",
+          "title": "AI Services"
+        }
+      ],
       "label": "Three Service Modules"
     },
     "positioning": {
       "description": "IHUI AI Community is dedicated to helping enterprise decision-makers deeply understand the relationship between AI and enterprises. Through systematic courses, hands-on exploration, and community mutual aid, we build human-machine collaborative super organizations and achieve rational efficiency gains for enterprises.",
       "label": "Core Positioning",
-      "tags": "[]",
+      "tags": [],
       "title": "Rational efficiency services and a mutual-aid community for enterprises in the AI era"
     },
     "inquiry": "Enterprise Inquiry"
@@ -16395,7 +16964,10 @@
       "points": "Points",
       "signIn": "Check in",
       "signedIn": "Checked in",
-      "welcome": "Hi, welcome to the learning platform"
+      "welcome": "Hi, welcome to the learning platform",
+      "usageLoadFailed": "Failed to load usage data: {message}",
+      "usageUnavailable": "Unavailable",
+      "usageFailedAttempts": "{count} failed attempts"
     },
     "moduleSection": {
       "noData": "No data",
@@ -18004,7 +18576,14 @@
       "viewMore": "View more"
     },
     "marquee": {
-      "items": "[\"🎉 New AI Education Module Live: Course Study / Live Classes / Exams in One\",\"🚀 Flagship Models Added to Model Marketplace: GPT-5 / Claude 4.5 / Gemini 2.5 Pro\",\"💎 VIP Members Get 30% Off for a Limited Time, Unlimited Access to 100+ Agents\",\"🌍 Multi-Language Support Upgraded: 5 New Languages with Real-Time Translation\",\"🎨 Theme Center With 50+ Themes, One-Click Visual Style Switching\",\"📚 Knowledge Base RAG Launched: Instant Smart Q&A from Documents\"]",
+      "items": [
+        "🎉 New AI Education Module Live: Course Study / Live Classes / Exams in One",
+        "🚀 Flagship Models Added to Model Marketplace: GPT-5 / Claude 4.5 / Gemini 2.5 Pro",
+        "💎 VIP Members Get 30% Off for a Limited Time, Unlimited Access to 100+ Agents",
+        "🌍 Multi-Language Support Upgraded: 5 New Languages with Real-Time Translation",
+        "🎨 Theme Center With 50+ Themes, One-Click Visual Style Switching",
+        "📚 Knowledge Base RAG Launched: Instant Smart Q&A from Documents"
+      ],
       "label": "Announcement"
     },
     "miniappModal": {
@@ -18560,7 +19139,15 @@
       "title": "Top 5 Pages",
       "visitsHeader": "Visits"
     },
-    "weekdays": "[\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\",\"Sat\",\"Sun\"]"
+    "weekdays": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ]
   },
   "models": {
     "relay": {
@@ -18575,7 +19162,21 @@
       "offPeak": "Off-peak",
       "cacheRead": "Cache read",
       "cacheWrite": "Cache write",
-      "subscriptionOnly": "Subscription only"
+      "subscriptionOnly": "Subscription only",
+      "billingMode": "Billing",
+      "byImage": "Per image",
+      "bySecond": "Per second",
+      "byCall": "Per call",
+      "dynamicCost": "Usage-based",
+      "minCharge": "Minimum charge",
+      "minChargePerCall": "Minimum per call",
+      "unitPrice": "Unit price",
+      "referencePrice": "Reference price",
+      "tieredPrice": "Tiered pricing",
+      "startingAt": "from",
+      "unitImage": "image",
+      "unitSecond": "sec",
+      "unitCall": "call"
     },
     "aiNews": {
       "fallbackHint": "No live feed — showing 2026-07 real new models",
@@ -18958,7 +19559,24 @@
         "docs": "View Docs",
         "title": "OpenClaw - Making AI Deployment Easier"
       },
-      "steps": "[{\"desc\":\"Install the OpenClaw CLI tool with a single command\",\"title\":\"Install CLI\"},{\"desc\":\"Log in to OpenClaw using your API token\",\"title\":\"Login & Auth\"},{\"desc\":\"Select the model and region to deploy\",\"title\":\"Configure Model\"},{\"desc\":\"Run the deployment command and wait for the service to be ready\",\"title\":\"One-Click Start\"}]",
+      "steps": [
+        {
+          "desc": "Install the OpenClaw CLI tool with a single command",
+          "title": "Install CLI"
+        },
+        {
+          "desc": "Log in to OpenClaw using your API token",
+          "title": "Login & Auth"
+        },
+        {
+          "desc": "Select the model and region to deploy",
+          "title": "Configure Model"
+        },
+        {
+          "desc": "Run the deployment command and wait for the service to be ready",
+          "title": "One-Click Start"
+        }
+      ],
       "stepsTitle": "Deployment Steps",
       "subtitle": "Open-source AI gateway, supports multi-model routing, load balancing, and caching",
       "title": "OpenClaw One-Click Deployment"
@@ -19272,13 +19890,31 @@
     "consumeTrend": "+{n}% vs last month",
     "packages": {
       "enterprise": {
-        "features": "[\"200M token quota\",\"Dedicated model channel\",\"Unlimited API tokens\",\"Dedicated account manager\",\"Permanent call logs\",\"99.95% SLA\"]"
+        "features": [
+          "200M token quota",
+          "Dedicated model channel",
+          "Unlimited API tokens",
+          "Dedicated account manager",
+          "Permanent call logs",
+          "99.95% SLA"
+        ]
       },
       "pro": {
-        "features": "[\"15M token quota\",\"Access to all models\",\"20 API tokens\",\"Priority tech support\",\"90-day call logs\"]"
+        "features": [
+          "15M token quota",
+          "Access to all models",
+          "20 API tokens",
+          "Priority tech support",
+          "90-day call logs"
+        ]
       },
       "starter": {
-        "features": "[\"1M token quota\",\"Access to basic models\",\"5 API tokens\",\"Community support\"]"
+        "features": [
+          "1M token quota",
+          "Access to basic models",
+          "5 API tokens",
+          "Community support"
+        ]
       }
     },
     "productSchema": {
@@ -20417,7 +21053,13 @@
     "hrMyPerf": "My performance",
     "hrMyTraining": "My training",
     "hrMyExpense": "My expenses",
-    "financeGroup": "Finance"
+    "financeGroup": "Finance",
+    "start": "Start",
+    "tasks": "Tasks",
+    "assets": "Assets",
+    "messagesShort": "Messages",
+    "allFeatures": "All features",
+    "unknown": "Unknown"
   },
   "news": {
     "allCategories": "All Categories",
@@ -20466,7 +21108,13 @@
       }
     },
     "benefits": {
-      "items": "[\"Weekly AI Engineering Case Studies\",\"Early Access to New Features\",\"Exclusive Prompt Templates\",\"Industry Trend Analysis\",\"Community Event Notifications\"]",
+      "items": [
+        "Weekly AI Engineering Case Studies",
+        "Early Access to New Features",
+        "Exclusive Prompt Templates",
+        "Industry Trend Analysis",
+        "Community Event Notifications"
+      ],
       "title": "Subscriber Benefits"
     },
     "errors": {
@@ -20916,17 +21564,35 @@
       "enterprise": {
         "contactSales": "Contact Sales",
         "cta": "Contact Sales",
-        "features": "[\"Unlimited Credits\",\"Private Deployment\",\"SSO/SAML 2.0\",\"Audit Logs\",\"Dedicated Technical Support\"]",
+        "features": [
+          "Unlimited Credits",
+          "Private Deployment",
+          "SSO/SAML 2.0",
+          "Audit Logs",
+          "Dedicated Technical Support"
+        ],
         "name": "Enterprise"
       },
       "free": {
         "cta": "Get Started",
-        "features": "[\"1000 Credits/Month\",\"All AI Models\",\"All 6 Clients\",\"API Access\",\"Community Support\"]",
+        "features": [
+          "1000 Credits/Month",
+          "All AI Models",
+          "All 6 Clients",
+          "API Access",
+          "Community Support"
+        ],
         "name": "Free"
       },
       "pro": {
         "cta": "Upgrade to Pro",
-        "features": "[\"10000 Credits/Month\",\"Priority Queue\",\"Advanced Models (GPT-4o/Claude Opus)\",\"Team Collaboration (5 Seats)\",\"Email Support\"]",
+        "features": [
+          "10000 Credits/Month",
+          "Priority Queue",
+          "Advanced Models (GPT-4o/Claude Opus)",
+          "Team Collaboration (5 Seats)",
+          "Email Support"
+        ],
         "name": "Pro"
       },
       "unknown": {
@@ -21155,7 +21821,13 @@
     "earlyBird": {
       "cta": "Join Now",
       "desc": "Limited to first 18 seats, regular price after sold out",
-      "features": "[\"All-year free course access\",\"Priority offline exploration slots\",\"Unlimited Zhuihui AI Community interaction\",\"1 Early Bird 1-on-1 Mentorship Session\",\"Exclusive Early Bird Resource Pack (Value $430)\"]",
+      "features": [
+        "All-year free course access",
+        "Priority offline exploration slots",
+        "Unlimited Zhuihui AI Community interaction",
+        "1 Early Bird 1-on-1 Mentorship Session",
+        "Exclusive Early Bird Resource Pack (Value $430)"
+      ],
       "name": "Early Bird Member",
       "originalPrice": "¥18000",
       "period": "/person/year",
@@ -21164,7 +21836,13 @@
     "enterprise": {
       "cta": "Contact Sales",
       "desc": "Customized plan for enterprise decision-maker teams",
-      "features": "[\"Dedicated Account Manager + Custom Deployment\",\"Team Training + Internal Knowledge Base Integration\",\"High-Concurrency API Quotas + SLA\",\"Optional Private Deployment\",\"Quarterly Reviews + Strategic Consulting\"]",
+      "features": [
+        "Dedicated Account Manager + Custom Deployment",
+        "Team Training + Internal Knowledge Base Integration",
+        "High-Concurrency API Quotas + SLA",
+        "Optional Private Deployment",
+        "Quarterly Reviews + Strategic Consulting"
+      ],
       "name": "Enterprise Service",
       "period": "/mo",
       "price": "Contact Sales"
@@ -21197,13 +21875,54 @@
     "standard": {
       "cta": "Learn More",
       "desc": "Automatically switches to this plan after early bird sold out",
-      "features": "[\"All-year free course access\",\"Priority offline exploration slots\",\"Unlimited Zhuihui AI Community interaction\"]",
+      "features": [
+        "All-year free course access",
+        "Priority offline exploration slots",
+        "Unlimited Zhuihui AI Community interaction"
+      ],
       "name": "Standard Member",
       "period": "/person/year",
       "price": "¥18000"
     },
     "testimonials": {
-      "items": "[{\"company\":\"TechStart\",\"name\":\"Zhang Ming\",\"role\":\"CTO\",\"text\":\"IHUI AI helped us launch our enterprise AI assistant in 2 weeks, saving 3 months of development\"},{\"company\":\"DataFlow\",\"name\":\"Sarah Chen\",\"role\":\"Lead Engineer\",\"text\":\"The multi-tenant RLS design is professional; isolation across 340 tables is flawless\"},{\"company\":\"Chuangzhi Tech\",\"name\":\"Li Hua\",\"role\":\"Founder\",\"text\":\"Unified support for 176 LLMs means no more writing 10 separate API call sets\"},{\"company\":\"CloudSys\",\"name\":\"Marcus Weber\",\"role\":\"DevOps\",\"text\":\"Source to production in 3 days with very detailed documentation\"},{\"company\":\"Zhiyun Tech\",\"name\":\"Wang Fang\",\"role\":\"AI Architect\",\"text\":\"LangGraph + MCP + A2A is the most complete AI framework we've seen\"},{\"company\":\"AIVentures\",\"name\":\"Alex Kim\",\"role\":\"CTO\",\"text\":\"Apache 2.0 license is business-friendly; 5346 tests give us confidence\"}]",
+      "items": [
+        {
+          "company": "TechStart",
+          "name": "Zhang Ming",
+          "role": "CTO",
+          "text": "IHUI AI helped us launch our enterprise AI assistant in 2 weeks, saving 3 months of development"
+        },
+        {
+          "company": "DataFlow",
+          "name": "Sarah Chen",
+          "role": "Lead Engineer",
+          "text": "The multi-tenant RLS design is professional; isolation across 340 tables is flawless"
+        },
+        {
+          "company": "Chuangzhi Tech",
+          "name": "Li Hua",
+          "role": "Founder",
+          "text": "Unified support for 176 LLMs means no more writing 10 separate API call sets"
+        },
+        {
+          "company": "CloudSys",
+          "name": "Marcus Weber",
+          "role": "DevOps",
+          "text": "Source to production in 3 days with very detailed documentation"
+        },
+        {
+          "company": "Zhiyun Tech",
+          "name": "Wang Fang",
+          "role": "AI Architect",
+          "text": "LangGraph + MCP + A2A is the most complete AI framework we've seen"
+        },
+        {
+          "company": "AIVentures",
+          "name": "Alex Kim",
+          "role": "CTO",
+          "text": "Apache 2.0 license is business-friendly; 5346 tests give us confidence"
+        }
+      ],
       "subtitle": "Real feedback from users across industries and team sizes",
       "title": "What Developers Say"
     }
@@ -21715,7 +22434,23 @@
       "statusSkipped": "Skipped",
       "statusSuccess": "Success",
       "time": "Time",
-      "title": "Publish History"
+      "title": "Publish History",
+      "confirmWhen": "After confirming",
+      "confirmNow": "Run now",
+      "confirmLater": "Schedule",
+      "confirmAt": "Publish at",
+      "confirmTimeRequired": "Pick a publish time first",
+      "confirmTimeInvalid": "Invalid publish time",
+      "confirmTimePast": "Publish time must be in the future",
+      "confirmLaterPrompt": "Send this draft to the publish queue at {time}?",
+      "confirmScheduled": "Scheduled and queued",
+      "scheduledAt": "Scheduled for",
+      "reschedule": "Reschedule",
+      "rescheduleAt": "New publish time",
+      "rescheduleSave": "Save new time",
+      "rescheduled": "Rescheduled to {time}",
+      "cancelPrompt": "Cancel this scheduled task? It will not be published.",
+      "cancelled": "Cancelled"
     },
     "new": {
       "clearAll": "Clear All",
@@ -22136,7 +22871,16 @@
     "noSuggestions": "No matching suggestions",
     "open": "Open",
     "popular": "Popular Searches",
-    "quickSuggestions": "[\"Settings\",\"Profile\",\"Projects\",\"Chat History\",\"Members\",\"Workspaces\",\"Shortcuts\",\"AI Models\"]",
+    "quickSuggestions": [
+      "Settings",
+      "Profile",
+      "Projects",
+      "Chat History",
+      "Members",
+      "Workspaces",
+      "Shortcuts",
+      "AI Models"
+    ],
     "resultsCount": "{total} results (Users {users} / Projects {projects} / Files {files})",
     "searchHistory": "Search history",
     "searchPlaceholder": "Search…",
@@ -22304,28 +23048,52 @@
     "cards": {
       "consulting": {
         "desc": "Architecture consulting / tech selection / code review",
-        "features": "[\"Video/Remote Desktop\",\"Min. 2 Hours\",\"Troubleshooting\",\"VAT Invoices\",\"24h Response SLA\"]",
+        "features": [
+          "Video/Remote Desktop",
+          "Min. 2 Hours",
+          "Troubleshooting",
+          "VAT Invoices",
+          "24h Response SLA"
+        ],
         "price": "¥999",
         "title": "Technical Consulting",
         "unit": "/hour"
       },
       "custom": {
         "desc": "Build enterprise-specific features on IHUI-AI",
-        "features": "[\"Business Integration/Agent Development\",\"UI Customization/API Extension\",\"80 Man-hours (~2 Weeks)\",\"3-Month Warranty\",\"Source Code + Deployment Docs\"]",
+        "features": [
+          "Business Integration/Agent Development",
+          "UI Customization/API Extension",
+          "80 Man-hours (~2 Weeks)",
+          "3-Month Warranty",
+          "Source Code + Deployment Docs"
+        ],
         "price": "¥19,999",
         "title": "Custom Development",
         "unit": "starting"
       },
       "deployment": {
         "desc": "Deploy source code to your server",
-        "features": "[\"PostgreSQL + Redis Config\",\"8-End Build\",\"2-Hour Online Training\",\"30-Day Email Support\",\"3-5 Business Day Delivery\"]",
+        "features": [
+          "PostgreSQL + Redis Config",
+          "8-End Build",
+          "2-Hour Online Training",
+          "30-Day Email Support",
+          "3-5 Business Day Delivery"
+        ],
         "price": "¥4,999",
         "title": "Private Deployment",
         "unit": "/project"
       },
       "training": {
         "desc": "1-day on-site / 2-day online intensive training",
-        "features": "Videos, PPT & hands-on environment",
+        "features": [
+          "Architecture principles + deployment hands-on",
+          "Secondary development + Agent design",
+          "Taught by core maintainers",
+          "Up to 20 attendees",
+          "Videos + slides + hands-on environment"
+        ],
         "price": "¥9,999",
         "title": "Enterprise Training Workshop",
         "unit": "/session"
@@ -22346,7 +23114,32 @@
       "title": "Enterprise Inquiry"
     },
     "faq": {
-      "items": "Customers own the source code for custom development, with IP transfer available upon request. IHUI-AI core code is open source under Apache 2.0.",
+      "items": [
+        {
+          "q": "How do I pay?",
+          "a": "We accept WeChat Pay, Alipay, corporate transfer and Stripe (overseas). Custom development is billed in stages: 50% to start, 30% mid-project, 20% on acceptance."
+        },
+        {
+          "q": "Can I get an invoice?",
+          "a": "Yes — standard or VAT-specific invoices. Add your billing details in the inquiry form."
+        },
+        {
+          "q": "What is the refund policy?",
+          "a": "Consulting is billed hourly and non-refundable once consumed. Deployment/training is fully refundable before work starts; after start, consumed hours are deducted."
+        },
+        {
+          "q": "What is the delivery timeline?",
+          "a": "Private deployment takes 3–5 business days; training is booked 1–2 weeks ahead; custom development is estimated by hours (80 hours ≈ 2 weeks)."
+        },
+        {
+          "q": "What after-sales support is included?",
+          "a": "Private deployment includes 30 days of email support; custom development includes a 3-month warranty; consulting is billed hourly with no fixed after-sales term."
+        },
+        {
+          "q": "Who owns the source code?",
+          "a": "Custom development source code belongs to the customer, with copyright transfer available on request. IHUI-AI core code is open source under Apache 2.0."
+        }
+      ],
       "title": "FAQ"
     },
     "hero": {
@@ -23029,6 +23822,9 @@
       "commentPlaceholder": "Write your review...",
       "empty": "No skills found",
       "install": "Install",
+      "free": "Free",
+      "buy": "Buy ¥{price}",
+      "purchaseConfirm": "Buy {name} for ¥{price} from your wallet balance?",
       "installFailed": "Install failed",
       "installSuccess": "Installed successfully",
       "installed": "Installed",
@@ -23047,6 +23843,8 @@
       "publishDescription": "Description",
       "publishFailed": "Publish failed",
       "publishLicense": "License",
+      "publishPrice": "Price (CNY)",
+      "publishPriceHint": "0 = free; paid sales are shared with the author at the platform rate.",
       "publishName": "Skill Name",
       "publishSubmit": "Publish",
       "publishSuccess": "Published successfully",
@@ -23862,7 +24660,16 @@
   "useCasesAiEdu": {
     "about": "About",
     "courseSchema": {
-      "about": "Multi-Model Orchestration",
+      "about": [
+        "AI education",
+        "Course authoring",
+        "Smart Q&A",
+        "Auto-grading",
+        "Learning recommendations",
+        "MCP tool protocol",
+        "Knowledge base RAG",
+        "Multi-model orchestration"
+      ],
       "courseWorkload": "PT16H",
       "description": "Hands-on course for building AI Education Agents targeting K12, vocational training, and corporate L&D, covering structured course authoring, smart Q&A, auto-grading, learning dashboards, and personalized recommendations. Go live in 30 minutes.",
       "endDate": "2026-12-31",
@@ -23871,7 +24678,13 @@
       "name": "IHUI AI Education Agent Bootcamp",
       "provider": "IHUI AI",
       "startDate": "2026-08-01",
-      "teaches": "Personalized learning path recommendations"
+      "teaches": [
+        "Structured course authoring",
+        "Smart Q&A workflow design",
+        "Automated assignment grading",
+        "Learning analytics dashboard",
+        "Personalized learning path recommendations"
+      ]
     },
     "courseWorkload": "Workload",
     "description": "Description",
@@ -24374,7 +25187,15 @@
     "frozen": "Frozen amount",
     "totalRecharge": "Total recharged",
     "totalWithdraw": "Total withdrawn",
-    "loadFailed": "Failed to load wallet"
+    "loadFailed": "Failed to load wallet",
+    "loginRequired": "Please log in to view your wallet",
+    "convertTitle": "Convert wallet balance to AI points",
+    "convertRule": "¥0.01 = 1 point, conversion is irreversible",
+    "convertBelowMin": "Minimum conversion is 100 points (¥1)",
+    "convertMinHint": "Minimum 100 points (¥1)",
+    "convertAlreadyDone": "This conversion request was already processed; no duplicate charge was made",
+    "convertSuccess": "Converted to {points} AI points; current point balance {balance}",
+    "convertFailed": "Conversion failed, please try again later"
   },
   "withdrawals": {
     "allStatus": "All Status",
@@ -25511,20 +26332,20 @@
     "bankName": "Bank",
     "bankNamePlaceholder": "e.g. China Merchants Bank",
     "number": "Card number",
-    "numberPlaceholder": "12–19 digit card number",
+    "numberPlaceholder": "12–19 digit bank card number",
     "holderPlaceholder": "Cardholder name",
     "setDefault": "Set as default",
     "formDefault": "Set as default card",
-    "formIncomplete": "Enter bank, cardholder and card number",
+    "formIncomplete": "Enter the bank, cardholder and card number",
     "invalidNumber": "Enter a valid 12–19 digit card number",
-    "addFailed": "Failed to add. Check the card number or duplicates",
-    "deleteFailed": "Failed to delete. Try again",
-    "setDefaultFailed": "Failed to set default. Try again",
+    "addFailed": "Could not add the card. Check that the number is valid and not already saved.",
+    "deleteFailed": "Could not delete the card. Please try again.",
+    "setDefaultFailed": "Could not set the default card. Please try again.",
     "deleteConfirm": "Delete this bank card?",
     "deleting": "Deleting...",
     "saving": "Saving...",
     "readOnly": "Read-only",
-    "readOnlyHint": "Historical payout account, view only"
+    "readOnlyHint": "Legacy payout account — display only"
   },
   "carte": {
     "title": "ZHIHUI Community",
@@ -26479,7 +27300,12 @@
     "reply": "Reply",
     "notFound": "Message not found",
     "from": "From",
-    "createdAt": "Created At"
+    "createdAt": "Created At",
+    "viewSession": "View conversation",
+    "copy": "Copy",
+    "copied": "Copied",
+    "deleteAll": "Delete all",
+    "deleteFailed": "Delete failed. Please try again."
   },
   "messageSystem": {
     "title": "System Messages",
@@ -27236,6 +28062,10 @@
     "disable": "Disable",
     "enable": "Enable",
     "install": "Install",
+    "free": "Free",
+    "buy": "Buy ¥{price}",
+    "purchaseConfirm": "Buy {name} for ¥{price} from your wallet balance?",
+    "purchaseSuccess": "Purchased and installed {name}",
     "installSuccess": "Installed {name} ({count} installs)",
     "enableSuccess": "Enabled {name}",
     "disableSuccess": "Disabled {name}",
@@ -27258,7 +28088,27 @@
     "yourScore": "Your score",
     "commentPlaceholder": "Share your experience (optional)",
     "submitRating": "Submit rating",
-    "ratingSuccess": "Rating submitted"
+    "ratingSuccess": "Rating submitted",
+    "earnings": "My earnings",
+    "earningsTitle": "Skill earnings",
+    "earningsSubtitle": "Review skill sales share, refund reversals, and transaction history.",
+    "earningsEmpty": "No skill earnings yet",
+    "earningsEmptyHint": "Once you publish and sell a paid skill, its share and refund records appear here.",
+    "earningsNet": "Net share",
+    "earningsGross": "Sales share",
+    "earningsClawback": "Refund clawback",
+    "earningsPaidCount": "Active purchases",
+    "earningsRefundedCount": "Refunded",
+    "earningsTableSkill": "Skill",
+    "earningsTableTime": "Time",
+    "earningsTablePrice": "Price",
+    "earningsTableAuthor": "Author share",
+    "earningsTableStatus": "Status",
+    "earningsStatusPaid": "Active",
+    "earningsStatusRefunded": "Refunded",
+    "earningsRefundDetail": "Refund ¥{refund} · Clawback ¥{clawback}",
+    "earningsClawbackMissing": "Clawback not recorded",
+    "earningsNote": "Net share = sales share minus actual refund clawback; any shortfall is borne by the platform."
   },
   "chatSearchBar": {
     "messageNotFound": "Message not found — it may be outside the current list",
@@ -28703,7 +29553,8 @@
     "trendChartScope": "Scope: {scope}",
     "trendChartHint": "Last 30 days",
     "trendCountAxisLabel": "Count",
-    "trendChartAria": "Attendance trend chart for {scope}"
+    "trendChartAria": "Attendance trend chart for {scope}",
+    "selfCheckInFailed": "Check-in failed"
   },
   "eduCertificates": {
     "certificateNo": "No.: {no}",
@@ -29161,10 +30012,6 @@
     "title": "Trading",
     "subtitle": "Earnings, orders, payments and membership points"
   },
-  "personalHub": {
-    "title": "Account",
-    "subtitle": "Account, favorites, learning and subscriptions"
-  },
   "developerHub": {
     "title": "Developer",
     "subtitle": "APIs, keys, usage and debugging tools"
@@ -29617,7 +30464,13 @@
     "accentViolet": "Violet",
     "accentEmerald": "Emerald",
     "accentAmber": "Amber",
-    "accentRose": "Rose"
+    "accentRose": "Rose",
+    "themeSkinDefault": "Follow system",
+    "themeSkinPearl": "Pearl",
+    "themeSkinObsidian": "Obsidian",
+    "presetBuiltinPink": "Sakura pink",
+    "themeSkinLabel": "Theme skin",
+    "presetBuiltinPinkDesc": "Soft pink accents for a warmer, lighter interface"
   },
   "checkinAssistant": {
     "taskPanelTitle": "Task Panel",
@@ -30000,7 +30853,21 @@
     "insuranceReadyChip": "Social insurance ready",
     "insuranceNotReadyChip": "{count} config issues",
     "insuranceIssuesTitle": "Pre-payroll config check",
-    "insuranceRoster": "{count} region-year configs"
+    "insuranceRoster": "{count} region-year configs",
+    "syncHint": "Sync attendance data from Feishu clock-in records. Results enter a staging batch and take effect only after confirmation.",
+    "syncEnabled": "Enabled",
+    "syncDisabledBadge": "Disabled",
+    "syncScannedUsers": "Users scanned",
+    "syncAttempted": "Sync attempts",
+    "syncSyncedBatches": "Batches synced",
+    "syncSkippedNotImplemented": "Skipped (not implemented)",
+    "syncFinishedAt": "Finished at",
+    "syncErrors": "Errors ({count})",
+    "syncLoading": "Loading sync status…",
+    "syncRunNow": "Sync now",
+    "syncRunning": "Syncing…",
+    "syncRan": "Sync completed: {syncedBatches} batches written",
+    "syncDisabled": "Sync is disabled. Enable it in system settings first."
   },
   "financeAi": {
     "automationTitle": "Automation",
@@ -30095,7 +30962,14 @@
     "progressEmpty": "No analysis tasks yet",
     "openChat": "Open Chat",
     "streaming": "Streaming",
-    "idle": "Idle"
+    "idle": "Idle",
+    "targetEtaxInvoiceLedger": "Invoice ledger",
+    "targetEtaxVatDeclaration": "VAT declaration",
+    "targetEtaxCitQuarterly": "Corporate income tax (quarterly)",
+    "targetEtaxIitDeclaration": "Individual income tax declaration",
+    "targetSocialInsurance": "Social insurance",
+    "targetMedicalInsurance": "Medical insurance",
+    "targetBankStatement": "Bank statement"
   },
   "hrData": {
     "tabImport": "Import",
@@ -31286,12 +32160,10 @@
       "cellTip": "Last {window}: {calls} calls, {tokens} tokens, {errors} errors, P95 {p95}, last call {last}",
       "noLatency": "No latency samples",
       "loadFailed": "Failed to load runtime data",
-      "retry": "Retry"
-    ,
+      "retry": "Retry",
       "cellUnavailable": "Runtime data unavailable",
       "grade": {
-        "column": "Rating"
-      ,
+        "column": "Rating",
         "rubricTitle": "Scoring rubric (last 60 min)",
         "rubricError": "Error rate: ≤0.5% = 100 · ≤1% = 90 · ≤2% = 78 · ≤5% = 60 · ≤10% = 30 · >10% = 0",
         "rubricLatency": "End-to-end P95: ≤3s = 100 · ≤8s = 88 · ≤15s = 70 · ≤30s = 40 · >30s = 10",
@@ -31300,20 +32172,143 @@
         "rubricSample": "At least 20 calls in the last hour with latency samples are required; otherwise \"Insufficient data\"",
         "rubricLoad": "QPS/TPS are load indicators only and do not affect quality; there is no universal industry number—tune thresholds to your SLO",
         "tier": {
-          "excellent": "Excellent"
-        ,
+          "excellent": "Excellent",
           "good": "Good",
           "fair": "Fair",
           "poor": "Poor",
-          "insufficient": "Insufficient data"},
+          "insufficient": "Insufficient data"
+        },
         "score": "{score} pts",
         "overall": "Overall",
         "tipDetail": "Error {errorPct} · P95 {p95} · {calls} calls",
         "tipShortBoard": "Overall score is the lower of the two dimensions; the weakest one decides the tier",
         "tipNeedSample": "{calls} calls in the last hour; at least 20 are required for a rating",
         "tipNoLatency": "{calls} calls in the last hour, but no usable latency samples",
-        "rubricLatencyNote": "P95 includes full generation time; read it alongside token volume for long outputs"}}
-  ,
+        "rubricLatencyNote": "P95 includes full generation time; read it alongside token volume for long outputs"
+      }
+    },
     "providerRelay": "Relay",
-    "providerRelayHint": "Account-pool relay provider; forwarding is handled by its adapter"}
+    "providerRelayHint": "Account-pool relay provider; forwarding is handled by its adapter"
+  },
+  "agentTaskCenter": {
+    "pageTitle": "AI Tasks",
+    "pageSubtitle": "Give AI a goal; it plans steps and asks before risky actions.",
+    "newTask": "New task",
+    "currentTab": "Current",
+    "historyTab": "History",
+    "loading": "Loading",
+    "refresh": "Refresh",
+    "loadFailed": "Failed to load tasks",
+    "loadFailedHint": "Check your network or API service and try again.",
+    "retry": "Retry",
+    "emptyCurrentTitle": "No current tasks",
+    "emptyCurrentDesc": "Describe what you want done, and AI will break it into steps inside your workspace.",
+    "emptyHistoryTitle": "No task history yet",
+    "emptyHistoryDesc": "Finished tasks are archived automatically so you can replay every step.",
+    "emptyHistoryHint": "A completed task will leave a replayable record here.",
+    "loginRequired": "Sign in to view and manage AI tasks",
+    "guideTitle": "How AI Tasks work",
+    "guideSubtitle": "One goal, split into steps by AI",
+    "guide1Title": "Describe the goal",
+    "guide1Desc": "Use one natural sentence, such as tidy files, run tests, or generate a report.",
+    "guide2Title": "AI executes",
+    "guide2Desc": "AI reads workspace files, calls tools, and shows each step in the timeline.",
+    "guide3Title": "Confirm sensitive actions",
+    "guide3Desc": "File writes and commands pause for your approval before touching your project.",
+    "guidePendingHint": "A task waits in place until you approve it in the AI chat, then continues.",
+    "workspace": "Workspace",
+    "changeWorkspace": "Change",
+    "bindWorkspace": "Choose manually",
+    "noWorkspaceTitle": "No workspace selected",
+    "noWorkspaceDesc": "A default workspace will be prepared when you start; you can change it manually.",
+    "workspaceUnknown": "Not recorded",
+    "stepsCount": "{count} steps",
+    "detailTitle": "Task details",
+    "detailWorkspace": "Workspace",
+    "detailStarted": "Started",
+    "detailSteps": "Steps",
+    "detailPlatform": "Source",
+    "detailPlatformValue": "AI Workspace",
+    "summaryCompleted": "Task completed",
+    "summaryFailed": "Task failed",
+    "summaryCanceled": "Task stopped",
+    "summaryRunning": "AI is working",
+    "summaryPreparing": "AI is preparing the next step",
+    "summaryThinking": "AI is thinking",
+    "summaryTool": "AI is using a tool",
+    "summaryToolTarget": "Working on {target}",
+    "timeline": "Activity",
+    "timelineHint": "In order of execution",
+    "noSteps": "No steps to show yet",
+    "technicalDetails": "Technical details",
+    "taskIdLabel": "Task ID",
+    "workspacePathLabel": "Workspace path",
+    "rawTraceLabel": "Raw trace",
+    "approvalBannerTitle": "AI is waiting for your confirmation",
+    "approvalBannerDesc": "A file write or command needs approval. The task will continue after you handle it.",
+    "goConfirm": "Confirm",
+    "stop": "Stop task",
+    "stopping": "Stopping",
+    "stopped": "Task stopped",
+    "stopFailed": "Failed to stop task",
+    "rerun": "Run again",
+    "createTitle": "New AI task",
+    "createDesc": "Describe a concrete goal; AI will break it down and execute it in the workspace.",
+    "goalLabel": "What should AI do?",
+    "goalRequired": "Describe the task goal first",
+    "examplesLabel": "Try one",
+    "example1": "Read package.json, list the main dependencies, and write a dependency summary",
+    "example2": "Find TODOs in the project and turn them into a checklist",
+    "example3": "Run tests, find failures, and suggest fixes",
+    "permissionNote": "In the default workspace, file reads, writes and edits are allowed automatically; commands and sensitive files still wait for your approval. You can stop the task at any time.",
+    "cancel": "Cancel",
+    "start": "Start",
+    "starting": "Starting",
+    "started": "Task created and running in the background",
+    "createFailed": "Failed to create task",
+    "historyFootnote": "Only finished tasks are shown, newest first.",
+    "footerHint": "Progress updates live and archives automatically when done.",
+    "openChat": "Back to AI chat",
+    "toolRead": "Read file",
+    "toolWrite": "Write file",
+    "toolCommand": "Run command",
+    "toolList": "List folder",
+    "toolSearch": "Search files",
+    "toolThink": "Analyzing",
+    "toolDone": "Step done",
+    "toolOther": "Use tool",
+    "stepWriteHint": "The result appears here after the file is written.",
+    "stepReadHint": "Read a file from the workspace.",
+    "stepCommandHint": "Run a command in the workspace; sensitive actions wait for approval.",
+    "stepSearchHint": "Search files by keyword.",
+    "stepListHint": "List folder contents.",
+    "stepToolHint": "AI uses a tool to finish this step.",
+    "stepDoneHint": "This step is done.",
+    "errorAiUnavailable": "AI service is temporarily unavailable. Try again later, or contact your administrator if it keeps failing.",
+    "errorNetwork": "Cannot reach the AI service. Check your network and try again.",
+    "errorTimeout": "The task timed out. Please try again.",
+    "errorPermission": "This workspace does not have enough permission. Adjust it and try again.",
+    "errorReasonLabel": "Technical cause",
+    "panelTitle": "Task Center",
+    "panelSubtitle": "Conversation tasks and background runs, in one place",
+    "menuSubtitle": "Chat & background",
+    "close": "Close",
+    "backToTools": "Back to tools",
+    "technicalView": "Technical view",
+    "backToTasks": "Back to tasks",
+    "openConversation": "Open chat",
+    "injectPlaceholder": "Add a note, e.g. run tests first",
+    "injectAction": "Send",
+    "injected": "Note sent. AI will handle it on the next step.",
+    "injectFailed": "Could not send the note",
+    "defaultWorkspaceName": "AI default workspace",
+    "workspaceAutoFailed": "Could not prepare a workspace. Please choose one manually.",
+    "statusRunning": "Running",
+    "statusCompleted": "Completed",
+    "statusFailed": "Failed",
+    "statusCanceled": "Stopped",
+    "approvalPending": "Awaiting approval",
+    "approvalAllowed": "Allowed",
+    "approvalDenied": "Denied"
+  }
 }

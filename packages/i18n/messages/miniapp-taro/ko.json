@@ -4652,7 +4652,8 @@
     "hrLeave": "내 휴가",
     "hrPayroll": "급여 명세서",
     "settingsAppearance": "모양 및 타이포그래피",
-    "appsStudio": "AI 앱 스튜디오"
+    "appsStudio": "AI 앱 스튜디오",
+    "publishAiDraft": "AI 초안"
   },
   "accountPool": {
     "title": "내 계정 풀",
@@ -5466,7 +5467,10 @@
     "notFound": "메시지를 찾을 수 없거나 삭제되었습니다",
     "from": "보낸 사람",
     "createdAt": "시간",
-    "loadFailed": "메시지 상세 불러오기 실패"
+    "viewSession": "대화 보기",
+    "loadFailed": "메시지 상세 불러오기 실패",
+    "copy": "복사",
+    "copied": "복사됨"
   },
   "messageDirect": {
     "empty": "쪽지가 없습니다",
@@ -6981,7 +6985,14 @@
     "loadFailed": "에이전트 상세 불러오기 실패",
     "price": "가격",
     "rating": "평점",
-    "uses": "사용 횟수"
+    "uses": "사용 횟수",
+    "cozeTitle": "업스트림 기능",
+    "cozePrologue": "오프닝",
+    "cozeSuggested": "추천 질문",
+    "cozePlugins": "플러그인",
+    "cozeWorkflows": "워크플로",
+    "cozeKnowledge": "지식",
+    "cozeShortcuts": "단축 명령"
   },
   "articleDetail": {
     "loadFailed": "게시글 불러오기 실패",
@@ -7064,7 +7075,9 @@
     "title": "메시지",
     "type": {
       "course": "강좌",
-      "order": "주문"
+      "order": "주문",
+      "social": "소셜",
+      "system": "시스템"
     }
   },
   "modelEdit": {
@@ -7463,7 +7476,7 @@
   "devices": {
     "title": "기기 관리",
     "pairTitle": "페어링 코드",
-    "pairHint": "로그인 상태가 없는 머신(CLI / 서버) 전용입니다. 대상 머신에서 ihui device pair <코드>를 실행하세요. 이 PC의 데스크톱 앱은 코드가 필요 없으며 위의 ‘원클릭 사용’을 누르면 됩니다.",
+    "pairHint": "로그인 상태가 없는 머신(CLI / 서버) 전용입니다. 대상 머신에서 ihui device pair 「코드」를 실행하세요. 이 PC의 데스크톱 앱은 코드가 필요 없으며 위의 ‘원클릭 사용’을 누르면 됩니다.",
     "pairGenerate": "코드 생성",
     "pairRegenerate": "다시 생성",
     "pairFailed": "코드 생성 실패",
