@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Agent } from '@ihui/database'
-import { mapCozeBotConfig, toAgentPublicCapabilities } from '../../lib/coze-bot-config.js'
+import { mapCozeBotConfig, toAgentPublicCapabilities } from '../../lib/agent-bot-config.js'
 
 const basePayload = {
   bot_id: '7535001979559919616',

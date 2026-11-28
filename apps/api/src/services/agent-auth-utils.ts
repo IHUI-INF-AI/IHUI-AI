@@ -105,7 +105,7 @@ function resolveCozePrivateKey(): string | null {
     return normalizePrivateKey(readFileSync(filePath, 'utf8'))
   } catch (e) {
     console.error(
-      '[coze-auth-utils] 读取 COZE_PRIVATE_KEY_PATH 失败:',
+      '[agent-auth-utils] 读取 COZE_PRIVATE_KEY_PATH 失败:',
       e instanceof Error ? e.message : String(e),
     )
     return null
@@ -238,7 +238,7 @@ export async function getCozeAccessToken(
     return result.access_token
   } catch (e) {
     console.error(
-      '[coze-auth-utils] getCozeAccessToken 失败:',
+      '[agent-auth-utils] getCozeAccessToken 失败:',
       e instanceof Error ? e.message : String(e),
     )
     return null

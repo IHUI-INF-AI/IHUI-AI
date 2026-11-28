@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createCozeClient } from './coze.js'
+import { createCozeClient } from './agent-platform.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()

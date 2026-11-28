@@ -37,7 +37,7 @@ const fetchMock = vi.hoisted(() =>
 
 vi.stubGlobal('fetch', fetchMock)
 
-import { clearTokenCache, getCozeAccessToken } from '../src/services/coze-auth-utils.js'
+import { clearTokenCache, getCozeAccessToken } from '../src/services/agent-auth-utils.js'
 
 /** jose v6 会真实解析 PEM，测试必须给合法 RSA 私钥而不是任意字符串。 */
 const TEST_PRIVATE_KEY = generateKeyPairSync('rsa', {

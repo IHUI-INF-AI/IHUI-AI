@@ -17,7 +17,7 @@ import {
   getCozeCoverage,
   syncManyCozeAgents,
   type SyncAgentResult,
-} from '../src/services/coze-bot-sync.js'
+} from '../src/services/agent-bot-sync.js'
 
 const BATCH_SIZE = 100
 const CONCURRENCY = 8

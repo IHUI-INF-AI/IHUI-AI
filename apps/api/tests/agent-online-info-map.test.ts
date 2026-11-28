@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest'
 // 判据不复制(§22c):下面所有断言用的都是生产映射源本身
-import { mapCozeOnlineInfo, type CozeOnlineInfoData } from '../src/lib/coze-online-info.js'
+import { mapCozeOnlineInfo, type CozeOnlineInfoData } from '../src/lib/agent-online-info.js'
 
 /**
  * 2026-10-20 真跑 api.coze.cn `GET /v1/bot/get_online_info`(bot 7530528655878078473)取回的

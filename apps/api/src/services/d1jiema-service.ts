@@ -12,7 +12,7 @@
  *  - Token 来自 config.D1JIEMA_TOKEN(C 类可选第三方):空串时消费点显式抛
  *    「未配置」,不阻断服务启动;
  *  - URL 编码由 URLSearchParams 统一完成(keyWord 等中文参数无需调用方预处理);
- *  - 超时 10s(AbortController,仿 coze-oauth-apps.ts 模式);
+ *  - 超时 10s(AbortController,仿 agent-oauth-apps.ts 模式);
  *  - 验证码提取:优先匹配「验证码/校验码/code」后跟的 4-8 位数字,兜底取首个 4-8 位数字;
  *  - 取号防脱敏:平台偶发返回脱敏号(如 165****7249)而 getMsg 拒收(手机号格式错误)
  *    → 随机取号遇脱敏号自动释放重取(上限 5 次)。

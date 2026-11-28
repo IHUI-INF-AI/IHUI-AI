@@ -132,7 +132,7 @@ export * from './app.js'
 export * from './app-ai.js'
 
 // Coze 平台 API 跨端契约(2026-07-27 立,PAT 直连 Coze 官方 API,chat/workflow/bot/dataset)
-export * from './coze.js'
+export * from './agent-platform.js'
 
 // 跨端支付参数类型(2026-07-28 立,从 miniapp-taro 下沉:PayPlatform/WxPayParams/AliPayParams/AnyPayParams)
 export * from './pay.js'

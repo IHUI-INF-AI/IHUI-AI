@@ -23,8 +23,8 @@ import {
 } from '@ihui/database'
 import type { CozeBotConfig } from '@ihui/types'
 import { db, dbRead } from '../db/index.js'
-import { mapCozeBotConfig, toAgentPublicCapabilities, type CozeConfigSource } from '../lib/coze-bot-config.js'
-import { getCozeAccessToken, loadCozeOAuthConfig } from './coze-auth-utils.js'
+import { mapCozeBotConfig, toAgentPublicCapabilities, type CozeConfigSource } from '../lib/agent-bot-config.js'
+import { getCozeAccessToken, loadCozeOAuthConfig } from './agent-auth-utils.js'
 import { AGENT_PLATFORM_DISABLED_MESSAGE, AGENT_PLATFORM_INTEGRATION_ENABLED } from '../lib/agent-platform.js'
 
 const DEFAULT_COZE_BASE_URL = 'https://api.coze.cn'
@@ -113,7 +113,7 @@ async function resolveCozeToken(): Promise<string> {
   if (loadCozeOAuthConfig()) {
     const oauthToken = await getCozeAccessToken()
     if (oauthToken) return oauthToken
-    console.error('[coze-bot-sync] OAuth JWT 未取到 token，回退 PAT')
+    console.error('[agent-bot-sync] OAuth JWT 未取到 token，回退 PAT')
   }
   const token =
     process.env.COZE_API_KEY?.trim() ||

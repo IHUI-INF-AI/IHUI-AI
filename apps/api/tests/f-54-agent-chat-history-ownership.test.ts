@@ -9,7 +9,7 @@
  * 查询层 `apps/api/src/db/coze-chat-queries.ts` 的 where 只有 `botId + conversationId`,
  * 任意登录用户按 conversationId 即可读他人会话全文。
  *
- * 现状事实:`packages/database/src/schema/coze-chat-history.ts` 只有
+ * 现状事实:`packages/database/src/schema/agent-chat-history.ts` 只有
  * id/bot_id/conversation_id/role/content/created_at,**没有任何 user/owner 列**,
  * 也没有可关联的会话归属表 ⇒ 无法在不臆造归属的前提下按 user 过滤。
  * 因此最小安全修法是端点整体 fail-closed(404 下线),无需 DB 读取;

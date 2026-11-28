@@ -83,6 +83,14 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-11-29**
+- 📚 文档:移除OpenAPI中的旧平台路径与名称 (a972c8b0cb)
+- 🔧 工程/其他:头像迁至文件CDN，移除项目内静态头像目录 (d5d392e062)
+- 🐞 修复:成绩趋势筛选 chip 实高 34dp 兜到 36dp 可点下限 (b7e17bd4e2)
+- 🐞 修复:驳回/失败按毛额退款，手续费不再蒸发 (2ad5065930)
+- 🐞 修复:设备配对 --api-url 增加原始 argv 兜底，启动期版本门同步使用该地址 (97b9cda3ba)
+- 🐞 修复:并发撞回单唯一索引返回 409 而非 500 (bffdabf550)
+
 **2026-11-28**
 - ♻️ 重构:彻底清除旧平台残留命名，头像与协议前缀统一归并 (e6ef2b9c28)
 - 🚀 新功能/改进:22 枚存量工具补齐显示名 + 五语言 Activity 词条 (5dcc1f48df)

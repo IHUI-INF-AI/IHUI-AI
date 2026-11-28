@@ -25,7 +25,7 @@ import {
   loadCozeConfig,
   saveCozeConfig,
   testConnection,
-} from '../api/coze'
+} from '../api/agent-platform'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>

@@ -15,7 +15,7 @@
 
 import { env } from 'node:process'
 import { createHash, randomBytes } from 'node:crypto'
-import { getCozeAccessToken, getPrivateKey } from './coze-auth-utils.js'
+import { getCozeAccessToken, getPrivateKey } from './agent-auth-utils.js'
 
 const DEFAULT_TTL = 86399
 const DEFAULT_COZE_API_BASE = 'https://api.coze.cn'
