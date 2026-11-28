@@ -681,7 +681,12 @@
     "fieldCategory": "分类",
     "fieldDescription": "描述",
     "fieldPrice": "价格",
-    "createTitle": "创建智能体"
+    "createTitle": "创建智能体",
+    "mainAll": "全部",
+    "mainWriting": "写作",
+    "mainCoding": "编程",
+    "mainOffice": "办公",
+    "mainLearning": "学习"
   },
   "chat": {
     "assetCatText": "文本",
@@ -1281,7 +1286,8 @@
     "loadMore": "加载更多",
     "user": "用户",
     "retryShort": "重试",
-    "known": "知道了"
+    "known": "知道了",
+    "free": "免费"
   },
   "network": {
     "offline": "网络已断开,部分功能不可用",
@@ -3820,7 +3826,6 @@
     "totalRecharge": "累计充值",
     "totalWithdraw": "累计提现",
     "withdraw": "提现",
-    "incomeDetail": "收益明细",
     "flowsTitle": "资金流水",
     "flowsEmpty": "暂无流水记录",
     "flowsLoadFailed": "流水加载失败",

@@ -2456,3 +2456,10 @@ Two structural gates are named here so they cannot be re-invented or bypassed si
 - 🚀 新功能/改进:/ws/agent/chat 切本地 LLM 执行，完全弃用 旧平台 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf2)
 - 🐞 修复:面板对话接通 旧平台 v3/chat，补 agent_id 解析、OAuth 鉴权与 SSE 事件名 (7583ac9020)
 - 🚀 新功能/改进:AI 面板接入 旧平台 智能体联调与 OAuth WS (ce6dbc86a2)
+**2026-11-29**
+- 📚 文档:移除OpenAPI中的旧平台路径与名称 (a972c8b0cb)
+- 🔧 工程/其他:头像迁至文件CDN，移除项目内静态头像目录 (d5d392e062)
+- 🐞 修复:成绩趋势筛选 chip 实高 34dp 兜到 36dp 可点下限 (b7e17bd4e2)
+- 🐞 修复:驳回/失败按毛额退款，手续费不再蒸发 (2ad5065930)
+- 🐞 修复:设备配对 --api-url 增加原始 argv 兜底，启动期版本门同步使用该地址 (97b9cda3ba)
+- 🐞 修复:并发撞回单唯一索引返回 409 而非 500 (bffdabf550)

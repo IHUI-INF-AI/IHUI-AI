@@ -2143,9 +2143,9 @@
       "resetTip": "Reset to default",
       "testSuccess": "Connection successful",
       "testFailed": "Connection failed",
-      "cozeTitle": "Coze API Configuration",
+      "capabilitiesTitle": "Agent API Configuration",
       "apiToken": "API Token",
-      "tokenPlaceholder": "Please enter your Coze API token",
+      "tokenPlaceholder": "Please enter your Agent API token",
       "workflowId": "Workflow ID",
       "workflowPlaceholder": "Please enter the workflow ID",
       "saveBtn": "Save settings",
@@ -2153,7 +2153,7 @@
       "diagnoseTitle": "Network diagnostics",
       "copied": "Copied",
       "title": "API Settings",
-      "tokenHint": "Tip: You can obtain your API token and workflow ID from the Coze platform"
+      "tokenHint": "Tip: You can obtain your API token and workflow ID from the Agent platform"
     },
     "copyright": "© 2026 IHUI AI. All rights reserved."
   },
@@ -6763,14 +6763,14 @@
   },
   "apiSettings": {
     "title": "API Settings",
-    "cozeTitle": "Coze Configuration",
+    "capabilitiesTitle": "Agent Configuration",
     "apiToken": "API Token",
     "tokenPlaceholder": "Enter API token",
     "baseUrl": "Base URL",
     "botId": "Bot ID",
     "botIdPlaceholder": "Enter Bot ID",
     "timeout": "Timeout (seconds)",
-    "tokenHint": "Access token for calling the Coze API",
+    "tokenHint": "Access token for calling the Agent API",
     "save": "Save",
     "reset": "Reset",
     "diagnoseTitle": "Connectivity Diagnostics",
@@ -6988,13 +6988,13 @@
     "price": "Price",
     "rating": "Rating",
     "uses": "Uses",
-    "cozeTitle": "Upstream capabilities",
-    "cozePrologue": "Prologue",
-    "cozeSuggested": "Suggested questions",
-    "cozePlugins": "Plugins",
-    "cozeWorkflows": "Workflows",
-    "cozeKnowledge": "Knowledge",
-    "cozeShortcuts": "Shortcut commands"
+    "capabilitiesTitle": "Upstream capabilities",
+    "capabilitiesPrologue": "Prologue",
+    "capabilitiesSuggested": "Suggested questions",
+    "capabilitiesPlugins": "Plugins",
+    "capabilitiesWorkflows": "Workflows",
+    "capabilitiesKnowledge": "Knowledge",
+    "capabilitiesShortcuts": "Shortcut commands"
   },
   "articleDetail": {
     "loadFailed": "Failed to load article",

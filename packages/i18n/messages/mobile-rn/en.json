@@ -301,7 +301,7 @@
       "loadFailedRefresh": "Failed to load, pull to refresh and retry",
       "linkCopied": "Link copied",
       "delOk": "Deleted",
-      "notLoggedIn": "Not signed in",
+    "notLoggedIn": "Not signed in",
       "notLoggedInUser": "Guest user",
       "navCategory": "Category",
       "identityLabel": "Identity",
@@ -656,13 +656,18 @@
       "paid": "Paid",
       "cancelled": "Cancelled",
       "refunding": "Refunding",
-      "completed": "Completed",
+    "completed": "Completed",
       "failed": "Failed"
     },
     "amount": "Amount",
     "empty": "No orders"
   },
   "agent": {
+    "mainAll": "All",
+    "mainWriting": "Writing",
+    "mainCoding": "Coding",
+    "mainOffice": "Office",
+    "mainLearning": "Learning",
     "config": "Config",
     "runtimeTitle": "Runtime",
     "runtimeClear": "Clear",
@@ -810,8 +815,8 @@
         "ready": "Ready",
         "recording": "Recording",
         "waitingTranscript": "Awaiting transcription",
-        "completed": "Completed",
-        "cancelled": "Cancelled",
+    "completed": "Completed",
+      "cancelled": "Cancelled",
         "failed": "Recording failed",
         "error": "Something went wrong",
         "interrupted": "Interrupted",
@@ -833,7 +838,7 @@
       "action": {
         "start": "Start recording",
         "stop": "Stop recording",
-        "retry": "Retry",
+    "retry": "Retry",
         "saveAudioOnly": "Save audio only",
         "insertToInput": "Insert into message",
         "cancel": "Cancel recording",
@@ -948,7 +953,7 @@
       "thinkingNow": "Thinking…",
       "copy": "Copy",
       "share2": "Share",
-      "agree": "Agree",
+    "agree": "Agree",
       "disagree": "Dislike"
     },
     "loadFailed": "Failed to load",
@@ -964,17 +969,13 @@
     "modeReviewDesc": "AI will review code read-only",
     "modeSpec": "Spec",
     "modeSpecDesc": "AI will reverse-generate spec docs from code",
-    "modeSwitcherLabel": "Switch AI mode"
-,
-    "hookFailureTitle": "Hook execution failed: {name}",
+    "modeSwitcherLabel": "Switch AI mode",
     "questionSubmitting": "Submitting…",
     "questionSubmit": "Submit",
     "questionWithdraw": "Withdraw",
     "questionAnswer": "Answer",
     "questionNoSession": "Cannot locate the session, so this question cannot be answered",
     "questionFailed": "Submission failed, please retry"
-,
-    "hookFailureTitle": "Hook execution failed: {name}"
   },
   "settings": {
     "title": "Settings",
@@ -1083,14 +1084,14 @@
     "topicList": "Topics",
     "conversationImport": "Conversation import",
     "sectionOrder": "Orders",
-    "order": "My Orders",
+      "order": "My Orders",
     "orderRefund": "Request a Refund",
     "payment": "Payment Orders",
     "orderLog": "Order Activity",
     "orderTrack": "Order Tracking",
     "refundHistory": "Refund History",
     "sectionWallet": "Wallet",
-    "wallet": "My Wallet",
+      "wallet": "My Wallet",
     "withdraw": "Withdraw",
     "bankCard": "Bank Cards",
     "sectionVip": "Membership",
@@ -1235,6 +1236,7 @@
     "network": "Network error, please retry"
   },
   "common": {
+    "free": "Free",
     "backToTop": "Jump to top",
     "ok": "OK",
     "gotIt": "Got it",
@@ -1303,7 +1305,7 @@
     "copyOkToast": "Link copied to clipboard",
     "catStudy": "Study",
     "loadFailed": "Load failed",
-    "chat": {
+  "chat": {
       "title": "Start Chat",
       "message": "Starting a chat with \"{name}\""
     }
@@ -1455,13 +1457,13 @@
   },
   "developer": {
     "becomeDeveloper": "Become a Developer",
-    "settings": {
+  "settings": {
       "infoName": "Name",
       "infoTitle": "Developer Info"
     }
   },
   "liveHost": {
-    "error": {
+  "error": {
       "titleRequired": "Please enter a stream title",
       "startFailed": "Failed to start live stream",
       "endFailed": "Failed to end live stream"
@@ -1496,7 +1498,7 @@
     "title": "Live Host"
   },
   "modelEdit": {
-    "error": {
+  "error": {
       "categoryRequired": "Please select a content category",
       "priceRequired": "Please enter a price"
     },
@@ -1612,7 +1614,7 @@
     "creation": {
       "title": "AI Creation Share",
       "missingCode": "Missing share code",
-      "loadFailed": "Load failed",
+    "loadFailed": "Load failed",
       "loading": "Loading…",
       "clickShare": "Tap top-right to share with friends",
       "contentNotExist": "Share content does not exist",
@@ -1637,7 +1639,7 @@
     "url": "URL",
     "brandCommunity": "IHUI AI community",
     "copiedWx": "Link copied. Paste it in WeChat",
-    "linkCopied": "Link copied",
+      "linkCopied": "Link copied",
     "copyFailManual": "Copy failed. Visit {url}",
     "sentFriend": "Shared to WeChat friends",
     "sentMoments": "Shared to Moments",
@@ -1667,7 +1669,7 @@
       "title": "Confirm Payment",
       "message": "Confirm payment of ¥{amount} for \"{name}\"?",
       "confirm": "Confirm Payment",
-      "cancel": "Cancel",
+    "cancel": "Cancel",
       "success": "Payment Successful",
       "failed": "Payment failed or cancelled"
     },
@@ -1914,12 +1916,12 @@
     "loadFailed": "Failed to load course details",
     "studentCount": "{count} learners",
     "instructor": "Instructor",
-    "rating": "Rating",
+      "rating": "Rating",
     "free": "Free",
     "enroll": "Enroll Now",
     "pay": "Pay ¥{amount}",
     "lessons": "Lessons",
-    "completed": "Completed"
+      "completed": "Completed"
   },
   "courseEnroll": {
     "title": "Enroll in Courses",
@@ -1932,7 +1934,7 @@
     "instructor": "Instructor",
     "level": "Level",
     "lessons": "Lessons",
-    "students": "Students",
+      "students": "Students",
     "enrollFailed": "Enrollment failed",
     "enrollSuccess": "Enrolled successfully",
     "loadFailed": "Failed to load"
@@ -2045,7 +2047,7 @@
     "plan": {
       "openVipTitle": "Open VIP membership",
       "openVipContent": "Go to open VIP membership and join the commission plan?",
-      "confirm": "Confirm",
+    "confirm": "Confirm",
       "cancel": "Cancel"
     },
     "title": "Distribution Center",
@@ -2056,7 +2058,7 @@
     "commissionRate": "Commission Rate",
     "totalEarnings": "Total Earnings",
     "withdrawn": "Withdrawn",
-    "pending": "Pending",
+      "pending": "Pending",
     "withdrawBtn": "Withdraw",
     "withdrawMin": "Minimum ¥{amount} to withdraw",
     "withdrawNeedRealname": "Please complete real-name verification before withdrawing!",
@@ -2113,7 +2115,7 @@
       "starting": "Entering exam…",
       "historyScoreValue": "{n} points",
       "historyTime": "Exam time {time}",
-      "loading": "Loading...",
+    "loading": "Loading...",
       "retry": "Click to retry",
       "rule1": "The exam is timed; please manage your time wisely",
       "rule2": "Leaving the exam more than 3 times will submit it automatically",
@@ -2125,14 +2127,14 @@
     "retry": "Retry",
     "end": "Ends",
     "attempts": "Attempts",
-    "duration": "Duration",
+      "duration": "Duration",
     "empty": "No exams",
     "ended": "Ended",
     "loadFailed": "Failed to load exam",
     "noAttemptsLeft": "No attempts left",
     "notStarted": "Not started",
-    "passScore": "Pass score",
-    "start": "Start exam",
+      "passScore": "Pass score",
+      "start": "Start exam",
     "title": "Exam",
     "totalScore": "Total score",
     "questionCountLabel": "Questions",
@@ -2172,7 +2174,7 @@
   },
   "follow": {
     "title": "Following & Followers",
-    "following": "Following",
+      "following": "Following",
     "fans": "Followers",
     "empty": "No data",
     "unfollow": "Unfollow"
@@ -2200,13 +2202,13 @@
     "sectionTitle": "Earnings Details",
     "empty": "No earnings yet",
     "settled": "Settled",
-    "pending": "Pending",
-    "cancelled": "Cancelled",
+      "pending": "Pending",
+      "cancelled": "Cancelled",
     "withdrawn": "Withdrawn",
     "tab": {
       "all": "All",
       "pending": "Pending",
-      "settled": "Settled",
+    "settled": "Settled",
       "cancelled": "Cancelled"
     },
     "buyer": "Buyer: {name}",
@@ -2279,7 +2281,7 @@
     "createdAt": "Time",
     "viewSession": "View conversation",
     "loadFailed": "Failed to load message",
-    "copy": "Copy",
+      "copy": "Copy",
     "copied": "Copied"
   },
   "note": {
@@ -2567,8 +2569,8 @@
       "article": "Article",
       "post": "Post",
       "note": "Note",
-      "agent": "Agent",
-      "user": "User",
+    "agent": "Agent",
+    "user": "User",
       "project": "Project",
       "file": "File"
     }
@@ -2620,7 +2622,7 @@
     "rateLimit": "Rate limit",
     "rateLimitUnit": "req/min"
   },
-  "devices": {
+    "devices": {
     "title": "Devices",
     "pairTitle": "Pairing code",
     "pairHint": "Only for machines without a signed-in session (CLI / server): run ihui device pair CODE on that machine. The desktop app on this computer does not need a code — click “Enable” above.",
@@ -2778,7 +2780,7 @@
   "usage": {
     "title": "Usage",
     "quotaTitle": "Monthly quota",
-    "used": "Used",
+      "used": "Used",
     "limit": "Limit",
     "remaining": "Remaining",
     "usagePercent": "Usage rate",
@@ -2799,7 +2801,7 @@
     "title": "Chat Templates",
     "subtitle": "Pick a template to start a conversation quickly",
     "searchPlaceholder": "Search title or content",
-    "all": "All",
+      "all": "All",
     "empty": "No templates yet",
     "emptySearch": "No matching templates",
     "loadFailed": "Failed to load templates",
@@ -2829,7 +2831,7 @@
   "imageGenTemplates": {
     "title": "Prompt Templates",
     "subtitle": "Pick a template to generate images quickly",
-    "all": "All",
+      "all": "All",
     "empty": "No templates yet",
     "loadFailed": "Failed to load templates",
     "retry": "Retry",
@@ -2893,7 +2895,7 @@
     "saveFailed": "Failed to save",
     "setDefault": "Set as default"
   },
-  "wrongQuestions": {
+    "wrongQuestions": {
     "title": "Wrong questions",
     "statsTotal": "Total",
     "statsUnresolved": "Unresolved",
@@ -3200,7 +3202,7 @@
     "loadFailed": "Failed to load categories",
     "empty": "No categories",
     "emptyHint": "Categories will appear here once published",
-    "paid": "Paid",
+      "paid": "Paid",
     "statusEnabled": "Enabled",
     "statusDisabled": "Disabled",
     "createdAt": "Created",
@@ -3368,7 +3370,7 @@
   "articleHot": {
     "title": "Popular articles",
     "subtitle": "Popular content ranked by views and publish time",
-    "loading": "Loading…",
+      "loading": "Loading…",
     "loadFailed": "Failed to load popular articles",
     "retry": "Retry",
     "empty": "No popular articles yet",
@@ -3388,7 +3390,7 @@
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Comma-separated, e.g. react,hooks",
     "tagsHint": "Up to 20 tags, 64 characters each",
-    "loading": "Loading…",
+      "loading": "Loading…",
     "loadFailed": "Failed to load the question",
     "retry": "Retry",
     "titleRequired": "Title is required",
@@ -3449,7 +3451,7 @@
     "visibilityLabel": "Visibility",
     "visibilityPublic": "Public",
     "visibilityPrivate": "Private",
-    "loading": "Loading…",
+      "loading": "Loading…",
     "loadFailed": "Failed to load the business card",
     "retry": "Retry",
     "nameRequired": "Name is required",
@@ -3545,7 +3547,7 @@
       "recoveryTitle": "Recovery codes",
       "recoveryConfirm": "Old recovery codes stop working immediately. Continue?",
       "title": "Two-Factor Authentication",
-      "enabled": "Enabled",
+    "enabled": "Enabled",
       "disabled": "Not enabled",
       "enabledAt": "Enabled at",
       "disableHint": "Enter your current password to turn off two-factor authentication",
@@ -3567,8 +3569,8 @@
       "title": "Signed-in devices",
       "empty": "No active sessions",
       "createdAt": "Signed in",
-      "expiresAt": "Expires",
-      "revoke": "Revoke",
+    "expiresAt": "Expires",
+    "revoke": "Revoke",
       "revokeTitle": "Revoke session",
       "revokeConfirm": "That device will need to sign in again. Continue?"
     },
@@ -3671,7 +3673,7 @@
     "continuousDays": "Day Streak",
     "empty": "No study records yet",
     "untitled": "Untitled",
-    "duration": "Duration",
+      "duration": "Duration",
     "progress": "Progress",
     "statusCompleted": "Completed",
     "statusInProgress": "In Progress",
@@ -3847,11 +3849,7 @@
     "flowAdminAdjust": "Admin adjustment",
     "flowQuota": "Quota change",
     "flowPointsExchange": "Exchange for AI credits",
-    "flowOther": "Other"
-,
-    "rechargeOrderNo": "Order No."
-,
-    "rechargeOrderNo": "Order No.",
+    "flowOther": "Other",
     "overviewTitle": "Account overview",
     "commissionTotal": "Total commission",
     "withdrawable": "Withdrawable",
@@ -3863,7 +3861,7 @@
     "endTime": "End time",
     "joining": "Submitting…",
     "loadFailed": "Failed to load",
-    "participants": "Participants",
+      "participants": "Participants",
     "startTime": "Start time",
     "title": "Activities"
   },
@@ -3872,7 +3870,7 @@
     "description": "Description",
     "free": "Free",
     "loadFailed": "Failed to load agent details",
-    "rating": "Rating",
+      "rating": "Rating",
     "startChat": "Start chat",
     "uses": "Uses",
     "cozeTitle": "Upstream capabilities",
@@ -3887,7 +3885,7 @@
     "empty": "No agents",
     "free": "Free",
     "loadFailed": "Failed to load",
-    "paid": "Paid",
+      "paid": "Paid",
     "searchPlaceholder": "Search agents",
     "title": "Agent Market",
     "uses": "Uses"
@@ -3900,7 +3898,7 @@
   },
   "agentScreen": {
     "loadFailed": "Failed to load agent",
-    "rating": "Rating",
+      "rating": "Rating",
     "title": "Agent",
     "useCount": "Use count"
   },
@@ -3926,7 +3924,7 @@
   "aiMultimodal": {
     "clear": "Clear",
     "empty": "No messages",
-    "error": "Something went wrong",
+        "error": "Something went wrong",
     "inputPlaceholder": "Type a message...",
     "noModels": "No models available",
     "send": "Send",
@@ -4113,7 +4111,7 @@
     "loadFailed": "Failed to load",
     "members": "Members",
     "membersAction": "Members",
-    "post": "Post",
+      "post": "Post",
     "posts": "Posts"
   },
   "circleMember": {
@@ -4125,7 +4123,7 @@
     "member": "Member"
   },
   "courseCatalog": {
-    "duration": "Duration",
+      "duration": "Duration",
     "empty": "No catalog",
     "loadFailed": "Failed to load catalog",
     "title": "Catalog"
@@ -4139,7 +4137,7 @@
   },
   "examHistory": {
     "empty": "No history",
-    "failed": "Failed",
+      "failed": "Failed",
     "loadFailed": "Failed to load",
     "passed": "Passed",
     "title": "Exam History"
@@ -4147,8 +4145,8 @@
   "examResult": {
     "correct": "Correct",
     "correctAnswer": "Correct answer",
-    "duration": "Duration",
-    "failed": "Failed",
+      "duration": "Duration",
+      "failed": "Failed",
     "loadFailed": "Failed to load",
     "passed": "Passed",
     "wrongQuestions": "Wrong questions",
@@ -4239,7 +4237,7 @@
     "updatedAt": "Last updated"
   },
   "livePlayback": {
-    "duration": "Duration",
+      "duration": "Duration",
     "empty": "No replays",
     "ended": "Ended",
     "lecturer": "Lecturer",
@@ -4254,7 +4252,7 @@
     "viewerCount": "Viewers"
   },
   "livePlaybackList": {
-    "duration": "Duration",
+      "duration": "Duration",
     "empty": "No replays",
     "lecturer": "Lecturer",
     "loadFailed": "Failed to load",
@@ -4311,7 +4309,7 @@
     "loadOverviewFailed": "Failed to load overview",
     "networkError": "Network error",
     "orderLabel": "Order",
-    "pending": "Pending",
+      "pending": "Pending",
     "rateLabel": "Share ratio",
     "retry": "Retry",
     "tip": "Earnings data updates daily",
@@ -4319,7 +4317,7 @@
     "today": "Today",
     "withdrawBtn": "Withdraw",
     "withdrawModal": {
-      "confirm": "Confirm",
+    "confirm": "Confirm",
       "moreMethods": "More methods",
       "subtitle": "Choose withdrawal method",
       "title": "Withdrawal method",
@@ -4447,9 +4445,9 @@
     "loadFailed": "Failed to load study plan",
     "progress": "Progress",
     "status": {
-      "active": "Active",
-      "completed": "Completed",
-      "overdue": "Overdue",
+    "active": "Active",
+    "completed": "Completed",
+    "overdue": "Overdue",
       "paused": "Paused"
     },
     "title": "Study Plan"
@@ -4465,7 +4463,7 @@
   "vipLevel": {
     "benefits": "Benefits",
     "days": "Days",
-    "duration": "Duration",
+      "duration": "Duration",
     "empty": "No levels",
     "loadFailed": "Failed to load levels",
     "price": "Price",
@@ -4583,10 +4581,10 @@
     "source": "Source",
     "updatedAt": "Updated",
     "loginRequired": "Please sign in",
-    "all": "All",
+      "all": "All",
     "scope": {
       "global": "Global",
-      "user": "User",
+    "user": "User",
       "session": "Session",
       "project": "Project"
     },
@@ -4595,7 +4593,7 @@
       "convention": "Convention",
       "decision": "Decision",
       "fact": "Fact",
-      "feedback": "Feedback",
+    "feedback": "Feedback",
       "skill_ref": "Skill Ref"
     },
     "searchPlaceholder": "Search memory text / category…",
@@ -4665,8 +4663,8 @@
     "platformZhihu": "Zhihu",
     "platformJuejin": "Juejin",
     "platformShipinhao": "WeChat Channels",
-    "history": {
-      "retry": "Retry"
+  "history": {
+    "retry": "Retry"
     },
     "accounts": {
       "cancelScan": "Cancel scan"
@@ -4800,7 +4798,7 @@
       "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped",
-      "completed": "Completed",
+    "completed": "Completed",
       "cancelled": "Cancelled",
       "refunded": "Refunded"
     }
@@ -4840,7 +4838,6 @@
     "hrMyPerf": "My performance",
     "hrMyTraining": "My training",
     "hrMyExpense": "My expenses",
-    "publishAccountPool": "Publish Account Pool",
     "news": "News",
     "learnTopic": "Topic Lessons",
     "kbSearch": "Knowledge Search",
@@ -4891,7 +4888,7 @@
       "selfMedia": "Social Media Ops",
       "knowledgeTools": "Knowledge & Tools",
       "models": "Model Platform",
-      "more": "More",
+    "more": "More",
       "workspace": "AI Workspace",
       "admin": "Admin Console",
       "analytics": "Analytics",
@@ -4920,7 +4917,7 @@
     },
     "eduParent": "Parent Portal",
     "eduSchedule": "Timetable",
-    "developer": {
+  "developer": {
       "keys": "API Keys",
       "apiDocs": "API Docs",
       "webhooks": "Webhooks",
@@ -4928,12 +4925,12 @@
       "billing": "Billing",
       "relay": "Relay Gateway"
     },
-    "selfMedia": {
+  "selfMedia": {
       "koubo": "Script Draft",
       "wechat": "WeChat OA",
       "automation": "Automation"
     },
-    "publish": {
+  "publish": {
       "analytics": "Publish Analytics",
       "calendar": "Publish Calendar"
     },
@@ -4948,7 +4945,7 @@
     "models": {
       "overview": "Overview",
       "keys": "Keys",
-      "usage": "Usage",
+    "usage": "Usage",
       "prompts": "Prompts",
       "eval": "Evaluation"
     },
@@ -4970,7 +4967,7 @@
       "dashboardStat": "Dashboard",
       "users": "Users",
       "memberUsers": "Members",
-      "orders": "Orders",
+    "orders": "Orders",
       "refund": "Refunds",
       "wallet": "Wallet",
       "withdrawal": "Withdrawals",
@@ -4979,8 +4976,8 @@
       "eduExam": "Exam Review",
       "live": "Live",
       "point": "Points",
-      "news": "News",
-      "agents": "Agents",
+    "news": "News",
+    "agents": "Agents",
       "feedbacks": "Feedbacks",
       "ticket": "Tickets",
       "configs": "System Config"
@@ -5005,7 +5002,7 @@
       "apiTest": "API Testing",
       "capabilityMarket": "Capability Market"
     },
-    "workflows": {
+  "workflows": {
       "home": "Workflows",
       "automations": "Automations",
       "orchestration": "Orchestration",
@@ -5017,8 +5014,7 @@
     "hrLeave": "My leave",
     "hrPayroll": "Payslips",
     "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio",
-    "publishAiDraft": "AI Draft"
+    "appsStudio": "AI app studio"
   },
   "knowledgePlanet": {
     "title": "Knowledge Planet",
@@ -5031,8 +5027,8 @@
     "title": "RAG Knowledge Base",
     "searchFailed": "Search failed, please retry",
     "searchEmpty": "No results found",
-    "expand": "Expand",
-    "collapse": "Collapse",
+      "expand": "Expand",
+      "collapse": "Collapse",
     "score": "Score",
     "chunks": {
       "showLess": "Collapse"
@@ -5106,8 +5102,8 @@
     "notOpened": "Not activated",
     "enterPlaza": "Enter Plaza",
     "renew": "Renew",
-    "copy": "Copy",
-    "copied": "Copied",
+      "copy": "Copy",
+      "copied": "Copied",
     "copyFailed": "Copy failed",
     "linkCopied": "Link copied. Please open it in a browser.",
     "linkCopyFailed": "Copy failed. Please try again.",
@@ -5141,7 +5137,7 @@
     "detail": {
       "loading": "Loading…",
       "pageTitle": "Topic Detail",
-      "loadFailed": "Failed to load",
+    "loadFailed": "Failed to load",
       "followers": "{n} followers",
       "follow": "Follow",
       "following": "Following",
@@ -5159,17 +5155,17 @@
   "circle": {
     "tabs": {
       "recommend": "Recommended",
-      "follow": "Following",
+    "follow": "Following",
       "latest": "Latest",
       "hot": "Hot"
     },
     "index": {
       "pageTitle": "Circles",
       "goPublish": "Publish",
-      "anonymous": "Anonymous",
+    "anonymous": "Anonymous",
       "follow": "Follow",
       "followed": "Followed",
-      "loading": "Loading...",
+    "loading": "Loading...",
       "retry": "Tap to retry",
       "error": "Failed to load"
     },
@@ -5248,7 +5244,7 @@
         "title": "Default mode",
         "desc": "Every action requires manual approval; safest"
       },
-      "plan": {
+    "plan": {
         "title": "Read-only plan",
         "desc": "Only reading and search allowed; file writes and commands are denied"
       },
@@ -5267,7 +5263,7 @@
     }
   },
   "waiting": {
-    "agent": {
+  "agent": {
       "first": {
         "0": "Preparing a reply…",
         "1": "Organizing my thoughts…",
@@ -5313,7 +5309,7 @@
         "4": "Handling the follow-up request…"
       }
     },
-    "context": {
+  "context": {
       "first": {
         "0": "Reviewing conversation context…",
         "1": "Loading relevant context…",
@@ -5411,13 +5407,13 @@
           "end": "End",
           "attendees": "Attendees"
         },
-        "action": {
-          "approve": "Approve",
-          "reject": "Reject",
-          "create": "Create",
+      "action": {
+    "approve": "Approve",
+    "reject": "Reject",
+    "create": "Create",
           "save": "Save"
         },
-        "error": {
+  "error": {
           "required": "This field is required",
           "invalidEmail": "Invalid email address",
           "endBeforeStart": "End time must be after start time",
@@ -5427,10 +5423,10 @@
           "expand": "Show all {count} attendees",
           "collapse": "Collapse attendees"
         },
-        "status": {
-          "submitting": "Submitting…",
+    "status": {
+    "submitting": "Submitting…",
           "approved": "Approved",
-          "rejected": "Rejected",
+      "rejected": "Rejected",
           "failed": "Submission failed, please retry"
         }
       },
@@ -5603,8 +5599,8 @@
       "resumed": "Resumed",
       "paused": "Paused"
     },
-    "action": {
-      "delete": "Delete",
+      "action": {
+    "delete": "Delete",
       "runNow": "Run now",
       "history": "History"
     }
@@ -5687,7 +5683,7 @@
     "saveBtn": "Save",
     "cancelBtn": "Cancel",
     "role": {
-      "owner": "Owner",
+    "owner": "Owner",
       "editor": "Editor",
       "viewer": "Viewer"
     },
@@ -5734,7 +5730,7 @@
   },
   "agentRuntime": {
     "title": "Agent Runtime",
-    "empty": "No active sessions",
+      "empty": "No active sessions",
     "loadFailed": "Failed to load",
     "liveStatus": "Live status",
     "messages": "{count} messages",
@@ -5888,7 +5884,7 @@
       "ask": "Needs confirmation",
       "deny": "Denied"
     },
-    "state": {
+      "state": {
       "approved": "Auto-approved",
       "rejected": "Rejected",
       "needsUser": "Needs your approval",
@@ -6015,8 +6011,8 @@
   "userPublic": {
     "title": "User Profile",
     "notFound": "User not found",
-    "follow": "Follow",
-    "following": "Following",
+      "follow": "Follow",
+      "following": "Following",
     "message": "Message",
     "followingCount": "Following",
     "followersCount": "Followers",
@@ -6050,7 +6046,7 @@
     "doneTitle": "All set",
     "doneDesc": "Provider created and revenue share activated"
   },
-  "pay": {
+    "pay": {
     "alipayNotOpen": "Alipay is not available yet. Please use WeChat Pay."
   },
   "popularCourses": {
@@ -6075,7 +6071,7 @@
   },
   "eduShop": {
     "title": "Edu Store",
-    "courses": "Courses",
+      "courses": "Courses",
     "orders": "My Orders",
     "free": "Free",
     "buy": "Buy",
@@ -6091,7 +6087,7 @@
       "pending": "Pending",
       "paid": "Paid",
       "cancelled": "Cancelled",
-      "completed": "Completed",
+    "completed": "Completed",
       "refunded": "Refunded"
     }
   },
@@ -6205,7 +6201,7 @@
     "model": "Model",
     "messages": "Messages",
     "tokens": "Tokens",
-    "cost": "Cost",
+      "cost": "Cost",
     "lastActive": "Last active"
   },
   "modelsPrompts": {
@@ -6441,7 +6437,7 @@
       "present": "Present",
       "late": "Late",
       "absent": "Absent",
-      "leave": "Leave",
+    "leave": "Leave",
       "early": "Left early"
     },
     "actionDone": "Action succeeded",
@@ -6471,7 +6467,7 @@
   "eduGrades": {
     "title": "Grades",
     "student": "Student",
-    "subject": "Subject",
+          "subject": "Subject",
     "exam": "Exam",
     "score": "Score",
     "date": "Date",
@@ -6547,7 +6543,7 @@
     "status": {
       "pending": "Pending",
       "confirmed": "Confirmed",
-      "active": "Active",
+    "active": "Active",
       "rejected": "Rejected",
       "cancelled": "Cancelled"
     },
@@ -6570,7 +6566,7 @@
   "eduSchedule": {
     "title": "Child's Schedule",
     "weekdayTitle": "Day",
-    "course": "Course",
+      "course": "Course",
     "teacher": "Teacher",
     "time": "Time",
     "classroom": "Room",
@@ -6596,7 +6592,7 @@
     "className": "Class",
     "term": "Term",
     "total": "Total",
-    "paid": "Paid",
+      "paid": "Paid",
     "arrears": "Arrears",
     "nextDue": "Next due"
   },
@@ -6846,7 +6842,7 @@
     "instanceTitle": "Workflow Instance",
     "tasks": "Tasks",
     "noTasks": "No tasks",
-    "logs": "Logs",
+      "logs": "Logs",
     "noLogs": "No logs",
     "allLevels": "All levels",
     "input": "Input",
@@ -7076,7 +7072,7 @@
     "versionsHeading": "Version history",
     "versionsEmpty": "No versions yet",
     "versionsEmptyHint": "A snapshot round is recorded whenever the plan structure changes",
-    "latest": "Latest",
+      "latest": "Latest",
     "roundLabel": "Round {version}",
     "viewingHistory": "Viewing round {version} (read-only)",
     "backToLatest": "Back to latest",
@@ -7140,7 +7136,7 @@
     "deleteConfirmTitle": "Are you sure you want to delete?",
     "deleteFailed": "Failed to delete",
     "cancel": "Cancel",
-    "save": "Save"
+          "save": "Save"
   },
   "myCommentsPage": {
     "title": "My Comments",
@@ -7422,7 +7418,7 @@
     "title": "Course Homework",
     "empty": "No homework yet",
     "noDeadline": "No deadline",
-    "expired": "Expired",
+      "expired": "Expired",
     "submitted": "Submitted",
     "notSubmitted": "Not submitted",
     "answerAction": "Answer",
@@ -7442,8 +7438,8 @@
     "viewDetail": "View details",
     "backToList": "Back to lecturers",
     "notFound": "Lecturer not found",
-    "courses": "Courses",
-    "noCourses": "No courses",
+      "courses": "Courses",
+      "noCourses": "No courses",
     "liveNow": "LIVE",
     "unknownLecturer": "Unknown lecturer",
     "viewCount": "{count} views"
@@ -7543,7 +7539,7 @@
     "errorCircleRequired": "Please select a circle",
     "errorTitleContentRequired": "Title and content cannot be empty",
     "uploadFailed": "Upload failed",
-    "error": "Failed to load"
+      "error": "Failed to load"
   },
   "invitationsPage": {
     "title": "Invitations",
@@ -7559,14 +7555,14 @@
     "reward": "Reward",
     "rewardValue": "Inviter +{inviter} / Invitee +{invitee} points",
     "expiresAt": "Expires",
-    "copy": "Copy",
-    "copied": "Copied",
+      "copy": "Copy",
+      "copied": "Copied",
     "statusUnused": "Active",
     "statusUsed": "Used",
     "statusExpired": "Expired",
     "back": "Back",
     "loginRequired": "Please log in first",
-    "error": "Failed to load"
+      "error": "Failed to load"
   },
   "lettersPage": {
     "title": "Private Messages",
@@ -7583,7 +7579,7 @@
     "confirm": "Confirm",
     "cancel": "Cancel",
     "back": "Back",
-    "loginRequired": "Please log in first"
+      "loginRequired": "Please log in first"
   },
   "newsCategoryPage": {
     "backToList": "Back to news",
@@ -7606,7 +7602,7 @@
     "resultCount": "{count} result(s)",
     "back": "Back",
     "loginRequired": "Please log in first",
-    "error": "Failed to load"
+      "error": "Failed to load"
   },
   "signUpPage": {
     "title": "My Sign-ups",
@@ -7649,7 +7645,7 @@
     "refresh": "Refresh",
     "loadFailed": "Failed to load",
     "empty": "No runs yet",
-    "loading": "Loading…",
+      "loading": "Loading…",
     "running": "Running",
     "done": "Done",
     "error": "Error",
@@ -7684,16 +7680,16 @@
       "sendCode": "Send Code"
     },
     "realname": {
-      "form": {
+    "form": {
         "idCard": "ID Card Number",
         "idCardPlaceholder": "Enter your ID number"
       }
     },
     "articles": {
-      "prevPage": "Previous",
+    "prevPage": "Previous",
       "nextPage": "Next"
     },
-    "profile": {
+  "profile": {
       "changePhoneTitle": "Change Phone Number",
       "newPhonePlaceholder": "Enter new phone number",
       "codePlaceholder": "Enter 6-digit code",
@@ -7739,7 +7735,7 @@
     }
   },
   "learnPaymentConfirmPage": {
-    "fields": {
+        "fields": {
       "payMethod": "Payment Method"
     }
   },
@@ -7787,13 +7783,13 @@
   "learnHomeworkPage": {
     "errorFallback": "Load failed"
   },
-  "eduAi": {
-    "dataRights": {
+    "eduAi": {
+  "dataRights": {
       "exportCard": "Data Export",
       "portabilityCard": "Portability",
       "eraseCard": "Data Erasure"
     },
-    "groups": {
+  "groups": {
       "title": "My Groups"
     },
     "stt": {
@@ -7803,7 +7799,7 @@
       "error": "Compose failed"
     }
   },
-  "articles": {
+    "articles": {
     "hotTitle": "Hot Articles",
     "titleField": "Title",
     "summaryField": "Summary",
@@ -7815,7 +7811,7 @@
   "kbEditPage": {
     "submitLabel": "Save"
   },
-  "models": {
+    "models": {
     "keys": {
       "copy": "Copy",
       "table": {
@@ -7868,7 +7864,7 @@
     "updateSuccess": "Saved",
     "add": "Add",
     "save": "Save",
-    "loading": "Loading…",
+      "loading": "Loading…",
     "noData": "No data",
     "colName": "Name",
     "colId": "ID",

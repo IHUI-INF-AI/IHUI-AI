@@ -2143,9 +2143,9 @@
       "resetTip": "デフォルト値にリセットしました",
       "testSuccess": "接続成功",
       "testFailed": "接続失敗",
-      "cozeTitle": "Coze API設定",
+      "capabilitiesTitle": "エージェント API 設定",
       "apiToken": "APIトークン(Token)",
-      "tokenPlaceholder": "Coze APIトークンを入力してください",
+      "tokenPlaceholder": "エージェント APIトークンを入力してください",
       "workflowId": "ワークフローID(Workflow ID)",
       "workflowPlaceholder": "ワークフローIDを入力してください",
       "saveBtn": "設定を保存",
@@ -2153,7 +2153,7 @@
       "diagnoseTitle": "ネットワーク診断",
       "copied": "コピーしました",
       "title": "API 設定",
-      "tokenHint": "ヒント: Coze プラットフォームから API トークンとワークフロー ID を取得できます"
+      "tokenHint": "ヒント: エージェント プラットフォームから API トークンとワークフロー ID を取得できます"
     },
     "copyright": "© 2026 IHUI AI. All rights reserved."
   },
@@ -6763,14 +6763,14 @@
   },
   "apiSettings": {
     "title": "API設定",
-    "cozeTitle": "Coze 設定",
+    "capabilitiesTitle": "エージェント設定",
     "apiToken": "API Token",
     "tokenPlaceholder": "API Token を入力してください",
     "baseUrl": "エンドポイント",
     "botId": "Bot ID",
     "botIdPlaceholder": "Bot ID を入力してください",
     "timeout": "タイムアウト(秒)",
-    "tokenHint": "Coze のインターフェースを呼び出すためのアクセストークン",
+    "tokenHint": "エージェント のインターフェースを呼び出すためのアクセストークン",
     "save": "保存",
     "reset": "リセット",
     "diagnoseTitle": "接続性診断",
@@ -6988,13 +6988,13 @@
     "price": "価格",
     "rating": "評価",
     "uses": "利用回数",
-    "cozeTitle": "上流機能",
-    "cozePrologue": "開始メッセージ",
-    "cozeSuggested": "候補質問",
-    "cozePlugins": "プラグイン",
-    "cozeWorkflows": "ワークフロー",
-    "cozeKnowledge": "ナレッジ",
-    "cozeShortcuts": "ショートカット"
+    "capabilitiesTitle": "上流機能",
+    "capabilitiesPrologue": "開始メッセージ",
+    "capabilitiesSuggested": "候補質問",
+    "capabilitiesPlugins": "プラグイン",
+    "capabilitiesWorkflows": "ワークフロー",
+    "capabilitiesKnowledge": "ナレッジ",
+    "capabilitiesShortcuts": "ショートカット"
   },
   "articleDetail": {
     "loadFailed": "記事の読み込みに失敗",

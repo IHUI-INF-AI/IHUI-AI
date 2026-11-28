@@ -21,6 +21,10 @@ export type MainStackParamList = {
   NewsMain: undefined
   /** 我的 —— 第五 tab（TabBar `mine`） */
   ProfileMain: undefined
+  // 2026-11-29:MainTabs 实际已注册 PlazaMain(PlazaScreen)/NewsMain(NewsScreen),
+  // 但类型表漏登记 → navigate('Main',{screen:'PlazaMain'}) TS2322、广场/动态 Tab 无法跳转。
+  PlazaMain: undefined
+  NewsMain: undefined
 }
 
 export type MainTabKey = keyof MainStackParamList
@@ -42,6 +46,10 @@ export const DRAWER_TAB_TO_RN_TAB: Record<DrawerTab, MainTabKey> = {
   ai: 'AiMain',
   square: 'PlazaMain',
   share: 'NewsMain',
+  /*
+  square: 'PlazaMain', // 2026-11-29:广场=MainTabs.PlazaMain(RootStack 无 Plaza)
+  share: 'NewsMain', // 2026-11-29:动态=MainTabs.NewsMain(RootStack 无 Share)
+  */
   mine: 'ProfileMain',
 }
 
@@ -55,12 +63,23 @@ export function mainScreenForTab(tab: MainTabKey): MainTabKey {
  *
  * 2026-11-27 P-02/P-03/P-04 收口:广场与动态已是真正的 MainTabs 子屏(PlazaMain/NewsMain),
  * Drawer 与自定义 TabBar 都走 `Main/{tab}`,不再压 RootStack、不再另开栈外副本。
+ * 2026-11-29 修正:广场/动态不是 RootStack 独立页,而是 MainTabs 的 PlazaMain/NewsMain。
  */
 type NavigateLike =
   { navigate: (name: string, params?: Record<string, unknown>) => void } | null | undefined
 
 export function navigateDrawerTab(nav: NavigateLike, tab: DrawerTab): void {
   if (!nav) return
+  // 2026-11-29:RootStack 早已没有 Plaza/Share 路由(旧注释口径过期),原写法静默失效;
+  // 广场/动态实际是 MainTabs 的 PlazaMain/NewsMain,统一改走嵌套 tab。
+  if (tab === 'square') {
+    nav.navigate('Main', { screen: 'PlazaMain' })
+    return
+  }
+  if (tab === 'share') {
+    nav.navigate('Main', { screen: 'NewsMain' })
+    return
+  }
   nav.navigate('Main', { screen: DRAWER_TAB_TO_RN_TAB[tab] })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

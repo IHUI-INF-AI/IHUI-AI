@@ -98,6 +98,14 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 ## Recent updates (auto-maintained)
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-11-29**
+- 📚 Docs:移除OpenAPI中的旧平台路径与名称 (a972c8b0cb)
+- 🔧 Chore/Other:头像迁至文件CDN，移除项目内静态头像目录 (d5d392e062)
+- 🐞 Fix:成绩趋势筛选 chip 实高 34dp 兜到 36dp 可点下限 (b7e17bd4e2)
+- 🐞 Fix:驳回/失败按毛额退款，手续费不再蒸发 (2ad5065930)
+- 🐞 Fix:设备配对 --api-url 增加原始 argv 兜底，启动期版本门同步使用该地址 (97b9cda3ba)
+- 🐞 Fix:并发撞回单唯一索引返回 409 而非 500 (bffdabf550)
+
 **2026-11-28**
 - 🐞 Fix:本地执行人格改走 system_prompt 置顶注入（messages 仅对话，避免被注入链覆盖） (3cbf0ccafa)
 - 🚀 Feature/Improvement:/ws/coze/chat 切本地 LLM 执行，完全弃用 Coze 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf2)
