@@ -681,7 +681,12 @@
     "fieldCategory": "分类",
     "fieldDescription": "描述",
     "fieldPrice": "价格",
-    "createTitle": "创建智能体"
+    "createTitle": "创建智能体",
+    "mainAll": "全部",
+    "mainWriting": "写作",
+    "mainCoding": "编程",
+    "mainOffice": "办公",
+    "mainLearning": "学习"
   },
   "chat": {
     "assetCatText": "文本",
@@ -1258,7 +1263,8 @@
     "loadMore": "加载更多",
     "user": "用户",
     "retryShort": "重试",
-    "known": "知道了"
+    "known": "知道了",
+    "free": "免费"
   },
   "network": {
     "offline": "网络已断开,部分功能不可用",
@@ -1771,14 +1777,14 @@
   },
   "apiSettings": {
     "title": "API 设置",
-    "capabilitiesTitle": "智能体配置",
+    "cozeTitle": "Coze 配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "请输入 API Token",
     "baseUrl": "接口地址",
     "botId": "Bot ID",
     "botIdPlaceholder": "请输入 Bot ID",
     "timeout": "超时时间(秒)",
-    "tokenHint": "用于调用智能体接口的访问令牌",
+    "tokenHint": "用于调用 Coze 接口的访问令牌",
     "save": "保存",
     "reset": "重置",
     "diagnoseTitle": "连通性诊断",
@@ -3838,13 +3844,13 @@
     "rating": "评分",
     "startChat": "开始对话",
     "uses": "使用次数",
-    "capabilitiesTitle": "上游能力",
-    "capabilitiesPrologue": "开场白",
-    "capabilitiesSuggested": "建议问题",
-    "capabilitiesPlugins": "插件",
-    "capabilitiesWorkflows": "工作流",
-    "capabilitiesKnowledge": "知识库",
-    "capabilitiesShortcuts": "快捷指令"
+    "cozeTitle": "上游能力",
+    "cozePrologue": "开场白",
+    "cozeSuggested": "建议问题",
+    "cozePlugins": "插件",
+    "cozeWorkflows": "工作流",
+    "cozeKnowledge": "知识库",
+    "cozeShortcuts": "快捷指令"
   },
   "agentMarket": {
     "empty": "暂无智能体",
