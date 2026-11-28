@@ -599,7 +599,7 @@ export function createSendAnswer(
         onToolDelegate: async (event: ToolDelegateEvent) => {
           // G-17(2026-11-28):与 sendMessage 同口径 —— 运营内容工具不依赖工作区句柄,
           // 在无工作区提前返回之前分流,纯聊天场景直接用用户本人会话执行。
-          if (ADMIN_CONTENT_TOOL_NAMES.includes(event.tool_name)) {
+          if ((ADMIN_CONTENT_TOOL_NAMES as readonly string[]).includes(event.tool_name)) {
             const adminResult = await executeAdminContentTool(
               event.tool_name,
               event.args,

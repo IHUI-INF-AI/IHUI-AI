@@ -1697,7 +1697,7 @@ export function createSendMessage(
           // _ADMIN_DELEGATE_TOOLS 分支在纯聊天(无 workspace_context)时也发委托帧,
           // 用用户本人会话调 admin 端点;必须在无工作区提前返回**之前**分流,否则纯聊天
           // 场景会被"No active workspace"错杀。
-          if (ADMIN_CONTENT_TOOL_NAMES.includes(event.tool_name)) {
+          if ((ADMIN_CONTENT_TOOL_NAMES as readonly string[]).includes(event.tool_name)) {
             const adminResult = await executeAdminContentTool(
               event.tool_name,
               event.args,

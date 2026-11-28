@@ -1,0 +1,62 @@
+{"id":"held-edu-001","domain":"education","user":"看看我这学期还差多少钱没交","expected_tools":["edu_my_bills"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：个人账单"}
+{"id":"held-edu-002","domain":"education","user":"给初二一班所有没交钱的家长群发一条催缴通知","expected_tools":["edu_send_fee_reminder_batch"],"alternatives":["edu_send_fee_reminder"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：批量催缴"}
+{"id":"held-edu-003","domain":"education","user":"把上周收的学费记录调出来","expected_tools":["edu_list_payment_records"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：缴费流水"}
+{"id":"held-edu-004","domain":"education","user":"家长要求退三个月餐费，帮我发起退款单","expected_tools":["edu_create_refund"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：发起退款"}
+{"id":"held-edu-005","domain":"education","user":"教务处那张退费申请帮我批了","expected_tools":["edu_approve_refund"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：审批退款"}
+{"id":"held-edu-006","domain":"education","user":"这学期国际班收费多少","expected_tools":["edu_list_tuition_fees"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：收费标准"}
+{"id":"held-edu-007","domain":"education","user":"本月各年级收缴情况汇总","expected_tools":["edu_payment_summary"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：收缴汇总"}
+{"id":"held-edu-008","domain":"education","user":"哪些家庭还没收到缴费提醒","expected_tools":["edu_list_fee_reminders"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：提醒记录"}
+{"id":"held-edu-009","domain":"education","user":"目前有哪些退款还在走流程","expected_tools":["edu_list_refunds"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：退款列表"}
+{"id":"held-edu-010","domain":"education","user":"这个退费不符合规定，帮我驳回","expected_tools":["edu_reject_refund"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：驳回退款"}
+{"id":"held-fin-001","domain":"finance_hr","user":"把这笔餐饮发票记到公司账上","expected_tools":["ai_reimbursement"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：报销"}
+{"id":"held-fin-002","domain":"finance_hr","user":"帮我做这个月的流水账","expected_tools":["ai_bookkeeping"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：记账"}
+{"id":"held-fin-003","domain":"finance_hr","user":"季度增值税申报材料准备一下","expected_tools":["ai_tax_filing"],"alternatives":["finance_tax_ops"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：税务申报"}
+{"id":"held-fin-004","domain":"finance_hr","user":"把工资表交给银行代发","expected_tools":["ai_payroll_handoff"],"alternatives":["hr_payout_ops"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：代发"}
+{"id":"held-fin-005","domain":"finance_hr","user":"我这个月打卡记录怎么样","expected_tools":["hr_my_attendance"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：考勤"}
+{"id":"held-fin-006","domain":"finance_hr","user":"查我剩几天年假","expected_tools":["hr_my_leaves"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：假期"}
+{"id":"held-fin-007","domain":"finance_hr","user":"这个月员工社保按什么基数交","expected_tools":["hr_insurance_readiness"],"alternatives":["social_insurance_calc"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：社保基数"}
+{"id":"held-fin-008","domain":"finance_hr","user":"算一下公积金和社保合计","expected_tools":["social_insurance_calc"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：社保测算"}
+{"id":"held-fin-009","domain":"finance_hr","user":"我有租房支出，专项附加扣除能退多少","expected_tools":["special_deduction_calc"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：专项扣除"}
+{"id":"held-fin-010","domain":"finance_hr","user":"新员工入职手续走到哪一步了","expected_tools":["hr_lifecycle_ops"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：入职流程"}
+{"id":"held-code-001","domain":"code","user":"看看这个文件第 80 行到 120 行写了什么","expected_tools":["read_file"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：读文件"}
+{"id":"held-code-002","domain":"code","user":"函数 processOrder 在哪定义的","expected_tools":["list_symbol_definitions"],"alternatives":["search_codebase"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：符号定义"}
+{"id":"held-code-003","domain":"code","user":"帮我把这段代码解释一下","expected_tools":["analyze_code"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：代码解释"}
+{"id":"held-code-004","domain":"code","user":"给我这个模块补几个单测","expected_tools":["generate_test"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：生成测试"}
+{"id":"held-code-005","domain":"code","user":"编辑器里现在有哪些红线报错","expected_tools":["get_diagnostics"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：诊断"}
+{"id":"held-code-006","domain":"code","user":"把整个仓库的符号建个索引","expected_tools":["index_codebase"],"alternatives":["auto_rebuild_codebase"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：建索引"}
+{"id":"held-code-007","domain":"code","user":"这个 PR 有没有明显问题","expected_tools":["review_pr"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：评审 PR"}
+{"id":"held-code-008","domain":"code","user":"把这个目录下的文件列给我","expected_tools":["list_files"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：列目录"}
+{"id":"held-code-009","domain":"code","user":"开一个终端窗口","expected_tools":["terminal"],"alternatives":["run_command"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：终端"}
+{"id":"held-code-010","domain":"code","user":"后台把编译任务跑起来","expected_tools":["run_in_background"],"alternatives":["run_command"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：后台任务"}
+{"id":"held-web-001","domain":"web","user":"网页往下翻两屏","expected_tools":["browser_scroll"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：滚动"}
+{"id":"held-web-002","domain":"web","user":"在省份下拉框里选吉林","expected_tools":["browser_select_option"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：下拉选择"}
+{"id":"held-web-003","domain":"web","user":"切到第二个标签页","expected_tools":["browser_switch_tab"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：切换标签"}
+{"id":"held-web-004","domain":"web","user":"在搜索框里输入豆包","expected_tools":["browser_type_text"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：输入文本"}
+{"id":"held-web-005","domain":"web","user":"等登录按钮出现再点","expected_tools":["browser_wait_for_element"],"alternatives":["browser_click_element"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：等待元素"}
+{"id":"held-web-006","domain":"web","user":"把这个站点的所有文章抓下来","expected_tools":["crawl_site"],"alternatives":["map_site"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：整站抓取"}
+{"id":"held-web-007","domain":"web","user":"把这篇长文转成可读正文","expected_tools":["fetch_readable"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：正文提取"}
+{"id":"held-web-008","domain":"web","user":"把这个网站的地图爬出来","expected_tools":["map_site"],"alternatives":["crawl_site"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：站点地图"}
+{"id":"held-web-009","domain":"web","user":"打开后台管理系统","expected_tools":["browser_navigate"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：打开网页"}
+{"id":"held-web-010","domain":"web","user":"把当前网页保存成图片","expected_tools":["browser_screenshot"],"alternatives":["screenshot_url"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：网页截图"}
+{"id":"held-desk-001","domain":"desktop","user":"现在最前面是哪个窗口","expected_tools":["computer_active_window"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：活动窗口"}
+{"id":"held-desk-002","domain":"desktop","user":"把剪贴板里的内容粘出来","expected_tools":["computer_clipboard_get"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：读剪贴板"}
+{"id":"held-desk-003","domain":"desktop","user":"把这段文字放进剪贴板","expected_tools":["computer_clipboard_set"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：写剪贴板"}
+{"id":"held-desk-004","domain":"desktop","user":"用键盘输入我的邮箱","expected_tools":["computer_keyboard_type"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：键盘输入"}
+{"id":"held-desk-005","domain":"desktop","user":"把鼠标滚轮往下滚三格","expected_tools":["computer_mouse_scroll"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：滚轮"}
+{"id":"held-desk-006","domain":"desktop","user":"把光标移到右上角","expected_tools":["computer_mouse_move"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：移动鼠标"}
+{"id":"held-desk-007","domain":"desktop","user":"右键点击桌面图标","expected_tools":["computer_mouse_click"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：鼠标点击"}
+{"id":"held-desk-008","domain":"desktop","user":"把整个桌面拍下来","expected_tools":["computer_screenshot_screen"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：桌面截屏"}
+{"id":"held-desk-009","domain":"desktop","user":"同时按 Ctrl 和 C","expected_tools":["computer_keyboard_hotkey"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：组合键"}
+{"id":"held-desk-010","domain":"desktop","user":"敲一下空格键","expected_tools":["computer_keyboard_press"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：单键"}
+{"id":"held-media-001","domain":"media_meta","user":"把这段会议录音转成文字","expected_tools":["audio_transcription"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：录音转写"}
+{"id":"held-media-002","domain":"media_meta","user":"用这组数据画个柱状图","expected_tools":["generate_chart"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：图表"}
+{"id":"held-media-003","domain":"media_meta","user":"生成本月运营周报","expected_tools":["generate_report"],"alternatives":["generate_chart"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：报告"}
+{"id":"held-media-004","domain":"media_meta","user":"找几张长春雪景的照片","expected_tools":["image_search"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：图片搜索"}
+{"id":"held-media-005","domain":"media_meta","user":"让三个助手分别查资料、写稿、排版","expected_tools":["orchestrate_agents"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：多智能体"}
+{"id":"held-media-006","domain":"media_meta","user":"把结果打包发给客户","expected_tools":["present_files"],"alternatives":["create_artifact"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：交付文件"}
+{"id":"held-media-007","domain":"media_meta","user":"翻一下以前我们聊过的方案","expected_tools":["session_search"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：历史会话"}
+{"id":"held-media-008","domain":"media_meta","user":"看看我的任务清单","expected_tools":["todo_read"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：待办"}
+{"id":"held-media-009","domain":"media_meta","user":"分析这张截图的布局问题","expected_tools":["vision_analyze"],"alternatives":["read_image"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：视觉分析"}
+{"id":"held-media-010","domain":"media_meta","user":"把 PDF 里的表格提出来","expected_tools":["document_tables"],"alternatives":["parse_document"],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：表格提取"}
+{"id":"held-media-011","domain":"media_meta","user":"把这篇 Word 解析成文本","expected_tools":["parse_document"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：文档解析"}
+{"id":"held-media-012","domain":"media_meta","user":"把这段文字读成语音","expected_tools":["voice_tts"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"隐藏集：语音合成"}

@@ -1,0 +1,68 @@
+{
+  "cases": 62,
+  "recall@1": 0.5645,
+  "recall@5": 0.9355,
+  "mrr": 0.7125,
+  "misses": [
+    {
+      "id": "held-edu-008",
+      "domain": "education",
+      "user": "哪些家庭还没收到缴费提醒",
+      "expected": "edu_list_fee_reminders",
+      "rank": 6,
+      "top5": [
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_my_bills"
+      ]
+    },
+    {
+      "id": "held-code-005",
+      "domain": "code",
+      "user": "编辑器里现在有哪些红线报错",
+      "expected": "get_diagnostics",
+      "rank": 12,
+      "top5": [
+        "resolve_conflict",
+        "present_files",
+        "team_task",
+        "browser_selfcheck",
+        "browser_console_messages"
+      ]
+    },
+    {
+      "id": "held-web-009",
+      "domain": "web",
+      "user": "打开后台管理系统",
+      "expected": "browser_navigate",
+      "rank": 16,
+      "top5": [
+        "subagent_job",
+        "run_workflow",
+        "run_in_background",
+        "image_generation",
+        "edu_payment_summary"
+      ]
+    },
+    {
+      "id": "held-media-008",
+      "domain": "media_meta",
+      "user": "看看我的任务清单",
+      "expected": "todo_read",
+      "rank": 22,
+      "top5": [
+        "get_publish_task",
+        "subagent_job",
+        "bg_task_status",
+        "list_scheduled_tasks",
+        "orchestrate_agents"
+      ]
+    }
+  ],
+  "aliases": "benchmarks/tool-use/data/tool-aliases.json",
+  "synonyms": "benchmarks/tool-use/data/query-synonyms.json",
+  "lexicon": "benchmarks/tool-use/data/bilingual-lexicon.json",
+  "lexicon_scope": "docs"
+}

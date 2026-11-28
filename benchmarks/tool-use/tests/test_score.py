@@ -147,5 +147,35 @@ def test_aliases_lift_recall_on_golden(registry):
     assert boosted["recall@5"] >= 0.95
 
 
+def test_heldout_best_config_keeps_recall(registry):
+    import tool_retrieval
+
+    root = Path(__file__).resolve().parents[1]
+    aliases = json.loads((root / "data" / "tool-aliases.json").read_text(encoding="utf-8"))
+    synonyms = json.loads((root / "data" / "query-synonyms.json").read_text(encoding="utf-8"))
+    lexicon = json.loads((root / "data" / "bilingual-lexicon.json").read_text(encoding="utf-8"))
+    heldout = score.load_cases(root / "cases" / "heldout.jsonl")
+    golden = score.load_cases(root / "cases" / "golden.jsonl")
+    best = dict(topk=5, aliases=aliases, synonyms=synonyms, lexicon=lexicon, lexicon_scope="docs")
+    assert len(heldout) == 62
+    assert tool_retrieval.evaluate(heldout, registry, **best)["recall@5"] >= 0.90
+    assert tool_retrieval.evaluate(golden, registry, **best)["recall@5"] >= 0.95
+
+
+def test_rule_rerank_only_permutes_top5(registry):
+    import tool_retrieval
+
+    bm25 = tool_retrieval.BM25({name: tool_retrieval.document(tool) for name, tool in registry.items()})
+    query = "看看我的任务清单"
+    base = bm25.rank(query)[:5]
+    reranked = tool_retrieval.rerank_candidates(query, base)
+    assert len(reranked) == 5
+    assert {name for name, _ in reranked} == {name for name, _ in base}
+    assert tool_retrieval.query_intents(query)[0] is True
+    assert tool_retrieval.query_intents(query)[1] is False
+
+
+
+
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

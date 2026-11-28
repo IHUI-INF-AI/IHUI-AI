@@ -24,20 +24,22 @@
 
 完整报告在 `reports/tool-surface-baseline.md`，机器可读版是 `reports/tool-surface-baseline.json`。
 
-纯 BM25 工具检索（无 embedding、无模型）在 100 条金标上的读数：
+纯 BM25 工具检索（无 embedding、无模型）两套读数：100 条金标是调参集，62 条隐藏集是全新说法、未参与别名/同义词编写。
 
-| 指标 | BM25 裸检 | BM25 + 35 枚工具别名 |
-|---|---:|---:|
-| Recall@1 | 59.0% | 73.0% |
-| Recall@5 | 83.0% | 100.0% |
-| MRR | 0.700 | 0.850 |
+| 配置 | 金标 R@5 | 隐藏 R@5 | 隐藏 R@1 |
+|---|---:|---:|---:|
+| 裸检 | 83.0% | 69.3% | 33.9% |
+| 35 枚工具别名 | 100.0% | 74.2% | 43.5% |
+| 别名 + 查询扩展 | 100.0% | 87.1% | 51.6% |
+| 中英词典只改文档（最稳） | 98.0% | 93.5% | 56.5% |
+| 中英词典只改查询（隐藏最高） | 96.0% | 96.8% | 53.2% |
 
-裸检有 17 条金标连 Top-5 都进不去，集中在“中文口语 → 英文工具名”的词面断裂：`git 状态` 对不上 `status`、`回车` 对不上 `Enter`、`待办` 对不上 `todo`、`截图` 分不清 `browser_screenshot` 与 `computer_screenshot_screen`。补 35 枚工具的通用别名后，同一批 100 条金标 Top-5 全中、Top-1 仍只有 73%。
+金标集上的 100% 是过拟合；换 62 条全新说法后，35 枚别名只把 Top-5 从 69.3% 拉到 74.2%。真正有效的杠杆是通用查询扩展和中英词典，不是继续堆工具别名。中英词典只改文档时，隐藏集 93.5%、金标集 98.0%，是当前最稳的一档；只改查询隐藏集最高 96.8%，但金标掉到 96.0%、Top-1 只有 53.2%，查询侧加词会稀释排序。
 
-结论：**瓶颈在元数据，不在检索算法**。P1 的顺序应改成“先给工具补 aliases / when_to_use，再上 hybrid 检索 + reranker”；只上 BM25 或只换 embedding 都会把错误工具捞进 Top-5，却选不对第一个。报告在 `reports/tool-retrieval-baseline.md` 与 `reports/tool-retrieval-aliases.md`。注意：别名是在同一批 100 条上补的，存在过拟合；下一批要用另一套隐藏用例复验。
+Top-5 到 93.5% 后，Top-1 仍只有 56.5%，说明检索层已基本把正确工具捞进候选，瓶颈转到“候选内选谁”。Top-5 内重排只把隐藏 Top-1 抬到 58.1%（规则）和 60.3%（线性），手工特征已经到顶；下一步必须上模型选择器 / cross-encoder，而不是继续调 BM25 或加规则。完整矩阵在 `reports/tool-retrieval-ablation.md`，最佳档在 `reports/tool-retrieval-heldout-docs.md`，线性重排在 `reports/tool-rerank-linear.md`。
 
 
-## 四条命令
+## 七条命令
 
 ```bash
 # 1) 重算工具面基线（无需外网、不调模型）
@@ -56,6 +58,18 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/tool_retrieval.py
 # 5) 带手工别名重算检索上界
 apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/tool_retrieval.py \
   --aliases benchmarks/tool-use/data/tool-aliases.json
+
+# 6) 校验 62 条隐藏集
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/score.py \
+  --cases benchmarks/tool-use/cases/heldout.jsonl --validate-only
+
+# 7) 隐藏集最佳档：别名 + 查询扩展 + 中英词典只改文档
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/tool_retrieval.py \
+  --cases benchmarks/tool-use/cases/heldout.jsonl \
+  --aliases benchmarks/tool-use/data/tool-aliases.json \
+  --synonyms benchmarks/tool-use/data/query-synonyms.json \
+  --lexicon benchmarks/tool-use/data/bilingual-lexicon.json \
+  --lexicon-scope docs
 ```
 
 单测：
