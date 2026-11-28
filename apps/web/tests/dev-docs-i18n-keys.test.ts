@@ -29,6 +29,11 @@ const WEB_ROOT = (() => {
   throw new Error(`未能从 cwd=${process.cwd()} 定位 apps/web 根`)
 })()
 const REPO_ROOT = path.resolve(WEB_ROOT, '../..')
+const GIT_BIN =
+  process.env.GIT_EXECUTABLE ??
+  (existsSync('C:\\Program Files\\Git\\cmd\\git.exe')
+    ? 'C:\\Program Files\\Git\\cmd\\git.exe'
+    : 'git')
 const MESSAGES = path.join(REPO_ROOT, 'packages/i18n/messages/web')
 const BATCH = path.join(REPO_ROOT, '.ihui-agent/tmp/i18n/batch-devdocs.json')
 
@@ -194,7 +199,7 @@ function gate70Counts(): Map<string, number> {
 }
 
 function gitShowHead(relFromRoot: string): string {
-  return execFileSync('git', ['-c', 'safe.directory=*', 'show', `HEAD:${relFromRoot}`], {
+  return execFileSync(GIT_BIN, ['-c', 'safe.directory=*', 'show', `HEAD:${relFromRoot}`], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     windowsHide: true,
