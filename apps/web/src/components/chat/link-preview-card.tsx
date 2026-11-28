@@ -117,30 +117,30 @@ export function LinkPreviewCard({
   let body: React.ReactNode
   if (preview.status === 'loading') {
     body = (
-      <span className="block truncate text-size-label leading-5 text-muted-foreground">
+      <span className="block truncate text-[12.5px] leading-5 text-muted-foreground">
         {t('loading')}
       </span>
     )
   } else if (preview.status === 'unavailable') {
     body = (
-      <span className="block truncate text-size-label font-medium leading-5 text-destructive/90">
+      <span className="block truncate text-[12.5px] font-medium leading-5 text-destructive/90">
         {reasonText('unavailable')}
       </span>
     )
   } else if (preview.status === 'undetermined') {
     body = (
-      <span className="block truncate text-size-label leading-5 text-muted-foreground">
+      <span className="block truncate text-[12.5px] leading-5 text-muted-foreground">
         {reasonText('undetermined')}
       </span>
     )
   } else {
     body = (
       <span className="block min-w-0">
-        <span className="block truncate text-size-body-sm font-medium leading-5 text-foreground">
+        <span className="block truncate text-[13px] font-medium leading-5 text-foreground">
           {preview.title ?? host}
         </span>
         {preview.title ? (
-          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-size-caption leading-4 text-muted-foreground">
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-muted-foreground">
             <span className="truncate">{host}</span>
             {preview.description ? (
               <>
@@ -183,7 +183,7 @@ export function LinkPreviewCard({
             className="h-5 w-5 rounded-xs object-contain"
           />
         ) : preview.status === 'ok' && monogram ? (
-          <span className="text-size-body-sm font-semibold tracking-tight">{monogram}</span>
+          <span className="text-[13px] font-semibold tracking-tight">{monogram}</span>
         ) : (
           icon
         )}

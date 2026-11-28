@@ -42,8 +42,8 @@
 {"web":"admin/auth-veri-codes","webPath":"/admin/auth-veri-codes","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/backend-health","webPath":"/admin/backend-health","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/backup-jobs","webPath":"/admin/backup-jobs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/behavior","webPath":"/admin/behavior","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/behavior-analytics","webPath":"/admin/behavior-analytics","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/behavior","webPath":"/admin/behavior","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/bi-dashboard","webPath":"/admin/bi-dashboard","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/carousel","webPath":"/admin/carousel","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/certificate","webPath":"/admin/certificate","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -61,8 +61,8 @@
 {"web":"admin/clawdbot/tools","webPath":"/admin/clawdbot/tools","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/comment-logs","webPath":"/admin/comment-logs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/comments","webPath":"/admin/comments","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/configs","webPath":"/admin/configs","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/configs-spec","webPath":"/admin/configs-spec","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/configs","webPath":"/admin/configs","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/contact","webPath":"/admin/contact","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/crew","webPath":"/admin/crew","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/crew/[id]","webPath":"/admin/crew/[id]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -74,8 +74,8 @@
 {"web":"admin/demand-square","webPath":"/admin/demand-square","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/demand-square/[id]","webPath":"/admin/demand-square/[id]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/deploy-diagnosis","webPath":"/admin/deploy-diagnosis","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/developer","webPath":"/admin/developer","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/developer-link","webPath":"/admin/developer-link","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/developer","webPath":"/admin/developer","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/dict","webPath":"/admin/dict","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/distribution","webPath":"/admin/distribution","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/distribution/orders","webPath":"/admin/distribution/orders","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -84,8 +84,8 @@
 {"web":"admin/distribution/withdrawals","webPath":"/admin/distribution/withdrawals","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/docs","webPath":"/admin/docs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/downloads","webPath":"/admin/downloads","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/edu","webPath":"/admin/edu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu-settings","webPath":"/admin/edu-settings","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/edu","webPath":"/admin/edu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu/answer","webPath":"/admin/edu/answer","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu/answer/card","webPath":"/admin/edu/answer/card","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu/answer/online","webPath":"/admin/edu/answer/online","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -149,8 +149,8 @@
 {"web":"admin/error-dashboard","webPath":"/admin/error-dashboard","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/event-bus-monitor","webPath":"/admin/event-bus-monitor","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/events","webPath":"/admin/events","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/exam","webPath":"/admin/exam","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/exam-marking","webPath":"/admin/exam-marking","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/exam","webPath":"/admin/exam","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/exam/categories","webPath":"/admin/exam/categories","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/exam/questions","webPath":"/admin/exam/questions","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/exam/records","webPath":"/admin/exam/records","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -203,14 +203,14 @@
 {"web":"admin/member/users","webPath":"/admin/member/users","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/members","webPath":"/admin/members","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/members/levels","webPath":"/admin/members/levels","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/menu","webPath":"/admin/menu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/menu-permission","webPath":"/admin/menu-permission","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/menu","webPath":"/admin/menu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/message-overview","webPath":"/admin/message-overview","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/message-templates","webPath":"/admin/message-templates","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/meta-learner","webPath":"/admin/meta-learner","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/mobile-adapter","webPath":"/admin/mobile-adapter","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/model-pricing","webPath":"/admin/model-pricing","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/model-pricing-console","webPath":"/admin/model-pricing-console","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：模型定价控制台,管理后台不原生承载。"}
+{"web":"admin/model-pricing","webPath":"/admin/model-pricing","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/monitor/alerts","webPath":"/admin/monitor/alerts","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/monitor/dashboard","webPath":"/admin/monitor/dashboard","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/monitor/funnel","webPath":"/admin/monitor/funnel","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -232,8 +232,8 @@
 {"web":"admin/operlog","webPath":"/admin/operlog","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/orders","webPath":"/admin/orders","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/org-governance","webPath":"/admin/org-governance","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/oss","webPath":"/admin/oss","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/oss-config","webPath":"/admin/oss-config","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/oss","webPath":"/admin/oss","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/oss/files","webPath":"/admin/oss/files","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/performance-dashboard","webPath":"/admin/performance-dashboard","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/permissions","webPath":"/admin/permissions","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -253,8 +253,8 @@
 {"web":"admin/redis-monitor","webPath":"/admin/redis-monitor","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/refund","webPath":"/admin/refund","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/refund/[id]","webPath":"/admin/refund/[id]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/relay","webPath":"/admin/relay","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/relay-param-ops","webPath":"/admin/relay-param-ops","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/relay","webPath":"/admin/relay","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/relay/account-pool","webPath":"/admin/relay/account-pool","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/relay/account-proxy","webPath":"/admin/relay/account-proxy","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/relay/alert-rules","webPath":"/admin/relay/alert-rules","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -310,8 +310,8 @@
 {"web":"admin/skill-stats","webPath":"/admin/skill-stats","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/skill-versions","webPath":"/admin/skill-versions","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/skills","webPath":"/admin/skills","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/sms","webPath":"/admin/sms","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/sms-receive","webPath":"/admin/sms-receive","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/sms","webPath":"/admin/sms","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/sms/operations","webPath":"/admin/sms/operations","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/statistics","webPath":"/admin/statistics","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/system/login-logs","webPath":"/admin/system/login-logs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -331,8 +331,8 @@
 {"web":"admin/theme/export","webPath":"/admin/theme/export","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/theme/fonts","webPath":"/admin/theme/fonts","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/theme/presets","webPath":"/admin/theme/presets","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/ticket","webPath":"/admin/ticket","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/ticket-reply","webPath":"/admin/ticket-reply","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"admin/ticket","webPath":"/admin/ticket","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/tool/gen","webPath":"/admin/tool/gen","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/topup-config","webPath":"/admin/topup-config","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/unauthorized","webPath":"/admin/unauthorized","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -387,6 +387,7 @@
 {"web":"ai-world/favorites","webPath":"/ai-world/favorites","category":"mini-native","rn":"apps/mobile-rn/src/screens/AiWorldFavoritesScreen.tsx","shared":"packages/app/src/features/ai-world/AiWorldCollectionScreen.tsx","mini":["pkg-user/ai-world-collection/index"],"reason":"共享屏壳承载"}
 {"web":"ai-world/history","webPath":"/ai-world/history","category":"rn-only","rn":"apps/mobile-rn/src/screens/AiWorldHistoryScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
 {"web":"ai-world/share/[id]","webPath":"/ai-world/share/[id]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 分享外链落地页:web PageClient.tsx:41 取站点后渲染 linkCopied/copyFailed/shareLink/copied/viewCount 供站外访客打开,非 App 内功能入口(与 h5/share、chat/share 同因)。"}
+{"web":"all","webPath":"/all","category":"rn-pending","rn":"apps/mobile-rn/src/screens/ProfileAllFunctionsScreen.tsx","shared":null,"mini":["pages/community/index"],"reason":"RN 薄壳已建但真机/模拟器验收未完成；小程序有手写页时不冒充 aligned"}
 {"web":"announcements","webPath":"/announcements","category":"mini-native","rn":"packages/app/src/features/announcement/AnnouncementScreen.tsx","shared":"packages/app/src/features/announcement/AnnouncementScreen.tsx","mini":["pkg-content/announcement/index"],"reason":"共享屏壳承载"}
 {"web":"announcements/[id]","webPath":"/announcements/[id]","category":"mini-native","rn":"packages/app/src/features/announcement-detail/AnnouncementDetailScreen.tsx","shared":"packages/app/src/features/announcement-detail/AnnouncementDetailScreen.tsx","mini":["pkg-content/announcement/detail/index"],"reason":"共享屏壳承载"}
 {"web":"api-test","webPath":"/api-test","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
@@ -405,6 +406,7 @@
 {"web":"asks/[id]","webPath":"/asks/[id]","category":"mini-native","rn":"packages/app/src/features/ask-detail/AskDetailScreen.tsx","shared":"packages/app/src/features/ask-detail/AskDetailScreen.tsx","mini":["pages/ask/detail"],"reason":"共享屏壳承载"}
 {"web":"asks/edit","webPath":"/asks/edit","category":"mini-native","rn":"apps/mobile-rn/src/screens/AskCreateScreen.tsx","shared":"packages/app/src/features/ask-create/AskCreateScreen.tsx","mini":["pages/ask/create"],"reason":"共享屏壳承载"}
 {"web":"asks/edit/[id]","webPath":"/asks/edit/[id]","category":"rn-only","rn":"apps/mobile-rn/src/screens/AskEditScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
+{"web":"assets","webPath":"/assets","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：2026-11-28 判:Web 个人资产总览聚合页(作品/知识库/钱包/下载入口),桌面端聚合;RN/小程序各能力已有原生入口(钱包/知识库/作品),无同物屏,不冒充对齐。"}
 {"web":"automations","webPath":"/automations","category":"mini-native","rn":"packages/app/src/features/automations/AutomationsScreen.tsx","shared":"packages/app/src/features/automations/AutomationsScreen.tsx","mini":["pkg-user/automations/index"],"reason":"共享屏壳承载"}
 {"web":"available-channels","webPath":"/available-channels","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 中转站公示页:web PageClient.tsx:58 GET /api/relay/channels/public 列上游渠道/已上架模型/倍率区间;packages/api-client/src/endpoints/system.ts:273 现读注记「/api/relay/monitor/status 是中转站专用形状,全仓零消费方」—— 面向渠道运营公示,不是 App 用户功能。"}
 {"web":"bi-dashboard","webPath":"/bi-dashboard","category":"rn-only","rn":"apps/mobile-rn/src/screens/DashboardScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":null,"reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
@@ -481,16 +483,16 @@
 {"web":"computer-use","webPath":"/computer-use","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 桌面计算机操作台:web 页打 /api/computer-use/{open,snapshot,extract-text,click,type,close}(keys statusClosed/opFailed/openFailed/snapshotSet/screenshotFailed)—— 屏幕截图+鼠标点击+键盘输入自动化,触屏端结构性不可承载。"}
 {"web":"connectors","webPath":"/connectors","category":"mini-native","rn":"packages/app/src/features/connectors/ConnectorsScreen.tsx","shared":"packages/app/src/features/connectors/ConnectorsScreen.tsx","mini":["pkg-user/connectors/index"],"reason":"共享屏壳承载"}
 {"web":"contact","webPath":"/contact","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 商户主体公示页:apps/web/app/(main)/contact/page.tsx:45 硬编码 merchantId: '1714645682' 并渲染 addressTitle/merchantIdLabel(支付商户信息合规公示),唯一端点 /api/settings/contact 取展示配置;RN 用户咨询另有 CustomerServiceScreen.tsx:32 GET /customer-service/info。"}
-{"web":"context","webPath":"/context","category":"mini-native","rn":"packages/app/src/features/context/ContextScreen.tsx","shared":"packages/app/src/features/context/ContextScreen.tsx","mini":["pkg-user/context/index"],"reason":"共享屏壳承载"}
 {"web":"context-compaction","webPath":"/context-compaction","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 压缩观测面板(调试用途):web page.tsx:11 挂 apps/web/src/components/context-compaction/ContextCompactionPanel.tsx,其 :16 走 @/api/context-compaction-api,该文件 :11 自述「GET /api/context-compaction?session_id=… 该会话被 LLM 语义压缩的历史(时间倒序+总次数)」;RN ChatScreen.tsx:2634 只接 POST /api/chat/compact 触发,无历史观测面板。"}
+{"web":"context","webPath":"/context","category":"mini-native","rn":"packages/app/src/features/context/ContextScreen.tsx","shared":"packages/app/src/features/context/ContextScreen.tsx","mini":["pkg-user/context/index"],"reason":"共享屏壳承载"}
 {"web":"context/compression","webPath":"/context/compression","category":"mini-native","rn":"packages/app/src/features/context/ContextScreen.tsx","shared":"packages/app/src/features/context/ContextScreen.tsx","mini":["pkg-user/context/index"],"reason":"共享屏壳承载"}
 {"web":"context/mentions","webPath":"/context/mentions","category":"mini-native","rn":"packages/app/src/features/context/ContextScreen.tsx","shared":"packages/app/src/features/context/ContextScreen.tsx","mini":["pkg-user/context/index"],"reason":"共享屏壳承载"}
 {"web":"context/visualization","webPath":"/context/visualization","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：packages/api-client/src/endpoints/context-mentions.ts 注释已判:visualization/track、enrich 属 Web 编辑场景,移动端不做"}
 {"web":"cost-dashboard","webPath":"/cost-dashboard","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"dashboard","webPath":"/dashboard","category":"mini-native","rn":"packages/app/src/features/home/HomeScreen.tsx","shared":"packages/app/src/features/home/HomeScreen.tsx","mini":["pkg-mirror2/home/index"],"reason":"共享屏壳承载"}
 {"web":"deep-research","webPath":"/deep-research","category":"mini-native-direct","rn":"apps/mobile-rn/src/screens/DeepResearchScreen.tsx","shared":null,"mini":["pkg-ai/deep-research/index"],"reason":"小程序页直接 import @rn-shells/<Screen>；未登记共享屏，但承载真实存在"}
-{"web":"design","webPath":"/design","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 桌面可视化设计器:web PageClient.tsx:11-13 组合根 DesignPage + DesignToolbar(模板/AI/保存/导出/响应式设备/参考线)+ DesignLeftPanel(预览列表+组件树)—— 拖拽式设计工具,触屏不可承载(同已登记 agent-canvas/agent-kanban 口径)。"}
 {"web":"design-system","webPath":"/design-system","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 内部设计规范演示页:apps/web/app/(main)/design-system/page.tsx:10 title:'设计系统演示',渲染 loadingText/emptyText/paginationSummary 等组件样例,无业务端点 —— 非用户功能。"}
+{"web":"design","webPath":"/design","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 桌面可视化设计器:web PageClient.tsx:11-13 组合根 DesignPage + DesignToolbar(模板/AI/保存/导出/响应式设备/参考线)+ DesignLeftPanel(预览列表+组件树)—— 拖拽式设计工具,触屏不可承载(同已登记 agent-canvas/agent-kanban 口径)。"}
 {"web":"developer","webPath":"/developer","category":"mini-native","rn":"packages/app/src/features/developer/DeveloperScreen.tsx","shared":"packages/app/src/features/developer/DeveloperScreen.tsx","mini":["pkg-ai/dev-enter/cover/index","pkg-ai/dev-space/index"],"reason":"共享屏壳承载"}
 {"web":"developer/api-docs","webPath":"/developer/api-docs","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"developer/billing","webPath":"/developer/billing","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
@@ -562,7 +564,6 @@
 {"web":"ecosystem/connectors/[key]","webPath":"/ecosystem/connectors/[key]","category":"mini-native","rn":"apps/mobile-rn/src/screens/ConnectorsScreen.tsx","shared":"packages/app/src/features/connectors/ConnectorsScreen.tsx","mini":["pkg-user/connectors/index"],"reason":"共享屏壳承载"}
 {"web":"ecosystem/expert-packs","webPath":"/ecosystem/expert-packs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 专家包营销目录页:page.tsx 只有 SEO metadata + 静态 bundles 段落(countPending/countFailed/expertPackFooterHint 为展示计数),无业务端点。"}
 {"web":"ecosystem/expert-packs/[slug]","webPath":"/ecosystem/expert-packs/[slug]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 专家包详情营销页:packNotFound/packsListLink/entrySample/packStepsHint 文案页,无端点,属生态营销族(与 ecosystem 同因)。"}
-{"web":"edu","webPath":"/edu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：redirect 壳(web 现读重定向到 /edu/dashboard);功能由目标路由承载"}
 {"web":"edu-ai","webPath":"/edu-ai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：redirect 壳(web 现读重定向到 /edu-ai/certification);功能由目标路由承载"}
 {"web":"edu-ai/aigc-tools","webPath":"/edu-ai/aigc-tools","category":"mini-native","rn":"apps/mobile-rn/src/screens/EduAiHubScreen.tsx","shared":"packages/app/src/features/edu-ai/EduAiHubScreen.tsx","mini":["pkg-mirror2/edu-ai-hub/index"],"reason":"共享屏壳承载"}
 {"web":"edu-ai/certification","webPath":"/edu-ai/certification","category":"mini-native","rn":"apps/mobile-rn/src/screens/EduAiHubScreen.tsx","shared":"packages/app/src/features/edu-ai/EduAiHubScreen.tsx","mini":["pkg-mirror2/edu-ai-hub/index"],"reason":"共享屏壳承载"}
@@ -575,6 +576,7 @@
 {"web":"edu-ai/video-compose","webPath":"/edu-ai/video-compose","category":"mini-native","rn":"apps/mobile-rn/src/screens/EduAiVideoComposeScreen.tsx","shared":"packages/app/src/features/edu-ai/EduAiVideoComposeScreen.tsx","mini":["pkg-mirror2/edu-ai-video-compose/index"],"reason":"共享屏壳承载"}
 {"web":"edu-ai/voice","webPath":"/edu-ai/voice","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"edu-points","webPath":"/edu-points","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
+{"web":"edu","webPath":"/edu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：redirect 壳(web 现读重定向到 /edu/dashboard);功能由目标路由承载"}
 {"web":"edu/attendance","webPath":"/edu/attendance","category":"mini-native-own","rn":"apps/mobile-rn/src/screens/EduMyAttendanceScreen.tsx","shared":null,"mini":["pkg-user/edu-my-attendance/index"],"reason":"人工复核的小程序手写同功能页：Web /edu/attendance 与小程序 pkg-user/edu-my-attendance/index 均为学生本人考勤：列表 + 自签；同用 GET /edu-ai-management/attendance/me 与 POST /edu-ai-management/attendance/self-check-in，身份按登录态收敛。证据：apps/miniapp-taro/src/pkg-user/edu-my-attendance/index.tsx:7-9；apps/mobile-rn/src/screens/EduMyAttendanceScreen.tsx"}
 {"web":"edu/certificates","webPath":"/edu/certificates","category":"mini-native","rn":"packages/app/src/features/cert-list/CertListScreen.tsx","shared":"packages/app/src/features/cert-list/CertListScreen.tsx","mini":["pkg-user/cert-list/index"],"reason":"共享屏壳承载"}
 {"web":"edu/certificates/[id]","webPath":"/edu/certificates/[id]","category":"mini-native","rn":"packages/app/src/features/cert-detail/CertDetailScreen.tsx","shared":"packages/app/src/features/cert-detail/CertDetailScreen.tsx","mini":["pkg-user/cert-detail/index"],"reason":"共享屏壳承载"}
@@ -651,7 +653,6 @@
 {"web":"image-gen/templates","webPath":"/image-gen/templates","category":"mini-native","rn":"packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx","shared":"packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx","mini":["pkg-mirror/image-gen-templates/index"],"reason":"共享屏壳承载"}
 {"web":"invitations","webPath":"/invitations","category":"mini-native","rn":"apps/mobile-rn/src/screens/InvitationsScreen.tsx","shared":"packages/app/src/features/community/InvitationsScreen.tsx","mini":["pkg-content/invitations/index"],"reason":"共享屏壳承载"}
 {"web":"invoices","webPath":"/invoices","category":"mini-native-direct","rn":"apps/mobile-rn/src/screens/InvoicesScreen.tsx","shared":null,"mini":["pkg-user/invoices/index"],"reason":"小程序页直接 import @rn-shells/<Screen>；未登记共享屏，但承载真实存在"}
-{"web":"knowledge","webPath":"/knowledge","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"knowledge-base","webPath":"/knowledge-base","category":"mini-native","rn":"packages/app/src/features/knowledge-base/KnowledgeBaseListScreen.tsx","shared":"packages/app/src/features/knowledge-base/KnowledgeBaseListScreen.tsx","mini":["pkg-mirror/knowledge-base-list/index"],"reason":"共享屏壳承载"}
 {"web":"knowledge-base/[id]","webPath":"/knowledge-base/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/KnowledgeEntryReadingScreen.tsx","shared":"packages/app/src/features/knowledge-base/KnowledgeEntryReadingScreen.tsx","mini":["pkg-mirror/knowledge-entry-reading/index"],"reason":"共享屏壳承载"}
 {"web":"knowledge-base/edit","webPath":"/knowledge-base/edit","category":"rn-only","rn":"apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
@@ -664,6 +665,7 @@
 {"web":"knowledge-rag/[id]","webPath":"/knowledge-rag/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/KnowledgeDocScreen.tsx","shared":"packages/app/src/features/knowledge-base/KnowledgeDocScreen.tsx","mini":["pkg-mirror/knowledge-doc/index"],"reason":"共享屏壳承载"}
 {"web":"knowledge-rag/[id]/chunks","webPath":"/knowledge-rag/[id]/chunks","category":"mini-native","rn":"apps/mobile-rn/src/screens/KnowledgeDocScreen.tsx","shared":"packages/app/src/features/knowledge-base/KnowledgeDocScreen.tsx","mini":["pkg-mirror/knowledge-doc/index"],"reason":"共享屏壳承载"}
 {"web":"knowledge-rag/manage","webPath":"/knowledge-rag/manage","category":"mini-native","rn":"apps/mobile-rn/src/screens/KnowledgeBaseScreen.tsx","shared":"packages/app/src/features/knowledge-base/KnowledgeBaseScreen.tsx","mini":["pkg-mirror/knowledge-base/index"],"reason":"共享屏壳承载"}
+{"web":"knowledge","webPath":"/knowledge","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"learn","webPath":"/learn","category":"mini-native","rn":"packages/app/src/features/learn/LearnScreen.tsx","shared":"packages/app/src/features/learn/LearnScreen.tsx","mini":["pkg-learn/learn/index"],"reason":"共享屏壳承载"}
 {"web":"learn/[id]","webPath":"/learn/[id]","category":"mini-native","rn":"packages/app/src/features/course-detail/CourseDetailScreen.tsx","shared":"packages/app/src/features/course-detail/CourseDetailScreen.tsx","mini":["pkg-learn/course/detail"],"reason":"共享屏壳承载"}
 {"web":"learn/[id]/homework","webPath":"/learn/[id]/homework","category":"mini-native","rn":"apps/mobile-rn/src/screens/CourseHomeworkScreen.tsx","shared":"packages/app/src/features/learn-homework/CourseHomeworkScreen.tsx","mini":["pkg-user/course-homework/index"],"reason":"共享屏壳承载"}
@@ -703,16 +705,16 @@
 {"web":"member/settings","webPath":"/member/settings","category":"mini-native","rn":"apps/mobile-rn/src/screens/MemberSettingsScreen.tsx","shared":"packages/app/src/features/member-settings/MemberSettingsScreen.tsx","mini":["pkg-user/member-settings/index"],"reason":"共享屏壳承载"}
 {"web":"member/subscription","webPath":"/member/subscription","category":"mini-native","rn":"packages/app/src/features/subscriptions/SubscriptionsScreen.tsx","shared":"packages/app/src/features/subscriptions/SubscriptionsScreen.tsx","mini":["pkg-user/subscriptions/index"],"reason":"共享屏壳承载"}
 {"web":"members","webPath":"/members","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
-{"web":"memory","webPath":"/memory","category":"mini-native","rn":"packages/app/src/features/memory/MemoryScreen.tsx","shared":"packages/app/src/features/memory/MemoryScreen.tsx","mini":["pkg-mirror2/memory/index"],"reason":"共享屏壳承载"}
 {"web":"memory-manager","webPath":"/memory-manager","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
+{"web":"memory","webPath":"/memory","category":"mini-native","rn":"packages/app/src/features/memory/MemoryScreen.tsx","shared":"packages/app/src/features/memory/MemoryScreen.tsx","mini":["pkg-mirror2/memory/index"],"reason":"共享屏壳承载"}
 {"web":"memory/[id]","webPath":"/memory/[id]","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"memory/new","webPath":"/memory/new","category":"mini-native-own","rn":"apps/mobile-rn/src/screens/MemoryNewScreen.tsx","shared":null,"mini":["pkg-mirror2/memory/index"],"reason":"人工复核的小程序手写同功能页：Web /memory/new 与 RN MemoryNewScreen 都是 POST /api/memory 新建记忆；小程序 pkg-mirror2/memory/index 渲染 MemoryScreen，内含 createVisible 新建弹窗、newCategory/newType/newScope 与 onCreateSubmit 直调同一 POST /api/memory ⇒ 小程序自有页已承载该动作，不需另造 /memory/new 壳。证据：packages/app/src/features/memory/MemoryScreen.tsx:49-61,314-317；apps/mobile-rn/src/screens/MemoryScreen.tsx:63-67,100；apps/mobile-rn/src/screens/MemoryNewScreen.tsx:33-35"}
 {"web":"memory/scope/[scope]","webPath":"/memory/scope/[scope]","category":"mini-native","rn":"packages/app/src/features/memory/MemoryScreen.tsx","shared":"packages/app/src/features/memory/MemoryScreen.tsx","mini":["pkg-mirror2/memory/index"],"reason":"共享屏壳承载"}
 {"web":"messages","webPath":"/messages","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：redirect 壳(web 现读重定向到 /messages/notice);功能由目标路由承载"}
 {"web":"messages/[type]","webPath":"/messages/[type]","category":"mini-native","rn":"apps/mobile-rn/src/screens/MessageCenterScreen.tsx","shared":"packages/app/src/features/message-center/MessageCenterScreen.tsx","mini":["pkg-user/message/index"],"reason":"共享屏壳承载"}
 {"web":"mobile-dashboard","webPath":"/mobile-dashboard","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 移动端运营看板(管理后台职能):apps/web/app/(main)/mobile-dashboard/MobileDashboardClient.tsx:21 自述数据源 GET /api/admin/mobile-stats、:60 同端点拉 dau/newUsers/crashRate/deviceDistribution/topPages;后端 apps/api/src/routes/admin/mobile-stats.ts:49 该端点 preHandler=requireAdmin —— 面向运营看移动端增长与设备分布,不是 App 用户链路;候选 DashboardScreen 打的也不是这个端点(见 member/dashboard 条 :75-77)。"}
-{"web":"models","webPath":"/models","category":"mini-native","rn":"apps/mobile-rn/src/screens/ModelPlazaScreen.tsx","shared":"packages/app/src/features/model-plaza/ModelPlazaScreen.tsx","mini":["pkg-ai/model-plaza/index"],"reason":"共享屏壳承载"}
 {"web":"models-pricing","webPath":"/models-pricing","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 模型价格公示页(SEO):apps/web/app/(main)/models-pricing/page.tsx:8-12 用 generateMetadata 写「176 个大模型价格表…支持搜索与厂商筛选」,正文 apps/web/app/(main)/models-pricing/ModelsPricingContent.tsx:51 GET /api/ai-pricing 只渲染只读表格,全页仅搜索/厂商筛选(:149),无鉴权门、无任何用户数据写入 —— 面向搜索引擎收录与比价查询;同类价格信息已随 /models 市场页进 App(见 models 条),App 内不需要第二个价格总表。"}
+{"web":"models","webPath":"/models","category":"mini-native","rn":"apps/mobile-rn/src/screens/ModelPlazaScreen.tsx","shared":"packages/app/src/features/model-plaza/ModelPlazaScreen.tsx","mini":["pkg-ai/model-plaza/index"],"reason":"共享屏壳承载"}
 {"web":"models/api-docs","webPath":"/models/api-docs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：静态 curl 文档页(148 行),文档阅读走 web/H5,与已豁免 docs/** 段同口径"}
 {"web":"models/billing","webPath":"/models/billing","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：价格单展示页无 API;App 充值由 AppTopupScreen 承载,非本路由"}
 {"web":"models/channels","webPath":"/models/channels","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：/api/admin/relay/key-pool 密钥池 CRUD,运营后台能力 App 不承载"}
@@ -766,6 +768,7 @@
 {"web":"publish","webPath":"/publish","category":"mini-native","rn":"packages/app/src/features/publish/PublishScreen.tsx","shared":"packages/app/src/features/publish/PublishScreen.tsx","mini":["pkg-mirror/publish/index"],"reason":"共享屏壳承载"}
 {"web":"publish/account-pool","webPath":"/publish/account-pool","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"publish/accounts","webPath":"/publish/accounts","category":"rn-only","rn":"apps/mobile-rn/src/screens/PublishAccountsScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
+{"web":"publish/ai-draft","webPath":"/publish/ai-draft","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"publish/analytics","webPath":"/publish/analytics","category":"rn-only","rn":"apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
 {"web":"publish/calendar","webPath":"/publish/calendar","category":"rn-only","rn":"apps/mobile-rn/src/screens/PublishCalendarScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
 {"web":"publish/history","webPath":"/publish/history","category":"mini-native","rn":"apps/mobile-rn/src/screens/PublishScreen.tsx","shared":"packages/app/src/features/publish/PublishScreen.tsx","mini":["pkg-mirror/publish/index"],"reason":"共享屏壳承载"}
@@ -824,9 +827,9 @@
 {"web":"share","webPath":"/share","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：redirect 壳(web 现读重定向到站点首页 /,而 / 亦在册 excluded)⇒ 两侧均不承载,不存在\"由目标路由承载\"的出路"}
 {"web":"share/[code]","webPath":"/share/[code]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 分享外链落地页:apps/web/app/(main)/share/[code]/PageClient.tsx:20 fetchShareContent(code)(实现在 packages/api-client/src/endpoints/share.ts:73-74 GET /api/share/content/:code),ShareContent.tsx:26-31 只渲染被分享的那一条问答(modelName/question/answer/tokenCost/createdAt)供打开链接的人查看,不是 App 内功能入口(与第 1 批判 chat/share/[id]、h5/share/[code]、ai-world/share/[id] 同因)。"}
 {"web":"shared-pilot","webPath":"/shared-pilot","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：(pilot) 组页从 @ihui/rn-app/pilot 直接渲染共享屏(AgreementScreen / AnnouncementDetailScreen / IcpRecordScreen…)⇒ 方向相反:它是共享屏的 web 侧预览载体,不是需要 RN 另造承载的功能域"}
-{"web":"skills","webPath":"/skills","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：redirect 壳(web 现读重定向到 /skills/market);功能由目标路由承载"}
 {"web":"skills-market","webPath":"/skills-market","category":"mini-native","rn":"apps/mobile-rn/src/screens/SkillMarketListScreen.tsx","shared":"packages/app/src/features/skills-market/SkillMarketListScreen.tsx","mini":["pkg-user/skill-market-list/index"],"reason":"共享屏壳承载"}
 {"web":"skills-market/[id]","webPath":"/skills-market/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/SkillMarketDetailScreen.tsx","shared":"packages/app/src/features/skills-market/SkillMarketDetailScreen.tsx","mini":["pkg-user/skill-market-detail/index"],"reason":"共享屏壳承载"}
+{"web":"skills","webPath":"/skills","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：redirect 壳(web 现读重定向到 /skills/market);功能由目标路由承载"}
 {"web":"skills/market","webPath":"/skills/market","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"spec","webPath":"/spec","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"spec/[id]","webPath":"/spec/[id]","category":"mini-native","rn":"packages/app/src/features/spec/SpecScreen.tsx","shared":"packages/app/src/features/spec/SpecScreen.tsx","mini":["pkg-mirror3/spec/index"],"reason":"共享屏壳承载"}
@@ -841,6 +844,7 @@
 {"web":"sso/redirect","webPath":"/sso/redirect","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"sso/register","webPath":"/sso/register","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"sso/wecom","webPath":"/sso/wecom","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"start","webPath":"/start","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：2026-11-27 补登记:Web 专属超级入口聚合页(apps/web/app/(main)/start/page.tsx),八卡与发布队列均指向既有业务路由,本身不承载独立业务屏;RN 已有各自首页/工作台、小程序有 pages/index 首页,属 platform:web-only 平台形态差异,不冒充同物"}
 {"web":"status","webPath":"/status","category":"mini-native","rn":"packages/app/src/features/status/StatusScreen.tsx","shared":"packages/app/src/features/status/StatusScreen.tsx","mini":["pkg-mirror3/status/index"],"reason":"共享屏壳承载"}
 {"web":"stock","webPath":"/stock","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"student","webPath":"/student","category":"mini-native","rn":"apps/mobile-rn/src/screens/StudentCenterScreen.tsx","shared":"packages/app/src/features/student/StudentCenterScreen.tsx","mini":["pkg-mirror3/student-center/index"],"reason":"共享屏壳承载"}
@@ -917,6 +921,7 @@
 {"web":"vip/trader","webPath":"/vip/trader","category":"mini-native","rn":"apps/mobile-rn/src/screens/VipTraderScreen.tsx","shared":"packages/app/src/features/vip-trader/VipTraderScreen.tsx","mini":["pkg-shop/vip-trader/index/index"],"reason":"共享屏壳承载"}
 {"web":"voices","webPath":"/voices","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"wallet","webPath":"/wallet","category":"mini-native","rn":"packages/app/src/features/wallet/WalletScreen.tsx","shared":"packages/app/src/features/wallet/WalletScreen.tsx","mini":["pkg-shop/wallet/index"],"reason":"共享屏壳承载"}
+{"web":"wallet/bank-cards","webPath":"/wallet/bank-cards","category":"mini-native","rn":"packages/app/src/features/bank-card/BankCardScreen.tsx","shared":"packages/app/src/features/bank-card/BankCardScreen.tsx","mini":["pkg-user/bank-card/index"],"reason":"共享屏壳承载"}
 {"web":"wallet/recharge","webPath":"/wallet/recharge","category":"rn-only","rn":"apps/mobile-rn/src/screens/PurchaseScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
 {"web":"wallet/recharge/fail","webPath":"/wallet/recharge/fail","category":"mini-native","rn":"packages/app/src/features/topup-fail/TopupFailScreen.tsx","shared":"packages/app/src/features/topup-fail/TopupFailScreen.tsx","mini":["pkg-mirror3/topup-fail/index"],"reason":"共享屏壳承载"}
 {"web":"wallet/recharge/success","webPath":"/wallet/recharge/success","category":"mini-native","rn":"packages/app/src/features/topup-success/TopupSuccessScreen.tsx","shared":"packages/app/src/features/topup-success/TopupSuccessScreen.tsx","mini":["pkg-shop/vip/success"],"reason":"共享屏壳承载"}
@@ -930,8 +935,3 @@
 {"web":"workspace","webPath":"/workspace","category":"rn-only","rn":"apps/mobile-rn/src/screens/WorkspaceScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
 {"web":"workspace/[id]","webPath":"/workspace/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/AiWorkspaceProjectScreen.tsx","shared":"packages/app/src/features/ai-workspace/AiWorkspaceProjectScreen.tsx","mini":["pkg-user/ai-workspace-project/index"],"reason":"共享屏壳承载"}
 {"web":"workspace/permissions","webPath":"/workspace/permissions","category":"rn-only","rn":"apps/mobile-rn/src/screens/WorkspaceScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
-{"web":"all","webPath":"/all","category":"rn-pending","rn":"apps/mobile-rn/src/screens/ProfileAllFunctionsScreen.tsx","shared":null,"mini":["pages/community/index"],"reason":"RN 薄壳已建但真机/模拟器验收未完成；小程序有手写页时不冒充 aligned"}
-{"web":"assets","webPath":"/assets","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：2026-11-28 判:Web 个人资产总览聚合页(作品/知识库/钱包/下载入口),桌面端聚合;RN/小程序各能力已有原生入口(钱包/知识库/作品),无同物屏,不冒充对齐。"}
-{"web":"publish/ai-draft","webPath":"/publish/ai-draft","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
-{"web":"start","webPath":"/start","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：2026-11-27 补登记:Web 专属超级入口聚合页(apps/web/app/(main)/start/page.tsx),八卡与发布队列均指向既有业务路由,本身不承载独立业务屏;RN 已有各自首页/工作台、小程序有 pages/index 首页,属 platform:web-only 平台形态差异,不冒充同物"}
-{"web":"wallet/bank-cards","webPath":"/wallet/bank-cards","category":"mini-native","rn":"packages/app/src/features/bank-card/BankCardScreen.tsx","shared":"packages/app/src/features/bank-card/BankCardScreen.tsx","mini":["pkg-user/bank-card/index"],"reason":"共享屏壳承载"}

@@ -13,11 +13,55 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { ExternalLink } from 'lucide-react'
 import { Card, CardContent, Button, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { splitDisplayNameParts } from '@/lib/publish/display-name'
+import type { ContentPerformance } from '@/lib/publish/top-content'
 
 export type AnalyticsPeriod = '7d' | '30d' | '90d'
+
+const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
+  csdn: 'CSDN',
+  juejin: '掘金',
+  weibo: '微博',
+  xiaohongshu: '小红书',
+  bilibili: 'B站',
+  zhihu: '知乎',
+  douyin: '抖音',
+  wechat: '公众号',
+  baijiahao: '百家号',
+  netease: '网易号',
+  shipinhao: '视频号',
+}
+
+function platformDisplayName(key: string): string {
+  return PLATFORM_DISPLAY_NAMES[key] ?? key
+}
+
+export interface AnalyticsMetricsSummary {
+  readonly totals: {
+    readonly views: number
+    readonly likes: number
+    readonly comments: number
+    readonly shares: number
+  }
+  readonly platforms: ReadonlyArray<{
+    readonly platform: string
+    readonly items: number
+    readonly views: number
+    readonly likes: number
+    readonly comments: number
+    readonly shares: number
+  }>
+  readonly trend: ReadonlyArray<{
+    readonly date: string
+    readonly views: number
+    readonly likes: number
+    readonly comments: number
+    readonly shares: number
+  }>
+}
 
 export interface AnalyticsOverview {
   readonly totalPublished: number
@@ -31,6 +75,8 @@ export interface AnalyticsOverview {
     readonly color: string
   }>
   readonly failureReasons: ReadonlyArray<{ readonly reason: string; readonly count: number }>
+  /** 互动指标汇总(publish_metrics 回流),无采集数据时为 null */
+  readonly metrics?: AnalyticsMetricsSummary | null
 }
 
 export interface AccountHealth {
@@ -47,6 +93,8 @@ export interface AnalyticsDashboardProps {
   readonly onPeriodChange: (period: AnalyticsPeriod) => void
   readonly overview: AnalyticsOverview | null
   readonly accounts: AccountHealth[]
+  /** 逐篇阅读/播放快照,按周期过滤后取前 5;无指标时为空 */
+  readonly topContent?: ReadonlyArray<ContentPerformance>
 }
 
 const PERIODS: readonly AnalyticsPeriod[] = ['7d', '30d', '90d']
@@ -75,6 +123,7 @@ export function AnalyticsDashboard({
   onPeriodChange,
   overview,
   accounts,
+  topContent = [],
 }: AnalyticsDashboardProps) {
   const t = useTranslations('publish')
 
@@ -123,9 +172,128 @@ export function AnalyticsDashboard({
         />
       </div>
 
+      {/* 互动指标(指标回流) */}
+      {overview?.metrics ? (
+        <Card>
+          <CardContent className="min-[640px]:p-3 p-3">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-label font-medium text-muted-foreground">
+                互动数据（来自已发布内容最新快照）
+              </h3>
+              <span className="text-label text-muted-foreground">
+                {overview.metrics.platforms.length} 个平台有采集
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
+              <StatCard label="阅读 / 播放" value={String(overview.metrics.totals.views)} />
+              <StatCard label="点赞" value={String(overview.metrics.totals.likes)} />
+              <StatCard label="评论" value={String(overview.metrics.totals.comments)} />
+              <StatCard label="转发" value={String(overview.metrics.totals.shares)} />
+            </div>
+            {overview.metrics.platforms.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {overview.metrics.platforms.map((p) => (
+                  <Badge key={p.platform} variant="secondary" className="text-label">
+                    {p.platform} · {p.views} 阅读 / {p.likes} 赞 / {p.comments} 评
+                  </Badge>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-label text-muted-foreground">
+                还没有指标快照，去「发布监测」页对已发布内容点一次刷新指标。
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* 内容复盘:从平台汇总下钻到具体一篇 */}
+      {topContent.length > 0 ? (
+        <Card>
+          <CardContent className="min-[640px]:p-3 p-3">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-label font-medium text-muted-foreground">
+                内容复盘（按阅读 / 播放排序）
+              </h3>
+              <span className="text-label text-muted-foreground">前 {topContent.length} 篇</span>
+            </div>
+            <div className="space-y-1.5">
+              {topContent.map((item, index) => (
+                <div
+                  key={`${item.taskId}-${item.platform}`}
+                  className={cn(
+                    'flex items-center gap-2 rounded-md px-2 py-2',
+                    index % 2 === 1 && 'bg-muted/20',
+                  )}
+                >
+                  <span className="w-5 shrink-0 text-center font-mono text-label text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-label font-medium">{item.title}</div>
+                    <div className="text-[10px] text-muted-foreground">{item.platform}</div>
+                    {item.platforms && item.platforms.length > 1 ? (
+                      <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
+                        {item.platforms.map((platform) => (
+                          <span
+                            key={platform.platform}
+                            className="text-[10px] text-muted-foreground tabular-nums"
+                          >
+                            {platform.publishedUrl ? (
+                              <a
+                                href={platform.publishedUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="hover:text-primary"
+                              >
+                                {platformDisplayName(platform.platform)} {platform.views}
+                              </a>
+                            ) : (
+                              <>
+                                {platformDisplayName(platform.platform)} {platform.views}
+                              </>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="shrink-0 text-right text-label tabular-nums">
+                    <div>
+                      {item.views.toLocaleString('zh-CN')} 阅读
+                      <span className="ml-2 text-muted-foreground">
+                        {item.likes.toLocaleString('zh-CN')} 赞
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground">
+                      {item.comments.toLocaleString('zh-CN')} 评 ·{' '}
+                      {item.shares.toLocaleString('zh-CN')} 转
+                    </div>
+                  </div>
+                  {item.publishedUrl ? (
+                    <a
+                      href={item.publishedUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 text-muted-foreground hover:text-primary"
+                      aria-label={`打开 ${item.title}`}
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                    </a>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-label text-muted-foreground">
+              只看周期内已采集到快照的内容；没有数据的篇目去「发布监测」页刷新指标。
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {/* 趋势图 + 平台分布 */}
-      <div className="grid grid-cols-1 gap-3 tablet-min-[1024px]:grid-cols-3">
-        <Card className="tablet-min-[1024px]:col-span-2">
+      <div className="grid grid-cols-1 gap-3 tablet-lg:grid-cols-3">
+        <Card className="tablet-lg:col-span-2">
           <CardContent className="min-[640px]:p-3 p-3">
             <h3 className="mb-3 text-label font-medium text-muted-foreground">
               {t('analytics.trend')}

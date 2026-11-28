@@ -13,6 +13,10 @@ import type {
   SkillMarketEntry,
   SkillSubscriptionResponse,
   SkillNotification,
+  SkillPurchaseResponse,
+  SkillEarningsResponse,
+  SkillMyPurchasesResponse,
+  SkillRefundRequestCreateResponse,
 } from '@ihui/shared/skills/market'
 
 export const SKILL_MARKET_PAGE_SIZE = 20
@@ -31,6 +35,37 @@ export function installSkill(name: string): Promise<SkillInstallResponse> {
   return apiOrThrow<SkillInstallResponse>(`/api/skills/${encodeURIComponent(name)}/install`, {
     method: 'POST',
   })
+}
+
+/** 购买并安装付费 skill；免费/已购/作者本人调用也不会重复扣款。 */
+export function purchaseSkill(name: string): Promise<SkillPurchaseResponse> {
+  return apiOrThrow<SkillPurchaseResponse>(`/api/skills/${encodeURIComponent(name)}/purchase`, {
+    method: 'POST',
+  })
+}
+
+/** 当前用户的技能分成收益（金额单位：分）。 */
+export function fetchSkillEarnings(): Promise<SkillEarningsResponse> {
+  return apiOrThrow<SkillEarningsResponse>('/api/skills/market/earnings')
+}
+
+/** 当前买家的购买记录与最近一次退款申请。 */
+export function fetchMySkillPurchases(): Promise<SkillMyPurchasesResponse> {
+  return apiOrThrow<SkillMyPurchasesResponse>('/api/skills/market/purchases')
+}
+
+/** 提交退款申请；只落申请，不立即退款。 */
+export function requestSkillRefund(
+  purchaseId: string,
+  reason: string,
+): Promise<SkillRefundRequestCreateResponse> {
+  return apiOrThrow<SkillRefundRequestCreateResponse>(
+    `/api/skills/market/purchases/${encodeURIComponent(purchaseId)}/refund-request`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    },
+  )
 }
 
 export function rateSkill(name: string, body: SkillRateRequest): Promise<SkillRating> {

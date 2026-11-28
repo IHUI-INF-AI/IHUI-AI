@@ -199,6 +199,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     playBtnDisabled: { backgroundColor: tk.border.medium },
     playBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    playBtnText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: '600' },
+    playBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: '600' },
     modalOverlay: {
       flex: 1,
       backgroundColor: tk.overlay.modal,

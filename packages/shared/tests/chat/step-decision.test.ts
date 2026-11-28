@@ -152,7 +152,7 @@ describe('step-decision 词汇表(D55/G-66)', () => {
     expect([...got].filter((x) => x.includes('helper') || x.includes('RUNTIME'))).toEqual([])
   })
 
-  it('五种语言:20 个决策词 + 4 个态词全部命中,且不等于英文码', () => {
+  it('五种语言:26 个决策词 + 4 个态词全部命中,且不等于英文码', () => {
     for (const lang of LOCALES) {
       const t = realT(lang)
       for (const d of STEP_DECISIONS) {
@@ -198,7 +198,7 @@ describe('step-decision 词汇表(D55/G-66)', () => {
     expect(view.text).toBe('决策未知')
   })
 
-  it('permissionDecisionWord 覆盖两条生产者:20 值步骤决策 + allow/ask/deny 权限矩阵', () => {
+  it('permissionDecisionWord 覆盖两条生产者:26 值步骤决策 + allow/ask/deny 权限矩阵', () => {
     for (const lang of LOCALES) {
       const t = realT(lang)
       const stepWord = permissionDecisionWord('auto_skip_approval', t)

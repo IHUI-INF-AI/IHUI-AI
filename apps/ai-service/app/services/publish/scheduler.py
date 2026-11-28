@@ -24,7 +24,7 @@ import json
 import re
 from collections.abc import Coroutine
 from dataclasses import replace as _dc_replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
@@ -54,6 +54,7 @@ from .credential_compat import normalize_credentials
 from .credentials_crypto import decrypt
 from .db_write_guard import log_db_write_failure
 from .image_uploader import process_external_images
+from .metrics_collector import _ensure_metrics_table, collect_metrics
 from .platform_rules import truncate_to_platform, validate_content
 from .web_fallback import get_web_fallback
 
@@ -67,6 +68,19 @@ _AUTH_FAILURE_MARKERS = (
 )
 _CAPTCHA_MARKERS = ("验证码", "captcha", "slider", "滑块", "人机", "turnstile")
 _QUOTA_MARKERS = ("配额", "quota", "还能发 0", "次数已用完", "limit reached")
+
+
+def _decode_json_field(value: Any, expected_type: type, default: Any) -> Any:
+    """asyncpg 的 json/jsonb 列在部分连接配置下返回 str,这里统一解码。
+
+    重试接口只读不写,不能因为驱动把 JSONB 当字符串就误判成"没有目标"。
+    """
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except (TypeError, ValueError):
+            return default
+    return value if isinstance(value, expected_type) else default
 
 
 def _classify_failure(
@@ -140,6 +154,21 @@ _POLL_INTERVAL_SEC = 60
 # DB 连接失败指数退避(2026-08-13 立,修复 Postgres 未启动时每 62s 空转重试)
 _DB_BACKOFF_BASE_SEC = 5.0
 _DB_BACKOFF_MAX_SEC = 300.0
+
+# 指标自动回收(2026-11-28 恢复):只处理 collector 真支持的平台,每轮最多 3 篇,避免同时拉起
+# 多个 Playwright 浏览器把发布轮询拖慢。同一 task+platform 6 小时内只采一次。
+_METRICS_PLATFORMS = (
+    "zhihu", "bilibili", "weibo", "wechat", "douyin", "baijiahao", "xiaohongshu",
+    "juejin", "csdn",
+)
+_METRICS_LOOP_INTERVAL_SEC = 30 * 60
+_METRICS_LOOP_WARMUP_SEC = 90
+_METRICS_BATCH_SIZE = 3
+# 每轮最多扫描 20 条候选,给失败冷却留出后继任务,避免失败任务一直占住队首。
+_METRICS_SCAN_SIZE = 20
+_METRICS_FAILURE_COOLDOWN_MINUTES = 60
+_METRICS_MIN_GAP_HOURS = 6
+_METRICS_LOOKBACK_DAYS = 14
 # 历史保留上限(内存 LRU)
 _HISTORY_LIMIT = 200
 
@@ -149,6 +178,7 @@ class PublishScheduler:
 
     def __init__(self) -> None:
         self._poll_task: asyncio.Task[None] | None = None
+        self._metrics_task: asyncio.Task[None] | None = None
         self._running: dict[str, asyncio.Task[None]] = {}  # task_id -> asyncio.Task
         self._user_running: dict[str, int] = {}  # user_id -> 正在执行的任务数
         # AIS-023:spawn 之后到协程真正启动之间存在窗口,仅靠 `_running` 去重会漏;
@@ -158,6 +188,21 @@ class PublishScheduler:
         self._task_users: dict[str, str | None] = {}
         self._history: list[dict[str, Any]] = []  # 内存 LRU 历史
         self._started = False
+        # 可观测心跳:供 /publish/stats 暴露“调度器是否真在巡检”,不只看进程是否活着。
+        # last_poll_at 是“本轮尝试开始时间”,即使 DB 失败也会推进,便于区分死循环/卡住。
+        self._last_poll_at: datetime | None = None
+        self._last_poll_ok: bool | None = None
+        self._last_due_count = 0
+        # 指标回收失败冷却:避免同一个失败任务每轮都占住 LIMIT 队首,饿死后面的任务。
+        self._metrics_failed_until: dict[tuple[str, str], datetime] = {}
+        # 自动回收心跳:让 /publish/stats 能证明后台循环真的跑过,而不是只看进程活着。
+        self._metrics_last_at: datetime | None = None
+        self._metrics_next_at: datetime | None = None
+        self._metrics_last_scanned = 0
+        self._metrics_last_attempted = 0
+        self._metrics_last_collected = 0
+        self._metrics_last_failed = 0
+        self._metrics_last_error: str | None = None
         # 持有 spawn 出的 task 引用,避免 CPython GC 回收未完成的 task
         self._pending_tasks: set[asyncio.Task[None]] = set()
 
@@ -201,6 +246,7 @@ class PublishScheduler:
             return
         self._started = True
         self._poll_task = asyncio.create_task(self._poll_loop())
+        self._metrics_task = asyncio.create_task(self._metrics_loop())
         logger.info("[publish.scheduler] started, poll interval=%ds", _POLL_INTERVAL_SEC)
 
     async def stop(self) -> None:
@@ -211,6 +257,11 @@ class PublishScheduler:
             with contextlib.suppress(asyncio.CancelledError):
                 await self._poll_task
             self._poll_task = None
+        if self._metrics_task:
+            self._metrics_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._metrics_task
+            self._metrics_task = None
         # 等待所有运行中任务完成(最多 30s)
         if self._running:
             logger.info(
@@ -229,6 +280,57 @@ class PublishScheduler:
         self._user_running.clear()
         self._reserved.clear()
         self._task_users.clear()
+
+    def status_snapshot(self) -> dict[str, Any]:
+        """返回调度器心跳快照(只含运行态,不含任何用户/任务数据)。
+
+        state 语义:
+        - stopped:进程内调度器未启动;
+        - warming:已启动但还没跑完第一轮巡检(启动后有 30s 预热延迟);
+        - stale:最后一轮 DB 不可用,或心跳超过 3 个轮询周期没推进;
+        - ok:心跳在预算内且最近一轮 DB 正常。
+
+        用于 /publish/stats 与入口页展示“定时任务真的会被巡检”,避免用户以为
+        排期后一定会发,实际调度协程早已停摆。
+        """
+        now = datetime.now(UTC)
+        age_sec = (
+            int((now - self._last_poll_at).total_seconds())
+            if self._last_poll_at is not None
+            else None
+        )
+        if not self._started:
+            state = "stopped"
+        elif self._last_poll_at is None:
+            state = "warming"
+        elif self._last_poll_ok is not True or (
+            age_sec is not None and age_sec > _POLL_INTERVAL_SEC * 3
+        ):
+            state = "stale"
+        else:
+            state = "ok"
+
+        return {
+            "state": state,
+            "healthy": state == "ok",
+            "started": self._started,
+            "lastPollAt": self._last_poll_at.isoformat() if self._last_poll_at else None,
+            "lastPollOk": self._last_poll_ok,
+            "ageSec": age_sec,
+            "pollIntervalSec": _POLL_INTERVAL_SEC,
+            "dueCount": self._last_due_count,
+            "runningCount": len(self._running),
+            "metrics": {
+                "lastRunAt": self._metrics_last_at.isoformat() if self._metrics_last_at else None,
+                "nextRunAt": self._metrics_next_at.isoformat() if self._metrics_next_at else None,
+                "scanned": self._metrics_last_scanned,
+                "attempted": self._metrics_last_attempted,
+                "collected": self._metrics_last_collected,
+                "failed": self._metrics_last_failed,
+                "lastError": self._metrics_last_error,
+                "intervalSec": _METRICS_LOOP_INTERVAL_SEC,
+            },
+        }
 
     # ===== DB 连接 =====
 
@@ -332,6 +434,8 @@ class PublishScheduler:
         await asyncio.sleep(30)
         backoff = _DB_BACKOFF_BASE_SEC
         while self._started:
+            self._last_poll_at = datetime.now(UTC)
+            self._last_due_count = 0
             try:
                 ok = await self._poll_once()
             except asyncio.CancelledError:
@@ -339,6 +443,7 @@ class PublishScheduler:
             except Exception as e:
                 logger.warning("[publish.scheduler] poll error: %s: %s", type(e).__name__, e)
                 ok = False
+            self._last_poll_ok = ok
             if ok:
                 backoff = _DB_BACKOFF_BASE_SEC
                 await asyncio.sleep(_POLL_INTERVAL_SEC)
@@ -350,6 +455,161 @@ class PublishScheduler:
                 )
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, _DB_BACKOFF_MAX_SEC)
+
+    async def _metrics_loop(self) -> None:
+        """后台指标回收:每 30 分钟补一轮已发布内容的互动快照。"""
+        await asyncio.sleep(_METRICS_LOOP_WARMUP_SEC)
+        while self._started:
+            try:
+                await self._metrics_once()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                logger.warning(
+                    "[publish.metrics.auto] round failed: %s: %s",
+                    type(e).__name__, e,
+                )
+                self._metrics_last_error = f"{type(e).__name__}: {e}"
+            finally:
+                self._metrics_next_at = datetime.now(UTC) + timedelta(
+                    seconds=_METRICS_LOOP_INTERVAL_SEC
+                )
+            await asyncio.sleep(_METRICS_LOOP_INTERVAL_SEC)
+
+    async def _metrics_once(self) -> None:
+        """补采一批最近成功、但 6 小时内没有快照的内容。
+
+        只挑 collector 明确支持的平台;每轮 3 篇,避免同时拉起多个浏览器。
+        候选顺序:未采过的优先(其中新发布优先),已采过的按上次采集时间
+        从旧到新,避免新内容持续插队把老内容饿死。
+        采集失败不写入 0 快照,该 task+platform 进入 60 分钟冷却后再重试,
+        避免失败任务每轮占住队首。
+        """
+        await _ensure_metrics_table()
+        self._metrics_last_at = datetime.now(UTC)
+        self._metrics_last_scanned = 0
+        self._metrics_last_attempted = 0
+        self._metrics_last_collected = 0
+        self._metrics_last_failed = 0
+        self._metrics_last_error = None
+        conn = await self._get_conn()
+        if conn is None:
+            self._metrics_last_error = "db unavailable"
+            return
+        try:
+            rows = await conn.fetch(
+                """
+                SELECT h.task_id, h.platform, h.platform_content_id,
+                       t.user_id, t.targets
+                FROM publish_history h
+                JOIN publish_tasks t ON t.task_id = h.task_id
+                LEFT JOIN LATERAL (
+                  SELECT MAX(m.collected_at) AS last_collected_at
+                  FROM publish_metrics m
+                  WHERE m.task_id = h.task_id
+                    AND m.platform = h.platform
+                ) pm ON true
+                WHERE h.success = true
+                  AND h.platform = ANY($1::text[])
+                  AND h.platform_content_id IS NOT NULL
+                  AND h.created_at >= NOW() - ($3 * INTERVAL '1 day')
+                  AND (
+                    pm.last_collected_at IS NULL
+                    OR pm.last_collected_at <= NOW() - ($4 * INTERVAL '1 hour')
+                  )
+                ORDER BY
+                  (pm.last_collected_at IS NULL) DESC,
+                  CASE WHEN pm.last_collected_at IS NULL THEN h.created_at END DESC,
+                  pm.last_collected_at ASC,
+                  h.created_at ASC
+                LIMIT $2
+                """,
+                list(_METRICS_PLATFORMS),
+                _METRICS_SCAN_SIZE,
+                _METRICS_LOOKBACK_DAYS,
+                _METRICS_MIN_GAP_HOURS,
+            )
+        finally:
+            await conn.close()
+
+        started_at = datetime.now(UTC)
+        # 过期的失败冷却先清掉，内存只保留仍在冷却中的键。
+        self._metrics_failed_until = {
+            key: until
+            for key, until in self._metrics_failed_until.items()
+            if until > started_at
+        }
+
+        collected = 0
+        attempted = 0
+        failed = 0
+        for row in rows:
+            if collected >= _METRICS_BATCH_SIZE:
+                break
+            platform = row["platform"]
+            task_id = str(row["task_id"])
+            key = (task_id, platform)
+            cooldown_until = self._metrics_failed_until.get(key)
+            if cooldown_until is not None and cooldown_until > datetime.now(UTC):
+                continue
+            targets = _decode_json_field(row["targets"], list, [])
+            raw_account_id = next(
+                (
+                    t.get("account_id")
+                    for t in targets
+                    if isinstance(t, dict) and t.get("platform") == platform
+                ),
+                None,
+            )
+            try:
+                account_id = int(raw_account_id)
+            except (TypeError, ValueError):
+                continue
+            attempted += 1
+            credentials = await self._load_credentials(
+                account_id, platform, row["user_id"] or ""
+            )
+            if credentials is None:
+                failed += 1
+                self._metrics_failed_until[key] = (
+                    datetime.now(UTC) + timedelta(minutes=_METRICS_FAILURE_COOLDOWN_MINUTES)
+                )
+                logger.info(
+                    "[publish.metrics.auto] skip task=%s platform=%s: credentials missing",
+                    task_id, platform,
+                )
+                continue
+            metrics = await collect_metrics(
+                task_id,
+                platform,
+                str(row["platform_content_id"]),
+                credentials,
+                account_id,
+                write_zero_on_error=False,
+            )
+            source = metrics.get("source") or {}
+            if source.get("error"):
+                failed += 1
+                self._metrics_failed_until[key] = (
+                    datetime.now(UTC) + timedelta(minutes=_METRICS_FAILURE_COOLDOWN_MINUTES)
+                )
+                logger.warning(
+                    "[publish.metrics.auto] task=%s platform=%s failed: %s",
+                    task_id, platform, source["error"],
+                )
+                continue
+            self._metrics_failed_until.pop(key, None)
+            collected += 1
+        duration_ms = int((datetime.now(UTC) - started_at).total_seconds() * 1000)
+        self._metrics_last_scanned = len(rows)
+        self._metrics_last_attempted = attempted
+        self._metrics_last_collected = collected
+        self._metrics_last_failed = failed
+        if rows:
+            logger.info(
+                "[publish.metrics.auto] scanned=%d attempted=%d collected=%d failed=%d duration_ms=%d",
+                len(rows), attempted, collected, failed, duration_ms,
+            )
 
     async def _poll_once(self) -> bool:
         """单次轮询:捞起到期任务并提交执行。返回 DB 是否可用(True=正常轮询)。"""
@@ -393,6 +653,7 @@ class PublishScheduler:
                 """,
                 now,
             )
+            self._last_due_count = len(rows)
             for r in rows:
                 task_id = r["task_id"]
                 user_id = r["user_id"] or ""
@@ -1486,26 +1747,28 @@ class PublishScheduler:
             )
             if not row:
                 return {"ok": False, "error": f"task not found: {task_id}"}
-            results = row["results"] if isinstance(row["results"], list) else []
+            results = _decode_json_field(row["results"], list, [])
             failed_platforms = {
-                r["platform"] for r in results if not r.get("success")
+                r["platform"] for r in results
+                if isinstance(r, dict) and not r.get("success")
             }
             target_platforms = set(platforms) if platforms else failed_platforms
             new_targets = [
-                t for t in (row["targets"] if isinstance(row["targets"], list) else [])
-                if t.get("platform") in target_platforms
+                t for t in _decode_json_field(row["targets"], list, [])
+                if isinstance(t, dict) and t.get("platform") in target_platforms
             ]
             if not new_targets:
                 return {"ok": False, "error": "no targets to retry"}
 
+            content_raw = _decode_json_field(row["content"], dict, {})
             content = PublishContent(
                 format=row["format"],
                 title=row["title"],
-                text=row["content"].get("text") if isinstance(row["content"], dict) else None,
-                file_path=row["content"].get("file_path") if isinstance(row["content"], dict) else None,
-                cover_path=row["content"].get("cover_path") if isinstance(row["content"], dict) else None,
-                html=row["content"].get("html") if isinstance(row["content"], dict) else None,
-                images=row["content"].get("images", []) if isinstance(row["content"], dict) else [],
+                text=content_raw.get("text"),
+                file_path=content_raw.get("file_path"),
+                cover_path=content_raw.get("cover_path"),
+                html=content_raw.get("html"),
+                images=content_raw.get("images", []),
             )
             retry_task_id = f"{task_id}-retry-{int(datetime.now(UTC).timestamp())}"
             # 2026-08-17 修复:参数顺序错误 _run_task(task_id, user_id, content, targets),

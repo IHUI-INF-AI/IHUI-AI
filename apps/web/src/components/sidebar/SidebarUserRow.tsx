@@ -329,7 +329,7 @@ export function SidebarUserRow({
               >
                 {n.title}
               </span>
-              <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
+              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                 {formatNoticeTime(n.createdAt)}
               </span>
             </span>
@@ -367,7 +367,7 @@ export function SidebarUserRow({
       icon: Bell,
       trailing:
         unreadCount > 0 ? (
-          <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-size-badge font-medium text-white">
+          <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-medium text-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         ) : null,
@@ -413,7 +413,7 @@ export function SidebarUserRow({
           <span className="flex items-center gap-2">
             <span
               data-lang-code={lang.code}
-              className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-border text-size-badge font-bold tracking-wide text-foreground"
+              className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-border text-[10px] font-bold tracking-wide text-foreground"
             >
               {lang.badge}
             </span>
@@ -459,18 +459,18 @@ export function SidebarUserRow({
                   {t(dl.labelKey)}
                 </span>
                 {version && available && (
-                  <span className="shrink-0 rounded-md bg-muted px-1 py-px text-size-badge font-medium text-muted-foreground">
+                  <span className="shrink-0 rounded-md bg-muted px-1 py-px text-[9px] font-medium text-muted-foreground">
                     v{version}
                   </span>
                 )}
                 {!available && (
-                  <span className="shrink-0 rounded-md bg-amber-500/15 px-1 py-px text-size-badge font-medium text-amber-600 dark:text-amber-400">
+                  <span className="shrink-0 rounded-md bg-amber-500/15 px-1 py-px text-[9px] font-medium text-amber-600 dark:text-amber-400">
                     {t('downloadComingSoon')}
                   </span>
                 )}
               </span>
               {dl.descKey && (
-                <span className="block truncate text-size-caption text-muted-foreground">
+                <span className="block truncate text-[11px] text-muted-foreground">
                   {t(dl.descKey)}
                 </span>
               )}

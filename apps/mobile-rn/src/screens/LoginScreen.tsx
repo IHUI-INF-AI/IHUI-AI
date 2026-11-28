@@ -1491,6 +1491,9 @@ const styles = StyleSheet.create({
   },
   carrierWebClose: {
     fontSize: GLYPH_BOX_SIZES.sm,
+    fontSize: 26,
+    // 2026-11-28:fontSize 26 不在 rnType 档(display 24 / displayXl 28),取就近上档 displayXl
+    fontSize: rnType.displayXl.size,
     lineHeight: rnType.headline.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     textAlign: 'center',

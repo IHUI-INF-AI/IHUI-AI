@@ -26,9 +26,11 @@ import {
   deviceTaskLease,
   deviceTaskRequestApproval,
   deviceTaskStream,
+  setDeviceClientFingerprint,
   type DeviceTaskRow,
 } from '@ihui/api-client'
 import type { DeviceTaskExecutionPayload, DeviceTaskProgress } from '@ihui/types'
+import { createDeviceExecutionTracker } from '@ihui/shared/chat'
 import { AgentCore } from '../server/agent-core.js'
 import type { PermissionMode } from '../tools/permissions.js'
 import { deviceLogPath, resolveWorkspacePath } from './credential.js'
@@ -95,52 +97,91 @@ function oneLine(text: string, max = 120): string {
   return flat.length > max ? `${flat.slice(0, max)}…` : flat
 }
 
-function summarizeArgs(args: Record<string, unknown>): string {
-  const json = JSON.stringify(args)
-  return oneLine(json === '{}' ? '' : json, 160)
-}
-
 /**
- * 把 Agent 事件摊平成会话正文 + 进度。
- * 工具调用/结果用「· / ↳」两行式:不引 emoji(UI 图标纪律),也不需要端侧认识新结构;
- * 它读起来就是一段正常的执行记录,markdown 渲染不会破形。
+ * 把 Agent 事件摊平成会话正文 + 执行面。
+ *
+ * 对标 TRAE 的跨端任务视图:手机/网页/桌面看到的是与云端会话同构的工具卡、终端卡,
+ * 而不是「· read_file {...}」这样的纯文本日志。正文只放模型的自然语言输出;
+ * 工具活动走结构化执行面(CLI 折叠 → API 落 metadata + 广播 → 三端卡片渲染)。
  */
 function createStreamer(deviceToken: string, taskId: string, log: (line: string) => void) {
   let full = ''
   let sent = 0
   let flushing = false
+  let pending = false
   let lastFlushAt = 0
   let progress = progressOf('thinking', 5)
+  const execution = createDeviceExecutionTracker()
+  let activityVersion = 0
+  let sentActivityVersion = 0
+
+  const executionPayload = (): {
+    toolCalls?: ReturnType<typeof execution.snapshot>['toolCalls']
+    terminalTasks?: ReturnType<typeof execution.snapshot>['terminalTasks']
+  } => {
+    if (activityVersion === sentActivityVersion) return {}
+    const snap = execution.snapshot()
+    return {
+      ...(snap.toolCalls.length > 0 ? { toolCalls: snap.toolCalls } : {}),
+      ...(snap.terminalTasks.length > 0 ? { terminalTasks: snap.terminalTasks } : {}),
+    }
+  }
 
   async function push(force: boolean): Promise<void> {
-    if (flushing) return
+    if (flushing) {
+      pending = true
+      return
+    }
     const chunk = full.slice(sent)
-    if (!chunk) return
-    if (!force && chunk.length < 200 && Date.now() - lastFlushAt < 800) return
+    const needsActivity = activityVersion !== sentActivityVersion
+    if (!chunk && !needsActivity) return
+    if (!force && chunk.length < 200 && !needsActivity && Date.now() - lastFlushAt < 800) return
     flushing = true
+    const versionAtSend = activityVersion
     try {
-      const res = await deviceTaskStream(deviceToken, taskId, {
-        kind: 'delta',
-        textDelta: chunk,
-        progress,
-      })
-      if (res.success) {
-        sent = full.length
+      if (chunk) {
+        const res = await deviceTaskStream(deviceToken, taskId, {
+          kind: 'delta',
+          textDelta: chunk,
+          progress,
+          ...executionPayload(),
+        })
+        if (res.success) {
+          sent = full.length
+          sentActivityVersion = versionAtSend
+        } else {
+          // delta 失败(网络/状态冲突)→ 用全量快照重发:宁可重复一段,也不留半截
+          const snap = await deviceTaskStream(deviceToken, taskId, {
+            kind: 'snapshot',
+            content: full,
+            progress,
+            ...executionPayload(),
+          })
+          if (snap.success) {
+            sent = full.length
+            sentActivityVersion = versionAtSend
+          } else log(`stream 上报失败:${res.error ?? snap.error ?? '未知错误'}`)
+        }
       } else {
-        // delta 失败(网络/状态冲突)→ 用全量快照重发:宁可重复一段,也不留半截
-        const snap = await deviceTaskStream(deviceToken, taskId, {
+        // 没有新正文、只有执行面变化:发快照,避免工具卡停在 running 直到下段文字
+        const res = await deviceTaskStream(deviceToken, taskId, {
           kind: 'snapshot',
           content: full,
           progress,
+          ...executionPayload(),
         })
-        if (snap.success) sent = full.length
-        else log(`stream 上报失败:${res.error ?? snap.error ?? '未知错误'}`)
+        if (res.success) sentActivityVersion = versionAtSend
+        else log(`stream 上报失败:${res.error ?? '未知错误'}`)
       }
       lastFlushAt = Date.now()
     } catch (e) {
       log(`stream 异常:${e instanceof Error ? e.message : String(e)}`)
     } finally {
       flushing = false
+      if (pending) {
+        pending = false
+        void push(true)
+      }
     }
   }
 
@@ -163,13 +204,15 @@ function createStreamer(deviceToken: string, taskId: string, log: (line: string)
         return
       }
       if (evt.type === 'tool_call' && typeof evt.name === 'string') {
-        full += `\n\n· ${evt.name} ${summarizeArgs(evt.args ?? {})}\n`
+        execution.onToolCall(evt.name, evt.args ?? {})
+        activityVersion += 1
         progress = progressOf('tool', 35, { lastEvent: evt.name })
         void push(true)
         return
       }
       if (evt.type === 'tool_result' && typeof evt.name === 'string') {
-        full += ` ↳ ${evt.success ? '完成' : '失败'}${evt.output ? ` ${oneLine(evt.output)}` : ''}\n`
+        execution.onToolResult(evt.name, evt.success === true, evt.output)
+        activityVersion += 1
         progress = progressOf('streaming', 60)
         void push(true)
         return
@@ -227,6 +270,9 @@ async function waitForApproval(
         if (res.data.cancel_requested) {
           onCancel()
           return { verdict: 'cancelled' }
+,
+          return 'cancelled'
+          return { verdict: 'cancelled' }
         }
         const accepted = Array.isArray(res.data.approval_accepted_paths)
           ? res.data.approval_accepted_paths
@@ -236,6 +282,18 @@ async function waitForApproval(
             ? { verdict: 'approved' }
             : { verdict: 'approved', acceptedPaths: accepted }
         }
+        const accepted = Array.isArray(res.data.approval_accepted_paths)
+          ? res.data.approval_accepted_paths
+          : undefined
+        if (res.data.approval_decision === 'approved') {
+          return accepted === undefined
+            ? { verdict: 'approved' }
+            : { verdict: 'approved', acceptedPaths: accepted }
+        }
+        if (res.data.approval_decision === 'rejected') return { verdict: 'rejected' }
+,
+        if (res.data.approval_decision === 'approved') return 'approved'
+        if (res.data.approval_decision === 'rejected') return 'rejected'
         if (res.data.approval_decision === 'rejected') return { verdict: 'rejected' }
       }
     } catch (e) {
@@ -513,6 +571,116 @@ async function executeTask(
       }
     }
 
+    // G4(2026-11-28):execute 档跑完先把文件级改动交上来,人逐文件收下/回退。
+    // 不可回退的文件(执行前就脏)只展示、不参与回退 —— 见 workspace-diff.ts 的判据。
+    let reviewInfo: Record<string, unknown> | undefined
+    if (reviewEnabled && snapshot && !cancelled) {
+      if (!snapshot.repoRoot) {
+        streamer.onEvent({
+          type: 'token',
+          text: '\n\n— 工作区不是 git 仓库,本轮无法抓取改动 —\n',
+        })
+      } else {
+        const diff = captureWorkspaceDiff(workspacePath, snapshot)
+        if (!diff) {
+          log(`任务 ${task.id} 结束后工作区没有可审改动`)
+        } else {
+          const head = `${diff.files.length} 个文件 (+${diff.additions} −${diff.deletions})${diff.truncated ? ',仅列前 80 个' : ''}`
+          streamer.onEvent({ type: 'token', text: `\n\n— 改动待审阅:${head} —\n` })
+          await streamer.finalize()
+          const asked = await deviceTaskRequestApproval(token, task.id, {
+            preview: `改动 ${head}`,
+            ...(attach.success && attach.data?.message_id
+              ? { messageId: attach.data.message_id }
+              : {}),
+            diff,
+          })
+          if (!asked.success) {
+            log(`改动审批上报失败:${asked.error ?? '未知错误'}`)
+            // 报不上审批 = 人看不到改动;此时把改动全部回退,不把"没审过的改动"留在工作区。
+            const rolled = revertWorkspaceChanges(workspacePath, snapshot, diff.files, [])
+            await deviceTaskFail(
+              token,
+              task.id,
+              `改动审批上报失败:${asked.error ?? '未知'}(已回退 ${rolled.reverted.length} 个文件)`,
+            )
+            return
+          }
+          log(`任务 ${task.id} 跑完,改动 ${head},等你审阅`)
+          const wait = await waitForApproval(
+            token,
+            task.id,
+            progressOf('awaiting_approval', 90, { lastEvent: '等待你审阅改动' }),
+            log,
+            () => {
+              cancelled = true
+              controller.abort()
+            },
+          )
+
+          const finishReview = async (
+            keepPaths: string[] | undefined,
+            note: string,
+          ): Promise<void> => {
+            const outcome = revertWorkspaceChanges(workspacePath, snapshot, diff.files, keepPaths)
+            const kept = keepPaths === undefined ? diff.files.length : keepPaths.length
+            const skippedNote =
+              outcome.skipped.length > 0
+                ? `;${outcome.skipped.length} 个文件保留原状(执行前已有未提交改动)`
+                : ''
+            streamer.onEvent({
+              type: 'token',
+              text: `\n${note}(收下 ${kept} 个,回退 ${outcome.reverted.length} 个${skippedNote})\n`,
+            })
+            await streamer.finalize()
+            reviewInfo = {
+              files: diff.files.length,
+              kept,
+              reverted: outcome.reverted.length,
+              skipped: outcome.skipped.length,
+            }
+          }
+
+          if (wait.verdict === 'cancelled') {
+            await finishReview([], '任务已取消,改动已回退')
+            log(`任务 ${task.id} 审阅改动时被取消`)
+            await deviceTaskFail(token, task.id, '用户已取消', null, progressOf('cancelled', 0))
+            return
+          }
+          if (wait.verdict === 'timeout') {
+            await finishReview([], '审阅超时,改动已回退')
+            log(`任务 ${task.id} 等改动审阅超时`)
+            await deviceTaskFail(token, task.id, '等待改动审阅超时(30 分钟),改动已回退', null, {
+              stage: 'failed',
+              percent: 0,
+              lastEvent: '等待改动审阅超时',
+              updatedAt: nowIso(),
+            } satisfies DeviceTaskProgress)
+            return
+          }
+          if (wait.verdict === 'rejected') {
+            await finishReview([], '改动已退回')
+            log(`任务 ${task.id} 的改动被退回`)
+            await deviceTaskFail(token, task.id, '用户退回了这些改动(已回退)', null, {
+              stage: 'cancelled',
+              percent: 0,
+              lastEvent: '改动被退回',
+              updatedAt: nowIso(),
+            } satisfies DeviceTaskProgress)
+            return
+          }
+          // approved:accceptedPaths=undefined ⇒ 全收;[] ⇒ 一个都不收(全部回退)
+          await finishReview(wait.acceptedPaths, '改动已审阅')
+        }
+      }
+    }
+
+    // 2026-11-28 生产实跑:某些上游按非流式回包(或只给 reasoning),onDelta 一帧不吐,
+    // 于是 AgentCore 有 assistantText、会话消息却是空 content。收尾前用最终正文兜底一次,
+    // 只在流式面完全为空时补,避免把已经流过的正文再追加一遍。
+    if (!streamer.text().trim() && result.assistantText.trim()) {
+      streamer.onEvent({ type: 'token', text: result.assistantText })
+    }
     await streamer.finalize()
     await deviceTaskComplete(token, task.id, {
       agent_session_id: result.sessionId,
@@ -544,6 +712,9 @@ async function executeTask(
  * 而"并发省下的那点时间"远小于用户看到两份交叉 diff 的困惑。
  */
 export function startDeviceRunner(cfg: DeviceRunnerConfig): DeviceRunnerHandle {
+  // 服务端 G1b 要求每次设备请求带同一指纹;放在入口设置一次,避免 claim/stream/
+  // heartbeat 等十几个调用点漏带(漏一处就是一次 403,且现象是"偶发认领失败")。
+  setDeviceClientFingerprint(cfg.fingerprint)
   const log = cfg.log ?? defaultLog
   const pollMs = cfg.pollIntervalMs ?? 3000
   const heartbeatMs = cfg.heartbeatIntervalMs ?? 30_000

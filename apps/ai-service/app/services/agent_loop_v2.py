@@ -831,11 +831,6 @@ def _pending_approvals_for_user(user_id: str | None) -> int:
     return count
 
 
-# 浮窗注意力投递的强持有集合(asyncio 弱引用陷阱:create_task 只被事件循环弱持有,
-# 不持引用的任务可能被 GC,审批提醒静默丢失;done 回调负责摘除)。
-_BG_ATTENTION_TASKS: set[asyncio.Task[None]] = set()
-
-
 def _sync_browser_approval_attention(user_id: str | None) -> None:
     """把"有没有审批在等"投递给该用户的浏览器浮窗。
 
@@ -852,11 +847,9 @@ def _sync_browser_approval_attention(user_id: str | None) -> None:
         from . import browser_hub as _browser_hub
 
         active = _pending_approvals_for_user(user_id) > 0
-        attention_task = loop.create_task(
+        loop.create_task(
             _browser_hub.set_user_attention(user_id, "tool-approval", active)
         )
-        _BG_ATTENTION_TASKS.add(attention_task)
-        attention_task.add_done_callback(_BG_ATTENTION_TASKS.discard)
     except Exception:
         return
 
@@ -9545,7 +9538,7 @@ class AgentLoopV2:
                         reported_by=_SCOPE_LOOP_GUARD,
                         elapsed_s=(time.time() - start),
                         budget_s=_budget.tool_budget_s,
-                        loop_guard_s=_budget.loop_timeout_s,
+                        loop_guard_s=_budget.loop_guard_s,
                     )
                     # B1-01:文案逐字保持历史形态(模型观感零差异);归因只随事件流出。
                     error_msg = _format_timeout_message(_budget.tool_budget_s)

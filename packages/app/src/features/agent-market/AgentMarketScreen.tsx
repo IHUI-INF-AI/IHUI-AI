@@ -159,6 +159,8 @@ function createStyles(tk: AppThemeTokens) {
     searchBtn: {
       paddingHorizontal: rnSpacing['md-loose'],
       height: rnControlHeight.touch,
+      height: 44,
+      height: 50,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

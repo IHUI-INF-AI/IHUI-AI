@@ -5,6 +5,14 @@
 import { eq, and, asc, sql } from 'drizzle-orm'
 import { db } from './index.js'
 import { userPreferences, type UserPreference } from '@ihui/database'
+import type { Database } from '@ihui/database'
+
+/**
+ * 允许调用方把偏好读写放进同一个数据库事务：银行卡写操作需要事务级
+ * advisory lock 串行化跨进程/跨实例的读-改-写，不能只靠进程内队列。
+ * 事务对象与主库对象在 select/insert/delete 三个方法上结构一致。
+ */
+export type PreferenceExecutor = Pick<Database, 'select' | 'insert' | 'delete'>
 
 /**
  * `user_preferences.group` 取值的唯一具名出口(2026-10-18 收口单/复数分叉)。
@@ -98,8 +106,9 @@ export async function upsertUserPreference(
   group: string,
   key: string,
   value: string | null,
+  executor: PreferenceExecutor = db,
 ): Promise<UserPreference | undefined> {
-  const rows = await db
+  const rows = await executor
     .insert(userPreferences)
     .values({ userId, group, key, value })
     .onConflictDoUpdate({
@@ -115,8 +124,9 @@ export async function deleteUserPreference(
   userId: string,
   group: string,
   key: string,
+  executor: PreferenceExecutor = db,
 ): Promise<boolean> {
-  const rows = await db
+  const rows = await executor
     .delete(userPreferences)
     .where(
       and(

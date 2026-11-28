@@ -6,7 +6,28 @@
 # 读取 apps/api/.env + apps/api/.env.production.local，强制生产档位。
 $ErrorActionPreference = 'Stop'
 
+# 自隐藏兜底：不管调用方用什么方式拉起（Start-Process 只要带 -RedirectStandard* 就会强制新建
+# 可见控制台、-WindowStyle Hidden 被忽略），第一个动作就把自己的控制台窗口藏起来，
+# 桌面上不再留下 pwsh 黑框。GetConsoleWindow 为 0 表示本就没有控制台（CreateNoWindow），直接跳过。
+try {
+  if (-not ('IHUI.ConsoleHide' -as [type])) {
+    Add-Type -Namespace IHUI -Name ConsoleHide -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+'@
+  }
+  $h = [IHUI.ConsoleHide]::GetConsoleWindow()
+  if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
+} catch { }
+
 $Root = 'C:\IHUI-AI'
+$ApiRoot = if ($env:IHUI_API_ROOT) {
+  $env:IHUI_API_ROOT
+} elseif (Test-Path -LiteralPath 'C:\IHUI-AI\.tmp\prod-api-wt\apps\api\src\index.ts') {
+  'C:\IHUI-AI\.tmp\prod-api-wt\apps\api'
+} else {
+  Join-Path $Root 'apps\api'
+}
 $Node = 'C:\Users\Administrator\.workbuddy\binaries\node\versions\22.22.2-6\node.exe'
 if (-not (Test-Path -LiteralPath $Node)) {
   $Node = 'C:\Program Files\nodejs\node.exe'
@@ -15,7 +36,7 @@ if (-not (Test-Path -LiteralPath $Node)) {
   throw "run-api-prod.ps1: Node 未找到"
 }
 
-$envFile = Join-Path $Root 'apps\api\.env.production.local'
+$envFile = Join-Path $ApiRoot '.env.production.local'
 if (Test-Path -LiteralPath $envFile) {
   Get-Content -LiteralPath $envFile | ForEach-Object {
     $line = $_.Trim()
@@ -33,7 +54,7 @@ $env:ZCODE_RUNTIME_ENV = 'production'
 $port = if ($env:IHUI_API_PORT) { [int]$env:IHUI_API_PORT } else { 8802 }
 $env:PORT = "$port"
 
-Set-Location (Join-Path $Root 'apps\api')
+Set-Location $ApiRoot
 Write-Host "[IHUI-API] production start port=$port node=$Node"
 & $Node --import tsx src/index.ts
 exit $LASTEXITCODE

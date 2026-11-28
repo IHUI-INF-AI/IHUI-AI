@@ -45,6 +45,7 @@ type AgentRow = {
   agentId?: string
   name?: string
   avatar?: string | null
+  cover?: string | null
   description?: string | null
   desc?: string | null
 }
@@ -99,7 +100,8 @@ function toAgent(row: AgentRow): CommunityHomeAgent | null {
   return {
     id,
     name: row.name || '',
-    avatar: row.avatar || undefined,
+    avatar: resolveWebAssetUrl(row.avatar),
+    cover: resolveWebAssetUrl(row.cover),
     description: row.description || row.desc || undefined,
   }
 }

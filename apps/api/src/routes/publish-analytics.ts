@@ -73,6 +73,40 @@ interface AiServiceHistoryResponse {
   list?: AiServiceTask[]
 }
 
+interface AiServiceMetricsSummary {
+  totals?: { views: number; likes: number; comments: number; shares: number }
+  platforms?: Array<{
+    platform: string
+    items: number
+    views: number
+    likes: number
+    comments: number
+    shares: number
+  }>
+  trend?: Array<{
+    date: string
+    views: number
+    likes: number
+    comments: number
+    shares: number
+  }>
+}
+
+// 2026-11-28 恢复:overview 一次返回 topContent，避免前端打慢的 monitor 总览
+interface AiServiceTopContentResponse {
+  items?: Array<{
+    taskId: string
+    title: string
+    platform: string
+    views: number
+    likes: number
+    comments: number
+    shares: number
+    publishedAt: string | null
+    publishedUrl: string | null
+  }>
+}
+
 /**
  * 解析转发给 ai-service 的鉴权头。
  * 2026-08-17 P0 修复:浏览器同源请求靠 auth_token cookie 认证(无 Authorization header),
@@ -160,8 +194,10 @@ function buildPlatformDistribution(
 ): Array<{ platform: string; count: number; color: string }> {
   const byPlatform = new Map<string, number>()
   // 2026-08-17:改用 platforms(真实执行结果)统计,原 targets 无 status 恒空
+  // 2026-11-28:主阵地只算成功发布，失败重试不再把平台计数抬高
   for (const t of tasks) {
     for (const p of t.platforms ?? []) {
+      if (!p.success) continue
       byPlatform.set(p.platform, (byPlatform.get(p.platform) ?? 0) + 1)
     }
   }
@@ -273,9 +309,15 @@ export const publishAnalyticsRoutes: FastifyPluginAsync = async (server) => {
   server.get('/publish/analytics/overview', async (request, reply) => {
     const period = parsePeriod(request.query)
     const authHeader = resolveAuthHeader(request)
-    const [statsRes, histRes] = await Promise.all([
+    const days = Number(period.replace('d', ''))
+    const [statsRes, histRes, metricsRes, topContentRes] = await Promise.all([
       fetchAiService<AiServiceStats>('/stats', authHeader),
       fetchAiService<AiServiceHistoryResponse>('/tasks?limit=200', authHeader),
+      fetchAiService<AiServiceMetricsSummary>(`/monitor/metrics-summary?days=${days}`, authHeader),
+      fetchAiService<AiServiceTopContentResponse>(
+        `/analytics/top-content?days=${days}&limit=5`,
+        authHeader,
+      ),
     ])
     if (!histRes) {
       return reply.send(
@@ -287,6 +329,8 @@ export const publishAnalyticsRoutes: FastifyPluginAsync = async (server) => {
           trend: [],
           platformDistribution: [],
           failureReasons: [],
+          metrics: metricsRes ?? null,
+          topContent: topContentRes?.items ?? [],
         }),
       )
     }
@@ -312,6 +356,8 @@ export const publishAnalyticsRoutes: FastifyPluginAsync = async (server) => {
         trend: buildTrend(tasks),
         platformDistribution: buildPlatformDistribution(tasks),
         failureReasons: buildFailureReasons(tasks),
+        metrics: metricsRes ?? null,
+        topContent: topContentRes?.items ?? [],
       }),
     )
   })
@@ -369,3 +415,5 @@ export const publishAnalyticsRoutes: FastifyPluginAsync = async (server) => {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+

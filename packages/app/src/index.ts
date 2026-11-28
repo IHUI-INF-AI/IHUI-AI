@@ -58,12 +58,15 @@ export { NotificationListScreen } from './features/notification/NotificationList
 export { HistoryScreen } from './features/history/HistoryScreen'
 export { CertificateScreen } from './features/certificate/CertificateScreen'
 export { MessageCenterScreen } from './features/message-center/MessageCenterScreen'
+/** 2026-11-27 三端统一:站内消息全文抽屉,RN 与小程序共用同一份(Taro 侧直渲本组件) */
+export { NoticeDetailSheet } from './features/message-center/NoticeDetailSheet'
 /** 2026-11-06 门 6 还账:会话历史共享屏此前只走深路径,barrel 补出口供 RN 薄壳直取 */
 export { ConversationHistoryScreen } from './features/chat/ConversationHistoryScreen'
 export type { ConversationHistoryGroup } from './features/chat/ConversationHistoryScreen'
 export { OrderScreen } from './features/order/OrderScreen'
 export { StudyPlanScreen } from './features/study-plan/StudyPlanScreen'
 export { WalletScreen } from './features/wallet/WalletScreen'
+export type { WalletOverview } from './features/wallet/WalletScreen'
 export { CourseCatalogScreen } from './features/course-catalog/CourseCatalogScreen'
 export { PointHistoryScreen } from './features/point-history/PointHistoryScreen'
 export { NoteListScreen } from './features/note-list/NoteListScreen'
@@ -274,6 +277,11 @@ export type {
 } from './features/skills-market/SkillMarketDetailScreen'
 export { SkillMarketListScreen } from './features/skills-market/SkillMarketListScreen'
 export type { SkillMarketListScreenProps } from './features/skills-market/SkillMarketListScreen'
+export { SkillMarketPurchasesScreen } from './features/skills-market/SkillMarketPurchasesScreen'
+export type {
+  SkillMarketPurchasesScreenProps,
+  SkillMyPurchaseView,
+} from './features/skills-market/SkillMarketPurchasesScreen'
 /** 批次 16(2026-07-29):考试历史/考试结果/模型收益/Token 价值 */
 export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
 export { ExamResultScreen } from './features/exam-result/ExamResultScreen'
