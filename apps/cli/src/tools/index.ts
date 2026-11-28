@@ -40,7 +40,7 @@ import {
   type ResolvedPermissionAxis,
 } from '../sandbox/permission-axis-runtime.js';
 import { observeShadowToolCall } from '../skills/allowed-tools-shadow.js';
-import { checkPermissionRules, checkRulesWithLease, withPermissionKeyAliases, type PermissionRules } from './permissions.js';
+import { checkPermissionRules, checkRulesWithLease, isAskApproval, withPermissionKeyAliases, type PermissionRules } from './permissions.js';
 import { activePermissionLease } from './permission-lease.js';
 import {
   enforceValidateToolArguments,
@@ -1358,7 +1358,7 @@ export function requiresUserConfirmation(tool: Tool, leaseContentDrifted = false
   if (tool.dangerLevel === 'dangerous') return true;
   if (leaseContentDrifted) return true;
   // 注册声明 ask:不降 dangerous、不覆盖规则 deny,只把“本来不用问”的工具强制问一次。
-  if (tool.registration?.approval === 'ask') return true;
+  if (isAskApproval(tool.registration?.approval)) return true;
   if (isAlwaysAskDeclared(tool)) return true;
   if (declaresApprovalExemption(tool) && !hasApprovalExemption(tool)) return true;
   return false;
@@ -1702,11 +1702,11 @@ async function executeToolCallInner(
       call,
       ctx,
       // 注册声明 ask 在 hub 分支也要问:axis=allow 时不能直接放过去。
-      { forceAsk: hubTool?.registration?.approval === 'ask' },
+      { forceAsk: isAskApproval(hubTool?.registration?.approval) },
     );
     if (hubAxisRejection) return hubAxisRejection;
     // 权限轴缺席时 gatePermissionAxis 整段不介入;注册声明 ask 不能因此漏问。
-    if (hubTool?.registration?.approval === 'ask' && !ctx.permissionAxis) {
+    if (isAskApproval(hubTool?.registration?.approval) && !ctx.permissionAxis) {
       const denied = await denyOrApproveDangerous(hubTool, call, ctx);
       if (denied) return denied;
     }
