@@ -9276,8 +9276,8 @@
           "action": "確認帳號權限後重試"
         },
         "CURSORIGNORE_DENIED": {
-          "title": "忽略游標被拒絕",
-          "action": "調整游標參數後重試"
+          "title": "忽略遊標被拒絕",
+          "action": "調整遊標參數後重試"
         },
         "LIST_FAILED": {
           "title": "列表載入失敗",
@@ -9322,6 +9322,10 @@
         "WRITE_NOT_ALLOWED": {
           "title": "不允許寫入",
           "action": "檢查連接器寫入權限"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "需要瀏覽器端執行",
+          "action": "請在網頁端聊天中使用該工具，本機直調會被拒絕"
         }
       },
       "worktree": {

@@ -93,6 +93,14 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'TOOL_AUTO_REVIEW_DENIED.action',
     category: 'authForbidden',
   },
+  // —— 守门 94(R1)补录:DELEGATE_REQUIRED 由 apps/ai-service/app/services/ops_content_tools.py
+  //   的 _delegate_only_handler 产出 —— 该工具只能由浏览器端用户本人会话委托执行,本地直调
+  //   没有委托面即拒绝。语义是"当前调用路径没有权限面"⇒ authForbidden;动作是改用网页端聊天。
+  DELEGATE_REQUIRED: {
+    titleKey: 'DELEGATE_REQUIRED.title',
+    actionKey: 'DELEGATE_REQUIRED.action',
+    category: 'authForbidden',
+  },
   ACCOUNT_RESTRICTED: {
     titleKey: 'ACCOUNT_RESTRICTED.title',
     actionKey: 'ACCOUNT_RESTRICTED.action',

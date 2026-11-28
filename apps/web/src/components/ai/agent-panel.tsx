@@ -365,7 +365,7 @@ export function AgentPanel() {
                   key={agent.agentId}
                   type="button"
                   onClick={() => selectAgent(agent)}
-                  className="flex w-full items-start gap-2 border-b border-border/60 px-2.5 py-2 text-left last:border-b-0 hover:bg-accent/50"
+                  className="flex w-full items-start gap-2 border-b border-stroke-subtle px-2.5 py-2 text-left last:border-b-0 hover:bg-accent/50"
                   data-testid={`Agent-agent-option-${agent.agentId}`}
                 >
                   <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">

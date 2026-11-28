@@ -217,7 +217,7 @@ export default function MySkillPurchasesPage() {
                         <button
                           type="button"
                           onClick={() => openRequest(item)}
-                          className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-label font-medium hover:bg-muted/40"
+                          className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium hover:bg-muted/40"
                         >
                           <Undo2 className="h-3.5 w-3.5" />
                           {request?.status === 'rejected' ? '重新申请' : '申请退款'}
@@ -275,7 +275,7 @@ export default function MySkillPurchasesPage() {
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
-                className="rounded-md border px-3 py-1.5 text-label"
+                className="rounded-md border border-stroke-default px-3 py-1.5 text-label"
                 disabled={requestMutation.isPending}
                 onClick={() => {
                   setTarget(null)

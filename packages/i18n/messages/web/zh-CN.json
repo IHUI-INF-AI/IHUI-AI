@@ -9322,6 +9322,10 @@
         "WRITE_NOT_ALLOWED": {
           "title": "不允许写入",
           "action": "检查连接器写权限"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "需要浏览器端执行",
+          "action": "请在网页端聊天中使用该工具，本地直调会被拒绝"
         }
       },
       "worktree": {

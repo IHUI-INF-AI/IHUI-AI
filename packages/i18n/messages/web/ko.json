@@ -9353,6 +9353,10 @@
         "WRITE_NOT_ALLOWED": {
           "title": "쓰기 허용되지 않음",
           "action": "커넥터 쓰기 권한 확인"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "브라우저 세션 필요",
+          "action": "웹 채팅에서 이 도구를 사용하세요. 로컬 직접 호출은 거부됩니다"
         }
       },
       "worktree": {

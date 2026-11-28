@@ -178,7 +178,7 @@ function VendorLogo({ vendor, model }: { vendor: string; model: string }) {
       src={brand.src}
       alt={`${brand.label} logo`}
       title={`${brand.label} 厂商图标`}
-      className="h-6 w-6 shrink-0 rounded-md border border-border/60 bg-white object-contain p-0.5"
+      className="h-6 w-6 shrink-0 rounded-md border border-stroke-subtle bg-white object-contain p-0.5"
     />
   )
 }
@@ -362,7 +362,7 @@ function OverallAllTable({ data }: { data: Data }) {
           <button
             type="button"
             onClick={() => setVisible((value) => value + 50)}
-            className="rounded-md border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="rounded-md border border-stroke-default bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             加载更多（还有 {rows.length - visible} 个）
           </button>
@@ -511,7 +511,7 @@ function AaTable({ data }: { data: Data }) {
                   <button
                     type="button"
                     onClick={() => setSelected(r)}
-                    className="rounded border px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className="rounded border border-stroke-default px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     详情
                   </button>
@@ -699,7 +699,7 @@ function LmarenaTable({ data }: { data: Data }) {
         <button
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="rounded-md border border-stroke-default px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {shown.length} / {rows.length}）
         </button>
@@ -919,7 +919,7 @@ function BoardsTable({ data }: { data: Data }) {
         <button
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="rounded-md border border-stroke-default px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {visible} / {rows.length}）
         </button>

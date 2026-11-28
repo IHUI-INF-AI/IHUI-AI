@@ -9322,6 +9322,10 @@
         "WRITE_NOT_ALLOWED": {
           "title": "Write not allowed",
           "action": "Check connector write permissions"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "Browser session required",
+          "action": "Use this tool in the web chat; local direct calls are rejected"
         }
       },
       "worktree": {
