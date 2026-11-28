@@ -1843,7 +1843,21 @@
   },
   "community": {
     "follow": "Following",
-    "follower": "Followers"
+    "follower": "Followers",
+    "title": "IHUI AI",
+    "subtitle": "Agent community: discover and get the most from every AI",
+    "posts": "Posts",
+    "searchPlaceholder": "Search agents",
+    "banners": "Featured",
+    "categories": "Categories",
+    "recent": "Recently used",
+    "recentHint": "Used recently",
+    "recentEmpty": "No usage history yet — go pick an agent",
+    "myAgents": "My agents",
+    "recommended": "Recommended agents",
+    "unknownAgent": "Unknown agent",
+    "voiceHint": "Voice search is available in the full version",
+    "imageHint": "Image search is available in the full version"
   },
   "coupon": {
     "subtitle": "Grab coupons and save more",
@@ -3781,7 +3795,6 @@
     "totalRecharge": "Total recharge",
     "totalWithdraw": "Total withdrawal",
     "withdraw": "Withdraw",
-    "incomeDetail": "Income details",
     "flowsTitle": "Fund flows",
     "flowsEmpty": "No transactions yet",
     "flowsLoadFailed": "Failed to load flows",
