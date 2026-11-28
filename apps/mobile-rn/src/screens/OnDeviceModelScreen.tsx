@@ -13,7 +13,7 @@ import {
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: tokens.brandAccent.deep,
   },
-  primaryText: { ...rnType.body, color: '#fff', fontWeight: '600' },
+  primaryText: { ...rnType.body, color: '#fff', fontWeight: FONT_WEIGHTS.semibold },
   secondaryBtn: {
     minHeight: 46,
     borderRadius: 12,
