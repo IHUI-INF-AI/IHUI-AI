@@ -36,6 +36,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app import __version__
 from app.api.v1.router import api_v1_router
+from app.core.background_tasks import spawn
 from app.core.config import settings
 from app.core.conn_guard import WsConnGuardMiddleware, ws_conn_gate
 from app.core.jwt_auth import JWTAuthMiddleware
@@ -435,7 +436,6 @@ async def lifespan(app: FastAPI) -> Any:
     # manager 会在第一次接单处显式禁用(禁用而非伪装)。
     try:
         from app.services.background_tasks import background_task_manager
-from app.core.background_tasks import spawn
 
         _journal_stats = background_task_manager.hydrate_from_journal()
         if _journal_stats["hydrated"] or _journal_stats["malformed"]:

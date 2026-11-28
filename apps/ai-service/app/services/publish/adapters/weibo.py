@@ -24,8 +24,8 @@ from typing import Any
 
 import httpx
 
-from app.core.logging import get_logger
 from app.core.background_tasks import spawn
+from app.core.logging import get_logger
 
 from ..anti_risk import create_stealth_browser_context
 from ..anti_risk.browser_factory import close_stealth_context

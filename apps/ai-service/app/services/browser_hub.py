@@ -55,8 +55,8 @@ from playwright.sync_api import (
     sync_playwright,
 )
 
-from ..core.logging import get_logger
 from ..core.background_tasks import spawn
+from ..core.logging import get_logger
 from .browser_secret_store import (
     StorageStateError,
     decrypt_storage_state,
