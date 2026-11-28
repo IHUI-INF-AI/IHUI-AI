@@ -53,6 +53,7 @@ export function createStyles(tokens: AppThemeTokens) {
       height: 44,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
+      color: tokens.brand.ctaForeground,
       alignItems: 'center',
       justifyContent: 'center',
       marginTop: rnSpacing.xs,

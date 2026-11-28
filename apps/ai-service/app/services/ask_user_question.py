@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from ..core.background_tasks import spawn
+
 DEFAULT_TIMEOUT_S = 300.0
 #: 终态条目保留时长(秒):超过后登记新问题时顺手清理,防内存泄漏。
 STALE_RETENTION_S = 600
@@ -325,17 +327,18 @@ def _sync_browser_attention(user_id: str | None) -> None:
     if not user_id:
         return
     try:
-        loop = asyncio.get_running_loop()
+        asyncio.get_running_loop()
     except RuntimeError:
         return
     try:
         from . import browser_hub as _browser_hub
 
         pending = _pending_for_user(user_id)
-        loop.create_task(
+        spawn(
             _browser_hub.set_user_attention(
                 user_id, "agent-question", bool(pending)
-            )
+            ),
+            name="agent-question-attention",
         )
     except Exception:
         return

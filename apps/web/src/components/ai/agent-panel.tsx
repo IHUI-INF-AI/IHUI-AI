@@ -396,7 +396,7 @@ export function AgentPanel() {
             <button
               type="button"
               onClick={() => setShowPicker(true)}
-              className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
+              className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
             >
               {t('switch')}
             </button>
@@ -465,7 +465,7 @@ export function AgentPanel() {
                       className={cn(
                         'max-w-[92%] whitespace-pre-wrap rounded-lg px-2 py-1.5 text-[11px] leading-4',
                         line.role === 'user'
-                          ? 'bg-primary text-primary-foreground'
+                          ? 'bg-cta text-cta-foreground'
                           : 'bg-muted text-foreground',
                       )}
                     >
@@ -526,7 +526,7 @@ export function AgentPanel() {
                     type="button"
                     onClick={handleClear}
                     disabled={lines.length === 0}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-border text-muted-foreground disabled:opacity-40 hover:text-foreground"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border text-muted-foreground disabled:opacity-40 hover:text-foreground"
                     title={t('clear')}
                   >
                     <RotateCcw className="h-3 w-3" />
@@ -535,7 +535,7 @@ export function AgentPanel() {
                     type="button"
                     onClick={handleSend}
                     disabled={status !== 'ready' || input.trim().length === 0}
-                    className="inline-flex h-6 items-center gap-1 rounded bg-primary px-2 text-[11px] text-primary-foreground disabled:opacity-40"
+                    className="inline-flex h-6 items-center gap-1 rounded-md bg-cta px-2 text-[11px] text-cta-foreground disabled:opacity-40"
                   >
                     <Send className="h-3 w-3" />
                     {t('send')}

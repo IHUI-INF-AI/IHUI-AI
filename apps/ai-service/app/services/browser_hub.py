@@ -56,6 +56,7 @@ from playwright.sync_api import (
 )
 
 from ..core.logging import get_logger
+from ..core.background_tasks import spawn
 from .browser_secret_store import (
     StorageStateError,
     decrypt_storage_state,
@@ -2566,7 +2567,7 @@ class BrowserHub:
         self._persisted_sessions[session_id] = record
         if self._restored:
             # 新建会话立即落一条,进程在下一个 5s 快照前崩溃也能恢复。
-            asyncio.create_task(self.persist_sessions())
+            spawn(self.persist_sessions(), name="persist-browser-sessions")
         logger.info(f"[browser_hub] 创建 session {session_id} (url={url})")
         return session
 
@@ -2704,7 +2705,7 @@ class BrowserHub:
             if url:
                 import time as _time
                 self._recent_creations[url] = (new_id, _time.monotonic())
-            asyncio.create_task(self.persist_sessions())
+            spawn(self.persist_sessions(), name="persist-browser-sessions")
             logger.info(f"[browser_hub] 风控墙重建 session {session_id} -> {new_id} (url={url})")
             return session
 

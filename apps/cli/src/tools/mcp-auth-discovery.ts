@@ -16,6 +16,9 @@
 import { assertSafeFetchUrl, formatSsrfRejection, type SelfHostedTrust } from '@ihui/shared/utils/ssrf-guard';
 import { isRecord } from '../util/json.js';
 
+/** issuer 精确不一致是安全拒绝(mix-up),不是可跳过的候选失败。 */
+class IssuerMismatchError extends Error {}
+
 export interface AuthorizationServerMetadata {
   issuer: string;
   authorization_endpoint: string;
@@ -106,13 +109,13 @@ export async function discoverAuthorizationServer(
       }
       const metadata = parseAuthorizationServerMetadata(json);
       if (metadata.issuer !== issuer) {
-        throw new Error(
+        throw new IssuerMismatchError(
           `授权服务器 metadata 的 issuer 不匹配（拒绝 mix-up）: 期望 ${issuer}，实际 ${metadata.issuer}`,
         );
       }
       return metadata;
     } catch (err) {
-      if (err instanceof Error && err.message.includes('issuer 不匹配')) throw err;
+      if (err instanceof IssuerMismatchError) throw err;
       errors.push(`${candidate}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }

@@ -543,14 +543,14 @@ function PayoutManifestPanel({
   }
   if (error) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-destructive">
+      <div className="rounded-xl border px-4 py-12 text-center text-destructive">
         {error.message}
       </div>
     )
   }
   if (!data || data.items.length === 0) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-muted-foreground">
+      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
         <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />
         暂无可出款参考的卖家
       </div>
