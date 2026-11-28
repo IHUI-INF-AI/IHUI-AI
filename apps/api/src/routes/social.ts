@@ -231,6 +231,9 @@ export const socialRoutes: FastifyPluginAsync = async (server) => {
         })
         // WebSocket 实时推送（若用户在线）
         server.pushNotification(parsed.data.userId, notification)
+        // 手机系统通知：关注是低频但需要即时知道的社交事件
+        const { deliverNotificationPush } = await import('../services/business-notify.js')
+        void deliverNotificationPush(notification).catch(() => {})
       } catch (e) {
         request.log.warn({ err: e }, '关注通知创建失败')
         // 通知创建失败不阻塞关注

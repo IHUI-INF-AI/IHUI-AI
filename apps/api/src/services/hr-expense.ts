@@ -21,6 +21,7 @@ import { db } from '../db/index.js'
 import { hrEmployee, hrExpenseClaim, type HrExpenseClaim } from '@ihui/database'
 import { AppError } from '../errors/AppError.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
+import { deliverNotificationPush } from './business-notify.js'
 import { bizDayKey } from '../utils/biz-day.js'
 import { fromCents, toCents } from './fin-accounting/money.js'
 import { createVoucher } from './fin-accounting/voucher-service.js'
@@ -208,7 +209,7 @@ async function notifyExpense(
   meta: Record<string, unknown>,
 ) {
   if (!to) return
-  await createNotificationIdempotent({
+  const res = await createNotificationIdempotent({
     userId: to,
     type: 'hr.expense',
     title,
@@ -216,6 +217,7 @@ async function notifyExpense(
     data: { claimId, ...meta },
     idempotencyKey: `hr-expense:${claimId}:${title.slice(0, 12)}:${bizDayKey(new Date())}`,
   })
+  await deliverNotificationPush(res.notification)
 }
 
 export async function getClaim(id: string) {

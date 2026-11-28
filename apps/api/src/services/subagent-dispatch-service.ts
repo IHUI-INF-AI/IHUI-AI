@@ -36,6 +36,8 @@ import { logger } from '../utils/logger.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { releaseTaskLockByTaskId, toLockReleaseOutcome } from './workspace-lock-heartbeat.js'
 import { broadcastSSEEvent } from './agent-sse-bus.js'
+import { notifyUser } from './business-notify.js'
+import { buildSubagentTaskNotification, clipText } from './business-notification-catalog.js'
 import { buildWorkerDispatchEnv } from './worker-dispatch-env.js'
 import { WORKER_SESSION_PREFIX } from '@ihui/shared/super-agent'
 // 活跃状态判据的唯一出口(2026-11-01,S-ACTIVE):listActive 与并发计数共用一份
@@ -2274,6 +2276,30 @@ export class SubagentDispatchService {
         },
         timestamp: new Date().toISOString(),
       })
+      // 子任务终态同样进业务通知目录：用户可能在另一台设备等结果，SSE 只覆盖在线看板。
+      // 无 server 实例（服务层）走 null：站内信仍落库，手机系统通知由移动推送层负责。
+      const ownerUserId = runtime.dispatch.ownerUserId
+      if (ownerUserId) {
+        const built = buildSubagentTaskNotification(
+          status === 'completed' ? 'completed' : 'failed',
+          {
+            taskId,
+            name: clipText(runtime.dispatch.goal, 60),
+            conversationId: runtime.dispatch.conversationId,
+            error: status === 'completed' ? null : runtime.dispatch.result,
+          },
+        )
+        void notifyUser(null, {
+          userId: ownerUserId,
+          type: built.type,
+          title: built.title,
+          content: built.content,
+          data: built.data,
+          idempotencyKey: built.idempotencyKey,
+        }).catch((err) => {
+          logger.warn(`[subagent-dispatch] 终态移动推送失败: ${String(err)}`)
+        })
+      }
     } catch (err) {
       logger.warn(`[subagent-dispatch] _syncAgentTask 失败(不阻塞): ${String(err)}`)
     }

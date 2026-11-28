@@ -16,6 +16,7 @@ import {
 } from '@ihui/database'
 import { AppError } from '../errors/AppError.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
+import { deliverNotificationPush } from './business-notify.js'
 import { bizDayKey } from '../utils/biz-day.js'
 
 /** 默认定级阈值(降序 min→grade);发起/精评可带自定义表,定稿时按当时表算存 grade */
@@ -161,7 +162,7 @@ export async function launchReviews(cycleId: string, assignments: Array<{ employ
 }
 
 async function notify(userId: string, title: string, content: string, reviewId: string) {
-  await createNotificationIdempotent({
+  const res = await createNotificationIdempotent({
     userId,
     type: 'hr.perf',
     title,
@@ -169,6 +170,7 @@ async function notify(userId: string, title: string, content: string, reviewId: 
     data: { reviewId },
     idempotencyKey: `hr-perf:${reviewId}:${title.slice(0, 12)}:${bizDayKey(new Date())}`,
   })
+  await deliverNotificationPush(res.notification)
 }
 
 export async function getReview(id: string) {

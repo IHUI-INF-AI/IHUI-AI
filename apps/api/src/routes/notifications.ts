@@ -32,6 +32,7 @@ import { countUnreadEduMessages } from '../db/message-queries.js'
 import { sendEmail } from '../services/email-service.js'
 import { renderNoticeEmail } from '../services/email-templates.js'
 import { sendSmsMessage } from '../services/sms.js'
+import { deliverNotificationPush } from '../services/business-notify.js'
 import { logAction } from '../services/audit-service.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 
@@ -557,6 +558,9 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
         const created = await broadcastNotification(parsed.data)
         for (const n of created) {
           server.pushNotification(n.userId, n)
+          void deliverNotificationPush(n).catch((err) =>
+            request.log.warn({ err, notificationId: n.id }, 'broadcast mobile push failed'),
+          )
         }
         return reply.send(success({ sentCount: created.length, async: false }))
       } catch (e) {
@@ -568,6 +572,9 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
         const created = await broadcastNotification(parsed.data)
         for (const n of created) {
           server.pushNotification(n.userId, n)
+          void deliverNotificationPush(n).catch((err) =>
+            request.log.warn({ err, notificationId: n.id }, 'broadcast fallback mobile push failed'),
+          )
         }
         return reply.send(success({ sentCount: created.length, async: false, fallback: true }))
       }
@@ -753,6 +760,12 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
                 content,
               })
               server.pushNotification(user.id, notification)
+              void deliverNotificationPush(notification).catch((err) =>
+                request.log.warn(
+                  { err, notificationId: notification.id, userId: user.id },
+                  'targeted mobile push failed',
+                ),
+              )
               sent++
               logEntries.push({
                 userId: user.id,
