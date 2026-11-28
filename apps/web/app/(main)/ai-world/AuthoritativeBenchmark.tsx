@@ -1015,6 +1015,7 @@ export function AuthoritativeBenchmark() {
   }, [])
 
   const consensus = data.cross[0]
+  const displayTitle = data.title === '全球模型权威榜' ? '全球模型榜' : data.title
   const overallTop = (data.overallAll ?? [])[0]
   const aaTop = data.aa[0]
   const lmTop = data.lmarena.overall[0]
@@ -1028,7 +1029,7 @@ export function AuthoritativeBenchmark() {
           <div>
             <h2 className="flex items-center gap-1.5 text-base font-semibold">
               <Trophy className="h-4 w-4" />
-              <span>{data.title}</span>
+              <span>{displayTitle}</span>
             </h2>
             <p className="mt-0.5 text-label text-muted-foreground">{data.subtitle}</p>
           </div>
