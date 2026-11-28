@@ -5541,7 +5541,8 @@
             "id": "ID",
             "reviewer": "审核人",
             "status": "状态",
-            "user": "用户"
+            "user": "用户",
+            "paymentNo": "回单号"
           },
           "noData": "暂无提现明细",
           "reject": "驳回",
@@ -5558,17 +5559,29 @@
             "createdAt": "创建时间",
             "reviewer": "审核人",
             "status": "状态",
-            "user": "用户"
+            "user": "用户",
+            "paymentNo": "回单号"
           },
           "toast": {
             "created": "提现明细创建成功",
             "deleted": "提现明细删除成功",
             "reviewed": "审核完成",
-            "updated": "提现明细更新成功"
+            "updated": "提现明细更新成功",
+            "completed": "已登记打款完成"
           },
           "validation": {
             "userRequired": "请输入用户"
-          }
+          },
+          "complete": {
+            "action": "登记已打款",
+            "title": "登记出款回单",
+            "description": "确认该笔提现已线下转账，登记后提现单变为已完成。",
+            "receiptNo": "回单号／流水号",
+            "receiptPlaceholder": "如银行流水号、支付宝转账单号",
+            "warning": "回单号会写入提现账本；同一回单号不能用于两笔提现。",
+            "confirm": "确认已打款"
+          },
+          "receiptRequired": "请填写至少 4 位回单号"
         },
         "export": "导出",
         "flow": {

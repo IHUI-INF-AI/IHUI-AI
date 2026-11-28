@@ -35,6 +35,9 @@ export function useWithdrawalDetail(
   const [reviewOpen, setReviewOpen] = React.useState(false)
   const [reviewForm, setReviewForm] = React.useState<WithdrawalItem | null>(null)
   const [reviewErr, setReviewErr] = React.useState<string | null>(null)
+  const [completeOpen, setCompleteOpen] = React.useState(false)
+  const [completeForm, setCompleteForm] = React.useState<WithdrawalItem | null>(null)
+  const [completeErr, setCompleteErr] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     const timer = setTimeout(() => setDDebounced(dSearch), 400)
@@ -118,6 +121,21 @@ export function useWithdrawalDetail(
     onError: (e: Error) => setReviewErr(e.message),
   })
 
+  const completeMut = useMutation({
+    mutationFn: (p: { id: string; paymentNo: string }) =>
+      api(`/api/admin/shop/withdrawals/${p.id}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ paymentNo: p.paymentNo }),
+      }),
+    onSuccess: () => {
+      toast.success(t('withdrawals.detail.toast.completed'))
+      qc.invalidateQueries({ queryKey: ['admin', 'shop', 'withdrawals'] })
+      setCompleteOpen(false)
+      setCompleteForm(null)
+    },
+    onError: (e: Error) => setCompleteErr(e.message),
+  })
+
   function openCreateDetail() {
     setDEditing(null)
     setDForm(EMPTY_DETAIL)
@@ -166,6 +184,28 @@ export function useWithdrawalDetail(
     setReviewErr(null)
     setReviewOpen(true)
   }
+  function openComplete(w: WithdrawalItem) {
+    setCompleteForm({ ...w, paymentNo: '' })
+    setCompleteErr(null)
+    setCompleteOpen(true)
+  }
+  function closeComplete() {
+    if (completeMut.isPending) return
+    setCompleteOpen(false)
+    setCompleteForm(null)
+    setCompleteErr(null)
+  }
+  function submitComplete(e: React.FormEvent) {
+    e.preventDefault()
+    setCompleteErr(null)
+    if (!completeForm) return
+    const paymentNo = (completeForm.paymentNo ?? '').trim()
+    if (paymentNo.length < 4) {
+      setCompleteErr(t('withdrawals.detail.complete.receiptRequired'))
+      return
+    }
+    completeMut.mutate({ id: completeForm.id, paymentNo })
+  }
   function submitReview(action: 'approve' | 'reject') {
     if (!reviewForm) return
     reviewMut.mutate({ id: reviewForm.id, action, notes: reviewForm.notes })
@@ -205,10 +245,16 @@ export function useWithdrawalDetail(
     reviewForm,
     setReviewForm,
     reviewErr,
+    completeOpen,
+    setCompleteOpen,
+    completeForm,
+    setCompleteForm,
+    completeErr,
     dSaveMut,
     dDeleteMut,
     auditMut,
     reviewMut,
+    completeMut,
     openCreateDetail,
     openEditDetail,
     closeDetail,
@@ -216,6 +262,9 @@ export function useWithdrawalDetail(
     handleDeleteDetail,
     openReview,
     submitReview,
+    openComplete,
+    closeComplete,
+    submitComplete,
     handleResetDetail,
     confirm,
     ConfirmDialogRenderer,

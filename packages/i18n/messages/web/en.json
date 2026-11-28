@@ -5267,7 +5267,8 @@
             "id": "ID",
             "reviewer": "Reviewer",
             "status": "Status",
-            "user": "User"
+            "user": "User",
+            "paymentNo": "Receipt no."
           },
           "noData": "No withdrawal details",
           "reject": "Reject",
@@ -5284,17 +5285,29 @@
             "createdAt": "Created At",
             "reviewer": "Reviewer",
             "status": "Status",
-            "user": "User"
+            "user": "User",
+            "paymentNo": "Receipt no."
           },
           "toast": {
             "created": "Withdrawal detail created",
             "deleted": "Withdrawal detail deleted",
             "reviewed": "Review completed",
-            "updated": "Withdrawal detail updated"
+            "updated": "Withdrawal detail updated",
+            "completed": "Payout recorded"
           },
           "validation": {
             "userRequired": "Please enter user"
-          }
+          },
+          "complete": {
+            "action": "Mark as paid",
+            "title": "Record payout receipt",
+            "description": "Confirm this withdrawal was paid offline. It will be marked completed after recording.",
+            "receiptNo": "Receipt / transaction no.",
+            "receiptPlaceholder": "e.g. bank transaction no. or Alipay transfer no.",
+            "warning": "The receipt number is written to the withdrawal ledger; one receipt cannot be reused for two withdrawals.",
+            "confirm": "Confirm paid"
+          },
+          "receiptRequired": "Enter a receipt number of at least 4 characters"
         },
         "export": "Export",
         "flow": {
