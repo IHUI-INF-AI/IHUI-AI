@@ -4,13 +4,13 @@
 
 'use client'
 
-import { Sparkles } from 'lucide-react'
+import { Flame, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 
 interface Props {
-  hotApps: Array<{ id: string; name: string; href: string }>
+  hotApps: Array<{ id: string; name: string; href: string; hot?: boolean }>
   onNavigate: (href: string) => void
 }
 
@@ -27,7 +27,16 @@ export function HotAppsCard({ hotApps, onNavigate }: Props) {
       <CardContent>
         <div className="flex flex-wrap gap-2">
           {hotApps.map((app) => (
-            <Button key={app.id} variant="secondary" size="sm" onClick={() => onNavigate(app.href)}>
+            <Button
+              key={app.id}
+              variant="secondary"
+              size="sm"
+              className={app.hot ? 'border-orange-500/40' : undefined}
+              onClick={() => onNavigate(app.href)}
+            >
+              {app.hot ? (
+                <Flame className="mr-1 h-3.5 w-3.5 text-orange-500" aria-hidden="true" />
+              ) : null}
               {app.name}
             </Button>
           ))}
