@@ -10,7 +10,7 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { eq, or, ilike, desc, sql, and, inArray, type SQL } from 'drizzle-orm'
+import { eq, or, ilike, desc, sql, and, inArray, ne, type SQL } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
@@ -110,6 +110,7 @@ function mapWithdrawal(r: WithdrawalSelectRow) {
     reviewer: undefined,
     reviewerTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
     outBillNo: r.w.partnerTradeNo ?? undefined,
+    paymentNo: r.w.paymentNo ?? undefined,
     notes: r.w.rejectReason ?? undefined,
     weChatMsg: undefined,
     withdrawalTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
@@ -337,6 +338,10 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
   const withdrawalPatchSchema = z.strictObject({
     account: z.string().min(1).max(255),
     channel: z.enum(['alipay', 'wechat', 'bank']).optional(),
+  })
+  // 线下出款回单登记：只接受已审批(approved)单，登记后置 completed。
+  const withdrawalCompleteSchema = z.strictObject({
+    paymentNo: z.string().trim().min(4).max(64),
   })
 
   server.get('/shop/withdrawals', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -601,6 +606,76 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       })
       if (!row) return reply.status(404).send(error(404, '记录不存在或已处理'))
       return reply.send(success({ id: row.id, status: 'approved', reviewer: request.userId ?? '' }))
+    },
+  )
+
+  // 线下出款回单登记：已审批(1) → 已完成(2)。不重复扣冻结、不再动余额；
+  // 只登记真实转账回单号，避免运营线下打款后系统仍显示“待打款”而被重复打一次。
+  server.post(
+    '/shop/withdrawals/:id/complete',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const p = idParamSchema.safeParse(request.params)
+      if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+      if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
+      const b = withdrawalCompleteSchema.safeParse(request.body)
+      if (!b.success) return reply.status(400).send(error(400, '回单号需为 4-64 位'))
+
+      const paymentNo = b.data.paymentNo
+      // 同一回单号不能被两笔提现共用；否则对账时会把两次出款合并成一次。
+      const [used] = await db
+        .select({ id: withdrawalFlows.id })
+        .from(withdrawalFlows)
+        .where(
+          and(
+            eq(withdrawalFlows.paymentNo, paymentNo),
+            eq(withdrawalFlows.status, WITHDRAWAL_INT.completed),
+            ne(withdrawalFlows.id, p.data.id),
+          ),
+        )
+        .limit(1)
+      if (used) return reply.status(409).send(error(409, '该回单号已被其他提现单使用'))
+
+      const [updated] = await db
+        .update(withdrawalFlows)
+        .set({
+          status: WITHDRAWAL_INT.completed,
+          paymentNo,
+          processedAt: new Date(),
+          updatedBy: request.userId ?? null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(withdrawalFlows.id, p.data.id),
+            eq(withdrawalFlows.status, WITHDRAWAL_INT.approved),
+          ),
+        )
+        .returning()
+      if (updated) {
+        return reply.send(
+          success({ id: updated.id, status: 'completed', paymentNo, idempotent: false }),
+        )
+      }
+
+      const [current] = await db
+        .select({
+          id: withdrawalFlows.id,
+          status: withdrawalFlows.status,
+          paymentNo: withdrawalFlows.paymentNo,
+        })
+        .from(withdrawalFlows)
+        .where(eq(withdrawalFlows.id, p.data.id))
+        .limit(1)
+      if (!current) return reply.status(404).send(error(404, '记录不存在'))
+      // 已用同一回单号登记过：幂等返回，允许运营重复点击/网络重试。
+      if (current.status === WITHDRAWAL_INT.completed && current.paymentNo === paymentNo) {
+        return reply.send(
+          success({ id: current.id, status: 'completed', paymentNo, idempotent: true }),
+        )
+      }
+      return reply
+        .status(409)
+        .send(error(409, '仅已审批待打款的提现单可登记回单；已完成单不可换号'))
     },
   )
 
