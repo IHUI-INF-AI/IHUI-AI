@@ -2743,7 +2743,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 为什么不是"补验签"：验签需要先有公钥注册通道（DCR 时上传 JWKS + 轮转 + 撤销），
   // 那是新功能而非修 bug；在没有可信公钥来源时任何"看起来在验签"的实现都只是
   // 把同一把钥匙换到另一处。仓库内也无任何消费者（唯一 jwt-bearer 引用在
-  // services/coze-auth-utils.ts，那是**出站**调 Coze，方向相反）。
+  // services/agent-auth-utils.ts，那是**出站**调 Coze，方向相反）。
   //
   // 保留路由形状（而非删掉）是为了给旧调用方一个可诊断的 501 而不是 404 迷雾；
   // 审计日志照记，用于取证谁还在试。恢复条件：oauth_apps 增加 jwks/public_key 列

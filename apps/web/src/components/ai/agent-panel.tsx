@@ -78,7 +78,7 @@ function payloadText(payload: Record<string, unknown>, key: string): string {
 }
 
 export function AgentPanel() {
-  const t = useTranslations('aiToolsPanel.Agent')
+  const t = useTranslations('aiToolsPanel.agentPlatform')
   const token = useAuthStore((s) => s.token)
   const [agents, setAgents] = React.useState<AgentRow[]>([])
   const [loadingAgents, setLoadingAgents] = React.useState(true)

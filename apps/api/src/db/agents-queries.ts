@@ -19,7 +19,7 @@ import {
   type AgentExamine,
 } from '@ihui/database'
 // 拉取详情只允许刷新 Coze 缓存列；avatar / agent_model / cover 的保留理由见映射源。
-import type { CozeAgentPatch } from '../lib/coze-bot-config.js'
+import type { CozeAgentPatch } from '../lib/agent-bot-config.js'
 
 // =============================================================================
 // Agents 智能体

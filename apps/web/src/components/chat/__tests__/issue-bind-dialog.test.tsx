@@ -10,6 +10,7 @@
 // api-client 全 mock(不真发请求);组件 import 放 vi.mock 之后。
 
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import type { ReactNode } from 'react'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -47,10 +48,16 @@ import {
   resolveIssueBinding,
 } from '../issue-bind-dialog'
 
+const GIT_BIN =
+  process.env.GIT_EXECUTABLE ??
+  (existsSync('C:\\Program Files\\Git\\cmd\\git.exe')
+    ? 'C:\\Program Files\\Git\\cmd\\git.exe'
+    : 'git')
+
 // D179 键经对象空间落进 HEAD blob(共享索引/工作树副本归属他人,不可当取材面);
 // 取材面 = 当下 HEAD —— 落地后恒绿;若后来者把语言包写回旧版,这条测试当场翻红。
 const messages = JSON.parse(
-  execFileSync('git', ['show', 'HEAD:packages/i18n/messages/web/zh-CN.json'], {
+  execFileSync(GIT_BIN, ['show', 'HEAD:packages/i18n/messages/web/zh-CN.json'], {
     maxBuffer: 512 * 1024 * 1024,
     windowsHide: true,
     // 仓内已知环境故障(2026-09-30 根治):交互会话下 node→git 子进程 stdin 管道 EBUSY,

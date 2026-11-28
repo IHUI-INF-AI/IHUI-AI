@@ -58,7 +58,7 @@ export function ApiSettingsScreen({
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>{t('apiSettings.cozeTitle')}</Text>
+        <Text style={styles.sectionTitle}>{t('apiSettings.capabilitiesTitle')}</Text>
 
         <Text style={styles.label}>{t('apiSettings.apiToken')}</Text>
         <View style={styles.inputRow}>

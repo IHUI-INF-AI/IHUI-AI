@@ -1,0 +1,1272 @@
+{
+  "cases": 30,
+  "single": {
+    "cases": 30,
+    "coverage": 0.8111,
+    "all": 0.5,
+    "by_domain": {
+      "education": {
+        "cases": 5,
+        "coverage": 0.8667,
+        "all": 0.6
+      },
+      "finance_hr": {
+        "cases": 5,
+        "coverage": 1.0,
+        "all": 1.0
+      },
+      "code": {
+        "cases": 5,
+        "coverage": 0.8667,
+        "all": 0.6
+      },
+      "web": {
+        "cases": 5,
+        "coverage": 0.6,
+        "all": 0.2
+      },
+      "desktop": {
+        "cases": 5,
+        "coverage": 0.8,
+        "all": 0.4
+      },
+      "media_meta": {
+        "cases": 5,
+        "coverage": 0.7333,
+        "all": 0.2
+      }
+    },
+    "misses": [
+      {
+        "id": "multi-edu-004",
+        "domain": "education",
+        "expected": [
+          "edu_list_payment_records",
+          "edu_payment_summary",
+          "send_team_message"
+        ],
+        "hit": [
+          "edu_list_payment_records",
+          "edu_payment_summary"
+        ],
+        "missing": [
+          "send_team_message"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "edu_payment_summary",
+          "edu_list_fee_reminders",
+          "edu_create_payment_record",
+          "edu_list_payment_records",
+          "hr_payout_ops",
+          "edu_list_tuition_fees",
+          "hr_my_attendance",
+          "edu_create_refund",
+          "social_insurance_calc",
+          "edu_list_students"
+        ]
+      },
+      {
+        "id": "multi-edu-005",
+        "domain": "education",
+        "expected": [
+          "edu_create_payment_record",
+          "edu_list_fee_reminders",
+          "edu_send_fee_reminder_batch"
+        ],
+        "hit": [
+          "edu_list_fee_reminders",
+          "edu_send_fee_reminder_batch"
+        ],
+        "missing": [
+          "edu_create_payment_record"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "edu_send_fee_reminder_batch",
+          "edu_send_fee_reminder",
+          "edu_list_arrears",
+          "edu_list_fee_reminders",
+          "edu_list_students",
+          "hr_my_payroll_periods",
+          "schedule_task",
+          "send_team_message",
+          "investigate_codebase",
+          "orchestrate_agents"
+        ]
+      },
+      {
+        "id": "multi-code-002",
+        "domain": "code",
+        "expected": [
+          "generate_test",
+          "investigate_codebase",
+          "run_in_background"
+        ],
+        "hit": [
+          "generate_test",
+          "run_in_background"
+        ],
+        "missing": [
+          "investigate_codebase"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "generate_test",
+          "proactive_suggestion",
+          "run_in_background",
+          "run_command",
+          "orchestrate_agents",
+          "write_file",
+          "get_publish_task",
+          "run_workflow",
+          "hr_insurance_readiness",
+          "browser_network_requests"
+        ]
+      },
+      {
+        "id": "multi-code-004",
+        "domain": "code",
+        "expected": [
+          "index_codebase",
+          "list_symbol_definitions",
+          "read_file"
+        ],
+        "hit": [
+          "index_codebase",
+          "list_symbol_definitions"
+        ],
+        "missing": [
+          "read_file"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "index_codebase",
+          "search_codebase",
+          "list_symbol_definitions",
+          "knowledge_lookup",
+          "investigate_codebase",
+          "find_import_edges",
+          "analyze_code",
+          "sheet_formula_eval",
+          "sheet_formula_validate",
+          "git_operations"
+        ]
+      },
+      {
+        "id": "multi-web-001",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_navigate",
+          "browser_screenshot"
+        ],
+        "hit": [
+          "browser_screenshot"
+        ],
+        "missing": [
+          "browser_click_element",
+          "browser_navigate"
+        ],
+        "coverage": 0.3333333333333333,
+        "all": false,
+        "candidates": [
+          "browser_selfcheck",
+          "browser_console_messages",
+          "list_publish_accounts",
+          "screenshot_url",
+          "get_publish_acceptance",
+          "read_image",
+          "browser_screenshot",
+          "subagent_job",
+          "run_workflow",
+          "browser_selfcheck_screenshot"
+        ]
+      },
+      {
+        "id": "multi-web-002",
+        "domain": "web",
+        "expected": [
+          "crawl_site",
+          "fetch_readable",
+          "generate_report"
+        ],
+        "hit": [
+          "fetch_readable",
+          "generate_report"
+        ],
+        "missing": [
+          "crawl_site"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "create_artifact",
+          "fetch_readable",
+          "generate_report",
+          "configure_automation_task",
+          "fetch_url",
+          "review_pr",
+          "map_site",
+          "browser_selfcheck",
+          "generate_chart",
+          "publish_preflight"
+        ]
+      },
+      {
+        "id": "multi-web-003",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_switch_tab",
+          "browser_wait_for_element"
+        ],
+        "hit": [
+          "browser_click_element",
+          "browser_switch_tab"
+        ],
+        "missing": [
+          "browser_wait_for_element"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "browser_click_element",
+          "browser_switch_tab",
+          "browser_selfcheck",
+          "browser_close_tab",
+          "computer_mouse_click",
+          "browser_screenshot",
+          "ai_bookkeeping",
+          "computer_keyboard_press",
+          "ai_tax_filing",
+          "git_operations"
+        ]
+      },
+      {
+        "id": "multi-web-004",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_select_option",
+          "browser_type_text"
+        ],
+        "hit": [
+          "browser_select_option"
+        ],
+        "missing": [
+          "browser_click_element",
+          "browser_type_text"
+        ],
+        "coverage": 0.3333333333333333,
+        "all": false,
+        "candidates": [
+          "web_search",
+          "search_web",
+          "browser_select_option",
+          "image_search",
+          "file_search",
+          "search_codebase",
+          "edu_list_arrears",
+          "index_codebase",
+          "session_search",
+          "edu_list_students"
+        ]
+      },
+      {
+        "id": "multi-desk-001",
+        "domain": "desktop",
+        "expected": [
+          "computer_active_window",
+          "computer_clipboard_get",
+          "computer_screenshot_screen"
+        ],
+        "hit": [
+          "computer_active_window",
+          "computer_screenshot_screen"
+        ],
+        "missing": [
+          "computer_clipboard_get"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "computer_screenshot_screen",
+          "read_file",
+          "send_team_message",
+          "computer_active_window",
+          "screenshot_url",
+          "vision_analyze",
+          "file_search",
+          "browser_scroll",
+          "browser_selfcheck_screenshot",
+          "browser_console_messages"
+        ]
+      },
+      {
+        "id": "multi-desk-003",
+        "domain": "desktop",
+        "expected": [
+          "computer_clipboard_get",
+          "computer_mouse_scroll",
+          "computer_screenshot_screen"
+        ],
+        "hit": [
+          "computer_clipboard_get",
+          "computer_mouse_scroll"
+        ],
+        "missing": [
+          "computer_screenshot_screen"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "computer_mouse_scroll",
+          "browser_scroll",
+          "computer_clipboard_get",
+          "computer_clipboard_set",
+          "browser_screenshot",
+          "screenshot_url",
+          "todo_read",
+          "browser_selfcheck_screenshot",
+          "browser_console_messages",
+          "music_generation"
+        ]
+      },
+      {
+        "id": "multi-desk-004",
+        "domain": "desktop",
+        "expected": [
+          "computer_active_window",
+          "computer_clipboard_set",
+          "computer_keyboard_hotkey"
+        ],
+        "hit": [
+          "computer_active_window",
+          "computer_keyboard_hotkey"
+        ],
+        "missing": [
+          "computer_clipboard_set"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "computer_keyboard_hotkey",
+          "computer_active_window",
+          "send_team_message",
+          "browser_scroll",
+          "read_file",
+          "create_publish_draft",
+          "investigate_codebase",
+          "orchestrate_agents",
+          "video_generation",
+          "finance_ledger_ops"
+        ]
+      },
+      {
+        "id": "multi-media-001",
+        "domain": "media_meta",
+        "expected": [
+          "audio_transcription",
+          "generate_report",
+          "send_team_message"
+        ],
+        "hit": [
+          "audio_transcription",
+          "send_team_message"
+        ],
+        "missing": [
+          "generate_report"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "audio_transcription",
+          "team_task",
+          "edu_send_fee_reminder_batch",
+          "orchestrate_agents",
+          "voice_tts",
+          "send_team_message",
+          "edu_send_fee_reminder",
+          "edu_list_fee_reminders",
+          "list_publish_tasks",
+          "subagent_job"
+        ]
+      },
+      {
+        "id": "multi-media-003",
+        "domain": "media_meta",
+        "expected": [
+          "image_generation",
+          "image_search",
+          "present_files"
+        ],
+        "hit": [
+          "image_generation",
+          "present_files"
+        ],
+        "missing": [
+          "image_search"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "present_files",
+          "create_artifact",
+          "fetch_readable",
+          "generate_chart",
+          "init_agents_md",
+          "generate_report",
+          "hr_payout_ops",
+          "image_generation",
+          "read_image",
+          "index_codebase"
+        ]
+      },
+      {
+        "id": "multi-media-004",
+        "domain": "media_meta",
+        "expected": [
+          "generate_report",
+          "read_image",
+          "vision_analyze"
+        ],
+        "hit": [
+          "read_image",
+          "vision_analyze"
+        ],
+        "missing": [
+          "generate_report"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "vision_analyze",
+          "image_edit",
+          "publish_preflight",
+          "image_generation",
+          "generate_chart",
+          "read_image",
+          "video_generation",
+          "update_publish_draft",
+          "create_publish_draft",
+          "configure_automation_task"
+        ]
+      },
+      {
+        "id": "multi-media-005",
+        "domain": "media_meta",
+        "expected": [
+          "create_artifact",
+          "knowledge_lookup",
+          "session_search"
+        ],
+        "hit": [
+          "knowledge_lookup",
+          "session_search"
+        ],
+        "missing": [
+          "create_artifact"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "session_search",
+          "knowledge_lookup",
+          "hr_gap_ops",
+          "get_publish_task",
+          "generate_report",
+          "index_codebase",
+          "sandbox_session",
+          "publish_preflight",
+          "workflow_resume",
+          "image_generation"
+        ]
+      }
+    ]
+  },
+  "decompose": {
+    "cases": 30,
+    "coverage": 0.8222,
+    "all": 0.5333,
+    "by_domain": {
+      "education": {
+        "cases": 5,
+        "coverage": 0.8,
+        "all": 0.4
+      },
+      "finance_hr": {
+        "cases": 5,
+        "coverage": 1.0,
+        "all": 1.0
+      },
+      "code": {
+        "cases": 5,
+        "coverage": 0.8667,
+        "all": 0.6
+      },
+      "web": {
+        "cases": 5,
+        "coverage": 0.7333,
+        "all": 0.4
+      },
+      "desktop": {
+        "cases": 5,
+        "coverage": 0.8667,
+        "all": 0.6
+      },
+      "media_meta": {
+        "cases": 5,
+        "coverage": 0.6667,
+        "all": 0.2
+      }
+    },
+    "misses": [
+      {
+        "id": "multi-edu-001",
+        "domain": "education",
+        "expected": [
+          "edu_create_payment_record",
+          "edu_list_arrears",
+          "edu_send_fee_reminder_batch"
+        ],
+        "hit": [
+          "edu_list_arrears",
+          "edu_send_fee_reminder_batch"
+        ],
+        "missing": [
+          "edu_create_payment_record"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "edu_list_arrears",
+          "edu_send_fee_reminder",
+          "edu_send_fee_reminder_batch",
+          "edu_list_students",
+          "edu_payment_summary",
+          "edu_list_fee_reminders",
+          "edu_my_bills"
+        ]
+      },
+      {
+        "id": "multi-edu-004",
+        "domain": "education",
+        "expected": [
+          "edu_list_payment_records",
+          "edu_payment_summary",
+          "send_team_message"
+        ],
+        "hit": [
+          "edu_list_payment_records",
+          "edu_payment_summary"
+        ],
+        "missing": [
+          "send_team_message"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "edu_payment_summary",
+          "edu_list_tuition_fees",
+          "edu_send_fee_reminder",
+          "hr_my_attendance",
+          "subagent_job",
+          "ai_payroll_handoff",
+          "edu_list_payment_records",
+          "terminal",
+          "social_insurance_calc",
+          "edu_list_refunds"
+        ]
+      },
+      {
+        "id": "multi-edu-005",
+        "domain": "education",
+        "expected": [
+          "edu_create_payment_record",
+          "edu_list_fee_reminders",
+          "edu_send_fee_reminder_batch"
+        ],
+        "hit": [
+          "edu_list_fee_reminders",
+          "edu_send_fee_reminder_batch"
+        ],
+        "missing": [
+          "edu_create_payment_record"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "edu_send_fee_reminder_batch",
+          "investigate_codebase",
+          "edu_list_arrears",
+          "edu_send_fee_reminder",
+          "image_search",
+          "edu_list_fee_reminders",
+          "list_project_rules",
+          "edu_list_students",
+          "edu_reject_refund",
+          "edu_approve_refund"
+        ]
+      },
+      {
+        "id": "multi-code-001",
+        "domain": "code",
+        "expected": [
+          "file_edit",
+          "git_operations",
+          "run_command"
+        ],
+        "hit": [
+          "git_operations",
+          "run_command"
+        ],
+        "missing": [
+          "file_edit"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "generate_test",
+          "git_operations",
+          "finance_tax_ops",
+          "proactive_suggestion",
+          "list_symbol_definitions",
+          "notebook_edit",
+          "run_command",
+          "auto_rebuild_codebase",
+          "apply_patch_set",
+          "run_in_background"
+        ]
+      },
+      {
+        "id": "multi-code-005",
+        "domain": "code",
+        "expected": [
+          "apply_patch_set",
+          "find_import_edges",
+          "list_files"
+        ],
+        "hit": [
+          "apply_patch_set",
+          "list_files"
+        ],
+        "missing": [
+          "find_import_edges"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "index_codebase",
+          "apply_patch_set",
+          "list_files",
+          "file_edit",
+          "sheet_formula_eval",
+          "list_project_rules",
+          "edu_send_fee_reminder_batch",
+          "read_project_rule",
+          "finance_tax_ops",
+          "write_file"
+        ]
+      },
+      {
+        "id": "multi-web-001",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_navigate",
+          "browser_screenshot"
+        ],
+        "hit": [
+          "browser_click_element",
+          "browser_screenshot"
+        ],
+        "missing": [
+          "browser_navigate"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "browser_screenshot",
+          "subagent_job",
+          "browser_click_element",
+          "screenshot_url",
+          "run_workflow",
+          "browser_selfcheck",
+          "computer_screenshot_screen",
+          "run_in_background",
+          "list_publish_accounts",
+          "browser_selfcheck_screenshot"
+        ]
+      },
+      {
+        "id": "multi-web-003",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_switch_tab",
+          "browser_wait_for_element"
+        ],
+        "hit": [
+          "browser_click_element",
+          "browser_switch_tab"
+        ],
+        "missing": [
+          "browser_wait_for_element"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "browser_switch_tab",
+          "computer_mouse_click",
+          "browser_click_element",
+          "browser_close_tab",
+          "browser_selfcheck",
+          "browser_screenshot",
+          "ai_bookkeeping",
+          "read_project_rule",
+          "computer_keyboard_press",
+          "ai_tax_filing"
+        ]
+      },
+      {
+        "id": "multi-web-004",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_select_option",
+          "browser_type_text"
+        ],
+        "hit": [
+          "browser_select_option"
+        ],
+        "missing": [
+          "browser_click_element",
+          "browser_type_text"
+        ],
+        "coverage": 0.3333333333333333,
+        "all": false,
+        "candidates": [
+          "browser_select_option",
+          "image_search",
+          "web_search",
+          "db_query",
+          "search_web",
+          "file_search",
+          "social_insurance_calc",
+          "advisor_consult",
+          "search_codebase",
+          "edu_send_fee_reminder_batch"
+        ]
+      },
+      {
+        "id": "multi-desk-001",
+        "domain": "desktop",
+        "expected": [
+          "computer_active_window",
+          "computer_clipboard_get",
+          "computer_screenshot_screen"
+        ],
+        "hit": [
+          "computer_active_window",
+          "computer_screenshot_screen"
+        ],
+        "missing": [
+          "computer_clipboard_get"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "computer_screenshot_screen",
+          "computer_active_window",
+          "create_publish_draft",
+          "browser_scroll",
+          "screenshot_url",
+          "computer_clipboard_set",
+          "read_file",
+          "browser_screenshot",
+          "file_search",
+          "browser_selfcheck"
+        ]
+      },
+      {
+        "id": "multi-desk-005",
+        "domain": "desktop",
+        "expected": [
+          "computer_keyboard_type",
+          "computer_mouse_click",
+          "computer_mouse_move"
+        ],
+        "hit": [
+          "computer_mouse_click",
+          "computer_mouse_move"
+        ],
+        "missing": [
+          "computer_keyboard_type"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "computer_mouse_move",
+          "search_codebase",
+          "computer_mouse_click",
+          "web_search",
+          "browser_click_element",
+          "computer_mouse_scroll",
+          "search_web",
+          "ai_bookkeeping",
+          "file_search",
+          "browser_hover"
+        ]
+      },
+      {
+        "id": "multi-media-001",
+        "domain": "media_meta",
+        "expected": [
+          "audio_transcription",
+          "generate_report",
+          "send_team_message"
+        ],
+        "hit": [
+          "audio_transcription"
+        ],
+        "missing": [
+          "generate_report",
+          "send_team_message"
+        ],
+        "coverage": 0.3333333333333333,
+        "all": false,
+        "candidates": [
+          "audio_transcription",
+          "team_task",
+          "get_tool_schema",
+          "voice_tts",
+          "subagent_job",
+          "orchestrate_agents",
+          "edu_list_fee_reminders",
+          "image_generation",
+          "workflow_resume",
+          "edu_send_fee_reminder_batch"
+        ]
+      },
+      {
+        "id": "multi-media-003",
+        "domain": "media_meta",
+        "expected": [
+          "image_generation",
+          "image_search",
+          "present_files"
+        ],
+        "hit": [
+          "image_search",
+          "present_files"
+        ],
+        "missing": [
+          "image_generation"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "present_files",
+          "fetch_readable",
+          "generate_chart",
+          "create_artifact",
+          "generate_report",
+          "image_search",
+          "init_agents_md",
+          "finance_tax_ops",
+          "extract_document_assets",
+          "sheet_formula_validate"
+        ]
+      },
+      {
+        "id": "multi-media-004",
+        "domain": "media_meta",
+        "expected": [
+          "generate_report",
+          "read_image",
+          "vision_analyze"
+        ],
+        "hit": [
+          "read_image",
+          "vision_analyze"
+        ],
+        "missing": [
+          "generate_report"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "vision_analyze",
+          "proactive_suggestion",
+          "read_image",
+          "team_task",
+          "computer_clipboard_get",
+          "analyze_code",
+          "image_edit",
+          "image_generation",
+          "generate_chart",
+          "configure_automation_task"
+        ]
+      },
+      {
+        "id": "multi-media-005",
+        "domain": "media_meta",
+        "expected": [
+          "create_artifact",
+          "knowledge_lookup",
+          "session_search"
+        ],
+        "hit": [
+          "knowledge_lookup",
+          "session_search"
+        ],
+        "missing": [
+          "create_artifact"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "session_search",
+          "init_agents_md",
+          "knowledge_lookup",
+          "image_generation",
+          "orchestrate_agents",
+          "edu_list_fee_reminders",
+          "generate_report",
+          "search_web",
+          "get_publish_task",
+          "publish_preflight"
+        ]
+      }
+    ]
+  },
+  "multi_call": {
+    "cases": 30,
+    "coverage": 0.8556,
+    "all": 0.6333,
+    "avg_candidates": 12.33,
+    "misses": [
+      {
+        "id": "multi-edu-001",
+        "domain": "education",
+        "expected": [
+          "edu_create_payment_record",
+          "edu_list_arrears",
+          "edu_send_fee_reminder_batch"
+        ],
+        "missing": [
+          "edu_create_payment_record"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "edu_list_arrears",
+          "edu_list_students",
+          "edu_payment_summary",
+          "edu_send_fee_reminder_batch",
+          "edu_list_fee_reminders",
+          "edu_send_fee_reminder",
+          "edu_my_bills"
+        ]
+      },
+      {
+        "id": "multi-edu-004",
+        "domain": "education",
+        "expected": [
+          "edu_list_payment_records",
+          "edu_payment_summary",
+          "send_team_message"
+        ],
+        "missing": [
+          "send_team_message"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "edu_payment_summary",
+          "hr_my_attendance",
+          "ai_payroll_handoff",
+          "social_insurance_calc",
+          "get_publish_stats",
+          "edu_list_tuition_fees",
+          "edu_list_payment_records",
+          "edu_list_refunds",
+          "edu_list_fee_reminders",
+          "edu_send_fee_reminder",
+          "subagent_job",
+          "terminal",
+          "run_in_background"
+        ]
+      },
+      {
+        "id": "multi-edu-005",
+        "domain": "education",
+        "expected": [
+          "edu_create_payment_record",
+          "edu_list_fee_reminders",
+          "edu_send_fee_reminder_batch"
+        ],
+        "missing": [
+          "edu_create_payment_record"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "edu_send_fee_reminder_batch",
+          "edu_list_arrears",
+          "edu_send_fee_reminder",
+          "edu_list_students",
+          "edu_list_fee_reminders",
+          "investigate_codebase",
+          "image_search",
+          "list_project_rules",
+          "edu_reject_refund",
+          "edu_approve_refund"
+        ]
+      },
+      {
+        "id": "multi-code-005",
+        "domain": "code",
+        "expected": [
+          "apply_patch_set",
+          "find_import_edges",
+          "list_files"
+        ],
+        "missing": [
+          "find_import_edges"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "list_files",
+          "list_project_rules",
+          "read_project_rule",
+          "render_repo_tree",
+          "list_symbol_definitions",
+          "index_codebase",
+          "sheet_formula_eval",
+          "finance_tax_ops",
+          "finance_ledger_ops",
+          "team_task",
+          "apply_patch_set",
+          "file_edit",
+          "edu_send_fee_reminder_batch",
+          "write_file"
+        ]
+      },
+      {
+        "id": "multi-web-001",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_navigate",
+          "browser_screenshot"
+        ],
+        "missing": [
+          "browser_navigate"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "subagent_job",
+          "run_workflow",
+          "run_in_background",
+          "list_publish_accounts",
+          "schedule_task",
+          "browser_click_element",
+          "browser_selfcheck",
+          "get_publish_acceptance",
+          "prepare_publish_draft",
+          "browser_screenshot",
+          "screenshot_url",
+          "computer_screenshot_screen",
+          "browser_selfcheck_screenshot",
+          "vision_analyze"
+        ]
+      },
+      {
+        "id": "multi-web-003",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_switch_tab",
+          "browser_wait_for_element"
+        ],
+        "missing": [
+          "browser_wait_for_element"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "browser_switch_tab",
+          "browser_close_tab",
+          "browser_screenshot",
+          "computer_keyboard_press",
+          "fetch_url",
+          "browser_click_element",
+          "browser_selfcheck",
+          "read_project_rule",
+          "search_codebase",
+          "read_team_inbox",
+          "computer_mouse_click",
+          "ai_bookkeeping",
+          "ai_tax_filing"
+        ]
+      },
+      {
+        "id": "multi-web-004",
+        "domain": "web",
+        "expected": [
+          "browser_click_element",
+          "browser_select_option",
+          "browser_type_text"
+        ],
+        "missing": [
+          "browser_click_element",
+          "browser_type_text"
+        ],
+        "coverage": 0.3333333333333333,
+        "all": false,
+        "candidates": [
+          "browser_select_option",
+          "db_query",
+          "social_insurance_calc",
+          "advisor_consult",
+          "edu_send_fee_reminder_batch",
+          "web_search",
+          "search_web",
+          "file_search",
+          "image_search",
+          "search_codebase"
+        ]
+      },
+      {
+        "id": "multi-media-001",
+        "domain": "media_meta",
+        "expected": [
+          "audio_transcription",
+          "generate_report",
+          "send_team_message"
+        ],
+        "missing": [
+          "generate_report",
+          "send_team_message"
+        ],
+        "coverage": 0.3333333333333333,
+        "all": false,
+        "candidates": [
+          "audio_transcription",
+          "voice_tts",
+          "image_generation",
+          "video_generation",
+          "create_artifact",
+          "get_tool_schema",
+          "orchestrate_agents",
+          "workflow_resume",
+          "ai_payroll_handoff",
+          "list_publish_tasks",
+          "team_task",
+          "subagent_job",
+          "edu_list_fee_reminders",
+          "edu_send_fee_reminder_batch",
+          "edu_send_fee_reminder"
+        ]
+      },
+      {
+        "id": "multi-media-003",
+        "domain": "media_meta",
+        "expected": [
+          "image_generation",
+          "image_search",
+          "present_files"
+        ],
+        "missing": [
+          "image_generation"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "fetch_readable",
+          "image_search",
+          "extract_document_assets",
+          "knowledge_lookup",
+          "web_search",
+          "generate_chart",
+          "generate_report",
+          "finance_tax_ops",
+          "configure_automation_task",
+          "create_artifact",
+          "present_files",
+          "init_agents_md",
+          "sheet_formula_validate",
+          "find_import_edges"
+        ]
+      },
+      {
+        "id": "multi-media-004",
+        "domain": "media_meta",
+        "expected": [
+          "generate_report",
+          "read_image",
+          "vision_analyze"
+        ],
+        "missing": [
+          "generate_report"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "read_image",
+          "computer_clipboard_get",
+          "image_generation",
+          "vision_analyze",
+          "computer_clipboard_set",
+          "analyze_code",
+          "generate_chart",
+          "ai_reimbursement",
+          "get_publish_stats",
+          "proactive_suggestion",
+          "team_task",
+          "image_edit",
+          "configure_automation_task",
+          "index_codebase"
+        ]
+      },
+      {
+        "id": "multi-media-005",
+        "domain": "media_meta",
+        "expected": [
+          "create_artifact",
+          "knowledge_lookup",
+          "session_search"
+        ],
+        "missing": [
+          "create_artifact"
+        ],
+        "coverage": 0.6666666666666666,
+        "all": false,
+        "candidates": [
+          "session_search",
+          "knowledge_lookup",
+          "edu_list_fee_reminders",
+          "get_publish_task",
+          "workflow_resume",
+          "orchestrate_agents",
+          "search_web",
+          "file_search",
+          "web_search",
+          "init_agents_md",
+          "image_generation",
+          "generate_report",
+          "publish_preflight",
+          "generate_chart"
+        ]
+      }
+    ]
+  }
+}

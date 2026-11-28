@@ -14,7 +14,7 @@
 import type { ComponentType } from 'react'
 import type { TFunction } from './app-shared.js'
 import type { AudioPort, OnNavigate, OnToast } from './app-host-ports.js'
-import type { AgentPublicCapabilities } from './coze.js'
+import type { AgentPublicCapabilities } from './agent-platform.js'
 
 /** 批次 9:Agent/问答/证书/提现/VIP 对比/分享(2026-07-29) */
 
