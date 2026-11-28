@@ -46,7 +46,7 @@ const VIEWS = [
   { key: 'aa' as const, label: '智能指数', icon: Sparkles },
   { key: 'lmarena' as const, label: '人类偏好', icon: Users },
   { key: 'openrouter' as const, label: '真实用量', icon: Activity },
-  { key: 'boards' as const, label: '更多权威榜', icon: Layers },
+  { key: 'boards' as const, label: '更多分榜', icon: Layers },
 ]
 
 const SOURCE_LABEL: Record<AiWorldLeaderboardSourceId, string> = {
@@ -831,7 +831,7 @@ function BoardsTable({ data }: { data: Data }) {
           value={active.id}
           onChange={(event) => setBoardId(event.target.value)}
           className="h-7 max-w-[260px] rounded-md border bg-card px-2 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
-          aria-label="更多权威榜选择"
+          aria-label="更多分榜选择"
         >
           {boards.map((board) => (
             <option key={board.id} value={board.id}>
@@ -1117,7 +1117,7 @@ export function AuthoritativeBenchmark() {
             AA、LMArena、OpenRouter 三家可对齐榜单的交集：AA 看综合能力、LMArena
             看人类偏好、OpenRouter
             看真实用量。HELM、OpenCompass、SuperCLUE、LiveBench、SWE-bench、Epoch
-            仍保留各自量纲，在“更多权威榜”里单榜全量看。
+            仍保留各自量纲，在“更多分榜”里单榜全量看。
           </span>
         </div>
 

@@ -10,7 +10,8 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { eq, or, ilike, desc, sql, and, inArray, ne, type SQL } from 'drizzle-orm'
+import { eq, or, ilike, desc, sql, and, inArray, ne, type SQL, isNull } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { db } from '../db/index.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
@@ -30,6 +31,9 @@ import {
   type ZhsProduct,
   type WithdrawalFlow,
 } from '@ihui/database'
+
+/** 审核/失败操作人展示：与申请人 users join 分开别名，避免同表两次 join 冲突。 */
+const operatorUsers = alias(users, 'operator_users')
 
 const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -69,6 +73,17 @@ const withdrawalStatusFromInt = (s: number): WithdrawalStatus => {
   if (s === 3 || s === 4) return 'rejected'
   return 'pending'
 }
+/**
+ * 后台展示状态：status=3 同时承载审核驳回与审批后打款失败，必须结合 failureKind 细分。
+ * 旧数据没有 failureKind，保持历史“已驳回”展示，避免把老回调失败单改错。
+ */
+export const withdrawalStatusForAdmin = (
+  status: number,
+  failureKind: string | null,
+): WithdrawalStatus => {
+  if (status === 3 && failureKind === 'payout_failed') return 'failed'
+  return withdrawalStatusFromInt(status)
+}
 
 function mapProduct(r: ZhsProduct) {
   return {
@@ -92,6 +107,8 @@ type WithdrawalSelectRow = {
   w: WithdrawalFlow
   username: string | null
   nickname: string | null
+  reviewerUsername?: string | null
+  reviewerNickname?: string | null
 }
 
 function mapWithdrawal(r: WithdrawalSelectRow) {
@@ -106,13 +123,16 @@ function mapWithdrawal(r: WithdrawalSelectRow) {
     amount: r.w.amount,
     channel,
     account: accountInfo?.account ?? '',
-    status: withdrawalStatusFromInt(r.w.status),
+    status: withdrawalStatusForAdmin(r.w.status, r.w.failureKind ?? null),
     createdAt: r.w.createdAt.toISOString(),
-    reviewer: undefined,
+    reviewer: r.reviewerNickname ?? r.reviewerUsername ?? undefined,
     reviewerTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
     outBillNo: r.w.partnerTradeNo ?? undefined,
     paymentNo: r.w.paymentNo ?? undefined,
     notes: r.w.rejectReason ?? undefined,
+    failureKind: r.w.failureKind ?? undefined,
+    failedAt: r.w.failedAt ? r.w.failedAt.getTime() : undefined,
+    failedBy: r.w.failedBy ?? undefined,
     weChatMsg: undefined,
     withdrawalTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
     auditAmount: r.w.originalAmount,
@@ -351,13 +371,27 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
   server.get('/shop/withdrawals', async (request: FastifyRequest, reply: FastifyReply) => {
     const q = withdrawalQuerySchema.safeParse(request.query)
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
-    const { page, pageSize, status, user, outBillNo, userName, minAmount, maxAmount } = q.data
+    const { page, pageSize, status, user, outBillNo, reviewer, userName, minAmount, maxAmount } =
+      q.data
     const conds: (SQL | undefined)[] = []
     if (status && isWithdrawalStatus(status)) {
-      // F-457:rejected/failed 都是同一终态(3),筛选须同时覆盖历史 4,否则旧驳回单仍查不到
-      if (status === 'rejected' || status === 'failed')
-        conds.push(inArray(withdrawalFlows.status, [...WITHDRAWAL_REJECTED_INTS]))
-      else conds.push(eq(withdrawalFlows.status, WITHDRAWAL_INT[status]))
+      // F-457:rejected/failed 都是同一终态(3),筛选须同时覆盖历史 4。
+      // 新增 failure_kind 后，两类必须真分开：失败只查 payout_failed，驳回查 rejected 或无标记的历史单。
+      if (status === 'failed') {
+        conds.push(
+          and(
+            inArray(withdrawalFlows.status, [...WITHDRAWAL_REJECTED_INTS]),
+            eq(withdrawalFlows.failureKind, 'payout_failed'),
+          ),
+        )
+      } else if (status === 'rejected') {
+        conds.push(
+          and(
+            inArray(withdrawalFlows.status, [...WITHDRAWAL_REJECTED_INTS]),
+            or(eq(withdrawalFlows.failureKind, 'rejected'), isNull(withdrawalFlows.failureKind)),
+          ),
+        )
+      } else conds.push(eq(withdrawalFlows.status, WITHDRAWAL_INT[status]))
     }
     if (outBillNo) conds.push(ilike(withdrawalFlows.partnerTradeNo, `%${outBillNo}%`))
     if (minAmount !== undefined) conds.push(sql`${withdrawalFlows.amount} >= ${minAmount}`)
@@ -378,11 +412,26 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       )
     }
     if (userName) conds.push(ilike(users.nickname, `%${userName}%`))
+    if (reviewer) {
+      conds.push(
+        or(
+          ilike(operatorUsers.username, `%${reviewer}%`),
+          ilike(operatorUsers.nickname, `%${reviewer}%`),
+        ),
+      )
+    }
     const where = conds.length ? and(...conds) : undefined
     const listRows = await db
-      .select({ w: withdrawalFlows, username: users.username, nickname: users.nickname })
+      .select({
+        w: withdrawalFlows,
+        username: users.username,
+        nickname: users.nickname,
+        reviewerUsername: operatorUsers.username,
+        reviewerNickname: operatorUsers.nickname,
+      })
       .from(withdrawalFlows)
       .leftJoin(users, eq(users.id, withdrawalFlows.userId))
+      .leftJoin(operatorUsers, eq(operatorUsers.id, withdrawalFlows.updatedBy))
       .where(where)
       .orderBy(desc(withdrawalFlows.createdAt))
       .limit(pageSize)
@@ -393,6 +442,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .select({ c: sql<number>`count(*)::int` })
           .from(withdrawalFlows)
           .leftJoin(users, eq(users.id, withdrawalFlows.userId))
+          .leftJoin(operatorUsers, eq(operatorUsers.id, withdrawalFlows.updatedBy))
           .where(where)
       )[0]?.c ?? 0
     const list = listRows.map(mapWithdrawal)
@@ -404,9 +454,16 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
     if (!p.success) return reply.status(400).send(error(400, '参数错误'))
     if (!isUuidString(p.data.id)) return reply.status(404).send(error(404, '记录不存在'))
     const [row] = await db
-      .select({ w: withdrawalFlows, username: users.username, nickname: users.nickname })
+      .select({
+        w: withdrawalFlows,
+        username: users.username,
+        nickname: users.nickname,
+        reviewerUsername: operatorUsers.username,
+        reviewerNickname: operatorUsers.nickname,
+      })
       .from(withdrawalFlows)
       .leftJoin(users, eq(users.id, withdrawalFlows.userId))
+      .leftJoin(operatorUsers, eq(operatorUsers.id, withdrawalFlows.updatedBy))
       .where(eq(withdrawalFlows.id, p.data.id))
       .limit(1)
     if (!row) return reply.status(404).send(error(404, '记录不存在'))
@@ -766,6 +823,9 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .set({
             status: WITHDRAWAL_INT.rejected,
             rejectReason: b.data.notes ?? null,
+            failureKind: 'rejected',
+            failedAt: new Date(),
+            failedBy: request.userId ?? null,
             processedAt: new Date(),
             updatedBy: request.userId ?? null,
             updatedAt: new Date(),

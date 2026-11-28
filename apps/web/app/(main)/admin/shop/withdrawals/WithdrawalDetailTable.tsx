@@ -228,8 +228,23 @@ export function WithdrawalDetailTable(props: Props) {
                       <span className="h-1.5 w-1.5 rounded-full bg-current" />
                       {t(STATUS_LABEL[w.status])}
                     </span>
+                    {(w.status === 'failed' || w.status === 'rejected') && w.notes && (
+                      <p
+                        className="mt-1 max-w-[180px] truncate text-label text-muted-foreground"
+                        title={w.notes}
+                      >
+                        {w.notes}
+                      </p>
+                    )}
                   </td>
-                  <td className="px-4 py-2.5">{w.reviewer ?? '-'}</td>
+                  <td className="px-4 py-2.5">
+                    {w.reviewer ?? '-'}
+                    {w.failedAt ? (
+                      <div className="text-label text-muted-foreground">
+                        {formatDate(w.failedAt)}
+                      </div>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-2.5 text-label text-muted-foreground">
                     {formatDate(w.createdAt)}
                   </td>
