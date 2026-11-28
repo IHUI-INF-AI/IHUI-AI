@@ -79,6 +79,10 @@ export const withdrawalFlows = pgTable(
     partnerTradeNoUq: uniqueIndex('withdrawal_flows_partner_trade_no_uq')
       .on(t.partnerTradeNo)
       .where(sql`partner_trade_no IS NOT NULL`),
+    // 线下出款回单号唯一：同一笔银行/渠道流水不能登记到两笔提现，防并发重复付款。
+    paymentNoUq: uniqueIndex('withdrawal_flows_payment_no_uq')
+      .on(t.paymentNo)
+      .where(sql`payment_no IS NOT NULL`),
   }),
 )
 

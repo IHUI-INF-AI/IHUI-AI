@@ -15,6 +15,7 @@ import { useWithdrawalFlow } from './useWithdrawalFlow'
 import { WithdrawalDetailTable } from './WithdrawalDetailTable'
 import { WithdrawalDetailDialog } from './WithdrawalDetailDialog'
 import { WithdrawalReviewDialog } from './WithdrawalReviewDialog'
+import { WithdrawalCompleteDialog } from './WithdrawalCompleteDialog'
 import { WithdrawalFlowTable } from './WithdrawalFlowTable'
 import { WithdrawalFlowDialog } from './WithdrawalFlowDialog'
 import { BackButton } from '@/components/common'
@@ -58,6 +59,7 @@ export default function AdminShopWithdrawalsPage() {
           <WithdrawalDetailTable {...detail} />
           <WithdrawalDetailDialog {...detail} />
           <WithdrawalReviewDialog {...detail} />
+          <WithdrawalCompleteDialog {...detail} />
         </>
       )}
 

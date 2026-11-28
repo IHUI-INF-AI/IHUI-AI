@@ -5541,7 +5541,8 @@
             "id": "ID",
             "reviewer": "審核人",
             "status": "狀態",
-            "user": "用戶"
+            "user": "用戶",
+            "paymentNo": "回單號"
           },
           "noData": "暫無提現明細",
           "reject": "駁回",
@@ -5558,17 +5559,29 @@
             "createdAt": "創建時間",
             "reviewer": "審核人",
             "status": "狀態",
-            "user": "用戶"
+            "user": "用戶",
+            "paymentNo": "回單號"
           },
           "toast": {
             "created": "提現明細創建成功",
             "deleted": "提現明細刪除成功",
             "reviewed": "審核完成",
-            "updated": "提現明細更新成功"
+            "updated": "提現明細更新成功",
+            "completed": "已登記打款完成"
           },
           "validation": {
             "userRequired": "請輸入用戶"
-          }
+          },
+          "complete": {
+            "action": "登記已打款",
+            "title": "登記出款回單",
+            "description": "確認該筆提現已線下轉帳，登記後提現單變為已完成。",
+            "receiptNo": "回單號／流水號",
+            "receiptPlaceholder": "如銀行流水號、支付寶轉帳單號",
+            "warning": "回單號會寫入提現帳本；同一回單號不能用於兩筆提現。",
+            "confirm": "確認已打款"
+          },
+          "receiptRequired": "請填寫至少 4 位回單號"
         },
         "export": "導出",
         "flow": {

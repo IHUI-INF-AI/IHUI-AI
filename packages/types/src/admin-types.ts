@@ -501,6 +501,7 @@ export interface WithdrawalItem {
   reviewer?: string
   reviewerTime?: number
   outBillNo?: string
+  paymentNo?: string
   notes?: string
   weChatMsg?: string
   withdrawalTime?: number

@@ -36,7 +36,7 @@
 
 金标集上的 100% 是过拟合；换 62 条全新说法后，35 枚别名只把 Top-5 从 69.3% 拉到 74.2%。真正有效的杠杆是通用查询扩展和中英词典，不是继续堆工具别名。中英词典只改文档时，隐藏集 93.5%、金标集 98.0%，是当前最稳的一档；只改查询隐藏集最高 96.8%，但金标掉到 96.0%、Top-1 只有 53.2%，查询侧加词会稀释排序。
 
-Top-5 到 93.5% 后，Top-1 仍只有 56.5%，说明检索层已基本把正确工具捞进候选，瓶颈转到“候选内选谁”。下一步不是继续调 BM25，而是在 Top-5 上做 reranker / 小模型选择器。完整矩阵在 `reports/tool-retrieval-ablation.md`，最佳档在 `reports/tool-retrieval-heldout-docs.md`。
+Top-5 到 93.5% 后，Top-1 仍只有 56.5%，说明检索层已基本把正确工具捞进候选，瓶颈转到“候选内选谁”。Top-5 内重排只把隐藏 Top-1 抬到 58.1%（规则）和 60.3%（线性），手工特征已经到顶；下一步必须上模型选择器 / cross-encoder，而不是继续调 BM25 或加规则。完整矩阵在 `reports/tool-retrieval-ablation.md`，最佳档在 `reports/tool-retrieval-heldout-docs.md`，线性重排在 `reports/tool-rerank-linear.md`。
 
 
 ## 七条命令

@@ -137,8 +137,12 @@ export function registerDeviceCommand(program: Command): void {
       // 子命令拿不到它。这里合并 optsWithGlobals,避免 `ihui device pair <code> --api-url`
       // 静默回落到 localhost(实测踩过:配对成功后设备却写向 localhost)。
       const globalApiUrl = (command.optsWithGlobals() as { apiUrl?: string }).apiUrl
+      // Commander 根层同名选项在部分调用形态下会吞掉子命令值；再按原始 argv 兜底，
+      // 保证 `ihui device pair <code> --api-url <url>` 一定命中用户给的地址。
+      const argvIndex = process.argv.findIndex((a) => a === '--api-url')
+      const argvApiUrl = argvIndex >= 0 ? process.argv[argvIndex + 1] : undefined
       const cfg = resolveEffectiveConfig({
-        cliApiUrl: opts.apiUrl || globalApiUrl || undefined,
+        cliApiUrl: opts.apiUrl || argvApiUrl || globalApiUrl || undefined,
         cliModel: opts.model,
       })
       setBaseUrl(cfg.apiUrl)

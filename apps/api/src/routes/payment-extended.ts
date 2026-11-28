@@ -201,13 +201,14 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
                 updatedAt: new Date(),
               })
               .where(eq(withdrawalFlows.id, flow.id))
-            // P0 资金守恒(2026-08-02 修正):applyWithdrawal 申请时已 token -= amount + frozen += amount,
-            // 失败回调必须退还 token(token += amount)+ 释放冻结(frozen -= amount),否则用户余额被锁死。
+            // P0 资金守恒(2026-08-02 修正):applyWithdrawal 申请时已 token -= 毛额(amount + fee) + frozen += amount,
+            // 失败回调必须按毛额退还 token(token += amount + fee)+ 释放冻结(frozen -= amount),否则手续费被吞。
             if (flow.userId) {
+              const refundGross = flow.amount + (flow.fee ?? 0)
               await tx
                 .update(userMargins)
                 .set({
-                  tokenQuantity: sql`token_quantity + ${flow.amount}`,
+                  tokenQuantity: sql`token_quantity + ${refundGross}`,
                   frozenQuantity: sql`frozen_quantity - ${flow.amount}`,
                   updatedAt: new Date(),
                 })
