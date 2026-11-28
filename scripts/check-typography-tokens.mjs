@@ -46,7 +46,7 @@ const TARGETS = [
 const FILE_RE = /\.(tsx|ts|css)$/
 const EXCLUDE_RE = /(\.d\.ts$|\.test\.|__tests__[/\\]|[/\\]tests?[/\\]|node_modules|[/\\]dist[/\\])/
 const GLYPH_KEY_RE =
-  /(glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|chevron|caret|star|diamond|bullet|mark|close|empty)/i
+  /(glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|chevron|caret|star|diamond|bullet|mark|close)/i
 const RAW_FONT_SIZE =
   /\bfontSize\s*:\s*(?:'(\d+(?:\.\d+)?)(?:px|rpx)?'|"(\d+(?:\.\d+)?)(?:px|rpx)?"|(\d+(?:\.\d+)?)(?![\w.])|\s*rpx\s*\(\s*\d+(?:\.\d+)?\s*\)|\s*toUnit\s*\(\s*\d+(?:\.\d+)?\s*\))/
 const RAW_FONT_SIZE_JSX =
