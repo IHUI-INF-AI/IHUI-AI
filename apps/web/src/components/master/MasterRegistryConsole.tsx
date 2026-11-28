@@ -358,8 +358,8 @@ export function MasterRegistryConsole({
   }> = [
     { key: 'workbench', label: '今日', icon: LayoutGrid },
     { key: 'chat', label: masterName, icon: MessageSquare },
-    { key: 'tasks', label: '我的任务', icon: Activity },
     { key: 'registry', label: '智能体库', icon: LayoutTemplate },
+    { key: 'tasks', label: '我的任务', icon: Activity },
     {
       key: 'approvals',
       label: '待你确认',
