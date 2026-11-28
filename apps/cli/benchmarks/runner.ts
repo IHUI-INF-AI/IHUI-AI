@@ -27,6 +27,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, existsSync
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { postOpenAiCompatibleChat } from '@ihui/api-client';
 
 /** 本文件所在目录（benchmarks/），兼容 tsx / vitest(vite define) / node ESM。 */
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -297,10 +298,10 @@ export function makeSingleShotAgent(): RunAgentFn {
       '{"files":[{"path":"' + task.targetFile + '","content":"完整文件内容"}]}',
       '如果只需改一个文件,就只给这一个。content 必须是可直接写盘的完整文件。',
     ].join('\n')
-    const resp = await fetch(`${baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const resp = await postOpenAiCompatibleChat({
+      baseUrl,
+      apiKey,
+      body: {
         model,
         messages: [
           { role: 'system', content: '你是代码修复助手,只输出合法 JSON,不调用任何工具。' },
@@ -308,7 +309,7 @@ export function makeSingleShotAgent(): RunAgentFn {
         ],
         temperature: 0.1,
         max_tokens: 4096,
-      }),
+      },
       signal: AbortSignal.timeout(Number(process.env.IHUI_BENCH_TIMEOUT_MS ?? 180_000)),
     })
     const text = await resp.text()
