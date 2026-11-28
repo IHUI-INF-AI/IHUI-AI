@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -30,8 +31,8 @@ export function CozePublicPanel({ capabilities, className }: CozePublicPanelProp
     workflows.length > 0 ||
     knowledge.length > 0 ||
     shortcuts.length > 0 ||
-    capabilities.botMode != null ||
-    capabilities.defaultUserInputType != null
+    (capabilities.botMode !== null && capabilities.botMode !== undefined) ||
+    (capabilities.defaultUserInputType !== null && capabilities.defaultUserInputType !== undefined)
 
   if (!hasAny) return null
 
@@ -84,7 +85,13 @@ export function CozePublicPanel({ capabilities, className }: CozePublicPanelProp
             title={t('plugins')}
             items={plugins.map((p) => ({
               name: p.name || '—',
-              description: p.tools.length > 0 ? `${p.description ?? ''} · ${p.tools.map((x) => x.name).filter(Boolean).join(', ')}` : p.description,
+              description:
+                p.tools.length > 0
+                  ? `${p.description ?? ''} · ${p.tools
+                      .map((x) => x.name)
+                      .filter(Boolean)
+                      .join(', ')}`
+                  : p.description,
             }))}
           />
         ) : null}
@@ -134,12 +141,18 @@ function CapabilityList({
       </p>
       <ul className="space-y-1">
         {items.map((item, idx) => (
-          <li key={`${item.name}-${idx}`} className="rounded-md border bg-background px-2 py-1 text-label">
+          <li
+            key={`${item.name}-${idx}`}
+            className="rounded-md border bg-background px-2 py-1 text-label"
+          >
             <span className="font-medium">{item.name}</span>
-            {item.description ? <span className="ml-1 text-muted-foreground">{item.description}</span> : null}
+            {item.description ? (
+              <span className="ml-1 text-muted-foreground">{item.description}</span>
+            ) : null}
           </li>
         ))}
       </ul>
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
