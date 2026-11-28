@@ -172,7 +172,11 @@ export function createStyles(tokens: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    checkBoxOn: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
+    checkBoxOn: {
+      backgroundColor: tokens.brand.cta,
+      borderColor: tokens.brand.cta,
+      color: tokens.brand.ctaForeground,
+    },
     checkTextWrap: { flex: 1, gap: rnSpacing['2xs'] },
     checkLabel: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
     reviewPanel: {
