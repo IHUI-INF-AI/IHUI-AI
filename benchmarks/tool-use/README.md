@@ -38,8 +38,32 @@
 
 Top-5 到 93.5% 后，Top-1 仍只有 56.5%，说明检索层已基本把正确工具捞进候选，瓶颈转到“候选内选谁”。Top-5 内重排只把隐藏 Top-1 抬到 58.1%（规则）和 60.3%（线性），手工特征已经到顶；下一步必须上模型选择器 / cross-encoder，而不是继续调 BM25 或加规则。完整矩阵在 `reports/tool-retrieval-ablation.md`，最佳档在 `reports/tool-retrieval-heldout-docs.md`，线性重排在 `reports/tool-rerank-linear.md`。
 
+## 多工具、混合检索、模型选择（2026-11-29）
 
-## 七条命令
+单工具 Top-5 不等于多工具可用。30 条多工具用例（每条 2–3 个必需工具）的读数：
+
+| 方案 | coverage@10 | 全中率 |
+|---|---:|---:|
+| 单查询一次检索 | 81.1% | 50.0% |
+| 子意图分解后并集取 Top-10 | 82.2% | 53.3% |
+| 每个子意图各调一次检索（各 5 个） | 85.6% | 63.3% |
+
+简单按标点/连接词切分不够；多工具全中率 63.3% 是当前最硬的天花板，说明下一步必须做“先规划、再逐子意图检索”，不能指望一次检索返回全部工具。
+
+检索层的真正拐点是 BM25 + embedding 混合，而不是继续堆别名：
+
+| 方案 | 隐藏 Top-1 | 隐藏 Top-5 | 隐藏 MRR | 金标 Top-1 | 金标 Top-5 |
+|---|---:|---:|---:|---:|---:|
+| BM25（别名+查询扩展+词典文档） | 56.5% | 93.5% | 0.713 | 74.0% | 98.0% |
+| 纯 embedding（nemotron-3.5-embed-1b） | 77.4% | 93.5% | 0.844 | 76.0% | 97.0% |
+| 混合 alpha=0.4 | **80.6%** | **96.8%** | **0.867** | **80.0%** | **99.0%** |
+
+alpha=0.4 是隐藏集最优、金标同参数仍稳的折中点；alpha=0.5 隐藏集 79.0% / 95.2% / 0.861，金标 81.0% / 99.0% / 0.896；alpha=0.6 金标最高 82.0% / 99.0% / 0.896，但隐藏集 Top-1 掉到 72.6%。这说明 embedding 补的是“中文口语 → 工具语义”的泛化，BM25 补的是精确词面，两者都要。
+
+模型选择器 pilot（NVIDIA 免费池 MiniMax M3.1 Flash，20 条隐藏集，`alternatives` 也算正确）：BM25 候选 17/20=85.0%，2 条 429 无效，有效 17/18=94.4%；混合检索候选 14/20=70.0%，4 条 429 无效，有效 14/16=87.5%。混合检索候选上限更高，但免费小模型在 `ai_reimbursement / ai_bookkeeping / ai_payroll_handoff` 这类近义财务工具上反而更容易选错；检索指标和端到端选择指标必须分开测。结论是：检索层已经解决“捞得到”，选择层还要换更强模型或训练 cross-encoder，并在完整 62 条上复验。
+
+
+## 十一条命令
 
 ```bash
 # 1) 重算工具面基线（无需外网、不调模型）
@@ -70,6 +94,22 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/tool_retrieval.py \
   --synonyms benchmarks/tool-use/data/query-synonyms.json \
   --lexicon benchmarks/tool-use/data/bilingual-lexicon.json \
   --lexicon-scope docs
+
+# 8) 多工具检索：单查询 vs 子意图分解 vs 逐子意图多次检索
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/score_multitool.py
+
+# 9) 纯 embedding 检索（需 NVIDIA provider，走免费池）
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/embedding_retrieval_eval.py \
+  --cases heldout
+
+# 10) BM25 + embedding 混合消融
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/hybrid_retrieval_eval.py \
+  --cases heldout
+
+# 11) 混合检索 Top-5 + 模型候选内选择（20 条 pilot，需网络）
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/model_selector_eval.py \
+  --provider nvidia --model minimaxai/minimax-m3.1-flash \
+  --retrieval hybrid --alpha 0.4 --cases heldout --limit 20 --sleep 12
 ```
 
 单测：
@@ -123,5 +163,5 @@ apps/ai-service/.venv/Scripts/python.exe -m pytest benchmarks/tool-use/tests/tes
 
 ## 边界
 
-当前只做“离线校验 + 录制轨迹打分”，不联网、不调付费模型。live runner 要等下一步接入 `/agents/execute` 或模型网关后加；在它落地前，任何“准确率”都只能算夹具结论，不能对外宣称。
+当前 `audit_tool_surface.py`、`tool_retrieval.py`、`score_multitool.py` 是离线件，不联网、不调模型。`embedding_retrieval_eval.py`、`hybrid_retrieval_eval.py`、`model_selector_eval.py` 是 live 评测，走 `apps/ai-service/.env` 里已配置的 NVIDIA 免费池；密钥不写进仓库，结果单独标注为 live pilot，不能和离线夹具读数混在一起对外宣称。NVIDIA 免费池有 429 限流，pilot 必须报告 `valid` 与 `top1_valid`，不能把限流失败算成模型选错。live runner 仍未接 `/agents/execute`；端到端生产准确率要等 `tool_search` 接线后重测。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
