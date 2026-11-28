@@ -17,6 +17,7 @@ import { success, error, emptyToUndefined } from '../utils/response.js'
 import { toSafeCount } from '../utils/safe-count.js'
 import { isUuidString } from '../utils/uuid.js'
 import { TOKEN_FLOW_OP } from '../services/relay-billing-service.js'
+import { failWithdrawal } from '../db/commission-queries.js'
 // DB-35:email/phone 列存密文;提现列表的 user 筛选降级为 lookup 精确匹配
 import { contactLookupForSearch } from '../utils/user-contact.js'
 import {
@@ -342,6 +343,9 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
   // 线下出款回单登记：只接受已审批(approved)单，登记后置 completed。
   const withdrawalCompleteSchema = z.strictObject({
     paymentNo: z.string().trim().min(4).max(64),
+  })
+  const withdrawalFailSchema = z.strictObject({
+    reason: z.string().trim().min(4).max(200),
   })
 
   server.get('/shop/withdrawals', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -686,6 +690,63 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       return reply
         .status(409)
         .send(error(409, '仅已审批待打款的提现单可登记回单；已完成单不可换号'))
+    },
+  )
+
+  // 线下出款失败登记：已审批(1) → 失败(3)，按毛额退回作者可用余额。
+  // 审批时已释放冻结，所以这里只加回 token，不再动 frozen；只在确认渠道已退回后登记。
+  server.post(
+    '/shop/withdrawals/:id/fail',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const p = idParamSchema.safeParse(request.params)
+      if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+      if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
+      const b = withdrawalFailSchema.safeParse(request.body)
+      if (!b.success) return reply.status(400).send(error(400, '失败原因需为 4-200 字'))
+
+      let row
+      try {
+        row = await failWithdrawal(p.data.id, b.data.reason, request.userId ?? null)
+      } catch (e) {
+        const statusCode = (e as { statusCode?: number }).statusCode ?? 500
+        if (statusCode < 500) {
+          return reply.status(statusCode).send(error(statusCode, (e as Error).message))
+        }
+        request.log.error(e)
+        return reply.status(500).send(error(500, '登记打款失败'))
+      }
+      if (row) {
+        return reply.send(
+          success({ id: row.id, status: 'failed', reason: b.data.reason, idempotent: false }),
+        )
+      }
+
+      const [current] = await db
+        .select({
+          id: withdrawalFlows.id,
+          status: withdrawalFlows.status,
+          rejectReason: withdrawalFlows.rejectReason,
+        })
+        .from(withdrawalFlows)
+        .where(eq(withdrawalFlows.id, p.data.id))
+        .limit(1)
+      if (!current) return reply.status(404).send(error(404, '记录不存在'))
+      if (current.status === WITHDRAWAL_INT.completed)
+        return reply.status(409).send(error(409, '该提现已完成打款，不能登记失败'))
+      // 已用同一失败原因登记过：幂等返回，避免网络重试再报错；不会再退一次款。
+      if (current.status === WITHDRAWAL_INT.rejected && current.rejectReason === b.data.reason) {
+        return reply.send(
+          success({
+            id: current.id,
+            status: 'failed',
+            reason: b.data.reason,
+            idempotent: true,
+          }),
+        )
+      }
+      return reply
+        .status(409)
+        .send(error(409, '仅已审批待打款的提现单可登记失败；待审核单请走驳回'))
     },
   )
 
