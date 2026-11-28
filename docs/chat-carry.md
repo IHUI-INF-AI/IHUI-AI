@@ -177,7 +177,7 @@ node scripts/doubao-carry.mjs --export --apply --profile-name active
 
 ### 仍保留的文本回放兜底(不推荐)
 
-`node scripts/doubao-carry.mjs --replay <归档目录> --apply` 仍可用,但它把旧对话压成一条文本重发、服务端重新生成回复、丢消息结构、耗新号额度,主路径已不再默认调用。
+`node scripts/doubao-carry.mjs --replay <归档目录> --apply` 仍可用:旧对话压成带角色前缀的文本重发、服务端重新生成回复、丢消息结构、耗新号额度,主路径已不再默认调用。2026-11-28 起支持**分块续发**:单条消息超服务端上限(约 256K 字符,回放文本取 200K 余量)的会话按行贪心切成 N 块,第 1 块 `need_create_conversation` 建会话、后续块带 `conversation_id` 续发同一会话(信封 = `buildReplayEnvelope(text, conversationId)`,实测服务端接受、SSE 返回同一 conversation_id),大会话不再头尾截断丢中段;块间/会话间 2.5s 节流防风控(710022004)。指纹防重不变,`replay-log.json` 记每会话块数。
 
 事实源:
 - `scripts/lib/doubao-auto-carry.mjs` —— 两阶段编排 + `realBuildImportFile` / `prepareImport`(按安装包探针分流)
