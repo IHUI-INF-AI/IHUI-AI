@@ -147,5 +147,21 @@ def test_aliases_lift_recall_on_golden(registry):
     assert boosted["recall@5"] >= 0.95
 
 
+def test_heldout_best_config_keeps_recall(registry):
+    import tool_retrieval
+
+    root = Path(__file__).resolve().parents[1]
+    aliases = json.loads((root / "data" / "tool-aliases.json").read_text(encoding="utf-8"))
+    synonyms = json.loads((root / "data" / "query-synonyms.json").read_text(encoding="utf-8"))
+    lexicon = json.loads((root / "data" / "bilingual-lexicon.json").read_text(encoding="utf-8"))
+    heldout = score.load_cases(root / "cases" / "heldout.jsonl")
+    golden = score.load_cases(root / "cases" / "golden.jsonl")
+    best = dict(topk=5, aliases=aliases, synonyms=synonyms, lexicon=lexicon, lexicon_scope="docs")
+    assert len(heldout) == 62
+    assert tool_retrieval.evaluate(heldout, registry, **best)["recall@5"] >= 0.90
+    assert tool_retrieval.evaluate(golden, registry, **best)["recall@5"] >= 0.95
+
+
+
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
