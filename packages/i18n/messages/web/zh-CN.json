@@ -13645,42 +13645,7 @@
     "progress": "学习进度",
     "progressLessons": "已学 {completed}/{total} 节",
     "completed": "已完成",
-    "complete": "完成学习",
-    "chapters": {
-      "empty": "暂无章节",
-      "sectionCount": "{count} 节"
-    },
-    "interaction": {
-      "favorite": "收藏",
-      "like": "点赞"
-    },
-    "tabs": {
-      "anonymous": "匿名用户",
-      "certAcquired": "恭喜完成课程学习，已获取结业证书",
-      "certNo": "证书编号：{no}",
-      "certPending": "完成所有课程学习并通过评估后可获取结业证书",
-      "certPreview": "结业证书预览",
-      "certStudent": "学员姓名",
-      "certTitle": "结业证书",
-      "certificate": "证书",
-      "comments": "评论",
-      "homework": "作业",
-      "instructor": "讲师信息",
-      "intro": "课程简介",
-      "noComments": "暂无评论",
-      "noHomework": "暂无作业",
-      "noIntro": "暂无介绍",
-      "noRating": "暂无评分",
-      "objectives": "学习目标",
-      "overview": "课程概览",
-      "ratersCount": "{count} 人评分",
-      "rating": "评分",
-      "scoreUnit": "分"
-    },
-    "video": {
-      "cover": "课程封面",
-      "selectChapter": "选择章节开始学习"
-    }
+    "complete": "完成学习"
   },
   "courses": {
     "subtitle": "探索丰富的AI课程，提升您的技能",
@@ -13904,7 +13869,6 @@
     "description": "描述",
     "domain": "域名",
     "domainHint": "域名解析提示",
-    "duration": "耗时",
     "editInfo": "编辑信息",
     "estimatedHint": "预估说明",
     "highlight": "高亮",
@@ -13912,7 +13876,6 @@
     "memory": "内存",
     "name": "名称",
     "noInstances": "暂无实例",
-    "objectives": "目标",
     "question": "题目",
     "resources": "资源",
     "resourcesHint": "资源占用提示",
@@ -21481,55 +21444,6 @@
       "more": "更多",
       "tenK": "万",
       "title": "热门资讯"
-    },
-    "integral": {
-      "all": "全部",
-      "currentPoints": "当前积分",
-      "mall": "积分商城",
-      "myRank": "我的排行",
-      "recentRecords": "近期明细",
-      "title": "积分中心",
-      "weeklyGain": "本周增加"
-    },
-    "messageSystem": {
-      "messageCenterAria": "消息中心",
-      "noNewMessages": "暂无新消息",
-      "title": "消息中心",
-      "unreadCount": "{count} 条未读",
-      "viewAll": "查看全部"
-    },
-    "rightModule": {
-      "defaultEntries": {
-        "help": {
-          "description": "使用指南",
-          "label": "帮助中心"
-        },
-        "invite": {
-          "description": "获取积分",
-          "label": "邀请好友"
-        },
-        "mall": {
-          "description": "兑换礼品",
-          "label": "积分商城"
-        },
-        "vip": {
-          "description": "会员权益",
-          "label": "会员中心"
-        }
-      },
-      "defaultTags": {
-        "agent": "代理",
-        "backend": "后台",
-        "frontend": "前端",
-        "llm": "AI 大模型",
-        "opensource": "开源",
-        "rag": "RAG",
-        "tutorial": "教程"
-      },
-      "hotTags": "热门标签",
-      "more": "查看更多",
-      "promotion": "推广",
-      "quickEntries": "快捷入口"
     }
   },
   "operationLogs": {
@@ -26050,16 +25964,10 @@
   },
   "slashCmd": {
     "goal": "以目标驱动模式执行任务",
-    "agent": "在绑定工作区启动后台执行 Agent",
-    "agentArgTitle": "工作区任务",
     "goalArgTitle": "目标参数",
     "loop": "控制目标驱动的循环次数",
     "loopArgTitle": "循环参数",
-    "plan": "为当前任务生成执行计划",
-    "act": "直接执行当前任务",
-    "build": "构建并验证当前项目",
     "review": "审查代码改动并提出改进建议",
-    "spec": "为当前功能生成规格文档",
     "permissionAsk": "以询问模式运行，操作前征求确认",
     "permissionAuto": "以自动模式运行，自动批准常规操作",
     "permissionFull": "以完整权限模式运行，直接执行所有操作"
@@ -26069,8 +25977,7 @@
     "empty": "暂无活动",
     "startTime": "开始时间",
     "endTime": "结束时间",
-    "participants": "参与人数",
-    "joinNow": "立即参与"
+    "participants": "参与人数"
   },
   "agentReviewDetail": {
     "title": "审核详情",
@@ -26124,24 +26031,6 @@
     "answers": "{count} 个回答",
     "views": "{count} 次浏览"
   },
-  "assistant": {
-    "badgePublished": "已发布",
-    "badgeReviewing": "审核中",
-    "badgeRejected": "已拒绝",
-    "badgeOffline": "已下线",
-    "badgeDraft": "草稿",
-    "metaCategory": "分类",
-    "metaCycleForever": "永久",
-    "metaAudience": "适用人群",
-    "metaPublishTime": "发布时间",
-    "actionSettings": "设置",
-    "actionOffline": "下线",
-    "actionReedit": "重新编辑",
-    "title": "我的智能体",
-    "searchPlaceholder": "搜索智能体",
-    "loading": "加载中…",
-    "empty": "暂无智能体"
-  },
   "certDetail": {
     "loadFailed": "加载失败",
     "title": "证书详情",
@@ -26164,11 +26053,7 @@
   },
   "courseScreen": {
     "title": "课程",
-    "searchPlaceholder": "搜索课程",
-    "empty": "暂无课程",
-    "free": "免费",
-    "studentCount": "{count} 人学习",
-    "nextPage": "下一页"
+    "free": "免费"
   },
   "customerService": {
     "empty": "暂无客服信息",
@@ -26185,14 +26070,6 @@
     "empty": "暂无考试记录",
     "passed": "通过",
     "failed": "未通过"
-  },
-  "helpDetail": {
-    "empty": "暂无帮助内容",
-    "title": "帮助详情",
-    "answer": "答案"
-  },
-  "icpRecord": {
-    "licenseLabel": "ICP 备案/许可证号"
   },
   "identityVerify": {
     "uploadFront": "上传身份证人像面",
@@ -26325,28 +26202,17 @@
     "unverifiedDesc": "您尚未完成实名认证，请完善以下信息。",
     "name": "真实姓名",
     "namePlaceholder": "请输入真实姓名",
-    "idNumber": "身份证号",
-    "idNumberPlaceholder": "请输入身份证号",
     "submitting": "提交中…",
     "submit": "提交认证"
   },
   "recruitment": {
-    "title": "招聘信息",
-    "count": "共 {count} 个职位",
-    "empty": "暂无招聘信息",
-    "applied": "已申请",
-    "close": "关闭",
-    "description": "职位描述",
-    "requirements": "任职要求",
-    "appliedWaiting": "已申请，等待处理",
-    "applyNow": "立即申请"
+    "title": "招聘信息"
   },
   "studyProgress": {
     "loadFailed": "加载失败",
     "title": "学习进度",
     "courses": "学习课程",
     "totalMinutes": "累计学习时长",
-    "weekMinutes": "本周学习时长",
     "streak": "连续学习",
     "courseProgress": "课程进度"
   },
@@ -27021,8 +26887,7 @@
   },
   "typewriter": {
     "ctaPrimary": "立即咨询",
-    "ctaSecondary": "了解更多",
-    "miniappBtn": "微信小程序"
+    "ctaSecondary": "了解更多"
   },
   "device": {
     "title": "设备管理",
@@ -27037,11 +26902,8 @@
   },
   "agentCreate": {
     "title": "创建 Agent",
-    "name": "名称",
     "namePlaceholder": "请输入名称",
-    "category": "分类",
     "categoryPlaceholder": "请选择分类",
-    "description": "描述",
     "descPlaceholder": "请输入描述",
     "systemPrompt": "系统提示词",
     "promptPlaceholder": "请输入系统提示词",
@@ -27108,7 +26970,6 @@
     "remove": "移除"
   },
   "certList": {
-    "title": "我的证书",
     "empty": "暂无证书",
     "issuer": "颁发机构",
     "issuedAt": "颁发时间"
@@ -27149,7 +27010,6 @@
   },
   "courseQAList": {
     "title": "课程问答",
-    "ask": "提问",
     "empty": "暂无问答",
     "asker": "提问者",
     "answers": "回答"
@@ -27158,9 +27018,7 @@
     "loadFailed": "加载失败",
     "passed": "已通过",
     "failed": "未通过",
-    "correct": "答对 {count}/{total}",
     "duration": "用时 {min} 分钟",
-    "wrongQuestions": "错题",
     "yourAnswer": "你的答案",
     "correctAnswer": "正确答案"
   },
@@ -27226,7 +27084,6 @@
     "actionEdit": "编辑"
   },
   "notificationSettings": {
-    "title": "通知设置",
     "push": "推送通知",
     "message": "消息提醒",
     "email": "邮件通知",
@@ -27327,9 +27184,7 @@
   "withdraw": {
     "title": "提现",
     "availableBalance": "可提现余额",
-    "amount": "提现金额",
     "amountPlaceholder": "请输入提现金额",
-    "bankCard": "银行卡",
     "bankCardPlaceholder": "请输入银行卡号",
     "submitting": "提现中...",
     "submit": "确认提现",
@@ -27473,7 +27328,6 @@
     "save": "保存"
   },
   "aigcCover": {
-    "loading": "加载中…",
     "title": "封面设置",
     "subtitle": "为「{title}」生成封面",
     "empty": "暂无封面",
@@ -27491,7 +27345,6 @@
   },
   "apiSettings": {
     "title": "API 设置",
-    "智能体Title": "智能体 配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "请输入 API Token",
     "baseUrl": "Base URL",
@@ -27546,18 +27399,8 @@
     "size": "大小",
     "open": "打开"
   },
-  "finance": {
-    "empty": "暂无财务数据",
-    "balance": "余额",
-    "todayIncome": "今日收益",
-    "totalIncome": "累计收益",
-    "totalExpense": "累计支出",
-    "title": "财务中心"
-  },
   "following": {
-    "title": "我的关注",
-    "empty": "暂无关注",
-    "unfollow": "取消关注"
+    "title": "我的关注"
   },
   "menu": {
     "sectionDiscover": "发现"
@@ -27605,7 +27448,6 @@
     "rateLabel": "分成比例",
     "withdrawModal": {
       "title": "提现",
-      "close": "关闭",
       "subtitle": "可提现金额",
       "wechat": "微信",
       "moreMethods": "更多提现方式陆续开放",
@@ -27714,9 +27556,6 @@
     "phone": "手机号",
     "save": "保存"
   },
-  "square": {
-    "title": "广场"
-  },
   "studyRecord": {
     "statusCompleted": "已完成",
     "statusPaused": "已暂停",
@@ -27746,7 +27585,6 @@
   },
   "team": {
     "retry": "重试",
-    "title": "我的团队",
     "subtitle": "团队管理",
     "totalMembers": "总成员",
     "activeMembers": "活跃成员",
@@ -31539,83 +31377,10 @@
     "scanLoginTimeout": "扫码超时，请重试",
     "scanLoginTitle": "扫码登录",
     "scanWithPhoneHint": "请使用手机扫描二维码",
-    "selectPlatform": "选择平台",
     "startScanLogin": "开始扫码",
     "subtitle": "管理多个社交平台的账号",
     "title": "账号管理",
     "verify": "验证"
-  },
-  "eduCertificatesPage": {
-    "backToList": "返回证书列表",
-    "certificateNo": "证书编号：{no}",
-    "completed": "已完成",
-    "download": "下载证书",
-    "downloadFailed": "下载失败（{status}）",
-    "issuanceText": "因通过学习与评估，特此颁发本证书",
-    "issuedAt": "颁发日期：{date}",
-    "loading": "加载中...",
-    "notFound": "未找到证书",
-    "print": "打印",
-    "status": {
-      "revoked": "已失效",
-      "valid": "有效"
-    }
-  },
-  "defaultEntries": {
-    "mall": {
-      "label": "商城",
-      "description": "选购超值商品"
-    },
-    "vip": {
-      "label": "会员",
-      "description": "注册会员，尊享专属权益"
-    },
-    "invite": {
-      "label": "邀请",
-      "description": "邀请好友，赢取奖励"
-    },
-    "help": {
-      "label": "帮助",
-      "description": "查看常见问题与使用指南"
-    }
-  },
-  "defaultTags": {
-    "llm": "大语言模型",
-    "tutorial": "教程",
-    "rag": "知识库",
-    "agent": "智能体",
-    "frontend": "前端",
-    "backend": "后端",
-    "opensource": "开源"
-  },
-  "terminalSessionList": {
-    "statusActive": "运行中",
-    "statusExited": "已退出",
-    "statusClosed": "已关闭",
-    "title": "终端会话",
-    "newTerminalAria": "新建终端",
-    "loading": "加载中...",
-    "empty": "暂无会话",
-    "closeTerminalAria": "关闭终端"
-  },
-  "eduCourses": {
-    "backToCourses": "返回课程列表",
-    "chaptersTitle": "章节目录",
-    "detail": "详情",
-    "notFound": "未找到课程",
-    "studentsCount": "{count} 人正在学习"
-  },
-  "dailyCheckIn": {
-    "retry": "重试",
-    "title": "每日签到",
-    "subtitle": "每日签到领取奖励",
-    "streak": "连续签到",
-    "monthlyDays": "本月天数",
-    "totalDays": "累计天数",
-    "checkedIn": "已签到",
-    "checkInBtn": "签到",
-    "calendar": "签到日历",
-    "empty": "暂无签到记录"
   },
   "finAccounting": {
     "filingApprove": "通过",
@@ -32163,9 +31928,6 @@
     "escalatedDone": "已升级 {count} 条",
     "loading": "加载中"
   },
-  "sourceWeb": "Web",
-  "sourceApp": "手机",
-  "sourceMiniApp": "小程序",
   "hrGap": {
     "tabGrade": "职级",
     "tabPerf": "绩效",
