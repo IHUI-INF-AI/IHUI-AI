@@ -361,6 +361,8 @@ export interface SkillSellerAccountRow {
   withdrawalOccupiedCents: number
   pendingWithdrawalCents: number
   completedWithdrawalCents: number
+  /** 该账期内已申请/在途/已完成的提现毛额；全部账期模式等于全生命周期提现占用。 */
+  monthWithdrawnCents: number
   /** max(0, 全部有效佣金 - 提现占用)，与 /finance/withdrawal/available 同口径。 */
   withdrawableCents: number
   /** 有效技能佣金 - 有效作者分成；正常为 0。 */
@@ -384,7 +386,12 @@ export interface SkillSellerAccountsResponse {
 }
 
 /** 人工出款参考状态；只描述“是否适合进入人工付款复核”，不代表已付款。 */
-export type SkillPayoutManifestStatus = 'ready' | 'no_net' | 'not_withdrawable' | 'needs_review'
+export type SkillPayoutManifestStatus =
+  | 'ready'
+  | 'no_net'
+  | 'not_withdrawable'
+  | 'already_withdrawn'
+  | 'needs_review'
 
 /** 人工出款参考标记；在卖家对账标记之外补“月净额为负/被可提现上限截断”。 */
 export type SkillPayoutManifestFlag =
@@ -393,20 +400,24 @@ export type SkillPayoutManifestFlag =
 /**
  * 人工出款参考行（GET /admin/skills-market/settlement/payout-manifest）。
  *
- * 只读：`suggestedPayoutCents = max(0, min(monthAuthorNetCents, withdrawableCents))`，
- * 是“本月净分成在当前可提现余额内的参考上限”，不是付款指令。
- * 实际打款仍必须走提现申请审核；该值不会写到任何账户或流水。
+ * 只读：`suggestedPayoutCents = max(0, min(剩余本月净额, withdrawableCents))`，
+ * `剩余本月净额 = max(0, 本月净分成 - 本月已提/在途提现)`；这样本月已提现后不会
+ * 再被建议重复付款。该值不是付款指令，实际打款仍必须走提现申请审核。
  */
 export interface SkillPayoutManifestRow {
   sellerUserId: string
   sellerNickname: string | null
   /** 该账期内作者净分成；退款多的卖家可能为负。 */
   monthAuthorNetCents: number
+  /** 该账期内已申请/在途/已完成的提现毛额；用于避免同月重复付款。 */
+  monthWithdrawnCents: number
+  /** max(0, 本月净分成 - 本月已提/在途提现)，是本月尚可参考出款的净额。 */
+  remainingMonthNetCents: number
   /** 当前账户全部有效佣金扣除提现占用后的可提现余额。 */
   withdrawableCents: number
   pendingWithdrawalCents: number
   completedWithdrawalCents: number
-  /** 参考上限，不超过当前可提现余额，也不超过本月净分成。 */
+  /** 参考上限，不超过剩余本月净额，也不超过当前可提现余额。 */
   suggestedPayoutCents: number
   status: SkillPayoutManifestStatus
   flags: SkillPayoutManifestFlag[]
@@ -415,8 +426,10 @@ export interface SkillPayoutManifestRow {
 export interface SkillPayoutManifestSummary {
   sellers: number
   monthAuthorNetCents: number
+  monthWithdrawnCents: number
   suggestedPayoutCents: number
   readyCount: number
+  alreadyWithdrawnCount: number
   needsReviewCount: number
   notWithdrawableCount: number
 }

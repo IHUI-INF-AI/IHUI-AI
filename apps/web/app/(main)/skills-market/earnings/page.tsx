@@ -101,6 +101,7 @@ export default function SkillEarningsPage() {
         no_net: t('settlementStatusNoNet'),
         not_withdrawable: t('settlementStatusNotWithdrawable'),
         needs_review: t('settlementStatusNeedsReview'),
+        already_withdrawn: t('settlementStatusAlreadyWithdrawn'),
       }[settlementStatus]
     : ''
   const settlementFlags = (settlementRow?.flags ?? []).filter(
@@ -160,11 +161,20 @@ export default function SkillEarningsPage() {
         </div>
       ) : (
         <>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <div className="rounded-md border bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{t('earningsNet')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 {yuan(settlementRow.monthAuthorNetCents)}
+              </div>
+            </div>
+            <div className="rounded-md border bg-muted/30 p-3">
+              <div className="text-label text-muted-foreground">{t('settlementWithdrawn')}</div>
+              <div className="mt-1 text-title font-semibold tabular-nums">
+                {yuan(settlementRow.monthWithdrawnCents)}
+              </div>
+              <div className="mt-0.5 text-label text-muted-foreground">
+                {t('settlementRemaining')} {yuan(settlementRow.remainingMonthNetCents)}
               </div>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">

@@ -61,6 +61,7 @@ const PAYOUT_STATUS_LABEL: Record<SkillPayoutManifestStatus, string> = {
   ready: '可进入人工复核',
   no_net: '本月无净额',
   not_withdrawable: '暂无可提现',
+  already_withdrawn: '本月已提/无需再付',
   needs_review: '需先核查',
 }
 
@@ -68,6 +69,7 @@ const PAYOUT_STATUS_CLASS: Record<SkillPayoutManifestStatus, string> = {
   ready: 'bg-emerald-50 text-emerald-700',
   no_net: 'bg-muted text-muted-foreground',
   not_withdrawable: 'bg-muted text-muted-foreground',
+  already_withdrawn: 'bg-sky-50 text-sky-700',
   needs_review: 'bg-amber-50 text-amber-700',
 }
 
@@ -560,17 +562,17 @@ function PayoutManifestPanel({
     {
       label: '本月卖家净分成',
       value: yuan(s.monthAuthorNetCents),
-      detail: `${s.sellers} 个有交易或佣金的卖家`,
+      detail: `${s.sellers} 个卖家，本月已提/在途 ${yuan(s.monthWithdrawnCents)}`,
     },
     {
       label: '参考出款上限',
       value: yuan(s.suggestedPayoutCents),
-      detail: '取本月净额与当前可提现的较小值',
+      detail: '先扣本月已提/在途，再看当前可提现',
     },
     {
       label: '可进入人工复核',
       value: String(s.readyCount),
-      detail: '仍需运营核对后走提现审核',
+      detail: `本月已提/无需再付 ${s.alreadyWithdrawnCount} 个`,
     },
     {
       label: '核查 / 暂不可提',
@@ -615,6 +617,7 @@ function PayoutManifestPanel({
             <tr>
               <th className="px-4 py-2.5 font-medium">卖家</th>
               <th className="px-4 py-2.5 font-medium">本月净分成</th>
+              <th className="px-4 py-2.5 font-medium">本月已提 / 剩余</th>
               <th className="px-4 py-2.5 font-medium">当前可提现</th>
               <th className="px-4 py-2.5 font-medium">在途 / 已提</th>
               <th className="px-4 py-2.5 font-medium">参考上限</th>
@@ -641,6 +644,12 @@ function PayoutManifestPanel({
                   >
                     {yuan(item.monthAuthorNetCents)}
                   </span>
+                </td>
+                <td className="whitespace-nowrap px-4 py-2.5">
+                  <div className="text-muted-foreground">{yuan(item.monthWithdrawnCents)}</div>
+                  <div className="text-label font-medium">
+                    剩余 {yuan(item.remainingMonthNetCents)}
+                  </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">{yuan(item.withdrawableCents)}</td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
