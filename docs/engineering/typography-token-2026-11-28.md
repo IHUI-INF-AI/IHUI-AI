@@ -50,7 +50,7 @@
 | RN / 小程序标准字号类 | 共享 `packages/design-tokens/src/tailwind-preset.js` 的 `theme.extend.fontSize` 改为从 `tokens.css` 读 10 条 `--text-*` / `--text-*--line-height`;RN 与小程序共用该 preset,`text-xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl` 从此由 token 派生,不再吃 Tailwind 默认 rem。`text-7xl|8xl|9xl` 无 token 档,门禁直接判红。`tailwind-preset-type-scale.test.ts` 锁 10 档数值与行高。 |
 | 扩展端 | 86 处 `text-[Npx]` 改 `text-size-*`,1 处 `html{font-size:14px}` 改 `var(--text-body)`;`text-size-*` 下沉到 `tokens.css`,Web/扩展端共用 |
 | 字符串内联 CSS | 小程序 9 处 `placeholderStyle` / 输入框串内 `28rpx|30rpx|font-weight:normal` 改为 `taroType.<档>.fontSize` / `FONT_WEIGHTS.regular`;扩展注入样式 6 处 `font-size|font-weight|font-family|font` 简写改 `var(--text-*|--font-*)`;Web 代码编辑器默认字号改 `TYPE_STEPS.body.size` |
-| 字形盒字体层 | 37 处图标/emoji/头像首字母/空态/装饰序号字号全部收口:RN/共享屏 23 处改 `GLYPH_BOX_SIZES`(22/26/32/36/40/48/56/60/64 九档),小程序 9 处 CSS 改 `var(--glyph-*)`,Web 4 处装饰序号改 `--glyph-decor-sm|lg`;`GLYPH_BOX_SIZES` 进 `tokens.css` 受管块(11 档,px→rpx 由小程序同步),门禁字形盒豁免由 37 降为 0,`@font-ios` 16px 单独计 1 条 |
+| 字形盒字体层 | 36 处图标/emoji/头像首字母/空态/装饰序号字号全部收口:RN/共享屏 23 处改 `GLYPH_BOX_SIZES`(22/26/32/36/40/48/56/60/64 九档),小程序 9 处 CSS 改 `var(--glyph-*)`,Web 4 处装饰序号改 `--glyph-decor-sm|lg`;`GLYPH_BOX_SIZES` 进 `tokens.css` 受管块(11 档,px→rpx 由小程序同步),门禁字形盒豁免由 36 降为 0;另 1 处 `@font-ios` 16px 防缩放单独计 1 条 |
 | Web 文档/展示例外 | 15 个 PDF/PPTX/证书/分享图/导出 HTML/独立打印面文件加 `@font-doc`(新增 Design 模板库、报告版式、证书下载页、Proxy 错误页);`.font-edix` 与监控大屏 `Bahnschrift` 加 `@font-display`;外观模式枚举加 `@font-config`;代码编辑器/外观面板字号上下限加 `@font-runtime`;独立错误页系统字体加 `@font-fallback`;iOS 输入框 16px 加 `@font-ios` |
 
 H5 实拍反查又补了两处「令牌形状/变量落点」事故:
@@ -58,7 +58,7 @@ H5 实拍反查又补了两处「令牌形状/变量落点」事故:
 - **`rnType` 不能直接等于内部表**:旧写法 `rnType = TYPE_STEPS` 把 `size`/`weight` 原键一起 spread,RN 端合法、H5 内联样式却落成 `size:14px`/`weight:400`,浏览器整条丢弃,无显式样式的文字全部继承 Taro 根字号 20.8px。现在每档由 `toRnTypeStep` 派生 `{ fontSize, lineHeight, fontWeight }`,`.size` 改为不可枚举只读别名,既不改调用方读法,也不再污染 style 对象。
 - **`@theme static` 不是 Tailwind v3/WXSS 的变量载体**:`--text-*` 写在该 at-rule 内,H5 与小程序都取不到,`body,page{font-size:var(--text-body)}` 整条失效。现于 `packages/design-tokens/src/styles/base.css` 的真实 `:root,page` 选择器重落 18 档 `--text-*` / `--text-*-line-height` / `--text-*-font-weight`(web 用 px),小程序同步脚本再按 designWidth 750 折 rpx(10px→20rpx);H5 产物 `--text-body` 为 `0.7rem`,body 字号 14px,小程序 `app.wxss` 落 `--text-body:28rpx`。`typography-css-vars.test.ts` 逐档对账 `TYPE_STEPS`,防止这份运行期副本漂移。
 
-最终复扫:裸 `fontWeight` / `fontFamily` / `fontStyle` / 数值 `*_FONT*` 常量为 0;裸 `fontSize`、CSS 裸 `font-size`、TS 字符串内联 `font-size|font-weight|font-family|font:` 简写、Tailwind 任意字号类均为 0;37 处图标/emoji/头像首字母/空态/装饰序号字形盒已全部改 `GLYPH_BOX_SIZES` / `var(--glyph-*)`,门禁字形盒豁免 0;15 个 `@font-doc` 文件按导出保真,`@font-face` 资源元数据与 `@font-ios` 16px 防缩放单独登记。
+最终复扫:裸 `fontWeight` / `fontFamily` / `fontStyle` / 数值 `*_FONT*` 常量为 0;裸 `fontSize`、CSS 裸 `font-size`、TS 字符串内联 `font-size|font-weight|font-family|font:` 简写、Tailwind 任意字号类均为 0;36 处图标/emoji/头像首字母/空态/装饰序号字形盒已全部改 `GLYPH_BOX_SIZES` / `var(--glyph-*)`,门禁字形盒豁免 0;15 个 `@font-doc` 文件按导出保真,`@font-face` 资源元数据与 1 处 `@font-ios` 16px 防缩放单独登记。
 
 ## 4. 门禁 332
 
