@@ -199,7 +199,9 @@ export function AppsClient() {
         <section className="space-y-3 rounded-lg border border-border bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="font-[weight:inherit] space-y-1 text-body">
-              <span className="font-[weight:inherit] text-label text-muted-foreground">{t('appId')}</span>
+              <span className="font-[weight:inherit] text-label text-muted-foreground">
+                {t('appId')}
+              </span>
               <input
                 value={appId}
                 onChange={(event) => setAppId(event.target.value)}
@@ -208,7 +210,9 @@ export function AppsClient() {
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
-              <span className="font-[weight:inherit] text-label text-muted-foreground">{t('titleLabel')}</span>
+              <span className="font-[weight:inherit] text-label text-muted-foreground">
+                {t('titleLabel')}
+              </span>
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
@@ -217,7 +221,9 @@ export function AppsClient() {
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
-              <span className="font-[weight:inherit] text-label text-muted-foreground">{t('slotLabel')}</span>
+              <span className="font-[weight:inherit] text-label text-muted-foreground">
+                {t('slotLabel')}
+              </span>
               <select
                 value={slot}
                 onChange={(event) => setSlot(event.target.value as CapabilityAppSlot)}
@@ -232,7 +238,9 @@ export function AppsClient() {
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="font-[weight:inherit] text-label text-muted-foreground">{t('specLabel')}</span>
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
+              {t('specLabel')}
+            </span>
             <textarea
               value={json}
               onChange={(event) => setJson(event.target.value)}
@@ -279,7 +287,9 @@ export function AppsClient() {
         </div>
       ) : null}
 
-      {loading ? <div className="font-[weight:inherit] text-body text-muted-foreground">{t('loading')}</div> : null}
+      {loading ? (
+        <div className="font-[weight:inherit] text-body text-muted-foreground">{t('loading')}</div>
+      ) : null}
 
       {!loading && apps.length === 0 ? (
         <div className="font-[weight:inherit] rounded-lg border border-dashed border-border px-4 py-8 text-center text-body text-muted-foreground">
@@ -299,13 +309,15 @@ export function AppsClient() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-body font-medium">{app.title}</div>
-                <div className="truncate text-[11px] text-muted-foreground">
+                <div className="truncate text-size-caption text-muted-foreground">
                   {app.id} · {t(SLOT_KEY[app.slot])}
                 </div>
               </div>
             </div>
             {app.description ? (
-              <p className="font-[weight:inherit] line-clamp-2 text-label text-muted-foreground">{app.description}</p>
+              <p className="font-[weight:inherit] line-clamp-2 text-label text-muted-foreground">
+                {app.description}
+              </p>
             ) : null}
             <div className="mt-auto flex items-center gap-2 pt-1">
               <Link
@@ -324,7 +336,7 @@ export function AppsClient() {
               >
                 {t('delete')}
               </button>
-              <span className="ml-auto text-[11px] text-muted-foreground">
+              <span className="ml-auto text-size-caption text-muted-foreground">
                 {app.source === 'ai' ? t('sourceAi') : t('sourceManual')}
               </span>
             </div>

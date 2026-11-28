@@ -85,7 +85,7 @@ export function ConversationBatchBar({
           aria-label={t('selectAll')}
           data-testid="batch-select-all"
         />
-        <span className="min-w-0 truncate text-[11px] font-medium tabular-nums text-muted-foreground">
+        <span className="min-w-0 truncate text-size-caption font-medium tabular-nums text-muted-foreground">
           {t('selectedCount', { count: selectedCount })}
         </span>
         <Button

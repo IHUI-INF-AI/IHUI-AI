@@ -44,7 +44,9 @@ export default function MyTrainingPage() {
   const listQ = useQuery({
     queryKey: ['hrt', 'my'],
     queryFn: () =>
-      api<{ list: Enrollment[]; hours: { courses: number; totalHours: string } }>(`${TR}/my/enrollments`),
+      api<{ list: Enrollment[]; hours: { courses: number; totalHours: string } }>(
+        `${TR}/my/enrollments`,
+      ),
     enabled: ready === true,
   })
   const rows = listQ.data?.list ?? []
@@ -63,12 +65,14 @@ export default function MyTrainingPage() {
   return (
     <FeaturePageShell title={t('myTrainingTitle')}>
       <div className="mb-3 rounded-lg border border-stroke-subtle bg-card p-3">
-        <p className="text-[11px] text-muted-foreground">{t('trTotalHours')}</p>
+        <p className="text-size-caption text-muted-foreground">{t('trTotalHours')}</p>
         <p className="mt-1 text-display font-semibold tabular-nums">
           {hours?.totalHours ?? '0.0'}
-          <span className="ml-1 text-label font-normal text-muted-foreground">{t('hoursLabel')}</span>
+          <span className="ml-1 text-label font-normal text-muted-foreground">
+            {t('hoursLabel')}
+          </span>
         </p>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">
+        <p className="mt-0.5 text-size-caption text-muted-foreground">
           {t('trCourseTitle')}: {hours?.courses ?? 0}
         </p>
       </div>
@@ -77,7 +81,7 @@ export default function MyTrainingPage() {
       ) : (
         <table className="w-full">
           <thead>
-            <tr className="text-left text-[11px] text-muted-foreground">
+            <tr className="text-left text-size-caption text-muted-foreground">
               <th className="px-2 py-1 font-normal">{t('trCourse')}</th>
               <th className="px-2 py-1 font-normal">{t('colStatus')}</th>
               <th className="px-2 py-1 font-normal">{t('trDuration')}</th>
@@ -86,11 +90,16 @@ export default function MyTrainingPage() {
           </thead>
           <tbody>
             {rows.map((e) => (
-              <tr key={e.id} className="font-[weight:inherit] border-t border-stroke-subtle text-label">
+              <tr
+                key={e.id}
+                className="font-[weight:inherit] border-t border-stroke-subtle text-label"
+              >
                 <td className="px-2 py-1 font-mono">{e.courseId.slice(0, 8)}</td>
                 <td className="px-2 py-1">{e.status}</td>
                 <td className="px-2 py-1 tabular-nums">{e.hoursAtCompletion ?? '-'}</td>
-                <td className="px-2 py-1">{e.completedAt ? String(e.completedAt).slice(0, 10) : '-'}</td>
+                <td className="px-2 py-1">
+                  {e.completedAt ? String(e.completedAt).slice(0, 10) : '-'}
+                </td>
               </tr>
             ))}
           </tbody>

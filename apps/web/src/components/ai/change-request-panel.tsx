@@ -130,7 +130,7 @@ export function ChangeRequestPanel() {
   if (!path) {
     placeholder = (
       <p
-        className="text-[11px] text-muted-foreground"
+        className="text-size-caption text-muted-foreground"
         data-testid="change-request-state-no-workspace"
       >
         {t('noWorkspace')}
@@ -138,18 +138,21 @@ export function ChangeRequestPanel() {
     )
   } else if (!snapshot && loading) {
     placeholder = (
-      <p className="text-[11px] text-muted-foreground" data-testid="change-request-state-loading">
+      <p
+        className="text-size-caption text-muted-foreground"
+        data-testid="change-request-state-loading"
+      >
         {t('loading')}
       </p>
     )
   } else if (entry?.error || snapshot?.fetchFailed) {
     placeholder = (
       <div className="flex items-center gap-2" data-testid="change-request-state-fetch-failed">
-        <span className="text-[11px] text-destructive">{t('fetchFailed')}</span>
+        <span className="text-size-caption text-destructive">{t('fetchFailed')}</span>
         <button
           type="button"
           onClick={() => void fetchList(path, { force: true })}
-          className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] hover:bg-accent"
+          className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption hover:bg-accent"
         >
           {t('retry')}
         </button>
@@ -158,7 +161,7 @@ export function ChangeRequestPanel() {
   } else if (snapshot && !snapshot.supported) {
     placeholder = (
       <p
-        className="text-[11px] text-muted-foreground"
+        className="text-size-caption text-muted-foreground"
         data-testid="change-request-state-unsupported"
       >
         {snapshot.unsupportedReason === 'no-remote' ? t('noRemote') : t('unsupportedProvider')}
@@ -170,11 +173,11 @@ export function ChangeRequestPanel() {
         className="flex items-center gap-2"
         data-testid="change-request-state-credentials-missing"
       >
-        <span className="text-[11px] text-muted-foreground">{t('credentialsMissing')}</span>
+        <span className="text-size-caption text-muted-foreground">{t('credentialsMissing')}</span>
         <button
           type="button"
           onClick={openGithubConfig}
-          className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] hover:bg-accent"
+          className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption hover:bg-accent"
         >
           {t('connectGithub')}
         </button>
@@ -182,7 +185,10 @@ export function ChangeRequestPanel() {
     )
   } else if (snapshot && snapshot.items.length === 0) {
     placeholder = (
-      <p className="text-[11px] text-muted-foreground" data-testid="change-request-state-empty">
+      <p
+        className="text-size-caption text-muted-foreground"
+        data-testid="change-request-state-empty"
+      >
         {t('empty')}
       </p>
     )
@@ -194,13 +200,13 @@ export function ChangeRequestPanel() {
         <GitPullRequest className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="text-label font-medium">{t('title')}</span>
         {snapshot?.repo ? (
-          <span className="truncate text-[11px] text-muted-foreground">
+          <span className="truncate text-size-caption text-muted-foreground">
             {snapshot.repo.owner}/{snapshot.repo.repo}
           </span>
         ) : null}
         <span className="ml-auto flex items-center gap-1">
           {snapshot ? (
-            <span className="text-[10px] tabular-nums text-muted-foreground">
+            <span className="text-size-badge tabular-nums text-muted-foreground">
               {t('lastUpdated', { time: formatTime(entry?.lastFetchedAt ?? null) })}
             </span>
           ) : null}
@@ -218,7 +224,7 @@ export function ChangeRequestPanel() {
       </div>
 
       {snapshot ? (
-        <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
           <span className="rounded-md bg-muted px-1.5 py-0.5">
             {providerLabel[snapshot.provider]}
           </span>
@@ -257,12 +263,12 @@ export function ChangeRequestPanel() {
             data-testid="change-request-create"
             disabled={creating}
             onClick={() => void handleCreate()}
-            className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
+            className="rounded-md bg-primary/10 px-2 py-0.5 text-size-caption text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
           >
             {creating ? t('creating') : t('create')}
           </button>
           {current ? null : (
-            <span className="text-[10px] text-muted-foreground">{t('createHint')}</span>
+            <span className="text-size-badge text-muted-foreground">{t('createHint')}</span>
           )}
         </div>
       ) : null}
@@ -294,24 +300,26 @@ function ChangeRequestRow({
       data-current-branch={item.isCurrentBranch ? 'true' : 'false'}
     >
       <div className="flex items-center gap-1.5">
-        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+        <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
           #{item.number}
         </span>
         <a
           href={item.url}
           target="_blank"
           rel="noreferrer"
-          className="truncate text-[11px] hover:underline"
+          className="truncate text-size-caption hover:underline"
           title={item.title}
         >
           {item.title}
         </a>
-        <span className={cn('shrink-0 rounded-md px-1 py-0.5 text-[10px]', STATE_TONE[item.state])}>
+        <span
+          className={cn('shrink-0 rounded-md px-1 py-0.5 text-size-badge', STATE_TONE[item.state])}
+        >
           {stateLabel}
         </span>
         {item.isCurrentBranch ? (
           <span
-            className="shrink-0 rounded-md bg-primary/10 px-1 py-0.5 text-[10px] text-primary"
+            className="shrink-0 rounded-md bg-primary/10 px-1 py-0.5 text-size-badge text-primary"
             data-testid={`change-request-current-${item.number}`}
           >
             {currentLabel}
@@ -322,7 +330,7 @@ function ChangeRequestRow({
           aria-hidden="true"
         />
       </div>
-      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
         {item.headBranch ? (
           <span className="truncate font-mono">
             {item.headBranch}

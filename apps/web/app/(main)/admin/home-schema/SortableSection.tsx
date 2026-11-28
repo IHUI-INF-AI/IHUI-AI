@@ -70,7 +70,7 @@ export function SortableSection({ section, index, onToggle }: SortableSectionPro
       {/* section 名称 + 组件类型 */}
       <div className="flex flex-1 items-center gap-2">
         <span className="text-body font-medium">{COMPONENT_LABELS[section.component]}</span>
-        <code className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+        <code className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
           {section.component}
         </code>
       </div>

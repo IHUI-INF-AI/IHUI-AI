@@ -329,7 +329,7 @@ export function InlineDiffCard({
           <CardTitle className="flex-1 break-all text-label font-medium" title={diffInfo.file_path}>
             {diffInfo.file_path}
             {diffInfo.is_new_file && (
-              <span className="ml-1.5 rounded-md bg-blue-500/15 px-1 py-0.5 text-[10px] text-blue-600">
+              <span className="ml-1.5 rounded-md bg-blue-500/15 px-1 py-0.5 text-size-badge text-blue-600">
                 {t('changes.newFile')}
               </span>
             )}
@@ -337,7 +337,7 @@ export function InlineDiffCard({
           {/* P3 #30:本文件已有待发送意见数(让用户知道评论已暂存、将随下一条消息发给 AI) */}
           {fileCommentCount > 0 && (
             <span
-              className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] tabular-nums text-amber-600"
+              className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge tabular-nums text-amber-600"
               data-testid="diff-comment-badge"
             >
               {t('diffComment.countBadge', { count: fileCommentCount })}
@@ -350,7 +350,7 @@ export function InlineDiffCard({
                 type="button"
                 onClick={stageFileHunks}
                 disabled={isApplying || partialBusy}
-                className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-600 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="diff-stage-file"
               >
                 {t('diffHunk.stageFile')}
@@ -359,17 +359,17 @@ export function InlineDiffCard({
                 type="button"
                 onClick={unstageFileHunks}
                 disabled={isApplying || partialBusy || stagedHunks.size === 0}
-                className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="diff-unstage-file"
               >
                 {t('diffHunk.unstageFile')}
               </button>
             </>
           )}
-          <span className="shrink-0 rounded-md bg-green-500/15 px-1.5 py-0.5 text-[10px] tabular-nums text-green-600">
+          <span className="shrink-0 rounded-md bg-green-500/15 px-1.5 py-0.5 text-size-badge tabular-nums text-green-600">
             +{stats.added}
           </span>
-          <span className="shrink-0 rounded-md bg-red-500/15 px-1.5 py-0.5 text-[10px] tabular-nums text-red-600">
+          <span className="shrink-0 rounded-md bg-red-500/15 px-1.5 py-0.5 text-size-badge tabular-nums text-red-600">
             -{stats.removed}
           </span>
           {/* V3 #66:档位切换 —— 与 IDE 面板读写同一份状态,任一处切了另一处跟着变 */}
@@ -384,7 +384,7 @@ export function InlineDiffCard({
               onClick={() => setMode('unified')}
               aria-pressed={mode === 'unified'}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] transition-colors',
+                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 mode === 'unified'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -399,7 +399,7 @@ export function InlineDiffCard({
               onClick={() => setMode('split')}
               aria-pressed={mode === 'split'}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] transition-colors',
+                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 mode === 'split'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -434,7 +434,7 @@ export function InlineDiffCard({
           </Tooltip>
           <span
             className={cn(
-              'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+              'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
               badge.className,
             )}
           >
@@ -488,7 +488,7 @@ export function InlineDiffCard({
         <div className="mx-3 mb-2 rounded-md bg-muted/30 p-2" data-testid="diff-comment-dock">
           <div className="mb-1.5 flex items-center gap-1.5">
             <MessageSquarePlus className="h-3 w-3 shrink-0 text-muted-foreground/70" />
-            <span className="flex-1 text-[10px] text-muted-foreground">
+            <span className="flex-1 text-size-badge text-muted-foreground">
               {typeof commentTarget.line === 'number'
                 ? t('diffComment.targetLine', { line: commentTarget.line })
                 : t('diffComment.targetFile')}
@@ -496,7 +496,7 @@ export function InlineDiffCard({
             <button
               type="button"
               onClick={() => setCommentTarget(null)}
-              className="shrink-0 rounded-md px-1 py-0.5 text-[10px] text-muted-foreground/70 transition-colors hover:bg-accent/40 hover:text-foreground"
+              className="shrink-0 rounded-md px-1 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-accent/40 hover:text-foreground"
               data-testid="diff-comment-close"
             >
               {t('diffComment.close')}

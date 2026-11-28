@@ -35,6 +35,9 @@
    此处只 import,不重复声明颜色,避免双源;新增色档改 tokens.css + token-registry.ts。 */
 @import '../../../packages/design-tokens/src/styles/tokens.css';
 @import '../../../packages/design-tokens/src/styles/base.css';
+/* Web/扩展端专用:Tailwind 标准字号类 → --text-* 别名 + text-size-* 工具类。
+   不能放进 tokens.css,否则会被 sync-miniapp-tokens 复制到小程序并改坏 text-sm/body。 */
+@import '../../../packages/design-tokens/src/styles/tailwind-text-aliases.css';
 /* 2026-11-22 修复:登录页 welcome 图在浅色下看不清、只剩一圈描边(都成线了)。
    根因:next.config.ts 的 experimental.optimizePackageImports 把 '@ihui/ui-react'
    的具名导入改写成深路径,barrel(packages/ui-react/src/index.ts)顶层
@@ -45,6 +48,11 @@
    @import(与 tokens.css 同一手法;裸包名过不了 pnpm 软链,见文件头说明)。 */
 @import '../../../packages/ui-react/src/styles/auth-shell.css';
 @import '../../../packages/ui-react/src/styles/login-form.css';
+
+/**
+ * Web 字号档工具类已迁到 packages/design-tokens/src/styles/tokens.css,
+ * 与扩展端共用同一份 `text-size-*`;字重与行高继续由页面控制。
+ */
 
 /* 2026-10-30 修复:内置 leading-none 被 --spacing-none 覆盖成 0px(生产事故)。
    根因:Tailwind v4 把 leading-* 行高工具类挂到 --spacing-* 命名空间,而设计令牌
@@ -714,7 +722,7 @@ html[data-table-zebra='true'] [data-testid='markdown-stream'] tbody tr:nth-child
 
 /* 仿生阅读:首段加粗的 <b> 只提升字重,不引新字号 */
 [data-testid='markdown-stream'] b[data-bionic] {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 /* 键盘焦点环强化(仅在开关开启时接管 :focus-visible 外观)。
@@ -1096,6 +1104,7 @@ iframe::-webkit-scrollbar {
  * 原规则 h1-h6 强制 EDIX 导致模型卡片内的 h3 标题(Claude 3.7 Sonnet 等)走 EDIX 字体,
  * 用户规则:EDIX 只允许用到大标题/主标题上,内部文字不允许用。
  * 现改为:只有显式加 .font-edix 类的元素才用 EDIX,h1-h6 默认走系统字体。 */
+/* @font-display — EDIX 只用于品牌大标题 .font-edix,非正文 */
 .font-edix {
   font-family: 'EDIX', 'HarmonyOS Sans SC', sans-serif;
 }
@@ -2107,6 +2116,7 @@ button[data-state='closed']:focus-visible {
   input[type='tel'],
   input[type='url'],
   textarea {
+    /* @font-ios — Safari 聚焦输入框 ≥16px 防自动缩放 */
     font-size: 16px;
   }
 

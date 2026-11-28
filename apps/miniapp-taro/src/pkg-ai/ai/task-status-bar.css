@@ -37,7 +37,7 @@
   flex: 1;
   min-width: 0;
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-foreground);
   overflow: hidden;
   white-space: nowrap;
@@ -84,7 +84,7 @@
 
 .task-status-step.is-in_progress .task-status-step-title {
   color: var(--color-foreground);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .task-status-step.is-completed .task-status-step-title {

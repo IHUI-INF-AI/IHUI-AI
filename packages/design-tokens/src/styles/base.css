@@ -112,6 +112,25 @@ page {
   --text-display-lg: 30px;
   --text-display-lg--line-height: 38px;
   --text-display-lg--font-weight: 700;
+  --text-hero-sm: 36px;
+  --text-hero-sm--line-height: 44px;
+  --text-hero-sm--font-weight: 700;
+  --text-hero: 48px;
+  --text-hero--line-height: 56px;
+  --text-hero--font-weight: 700;
+  --text-hero-lg: 60px;
+  --text-hero-lg--line-height: 68px;
+  --text-hero-lg--font-weight: 700;
+  /* 字重档运行期变量:CSS 里的 font-weight 只许引用这一组,不许再写 300–800 字面量。 */
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  /* 品牌标题字族与等宽字族:页面 CSS 只许引用这两个名字,不许再写字体栈字面量。 */
+  --font-brand: 'AlimamaFangYuanTi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: Menlo, Consolas, 'Courier New', monospace;
 }
 
 /**

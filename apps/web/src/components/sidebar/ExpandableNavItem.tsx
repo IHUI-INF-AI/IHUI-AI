@@ -178,7 +178,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
             <ChildIcon className="h-4 w-4 shrink-0" />
             <span className="min-w-0 truncate text-left">{childLabel}</span>
             {badgeCount > 0 && (
-              <span className="ml-auto shrink-0 rounded-md bg-red-500 px-1.5 text-[10px] font-medium leading-4 text-white">
+              <span className="ml-auto shrink-0 rounded-md bg-red-500 px-1.5 text-size-badge font-medium leading-4 text-white">
                 {badgeCount > 99 ? '99+' : badgeCount}
               </span>
             )}

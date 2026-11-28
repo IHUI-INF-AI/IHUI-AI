@@ -26,11 +26,11 @@ import {
 } from '@/stores/appearance-scope'
 
 const SELECT_CLASS =
-  'h-7 rounded-md border bg-transparent px-1.5 text-[11px] text-foreground outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-7 rounded-md border bg-transparent px-1.5 text-size-caption text-foreground outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="flex items-center justify-between gap-2 text-[11px]">
+    <label className="flex items-center justify-between gap-2 text-size-caption">
       <span className="shrink-0 text-muted-foreground">{label}</span>
       {children}
     </label>
@@ -66,18 +66,20 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
 
       <div className="absolute right-0 top-9 z-50 w-64 space-y-2 rounded-md border border-stroke-strong bg-popover p-2.5 text-popover-foreground shadow-elevation-md">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium">{t('messageStyleTitle')}</span>
+          <span className="text-size-caption font-medium">{t('messageStyleTitle')}</span>
           <button
             type="button"
             onClick={() => clearMessageOverride(messageId)}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             data-testid={`message-style-reset-${messageId}`}
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             {t('resetMessageStyle')}
           </button>
         </div>
-        <p className="text-[10px] leading-snug text-muted-foreground">{t('messageStyleHint')}</p>
+        <p className="text-size-badge leading-snug text-muted-foreground">
+          {t('messageStyleHint')}
+        </p>
 
         <Row label={t('messageStyleFontSize')}>
           <span className="flex items-center gap-1.5">

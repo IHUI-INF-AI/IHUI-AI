@@ -230,7 +230,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
                     {cashQ.data.reconciled ? '勾稽一致' : '勾稽有差异'}
                   </span>
                   {(cashQ.data.warnings ?? []).map((w) => (
-                    <span key={w} className="text-[11px] text-muted-foreground">
+                    <span key={w} className="text-size-caption text-muted-foreground">
                       {w}
                     </span>
                   ))}
@@ -315,12 +315,15 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
             ) : (
               <ul className="space-y-1">
                 {filing.slice(0, 12).map((t) => (
-                  <li key={String(t.id)} className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
+                  <li
+                    key={String(t.id)}
+                    className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label"
+                  >
                     <span>{String(t.taxType)}</span>
                     <span className="text-muted-foreground">{String(t.period)}</span>
                     <b>{num(t.taxAmount)}</b>
                     <button
-                      className="text-[11px] underline disabled:opacity-50"
+                      className="text-size-caption underline disabled:opacity-50"
                       disabled={deriveMut.isPending}
                       onClick={() => deriveMut.mutate(String(t.id))}
                     >

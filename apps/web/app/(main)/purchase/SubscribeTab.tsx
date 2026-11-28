@@ -68,7 +68,7 @@ function WindowRow({ w }: { w: SubscriptionWindowStatus }) {
           <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-size-caption text-muted-foreground">
         {t('resetsIn')} {formatCountdown(w.resetsInSeconds)}
       </p>
     </div>

@@ -190,7 +190,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
               />
             </>
           ) : (
-            <CenteredText className="px-1 text-[10px] font-medium text-muted-foreground/70">
+            <CenteredText className="px-1 text-size-badge font-medium text-muted-foreground/70">
               {codeOnly ? t('artifactCode') : (artifact.name ?? artifact.type ?? t('artifactCode'))}
             </CenteredText>
           )}
@@ -245,7 +245,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
               type="button"
               onClick={applyEdit}
               disabled={!dirty}
-              className="rounded-md bg-cta px-2 py-0.5 text-[10px] text-cta-foreground disabled:opacity-40"
+              className="rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground disabled:opacity-40"
             >
               {t('canvasApplyRefresh')}
             </button>
@@ -256,7 +256,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
             spellCheck={false}
             className={cn(
               MAX_CODE_HEIGHT,
-              'w-full resize-none bg-muted/40 p-2 font-mono text-[11px] leading-4 outline-none',
+              'w-full resize-none bg-muted/40 p-2 font-mono text-size-caption leading-4 outline-none',
             )}
           />
         </div>
@@ -279,7 +279,7 @@ function ArtifactTabButton({ active, onClick, icon, label }: ArtifactTabButtonPr
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px]',
+        'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge',
         active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60',
       )}
     >

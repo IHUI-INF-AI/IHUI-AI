@@ -207,7 +207,7 @@ function CapabilityCard({
                   : t('kindPrompt')}
             </Badge>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span>
               {t('category')}: {cap.category}
             </span>
@@ -239,7 +239,7 @@ function CapabilityCard({
       <p className="line-clamp-2 text-label leading-relaxed text-muted-foreground">
         {cap.description}
       </p>
-      <div className="text-[11px] text-muted-foreground">
+      <div className="text-size-caption text-muted-foreground">
         {cap.params.length > 0 ? t('paramCount', { count: cap.params.length }) : t('noParams')}
       </div>
       <Button

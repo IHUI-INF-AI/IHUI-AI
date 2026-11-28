@@ -30,11 +30,7 @@ import {
   QrCode,
   type LucideIcon,
 } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import {
   listPublishPools,
   bootstrapPublishPools,
@@ -63,12 +59,32 @@ type KeeperStatus = {
 }
 
 const POOL_STATUS: Record<string, { label: string; className: string; icon: LucideIcon }> = {
-  healthy: { label: '健康', className: 'text-emerald-600 bg-emerald-50 border-emerald-200', icon: ShieldCheck },
-  degraded: { label: '需补号', className: 'text-amber-600 bg-amber-50 border-amber-200', icon: ShieldAlert },
-  empty: { label: '空池', className: 'text-muted-foreground bg-muted border-border', icon: ShieldX },
+  healthy: {
+    label: '健康',
+    className: 'text-emerald-600 bg-emerald-50 border-emerald-200',
+    icon: ShieldCheck,
+  },
+  degraded: {
+    label: '需补号',
+    className: 'text-amber-600 bg-amber-50 border-amber-200',
+    icon: ShieldAlert,
+  },
+  empty: {
+    label: '空池',
+    className: 'text-muted-foreground bg-muted border-border',
+    icon: ShieldX,
+  },
   pending: { label: '待体检', className: 'text-sky-600 bg-sky-50 border-sky-200', icon: Clock3 },
-  paused: { label: '已暂停', className: 'text-muted-foreground bg-muted border-border', icon: ShieldX },
-  active: { label: '运行中', className: 'text-emerald-600 bg-emerald-50 border-emerald-200', icon: ShieldCheck },
+  paused: {
+    label: '已暂停',
+    className: 'text-muted-foreground bg-muted border-border',
+    icon: ShieldX,
+  },
+  active: {
+    label: '运行中',
+    className: 'text-emerald-600 bg-emerald-50 border-emerald-200',
+    icon: ShieldCheck,
+  },
 }
 
 const SESSION_STATUS: Record<string, { label: string; className: string }> = {
@@ -100,11 +116,26 @@ function relative(value?: string | null): string {
 
 function poolName(platform: string): string {
   const map: Record<string, string> = {
-    wechat: '微信公众号', douyin: '抖音', kuaishou: '快手', xiaohongshu: '小红书',
-    weibo: '微博', csdn: 'CSDN', juejin: '掘金', shipinhao: '视频号', zhihu: '知乎',
-    bilibili: '哔哩哔哩', toutiao: '今日头条', baijiahao: '百家号', qq: '企鹅号',
-    netease: '网易号', cnblogs: '博客园', jianshu: '简书', oschina: '开源中国',
-    wordpress: 'WordPress', medium: 'Medium', youtube: 'YouTube',
+    wechat: '微信公众号',
+    douyin: '抖音',
+    kuaishou: '快手',
+    xiaohongshu: '小红书',
+    weibo: '微博',
+    csdn: 'CSDN',
+    juejin: '掘金',
+    shipinhao: '视频号',
+    zhihu: '知乎',
+    bilibili: '哔哩哔哩',
+    toutiao: '今日头条',
+    baijiahao: '百家号',
+    qq: '企鹅号',
+    netease: '网易号',
+    cnblogs: '博客园',
+    jianshu: '简书',
+    oschina: '开源中国',
+    wordpress: 'WordPress',
+    medium: 'Medium',
+    youtube: 'YouTube',
   }
   return map[platform] ?? platform
 }
@@ -117,7 +148,11 @@ export default function AccountPoolPage() {
   const [busy, setBusy] = React.useState<string | null>(null)
   const [expanded, setExpanded] = React.useState<Record<string, PublishPool | null>>({})
   const [keeper, setKeeper] = React.useState<KeeperStatus | null>(null)
-  const [reauth, setReauth] = React.useState<{ platform: string; accountId: number; name: string } | null>(null)
+  const [reauth, setReauth] = React.useState<{
+    platform: string
+    accountId: number
+    name: string
+  } | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -233,7 +268,11 @@ export default function AccountPoolPage() {
             刷新
           </Button>
           <Button size="sm" onClick={() => void bootstrap()} disabled={busy === 'bootstrap'}>
-            {busy === 'bootstrap' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />}
+            {busy === 'bootstrap' ? (
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+            ) : (
+              <Plus className="mr-1.5 h-4 w-4" />
+            )}
             一键建池
           </Button>
         </div>
@@ -270,18 +309,36 @@ export default function AccountPoolPage() {
                       <PlatformIcon platform={pool.platform} className="h-9 w-9 shrink-0" />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-base font-semibold">{poolName(pool.platform)}</span>
-                          <span className="font-[weight:inherit] text-label text-muted-foreground">{pool.name}</span>
-                          <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]', meta.className)}>
+                          <span className="truncate text-base font-semibold">
+                            {poolName(pool.platform)}
+                          </span>
+                          <span className="font-[weight:inherit] text-label text-muted-foreground">
+                            {pool.name}
+                          </span>
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-size-caption',
+                              meta.className,
+                            )}
+                          >
                             <Icon className="h-3 w-3" />
                             {meta.label}
                           </span>
                         </div>
                         <div className="font-[weight:inherit] mt-1 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-                          <span>在线 {pool.healthy}/{pool.total}</span>
+                          <span>
+                            在线 {pool.healthy}/{pool.total}
+                          </span>
                           <span>需重登 {pool.reauthRequired}</span>
                           <span>体检间隔 {pool.probeIntervalMinutes} 分钟</span>
-                          <span>取号策略 {pool.strategy === 'least_recent' ? '最久未用' : pool.strategy === 'priority' ? '优先级' : '轮询'}</span>
+                          <span>
+                            取号策略{' '}
+                            {pool.strategy === 'least_recent'
+                              ? '最久未用'
+                              : pool.strategy === 'priority'
+                                ? '优先级'
+                                : '轮询'}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -295,7 +352,11 @@ export default function AccountPoolPage() {
                         onClick={() => void probeAll(pool)}
                         disabled={busy === `probe:${pool.poolId}` || pool.total === 0}
                       >
-                        {busy === `probe:${pool.poolId}` ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-1.5 h-4 w-4" />}
+                        {busy === `probe:${pool.poolId}` ? (
+                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                        ) : (
+                          <ShieldCheck className="mr-1.5 h-4 w-4" />
+                        )}
                         立即体检
                       </Button>
                       <Button
@@ -313,23 +374,41 @@ export default function AccountPoolPage() {
                       {(detail.members ?? []).map((member) => {
                         const s = SESSION_STATUS[member.session.status] ?? SESSION_STATUS.unknown!
                         return (
-                          <div key={member.accountId} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                          <div
+                            key={member.accountId}
+                            className="flex flex-wrap items-center gap-3 px-3 py-2.5"
+                          >
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="truncate text-body font-medium">{member.displayName}</span>
-                                <span className={cn('rounded-full px-2 py-0.5 text-[11px]', s.className)}>{s.label}</span>
+                                <span className="truncate text-body font-medium">
+                                  {member.displayName}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'rounded-full px-2 py-0.5 text-size-caption',
+                                    s.className,
+                                  )}
+                                >
+                                  {s.label}
+                                </span>
                                 {member.accountStatus !== 'active' ? (
-                                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">账号已停用</span>
+                                  <span className="rounded-full bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
+                                    账号已停用
+                                  </span>
                                 ) : null}
                               </div>
-                              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground">
+                              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-size-caption text-muted-foreground">
                                 <span>上次在线 {relative(member.session.lastOkAt)}</span>
                                 <span className="inline-flex items-center gap-1">
-                                  <Clock3 className="h-3 w-3" /> 下次体检 {fmt(member.session.nextProbeAt)}
+                                  <Clock3 className="h-3 w-3" /> 下次体检{' '}
+                                  {fmt(member.session.nextProbeAt)}
                                 </span>
                                 <span>连续失败 {member.session.consecutiveFailures}</span>
                                 {member.session.lastError ? (
-                                  <span className="max-w-[420px] truncate text-rose-600" title={member.session.lastError}>
+                                  <span
+                                    className="max-w-[420px] truncate text-rose-600"
+                                    title={member.session.lastError}
+                                  >
                                     {member.session.lastError}
                                   </span>
                                 ) : null}
@@ -342,13 +421,25 @@ export default function AccountPoolPage() {
                                 onClick={() => void probeOne(member)}
                                 disabled={busy === `probe:${member.accountId}`}
                               >
-                                {busy === `probe:${member.accountId}` ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+                                {busy === `probe:${member.accountId}` ? (
+                                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                                ) : null}
                                 体检
                               </Button>
                               <Button
                                 size="sm"
-                                variant={member.session.status === 'reauth_required' ? 'default' : 'outline'}
-                                onClick={() => setReauth({ platform: member.platform, accountId: member.accountId, name: member.displayName })}
+                                variant={
+                                  member.session.status === 'reauth_required'
+                                    ? 'default'
+                                    : 'outline'
+                                }
+                                onClick={() =>
+                                  setReauth({
+                                    platform: member.platform,
+                                    accountId: member.accountId,
+                                    name: member.displayName,
+                                  })
+                                }
                               >
                                 <QrCode className="mr-1 h-3.5 w-3.5" />
                                 {member.session.status === 'reauth_required' ? '重新登录' : '重扫'}
@@ -374,15 +465,18 @@ export default function AccountPoolPage() {
         <CardContent className="font-[weight:inherit] grid gap-3 p-4 text-label text-muted-foreground md:grid-cols-3">
           <div>
             <div className="font-medium text-foreground">怎么取号</div>
-            发布任务只写平台、不写账号时,按「优先级 → 会话健康 → 最久未用」自动取号;池里全失效会直接 409,不会硬发。
+            发布任务只写平台、不写账号时,按「优先级 → 会话健康 → 最久未用」自动取号;池里全失效会直接
+            409,不会硬发。
           </div>
           <div>
             <div className="font-medium text-foreground">怎么算活着</div>
-            用平台 adapter 的 verify_credentials 去创作者后台/鉴权接口,跳登录页或 401 才算失效 —— 不看"cookie 名还在不在"。
+            用平台 adapter 的 verify_credentials 去创作者后台/鉴权接口,跳登录页或 401 才算失效 ——
+            不看"cookie 名还在不在"。
           </div>
           <div>
             <div className="font-medium text-foreground">永久保活的边界</div>
-            平台会话有绝对有效期,本地无法让 cookie 永生;这里保证的是持续体检 + 当场告警 + 一键重登 + 自动回池,不让号静默死掉。
+            平台会话有绝对有效期,本地无法让 cookie 永生;这里保证的是持续体检 + 当场告警 + 一键重登 +
+            自动回池,不让号静默死掉。
           </div>
         </CardContent>
       </Card>

@@ -74,7 +74,7 @@ type MonitorView = 'panels' | 'wallboard'
  *   这里先按调用点覆写并留证据。
  */
 const TRIGGER_CLS =
-  'h-7 px-3 text-[12px] font-medium data-[state=active]:bg-cta data-[state=active]:text-cta-foreground'
+  'h-7 px-3 text-size-label font-medium data-[state=active]:bg-cta data-[state=active]:text-cta-foreground'
 
 /**
  * 两种呈现的切换器。刻意不自己占一行:由各视图的顶栏承载,复用共享 Tabs 档位
@@ -353,14 +353,14 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
             type="button"
             onClick={toggleNav}
             className={cn(
-              'sticky top-0 z-10 flex w-full items-center gap-2 bg-card/95 px-3 py-2.5 text-left text-[11px] font-medium text-muted-foreground backdrop-blur transition-colors hover:text-foreground',
+              'sticky top-0 z-10 flex w-full items-center gap-2 bg-card/95 px-3 py-2.5 text-left text-size-caption font-medium text-muted-foreground backdrop-blur transition-colors hover:text-foreground',
               !navOpen && 'justify-center px-0',
             )}
           >
             {navOpen ? (
               <>
                 <span className="truncate">监控面板</span>
-                <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums">
+                <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums">
                   {boards.length}
                 </span>
                 <ChevronsLeft className="ml-auto h-3.5 w-3.5 shrink-0" />
@@ -372,14 +372,14 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         </Tooltip>
         {navOpen &&
           (!config ? (
-            <div className="px-3 py-2 text-[11px] text-muted-foreground">配置加载中…</div>
+            <div className="px-3 py-2 text-size-caption text-muted-foreground">配置加载中…</div>
           ) : (
             groups.map((group) => {
               const groupBoards = boards.filter((d) => d.group === group)
               if (!groupBoards.length) return null
               return (
                 <div key={group} className="mb-2">
-                  <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                  <div className="px-3 pb-1 pt-2 text-size-badge font-semibold uppercase tracking-wider text-muted-foreground/80">
                     {group}
                   </div>
                   <div className="space-y-0.5 px-1.5">
@@ -425,7 +425,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               {dashboard ? stripBrandPrefix(dashboard.title) : '监控面板'}
             </h2>
             {dashboard && (
-              <span className="inline-flex h-4 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums text-muted-foreground">
+              <span className="inline-flex h-4 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
                 {filter.trim()
                   ? `${panels.length}/${dashboard.panels.length}`
                   : dashboard.panels.length}
@@ -440,7 +440,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="筛选面板…"
-                className="h-7 w-32 rounded-md border border-border bg-muted/50 pl-7 pr-2 text-[11px] text-foreground placeholder:text-muted-foreground focus:border-info/40 focus:outline-none"
+                className="h-7 w-32 rounded-md border border-border bg-muted/50 pl-7 pr-2 text-size-caption text-foreground placeholder:text-muted-foreground focus:border-info/40 focus:outline-none"
               />
             </div>
             <div className="flex h-7 items-center overflow-hidden rounded-md border border-border bg-muted/40">
@@ -450,7 +450,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                   type="button"
                   onClick={() => setRangeSec(r.seconds)}
                   className={cn(
-                    'h-full px-2 text-[11px] transition-colors',
+                    'h-full px-2 text-size-caption transition-colors',
                     rangeSec === r.seconds
                       ? 'bg-info/15 text-info-text'
                       : 'text-muted-foreground hover:text-foreground',
@@ -464,7 +464,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
               className={cn(
-                'flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] tabular-nums transition-colors',
+                'flex h-7 items-center gap-1 rounded-md border px-2 text-size-caption tabular-nums transition-colors',
                 autoRefresh
                   ? 'border-info/40 text-info-text'
                   : 'border-border text-muted-foreground hover:text-foreground',
@@ -480,12 +480,12 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               type="button"
               onClick={() => dashboard && void load(dashboard, rangeSec)}
               disabled={loading || !dashboard}
-              className="h-7 rounded-md border border-border px-2 text-[11px] text-foreground transition-colors hover:border-info/40 hover:text-info-text disabled:opacity-50"
+              className="h-7 rounded-md border border-border px-2 text-size-caption text-foreground transition-colors hover:border-info/40 hover:text-info-text disabled:opacity-50"
             >
               刷新
             </button>
             {updatedAt && (
-              <span className="text-[10px] tabular-nums text-muted-foreground">
+              <span className="text-size-badge tabular-nums text-muted-foreground">
                 更新于 {updatedAt.toLocaleTimeString('zh-CN', { hour12: false })}
               </span>
             )}
@@ -493,7 +493,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         </div>
 
         {pageError && (
-          <div className="border border-warning/25 bg-warning/5 px-4 py-1.5 text-[11px] text-warning-text">
+          <div className="border border-warning/25 bg-warning/5 px-4 py-1.5 text-size-caption text-warning-text">
             {pageError}
           </div>
         )}

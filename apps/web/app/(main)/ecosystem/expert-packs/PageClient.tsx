@@ -51,7 +51,7 @@ export default function ExpertPacksPageClient() {
                   {t(`bundles.${pack.titleKey}.desc`)}
                 </span>
                 <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-size-badge text-muted-foreground">
                     {t('packMembers', { count: pack.members.length })}
                   </span>
                   {pack.members.map((key) => (

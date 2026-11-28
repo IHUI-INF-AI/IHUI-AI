@@ -183,7 +183,7 @@ export function SkillMarketDialog({ open, onClose }: Props) {
                     ) : null}
                     {Array.isArray(skill.tags) && skill.tags.length > 0
                       ? skill.tags.map((tag) => (
-                          <Badge key={tag} variant="secondary" className="text-[10px]">
+                          <Badge key={tag} variant="secondary" className="text-size-badge">
                             {tag}
                           </Badge>
                         ))

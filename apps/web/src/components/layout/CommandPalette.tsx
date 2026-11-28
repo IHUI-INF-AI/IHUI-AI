@@ -173,7 +173,7 @@ export function CommandPalette({
               const offset = sections.slice(0, sIdx).reduce((acc, s) => acc + s.items.length, 0)
               return (
                 <div key={section.group ?? 'recent'}>
-                  <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">
+                  <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
                     {section.group === null ? (
                       <>
                         <History className="h-3 w-3" />
@@ -211,7 +211,7 @@ export function CommandPalette({
                           </div>
                         </div>
                         {item.shortcut && (
-                          <kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                             {item.shortcut}
                           </kbd>
                         )}

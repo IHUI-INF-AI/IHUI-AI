@@ -27,15 +27,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  X,
-  Keyboard,
-  ShieldAlert,
-  ShieldCheck,
-  History,
-  Hand,
-  SquareSlash,
-} from 'lucide-react'
+import { X, Keyboard, ShieldAlert, ShieldCheck, History, Hand, SquareSlash } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_OVERLAY_Z_CLASS, NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
@@ -128,7 +120,7 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
                       <kbd
                         className={cn(
                           'inline-flex min-w-[88px] items-center justify-center gap-1 rounded-md',
-                          'border border-stroke-subtle bg-muted/40 px-2 py-0.5 font-mono text-[11px] text-foreground',
+                          'border border-stroke-subtle bg-muted/40 px-2 py-0.5 font-mono text-size-caption text-foreground',
                         )}
                       >
                         {Icon ? <Icon className="h-3 w-3" aria-hidden="true" /> : null}
@@ -151,7 +143,7 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
             <kbd
               className={cn(
                 'inline-flex min-w-[88px] items-center justify-center gap-1 rounded-md',
-                'border border-stroke-subtle bg-muted/40 px-2 py-0.5 font-mono text-[11px] text-foreground',
+                'border border-stroke-subtle bg-muted/40 px-2 py-0.5 font-mono text-size-caption text-foreground',
               )}
             >
               Ctrl+/

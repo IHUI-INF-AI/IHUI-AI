@@ -232,7 +232,7 @@ export default function AiSkillDetailPage() {
             {skill.tags.map((tag: string) => (
               <span
                 key={tag}
-                className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground"
               >
                 {tag}
               </span>
@@ -330,7 +330,7 @@ export default function AiSkillDetailPage() {
                   >
                     {t(labelKey)}
                     {isMissing && (
-                      <span className="ml-1 text-[10px] text-destructive">
+                      <span className="ml-1 text-size-badge text-destructive">
                         *{t('invokeRequired')}
                       </span>
                     )}
@@ -444,7 +444,7 @@ export default function AiSkillDetailPage() {
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
               {t('result')}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
               {result.model && (
                 <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono">{result.model}</span>
               )}
@@ -511,7 +511,7 @@ function ResultContent({ result }: ResultContentProps) {
       /* keep raw */
     }
     return (
-      <pre className="thin-scroll max-h-[280px] overflow-auto rounded-md bg-muted/50 p-3 text-[11px] leading-relaxed">
+      <pre className="thin-scroll max-h-[280px] overflow-auto rounded-md bg-muted/50 p-3 text-size-caption leading-relaxed">
         {pretty}
       </pre>
     )
@@ -664,7 +664,7 @@ function RecommendationsSection({
         <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
           {t('relatedTitle')}
         </h2>
-        <p className="text-[11px] text-muted-foreground/70">{t('relatedHint')}</p>
+        <p className="text-size-caption text-muted-foreground/70">{t('relatedHint')}</p>
       </div>
       {isLoading ? (
         <div className="flex items-center gap-2 text-body text-muted-foreground">
@@ -693,7 +693,7 @@ function RecommendationsSection({
                   {rec.tags.slice(0, 3).map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                     >
                       {tag}
                     </span>
@@ -701,7 +701,7 @@ function RecommendationsSection({
                 </div>
               )}
               {rec.reason && (
-                <p className="text-[10px] leading-tight text-muted-foreground/60">
+                <p className="text-size-badge leading-tight text-muted-foreground/60">
                   {t('reason')} {rec.reason}
                 </p>
               )}

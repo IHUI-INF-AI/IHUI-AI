@@ -310,11 +310,11 @@ export default function KnowledgeCardsPage() {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate font-medium">{card.title}</span>
-          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
             {kindLabel(card.kind)}
           </span>
           {card.source === 'agent' && (
-            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
               {t('sourceAgent')}
             </span>
           )}

@@ -92,7 +92,7 @@ const RAW_STATE_CLASS: Record<RawTextReadout['state'], string> = {
 function Readout({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="text-[10px] uppercase text-muted-foreground">{label}</div>
+      <div className="text-size-badge uppercase text-muted-foreground">{label}</div>
       <div className="whitespace-nowrap text-label tabular-nums">{value}</div>
     </div>
   )
@@ -107,12 +107,12 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-label font-medium">{title}</span>
         <span
-          className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] ${RAW_STATE_CLASS[readout.state]}`}
+          className={`whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge ${RAW_STATE_CLASS[readout.state]}`}
         >
           {RAW_STATE_LABEL[readout.state]}
         </span>
         {readout.storedChars !== null && (
-          <span className="whitespace-nowrap text-[10px] text-muted-foreground tabular-nums">
+          <span className="whitespace-nowrap text-size-badge text-muted-foreground tabular-nums">
             库中 {numFmt.format(readout.storedChars)} 字符
             {readout.returnedChars !== null
               ? ` / 回显 ${numFmt.format(readout.returnedChars)}`
@@ -132,12 +132,12 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
       </div>
       {/* 两处截断是两件不同的事,必须分开说:库里的正文本身就不是全文 / 面板这一屏没显示全 */}
       {readout.writerTruncated && (
-        <p className="text-[10px] text-amber-600 dark:text-amber-400">
+        <p className="text-size-badge text-amber-600 dark:text-amber-400">
           写入侧已截断:库中原文尾部带截断标记,这份正文入库时就不是全文。
         </p>
       )}
       {readout.readSideCapped && (
-        <p className="text-[10px] text-amber-600 dark:text-amber-400">
+        <p className="text-size-badge text-amber-600 dark:text-amber-400">
           读取侧已截断:脱敏出口单次封顶 {numFmt.format(readout.readerCap)} 字符,超出部分不显示。
         </p>
       )}
@@ -270,11 +270,11 @@ export function LogDetailDialog({
               <div className="flex flex-wrap items-center gap-2 text-label font-medium">
                 metadata
                 {data.metadataState === 'unjudged' && (
-                  <span className="whitespace-nowrap rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] text-red-600 dark:text-red-400">
+                  <span className="whitespace-nowrap rounded-md bg-red-500/10 px-2 py-0.5 text-size-badge text-red-600 dark:text-red-400">
                     未判定:后端未取到该列
                   </span>
                 )}
-                <span className="whitespace-nowrap text-[10px] text-muted-foreground">
+                <span className="whitespace-nowrap text-size-badge text-muted-foreground">
                   凭据类键已整值剥除
                 </span>
               </div>

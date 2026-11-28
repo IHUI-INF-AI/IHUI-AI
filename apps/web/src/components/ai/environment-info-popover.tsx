@@ -175,7 +175,7 @@ function NoWorkspaceHint({ t }: { t: EnvT }) {
       className="px-3 py-4 text-center text-muted-foreground"
       data-testid="env-info-no-workspace"
     >
-      <p className="text-[13px]">{t('noWorkspace')}</p>
+      <p className="text-size-body-sm">{t('noWorkspace')}</p>
     </div>
   )
 }
@@ -183,12 +183,12 @@ function NoWorkspaceHint({ t }: { t: EnvT }) {
 function ErrorHint({ message, onRetry, t }: { message: string; onRetry: () => void; t: EnvT }) {
   return (
     <div className="px-3 py-3" data-testid="env-info-error">
-      <div className="text-[12px] font-medium text-destructive">{t('errorTitle')}</div>
-      <div className="mt-1 break-all text-[12px] text-muted-foreground">{message}</div>
+      <div className="text-size-label font-medium text-destructive">{t('errorTitle')}</div>
+      <div className="mt-1 break-all text-size-label text-muted-foreground">{message}</div>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-2 inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-foreground transition-colors hover:bg-accent"
+        className="mt-2 inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-size-label text-foreground transition-colors hover:bg-accent"
         data-testid="env-info-error-retry"
       >
         <RefreshCw className="h-3.5 w-3.5" aria-hidden />
@@ -224,7 +224,7 @@ function PopoverBody({
   if (!snapshot.isRepo) {
     return (
       <div className="px-3 py-4 text-center text-muted-foreground" data-testid="env-info-not-repo">
-        <p className="text-[13px]">{t('notRepo')}</p>
+        <p className="text-size-body-sm">{t('notRepo')}</p>
       </div>
     )
   }
@@ -304,7 +304,7 @@ function PopoverBody({
       />
       {localExpanded && (
         <div
-          className="space-y-1 bg-muted/30 px-3 py-1 text-[12px] text-muted-foreground"
+          className="space-y-1 bg-muted/30 px-3 py-1 text-size-label text-muted-foreground"
           data-testid="env-info-local-details"
         >
           <div className="flex items-center gap-1.5">
@@ -346,7 +346,7 @@ function PopoverBody({
       />
       {branchExpanded && (
         <div
-          className="space-y-0.5 bg-muted/30 px-3 py-1 text-[12px] text-muted-foreground"
+          className="space-y-0.5 bg-muted/30 px-3 py-1 text-size-label text-muted-foreground"
           data-testid="env-info-branch-details"
         >
           <div className="flex items-center gap-1.5 tabular-nums">
@@ -479,7 +479,9 @@ function LocalServersSection({
           <span className="flex h-4 w-4 shrink-0 items-center text-muted-foreground">
             <Server className="h-4 w-4" aria-hidden />
           </span>
-          <span className="flex-1 truncate text-[13px] text-foreground">{t('localServers')}</span>
+          <span className="flex-1 truncate text-size-body-sm text-foreground">
+            {t('localServers')}
+          </span>
           {expanded ? (
             <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           ) : (
@@ -497,7 +499,7 @@ function LocalServersSection({
       </div>
       {expanded && (
         <div
-          className="space-y-1 bg-muted/30 px-3 py-1.5 text-[12px] text-muted-foreground"
+          className="space-y-1 bg-muted/30 px-3 py-1.5 text-size-label text-muted-foreground"
           data-testid="env-info-local-servers-details"
         >
           {probing && servers === null ? (
@@ -563,8 +565,8 @@ function EnvRow({
   return (
     <div className={cn('flex h-8 items-center gap-2 px-3', className)} data-testid={testId}>
       <span className="flex h-4 w-4 shrink-0 items-center text-muted-foreground">{icon}</span>
-      <span className="flex-1 truncate text-[13px] text-foreground">{label}</span>
-      {right && <span className="flex shrink-0 items-center text-[13px]">{right}</span>}
+      <span className="flex-1 truncate text-size-body-sm text-foreground">{label}</span>
+      {right && <span className="flex shrink-0 items-center text-size-body-sm">{right}</span>}
     </div>
   )
 }
@@ -595,7 +597,7 @@ function ExpandableRow({
     >
       <span className="flex h-4 w-4 shrink-0 items-center text-muted-foreground">{icon}</span>
       <span
-        className={cn('flex-1 truncate text-[13px]', labelTestId && 'font-medium')}
+        className={cn('flex-1 truncate text-size-body-sm', labelTestId && 'font-medium')}
         data-testid={labelTestId}
       >
         {label}
@@ -635,8 +637,8 @@ function EnvActionRow({
   const inner = (
     <>
       <span className="flex h-4 w-4 shrink-0 items-center text-muted-foreground">{icon}</span>
-      <span className="flex-1 truncate text-[13px] text-foreground">{label}</span>
-      {right && <span className="flex shrink-0 items-center text-[13px]">{right}</span>}
+      <span className="flex-1 truncate text-size-body-sm text-foreground">{label}</span>
+      {right && <span className="flex shrink-0 items-center text-size-body-sm">{right}</span>}
     </>
   )
   if (href) {
@@ -687,7 +689,7 @@ function PullRequestRow({
         data-testid="env-info-row-pr"
       >
         <PlatformMark platform={platform} className={cn('h-4 w-4', prStateColor(pr.state))} />
-        <span className="flex-1 truncate text-[13px] text-foreground">
+        <span className="flex-1 truncate text-size-body-sm text-foreground">
           {pr.number ? `PR #${pr.number}` : t('pullRequest')}
           {pr.title ? `: ${truncate(pr.title, 26)}` : ''}
         </span>
@@ -703,7 +705,7 @@ function PullRequestRow({
         data-testid="env-info-row-pr"
       >
         <PlatformMark platform={platform} className="h-4 w-4" />
-        <span className="flex-1 truncate text-[13px]">{t('prNoRemote')}</span>
+        <span className="flex-1 truncate text-size-body-sm">{t('prNoRemote')}</span>
       </div>
     )
   }
@@ -717,7 +719,9 @@ function PullRequestRow({
         data-testid="env-info-connect-github"
       >
         <PlatformMark platform={platform} className="h-4 w-4" />
-        <span className="flex-1 truncate text-[13px] text-foreground">{t('prConnectHint')}</span>
+        <span className="flex-1 truncate text-size-body-sm text-foreground">
+          {t('prConnectHint')}
+        </span>
         <Settings2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
     )
@@ -730,7 +734,7 @@ function PullRequestRow({
         data-testid="env-info-row-pr"
       >
         <PlatformMark platform={platform} className="h-4 w-4" />
-        <span className="flex-1 truncate text-[13px]">{t('prUnavailable')}</span>
+        <span className="flex-1 truncate text-size-body-sm">{t('prUnavailable')}</span>
       </div>
     )
   }
@@ -741,7 +745,7 @@ function PullRequestRow({
       data-testid="env-info-row-pr-none"
     >
       <PlatformMark platform={platform} className="h-4 w-4" />
-      <span className="flex-1 truncate text-[13px]">{t('prNone')}</span>
+      <span className="flex-1 truncate text-size-body-sm">{t('prNone')}</span>
     </div>
   )
 }

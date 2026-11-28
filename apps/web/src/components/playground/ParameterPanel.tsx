@@ -126,7 +126,7 @@ export function ParameterPanel({
             disabled={disabled}
             className="h-8 text-label"
           />
-          <p className="text-[11px] text-muted-foreground">{t('apiKeyHint')}</p>
+          <p className="text-size-caption text-muted-foreground">{t('apiKeyHint')}</p>
         </div>
 
         {/* 模型选择 */}
@@ -173,7 +173,7 @@ export function ParameterPanel({
               className="h-8 text-label"
             />
           )}
-          {modelsError && <p className="text-[11px] text-destructive">{modelsError}</p>}
+          {modelsError && <p className="text-size-caption text-destructive">{modelsError}</p>}
         </div>
 
         {/* temperature */}

@@ -340,7 +340,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                               <span className="truncate text-label">
                                 {acc ? splitDisplayNameParts(acc.displayName).name : `#${aid}`}
                               </span>
-                              <span className="shrink-0 text-[10px] text-muted-foreground">
+                              <span className="shrink-0 text-size-badge text-muted-foreground">
                                 {acc?.platform ?? ''}
                               </span>
                             </div>
@@ -474,7 +474,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                     <span className="flex-1 truncate text-label">
                       {splitDisplayNameParts(a.displayName).name}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">{a.platform}</span>
+                    <span className="text-size-badge text-muted-foreground">{a.platform}</span>
                   </label>
                 )
               })

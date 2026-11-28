@@ -154,11 +154,11 @@ export default function AdminMemberBlacklistPage() {
                     {b.identifier}
                     {fingerprintVerdict(b).label ? (
                       <div className="mt-1 max-w-[260px] font-sans">
-                        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-700">
                           {fingerprintVerdict(b).label}
                         </span>
                         {fingerprintVerdict(b).note ? (
-                          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
+                          <p className="mt-0.5 text-size-badge leading-4 text-muted-foreground">
                             {fingerprintVerdict(b).note}
                           </p>
                         ) : null}

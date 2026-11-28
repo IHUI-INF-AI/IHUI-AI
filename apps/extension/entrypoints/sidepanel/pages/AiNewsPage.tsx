@@ -88,7 +88,7 @@ export default function AiNewsPage() {
                 {n.content ? (
                   <p className="m-0 text-xs text-muted-foreground line-clamp-2">{n.content}</p>
                 ) : null}
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+                <div className="mt-1.5 flex items-center justify-between text-size-caption text-muted-foreground gap-2">
                   <span className="truncate">{n.authorName || '—'}</span>
                   <span className="whitespace-nowrap">{fmtDate(n.publishTime)}</span>
                 </div>

@@ -66,7 +66,7 @@ export default function PricingPage() {
                   {t('page.pricing.open')} ↗
                 </button>
               </div>
-              <div className="text-[20px] font-semibold tabular-nums">
+              <div className="text-size-heading font-semibold tabular-nums">
                 ¥ {fmtPrice(l.price)}
                 <span className="text-xs font-normal text-muted-foreground ml-1">
                   {t('page.pricing.perMonth')}

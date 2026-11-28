@@ -87,8 +87,8 @@ export function WorkspacePicker() {
         <p
           className={
             failureIsTechnical(failure.kind)
-              ? 'mt-1 font-mono text-[11px] text-muted-foreground'
-              : 'mt-1 text-[11px] text-muted-foreground'
+              ? 'mt-1 font-mono text-size-caption text-muted-foreground'
+              : 'mt-1 text-size-caption text-muted-foreground'
           }
           data-testid="ext-workspace-failure"
         >

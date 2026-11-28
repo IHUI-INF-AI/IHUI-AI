@@ -214,7 +214,7 @@ export function PreviewViewSwitch({
         <Button
           size="xs"
           variant={mode === 'preview' ? 'secondary' : 'ghost'}
-          className="px-1.5 text-[10px]"
+          className="px-1.5 text-size-badge"
           aria-pressed={mode === 'preview'}
           data-testid="preview-view-preview"
           onClick={() => onModeChange('preview')}
@@ -225,7 +225,7 @@ export function PreviewViewSwitch({
         <Button
           size="xs"
           variant={mode === 'source' ? 'secondary' : 'ghost'}
-          className="px-1.5 text-[10px]"
+          className="px-1.5 text-size-badge"
           aria-pressed={mode === 'source'}
           disabled={sourceDisabled}
           aria-describedby={sourceDisabled ? reasonId : undefined}
@@ -241,7 +241,7 @@ export function PreviewViewSwitch({
           id={reasonId}
           role="note"
           data-testid="preview-view-source-reason"
-          className="max-w-[240px] text-right text-[10px] leading-tight text-muted-foreground"
+          className="max-w-[240px] text-right text-size-badge leading-tight text-muted-foreground"
         >
           {copy(source.reason)}
         </span>
@@ -303,7 +303,7 @@ export function PreviewSourceText({
     <div data-testid={testId} data-source-state="ready" className="overflow-hidden">
       {/* G-647:披露只认 shown<total(共用判据见 truncationDisclosed),布尔 truncated 不作 gating。 */}
       {truncationDisclosed(text.length, totalChars ?? text.length) && (
-        <p className="px-3 pt-1 text-[10px] leading-tight text-muted-foreground">
+        <p className="px-3 pt-1 text-size-badge leading-tight text-muted-foreground">
           {copy('previewSourceTruncated', { chars: maxChars })}
         </p>
       )}

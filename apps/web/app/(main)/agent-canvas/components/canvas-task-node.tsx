@@ -79,11 +79,13 @@ export function CanvasTaskNode({ data, selected }: NodeProps<Node<CanvasNodeData
         <StatusIcon status={data.status} />
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
-        <span className={cn('text-[10px] font-semibold uppercase tracking-wide', meta.accentText)}>
+        <span
+          className={cn('text-size-badge font-semibold uppercase tracking-wide', meta.accentText)}
+        >
           {meta.title}
         </span>
         {lastLog && (
-          <span className="max-w-[120px] truncate text-[10px] text-muted-foreground">
+          <span className="max-w-[120px] truncate text-size-badge text-muted-foreground">
             {lastLog.message}
           </span>
         )}

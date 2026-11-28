@@ -848,7 +848,7 @@ export function ScanLoginDialog({
                 {t('accounts.scanWithPhoneHint')}
               </p>
               <div className="flex items-center justify-center gap-2">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
                   {t('accounts.orDivider')}
                 </span>
               </div>
@@ -947,7 +947,7 @@ export function ScanLoginDialog({
                       {taskMessage}
                     </p>
                   )}
-                  <ol className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px]">
+                  <ol className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-size-caption">
                     {LOADING_STAGES.map((s, i) => {
                       const reached = i <= stageIndex
                       const current = i === stageIndex

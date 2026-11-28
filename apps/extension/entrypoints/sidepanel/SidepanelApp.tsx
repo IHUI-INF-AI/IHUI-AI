@@ -5,7 +5,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Bell, Bot, BookOpen, MessageCircle, Settings, User } from 'lucide-react'
 import { NavLink, Navigate, Outlet, Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { getProfile, getUnreadCount, logout, type AuthUser, type LoginResult } from '@ihui/api-client'
+import {
+  getProfile,
+  getUnreadCount,
+  logout,
+  type AuthUser,
+  type LoginResult,
+} from '@ihui/api-client'
 import { classifyRefreshFailureStatus } from '@ihui/shared/auth/auto-login-policy'
 import { PENDING_ROUTE_STORAGE_KEY } from '@ihui/shared/constants'
 import {
@@ -241,7 +247,10 @@ function SidepanelInner() {
   useEffect(() => {
     if (authed) return
     if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) return
-    const onChanged = (changes: { [key: string]: chrome.storage.StorageChange }, areaName: string) => {
+    const onChanged = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      areaName: string,
+    ) => {
       if (areaName !== 'local') return
       const v = changes[TOKEN_STORAGE_KEY]?.newValue
       if (typeof v !== 'string' || !v) return
@@ -346,7 +355,7 @@ function SidepanelInner() {
               >
                 <Bell size={16} className="shrink-0" aria-hidden />
                 {(serverUnread ?? unreadCount) > 0 ? (
-                  <span className="absolute -top-0.5 -right-1 min-w-3.5 h-3.5 px-1 rounded-md bg-destructive text-primary-foreground text-[9px] leading-3.5 text-center font-semibold">
+                  <span className="absolute -top-0.5 -right-1 min-w-3.5 h-3.5 px-1 rounded-md bg-destructive text-primary-foreground text-size-badge leading-3.5 text-center font-semibold">
                     {serverUnread ?? unreadCount}
                   </span>
                 ) : null}
@@ -381,7 +390,7 @@ function SidepanelInner() {
               key={tab.to}
               to={tab.to}
               className={({ isActive }: { isActive: boolean }) =>
-                `flex flex-col items-center gap-0.5 py-2.5 px-1 text-[11px] border-l-2 border-transparent no-underline ${
+                `flex flex-col items-center gap-0.5 py-2.5 px-1 text-size-caption border-l-2 border-transparent no-underline ${
                   isActive
                     ? 'text-primary border-l-brand-accent-deep bg-muted'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'

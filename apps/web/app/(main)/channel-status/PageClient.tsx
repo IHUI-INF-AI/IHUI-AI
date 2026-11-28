@@ -134,7 +134,7 @@ export default function ChannelStatusClient() {
                       <dd className="tabular-nums">{c.modelCount}</dd>
                     </div>
                   </dl>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-size-caption text-muted-foreground">
                     {t('lastChecked')} {relativeTime(c.lastCheckedAt)}
                   </p>
                 </CardContent>

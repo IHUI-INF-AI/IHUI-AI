@@ -30,7 +30,7 @@
 .wc-stat-value {
   display: block;
   font-size: var(--text-strong);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
   margin-top: var(--spacing-xs);
 }
@@ -40,7 +40,7 @@
 .wc-list-title {
   display: block;
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-sm);
 }
@@ -74,12 +74,12 @@
 .wc-item-amount.positive {
   color: var(--color-success);
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .wc-item-amount.negative {
   color: var(--color-destructive);
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .wc-empty,
 .wc-loading {
@@ -98,6 +98,6 @@
   color: var(--color-cta-foreground);
   border-radius: var(--radius-md);
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

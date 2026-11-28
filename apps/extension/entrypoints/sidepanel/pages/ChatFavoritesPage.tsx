@@ -99,7 +99,9 @@ export default function ChatFavoritesPage() {
               {f.summary ? (
                 <p className="m-0 mt-1 text-xs text-muted-foreground line-clamp-2">{f.summary}</p>
               ) : null}
-              <div className="mt-1.5 text-[11px] text-muted-foreground">{fmtDate(f.createdAt)}</div>
+              <div className="mt-1.5 text-size-caption text-muted-foreground">
+                {fmtDate(f.createdAt)}
+              </div>
             </CardContent>
           </Card>
         ))

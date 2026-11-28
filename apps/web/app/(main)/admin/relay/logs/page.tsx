@@ -355,13 +355,13 @@ export default function AdminRelayLogsPage() {
                     <td className="px-3 py-2">
                       <div className="text-label">{l.username ?? l.userId.slice(0, 8)}</div>
                       {l.email && (
-                        <div className="text-[10px] text-muted-foreground">{l.email}</div>
+                        <div className="text-size-badge text-muted-foreground">{l.email}</div>
                       )}
                     </td>
                     <td className="px-3 py-2 text-label">{l.model}</td>
                     <td className="px-3 py-2 text-right text-label tabular-nums">
                       {numFmt.format(l.totalTokens)}
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-size-badge text-muted-foreground">
                         {l.promptTokens}/{l.completionTokens}
                       </div>
                     </td>

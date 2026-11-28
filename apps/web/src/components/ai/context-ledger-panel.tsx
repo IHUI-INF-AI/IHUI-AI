@@ -47,19 +47,19 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
       className="mt-3 rounded-md border border-stroke-subtle bg-muted/20 p-2.5"
       data-testid="context-ledger"
     >
-      <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[11px]">
+      <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-size-caption">
         <span className="font-medium text-foreground" data-testid="context-ledger-round">
           第 {ledger.turnIndex} 轮
         </span>
         <span className="min-w-0 truncate text-muted-foreground">{ledger.model ?? '模型未知'}</span>
         <span
-          className="rounded-md bg-muted px-1 py-0.5 text-[10px] text-muted-foreground"
+          className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground"
           data-testid="context-ledger-tokenizer"
         >
           计量：{tokenizerLabel(ledger.tokenizer)}
         </span>
         {ledger.compacted ? (
-          <span className="rounded-md bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+          <span className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
             本轮已压缩
           </span>
         ) : null}
@@ -91,7 +91,7 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
           return (
             <div
               key={category}
-              className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[11px]"
+              className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-size-caption"
               data-testid={`context-ledger-category-${category}`}
               data-category={category}
               data-token={usage ? usage.tokens : 0}
@@ -115,7 +115,7 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
       </div>
 
       <p
-        className="mt-1.5 text-[10px] leading-relaxed text-muted-foreground"
+        className="mt-1.5 text-size-badge leading-relaxed text-muted-foreground"
         data-testid="context-ledger-identity"
       >
         已用 {formatTokenCount(ledger.usedTokens)} + 剩余 {formatTokenCount(freeSpace)} + 预留{' '}
@@ -169,7 +169,7 @@ export function ContextLedgerPanel({
   if (!conversationId) {
     return (
       <p
-        className="mt-3 text-[11px] text-muted-foreground"
+        className="mt-3 text-size-caption text-muted-foreground"
         data-testid="context-ledger-unavailable"
       >
         服务端账本不可得，以下为客户端估算。
@@ -179,7 +179,10 @@ export function ContextLedgerPanel({
 
   if (loading && !shown) {
     return (
-      <p className="mt-3 text-[11px] text-muted-foreground" data-testid="context-ledger-loading">
+      <p
+        className="mt-3 text-size-caption text-muted-foreground"
+        data-testid="context-ledger-loading"
+      >
         正在读取服务端账本…
       </p>
     )
@@ -188,7 +191,7 @@ export function ContextLedgerPanel({
   if (!shown) {
     return (
       <p
-        className="mt-3 text-[11px] text-muted-foreground"
+        className="mt-3 text-size-caption text-muted-foreground"
         data-testid="context-ledger-unavailable"
       >
         服务端账本不可得，以下为客户端估算。{error ? '（查询失败已静默处理）' : ''}
@@ -206,7 +209,7 @@ export function ContextLedgerPanel({
   return (
     <div data-testid="context-ledger-panel">
       {selected ? (
-        <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
+        <div className="mt-2 flex items-center justify-between text-size-badge text-muted-foreground">
           <span>正在回看第 {selected.turnIndex} 轮账本</span>
           <button
             type="button"
@@ -222,7 +225,7 @@ export function ContextLedgerPanel({
       <ContextLedgerBreakdown ledger={shown} />
 
       {items.length > 0 ? (
-        <details className="mt-2 rounded-md bg-muted/30 px-2 py-1.5 text-[11px]">
+        <details className="mt-2 rounded-md bg-muted/30 px-2 py-1.5 text-size-caption">
           <summary
             className="cursor-pointer select-none text-muted-foreground"
             data-testid="context-ledger-history-toggle"
@@ -239,7 +242,7 @@ export function ContextLedgerPanel({
                   onClick={() => select(item)}
                   aria-pressed={active}
                   className={cn(
-                    'flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[10px] transition-colors hover:bg-accent',
+                    'flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-size-badge transition-colors hover:bg-accent',
                     active && 'bg-accent text-accent-foreground',
                   )}
                   data-testid={`context-ledger-history-row-${item.id}`}

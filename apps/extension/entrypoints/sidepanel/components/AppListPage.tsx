@@ -91,7 +91,7 @@ export function AppListPage({ titleKey, items }: AppListPageProps) {
                 </span>
                 <span className="text-sm font-medium flex-1 truncate">{t(item.titleKey)}</span>
                 {item.badge ? (
-                  <span className="min-w-4 h-4 px-1 bg-destructive text-primary-foreground text-[10px] font-semibold rounded-md inline-flex items-center justify-center leading-none">
+                  <span className="min-w-4 h-4 px-1 bg-destructive text-primary-foreground text-size-badge font-semibold rounded-md inline-flex items-center justify-center leading-none">
                     {item.badge}
                   </span>
                 ) : null}
@@ -100,7 +100,7 @@ export function AppListPage({ titleKey, items }: AppListPageProps) {
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span
-                          className="text-[10px] text-muted-foreground shrink-0"
+                          className="text-size-badge text-muted-foreground shrink-0"
                           aria-label={t('apps.openInWeb')}
                         >
                           ↗
@@ -111,7 +111,7 @@ export function AppListPage({ titleKey, items }: AppListPageProps) {
                   </TooltipProvider>
                 ) : null}
                 {item.comingSoon ? (
-                  <span className="text-[10px] text-muted-foreground shrink-0">
+                  <span className="text-size-badge text-muted-foreground shrink-0">
                     {t('apps.comingSoon')}
                   </span>
                 ) : null}

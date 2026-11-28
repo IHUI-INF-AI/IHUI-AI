@@ -264,7 +264,7 @@ export function RollbackPreviewBadge({ state }: { state: RollbackPreviewState })
     <span
       data-testid={style.testId}
 
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium leading-4 ${style.chip}`}
+      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-size-badge font-medium leading-4 ${style.chip}`}
     >
       <Icon className="h-3 w-3" />
       <span>{t(style.key)}</span>
@@ -467,7 +467,7 @@ function ToolArtifactMountBlock({
     <div className="rounded-md border border-stroke-subtle bg-muted/20 px-2 py-1.5">
       <div className="flex items-center gap-1.5">
         <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-        <span className="text-[10px] font-medium text-muted-foreground">
+        <span className="text-size-badge font-medium text-muted-foreground">
           {t('toolOutputArtifact')}
           {originalChars ? ` · ${originalChars} chars` : ''}
         </span>
@@ -476,7 +476,7 @@ function ToolArtifactMountBlock({
           data-testid="tool-artifact-preview"
           disabled={busy !== 'idle'}
           onClick={handlePreview}
-          className="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-60"
+          className="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-60"
         >
           {busy === 'loading' ? (
             <Loader2 className="h-3 w-3 animate-spin" />
@@ -490,7 +490,7 @@ function ToolArtifactMountBlock({
           data-testid="tool-artifact-open"
           disabled={busy !== 'idle'}
           onClick={handleOpen}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-primary/5 disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-primary/5 disabled:opacity-60"
         >
           <ExternalLink className="h-3 w-3" />
           {t('toolOutputOpen')}
@@ -499,7 +499,7 @@ function ToolArtifactMountBlock({
       {expanded && (
         <pre
           data-testid="tool-artifact-preview-body"
-          className="mt-1 max-h-[320px] overflow-auto rounded-md bg-background/60 p-2 text-[11px] leading-relaxed whitespace-pre-wrap break-all"
+          className="mt-1 max-h-[320px] overflow-auto rounded-md bg-background/60 p-2 text-size-caption leading-relaxed whitespace-pre-wrap break-all"
         >
           {preview}
         </pre>
@@ -512,13 +512,13 @@ function ToolArtifactMountBlock({
               data-testid="tool-artifact-more"
               disabled={busy !== 'idle'}
               onClick={handleMore}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-60"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-60"
             >
               {busy === 'fetching' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
               {t('toolOutputMore')}
             </button>
           )}
-          <p className="text-[10px] text-muted-foreground/70">
+          <p className="text-size-badge text-muted-foreground/70">
             {failed
               ? t('toolOutputOpenFailed')
               : nextOffset > 0
@@ -548,7 +548,9 @@ function CitationsBlock({ citations }: { citations: string[] }) {
   return (
     <div>
       <div className="mb-0.5 flex items-center gap-1">
-        <p className="text-[10px] font-medium text-muted-foreground/70">{t('citationsTitle')}</p>
+        <p className="text-size-badge font-medium text-muted-foreground/70">
+          {t('citationsTitle')}
+        </p>
         {hasMore && (
           <ActivitySourcesButton count={citations.length} onClick={() => setShowAll(true)} />
         )}
@@ -557,7 +559,7 @@ function CitationsBlock({ citations }: { citations: string[] }) {
         {shown.map((c) => {
           const url = c.match(CITATION_URL_RE)?.[0]
           const chipCls =
-            'rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] leading-4 text-amber-700 dark:text-amber-400'
+            'rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
           return url ? (
             <Tooltip key={c} content={url}>
               <a
@@ -598,12 +600,12 @@ function ArtifactPathCard({
 
   return (
     <div>
-      <p className="mb-0.5 text-[10px] font-medium text-muted-foreground/70">
+      <p className="mb-0.5 text-size-badge font-medium text-muted-foreground/70">
         {t('chartGenerated')}
       </p>
       <div className="rounded-md border border-stroke-subtle bg-muted/30 p-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1.5 text-[10px] font-medium text-foreground/80">
+          <span className="flex min-w-0 items-center gap-1.5 text-size-badge font-medium text-foreground/80">
             <BarChart3 className="h-3.5 w-3.5 shrink-0 text-primary" />
             <span className="truncate">{fileName}</span>
           </span>
@@ -611,17 +613,17 @@ function ArtifactPathCard({
             type="button"
             onClick={() => void copy(filePath)}
             data-testid="tool-call-copy-path"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background/80 px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-background/80 px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
           >
             {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
             <span>{copied ? t('pathCopied') : t('copyPath')}</span>
           </button>
         </div>
-        <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground/70">
+        <p className="mt-1 truncate font-mono text-size-badge text-muted-foreground/70">
           <span className="mr-1 text-muted-foreground/50">{t('filePathLabel')}:</span>
           {filePath}
         </p>
-        <p className="mt-1 text-[10px] leading-4 text-muted-foreground/60">
+        <p className="mt-1 text-size-badge leading-4 text-muted-foreground/60">
           {failed ? t('chartPreviewFailed') : t('chartPreviewHint')}
         </p>
       </div>
@@ -674,7 +676,7 @@ function ChartArtifactBlock({
 
   return (
     <div>
-      <p className="mb-0.5 text-[10px] font-medium text-muted-foreground/70">
+      <p className="mb-0.5 text-size-badge font-medium text-muted-foreground/70">
         {t('chartGenerated')}
       </p>
       <div className="overflow-hidden rounded-md border border-stroke-subtle bg-white">
@@ -863,11 +865,11 @@ function PresentedFilesBlock({ files }: { files: PresentedFileEntry[] }) {
           >
             <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-mono text-[11px]">
+              <span className="block truncate font-mono text-size-caption">
                 {fileMentionBasename(file.path)}
               </span>
               {file.description ? (
-                <span className="block truncate text-[10px] text-muted-foreground">
+                <span className="block truncate text-size-badge text-muted-foreground">
                   {file.description}
                 </span>
               ) : null}
@@ -1431,7 +1433,7 @@ function PendingTaskBlock({
         <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
         <span className="font-medium text-muted-foreground">{t('pendingTaskTitle')}</span>
         {checkedAt && (
-          <span className="text-[11px] text-muted-foreground/50">
+          <span className="text-size-caption text-muted-foreground/50">
             {checking ? t('pendingAutoChecking') : t('pendingAutoChecked')}
           </span>
         )}
@@ -1440,14 +1442,14 @@ function PendingTaskBlock({
         {t('pendingTaskSubmitted', { tool: toolLabel })}
       </p>
       <div className="flex items-center gap-1.5">
-        <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+        <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-caption text-muted-foreground">
           {taskId}
         </code>
         <button
           type="button"
           onClick={onRefresh}
           disabled={checking}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-[11px] text-primary hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-size-caption text-primary hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {checking ? (
             <>
@@ -1460,10 +1462,10 @@ function PendingTaskBlock({
         </button>
       </div>
       {pollStatus === 'stopped' && (
-        <p className="text-[11px] text-muted-foreground/60">{t('pendingStopped')}</p>
+        <p className="text-size-caption text-muted-foreground/60">{t('pendingStopped')}</p>
       )}
       {pollStatus === 'failed' && (
-        <p className="text-[11px] text-amber-600">{t('pendingFailed')}</p>
+        <p className="text-size-caption text-amber-600">{t('pendingFailed')}</p>
       )}
     </div>
   )
@@ -1510,7 +1512,7 @@ function SummaryResultBlock({ data }: { data: NonNullable<ToolCallCardProps['sum
               </li>
             ))}
             {data.sources.length > 5 && (
-              <li className="text-[11px] text-muted-foreground">
+              <li className="text-size-caption text-muted-foreground">
                 {t('moreItems', { count: data.sources.length - 5 })}
               </li>
             )}
@@ -2026,7 +2028,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
             <button
               type="button"
               onClick={handleOpenInWorkPanel}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background/80 px-2 py-1 text-[10px] hover:bg-muted/40"
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background/80 px-2 py-1 text-size-badge hover:bg-muted/40"
             >
               <ExternalLink className="h-3 w-3" />
               <span>{t('openInWorkPanel')}</span>

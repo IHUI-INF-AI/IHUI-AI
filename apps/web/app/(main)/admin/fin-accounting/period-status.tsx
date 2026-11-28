@@ -51,7 +51,7 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
           ))}
         </select>
         {d && (
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className="text-size-caption text-muted-foreground tabular-nums">
             {t('currentPeriodLabel')} {d.currentPeriod} · {t('startPeriodLabel')} {d.startPeriod}
           </span>
         )}

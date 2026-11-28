@@ -135,7 +135,7 @@ export default function ImageGenPage() {
       {current && currentUrls.length > 0 ? (
         <Card className="rounded-lg border-border shadow-none">
           <CardContent className="p-3 flex flex-col gap-2 min-[640px]:p-3">
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-size-caption text-muted-foreground">
               {current.status} · {current.taskId.slice(0, 8)}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -177,7 +177,7 @@ export default function ImageGenPage() {
                     <Palette size={16} className="text-muted-foreground" aria-hidden />
                   </div>
                 )}
-                <div className="flex-1 min-w-0 text-[11px] text-muted-foreground truncate">
+                <div className="flex-1 min-w-0 text-size-caption text-muted-foreground truncate">
                   {h.status} · {fmtDate(h.createdAt || h.updatedAt)}
                 </div>
               </div>

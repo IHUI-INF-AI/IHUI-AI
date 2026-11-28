@@ -337,7 +337,7 @@ export default function MediaTasksPage() {
                     : 'border-stroke-subtle hover:bg-muted/40',
                 )}
               >
-                <p className="text-[11px] text-muted-foreground">{c.label}</p>
+                <p className="text-size-caption text-muted-foreground">{c.label}</p>
                 <p
                   className={cn(
                     'mt-1 flex items-center gap-1 text-heading font-bold tabular-nums',
@@ -367,7 +367,7 @@ export default function MediaTasksPage() {
                   type="button"
                   onClick={() => switchFilter(setKindFilter)(kind)}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors',
+                    'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-caption transition-colors',
                     kindFilter === kind
                       ? 'border-stroke-selected bg-primary/10 text-primary'
                       : 'border-stroke-subtle text-muted-foreground hover:bg-muted/40',
@@ -502,23 +502,23 @@ export default function MediaTasksPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <MediaKindBadge kind={task.kind} t={t} />
                           <MediaTaskStatusBadge status={task.status} t={t} />
-                          <span className="font-mono text-[11px] text-muted-foreground">
+                          <span className="font-mono text-size-caption text-muted-foreground">
                             {task.tool}
                           </span>
-                          <span className="text-[11px] text-muted-foreground/60">
+                          <span className="text-size-caption text-muted-foreground/60">
                             {fmt(task.created_at)}
                           </span>
                           <div className="ml-auto flex items-center gap-1.5">
                             {hasResult && (
                               <>
-                                <span className="inline-flex items-center gap-1 text-[10px] text-green-600">
+                                <span className="inline-flex items-center gap-1 text-size-badge text-green-600">
                                   <PlayCircle className="h-3 w-3" />
                                   {t('playable')}
                                 </span>
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-6 px-1.5 text-[10px]"
+                                  className="h-6 px-1.5 text-size-badge"
                                   asChild
                                 >
                                   <a href={url} download target="_blank" rel="noreferrer">
@@ -532,7 +532,7 @@ export default function MediaTasksPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-6 px-1.5 text-[10px]"
+                                className="h-6 px-1.5 text-size-badge"
                                 disabled={cancelling === task.task_id}
                                 onClick={() => cancelTask(task.task_id)}
                               >
@@ -548,7 +548,7 @@ export default function MediaTasksPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 px-1.5 text-[10px] text-muted-foreground hover:text-destructive"
+                                className="h-6 px-1.5 text-size-badge text-muted-foreground hover:text-destructive"
                                 disabled={deleting === task.task_id}
                                 onClick={() => deleteTask(task.task_id)}
                                 aria-label={t('delete')}
@@ -569,7 +569,7 @@ export default function MediaTasksPage() {
                           </p>
                         )}
                         {task.task_id && (
-                          <code className="block truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                          <code className="block truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground">
                             {t('taskId')}: {task.task_id}
                           </code>
                         )}
@@ -590,7 +590,7 @@ export default function MediaTasksPage() {
                 <Button
                   variant="outline"
                   size="xs"
-                  className="px-2 text-[11px]"
+                  className="px-2 text-size-caption"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
@@ -601,7 +601,7 @@ export default function MediaTasksPage() {
                 <Button
                   variant="outline"
                   size="xs"
-                  className="px-2 text-[11px]"
+                  className="px-2 text-size-caption"
                   disabled={page >= pages}
                   onClick={() => setPage((p) => Math.min(pages, p + 1))}
                 >

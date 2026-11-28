@@ -201,7 +201,7 @@ export function WorkspacePermissionDialog({
                     <div className="flex items-center gap-2">
                       <span className="text-body font-medium">{tierText.title}</span>
                       {opt.risk === 'high' && (
-                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400">
                           {t('highRisk')}
                         </span>
                       )}
@@ -414,7 +414,7 @@ function RulesEditor({
             >
               <span
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                  'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                   rule.decision === 'allow'
                     ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                     : 'bg-destructive/10 text-destructive',
@@ -422,12 +422,12 @@ function RulesEditor({
               >
                 {rule.decision === 'allow' ? t('decision.allow') : t('decision.deny')}
               </span>
-              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                 {t(RULE_TYPE_KEY[rule.ruleType] ?? 'ruleType.unknown')}
               </span>
               <span className="min-w-0 flex-1 truncate font-mono">{rule.pattern}</span>
               {rule.builtin && (
-                <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                   {t('builtin')}
                 </span>
               )}

@@ -139,10 +139,10 @@ export function BrowserCheckpointNotice() {
       <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-amber-500" />
       <div className="min-w-0 flex-1">
         <p className="text-label font-medium">{t('checkpointChatTitle')}</p>
-        <p className="mt-0.5 text-[11px] leading-relaxed opacity-80">
+        <p className="mt-0.5 text-size-caption leading-relaxed opacity-80">
           {t('checkpointChatBody', { label: first.checkpoint.label })}
         </p>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] opacity-70">
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-size-badge opacity-70">
           {first.timed_out && <span>{t('checkpointChatTimeout')}</span>}
           {rows.length > 1 && <span>{t('checkpointChatMore', { count: rows.length - 1 })}</span>}
         </div>
@@ -150,7 +150,7 @@ export function BrowserCheckpointNotice() {
       <button
         type="button"
         onClick={onHandle}
-        className="mt-0.5 inline-flex flex-none items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/15 px-2 py-1 text-[11px] font-medium text-amber-900 transition-colors hover:bg-amber-500/25 dark:text-amber-50"
+        className="mt-0.5 inline-flex flex-none items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/15 px-2 py-1 text-size-caption font-medium text-amber-900 transition-colors hover:bg-amber-500/25 dark:text-amber-50"
       >
         {t('checkpointChatAction')}
         <ArrowUpRight className="h-3 w-3" />

@@ -46,7 +46,7 @@ export const ResourceBudget = React.memo(function ResourceBudget({
         data-testid={testId ?? 'resource-budget-block'}
         aria-label={`Current usage: ${safeUsed} / ${safeTotal} ${label}`}
       >
-        <div className="flex items-center justify-between gap-1.5 text-[10px] text-muted-foreground/70">
+        <div className="flex items-center justify-between gap-1.5 text-size-badge text-muted-foreground/70">
           <span className="inline-flex items-center gap-0.5">
             <Icon
               className={cn(
@@ -73,7 +73,7 @@ export const ResourceBudget = React.memo(function ResourceBudget({
             />
           </div>
           <div
-            className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded-md bg-popover px-2 py-1 text-[10px] text-popover-foreground opacity-0 shadow-elevation-md transition-opacity group-hover/budget:opacity-100"
+            className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded-md bg-popover px-2 py-1 text-size-badge text-popover-foreground opacity-0 shadow-elevation-md transition-opacity group-hover/budget:opacity-100"
             role="tooltip"
             aria-hidden
             data-testid="resource-budget-tooltip"
@@ -88,7 +88,7 @@ export const ResourceBudget = React.memo(function ResourceBudget({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 text-[10px] text-muted-foreground/60',
+        'inline-flex items-center gap-1 text-size-badge text-muted-foreground/60',
         className,
       )}
       data-testid={testId ?? 'resource-budget-inline'}

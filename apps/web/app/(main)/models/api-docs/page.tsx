@@ -96,8 +96,8 @@ export default async function ApiDocsPage() {
                       <span
                         className={
                           e.method === 'GET'
-                            ? 'inline-flex items-center rounded bg-blue-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-blue-600 dark:text-blue-400'
-                            : 'inline-flex items-center rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-600 dark:text-emerald-400'
+                            ? 'inline-flex items-center rounded bg-blue-500/10 px-1.5 py-0.5 font-mono text-size-badge font-semibold text-blue-600 dark:text-blue-400'
+                            : 'inline-flex items-center rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-size-badge font-semibold text-emerald-600 dark:text-emerald-400'
                         }
                       >
                         {e.method}

@@ -36,7 +36,11 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
   const t = useTranslations('hrGap') as unknown as T
 
   if (rows.length === 0) {
-    return <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">{t('expMyEmpty')}</p>
+    return (
+      <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
+        {t('expMyEmpty')}
+      </p>
+    )
   }
 
   return (
@@ -64,7 +68,9 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
                 {t('expRejectReason')}:{reject.comment}
               </p>
             ) : null}
-            {r.note ? <p className="mt-1 text-[11px] text-muted-foreground">{r.note}</p> : null}
+            {r.note ? (
+              <p className="mt-1 text-size-caption text-muted-foreground">{r.note}</p>
+            ) : null}
           </div>
         )
       })}

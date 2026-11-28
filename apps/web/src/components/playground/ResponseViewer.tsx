@@ -160,7 +160,7 @@ export function ResponseViewer({
                   </Button>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-size-caption text-muted-foreground">
                 {t('apiKeyShownAs')}{' '}
                 <code className="rounded bg-muted px-1 py-0.5">{maskedKey}</code>
               </p>
@@ -222,10 +222,10 @@ export function ResponseViewer({
                         </Button>
                       </div>
                     </div>
-                    <p className="line-clamp-2 text-[11px] text-muted-foreground">
+                    <p className="line-clamp-2 text-size-caption text-muted-foreground">
                       {item.response.content.slice(0, 120) || t('emptyResponse')}
                     </p>
-                    <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-3 text-size-caption text-muted-foreground">
                       <span>{item.response.totalTokens} tokens</span>
                       <span>{item.response.latencyMs}ms</span>
                       <span>
@@ -259,7 +259,7 @@ function StatChip({ icon, label, value }: StatChipProps) {
     <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2 py-1.5">
       <span className="text-muted-foreground">{icon}</span>
       <div className="flex flex-col">
-        <span className="text-[10px] leading-none text-muted-foreground">{label}</span>
+        <span className="text-size-badge leading-none text-muted-foreground">{label}</span>
         <span className="text-label font-medium tabular-nums">{value}</span>
       </div>
     </div>

@@ -84,11 +84,11 @@ export function SnapshotSourceCard({
       {guideNeeded ? (
         <div className="rounded-md bg-primary/5 px-2 py-1" data-snapshot-guide="first-run">
           <p className="text-label font-medium text-primary">{t('firstRunGuideTitle')}</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{t('firstRunGuideBody')}</p>
+          <p className="mt-0.5 text-size-caption text-muted-foreground">{t('firstRunGuideBody')}</p>
         </div>
       ) : null}
       {view.hintKey ? (
-        <p className="text-[11px] text-destructive" data-snapshot-hint={view.hintKey}>
+        <p className="text-size-caption text-destructive" data-snapshot-hint={view.hintKey}>
           {t(view.hintKey)}
         </p>
       ) : null}
@@ -97,7 +97,7 @@ export function SnapshotSourceCard({
           type="button"
           onClick={onToggle}
           data-action={view.actionKey}
-          className="self-start rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="self-start rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {t(view.actionKey)}
         </button>
@@ -163,7 +163,7 @@ export function QueueCommandCard({
             return (
               <p
                 className={cn(
-                  'text-[11px]',
+                  'text-size-caption',
                   undo.tone === 'success'
                     ? 'text-emerald-600 dark:text-emerald-500'
                     : undo.tone === 'danger'

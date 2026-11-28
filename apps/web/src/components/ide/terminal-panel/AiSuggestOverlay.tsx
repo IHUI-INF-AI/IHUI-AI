@@ -33,7 +33,7 @@ export function AiSuggestOverlay({
       <div className="flex items-center justify-between bg-muted/40 px-2.5 py-1.5">
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3 w-3 text-muted-foreground" />
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('terminalPanel.aiSuggestTitle')}
           </span>
         </div>
@@ -65,7 +65,7 @@ export function AiSuggestOverlay({
         {error ? (
           <div className="px-2.5 py-3 text-center text-label text-destructive">
             {error}
-            <div className="mt-1 text-[10px] text-muted-foreground">
+            <div className="mt-1 text-size-badge text-muted-foreground">
               {t('terminalPanel.aiServiceUnavailable')}
             </div>
           </div>
@@ -88,12 +88,12 @@ export function AiSuggestOverlay({
               >
                 <div className="flex items-center justify-between gap-2">
                   <code className="truncate font-mono text-foreground">{s.command}</code>
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                  <span className="shrink-0 text-size-badge text-muted-foreground">
                     {Math.round(s.confidence * 100)}%
                   </span>
                 </div>
                 {s.description && (
-                  <span className="text-[10px] text-muted-foreground">{s.description}</span>
+                  <span className="text-size-badge text-muted-foreground">{s.description}</span>
                 )}
               </button>
             </Tooltip>

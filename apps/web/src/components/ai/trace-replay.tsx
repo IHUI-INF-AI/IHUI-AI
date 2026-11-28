@@ -107,7 +107,7 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
       <div className="flex items-center gap-1.5">
         <Route className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden />
         <span className="text-label font-medium text-muted-foreground">{t('title')}</span>
-        <span className="text-[10px] tabular-nums text-muted-foreground/60">
+        <span className="text-size-badge tabular-nums text-muted-foreground/60">
           {t('stepCounter', { current: pb.cursor + 1, total })}
         </span>
         <span className="flex-1" />

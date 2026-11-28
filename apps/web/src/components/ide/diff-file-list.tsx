@@ -192,7 +192,7 @@ export function DiffFileList({
     <div className="flex flex-col gap-1">
       {showReview && diffFiles.length > 0 && (
         <div
-          className="flex items-center gap-1.5 px-2 py-1 text-[11px] text-muted-foreground"
+          className="flex items-center gap-1.5 px-2 py-1 text-size-caption text-muted-foreground"
           data-testid="diff-review-summary"
         >
           <Eye className="h-3 w-3 shrink-0" aria-hidden />
@@ -233,7 +233,7 @@ export function DiffFileList({
           <div key={key} className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1 px-2 py-0.5 text-muted-foreground">
               <span className="font-medium">{t(labelKey)}</span>
-              <span className="rounded bg-muted px-2 py-0.5 text-[10px]">{files.length}</span>
+              <span className="rounded bg-muted px-2 py-0.5 text-size-badge">{files.length}</span>
             </div>
             {files.map((file) => (
               <FileRow
@@ -424,7 +424,7 @@ function FileRow({
       <Icon className={cn('h-3.5 w-3.5 shrink-0', getFileColor(file.filename))} />
       <div className="flex min-w-0 flex-col">
         <span className="truncate">{file.filename.split('/').pop()}</span>
-        {dir && <span className="truncate text-[10px] text-muted-foreground/50">{dir}</span>}
+        {dir && <span className="truncate text-size-badge text-muted-foreground/50">{dir}</span>}
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {showActions && (

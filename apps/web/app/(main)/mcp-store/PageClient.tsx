@@ -604,7 +604,7 @@ function DirectoryCard({
             )}
             {entry.review_status && <ReviewBadge status={entry.review_status} />}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span className="inline-flex items-center gap-0.5">
               <Plug className="h-3 w-3" />
               {t('transport')}: {entry.transport}

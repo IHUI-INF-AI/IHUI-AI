@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * gen-ui 管理台（POC）
  *
@@ -11,7 +15,18 @@
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Eye, ExternalLink, Loader2, RefreshCw, Table2, Trash2, Upload, Wand2 } from 'lucide-react'
+import {
+  BookOpen,
+  CheckCircle2,
+  Eye,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  Table2,
+  Trash2,
+  Upload,
+  Wand2,
+} from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
@@ -23,6 +38,7 @@ import {
   getSpecEventAudit,
   reconcileSpecEvent,
   recordSpecEvent,
+  verifySpecEventExportPackage,
 } from '@/gen-ui/spec/events'
 import { useSpecDrift } from '@/gen-ui/spec/use-spec-drift'
 import { specAiEditPath, specPagePath, specPreviewPath } from '@/gen-ui/spec/links'
@@ -69,9 +85,7 @@ const SPEC_SOURCE_LABEL: Record<PageSpecSource, string> = {
 function formatMetaTime(value?: string): string {
   if (!value) return '时间未记录'
   const date = new Date(value)
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
 }
 
 const TEXTAREA_CLASS =
@@ -145,6 +159,10 @@ export default function GenUiConsolePage() {
   const [selected, setSelected] = React.useState('')
   const [auditFilter, setAuditFilter] = React.useState('')
   const [auditReconciling, setAuditReconciling] = React.useState(false)
+  const [auditVerify, setAuditVerify] = React.useState<{
+    status: 'idle' | 'checking' | 'valid' | 'invalid'
+    message: string
+  }>({ status: 'idle', message: '' })
   const [driftOverride, setDriftOverride] = React.useState(false)
   React.useEffect(() => {
     setDriftOverride(false)
@@ -240,6 +258,32 @@ export default function GenUiConsolePage() {
     }
   }
 
+  const verifyAuditExport = async (file: File) => {
+    setAuditVerify({ status: 'checking', message: '校验中…' })
+    try {
+      const text = await file.text()
+      let pkg: unknown
+      try {
+        pkg = JSON.parse(text)
+      } catch {
+        setAuditVerify({ status: 'invalid', message: 'JSON 解析失败，不是合法导出包' })
+        return
+      }
+      const result = await verifySpecEventExportPackage(pkg)
+      setAuditVerify({
+        status: result.valid ? 'valid' : 'invalid',
+        message: result.valid
+          ? `导出包校验通过（sha256 ${result.computedHash?.slice(0, 12) ?? ''}…）`
+          : `导出包校验失败：${result.reason}`,
+      })
+    } catch (error) {
+      setAuditVerify({
+        status: 'invalid',
+        message: `校验请求失败：${error instanceof Error ? error.message : String(error)}`,
+      })
+    }
+  }
+
   /** 回滚确认前读当前生产版，用来展示目标版本与线上的真实差异 */
   const liveSpecQuery = useQuery({
     queryKey: ['gen-ui', 'published-spec', selected],
@@ -255,14 +299,15 @@ export default function GenUiConsolePage() {
   const tablesQuery = useQuery({
     queryKey: ['gen-ui', 'gen-tables'],
     queryFn: () =>
-      apiOrThrow<{ list: GenTableRow[]; total: number }>('/api/gen-table/tables?page=1&pageSize=50'),
+      apiOrThrow<{ list: GenTableRow[]; total: number }>(
+        '/api/gen-table/tables?page=1&pageSize=50',
+      ),
     enabled: importOpen,
   })
 
   const detailQuery = useQuery({
     queryKey: ['gen-ui', 'gen-table', importTableId],
-    queryFn: () =>
-      apiOrThrow<GenTableDetail>(`/api/gen-table/tables/${importTableId}`),
+    queryFn: () => apiOrThrow<GenTableDetail>(`/api/gen-table/tables/${importTableId}`),
     enabled: importOpen && importTableId !== null,
   })
 
@@ -343,7 +388,7 @@ export default function GenUiConsolePage() {
     return diffSpecs(liveSpecQuery.data.spec, pendingRollback.spec)
   }, [pendingRollback, liveSpecQuery.data])
 
-  const drift = useSpecDrift(validation?.ok ? validation.spec ?? null : null)
+  const drift = useSpecDrift(validation?.ok ? (validation.spec ?? null) : null)
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ['gen-ui', 'specs'] })
@@ -599,12 +644,35 @@ export default function GenUiConsolePage() {
         <div>
           <h1 className="text-title font-semibold">生成式 UI 管理台（POC）</h1>
           <p className="text-body text-muted-foreground">
-            spec 存在 system_configs：<code className="font-mono text-xs">admin_page_spec.&lt;id&gt;</code>（生产）与{' '}
-            <code className="font-mono text-xs">_draft</code>（草稿）。保存前强制校验，非法 spec 不会落库。
+            spec 存在 system_configs：
+            <code className="font-mono text-xs">admin_page_spec.&lt;id&gt;</code>（生产）与{' '}
+            <code className="font-mono text-xs">_draft</code>（草稿）。保存前强制校验，非法 spec
+            不会落库。
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => window.open('/admin/gen-ui/ai', '_blank', 'noopener,noreferrer')}>
+          <Button
+            variant="outline"
+            data-testid="gen-ui-ledger-overview-link"
+            onClick={() =>
+              window.open('/admin/gen-ui/audit-ledger', '_blank', 'noopener,noreferrer')
+            }
+          >
+            <BookOpen className="mr-1 h-4 w-4" />
+            账本总览
+          </Button>
+          <Button
+            variant="outline"
+            data-testid="gen-ui-drift-patrol-link"
+            onClick={() => window.open('/admin/gen-ui/drift', '_blank', 'noopener,noreferrer')}
+          >
+            <Table2 className="mr-1 h-4 w-4" />
+            表结构巡检
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => window.open('/admin/gen-ui/ai', '_blank', 'noopener,noreferrer')}
+          >
             <Wand2 className="mr-1 h-4 w-4" />
             AI 生成
           </Button>
@@ -627,8 +695,7 @@ export default function GenUiConsolePage() {
         <div className="space-y-3 rounded-lg border border-dashed border-stroke-field bg-muted/20 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-sm font-medium">
-              <Table2 className="h-4 w-4" />
-              从 gen_table 导入（生成 gen.&lt;表名&gt; 草稿）
+              <Table2 className="h-4 w-4" />从 gen_table 导入（生成 gen.&lt;表名&gt; 草稿）
             </div>
             <span className="text-xs text-muted-foreground">
               能力指向 /api/gen-data/&lt;表名&gt;，表未导入时接口返回 404
@@ -703,7 +770,7 @@ export default function GenUiConsolePage() {
                 <span className="text-xs font-medium">
                   字段元数据（{detailQuery.data.columns.length} 列，可改字典与可见性）
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-size-caption text-muted-foreground">
                   改完立即保存；表结构本身仍以数据库为准
                 </span>
               </div>
@@ -719,20 +786,21 @@ export default function GenUiConsolePage() {
                   />
                   只读保护（禁止新建/编辑/删除）
                 </label>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-size-caption text-muted-foreground">
                   开启后重新生成只生成列表能力；直接写接口返回 403；不改物理表结构
                 </span>
               </div>
               {saveReadOnly.isSuccess && saveReadOnly.data && (
                 <div
                   data-testid="gen-ui-readonly-save-status"
-                  className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-[11px] text-primary"
+                  className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
                 >
-                  只读保护已{saveReadOnly.data.readOnly ? '开启' : '关闭'}：{saveReadOnly.data.tableName}
+                  只读保护已{saveReadOnly.data.readOnly ? '开启' : '关闭'}：
+                  {saveReadOnly.data.tableName}
                 </div>
               )}
               {saveReadOnly.isError && (
-                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
+                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
                   保存只读保护失败：{saveReadOnly.error.message}
                 </div>
               )}
@@ -752,23 +820,24 @@ export default function GenUiConsolePage() {
                   <tbody>
                     {detailQuery.data.columns.map((column) => {
                       const dictType = column.dictType ?? ''
-                      const known = dictTypesQuery.data?.some(
-                        (item) => item.dictType === dictType,
-                      )
+                      const known = dictTypesQuery.data?.some((item) => item.dictType === dictType)
                       return (
-                        <tr key={column.columnId} className="border-b border-stroke-field/60 last:border-0">
+                        <tr
+                          key={column.columnId}
+                          className="border-b border-stroke-field/60 last:border-0"
+                        >
                           <td className="px-2 py-1.5 align-top">
-                            <div className="font-mono text-[11px]">{column.columnName}</div>
+                            <div className="font-mono text-size-caption">{column.columnName}</div>
                             {column.columnComment && (
-                              <div className="mt-0.5 max-w-[180px] truncate text-[11px] text-muted-foreground">
+                              <div className="mt-0.5 max-w-[180px] truncate text-size-caption text-muted-foreground">
                                 {column.columnComment}
                               </div>
                             )}
                           </td>
-                          <td className="px-2 py-1.5 align-top font-mono text-[11px] text-muted-foreground">
+                          <td className="px-2 py-1.5 align-top font-mono text-size-caption text-muted-foreground">
                             {column.columnType}
                           </td>
-                          <td className="max-w-[190px] truncate px-2 py-1.5 align-top font-mono text-[11px] text-muted-foreground">
+                          <td className="max-w-[190px] truncate px-2 py-1.5 align-top font-mono text-size-caption text-muted-foreground">
                             {column.columnDefault || '—'}
                           </td>
                           <td className="px-2 py-1.5 align-top">
@@ -815,7 +884,7 @@ export default function GenUiConsolePage() {
               {saveColumn.isSuccess && saveColumn.variables && (
                 <div
                   data-testid="gen-ui-column-save-status"
-                  className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-[11px] text-primary"
+                  className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
                 >
                   字段设置已保存：{saveColumn.variables.columnName}（
                   {Object.entries(saveColumn.variables.patch)
@@ -825,12 +894,12 @@ export default function GenUiConsolePage() {
                 </div>
               )}
               {saveColumn.isError && (
-                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
+                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
                   保存字段失败：{saveColumn.error.message}
                 </div>
               )}
               {dictTypesQuery.isError && (
-                <div className="text-[11px] text-destructive">
+                <div className="text-size-caption text-destructive">
                   字典类型读取失败：{dictTypesQuery.error.message}
                 </div>
               )}
@@ -845,17 +914,19 @@ export default function GenUiConsolePage() {
                   type="button"
                   onClick={() => void auditQuery.refetch()}
                   disabled={auditQuery.isFetching}
-                  className="inline-flex items-center gap-1 rounded-md border border-stroke-field px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >
                   <RefreshCw className={cn('h-3 w-3', auditQuery.isFetching && 'animate-spin')} />
                   刷新
                 </button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
-                来自全局 audit_logs：记录 {auditQuery.data?.tableName ?? detailQuery.data?.table.tableName ?? ''} 的 POST/PATCH/DELETE，参数只展示字段名，不展示值。
+              <p className="text-size-caption text-muted-foreground">
+                来自全局 audit_logs：记录{' '}
+                {auditQuery.data?.tableName ?? detailQuery.data?.table.tableName ?? ''} 的
+                POST/PATCH/DELETE，参数只展示字段名，不展示值。
               </p>
               {auditQuery.isLoading ? (
-                <div className="flex items-center text-[11px] text-muted-foreground">
+                <div className="flex items-center text-size-caption text-muted-foreground">
                   <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                   读取审计记录…
                 </div>
@@ -883,42 +954,38 @@ export default function GenUiConsolePage() {
                                 ? '删除'
                                 : row.action
                         const ok =
-                          row.statusCode !== null &&
-                          row.statusCode >= 200 &&
-                          row.statusCode < 300
+                          row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
                         return (
                           <tr
                             key={row.id}
                             className="border-b border-stroke-field/60 last:border-0"
                           >
-                            <td className="whitespace-nowrap px-2 py-1.5 text-[11px] text-muted-foreground">
+                            <td className="whitespace-nowrap px-2 py-1.5 text-size-caption text-muted-foreground">
                               {new Date(row.createdAt).toLocaleString('zh-CN', {
                                 hour12: false,
                               })}
                             </td>
                             <td className="px-2 py-1.5">
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                              <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption">
                                 {actionLabel}
                               </span>
                             </td>
-                            <td className="px-2 py-1.5 font-mono text-[11px] text-muted-foreground">
+                            <td className="px-2 py-1.5 font-mono text-size-caption text-muted-foreground">
                               {row.resourceId ?? '—'}
                             </td>
-                            <td className="px-2 py-1.5 text-[11px]">{row.actor}</td>
+                            <td className="px-2 py-1.5 text-size-caption">{row.actor}</td>
                             <td className="px-2 py-1.5">
                               <span
                                 className={cn(
-                                  'text-[11px]',
+                                  'text-size-caption',
                                   ok ? 'text-primary' : 'text-destructive',
                                 )}
                               >
                                 {row.statusCode ?? '—'}
                               </span>
                             </td>
-                            <td className="max-w-[240px] truncate px-2 py-1.5 text-[11px] text-muted-foreground">
-                              {row.changedFields.length > 0
-                                ? row.changedFields.join('、')
-                                : '—'}
+                            <td className="max-w-[240px] truncate px-2 py-1.5 text-size-caption text-muted-foreground">
+                              {row.changedFields.length > 0 ? row.changedFields.join('、') : '—'}
                             </td>
                           </tr>
                         )
@@ -926,12 +993,14 @@ export default function GenUiConsolePage() {
                     </tbody>
                   </table>
                   {auditQuery.data.list.length === 0 && (
-                    <div className="py-2 text-[11px] text-muted-foreground">暂无写操作记录</div>
+                    <div className="py-2 text-size-caption text-muted-foreground">
+                      暂无写操作记录
+                    </div>
                   )}
                 </div>
               ) : null}
               {auditQuery.isError && (
-                <div className="text-[11px] text-destructive">
+                <div className="text-size-caption text-destructive">
                   审计记录读取失败：{auditQuery.error.message}
                 </div>
               )}
@@ -946,14 +1015,17 @@ export default function GenUiConsolePage() {
                   <span>{generated.page.spec.columns.length} 列</span>
                   <span>{generated.page.spec.form.fields.length} 表单字段</span>
                   <span>{generated.page.spec.filters.length} 筛选</span>
-                  <span data-testid="gen-ui-generated-actions">{generated.page.spec.actions.length} 动作</span>
+                  <span data-testid="gen-ui-generated-actions">
+                    {generated.page.spec.actions.length} 动作
+                  </span>
                 </div>
                 <div className="text-muted-foreground">
                   跳过列：
-                  {generated.page.skipped.map((item) => `${item.column}(${item.reason})`).join('、') ||
-                    '无'}
+                  {generated.page.skipped
+                    .map((item) => `${item.column}(${item.reason})`)
+                    .join('、') || '无'}
                 </div>
-                <div className="font-mono text-[11px] text-muted-foreground">
+                <div className="font-mono text-size-caption text-muted-foreground">
                   {generated.page.capabilities.map((capability) => capability.id).join(' · ')}
                 </div>
                 {generatedCheck && (
@@ -965,7 +1037,8 @@ export default function GenUiConsolePage() {
                         : 'border-destructive/40 bg-destructive/10 text-destructive',
                     )}
                   >
-                    校验{generatedCheck.ok ? '通过' : '未通过'} · 错误 {generatedCheck.errors.length}
+                    校验{generatedCheck.ok ? '通过' : '未通过'} · 错误{' '}
+                    {generatedCheck.errors.length}
                     ，警告 {generatedCheck.warnings.length}
                     {generatedCheck.errors[0] ? ` · ${generatedCheck.errors[0]}` : ''}
                   </div>
@@ -999,7 +1072,8 @@ export default function GenUiConsolePage() {
             </div>
           ) : ids.length === 0 ? (
             <div className="px-3 py-6 text-xs text-muted-foreground">
-              还没有任何页面 spec。可先用脚本或接口写入 <code className="font-mono">admin_page_spec.*</code>。
+              还没有任何页面 spec。可先用脚本或接口写入{' '}
+              <code className="font-mono">admin_page_spec.*</code>。
             </div>
           ) : (
             <ul className="divide-y divide-stroke-field">
@@ -1017,7 +1091,7 @@ export default function GenUiConsolePage() {
                     >
                       <span className="truncate font-mono text-xs">{id}</span>
                       {hasDraft && (
-                        <span className="rounded-full border border-dashed border-primary/50 px-1.5 py-0.5 text-[10px] text-primary">
+                        <span className="rounded-full border border-dashed border-primary/50 px-1.5 py-0.5 text-size-badge text-primary">
                           草稿
                         </span>
                       )}
@@ -1037,14 +1111,16 @@ export default function GenUiConsolePage() {
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">{pageSpecKey(selected)}</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {pageSpecKey(selected)}
+                </span>
                 {draftRow && (
-                  <span className="rounded-full border border-dashed border-primary/50 px-2 py-0.5 text-[10px] text-primary">
+                  <span className="rounded-full border border-dashed border-primary/50 px-2 py-0.5 text-size-badge text-primary">
                     有草稿
                   </span>
                 )}
                 {!publishedRow && (
-                  <span className="rounded-full border border-stroke-field px-2 py-0.5 text-[10px] text-muted-foreground">
+                  <span className="rounded-full border border-stroke-field px-2 py-0.5 text-size-badge text-muted-foreground">
                     尚未发布
                   </span>
                 )}
@@ -1114,7 +1190,7 @@ export default function GenUiConsolePage() {
                 </Button>
               </div>
 
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-size-caption text-muted-foreground">
                 固定地址：<code className="font-mono">{specPagePath(selected)}</code>
                 {publishedRow ? '（已发布）' : '（尚未发布，打开会显示空态）'}
               </p>
@@ -1144,7 +1220,8 @@ export default function GenUiConsolePage() {
                     <span>错误 {validation.errors.length}</span>
                     <span>警告 {validation.warnings.length}</span>
                     <span>
-                      {validation.spec?.columns.length ?? 0} 列 / {validation.spec?.filters.length ?? 0} 筛选 /{' '}
+                      {validation.spec?.columns.length ?? 0} 列 /{' '}
+                      {validation.spec?.filters.length ?? 0} 筛选 /{' '}
                       {validation.spec?.form.fields.length ?? 0} 表单字段
                     </span>
                   </div>
@@ -1230,7 +1307,7 @@ export default function GenUiConsolePage() {
                     </ul>
                   )}
                   {drift.report.overridable && (
-                    <label className="mt-2 flex items-start gap-2 text-[11px] text-amber-800">
+                    <label className="mt-2 flex items-start gap-2 text-size-caption text-amber-800">
                       <input
                         type="checkbox"
                         className="mt-0.5"
@@ -1264,12 +1341,12 @@ export default function GenUiConsolePage() {
                         value={auditFilter}
                         onChange={(event) => setAuditFilter(event.target.value)}
                         placeholder="筛选操作者/动作/指令"
-                        className="w-40 rounded border border-stroke-field bg-background px-2 py-1 text-[11px] outline-none focus:border-primary"
+                        className="w-40 rounded border border-stroke-field bg-background px-2 py-1 text-size-caption outline-none focus:border-primary"
                       />
                       <button
                         type="button"
                         data-testid="gen-ui-audit-export"
-                        className="rounded border border-stroke-field px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted disabled:opacity-50"
+                        className="rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
                         disabled={!specEventsQuery.data}
                         onClick={exportSpecEvents}
                       >
@@ -1278,12 +1355,50 @@ export default function GenUiConsolePage() {
                       <button
                         type="button"
                         data-testid="gen-ui-audit-export-all"
-                        className="rounded border border-stroke-field px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted"
+                        className="rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
                         onClick={() => void exportAllAuditEvents()}
                       >
                         导出全部
                       </button>
-                      <span className="text-[11px] text-muted-foreground">
+                      <label className="cursor-pointer rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
+                        <input
+                          data-testid="gen-ui-audit-verify-import"
+                          type="file"
+                          accept="application/json,.json"
+                          className="sr-only"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0]
+                            event.target.value = ''
+                            if (file) void verifyAuditExport(file)
+                          }}
+                        />
+                        校验导出包
+                      </label>
+                      <a
+                        data-testid="gen-ui-public-verify-link"
+                        href="/gen-ui-audit-verify"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
+                      >
+                        公开验签页
+                      </a>
+                      {auditVerify.status !== 'idle' && (
+                        <span
+                          data-testid="gen-ui-audit-verify-status"
+                          className={cn(
+                            'text-size-caption',
+                            auditVerify.status === 'valid'
+                              ? 'text-emerald-700'
+                              : auditVerify.status === 'invalid'
+                                ? 'text-red-600'
+                                : 'text-muted-foreground',
+                          )}
+                        >
+                          {auditVerify.message}
+                        </span>
+                      )}
+                      <span className="text-size-caption text-muted-foreground">
                         服务端追加 · 操作者取登录会话 · 与生产内容 sha256 绑定 · HMAC 签名
                       </span>
                     </div>
@@ -1292,7 +1407,7 @@ export default function GenUiConsolePage() {
                     <div
                       data-testid="gen-ui-audit-integrity"
                       className={cn(
-                        'rounded-md border px-2 py-1.5 text-[11px]',
+                        'rounded-md border px-2 py-1.5 text-size-caption',
                         specEventsQuery.data.integrity.status === 'ok'
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                           : [
@@ -1300,6 +1415,11 @@ export default function GenUiConsolePage() {
                                 'signature_invalid',
                                 'signature_missing',
                                 'anchor_mismatch',
+                                'ledger_missing',
+                                'ledger_corrupt',
+                                'ledger_ahead',
+                                'ledger_behind',
+                                'ledger_mismatch',
                               ].includes(specEventsQuery.data.integrity.status)
                             ? 'border-red-200 bg-red-50 text-red-700'
                             : 'border-amber-200 bg-amber-50 text-amber-700',
@@ -1313,6 +1433,11 @@ export default function GenUiConsolePage() {
                                 'signature_invalid',
                                 'signature_missing',
                                 'anchor_mismatch',
+                                'ledger_missing',
+                                'ledger_corrupt',
+                                'ledger_ahead',
+                                'ledger_behind',
+                                'ledger_mismatch',
                               ].includes(specEventsQuery.data.integrity.status)
                             ? '审计异常'
                             : '审计需复核'}
@@ -1331,7 +1456,7 @@ export default function GenUiConsolePage() {
                     <button
                       type="button"
                       data-testid="gen-ui-audit-reconcile"
-                      className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                      className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                       disabled={auditReconciling}
                       onClick={() => void reconcileAudit()}
                     >
@@ -1339,9 +1464,9 @@ export default function GenUiConsolePage() {
                     </button>
                   ) : null}
                   {specEventsQuery.isLoading ? (
-                    <p className="text-[11px] text-muted-foreground">读取审计事件…</p>
+                    <p className="text-size-caption text-muted-foreground">读取审计事件…</p>
                   ) : specEventsQuery.isError ? (
-                    <p className="text-[11px] text-destructive">
+                    <p className="text-size-caption text-destructive">
                       审计读取失败：{specEventsQuery.error.message}
                     </p>
                   ) : specEventsQuery.data ? (
@@ -1351,10 +1476,12 @@ export default function GenUiConsolePage() {
                           <li
                             key={event.version}
                             data-testid={`gen-ui-audit-entry-${event.version}`}
-                            className="rounded-md border border-stroke-field/70 px-2 py-1.5 text-[11px]"
+                            className="rounded-md border border-stroke-field/70 px-2 py-1.5 text-size-caption"
                           >
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="font-mono text-muted-foreground">#{event.version}</span>
+                              <span className="font-mono text-muted-foreground">
+                                #{event.version}
+                              </span>
                               <span className="font-medium">
                                 {event.action === 'rollback'
                                   ? '回滚'
@@ -1362,12 +1489,12 @@ export default function GenUiConsolePage() {
                                     ? '补记'
                                     : '发布'}
                               </span>
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                              <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                                 {SPEC_SOURCE_LABEL[event.source]}
                               </span>
                               <span
                                 className={cn(
-                                  'rounded px-1.5 py-0.5 text-[10px]',
+                                  'rounded px-1.5 py-0.5 text-size-badge',
                                   event.signature
                                     ? 'bg-emerald-50 text-emerald-700'
                                     : 'bg-muted text-muted-foreground',
@@ -1387,17 +1514,19 @@ export default function GenUiConsolePage() {
                                 {event.instruction || event.note}
                               </div>
                             )}
-                            <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                            <div className="mt-0.5 font-mono text-size-badge text-muted-foreground">
                               内容哈希 {event.specHash.slice(0, 12)}… · {event.specBytes} B
                             </div>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-[11px] text-muted-foreground">没有匹配的审计事件。</p>
+                      <p className="text-size-caption text-muted-foreground">
+                        没有匹配的审计事件。
+                      </p>
                     )
                   ) : (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-size-caption text-muted-foreground">
                       还没有服务端事件；下一次发布/回滚会写入。
                     </p>
                   )}
@@ -1412,14 +1541,14 @@ export default function GenUiConsolePage() {
                   <span className="text-xs font-medium">
                     版本历史{historyQuery.data ? `（${historyQuery.data.entries.length}）` : ''}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-size-caption text-muted-foreground">
                     发布/回滚覆盖生产前自动归档，最多保留 20 版
                   </span>
                 </div>
                 {publishedRow && (
                   <div
                     data-testid="gen-ui-current-meta"
-                    className="space-y-0.5 rounded-md bg-muted/40 px-2 py-1.5 text-[11px]"
+                    className="space-y-0.5 rounded-md bg-muted/40 px-2 py-1.5 text-size-caption"
                   >
                     {metaQuery.isLoading ? (
                       <div className="text-muted-foreground">读取当前生产版来源…</div>
@@ -1451,7 +1580,7 @@ export default function GenUiConsolePage() {
                   </div>
                 )}
                 {historyQuery.isLoading ? (
-                  <div className="flex items-center text-[11px] text-muted-foreground">
+                  <div className="flex items-center text-size-caption text-muted-foreground">
                     <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                     读取历史…
                   </div>
@@ -1466,15 +1595,15 @@ export default function GenUiConsolePage() {
                           className="space-y-1 rounded-md border border-stroke-field/70 px-2 py-1.5"
                         >
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="font-mono text-[11px] text-muted-foreground">
+                            <span className="font-mono text-size-caption text-muted-foreground">
                               v{entry.version}
                             </span>
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-size-caption text-muted-foreground">
                               {entry.savedAt
                                 ? new Date(entry.savedAt).toLocaleString('zh-CN', { hour12: false })
                                 : '时间未知'}
                             </span>
-                            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                            <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                               {entry.action === 'rollback' ? '被回滚覆盖' : '被发布覆盖'}
                             </span>
                             <button
@@ -1486,7 +1615,7 @@ export default function GenUiConsolePage() {
                                 setError(null)
                               }}
                               disabled={busy}
-                              className="ml-auto rounded-md border border-stroke-field px-2 py-1 text-[11px] text-primary hover:bg-primary/5 disabled:opacity-50"
+                              className="ml-auto rounded-md border border-stroke-field px-2 py-1 text-size-caption text-primary hover:bg-primary/5 disabled:opacity-50"
                             >
                               回滚
                             </button>
@@ -1496,13 +1625,12 @@ export default function GenUiConsolePage() {
                           </div>
                           <div
                             data-testid={`gen-ui-history-meta-${entry.version}`}
-                            className="space-y-0.5 text-[11px] text-muted-foreground"
+                            className="space-y-0.5 text-size-caption text-muted-foreground"
                           >
                             {entry.meta ? (
                               <>
                                 <div>
-                                  来源：{SPEC_SOURCE_LABEL[entry.meta.source]} ·{' '}
-                                  {entry.meta.actor}
+                                  来源：{SPEC_SOURCE_LABEL[entry.meta.source]} · {entry.meta.actor}
                                   {entry.meta.model ? ` · 模型 ${entry.meta.model}` : ''}
                                 </div>
                                 {entry.meta.instruction && (
@@ -1521,17 +1649,19 @@ export default function GenUiConsolePage() {
                     })}
                   </ul>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">
-                    {publishedRow ? '还没有历史版本；下次发布覆盖前会归档当前生产版。' : '尚未发布，没有历史版本。'}
+                  <p className="text-size-caption text-muted-foreground">
+                    {publishedRow
+                      ? '还没有历史版本；下次发布覆盖前会归档当前生产版。'
+                      : '尚未发布，没有历史版本。'}
                   </p>
                 )}
                 {historyQuery.isError && (
-                  <p className="text-[11px] text-destructive">
+                  <p className="text-size-caption text-destructive">
                     历史读取失败：{historyQuery.error.message}
                   </p>
                 )}
                 {historyQuery.data && historyQuery.data.errors.length > 0 && (
-                  <p className="text-[11px] text-destructive">
+                  <p className="text-size-caption text-destructive">
                     {historyQuery.data.errors.slice(0, 3).join('；')}
                   </p>
                 )}
@@ -1540,12 +1670,15 @@ export default function GenUiConsolePage() {
                     data-testid="gen-ui-history-confirm-panel"
                     className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-2"
                   >
-                    <p className="text-[11px]">
+                    <p className="text-size-caption">
                       确认回滚到 v{pendingRollback.version}「
                       {pendingRollback.spec.title?.fallback || pendingRollback.spec.id}
                       」？当前生产版会先写入历史，草稿会被这个版本覆盖。
                     </p>
-                    <div data-testid="gen-ui-history-confirm-meta" className="text-[11px] text-muted-foreground">
+                    <div
+                      data-testid="gen-ui-history-confirm-meta"
+                      className="text-size-caption text-muted-foreground"
+                    >
                       {pendingRollback.meta ? (
                         <>
                           目标版本来源：{SPEC_SOURCE_LABEL[pendingRollback.meta.source]} ·{' '}
@@ -1554,7 +1687,10 @@ export default function GenUiConsolePage() {
                             ? ` · 模型 ${pendingRollback.meta.model}`
                             : ''}
                           {pendingRollback.meta.instruction && (
-                            <span className="block truncate" title={pendingRollback.meta.instruction}>
+                            <span
+                              className="block truncate"
+                              title={pendingRollback.meta.instruction}
+                            >
                               指令：{pendingRollback.meta.instruction}
                             </span>
                           )}
@@ -1565,7 +1701,7 @@ export default function GenUiConsolePage() {
                     </div>
                     <div
                       data-testid="gen-ui-history-confirm-diff"
-                      className="space-y-1 rounded-md border border-stroke-field/70 bg-background/60 p-2 text-[11px]"
+                      className="space-y-1 rounded-md border border-stroke-field/70 bg-background/60 p-2 text-size-caption"
                     >
                       {liveSpecQuery.isLoading ? (
                         <p className="flex items-center text-muted-foreground">
@@ -1625,3 +1761,4 @@ export default function GenUiConsolePage() {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

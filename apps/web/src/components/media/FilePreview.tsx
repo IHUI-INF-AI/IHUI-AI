@@ -628,7 +628,7 @@ function ImagePreview({
       {/* 控件条:多图才给翻页;缩放与保存/复制是图片专属,G-856 起 video 项不渲染
           (对位上游 !activeItemIsVideo 才给下载 —— 不给出注定失败的复制/缩放路径)。 */}
       <div
-        className="flex flex-wrap items-center gap-1 px-1 py-1 text-[11px] text-muted-foreground"
+        className="flex flex-wrap items-center gap-1 px-1 py-1 text-size-caption text-muted-foreground"
         data-image-toolbar="true"
       >
         {total > 1 ? (

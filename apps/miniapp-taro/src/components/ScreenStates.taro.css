@@ -65,7 +65,7 @@
 /* 标题字号/行高由 tsx 内联消费 taroType.strong(与 RN 端 rnType.strong 同出 TYPE_STEPS
    单一源,15px / 30rpx / 22px);本表保留颜色 / 对齐 / 字重(两端同为 600)。 */
 .ihui-state-title {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-muted-foreground);
   text-align: center;
 }
@@ -90,7 +90,7 @@
 
 .ihui-state-btn-text {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-primary-foreground);
 }
 

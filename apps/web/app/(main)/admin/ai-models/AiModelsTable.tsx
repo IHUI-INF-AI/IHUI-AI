@@ -88,7 +88,7 @@ function RuntimeCell({
             })}
           </span>
         </div>
-        <div className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1 whitespace-nowrap text-size-caption text-muted-foreground">
           <span>{t('telemetry.cellRates', { qps, tps })}</span>
           {metric.errors > 0 && (
             <span className="text-danger-text">
@@ -209,7 +209,7 @@ export function AiModelsTable({
                       {item.name}
                     </button>
                     {(nameCounts.get(item.name) ?? 0) > 1 && (
-                      <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                      <div className="mt-0.5 font-mono text-size-caption text-muted-foreground">
                         {endpointHost(item.baseUrl)}
                       </div>
                     )}
@@ -248,7 +248,7 @@ export function AiModelsTable({
                             {badges.map((badge) => (
                               <span
                                 key={badge.text}
-                                className={`rounded border px-1 py-0 text-[10px] ${badge.tone}`}
+                                className={`rounded border px-1 py-0 text-size-badge ${badge.tone}`}
                               >
                                 {badge.text}
                               </span>
@@ -265,14 +265,14 @@ export function AiModelsTable({
                       <span>{item.providerCode}</span>
                       {item.isRelayProvider && (
                         <Tooltip content={t('providerRelayHint')}>
-                          <span className="cursor-help whitespace-nowrap rounded border border-violet-200 bg-violet-50 px-1 py-0.5 font-sans text-[10px] font-medium leading-4 text-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-300">
+                          <span className="cursor-help whitespace-nowrap rounded border border-violet-200 bg-violet-50 px-1 py-0.5 font-sans text-size-badge font-medium leading-4 text-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-300">
                             {t('providerRelay')}
                           </span>
                         </Tooltip>
                       )}
                     </div>
                     {governance?.byConfig[String(item.id)] && (
-                      <div className="mt-0.5 font-sans text-[10px] text-muted-foreground">
+                      <div className="mt-0.5 font-sans text-size-badge text-muted-foreground">
                         模型 {governance.byConfig[String(item.id)]!.modelCount} · 公开{' '}
                         {governance.byConfig[String(item.id)]!.publicModelCount}
                       </div>
@@ -311,17 +311,15 @@ export function AiModelsTable({
                   <td className="whitespace-nowrap px-3 py-2">
                     {item.lastTestStatus ? (
                       <Tooltip
-                        content={
-                          [
-                            item.lastTestError ||
-                              (item.lastTestStatus === 'success' ? '连通成功' : '连通测试失败'),
-                            item.lastTestedAt
-                              ? `最近测试 ${new Date(item.lastTestedAt).toLocaleString('zh-CN', { hour12: false })}`
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                        }
+                        content={[
+                          item.lastTestError ||
+                            (item.lastTestStatus === 'success' ? '连通成功' : '连通测试失败'),
+                          item.lastTestedAt
+                            ? `最近测试 ${new Date(item.lastTestedAt).toLocaleString('zh-CN', { hour12: false })}`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       >
                         <span
                           className={`cursor-help text-label ${

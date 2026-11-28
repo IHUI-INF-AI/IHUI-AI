@@ -556,7 +556,7 @@ export function RichTextEditor({
       )}
 
       {/* 底部状态栏 */}
-      <div className="flex items-center justify-between bg-muted/20 px-3 py-1.5 text-[10px] text-muted-foreground">
+      <div className="flex items-center justify-between bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
         <span>{t('editor.wordCount', { count: stats.chars })}</span>
         <span>{t('editor.readingTime', { minutes: stats.minutes })}</span>
         {autoSaved && (

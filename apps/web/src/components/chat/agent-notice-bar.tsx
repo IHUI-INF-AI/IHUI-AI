@@ -49,12 +49,12 @@ export function AgentNoticeBar() {
       data-testid="agent-notice-bar"
     >
       <div className="flex flex-col gap-1 py-0.5">
-        <span className="text-[11px] leading-relaxed text-muted-foreground">
+        <span className="text-size-caption leading-relaxed text-muted-foreground">
           {t('agentNoticeBar.body', { agent: selectedAgentId })}
         </span>
         {current && current.tools.length > 0 && (
           <span
-            className="text-[10px] leading-relaxed text-muted-foreground/70"
+            className="text-size-badge leading-relaxed text-muted-foreground/70"
             data-testid="agent-notice-bar-tools"
           >
             {t('agentPicker.toolsSummary', { tools: current.tools.join(' · ') })}
@@ -66,7 +66,7 @@ export function AgentNoticeBar() {
           type="button"
           onClick={() => setSelectedAgentId(null)}
           data-testid="agent-notice-bar-reset"
-          className="w-fit rounded-md text-[11px] font-normal text-primary/80 underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="w-fit rounded-md text-size-caption font-normal text-primary/80 underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         >
           {t('agentNoticeBar.reset')}
         </button>

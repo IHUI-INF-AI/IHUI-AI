@@ -51,7 +51,7 @@ export function CodeViewer({
         language={language}
         style={syntaxStyle}
         showLineNumbers={showLineNumbers}
-        customStyle={{ borderRadius: rnRadius.lg, fontSize: '0.875rem', margin: 0 }}
+        customStyle={{ borderRadius: rnRadius.lg, fontSize: 'var(--text-body)', margin: 0 }}
       >
         {code}
       </SyntaxHighlighter>

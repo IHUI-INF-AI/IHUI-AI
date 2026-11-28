@@ -260,7 +260,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
                   {skill.tags.slice(0, 3).map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md bg-muted px-1 py-0.5 text-[10px] text-muted-foreground"
+                      className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground"
                     >
                       {tag}
                     </span>

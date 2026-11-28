@@ -406,7 +406,7 @@ function SkillCard({
           >
             {entry.name}
           </button>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <RatingStars score={entry.rating} />
               {entry.ratingCount > 0
@@ -423,7 +423,7 @@ function SkillCard({
       <p className="line-clamp-2 text-label leading-relaxed text-muted-foreground">
         {entry.description}
       </p>
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
         {entry.tags.slice(0, 3).map((tg) => (
           <Badge key={tg} variant="default">
             {tg}

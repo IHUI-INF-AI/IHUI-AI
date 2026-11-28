@@ -97,7 +97,7 @@ export function TermDialog({
                 <span className={cn(editTerm?.id === item.id && 'font-medium')}>
                   {item.name}
                   {item.isCurrent && (
-                    <Badge variant="default" className="ml-2 text-[10px]">
+                    <Badge variant="default" className="ml-2 text-size-badge">
                       {t('current')}
                     </Badge>
                   )}

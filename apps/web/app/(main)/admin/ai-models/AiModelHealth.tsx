@@ -43,7 +43,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
           </CardTitle>
           <span
             className={cn(
-              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]',
+              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-size-caption',
               actionable.length > 0
                 ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
                 : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
@@ -69,7 +69,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             <span
               key={issue.code}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px]',
+                'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-caption',
                 SEVERITY_STYLE[issue.severity].chip,
               )}
               title={

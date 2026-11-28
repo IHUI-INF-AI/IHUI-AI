@@ -240,7 +240,7 @@ function WorkspacePanelTab() {
       >
         {t('apply')}
       </button>
-      <p className="text-[10px] text-muted-foreground">{t('hint')}</p>
+      <p className="text-size-badge text-muted-foreground">{t('hint')}</p>
     </div>
   )
 }
@@ -798,7 +798,7 @@ export function AiSidePanelTools() {
         <>
           {/* 展示方式切换器(D52):紧凑胶囊,sections 分区视图(默认)/ tabs 平铺旧行为 */}
           <div className="flex items-center gap-2 bg-muted/40 px-2 py-1.5">
-            <span className="text-[10px] text-muted-foreground">{tm('displayMode')}</span>
+            <span className="text-size-badge text-muted-foreground">{tm('displayMode')}</span>
             <div
               role="group"
               data-testid="task-monitor-display-mode"
@@ -812,7 +812,7 @@ export function AiSidePanelTools() {
                   aria-pressed={displayMode === mode}
                   onClick={() => setDisplayMode(mode)}
                   className={cn(
-                    'rounded-md px-2.5 py-0.5 text-[11px] transition-colors',
+                    'rounded-md px-2.5 py-0.5 text-size-caption transition-colors',
                     displayMode === mode
                       ? 'bg-background font-medium text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',

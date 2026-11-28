@@ -83,7 +83,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
                 language={match ? match[1] : 'text'}
                 style={syntaxStyle}
                 PreTag="div"
-                customStyle={{ borderRadius: rnRadius.lg, fontSize: '0.875rem' }}
+                customStyle={{ borderRadius: rnRadius.lg, fontSize: 'var(--text-body)' }}
               >
                 {String(children).replace(/\n$/, '')}
               </SyntaxHighlighter>

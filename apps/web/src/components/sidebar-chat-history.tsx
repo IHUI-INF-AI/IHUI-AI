@@ -965,7 +965,7 @@ export function SidebarChatHistory({
             >
               <span
                 className={cn(
-                  'min-w-0 flex-1 truncate text-[12px] font-medium',
+                  'min-w-0 flex-1 truncate text-size-label font-medium',
                   // 2026-11-23 机主令:侧栏所有按钮文字亮色纯黑 / 暗色纯白(cta 对 = 0%/100%);
                   // 2026-11-24 选中态也归纯黑白 —— 选中感由底块 + 左端竖条承担,不再用墨色字区分
                   !active && 'text-cta',
@@ -980,7 +980,7 @@ export function SidebarChatHistory({
             {/* D179:已绑定 Issue 的行内徽章(竞品 highlights.linkedIssue;跳转挂载在监控区条与对话框) */}
             {issueBinding && <LinkedIssueBadge binding={issueBinding} />}
             {orgMeta.folder && (
-              <span className="inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-[9px] leading-4 text-muted-foreground">
+              <span className="inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-size-badge leading-4 text-muted-foreground">
                 <FolderOpen className="h-2.5 w-2.5 shrink-0" />
                 <span className="min-w-0 truncate">{orgMeta.folder}</span>
               </span>
@@ -988,13 +988,13 @@ export function SidebarChatHistory({
             {/* 2026-11-24:来源端徽章 —— 本端(web)录入不标,只标手机/小程序录入的会话,
                 让「这条从哪个端操作来的」一眼可分,又不给全 web 的侧栏添噪声 */}
             {item.source === 'rn' && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-[9px] leading-4 text-muted-foreground">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-size-badge leading-4 text-muted-foreground">
                 <Smartphone className="h-2.5 w-2.5 shrink-0" aria-hidden />
                 <span>{t('sourceApp')}</span>
               </span>
             )}
             {item.source === 'miniapp' && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-[9px] leading-4 text-muted-foreground">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-size-badge leading-4 text-muted-foreground">
                 <AppWindow className="h-2.5 w-2.5 shrink-0" aria-hidden />
                 <span>{t('sourceMiniApp')}</span>
               </span>
@@ -1002,18 +1002,18 @@ export function SidebarChatHistory({
             {orgTags.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="inline-flex min-w-0 max-w-[64px] shrink-0 items-center rounded-md bg-primary/10 px-1 text-[9px] leading-4 text-primary"
+                className="inline-flex min-w-0 max-w-[64px] shrink-0 items-center rounded-md bg-primary/10 px-1 text-size-badge leading-4 text-primary"
               >
                 <span className="min-w-0 truncate">{tag}</span>
               </span>
             ))}
             {orgTags.length > 2 && (
-              <span className="shrink-0 whitespace-nowrap text-[9px] leading-4 tabular-nums text-muted-foreground">
+              <span className="shrink-0 whitespace-nowrap text-size-badge leading-4 tabular-nums text-muted-foreground">
                 +{orgTags.length - 2}
               </span>
             )}
           </span>
-          <span className="relative mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+          <span className="relative mt-0.5 flex items-center gap-1.5 text-size-badge text-muted-foreground">
             <span className="min-w-0 truncate">{item.model}</span>
             {item.lastMessageAt && (
               <span className="shrink-0 whitespace-nowrap tabular-nums">
@@ -1039,7 +1039,7 @@ export function SidebarChatHistory({
                 data-testid="attention-badge-running"
                 role="status"
                 aria-label={tTask('activityRunning')}
-                className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-500/10 px-1 py-px text-[10px] font-medium leading-4 text-emerald-700 dark:text-emerald-400"
+                className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-500/10 px-1 py-px text-size-badge font-medium leading-4 text-emerald-700 dark:text-emerald-400"
               >
                 <span
                   aria-hidden
@@ -1337,7 +1337,7 @@ export function SidebarChatHistory({
           <span className="min-w-0 truncate">{tc('history')}</span>
           <span className="ml-1 flex shrink-0 items-center gap-1">
             {total > 0 && (
-              <span className="rounded-md bg-muted px-2 py-1 text-[10px] font-medium whitespace-nowrap tabular-nums leading-none text-muted-foreground">
+              <span className="rounded-md bg-muted px-2 py-1 text-size-badge font-medium whitespace-nowrap tabular-nums leading-none text-muted-foreground">
                 {total}
               </span>
             )}
@@ -1560,7 +1560,7 @@ export function SidebarChatHistory({
               )}
               {isFetchingNextPage ? (
                 // D190:翻页加载态补文案(此前仅 Loader 图标,对齐竞品 sidebarView.loadingMore)
-                <div className="flex items-center justify-center gap-1.5 py-1.5 text-[10px] text-muted-foreground">
+                <div className="flex items-center justify-center gap-1.5 py-1.5 text-size-badge text-muted-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   <span>{t('loadingMore')}</span>
                 </div>
@@ -1571,7 +1571,7 @@ export function SidebarChatHistory({
                     type="button"
                     onClick={() => fetchNextPage()}
                     data-testid="conversation-load-more-retry"
-                    className="text-[11px] text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+                    className="text-size-caption text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
                   >
                     {t('retryLoadMore')}
                   </button>
@@ -1580,7 +1580,7 @@ export function SidebarChatHistory({
             </div>
             <Link
               href="/chat/history"
-              className="mt-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="mt-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <span>{t('viewAll')}</span>
               {total > 0 && <span className="tabular-nums">{total}</span>}

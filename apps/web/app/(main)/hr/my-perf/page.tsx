@@ -105,9 +105,15 @@ export default function MyPerfPage() {
               <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
                 <b>{r.id.slice(0, 8)}</b>
                 <span className="text-muted-foreground">{r.status}</span>
-                <span className="tabular-nums">{t('perfSelfScore')}: {r.selfScore ?? '-'}</span>
-                <span className="tabular-nums">{t('perfGrade')}: {r.grade ?? '-'}</span>
-                <span className="tabular-nums">{t('perfRoundsLabel')}: {r.rounds}</span>
+                <span className="tabular-nums">
+                  {t('perfSelfScore')}: {r.selfScore ?? '-'}
+                </span>
+                <span className="tabular-nums">
+                  {t('perfGrade')}: {r.grade ?? '-'}
+                </span>
+                <span className="tabular-nums">
+                  {t('perfRoundsLabel')}: {r.rounds}
+                </span>
               </div>
               {r.status === 'pending' ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -137,7 +143,11 @@ export default function MyPerfPage() {
               ) : null}
               {r.status === 'reviewed' ? (
                 <div className="mt-2 flex gap-1">
-                  <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, action: 'confirm' })}>
+                  <Button
+                    size="sm"
+                    disabled={decide.isPending}
+                    onClick={() => decide.mutate({ id: r.id, action: 'confirm' })}
+                  >
                     {t('perfConfirm')}
                   </Button>
                   <Button
@@ -151,7 +161,7 @@ export default function MyPerfPage() {
                 </div>
               ) : null}
               {r.status === 'self_done' ? (
-                <p className="mt-1 text-[11px] text-muted-foreground">{t('reviewWaiting')}</p>
+                <p className="mt-1 text-size-caption text-muted-foreground">{t('reviewWaiting')}</p>
               ) : null}
             </div>
           ))}

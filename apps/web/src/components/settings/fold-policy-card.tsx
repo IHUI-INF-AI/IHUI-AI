@@ -75,7 +75,7 @@ export function FoldPolicyCard() {
                   {t(m)}
                   {active && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                 </span>
-                <span className="text-center text-[11px] leading-snug text-muted-foreground">
+                <span className="text-center text-size-caption leading-snug text-muted-foreground">
                   {t(`${m}Desc`)}
                 </span>
               </button>

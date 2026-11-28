@@ -58,7 +58,7 @@ export function GradeBadge({
     <span
       className={cn(
         'inline-flex items-center gap-1 whitespace-nowrap rounded border font-medium tabular-nums',
-        size === 'sm' ? 'px-1.5 py-0.5 text-[10px] leading-4' : 'px-2 py-0.5 text-label',
+        size === 'sm' ? 'px-1.5 py-0.5 text-size-badge leading-4' : 'px-2 py-0.5 text-label',
         TIER_STYLE[grade.tier],
       )}
     >

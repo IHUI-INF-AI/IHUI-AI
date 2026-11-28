@@ -32,7 +32,7 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
 
   return (
     <div
-      className="mx-2 my-1.5 rounded-md border border-stroke-subtle bg-muted/30 px-3 py-2 text-[12px]"
+      className="mx-2 my-1.5 rounded-md border border-stroke-subtle bg-muted/30 px-3 py-2 text-size-label"
       data-testid="compaction-boundary-review"
     >
       <button
@@ -48,7 +48,7 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         )}
         <span>查看压缩前关键片段</span>
-        <span className="ml-auto shrink-0 text-[11px] font-normal text-muted-foreground">
+        <span className="ml-auto shrink-0 text-size-caption font-normal text-muted-foreground">
           {boundary.tokensBefore} → {boundary.tokensAfter} tokens
         </span>
       </button>
@@ -60,7 +60,7 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
             return (
               <div
                 key={key}
-                className="rounded-md bg-background/60 px-2 py-1 text-[11px]"
+                className="rounded-md bg-background/60 px-2 py-1 text-size-caption"
                 data-testid={`compaction-boundary-anchor-${key}`}
               >
                 <div className="flex items-baseline gap-1.5 text-muted-foreground">
@@ -82,14 +82,14 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
           })}
           {summary.removedRangeText ? (
             <p
-              className="text-[11px] text-muted-foreground"
+              className="text-size-caption text-muted-foreground"
               data-testid="compaction-boundary-removed-range"
             >
               {summary.removedRangeText}
             </p>
           ) : null}
           {typeof boundary.durationMs === 'number' ? (
-            <p className="text-[11px] text-muted-foreground">{boundary.durationMs} ms</p>
+            <p className="text-size-caption text-muted-foreground">{boundary.durationMs} ms</p>
           ) : null}
         </div>
       )}

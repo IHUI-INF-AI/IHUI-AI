@@ -6,10 +6,7 @@ import type { HookRunStats } from '@/hooks/hook-run-stats'
 import { hookRunStatsAverageMs } from '@/hooks/hook-run-stats'
 
 /** next-intl 的 t 在组件内的最小投影(只用到"键 + 变量"这一档)。 */
-export type HookReadoutTranslate = (
-  key: string,
-  values?: Record<string, string | number>,
-) => string
+export type HookReadoutTranslate = (key: string, values?: Record<string, string | number>) => string
 
 interface HookReadoutProps {
   /** 会话内存累计(第 38 项);`total>0` 时优先显示 */
@@ -38,7 +35,7 @@ export function HookReadout({ sessionStats, auditStats, t }: HookReadoutProps) {
   if (sessionStats.total > 0) {
     return (
       <div
-        className="mx-2 mt-1.5 flex flex-wrap items-center gap-x-2 text-[10px] text-muted-foreground"
+        className="mx-2 mt-1.5 flex flex-wrap items-center gap-x-2 text-size-badge text-muted-foreground"
         data-testid="pane-runtime-hook-stats"
       >
         <span className="shrink-0 font-medium">{t('runtimeHookStatsTitle')}</span>
@@ -49,7 +46,7 @@ export function HookReadout({ sessionStats, auditStats, t }: HookReadoutProps) {
   if (auditStats && auditStats.total > 0) {
     return (
       <div
-        className="mx-2 mt-1.5 flex flex-wrap items-center gap-x-2 text-[10px] text-muted-foreground"
+        className="mx-2 mt-1.5 flex flex-wrap items-center gap-x-2 text-size-badge text-muted-foreground"
         data-testid="pane-runtime-hook-audit"
       >
         <span className="shrink-0 font-medium">{t('runtimeHookAuditTitle')}</span>

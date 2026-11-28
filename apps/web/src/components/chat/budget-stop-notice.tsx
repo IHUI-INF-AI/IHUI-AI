@@ -63,7 +63,7 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
 
   return (
     <div
-      className="mx-2 my-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-900 dark:text-amber-200"
+      className="mx-2 my-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-size-label leading-relaxed text-amber-900 dark:text-amber-200"
       data-testid="budget-stop-notice"
       data-reason-known={isKnownReason ? 'true' : 'false'}
     >
@@ -72,7 +72,7 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
         <div className="min-w-0 flex-1">
           <p className="font-medium">{reasonText}</p>
           <p
-            className="mt-0.5 text-[11px] text-amber-800/90 dark:text-amber-300/90"
+            className="mt-0.5 text-size-caption text-amber-800/90 dark:text-amber-300/90"
             data-testid="budget-stop-stats"
           >
             {hasUsage ? (
@@ -91,7 +91,7 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
               ? ` · 剩余 ${formatTokenCount(facts.remainingTokens)}`
               : ''}
           </p>
-          <p className="mt-0.5 text-[11px] text-amber-800/80 dark:text-amber-300/80">
+          <p className="mt-0.5 text-size-caption text-amber-800/80 dark:text-amber-300/80">
             可调整预算或稍后重试。
           </p>
         </div>

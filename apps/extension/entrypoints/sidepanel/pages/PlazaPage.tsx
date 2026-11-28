@@ -98,7 +98,7 @@ export default function PlazaPage() {
               {p.description ? (
                 <CardContent className="px-3 pb-2 -mt-1">
                   <p className="m-0 text-xs text-muted-foreground line-clamp-2">{p.description}</p>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+                  <div className="mt-1.5 flex items-center justify-between text-size-caption text-muted-foreground gap-2">
                     <span className="flex items-center gap-1.5 truncate">
                       {p.types?.[0] ? <Badge variant="secondary">{p.types[0]}</Badge> : null}
                       <span className="truncate">{p.creator || '—'}</span>
@@ -108,7 +108,7 @@ export default function PlazaPage() {
                 </CardContent>
               ) : (
                 <CardContent className="px-3 pb-2 -mt-1">
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+                  <div className="flex items-center justify-between text-size-caption text-muted-foreground gap-2">
                     <span className="flex items-center gap-1.5 truncate">
                       {p.types?.[0] ? <Badge variant="secondary">{p.types[0]}</Badge> : null}
                       <span className="truncate">{p.creator || '—'}</span>

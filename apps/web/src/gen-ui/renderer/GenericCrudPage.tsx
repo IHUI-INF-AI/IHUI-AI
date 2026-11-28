@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * GenericCrudPage：一个页面吃掉一类后台 CRUD。
  *
@@ -40,6 +43,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
+import { localizeOptionLabel } from '../spec/labels'
 import {
   buildInitialValues,
   compileSpec,
@@ -52,6 +56,7 @@ import {
   type Translate,
 } from '../spec/compile'
 import { resolveCapabilityRequest } from '../spec/capabilities'
+import { specWriteApiOrThrow, getSpecToken, retainSpecToken } from '../spec/spec-token'
 import { validateSpec, type ValidateResult } from '../spec/validate'
 import { FieldRow } from './fields'
 
@@ -60,6 +65,10 @@ export interface GenericCrudPageProps {
   spec: unknown
   /** 当前用户权限点集合；不传则不做 UI 隐藏 */
   permissions?: readonly string[]
+  /** 表结构阻断时由页面外壳传入：保留列表读取，隐藏新建/编辑/删除入口 */
+  writeDisabled?: boolean
+  /** 已发布页面的 spec id；传入后写请求会自动申领 x-gen-spec-token 并由 API 做服务端复核 */
+  specId?: string
   /** 校验结果回调（调试/生成期埋点用） */
   onValidate?: (result: ValidateResult) => void
 }
@@ -106,9 +115,9 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
       )
 
     case 'badge': {
-      const text = column.valueLabels?.[String(raw)] ?? String(raw)
+      const text = column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
       return (
-        <span className="inline-flex items-center rounded-full border border-stroke-field bg-muted/40 px-2 py-0.5 text-xs text-foreground">
+        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-stroke-field bg-muted/40 px-2 py-0.5 text-xs text-foreground">
           {text}
         </span>
       )
@@ -116,11 +125,11 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
 
     case 'boolean': {
       const truthy = raw === true || raw === 'true'
-      const text = column.valueLabels?.[String(truthy)] ?? (truthy ? 'true' : 'false')
+      const text = column.valueLabels?.[String(truthy)] ?? (truthy ? '是' : '否')
       return (
         <span
           className={cn(
-            'inline-flex items-center rounded-full px-2 py-0.5 text-xs',
+            'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs',
             truthy ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
           )}
         >
@@ -155,7 +164,13 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
   }
 }
 
-export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPageProps) {
+export function GenericCrudPage({
+  spec,
+  permissions,
+  writeDisabled,
+  specId,
+  onValidate,
+}: GenericCrudPageProps) {
   const t = useTranslations()
   const queryClient = useQueryClient()
 
@@ -177,6 +192,16 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
   React.useEffect(() => {
     onValidate?.(validation)
   }, [validation, onValidate])
+
+  // 预领写令牌：首屏就建立保活定时器，第一次保存不用再等一次签发请求。
+  // 失败（未发布/会话问题）不在挂载期报错，交给真正写请求时的提示。
+  // 卸载时释放：关掉的页面不该继续后台续签。
+  React.useEffect(() => {
+    if (!specId) return
+    const release = retainSpecToken(specId)
+    void getSpecToken(specId).catch(() => undefined)
+    return release
+  }, [specId])
 
   const [filterState, setFilterState] = React.useState<Record<string, string>>({})
   const [page, setPage] = React.useState(0)
@@ -217,7 +242,11 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
       } else {
         const needle = value.toLowerCase()
         result = result.filter((row) =>
-          Object.values(row).some((cell) => String(cell ?? '').toLowerCase().includes(needle)),
+          Object.values(row).some((cell) =>
+            String(cell ?? '')
+              .toLowerCase()
+              .includes(needle),
+          ),
         )
       }
     }
@@ -237,7 +266,9 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
       const left = a[sort.key]
       const right = b[sort.key]
       if (typeof left === 'number' && typeof right === 'number') return (left - right) * factor
-      return String(left ?? '').localeCompare(String(right ?? ''), 'zh-CN', { numeric: true }) * factor
+      return (
+        String(left ?? '').localeCompare(String(right ?? ''), 'zh-CN', { numeric: true }) * factor
+      )
     })
   }, [rows, sort])
 
@@ -286,10 +317,12 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
       const payload = formValuesToPayload(compiled.form.fields, values)
       const params = editingRow ? { id: editingRow[compiled.primaryKey], ...payload } : payload
       const request = resolveCapabilityRequest(action.capability, params)
-      return apiOrThrow<unknown>(request.path, {
-        method: request.method,
-        body: request.payload ? JSON.stringify(request.payload) : undefined,
-      })
+      const body = request.payload ? JSON.stringify(request.payload) : undefined
+      // 已发布页必须凭服务端签发的 spec 令牌写入（令牌绑定来源表与生产内容 sha）；
+      // 过期/无效由 specWriteApiOrThrow 重签一次再放行；页面已重发（STALE）则直接提示刷新。
+      return specId
+        ? specWriteApiOrThrow<unknown>(specId, request.path, { method: request.method, body })
+        : apiOrThrow<unknown>(request.path, { method: request.method, body })
     },
     onSuccess: () => {
       setDialogOpen(false)
@@ -306,7 +339,9 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
       const request = resolveCapabilityRequest(action.capability, {
         id: deletingRow[compiled.primaryKey],
       })
-      return apiOrThrow<unknown>(request.path, { method: request.method })
+      return specId
+        ? specWriteApiOrThrow<unknown>(specId, request.path, { method: request.method })
+        : apiOrThrow<unknown>(request.path, { method: request.method })
     },
     onSuccess: () => {
       setDeletingRow(null)
@@ -345,9 +380,15 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
     )
   }
 
-  const createAction = compiled.actions.find((item) => item.id === 'create')
-  const updateAction = compiled.actions.find((item) => item.id === 'update')
-  const deleteAction = compiled.actions.find((item) => item.id === 'delete')
+  const createAction = writeDisabled
+    ? undefined
+    : compiled.actions.find((item) => item.id === 'create')
+  const updateAction = writeDisabled
+    ? undefined
+    : compiled.actions.find((item) => item.id === 'update')
+  const deleteAction = writeDisabled
+    ? undefined
+    : compiled.actions.find((item) => item.id === 'delete')
   const hasActions = Boolean(updateAction || deleteAction)
   const colSpan = compiled.columns.length + (hasActions ? 1 : 0)
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize))
@@ -362,7 +403,7 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
           )}
         </div>
         {createAction && (
-          <Button onClick={openCreate}>
+          <Button data-testid="gen-crud-create" onClick={openCreate}>
             <Plus className="mr-1 h-4 w-4" />
             {createAction.label}
           </Button>
@@ -388,7 +429,7 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {filter.allLabel ?? 'All'}
+                    {filter.allLabel ?? '全部'}
                   </button>
                   {filter.options.map((option) => (
                     <button
@@ -425,10 +466,10 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
                   }
                 >
                   <SelectTrigger className="h-9 w-44">
-                    <SelectValue placeholder={filter.label ?? 'All'} />
+                    <SelectValue placeholder={filter.label ?? '全部'} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={allValue}>{filter.allLabel ?? 'All'}</SelectItem>
+                    <SelectItem value={allValue}>{filter.allLabel ?? '全部'}</SelectItem>
                     {filter.options.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
@@ -444,7 +485,7 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
                 key={filter.key}
                 className="h-9 w-56"
                 value={filterState[filter.key] ?? ''}
-                placeholder={filter.placeholder ?? filter.label ?? 'Search'}
+                placeholder={filter.placeholder ?? filter.label ?? '搜索'}
                 onChange={(event) =>
                   setFilterState((prev) => ({ ...prev, [filter.key]: event.target.value }))
                 }
@@ -475,7 +516,7 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
                       className="inline-flex items-center gap-1 uppercase hover:text-foreground"
                     >
                       {column.header}
-                      <span className="text-[10px]">
+                      <span className="text-size-badge">
                         {sort?.key === column.key ? (sort.dir === 'asc' ? '↑' : '↓') : '↕'}
                       </span>
                     </button>
@@ -500,14 +541,20 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
               </TableRow>
             ) : listQuery.isLoading ? (
               <TableRow>
-                <TableCell colSpan={colSpan} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={colSpan}
+                  className="px-4 py-10 text-center text-muted-foreground"
+                >
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {compiled.texts.loading}
                 </TableCell>
               </TableRow>
             ) : pagedRows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={colSpan} className="px-4 py-10 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={colSpan}
+                  className="px-4 py-10 text-center text-muted-foreground"
+                >
                   {compiled.texts.empty}
                 </TableCell>
               </TableRow>
@@ -530,13 +577,19 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
                     <TableCell className="px-4 py-2.5 text-right">
                       <div className="flex justify-end gap-1">
                         {updateAction && (
-                          <Button size="xs" variant="ghost" onClick={() => openEdit(row)}>
+                          <Button
+                            data-testid="gen-crud-edit"
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => openEdit(row)}
+                          >
                             <Pencil className="mr-1 h-3.5 w-3.5" />
                             {updateAction.label}
                           </Button>
                         )}
                         {deleteAction && (
                           <Button
+                            data-testid="gen-crud-delete"
                             size="xs"
                             variant="ghost"
                             className="text-destructive hover:text-destructive"
@@ -561,7 +614,12 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
           <span className="tabular-nums">
             {page + 1} / {totalPages}
           </span>
-          <Button size="xs" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={page === 0}
+            onClick={() => setPage((p) => p - 1)}
+          >
             上一页
           </Button>
           <Button
@@ -601,9 +659,7 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
                   colSpan={field.colSpan}
                   value={values[field.key] ?? field.defaultValue}
                   disabled={saveMutation.isPending}
-                  onChange={(next) =>
-                    setValues((prev) => ({ ...prev, [field.key]: next }))
-                  }
+                  onChange={(next) => setValues((prev) => ({ ...prev, [field.key]: next }))}
                 />
               ))}
             </div>
@@ -633,9 +689,7 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {deleteAction?.confirm ?? deleteAction?.label ?? 'Delete'}
-            </DialogTitle>
+            <DialogTitle>{deleteAction?.confirm ?? deleteAction?.label ?? '删除'}</DialogTitle>
           </DialogHeader>
           {formError && (
             <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -652,7 +706,7 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
               onClick={() => deleteMutation.mutate()}
             >
               {deleteMutation.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-              {deleteAction?.label ?? 'Delete'}
+              {deleteAction?.label ?? '删除'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -665,3 +719,4 @@ export function GenericCrudPage({ spec, permissions, onValidate }: GenericCrudPa
 export function debugCompiled(crud: CompiledCrud): string {
   return JSON.stringify(crud, null, 2)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

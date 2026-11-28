@@ -34,7 +34,7 @@
 .vs-title {
   display: block;
   font-size: var(--text-headline);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-success-deep);
   text-align: center;
 }
@@ -101,7 +101,7 @@
   text-align: center;
   border-radius: var(--radius-xl);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   border: none;

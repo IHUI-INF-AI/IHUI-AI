@@ -80,7 +80,9 @@ export function PresetCard() {
                   {t('presetApply')}
                 </Button>
               </div>
-              <p className="text-[11px] leading-snug text-muted-foreground">{t(preset.descKey)}</p>
+              <p className="text-size-caption leading-snug text-muted-foreground">
+                {t(preset.descKey)}
+              </p>
             </div>
           ))}
         </div>
@@ -89,13 +91,15 @@ export function PresetCard() {
       <div className="space-y-2 border-t pt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-body font-medium">{t('presetsCustomTitle')}</span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-size-caption text-muted-foreground">
             {t('presetsLimitHint', { count: CUSTOM_PRESET_LIMIT })}
           </span>
         </div>
 
         {presets.length === 0 ? (
-          <p className="text-[11px] leading-snug text-muted-foreground">{t('presetsEmpty')}</p>
+          <p className="text-size-caption leading-snug text-muted-foreground">
+            {t('presetsEmpty')}
+          </p>
         ) : (
           <ul className="space-y-1.5">
             {presets.map((preset) => (

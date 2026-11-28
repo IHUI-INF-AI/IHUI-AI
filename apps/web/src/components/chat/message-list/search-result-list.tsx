@@ -86,7 +86,7 @@ export function SearchResultList({ results, selectedId, onPick }: SearchResultLi
                   {result.preview}
                 </span>
                 {timeText ? (
-                  <span className="shrink-0 whitespace-nowrap text-[10px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 whitespace-nowrap text-size-badge tabular-nums text-muted-foreground">
                     {timeText}
                   </span>
                 ) : null}
@@ -96,7 +96,7 @@ export function SearchResultList({ results, selectedId, onPick }: SearchResultLi
         })}
       </ul>
       {hidden > 0 ? (
-        <p className="px-2 pt-1 text-[10px] tabular-nums text-muted-foreground">
+        <p className="px-2 pt-1 text-size-badge tabular-nums text-muted-foreground">
           {t('moreResults', { count: hidden })}
         </p>
       ) : null}

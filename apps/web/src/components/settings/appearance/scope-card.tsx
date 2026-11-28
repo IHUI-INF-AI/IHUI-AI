@@ -136,7 +136,9 @@ export function ScopeCard() {
           <span className="text-body font-medium">{t('messageStylesLabel')}</span>
           <span className="text-label text-muted-foreground">{messageOverrideCount}</span>
         </div>
-        <p className="text-[11px] leading-snug text-muted-foreground">{t('messageStylesHint')}</p>
+        <p className="text-size-caption leading-snug text-muted-foreground">
+          {t('messageStylesHint')}
+        </p>
         <div className="flex justify-end">
           <Button
             type="button"

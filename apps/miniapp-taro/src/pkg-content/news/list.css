@@ -38,11 +38,11 @@
 .tab-label {
   font-size: var(--text-body);
   color: var(--color-muted-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .tab-active .tab-label {
   color: var(--color-primary-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== 置顶新闻 ===== */
@@ -66,7 +66,7 @@
 .pinned-tag-text {
   font-size: var(--text-badge);
   color: var(--color-brand-accent-deep);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .pinned-cover {
   width: 100%;
@@ -81,7 +81,7 @@
   display: block;
   font-size: var(--text-title);
   color: var(--color-foreground);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 1.4;
 }
 .pinned-summary {
@@ -145,7 +145,7 @@
   font-size: var(--text-title);
   line-height: 44rpx;
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

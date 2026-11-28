@@ -170,8 +170,12 @@ export default function TrendPage() {
     // registry 的 href 索引只登记 /domains/*、/learn、/dashboard 等入口,不含
     // /edu-management/* 路由前缀,自动解析会返回 null,故显式传 domain="edu"。
     // 主分支已带壳,早退分支(loading)保留裸 BackButton 以免壳依赖未就绪的数据。
-    <FeaturePageShell title={t('trendTitle')} description={t('trendSubtitle', { studentId: studentId?.slice(0, 8) ?? '' })} icon={TrendingUp} domain="edu">
-
+    <FeaturePageShell
+      title={t('trendTitle')}
+      description={t('trendSubtitle', { studentId: studentId?.slice(0, 8) ?? '' })}
+      icon={TrendingUp}
+      domain="edu"
+    >
       {/* Subject filter */}
       <Card>
         <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
@@ -298,7 +302,7 @@ export default function TrendPage() {
                   <div className="flex items-center gap-3">
                     <span className="font-medium">{w.subject}</span>
                     {w.isWeak && (
-                      <Badge variant="destructive" className="text-[10px]">
+                      <Badge variant="destructive" className="text-size-badge">
                         {t('weakBadge')}
                       </Badge>
                     )}

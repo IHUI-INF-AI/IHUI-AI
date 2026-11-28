@@ -294,13 +294,13 @@ export default function AdminRelayDiscoveryPage() {
                         {(d.capabilities ?? []).slice(0, 3).map((c) => (
                           <span
                             key={c}
-                            className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                            className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                           >
                             {c}
                           </span>
                         ))}
                         {(d.capabilities?.length ?? 0) > 3 && (
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-size-badge text-muted-foreground">
                             +{d.capabilities!.length - 3}
                           </span>
                         )}

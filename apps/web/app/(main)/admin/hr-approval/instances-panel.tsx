@@ -161,7 +161,9 @@ export function InstancesPanel() {
           <tbody>
             {list.map((r) => (
               <tr key={r.id} className="border-t">
-                <td className="px-2 py-1 font-mono text-[11px]">{r.leaveRequestId.slice(0, 8)}</td>
+                <td className="px-2 py-1 font-mono text-size-caption">
+                  {r.leaveRequestId.slice(0, 8)}
+                </td>
                 <td className="px-2 py-1">
                   {r.currentStep + 1} / {r.chainSnapshot.length}
                 </td>

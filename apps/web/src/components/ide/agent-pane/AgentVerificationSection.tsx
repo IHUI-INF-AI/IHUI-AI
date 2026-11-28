@@ -116,14 +116,17 @@ export function AgentVerificationSection({ view }: AgentVerificationSectionProps
         <Icon className="h-3 w-3 shrink-0" aria-hidden />
         <span
           data-testid="agent-goal-status"
-          className={cn('rounded-md px-2 py-0.5 text-[10px] font-medium', KIND_BADGE[view.kind])}
+          className={cn(
+            'rounded-md px-2 py-0.5 text-size-badge font-medium',
+            KIND_BADGE[view.kind],
+          )}
         >
           {t(`agentPane.${KIND_KEY[view.kind]}`)}
         </span>
         {view.totalCount !== null && view.metCount !== null && (
           <span
             data-testid="agent-goal-met-count"
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums text-muted-foreground"
+            className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground"
           >
             {t('agentPane.goalCriteriaCount', { met: view.metCount, total: view.totalCount })}
           </span>

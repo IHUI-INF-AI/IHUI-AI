@@ -30,7 +30,7 @@ export function CostEstimateBar() {
   if (pendingConfirm) {
     return (
       <div
-        className="mx-2 mb-1 flex items-center gap-2 ui-card rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[11px] text-foreground"
+        className="mx-2 mb-1 flex items-center gap-2 ui-card rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-size-caption text-foreground"
         data-testid="cost-negotiation-bar"
       >
         <Coins className="h-3 w-3 shrink-0 text-amber-500" aria-hidden />
@@ -49,7 +49,7 @@ export function CostEstimateBar() {
             setPendingConfirm(null)
           }}
           data-testid="cost-confirm-send"
-          className="shrink-0 rounded-md bg-cta px-2.5 py-1 text-[11px] font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+          className="shrink-0 rounded-md bg-cta px-2.5 py-1 text-size-caption font-medium text-cta-foreground transition-colors hover:bg-cta/90"
         >
           {t('confirmSend')}
         </button>
@@ -60,7 +60,7 @@ export function CostEstimateBar() {
             setPendingConfirm(null)
           }}
           data-testid="cost-confirm-cancel"
-          className="shrink-0 rounded-md border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+          className="shrink-0 rounded-md border border-border bg-card px-2.5 py-1 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('confirmCancel')}
         </button>
@@ -73,7 +73,7 @@ export function CostEstimateBar() {
 
   return (
     <div
-      className="mx-2 mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground"
+      className="mx-2 mb-1 flex items-center gap-1.5 text-size-caption text-muted-foreground"
       data-testid="cost-estimate-bar"
     >
       <Coins className="h-3 w-3 shrink-0 opacity-60" aria-hidden />

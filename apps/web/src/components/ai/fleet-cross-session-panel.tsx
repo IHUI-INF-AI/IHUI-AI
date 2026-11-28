@@ -88,7 +88,7 @@ function CountBadge({ count, tone }: { count: number; tone: 'muted' | 'active' }
   return (
     <span
       className={cn(
-        'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-[10px] font-semibold leading-none tabular-nums',
+        'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums',
         tone === 'active' ? 'bg-amber-500/10 text-amber-600' : 'bg-muted text-muted-foreground',
       )}
     >

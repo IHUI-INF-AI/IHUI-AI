@@ -45,12 +45,12 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         <div className="flex items-center gap-2">
           <span className="truncate text-body font-medium">{rule.name}</span>
           {!rule.enabled && (
-            <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
               {t('disabled')}
             </span>
           )}
           {matchCount > 0 && (
-            <span className="shrink-0 rounded-md bg-blue-500/10 px-1 text-[10px] text-blue-600">
+            <span className="shrink-0 rounded-md bg-blue-500/10 px-1 text-size-badge text-blue-600">
               {t('hitCount', { n: matchCount })}
             </span>
           )}
@@ -64,7 +64,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
       <Badge
         variant={priorityVariant(rule.priority)}
         className={cn(
-          'shrink-0 px-2 py-1 text-[10px]',
+          'shrink-0 px-2 py-1 text-size-badge',
           rule.priority >= 70 && 'border-transparent bg-green-500/10 text-green-600',
           rule.priority >= 30 &&
             rule.priority < 70 &&
@@ -74,10 +74,10 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
       >
         P{rule.priority}
       </Badge>
-      <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground min-[640px]:inline">
+      <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground min-[640px]:inline">
         {scopeLabel(rule.scope)}
       </span>
-      <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground min-[768px]:inline">
+      <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground min-[768px]:inline">
         {matchTypeLabel(rule.matchType)}
       </span>
       <button
@@ -85,7 +85,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         onClick={() => onToggle(!rule.enabled)}
         aria-label={rule.enabled ? t('disabled') : t('enabled')}
         className={cn(
-          'shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] transition-colors',
+          'shrink-0 rounded-md border px-1.5 py-0.5 text-size-badge transition-colors',
           rule.enabled
             ? 'border-green-500/30 bg-green-500/10 text-green-600 hover:bg-green-500/20'
             : 'border-border bg-muted text-muted-foreground hover:bg-accent',

@@ -24,6 +24,7 @@
 /* 共享 design token(颜色/圆角/字体/vcenter/动画/断点)— 与 web 端单一来源 */
 @import '../../../../packages/design-tokens/src/styles/tokens.css';
 @import '../../../../packages/design-tokens/src/styles/base.css';
+@import '../../../../packages/design-tokens/src/styles/tailwind-text-aliases.css';
 
 /* 2026-10-31:max-w-* / max-h-none 被 --spacing-<name> 撞名改写(Tailwind v4 的 max-w-<name>
    在具名撞车时取 spacing 而非 container)。未分层规则钉回 Tailwind 默认 container 刻度,
@@ -101,7 +102,7 @@ button[data-state='closed']:focus-visible {
 }
 
 html {
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 /* ===== 登录外壳样式 =====

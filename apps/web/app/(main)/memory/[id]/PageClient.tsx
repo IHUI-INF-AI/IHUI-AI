@@ -137,16 +137,16 @@ export default function MemoryDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                'rounded-md px-2 py-0.5 text-[11px] font-medium',
+                'rounded-md px-2 py-0.5 text-size-caption font-medium',
                 typeOpt?.color ?? 'bg-muted text-muted-foreground',
               )}
             >
               {typeOpt?.label ?? entry.type}
             </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
               {scopeOpt?.label ?? entry.scope}
             </span>
-            <span className="text-[11px] text-muted-foreground/70">来源:{entry.source}</span>
+            <span className="text-size-caption text-muted-foreground/70">来源:{entry.source}</span>
           </div>
 
           {editing ? (
@@ -190,7 +190,7 @@ export default function MemoryDetailPage() {
             </div>
           )}
 
-          <div className="flex items-center gap-4 text-[11px] text-muted-foreground/70">
+          <div className="flex items-center gap-4 text-size-caption text-muted-foreground/70">
             <span>创建:{formatMemoryTime(entry.createdAt)}</span>
             <span>更新:{formatMemoryTime(entry.updatedAt)}</span>
           </div>

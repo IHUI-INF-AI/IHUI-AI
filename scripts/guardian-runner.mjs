@@ -6883,7 +6883,7 @@ const checks = [
       '     应急放行：HUSKY_SKIP_CONTROL_HEIGHT=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
-  // 332:字体排版唯一 token。射程 = 共享屏 / RN 壳 / ui-native / 共享 UI spec / 小程序。
+  // 332:字体排版唯一 token。射程 = 共享屏 / RN 壳 / ui-native / 共享 UI spec / 小程序 / Web / ui-react / 扩展端。
   {
     id: '332',
     label: '🔤 字体排版唯一 token 门(字号/字重/字族/字形裸值即红)',

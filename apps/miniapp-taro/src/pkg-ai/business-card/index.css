@@ -24,7 +24,7 @@
 .page-title {
   flex: 1;
   font-size: var(--text-heading);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   text-align: left;
 }

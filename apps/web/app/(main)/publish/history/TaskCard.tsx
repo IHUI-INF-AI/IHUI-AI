@@ -282,7 +282,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                           </span>
                           <span
                             className={cn(
-                              'rounded px-1.5 py-0.5 text-[10px]',
+                              'rounded px-1.5 py-0.5 text-size-badge',
                               p.success ? STATUS_STYLE.success : STATUS_STYLE.failed,
                             )}
                           >
@@ -321,7 +321,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                           </span>
                           <span
                             className={cn(
-                              'rounded px-1.5 py-0.5 text-[10px]',
+                              'rounded px-1.5 py-0.5 text-size-badge',
                               STATUS_STYLE[tg.status ?? 'pending'] ?? STATUS_STYLE.pending,
                             )}
                           >
@@ -357,7 +357,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                 {previewLoading ? (
                   <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
                 ) : (
-                  <pre className="thin-scroll max-h-40 overflow-auto whitespace-pre-wrap rounded bg-background p-2 text-[10px]">
+                  <pre className="thin-scroll max-h-40 overflow-auto whitespace-pre-wrap rounded bg-background p-2 text-size-badge">
                     {draftPreview || t('history.draftNoText')}
                   </pre>
                 )}
@@ -423,7 +423,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
               </div>
             )}
             {task.error && (
-              <pre className="thin-scroll max-h-32 overflow-auto rounded bg-rose-50 p-2 text-[10px] text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+              <pre className="thin-scroll max-h-32 overflow-auto rounded bg-rose-50 p-2 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
                 {task.error}
               </pre>
             )}

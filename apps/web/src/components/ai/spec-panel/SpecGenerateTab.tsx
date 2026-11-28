@@ -64,7 +64,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
               {p.genResult.sections.map((s, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {s.title}
                 </span>

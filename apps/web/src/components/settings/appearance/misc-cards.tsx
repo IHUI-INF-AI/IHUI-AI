@@ -121,7 +121,9 @@ export function AccessibilityCard() {
       />
       <div className="space-y-1.5">
         <span className="text-body font-medium">{t('colorVision')}</span>
-        <p className="text-[11px] leading-snug text-muted-foreground">{t('colorVisionHint')}</p>
+        <p className="text-size-caption leading-snug text-muted-foreground">
+          {t('colorVisionHint')}
+        </p>
         <OptionGrid
           value={config.colorVision}
           onChange={(colorVision) =>
@@ -151,7 +153,7 @@ export function AccessibilityCard() {
       />
       {config.legibilityFont && hasOpenDyslexic !== null ? (
         <p
-          className="-mt-2 text-[11px] leading-snug text-muted-foreground"
+          className="-mt-2 text-size-caption leading-snug text-muted-foreground"
           data-testid="appearance-legibility-status"
         >
           {t(hasOpenDyslexic ? 'legibilityFontDetected' : 'legibilityFontFallback')}
@@ -169,19 +171,19 @@ export function AccessibilityCard() {
         <ul className="space-y-1 text-label text-muted-foreground">
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutUiZoom')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + = / - / 0
             </kbd>
           </li>
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutChatZoom')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + Shift + = / -
             </kbd>
           </li>
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutResetAll')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + Shift + 0
             </kbd>
           </li>

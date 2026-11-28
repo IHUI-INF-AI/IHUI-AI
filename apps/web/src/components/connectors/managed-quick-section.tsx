@@ -79,11 +79,11 @@ export function ManagedQuickSection({
                       </Badge>
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground">{tpl.description}</p>
+                  <p className="text-size-caption text-muted-foreground">{tpl.description}</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-size-caption text-muted-foreground">
                   {t('operationCount', { count: tpl.operations.length })}
                 </span>
                 {USER_OAUTH_PLATFORMS.has(tpl.type) && onUserAuthorize ? (
@@ -117,7 +117,7 @@ export function ManagedQuickSection({
                 )}
               </div>
               {!available ? (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-size-caption text-muted-foreground">
                   {st?.reason || t('managedUnavailableHint')}
                 </p>
               ) : null}

@@ -293,7 +293,7 @@ export function BrowserTaskTemplateEditor({
                             {template.goal}
                           </p>
                         </div>
-                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                           {template.source === 'custom'
                             ? t('pictureInPicture.templateCustomBadge')
                             : t('pictureInPicture.templateBuiltinBadge')}

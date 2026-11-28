@@ -80,15 +80,15 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
           className={cn('h-2.5 w-2.5 shrink-0', isNew ? 'text-emerald-500' : 'text-amber-500')}
         />
         <Tooltip content={change.filePath}>
-          <span className="flex-1 break-all font-mono text-[10px] text-muted-foreground">
+          <span className="flex-1 break-all font-mono text-size-badge text-muted-foreground">
             {basename(change.filePath)}
           </span>
         </Tooltip>
-        <span className="shrink-0 text-[10px] text-muted-foreground/60">
+        <span className="shrink-0 text-size-badge text-muted-foreground/60">
           {shortDir(change.filePath)}
         </span>
         {(change.additions > 0 || change.deletions > 0) && (
-          <span className="shrink-0 font-mono text-[10px] leading-none tabular-nums">
+          <span className="shrink-0 font-mono text-size-badge leading-none tabular-nums">
             {change.additions > 0 && <span className="text-emerald-500">+{change.additions}</span>}
             {change.additions > 0 && change.deletions > 0 && ' '}
             {change.deletions > 0 && <span className="text-red-500">-{change.deletions}</span>}
@@ -101,7 +101,7 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
           style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
         >
           <div className="overflow-hidden">
-            <div className="space-y-1 px-3 pb-1 pt-0.5 text-[10px] leading-relaxed">
+            <div className="space-y-1 px-3 pb-1 pt-0.5 text-size-badge leading-relaxed">
               {!isNew && change.diffInfo.old_content && (
                 <div>
                   <div className="flex items-center gap-1">
@@ -112,7 +112,7 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
                       data-testid={`change-copy-old-${change.id}`}
                     />
                   </div>
-                  <pre className="mt-0.5 max-h-16 overflow-auto whitespace-pre-wrap break-all rounded-md bg-red-500/10 p-1 font-mono text-[10px] text-red-500/80">
+                  <pre className="mt-0.5 max-h-16 overflow-auto whitespace-pre-wrap break-all rounded-md bg-red-500/10 p-1 font-mono text-size-badge text-red-500/80">
                     {truncateForDisplay(change.diffInfo.old_content)}
                   </pre>
                 </div>
@@ -129,7 +129,7 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
                       data-testid={`change-copy-new-${change.id}`}
                     />
                   </div>
-                  <pre className="mt-0.5 max-h-16 overflow-auto whitespace-pre-wrap break-all rounded-md bg-emerald-500/10 p-1 font-mono text-[10px] text-emerald-500/80">
+                  <pre className="mt-0.5 max-h-16 overflow-auto whitespace-pre-wrap break-all rounded-md bg-emerald-500/10 p-1 font-mono text-size-badge text-emerald-500/80">
                     {truncateForDisplay(change.diffInfo.new_content)}
                   </pre>
                 </div>
@@ -172,15 +172,13 @@ export const ChangesSection = React.memo(function ChangesSection({ changes }: Ch
       icon={streamKindIcon('diff')}
       data-testid="changes-section"
     >
-      <div className="space-y-0.5 text-[11px] leading-relaxed">
+      <div className="space-y-0.5 text-size-caption leading-relaxed">
         {(summary || totalAdditions > 0 || totalDeletions > 0) && (
-          <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground/60">
+          <div className="flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground/60">
             {summary && <span>{summary}</span>}
             {(totalAdditions > 0 || totalDeletions > 0) && (
               <span className="font-mono leading-none tabular-nums">
-                {totalAdditions > 0 && (
-                  <span className="text-emerald-500">+{totalAdditions}</span>
-                )}
+                {totalAdditions > 0 && <span className="text-emerald-500">+{totalAdditions}</span>}
                 {totalAdditions > 0 && totalDeletions > 0 && ' '}
                 {totalDeletions > 0 && <span className="text-red-500">-{totalDeletions}</span>}
               </span>
@@ -191,7 +189,7 @@ export const ChangesSection = React.memo(function ChangesSection({ changes }: Ch
           <ChangeItem key={change.id} change={change} />
         ))}
         {omittedCount > 0 && (
-          <div className="text-[10px] text-muted-foreground/60">
+          <div className="text-size-badge text-muted-foreground/60">
             {t('changes.moreItems', { n: omittedCount })}
           </div>
         )}

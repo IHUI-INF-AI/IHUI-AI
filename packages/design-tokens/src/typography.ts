@@ -82,10 +82,19 @@ export const TYPE_STEPS = {
   displayXl: { size: 28, lineHeight: 36, weight: 700 },
   /** 特大展示标题 */
   displayLg: { size: 30, lineHeight: 38, weight: 700 },
+  /**
+   * 36 / 营销与文档页超大标题(2026-11-28 全站收口):Web `text-4xl` 67 处、
+   * 文档/对比/关于页 hero 在用;行高按 size×1.22 取整 = 44,字重 700。
+   */
+  heroSm: { size: 36, lineHeight: 44, weight: 700 },
+  /** 48 / 营销 hero 标题:Web `text-5xl` 59 处;行高 size×1.17 = 56,字重 700。 */
+  hero: { size: 48, lineHeight: 56, weight: 700 },
+  /** 60 / 营销首屏最大标题:Web `text-6xl` 6 处;行高 size×1.13 = 68,字重 700。 */
+  heroLg: { size: 60, lineHeight: 68, weight: 700 },
 } as const satisfies Record<string, TypeStep>
 
 /**
- * 落档口径(2026-11-13 收口):以上 15 档在小程序端由 `app.css` 的 `@theme` 注册成 `text-*`
+ * 落档口径(2026-11-13 收口):以上 18 档在小程序端由 `app.css` 的 `@theme` 注册成 `text-*`
  * 工具类,Tailwind v4 会一并产出 font-size / line-height / font-weight 三连;源码里的
  * `text-[length:Nrpx]` 只剩图标字形盒(非文字排版,刻意不落档)。本表四枚 plan_a 档上方的
  * 处数是立项时快照、不是当前残留数,以 `git grep 'text-\\[length:'` 现读为准。

@@ -30,7 +30,7 @@ export function AiDiagnoseOverlay({
       <div className="flex items-center justify-between bg-muted/40 px-2.5 py-1.5">
         <div className="flex items-center gap-1.5">
           <Stethoscope className="h-3 w-3 text-muted-foreground" />
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('terminalPanel.aiDiagnoseTitle')}
           </span>
         </div>
@@ -49,7 +49,7 @@ export function AiDiagnoseOverlay({
         {error ? (
           <div className="text-center text-destructive">
             {error}
-            <div className="mt-1 text-[10px] text-muted-foreground">
+            <div className="mt-1 text-size-badge text-muted-foreground">
               {t('terminalPanel.aiServiceUnavailable')}
             </div>
           </div>
@@ -80,13 +80,13 @@ export function AiDiagnoseOverlay({
             </div>
             {result.fixCommand && (
               <div className="mt-1 flex items-center gap-2 rounded bg-muted/50 p-1.5">
-                <code className="flex-1 truncate font-mono text-[11px] text-foreground">
+                <code className="flex-1 truncate font-mono text-size-caption text-foreground">
                   {result.fixCommand}
                 </code>
                 <Tooltip content={t('terminalPanel.autoFixTitle')}>
                   <button
                     type="button"
-                    className="flex shrink-0 items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-[10px] text-accent-foreground transition-colors hover:bg-accent/80"
+                    className="flex shrink-0 items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-size-badge text-accent-foreground transition-colors hover:bg-accent/80"
                     onClick={onAutoFix}
                   >
                     <Wand2 className="h-2.5 w-2.5" />

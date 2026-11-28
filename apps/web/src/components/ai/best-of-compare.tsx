@@ -190,7 +190,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
                 {c.ok ? (
                   <span
                     className={cn(
-                      'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                      'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                       c.score !== null && c.score >= 80
                         ? 'bg-emerald-500/15 text-emerald-600'
                         : c.score !== null && c.score < 60
@@ -201,12 +201,12 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
                     {c.score !== null ? `${t('score')} ${c.score}` : t('noScore')}
                   </span>
                 ) : (
-                  <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+                  <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-size-badge font-medium text-destructive">
                     {t('failed')}
                   </span>
                 )}
                 <span className="flex-1" />
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {c.model || '—'} · {c.latency_ms}ms
                 </span>
               </div>
@@ -214,7 +214,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
                 <p className="mt-1.5 line-clamp-3 text-label text-destructive">{c.error}</p>
               ) : diffMode && selected && !isSelected ? (
                 <pre
-                  className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 text-[11px] leading-relaxed"
+                  className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 text-size-caption leading-relaxed"
                   data-testid={`best-of-diff-${c.candidate_id}`}
                 >
                   {diffLines(selected.content, c.content)

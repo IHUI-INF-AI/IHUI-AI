@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * AI 生成页面（POC 第七轮）
  *
@@ -12,7 +15,18 @@
 'use client'
 
 import * as React from 'react'
-import { AlertCircle, CheckCircle2, ClipboardCopy, Database, ExternalLink, Loader2, Rocket, Sparkles, Square, Wand2 } from 'lucide-react'
+import {
+  AlertCircle,
+  CheckCircle2,
+  ClipboardCopy,
+  Database,
+  ExternalLink,
+  Loader2,
+  Rocket,
+  Sparkles,
+  Square,
+  Wand2,
+} from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
@@ -34,8 +48,19 @@ import { createRemoteStreamingCompletion } from '@/gen-ui/spec/generate-client'
 import { diffSpecs, summarizeDiff, type SpecDiffSummary } from '@/gen-ui/spec/diff'
 import { recordSpecEvent } from '@/gen-ui/spec/events'
 import { useSpecDrift } from '@/gen-ui/spec/use-spec-drift'
-import { parseSpecAiEditSearch, specAiEditPath, specPagePath, specPreviewPath, type SpecVariant } from '@/gen-ui/spec/links'
-import { loadPageSpec, publishPageSpec, savePageSpec, type PageSpecSource } from '@/gen-ui/spec/store'
+import {
+  parseSpecAiEditSearch,
+  specAiEditPath,
+  specPagePath,
+  specPreviewPath,
+  type SpecVariant,
+} from '@/gen-ui/spec/links'
+import {
+  loadPageSpec,
+  publishPageSpec,
+  savePageSpec,
+  type PageSpecSource,
+} from '@/gen-ui/spec/store'
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import { useAuth } from '@/hooks/use-auth'
 
@@ -75,7 +100,7 @@ function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: stri
   return (
     <div className="mb-1 flex items-baseline gap-2">
       <span className="text-xs font-medium">{children}</span>
-      {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
+      {hint && <span className="text-size-caption text-muted-foreground">{hint}</span>}
     </div>
   )
 }
@@ -84,10 +109,12 @@ export default function GenUiAiPage() {
   const { user } = useAuth()
   const actor = user?.nickname || user?.username || user?.email || '管理员'
   const [requirement, setRequirement] = React.useState(SAMPLE_REQUIREMENT)
-  const [tableHint, setTableHint] = React.useState('sys_config(config_id:int, config_key:varchar, config_value:text, config_type:varchar, remark:varchar)')
+  const [tableHint, setTableHint] = React.useState(
+    'sys_config(config_id:int, config_key:varchar, config_value:text, config_type:varchar, remark:varchar)',
+  )
   const [output, setOutput] = React.useState('')
   const [parsed, setParsed] = React.useState<ParsedSpecText | null>(null)
-  const drift = useSpecDrift(parsed?.ok ? parsed.spec ?? null : null)
+  const drift = useSpecDrift(parsed?.ok ? (parsed.spec ?? null) : null)
   const [driftOverride, setDriftOverride] = React.useState(false)
   const driftSpecId = parsed?.ok ? (parsed.spec?.id ?? '') : ''
   React.useEffect(() => {
@@ -213,13 +240,17 @@ export default function GenUiAiPage() {
         setLoadedTable(null)
         setLoadedPayload(null)
         const reason = error instanceof Error ? error.message : String(error)
-        setLoadStatus(`已加载${variantLabel} spec ${id}（表 ${tableName} 回读失败，字典候选可能不完整）`)
+        setLoadStatus(
+          `已加载${variantLabel} spec ${id}（表 ${tableName} 回读失败，字典候选可能不完整）`,
+        )
         setMessage(
           `已加载${variantLabel} spec ${id}，但回读表 ${tableName} 失败：${reason}（字典候选可能不完整）`,
         )
       }
     } catch (error) {
-      setMessage(`加载 ${variantLabel} spec 失败：${error instanceof Error ? error.message : String(error)}`)
+      setMessage(
+        `加载 ${variantLabel} spec 失败：${error instanceof Error ? error.message : String(error)}`,
+      )
     } finally {
       setLoadingExisting(false)
     }
@@ -261,7 +292,9 @@ export default function GenUiAiPage() {
       setPublishedId(null)
       setPendingDiff(null)
       setConfirmOverwrite(false)
-      setMessage(`已读取 ${payload.table.tableName}：${payload.columns.length} 列，需求与表结构提示已填好。`)
+      setMessage(
+        `已读取 ${payload.table.tableName}：${payload.columns.length} 列，需求与表结构提示已填好。`,
+      )
     } catch (error) {
       setLoadedTable(null)
       setMessage(`读取表结构失败：${error instanceof Error ? error.message : String(error)}`)
@@ -403,7 +436,7 @@ export default function GenUiAiPage() {
       setStreamModel(result.model ?? null)
       setProvenance({
         source: result.ok ? 'ai-generate' : 'manual',
-        model: result.ok ? result.model ?? null : null,
+        model: result.ok ? (result.model ?? null) : null,
         instruction: null,
       })
       setMessage(
@@ -477,7 +510,7 @@ export default function GenUiAiPage() {
       setStreamModel(result.model ?? null)
       setProvenance({
         source: result.ok ? 'ai-revise' : provenance.source,
-        model: result.ok ? result.model ?? null : provenance.model,
+        model: result.ok ? (result.model ?? null) : provenance.model,
         instruction: result.ok ? instruction : provenance.instruction,
       })
       setMessage(
@@ -517,7 +550,8 @@ export default function GenUiAiPage() {
       <header className="space-y-1">
         <h1 className="text-lg font-semibold">AI 生成页面（spec 合同）</h1>
         <p className="text-xs text-muted-foreground">
-          模型只产出 CrudSpec JSON，合法性由校验器决定，落库走 savePageSpec。一键生成走真实模型流式通道；
+          模型只产出 CrudSpec JSON，合法性由校验器决定，落库走
+          savePageSpec。一键生成走真实模型流式通道；
           也可复制提示词去任意模型里粘贴，再回来解析校验。
         </p>
         <p className="text-xs text-muted-foreground">
@@ -553,7 +587,11 @@ export default function GenUiAiPage() {
             <option value="published">已发布</option>
             <option value="draft">草稿</option>
           </select>
-          <Button variant="outline" onClick={() => void loadExistingSpec()} disabled={loadingExisting}>
+          <Button
+            variant="outline"
+            onClick={() => void loadExistingSpec()}
+            disabled={loadingExisting}
+          >
             {loadingExisting ? (
               <Loader2 className="mr-1 h-4 w-4 animate-spin" />
             ) : (
@@ -562,14 +600,14 @@ export default function GenUiAiPage() {
             加载 spec
           </Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-size-caption text-muted-foreground">
           已发布版本可用于修订线上页面；草稿版本用于继续上次未发布的改动。加载后会回读来源表结构（仅
           gen.&lt;table&gt;.list 能力），不覆盖数据库里的草稿/生产值。
         </p>
         {loadStatus && (
           <div
             data-testid="gen-ui-ai-load-status"
-            className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-[11px] text-primary"
+            className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
           >
             {loadStatus}
           </div>
@@ -601,10 +639,10 @@ export default function GenUiAiPage() {
             读取表结构并填充需求
           </Button>
           {loadedTable && (
-            <span className="text-[11px] text-emerald-600">已读取 {loadedTable}</span>
+            <span className="text-size-caption text-emerald-600">已读取 {loadedTable}</span>
           )}
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-size-caption text-muted-foreground">
           读取后仍可改需求与表结构提示；不读取也能直接手写。表必须先由管理台导入 gen_table。
         </p>
 
@@ -626,7 +664,7 @@ export default function GenUiAiPage() {
         />
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button onClick={generate} disabled={(generating || revising) || !requirement.trim()}>
+          <Button onClick={generate} disabled={generating || revising || !requirement.trim()}>
             {generating ? (
               <Loader2 className="mr-1 h-4 w-4 animate-spin" />
             ) : (
@@ -640,11 +678,14 @@ export default function GenUiAiPage() {
               停止
             </Button>
           )}
-          <Button variant="outline" onClick={() => copyText(prompt, '提示词已复制，去模型里粘贴即可。')}>
+          <Button
+            variant="outline"
+            onClick={() => copyText(prompt, '提示词已复制，去模型里粘贴即可。')}
+          >
             <ClipboardCopy className="mr-1 h-4 w-4" />
             复制提示词
           </Button>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-size-caption text-muted-foreground">
             {generating
               ? `模型流式生成中${streamModel ? `（${streamModel}）` : ''}${streamNotice ? `，${streamNotice}` : ''}（最多 2 轮自动修复）… 已接收 ${output.length} 字符`
               : '提示词已锁定字段枚举、能力白名单、i18n 规则，禁止 URL/SQL/JS；主模型失败会自动换下一档'}
@@ -655,7 +696,7 @@ export default function GenUiAiPage() {
           <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
             查看完整提示词（{prompt.length} 字符）
           </summary>
-          <pre className="max-h-72 overflow-auto whitespace-pre-wrap px-3 pb-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
+          <pre className="max-h-72 overflow-auto whitespace-pre-wrap px-3 pb-3 font-mono text-size-caption leading-relaxed text-muted-foreground">
             {prompt}
           </pre>
         </details>
@@ -700,7 +741,11 @@ export default function GenUiAiPage() {
           {parsed?.ok && (
             <>
               <Button onClick={saveDraft} disabled={busy}>
-                {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1 h-4 w-4" />}
+                {busy ? (
+                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="mr-1 h-4 w-4" />
+                )}
                 存为草稿
               </Button>
               <Button
@@ -709,14 +754,18 @@ export default function GenUiAiPage() {
                 disabled={
                   busy ||
                   drift.isLoading ||
-                  (Boolean(drift.report?.blocking) &&
-                    !(drift.report?.overridable && driftOverride))
+                  (Boolean(drift.report?.blocking) && !(drift.report?.overridable && driftOverride))
                 }
               >
                 <Rocket className="mr-1 h-4 w-4" />
                 发布
               </Button>
-              <Button variant="outline" onClick={() => window.open(specPreviewPath(parsed.spec!.id), '_blank', 'noopener,noreferrer')}>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  window.open(specPreviewPath(parsed.spec!.id), '_blank', 'noopener,noreferrer')
+                }
+              >
                 <ExternalLink className="mr-1 h-4 w-4" />
                 预览草稿
               </Button>
@@ -741,7 +790,7 @@ export default function GenUiAiPage() {
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
 
         {parsed?.ok && (
-          <p data-testid="gen-ui-ai-provenance" className="text-[11px] text-muted-foreground">
+          <p data-testid="gen-ui-ai-provenance" className="text-size-caption text-muted-foreground">
             发布会记录：{PROVENANCE_LABEL[provenance.source]} · {actor}
             {provenance.source !== 'manual' && provenance.model
               ? ` · 模型 ${provenance.model}`
@@ -760,7 +809,7 @@ export default function GenUiAiPage() {
             </p>
             <ul className="space-y-1">
               {pendingDiff.changes.map((change, index) => (
-                <li key={index} className="text-[11px] text-muted-foreground">
+                <li key={index} className="text-size-caption text-muted-foreground">
                   {index + 1}. {change}
                 </li>
               ))}
@@ -821,7 +870,7 @@ export default function GenUiAiPage() {
             {drift.isLoading ? (
               <p
                 data-testid="gen-ui-ai-drift-panel"
-                className="flex items-center text-[11px] text-muted-foreground"
+                className="flex items-center text-size-caption text-muted-foreground"
               >
                 <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                 正在核对来源表结构…
@@ -830,7 +879,7 @@ export default function GenUiAiPage() {
               <div
                 data-testid="gen-ui-ai-drift-panel"
                 className={cn(
-                  'rounded-md border px-2 py-1.5 text-[11px]',
+                  'rounded-md border px-2 py-1.5 text-size-caption',
                   drift.report.status === 'error'
                     ? 'border-destructive/40 bg-destructive/10 text-destructive'
                     : drift.report.status === 'warning' || drift.report.status === 'unavailable'
@@ -853,13 +902,15 @@ export default function GenUiAiPage() {
                 </span>
                 {(drift.report.errors.length > 0 || drift.report.warnings.length > 0) && (
                   <ul className="mt-1 space-y-0.5">
-                    {[...drift.report.errors, ...drift.report.warnings].slice(0, 8).map((message, index) => (
-                      <li key={index}>· {message}</li>
-                    ))}
+                    {[...drift.report.errors, ...drift.report.warnings]
+                      .slice(0, 8)
+                      .map((message, index) => (
+                        <li key={index}>· {message}</li>
+                      ))}
                   </ul>
                 )}
                 {drift.report.overridable && (
-                  <label className="mt-2 flex items-start gap-2 text-[11px] text-amber-800">
+                  <label className="mt-2 flex items-start gap-2 text-size-caption text-amber-800">
                     <input
                       type="checkbox"
                       className="mt-0.5"
@@ -877,9 +928,10 @@ export default function GenUiAiPage() {
             {run && run.attempts.length > 0 && (
               <ul className="space-y-1 border-t border-stroke-field pt-2">
                 {run.attempts.map((attempt) => (
-                  <li key={attempt.round} className="text-[11px] text-muted-foreground">
-                    第 {attempt.round} 轮：{attempt.ok ? '通过' : '未通过'}（错误 {attempt.errors.length} / 警告{' '}
-                    {attempt.warnings.length}，{attempt.textLength} 字符
+                  <li key={attempt.round} className="text-size-caption text-muted-foreground">
+                    第 {attempt.round} 轮：{attempt.ok ? '通过' : '未通过'}（错误{' '}
+                    {attempt.errors.length} / 警告 {attempt.warnings.length}，{attempt.textLength}{' '}
+                    字符
                     {attempt.model ? `，${attempt.model}` : ''}）
                   </li>
                 ))}
@@ -889,7 +941,7 @@ export default function GenUiAiPage() {
             {parsed.errors.length > 0 && (
               <ul className="space-y-1">
                 {parsed.errors.slice(0, 12).map((error, index) => (
-                  <li key={index} className="text-[11px] text-destructive">
+                  <li key={index} className="text-size-caption text-destructive">
                     {index + 1}. {error}
                   </li>
                 ))}
@@ -898,7 +950,7 @@ export default function GenUiAiPage() {
             {parsed.warnings.length > 0 && (
               <ul className="space-y-1">
                 {parsed.warnings.slice(0, 8).map((warning, index) => (
-                  <li key={index} className="text-[11px] text-muted-foreground">
+                  <li key={index} className="text-size-caption text-muted-foreground">
                     {warning}
                   </li>
                 ))}
@@ -906,12 +958,12 @@ export default function GenUiAiPage() {
             )}
 
             {parsed.ok && parsed.spec && (
-              <div className="space-y-1 border-t border-stroke-field pt-2 text-[11px] text-muted-foreground">
+              <div className="space-y-1 border-t border-stroke-field pt-2 text-size-caption text-muted-foreground">
                 <p>
                   id：<code className="font-mono">{parsed.spec.id}</code>
                   {'　'}主键：<code className="font-mono">{parsed.spec.primaryKey}</code>
-                {'　'}列 {parsed.spec.columns.length} / 字段 {parsed.spec.form.fields.length} / 筛选{' '}
-                  {parsed.spec.filters.length} / 动作 {parsed.spec.actions.length}
+                  {'　'}列 {parsed.spec.columns.length} / 字段 {parsed.spec.form.fields.length} /
+                  筛选 {parsed.spec.filters.length} / 动作 {parsed.spec.actions.length}
                 </p>
                 <p>
                   草稿键：<code className="font-mono">admin_page_spec.{parsed.spec.id}_draft</code>
@@ -928,13 +980,13 @@ export default function GenUiAiPage() {
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-xs font-medium">AI 增量修改（基于当前通过校验的 spec）</span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-size-caption text-muted-foreground">
                 基线 id：<code className="font-mono">{parsed.spec.id}</code>
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              把当前 spec 作为唯一基线，只改下面这句话点到的地方；模型仍输出完整 spec，校验通过后照常走
-              diff 确认/存草稿/发布。
+            <p className="text-size-caption text-muted-foreground">
+              把当前 spec 作为唯一基线，只改下面这句话点到的地方；模型仍输出完整
+              spec，校验通过后照常走 diff 确认/存草稿/发布。
             </p>
             <textarea
               id="gen-ui-ai-revision"
@@ -964,7 +1016,7 @@ export default function GenUiAiPage() {
                   停止修订
                 </Button>
               )}
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-size-caption text-muted-foreground">
                 {revising
                   ? `修订流式生成中${streamModel ? `（${streamModel}）` : ''}${streamNotice ? `，${streamNotice}` : ''}… 已接收 ${output.length} 字符`
                   : '修订不会自动发布；覆盖生产版本前仍需人工核对差异'}
@@ -976,3 +1028,4 @@ export default function GenUiAiPage() {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

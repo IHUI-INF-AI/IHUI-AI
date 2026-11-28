@@ -55,7 +55,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
         </button>
       </Tooltip>
       {recordings.length > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-accent px-0.5 text-[9px] font-medium text-accent-foreground">
+        <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-accent px-0.5 text-size-badge font-medium text-accent-foreground">
           {recordings.length > 99 ? '99+' : recordings.length}
         </span>
       )}
@@ -69,7 +69,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
         className="w-80 overflow-hidden rounded-xl border border-stroke-strong bg-popover shadow-elevation-md"
       >
         <div className="flex items-center justify-between bg-muted/40 px-2.5 py-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('terminalTabBar.recordingListWithCount', { count: recordings.length })}
           </span>
           <button
@@ -100,7 +100,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                         time: formatRecordingStartedAt(rec.startedAt),
                       })}
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                  <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
                     <span>{formatRecordingStartedAt(rec.startedAt)}</span>
                     <span>{formatRecordingDuration(rec.durationMs)}</span>
                     <span>{t('terminalTabBar.eventCount', { count: rec.eventCount })}</span>

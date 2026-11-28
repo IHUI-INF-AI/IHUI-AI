@@ -999,7 +999,7 @@ export default function AttendancePage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 ATTENDANCE_COLOR_MAP.get(r.status) ?? 'bg-gray-500',
                               )}
                             >
@@ -1017,7 +1017,7 @@ export default function AttendancePage() {
                               {r.checkInMethod === 'self' && (
                                 <Badge
                                   variant="secondary"
-                                  className="text-[10px] text-muted-foreground"
+                                  className="text-size-badge text-muted-foreground"
                                 >
                                   {t('methodSelf')}
                                 </Badge>
@@ -1392,7 +1392,7 @@ export default function AttendancePage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 LEAVE_STATUS_COLOR_MAP.get(l.status) ?? 'bg-gray-500',
                               )}
                             >

@@ -214,7 +214,7 @@ export function TaskRecapDialog({
 
             {unavailable && (
               <p
-                className="rounded-md border bg-muted/40 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground"
+                className="rounded-md border bg-muted/40 px-2.5 py-2 text-size-caption leading-relaxed text-muted-foreground"
                 data-testid="recap-generation-unavailable"
               >
                 {tc('recap.handoffUnavailable')}
@@ -223,7 +223,7 @@ export function TaskRecapDialog({
 
             {generating && (
               <p
-                className="rounded-md border bg-muted/40 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground"
+                className="rounded-md border bg-muted/40 px-2.5 py-2 text-size-caption leading-relaxed text-muted-foreground"
                 data-testid="recap-phase-generating"
                 role="status"
               >
@@ -236,7 +236,7 @@ export function TaskRecapDialog({
                 className="flex flex-col gap-1.5 rounded-md border bg-muted/30 px-2.5 py-2"
                 data-testid="recap-preview"
               >
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-size-caption leading-relaxed text-muted-foreground">
                   {tc('recap.phase.done')}
                 </p>
                 <p className="whitespace-pre-wrap text-label leading-relaxed text-foreground">
@@ -252,7 +252,7 @@ export function TaskRecapDialog({
 
             {phase === 'error' && (
               <p
-                className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-[11px] leading-relaxed text-destructive"
+                className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-size-caption leading-relaxed text-destructive"
                 data-testid="recap-generation-error"
                 role="alert"
               >
@@ -262,7 +262,7 @@ export function TaskRecapDialog({
 
             {createFailed && (
               <p
-                className="text-[11px] leading-relaxed text-destructive"
+                className="text-size-caption leading-relaxed text-destructive"
                 data-testid="recap-create-failed"
                 role="alert"
               >

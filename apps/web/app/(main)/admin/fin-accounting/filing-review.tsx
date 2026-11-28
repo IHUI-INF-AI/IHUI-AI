@@ -146,7 +146,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       title={t('filingReviewTitle')}
       actions={
         summary ? (
-          <span className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="flex flex-wrap items-center gap-1 text-size-caption text-muted-foreground">
             <span>{t('filingReviewTotal', { count: summary.total })}</span>
             <span>· {t('filingPendingReview', { count: summary.pendingReview })}</span>
             <span>· {t('filingApprovedCount', { count: summary.approved })}</span>

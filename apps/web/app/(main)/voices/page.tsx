@@ -286,13 +286,13 @@ export default function VoicesPage() {
                 // 回退加索引保证唯一稳定
                 <div key={id || `${voiceName(v)}-${idx}`} className="space-y-2 p-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-medium text-violet-600 dark:text-violet-400">
+                    <span className="inline-flex items-center rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium text-violet-600 dark:text-violet-400">
                       <Mic className="mr-1 h-3 w-3" />
                       {voiceName(v)}
                     </span>
                     <span
                       className={cn(
-                        'inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                        'inline-flex items-center rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                         ready
                           ? 'bg-green-500/10 text-green-600 dark:text-green-400'
                           : failed
@@ -307,11 +307,11 @@ export default function VoicesPage() {
                           ? t('statusFailed')
                           : t('statusProcessing')}
                     </span>
-                    <span className="text-[11px] text-muted-foreground/60">
+                    <span className="text-size-caption text-muted-foreground/60">
                       {fmt(v.created_at)}
                     </span>
                     {v.model ? (
-                      <span className="font-mono text-[11px] text-muted-foreground/70">
+                      <span className="font-mono text-size-caption text-muted-foreground/70">
                         {String(v.model)}
                       </span>
                     ) : null}
@@ -320,7 +320,7 @@ export default function VoicesPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-6 px-1.5 text-[10px]"
+                          className="h-6 px-1.5 text-size-badge"
                           onClick={() => setPlaying((cur) => (cur === id ? null : id))}
                         >
                           <PlayCircle className="mr-1 h-3 w-3" />
@@ -331,7 +331,7 @@ export default function VoicesPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 px-1.5 text-[10px] text-muted-foreground"
+                        className="h-6 px-1.5 text-size-badge text-muted-foreground"
                         onClick={() => toggleExpand(id)}
                         aria-label={t('voiceId')}
                       >
@@ -346,7 +346,7 @@ export default function VoicesPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-1.5 text-[10px] text-muted-foreground hover:text-destructive"
+                          className="h-6 px-1.5 text-size-badge text-muted-foreground hover:text-destructive"
                           disabled={deleting === id}
                           onClick={() => deleteVoice(id)}
                           aria-label={t('delete')}

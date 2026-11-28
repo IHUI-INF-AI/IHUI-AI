@@ -292,7 +292,7 @@ export default function KnowledgeGraphPage() {
                           x={(src.x + tgt.x) / 2}
                           y={(src.y + tgt.y) / 2 - 4}
                           textAnchor="middle"
-                          className="fill-muted-foreground text-[10px]"
+                          className="fill-muted-foreground text-size-badge"
                           opacity={isHighlighted ? 0.8 : 0.3}
                         >
                           {r.relation_type}
@@ -327,7 +327,7 @@ export default function KnowledgeGraphPage() {
                           x={pos.x}
                           y={pos.y + 4}
                           textAnchor="middle"
-                          className="fill-primary-foreground text-[12px] font-medium pointer-events-none"
+                          className="fill-primary-foreground text-size-label font-medium pointer-events-none"
                         >
                           {e.name.length > 6 ? e.name.slice(0, 6) + '…' : e.name}
                         </text>

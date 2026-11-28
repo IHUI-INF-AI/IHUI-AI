@@ -355,20 +355,20 @@ function ModelOptionRow({
           {unusable && (
             <span
               data-model-unusable={unusable}
-              className="inline-flex shrink-0 items-center rounded-md bg-destructive/10 px-1 py-px text-[10px] font-medium leading-tight text-destructive"
+              className="inline-flex shrink-0 items-center rounded-md bg-destructive/10 px-1 py-px text-size-badge font-medium leading-tight text-destructive"
             >
               {unusableLabel}
             </span>
           )}
           {/* 智汇AI 官方模型徽章 */}
           {opt.vendor === 'ihui_relay' && (
-            <span className="inline-flex shrink-0 items-center rounded-md bg-blue-500/10 px-1 py-px text-[10px] font-medium leading-tight text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+            <span className="inline-flex shrink-0 items-center rounded-md bg-blue-500/10 px-1 py-px text-size-badge font-medium leading-tight text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
               {t('modelOfficialBadge')}
             </span>
           )}
           {/* 智汇 Auto-Model 专属卖点徽章:服务端随机低档池,标称倍率全场最低,省钱入口(2026-08-31 立) */}
           {opt.id?.toLowerCase() === 'ihui/auto-model' && (
-            <span className="inline-flex shrink-0 items-center rounded-md bg-emerald-500/10 px-1 py-px text-[10px] font-medium leading-tight text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+            <span className="inline-flex shrink-0 items-center rounded-md bg-emerald-500/10 px-1 py-px text-size-badge font-medium leading-tight text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
               {t('modelSmartSaveBadge')}
             </span>
           )}
@@ -423,7 +423,7 @@ export function ModelCapsSummary({ opt }: { opt: ModelOption }) {
     (CapsVerified & { tools_error?: string; context_error?: string }) | undefined
   const priceText = pricePerMillionText(opt)
   return (
-    <span className="flex min-w-0 items-center overflow-hidden whitespace-nowrap text-[10px] leading-tight">
+    <span className="flex min-w-0 items-center overflow-hidden whitespace-nowrap text-size-badge leading-tight">
       {segments.map((seg, index) => {
         const title =
           seg.state === 'ok'
@@ -480,7 +480,7 @@ function ModelCategoryBadge({ category }: { category?: ModelUsageCategory }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-md px-1 py-px text-[10px] font-medium leading-tight',
+        'inline-flex shrink-0 items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
         'bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
       )}
     >
@@ -507,7 +507,7 @@ function ModelCapBadges({ capabilities }: { capabilities?: ModelOption['capabili
           <span
             key={key}
             className={cn(
-              'inline-flex shrink-0 items-center rounded-md px-1 py-px text-[10px] font-medium leading-tight',
+              'inline-flex shrink-0 items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
               'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
             )}
           >
@@ -574,7 +574,7 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
       {opt.isOfficial && !opt.subsidy && (
         <span
           className={cn(
-            'inline-flex items-center rounded-md px-1 py-px text-[10px] font-medium leading-tight',
+            'inline-flex items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
             'bg-muted text-muted-foreground',
           )}
           aria-label={t('modelTagOfficial')}
@@ -586,7 +586,7 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
       {opt.subsidy && (
         <span
           className={cn(
-            'inline-flex items-center rounded-md px-1 py-px text-[10px] font-medium leading-tight',
+            'inline-flex items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
             'bg-orange-500/15 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
           )}
           aria-label={t('modelTagSubsidy')}
@@ -605,7 +605,7 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
       {value !== undefined && (
         <span
           className={cn(
-            'shrink-0 text-[11px] tabular-nums',
+            'shrink-0 text-size-caption tabular-nums',
             value === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
           )}
         >
@@ -1293,13 +1293,13 @@ export function ModelSelector({
                   />
                   <span className="min-w-0 shrink truncate">{groupName}</span>
                   {activeInGroup ? (
-                    <span className="min-w-0 flex-1 truncate text-[10px] font-normal text-foreground/70">
+                    <span className="min-w-0 flex-1 truncate text-size-badge font-normal text-foreground/70">
                       · {activeInGroup.label}
                     </span>
                   ) : (
                     <span aria-hidden className="flex-1" />
                   )}
-                  <span className="shrink-0 text-[10px] font-normal tabular-nums text-muted-foreground/80">
+                  <span className="shrink-0 text-size-badge font-normal tabular-nums text-muted-foreground/80">
                     {items.length}
                   </span>
                   {healthByVendor[vendor] && (
@@ -1359,7 +1359,7 @@ export function ModelSelector({
               >
                 <History className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span className="flex-1 truncate font-medium">{t('modelHistoryToggle')}</span>
-                <span className="shrink-0 rounded-md bg-muted px-1 py-px text-[10px] tabular-nums text-muted-foreground">
+                <span className="shrink-0 rounded-md bg-muted px-1 py-px text-size-badge tabular-nums text-muted-foreground">
                   {archived.length}
                 </span>
                 {historyExpanded ? (
@@ -1399,7 +1399,7 @@ export function ModelSelector({
                             toggleCapFilter(key)
                           }}
                           className={cn(
-                            'inline-flex cursor-pointer select-none items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium outline-none',
+                            'inline-flex cursor-pointer select-none items-center rounded-md border px-1.5 py-0.5 text-size-caption font-medium outline-none',
                             'focus:bg-accent focus:text-accent-foreground',
                             on
                               ? 'border-violet-500/40 bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'

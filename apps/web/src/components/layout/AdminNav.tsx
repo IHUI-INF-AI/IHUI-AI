@@ -8,11 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import {
-  LayoutDashboard,
-  ShieldCheck,
-  ChevronDown,
-} from 'lucide-react'
+import { LayoutDashboard, ShieldCheck, ChevronDown } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
@@ -27,8 +23,6 @@ import {
 } from './admin-nav-groups'
 
 export type { AdminGroupKey, AdminNavGroup, AdminNavItem } from './admin-nav-groups'
-
-
 
 /**
  * 11 大运营域可折叠分组
@@ -325,7 +319,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
             value={t(NAV_GROUP_KEY[group.groupKey])}
             className="min-w-0 flex-1 text-left whitespace-nowrap"
           />
-          <span className="text-[10px] tabular-nums text-muted-foreground/70">
+          <span className="text-size-badge tabular-nums text-muted-foreground/70">
             {group.items.length}
           </span>
           <ChevronDown

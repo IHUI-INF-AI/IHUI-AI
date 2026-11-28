@@ -249,7 +249,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                             item.isRelayPublic ||
                             item.configured === false ||
                             item.enabled === false) && (
-                            <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
+                            <span className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
                               {item.displayName && (
                                 <span className="truncate font-mono">{item.model}</span>
                               )}
@@ -337,7 +337,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                         <TableCell>
                           <span
                             className={cn(
-                              'inline-flex rounded-full border px-1.5 py-0.5 text-[11px]',
+                              'inline-flex rounded-full border px-1.5 py-0.5 text-size-caption',
                               call.status === 'success'
                                 ? 'border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
                                 : 'border-destructive/30 text-destructive',

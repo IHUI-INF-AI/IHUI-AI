@@ -217,7 +217,7 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
       )}
       <PanelRow label={t('relay.multiplier')} value={multiplierText(model)} muted />
       {plans.length > 0 && (
-        <div className="flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center justify-between gap-2 text-size-caption">
           <span className="text-muted-foreground">{t('relay.subscriptionOnly')}</span>
           <span className="truncate pl-2 text-sky-700 dark:text-sky-400">{plans.join(' · ')}</span>
         </div>

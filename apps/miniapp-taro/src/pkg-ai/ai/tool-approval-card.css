@@ -33,7 +33,7 @@
 
 .tac-title {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 
@@ -68,7 +68,7 @@
   flex: 1;
   min-width: 0;
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-foreground);
 }
 
@@ -128,7 +128,7 @@
   border-color: var(--color-border-medium);
   background: var(--color-brand-accent-tint);
   color: var(--color-brand-accent);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .tac-actions {
@@ -233,7 +233,7 @@
 .tac-override-label {
   display: block;
   font-size: var(--text-caption);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-brand-accent);
 }
 
