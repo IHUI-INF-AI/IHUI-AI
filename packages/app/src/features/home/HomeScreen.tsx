@@ -17,7 +17,7 @@ import { useFontMultiplier } from '../../components/MoreLink'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX, HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
@@ -445,7 +445,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['xs-loose'],
       gap: rnSpacing.sm,
     },
-    menuIcon: { fontSize: 22, lineHeight: rnType.subtitle.lineHeight },
+    menuIcon: { fontSize: GLYPH_BOX_SIZES.xs, lineHeight: rnType.subtitle.lineHeight },
     menuLabel: { fontSize: rnType.bodySm.size, color: tk.text.secondary, textAlign: 'center' },
   })
 }

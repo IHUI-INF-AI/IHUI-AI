@@ -256,7 +256,7 @@ function renderRichText(html: string, outerColor?: string): React.ReactNode {
     }
     const spanStyle = match[1] ?? ''
     const spanText = match[2] ?? ''
-    const isBold = spanStyle.includes('font-weight: bold')
+    const isBold = /font-weight\s*:\s*bold/i.test(spanStyle)
     const colorMatch = spanStyle.match(/color:\s*(#[0-9a-fA-F]+)/)
     const spanColor = colorMatch ? colorMatch[1] : undefined
     parts.push(

@@ -26,7 +26,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import { ChevronRight, Clock, Image as ImageIcon, Mic, Plus, Search } from 'lucide-react-native'
 
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: rnSpacing.lg,
     top: rnSpacing.xs,
-    fontSize: 36,
+    fontSize: GLYPH_BOX_SIZES.lg,
     fontWeight: FONT_WEIGHTS.semibold,
     opacity: 0.1,
   },

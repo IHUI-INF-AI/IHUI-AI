@@ -20,7 +20,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-native'
 import type { LearnCategory, LearnScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** LearnScreen props re-export(单一来源 @ihui/types) */
@@ -330,7 +330,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     } as ViewStyle,
     categoryIcon: {
-      fontSize: 32,
+      fontSize: GLYPH_BOX_SIZES.md,
     } as TextStyle,
     categoryName: {
       fontSize: rnType.body.size,

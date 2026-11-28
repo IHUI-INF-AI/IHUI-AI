@@ -43,7 +43,7 @@
   padding: 160rpx 0;
 }
 .empty-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
 }
 /* 重试按钮(RN retryBtn:白卡底 + 灰字 + 32rpx 圆角) */
 .btn {

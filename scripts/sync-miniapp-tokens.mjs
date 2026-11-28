@@ -156,6 +156,7 @@ export const MINIAPP_SKIP_PREFIXES = [
   // 值在此处按 1 逻辑 px = 2 rpx 换算(与 taroSpacing/taroType 的派生口径同源,见 deriveThemeSemanticDecls)。
   '--spacing-',
   '--text-',
+  '--glyph-',
   '--shadow-elevation-',
   // --radius 同理(2026-11-03):只写 `@theme` 注册区、不写 :root 副本。
   // 值在 tokens.css 的 @theme 块(rem),派生时逐字保留;进 v4 通道后产物里
@@ -245,6 +246,7 @@ export function isThemeSemanticKey(name) {
     name.startsWith('--radius-') ||
     name.startsWith('--spacing-') ||
     name.startsWith('--text-') ||
+    name.startsWith('--glyph-') ||
     name.startsWith('--shadow-elevation-')
   )
 }

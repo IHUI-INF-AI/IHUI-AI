@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Gift } from 'lucide-react-native'
 import type { PointsMallItem, PointsMallScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    coverEmoji: { fontSize: 32 },
+    coverEmoji: { fontSize: GLYPH_BOX_SIZES.md },
     productName: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,

@@ -647,7 +647,7 @@ export default function InputArea({
                 }
                 value={value}
                 placeholder={placeholder || t('messageInput.placeholder')}
-                placeholderStyle="color: var(--color-muted-foreground); font-size: 28rpx;"
+                placeholderStyle={`color: var(--color-muted-foreground); font-size: ${taroType.body.fontSize};`}
                 maxlength={maxLength}
                 autoFocus={autoFocus}
                 autoHeight
@@ -911,7 +911,7 @@ export default function InputArea({
               }}
               value={value}
               placeholder={placeholder || t('messageInput.placeholder')}
-              placeholderStyle="color: var(--color-muted-foreground); font-size: 28rpx;"
+              placeholderStyle={`color: var(--color-muted-foreground); font-size: ${taroType.body.fontSize};`}
               maxlength={maxLength}
               autoFocus={autoFocus}
               autoHeight

@@ -17,7 +17,7 @@ import type { PlazaCoverScreenProps } from '../../types'
 import type { AppIcon } from '@ihui/types'
 import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -115,7 +115,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['3xl'],
       gap: rnSpacing.md,
     } as ViewStyle,
-    heroEmoji: { fontSize: 64 } as TextStyle,
+    heroEmoji: { fontSize: GLYPH_BOX_SIZES.hero } as TextStyle,
     heroTitle: {
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -142,7 +142,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       alignItems: 'center',
     } as ViewStyle,
-    featureIcon: { fontSize: 32 } as TextStyle,
+    featureIcon: { fontSize: GLYPH_BOX_SIZES.md } as TextStyle,
     featureLabel: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

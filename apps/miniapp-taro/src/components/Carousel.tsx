@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, ScrollView, Image, Text } from '@tarojs/components'
 import { useCallback, useMemo, useState } from 'react'
-import { FONT_WEIGHTS, cn, TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, cn, TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   carouselDefaultHeightPx,
   carouselIndicatorWrapStyle,
@@ -267,7 +267,7 @@ export default function Carousel({
                       right: '36rpx',
                       top: '18rpx',
                       // @font-glyph: banner 角上的装饰符 ✦，不参与文字号阶。
-                      fontSize: '72rpx',
+                      fontSize: toUnit(GLYPH_BOX_SIZES.lg),
                       fontWeight: FONT_WEIGHTS.semibold,
                       color: '#ffffff',
                       opacity: 0.16,

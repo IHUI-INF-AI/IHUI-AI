@@ -176,7 +176,7 @@
   align-items: center;
 }
 .following-empty-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
 }
 .following-empty-text {
   margin-top: var(--spacing-sm-loose);

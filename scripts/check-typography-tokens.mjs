@@ -19,9 +19,10 @@
  *  T7 CSS 里 font-size / font-weight / font-family / font-style 裸字面量 ⇒ 红
  *     (@font-face 的字体资源元数据除外)
  *
- * 豁免:图标 / emoji / 头像首字母 / logo / 装饰符等「字形盒」不是文字号阶。判定方式为
- * style key 命中 GLYPH_KEY_RE,或该行/前两行带 `@font-glyph` 显式标注。字形盒仍须可审计,
- * 门会打印豁免条数,不允许把它当成文字排版。
+ * 字形盒:图标 / emoji / 头像首字母 / logo / 装饰序号等不是文字号阶,但**也必须走 token**:
+ * RN / 共享屏用 `GLYPH_BOX_SIZES`,CSS 用 `var(--glyph-*)`,Web 装饰序号用 `--glyph-decor-*`。
+ * 裸数值不再按 style key 或 `@font-glyph` 豁免 ⇒ 字形盒豁免读数恒为 0;`@font-glyph` 仅保留
+ * 为人工审计标注,不再具备消红能力。
  * 文件级 `@font-doc` 仅用于 PDF/PPTX/证书/分享图/导出 HTML 等按源文件字号保真的渲染层;
  * `@font-display` 用于品牌展示字族;`@font-config` 用于外观模式枚举值,不是字体栈;
  * `@font-runtime` 用于代码编辑器/外观面板的运行时字号上下限,不是第二套 UI 档位;
@@ -55,16 +56,26 @@ const TARGETS = [
   'apps/extension/entrypoints',
 ]
 const FILE_RE = /\.(tsx|ts|css)$/
-const EXCLUDE_RE = /(\.d\.ts$|\.test\.|__tests__[/\\]|[/\\]tests?[/\\]|node_modules|[/\\]dist[/\\])/
-const GLYPH_KEY_RE =
-  /(glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|chevron|caret|star|diamond|bullet|mark|close)/i
+// `catalog*.generated.ts` 是 import-analysis 语料投影(第三方库示例正文,不是 UI 源码),
+// 其中的 `font-family: 'Inter'` 属语料数据;按数据面排除,不按 UI 面豁免。
+const EXCLUDE_RE =
+  /(\.d\.ts$|\.test\.|__tests__[/\\]|[/\\]tests?[/\\]|node_modules|[/\\]dist[/\\]|[/\\]catalog(?:\.slim)?\.generated\.ts$)/
 const RAW_FONT_SIZE =
   /\bfontSize\s*:\s*(?:'(\d+(?:\.\d+)?)(?:px|rpx)?'|"(\d+(?:\.\d+)?)(?:px|rpx)?"|(\d+(?:\.\d+)?)(?![\w.])|\s*rpx\s*\(\s*\d+(?:\.\d+)?\s*\)|\s*toUnit\s*\(\s*\d+(?:\.\d+)?\s*\))/
 const RAW_FONT_SIZE_JSX =
   /\bfontSize\s*=\s*\{\s*(?:'\d+(?:\.\d+)?(?:px|rpx)?'|"\d+(?:\.\d+)?(?:px|rpx)?"|\d+(?:\.\d+)?(?![\w.])|rpx\s*\(|toUnit\s*\()/
 const RAW_FONT_SIZE_EXPR_PX = /\bfontSize\s*:[^,\n}]*['"](\d+(?:\.\d+)?)px['"]/
 const RAW_TEXT_CLASS = /\btext-\[(\d+(?:\.\d+)?)(px|rpx|rem)\]/
+const STANDARD_TEXT_CLASS = /\btext-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)\b/
+const MAPPED_STANDARD_TEXT_CLASSES = new Set(['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'])
 const RAW_CSS_FONT_SIZE = /^\s*font-size\s*:\s*(\d+(?:\.\d+)?)\s*(px|rpx|rem|em|%|pt)\s*(?:;|!)/
+const RAW_INLINE_CSS_FONT_SIZE =
+  /\bfont-size\s*:\s*(\d+(?:\.\d+)?)\s*(?:px|rpx|rem|em|%|pt)(?=[;'"\s}]|$)/
+const RAW_INLINE_CSS_FONT_WEIGHT =
+  /\bfont-weight\s*:\s*(\d{3}|bold|bolder|lighter|normal)(?=[;'"\s}]|$)/
+const RAW_INLINE_CSS_FONT_FAMILY = /\bfont-family\s*:\s*([^;}]+)/
+const RAW_INLINE_CSS_FONT_SHORTHAND =
+  /\bfont\s*:\s*(\d+(?:\.\d+)?(?:px|rpx|rem|em|%|pt))\s*\//
 const RAW_CSS_FONT_WEIGHT = /^\s*font-weight\s*:\s*(\d{3}|bold|normal|bolder|lighter)\s*(?:;|!)/
 const RAW_CSS_FONT_FAMILY = /^\s*font-family\s*:\s*([^;}]+)/
 const RAW_CSS_FONT_STYLE = /^\s*font-style\s*:\s*(italic|oblique|normal)\s*(?:;|!)/
@@ -89,42 +100,15 @@ const WEB_TEXT_ALIASES = {
 }
 
 const violations = []
-let glyphExempt = 0
 let docExempt = 0
+let iosExempt = 0
+const AUDIT_EXEMPT = process.env.TYPOGRAPHY_AUDIT_EXEMPT === '1'
 
-/** 从 style 块反查 key:优先同行 `key: {`，否则向上找最近未闭合对象。 */
-function enclosingStyleKey(rawLines, maskedLines, idx, col) {
-  const line = rawLines[idx] ?? ''
-  const prefix = line.slice(0, col)
-  const sameLine = /([A-Za-z_$][\w$]*)\s*:\s*\{[^{}]*$/.exec(prefix)
-  if (sameLine) return sameLine[1]
-
-  let depth = 0
-  const start = Math.max(0, idx - 120)
-  for (let i = idx - 1; i >= start; i -= 1) {
-    const s = maskedLines[i] ?? ''
-    for (let j = s.length - 1; j >= 0; j -= 1) {
-      const ch = s[j]
-      if (ch === '}') {
-        depth += 1
-        continue
-      }
-      if (ch !== '{') continue
-      if (depth > 0) {
-        depth -= 1
-        continue
-      }
-      const before = s.slice(0, j)
-      const key = /([A-Za-z_$][\w$]*)\s*:\s*$/.exec(before)
-      return key ? key[1] : null
-    }
-  }
-  return null
-}
-
-function hasGlyphMarker(rawLines, idx) {
-  for (let i = idx; i >= Math.max(0, idx - 2); i -= 1) {
-    if ((rawLines[i] ?? '').includes('@font-glyph')) return true
+/** 字符串内联的 @font-face 块:字体资源元数据,不是页面排版字号。 */
+function inInlineFontFace(rawLines, idx) {
+  for (let i = idx; i >= Math.max(0, idx - 10); i -= 1) {
+    if ((rawLines[i] ?? '').includes('@font-face')) return true
+    if (i < idx && (rawLines[i] ?? '').includes('}')) return false
   }
   return false
 }
@@ -158,19 +142,12 @@ function scanText(rel, text, sink = violations) {
 
     const size = RAW_FONT_SIZE.exec(line)
     if (size) {
-      const col = size.index
-      const key = enclosingStyleKey(rawLines, maskedLines, i, col)
-      if ((key && GLYPH_KEY_RE.test(key)) || hasGlyphMarker(rawLines, i)) {
-        glyphExempt += 1
-      } else {
-        sink.push({ file: rel, line: lineNo, kind: 'fontSize', value: size[0].trim() })
-      }
+      sink.push({ file: rel, line: lineNo, kind: 'fontSize', value: size[0].trim() })
     }
 
     const jsxSize = RAW_FONT_SIZE_JSX.exec(line)
     if (jsxSize) {
-      if (hasGlyphMarker(rawLines, i)) glyphExempt += 1
-      else sink.push({ file: rel, line: lineNo, kind: 'fontSize', value: jsxSize[0].trim() })
+      sink.push({ file: rel, line: lineNo, kind: 'fontSize', value: jsxSize[0].trim() })
     } else if (!size) {
       const exprPx = RAW_FONT_SIZE_EXPR_PX.exec(line)
       if (exprPx) sink.push({ file: rel, line: lineNo, kind: 'fontSize', value: exprPx[0].trim() })
@@ -178,8 +155,35 @@ function scanText(rel, text, sink = violations) {
 
     const textClass = RAW_TEXT_CLASS.exec(line)
     if (textClass) {
-      if (hasGlyphMarker(rawLines, i)) glyphExempt += 1
-      else sink.push({ file: rel, line: lineNo, kind: 'fontClass', value: textClass[0].trim() })
+      sink.push({ file: rel, line: lineNo, kind: 'fontClass', value: textClass[0].trim() })
+    }
+
+    const inlineSize = RAW_INLINE_CSS_FONT_SIZE.exec(line)
+    const inlineFontFace = inInlineFontFace(rawLines, i)
+    if (inlineSize && !inlineFontFace) {
+      sink.push({ file: rel, line: lineNo, kind: 'inlineCssFontSize', value: inlineSize[0].trim() })
+    }
+
+    const inlineWeight = RAW_INLINE_CSS_FONT_WEIGHT.exec(line)
+    if (inlineWeight && !inlineFontFace) {
+      sink.push({ file: rel, line: lineNo, kind: 'inlineCssFontWeight', value: inlineWeight[0].trim() })
+    }
+
+    if (scanFamily && !inlineFontFace) {
+      const inlineFamily = RAW_INLINE_CSS_FONT_FAMILY.exec(line)
+      const inlineFamilyText = inlineFamily?.[1]?.trim() ?? ''
+      if (inlineFamily && !/\bvar\(/.test(inlineFamilyText) && !/^(inherit|unset|revert)$/.test(inlineFamilyText)) {
+        sink.push({ file: rel, line: lineNo, kind: 'inlineCssFontFamily', value: inlineFamily[0].trim() })
+      }
+    }
+
+    const inlineShorthand = RAW_INLINE_CSS_FONT_SHORTHAND.exec(line)
+    if (inlineShorthand) {
+      sink.push({ file: rel, line: lineNo, kind: 'inlineCssFontShorthand', value: inlineShorthand[0].trim() })
+    }
+    const standardClass = STANDARD_TEXT_CLASS.exec(line)
+    if (standardClass && !MAPPED_STANDARD_TEXT_CLASSES.has(standardClass[1])) {
+      sink.push({ file: rel, line: lineNo, kind: 'fontClass', value: standardClass[0].trim() })
     }
 
     const weight = RAW_FONT_WEIGHT.exec(line)
@@ -209,19 +213,6 @@ function scanText(rel, text, sink = violations) {
   }
 }
 
-/** CSS 文件的最近规则选择器;跳过 @media/@supports 这类 at-rule。 */
-function cssSelector(rawLines, idx) {
-  for (let i = idx - 1; i >= Math.max(0, idx - 60); i -= 1) {
-    const line = rawLines[i]
-    const brace = line.indexOf('{')
-    if (brace < 0) continue
-    const selector = line.slice(0, brace).trim()
-    if (!selector || selector.startsWith('@')) continue
-    return selector
-  }
-  return null
-}
-
 /** CSS:字号/字重/字族/字形只许 var(--*);@font-face 字体资源元数据与显式标注除外。 */
 function scanCssText(rel, text, sink = violations) {
   const rawLines = text.split('\n')
@@ -248,13 +239,9 @@ function scanCssText(rel, text, sink = violations) {
 
     const size = RAW_CSS_FONT_SIZE.exec(line)
     if (size) {
-      const selector = cssSelector(rawLines, i)
-      if (
-        (selector && GLYPH_KEY_RE.test(selector))
-        || hasGlyphMarker(rawLines, i)
-        || hasLineMarker(rawLines, i, '@font-ios')
-      ) {
-        glyphExempt += 1
+      if (hasLineMarker(rawLines, i, '@font-ios')) {
+        iosExempt += 1
+        if (AUDIT_EXEMPT) console.log(`IOS_EXEMPT ${rel}:${i + 1} ${line.trim()}`)
       } else {
         sink.push({ file: rel, line: i + 1, kind: 'cssFontSize', value: size[0].trim() })
       }
@@ -286,10 +273,12 @@ if (process.argv.includes('--self-test')) {
     { name: 'ternary token prop', text: 'const s = { body: { fontSize: flag ? TYPE_STEPS.bodySm.size : TYPE_STEPS.caption.size } }', want: 0 },
     { name: 'raw text class', text: 'const x = <Text className="text-[15px]" />', want: 1 },
     { name: 'raw rpx text class', text: 'const x = <Text className="text-[26rpx]" />', want: 1 },
+    { name: 'mapped standard text class', text: 'const x = <Text className="text-sm text-2xl" />', want: 0 },
+    { name: 'unmapped standard text class', text: 'const x = <Text className="text-7xl" />', want: 1 },
     { name: 'icon length class', text: 'const x = <Text className="text-[length:44rpx]" />', want: 0 },
     { name: 'token size', text: 'const s = { body: { fontSize: rnType.body.size } }', want: 0 },
-    { name: 'glyph key', text: 'const s = { stateGlyph: { fontSize: 26 } }', want: 0 },
-    { name: 'glyph marker', text: 'const s = {\n  // @font-glyph\n  fontSize: 32,\n}', want: 0 },
+    { name: 'glyph key raw', text: 'const s = { stateGlyph: { fontSize: 26 } }', want: 1 },
+    { name: 'glyph marker raw', text: 'const s = {\n  // @font-glyph\n  fontSize: 32,\n}', want: 1 },
     { name: 'raw weight', text: "const s = { body: { fontWeight: '600' } }", want: 1 },
     { name: 'token weight', text: 'const s = { body: { fontWeight: FONT_WEIGHTS.semibold } }', want: 0 },
     { name: 'raw family', text: "const s = { body: { fontFamily: 'monospace' } }", want: 1 },
@@ -303,11 +292,18 @@ if (process.argv.includes('--self-test')) {
     { name: 'doc file', text: "// @font-doc\nconst s = { body: { fontSize: 14, fontWeight: '700', fontFamily: 'x' } }", want: 0 },
     { name: 'config file family', text: "// @font-config\nconst s = { body: { fontFamily: 'serif' } }", want: 0 },
     { name: 'display family', text: "const s = {\n  // @font-display\n  fontFamily: 'Bahnschrift',\n}", want: 0 },
+    { name: 'inline css raw size', text: "const s = 'font-size: 28rpx;'", want: 1 },
+    { name: 'inline css token size', text: "const s = 'font-size: var(--text-body);'", want: 0 },
+    { name: 'inline css raw weight', text: "const s = 'font-weight: 600;'", want: 1 },
+    { name: 'inline css raw family', text: "const s = 'font-family: monospace;'", want: 1 },
+    { name: 'inline css token family', text: "const s = 'font-family: var(--font-mono);'", want: 0 },
+    { name: 'inline css shorthand', text: "const s = 'font: 12px/1.5 sans-serif;'", want: 1 },
+    { name: 'inline font-face metadata', text: "const s = `@font-face {\n  font-family: 'AlimamaFangYuanTi';\n  font-weight: 100 900;\n}`", want: 0 },
   ]
   let bad = 0
   for (const c of cases) {
     const sink = []
-    glyphExempt = 0
+    iosExempt = 0
     scanText('self-test.tsx', c.text, sink)
     if (sink.length !== c.want) {
       bad += 1
@@ -320,8 +316,9 @@ if (process.argv.includes('--self-test')) {
     { name: 'css raw rem', text: '.btn {\n  font-size: 0.875rem;\n}', want: 1 },
     { name: 'css raw percent', text: '.btn {\n  font-size: 80%;\n}', want: 1 },
     { name: 'css token', text: '.btn {\n  font-size: var(--text-body);\n}', want: 0 },
-    { name: 'css glyph', text: '.empty-icon {\n  font-size: 80rpx;\n}', want: 0 },
-    { name: 'css state glyph', text: '.ihui-state-glyph {\n  font-size: 52rpx;\n}', want: 0 },
+    { name: 'css glyph raw', text: '.empty-icon {\n  font-size: 80rpx;\n}', want: 1 },
+    { name: 'css state glyph raw', text: '.ihui-state-glyph {\n  font-size: 52rpx;\n}', want: 1 },
+    { name: 'css glyph token', text: '.empty-icon {\n  font-size: var(--glyph-xl);\n}', want: 0 },
     { name: 'css raw weight', text: '.btn {\n  font-weight: 600;\n}', want: 1 },
     { name: 'css token weight', text: '.btn {\n  font-weight: var(--font-weight-semibold);\n}', want: 0 },
     { name: 'css custom prop weight', text: ':root {\n  --text-body--font-weight: 400;\n}', want: 0 },
@@ -335,7 +332,7 @@ if (process.argv.includes('--self-test')) {
   ]
   for (const c of cssCases) {
     const sink = []
-    glyphExempt = 0
+    iosExempt = 0
     scanCssText('self-test.css', c.text, sink)
     if (sink.length !== c.want) {
       bad += 1
@@ -419,7 +416,7 @@ function main() {
 
   if (!violations.length) {
     console.log(
-      `TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, ${glyphExempt} glyph-box exemptions, ${docExempt} doc files, face=${face})`,
+      `TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 0 glyph-box exemptions, ${iosExempt} ios exemptions, ${docExempt} doc files, face=${face})`,
     )
     process.exit(0)
   }
@@ -427,7 +424,7 @@ function main() {
   for (const v of violations) console.error(`  ${v.file}:${v.line}  [${v.kind}]  ${v.value}`)
   console.error(
     '统一改为 rnType/taroType.<档>.size、FONT_WEIGHTS.<档>、RN_FONT_FAMILIES.<sans|mono|monoIos>、FONT_STYLES.<normal|italic>;'
-      + ' 字形盒按 style key 或 @font-glyph 显式豁免。',
+      + ' 字形盒改 GLYPH_BOX_SIZES.<档> 或 var(--glyph-*);裸字形数值不再豁免。',
   )
   process.exit(1)
 }

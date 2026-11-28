@@ -14,7 +14,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { TYPE_STEPS, rnType, rnTypeFor } from '../src/index'
+import { GLYPH_BOX_SIZES, TYPE_STEPS, rnType, rnTypeFor } from '../src/index'
 
 describe('rnType 形状', () => {
   it('每档 spread 后只剩三个 RN style 键', () => {
@@ -39,5 +39,25 @@ describe('rnType 形状', () => {
   it('rnTypeFor 同样只产出 RN style 键', () => {
     const spread = { ...rnTypeFor.pageTitle }
     expect(spread).toEqual({ fontSize: 24, lineHeight: 32, fontWeight: 700 })
+  })
+
+  it('字形盒档位是独立表,数值固定且全部为正整数', () => {
+    expect(GLYPH_BOX_SIZES).toEqual({
+      xs: 22,
+      sm: 26,
+      md: 32,
+      lg: 36,
+      xl: 40,
+      '2xl': 48,
+      '3xl': 56,
+      '4xl': 60,
+      hero: 64,
+      decorSm: 120,
+      decorLg: 160,
+    })
+    for (const size of Object.values(GLYPH_BOX_SIZES)) {
+      expect(Number.isInteger(size)).toBe(true)
+      expect(size).toBeGreaterThan(0)
+    }
   })
 })

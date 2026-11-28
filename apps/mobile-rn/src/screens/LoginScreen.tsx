@@ -61,6 +61,7 @@ import {
   rnType,
   taroSpacing,
   rnControlHeight,
+  GLYPH_BOX_SIZES,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
@@ -1489,7 +1490,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
   },
   carrierWebClose: {
-    fontSize: 26,
+    fontSize: GLYPH_BOX_SIZES.sm,
     lineHeight: rnType.headline.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     textAlign: 'center',

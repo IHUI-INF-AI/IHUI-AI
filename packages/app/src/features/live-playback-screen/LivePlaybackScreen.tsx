@@ -16,7 +16,7 @@ import { ChevronLeft, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LivePlaybackScreenItem, LivePlaybackScreenProps } from '../../types'
 
-import { rnCssLight, rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { GLYPH_BOX_SIZES, rnCssLight, rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -226,7 +226,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    playerIcon: { fontSize: 36, color: rnCssLight.white95 },
+    playerIcon: { fontSize: GLYPH_BOX_SIZES.lg, color: rnCssLight.white95 },
     playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.surface.onBrand },
     playerUrl: {
       marginTop: rnSpacing.sm,

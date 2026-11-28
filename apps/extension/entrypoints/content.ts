@@ -225,9 +225,9 @@ function insertTranslation(_original: string, translated: string) {
       color: var(--color-info-foreground);
       border-left: 2px solid var(--color-info);
       border-radius: ${RADIUS_CSS_PX.md};
-      font-size: 12px;
+      font-size: var(--text-label, 12px);
       line-height: 1.5;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: var(--font-brand, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
       box-sizing: border-box;
     }
   `

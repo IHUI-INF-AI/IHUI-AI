@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 
 import { useMemo } from 'react'
@@ -413,7 +413,7 @@ function createStyles(tk: AppThemeTokens) {
       height: '100%',
     } as ImageStyle,
     pathCoverEmoji: {
-      fontSize: 32,
+      fontSize: GLYPH_BOX_SIZES.md,
     } as TextStyle,
     pathTitle: {
       marginTop: rnSpacing.sm,
@@ -437,7 +437,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     } as ViewStyle,
     categoryIcon: {
-      fontSize: 32,
+      fontSize: GLYPH_BOX_SIZES.md,
     } as TextStyle,
     categoryName: {
       fontSize: rnType.body.size,
@@ -465,7 +465,7 @@ function createStyles(tk: AppThemeTokens) {
       position: 'relative',
     } as ViewStyle,
     popularCoverEmoji: {
-      fontSize: 32,
+      fontSize: GLYPH_BOX_SIZES.md,
     } as TextStyle,
     vipBadge: {
       position: 'absolute',
@@ -555,7 +555,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     } as ViewStyle,
     courseImageEmoji: {
-      fontSize: 32,
+      fontSize: GLYPH_BOX_SIZES.md,
     } as TextStyle,
     courseInfo: {
       flex: 1,

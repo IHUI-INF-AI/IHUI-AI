@@ -30,7 +30,7 @@
   justify-content: center;
 }
 .empty-icon {
-  font-size: 120rpx;
+  font-size: var(--glyph-4xl);
 }
 .empty-text {
   font-size: var(--text-body-sm);

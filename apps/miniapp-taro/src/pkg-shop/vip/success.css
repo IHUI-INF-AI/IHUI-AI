@@ -27,7 +27,7 @@
   justify-content: center;
 }
 .vs-icon {
-  font-size: 128rpx;
+  font-size: var(--glyph-hero);
   color: var(--color-success-deep);
 }
 

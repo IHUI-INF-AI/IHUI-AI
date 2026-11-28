@@ -91,7 +91,9 @@ export class ContentToolbar {
       'border:1px solid var(--color-border)',
       'border-radius:${RADIUS_CSS_PX.md}',
       'box-shadow:var(--shadow-toolbar)',
-      'font:12px/1 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif',
+      'font-size:var(--text-label, 12px)',
+      'line-height:1',
+      'font-family:var(--font-brand, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif)',
       'pointer-events:auto',
       'user-select:none',
       'opacity:0',
@@ -308,23 +310,25 @@ export class ContentToolbar {
         border: 1px solid var(--color-border);
         border-radius: ${RADIUS_CSS_PX.md};
         box-shadow: var(--shadow-popup);
-        font: 12px/1.5 -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+        font-size: var(--text-label, 12px);
+        line-height: 1.5;
+        font-family: var(--font-brand, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif);
         animation: ihui-ctx-pop 160ms ease-out;
       }
       .ihui-ctx-popup .ihui-ctx-word {
-        font-size: 14px;
-        font-weight: 600;
+        font-size: var(--text-body, 14px);
+        font-weight: var(--font-weight-semibold, 600);
         color: var(--color-info);
         margin-right: 8px;
       }
       .ihui-ctx-popup .ihui-ctx-phonetic {
-        font-family: monospace;
-        font-size: 11px;
+        font-family: var(--font-mono, monospace);
+        font-size: var(--text-caption, 11px);
         color: var(--color-muted-foreground);
       }
       .ihui-ctx-popup .ihui-ctx-translation {
         margin-top: 6px;
-        font-size: 13px;
+        font-size: var(--text-body-sm, 13px);
       }
       /* 查词失败态：说明文字按次要文本呈现，别让"没查到"看起来像一条译文。
          只用已在册变量（--color-muted-foreground），不新增 token。 */
@@ -334,7 +338,7 @@ export class ContentToolbar {
       .ihui-ctx-popup .ihui-ctx-defs {
         margin: 6px 0 0 0;
         padding-left: 16px;
-        font-size: 11px;
+        font-size: var(--text-caption, 11px);
         color: var(--color-secondary-foreground);
       }
       .ihui-ctx-popup .ihui-ctx-actions {

@@ -92,9 +92,9 @@ export function HomeComparison() {
     <section className="relative space-y-6">
       {/* 编辑式章节标题 */}
       <RevealOnView as="div" className="relative space-y-1.5 text-center">
-        {/* @font-glyph 装饰序号,非正文 */}
+        {/* 装饰序号,走 --glyph-decor-sm|lg,非正文 */}
         <div
-          className="font-edix pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none text-[120px] font-bold leading-none tracking-tighter text-foreground animate-mag-section-breathe min-[640px]:text-[160px]"
+          className="font-edix pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none text-[length:var(--glyph-decor-sm)] font-bold leading-none tracking-tighter text-foreground animate-mag-section-breathe min-[640px]:text-[length:var(--glyph-decor-lg)]"
           aria-hidden="true"
         >
           05

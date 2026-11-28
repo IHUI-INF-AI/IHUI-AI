@@ -484,9 +484,10 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 
 ### 第 332 项 check-typography-tokens.mjs(字体排版唯一 token;pre-commit 332 / push 332p)
 
-- **判什么**:共享屏(`packages/app/src`)、RN 壳(`apps/mobile-rn/src`)、`packages/ui-native/src`、共享 UI spec(`packages/shared/src`)、小程序(`apps/miniapp-taro/src`)、Web(`apps/web/app` + `apps/web/src`)、`packages/ui-react/src`、扩展端(`apps/extension/entrypoints`)里再出现 `fontSize` 裸数值 / px / rpx 字面量 / `rpx(n)` / `toUnit(n)` / JSX `fontSize={字面量}` / 三元里的 `'Npx'` / Tailwind 任意 `text-[Npx|Nrpx|Nrem]` / CSS 裸 `font-size: Npx|rpx|rem|em|%|pt`、`font-weight` 数字/关键字、`font-family` 裸栈、`font-style` 关键字、`const *_FONT* = 数字`、`fontWeight` 数值或 `'bold'` / `'normal'`、`fontFamily` 字符串、`fontStyle` 字符串、`fontSize: rnGeometry.text*`,即红。唯一源:字号 `rnType` / `taroType` 的 18 档、字重 `FONT_WEIGHTS`(300–800)、字族 `RN_FONT_FAMILIES`(`sans` / `mono` / `monoIos`)、字形 `FONT_STYLES`;Web/扩展端 Tailwind 标准字号类由 `styles/tailwind-text-aliases.css` 的 `--text-xs|sm|…|6xl → --text-*` 别名锁住。
-- **豁免**:图标 / emoji / 头像首字母 / logo / 装饰符等字形盒不是文字号阶,按 style key(`glyph|emoji|icon|logo|avatar|initial|sparkle|decor|arrow|close` 等)或 `@font-glyph` 显式标注豁免;`@font-doc` 用于 PDF/PPTX/证书/分享图/导出 HTML 保真,`@font-display` 品牌展示字族,`@font-config` 外观枚举,`@font-runtime` 代码编辑器/外观面板字号上下限,`@font-fallback` 独立错误页系统字体,`@font-ios` Safari 输入框 ≥16px 防缩放。门会打印豁免条数与 doc 文件数,豁免不等于文字排版合规。
-- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;门体自带 `--self-test`(44 个正反样本)。现读 `TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 37 glyph-box exemptions, 11 doc files)`。
+- **判什么**:共享屏(`packages/app/src`)、RN 壳(`apps/mobile-rn/src`)、`packages/ui-native/src`、共享 UI spec(`packages/shared/src`)、小程序(`apps/miniapp-taro/src`)、Web(`apps/web/app` + `apps/web/src`)、`packages/ui-react/src`、扩展端(`apps/extension/entrypoints`)里再出现 `fontSize` 裸数值 / px / rpx 字面量 / `rpx(n)` / `toUnit(n)` / JSX `fontSize={字面量}` / 三元里的 `'Npx'` / Tailwind 任意 `text-[Npx|Nrpx|Nrem]` / 未映射的 `text-7xl|8xl|9xl` / CSS 裸 `font-size: Npx|rpx|rem|em|%|pt`、`font-weight` 数字/关键字、`font-family` 裸栈、`font-style` 关键字、TS/TSX 字符串内联 CSS 的 `font-size: N…`、`font-weight: N|bold`、`font-family:` 裸栈、`font: Npx/…` 简写、`const *_FONT* = 数字`、`fontWeight` 数值或 `'bold'` / `'normal'`、`fontFamily` 字符串、`fontStyle` 字符串、`fontSize: rnGeometry.text*`,即红。唯一源:字号 `rnType` / `taroType` 的 18 档、字重 `FONT_WEIGHTS`(300–800)、字族 `RN_FONT_FAMILIES`(`sans` / `mono` / `monoIos`)、字形 `FONT_STYLES`;Web/扩展端 Tailwind 标准字号类由 `styles/tailwind-text-aliases.css` 的 `--text-xs|sm|…|6xl → --text-*` 别名锁住,RN/小程序标准字号类由 `tailwind-preset.js` 的 `fontSize` 10 档映射锁住。
+- **字形盒**:图标/emoji/头像首字母/logo/装饰序号不是文字号阶,统一走 `GLYPH_BOX_SIZES`(RN/共享屏)与 `var(--glyph-*)`(小程序/CSS)、`--glyph-decor-*`(Web 装饰序号);`@font-glyph` 仅保留人工标注,字形盒豁免读数为 0。
+- **其它文件级标注**:`@font-doc` 用于 PDF/PPTX/证书/分享图/导出 HTML/独立打印面保真;`@font-display` 品牌展示字族;`@font-config` 外观枚举;`@font-runtime` 代码编辑器/外观面板字号上下限;`@font-fallback` 独立错误页系统字体;`@font-ios` Safari 输入框 ≥16px 防缩放。`@font-face` 字体资源元数据不判。
+- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;门体自带 `--self-test`(54 个正反样本)。现读 `TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 0 glyph-box exemptions, 1 ios exemptions, 15 doc files)`。
 - **出口**:`node scripts/check-typography-tokens.mjs [--staged|--worktree|--self-test]`。提交面编号 `332`,push 面编号 `332p`;应急 `HUSKY_SKIP_TYPOGRAPHY=1`。
 
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)
@@ -624,7 +625,7 @@ HUSKY_SKIP_TYPECHECK=1 git push   # 紧急 push,不推荐
 | 330p | `scripts/check-cross-end-route-contract.mjs` | `HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 331 | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(单行控件 height/minHeight 裸数值即红;多行输入按规则豁免) |
 | 331p | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
-| 332 | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(字号/字重/字族/字形裸值即红;字形盒按 key/标注豁免) |
+| 332 | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(字号/字重/字族/字形裸值即红;含 TS 字符串内联 CSS;字形盒走 `GLYPH_BOX_SIZES`/`--glyph-*`) |
 | 332p | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 86 | `scripts/check-verify-tmp-files.mjs` | `HUSKY_SKIP_VERIFY_TMP_FILES=1` | blocking(2026-11-06 由 warn 升档;前置 = 全量档存量 0) |
 

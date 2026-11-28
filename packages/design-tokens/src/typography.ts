@@ -94,6 +94,32 @@ export const TYPE_STEPS = {
 } as const satisfies Record<string, TypeStep>
 
 /**
+ * 字形盒字号单一源(2026-11-28 边界收口):emoji / 图标 / 空态字形放在 `Text` 里撑盒时,
+ * 字号只决定**图形占位**,不是页面文字排版号阶,因此不塞进 `TYPE_STEPS`(强行套档会改图标视觉)。
+ *
+ * 消费方式:
+ *  - RN / 共享屏 → `GLYPH_BOX_SIZES.md` 数值,写 `fontSize: GLYPH_BOX_SIZES.md`;
+ *  - 小程序 CSS → `var(--glyph-md)`(由 `sync-css-tokens` 从本表生成 px,`sync-miniapp-tokens`
+ *    再按 1 逻辑 px = 2 rpx 同步到 `app.css`);
+ *  - Web 装饰性超大序号 → `--glyph-decor-sm|lg`。
+ *
+ * 纪律:页面正文/标题禁止引用本表;字形盒仍按 style key 或 `@font-glyph` 审计。
+ */
+export const GLYPH_BOX_SIZES = {
+  xs: 22,
+  sm: 26,
+  md: 32,
+  lg: 36,
+  xl: 40,
+  '2xl': 48,
+  '3xl': 56,
+  '4xl': 60,
+  hero: 64,
+  decorSm: 120,
+  decorLg: 160,
+} as const satisfies Record<string, number>
+
+/**
  * 落档口径(2026-11-13 收口):以上 18 档在小程序端由 `app.css` 的 `@theme` 注册成 `text-*`
  * 工具类,Tailwind v4 会一并产出 font-size / line-height / font-weight 三连;源码里的
  * `text-[length:Nrpx]` 只剩图标字形盒(非文字排版,刻意不落档)。本表四枚 plan_a 档上方的

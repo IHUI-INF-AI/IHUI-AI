@@ -10,7 +10,7 @@ import Taro from '@tarojs/taro'
 import { View, Text, Image, Button, ScrollView } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
-import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, TARO_RPX_PER_PX, taroType } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
 import {
   LOGIN_POPUP_AVATAR_BOX_PX,
@@ -544,7 +544,7 @@ export default function LoginPopUp({
                       className="login-input"
                       type="text"
                       placeholder={tt('login.accountPlaceholder', '手机号 / 邮箱 / 账号')}
-                      placeholderStyle="color: var(--color-muted-foreground);font-size: 28rpx;font-weight: normal;"
+                      placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
                       value={pwdAccount}
                       onInput={(e) => setPwdAccount(e.detail.value)}
                     />
@@ -564,7 +564,7 @@ export default function LoginPopUp({
                       password
                       type="text"
                       placeholder={tt('login.passwordPlaceholder', '请输入密码')}
-                      placeholderStyle="color: var(--color-muted-foreground);font-size: 28rpx;font-weight: normal;"
+                      placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
                       value={pwdValue}
                       onInput={(e) => setPwdValue(e.detail.value)}
                     />

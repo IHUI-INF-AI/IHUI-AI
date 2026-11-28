@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -109,7 +109,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     qrPlaceholder: {
       // @font-glyph: 二维码占位字形盒，不参与文字号阶（32 非 TYPE_STEPS 档）。
-      fontSize: 32,
+      fontSize: GLYPH_BOX_SIZES.md,
       fontWeight: FONT_WEIGHTS.bold,
       letterSpacing: 2,
       color: tk.text.medium,

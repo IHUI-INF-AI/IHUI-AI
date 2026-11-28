@@ -18,7 +18,7 @@ import { BookOpen } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
@@ -290,7 +290,7 @@ function createStyles(tk: AppThemeTokens) {
       height: '100%',
       backgroundColor: tk.border.light,
     },
-    courseCoverEmoji: { fontSize: 32 },
+    courseCoverEmoji: { fontSize: GLYPH_BOX_SIZES.md },
     courseInfo: {
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],

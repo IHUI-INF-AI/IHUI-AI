@@ -569,6 +569,19 @@ progress {
   --text-hero-lg: 120rpx;
   --text-hero-lg--line-height: 136rpx;
   --text-hero-lg--font-weight: 700;
+
+  /* 以下 11 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --glyph-xs: 44rpx;
+  --glyph-sm: 52rpx;
+  --glyph-md: 64rpx;
+  --glyph-lg: 72rpx;
+  --glyph-xl: 80rpx;
+  --glyph-2xl: 96rpx;
+  --glyph-3xl: 112rpx;
+  --glyph-4xl: 120rpx;
+  --glyph-hero: 128rpx;
+  --glyph-decor-sm: 240rpx;
+  --glyph-decor-lg: 320rpx;
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====

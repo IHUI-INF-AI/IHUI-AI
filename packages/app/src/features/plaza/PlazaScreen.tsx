@@ -25,7 +25,7 @@ import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 
 export type { PlazaScreenProps } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { CategoryDropdown } from '../../components/category/CategoryDropdown'
@@ -436,7 +436,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     } as ViewStyle,
     emptyIcon: {
-      fontSize: 48,
+      fontSize: GLYPH_BOX_SIZES['2xl'],
     } as TextStyle,
     emptyText: {
       fontSize: rnType.title.size,

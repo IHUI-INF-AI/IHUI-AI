@@ -512,6 +512,18 @@
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
+  /* 字形盒档(源:typography.ts 的 GLYPH_BOX_SIZES)→ glyph-md / glyph-hero;非文字排版,页面正文禁用 */
+  --glyph-xs: 22px;
+  --glyph-sm: 26px;
+  --glyph-md: 32px;
+  --glyph-lg: 36px;
+  --glyph-xl: 40px;
+  --glyph-2xl: 48px;
+  --glyph-3xl: 56px;
+  --glyph-4xl: 60px;
+  --glyph-hero: 64px;
+  --glyph-decor-sm: 120px;
+  --glyph-decor-lg: 160px;
   /* 阴影档(源:elevation.ts 的 ELEVATION_CSS)→ shadow-elevation-md */
   --shadow-elevation-none: none;
   --shadow-elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.05);

@@ -25,6 +25,7 @@ import {
   rnType,
   withAlpha,
   rnControlHeight,
+  GLYPH_BOX_SIZES,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import type { LoginScreenProps, TFunction } from '../../types'
@@ -2178,7 +2179,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       justifyContent: 'center',
     },
     qrPlaceholderIconText: {
-      fontSize: 56,
+      fontSize: GLYPH_BOX_SIZES['3xl'],
       color: tk.text.medium,
     },
     // QR 操作行:刷新 + 打开网页

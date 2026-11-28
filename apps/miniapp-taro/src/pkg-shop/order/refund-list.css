@@ -229,7 +229,7 @@
   padding: var(--spacing-5xl) 0;
 }
 .refund-empty-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
 }
 .refund-empty-text {
   margin-top: var(--spacing-sm);

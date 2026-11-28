@@ -47,7 +47,7 @@ import {
   userInfoCardAvatarStyle,
 } from '@ihui/shared/ui/user-info-card-spec'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 
 /**
  * 头像盒子结构只在 spec 出口里摆一次(方档 + overflow + 居中),端内三个头像位
@@ -485,7 +485,7 @@ const newStyles = StyleSheet.create({
     // ⇒ 单侧档,不进共同锚表(spec 文件末差异登记第 4 条)。
     // 此前同一角色在已删除的旧变体里还写着 28(端内一致性缺陷),随该死变体一并消失 ⇒ 本文件
     // 这一角色现在只有一个数,不再需要"留给组件源统一票裁"的注记。
-    fontSize: 32,
+    fontSize: GLYPH_BOX_SIZES.md,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.brandAccent.foreground,
   },

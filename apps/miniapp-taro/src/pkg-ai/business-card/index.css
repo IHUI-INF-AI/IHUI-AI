@@ -92,7 +92,7 @@
   border-radius: var(--radius-2xl);
 }
 .upload-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
   color: var(--color-text-tertiary);
   line-height: 1;
 }
