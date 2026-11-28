@@ -2,10 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * 总管身份胶囊（2026-11-28 按本机 TRAE 宝实机重做）。
+ * 总管身份卡（2026-11-28 按本机 TRAE 宝实机重做）。
  *
- * 实机 TRAE 宝的聊天页顶部是一枚白色胶囊：像素头像 + 名字 + 一句职责说明，
- * 不是深色工牌、不是证件卡。名字仍可内联改；改名只影响展示与自称，不改
+ * 实机 TRAE 宝的聊天页顶部是一枚白色身份卡：像素头像 + 名字 + 一句职责说明，
+ * 不是深色工牌、也不是整块大胶囊。名字仍可内联改；改名只影响展示与自称，不改
  * master.md 的固定人格、三工具和审批纪律。
  */
 'use client'
@@ -96,7 +96,7 @@ export function MasterIdentityHeader({
 
   return (
     <section className="relative flex shrink-0 flex-col items-center px-4 pt-5">
-      <div className="group flex min-w-[250px] items-center gap-3 rounded-full border border-[#ebe6dd] bg-white py-2 pl-2.5 pr-4 shadow-[0_2px_10px_rgba(34,28,18,0.06)]">
+      <div className="group flex min-w-[250px] items-center gap-3 rounded-xl border border-[#ebe6dd] bg-white py-2 pl-2.5 pr-4 shadow-[0_2px_10px_rgba(34,28,18,0.06)]">
         <MasterPixelAvatar />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">

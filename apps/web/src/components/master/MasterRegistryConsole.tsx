@@ -25,7 +25,7 @@ import {
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
-import { MasterRunControlPanel } from './MasterRunControlPanel'
+import { MasterMyTasksPanel } from './MasterMyTasksPanel'
 import { MasterWorkbenchPanel } from './MasterWorkbenchPanel'
 
 interface DefinitionView {
@@ -99,7 +99,7 @@ function formatWhen(value?: string) {
   return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')} 前`
 }
 
-type ConsoleView = 'workbench' | 'chat' | 'run' | 'registry' | 'approvals'
+type ConsoleView = 'workbench' | 'chat' | 'tasks' | 'registry' | 'approvals'
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -127,7 +127,7 @@ export function MasterRegistryConsole({
   /**
    * 2026-11-28 用户定档:总管不再单独做页。
    * embedded = true 时本组件只作为"右侧工作展示区"里的一块面板:
-   * 不画顶部菜单栏、不画左栏导航,只保留今日 / 我的智能体 / 待你确认 / 任务运行。
+   * 不画顶部菜单栏、不画左栏导航,只保留今日 / 我的智能体 / 我的任务 / 待你确认。
    * 对话在 AI 面板里(`MasterAssistantPanel`),不在工作区。
    */
   embedded?: boolean
@@ -214,8 +214,8 @@ export function MasterRegistryConsole({
         ? '我的智能体'
         : view === 'approvals'
           ? '待你确认'
-          : view === 'run'
-            ? '任务运行'
+          : view === 'tasks'
+            ? '我的任务'
             : '今日'
     document.title = `${masterName} · ${label}`
   }, [masterName, view])
@@ -358,8 +358,8 @@ export function MasterRegistryConsole({
   }> = [
     { key: 'workbench', label: '今日', icon: LayoutGrid },
     { key: 'chat', label: masterName, icon: MessageSquare },
-    { key: 'registry', label: '模板库', icon: LayoutTemplate },
-    { key: 'run', label: '任务运行', icon: Activity },
+    { key: 'tasks', label: '我的任务', icon: Activity },
+    { key: 'registry', label: '智能体库', icon: LayoutTemplate },
     {
       key: 'approvals',
       label: '待你确认',
@@ -547,8 +547,8 @@ export function MasterRegistryConsole({
                   [
                     { key: 'workbench' as const, label: '今日' },
                     { key: 'registry' as const, label: '我的智能体' },
+                    { key: 'tasks' as const, label: '我的任务' },
                     { key: 'approvals' as const, label: '待你确认' },
-                    { key: 'run' as const, label: '任务运行' },
                   ] satisfies Array<{ key: ConsoleView; label: string }>
                 ).map((item) => {
                   const active = view === item.key
@@ -558,7 +558,7 @@ export function MasterRegistryConsole({
                       type="button"
                       onClick={() => setView(item.key)}
                       aria-current={active ? 'page' : undefined}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
                         active
                           ? 'bg-[#23211d] font-medium text-white'
                           : 'text-[#6d665b] hover:bg-[#f3efe8] hover:text-[#2c2823]'
@@ -567,7 +567,7 @@ export function MasterRegistryConsole({
                       {item.label}
                       {item.key === 'approvals' && approvals.length > 0 && (
                         <span
-                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] tabular-nums ${
+                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-[10px] tabular-nums ${
                             active ? 'bg-white/20 text-white' : 'bg-[#f0e0c8] text-[#8b5e20]'
                           }`}
                         >
@@ -595,7 +595,7 @@ export function MasterRegistryConsole({
               </>
             )}
 
-            {view === 'run' && <MasterRunControlPanel masterName={masterName} />}
+            {view === 'tasks' && <MasterMyTasksPanel masterName={masterName} />}
 
             {view === 'registry' && embedded && <MasterCreatedAgentsPanel />}
 
@@ -604,7 +604,7 @@ export function MasterRegistryConsole({
                 <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-[#f0ebe3] px-7 py-6">
                   <div>
                     <h2 className="text-[22px] font-semibold leading-8 text-[#23211c]">
-                      {embedded ? '你的智能体' : '模板库'}
+                      {embedded ? '你的智能体' : '智能体库'}
                     </h2>
                     <p className="mt-1 text-[12px] text-[#8d8579]">
                       {embedded
@@ -616,10 +616,10 @@ export function MasterRegistryConsole({
                     <button
                       type="button"
                       onClick={toggleCreate}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#23211d] px-3.5 py-2 text-[12px] font-medium text-white transition hover:bg-[#3a372f]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#23211d] px-3.5 py-2 text-[12px] font-medium text-white transition hover:bg-[#3a372f]"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      {showCreate ? '收起新建' : '新建模板'}
+                      {showCreate ? '收起新建' : '新建智能体'}
                     </button>
                   )}
                 </div>
@@ -638,7 +638,7 @@ export function MasterRegistryConsole({
                     />
                     <input
                       required
-                      placeholder="模板名称"
+                      placeholder="智能体名称"
                       value={form.displayName}
                       onChange={(event) => setForm({ ...form, displayName: event.target.value })}
                       className="rounded-lg border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
@@ -677,14 +677,14 @@ export function MasterRegistryConsole({
                       type="submit"
                       className="rounded-lg bg-[#23211d] px-4 py-2.5 text-[12px] font-medium text-white md:col-span-2"
                     >
-                      保存模板
+                      保存智能体
                     </button>
                   </form>
                 )}
 
                 <div className="flex shrink-0 flex-wrap gap-2 px-7 py-3">
                   <input
-                    placeholder="搜索模板名称"
+                    placeholder="搜索智能体名称"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     className="min-w-56 flex-1 rounded-lg border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d] focus:border-[#bdb5a8]"
@@ -713,14 +713,14 @@ export function MasterRegistryConsole({
                     <p className="py-14 text-center text-[12px] text-[#a29a8e]">加载中…</p>
                   ) : items.length === 0 ? (
                     <p className="rounded-xl border border-[#eee9e1] bg-[#faf9f6] py-14 text-center text-[12px] text-[#a29a8e]">
-                      这里还没有模板
+                      这里还没有智能体
                     </p>
                   ) : (
                     <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
                       {items.map((item) => (
                         <article
                           key={item.id}
-                          className="group flex min-h-[154px] flex-col rounded-2xl border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-[0_6px_20px_rgba(34,28,18,0.05)]"
+                          className="group flex min-h-[154px] flex-col rounded-xl border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-[0_6px_20px_rgba(34,28,18,0.05)]"
                         >
                           <div className="flex items-start gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#efebe3] text-[#5a5449]">
@@ -735,7 +735,7 @@ export function MasterRegistryConsole({
                           </div>
 
                           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-[#8d8579]">
-                            <span className="rounded-full bg-[#f1ede6] px-2 py-0.5">
+                            <span className="rounded-md bg-[#f1ede6] px-2 py-0.5">
                               {ROLE_LABELS[item.role] ?? item.role}
                             </span>
                             <span>{item.scope === 'team' ? '团队' : '个人'}</span>
@@ -815,7 +815,7 @@ export function MasterRegistryConsole({
                         >
                           <div>
                             <p className="text-[14px] font-medium text-[#3a352d]">
-                              删除「{item.definitionName ?? '一个模板'}」
+                              删除「{item.definitionName ?? '一个智能体'}」
                             </p>
                             <p className="mt-0.5 text-[12px] text-[#a29a8e]">
                               {formatWhen(item.expiresAt)}确认，确认后才会真正删除。
@@ -827,7 +827,7 @@ export function MasterRegistryConsole({
                               setTypedName('')
                               setApproval(item)
                             }}
-                            className="rounded-full border border-[#ded8ce] bg-white px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
+                            className="rounded-lg border border-[#ded8ce] bg-white px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
                           >
                             去确认
                           </button>
@@ -848,12 +848,12 @@ export function MasterRegistryConsole({
             <section className="mb-6 rounded-xl border border-[#e8cda8] bg-[#fbf4e6] p-4 text-[#6f4b1a]">
               <h2 className="text-[15px] font-semibold">待确认删除</h2>
               <p className="mt-1 text-[12px] leading-5 text-[#8b6a3c]">
-                输入模板名确认，确认后才会删除。
+                输入智能体名确认，确认后才会删除。
               </p>
               <input
                 value={typedName}
                 onChange={(event) => setTypedName(event.target.value)}
-                placeholder="输入模板名"
+                placeholder="输入智能体名"
                 className="mt-3 w-full rounded-lg border border-[#e4d2b4] bg-white px-3 py-2 text-[13px] text-[#3d372f] outline-none placeholder:text-[#b9aa91]"
               />
               <div className="mt-3 flex gap-2">

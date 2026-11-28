@@ -6,7 +6,7 @@ import { MasterRegistryConsole } from '@/components/master/MasterRegistryConsole
 
 export const metadata: Metadata = {
   title: '我的智能体 · 总管 | 智汇 AI',
-  description: '当前账号创建的全部智能体，以及所有对话发起过的运行。',
+  description: '当前账号创建的全部智能体定义；总管可调度、停用和删除。',
   robots: { index: false, follow: false },
 }
 

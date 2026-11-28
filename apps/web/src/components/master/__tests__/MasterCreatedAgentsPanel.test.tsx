@@ -44,29 +44,6 @@ const disabledDefinition = {
   updatedAt: '2026-11-27T02:00:00.000Z',
 }
 
-const runningRun = {
-  id: 'run-1',
-  definitionName: '内容策划助手',
-  goal: '拆三个今天的选题',
-  status: 'running',
-  mode: 'single',
-  createdAt: '2026-11-28T02:00:00.000Z',
-  startedAt: null,
-  endedAt: null,
-  artifactCount: 0,
-  errorMessage: null,
-}
-
-const doneRun = {
-  ...runningRun,
-  id: 'run-2',
-  definitionName: '数据复盘助手',
-  goal: '复盘上周发布数据',
-  status: 'succeeded',
-  createdAt: '2026-11-27T02:00:00.000Z',
-  artifactCount: 2,
-}
-
 let calls: FetchCall[] = []
 let definitionItems = [activeDefinition, disabledDefinition]
 
@@ -80,9 +57,6 @@ beforeEach(() => {
       calls.push({ url, init })
       if (url.includes('/definitions?mine=1')) {
         return ok({ items: definitionItems, total: definitionItems.length })
-      }
-      if (url.includes('/runs?limit=100')) {
-        return ok({ items: [runningRun, doneRun], total: 2 })
       }
       if (url.endsWith('/precheck-delete')) {
         return ok({ precheckToken: 'pc_token_1234567890' })
@@ -105,21 +79,19 @@ afterEach(() => {
 })
 
 describe('MasterCreatedAgentsPanel', () => {
-  it('列当前用户创建的全部智能体，不再按总管会话裁剪', async () => {
+  it('只列当前账号创建的全部智能体定义，不把运行混进来', async () => {
     render(<MasterCreatedAgentsPanel />)
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     expect(screen.getAllByText('数据复盘助手').length).toBeGreaterThan(0)
     expect(screen.getByText('我创建的智能体')).toBeTruthy()
-    expect(screen.getByText('我发起过的运行')).toBeTruthy()
-    expect(screen.getByRole('heading', { name: '进行中' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: '已完成' })).toBeTruthy()
-    expect(screen.getByLabelText('进行中')).toBeTruthy()
+    expect(screen.queryByText('我发起过的运行')).toBeNull()
+    expect(screen.queryByRole('heading', { name: '进行中' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '已完成' })).toBeNull()
 
     const definitionsCall = calls.find((call) => call.url.includes('/definitions?mine=1'))
-    const runsCall = calls.find((call) => call.url.includes('/runs?limit=100'))
     expect(definitionsCall?.url).toContain('mine=1')
-    expect(runsCall?.url).not.toContain('sessionId')
+    expect(calls.some((call) => call.url.includes('/runs'))).toBe(false)
   })
 
   it('每个自建智能体都能停用、启用和删除', async () => {

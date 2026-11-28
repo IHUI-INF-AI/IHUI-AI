@@ -44,6 +44,8 @@ const ACTION_STYLES: Record<Action, string> = {
 
 interface MasterRunControlPanelProps {
   masterName?: string
+  /** 嵌进「我的任务」时不再撑满整页，只画一块紧凑控制卡。 */
+  compact?: boolean
 }
 
 function describeResult(result: RunControlResult) {
@@ -70,7 +72,10 @@ function describeResult(result: RunControlResult) {
   return outcomeText[outcome] || result.detail || '操作已经生效。'
 }
 
-export function MasterRunControlPanel({ masterName = '总管' }: MasterRunControlPanelProps) {
+export function MasterRunControlPanel({
+  masterName = '总管',
+  compact = false,
+}: MasterRunControlPanelProps) {
   const [runId, setRunId] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState<Action | 'talk' | null>(null)
@@ -113,23 +118,43 @@ export function MasterRunControlPanel({ masterName = '总管' }: MasterRunContro
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col bg-white">
-      <header className="shrink-0 border-b border-[#eee9e1] px-7 py-6">
+    <section
+      className={
+        compact
+          ? 'rounded-xl border border-[#eee9e1] bg-white p-4'
+          : 'flex h-full min-h-0 flex-col bg-white'
+      }
+    >
+      <header className={compact ? '' : 'shrink-0 border-b border-[#eee9e1] px-7 py-6'}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-[22px] font-semibold leading-8 text-[#23211c]">任务运行</h2>
-            <p className="mt-1 max-w-[760px] text-[13px] leading-6 text-[#7d7569]">
-              卡住的任务，可以让{masterName}暂停、继续，或者补一句话。
+            <h2
+              className={
+                compact
+                  ? 'text-[15px] font-semibold leading-6 text-[#2c2823]'
+                  : 'text-[22px] font-semibold leading-8 text-[#23211c]'
+              }
+            >
+              {compact ? '精确控制某条任务' : '任务运行'}
+            </h2>
+            <p
+              className={
+                compact
+                  ? 'mt-1 text-[11px] leading-5 text-[#8d8579]'
+                  : 'mt-1 max-w-[760px] text-[13px] leading-6 text-[#7d7569]'
+              }
+            >
+              {`卡住的任务，可以让${masterName}暂停、继续，或者补一句话。`}
             </p>
           </div>
-          <span className="rounded-full border border-[#e4ded3] px-2.5 py-1 text-[11px] text-[#8c8478]">
+          <span className="rounded-md border border-[#e4ded3] px-2.5 py-1 text-[11px] text-[#8c8478]">
             只影响当前这条任务
           </span>
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">
-        <div className="w-full max-w-[820px]">
+      <div className={compact ? 'mt-3' : 'min-h-0 flex-1 overflow-y-auto px-7 py-6'}>
+        <div className={compact ? '' : 'w-full max-w-[820px]'}>
           <label
             htmlFor="master-run-id"
             className="mb-1.5 block text-[12px] text-[#8d8579]"
@@ -158,7 +183,7 @@ export function MasterRunControlPanel({ masterName = '总管' }: MasterRunContro
             ))}
           </div>
 
-          <form onSubmit={talk} className="mt-6">
+          <form onSubmit={talk} className={compact ? 'mt-4' : 'mt-6'}>
             <label
               htmlFor="master-run-talk"
               className="mb-1.5 block text-[12px] text-[#8d8579]"
@@ -198,7 +223,7 @@ export function MasterRunControlPanel({ masterName = '总管' }: MasterRunContro
             </div>
           )}
 
-          <p className="mt-7 border-t border-[#f0ebe3] pt-3 text-[12px] leading-5 text-[#a49c90]">
+          <p className={`${compact ? 'mt-5' : 'mt-7'} border-t border-[#f0ebe3] pt-3 text-[12px] leading-5 text-[#a49c90]`}>
             任务已经结束、或者不在这台机器上跑时，会直接告诉你原因，不会把“提交成功”当成“已经暂停”。
           </p>
         </div>

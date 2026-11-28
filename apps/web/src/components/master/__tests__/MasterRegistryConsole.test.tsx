@@ -65,11 +65,11 @@ describe('MasterRegistryConsole', () => {
     })
 
     render(<MasterRegistryConsole />)
-    fireEvent.click(screen.getByRole('button', { name: '模板库' }))
+    fireEvent.click(screen.getByRole('button', { name: '智能体库' }))
 
     await screen.findAllByText('写作助手')
 
-    const input = screen.getByPlaceholderText('搜索模板名称')
+    const input = screen.getByPlaceholderText('搜索智能体名称')
     fireEvent.change(input, { target: { value: 'writer' } })
     await waitFor(() => {
       const last = calls.filter((call) => call.url.includes('/definitions?')).at(-1)
@@ -93,7 +93,7 @@ describe('MasterRegistryConsole', () => {
     })
 
     render(<MasterRegistryConsole />)
-    fireEvent.click(screen.getByRole('button', { name: '模板库' }))
+    fireEvent.click(screen.getByRole('button', { name: '智能体库' }))
     await screen.findAllByText('写作助手')
     fireEvent.click(screen.getByRole('button', { name: '详情' }))
 
@@ -130,7 +130,7 @@ describe('MasterRegistryConsole', () => {
     })
 
     render(<MasterRegistryConsole />)
-    fireEvent.click(screen.getByRole('button', { name: '模板库' }))
+    fireEvent.click(screen.getByRole('button', { name: '智能体库' }))
     await screen.findAllByText('写作助手')
     fireEvent.click(screen.getByRole('button', { name: '删除' }))
 
@@ -142,7 +142,7 @@ describe('MasterRegistryConsole', () => {
       precheckToken: 'pc_token_1234567890',
     })
 
-    fireEvent.change(screen.getByPlaceholderText('输入模板名'), {
+    fireEvent.change(screen.getByPlaceholderText('输入智能体名'), {
       target: { value: '写作助手' },
     })
     fireEvent.click(screen.getByRole('button', { name: '批准删除' }))
@@ -163,7 +163,9 @@ describe('MasterRegistryConsole', () => {
 
     await screen.findByRole('heading', { name: '我的智能体' })
     expect(screen.getByRole('button', { name: /我的智能体/ })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /我的任务/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: /待你确认/ }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /任务运行/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /智能体与子智能体/ })).toBeNull()
   })
 })

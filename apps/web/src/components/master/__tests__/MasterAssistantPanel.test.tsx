@@ -46,12 +46,13 @@ afterEach(() => {
 })
 
 describe('MasterAssistantPanel', () => {
-  it('总管就在 AI 面板里:身份胶囊 + 去工作区的三条入口', async () => {
+  it('总管就在 AI 面板里:身份卡 + 去工作区的四条入口', async () => {
     render(<MasterAssistantPanel />)
 
     await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
     expect(screen.getByTestId('master-open-today').textContent).toContain('今日')
     expect(screen.getByTestId('master-open-agents').textContent).toContain('我的智能体')
+    expect(screen.getByTestId('master-open-tasks').textContent).toContain('我的任务')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('待你确认')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('1')
   })

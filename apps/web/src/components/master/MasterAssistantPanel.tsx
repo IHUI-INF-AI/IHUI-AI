@@ -7,8 +7,8 @@
  * 用户明确不要独立的总管整页:总管是现有 AI 面板里的一种内容形态,
  * 工作台 / 智能体 / 待你确认则是它右侧工作展示区里的面板。
  * 这一层只做三件事:
- *  1. 顶部身份胶囊(复用 MasterIdentityHeader,名字可改);
- *  2. 三枚去工作区的入口(今日 / 我的智能体 / 待你确认),点开走现有工作区,
+ *  1. 顶部身份卡(复用 MasterIdentityHeader,名字可改);
+ *  2. 四枚去工作区的入口(今日 / 我的智能体 / 我的任务 / 待你确认),点开走现有工作区,
  *     不在面板里再造一套表格式后台;
  *  3. 对话主体复用 MasterChatPanel,按 400–720px 窄面板留白。
  */
@@ -16,7 +16,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { LayoutGrid, ShieldCheck, Users } from 'lucide-react'
+import { LayoutGrid, ListTodo, ShieldCheck, Users } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
@@ -124,7 +124,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master"
           data-testid="master-open-today"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
         >
           <LayoutGrid className="h-3.5 w-3.5" />
           今日
@@ -132,20 +132,28 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/agents"
           data-testid="master-open-agents"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
         >
           <Users className="h-3.5 w-3.5" />
           我的智能体
         </Link>
         <Link
+          href="/master/tasks"
+          data-testid="master-open-tasks"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+        >
+          <ListTodo className="h-3.5 w-3.5" />
+          我的任务
+        </Link>
+        <Link
           href="/master/approvals"
           data-testid="master-open-approvals"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
           待你确认
           {pending > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#f0e0c8] px-1 text-[10px] tabular-nums text-[#8b5e20]">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-[#f0e0c8] px-1 text-[10px] tabular-nums text-[#8b5e20]">
               {pending}
             </span>
           )}

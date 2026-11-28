@@ -17,24 +17,28 @@
 - 点击后打开**现有** AI 面板,把面板主体切到 `MasterAssistantPanel`,并落到 `/master` 今日面。
   顶栏、左栏、右侧 AI 面板三层都保留,不新开独立总管页。
 - 右侧工作展示区按面板分: `/master` = **今日面**(原工作台内容：今日队列 + 八张能力入口),
-  `/master/agents` = **我的智能体**(当前账号创建的全部定义 + 所有 owner 运行),
+  `/master/agents` = **我的智能体**(当前账号创建的全部可复用定义),
+  `/master/tasks` = **我的任务**(当前账号发起过的全部运行),
   `/master/approvals` = 待你确认。
 - 2026-11-28 二次定档:原 `/start` 独立工作台已整合进总管,侧栏不再保留「工作台」入口;
   `/start` 旧链接由页面自身 `redirect('/master')`,不再维护第二套首屏。
 - 今日面八卡仍以 `apps/web/src/config/start-services.ts` 为单一事实源;队列读
   `GET /api/publish/stats?days=30`,统计不可用时静默隐藏。
-- 总管 AI 面板有三枚入口:今日 / 我的智能体 / 待你确认。
+- 总管 AI 面板有四枚入口:今日 / 我的智能体 / 我的任务 / 待你确认。
 - `/master/agents` 不是项目原有的「智能体」/AI 应用商店,也不是 `agent-registry` 模板卡片墙。
-  上半部分是 `GET /api/agent-registry/definitions?mine=1` 按创建者归属列出的自建定义,
+  只放 `GET /api/agent-registry/definitions?mine=1` 按创建者归属列出的自建定义,
   可停用/启用,删除走预检 → 审批 → typedName 确认;内置定义保护,不提供删除。
-  下半部分是 `GET /api/agent-registry/runs?limit=100` 的当前账号全部运行,
+- `/master/tasks` 只放 `GET /api/agent-registry/runs?limit=100` 的当前账号全部运行,
   不再传 `sessionId`,所以不按哪一次总管对话裁剪。
-- 进行中(`queued/running/paused/blocked`)带圆形旋转动画;`succeeded/failed/canceled/timeout`
+  进行中(`queued/running/paused/blocked`)带圆形旋转动画;`succeeded/failed/canceled/timeout`
   统一归入「已完成」。
-- `/master` 与 `/master/agents` 都不注册为侧栏一级导航项;顶栏标签分别为「AI总管」/「我的智能体」,
-  `/master/approvals` 为「待你确认」。
+  旧的「任务运行」独立页并进本页:卡住的任务在「按编号精确控制」里暂停/继续/补话。
+- `/master`、`/master/agents`、`/master/tasks` 都不注册为侧栏一级导航项;顶栏标签分别为
+  「AI总管」/「我的智能体」/「我的任务」,`/master/approvals` 为「待你确认」。
 - 旧的 `MasterRegistryConsole` 保留 `embedded` 模式:只画工作区面板,不画顶部菜单栏和左栏导航;
-  embedded 的 workbench / registry / approvals / run 四个视图分别渲染今日面、运行列表、审批和任务控制。
+  embedded 的 workbench / registry / tasks / approvals 四个视图分别渲染今日面、智能体定义、任务列表和审批。
+- 视觉半径统一收口:页签/操作按钮 8px、标签/徽标 6px、卡片/弹窗/身份卡 12px;
+  只有像素头像、状态圆点、聊天发送圆按钮保留圆形,不再把控件做成胶囊。
 
 
 ## 本轮提交
@@ -209,10 +213,10 @@ checkpointId / detail`，不在前端伪造状态。
 - ruff：本轮改动 Python 文件全过。
 - API `pnpm --filter @ihui/api typecheck`：通过。
 - API 总管名字路由测试：`master-profile.test.ts` `4 passed`（默认名 / PUT 持久化 / 注入形状拒绝 / DELETE 复位）。
-- Web 组件测试：master 8 个文件 `23 passed`（含工作台 1 + 工作台八卡配置 6）。
+- Web 组件测试：master 9 个文件 `26 passed`（含工作台 1 + 工作台八卡配置 6 + 我的任务 2）。
 - 工作台整合 E2E：`master-workbench-integration.js` 实测 `/workspace` 点击 AI总管落到 `/master`、
-  八卡与今日队列可见、`/master/agents` 往返、`/start 200 → /master` 重定向；截图
-  `ma-api-e2e/master-workbench-integrated.png`。
+  八卡与今日队列可见、`/master/agents` 与 `/master/tasks` 往返、`/start 200 → /master` 重定向；截图
+  `ma-api-e2e/master-workbench-integrated.png`、`master-my-tasks.png`、`master-my-agents.png`。
 - Web `pnpm --filter @ihui/web typecheck`：通过；新增组件 eslint 通过。
 - 真库注册表集成：`AGENT_REGISTRY_REAL_DB=1` 下 `7 passed`。
 - 真库 PostgreSQL 18：`ihui_agent_test_fresh`。
