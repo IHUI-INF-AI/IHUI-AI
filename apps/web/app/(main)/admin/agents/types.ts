@@ -118,35 +118,4 @@ xport interface CozeConfigView {
   }>
 }
 
-export interface CozeCoverage {
-  credentials: {
-    configured: boolean
-    mode?: 'pat' | 'oauth' | 'none'
-    envName: string | null
-    baseUrl: string
-  }
-  totalBots: number
-  status: {
-    synced: number
-    partial: number
-    error: number
-    not_found: number
-    skipped_no_token: number
-    never: number
-  }
-  fieldCoverage: Array<{ key: string; label: string; nonNull: number }>
-  variables: { rows: number; bots: number }
-  lastSyncedAt: string | null
-  batch: { size: number; max: number; concurrency: number }
-}
-
-export interface CozeSyncManyResult {
-  requested: number
-  synced: number
-  partial: number
-  errors: number
-  notFound: number
-  remaining: number
-}
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
