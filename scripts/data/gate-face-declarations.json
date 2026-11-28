@@ -825,6 +825,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-quality-ruler-wiring.mjs": {
+      "face": "auto",
+      "reason": "门体自述全量档判 HEAD blob、--staged 判索引 blob;由运行模式选面,门内不再另设 --head 旗"
+    },
     "scripts/check-radius-role-conformance.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
