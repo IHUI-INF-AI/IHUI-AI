@@ -8,7 +8,7 @@ import { Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentDetailScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -110,7 +110,7 @@ function createStyles(tk: AppThemeTokens) {
     headMain: { flex: 1, flexShrink: 1 },
     editBtn: {
       flexShrink: 0,
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -140,7 +140,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cta: {
       marginTop: rnSpacing.lg,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.xl,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ReferrerInfo, ReferrerScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -138,7 +138,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtn: {
       marginTop: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,

@@ -12,7 +12,7 @@ import {
   publishArticle,
   updateArticle,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -234,7 +234,7 @@ function makeStyles() {
       marginTop: rnSpacing['sm-loose'],
     },
     input: {
-      height: 44,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -286,7 +286,7 @@ function makeStyles() {
       color: tokens.brand.ctaForeground,
     },
     submit: {
-      height: 46,
+      height: rnControlHeight.touch,
       marginTop: rnSpacing.xl,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,

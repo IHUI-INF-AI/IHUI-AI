@@ -21,7 +21,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import {
   type ApiKeyInfo,
   type ApiKeyPermission,
@@ -472,7 +472,7 @@ function createStyles(tk: AppThemeTokens) {
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     emptyTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -511,7 +511,7 @@ function createStyles(tk: AppThemeTokens) {
     permText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     permTextOn: { color: tk.brandAccent.foreground, fontWeight: '600' },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -525,7 +525,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     outlineButton: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       borderWidth: 1,

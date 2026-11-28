@@ -37,7 +37,14 @@
  * 平台特有:依赖 RN Animated/PanResponder/Modal/SafeAreaContext,不适合共享。
  */
 import { tokens } from '../theme/active-tokens'
-import { ELEVATION_STEPS, rnGeometry, rnRadius, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnGeometry,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated,
@@ -1456,7 +1463,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   renameInput: {
-    height: 40,
+    height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,

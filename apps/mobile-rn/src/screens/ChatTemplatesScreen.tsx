@@ -34,7 +34,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { LayoutTemplate, Sparkles, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   header: { gap: rnSpacing['sm-loose'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   input: {
-    height: 42,
+    height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadius.md,
     borderWidth: 1,
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
   },
   notice: { fontSize: rnType.label.size, color: tokens.text.secondary },
   button: {
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',

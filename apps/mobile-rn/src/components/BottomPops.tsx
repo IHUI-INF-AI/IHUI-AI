@@ -43,7 +43,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import { useI18n } from '../i18n'
 
-import { ELEVATION_STEPS, rnGeometry, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnControlHeight,
+  rnGeometry,
+  rnRadius,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 
@@ -359,6 +365,10 @@ export function AppConfirmHost() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    // H5/Taro 的 RN Modal 宿主会把内容层 shrink-wrap:本件只有 absolute 的 sheet 子节点,
+    // 不给根层显式宽度时 sheet 的 left:0/right:0 会落到 0 宽(标题 x=195、w=0,视觉整层消失)。
+    // 原生端 100% 即屏幕宽,布局语义不变;H5 端才真正把 sheet 撑回满宽。
+    width: '100%',
     justifyContent: 'flex-end',
   } as ViewStyle,
   mask: {
@@ -430,7 +440,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   confirmBtn: {
     flex: 1,
-    height: 48,
+    // 确认/取消统一走控件高度 touch 档 44,不再写 48。
+    height: rnControlHeight.touch,
     // 角色=control ⇒ 必须取 sm 档(RADIUS_ROLES.control→sm,门 150);这里原来取 lg,
     // 是"按元素大就配大圆角"的直觉 —— 两端各按直觉选档时,门 77(档位表)和门 150(角色档)
     // 互相指认、无人看守,这一型就是本门立项的立因。

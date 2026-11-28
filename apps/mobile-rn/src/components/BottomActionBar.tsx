@@ -59,7 +59,14 @@ import {
   X,
 } from 'lucide-react-native'
 
-import { rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  rnGeometry,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import {
   BOTTOM_ACTION_BAR_CHIP_FONT_PX,
   BOTTOM_ACTION_BAR_MODEL_BAR_FONT_PX,
@@ -932,8 +939,8 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   } as TextStyle,
   configBtn: {
-    width: 28,
-    height: 28,
+    width: rnControlHeight.compact,
+    height: rnControlHeight.compact,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Download, Star, Wand2 } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -297,7 +297,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
@@ -307,7 +307,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     searchBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -428,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     pagerBtn: {
-      minHeight: 36,
+      minHeight: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

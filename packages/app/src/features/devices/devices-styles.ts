@@ -9,7 +9,7 @@
 // 视觉上 RN 与小程序必须是同一张脸(AGENTS.md §4 跨端样式同步)。
 
 import { StyleSheet } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createStyles(tokens: AppThemeTokens) {
@@ -50,7 +50,7 @@ export function createStyles(tokens: AppThemeTokens) {
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     emptyTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',
@@ -64,7 +64,7 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.brand.ctaForeground,
     },
     outlineButton: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -131,7 +131,7 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.primary,
     },
     input: {
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tokens.border.medium,
@@ -154,6 +154,61 @@ export function createStyles(tokens: AppThemeTokens) {
       fontFamily: 'monospace',
       fontSize: rnType.caption.size,
       color: tokens.text.secondary,
+    },
+    // —— G4 改动审查(与 RN 端逐值同形) ——
+    reviewPanel: {
+      marginTop: rnSpacing['2xs'],
+      padding: rnSpacing['sm-loose'],
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tokens.border.light,
+      gap: rnSpacing.xs,
+    },
+    checkRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+    },
+    checkTextWrap: { flex: 1, gap: 1 },
+    checkLabel: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: '600',
+      color: tokens.text.primary,
+    },
+    checkBox: {
+      width: 18,
+      height: 18,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: tokens.border.medium,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 2,
+    },
+    checkBoxOn: {
+      backgroundColor: tokens.brand.cta,
+      borderColor: tokens.brand.cta,
+    },
+    diffFile: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['2xs'] },
+    diffFileHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    diffFileMeta: { flex: 1, gap: 1 },
+    diffPath: {
+      fontSize: rnType.label.size,
+      color: tokens.text.primary,
+      fontFamily: 'monospace',
+    },
+    patchScroll: {
+      maxHeight: 220,
+      marginTop: rnSpacing['2xs'],
+      backgroundColor: tokens.surface.bg,
+      borderRadius: rnRadius.md,
+    },
+    patchText: {
+      fontFamily: 'monospace',
+      fontSize: rnType.caption.size,
+      color: tokens.text.primary,
+      padding: rnSpacing.xs,
     },
   })
 }

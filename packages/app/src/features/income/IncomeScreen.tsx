@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, FlatList, ScrollView, StyleSheet } from '
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { IncomeCommissionItem, IncomeData, IncomeScreenProps } from '@ihui/types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     withdrawBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

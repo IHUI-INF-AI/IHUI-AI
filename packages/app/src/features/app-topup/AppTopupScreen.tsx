@@ -16,7 +16,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppTopupScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
@@ -320,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 50,
+      height: rnControlHeight.touch,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

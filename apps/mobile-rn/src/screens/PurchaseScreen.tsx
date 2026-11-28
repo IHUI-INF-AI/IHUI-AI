@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { fetchApi } from '@ihui/api-client'
-import { rnLightTokens, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnLightTokens, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -435,7 +435,7 @@ function makeStyles() {
     tabRow: { flexDirection: 'row', gap: rnSpacing.sm },
     tab: {
       flex: 1,
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tokens.border.medium,
@@ -475,7 +475,7 @@ function makeStyles() {
     featureText: { flex: 1, fontSize: rnType.label.size, color: tokens.text.secondary },
     label: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tokens.text.secondary },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -486,7 +486,7 @@ function makeStyles() {
     },
     quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     quickChip: {
-      height: 30,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -503,7 +503,7 @@ function makeStyles() {
     methodRow: { flexDirection: 'row', gap: rnSpacing.sm },
     methodChip: {
       flex: 1,
-      height: 34,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tokens.border.medium,
@@ -530,7 +530,7 @@ function makeStyles() {
       color: tokens.text.secondary,
     },
     payBtn: {
-      height: 42,
+      height: rnControlHeight.medium,
       marginTop: rnSpacing.xs,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,

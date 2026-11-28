@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { useMemo, useState } from 'react'
 import {
@@ -203,7 +203,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
     },
     searchInput: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
@@ -259,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fieldInput: {
       marginTop: rnSpacing.xs,
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     feedbackBtn: {
       marginTop: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadiusFor.control,
       alignItems: 'center',
       justifyContent: 'center',

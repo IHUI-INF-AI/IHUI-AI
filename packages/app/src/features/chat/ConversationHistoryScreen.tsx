@@ -26,7 +26,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { ConversationHistoryRow, ConversationHistoryScreenProps } from '@ihui/types'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 
@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchGrow: { flex: 1 },
     searchInput: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -377,7 +377,12 @@ function createStyles(tk: AppThemeTokens) {
     rowMetaLine: { flexDirection: 'row', gap: rnSpacing.sm },
     rowMeta: { fontSize: rnType.label.size, color: tk.text.medium },
     rowPreview: { fontSize: rnType.label.size, color: tk.text.secondary },
-    pinButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+    pinButton: {
+      width: 36,
+      height: rnControlHeight.regular,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     footer: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.xs },
     footerText: { fontSize: rnType.label.size, color: tk.text.medium },
   })

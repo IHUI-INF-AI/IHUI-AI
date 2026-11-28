@@ -16,7 +16,7 @@ import type {
   MessageTab,
 } from '../../types'
 
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['2xs'],
-      height: 28,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: 0,
       borderRadius: rnRadiusFor.chip,

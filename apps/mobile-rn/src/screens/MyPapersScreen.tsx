@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -278,7 +278,7 @@ function makeStyles() {
     },
     label: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     input: {
-      height: 44,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -288,7 +288,7 @@ function makeStyles() {
       backgroundColor: tokens.surface.bg,
     },
     submit: {
-      height: 44,
+      height: rnControlHeight.touch,
       marginTop: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,

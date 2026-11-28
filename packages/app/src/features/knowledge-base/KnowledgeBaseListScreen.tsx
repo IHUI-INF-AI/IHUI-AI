@@ -16,7 +16,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Search } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type {
   KnowledgeBaseCategoryItem,
   KnowledgeBaseListItem,
@@ -297,7 +297,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
     },

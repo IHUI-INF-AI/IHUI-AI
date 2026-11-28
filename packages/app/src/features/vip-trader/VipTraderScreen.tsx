@@ -26,7 +26,14 @@ import {
   Zap,
 } from 'lucide-react-native'
 
-import { ELEVATION_STEPS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnCssLight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -384,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
     footHint: { fontSize: rnType.caption.size, color: tk.text.medium },
     buyBtn: {
       paddingHorizontal: rnSpacing['xl'],
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md, // 角色档 control→sm(4px);原值 15 非档位
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

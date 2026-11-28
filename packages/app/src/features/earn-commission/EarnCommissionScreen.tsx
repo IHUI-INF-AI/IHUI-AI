@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { EarnCommissionScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -62,76 +62,78 @@ export function EarnCommissionScreen({
           colorScheme={colorScheme}
         />
       ) : (
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.introCard}>
-          <Text style={styles.introTitle}>
-            {t('earnCommission.introTitle') || '邀请好友，赚取佣金'}
-          </Text>
-          <Text style={styles.introDesc}>
-            {t('earnCommission.introDesc') ||
-              '加入我们的分佣计划，邀请好友注册成为会员，您将获得会员费 20% 的佣金收益'}
-          </Text>
-          <View style={styles.statsArea}>
-            <View style={styles.statsItem}>
-              <Text style={styles.statsValue}>{'¥' + (totalEarnings / 100).toFixed(2)}</Text>
-              <Text style={styles.statsLabel}>
-                {t('earnCommission.totalEarnings') || '累计收益'}
-              </Text>
-            </View>
-            <View style={styles.statsItem}>
-              <Text style={styles.statsValue}>{String(invitedCount)}</Text>
-              <Text style={styles.statsLabel}>
-                {t('earnCommission.invitedCount') || '邀请人数'}
-              </Text>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+          <View style={styles.introCard}>
+            <Text style={styles.introTitle}>
+              {t('earnCommission.introTitle') || '邀请好友，赚取佣金'}
+            </Text>
+            <Text style={styles.introDesc}>
+              {t('earnCommission.introDesc') ||
+                '加入我们的分佣计划，邀请好友注册成为会员，您将获得会员费 20% 的佣金收益'}
+            </Text>
+            <View style={styles.statsArea}>
+              <View style={styles.statsItem}>
+                <Text style={styles.statsValue}>{'¥' + (totalEarnings / 100).toFixed(2)}</Text>
+                <Text style={styles.statsLabel}>
+                  {t('earnCommission.totalEarnings') || '累计收益'}
+                </Text>
+              </View>
+              <View style={styles.statsItem}>
+                <Text style={styles.statsValue}>{String(invitedCount)}</Text>
+                <Text style={styles.statsLabel}>
+                  {t('earnCommission.invitedCount') || '邀请人数'}
+                </Text>
+              </View>
             </View>
           </View>
-        </View>
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>{t('earnCommission.rules') || '分佣规则'}</Text>
-          {RULE_KEYS.map((key, index) => (
-            <View key={key} style={styles.ruleItem}>
-              <View style={styles.ruleNum}>
-                <Text style={styles.ruleNumText}>{String(index + 1)}</Text>
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>{t('earnCommission.rules') || '分佣规则'}</Text>
+            {RULE_KEYS.map((key, index) => (
+              <View key={key} style={styles.ruleItem}>
+                <View style={styles.ruleNum}>
+                  <Text style={styles.ruleNumText}>{String(index + 1)}</Text>
+                </View>
+                <Text style={styles.ruleText}>{t(key)}</Text>
               </View>
-              <Text style={styles.ruleText}>{t(key)}</Text>
-            </View>
-          ))}
-        </View>
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>{t('earnCommission.rateTitle') || '分佣比例'}</Text>
-          {rates.length === 0 ? (
-            <Text style={styles.rateEmpty}>{t('earnCommission.rateEmpty') || '暂无分佣比例'}</Text>
-          ) : (
-            rates.map((row) => (
-              <View key={row.level} style={styles.rateRow}>
-                <Text style={styles.rateLevel} numberOfLines={1}>
-                  {row.level}
-                </Text>
-                <Text style={styles.rateValue}>{row.rate}</Text>
-                {row.desc ? <Text style={styles.rateDesc}>{row.desc}</Text> : null}
-              </View>
-            ))
-          )}
-        </View>
-        {/* 按压态样式不得写在 Pressable 的 style 上(守门 131 那一型):Pressable 注册过 cssInterop,
+            ))}
+          </View>
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>{t('earnCommission.rateTitle') || '分佣比例'}</Text>
+            {rates.length === 0 ? (
+              <Text style={styles.rateEmpty}>
+                {t('earnCommission.rateEmpty') || '暂无分佣比例'}
+              </Text>
+            ) : (
+              rates.map((row) => (
+                <View key={row.level} style={styles.rateRow}>
+                  <Text style={styles.rateLevel} numberOfLines={1}>
+                    {row.level}
+                  </Text>
+                  <Text style={styles.rateValue}>{row.rate}</Text>
+                  {row.desc ? <Text style={styles.rateDesc}>{row.desc}</Text> : null}
+                </View>
+              ))
+            )}
+          </View>
+          {/* 按压态样式不得写在 Pressable 的 style 上(守门 131 那一型):Pressable 注册过 cssInterop,
             函数形态声明会被展开成空对象,钮的 height/底色/圆角静默消失。marginTop 留外层(它在滚动列里
             排下一块的布局档),面档加 height 50 落内层 —— 外层在该 column 里默认横向撑满,
             所以通栏钮的宽高与间距都不变。 */}
-        <Pressable
-          onPress={onOpenVip}
-          accessibilityRole="button"
-          accessibilityLabel={t('earnCommission.openVip') || '开通VIP会员参与分佣计划'}
-          style={styles.bottomBtnBox}
-        >
-          {({ pressed }) => (
-            <View style={[styles.bottomBtn, pressed ? styles.pressed : null]}>
-              <Text style={styles.bottomBtnText}>
-                {t('earnCommission.openVip') || '开通VIP会员 参与分佣计划'}
-              </Text>
-            </View>
-          )}
-        </Pressable>
-      </ScrollView>
+          <Pressable
+            onPress={onOpenVip}
+            accessibilityRole="button"
+            accessibilityLabel={t('earnCommission.openVip') || '开通VIP会员参与分佣计划'}
+            style={styles.bottomBtnBox}
+          >
+            {({ pressed }) => (
+              <View style={[styles.bottomBtn, pressed ? styles.pressed : null]}>
+                <Text style={styles.bottomBtnText}>
+                  {t('earnCommission.openVip') || '开通VIP会员 参与分佣计划'}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        </ScrollView>
       )}
     </View>
   )
@@ -232,7 +234,7 @@ function createStyles(tk: AppThemeTokens) {
     // 钮面档在下面的 bottomBtn,由内层 View 承载。数值逐字搬移、未新增。
     bottomBtnBox: { marginTop: rnSpacing.sm },
     bottomBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

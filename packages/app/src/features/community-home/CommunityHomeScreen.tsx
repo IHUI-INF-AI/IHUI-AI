@@ -26,7 +26,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import { ChevronRight, Clock, Image as ImageIcon, Mic, Plus, Search } from 'lucide-react-native'
 
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
-    height: 34,
+    height: rnControlHeight.regular,
     // 标题 24/32 的字形上缘比行盒低约 6px;按钮若贴行盒顶会显得浮在标题上方,
     // 统一下移 4px,让按钮视觉中心落到标题首行(web 同位置)。
     marginTop: 4,
@@ -210,8 +210,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   input: {
-    height: 40,
-    minHeight: 40,
+    height: rnControlHeight.medium,
+    minHeight: rnControlHeight.medium,
     borderWidth: 1,
     borderRadius: rnRadius.md,
     paddingLeft: 36,
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   },
   searchBtn: {
     width: 40,
-    height: 40,
+    height: rnControlHeight.medium,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: rnSpacing.md,
-    height: 30,
+    height: rnControlHeight.compact,
   },
   chipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },

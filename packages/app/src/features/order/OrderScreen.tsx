@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
 import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       marginBottom: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

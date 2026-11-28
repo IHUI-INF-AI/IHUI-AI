@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePhoneScreenProps } from '../../types'
 import { ChevronDown } from 'lucide-react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
 
@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.xl,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       backgroundColor: tk.surface.muted,
     },
     areaBox: {
@@ -269,7 +269,7 @@ function createStyles(tk: AppThemeTokens) {
     nationCode: { fontSize: rnType.body.size, color: tk.text.medium },
     tipText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.md },
     submitBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

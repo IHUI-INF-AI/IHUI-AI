@@ -15,7 +15,7 @@ import {
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryDropdown } from '../../components/category/CategoryDropdown'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
@@ -634,7 +634,7 @@ function createFieldStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
-      height: 50,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       fontSize: rnType.title.size,
@@ -707,7 +707,7 @@ function createSubmitStyles(tk: AppThemeTokens) {
     // 下移到子 View 的发布盒用这一档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
     submitFace: { width: '100%' },
     submitBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.DEFAULT,
       alignItems: 'center',

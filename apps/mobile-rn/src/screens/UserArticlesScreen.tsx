@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
 import { listMyArticles } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -269,7 +269,7 @@ function makeStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      height: 34,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,

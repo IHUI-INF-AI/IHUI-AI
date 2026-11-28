@@ -37,7 +37,7 @@ import {
   type TwoFactorSetup,
   type TwoFactorStatus,
 } from '@ihui/api-client'
-import { rnLightTokens, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnLightTokens, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -579,7 +579,7 @@ function makeStyles() {
     trackFill: { height: '100%', borderRadius: rnRadius.xs },
     statusOn: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.success.deepText },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -589,7 +589,7 @@ function makeStyles() {
       backgroundColor: tokens.surface.bg,
     },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',

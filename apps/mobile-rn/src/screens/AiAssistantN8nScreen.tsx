@@ -123,6 +123,7 @@ import {
   rnType,
   rnCssLight,
   taroSpacing,
+  rnControlHeight,
 } from '@ihui/design-tokens'
 import {
   CitationList,
@@ -2246,7 +2247,7 @@ const styles = StyleSheet.create({
   /** 纯图标设置键：40×40 固定命中盒(与全仓纯图标按钮同档)；文字标签删除后不再参与布局 */
   modelConfigBtn: {
     width: 40,
-    height: 40,
+    height: rnControlHeight.medium,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: rnRadius.md,

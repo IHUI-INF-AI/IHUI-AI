@@ -45,7 +45,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   } as TextStyle,
   commentSendBtn: {
-    height: 38,
+    height: rnControlHeight.regular,
     paddingHorizontal: rnSpacing.lg,
     borderRadius: rnRadius.md, // 发送按钮是控件 ⇒ control 档 sm(项目不允许胶囊)
     backgroundColor: tokens.brand.cta,

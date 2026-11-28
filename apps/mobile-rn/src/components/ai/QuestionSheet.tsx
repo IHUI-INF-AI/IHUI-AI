@@ -21,7 +21,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check, HelpCircle, X } from 'lucide-react-native'
 import { fetchAiServiceJson } from '@ihui/api-client'
 import type { StreamChatOptions } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import {
   buildLegacyAnswerText,
@@ -428,7 +428,7 @@ function createStyles() {
     boxCheckedText: { color: tokens.brand.ctaForeground },
     optionText: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
     input: {
-      minHeight: 48,
+      minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,

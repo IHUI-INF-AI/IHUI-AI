@@ -15,7 +15,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 
@@ -253,7 +253,7 @@ function createStyles(tk: AppThemeTokens) {
     formTitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     fieldLabel: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.medium },
     input: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -278,7 +278,7 @@ function createStyles(tk: AppThemeTokens) {
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     cancelBtn: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadius.md,
@@ -289,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
     cancelBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     submitBtn: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadius.md,

@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BackChevron, TextField } from '@ihui/rn-app'
-import { rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
+import { rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import {
   BadgeCheck,
   BookOpen,
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   searchWrap: {
-    height: 44,
+    height: rnControlHeight.touch,
   },
   searchIcon: {
     position: 'absolute',
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   searchField: {
-    height: 44,
+    height: rnControlHeight.touch,
     paddingHorizontal: rnSpacing['md-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,

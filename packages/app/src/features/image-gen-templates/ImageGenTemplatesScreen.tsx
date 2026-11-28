@@ -15,7 +15,7 @@ import {
   View,
 } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -393,7 +393,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     notice: { fontSize: rnType.label.size, color: tk.text.secondary },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

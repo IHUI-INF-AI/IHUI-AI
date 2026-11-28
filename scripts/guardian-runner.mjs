@@ -8306,6 +8306,28 @@ const checks = [
       '     应急放行:HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
+  // 331:控件高度唯一 token。射程 = 共享屏 / RN 壳 / ui-native 的单行控件 style 块。
+  {
+    id: '331',
+    label: '📏 控件高度唯一 token 门(按钮/输入/chip 裸数值即红)',
+    script: 'check-control-height-tokens.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/app/src/',
+      'apps/mobile-rn/src/',
+      'packages/ui-native/src/',
+      'packages/design-tokens/src/control-height.ts',
+      'scripts/check-control-height-tokens.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_CONTROL_HEIGHT',
+    onFailHint: [
+      '  💡 红 = 单行控件的 style 块里又写了 height/minHeight 裸数值（50/48/46…）。',
+      '     改法：height: rnControlHeight.<mini|compact|regular|medium|touch>，见 packages/design-tokens/src/control-height.ts',
+      '     多行输入/富文本/取色盘/开关轨道/图片按钮按 key 显式豁免，不要一刀切。',
+      '     应急放行：HUSKY_SKIP_CONTROL_HEIGHT=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
 
 ]
 
@@ -8516,6 +8538,28 @@ const pushGateChecks = [
       '  💡 红 = 三端路由/共享屏/承载台账变更后契约未重落，或有路由变成未知 carrier。',
       '     改法:node scripts/check-cross-end-route-contract.mjs --worktree --write && 复核 git diff',
       '     应急放行:HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1 git commit ...(不推荐;跳过会留痕)',
+    ].join('\n'),
+  },
+  // 331p:控件高度唯一 token（push 面同样拦截，防止绕过 pre-commit 直推；主 checks 用 331）。
+  {
+    id: '331p',
+    label: '📏 控件高度唯一 token 门(按钮/输入/chip 裸数值即红)',
+    script: 'check-control-height-tokens.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/app/src/',
+      'apps/mobile-rn/src/',
+      'packages/ui-native/src/',
+      'packages/design-tokens/src/control-height.ts',
+      'scripts/check-control-height-tokens.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_CONTROL_HEIGHT',
+    onFailHint: [
+      '  💡 红 = 单行控件的 style 块里又写了 height/minHeight 裸数值（50/48/46…）。',
+      '     改法：height: rnControlHeight.<mini|compact|regular|medium|touch>，见 packages/design-tokens/src/control-height.ts',
+      '     多行输入/富文本/取色盘/开关轨道/图片按钮按 key 显式豁免，不要一刀切。',
+      '     应急放行：HUSKY_SKIP_CONTROL_HEIGHT=1 git push ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
 

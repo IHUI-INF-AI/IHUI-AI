@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native'
 import { Link2, Link2Off } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -254,7 +254,7 @@ function createStyles(tk: AppThemeTokens) {
     platformName: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
     meta: { fontSize: rnType.label.size, color: tk.text.medium },
     button: {
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     buttonText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.brand.ctaForeground },
     outlineButtonSmall: {
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     dangerLink: { fontSize: rnType.label.size, fontWeight: '600', color: tk.danger.deepText },
     outlineButton: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       borderWidth: 1,

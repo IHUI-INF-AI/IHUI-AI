@@ -22,7 +22,7 @@ import {
   Users,
   X,
 } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -485,7 +485,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.xs,
-      minHeight: 40,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
@@ -535,7 +535,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

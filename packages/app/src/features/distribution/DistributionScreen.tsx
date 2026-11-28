@@ -28,7 +28,14 @@ import type {
   DistributionQrSheet,
 } from '../../types'
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -692,7 +699,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     withdrawBtn: {
       marginTop: rnSpacing['md-loose'],
-      height: 50,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,

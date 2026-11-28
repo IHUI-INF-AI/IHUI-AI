@@ -35,7 +35,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AlertCircle, QrCode, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -545,7 +545,7 @@ function makeStyles() {
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     qr: { width: 200, height: 200, borderRadius: rnRadius.md },
     outlineBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -557,7 +557,7 @@ function makeStyles() {
     },
     outlineBtnText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
     primaryBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       flexDirection: 'row',
@@ -571,7 +571,7 @@ function makeStyles() {
       color: tokens.brand.ctaForeground,
     },
     dangerBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
       alignItems: 'center',

@@ -29,6 +29,7 @@ import {
   rnCssLight,
   taroSpacing,
   rnSpacing,
+  rnControlHeight,
 } from '@ihui/design-tokens'
 // 分享图兜底资源(require 写法对齐项目惯例,如 BusinessLicenseScreen)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -2562,7 +2563,7 @@ const styles = StyleSheet.create({
   },
   audioPlayBtn: {
     width: 36,
-    height: 36,
+    height: rnControlHeight.regular,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
     alignItems: 'center',
@@ -2594,7 +2595,7 @@ const styles = StyleSheet.create({
   },
   audioDownloadBtn: {
     width: 32,
-    height: 32,
+    height: rnControlHeight.compact,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -2615,7 +2616,7 @@ const styles = StyleSheet.create({
     top: 48,
     right: 72,
     zIndex: 2,
-    height: 40,
+    height: rnControlHeight.medium,
     paddingHorizontal: rpx(taroSpacing['md-loose']),
     borderRadius: rnRadius.md,
     backgroundColor: rnCssLight.white18,
@@ -2632,7 +2633,7 @@ const styles = StyleSheet.create({
     right: 20,
     zIndex: 2,
     width: 40,
-    height: 40,
+    height: rnControlHeight.medium,
     borderRadius: rnRadius.md,
     backgroundColor: rnCssLight.white18,
     alignItems: 'center',

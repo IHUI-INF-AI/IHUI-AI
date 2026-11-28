@@ -8,7 +8,7 @@ import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentMarketScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import {
   EmptyState,
@@ -60,8 +60,8 @@ export function AgentMarketScreen({
   return (
     <View style={styles.container}>
       {showBack ? (
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        ) : null}
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      ) : null}
       <Text style={styles.title}>{t('agentMarket.title')}</Text>
       <View style={styles.searchRow}>
         <TextField
@@ -137,7 +137,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      height: 50,
+      height: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
@@ -148,7 +148,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchBtn: {
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

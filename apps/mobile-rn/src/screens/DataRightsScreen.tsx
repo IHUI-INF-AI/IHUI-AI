@@ -21,7 +21,7 @@ import {
   type GdprExportData as ExportData,
   type GdprPortabilityData as PortabilityData,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -369,7 +369,7 @@ function makeStyles() {
     value: { fontSize: rnType.body.size, color: tokens.text.primary },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',
@@ -383,7 +383,7 @@ function makeStyles() {
     },
     disabled: { opacity: 0.5 },
     outlineButton: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tokens.border.medium,
@@ -392,7 +392,7 @@ function makeStyles() {
     },
     outlineText: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.text.primary },
     dangerButton: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.danger.DEFAULT,
       alignItems: 'center',
@@ -419,7 +419,7 @@ function makeStyles() {
     buttonRow: { flexDirection: 'row', gap: rnSpacing.sm },
     flex1: { flex: 1 },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

@@ -21,7 +21,7 @@ import {
   setDefaultAddress,
   updateAddress,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -363,7 +363,7 @@ function makeStyles() {
     field: { gap: rnSpacing.xs },
     label: { fontSize: rnType.label.size, color: tokens.text.secondary },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -391,7 +391,7 @@ function makeStyles() {
     checkboxOnText: { color: tokens.brand.ctaForeground },
     checkLabel: { fontSize: rnType.body.size, color: tokens.text.primary },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',
@@ -404,7 +404,7 @@ function makeStyles() {
       fontWeight: '600',
       color: tokens.brand.ctaForeground,
     },
-    ghostButton: { height: 40, alignItems: 'center', justifyContent: 'center' },
+    ghostButton: { height: rnControlHeight.medium, alignItems: 'center', justifyContent: 'center' },
     ghostButtonText: { fontSize: rnType.body.size, color: tokens.text.secondary },
     stateBox: {
       alignItems: 'center',

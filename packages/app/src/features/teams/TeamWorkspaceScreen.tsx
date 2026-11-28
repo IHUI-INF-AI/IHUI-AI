@@ -15,7 +15,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
@@ -515,7 +515,7 @@ function createStyles(tk: AppThemeTokens) {
     inviteRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
     inviteBtn: {
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 44,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadius.md,
@@ -529,7 +529,7 @@ function createStyles(tk: AppThemeTokens) {
     formTitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     fieldLabel: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.medium },
     input: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -552,7 +552,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     },
     submitBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadius.md,
@@ -584,7 +584,7 @@ function createStyles(tk: AppThemeTokens) {
     retryBtn: {
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 44,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,

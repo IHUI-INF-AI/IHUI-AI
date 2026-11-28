@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Brain } from 'lucide-react-native'
 import { createMemoryEntry } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import type { MemoryCreateInput, MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   input: {
-    minHeight: 42,
+    minHeight: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: '600' },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   primaryBtn: {
-    height: 44,
+    height: rnControlHeight.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

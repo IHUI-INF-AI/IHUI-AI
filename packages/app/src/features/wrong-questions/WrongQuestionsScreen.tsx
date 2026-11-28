@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native'
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing.md,
-      height: 30,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
@@ -368,7 +368,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.secondary },
     moreBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,

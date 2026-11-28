@@ -7,7 +7,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RegisterScreenProps } from '../../types'
 
-import { rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnGeometry, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       backgroundColor: tk.surface.muted,
       fontSize: rnType.title.size,
       color: tk.text.primary,
@@ -324,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     codeInput: { flex: 1 },
     codeBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing['md-loose'],
       justifyContent: 'center',
       borderRadius: rnRadius.md,
@@ -371,7 +371,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtn: {
       marginTop: rnSpacing.lg,
-      height: 50,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       backgroundColor: tk.brandAccent.DEFAULT,

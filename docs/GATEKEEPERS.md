@@ -476,6 +476,12 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 - **RN 深链子检查(I-04)**:`--check` 会再跑 `node scripts/generate-rn-linking.mjs --check`,要求契约中 `rn != null` 的 300 行全部能生成到 `apps/mobile-rn/src/navigation/linking.screens.generated.ts`,现读 `300/300 → 239 屏 + 60 alias / 0 未解析`。生成文件过期、人工覆盖缺失或任一契约行解析不到屏都会让 330/330p 判红。300/300 只证明机械可达,不证明 5 个无参 alias 的业务详情态已验收。
 - **出口**:`node scripts/check-cross-end-route-contract.mjs [--write|--check|--json|--staged|--head]`;`--check` 同时校验 62 条 rn-only 的 51 屏逐屏复核清单(含 0 屏待审)和 `cross-end-rn-only-verdicts.jsonl` 的 verdict 白名单。pre-commit 面编号 `330`,push 面编号 `330p`(同脚本、同判据,避免 runner 同号冲突);`--push-gate --only=330p` 可单独复跑。应急 `HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1`。
 
+### 第 331 项 check-control-height-tokens.mjs(控件高度唯一 token;pre-commit 331 / push 331p)
+
+- **判什么**:共享屏(`packages/app/src`)、RN 壳(`apps/mobile-rn/src`)、`packages/ui-native/src` 里按钮/输入/chip/分页器等单行控件的 style 块,出现 `height` / `minHeight` 裸数值即红;必须写 `rnControlHeight.<mini|compact|regular|medium|touch>`(单一源 `packages/design-tokens/src/control-height.ts`)。多行输入(`maxHeight` / `textAlignVertical` / `numberOfLines`)、富文本、取色盘、开关轨道、图片按钮按显式规则豁免,不做一刀切。
+- **面**:默认 worktree、`--staged` 索引;门体自带 `--self-test`(8 个正反样本)满足单门直跑预检。现读 `CONTROL_HEIGHT_TOKEN=PASS (0 raw numeric control heights)`。
+- **出口**:`node scripts/check-control-height-tokens.mjs [--staged|--worktree|--self-test]`;H5 实拍复验 `node scripts/verify-control-height-h5.mjs`。提交面编号 `331`,push 面编号 `331p`;应急 `HUSKY_SKIP_CONTROL_HEIGHT=1`。
+
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)
 
 - **判什么**:不是 60min 巡检专属读数,`guardian-runner` 已登记为提交链 `302`(commit blocking,`--gate`+索引面)与 `302p`(push blocking,全维)。跨端承载/镜像/对齐/样式档六维与仓内基线 `scripts/data/cross-end-drift-gate-baseline.json` 比:commit 面只拦承载削减与对齐回退,新登记/样式档上涨只报数;push 面任一维恶化即红。取不到子尺结论一律 exit 2,不折成绿。
@@ -609,6 +615,8 @@ HUSKY_SKIP_TYPECHECK=1 git push   # 紧急 push,不推荐
 | 301 | `scripts/check-web-mp-route-carriers.mjs` | `HUSKY_SKIP_WEB_MP_ROUTE_CARRIERS=1` | blocking(缺承载/路由不存在/冲突) |
 | 330 | `scripts/check-cross-end-route-contract.mjs` | `HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1` | blocking(932 Web 路由逐条 carrier;漂移/未知即红;原 329 让号给皮肤门) |
 | 330p | `scripts/check-cross-end-route-contract.mjs` | `HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
+| 331 | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(单行控件 height/minHeight 裸数值即红;多行输入按规则豁免) |
+| 331p | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 86 | `scripts/check-verify-tmp-files.mjs` | `HUSKY_SKIP_VERIFY_TMP_FILES=1` | blocking(2026-11-06 由 warn 升档;前置 = 全量档存量 0) |
 
 > 各跳过变量名以 `scripts/guardian-runner.mjs` 的 `skipEnv` 现值为准(`AGENTS.md §0.8`);跳过只免本次退出码,不销账、不删台账,且必须留痕(守门 89 同款纪律)。

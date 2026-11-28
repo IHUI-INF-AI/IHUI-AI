@@ -7,7 +7,7 @@ import { ScrollView, Text, TouchableOpacity, ActivityIndicator, StyleSheet } fro
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SettingsAccountScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
@@ -103,7 +103,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -115,7 +115,7 @@ function createStyles(tk: AppThemeTokens) {
     toast: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.success.deepText },
     saveBtn: {
       marginTop: rnSpacing.lg,
-      height: 50,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       backgroundColor: tk.brandAccent.DEFAULT,

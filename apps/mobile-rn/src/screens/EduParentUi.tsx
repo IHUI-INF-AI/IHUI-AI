@@ -15,7 +15,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 export type ParentT = (key: string, params?: Record<string, string | number>) => string
@@ -75,7 +75,7 @@ export function createParentStyles(tk: AppThemeTokens) {
     subNote: { fontSize: rnType.label.size, color: tk.text.medium, textAlign: 'center' },
     dangerNote: { fontSize: rnType.label.size, color: tk.danger.deepText, textAlign: 'center' },
     retryBtn: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       alignItems: 'center',
       justifyContent: 'center',

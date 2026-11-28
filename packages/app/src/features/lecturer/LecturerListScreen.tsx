@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { ArrowRight, Search } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -232,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
     },

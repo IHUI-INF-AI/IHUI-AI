@@ -17,7 +17,7 @@ import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../them
 import type { AppIcon } from '@ihui/types'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
@@ -392,7 +392,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     buyBtn: {
       minWidth: 140,
-      height: 46,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',

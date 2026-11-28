@@ -21,7 +21,14 @@ import type {
   ModelPlazaTypeFilter,
 } from '../../types'
 
-import { ELEVATION_STEPS, rnRadius, rnCssLight, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnRadius,
+  rnCssLight,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
@@ -271,7 +278,9 @@ export function ModelPlazaScreen({
                     <Text style={styles.cardTagText}>{tag}</Text>
                   </View>
                 ))}
-                {item.payMode ? <Text style={styles.payMode}>{payModeLabel(item.payMode)}</Text> : null}
+                {item.payMode ? (
+                  <Text style={styles.payMode}>{payModeLabel(item.payMode)}</Text>
+                ) : null}
               </View>
             </PressableCard>
           )
@@ -306,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
     compareBtn: {
       paddingHorizontal: rnSpacing.md,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
@@ -336,7 +345,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius['2xl'],
       borderWidth: 0,
       // 胶囊面取 card:暗档与 muted 底拉开层级,轮廓不糊
@@ -394,7 +403,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     typeTab: {
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 34,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius['2xl'],
       backgroundColor: tk.surface.card,
       alignItems: 'center',

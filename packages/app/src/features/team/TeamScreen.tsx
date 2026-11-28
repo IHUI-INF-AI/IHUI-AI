@@ -28,7 +28,7 @@ import type {
   TFunction,
 } from '../../types'
 
-import { rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnCssLight, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import {
@@ -735,7 +735,7 @@ function createStyles(tk: AppThemeTokens) {
     sortPillTextActive: { color: tk.brand.foreground, fontWeight: '600' },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     searchInput: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

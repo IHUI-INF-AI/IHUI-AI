@@ -18,7 +18,7 @@ import type { MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -449,7 +449,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     searchInput: {
-      height: 36, // h-9
+      height: rnControlHeight.regular, // h-9
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -598,7 +598,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     categoryInput: {
       marginTop: rnSpacing.sm,
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

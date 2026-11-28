@@ -49,7 +49,7 @@ import {
 } from '@ihui/shared/constants/trader-plan-promo'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 export type { TraderPlanImageSlot, TraderPlanSegment }
 
@@ -237,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     buyBtn: {
       marginTop: rnSpacing['md-loose'],
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

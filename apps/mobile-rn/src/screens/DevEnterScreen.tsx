@@ -49,7 +49,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
-import { rnRadius, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   searchBtn: {
-    height: 38,
+    height: rnControlHeight.regular,
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.cta,

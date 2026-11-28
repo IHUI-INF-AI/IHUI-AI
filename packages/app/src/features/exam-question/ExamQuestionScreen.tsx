@@ -12,7 +12,7 @@ import type {
   TFunction,
 } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -276,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
     optionText: { fontSize: rnType.title.size, color: tk.text.medium },
     optionTextSelected: { color: tk.success.deepText, fontWeight: '500' },
     input: {
-      minHeight: 46,
+      minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -307,7 +307,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     navBtn: {
       flex: 1,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
       alignItems: 'center',
@@ -317,7 +317,7 @@ function createStyles(tk: AppThemeTokens) {
     navText: { fontSize: rnType.title.size, color: tk.text.medium },
     submitBtn: {
       flex: 1,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

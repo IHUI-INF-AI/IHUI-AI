@@ -22,7 +22,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
@@ -613,7 +613,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
@@ -639,7 +639,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
@@ -676,7 +676,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 30,
+      height: rnControlHeight.compact,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
@@ -687,7 +687,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     resultBtnOutline: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 30,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       borderWidth: 1,

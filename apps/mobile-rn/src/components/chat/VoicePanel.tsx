@@ -10,7 +10,7 @@ import { useI18n, t as tStatic } from '../../i18n'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Loader2, Mic, X } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnGeometry, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { rnGeometry, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { Tappable } from '@ihui/ui-native'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   panelCancelBtn: {
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: 48,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',

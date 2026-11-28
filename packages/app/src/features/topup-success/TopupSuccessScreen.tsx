@@ -8,7 +8,7 @@ import { CheckCircle2, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupSuccessScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -182,7 +182,7 @@ function createStyles(tk: AppThemeTokens) {
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
     secondaryBtn: {
       borderRadius: rnRadius.md,
-      height: 44,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.card,
@@ -190,7 +190,7 @@ function createStyles(tk: AppThemeTokens) {
     secondaryText: { fontSize: rnType.title.size, color: tk.text.primary },
     primaryBtn: {
       borderRadius: rnRadius.md,
-      height: 50,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.brand.cta,

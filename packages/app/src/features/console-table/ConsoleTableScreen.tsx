@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -187,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
     moreBtn: {
       alignItems: 'center',
       justifyContent: 'center',
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
       borderWidth: 1,

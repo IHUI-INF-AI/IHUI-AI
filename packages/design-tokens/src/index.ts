@@ -188,6 +188,14 @@ export {
   TARO_RPX_PER_PX,
   type GeometryStep,
 } from './geometry.js'
+// 控件高度唯一真相源(按钮/输入框/chip/分页器):RN 取 rnControlHeight(dp),
+// 小程序取 taroControlHeight(已折 rpx)。立因与取值写在 control-height.ts 头注。
+export {
+  CONTROL_HEIGHT,
+  rnControlHeight,
+  taroControlHeight,
+  type ControlHeightStep,
+} from './control-height.js'
 // 色相族 tint 唯一真相源(共享屏/RN 按色相给业务分类配底色只此一张表)。
 // 立因与取值规则写在 hue-tints.js 头注;同值关系由 scripts/tests/hue-tints.test.mjs 钉住。
 export {

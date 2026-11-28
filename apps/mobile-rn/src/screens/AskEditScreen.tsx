@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, HelpCircle } from 'lucide-react-native'
 import { createAsk, getAskById, updateAsk } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   input: {
-    minHeight: 42,
+    minHeight: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   },
   textarea: { minHeight: 180, lineHeight: 21 },
   primaryBtn: {
-    height: 44,
+    height: rnControlHeight.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

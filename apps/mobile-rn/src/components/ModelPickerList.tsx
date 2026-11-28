@@ -44,7 +44,7 @@ import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: rnControlHeight.touch,
     marginHorizontal: rnSpacing.md,
     paddingHorizontal: rnSpacing.md,
     // 角色档 control(整行切换按钮)→ sm(4),与 web @ihui/ui-react Button 基座同档

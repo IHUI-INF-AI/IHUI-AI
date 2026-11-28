@@ -34,7 +34,7 @@ import {
   Users,
   UsersRound,
 } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
@@ -475,7 +475,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
     cardSubtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     input: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -485,7 +485,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
@@ -496,7 +496,7 @@ function createStyles(tk: AppThemeTokens) {
     buttonDisabled: { opacity: 0.5 },
     buttonText: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.brand.ctaForeground },
     secondaryButton: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -519,7 +519,7 @@ function createStyles(tk: AppThemeTokens) {
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing.md,
-      height: 30,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -579,7 +579,7 @@ function createStyles(tk: AppThemeTokens) {
     memberRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
     memberInput: {
       flex: 1,
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -589,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     smallButton: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

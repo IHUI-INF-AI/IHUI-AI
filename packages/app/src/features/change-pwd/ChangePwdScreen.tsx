@@ -7,7 +7,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePwdScreenProps, TFunction } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
@@ -212,11 +212,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.xl,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
     },
     input: {
       flex: 1,
-      height: 50,
+      height: rnControlHeight.touch,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
@@ -229,7 +229,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       backgroundColor: tk.brand.cta,
       borderRadius: rnRadius.md,
-      height: 50,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       alignItems: 'center',
     },

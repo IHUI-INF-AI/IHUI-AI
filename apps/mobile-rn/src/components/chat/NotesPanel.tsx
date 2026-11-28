@@ -11,7 +11,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Mic, X } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
-import { rnRadius, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   panelCancelBtn: {
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: 48,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',

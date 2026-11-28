@@ -23,7 +23,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchRow: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing['sm-loose'] },
     searchInput: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -331,7 +331,7 @@ function createStyles(tk: AppThemeTokens) {
     enterMiniBtn: {
       marginLeft: 'auto',
       paddingHorizontal: rnSpacing.md,
-      height: 28,
+      height: rnControlHeight.compact,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -427,7 +427,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     enterBtn: {
       marginTop: rnSpacing.lg,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

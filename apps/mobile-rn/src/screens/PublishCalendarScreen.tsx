@@ -29,7 +29,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -466,7 +466,7 @@ function makeStyles() {
     cardTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
     rescheduleBox: { gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     input: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -478,7 +478,7 @@ function makeStyles() {
     quickRow: { flexDirection: 'row', gap: rnSpacing.sm },
     quickChip: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 28,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
@@ -486,7 +486,7 @@ function makeStyles() {
     },
     quickText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
     primaryBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',

@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -327,7 +327,7 @@ function makeStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
@@ -349,7 +349,7 @@ function makeStyles() {
     label: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tokens.text.secondary },
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -364,7 +364,7 @@ function makeStyles() {
     typeChipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
     typeChipTextActive: { color: tokens.brandAccent.deep, fontWeight: '600' },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -374,7 +374,7 @@ function makeStyles() {
       backgroundColor: tokens.surface.bg,
     },
     submitBtn: {
-      height: 42,
+      height: rnControlHeight.medium,
       marginTop: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
@@ -422,7 +422,7 @@ function makeStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      height: 34,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,

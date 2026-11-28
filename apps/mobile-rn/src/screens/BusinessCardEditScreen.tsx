@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Eye, EyeOff, Save } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   field: { gap: 5 },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   input: {
-    minHeight: 42,
+    minHeight: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
   chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: '600' },
   primaryBtn: {
-    height: 44,
+    height: rnControlHeight.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

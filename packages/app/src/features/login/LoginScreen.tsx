@@ -24,6 +24,7 @@ import {
   rnSpacing,
   rnType,
   withAlpha,
+  rnControlHeight,
 } from '@ihui/design-tokens'
 import type { LoginScreenProps, TFunction } from '../../types'
 // LoginTab / QrLoginConfig / QrLoginStatus / ThirdPartyLoginOption / ThirdPartyPlatform
@@ -1705,7 +1706,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
     },
     input: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderWidth: 1,
       borderColor: inputBorder,
       borderRadius: rnRadius.md,
@@ -1808,7 +1809,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: '500',
     },
     sendCodeBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -1953,7 +1954,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // CTA 用主题黑白(brand.DEFAULT:亮色纯黑/暗色纯白,2026-09-14 用户定稿,不再用强调色 token),
     // 与其他通用主按钮同语义;文字取主题反色 onBrandText(黑底白字/白底黑字)
     loginBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -1974,7 +1975,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 而同枚按钮的图标(wx-white.svg)是白的。品牌底恒定 ⇒ 其上前景也必须恒定。
     wechatLoginBtn: {
       flexDirection: 'row',
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       backgroundColor: OAUTH_BRAND_COLORS.wechat,
       alignItems: 'center',
@@ -1995,7 +1996,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // ===== SSO 按钮(2026-09-04 弱化: slim 38 高 + 次级文字色,不做视觉主推;
     // marginTop 22 与上方图标网格拉开间距) =====
     ssoBtn: {
-      height: 38,
+      height: rnControlHeight.regular,
       marginTop: rnSpacing['xl'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -2056,8 +2057,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     // 按钮容器:固定宽度 48(适配 36×36 大图标 + padding)
     thirdPartyBtn: {
-      width: 48,
-      height: 48,
+      width: rnControlHeight.touch,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
     },

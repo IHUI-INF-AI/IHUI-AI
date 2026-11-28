@@ -67,7 +67,7 @@ import { rpx } from '../utils/rpx'
 import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
-import { rnRadius, rnRadiusFor, rnType, rnCssLight } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
@@ -722,7 +722,7 @@ const styles = StyleSheet.create({
   identityButtons: { flexDirection: 'row', gap: rpx(24), width: '100%' },
   identityBtn: {
     flex: 1,
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md, // control 档 sm(4)(RADIUS_ROLES:control→sm)
     alignItems: 'center',
     justifyContent: 'center',

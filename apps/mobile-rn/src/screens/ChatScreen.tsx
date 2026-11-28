@@ -285,7 +285,14 @@ import { rpx } from '../utils/rpx'
 import { parseMessageContent } from '../utils/message-parse'
 import { API_BASE_URL } from '../lib/config'
 
-import { rnGeometry, rnRadius, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import {
+  rnControlHeight,
+  rnGeometry,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  taroSpacing,
+} from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
@@ -4757,7 +4764,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(12),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.card,
-    height: 30,
+    height: rnControlHeight.compact,
     minWidth: 100,
   },
   modelTypeBtnActive: {
@@ -4961,7 +4968,7 @@ const styles = StyleSheet.create({
   panelCancelBtn: {
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: 48,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -4972,7 +4979,7 @@ const styles = StyleSheet.create({
   panelCancelBtnSlot: {
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: 48,
+    height: rnControlHeight.touch,
   },
   panelCancelBtnFace: {
     width: '100%',

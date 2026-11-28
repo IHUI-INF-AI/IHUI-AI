@@ -17,7 +17,7 @@ import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } fro
 import type { ReactNode } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { Check, CircleCheck, Crown, Sparkles, X, type LucideIcon } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
 export interface BenefitItem {
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   } as TextStyle,
   openBtn: {
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brandAccent.DEFAULT,
     alignItems: 'center',

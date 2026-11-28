@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import type { OnToast } from '@ihui/types'
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -317,12 +317,12 @@ function createStyles(tk: AppThemeTokens) {
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     formBtn: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    formPrimaryBtn: { backgroundColor: tk.brand.cta, height: 50 },
+    formPrimaryBtn: { backgroundColor: tk.brand.cta, height: rnControlHeight.touch },
     formPrimaryBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

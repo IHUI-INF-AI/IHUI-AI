@@ -17,7 +17,7 @@ import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -284,7 +284,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rechargeBtn: {
       flex: 1,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -297,7 +297,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     withdrawBtn: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -328,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
     retryBtn: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
     retryText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
     loginBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['2xl'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -341,7 +341,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     moreBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,

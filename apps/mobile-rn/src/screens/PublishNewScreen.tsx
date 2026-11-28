@@ -29,7 +29,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { Check, Paperclip, Send, Upload } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -467,7 +467,7 @@ function makeStyles() {
     },
     cardTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
     input: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -491,7 +491,7 @@ function makeStyles() {
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     chip: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 28,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
@@ -502,7 +502,7 @@ function makeStyles() {
     chipOnText: { color: tokens.brand.ctaForeground, fontWeight: '600' },
     fileBox: { gap: rnSpacing.sm },
     outlineBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -548,7 +548,7 @@ function makeStyles() {
     scheduleValue: { fontSize: rnType.label.size, color: tokens.text.secondary },
     quickText: { fontSize: rnType.caption.size, fontWeight: '600', color: tokens.text.primary },
     primaryBtn: {
-      height: 46,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       flexDirection: 'row',

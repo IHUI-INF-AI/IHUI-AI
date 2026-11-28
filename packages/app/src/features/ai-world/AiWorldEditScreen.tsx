@@ -13,7 +13,7 @@ import {
 } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Globe2, Save } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -280,7 +280,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     field: { gap: 5 },
     label: { fontSize: rnType.label.size, color: tk.text.secondary },
     input: {
-      minHeight: 42,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -317,7 +317,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontWeight: '600',
     },
     primaryBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',

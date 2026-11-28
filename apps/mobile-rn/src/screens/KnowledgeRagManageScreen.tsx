@@ -32,7 +32,7 @@ import {
   listKnowledgeDocs,
   type KnowledgeDocSummary,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   header: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   input: {
-    height: 42,
+    height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadius.md,
     borderWidth: 1,

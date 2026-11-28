@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, FlatList, StyleSheet, RefreshControl } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { N8nModelItem, N8nModelScreenProps, N8nModelTab } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -234,7 +234,7 @@ function createStyles(tk: AppThemeTokens) {
     createText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'] },
     searchInput: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
@@ -320,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
     cardActions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], marginTop: rnSpacing.md },
     actionBtn: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 34,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',

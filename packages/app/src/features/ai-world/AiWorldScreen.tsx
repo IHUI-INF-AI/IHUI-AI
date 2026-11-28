@@ -17,7 +17,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -524,7 +524,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     searchInput: {
-      height: 36,
+      height: rnControlHeight.regular,
       flex: 1,
       borderRadius: rnRadius.md,
       borderWidth: 1,

@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native'
 import { Award, Gift, ListChecks, ShoppingBag, Stamp } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -461,7 +461,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -472,7 +472,7 @@ function createStyles(tk: AppThemeTokens) {
     entryRow: { flexDirection: 'row', gap: rnSpacing.sm },
     entryBtn: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -497,7 +497,7 @@ function createStyles(tk: AppThemeTokens) {
     txIn: { color: tk.success.deepText },
     txOut: { color: tk.danger.deepText },
     moreBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,

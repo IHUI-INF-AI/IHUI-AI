@@ -17,7 +17,7 @@ import { TextField } from '../../components/TextField'
 import { AlertTriangle, Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnCssLight, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { buildAnalysisPrompt, type ImportSource } from '@ihui/shared/import-analysis'
 import type {
   ImportAnalysisCategory,
@@ -470,7 +470,7 @@ function createStyles(tk: AppThemeTokens) {
     field: { gap: rnSpacing['2xs'], marginBottom: rnSpacing['xs-loose'] },
     fieldLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
     input: {
-      height: 34,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.sm,
       fontSize: rnType.label.size,
       color: tk.text.primary,
@@ -492,7 +492,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },

@@ -23,7 +23,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -340,8 +340,8 @@ function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.primary,
     },
     closeButton: {
-      width: 28,
-      height: 28,
+      width: rnControlHeight.compact,
+      height: rnControlHeight.compact,
       alignItems: 'center',
       justifyContent: 'center',
     },

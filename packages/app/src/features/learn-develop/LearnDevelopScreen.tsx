@@ -17,7 +17,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -234,7 +234,7 @@ function createStyles(tk: AppThemeTokens) {
     detailsButtonBox: {
       alignSelf: 'center',
       width: 187,
-      height: 38,
+      height: rnControlHeight.regular,
       marginTop: rnSpacing['2xl'],
     } as ViewStyle,
     detailsButton: {

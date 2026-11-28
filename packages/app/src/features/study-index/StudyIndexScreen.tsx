@@ -37,7 +37,14 @@ import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
 import { Lightbulb, Play, Flame, Bot, Clapperboard, Plus } from 'lucide-react-native'
 import type { AppIcon, StudyTrackCategory, StudyVideoItem } from '@ihui/types'
 
-import { ELEVATION_STEPS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnGeometry,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
 
@@ -455,7 +462,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     } as ViewStyle,
     searchInput: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

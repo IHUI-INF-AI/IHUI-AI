@@ -60,6 +60,7 @@ import {
   rnSpacing,
   rnType,
   taroSpacing,
+  rnControlHeight,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { isSessionLoggedOut } from '../lib/token'
@@ -1459,7 +1460,7 @@ const styles = StyleSheet.create({
   // ===== 运营商一键登录按钮(布局;颜色在组件内按主题取 AppThemeTokens) =====
   // 规格对齐主登录按钮 loginBtn(高 40),作为 phone tab 置顶首选 CTA;圆角按角色表 control→sm(4)
   carrierOneKeyBtn: {
-    height: 40,
+    height: rnControlHeight.medium,
     borderRadius: rnRadius.md,
     flexDirection: 'row',
     alignItems: 'center',

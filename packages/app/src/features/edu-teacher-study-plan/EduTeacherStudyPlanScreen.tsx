@@ -17,7 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
   EduTeacherClass,
   EduTeacherPlanForm,
@@ -908,7 +908,7 @@ function createStyles(tk: AppThemeTokens) {
     selectHint: { fontSize: rnType.caption.size, color: tk.brandAccent.deep },
     createBtn: {
       marginTop: rnSpacing.md,
-      minHeight: 44,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -996,7 +996,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      minHeight: 28,
+      minHeight: rnControlHeight.compact,
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -1046,7 +1046,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     statusChip: {
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
@@ -1059,7 +1059,7 @@ function createStyles(tk: AppThemeTokens) {
     statusChipTextActive: { color: tk.text.primary, fontWeight: '600' },
     splitBtn: {
       marginTop: rnSpacing.md,
-      minHeight: 40,
+      minHeight: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
@@ -1155,7 +1155,7 @@ function createStyles(tk: AppThemeTokens) {
     rowCell: { flex: 1 },
     formActions: { marginTop: rnSpacing.lg, flexDirection: 'row', gap: rnSpacing.sm },
     ghostBtn: {
-      minHeight: 46,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,
@@ -1164,7 +1164,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ghostBtnText: { fontSize: rnType.body.size, color: tk.text.secondary },
     submitBtn: {
-      minHeight: 46,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

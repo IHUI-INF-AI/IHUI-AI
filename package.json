@@ -9,7 +9,9 @@
   },
   "scripts": {
     "repo:size": "node scripts/report-repo-size.mjs",
-    "postinstall": "node scripts/fix-expo-metro-junction.mjs && node scripts/lib/patch-lint-staged-stdio.mjs --soft && node scripts/sync-mobile-app-json-version.mjs && node scripts/install-git-hooks.mjs --silent && node scripts/workspace-anchor.mjs --install --quiet",
+    "postinstall": "node scripts/fix-expo-metro-junction.mjs && node scripts/lib/patch-lint-staged-stdio.mjs --soft && node scripts/sync-app-version.mjs && node scripts/sync-mobile-app-json-version.mjs && node scripts/install-git-hooks.mjs --silent && node scripts/workspace-anchor.mjs --install --quiet",
+    "version:sync": "node scripts/sync-app-version.mjs",
+    "version:check": "node scripts/sync-app-version.mjs --check",
     "dev": "turbo run dev",
     "predev": "node scripts/workspace-anchor.mjs --quiet",
     "rea": "npx -y rea-agents@6.4.0",
@@ -140,6 +142,7 @@
     "check:rn-parity": "node scripts/check-mobile-rn-style-parity.mjs",
     "check:horizontal-gutter": "node scripts/check-horizontal-gutter.mjs",
     "check:cross-end-tokens": "node scripts/check-cross-end-tokens.mjs",
+    "check:control-height": "node scripts/check-control-height-tokens.mjs",
     "check:shadow-single-source": "node scripts/check-shadow-single-source.mjs",
     "tokens:css": "node scripts/sync-css-tokens.mjs",
     "check:tokens-css": "node scripts/sync-css-tokens.mjs --check",

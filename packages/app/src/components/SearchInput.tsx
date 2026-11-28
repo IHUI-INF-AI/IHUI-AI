@@ -48,7 +48,7 @@ import {
   type NativeSyntheticEvent,
   type TextInputSubmitEditingEventData,
 } from 'react-native'
-import { getRnTokens, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { getRnTokens, rnRadiusFor, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
@@ -274,8 +274,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   voiceToggleButton: {
-    width: 28,
-    height: 28,
+    width: rnControlHeight.compact,
+    height: rnControlHeight.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },
