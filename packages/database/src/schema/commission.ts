@@ -45,6 +45,7 @@ export const commissionFlows = pgTable(
 /**
  * 提现流水表。
  * status: 0=pending 1=processing 2=completed 3=failed
+ * failureKind: rejected=审核驳回（仍停留 pending 阶段）;payout_failed=审批后渠道打款失败。用于区分同为 status=3 的两种终态。
  * method: wechat | alipay | bank
  * accountInfo: jsonb（微信/支付宝账号、银行卡号、姓名等）
  * userId 可空：用户删除时保留提现财务凭证，userId 置 NULL。
@@ -65,6 +66,10 @@ export const withdrawalFlows = pgTable(
     partnerTradeNo: varchar('partner_trade_no', { length: 64 }),
     paymentNo: varchar('payment_no', { length: 64 }),
     rejectReason: varchar('reject_reason', { length: 500 }),
+    /** 终态细分:rejected=审核驳回;payout_failed=已审批后渠道打款失败。旧数据可能为空。 */
+    failureKind: varchar('failure_kind', { length: 20 }),
+    failedAt: timestamp('failed_at', { withTimezone: true }),
+    failedBy: uuid('failed_by').references(() => users.id, { onDelete: 'set null' }),
     processedAt: timestamp('processed_at', { withTimezone: true }),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),

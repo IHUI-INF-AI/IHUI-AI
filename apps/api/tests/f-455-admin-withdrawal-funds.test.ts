@@ -174,7 +174,7 @@ vi.mock('../src/db/index.js', async () => {
   return { db, dbRead: db, dbClient: {} }
 })
 
-import { adminShopRoutes } from '../src/routes/admin-shop-routes.js'
+import { adminShopRoutes, withdrawalStatusForAdmin } from '../src/routes/admin-shop-routes.js'
 
 const AUTH = { authorization: 'Bearer admin-token' }
 
@@ -363,6 +363,9 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flows[0]!.status).toBe(3)
     expect(H.flows[0]!.rejectReason).toBe('账户异常')
+    expect(H.flows[0]!.failureKind).toBe('rejected')
+    expect(H.flows[0]!.failedBy).toBe(H.adminId)
+    expect(H.flows[0]!.failedAt).toBeInstanceOf(Date)
   })
 
   it('⑧ 已审批登记失败:按毛额退回可用余额,不再动已释放的冻结', async () => {
@@ -391,6 +394,9 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flows[0]!.status).toBe(3)
     expect(H.flows[0]!.rejectReason).toBe('银行退回')
+    expect(H.flows[0]!.failureKind).toBe('payout_failed')
+    expect(H.flows[0]!.failedBy).toBe(H.adminId)
+    expect(H.flows[0]!.failedAt).toBeInstanceOf(Date)
   })
 
   it('⑨ 失败登记幂等,不重复退款;已完成单 409', async () => {
@@ -485,5 +491,14 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     expect(pending.statusCode).toBe(409)
     expect(H.margin).toEqual({ tokenQuantity: 694, frozenQuantity: 300 })
     expect(H.flows[0]!.status).toBe(0)
+  })
+
+  it('⑪ 同为 status=3 时，后台按 failureKind 区分失败与驳回', () => {
+    expect(withdrawalStatusForAdmin(3, 'payout_failed')).toBe('failed')
+    expect(withdrawalStatusForAdmin(3, 'rejected')).toBe('rejected')
+    // 旧数据没有 failure_kind，继续按历史驳回展示，避免把老单误标成“失败”
+    expect(withdrawalStatusForAdmin(3, null)).toBe('rejected')
+    expect(withdrawalStatusForAdmin(4, null)).toBe('rejected')
+    expect(withdrawalStatusForAdmin(2, null)).toBe('completed')
   })
 })

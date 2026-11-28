@@ -3432,6 +3432,13 @@
       "when": 1795872000000,
       "tag": "20261129000000_withdrawal_payment_no_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 500,
+      "version": "7",
+      "when": 1795875600000,
+      "tag": "20261129010000_withdrawal_failure_audit",
+      "breakpoints": true
     }
   ]
 }
