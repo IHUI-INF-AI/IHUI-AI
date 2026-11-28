@@ -743,6 +743,53 @@ export async function rejectWithdrawal(
   })
 }
 
+/**
+ * 标记已审批提现为打款失败，并把毛额退回作者可用余额。
+ *
+ * 审批(approved)时已释放冻结 frozen -= amount，因此失败不能再次释放冻结；
+ * 只能 tokenQuantity += amount + fee，恢复申请时的扣款。若用户已注销或 margin 缺失，
+ * 拒绝落失败态并抛 409，留人工对账，禁止“单已失败但钱没退”的半截态。
+ */
+export async function failWithdrawal(
+  id: string,
+  reason: string,
+  operatorId: string | null,
+): Promise<WithdrawalFlow | undefined> {
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .update(withdrawalFlows)
+      .set(
+        withAudit(
+          {
+            status: 3,
+            rejectReason: reason,
+            processedAt: new Date(),
+            updatedAt: new Date(),
+          },
+          operatorId,
+        ),
+      )
+      .where(and(eq(withdrawalFlows.id, id), eq(withdrawalFlows.status, 1)))
+      .returning()
+    const flow = rows[0]
+    if (!flow) return undefined // 已被处理/已完成/不存在
+    if (!flow.userId)
+      throw Object.assign(new Error('用户已注销，无法退回资金，需人工对账'), { statusCode: 409 })
+    const refundGross = flow.amount + (flow.fee ?? 0)
+    const refunded = await tx
+      .update(userMargins)
+      .set({
+        tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(userMargins.userId, flow.userId))
+      .returning({ userId: userMargins.userId })
+    if (!refunded[0])
+      throw Object.assign(new Error('作者账户不存在，无法退回资金，需人工对账'), { statusCode: 409 })
+    return flow
+  })
+}
+
 export async function withdrawalSummary(userId: string) {
   const completed = await db
     .select({ total: sql<number>`coalesce(sum(${withdrawalFlows.amount}), 0)::bigint` })
