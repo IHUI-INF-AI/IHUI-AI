@@ -1576,7 +1576,7 @@
       "colStatus": "상태",
       "智能体Create": "계정 추가",
       "智能体CreateTitle": "에이전트 계정 추가",
-      "智能体DeleteConfirm": "계정 \"{에이전트Id}\" 삭제 확인 ?",
+      "智能体DeleteConfirm": "에이전트 \"{agentId}\" 삭제 확인 ?",
       "智能体EditTitle": "에이전트 계정 편집",
       "智能体Export": "에이전트 계정 내보내기",
       "智能体SearchPlaceholder": "에이전트 ID / 계정 / 닉네임 검색...",

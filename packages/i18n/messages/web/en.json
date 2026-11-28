@@ -1545,7 +1545,7 @@
       "colStatus": "Status",
       "智能体Create": "Add Account",
       "智能体CreateTitle": "Add Agent Account",
-      "智能体DeleteConfirm": "Delete account \"{AgentId}\" ?",
+      "智能体DeleteConfirm": "Delete agent \"{agentId}\" ?",
       "智能体EditTitle": "Edit Agent Account",
       "智能体Export": "Export Agent Accounts",
       "智能体SearchPlaceholder": "Search Agent ID / Account / Nickname...",

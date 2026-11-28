@@ -1576,7 +1576,7 @@
       "colStatus": "ステータス",
       "智能体Create": "アカウント",
       "智能体CreateTitle": "智能体 アカウントを",
-      "智能体DeleteConfirm": "アカウント「{智能体Id}」をしますか？",
+      "智能体DeleteConfirm": "エージェント「{agentId}」を削除しますか？",
       "智能体EditTitle": "智能体 アカウントを",
       "智能体Export": "智能体 アカウントをエクスポート",
       "智能体SearchPlaceholder": "智能体 ID / アカウント / ニックネームを...",

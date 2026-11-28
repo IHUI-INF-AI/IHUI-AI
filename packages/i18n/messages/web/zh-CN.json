@@ -1819,7 +1819,7 @@
       "colStatus": "状态",
       "智能体Create": "新增账号",
       "智能体CreateTitle": "新增 智能体 账号",
-      "智能体DeleteConfirm": "确认删除账号 \"{智能体Id}\" ?",
+      "智能体DeleteConfirm": "确认删除智能体 \"{agentId}\" ?",
       "智能体EditTitle": "编辑 智能体 账号",
       "智能体Export": "导出 智能体 账号",
       "智能体SearchPlaceholder": "搜索 智能体 ID / 账号 / 昵称...",
