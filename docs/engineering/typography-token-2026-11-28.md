@@ -87,7 +87,7 @@ H5 实拍反查又补了两处「令牌形状/变量落点」事故:
 | `pnpm --filter @ihui/shared test` | 268 文件 / 3757 用例全过(含 tabs/section-header 接线锁;字号档由 `rnType` 取,不再写死数字) |
 | `pnpm --filter @ihui/web typecheck` | 0 |
 | `pnpm --filter @ihui/extension typecheck` | 0 |
-| `pnpm --filter @ihui/web build` | 历史 HEAD exit 0;本轮复跑 420s 工具超时终止,但主 CSS 已产出并实测 `.text-size-badge{font-size:var(--text-badge)}`、`.text-sm{font-size:var(--text-sm);line-height:var(--text-sm--line-height)}`、`--text-sm:var(--text-body)`、`--text-6xl:var(--text-hero-lg)`、`.text-[length:var(--glyph-decor-sm)]{font-size:var(--glyph-decor-sm)}`、`min-[640px]:text-[length:var(--glyph-decor-lg)]` 全部生成 |
+| `pnpm --filter @ihui/web build` | exit 0;主 CSS 实测 `.text-size-badge{font-size:var(--text-badge)}`、`.text-sm{font-size:var(--text-sm);line-height:var(--text-sm--line-height)}`、`--text-sm:var(--text-body)`、`--text-6xl:var(--text-hero-lg)`、`.text-[length:var(--glyph-decor-sm)]{font-size:var(--glyph-decor-sm)}`、`min-[640px]:text-[length:var(--glyph-decor-lg)]` 全部生成 |
 | `pnpm --filter @ihui/extension build` | exit 0;扩展 CSS 实测 `text-size-*` 与 `--text-sm:var(--text-body)` 生效 |
 | `node scripts/check-typography-tokens.mjs`(HEAD) | 提交后判;索引面见下一行 |
 | `node scripts/check-typography-tokens.mjs --worktree` | PASS(0 裸值,0 字形豁免,1 iOS 豁免,15 doc 文件) |
