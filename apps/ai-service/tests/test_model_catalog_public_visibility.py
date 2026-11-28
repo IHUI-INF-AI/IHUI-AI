@@ -19,10 +19,10 @@ import pytest
 
 
 class _FakeAcquire:
-    def __init__(self, conn: "_FakeConn") -> None:
+    def __init__(self, conn: _FakeConn) -> None:
         self._conn = conn
 
-    async def __aenter__(self) -> "_FakeConn":
+    async def __aenter__(self) -> _FakeConn:
         return self._conn
 
     async def __aexit__(self, *_exc: Any) -> bool:
@@ -30,7 +30,7 @@ class _FakeAcquire:
 
 
 class _FakePool:
-    def __init__(self, conn: "_FakeConn") -> None:
+    def __init__(self, conn: _FakeConn) -> None:
         self._conn = conn
 
     def acquire(self) -> _FakeAcquire:

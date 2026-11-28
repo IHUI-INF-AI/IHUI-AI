@@ -739,6 +739,8 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
       workspaceRoots: opts.workspaceRoots,
       taskWorkspaceId: opts.taskWorkspaceId,
       allowDangerous: opts.subagentParent.allowDangerous,
+      permissionMode: opts.permissionMode,
+      permissions: opts.permissions,
       worktreeFastPathEnabled: settings.worktreeFastPath?.enabled === true,
       hunkTracker: opts.subagentParent.hunkTracker,
       precedenceEnabled: settings.subagentPrecedence?.enabled === true,
@@ -1042,7 +1044,7 @@ export interface RunToolLoopOptions {
    * 测试/嵌入式调用用的配置覆盖（浅合并到 loadSettings 结果）。
    * 生产 CLI 不传，行为与改动前一致；真实模型 A/B 用它隔离用户全局配置。
    */
-  settingsOverride?: Partial<import('./settings.js').Settings>;
+  settingsOverride?: Partial<Settings>;
   onDelta?: (delta: string) => void | Promise<void>;
   /**
    * F-127:本段已 emit 的增量作废信号。采样被判可重试、重新发起之前触发一次,

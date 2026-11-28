@@ -14,7 +14,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from app.services.publish import account_pool, session_keeper
 
@@ -85,7 +85,7 @@ def test_classify_config_failure_not_cookie_expiry():
 
 
 def test_next_probe_has_jitter_and_floor():
-    base = datetime(2026, 11, 25, 6, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 11, 25, 6, 0, tzinfo=UTC)
     seen = set()
     for _ in range(50):
         nxt = session_keeper._next_probe(60, 0.2, base=base)
@@ -96,7 +96,7 @@ def test_next_probe_has_jitter_and_floor():
 
 
 def test_next_probe_never_below_three_minutes():
-    base = datetime(2026, 11, 25, 6, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 11, 25, 6, 0, tzinfo=UTC)
     nxt = session_keeper._next_probe(5, 0.5, base=base)
     assert nxt - base >= timedelta(minutes=3)
 

@@ -14,12 +14,7 @@
 from __future__ import annotations
 
 import inspect
-from pathlib import Path
 
-import pytest
-from fastapi import HTTPException
-
-from app.core.config import settings
 from app.routers import media_tasks, publish, session_import
 from app.utils.upload_read import read_capped
 

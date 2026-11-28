@@ -67,7 +67,7 @@ LIMIT 1
 
 _ADMIN_ROLES = {"owner", "admin"}
 
-_cache: dict[tuple[str, str], tuple["ConnectorScope", float]] = {}
+_cache: dict[tuple[str, str], tuple[ConnectorScope, float]] = {}
 
 
 @dataclass(frozen=True)

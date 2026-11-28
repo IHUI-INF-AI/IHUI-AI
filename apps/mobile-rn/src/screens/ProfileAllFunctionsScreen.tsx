@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
     fontSize: rnType.body.size,
     color: tokens.text.primary,
   },
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
   },
   sectionIcon: {
     width: 36,
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
     overflow: 'hidden',
   },
   menuRow: {

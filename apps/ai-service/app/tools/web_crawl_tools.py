@@ -34,7 +34,7 @@ try:  # pragma: no cover - 依赖探测
     from bs4 import BeautifulSoup
     _BS4_OK: bool = True
 except ImportError:  # pragma: no cover
-    BeautifulSoup = None  # type: ignore[assignment,misc]
+    BeautifulSoup = None
     _BS4_OK = False
 
 try:

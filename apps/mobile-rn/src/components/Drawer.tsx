@@ -43,8 +43,10 @@ import {
   Animated,
   Easing,
   Image,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
+  Platform,
   type PanResponderInstance,
   Pressable,
   ScrollView,
@@ -97,11 +99,7 @@ import {
 } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { favoriteConversation, unfavoriteConversation } from '@ihui/api-client'
-import {
-  archiveConversation,
-  unarchiveConversation,
-  updateConversation,
-} from '@ihui/api-client'
+import { archiveConversation, unarchiveConversation, updateConversation } from '@ihui/api-client'
 // logo 取源:亮/暗双图(与 LoginScreen 主题感知同款资产;logo.png 同时是 App 图标流水线源,勿删)
 // 静态 import 走 declarations.d.ts 的图片模块声明(Metro 标准形态,无需 lint 抑制)
 import LOGO_LIGHT from '../../assets/images/logo.png' // icon-bitmap-exempt: 品牌多色插画 logo(非线形 UI 图标,web 同一资产,暂无矢量等价物) until 2027-01-15
@@ -1019,7 +1017,10 @@ export function Drawer(props: DrawerProps) {
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View className="flex-1">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         {/* 半透明遮罩 */}
         <Animated.View
           pointerEvents={visible ? 'auto' : 'none'}
@@ -1137,7 +1138,10 @@ export function Drawer(props: DrawerProps) {
                   </View>
 
                   {batchMode ? (
-                    <View className="mx-2.5 mt-2 rounded-md p-2" style={{ backgroundColor: tokens.surface.muted }}>
+                    <View
+                      className="mx-2.5 mt-2 rounded-md p-2"
+                      style={{ backgroundColor: tokens.surface.muted }}
+                    >
                       <Text
                         style={{ color: tokens.text.secondary, fontSize: rnGeometry.textCaption }}
                       >
@@ -1166,10 +1170,7 @@ export function Drawer(props: DrawerProps) {
                           label={t(drawerActionKey('archive'))}
                           onPress={handleBatchArchive}
                         />
-                        <BatchAction
-                          label={t('drawer.unarchive')}
-                          onPress={handleBatchUnarchive}
-                        />
+                        <BatchAction label={t('drawer.unarchive')} onPress={handleBatchUnarchive} />
                         <BatchAction
                           label={t(drawerActionKey('delete'))}
                           onPress={handleBatchDelete}
@@ -1233,7 +1234,8 @@ export function Drawer(props: DrawerProps) {
                                 onToggleFavorite={handleToggleFavoriteConversation}
                                 selected={selectedIds.includes(item.id)}
                                 folderName={
-                                  folderNameById(orgFolders, membership[item.id] ?? null) ?? undefined
+                                  folderNameById(orgFolders, membership[item.id] ?? null) ??
+                                  undefined
                                 }
                                 onLongPress={openRename}
                               />
@@ -1352,35 +1354,41 @@ export function Drawer(props: DrawerProps) {
             ) : null}
           </View>
         </Animated.View>
-      </View>
 
-      {renameTarget ? (
-        <View style={styles.renameOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
-          <View style={styles.renameCard}>
-            <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
-            <TextInput
-              value={renameText}
-              onChangeText={setRenameText}
-              autoFocus
-              style={styles.renameInput}
-              placeholderTextColor={tokens.text.medium}
-            />
-            <View className="mt-3 flex-row justify-end gap-3">
-              <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
-                <Text style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}>
-                  {t('drawer.cancel')}
-                </Text>
-              </Pressable>
-              <Pressable onPress={confirmRename} className="px-3 py-2">
-                <Text style={{ color: tokens.brand.DEFAULT, fontSize: rnGeometry.textBody, fontWeight: '600' }}>
-                  {t('common.confirm')}
-                </Text>
-              </Pressable>
+        {renameTarget ? (
+          <View style={styles.renameOverlay}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
+            <View style={styles.renameCard}>
+              <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
+              <TextInput
+                value={renameText}
+                onChangeText={setRenameText}
+                autoFocus
+                style={styles.renameInput}
+                placeholderTextColor={tokens.text.medium}
+              />
+              <View className="mt-3 flex-row justify-end gap-3">
+                <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
+                  <Text style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}>
+                    {t('drawer.cancel')}
+                  </Text>
+                </Pressable>
+                <Pressable onPress={confirmRename} className="px-3 py-2">
+                  <Text
+                    style={{
+                      color: tokens.brand.DEFAULT,
+                      fontSize: rnGeometry.textBody,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {t('common.confirm')}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </KeyboardAvoidingView>
     </Modal>
   )
 }

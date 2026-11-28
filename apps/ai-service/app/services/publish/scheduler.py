@@ -561,6 +561,8 @@ class PublishScheduler:
                 ),
                 None,
             )
+            if raw_account_id is None:
+                continue
             try:
                 account_id = int(raw_account_id)
             except (TypeError, ValueError):
@@ -1221,7 +1223,12 @@ class PublishScheduler:
                     try:
                         from .anti_risk.device_graph_guard import get_device_graph_guard
 
-                        await get_device_graph_guard().prune_orphan_bindings(set(owner_by_row))
+                        known_ids = {
+                            int(account_key)
+                            for account_key in owner_by_row
+                            if str(account_key).isdigit()
+                        }
+                        await get_device_graph_guard().prune_orphan_bindings(known_ids)
                     except Exception as e:  # noqa: BLE001
                         logger.warning(
                             "[publish.scheduler] 清理幽灵设备绑定失败(不影响发布): %s: %s",

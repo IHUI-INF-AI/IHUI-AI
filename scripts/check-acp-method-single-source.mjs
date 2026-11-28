@@ -55,7 +55,7 @@ function allowed(path) {
 function grepFiles() {
   const args = ['grep', '-l', '-F', ...METHOD_LITERALS.flatMap((lit) => ['-e', lit]), '--', ...SCAN_PATHS]
   try {
-    return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' })
+    return execFileSync('git', args, { windowsHide: true, cwd: ROOT, encoding: 'utf8' })
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean)

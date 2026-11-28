@@ -468,21 +468,19 @@ export async function runWechatDigest(accountId: string): Promise<WechatDigestSc
 }
 
 /** POST /api/wechat-hub/accounts/:id/contacts/sync */
-export async function syncWechatContacts(accountId: string): Promise<{
+export interface WechatContactSyncResult {
   synced: number
   inserted: number
   updated: number
   result: WechatActionResult
-}> {
-  const res = await fetchApi<{
-    synced: number
-    inserted: number
-    updated: number
-    result: WechatActionResult
-  }>(`/wechat-hub/accounts/${accountId}/contacts/sync`, {
-    method: 'POST',
-    body: JSON.stringify({}),
-  })
+}
+
+/** POST /api/wechat-hub/accounts/:id/contacts/sync */
+export async function syncWechatContacts(accountId: string): Promise<WechatContactSyncResult> {
+  const res = await fetchApi<WechatContactSyncResult>(
+    `/wechat-hub/accounts/${accountId}/contacts/sync`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
   if (!res.success) throw new Error(res.error || '同步微信联系人失败')
   return res.data
 }
@@ -546,7 +544,9 @@ export async function fetchWechatGroupWritePolicy(
 /** PUT /api/wechat-hub/accounts/:id/groups/policy — 更新群写开关与上限 */
 export async function updateWechatGroupWritePolicy(
   accountId: string,
-  patch: Partial<Pick<WechatGroupWritePolicy, 'enabled' | 'maxTargetsPerAction' | 'maxActionsPerHour'>>,
+  patch: Partial<
+    Pick<WechatGroupWritePolicy, 'enabled' | 'maxTargetsPerAction' | 'maxActionsPerHour'>
+  >,
 ): Promise<WechatGroupWritePolicy> {
   const res = await fetchApi<WechatGroupWritePolicy>(
     `/wechat-hub/accounts/${accountId}/groups/policy`,
@@ -569,9 +569,7 @@ export async function fetchWechatGroupWriteAudit(
 }
 
 /** GET /api/wechat-hub/accounts/:id/bridge-status — 3 秒内探一次桥，桥没起来也返回视图 */
-export async function fetchWechatBridgeStatus(
-  accountId: string,
-): Promise<WechatBridgeStatusView> {
+export async function fetchWechatBridgeStatus(accountId: string): Promise<WechatBridgeStatusView> {
   const res = await fetchApi<WechatBridgeStatusView>(
     `/wechat-hub/accounts/${accountId}/bridge-status`,
     { method: 'GET', timeoutMs: 10_000 },

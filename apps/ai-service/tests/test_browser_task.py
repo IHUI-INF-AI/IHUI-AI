@@ -10,10 +10,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.services.browser_task import (
+    BUILTIN_TASK_TEMPLATES,
     CHECKPOINT_ACTIVE,
     CHECKPOINT_DONE,
     CHECKPOINT_WAIT_TIMEOUT_SECONDS,
-    BUILTIN_TASK_TEMPLATES,
     TaskValidationError,
     active_checkpoint,
     checkpoint_matches_url,

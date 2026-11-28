@@ -22,13 +22,12 @@ extra 里 ``robot_mcp_endpoint`` 存加密端点(带 apikey + 能力位 + 授权
 
 from __future__ import annotations
 
-import json
 import logging
 import time
 from typing import Any
 
 from .. import connector_store
-from . import connector_oauth, wecom_mcp
+from . import wecom_mcp
 
 logger = logging.getLogger(__name__)
 

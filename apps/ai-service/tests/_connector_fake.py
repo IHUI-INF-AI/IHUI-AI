@@ -40,9 +40,7 @@ class FakeSession:
                 return False
         elif str(row_owner) != str(owner):
             return False
-        if key is not None and str(row["key"]) != str(key):
-            return False
-        return True
+        return key is None or str(row["key"]) == str(key)
 
     def _find(self, tenant: str, owner: Any, key: str) -> dict[str, Any] | None:
         for row in self.rows:

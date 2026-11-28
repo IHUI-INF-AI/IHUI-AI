@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * Coze BotInfo 拉取、全量落库与覆盖率统计。
@@ -23,7 +24,11 @@ import {
 } from '@ihui/database'
 import type { CozeBotConfig } from '@ihui/types'
 import { db, dbRead } from '../db/index.js'
-import { mapCozeBotConfig, toCozePublicCapabilities, type CozeConfigSource } from '../lib/coze-bot-config.js'
+import {
+  mapCozeBotConfig,
+  toCozePublicCapabilities,
+  type CozeConfigSource,
+} from '../lib/coze-bot-config.js'
 import { getCozeAccessToken, loadCozeOAuthConfig } from './coze-auth-utils.js'
 
 const DEFAULT_COZE_BASE_URL = 'https://api.coze.cn'
@@ -69,10 +74,11 @@ export interface CozeCredentialStatus {
 }
 
 function resolveCozeBaseUrl(): string {
-  return (process.env.COZE_API_BASE_URL || process.env.COZE_API_BASE || DEFAULT_COZE_BASE_URL).replace(
-    /\/$/,
-    '',
-  )
+  return (
+    process.env.COZE_API_BASE_URL ||
+    process.env.COZE_API_BASE ||
+    DEFAULT_COZE_BASE_URL
+  ).replace(/\/$/, '')
 }
 
 export function getCozeCredentialStatus(): CozeCredentialStatus {
@@ -206,18 +212,29 @@ async function fetchBotConfig(
   botId: string,
   isPublished: boolean,
 ): Promise<CozeFetchResult> {
-  const body = await cozeGet<CozeBotConfig>(token, baseUrl, `/v1/bots/${encodeURIComponent(botId)}`, {
-    is_published: String(isPublished),
-  })
+  const body = await cozeGet<CozeBotConfig>(
+    token,
+    baseUrl,
+    `/v1/bots/${encodeURIComponent(botId)}`,
+    {
+      is_published: String(isPublished),
+    },
+  )
   if (body.code === 0) {
     const data = unwrapBotConfig(body.data)
     if (!data.bot_id && !data.name) {
       throw new CozeSyncError('COZE_RESPONSE_INVALID', 'Coze 返回空 BotInfo', {
         statusCode: 502,
-        detail: JSON.stringify(body).slice(0, 500),
+        detail: 'BotInfo 为空(上游响应体不回传)',
       })
     }
-    return { data, source: 'get_bot_config', isPublished, cozeCode: body.code, logid: body.detail?.logid }
+    return {
+      data,
+      source: 'get_bot_config',
+      isPublished,
+      cozeCode: body.code,
+      logid: body.detail?.logid,
+    }
   }
   // Coze 对不存在/已删除 Bot 可能返回两种业务码：
   //  - 4000 + "The parameter BotId is invalid"
@@ -249,7 +266,13 @@ async function fetchOnlineInfo(
   })
   if (body.code === 0) {
     const data = unwrapBotConfig(body.data)
-    return { data, source: 'get_online_info', isPublished: true, cozeCode: body.code, logid: body.detail?.logid }
+    return {
+      data,
+      source: 'get_online_info',
+      isPublished: true,
+      cozeCode: body.code,
+      logid: body.detail?.logid,
+    }
   }
   throw new CozeSyncError('COZE_API_ERROR', body.msg || `Coze 业务错误 code=${body.code}`, {
     cozeCode: body.code,
@@ -272,7 +295,8 @@ async function fetchCozeBot(
   try {
     return await fetchBotConfig(token, baseUrl, botId, opts.isPublished)
   } catch (err) {
-    firstError = err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
+    firstError =
+      err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
     if (firstError.cozeCode === 4101 || firstError.statusCode === 401) throw firstError
   }
 
@@ -280,7 +304,8 @@ async function fetchCozeBot(
     try {
       return await fetchBotConfig(token, baseUrl, botId, false)
     } catch (err) {
-      const draftError = err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
+      const draftError =
+        err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
       if (draftError.cozeCode === 4101 || draftError.statusCode === 401) throw draftError
     }
   }
@@ -288,7 +313,8 @@ async function fetchCozeBot(
   try {
     return await fetchOnlineInfo(token, baseUrl, botId)
   } catch (err) {
-    const onlineError = err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
+    const onlineError =
+      err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
     if (onlineError.cozeCode === 4101 || onlineError.statusCode === 401) throw onlineError
     if (firstError) {
       throw new CozeSyncError(firstError.code, firstError.message, {
@@ -351,7 +377,11 @@ export async function syncAgentCozeConfig(
     allowDraft: opts.allowDraft ?? true,
   })
   const mapped = mapCozeBotConfig(fetched.data, fetched.source)
-  if (fetched.source === 'get_bot_config' && fetched.data.bot_id && fetched.data.bot_id !== agent.botId) {
+  if (
+    fetched.source === 'get_bot_config' &&
+    fetched.data.bot_id &&
+    fetched.data.bot_id !== agent.botId
+  ) {
     mapped.patch.botId = fetched.data.bot_id
   }
 
@@ -575,9 +605,7 @@ export interface CozeAgentConfigView {
   }>
 }
 
-export async function getCozeAgentConfigView(
-  agent: Agent,
-): Promise<CozeAgentConfigView> {
+export async function getCozeAgentConfigView(agent: Agent): Promise<CozeAgentConfigView> {
   const variables = agent.botId
     ? await dbRead
         .select()
@@ -787,3 +815,4 @@ export async function getCozeCoverage(): Promise<CozeCoverage> {
     batch: { size: DEFAULT_SYNC_BATCH, max: MAX_SYNC_BATCH, concurrency: 4 },
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

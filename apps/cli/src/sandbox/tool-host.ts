@@ -150,7 +150,8 @@ class ToolHostConnection {
     const hello = await conn.call('service/Hello', '', '', { token }, CONNECT_TIMEOUT_MS);
     if (!isRecord(hello) || hello.ok !== true) {
       conn.dispose();
-      throw new Error(`tool-host 握手失败: ${JSON.stringify(hello)}`);
+      const code = isRecord(hello) && typeof hello.code === 'string' ? hello.code : 'unknown';
+      throw new Error(`tool-host 握手失败(code=${code})`);
     }
     return conn;
   }

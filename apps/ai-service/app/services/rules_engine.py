@@ -166,7 +166,7 @@ _SCOPE_PRIORITY_BOOST: dict[str, int] = {
 try:
     import redis as _sync_redis
 except ImportError:
-    _sync_redis = None  # type: ignore[assignment]
+    _sync_redis = None
 
 # settings(降级为环境变量)
 try:

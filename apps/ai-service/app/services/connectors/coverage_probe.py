@@ -21,14 +21,14 @@ from __future__ import annotations
 
 import logging
 import threading
-from typing import Any, Callable, Coroutine
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 from app.core.config import settings
 from app.core.pg_sync import SyncPgSession
 
-from . import coverage
+from . import coverage, custom_http
 from .base import DEFAULT_PROBE_LIMIT, MAX_PROBE_LIMIT, path_param_names
-from . import custom_http
 
 logger = logging.getLogger(__name__)
 
@@ -433,10 +433,7 @@ def _default_executor(record: dict[str, Any], op: dict[str, Any]) -> Coroutine[A
             # 或打到字面量 :id 造成假 404。写操作保持空参数,fail-closed 不探。
             params: dict[str, Any] = {}
             if str(op.get("capability") or "") != "action":
-                params = {
-                    name: _PROBE_SAMPLE_VALUE
-                    for name in path_param_names(str(op.get("path") or ""))
-                }
+                params = dict.fromkeys(path_param_names(str(op.get("path") or "")), _PROBE_SAMPLE_VALUE)
             result = await connector.invoke(op["id"], params)
             return {
                 "state": coverage.STATUS_AVAILABLE,
@@ -485,7 +482,7 @@ async def probe_apis(
     operations = [coverage.api_to_operation(api, default_base_url) for api in apis]
     eligible: list[tuple[dict[str, Any], dict[str, Any]]] = []
     skipped = 0
-    for api, op in zip(apis, operations):
+    for api, op in zip(apis, operations, strict=False):
         if read_only and op["capability"] == "action":
             skipped += 1
             continue
@@ -498,7 +495,7 @@ async def probe_apis(
     # 下一批游标:仅当本批之后仍有 eligible 时给出,否则 null(前端据此停止翻页)。
     next_offset = cursor + take if cursor + take < len(eligible) else None
 
-    summary: dict[str, int] = {status: 0 for status in coverage.ALL_STATUSES}
+    summary: dict[str, int] = dict.fromkeys(coverage.ALL_STATUSES, 0)
     results: list[dict[str, Any]] = []
     tenant_id = str(record.get("tenant_id") or "")
     scope = str(record.get("scope") or "")

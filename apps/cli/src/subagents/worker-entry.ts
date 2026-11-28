@@ -23,6 +23,7 @@ import { installEgressGuard } from './egress-guard.js';
 import { encodeWorkerLine } from './worker-protocol.js';
 import { installNetworkBoundary } from '../sandbox/egress/network-boundary.js';
 import type { SubagentPersona, CapabilityMode, NetworkEgressPolicy, WorkerResourceLimits, SubagentSpawnBudget, PermissionMode } from '@ihui/types';
+import type { PermissionRules } from '../tools/permissions.js';
 
 interface StartMessage {
   type: 'start';
@@ -36,7 +37,11 @@ interface StartMessage {
   /** W4-09:父侧解析后的子代理预算 */
   budget?: SubagentSpawnBudget;
   /** W4-09:权限档；inherit/缺席 = 不在子进程里另立权限面 */
+  // subagent-permission-exempt: IPC start 消息字段声明;第 237 行 runAgent 调用已同批喂入本字段
   permissionMode?: PermissionMode | 'inherit';
+  /** 父会话显式允许/拒绝/询问规则,与档位同批下传 */
+  // subagent-permission-exempt: IPC start 消息字段声明;第 238 行 runAgent 调用已同批喂入本字段
+  permissions?: PermissionRules;
   /** 网络出站策略(P1-5,调 installEgressGuard 注入 fetch 拦截) */
   networkEgressPolicy?: NetworkEgressPolicy;
   /** 资源限制(P1-3,memoryMb 覆盖 OOM 阈值,cpuCores/cpuSeconds 轮询) */
@@ -160,7 +165,7 @@ process.on('SIGTERM', () => {
 
 process.on('message', async (msg: StartMessage) => {
   if (msg.type !== 'start') return;
-  const { subagentId, task, workspacePath, model, maxIterations, budget, permissionMode } = msg;
+  const { subagentId, task, workspacePath, model, maxIterations, budget, permissionMode, permissions } = msg;
 
   // P1-3 修复:用 IPC 传入的 memoryMb 覆盖默认 OOM 阈值(替代硬编码 SELF_OOM_THRESHOLD_MB)
   // P2 修复:负数 limit 值校验,< 0 记 warning 并视为 undefined(不启用该限制)
@@ -235,6 +240,7 @@ process.on('message', async (msg: StartMessage) => {
       ...(permissionMode === undefined || permissionMode === 'inherit'
         ? {}
         : { permissionMode }),
+      ...(permissions !== undefined ? { permissions } : {}),
       onToolCall: () => {
         toolCalls += 1;
         if (budget?.maxToolCalls !== undefined && toolCalls > budget.maxToolCalls) {

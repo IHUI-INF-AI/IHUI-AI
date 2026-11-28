@@ -79,7 +79,7 @@ function Tag({
         : 'bg-muted text-muted-foreground'
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] leading-none ${cls}`}
+      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] leading-none ${cls}`}
     >
       {children}
     </span>
@@ -325,7 +325,7 @@ function AaTable({ data }: { data: Data }) {
                   <button
                     type="button"
                     onClick={() => setSelected(r)}
-                    className="rounded border px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className="rounded-md border border-stroke-subtle px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     详情
                   </button>
@@ -513,7 +513,7 @@ function LmarenaTable({ data }: { data: Data }) {
         <button
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="rounded-md border border-stroke-subtle px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {shown.length} / {rows.length}）
         </button>
@@ -729,7 +729,7 @@ function BoardsTable({ data }: { data: Data }) {
         <button
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="rounded-md border border-stroke-subtle px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           加载更多（已显示 {visible} / {rows.length}）
         </button>

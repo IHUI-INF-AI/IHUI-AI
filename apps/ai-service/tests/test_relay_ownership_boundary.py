@@ -44,7 +44,7 @@ class TestRelayOwnershipParity:
     """跨语言一致性:两份名单必须逐字相等,漂移即红。"""
 
     def test_python_set_matches_ts_single_source(self) -> None:
-        assert RELAY_OWNED_PROVIDER_CODES == _ts_relay_providers(), (
+        assert _ts_relay_providers() == RELAY_OWNED_PROVIDER_CODES, (
             "Python RELAY_OWNED_PROVIDER_CODES 与 TS RELAY_PROVIDERS 不一致 —— "
             "新增号池平台必须两边同步,否则该平台会被 model_sync 物理删除 relay 行"
         )

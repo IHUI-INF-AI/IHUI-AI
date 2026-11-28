@@ -38,9 +38,10 @@ import random
 import re
 import threading
 import time
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Any, Iterable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import asyncpg
 
@@ -117,7 +118,7 @@ def is_active() -> bool:
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 # =============================================================================
@@ -127,6 +128,8 @@ async def ensure_tables(conn: asyncpg.Connection | None = None) -> None:
     owns = conn is None
     if owns:
         conn = await get_db_conn()
+    if conn is None:
+        raise RuntimeError("publish session keeper: 数据库连接不可用")
     try:
         # 池表先建:ensure_states 读 publish_pools 的体检间隔,缺表会让启动直接失败。
         from app.services.publish import account_pool
@@ -351,7 +354,7 @@ async def _refresh_session(
             cookie_daemon.refresh_single(account_id, platform), timeout=timeout
         )
         return bool(result.success), result.message, int(result.duration_ms or 0)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return False, f"刷新超时({int(timeout)}s)", int(timeout * 1000)
     except Exception as e:  # noqa: BLE001 —— 刷新失败不推翻"登录态有效"的结论
         return False, f"{type(e).__name__}: {str(e)[:200]}", 0
@@ -439,7 +442,7 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
                 adapter.verify_credentials(credentials), timeout=timeout
             )
             duration = int((time.monotonic() - started) * 1000)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             duration = int((time.monotonic() - started) * 1000)
             msg = f"体检超时({timeout}s)"
             await _write_failure(
@@ -565,6 +568,52 @@ async def _write_failure(
 # =============================================================================
 # 重登钩子(scan_login 调用)
 # =============================================================================
+async def mark_publish_auth_failure(
+    account_id: int, platform: str, message: str
+) -> None:
+    """发布器当场撞到登录失效时的回池口:立即转 reauth_required,不等下一轮体检。
+
+    与 `_record_failure` 的 6h 档同语义,但入口是「发布已经证明 cookie 不能用」——
+    这是比定时探针更硬的证据,必须立刻让账号池停止取号。
+    """
+    conn = await get_db_conn()
+    try:
+        await ensure_tables(conn)
+        account = await conn.fetchrow(
+            "SELECT user_id, platform FROM publish_accounts WHERE id=$1", account_id
+        )
+        if not account:
+            return
+        await conn.execute(
+            """
+            INSERT INTO publish_session_state
+                (account_id, user_id, platform, status, last_probe_at, next_probe_at,
+                 consecutive_failures, last_error, last_error_kind)
+            VALUES ($1,$2,$3,'reauth_required',NOW(),NOW() + INTERVAL '6 hours',1,$4,$5)
+            ON CONFLICT (account_id) DO UPDATE
+            SET status='reauth_required',
+                last_probe_at=NOW(),
+                next_probe_at=NOW() + INTERVAL '6 hours',
+                consecutive_failures=COALESCE(publish_session_state.consecutive_failures, 0) + 1,
+                last_error=EXCLUDED.last_error,
+                last_error_kind=EXCLUDED.last_error_kind,
+                updated_at=NOW()
+            """,
+            account_id, account["user_id"], account["platform"], message[:2000], _KIND_EXPIRED,
+        )
+        await _record_event(
+            conn, account_id=account_id, user_id=str(account["user_id"]), platform=platform,
+            ok=False, kind=_KIND_EXPIRED, message=message,
+            detail={"source": "publish", "immediate": True},
+        )
+        await conn.execute(
+            "UPDATE publish_accounts SET last_verify_msg=$2, updated_at=NOW() WHERE id=$1",
+            account_id, f"FAIL: {message}"[:500],
+        )
+    finally:
+        await conn.close()
+
+
 async def mark_reauth_started(account_id: int, task_id: str) -> None:
     conn = await get_db_conn()
     try:

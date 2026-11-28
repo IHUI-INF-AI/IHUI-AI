@@ -33,6 +33,7 @@ export function HelpScreen({
   error,
   expandedId,
   onRefresh,
+  onRetry = onRefresh,
   onToggle,
   onBack,
   colorScheme = 'light',
@@ -158,7 +159,7 @@ export function HelpScreen({
           firstLoadFailed ? (
             <ErrorState
               message={error ?? ''}
-              onRetry={onRefresh}
+              onRetry={onRetry}
               retryLabel={t('common.retry')}
               colorScheme={colorScheme}
               testID="help-error"

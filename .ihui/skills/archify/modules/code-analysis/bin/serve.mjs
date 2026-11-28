@@ -38,7 +38,7 @@ const TASK_BODY_LIMIT = 16 * 1024;
 // Failures come back as the worker's structured diagnostics.
 export function runWorker(options) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [worker], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [worker], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '', stderr = '';
     child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
     child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });

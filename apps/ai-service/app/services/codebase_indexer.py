@@ -41,13 +41,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
+from ..core import code_symbol_graph
 from ..core.internal_ticket import (
     INTERNAL_TICKET_HEADER,
     INTERNAL_TOKEN_HEADER,
     internal_service_headers,
 )
 from ..core.llm_gateway import llm_gateway
-from ..core import code_symbol_graph
 from . import rg_fallback_parity as _rgp
 from .codebase_recall_expand import (
     fold_adjacent_hits,
@@ -114,7 +114,7 @@ try:
 
     _ANYDOC_OK: bool = True
 except ImportError:  # pragma: no cover - 依赖缺失环境
-    _anydoc = None  # type: ignore[assignment]
+    _anydoc = None
     _ANYDOC_OK = False
 
 # 需经 anydoc 抽取的文档扩展名
@@ -165,7 +165,7 @@ def _extract_document_markdown(path: Path) -> str:
     """
     if _anydoc is None:
         raise RuntimeError("anydoc 模块未安装, 无法索引文档格式")
-    return _anydoc.to_markdown(str(path))
+    return str(_anydoc.to_markdown(str(path)))
 
 # 忽略目录
 _IGNORED_DIRS: set[str] = {

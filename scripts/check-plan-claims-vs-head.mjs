@@ -161,6 +161,17 @@ function headBlob(rel) {
   }
 }
 
+/** 索引面 blob:提交钩子传 `--staged` 时,新写的声称还没进 HEAD —— 只看 HEAD 会把
+ *  「刚补的复验入口/回归目标」读成 0 条声称并 exit 2(2026-11-28 实测:PROJECT_PLAN R8
+ *  在索引里已写两条反引号路径,门却按 HEAD 报「未抽到任何可机检声称」)。 */
+function indexBlob(rel) {
+  try {
+    return git(['show', `:${rel}`])
+  } catch {
+    return null
+  }
+}
+
 /** 从一行的正文里抽出全部反引号片段(不跨行,不匹配空串)。 */
 function backticked(text) {
   const out = []
@@ -392,9 +403,10 @@ export function judgeEntry(entry, { catFile, grepHead, migrationDirs, isIgnored,
 }
 
 function main() {
-  const text = headBlob(DOC)
+  const stagedFace = process.argv.slice(2).includes('--staged')
+  const text = stagedFace ? indexBlob(DOC) : headBlob(DOC)
   if (text === null) {
-    console.log(`⚠️  取不到 HEAD 面的 ${DOC} ⇒ 未判定(不记绿也不冒红;§0.3)`)
+    console.log(`⚠️  取不到${stagedFace ? '索引' : ' HEAD'}面的 ${DOC} ⇒ 未判定(不记绿也不冒红;§0.3)`)
     process.exit(2)
   }
   const migrationDirs = (
@@ -575,7 +587,7 @@ function main() {
     baseline === null ? [] : missing.filter((m) => !baseSet.has(`${m.kind}:${m.target}`))
   const carried = missing.length - added.length
   console.log(
-    `[plan-claims] 判定面=HEAD blob(${DOC}) · 未完成条目 ${stat.openRows} 行 · 声称 ${grouped.length} 条` +
+    `[plan-claims] 判定面=${stagedFace ? '索引' : 'HEAD'} blob(${DOC}) · 未完成条目 ${stat.openRows} 行 · 声称 ${grouped.length} 条` +
       `(登记行本体 ${rowClaims} 条 = 判红射程 / 叙述行 ${grouped.length - rowClaims} 条 = 只点名不判红)` +
       ` · 在 ${ok} / 缺 ${missing.length} / 判不准 ${undetermined.length}` +
       ` · C3 具名符号 ${stat.symbolsSkipped} 处默认不判(全树 grep 耗时未量;开档 PLAN_CLAIMS_SYMBOLS=1)`,

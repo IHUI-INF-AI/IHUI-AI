@@ -876,7 +876,7 @@ def request_interaction(
 try:
     import redis as _redis_sync
 except ImportError:
-    _redis_sync = None  # type: ignore[assignment]
+    _redis_sync = None
 
 _TERMINAL_STATUSES = ("success", "failed", "timeout", "cancelled", "expired")
 

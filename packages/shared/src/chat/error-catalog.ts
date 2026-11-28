@@ -1337,6 +1337,76 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'RESIDENT_UNSUPPORTED_MODE.action',
     category: 'capabilityNotOffered',
   },
+  ACCOUNT_LOOKUP_FAILED: {
+    titleKey: 'ACCOUNT_LOOKUP_FAILED.title',
+    actionKey: 'ACCOUNT_LOOKUP_FAILED.action',
+    category: 'runtimeException',
+  },
+  CAP_CHECK_FAILED: {
+    titleKey: 'CAP_CHECK_FAILED.title',
+    actionKey: 'CAP_CHECK_FAILED.action',
+    category: 'authForbidden',
+  },
+  CURSORIGNORE_DENIED: {
+    titleKey: 'CURSORIGNORE_DENIED.title',
+    actionKey: 'CURSORIGNORE_DENIED.action',
+    category: 'invalidResponse',
+  },
+  LIST_FAILED: {
+    titleKey: 'LIST_FAILED.title',
+    actionKey: 'LIST_FAILED.action',
+    category: 'runtimeException',
+  },
+  NO_ACCOUNT: {
+    titleKey: 'NO_ACCOUNT.title',
+    actionKey: 'NO_ACCOUNT.action',
+    category: 'resourceNotFound',
+  },
+  NO_PRINCIPAL: {
+    titleKey: 'NO_PRINCIPAL.title',
+    actionKey: 'NO_PRINCIPAL.action',
+    category: 'authForbidden',
+  },
+  PREFLIGHT_BLOCKED: {
+    titleKey: 'PREFLIGHT_BLOCKED.title',
+    actionKey: 'PREFLIGHT_BLOCKED.action',
+    category: 'invalidResponse',
+  },
+  PROVIDER_CALL_FAILED: {
+    titleKey: 'PROVIDER_CALL_FAILED.title',
+    actionKey: 'PROVIDER_CALL_FAILED.action',
+    category: 'runtimeException',
+  },
+  PROVIDER_UNAVAILABLE: {
+    titleKey: 'PROVIDER_UNAVAILABLE.title',
+    actionKey: 'PROVIDER_UNAVAILABLE.action',
+    category: 'backendExited',
+  },
+  READ_ONLY_DENIED: {
+    titleKey: 'READ_ONLY_DENIED.title',
+    actionKey: 'READ_ONLY_DENIED.action',
+    category: 'authForbidden',
+  },
+  SUBAGENT_FORK_SEED_MISSING: {
+    titleKey: 'SUBAGENT_FORK_SEED_MISSING.title',
+    actionKey: 'SUBAGENT_FORK_SEED_MISSING.action',
+    category: 'runtimeException',
+  },
+  TERMINAL_INVALID_INPUT: {
+    titleKey: 'TERMINAL_INVALID_INPUT.title',
+    actionKey: 'TERMINAL_INVALID_INPUT.action',
+    category: 'invalidResponse',
+  },
+  TERMINAL_MOUSE_DISABLED: {
+    titleKey: 'TERMINAL_MOUSE_DISABLED.title',
+    actionKey: 'TERMINAL_MOUSE_DISABLED.action',
+    category: 'capabilityNotOffered',
+  },
+  WRITE_NOT_ALLOWED: {
+    titleKey: 'WRITE_NOT_ALLOWED.title',
+    actionKey: 'WRITE_NOT_ALLOWED.action',
+    category: 'authForbidden',
+  },
   SUBAGENT_RUNNING_LIMIT: {
     titleKey: 'SUBAGENT_RUNNING_LIMIT.title',
     actionKey: 'SUBAGENT_RUNNING_LIMIT.action',

@@ -56,6 +56,7 @@ function EarnCommissionScreen() {
       <SharedEarnCommissionScreen
         t={t}
         onBack={() => navigation.goBack()}
+        onRetry={() => void load()}
         overview={overview}
         onOpenVip={onOpenVip}
         rates={rates}

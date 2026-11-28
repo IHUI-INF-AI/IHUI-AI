@@ -99,7 +99,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
               .then(setRows)
               .catch(() => setFailed(true))
           }}
-          className="rounded-md border px-3 py-1.5 hover:bg-muted"
+          className="rounded-md border border-stroke-subtle px-3 py-1.5 hover:bg-muted"
         >
           {t('retry')}
         </button>

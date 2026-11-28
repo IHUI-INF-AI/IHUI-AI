@@ -23,6 +23,7 @@ import TitleSwitchScrollTitle from '@/components/TitleSwitchScrollTitle'
 import ThemeRoot from '@/components/ThemeRoot'
 import { getUserInfo } from '@/utils/auth'
 import { FloatBox, EmptyState, PayPopup } from '@/components'
+import { ColorfulLoader } from '@/components/adapters'
 import type { PayInfo } from '@/components'
 import { requestPayment } from '@/platform/pay'
 import { getTopBarMetrics } from '@/utils/system-info'
@@ -814,7 +815,7 @@ export default function Community() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: rpx(12),
-                  borderRadius: rpx(12),
+                  borderRadius: rnRadius.md,
                   border: '2rpx solid var(--color-border)',
                   background: 'var(--color-card)',
                   boxSizing: 'border-box',
@@ -853,7 +854,7 @@ export default function Community() {
                     alignItems: 'center',
                     paddingLeft: '36px',
                     paddingRight: '76px',
-                    borderRadius: '6px',
+                    borderRadius: rnRadius.md,
                     border: '1px solid var(--color-border)',
                     background: 'var(--color-card)',
                     boxSizing: 'border-box',
@@ -942,7 +943,7 @@ export default function Community() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    borderRadius: '20px',
+                    borderRadius: rnRadius['2xl'],
                     background: 'var(--color-foreground)',
                   }}
                 >
@@ -1012,7 +1013,7 @@ export default function Community() {
                           justifyContent: 'center',
                           height: '30px',
                           padding: '0 12px',
-                          borderRadius: rpx(999),
+                          borderRadius: rnRadius['2xl'],
                           border: `1px solid ${active ? 'var(--color-primary)' : 'var(--color-border)'}`,
                           background: active ? 'var(--color-primary)' : 'var(--color-card)',
                           boxSizing: 'border-box',
@@ -1140,15 +1141,8 @@ export default function Community() {
               {/* 推荐卡:双列封面卡(对齐 web / 共享屏的封面 + 名称 + 描述 + 免费徽标);
                   小屏两列,保留头像做大图占位,避免再退回单列横条列表 */}
               {loading && agentInfoList.length === 0 ? (
-                <View style={{ padding: `${rpx(24)} 0` }}>
-                  <Text
-                    style={{
-                      fontSize: taroType.body.fontSize,
-                      color: 'var(--color-muted-foreground)',
-                    }}
-                  >
-                    {tt('common.loading', '加载中…')}
-                  </Text>
+                <View style={{ padding: `${rpx(24)} 0`, alignItems: 'center' }}>
+                  <ColorfulLoader size={72} />
                 </View>
               ) : null}
               {agentInfoList.length > 0 ? (

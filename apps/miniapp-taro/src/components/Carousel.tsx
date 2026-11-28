@@ -236,7 +236,7 @@ export default function Carousel({
                       top: '-26px',
                       width: '88px',
                       height: '88px',
-                      borderRadius: '44px',
+                      borderRadius: '50%',
                       borderWidth: '1px',
                       borderStyle: 'solid',
                       borderColor: 'rgba(255,255,255,0.16)',
@@ -252,28 +252,13 @@ export default function Carousel({
                       top: '26px',
                       width: '46px',
                       height: '46px',
-                      borderRadius: '23px',
+                      borderRadius: '50%',
                       borderWidth: '1px',
                       borderStyle: 'solid',
                       borderColor: 'rgba(255,255,255,0.12)',
                       boxSizing: 'border-box',
                     }}
                   />
-                ) : null}
-                {!hasImg && variant === 'banner' ? (
-                  <Text
-                    style={{
-                      position: 'absolute',
-                      right: '36rpx',
-                      top: '18rpx',
-                      fontSize: '72rpx',
-                      fontWeight: 600,
-                      color: '#ffffff',
-                      opacity: 0.16,
-                    }}
-                  >
-                    ✦
-                  </Text>
                 ) : null}
                 {variant === 'banner' && (item.title || item.subtitle) ? (
                   // 社区 banner 与 web / RN 同形:文案压在底部左侧,不走默认变体的居中兜底。

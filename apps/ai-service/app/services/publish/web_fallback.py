@@ -1,5 +1,6 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE).
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """网页版发布兜底(2026-11-26)。
 
@@ -96,11 +97,17 @@ class WebArticleAdapter(PlaywrightBaseAdapter):
         return "web-session" if _has_cookie_material(self.platform_id, credentials) else None
 
     def _cookies(self, credentials: dict[str, Any]) -> list[Any]:
-        return build_cookie_list(self.platform_id, credentials)  # type: ignore[return-value]
+        return build_cookie_list(self.platform_id, credentials)
 
     async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:
+        if self.db_account_id is None:
+            return False, "缺少 publish_accounts 账号 ID,无法探测网页会话"
+        try:
+            account_id = int(self.db_account_id)
+        except (TypeError, ValueError):
+            return False, "publish_accounts 账号 ID 非整数,无法探测网页会话"
         return await verify_cookie_session(
-            account_id=self.db_account_id,
+            account_id=account_id,
             platform=self.platform_id,
             credentials=credentials,
         )
@@ -182,21 +189,28 @@ def get_web_fallback(
         return OSChinaWebAdapter()
 
     sel = get_selectors(platform)
-    if sel is None or not (sel.publish_url and sel.title_input and sel.content_editor and sel.submit_button):
+    if sel is None:
+        return None
+    if not (sel.publish_url and sel.title_input and sel.content_editor and sel.submit_button):
         return None
 
     native_name = getattr(native_adapter, "platform_name", platform)
+    publish_url = sel.publish_url
+    title_input = sel.title_input
+    content_editor = sel.content_editor
+    submit_button = sel.submit_button
 
     class _Fallback(WebArticleAdapter):
         platform_id = platform
         platform_name = native_name
-        home_url = sel.publish_url
-        create_url = sel.publish_url
-        title_selector = sel.title_input
-        editor_selector = sel.content_editor
-        publish_selector = sel.submit_button
+        home_url = publish_url
+        create_url = publish_url
+        title_selector = title_input
+        editor_selector = content_editor
+        publish_selector = submit_button
         success_url_include = ""
         max_title_len = 60
 
     logger.info("[web-fallback] %s 原生适配器缺发布凭据,启用网页版发布器", platform)
     return _Fallback()
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

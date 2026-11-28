@@ -57,7 +57,7 @@ import {
   SubagentBudgetExceeded,
   SubagentBudgetLedger,
 } from '../subagents/subagent-budget.js';
-import type { AgentTurnStopReason, SubagentPersona, CapabilityMode, IsolationMode } from '@ihui/types';
+import type { AgentTurnStopReason, SubagentPersona, CapabilityMode, IsolationMode, PermissionMode } from '@ihui/types';
 import { resolveEffectiveOverrides } from '../subagents/precedence.js';
 import type {
   PersonaMap,
@@ -276,6 +276,10 @@ export interface SubagentParentOptions {
   isolation?: IsolationMode;
   resumeFrom?: string;
   capabilityMode?: CapabilityMode;
+  /** 父会话权限档;与 permissions 同批下传,子代理不落运行期默认档 */
+  permissionMode?: PermissionMode;
+  /** 父会话显式 allow/deny/ask 规则;子代理结构性继承,禁止只透档位不透规则 */
+  permissions?: { allow?: string[]; deny?: string[]; ask?: string[] };
   keepWorktree?: boolean;
   /** 是否启用 worktree CoW 快路径(对应 settings.worktreeFastPath.enabled,默认 false 走原 git worktree add) */
   worktreeFastPathEnabled?: boolean;
@@ -574,6 +578,10 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           workspaceRoots: parentOpts.workspaceRoots,
           taskWorkspaceId: parentOpts.taskWorkspaceId,
           silent: true,
+          // P3 修复:档位与规则必须同批下传;只传 permissionMode 会让 --disallowed-tools
+          // 在子代理里结构性失效(落到运行期默认档 'default')。
+          ...(parentOpts.permissionMode !== undefined ? { permissionMode: parentOpts.permissionMode } : {}),
+          ...(parentOpts.permissions !== undefined ? { permissions: parentOpts.permissions } : {}),
           // 会话级旁路事实随子 ctx 下发,工具层披露可追溯(L7905 收口;与下方 gate 的 flag 继承同源)
           allowDangerous: parentOpts.allowDangerous,
           // 策略收口到唯一出口:子代理内无人可问 ⇒ 无 prompt,继承父进程 flag;未开即 denied(fail-closed,与旧行为逐路径等价)
@@ -1013,6 +1021,12 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           model: r.model ?? parentOpts.modelId,
           maxIterations,
           budget,
+          ...(r.permissionMode !== undefined || parentOpts.permissionMode !== undefined
+            ? { permissionMode: r.permissionMode ?? parentOpts.permissionMode }
+            : {}),
+          ...(r.permissions !== undefined || parentOpts.permissions !== undefined
+            ? { permissions: r.permissions ?? parentOpts.permissions }
+            : {}),
         })
       };
 

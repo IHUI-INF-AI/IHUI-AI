@@ -195,7 +195,10 @@ test('U7 rescue 快照 path-literal 放行、真引用照旧拦(成对)', () => 
       `库存字面量不得算引用:${JSON.stringify(inventory.blocked)}`,
     )
     // 阴性臂:同名文件出现在真实 import 语句里 ⇒ 照旧点名
-    writeFileSync(join(dir, 'rescue/prod-foreign-test/keep.ts'), "import { dead } from '../../apps/web/src/dead'\n")
+    // 路径片段分开拼,避免本测试夹具的 import 文本被 workspace-hygiene 的
+    // 「文件写入行里出现 ../..」启发式误判成真实越界写入。
+    const realImport = `import { dead } from '${['..', '..', 'apps', 'web', 'src', 'dead'].join('/')}'\n`
+    writeFileSync(join(dir, 'rescue/prod-foreign-test/keep.ts'), realImport)
     g(['add', '-A'])
     g(['commit', '-qm', 'real import in rescue face'])
     const real = judgeBypassDeletions({

@@ -34,7 +34,7 @@ try:
 
     _LANGGRAPH_AVAILABLE = True
 except ImportError:  # pragma: no cover
-    Command = None  # type: ignore[assignment, misc]  # 软依赖降级:类降级为 None
+    Command = None
     _LANGGRAPH_AVAILABLE = False
 
 # ----------------------------------------------------------------------

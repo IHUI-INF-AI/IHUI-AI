@@ -25,6 +25,7 @@ from typing import Any
 import httpx
 
 from app.core.logging import get_logger
+
 from ..anti_risk import create_stealth_browser_context
 from ..anti_risk.browser_factory import close_stealth_context
 from ..base_adapter import BasePlatformAdapter, PublishContent, PublishResult
@@ -108,7 +109,7 @@ class WeiboAdapter(BasePlatformAdapter):
                     # POST /ajax/statuses/update 并返回 mid/mblogid。
                     updates: list[dict[str, Any]] = []
 
-                    async def _on_update(r) -> None:
+                    async def _on_update(r: Any) -> None:
                         if "/ajax/statuses/update" not in r.url or r.request.method.upper() != "POST":
                             return
                         try:

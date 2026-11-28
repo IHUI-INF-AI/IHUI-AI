@@ -32,7 +32,7 @@ const outPath = outIndex >= 0 && args[outIndex + 1] ? resolve(root, args[outInde
 function runNode(script, extraArgs = []) {
   const started = Date.now()
   try {
-    const stdout = execFileSync(process.execPath, [script, ...extraArgs], {
+    const stdout = execFileSync(process.execPath, [script, ...extraArgs], { windowsHide: true,
       cwd: root,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -157,7 +157,7 @@ const checks = []
 
 const passed = checks.filter((check) => check.ok).length
 const failed = checks.length - passed
-const gitHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+const gitHead = execFileSync('git', ['rev-parse', 'HEAD'], { windowsHide: true, cwd: root, encoding: 'utf8' }).trim()
 
 const report = {
   schema: 'ihui-agent-safety-benchmark/v1',

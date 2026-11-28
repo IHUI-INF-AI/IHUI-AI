@@ -9,7 +9,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveAvatarUrlCore } from '../../apps/miniapp-taro/src/utils/avatar-url-core.ts'
+import { resolveAvatarUrlCore } from '../../packages/shared/src/utils/avatar-url-core.ts'
 
 const FALLBACK = '/pkg-ai/assets/default-agent.png'
 /** 等价端侧 resolveWebAssetUrl:站内相对路径拼站点底座;绝对 URL 由 core 先拦截透传 */

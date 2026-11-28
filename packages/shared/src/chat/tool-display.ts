@@ -53,12 +53,12 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   generate_report: 'toolGenerateReport',
   // 2026-11-21:人事六枚 hr_* 此前在这张表里一行都没有 ⇒ 界面上退化成裸码名
   // (用户实报"一堆英文的调用普通用户哪会知道")。这里补全五语言功能名。
-  hr_insurance_readiness: 'toolHrInsuranceReadinessCard',
-  hr_payroll_calc: 'toolHrPayrollCalcCard',
-  hr_my_payroll: 'toolHrMyPayrollCard',
-  hr_my_payroll_periods: 'toolHrMyPayrollPeriodsCard',
-  hr_my_attendance: 'toolHrMyAttendanceCard',
-  hr_my_leaves: 'toolHrMyLeavesCard',
+  hr_insurance_readiness: 'toolHrInsuranceReadiness',
+  hr_payroll_calc: 'toolHrPayrollCalc',
+  hr_my_payroll: 'toolHrMyPayroll',
+  hr_my_payroll_periods: 'toolHrMyPayrollPeriods',
+  hr_my_attendance: 'toolHrMyAttendance',
+  hr_my_leaves: 'toolHrMyLeaves',
   // G3 Beyond-Coding 泛化(2026-10-30 立):统一交付物工具
   create_artifact: 'toolCreateArtifact',
   // G2 Automations 产品闭环(2026-10-30 立):对话式创建定时自动化
@@ -239,6 +239,30 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   sheet_formula_validate: 'toolSheetFormulaValidate',
   subagent_job: 'toolSubagentJob',
   terminal: 'toolTerminal',
+  // 2026-11-28 补齐(守门 55):远端 6fcca 后新增的发布/财务/人事/代码导航工具,
+  // 此前在 _TOOLS 注册但本表与词表都缺 ⇒ 界面会退化裸码名。
+  apply_patch_set: 'toolApplyPatchSet',
+  auto_rebuild_codebase: 'toolAutoRebuildCodebase',
+  find_import_edges: 'toolFindImportEdges',
+  list_symbol_definitions: 'toolListSymbolDefinitions',
+  generate_content: 'toolGenerateContent',
+  precheck_content: 'toolPrecheckContent',
+  publish_preflight: 'toolPublishPreflight',
+  create_publish_draft: 'toolCreatePublishDraft',
+  prepare_publish_draft: 'toolPreparePublishDraft',
+  update_publish_draft: 'toolUpdatePublishDraft',
+  get_publish_task: 'toolGetPublishTask',
+  get_publish_stats: 'toolGetPublishStats',
+  get_publish_acceptance: 'toolGetPublishAcceptance',
+  list_publish_accounts: 'toolListPublishAccounts',
+  list_publish_tasks: 'toolListPublishTasks',
+  finance_ledger_ops: 'toolFinanceLedgerOps',
+  finance_tax_ops: 'toolFinanceTaxOps',
+  hr_gap_ops: 'toolHrGapOps',
+  hr_lifecycle_ops: 'toolHrLifecycleOps',
+  hr_payout_ops: 'toolHrPayoutOps',
+  list_project_rules: 'toolListProjectRules',
+  read_project_rule: 'toolReadProjectRule',
 }
 
 export function toolDisplayKey(toolName: string): string | null {

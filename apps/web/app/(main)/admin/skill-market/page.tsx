@@ -78,7 +78,7 @@ function SettlementPanel({
 }) {
   if (isLoading) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-muted-foreground">
+      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
         正在汇总结算…
       </div>
@@ -86,14 +86,14 @@ function SettlementPanel({
   }
   if (error) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-destructive">
+      <div className="rounded-xl border px-4 py-12 text-center text-destructive">
         {error.message}
       </div>
     )
   }
   if (!data || data.items.length === 0) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-muted-foreground">
+      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
         <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
         暂无可结算的交易
       </div>
@@ -226,7 +226,7 @@ function RefundRequestsPanel({
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-muted-foreground">
+      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
         正在加载退款申请…
       </div>
@@ -234,14 +234,14 @@ function RefundRequestsPanel({
   }
   if (error) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-destructive">
+      <div className="rounded-xl border px-4 py-12 text-center text-destructive">
         {error.message}
       </div>
     )
   }
   if (!data || data.items.length === 0) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-muted-foreground">
+      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
         <Inbox className="mx-auto mb-2 h-8 w-8 opacity-40" />
         当前筛选下没有退款申请
       </div>
@@ -249,7 +249,7 @@ function RefundRequestsPanel({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto rounded-xl border">
       <table className="w-full text-body">
         <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
           <tr>
@@ -282,9 +282,7 @@ function RefundRequestsPanel({
                     (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
                 </div>
               </td>
-              <td className="whitespace-nowrap px-4 py-3 font-medium">
-                {yuan(item.priceCents)}
-              </td>
+              <td className="whitespace-nowrap px-4 py-3 font-medium">{yuan(item.priceCents)}</td>
               <td className="max-w-64 px-4 py-3">
                 <div className="text-label text-muted-foreground">{item.reason}</div>
               </td>
@@ -339,7 +337,7 @@ function SellerAccountsPanel({
 }) {
   if (isLoading) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-muted-foreground">
+      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
         正在核对卖家账户…
       </div>
@@ -347,14 +345,14 @@ function SellerAccountsPanel({
   }
   if (error) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-destructive">
+      <div className="rounded-xl border px-4 py-12 text-center text-destructive">
         {error.message}
       </div>
     )
   }
   if (!data || data.items.length === 0) {
     return (
-      <div className="rounded-lg border px-4 py-12 text-center text-muted-foreground">
+      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
         <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
         暂无可对账的卖家
       </div>
@@ -406,7 +404,8 @@ function SellerAccountsPanel({
 
       {s.mismatchCount > 0 && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-body text-amber-800">
-          有 {s.mismatchCount} 个卖家的有效技能佣金与作者分成存在差额，可能是佣金流水缺失或退款未冲正，请先人工核查再打款。
+          有 {s.mismatchCount}{' '}
+          个卖家的有效技能佣金与作者分成存在差额，可能是佣金流水缺失或退款未冲正，请先人工核查再打款。
         </div>
       )}
 
@@ -443,8 +442,7 @@ function SellerAccountsPanel({
                 <td className="whitespace-nowrap px-4 py-2.5">
                   <div className="font-medium">{yuan(item.authorNetCents)}</div>
                   <div className="text-label text-muted-foreground">
-                    应得 {yuan(item.authorShareEarnedCents)} · 扣回{' '}
-                    {yuan(item.sellerClawbackCents)}
+                    应得 {yuan(item.authorShareEarnedCents)} · 扣回 {yuan(item.sellerClawbackCents)}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
@@ -458,8 +456,7 @@ function SellerAccountsPanel({
                 <td className="whitespace-nowrap px-4 py-2.5">
                   <div className="font-medium">余额 {yuan(item.walletBalanceCents)}</div>
                   <div className="text-label text-muted-foreground">
-                    可提 {yuan(item.withdrawableCents)} · 占用{' '}
-                    {yuan(item.withdrawalOccupiedCents)}
+                    可提 {yuan(item.withdrawableCents)} · 占用 {yuan(item.withdrawalOccupiedCents)}
                   </div>
                   <div className="text-label text-muted-foreground">
                     在途 {yuan(item.pendingWithdrawalCents)} · 已提{' '}
@@ -573,11 +570,7 @@ export default function AdminSkillMarketPage() {
   })
 
   const reviewMutation = useMutation({
-    mutationFn: async (input: {
-      id: string
-      action: 'approve' | 'reject'
-      note: string
-    }) =>
+    mutationFn: async (input: { id: string; action: 'approve' | 'reject'; note: string }) =>
       apiOrThrow<AdminSkillRefundRequestReviewResponse>(
         `/api/admin/skills-market/refund-requests/${input.id}/${input.action}`,
         {
@@ -978,7 +971,7 @@ export default function AdminSkillMarketPage() {
       )}
 
       {target && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl">
             <h2 className="text-title font-semibold">确认退款</h2>
             <p className="mt-2 text-body text-muted-foreground">
@@ -1023,7 +1016,7 @@ export default function AdminSkillMarketPage() {
       )}
 
       {reviewTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl">
             <h2 className="text-title font-semibold">
               {reviewAction === 'approve' ? '通过退款申请' : '拒绝退款申请'}

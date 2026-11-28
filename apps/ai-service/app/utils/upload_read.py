@@ -16,9 +16,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
-__all__ = ["DEFAULT_CHUNK_BYTES", "read_capped"]
+__all__ = ["DEFAULT_CHUNK_BYTES", "read_capped", "write_capped"]
 
 # 1MiB 分块:小到峰值可控,大到不会把 25MiB 的音频/图片拆成上千次系统调用。
 DEFAULT_CHUNK_BYTES = 1024 * 1024
@@ -52,4 +53,36 @@ async def read_capped(
             return None
         chunks.append(piece)
     return b"".join(chunks)
+
+
+async def write_capped(
+    file: Any, dest: Path, limit: int, *, chunk_size: int = DEFAULT_CHUNK_BYTES
+) -> int | None:
+    """边读边写盘,超过 ``limit`` 立刻删除临时文件并返回 None。
+
+    与 ``read_capped`` 同一条纪律:上限必须在**写入过程中**生效,不能先落满盘再量。
+    返回写入字节数;超限返回 None(已删除 dest,调用方直接回 413)。
+    """
+    if limit < 0:
+        raise ValueError("limit 不能为负(0 = 只允许空文件)")
+    if chunk_size <= 0:
+        raise ValueError("chunk_size 必须为正")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    total = 0
+    try:
+        with dest.open("wb") as out:
+            while True:
+                piece = await file.read(chunk_size)
+                if not piece:
+                    break
+                total += len(piece)
+                if total > limit:
+                    out.close()
+                    dest.unlink(missing_ok=True)
+                    return None
+                out.write(piece)
+    except BaseException:
+        dest.unlink(missing_ok=True)
+        raise
+    return total
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

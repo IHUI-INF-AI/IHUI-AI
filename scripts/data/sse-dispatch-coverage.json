@@ -55,7 +55,6 @@
       "onAgentDelta": "no-agent-delta-ui",
       "onBudget": "no-budget-ui",
       "onFallback": "no-fallback-ui",
-      "onReconnect": "no-reconnect-ui",
       "onSubagentEnd": "no-subagent-ui",
       "onSubagentProgress": "no-subagent-ui",
       "onSubagentSpawn": "no-subagent-ui",

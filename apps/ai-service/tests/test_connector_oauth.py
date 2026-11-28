@@ -24,7 +24,6 @@ from app.services.connectors import connector_oauth as oauth  # noqa: E402
 from app.services.connectors import custom_http  # noqa: E402
 from app.services.connectors.base import ConnectorSpec  # noqa: E402
 
-
 # ---------------------------------------------------------------------------
 # state:CSRF 防护
 # ---------------------------------------------------------------------------
@@ -236,10 +235,10 @@ class _RefreshHttpClient:
         self.refresh_calls: list[tuple[str, dict[str, Any]]] = []
         self.operation_headers: dict[str, str] = {}
 
-    def __call__(self, *args: Any, **kwargs: Any) -> "_RefreshHttpClient":
+    def __call__(self, *args: Any, **kwargs: Any) -> _RefreshHttpClient:
         return self
 
-    async def __aenter__(self) -> "_RefreshHttpClient":
+    async def __aenter__(self) -> _RefreshHttpClient:
         return self
 
     async def __aexit__(self, *exc: Any) -> None:
@@ -345,7 +344,8 @@ async def test_refresh_writes_back_cipher_and_notifies(monkeypatch):
 async def test_refresh_persists_to_store_via_invoke_route(monkeypatch):
     """端到端:invoke 触发刷新后新密文必须真落库,重读可解密出新令牌。"""
     from fastapi import FastAPI
-    from httpx import ASGITransport, AsyncClient as RealAsyncClient
+    from httpx import ASGITransport
+    from httpx import AsyncClient as RealAsyncClient
 
     from app.core.jwt_auth import require_request_user_id
     from app.routers import connectors as router_mod
@@ -510,7 +510,8 @@ def _setup_refresh_route(monkeypatch):
 @pytest.mark.asyncio
 async def test_refresh_persists_to_store_via_sync_route(monkeypatch):
     """sync 路由:custom_http 分支刷新后新密文必须真落库(变异:删回调即变红)。"""
-    from httpx import ASGITransport, AsyncClient as RealAsyncClient
+    from httpx import ASGITransport
+    from httpx import AsyncClient as RealAsyncClient
 
     from app.services import connector_store
 
@@ -537,7 +538,8 @@ async def test_refresh_persists_to_store_via_sync_route(monkeypatch):
 @pytest.mark.asyncio
 async def test_refresh_persists_to_store_via_fetch_route(monkeypatch):
     """fetch 路由:custom_http 分支刷新后新密文必须真落库(变异:删回调即变红)。"""
-    from httpx import ASGITransport, AsyncClient as RealAsyncClient
+    from httpx import ASGITransport
+    from httpx import AsyncClient as RealAsyncClient
 
     from app.services import connector_store
 
