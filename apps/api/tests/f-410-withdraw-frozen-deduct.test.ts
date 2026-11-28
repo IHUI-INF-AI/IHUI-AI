@@ -36,6 +36,9 @@ const H = vi.hoisted(() => ({
     amount: number
     fee?: number
     status: number
+    failureKind?: string
+    failedAt?: Date
+    failedBy?: string | null
   },
   apiKey: { id: '33333333-3333-4333-8333-333333333333', tokenBalance: 0, costBalanceCents: 0 },
   inserts: [] as Array<{ table: string; values: Record<string, unknown> }>,
@@ -212,7 +215,7 @@ vi.mock('../src/db/index.js', async () => {
       if (!H.flow) return []
       const guard = numbersIn(condition)
       if (guard.length > 0 && !guard.includes(H.flow.status)) return []
-      H.flow.status = Number(values.status)
+      Object.assign(H.flow, values)
       return [{ ...H.flow }]
     }
     if (table === 'developer_api_keys') {
@@ -325,6 +328,7 @@ describe('F-410 提现冻结必须从可用余额扣除(申请/驳回/成功/rel
     expect(res.statusCode).toBe(200)
     expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flow.status).toBe(3)
+    expect(H.flow.failureKind).toBe('rejected')
   })
 
   it('④ 成功确认:只清冻结,tokenQuantity 不再二次扣减', async () => {

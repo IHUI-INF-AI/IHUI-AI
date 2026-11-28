@@ -503,6 +503,12 @@ export interface WithdrawalItem {
   outBillNo?: string
   paymentNo?: string
   notes?: string
+  /** 终态细分:rejected=审核驳回;payout_failed=已审批后打款失败;旧数据可能为空 */
+  failureKind?: 'rejected' | 'payout_failed'
+  /** 失败登记时间(毫秒时间戳) */
+  failedAt?: number
+  /** 失败登记操作人 userId;渠道回调失败时为空 */
+  failedBy?: string
   weChatMsg?: string
   withdrawalTime?: number
   auditAmount?: number

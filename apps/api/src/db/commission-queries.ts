@@ -707,6 +707,9 @@ export async function rejectWithdrawal(
           {
             status: 3,
             rejectReason: reason,
+            failureKind: 'rejected',
+            failedAt: new Date(),
+            failedBy: operatorId,
             processedAt: new Date(),
             updatedAt: new Date(),
           },
@@ -763,6 +766,9 @@ export async function failWithdrawal(
           {
             status: 3,
             rejectReason: reason,
+            failureKind: 'payout_failed',
+            failedAt: new Date(),
+            failedBy: operatorId,
             processedAt: new Date(),
             updatedAt: new Date(),
           },
