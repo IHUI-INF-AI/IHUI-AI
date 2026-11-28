@@ -125,6 +125,18 @@ describe('管理端提现回单登记', () => {
     expect(res.json().data).toMatchObject({ idempotent: true, status: 'completed' })
   })
 
+  it('并发登记撞唯一索引 ⇒ 409，而不是 500', async () => {
+    vi.mocked(db.select).mockReturnValueOnce(selectChain([]) as never)
+    const update = updateChain([])
+    update.returning.mockRejectedValue(
+      Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' }),
+    )
+    vi.mocked(db.update).mockReturnValue(update as never)
+    const res = await complete({ paymentNo: 'BANK-20261128-005' })
+    expect(res.statusCode).toBe(409)
+    expect(res.json().message).toContain('已被其他提现单使用')
+  })
+
   it('回单号过短、带状态字段或非 uuid ⇒ 400，零写库', async () => {
     const badReceipt = await complete({ paymentNo: 'abc' })
     expect(badReceipt.statusCode).toBe(400)

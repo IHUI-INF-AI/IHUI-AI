@@ -635,22 +635,31 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
         .limit(1)
       if (used) return reply.status(409).send(error(409, '该回单号已被其他提现单使用'))
 
-      const [updated] = await db
-        .update(withdrawalFlows)
-        .set({
-          status: WITHDRAWAL_INT.completed,
-          paymentNo,
-          processedAt: new Date(),
-          updatedBy: request.userId ?? null,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(withdrawalFlows.id, p.data.id),
-            eq(withdrawalFlows.status, WITHDRAWAL_INT.approved),
-          ),
-        )
-        .returning()
+      let updated: { id: string } | undefined
+      try {
+        const rows = await db
+          .update(withdrawalFlows)
+          .set({
+            status: WITHDRAWAL_INT.completed,
+            paymentNo,
+            processedAt: new Date(),
+            updatedBy: request.userId ?? null,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(withdrawalFlows.id, p.data.id),
+              eq(withdrawalFlows.status, WITHDRAWAL_INT.approved),
+            ),
+          )
+          .returning()
+        updated = rows[0]
+      } catch (err) {
+        // 存储层唯一索引兜底：另一笔并发登记抢先写入同一回单号时，转成可读 409 而不是 500。
+        if ((err as { code?: string }).code === '23505')
+          return reply.status(409).send(error(409, '该回单号已被其他提现单使用'))
+        throw err
+      }
       if (updated) {
         return reply.send(
           success({ id: updated.id, status: 'completed', paymentNo, idempotent: false }),
