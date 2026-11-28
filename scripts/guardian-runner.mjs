@@ -53,17 +53,9 @@ import { rootGuardDeclarationPairing } from './lib/root-guard-declaration-pairin
 
 // === 检查配置(按 mode 分组;项数与分级见 `--help`,勿在此写死数字——写死必然过期) ===
 
-const checks = [
-  // --- blocking(项数见 --help) ---
-  {
-    id: '1',
-    label: '🔐 API key 泄露',
-    script: 'check-api-key-leak.mjs',
-    args: [],
-    mode: 'blocking',
-    stagedTriggers: ['**/*'],
-  },
-  {
+/*
+2026-11-27 门号迁移留痕: 329/329p 全量 Web↔小程序路由契约门 → 330/330p;
+以下三行为迁移前逐字原行,保留以证明不是静默删除:
   // 329:全量 Web↔小程序路由契约。射程 = 三端路由清单 + 承载台账 + 契约产物。
   // 329p:全量 Web↔小程序路由契约（push 面同样拦截，防止绕过 pre-commit 直推；主 checks 用 329）。
     id: '329p',
@@ -79,6 +71,7 @@ const checks = [
     mode: 'blocking',
     stagedTriggers: ['**/*'],
   },
+  {
     id: '2',
     label: '🌐 i18n 键完整性',
     script: 'check-i18n-keys.mjs',
@@ -8362,14 +8355,6 @@ const pushGateChecks = [
       '',
     ].join('\n'),
   },
-]
-
-// === push 门检查集(2026-08-31 新增) ===
-// .husky/pre-push 直跑 `pnpm typecheck:full`,多会话并行时被其他会话非暂存损坏文件误伤
-// (上千个 TS1005 全部来自非暂存文件,却输出"❌ 全量 typecheck 失败,推送已阻止")。
-// 新增 scripts/check-typecheck.mjs 包装做 staged-scope 降级判定(全部报错文件均不在
-// 暂存区 → 降级为警告放行),经 --push-gate 显式启用;hook 本体不在改动允许范围内。
-const pushGateChecks = [
   {
     id: 'T1',
     label: '🔍 push 门全量 typecheck(staged-scope 降级)',

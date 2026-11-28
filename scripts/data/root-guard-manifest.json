@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-11-28T09:40:33.147Z",
+  "sealedAt": "2026-11-28T09:54:56.911Z",
   "sealedBy": "root-guard --seal",
-  "reason": "字体排版唯一 token:H5 rnType 形状与 CSS 变量运行期修复后重封",
+  "reason": "修复 converge 合并造成的 guardian 重复数组与注释块,按修复后的执行器重封",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "2c72b3ee2510b3666b1445dc98fe5171f467fa852b725095d4b00f33dda6f387"
+      "sha256": "fc2dd6625e4b7204947501950958ec6c6605d8e287bb4193291e7088a6a15b40"
     },
     {
       "id": "judgement-libs",
