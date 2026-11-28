@@ -28,13 +28,13 @@ import { randomBytes } from 'node:crypto'
 import { success, error } from '../utils/response.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { attributeError } from '@ihui/shared/utils/error-attribution'
-import { loadCozeOAuthConfig, getCozeAccessToken } from '../services/coze-auth-utils.js'
+import { loadCozeOAuthConfig, getCozeAccessToken } from '../services/agent-auth-utils.js'
 import {
   DeviceOAuthApp,
   WebOAuthApp,
   PKCEOAuthApp,
   JWTOAuthApp,
-} from '../services/coze-oauth-apps.js'
+} from '../services/agent-oauth-apps.js'
 
 const OAUTH_TYPES = ['device', 'web', 'pkce', 'jwt'] as const
 
