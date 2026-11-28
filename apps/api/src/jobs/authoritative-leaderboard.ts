@@ -192,7 +192,11 @@ export async function getAuthoritativeLeaderboard(
               ]
             }
           }
-          return { ...parsed, refresh: normalizeRefresh(parsed, state, 'auto') }
+          return {
+            ...parsed,
+            title: '全球模型榜',
+            refresh: normalizeRefresh(parsed, state, 'auto'),
+          }
         }
         logger.warn('[authoritative-leaderboard] Redis 快照版本过旧，等待启动补跑重抓')
       }
