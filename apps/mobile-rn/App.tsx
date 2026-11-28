@@ -33,6 +33,11 @@ import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
 import { reportScreenView, settleScreenTime } from './src/lib/visit-tracker'
 import { registerWechat } from './src/lib/wechat'
 import { usePush } from './src/hooks/use-push'
+import { Notifications } from './src/platform/push'
+import {
+  flushPendingPushNavigation,
+  handlePushNotificationResponse,
+} from './src/lib/push-navigation'
 import {
   subscribeOAuthDeepLink,
   getInitialOAuthDeepLink,
@@ -229,7 +234,10 @@ function ThemedNavigation() {
       ref={navigationRef}
       linking={linking}
       theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-      onReady={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+      onReady={() => {
+        reportScreenView(navigationRef.getCurrentRoute()?.name)
+        flushPendingPushNavigation()
+      }}
       onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
     >
       <RootNavigator />
@@ -252,6 +260,30 @@ function PushRegistrar(): null {
   return null
 }
 
+/**
+ * 系统通知点击桥（2026-11-29）：冷启动/热启动都先登记 listener，再读"上一次点击"。
+ * 冷启动时 NavigationContainer 尚未 ready，handlePushNotificationResponse 会把目标挂起，
+ * ThemedNavigation 的 onReady 再 flush —— 否则用户点通知只会看到首页。
+ */
+function PushClickBridge(): null {
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      handlePushNotificationResponse(response)
+    })
+    void Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (!response) return
+        handlePushNotificationResponse(response)
+        void Notifications.clearLastNotificationResponseAsync?.()
+      })
+      .catch(() => {
+        /* 旧原生模块/无通知权限时静默：不影响 App 启动 */
+      })
+    return () => sub.remove()
+  }, [])
+  return null
+}
+
 function AppInner() {
   // G-1113920:横幅按**档位**说话(offline / slow / unconfirmed / none),不再接一个布尔。
   // 旧写法 `isOnline={isOnline}` 把"探测目标不可达""慢网""真断网"三种结论渲染成同一句红色
@@ -269,6 +301,7 @@ function AppInner() {
      * 它们走 RN <Modal>,渲染在本树之外的原生窗口,各自的 insets.top 必须保留。
      */
     <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+      <PushClickBridge />
       <PushRegistrar />
       <OfflineBanner banner={banner} reason={reason} />
       <ThemedNavigation />

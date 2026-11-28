@@ -427,17 +427,27 @@ async function dispatchAlert(server: FastifyInstance, payload: AlertPayload): Pr
     })
   } else {
     // 降级: 同步插入 + 邮件
-    await db.insert(notifications).values({
-      userId: payload.userId,
-      type: ALERT_TYPE,
-      title,
-      content,
-      data: {
-        severity: payload.severity,
-        dailyPercent: payload.dailyPercent,
-        monthlyPercent: payload.monthlyPercent,
-      },
-    })
+    const [row] = await db
+      .insert(notifications)
+      .values({
+        userId: payload.userId,
+        type: ALERT_TYPE,
+        title,
+        content,
+        data: {
+          severity: payload.severity,
+          dailyPercent: payload.dailyPercent,
+          monthlyPercent: payload.monthlyPercent,
+          kind: 'budget_alert',
+        },
+      })
+      .returning()
+    if (row) {
+      const { deliverNotificationPush } = await import('./business-notify.js')
+      void deliverNotificationPush(row).catch((err) =>
+        server.log.warn({ err, notificationId: row.id }, 'budget alert mobile push failed'),
+      )
+    }
     if (payload.email) {
       try {
         // 这条降级分支同样**不经 pushAlertWithResult**;此处 title/content 虽是固定模板

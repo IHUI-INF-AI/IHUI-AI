@@ -486,7 +486,7 @@ export async function scanAndRemindArrears(options?: {
 
       // 站内信逐收件人必达；失败只标记留痕,不中断其余人
       try {
-        await createNotification({
+        const notification = await createNotification({
           userId: recipient.userId,
           type: 'arrear_remind',
           title: overdueDays > 0 ? '学费逾期提醒' : '学费催缴提醒',
@@ -500,8 +500,11 @@ export async function scanAndRemindArrears(options?: {
             source: 'auto_daily',
             role: recipient.role,
             overdueDays,
+            kind: 'edu_arrear_remind',
           },
         })
+        const { deliverNotificationPush } = await import('./business-notify.js')
+        void deliverNotificationPush(notification).catch(() => {})
         inAppDelivered = true
       } catch {
         // 单人站内信失败只计数,不再把整行提前写 failed —— 其他通道可能已送达。

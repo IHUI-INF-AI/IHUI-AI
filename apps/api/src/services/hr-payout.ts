@@ -22,6 +22,7 @@ import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
+import { deliverNotificationPush } from './business-notify.js'
 import { AppError } from '../errors/AppError.js'
 import {
   hrEmployee,
@@ -425,7 +426,7 @@ export async function pushPayslips(periodMonth: string, channel = 'inapp') {
 
   for (const r of deliverable) {
     const netPay = (r.snapshot as { netPay?: unknown } | null)?.netPay
-    await createNotificationIdempotent({
+    const res = await createNotificationIdempotent({
       userId: r.userId!,
       type: 'hr.payslip',
       title: `${periodMonth} 工资条已发布`,
@@ -436,6 +437,7 @@ export async function pushPayslips(periodMonth: string, channel = 'inapp') {
       data: { periodMonth, payslipId: r.id, kind: 'payslip' },
       idempotencyKey: `payslip:${r.id}:pushed`,
     })
+    await deliverNotificationPush(res.notification)
   }
 
   if (deliverable.length > 0) {

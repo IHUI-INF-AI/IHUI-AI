@@ -15,6 +15,7 @@ import {
   releaseNotificationEmailClaim,
 } from '../db/notification-queries.js'
 import { flattenUntrustedText, sanitizeAlertMessage } from '../utils/alert-text.js'
+import { deliverNotificationPush } from '../services/business-notify.js'
 
 /**
  * F-512:投递幂等键 —— 队列是**至少一次**语义,BullMQ 重投时 `job.id` 不变,
@@ -75,9 +76,12 @@ export function startNotificationWorker(server: FastifyInstance): Worker {
       } else {
         server.log.info(
           { jobId: job.id, notificationId: notification.id, userId },
-          'notification already persisted (idempotent replay), skip push',
+          'notification already persisted (idempotent replay), skip in-app push',
         )
       }
+      // 站内信之后，**先**补移动端系统推送，再发邮件：邮件上游故障/慢队列不能把
+      // 系统通知一起拖住；推送瞬时失败留到邮件处理完再抛，交给 BullMQ 重投。
+      const pushDelivery = await deliverNotificationPush(notification)
       if (email) {
         // F-511:出口失败不再吞掉 —— 发送失败/抛错 ⇒ 结构化 error + 抛出,交 BullMQ 记 failed 并重试。
         // F-512:发送权先经 DB 条件更新抢占(未送达 且 claim 空/过期才命中),
@@ -88,9 +92,7 @@ export function startNotificationWorker(server: FastifyInstance): Worker {
             { jobId: job.id, notificationId: notification.id, userId, channel: 'email' },
             'notification email already sent or in flight, skip',
           )
-          server.log.info({ jobId: job.id, userId, type, title }, 'notification job processed')
-          return { notificationId: notification.id }
-        }
+        } else {
         let result: Awaited<ReturnType<typeof sendEmail>>
         try {
           // 「智汇通报」品牌模板:预算告警走信号红工程框,其余走通用通知版式
@@ -181,6 +183,13 @@ export function startNotificationWorker(server: FastifyInstance): Worker {
           // stub:无通道可发 ⇒ 不留已送达痕迹,也不占着 claim 让后续判断失真
           await releaseNotificationEmailClaim(notification.id).catch(() => {})
         }
+      }
+      }
+      if (pushDelivery.transient) {
+        throw new Error(
+          `notification push failed: notificationId=${notification.id} ` +
+            `jobId=${job.id ?? 'unknown'} reason=${pushDelivery.reason ?? 'unknown'}`,
+        )
       }
       server.log.info({ jobId: job.id, userId, type, title }, 'notification job processed')
       return { notificationId: notification.id }
