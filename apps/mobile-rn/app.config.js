@@ -13,6 +13,46 @@
 const pkg = require('./package.json')
 
 /**
+ * 对外版本号的单一真源(2026-11-28 立,李总:"app 版本号多端全部统一为 1.28")。
+ *
+ * 真源在仓库根 `app-version.json`,RN / 小程序 / Web / 桌面 / 扩展 / Capacitor 六端
+ * 全部由 `scripts/sync-app-version.mjs` 从这一份派生。这里读它而不是 pkg.version,
+ * 是因为 package.json 版本要满足 semver 三段(1.28.0),而对外展示统一是两段(1.28)。
+ *
+ * 读不到(部分构建上下文只 COPY 了 apps 目录)时回落 pkg.version —— 与旧行为一致,
+ * 不制造假失败。
+ */
+function readMarketingVersion() {
+  try {
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const raw = fs.readFileSync(path.join(__dirname, '..', '..', 'app-version.json'), 'utf8')
+    const value = JSON.parse(raw).version
+    return typeof value === 'string' && /^\d+\.\d+(?:\.\d+)?$/.test(value.trim())
+      ? value.trim()
+      : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 端侧模型原生依赖探测(2026-11-28 立)。
+ *
+ * llama.rn 是可选能力:没装时**不能**把这个 plugin 放进配置 —— Expo 在解析 plugins
+ * 阶段会 require.resolve 它,装不上就直接让整次 prebuild / EAS 构建失败。
+ * 装好之后再走这里,一次构建把 iOS Metal / Android OpenCL 面带上。
+ */
+function hasLlamaRn() {
+  try {
+    require.resolve('llama.rn/package.json')
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
  * 版本号单调递增的单一数据源(2026-10-12 立,立因是装机实测而非预防):
  *
  *   app.json 从未声明 android.versionCode(git 全史 -S 检索零命中)⇒ Expo prebuild
@@ -120,11 +160,16 @@ module.exports = ({ config }) => {
   // 无需有人记得改 package.json。本地/未注入时回退 package.json,行为与历史一致。
   // 同名的值还会以 EXPO_PUBLIC_IHUI_MOBILE_VERSION 走进 JS bundle(src/lib/config.ts),
   // 两端读的是**同一串**,不可能出现"原生号 ≠ 界面号"。
-  const displayVersion = process.env.IHUI_MOBILE_VERSION || pkg.version
+  const displayVersion = process.env.IHUI_MOBILE_VERSION || readMarketingVersion() || pkg.version
 
   return {
     ...config,
     version: displayVersion,
+    // 把同一个显示版本号塞进 extra(2026-11-28):JS 侧 src/lib/config.ts 走 expo-constants
+    // 读 extra.appVersion,于是「原生 versionName」与「界面显示号」在**任何构建形态**下都
+    // 是同一串 —— 包括本地 gradlew 构建这种没有注入任何 env 的场景。此前本地包的界面号
+    // 回落 package.json(0.0.12)、原生号却是另一个,同一个包两枚版本号。
+    extra: { ...(config.extra ?? {}), appVersion: displayVersion },
     // OTA 桶与显示版本解耦(见 resolveRuntimeVersion 头注)——policy:"appVersion" 会把
     // 每次自动涨的 displayVersion 当成桶,导致 OTA 对已装用户永久不可达。
     runtimeVersion: resolveRuntimeVersion(),
@@ -209,6 +254,21 @@ module.exports = ({ config }) => {
           fonts: ['./assets/fonts/AlimamaFangYuanTiVF-Thin.ttf'],
         },
       ],
+      // 端侧小模型(2026-11-28):llama.rn 已安装才挂 plugin;未安装时整段为空,
+      // 现有构建面逐字节不变。模型文件与启用步骤见 docs/engineering/on-device-model-rn-2026-11-28.md
+      ...(hasLlamaRn()
+        ? [
+            [
+              'llama.rn',
+              {
+                enableEntitlements: true,
+                entitlementsProfile: 'production',
+                forceCxx20: true,
+                enableOpenCL: true,
+              },
+            ],
+          ]
+        : []),
     ],
   }
 }

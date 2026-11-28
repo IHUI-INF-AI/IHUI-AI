@@ -279,9 +279,17 @@ function main() {
         console.info(`  ${kind.toUpperCase()} 体积:${fmtMB(bytes)} —— 基线未登记`)
       }
     } else if (v.level === 'fail') {
-      problems.push(
-        `${kind.toUpperCase()} 体积 ${fmtMB(bytes)} 超基线(${fmtMB(baseBytes)})+${(FAIL_RATIO * 100).toFixed(0)}% 阈值(实增 ${(v.delta * 100).toFixed(1)}%)`,
-      )
+      if (update) {
+        // 显式 --update-baseline 是所有者对"这次确实变大"的签字:签名已全过,按新体积登记。
+        // 否则会出现"基线落后 → 判红 → 但判红又不许写基线"的死锁(llama.rn 进场后实际撞到)。
+        console.warn(
+          `  ${kind.toUpperCase()} 体积 ${fmtMB(bytes)} 超基线(${fmtMB(baseBytes)})+${(FAIL_RATIO * 100).toFixed(0)}% 阈值(实增 ${(v.delta * 100).toFixed(1)}%)—— 已显式 --update-baseline,按新体积登记`,
+        )
+      } else {
+        problems.push(
+          `${kind.toUpperCase()} 体积 ${fmtMB(bytes)} 超基线(${fmtMB(baseBytes)})+${(FAIL_RATIO * 100).toFixed(0)}% 阈值(实增 ${(v.delta * 100).toFixed(1)}%)`,
+        )
+      }
     } else if (v.level === 'warn') {
       warnings.push(
         `${kind.toUpperCase()} 体积 ${fmtMB(bytes)} 超基线(${fmtMB(baseBytes)})+${(WARN_RATIO * 100).toFixed(0)}% 阈值(实增 ${(v.delta * 100).toFixed(1)}%)`,

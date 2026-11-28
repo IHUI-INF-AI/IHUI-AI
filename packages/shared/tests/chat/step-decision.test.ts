@@ -97,9 +97,9 @@ const collectFromPython = (): Set<string> => {
 }
 
 describe('step-decision 词汇表(D55/G-66)', () => {
-  it('25 个字面量,无重复', () => {
-    expect(STEP_DECISIONS).toHaveLength(25)
-    expect(new Set(STEP_DECISIONS).size).toBe(25)
+  it('26 个字面量,无重复', () => {
+    expect(STEP_DECISIONS).toHaveLength(26)
+    expect(new Set(STEP_DECISIONS).size).toBe(26)
   })
 
   it('与后端字面量双向一致(既不缺 also 不多)', () => {

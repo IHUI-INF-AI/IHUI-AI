@@ -1,7 +1,7 @@
 {
   "personalHub": {
-    "title": "Personal Center",
-    "subtitle": "Account, favorites, learning and subscriptions",
+    "title":"Account",
+    "subtitle":"Account, favorites, learning and subscriptions",
     "sections": {
       "assets": "My Assets",
       "points": "Benefits & Points",
@@ -3225,6 +3225,7 @@
       "hookAskRequireApproval": "Hook requires your confirmation",
       "bypassSkipApproval": "Approval skipped",
       "mcpRequiresApproval": "MCP annotations require approval",
+      "itcpContractRequiresApproval": "ITCP contract requires approval",
       "taintEgressGate": "Session taint: network access needs approval",
       "policyRequiresApproval": "Policy requires approval",
       "approvalPolicyDeny": "Policy denies execution",
