@@ -5567,7 +5567,8 @@
             "deleted": "提现明细删除成功",
             "reviewed": "审核完成",
             "updated": "提现明细更新成功",
-            "completed": "已登记打款完成"
+            "completed": "已登记打款完成",
+            "failed": "已登记打款失败"
           },
           "validation": {
             "userRequired": "请输入用户"
@@ -5581,7 +5582,17 @@
             "warning": "回单号会写入提现账本；同一回单号不能用于两笔提现。",
             "confirm": "确认已打款"
           },
-          "receiptRequired": "请填写至少 4 位回单号"
+          "receiptRequired": "请填写至少 4 位回单号",
+          "fail": {
+            "action": "登记打款失败",
+            "title": "登记出款失败",
+            "description": "仅在确认银行/渠道已退回后登记。登记后该提现将变为失败，到账额与手续费会退回作者可提现余额。",
+            "reason": "失败原因",
+            "reasonPlaceholder": "如账户信息错误、银行退回、渠道拒绝",
+            "warning": "只登记已确认退回的提现；登记后不可改为已打款，需重新发起提现。",
+            "confirm": "确认登记失败"
+          },
+          "reasonRequired": "请填写至少 4 个字的失败原因"
         },
         "export": "导出",
         "flow": {

@@ -5293,7 +5293,8 @@
             "deleted": "Withdrawal detail deleted",
             "reviewed": "Review completed",
             "updated": "Withdrawal detail updated",
-            "completed": "Payout recorded"
+            "completed": "Payout recorded",
+            "failed": "Payout failure recorded"
           },
           "validation": {
             "userRequired": "Please enter user"
@@ -5307,7 +5308,17 @@
             "warning": "The receipt number is written to the withdrawal ledger; one receipt cannot be reused for two withdrawals.",
             "confirm": "Confirm paid"
           },
-          "receiptRequired": "Enter a receipt number of at least 4 characters"
+          "receiptRequired": "Enter a receipt number of at least 4 characters",
+          "fail": {
+            "action": "Mark as failed",
+            "title": "Record payout failure",
+            "description": "Only record after the bank/channel confirms the funds were returned. The withdrawal will be marked failed and the payout amount plus fee returned to the author available balance.",
+            "reason": "Failure reason",
+            "reasonPlaceholder": "e.g. invalid account, bank return, channel rejection",
+            "warning": "Only register a confirmed return. This cannot be changed to paid; the author must submit a new withdrawal.",
+            "confirm": "Confirm failure"
+          },
+          "reasonRequired": "Enter at least 4 characters"
         },
         "export": "Export",
         "flow": {
