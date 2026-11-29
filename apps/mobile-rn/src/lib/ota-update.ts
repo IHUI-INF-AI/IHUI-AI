@@ -143,6 +143,9 @@ async function runCheck(): Promise<OtaUpdateState> {
     }
     patch({ state: 'downloading', downloadProgress: 0, mandatory: isMandatory })
     await Updates.fetchUpdateAsync()
+    // fetch 命中本地缓存时可能在同一帧完成；下载结束后先留一拍「下载中 + 读条」，
+    // 否则卡片会从无到 ready 直接跳，用户只看到「立即重启」而没看到下载过程。
+    await new Promise<void>((resolve) => setTimeout(resolve, 300))
     // 就绪即复位 dismissed:这是新一轮更新,旧的一次性关闭不该继续压着它
     patch({ state: 'ready', dismissed: false, mandatory: isMandatory })
     return 'ready'
