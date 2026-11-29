@@ -22,9 +22,6 @@ export type AgentInfo = Pick<Agent, 'name'> & {
   avatar?: string
   /** 智能体封面(可选);存在时列表卡优先展示封面,与 web / RN 的封面优先口径一致 */
   cover?: string
-,
-  /** 封面图(社区页卡片优先展示,缺省回落 avatar) */
-  cover?: string
   category?: string
   useCount?: number
   /** @deprecated 使用 useCount 替代,兼容 agent.tsx 旧字段名 */

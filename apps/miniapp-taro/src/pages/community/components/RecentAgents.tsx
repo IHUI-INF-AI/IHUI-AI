@@ -16,11 +16,7 @@ import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
 import { rpx } from '@/utils/rpx'
-import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens'
-,
-import { taroType } from '@ihui/design-tokens'
-import { rnRadius } from '@ihui/design-tokens'
-import { taroType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, taroType } from '@ihui/design-tokens'
 import { resolveWebAssetUrl } from '@/utils/web-asset-url'
 import LineIcon from '@/components/LineIcon'
 

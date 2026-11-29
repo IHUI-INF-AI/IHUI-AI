@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 修正:清理合并重复的审批等待与 G4 审阅块 (5ea15dd6f)
 - 🐞 修正:清理合并残留的重复导入与样式键 (dfe7537b3)
 - 🐞 修正:修合并回流品牌残留与钱包缺键 (d5b22f445)
 - 🔧 その他:重生成四端路由与小程序离线语言包 (89e1a0cfc)
