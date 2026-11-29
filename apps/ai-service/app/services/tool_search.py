@@ -22,6 +22,9 @@ from pathlib import Path
 from typing import Any
 
 TOKEN_RE = re.compile(r"[a-z0-9_]+|[\u4e00-\u9fff]+")
+# 多工具请求的子意图切分：中文标点 + 高频顺承/并列连接词。宁可多切一刀，
+# 因为每个子意图各检索一次再由并集去重，切错只影响候选顺序，不会漏工具。
+SPLIT_RE = re.compile(r"[，。；、]|然后|接着|最后|同时|之后|还要|以及|再")
 DATA_DIR = Path(__file__).with_name("tool_search_data")
 
 # 常驻核心工具：高频、低歧义、且覆盖“读 / 写 / 跑 / 搜 / 看 / 交付”基本盘。
@@ -178,6 +181,12 @@ class ToolSearchHit:
         }
 
 
+def split_subqueries(query: str) -> list[str]:
+    """把一条多工具请求切成 2–4 个子意图；切不出时退回原句。"""
+    parts = [part.strip() for part in SPLIT_RE.split(str(query or "")) if len(part.strip()) >= 2]
+    return parts or [str(query or "").strip()]
+
+
 class ToolSearchIndex:
     """一个只读索引；线程安全由调用方保证（build_index 用锁）。"""
 
@@ -193,20 +202,43 @@ class ToolSearchIndex:
             }
         )
 
+    def _hit(self, name: str, score: float) -> ToolSearchHit:
+        tool = self.tools[name]
+        return ToolSearchHit(
+            name=name,
+            description=(getattr(tool, "description", "") or "")[:600],
+            input_schema=dict(getattr(tool, "input_schema", None) or {}),
+            score=score,
+        )
+
     def search(self, query: str, limit: int = 5) -> list[ToolSearchHit]:
         expanded = expand_query(query, self.synonyms)
-        hits: list[ToolSearchHit] = []
-        for name, score in self.bm25.rank(expanded)[: max(1, min(limit, 8))]:
-            tool = self.tools[name]
-            hits.append(
-                ToolSearchHit(
-                    name=name,
-                    description=(getattr(tool, "description", "") or "")[:600],
-                    input_schema=dict(getattr(tool, "input_schema", None) or {}),
-                    score=score,
-                )
-            )
-        return hits
+        return [self._hit(name, score) for name, score in self.bm25.rank(expanded)[: max(1, min(limit, 8))]]
+
+    def search_plan(
+        self,
+        query: str,
+        per_query: int = 5,
+        max_subqueries: int = 4,
+        limit: int = 15,
+    ) -> list[ToolSearchHit]:
+        """逐子意图检索后取并集：一个子意图只贡献前 per_query 个，按最佳名次排序。
+
+        这是把 `score_multitool.py` 的“每子意图各搜一次”路径产品化；不做 LLM 规划，
+        避免在没有强模型时把多工具请求压成一次检索。原句额外作为最后一段兜底，
+        防止连接词切分漏掉“把这件事也办了”这类隐含子意图。
+        """
+        segments = split_subqueries(query)[: max(1, min(max_subqueries, 4))]
+        if len(segments) > 1 and query.strip() not in segments:
+            segments.append(query.strip())
+        best: dict[str, tuple[int, float]] = {}
+        for segment in segments:
+            for rank, hit in enumerate(self.search(segment, per_query)):
+                previous = best.get(hit.name)
+                if previous is None or rank < previous[0] or (rank == previous[0] and hit.score > previous[1]):
+                    best[hit.name] = (rank, hit.score)
+        ordered = sorted(best.items(), key=lambda item: (item[1][0], -item[1][1]))
+        return [self._hit(name, score) for name, (_, score) in ordered[: max(1, min(limit, 15))]]
 
 
 _INDEX_LOCK = threading.Lock()

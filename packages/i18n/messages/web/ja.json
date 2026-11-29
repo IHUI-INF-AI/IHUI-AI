@@ -9361,6 +9361,30 @@
         "DELEGATE_REQUIRED": {
           "title": "ブラウザ側での実行が必要",
           "action": "Webチャットでこのツールを使用してください。ローカルからの直接呼び出しは拒否されます"
+        },
+        "MEMORY_DREAM_FAILED": {
+          "title": "記憶の統合に失敗しました",
+          "action": "しばらくしてから再試行してください"
+        },
+        "MEMORY_FORGET_FAILED": {
+          "title": "記憶の整理に失敗しました",
+          "action": "しばらくしてから再試行してください"
+        },
+        "MEMORY_PROCEDURAL_SAVE_FAILED": {
+          "title": "ツール使用記憶の保存に失敗しました",
+          "action": "しばらくしてから再試行してください"
+        },
+        "MEMORY_RECALL_FAILED": {
+          "title": "記憶の検索に失敗しました",
+          "action": "しばらくしてから再試行してください"
+        },
+        "MEMORY_SAVE_FAILED": {
+          "title": "記憶の保存に失敗しました",
+          "action": "しばらくしてから再試行してください"
+        },
+        "MEMORY_TOPICS_FAILED": {
+          "title": "記憶テーマの生成に失敗しました",
+          "action": "しばらくしてから再試行してください"
         }
       },
       "worktree": {
@@ -29833,10 +29857,6 @@
   "tradeHub": {
     "title": "取引",
     "subtitle": "収益・注文・決済・会員ポイント"
-  },
-  "personalHub": {
-    "title": "マイページ",
-    "subtitle": "アカウント・お気に入り・学習・サブスクリプション"
   },
   "developerHub": {
     "title": "開発者",
