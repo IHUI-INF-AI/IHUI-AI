@@ -31,6 +31,9 @@ const { apiMocks, onCloseMock, navigateMock } = vi.hoisted(() => ({
 
 vi.mock('@ihui/api-client', () => ({
   fetchApi: apiMocks.fetchApi,
+  getSearchHistoryRows: vi.fn(async () => ({ success: false })),
+  recordSearchHistory: vi.fn(async () => ({ success: true })),
+  clearSearchHistoryAll: vi.fn(async () => ({ success: true })),
 }))
 
 vi.mock('@react-navigation/native', () => ({

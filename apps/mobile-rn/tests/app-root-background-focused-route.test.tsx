@@ -87,6 +87,7 @@ vi.mock('../src/context/ThemeContext', () => ({
 }))
 vi.mock('../src/context/AuthContext', () => ({
   AuthProvider: ({ children }: { children: unknown }) => children,
+  useAuth: () => ({ token: null, ready: false, user: null }),
 }))
 vi.mock('../src/i18n', () => ({
   t: (key: string) => key,

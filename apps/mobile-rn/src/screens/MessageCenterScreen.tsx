@@ -11,6 +11,7 @@ import {
   deleteConversation,
   deleteNotification,
   fetchApi,
+  listConversations,
   markNotificationRead,
   setConversationPinned,
 } from '@ihui/api-client'
@@ -165,9 +166,9 @@ export function MessageCenterScreen() {
     try {
       const [msgRes, convRes] = await Promise.all([
         noteUrl ? fetchApi<MessagePage>(noteUrl) : Promise.resolve(null),
-        fetchApi<{ list: ConversationListRow[] }>(
-          `/api/messages/list?page=1&pageSize=${PAGE_SIZE}`,
-        ),
+        // 会话列表走会话域接口 /api/chat/conversations:消息中心点条目要进 Chat,
+        // 与私信列表不是同一张表;分页/置顶标记都由会话接口原生返回。
+        listConversations({ page: 1, pageSize: PAGE_SIZE }),
       ])
       if (noteUrl) {
         if (!msgRes || !msgRes.success) throw new Error()
@@ -178,11 +179,9 @@ export function MessageCenterScreen() {
         setTotal(0)
       }
       setPage(1)
-      // 会话列表与 Web /messages/private-letter 同源:GET /api/messages/list
+      // 消息中心的会话属于 Chat 域;私信列表是另一张表,不能拿来做 Chat 入口。
       if (convRes.success && convRes.data) {
-        const convList: ConversationListRow[] = Array.isArray(convRes.data.list)
-          ? convRes.data.list
-          : []
+        const convList = (convRes.data.conversations ?? []) as unknown as ConversationListRow[]
         setConversations(
           convList.map((c) => ({
             id: c.id,
