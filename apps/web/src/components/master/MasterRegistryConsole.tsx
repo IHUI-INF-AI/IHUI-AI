@@ -29,7 +29,7 @@ import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsP
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
-import { hasHan, isTestDefinition } from './master-utils'
+import { hasHan, isTestDefinition, stripInternalIds } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 interface DefinitionView {
@@ -201,7 +201,7 @@ function ApprovalConfirmDialog({
 
   if (!open) return null
   const details = impactDetails(approval?.impactSnapshot)
-  const reason = approval?.reason?.trim()
+  const reason = stripInternalIds(approval?.reason?.trim() ?? '')
 
   return (
     <div
@@ -1105,7 +1105,7 @@ export function MasterRegistryConsole({
                             </p>
                             {item.reason && (
                               <p className="mt-0.5 truncate text-[11px] text-[#b3aa9d]">
-                                原因：{item.reason}
+                                原因：{stripInternalIds(item.reason)}
                               </p>
                             )}
                           </div>

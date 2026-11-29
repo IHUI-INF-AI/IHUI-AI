@@ -939,7 +939,7 @@ function RunDetailDialog({
 
         {run.errorMessage && (
           <div className="mt-3 rounded-md border border-[#f0d8d3] bg-[#fbf4f2] px-3 py-2 text-[12px] leading-5 text-[#a2483b]">
-            {run.errorMessage}
+            {stripInternalIds(run.errorMessage)}
           </div>
         )}
 
@@ -1053,7 +1053,9 @@ function AgentRunRow({
               run.mode && <span>· {modeLabel(run.mode)}</span>
             )}
             {run.artifactCount > 0 && <span>· {run.artifactCount} 个产物</span>}
-            {run.errorMessage && <span className="text-[#a2483b]">· {run.errorMessage}</span>}
+            {run.errorMessage && (
+              <span className="text-[#a2483b]">· {stripInternalIds(run.errorMessage)}</span>
+            )}
             <span className="truncate text-[#b3aa9d]" title={run.id}>
               · 编号 {run.id.slice(0, 8)}
             </span>
