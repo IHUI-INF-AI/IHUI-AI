@@ -25,7 +25,7 @@ import RSSParser from 'rss-parser'
 import * as cheerio from 'cheerio'
 import { parquetReadObjects } from 'hyparquet'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
-import { and, eq, gte, inArray, notInArray, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, sql } from 'drizzle-orm'
 import {
   aiWorldCategories,
   aiWorldItems,
@@ -898,12 +898,16 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
 
   const dedupKey = dedupKeyOf(item.kind, item.title)
 
-  // 先按唯一键(kind + sourceUrl)查已存在条目:命中则走更新(保持信息新鲜);
-  // 未命中且标题已在本轮/近期出现过,则视为跨源转载,去重跳过。
+  // 应用/工具以 source 为目录身份(旧库同 source 可能绑定过官网 URL,改绑 GitHub 后
+  // 不能因为 sourceUrl 变化再插一条);资讯/论文/项目仍按 kind + sourceUrl 去重。
+  const identity =
+    item.kind === 'app' || item.kind === 'tool'
+      ? and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.source, item.source))
+      : and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.sourceUrl, item.sourceUrl))
   const existing = await db
     .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
     .from(aiWorldItems)
-    .where(and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.sourceUrl, item.sourceUrl)))
+    .where(identity)
     .limit(1)
 
   if (dedupKey && seenTitlesInRound.has(dedupKey) && existing.length === 0) return 'skipped'
@@ -942,6 +946,8 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
         summary: payload.summary,
         content: payload.content,
         url: payload.url,
+        source: payload.source,
+        sourceUrl: payload.sourceUrl,
         coverImage: payload.coverImage,
         categoryId: payload.categoryId,
         publishedAt: payload.publishedAt,
@@ -1167,40 +1173,38 @@ export async function pruneAiWorldStaleData(): Promise<{
   hiddenNews: number
 }> {
   const now = new Date()
-  const appSources = AI_APPS.map((entry) => entry.source)
-  const toolSources = AI_TOOLS.map((entry) => entry.source)
+  const normalizeUrl = (value: string): string => value.trim().replace(/\/+$/, '').toLowerCase()
 
-  const retiredApps = appSources.length
-    ? (
-        await db
-          .update(aiWorldItems)
-          .set({ status: 0, updatedAt: now })
-          .where(
-            and(
-              eq(aiWorldItems.kind, 'app'),
-              eq(aiWorldItems.status, 1),
-              notInArray(aiWorldItems.source, appSources),
-            ),
-          )
-          .returning({ id: aiWorldItems.id })
-      ).length
-    : 0
+  // 目录身份是 source:同 source 的旧官网行与新 GitHub 行不能同时在线。
+  // 只按 source 是否在目录里清理,会漏掉「source 相同、URL 已换代」的重复行。
+  async function retireStaleCatalogRows(
+    kind: 'app' | 'tool',
+    entries: readonly AiWorldCatalogEntry[],
+  ): Promise<number> {
+    const canonical = new Map(entries.map((entry) => [entry.source, normalizeUrl(entry.url)]))
+    const rows = await db
+      .select({ id: aiWorldItems.id, source: aiWorldItems.source, sourceUrl: aiWorldItems.sourceUrl })
+      .from(aiWorldItems)
+      .where(and(eq(aiWorldItems.kind, kind), eq(aiWorldItems.status, 1)))
 
-  const retiredTools = toolSources.length
-    ? (
-        await db
-          .update(aiWorldItems)
-          .set({ status: 0, updatedAt: now })
-          .where(
-            and(
-              eq(aiWorldItems.kind, 'tool'),
-              eq(aiWorldItems.status, 1),
-              notInArray(aiWorldItems.source, toolSources),
-            ),
-          )
-          .returning({ id: aiWorldItems.id })
-      ).length
-    : 0
+    const staleIds = rows
+      .filter((row) => {
+        const expected = canonical.get(row.source)
+        return !expected || normalizeUrl(row.sourceUrl ?? '') !== expected
+      })
+      .map((row) => row.id)
+
+    if (staleIds.length > 0) {
+      await db
+        .update(aiWorldItems)
+        .set({ status: 0, updatedAt: now })
+        .where(inArray(aiWorldItems.id, staleIds))
+    }
+    return staleIds.length
+  }
+
+  const retiredApps = await retireStaleCatalogRows('app', AI_APPS)
+  const retiredTools = await retireStaleCatalogRows('tool', AI_TOOLS)
 
   const newsRows = await db
     .select({
