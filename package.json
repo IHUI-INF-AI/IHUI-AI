@@ -9,7 +9,7 @@
   },
   "scripts": {
     "repo:size": "node scripts/report-repo-size.mjs",
-    "postinstall": "node scripts/fix-expo-metro-junction.mjs && node scripts/lib/patch-lint-staged-stdio.mjs --soft && node scripts/sync-app-version.mjs && node scripts/sync-mobile-app-json-version.mjs && node scripts/install-git-hooks.mjs --silent && node scripts/workspace-anchor.mjs --install --quiet",
+    "postinstall": "node scripts/fix-expo-metro-junction.mjs && node scripts/lib/patch-lint-staged-stdio.mjs --soft && node scripts/sync-app-version.mjs && node scripts/sync-mobile-app-json-version.mjs && node scripts/install-git-hooks.mjs --silent && node scripts/workspace-anchor.mjs --install --quiet && node scripts/mobile/patch-rn-gradle-toolchain.mjs",
     "version:sync": "node scripts/sync-app-version.mjs",
     "version:check": "node scripts/sync-app-version.mjs --check",
     "dev": "turbo run dev",
