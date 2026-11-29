@@ -199,9 +199,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
             style={styles.actionBtn}
             pressedStyle={styles.actionBtnPressed}
             accessibilityRole="button"
-            accessibilityLabel={t('appUpdate.action')}
+            accessibilityLabel={t('appUpdate.restartNow')}
           >
-            <Text style={styles.actionText}>{t('appUpdate.action')}</Text>
+            <Text style={styles.actionText}>{t('appUpdate.restartNow')}</Text>
           </Tappable>
         </View>
       </View>
@@ -271,9 +271,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
             style={styles.actionBtn}
             pressedStyle={styles.actionBtnPressed}
             accessibilityRole="button"
-            accessibilityLabel={t('appUpdate.action')}
+            accessibilityLabel={t('appUpdate.restartNow')}
           >
-            <Text style={styles.actionText}>{t('appUpdate.action')}</Text>
+            <Text style={styles.actionText}>{t('appUpdate.restartNow')}</Text>
           </Tappable>
         )}
       </View>
@@ -312,7 +312,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brandAccent.light,
   },
   titleWrap: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing['2xs'] },
-  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  title: {
+    color: tokens.text.primary,
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   body: { color: tokens.text.secondary, fontSize: rnType.label.size },
   // 关闭钮:独立圆角块(原来只有一枚 18px 的 X,可点面太小也不成块)
   closeBtn: {
@@ -386,7 +390,11 @@ const styles = StyleSheet.create({
     // 投影:重启遮罩上的提示卡 → 档位 lg
     ...ELEVATION_STEPS.lg,
   },
-  applyingText: { color: tokens.text.primary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
+  applyingText: {
+    color: tokens.text.primary,
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
   // 强制更新全屏阻塞(服务端 mandatory 开关驱动):盖满窗口、无关闭钮、[更新] 是唯一出口
   mandatoryOverlay: {
     position: 'absolute',
