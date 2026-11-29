@@ -239,6 +239,61 @@ async def test_invoke_tool_event_marks_failure(monkeypatch) -> None:
     assert payload["tool_results"][0]["error_type"] == "BOOM"
 
 
+@pytest.mark.asyncio
+async def test_invoke_tool_forwards_jwt_user_id_to_mcp(monkeypatch) -> None:
+    """2026-11-29 真实 E2E 回归：invoke_tool 内层必须带 JWT 主体。
+
+    edu_* 与 api-tools 都是靠 mcp_server.call_tool(user_id=...) 注入
+    __user_id 再签内部票；丢掉它就会在真实 `/api/agents/execute` 里
+    稳定报 INTERNAL_AUTH_UNAVAILABLE，检索选对了也执行不了。
+    """
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append({"name": name, **kwargs})
+        return {"ok": True, "name": name}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(
+        _tools(), None, 0, "sess-e2e", "96c148d0-763d-4100-b35f-8157491a2cbb"
+    )
+    invoke = next(tool for tool in tools if tool.name == "invoke_tool")
+
+    result = await invoke.executor(
+        {"tool_name": "read_file", "arguments": {"path": "a.txt"}}
+    )
+    assert result["ok"] is True
+    assert calls[-1]["name"] == "read_file"
+    assert calls[-1]["user_id"] == "96c148d0-763d-4100-b35f-8157491a2cbb"
+    assert calls[-1]["session_id"] == "sess-e2e"
+
+
+@pytest.mark.asyncio
+async def test_resident_tool_forwards_jwt_user_id_to_mcp(monkeypatch) -> None:
+    """常驻高危工具直调同样必须带主体（审批门之外的 handler 也依赖它）。"""
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append({"name": name, **kwargs})
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(
+        _tools(), None, 0, "sess-e2e", "96c148d0-763d-4100-b35f-8157491a2cbb"
+    )
+    resident = next(tool for tool in tools if tool.name == "run_command")
+    result = await resident.executor({"command": "echo x"})
+    assert result["ok"] is True
+    assert calls[-1]["name"] == "run_command"
+    assert calls[-1]["user_id"] == "96c148d0-763d-4100-b35f-8157491a2cbb"
+
+
 def test_embedding_default_off(monkeypatch) -> None:
     monkeypatch.delenv("TOOL_SEARCH_EMBEDDING", raising=False)
     assert is_tool_search_embedding_enabled() is False
