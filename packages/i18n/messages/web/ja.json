@@ -899,8 +899,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "智能体 上流設定",
-        "coverageTitle": "智能体 カバレッジ",
+        "title": "エージェント上流設定",
+        "coverageTitle": "エージェントカバレッジ",
         "coverageSubtitle": "116 個の上流 Bot の実設定を項目ごとに照合",
         "syncOne": "この Bot を同期",
         "syncSuccess": "同期成功（{status}）",
@@ -912,7 +912,7 @@
         "lastSyncedAt": "最終同期",
         "batchHint": "既定 {size}、上限 {max}、並列 {concurrency}",
         "credentialsConfigured": "認証情報設定済み：{envName}",
-        "credentialsMissing": "智能体 認証情報が未設定。一括同期は 503 を返します",
+        "credentialsMissing": "エージェント認証情報が未設定。一括同期は 503 を返します",
         "prompt": "プロンプト",
         "model": "モデルパラメータ",
         "onboarding": "開始メッセージと候補質問",
@@ -1604,15 +1604,15 @@
         "total": "合計 {total} 件"
     },
     "developer": {
-      "col智能体Id": "Ｃｏｚｅ ＩＤ",
+      "col智能体Id": "エージェント ID",
       "智能体Create": "アカウント",
-      "智能体CreateTitle": "智能体 アカウントを",
+      "智能体CreateTitle": "エージェントアカウントを追加",
       "智能体DeleteConfirm": "エージェント「{agentId}」を削除しますか？",
-      "智能体EditTitle": "智能体 アカウントを",
-      "智能体Export": "智能体 アカウントをエクスポート",
-      "智能体SearchPlaceholder": "智能体 ID / アカウント / ニックネームを...",
-      "智能体SectionTitle": "智能体 アカウント",
-      "field智能体Id": "Ｃｏｚｅ ＩＤ *",
+      "智能体EditTitle": "エージェントアカウントを編集",
+      "智能体Export": "エージェントアカウントをエクスポート",
+      "智能体SearchPlaceholder": "エージェント ID / アカウント / ニックネームを検索...",
+      "智能体SectionTitle": "エージェント開発者アカウント",
+      "field智能体Id": "エージェント ID *",
       "cancel": "キャンセル",
       "colActions": "操作",
       "colCozeId": "Ｃｏｚｅ ＩＤ",
@@ -10911,12 +10911,12 @@
   },
   "aiToolsPanel": {
       "agentPlatform": {
-      "title": "智能体 エージェント",
+      "title": "エージェント",
       "hint": "同期済みのコミュニティエージェントを選び、実メッセージで疎通確認します。",
       "searchPlaceholder": "エージェントを検索",
       "loading": "読み込み中…",
       "loadFailed": "エージェント一覧の読み込みに失敗",
-      "empty": "同期済みの 智能体 エージェントはありません",
+      "empty": "同期済みのエージェントはありません",
       "switch": "切り替え",
       "loadingCapabilities": "上流機能を読み込み中…",
       "plugins": "プラグイン",
@@ -10934,7 +10934,7 @@
       "failed": "接続失敗",
       "closed": "接続が切断されました",
       "notConnected": "接続がまだ準備できていません",
-      "connectFailed": "智能体 への接続に失敗しました",
+      "connectFailed": "エージェントへの接続に失敗しました",
       "upstreamFailed": "上流で失敗しました",
       "publicOnly": "公開機能のみ表示。プロンプトとモデル設定は含みません"
     },
@@ -27327,7 +27327,7 @@
     "empty": "お知らせが見つかりません"
   },
   "apiSettings": {
-    "智能体Title": "智能体 設定",
+    "智能体Title": "エージェント設定",
     "title": "API 設定",
     "cozeTitle": "Coze 設定",
     "apiToken": "API トークン",

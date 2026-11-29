@@ -1142,8 +1142,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "智能体 上游設定",
-        "coverageTitle": "智能体 覆蓋率",
+        "title": "智能體上游設定",
+        "coverageTitle": "智能體覆蓋率",
         "coverageSubtitle": "逐欄位核對 116 個上游 Bot 的真實設定同步情況",
         "syncOne": "同步此 Bot",
         "syncSuccess": "同步成功（{status}）",
@@ -1155,7 +1155,7 @@
         "lastSyncedAt": "最近同步",
         "batchHint": "單批預設 {size}，上限 {max}，並發 {concurrency}",
         "credentialsConfigured": "憑據已設定：{envName}",
-        "credentialsMissing": "未設定 智能体 憑據，批次同步會回傳 503",
+        "credentialsMissing": "未設定智能體憑據，批次同步會回傳 503",
         "prompt": "提示詞",
         "model": "模型參數",
         "onboarding": "開場白與建議問題",
@@ -1847,15 +1847,15 @@
       "total": "共 {total} 條"
     },
     "developer": {
-      "col智能体Id": "智能体 ID",
+      "col智能体Id": "智能體 ID",
       "智能体Create": "新增賬號",
-      "智能体CreateTitle": "新增 智能体 賬號",
-      "智能体DeleteConfirm": "確認刪除賬號 \"{智能体Id}\" ?",
-      "智能体EditTitle": "編輯 智能体 賬號",
-      "智能体Export": "導出 智能体 賬號",
-      "智能体SearchPlaceholder": "搜索 智能体 ID / 賬號 / 暱稱...",
-      "智能体SectionTitle": "智能体 開發者賬號",
-      "field智能体Id": "智能体 ID *",
+      "智能体CreateTitle": "新增智能體賬號",
+      "智能体DeleteConfirm": "確認刪除賬號「{agentId}」？",
+      "智能体EditTitle": "編輯智能體賬號",
+      "智能体Export": "導出智能體賬號",
+      "智能体SearchPlaceholder": "搜索智能體 ID / 賬號 / 暱稱...",
+      "智能体SectionTitle": "智能體開發者賬號",
+      "field智能体Id": "智能體 ID *",
       "cancel": "取消",
       "colActions": "操作",
       "colCozeId": "Coze ID",
@@ -10880,12 +10880,12 @@
   },
   "aiToolsPanel": {
       "agentPlatform": {
-      "title": "智能体 智能體",
+      "title": "智能體",
       "hint": "選一個已同步的社群智能體，直接發訊息聯調。",
       "searchPlaceholder": "搜尋智能體",
       "loading": "載入中…",
       "loadFailed": "智能體列表載入失敗",
-      "empty": "暫無已同步的 智能体 智能體",
+      "empty": "暫無已同步的智能體",
       "switch": "切換",
       "loadingCapabilities": "讀取上游能力…",
       "plugins": "外掛",
@@ -10903,7 +10903,7 @@
       "failed": "連線失敗",
       "closed": "連線已中斷",
       "notConnected": "連線尚未就緒，請稍後重試",
-      "connectFailed": "連線 智能体 失敗",
+      "connectFailed": "連線智能體失敗",
       "upstreamFailed": "上游回傳失敗",
       "publicOnly": "僅顯示公開能力，不含提示詞與模型參數"
     },
@@ -27604,7 +27604,7 @@
     "empty": "公告不存在"
   },
   "apiSettings": {
-    "智能体Title": "智能体 設定",
+    "智能体Title": "智能體設定",
     "title": "API 設定",
     "cozeTitle": "Coze 設定",
     "apiToken": "API Token",

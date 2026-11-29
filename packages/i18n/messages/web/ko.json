@@ -899,8 +899,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "智能体 업스트림 설정",
-        "coverageTitle": "智能体 커버리지",
+        "title": "에이전트 업스트림 설정",
+        "coverageTitle": "에이전트 커버리지",
         "coverageSubtitle": "116개 업스트림 Bot의 실제 설정을 필드별로 점검",
         "syncOne": "이 Bot 동기화",
         "syncSuccess": "동기화 완료({status})",
@@ -912,7 +912,7 @@
         "lastSyncedAt": "최근 동기화",
         "batchHint": "기본 {size}, 최대 {max}, 동시 {concurrency}",
         "credentialsConfigured": "자격 증명 설정됨: {envName}",
-        "credentialsMissing": "智能体 자격 증명 없음. 배치 동기화는 503을 반환합니다",
+        "credentialsMissing": "에이전트 자격 증명이 없습니다. 배치 동기화는 503을 반환합니다",
         "prompt": "프롬프트",
         "model": "모델 파라미터",
         "onboarding": "오프닝과 추천 질문",
@@ -1604,15 +1604,15 @@
       "total": "총 {total}건"
     },
     "developer": {
-      "col智能体Id": "코즈 ＩＤ",
+      "col智能体Id": "에이전트 ID",
       "智能体Create": "계정 추가",
-      "智能体CreateTitle": "智能体 계정 추가",
-      "智能体DeleteConfirm": "계정 \"{智能体Id}\" 삭제 확인 ?",
-      "智能体EditTitle": "智能体 계정 편집",
-      "智能体Export": "智能体 계정 내보내기",
-      "智能体SearchPlaceholder": "智能体 ID / 계정 / 닉네임 검색...",
-      "智能体SectionTitle": "智能体 개발자 계정",
-      "field智能体Id": "코즈 ＩＤ *",
+      "智能体CreateTitle": "에이전트 계정 추가",
+      "智能体DeleteConfirm": "계정 \"{agentId}\"을(를) 삭제할까요?",
+      "智能体EditTitle": "에이전트 계정 편집",
+      "智能体Export": "에이전트 계정 내보내기",
+      "智能体SearchPlaceholder": "에이전트 ID / 계정 / 닉네임 검색...",
+      "智能体SectionTitle": "에이전트 개발자 계정",
+      "field智能体Id": "에이전트 ID *",
       "cancel": "취소",
       "colActions": "작업",
       "colCozeId": "코즈 ＩＤ",
@@ -10911,12 +10911,12 @@
   },
   "aiToolsPanel": {
       "agentPlatform": {
-      "title": "智能体 에이전트",
+      "title": "에이전트",
       "hint": "동기화된 커뮤니티 에이전트를 선택해 실제 메시지로 연결을 확인합니다.",
       "searchPlaceholder": "에이전트 검색",
       "loading": "불러오는 중…",
       "loadFailed": "에이전트 목록을 불러오지 못했습니다",
-      "empty": "동기화된 智能体 에이전트가 없습니다",
+      "empty": "동기화된 에이전트가 없습니다",
       "switch": "전환",
       "loadingCapabilities": "업스트림 기능 불러오는 중…",
       "plugins": "플러그인",
@@ -10934,7 +10934,7 @@
       "failed": "연결 실패",
       "closed": "연결이 끊어졌습니다",
       "notConnected": "연결이 아직 준비되지 않았습니다",
-      "connectFailed": "智能体 연결 실패",
+      "connectFailed": "에이전트 연결 실패",
       "upstreamFailed": "업스트림 실패",
       "publicOnly": "공개 기능만 표시하며 프롬프트와 모델 설정은 제외됩니다"
     },
@@ -27327,7 +27327,7 @@
     "empty": "공지사항을 찾을 수 없습니다"
   },
   "apiSettings": {
-    "智能体Title": "智能体 설정",
+    "智能体Title": "에이전트 설정",
     "title": "API 설정",
     "cozeTitle": "Coze 설정",
     "apiToken": "API 토큰",

@@ -868,8 +868,8 @@
     },
     "agents": {
       "agentPlatform": {
-        "title": "智能体 upstream config",
-        "coverageTitle": "智能体 coverage",
+        "title": "Agent upstream config",
+        "coverageTitle": "Agent coverage",
         "coverageSubtitle": "Field-by-field audit of the real upstream config for 116 bots",
         "syncOne": "Sync this bot",
         "syncSuccess": "Synced ({status})",
@@ -881,7 +881,7 @@
         "lastSyncedAt": "Last synced",
         "batchHint": "Default batch {size}, max {max}, concurrency {concurrency}",
         "credentialsConfigured": "Credential configured: {envName}",
-        "credentialsMissing": "No 智能体 credential; batch sync returns 503",
+        "credentialsMissing": "No agent credential configured; batch sync returns 503",
         "prompt": "Prompt",
         "model": "Model parameters",
         "onboarding": "Prologue & suggested questions",
@@ -1573,15 +1573,15 @@
       "total": "Total {total}"
     },
     "developer": {
-      "col智能体Id": "智能体 ID",
+      "col智能体Id": "Agent ID",
       "智能体Create": "Add Account",
-      "智能体CreateTitle": "Add 智能体 Account",
-      "智能体DeleteConfirm": "Delete account \"{智能体Id}\" ?",
-      "智能体EditTitle": "Edit 智能体 Account",
-      "智能体Export": "Export 智能体 Accounts",
-      "智能体SearchPlaceholder": "Search 智能体 ID / Account / Nickname...",
-      "智能体SectionTitle": "智能体 Developer Accounts",
-      "field智能体Id": "智能体 ID *",
+      "智能体CreateTitle": "Add agent account",
+      "智能体DeleteConfirm": "Delete account \"{agentId}\"?",
+      "智能体EditTitle": "Edit agent account",
+      "智能体Export": "Export agent accounts",
+      "智能体SearchPlaceholder": "Search agent ID / account / nickname...",
+      "智能体SectionTitle": "Agent developer accounts",
+      "field智能体Id": "Agent ID *",
       "cancel": "Cancel",
       "colActions": "Actions",
       "colCozeId": "Coze ID",
@@ -10880,12 +10880,12 @@
   },
   "aiToolsPanel": {
       "agentPlatform": {
-      "title": "智能体 agents",
+      "title": "Agents",
       "hint": "Pick a synced community agent and test it with a real message.",
       "searchPlaceholder": "Search agents",
       "loading": "Loading…",
       "loadFailed": "Failed to load agents",
-      "empty": "No synced 智能体 agents",
+      "empty": "No synced agents yet",
       "switch": "Switch",
       "loadingCapabilities": "Loading upstream capabilities…",
       "plugins": "Plugins",
@@ -10903,7 +10903,7 @@
       "failed": "Connection failed",
       "closed": "Disconnected",
       "notConnected": "Connection is not ready yet",
-      "connectFailed": "Failed to connect to 智能体",
+      "connectFailed": "Failed to connect to agents",
       "upstreamFailed": "Upstream failed",
       "publicOnly": "Public capabilities only; prompt and model parameters are hidden"
     },
@@ -27453,7 +27453,7 @@
     "empty": "Announcement not found"
   },
   "apiSettings": {
-    "智能体Title": "智能体 Configuration",
+    "智能体Title": "Agent configuration",
     "title": "API Settings",
     "cozeTitle": "Coze Configuration",
     "apiToken": "API Token",
