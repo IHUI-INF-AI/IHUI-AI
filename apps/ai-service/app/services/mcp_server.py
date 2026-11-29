@@ -6332,6 +6332,77 @@ async def _tool_generate_test(arguments: dict[str, Any]) -> dict[str, Any]:
     return base
 
 
+def _rg_files_with_matches(
+    root: Path,
+    query: str,
+    *,
+    ignored_dirs: set[str],
+    ignored_exts: set[str],
+) -> list[str] | None:
+    """用 ripgrep 找出**含 query 的文件名**,拿不到 rg 时返回 None。
+
+    为什么必须补这条快路:旧实现虽然用 rg 枚举文件,但内容匹配仍是 Python
+    逐文件 `open().read()`;真仓 `C:\\IHUI-AI` 有 2 万多个可读文件,一次
+    `file_search(query=tool_search)` 会超过 120 秒,直接把 `invoke_tool` 的
+    60 秒预算打穿。rg 在同一个仓库里是亚秒级,且支持 `--files-with-matches`
+    只回文件名,后续只读命中的少量文件拿行号与预览。
+
+    返回 `None` 表示 rg 不可用或参数错误,调用方走原来的 Python 通道;
+    返回 `[]` 表示 rg 正常跑完且确实没有命中 —— 两者不能混为一谈。
+    """
+    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
+
+    import subprocess
+
+    if rg_is_disabled_by_env():
+        return None
+    binary = resolve_rg_binary()
+    if not binary.path:
+        return None
+    args = [
+        binary.path,
+        "--files-with-matches",
+        "--hidden",
+        # 不加 --no-ignore:全仓强制扫描 .gitignore 之外的内容会把本地缓存、
+        # 构建产物一起扫进来,实测 100 秒以上;遵循 .gitignore 后约 1.7 秒。
+        "--fixed-strings",
+        "--ignore-case",
+        "--max-count",
+        "1",
+        "--max-filesize",
+        "2M",
+    ]
+    for directory in sorted(ignored_dirs):
+        args.extend(["-g", f"!{directory}/"])
+    for ext in sorted(ignored_exts):
+        args.extend(["-g", f"!*{ext}"])
+    args.extend(["--", query, "."])
+    try:
+        completed = subprocess.run(
+            args,
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    # rg: 0=有命中,1=无命中,2=参数/IO 错误。
+    # 错误码 2 但 stdout 有内容,说明只是部分文件被锁读不到;此时仍返回已找到的
+    # 文件,不能因为一个缓存锁文件就回落到 120 秒的 Python 全量读取。
+    if completed.returncode == 2 and not completed.stdout.strip():
+        return None
+    if completed.returncode not in (0, 1, 2):
+        return None
+    return [
+        line.strip().replace("\\", "/")
+        for line in completed.stdout.splitlines()
+        if line.strip()
+    ]
+
+
 async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     """file_search: 搜索文件内容(真实文件系统搜索)。
 
@@ -6351,10 +6422,12 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     max_results = int(arguments.get("max_results", 50))
     fuzzy = bool(arguments.get("fuzzy", False))
 
-    # 忽略目录(常见依赖/构建/缓存)
+    # 忽略目录(常见依赖/构建/缓存;.DevEnv 是本地运行缓存,里面还有浏览器
+    # GPUCache 的锁文件,扫描它会拖到 80 秒以上并触发 rg 的 IO 错误)
     _IGNORED_DIRS = {
         "node_modules", ".git", "__pycache__", ".venv", "venv",
         "dist", "build", ".next", ".turbo", ".cache", "coverage",
+        ".DevEnv", ".worktrees",
     }
     # 忽略二进制/大文件扩展名
     _IGNORED_EXTS = {
@@ -6434,15 +6507,8 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
             }
         path = resolved_path
 
-        # V3 #75:两处遍历收成一个出口(原先各写一遍 os.walk = 同一个工具两份实现)。
-        # 扩展名沿用本工具的**黑名单**语义(跳二进制),所以给枚举层传 suffixes=None ——
-        # 把 file_search 当"只要代码"的白名单来用会静默缩小结果集,那是改行为不是提速。
-        from .rg_fallback_parity import enumerate_code_files
-
-        _rel_all, _enum_prov = enumerate_code_files(root, ignored_dirs=_IGNORED_DIRS, suffixes=None)
-        searchable = [
-            rp for rp in _rel_all if os.path.splitext(rp)[1].lower() not in _IGNORED_EXTS
-        ]
+        # 内容检索先走 rg 快路;只有文件名/模糊检索或 rg 不可用时,才回落到
+        # 下面的完整枚举 + Python 逐文件读取。
 
         # `.cursorignore` 命中 = AI 不许读:文件名/目录名仍可见(fuzzy 档不剪),
         # 但**按内容回读**的那条路必须在 open() 之前剪掉,否则 preview 会把内容带出去。
@@ -6454,6 +6520,111 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
             )
         )
         _access_guard = AccessGuard(_access_roots)
+
+        # 内容检索快路:rg 只负责找出含 query 的文件,随后只读命中的少量文件
+        # 取行号和预览。旧 Python 逐文件 read() 在 2 万+ 文件仓库里会超过 120s,
+        # 直接打穿 invoke_tool 的 60s 预算;rg 不可用时静默回落旧通道。
+        query_lower = query.lower() if query else None
+        if query_lower and not fuzzy:
+            rg_files = _rg_files_with_matches(
+                root,
+                query,
+                ignored_dirs=_IGNORED_DIRS,
+                ignored_exts=_IGNORED_EXTS,
+            )
+            logger.info(
+                "[file-search] rg fast path query=%r candidates=%s",
+                query,
+                "fallback" if rg_files is None else len(rg_files),
+            )
+            if rg_files is not None:
+                rg_matches: list[dict[str, Any]] = []
+                rg_unread = 0
+                rg_denied = 0
+                for rel_path in rg_files:
+                    if len(rg_matches) >= max_results:
+                        break
+                    rel_path = rel_path.replace("\\", "/")
+                    if rel_path.startswith("./"):
+                        rel_path = rel_path[2:]
+                    fname = rel_path.rsplit("/", 1)[-1]
+                    if not fnmatch.fnmatch(fname, pattern):
+                        continue
+                    if os.path.splitext(fname)[1].lower() in _IGNORED_EXTS:
+                        continue
+                    fpath = os.path.join(str(root), *rel_path.split("/"))
+                    if _access_guard.denial_for_resolved(fpath) is not None:
+                        rg_denied += 1
+                        continue
+                    try:
+                        if os.path.getsize(fpath) > _MAX_SEARCH_FILE_BYTES:
+                            continue
+                        with open(fpath, encoding="utf-8", errors="ignore") as handle:
+                            content = handle.read()
+                    except OSError:
+                        rg_unread += 1
+                        continue
+                    if query_lower not in content.lower():
+                        continue
+                    lines = content.splitlines()
+                    line_numbers = [
+                        i + 1 for i, line_text in enumerate(lines)
+                        if query_lower in line_text.lower()
+                    ]
+                    preview = ""
+                    if line_numbers:
+                        first = line_numbers[0]
+                        start = max(0, first - 2)
+                        end = min(len(lines), first + 1)
+                        preview = "\n".join(
+                            f"{start + j + 1}: {lines[start + j]}"
+                            for j in range(end - start)
+                        )
+                    rg_matches.append({
+                        "path": rel_path,
+                        "file": fname,
+                        "line_numbers": line_numbers[:10],
+                        "preview": preview[:500],
+                    })
+                rg_message = (
+                    f"在 {path} 下找到 {len(rg_matches)} 个匹配文件"
+                    + ("(已截断)" if len(rg_files) > len(rg_matches) else "")
+                )
+                if rg_denied:
+                    rg_message += (
+                        f";{rg_denied} 个文件被 .cursorignore 跳过"
+                        "(命中即不读内容)"
+                    )
+                if rg_unread:
+                    rg_message += f";有 {rg_unread} 个命中文件读不到"
+                if not rg_matches:
+                    rg_message += (
+                        ";建议:①放宽 pattern(如 '*.py' 或 '*');"
+                        "②改用 fuzzy=true 做文件名模糊搜索;"
+                        "③确认 path 是否为期望根目录"
+                    )
+                return {
+                    "tool": "file_search",
+                    "query": query,
+                    "path": path,
+                    "pattern": pattern,
+                    "matches": rg_matches,
+                    "total": len(rg_matches),
+                    "truncated": len(rg_files) > len(rg_matches),
+                    "enum_engine": "ripgrep-content",
+                    "enum_degraded": None,
+                    "message": rg_message,
+                    "ok": True,
+                    **({"cursorignore_denied": rg_denied} if rg_denied else {}),
+                }
+
+        # 只有走到这里才枚举:内容检索的快路已在上面直接返回。
+        from .rg_fallback_parity import enumerate_code_files
+
+        _rel_all, _enum_prov = enumerate_code_files(root, ignored_dirs=_IGNORED_DIRS, suffixes=None)
+        searchable = [
+            rp for rp in _rel_all if os.path.splitext(rp)[1].lower() not in _IGNORED_EXTS
+        ]
 
         # 模糊文件名搜索(2026-09-18 第十一批,遵循统一工程规范):
         # query 作为子序列模式对相对路径评分排序(fzf 语义:连续命中/词首加分)

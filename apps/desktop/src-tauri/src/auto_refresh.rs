@@ -330,21 +330,28 @@ fn effective_main_window_url(app: &tauri::AppHandle) -> Option<(tauri::Url, &'st
 /// 旧实现只取**首个** `/_next/static/` 段,线上那一段正好是 `chunks/<hash>.css` ——
 /// 而 Next 的 CSS chunk 名是**内容哈希**,只改 JS 的部署根本不会让它变 ⇒ 指纹不变 ⇒
 /// 常驻循环永不换页 ⇒ 渲染端一直跑旧 bundle,只能靠 web 那张手动卡片提示用户点。
-/// 改为「首段 + 首个 .js chunk 段」双段指纹:任何一次部署(含 JS-only)都会变。
+/// 改为「首段 + **末枚** .js chunk 段」双段指纹。
+///
+/// 2026-11-30 二次修订(实测):首个 .js 是框架 polyfill(`chunks/1xyaj8wvocyiz.js`),
+/// 名在多次构建之间**恒定** —— 只取首个 .js 与只取 CSS 等价(都是 JS-only 部署不变)。
+/// HTML 里**最后**出现的 .js 是本次构建的入口/app chunk,内容哈希逐次构建必变,
+/// 所以取末枚 .js 才能真正"任何一次部署都会让指纹变"。
 fn extract_frontend_fingerprint(html: &str) -> Option<String> {
-    let first = first_next_static_segment(html, None)?;
-    match first_next_static_segment(html, Some(".js")) {
+    let segs = next_static_segments(html);
+    let first = segs.first()?;
+    match segs.iter().rev().find(|s| s.ends_with(".js")) {
         Some(js) if js != first => Some(format!("{first}|{js}")),
-        _ => Some(first),
+        _ => Some(first.clone()),
     }
 }
 
-/// 在 HTML 里逐个扫 `/_next/static/` 段,返回第一个满足**段合法**且(给了后缀时)以后缀结尾的段。
-fn first_next_static_segment(html: &str, suffix: Option<&str>) -> Option<String> {
-    let key = "/_next/static/";
+/// 扫出 HTML 里所有合法的 `/_next/static/` 资源段(按出现顺序)。
+fn next_static_segments(html: &str) -> Vec<String> {
+    const KEY: &str = "/_next/static/";
+    let mut out = Vec::new();
     let mut from = 0usize;
-    while let Some(rel) = html[from..].find(key) {
-        let start = from + rel + key.len();
+    while let Some(rel) = html[from..].find(KEY) {
+        let start = from + rel + KEY.len();
         from = start;
         let rest = &html[start..];
         let Some(end) = rest.find(|c: char| {
@@ -358,15 +365,11 @@ fn first_next_static_segment(html: &str, suffix: Option<&str>) -> Option<String>
             && seg
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
-        if !ok {
-            continue;
+        if ok {
+            out.push(seg.to_string());
         }
-        if suffix.is_some_and(|s| !seg.ends_with(s)) {
-            continue;
-        }
-        return Some(seg.to_string());
     }
-    None
+    out
 }
 
 /// 系统通知唯一出口(在线/离线/热刷新三条链共用一份版式)。
@@ -1815,6 +1818,17 @@ mod tests {
         assert_eq!(
             extract_frontend_fingerprint(css_only).as_deref(),
             Some("chunks/aaa.css")
+        );
+    }
+
+    // 2026-11-30:实测首个 .js 是恒定 polyfill —— 指纹必须取**末枚** .js(构建入口),
+    // 否则 JS-only 部署指纹不变、窗口永远跑旧 bundle(线上 1xyaj8wvocyiz.js 恒定的实锤)。
+    #[test]
+    fn fingerprint_uses_last_js_chunk_not_the_stable_polyfill() {
+        let html = r#"<link rel="stylesheet" href="/_next/static/chunks/3nscjzfh7xk2l.css"><script src="/_next/static/chunks/1xyaj8wvocyiz.js"></script><script src="/_next/static/chunks/3f_fhtvfkmpn2.js"></script><script src="/_next/static/chunks/41o4ue6f9eg54.js"></script>"#;
+        assert_eq!(
+            extract_frontend_fingerprint(html).as_deref(),
+            Some("chunks/3nscjzfh7xk2l.css|chunks/41o4ue6f9eg54.js")
         );
     }
 

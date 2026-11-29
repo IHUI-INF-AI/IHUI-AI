@@ -188,6 +188,45 @@ describe('StartCommandBar', () => {
     expect(pushMock).toHaveBeenCalledWith('/chat')
   })
 
+  it('一句话建自动化 → 先预览计划，确认后才调创建接口', async () => {
+    apiOrThrowMock.mockResolvedValueOnce({
+      id: 'auto-test-1',
+      name: '自动整理AI新闻并发到公众号',
+      prompt: '每天早上9点自动整理AI新闻并发到公众号',
+      scheduleType: 'recurring',
+      rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0',
+      nextRunAt: '2026-12-01T01:00:00.000Z',
+      status: 'active',
+      timezone: 'Asia/Shanghai',
+    })
+    render(<StartCommandBar />)
+    typeAndSubmit('每天早上9点自动整理AI新闻并发到公众号')
+
+    expect(screen.getByText('确认创建这条自动化')).toBeTruthy()
+    expect(screen.getByText('每天 09:00 · 时区 Asia/Shanghai')).toBeTruthy()
+    expect(apiOrThrowMock).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '确认创建' }))
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(1))
+    const [url, options] = apiOrThrowMock.mock.calls[0] ?? []
+    expect(String(url)).toBe('/api/automations')
+    expect((options as RequestInit).method).toBe('POST')
+    const body = JSON.parse(String((options as RequestInit).body))
+    expect(body.scheduleType).toBe('recurring')
+    expect(body.rrule).toBe('FREQ=DAILY;BYHOUR=9;BYMINUTE=0')
+    expect(body.timezone).toBe('Asia/Shanghai')
+    expect(await screen.findByText('自动化任务已创建，到点由 AI 执行')).toBeTruthy()
+  })
+
+  it('自动化缺具体时间 → 提示补一句，不偷偷按默认时间创建', () => {
+    render(<StartCommandBar />)
+    typeAndSubmit('每天自动整理AI新闻')
+
+    expect(screen.getByText(/没看到具体时间/)).toBeTruthy()
+    expect(apiOrThrowMock).not.toHaveBeenCalled()
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
   it('空输入不触发任何动作', () => {
     render(<StartCommandBar />)
     fireEvent.click(screen.getByRole('button', { name: '开始' }))

@@ -17,14 +17,18 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
+  CalendarClock,
   CheckCircle2,
   FileText,
   Loader2,
+  Play,
   Send,
 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import type { StartExecutionKind } from '@ihui/shared/capabilities'
+
+import { apiOrThrow } from '@/lib/api'
 
 export interface StartDraftCheck {
   code?: string
@@ -90,6 +94,18 @@ export interface StartAccountsResult {
   items?: StartAccountItem[]
   count?: number
   summary?: Record<string, number>
+}
+
+export interface StartAutomationResult {
+  id?: string
+  name?: string
+  prompt?: string
+  scheduleType?: 'once' | 'recurring' | string
+  rrule?: string | null
+  scheduledAt?: string | null
+  nextRunAt?: string | null
+  status?: string
+  timezone?: string
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -283,19 +299,131 @@ function DraftCard({
   )
 }
 
+function formatNextRun(value?: string | null): string {
+  if (!value) return '等待调度器计算下一次时间'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+}
+
+function AutomationCard({
+  data,
+  scheduleLabel,
+  onReset,
+}: {
+  data: StartAutomationResult
+  scheduleLabel?: string
+  onReset: () => void
+}) {
+  const [runPending, setRunPending] = React.useState(false)
+  const [runSummary, setRunSummary] = React.useState<string | null>(null)
+  const [runError, setRunError] = React.useState<string | null>(null)
+
+  const runNow = React.useCallback(async () => {
+    if (!data.id || runPending) return
+    setRunPending(true)
+    setRunError(null)
+    setRunSummary(null)
+    try {
+      const result = await apiOrThrow<{ id?: string; summary?: string }>(
+        `/api/automations/${encodeURIComponent(data.id)}/run-now`,
+        { method: 'POST', timeoutMs: 300_000 },
+      )
+      setRunSummary(result.summary?.trim() || '这一次已执行完成')
+    } catch (error) {
+      setRunError((error as Error).message || '立即执行失败')
+    } finally {
+      setRunPending(false)
+    }
+  }, [data.id, runPending])
+
+  return (
+    <div className="rounded-md border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <CalendarClock className="h-4 w-4 text-primary" aria-hidden />
+          <p className="text-body font-medium">自动化任务已创建，到点由 AI 执行</p>
+        </div>
+        {data.status && (
+          <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+            状态：{data.status === 'active' ? '已启用' : data.status}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-3 rounded-md bg-muted/20 p-3">
+        <p className="text-body font-semibold tracking-tight">{data.name || 'AI 自动化任务'}</p>
+        <p className="mt-1 text-caption text-muted-foreground">
+          {scheduleLabel ?? '计划时间'} · 下一次执行 {formatNextRun(data.nextRunAt)}
+        </p>
+        {data.prompt && (
+          <p className="mt-2 line-clamp-2 text-caption leading-relaxed text-muted-foreground">
+            {data.prompt}
+          </p>
+        )}
+      </div>
+
+      {runSummary && (
+        <p className="mt-3 rounded-md bg-primary/10 px-3 py-2 text-caption text-primary">
+          已运行：{runSummary}
+        </p>
+      )}
+      {runError && (
+        <p className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-caption text-destructive">
+          {runError}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => void runNow()}
+          disabled={!data.id || runPending}
+        >
+          {runPending ? (
+            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden />
+          ) : (
+            <Play className="mr-1 h-3.5 w-3.5" aria-hidden />
+          )}
+          {runPending ? '正在跑一次' : '立即跑一次'}
+        </Button>
+        <Button size="sm" variant="outline" asChild>
+          <Link href="/automations">打开自动化中心</Link>
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onReset}>
+          再设一个
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 export function StartExecutionResult({
   kind,
   payload,
   brief,
+  scheduleLabel,
   onReset,
 }: {
   kind: StartExecutionKind
   payload: unknown
   brief?: string
+  scheduleLabel?: string
   onReset: () => void
 }) {
   if (kind === 'draft') {
     return <DraftCard data={payload as StartDraftResult} brief={brief} onReset={onReset} />
+  }
+
+  if (kind === 'automation') {
+    return (
+      <AutomationCard
+        data={payload as StartAutomationResult}
+        scheduleLabel={scheduleLabel}
+        onReset={onReset}
+      />
+    )
   }
 
   if (kind === 'stats') {

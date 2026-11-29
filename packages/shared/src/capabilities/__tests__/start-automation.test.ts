@@ -1,0 +1,87 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+
+import { looksLikeStartAutomation, parseStartAutomation } from '../start-automation'
+
+const NOW = new Date('2026-11-30T02:30:00+08:00')
+
+describe('parseStartAutomation', () => {
+  it('每天固定时间 → DAILY rrule', () => {
+    const result = parseStartAutomation('每天早上9点自动整理AI新闻并发到公众号', NOW)
+    expect(result.draft).toMatchObject({
+      scheduleType: 'recurring',
+      rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0',
+      timezone: 'Asia/Shanghai',
+      scheduleLabel: '每天 09:00',
+    })
+    expect(result.draft?.name).toContain('整理AI新闻')
+  })
+
+  it('每周多天 + 晚上时间 → WEEKLY rrule', () => {
+    const result = parseStartAutomation('每周一、周三晚上8点复盘发布数据', NOW)
+    expect(result.draft).toMatchObject({
+      scheduleType: 'recurring',
+      rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;BYHOUR=20;BYMINUTE=0',
+      scheduleLabel: '每周一、周三 20:00',
+    })
+    expect(result.draft?.name).toBe('复盘发布数据')
+  })
+
+  it('每小时 → HOURLY rrule', () => {
+    const result = parseStartAutomation('每小时抓取一次AI热点', NOW)
+    expect(result.draft).toMatchObject({
+      scheduleType: 'recurring',
+      rrule: 'FREQ=HOURLY;BYMINUTE=0',
+      scheduleLabel: '每小时',
+    })
+  })
+
+  it('明天下午 → 一次性 UTC 时间', () => {
+    const result = parseStartAutomation('明天下午3点提醒我检查账号池', NOW)
+    expect(result.draft).toMatchObject({
+      scheduleType: 'once',
+      scheduledAt: '2026-12-01T07:00:00.000Z',
+      scheduleLabel: '明天 15:00',
+    })
+  })
+
+  it('今天已过点 → 自动顺延到明天，不创建过去任务', () => {
+    const result = parseStartAutomation('今天凌晨1点发一条提醒', NOW)
+    expect(result.draft).toMatchObject({
+      scheduleType: 'once',
+      scheduledAt: '2026-11-30T17:00:00.000Z',
+      scheduleLabel: '明天 01:00',
+    })
+  })
+
+  it('有时间意图但缺具体时间 → 不默认排期', () => {
+    const result = parseStartAutomation('每天自动整理AI新闻', NOW)
+    expect(result.draft).toBeUndefined()
+    expect(result.blockedReason).toContain('没看到具体时间')
+  })
+
+  it('自定义间隔小时 → 明确拒绝，不假装支持', () => {
+    const result = parseStartAutomation('每隔2小时检查一次', NOW)
+    expect(result.blockedReason).toContain('暂不支持自定义间隔小时')
+  })
+})
+
+describe('looksLikeStartAutomation', () => {
+  it('时间计划 + 任务动词 → 走自动化', () => {
+    expect(looksLikeStartAutomation('每天早上9点自动整理AI新闻并发到公众号', NOW)).toBe(true)
+    expect(looksLikeStartAutomation('每天9点写一篇公众号文章', NOW)).toBe(true)
+  })
+
+  it('有时间但只是查询 → 不误建任务', () => {
+    expect(looksLikeStartAutomation('每天9点AI新闻有哪些', NOW)).toBe(false)
+    expect(looksLikeStartAutomation('帮我看看上周发布数据', NOW)).toBe(false)
+  })
+
+  it('缺具体时间但确有任务意图 → 仍走自动化，提示补时间', () => {
+    expect(looksLikeStartAutomation('每天自动整理AI新闻', NOW)).toBe(true)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
