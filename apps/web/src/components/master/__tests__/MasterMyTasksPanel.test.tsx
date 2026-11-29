@@ -283,6 +283,9 @@ describe('MasterMyTasksPanel', () => {
         if (url.includes('/runs?limit=100')) {
           return ok({ items: [parent, child], total: 2 })
         }
+        if (url.includes('/runs/hide')) {
+          return ok({ hidden: 2, skipped: 0 })
+        }
         if (url.includes('/runs/finished-child/logs')) {
           return ok({ items: [] })
         }
@@ -307,6 +310,10 @@ describe('MasterMyTasksPanel', () => {
           call.init?.method === 'DELETE',
       ),
     ).toBe(true)
+    const hideCall = calls.find((call) => call.url.includes('/api/agent-registry/runs/hide'))
+    expect(hideCall?.init?.method).toBe('POST')
+    expect(String(hideCall?.init?.body)).toContain('finished-parent')
+    expect(String(hideCall?.init?.body)).toContain('finished-child')
     const hiddenIds = JSON.parse(window.localStorage.getItem('ihui.master.hiddenRunIds') ?? '[]')
     expect(hiddenIds).toContain('finished-parent')
     expect(hiddenIds).toContain('finished-child')

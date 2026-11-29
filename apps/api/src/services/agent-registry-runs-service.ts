@@ -161,17 +161,19 @@ export async function listOwnerRuns(
     status?: RunStatus
     limit?: number
     offset?: number
+    excludeHidden?: boolean
   } = {},
 ): Promise<{ items: AgentRunView[]; total: number }> {
   const filters = [eq(agentRuns.ownerUserId, actor.userId)]
   if (query.sessionId) {
     // 总管派发时把 chat session 写进 metadata.masterSessionId;老 run 的 session_id
     // 是运行自己的会话载体,不能再当"哪次总管对话"用,所以这里只认 metadata。
-    filters.push(
-      sql`${agentRuns.metadata}->>'masterSessionId' = ${query.sessionId}`,
-    )
+    filters.push(sql`${agentRuns.metadata}->>'masterSessionId' = ${query.sessionId}`)
   }
   if (query.status !== undefined) filters.push(eq(agentRuns.status, query.status))
+  if (query.excludeHidden) {
+    filters.push(sql`${agentRuns.metadata}->>${HIDDEN_METADATA_KEY} IS DISTINCT FROM 'true'`)
+  }
   const where = and(...filters)
   const [rows, countRows] = await Promise.all([
     db
@@ -187,6 +189,55 @@ export async function listOwnerRuns(
       .where(where),
   ])
   return { items: rows.map(toRunView), total: countRows[0]?.count ?? 0 }
+}
+
+const TERMINAL_RUN_STATUSES = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
+const HIDDEN_METADATA_KEY = 'masterHiddenFromMyTasks'
+
+/**
+ * 把已完成的任务组从「我的任务」永久收起。
+ *
+ * 只改 metadata，不删运行账本/事件/产物；因此审计、成本和产物仍可查。
+ * 只处理当前 owner 且已经收尾的 run；运行中的 run 不允许被前端误隐藏。
+ */
+export async function hideOwnerRuns(
+  actor: AgentRegistryActor,
+  runIds: string[],
+): Promise<{ hidden: number; skipped: number }> {
+  const ids = [...new Set(runIds)].slice(0, 100)
+  if (ids.length === 0) return { hidden: 0, skipped: 0 }
+  const rows = await db
+    .select()
+    .from(agentRuns)
+    .where(and(eq(agentRuns.ownerUserId, actor.userId), inArray(agentRuns.id, ids)))
+    .limit(100)
+  const hiddenAt = new Date().toISOString()
+  const now = new Date()
+  let hidden = 0
+  let skipped = 0
+  for (const row of rows) {
+    if (!TERMINAL_RUN_STATUSES.has(row.status)) {
+      skipped += 1
+      continue
+    }
+    if (row.metadata?.[HIDDEN_METADATA_KEY] === true) {
+      hidden += 1
+      continue
+    }
+    await db
+      .update(agentRuns)
+      .set({
+        metadata: {
+          ...row.metadata,
+          [HIDDEN_METADATA_KEY]: true,
+          masterHiddenAt: hiddenAt,
+        },
+        updatedAt: now,
+      })
+      .where(eq(agentRuns.id, row.id))
+    hidden += 1
+  }
+  return { hidden, skipped }
 }
 
 /**
@@ -207,12 +258,7 @@ export async function listConversationRuns(
   const childRows = await db
     .select()
     .from(agentRuns)
-    .where(
-      and(
-        eq(agentRuns.ownerUserId, actor.userId),
-        inArray(agentRuns.parentRunId, parentIds),
-      ),
-    )
+    .where(and(eq(agentRuns.ownerUserId, actor.userId), inArray(agentRuns.parentRunId, parentIds)))
     .orderBy(desc(agentRuns.createdAt))
     .limit(200)
   return {

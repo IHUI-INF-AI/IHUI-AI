@@ -413,6 +413,17 @@ async function clearMasterSession(sessionId: string): Promise<void> {
   }
 }
 
+/** 服务端只改 metadata 的隐藏位，不删运行账本/事件/产物，换浏览器也不会再冒出来。 */
+async function hideTaskRuns(runIds: string[]): Promise<number> {
+  if (runIds.length === 0) return 0
+  const body = await api<{ hidden?: number }>('/api/agent-registry/runs/hide', {
+    method: 'POST',
+    body: JSON.stringify({ runIds }),
+    signal: AbortSignal.timeout(8000),
+  })
+  return body.hidden ?? 0
+}
+
 interface MasterMyTasksPanelProps {
   className?: string
   masterName?: string
@@ -440,7 +451,9 @@ export function MasterMyTasksPanel({
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
     try {
-      const result = await api<{ items?: AgentRunView[] }>('/api/agent-registry/runs?limit=100')
+      const result = await api<{ items?: AgentRunView[] }>(
+        '/api/agent-registry/runs?limit=100&excludeHidden=1',
+      )
       const nextRuns = (result.items ?? []).filter(
         (run) =>
           !isTestDefinition(run.definitionName) &&
@@ -554,6 +567,7 @@ export function MasterMyTasksPanel({
     if (!clearPrompt || clearBusy) return
     const target = clearPrompt
     const sessionId = target.parent.metadata?.masterSessionId
+    const ids = [target.parent.id, ...target.children.map((child) => child.run.id)]
     setClearBusy(true)
 
     let memoryError = ''
@@ -565,20 +579,36 @@ export function MasterMyTasksPanel({
       }
     }
 
-    const ids = [target.parent.id, ...target.children.map((child) => child.run.id)]
+    let hideError = ''
+    try {
+      const hidden = await hideTaskRuns(ids)
+      if (hidden !== ids.length) {
+        hideError = `服务器只收起了 ${hidden}/${ids.length} 条任务`
+      }
+    } catch (err) {
+      hideError = err instanceof Error ? err.message : '服务器隐藏失败，请稍后重试'
+    }
+
     for (const id of ids) hiddenRunIdsRef.current.add(id)
     writeStoredSet(HIDDEN_RUNS_KEY, hiddenRunIdsRef.current)
     setRuns((current) => current.filter((run) => !ids.includes(run.id)))
     setHierarchy(null)
     setClearPrompt(null)
     setClearBusy(false)
-    setNotice(
-      memoryError
-        ? `已收起这组任务记录；但这次对话的上下文记忆没清掉：${memoryError}`
-        : sessionId
-          ? '已收起这组任务记录，这次对话的上下文记忆也清空了；已经生成的文件和审计记录保留。'
-          : '已从「我的任务」收起这组任务记录；审计记录和已生成的文件都保留。',
-    )
+
+    const notes = ['已从「我的任务」收起这组任务记录。']
+    if (hideError) {
+      notes.push(`服务器同步失败，本次只在本机收起：${hideError}`)
+    } else {
+      notes.push('服务器也同步收起，换浏览器不会再出现。')
+    }
+    if (memoryError) {
+      notes.push(`这次对话的上下文记忆没清掉：${memoryError}`)
+    } else if (sessionId) {
+      notes.push('这次对话的上下文记忆已清空。')
+    }
+    notes.push('已经生成的文件和审计记录都保留。')
+    setNotice(notes.join(' '))
   }
 
   return (
@@ -807,18 +837,60 @@ function ClearTaskGroupDialog({
   const failed = children.filter((child) => child.run.status === 'failed').length
   const endedOther = children.length - succeeded - failed
   const canClearMemory = Boolean(parent.metadata?.masterSessionId)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const dismissRef = useRef(onDismiss)
+  const busyRef = useRef(busy)
+  dismissRef.current = onDismiss
+  busyRef.current = busy
 
   useEffect(() => {
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const focusables = () =>
+      Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])
+    const focusTimer = window.setTimeout(() => focusables()[0]?.focus(), 0)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onDismiss()
+      if (event.key === 'Escape') {
+        if (busyRef.current) return
+        event.preventDefault()
+        dismissRef.current()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const items = focusables()
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (!first || !last) return
+      const active = document.activeElement
+      if (!dialogRef.current?.contains(active)) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first).focus()
+        return
+      }
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [busy, onDismiss])
+    return () => {
+      window.clearTimeout(focusTimer)
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+      if (previousFocus?.isConnected) previousFocus.focus()
+    }
+  }, [])
 
   return (
     <div className="fixed inset-0 z-modal flex items-center justify-center bg-[#211b14]/45 px-4 py-8">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="clear-task-group-title"

@@ -55,6 +55,7 @@ import {
 import {
   getAgentRun,
   getAgentRunStats,
+  hideOwnerRuns,
   listAgentRunEvents,
   listDefinitionRuns,
   listOwnerRuns,
@@ -199,6 +200,7 @@ const ownerRunsQuerySchema = z.object({
   status: z.enum(RUN_STATUSES).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
+  excludeHidden: z.enum(['1', '0']).optional(),
 })
 
 const runLogsQuerySchema = z.object({
@@ -230,8 +232,7 @@ async function notifyRegistryChanged(
   action: string,
   data: unknown,
 ): Promise<void> {
-  const record =
-    data !== null && typeof data === 'object' ? (data as Record<string, unknown>) : {}
+  const record = data !== null && typeof data === 'object' ? (data as Record<string, unknown>) : {}
   const id = typeof record.id === 'string' ? record.id : undefined
   await publishAgentRegistryChanged(request.server, {
     version: snapshotVersionFromUpdatedAt(record.updatedAt),
@@ -513,6 +514,7 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
       status: query.status as RunStatus | undefined,
       limit: query.limit,
       offset: query.offset,
+      excludeHidden: query.excludeHidden === '1',
     })
     return reply.send(
       withRequestId(
@@ -527,6 +529,16 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
     const params = parseOrThrow(z.object({ runId: uuidSchema }), request.params)
     const run = await getAgentRun(actor, params.runId)
     return reply.send(withRequestId(request, success(run)))
+  })
+
+  server.post('/runs/hide', async (request, reply) => {
+    const actor = actorOf(request)
+    const body = parseOrThrow(
+      z.object({ runIds: z.array(uuidSchema).min(1).max(100) }),
+      request.body,
+    )
+    const result = await hideOwnerRuns(actor, body.runIds)
+    return reply.send(withRequestId(request, success(result)))
   })
 
   server.get('/runs/:runId/logs', async (request, reply) => {
