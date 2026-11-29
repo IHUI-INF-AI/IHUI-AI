@@ -26,8 +26,8 @@ describe('attributeError(G-816012 错误归因唯一出口)', () => {
     })
   })
 
-  it('命中 config 档:文案含「未配置」⇒ not-configured(coze-oauth 400 档,不是 500 也不是重试)', () => {
-    expect(attributeError(new Error('Coze OAuth client_id 未配置'))).toEqual({
+  it('命中 config 档:文案含「未配置」⇒ not-configured(agent-oauth 400 档,不是 500 也不是重试)', () => {
+    expect(attributeError(new Error('Agent OAuth client_id 未配置'))).toEqual({
       errorSource: 'config',
       failureReason: 'not-configured',
       ruleId: 'config.missing',

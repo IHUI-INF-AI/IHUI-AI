@@ -109,7 +109,7 @@ test('R4 含引号正则不得打乱遮噪:一条 escapeCsv 正则不得让 agen
     '  const escapeCsv = (safe: string) => {',
     "    return /[\",\\n]/.test(safe) ? `\"${safe.replace(/\"/g, '\"\"')}\"` : safe",
     '  }',
-    '  const url = `https://api.coze.cn/v1/list`',
+    '  const url = `https://agent.test/v1/list`',
     "  server.get('/categories/list', async () => url)",
     '}',
     '',

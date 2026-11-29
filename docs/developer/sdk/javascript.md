@@ -518,8 +518,8 @@ const instance = await client.user.runWorkflow({
   workflowId: 'wf-123',
   inputs: { key: 'value' },
 })
-const coze = await client.user.runCozeWorkflow({
-  workflowId: 'coze-123',
+const agent = await client.user.runAgentWorkflow({
+  workflowId: 'agent-123',
   parameters: { ... },
 })
 const n8n = await client.user.runN8nWorkflow({

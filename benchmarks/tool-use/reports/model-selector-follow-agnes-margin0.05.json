@@ -1,0 +1,138 @@
+{
+  "provider": "agnes",
+  "model": "agnes-3.0-flash",
+  "selector_provider": "nvidia",
+  "selector_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "cases": "heldout",
+  "retrieval": "hybrid",
+  "alpha": 0.4,
+  "selector_margin": 0.05,
+  "triggered": 12,
+  "followed": 10,
+  "correct": 9,
+  "baseline_agnes": 6,
+  "projected_total": 48,
+  "projected_top1": 0.7742,
+  "rows": [
+    {
+      "id": "held-edu-006",
+      "gap": 0.0165,
+      "selected": "edu_list_tuition_fees",
+      "agnes_base": "edu_list_tuition_fees",
+      "chosen_with_hint": "edu_list_tuition_fees",
+      "followed": true,
+      "correct": true,
+      "raw": "{\"tool\":\"edu_list_tuition_fees\"}"
+    },
+    {
+      "id": "held-edu-008",
+      "gap": 0.0339,
+      "selected": "edu_list_fee_reminders",
+      "agnes_base": null,
+      "chosen_with_hint": "edu_list_fee_reminders",
+      "followed": true,
+      "correct": true,
+      "raw": "{\"tool\":\"edu_list_fee_reminders\"}"
+    },
+    {
+      "id": "held-edu-009",
+      "gap": 0.0324,
+      "selected": "edu_list_refunds",
+      "agnes_base": "edu_list_refunds",
+      "chosen_with_hint": "edu_list_refunds",
+      "followed": true,
+      "correct": true,
+      "raw": "{\"tool\":\"edu_list_refunds\"}"
+    },
+    {
+      "id": "held-edu-010",
+      "gap": 0.0294,
+      "selected": "edu_reject_refund",
+      "agnes_base": "edu_reject_refund",
+      "chosen_with_hint": "edu_reject_refund",
+      "followed": true,
+      "correct": true,
+      "raw": "{\"tool\":\"edu_reject_refund\"}"
+    },
+    {
+      "id": "held-fin-001",
+      "gap": 0.0052,
+      "selected": "ai_reimbursement",
+      "agnes_base": "ai_bookkeeping",
+      "chosen_with_hint": "ai_reimbursement",
+      "followed": true,
+      "correct": true,
+      "raw": "{\"tool\":\"ai_reimbursement\"}"
+    },
+    {
+      "id": "held-code-005",
+      "gap": 0.0099,
+      "selected": "get_diagnostics",
+      "agnes_base": null,
+      "chosen_with_hint": "get_diagnostics",
+      "followed": true,
+      "correct": true,
+      "raw": "{\"tool\":\"get_diagnostics\"}"
+    },
+    {
+      "id": "held-web-004",
+      "gap": 0.0007,
+      "selected": "browser_type_text",
+      "agnes_base": null,
+      "chosen_with_hint": "browser_type_text",
+      "followed": true,
+      "correct": true,
+      "raw": "{\"tool\":\"browser_type_text\"}"
+    },
+    {
+      "id": "held-web-009",
+      "gap": 0.0426,
+      "selected": "run_in_background",
+      "agnes_base": null,
+      "chosen_with_hint": "run_in_background",
+      "followed": true,
+      "correct": false,
+      "raw": "{\"tool\":\"run_in_background\"}"
+    },
+    {
+      "id": "held-desk-002",
+      "gap": 0.0171,
+      "selected": "computer_clipboard_get",
+      "agnes_base": "computer_clipboard_get",
+      "chosen_with_hint": "computer_clipboard_get",
+      "followed": true,
+      "correct": true,
+      "raw": "{\"tool\":\"computer_clipboard_get\"}"
+    },
+    {
+      "id": "held-desk-003",
+      "gap": 0.0382,
+      "selected": "computer_clipboard_set",
+      "agnes_base": "computer_clipboard_set",
+      "chosen_with_hint": "computer_clipboard_set",
+      "followed": true,
+      "correct": true,
+      "raw": "```json\n{\"tool\":\"computer_clipboard_set\"}\n```"
+    },
+    {
+      "id": "held-desk-006",
+      "gap": 0.0374,
+      "selected": "computer_mouse_move",
+      "agnes_base": "computer_mouse_move",
+      "chosen_with_hint": null,
+      "followed": false,
+      "correct": false,
+      "raw": "ERROR: 429 Client Error: Too Many Requests for url: https://apihub.agnes-ai.com/v1/chat/completions"
+    },
+    {
+      "id": "held-media-008",
+      "gap": 0.0179,
+      "selected": "todo_read",
+      "agnes_base": "list_publish_tasks",
+      "chosen_with_hint": null,
+      "followed": false,
+      "correct": false,
+      "raw": "ERROR: 429 Client Error: Too Many Requests for url: https://apihub.agnes-ai.com/v1/chat/completions"
+    }
+  ]
+}

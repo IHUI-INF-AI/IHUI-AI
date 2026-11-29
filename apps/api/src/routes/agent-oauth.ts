@@ -4,7 +4,7 @@
 
 /**
  * 智能体 OAuth 路由 (Fastify)。
- * 迁移自 v1.0.2-sealed: server/app/api/v1/auth/coze_oauth.py
+ * 迁移自 v1.0.2-sealed: server/app/api/v1/auth/agent_oauth.py
  *
  * 提供 4 种 OAuth 模式:
  * - device: 设备码授权
@@ -28,7 +28,8 @@ import { randomBytes } from 'node:crypto'
 import { success, error } from '../utils/response.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { attributeError } from '@ihui/shared/utils/error-attribution'
-import { loadCozeOAuthConfig, getCozeAccessToken } from '../services/agent-auth-utils.js'
+import { loadAgentOAuthConfig, getAgentAccessToken } from '../services/agent-auth-utils.js'
+import { UPSTREAM_ALLOWED_HOSTS } from '../lib/upstream-config.js'
 import {
   DeviceOAuthApp,
   WebOAuthApp,
@@ -41,25 +42,18 @@ const OAUTH_TYPES = ['device', 'web', 'pkce', 'jwt'] as const
 /**
  * base_url 白名单(2026-10-27 安全加固,P0)。
  *
- * `resolveBaseUrl()` 允许调用方用 base_url 覆盖 COZE_API_BASE,而 device/web/pkce 三支
+ * `resolveBaseUrl()` 允许调用方用 base_url 覆盖 AGENT_API_BASE,而 device/web/pkce 三支
  * 都会把 **client_id + client_secret** POST 到 `${baseUrl}/api/permission/oauth2/...`。
  * 也就是说任意能打这个路由的人只要传 `base_url=https://attacker.tld`,就能让服务器
  * 带着平台应用凭据去敲他的域名 —— 这不是普通 SSRF,是**凭据主动外送**。
- * 官方只可能有这两个域(coze.cn / coze.com),其余一律 400,不做"猜它想干什么"。
+ * 官方只可能有这两个域(agent.cn / agent.com),其余一律 400,不做"猜它想干什么"。
  */
-const COZE_BASE_URL_HOSTS = new Set([
-  'coze.cn',
-  'api.coze.cn',
-  'www.coze.cn',
-  'coze.com',
-  'api.coze.com',
-  'www.coze.com',
-])
 
-function isAllowedCozeBase(raw: string): boolean {
+
+function isAllowedAgentBase(raw: string): boolean {
   try {
     const u = new URL(raw)
-    return u.protocol === 'https:' && COZE_BASE_URL_HOSTS.has(u.hostname.toLowerCase())
+    return u.protocol === 'https:' && UPSTREAM_ALLOWED_HOSTS.has(u.hostname.toLowerCase())
   } catch {
     return false
   }
@@ -69,8 +63,8 @@ function isAllowedCozeBase(raw: string): boolean {
 const baseUrlField = z
   .string()
   .optional()
-  .refine((v) => v === undefined || isAllowedCozeBase(v), {
-    message: 'base_url 只允许 Coze 官方域名(api.coze.cn / api.coze.com)',
+  .refine((v) => v === undefined || isAllowedAgentBase(v), {
+    message: 'base_url 只允许 Agent 官方域名(api.agent.cn / api.agent.com)',
   })
 
 const authorizeQuerySchema = z.object({
@@ -120,10 +114,10 @@ function genState(): string {
   return randomBytes(16).toString('base64url')
 }
 
-export const cozeOauthRoutes: FastifyPluginAsync = async (server) => {
+export const agentOauthRoutes: FastifyPluginAsync = async (server) => {
   // 2026-10-27 安全加固(P0):本插件此前**完全无鉴权**(挂在 /api/agent/oauth,不在任何
   // barrel 鉴权钩子的射程内)。匿名者可:
-  //   ① POST /jwt、POST /token(type=jwt) —— 用平台私钥给**任意 user_uuid** 铸造 Coze
+  //   ① POST /jwt、POST /token(type=jwt) —— 用平台私钥给**任意 user_uuid** 铸造 Agent
   //      access_token(等于白送上游账号权限);
   //   ② POST /token(type=device) 传 base_url —— 把 client_secret 送到攻击者域名(见上);
   //   ③ GET /config 读集成配置。
@@ -199,7 +193,7 @@ export const cozeOauthRoutes: FastifyPluginAsync = async (server) => {
     request.skipResponseSanitization = true
     try {
       if (b.type === 'jwt') {
-        const accessToken = await getCozeAccessToken({
+        const accessToken = await getAgentAccessToken({
           userUuid: b.user_uuid,
           forceRefresh: b.force_refresh,
           scope: b.scope ?? null,
@@ -261,7 +255,7 @@ export const cozeOauthRoutes: FastifyPluginAsync = async (server) => {
     request.skipResponseSanitization = true
     try {
       if (b.type === 'jwt') {
-        const accessToken = await getCozeAccessToken({
+        const accessToken = await getAgentAccessToken({
           userUuid: b.user_uuid,
           forceRefresh: true,
           scope: b.scope ?? null,
@@ -332,14 +326,14 @@ export const cozeOauthRoutes: FastifyPluginAsync = async (server) => {
 
   // GET /config - 查看当前 OAuth 配置 (脱敏)
   server.get('/config', async (_request, reply) => {
-    const cfg = loadCozeOAuthConfig()
+    const cfg = loadAgentOAuthConfig()
     if (!cfg) return reply.status(500).send(error(500, 'OAuth 配置不可用'))
     return reply.send(
       success({
         client_type: cfg.clientType,
         client_id: cfg.clientId,
-        coze_www_base: cfg.cozeWwwBase,
-        coze_api_base: cfg.cozeApiBase,
+        agent_www_base: cfg.agentWwwBase,
+        agent_api_base: cfg.agentApiBase,
         public_key_id: cfg.publicKeyId,
         private_key_configured: Boolean(cfg.privateKey),
       }),

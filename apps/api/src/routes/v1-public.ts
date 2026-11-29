@@ -723,7 +723,7 @@ type AgentRow = typeof agents.$inferSelect
 /** 从 agents 表行映射为 V1AgentInfo。capabilities 由 botId + agentModel 综合推导。 */
 function toAgentInfo(row: AgentRow): V1AgentInfo {
   const capabilities = new Set<string>(['chat'])
-  if (row.botId) capabilities.add('coze')
+  if (row.botId) capabilities.add('agent')
   if (row.agentModel) {
     capabilities.add('model:' + row.agentModel)
     // 沿用模型名推导 vision/tools/reasoning 标签(与 GET /v1/models/:id 一致)

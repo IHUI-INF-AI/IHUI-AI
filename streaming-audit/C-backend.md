@@ -12,7 +12,7 @@
 
 ### C1. WS 无服务端存活检测/僵尸连接清理 —— 死客户端永久占槽（P1）
 
-- 证据：`ws-ai.ts:15-21` `send()` 对 `socket.send()` 仅 try/catch 吞错；全仓 grep 无 `ws.ping(`、无 `isAlive`、无 `terminate()`、无基于 pong 的 idle 超时。唯一"心跳"是 `ws-ai.ts:1091-1112`（Coze 端点）每 3s 向客户端**单向推送** `conversation.message.delta` 伪装帧（content 字段 `'的'`），不校验对端是否存活。
+- 证据：`ws-ai.ts:15-21` `send()` 对 `socket.send()` 仅 try/catch 吞错；全仓 grep 无 `ws.ping(`、无 `isAlive`、无 `terminate()`、无基于 pong 的 idle 超时。唯一"心跳"是 `ws-ai.ts:1091-1112`（Agent 端点）每 3s 向客户端**单向推送** `conversation.message.delta` 伪装帧（content 字段 `'的'`），不校验对端是否存活。
 - 复现：客户端 TCP 静默断开（移动网切换/NAT 超时，不发 close 帧）。因无 `ws.ping()`+pong 超时，服务端 `socket` 保持 OPEN，`userConnectionLimiter`(16) 槽位与 `aiCallRateLimiter` 窗口不释放，直到底层 TCP keepalive（默认可达数小时）才触发 close。
 - 影响：僵尸连接累积占满每用户 16 连接额度 → 该用户后续被 `close(4005)` 拒连；服务端 socket/FD 泄漏。`http-conn-guard.ts:28` 的 100/IP 槽同样被这些死连接长期占用。
 - 定级 **P1**。
@@ -55,13 +55,13 @@
 
 ## 三、存疑 / 未覆盖
 
-- **wsAuth 实现**（`ws-helpers.ts`）未读：无法确认 JWT 校验强度、会话归属是否绑定 conversationId→userId。ws-ai.ts 内多处用 F-112 `mergeServerMetadata`（`150-155`，"服务端值后覆盖防客户端伪造 userId"）+ `resolveCozeIdentity`（`161-166`，只采连接态）做了**出站身份固化**，说明跨用户伪造已被有意识封堵；但"同一用户访问他人 conversationId"是否在 WS 层校验**未覆盖**。
-- **heartbeatTimer 清理**：Coze 端点 `startHeartbeat` 在 `ws-ai.ts:1091`，close 处理在 `1282`——**未读 1282-1302**，无法确认 `stopHeartbeat` 在 close 时被调用；若未调用即**每连接泄漏一个 3s interval**（潜在 P1）。标未覆盖。
+- **wsAuth 实现**（`ws-helpers.ts`）未读：无法确认 JWT 校验强度、会话归属是否绑定 conversationId→userId。ws-ai.ts 内多处用 F-112 `mergeServerMetadata`（`150-155`，"服务端值后覆盖防客户端伪造 userId"）+ `resolveAgentIdentity`（`161-166`，只采连接态）做了**出站身份固化**，说明跨用户伪造已被有意识封堵；但"同一用户访问他人 conversationId"是否在 WS 层校验**未覆盖**。
+- **heartbeatTimer 清理**：Agent 端点 `startHeartbeat` 在 `ws-ai.ts:1091`，close 处理在 `1282`——**未读 1282-1302**，无法确认 `stopHeartbeat` 在 close 时被调用；若未调用即**每连接泄漏一个 3s interval**（潜在 P1）。标未覆盖。
 - TTS/realtime/capability/provider 各端点（368-1302）发送循环与 abort 细节仅抽样，未逐段读。
 
 ## 四、问题对照速答
 
-1. **心跳/僵尸**：仅 Coze 端点 3s 单向伪心跳帧；无 ws.ping/pong、无 idle 超时、无 terminate → **有泄漏（C1，P1）**。
+1. **心跳/僵尸**：仅 Agent 端点 3s 单向伪心跳帧；无 ws.ping/pong、无 idle 超时、无 terminate → **有泄漏（C1，P1）**。
 2. **背压**：`send()` 无缓冲上限/无 bufferedAmount/无慢消费踢除 → **无界积压，无丢帧（C2，P1）**。
 3. **中断传播**：客户端 cancel/interrupt → `AbortController.abort()` 传入 `aiServiceFetchStream` 的 `signal`（`ws-ai.ts:271`），上游 fetch 被中止；close 时也 `controller?.abort()`（`353-354`）。AbortError 被静默不报错。上游连接关闭依赖 signal 传播，基本正确；收尾帧语义混乱（C4）。
 4. **鉴权**：握手后首帧前 `wsAuth(socket, query.token)`，失败即 return；出站身份经 mergeServerMetadata 固化。漏洞在 **token 走 query（C3，P1）**；会话级跨用户隔离未覆盖。

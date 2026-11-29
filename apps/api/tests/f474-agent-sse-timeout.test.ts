@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * F-474:Coze SSE 代理必须有超时,并且客户端断开时 abort 上游。
+ * F-474:Agent SSE 代理必须有超时,并且客户端断开时 abort 上游。
  * 端到端需要 hijack + 假上游,这里锁住关键结构(与 F-428 同口径的结构断言)。
  */
 import { readFileSync } from 'node:fs'
@@ -11,13 +11,13 @@ import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 
 const src = readFileSync(
-  fileURLToPath(new URL('../src/routes/coze.ts', import.meta.url)),
+  fileURLToPath(new URL('../src/routes/agent.ts', import.meta.url)),
   'utf-8',
 )
 
-describe('F-474 Coze SSE 超时与断连取消', () => {
+describe('F-474 Agent SSE 超时与断连取消', () => {
   it('SSE 代理接收 request 并在客户端 close 时 abort', () => {
-    const at = src.indexOf('async function streamCozeSse(')
+    const at = src.indexOf('async function streamAgentSse(')
     expect(at).toBeGreaterThan(-1)
     const body = src.slice(at, at + 2200)
     expect(body).toContain('request: FastifyRequest')
@@ -28,17 +28,17 @@ describe('F-474 Coze SSE 超时与断连取消', () => {
   })
 
   it('每次读取都有空闲超时,读完清定时器', () => {
-    const at = src.indexOf('async function streamCozeSse(')
+    const at = src.indexOf('async function streamAgentSse(')
     const body = src.slice(at, at + 2200)
-    expect(body).toContain('COZE_SSE_IDLE_TIMEOUT_MS')
-    expect(body).toContain('setTimeout(() => controller.abort(), COZE_SSE_IDLE_TIMEOUT_MS)')
+    expect(body).toContain('AGENT_SSE_IDLE_TIMEOUT_MS')
+    expect(body).toContain('setTimeout(() => controller.abort(), AGENT_SSE_IDLE_TIMEOUT_MS)')
     expect(body).toContain('clearTimeout(idleTimer)')
   })
 
   it('所有调用点都把 request 传进去', () => {
-    const calls = src.match(/streamCozeSse\(/g) ?? []
+    const calls = src.match(/streamAgentSse\(/g) ?? []
     expect(calls.length).toBe(5) // 1 处定义 + 4 处调用
-    const withRequest = src.match(/streamCozeSse\(request,/g) ?? []
+    const withRequest = src.match(/streamAgentSse\(request,/g) ?? []
     expect(withRequest.length).toBe(4)
   })
 })

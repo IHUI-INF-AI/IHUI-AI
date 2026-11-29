@@ -23,7 +23,7 @@
 | 官网 / Demo | https://aizhs.top |
 | 定位 | 9 端全栈 AI 操作系统,Apache 2.0 开源 |
 | 亮点 | 9 端同源 / 101 模型 / LangGraph+MCP+A2A / P3 深度层 |
-| 对标 | Dify / Coze / FastGPT / n8n / ChatGPT Team / Claude Code |
+| 对标 | Dify / Agent / FastGPT / n8n / ChatGPT Team / Claude Code |
 | 定价 | Free / Pro ¥49/月 / Team ¥199/人/月 / Enterprise ¥2999/月起 |
 | 技术栈 | Next.js 16 + Fastify 5 + FastAPI + LangGraph + LiteLLM + MCP + Taro 4 |
 | 数据 | 340 表 / 144 迁移 / 1300+ API / 5346 测试 / 101 模型 |
@@ -45,7 +45,7 @@
 
 #### 标题模板(三选一)
 1. 《花了 X 个月,我把 40+ 商业 AI 产品整合进了 1 个开源仓库》
-2. 《9 端同源 + 101 模型 + LangGraph+MCP+A2A:这个开源 AI 平台把 Dify/Coze/Cursor 都对标了》
+2. 《9 端同源 + 101 模型 + LangGraph+MCP+A2A:这个开源 AI 平台把 Dify/Agent/Cursor 都对标了》
 3. 《340 张表 · 1300+ API · 5346 测试:一个 Apache 2.0 开源 AI 商业平台是怎么炼成的》
 
 #### 正文模板(直接复制)
@@ -61,10 +61,10 @@ IHUI-AI 是一个开源 AI 商业级一体化超级平台,9 端同源(web/api/ai
 
 2024 年初,我接了第 3 个 AI 应用外包项目,发现 60% 的代码在重复:AI 聊天 UI、LLM API 接入、Stripe 支付、Auth0 鉴权、用户管理、订单系统。每次都要重写一遍,客户每次都要付同样价格。
 
-与此同时,我深度使用 Dify/Coze/LangChain/Cursor,发现每个产品只解决了 AI 产业链的一环:
+与此同时,我深度使用 Dify/Agent/LangChain/Cursor,发现每个产品只解决了 AI 产业链的一环:
 
 - Dify 解决了 AI 应用编排,但**没有支付/会员/订单**(商业闭环缺失)
-- Coze 体验丝滑但**完全闭源**(数据出不了飞书)
+- Agent 体验丝滑但**完全闭源**(数据出不了飞书)
 - Cursor 编程强但**只做编程**(垂直太深)
 - FastGPT 知识库好但**没有 SaaS 闭环**
 - LangChain/AutoGen 是**框架,不是产品**(客户要的是能上线收钱的产品,不是 hello world)
@@ -78,7 +78,7 @@ IHUI-AI 是一个开源 AI 商业级一体化超级平台,9 端同源(web/api/ai
 | 类别 | 对标产品 | IHUI-AI 优势 |
 | --- | --- | --- |
 | AI 编程 CLI | Claude Code / Cursor / Aider | 9 端同源 + 101 模型 |
-| AI 应用平台 | Dify / Coze / FastGPT | Apache 2.0 + 自部署 |
+| AI 应用平台 | Dify / Agent / FastGPT | Apache 2.0 + 自部署 |
 | Agent 框架 | LangGraph / CrewAI / AutoGen | 内置 MCP + A2A |
 | 商业 SaaS | ChatGPT Team / Notion AI | ¥49/月 vs $25/月,省 70% |
 | AI 教育 | Coursera / Udemy | 内置课程 + SRS 间隔重复 |
@@ -170,7 +170,7 @@ Apache 2.0,商业可用,可二次销售。
 - **最佳发帖时间**:工作日 9:00-11:00、20:00-23:00
 
 #### 标题模板(三选一)
-1. 《如何评价 IHUI-AI 这个 9 端同源的开源 AI 平台?对标 Dify/Coze 有优势吗?》
+1. 《如何评价 IHUI-AI 这个 9 端同源的开源 AI 平台?对标 Dify/Agent 有优势吗?》
 2. 《2026 年了,为什么我选择 Apache 2.0 开源一个全栈 AI 操作系统而不是 SaaS?》
 3. 《340 张表 + 1300+ API + 5346 测试:商业级 AI 平台的工程实践》
 
@@ -188,19 +188,19 @@ IHUI-AI 是一个 9 端同源(web/api/ai-service/cli/desktop/extension/mobile/mo
 ## 为什么写这篇文章
 
 我是 [作者背景一句话],过去 X 个月全职开发 IHUI-AI。期间被问最多的 3 个问题:
-1. 为什么不直接用 Dify / Coze / FastGPT?
+1. 为什么不直接用 Dify / Agent / FastGPT?
 2. 9 端同源是不是 PPT?真做出来了吗?
 3. Apache 2.0 开源怎么赚钱?
 
 本文就这 3 个问题展开。
 
-## 一、为什么不直接用 Dify / Coze / FastGPT
+## 一、为什么不直接用 Dify / Agent / FastGPT
 
 [对比表格 + 你的差异化。200-400 字]
 
 核心差异:
 - **Dify**:工作流编排强,但只有 web 端,无 CLI/desktop/extension
-- **Coze**:字节闭源,数据不在你手里,合规风险
+- **Agent**:字节闭源,数据不在你手里,合规风险
 - **FastGPT**:知识库强,但不是 Agent 框架,无 MCP/A2A
 - **IHUI-AI**:9 端 + 101 模型 + LangGraph+MCP+A2A + 商业化(订阅/钱包/积分/分销)开箱即用
 
@@ -426,7 +426,7 @@ export * from './agents-extended';
 #### 正文模板(直接复制)
 
 ```
-> 关键词:开源 AI 平台 / 9 端同源 / 101 大模型 / LangGraph / MCP / A2A / Apache 2.0 / 自部署 / 商业级 AI / Dify 替代 / Coze 替代 / ChatGPT Team 替代
+> 关键词:开源 AI 平台 / 9 端同源 / 101 大模型 / LangGraph / MCP / A2A / Apache 2.0 / 自部署 / 商业级 AI / Dify 替代 / Agent 替代 / ChatGPT Team 替代
 
 ## 一、IHUI-AI 是什么
 
@@ -451,12 +451,12 @@ GitHub:https://github.com/IHUI-INF-AI/IHUI-AI
 | Claude Pro | $20 ≈ ¥145 | Pro ¥49(省 65%) |
 | Cursor Pro | $20 ≈ ¥145 | Free 自部署 |
 
-### 2.2 对标 Dify / Coze / FastGPT
+### 2.2 对标 Dify / Agent / FastGPT
 
 | 平台 | 闭源 | 9 端 | 商业化 | 自部署 |
 | --- | --- | --- | --- | --- |
 | Dify | 开源 | 仅 web | 无 | ✅ |
-| Coze | 闭源 | 仅 web | 无 | ❌ |
+| Agent | 闭源 | 仅 web | 无 | ❌ |
 | FastGPT | 开源 | 仅 web | 部分 | ✅ |
 | **IHUI-AI** | **Apache 2.0** | **9 端** | **完整(订阅/钱包/积分/分销)** | ✅ |
 
@@ -583,7 +583,7 @@ IHUI-AI 内置完整商业化模块:
 如果你在做 AI 应用,大概率遇到过这些痛点:
 
 - Dify 只有 web 端,做不了 CLI / 桌面 / 浏览器扩展
-- Coze 闭源,数据不在自己手里,合规过不了
+- Agent 闭源,数据不在自己手里,合规过不了
 - ChatGPT Team ¥180/月,团队 10 人一年 ¥2.16 万
 - n8n 是工作流,不是 AI 操作系统
 - 自己从 0 搭,9 端 + 101 模型 + 商业化,至少 6 个月
@@ -870,7 +870,7 @@ Live demo: https://aizhs.top
 
 Existing options each cover a slice:
 - Dify: workflow orchestration, web-only
-- Coze: closed-source, ByteDance
+- Agent: closed-source, ByteDance
 - FastGPT: knowledge base focus, not Agent framework
 - n8n: workflow, not AI OS
 - ChatGPT Team: hosted only, $25/user/mo
@@ -972,14 +972,14 @@ Demo: https://aizhs.top
 
 Apache 2.0. 101 LLMs. LangGraph + MCP + A2A.
 
-One repo to replace: Dify, Coze, FastGPT, n8n, Cursor, Claude Code, ChatGPT Team.
+One repo to replace: Dify, Agent, FastGPT, n8n, Cursor, Claude Code, ChatGPT Team.
 
 Here's the story 👇
 
 2/ The problem:
 
 - Dify: web only, no CLI/desktop/extension
-- Coze: closed-source, ByteDance
+- Agent: closed-source, ByteDance
 - ChatGPT Team: $25/user/mo, no self-host
 - n8n: workflow, not AI OS
 
@@ -1114,7 +1114,7 @@ Live demo: https://aizhs.top
 
 Most AI platforms cover a single slice:
 - Dify: web-only workflow orchestration
-- Coze: closed-source, hosted only
+- Agent: closed-source, hosted only
 - ChatGPT Team: $25/user/month, no self-host
 - n8n: workflow automation, not an AI OS
 
@@ -1269,7 +1269,7 @@ An open-source full-stack AI operating system. Apache 2.0. 9 platforms from one 
 
 Existing AI platforms each cover a slice:
 - Dify: web only, workflow orchestration
-- Coze: closed-source, ByteDance
+- Agent: closed-source, ByteDance
 - ChatGPT Team: $25/user/mo, no self-host
 - n8n: workflow, not AI OS
 

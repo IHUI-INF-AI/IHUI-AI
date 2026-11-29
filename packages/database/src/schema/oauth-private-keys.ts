@@ -6,7 +6,7 @@ import { pgTable, uuid, varchar, text, integer, timestamp, index } from 'drizzle
 
 /**
  * OAuth 私钥表（多租户 JWT/RS256 签名密钥管理）。
- * 迁移自 D 盘 coze_zhs_py/models/oauth_models.py:63-74 OAuthPrivateKey。
+ * 迁移自 D 盘 agent_zhs_py/models/oauth_models.py:63-74 OAuthPrivateKey。
  * - clientId: 关联 oauth_apps.client_id
  * - privateKey: PEM 格式私钥(明文,向后兼容;新增应同时填 encryptionKeyId 走 KMS)
  * - publicKey: PEM 格式公钥（用于本地验签/分发 JWKS）

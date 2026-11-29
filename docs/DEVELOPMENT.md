@@ -138,7 +138,7 @@ Set-Location C:\IHUI-AI\apps\mobile-rn\android; .\gradlew.bat help | Select-Stri
 | `AGNES_API_KEY` / `AGNES_API_BASE` (+可选 `AGNES_VIDEO_API_KEY` / `AGNES_VIDEO_API_BASE`) | Agnes AI LLM(备用;视频通道可另挂一对 key,不配即沿用前者) | - / `https://api.agnes-ai.cn/v1` | 否 |
 | `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | 免费 provider 备选 | 空 | 否 |
 | `FEISHU_APP_ID` / `FEISHU_APP_SECRET` | 飞书 OAuth | 空 | 否 |
-| `COZE_OAUTH_APP_ID` / `COZE_PUBLIC_KEY_ID` / `COZE_PRIVATE_KEY` | Coze OAuth(JWT 模式) | 空 | 否 |
+| `AGENT_OAUTH_APP_ID` / `AGENT_PUBLIC_KEY_ID` / `AGENT_PRIVATE_KEY` | Agent OAuth(JWT 模式) | 空 | 否 |
 | `WECHAT_PAY_*` | 微信支付(商户号/密钥/证书) | 空 | 否 |
 | `OSS_*` | 对象存储 | 空 | 否 |
 | `SMS_PROVIDER` / `SMS_*` | 短信(aliyun) | `aliyun` / 空 | 否 |

@@ -18,7 +18,7 @@ const URL_RE = /https?:\/\/[^\s<>"'\n\r\t,。!?:;()\[\]{}]+/gi
 /** 去尾标点(逐字沿用被摘页) */
 const TRAILING_PUNCT_RE = /[.,;!?)\]}]+$/
 const IMG_EXT = /\.(jpeg|jpg|png|gif|webp|bmp|svg)(\?.*)?$/i
-const IMG_DOMAINS = ['volces.com', 'fyshark.com', 's.coze.cn', 'coze.cn']
+const IMG_DOMAINS = ['volces.com', 'fyshark.com']
 const VIDEO_EXT = /\.(mp4|mov|avi|mkv|webm)(\?.*)?$/i
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|flac|ogg)(\?.*)?$/i
 

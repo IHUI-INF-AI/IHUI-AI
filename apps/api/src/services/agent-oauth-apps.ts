@@ -3,8 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Coze OAuth App 类。
- * 迁移自 v1.0.2-sealed: server/app/utils/coze_oauth_apps.py
+ * Agent OAuth App 类。
+ * 迁移自 v1.0.2-sealed: server/app/utils/agent_oauth_apps.py
  *
  * 定义 4 种 OAuth App 类, 每个封装对应的 OAuth 流程:
  * - DeviceOAuthApp: 设备码授权 (device flow)
@@ -15,10 +15,11 @@
 
 import { env } from 'node:process'
 import { createHash, randomBytes } from 'node:crypto'
-import { getCozeAccessToken, getPrivateKey } from './agent-auth-utils.js'
+import { getAgentAccessToken, getPrivateKey } from './agent-auth-utils.js'
+import { UPSTREAM_API_BASE } from '../lib/upstream-config.js'
 
 const DEFAULT_TTL = 86399
-const DEFAULT_COZE_API_BASE = 'https://api.coze.cn'
+
 
 /** P1 修复:fetch 加 AbortController 超时,防止网络异常时请求挂起耗尽连接池 */
 async function fetchWithTimeout(
@@ -63,7 +64,7 @@ function toResult(data: TokenApiResponse): OAuthTokenResult {
 }
 
 function resolveBaseUrl(baseUrl?: string | null): string {
-  return (baseUrl ?? env.COZE_API_BASE ?? DEFAULT_COZE_API_BASE).replace(/\/$/, '')
+  return (baseUrl ?? env.AGENT_API_BASE ?? UPSTREAM_API_BASE).replace(/\/$/, '')
 }
 
 // ============================================================================
@@ -75,7 +76,7 @@ export class DeviceOAuthApp {
   baseUrl: string
 
   constructor(opts: { clientId?: string | null; baseUrl?: string | null } = {}) {
-    this.clientId = opts.clientId ?? env.COZE_OAUTH_APP_ID ?? ''
+    this.clientId = opts.clientId ?? env.AGENT_OAUTH_APP_ID ?? ''
     this.baseUrl = resolveBaseUrl(opts.baseUrl)
   }
 
@@ -139,7 +140,7 @@ export class WebOAuthApp {
       baseUrl?: string | null
     } = {},
   ) {
-    this.clientId = opts.clientId ?? env.COZE_OAUTH_APP_ID ?? ''
+    this.clientId = opts.clientId ?? env.AGENT_OAUTH_APP_ID ?? ''
     this.clientSecret = opts.clientSecret ?? ''
     this.baseUrl = resolveBaseUrl(opts.baseUrl)
   }
@@ -198,7 +199,7 @@ export class PKCEOAuthApp {
   baseUrl: string
 
   constructor(opts: { clientId?: string | null; baseUrl?: string | null } = {}) {
-    this.clientId = opts.clientId ?? env.COZE_OAUTH_APP_ID ?? ''
+    this.clientId = opts.clientId ?? env.AGENT_OAUTH_APP_ID ?? ''
     this.baseUrl = resolveBaseUrl(opts.baseUrl)
   }
 
@@ -290,8 +291,8 @@ export class JWTOAuthApp {
       baseUrl?: string | null
     } = {},
   ) {
-    this.clientId = opts.clientId ?? env.COZE_OAUTH_APP_ID ?? ''
-    this.publicKeyId = opts.publicKeyId ?? env.COZE_PUBLIC_KEY_ID ?? ''
+    this.clientId = opts.clientId ?? env.AGENT_OAUTH_APP_ID ?? ''
+    this.publicKeyId = opts.publicKeyId ?? env.AGENT_PUBLIC_KEY_ID ?? ''
     this.baseUrl = resolveBaseUrl(opts.baseUrl)
     this._privateKey = opts.privateKey ?? null
   }
@@ -309,14 +310,14 @@ export class JWTOAuthApp {
     } = {},
   ): Promise<OAuthTokenResult> {
     const privateKey = this.resolvePrivateKey()
-    if (!privateKey) throw new Error('Coze 私钥未配置, 无法获取 access_token')
-    const accessToken = await getCozeAccessToken({
+    if (!privateKey) throw new Error('Agent 私钥未配置, 无法获取 access_token')
+    const accessToken = await getAgentAccessToken({
       userUuid: opts.userUuid ?? null,
       privateKey,
       forceRefresh: opts.forceRefresh ?? false,
       scope: opts.scope ?? null,
     })
-    if (!accessToken) throw new Error('获取 Coze access_token 失败')
+    if (!accessToken) throw new Error('获取 Agent access_token 失败')
     return {
       access_token: accessToken,
       token_type: 'Bearer',

@@ -15,7 +15,7 @@ import {
 import { users } from './users.js'
 
 // 智能体购买记录表
-// R81 补齐: D 盘 coze_zhs_py/models/agent_models.py:227-275 ZhsAgentBuy 5 字段
+// R81 补齐: D 盘 agent_zhs_py/models/agent_models.py:227-275 ZhsAgentBuy 5 字段
 //   agent_name / bug_name / category_id / discount / prologue
 //   (旧 D 盘为 String/Integer/Text 类型, G 盘对应 varchar/integer/text/numeric/text)
 export const zhsAgentBuy = pgTable(

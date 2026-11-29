@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * F-137(P2,越权域):`/api/agent/variables/*` 全局 Coze 变量表无租户隔离。
+ * F-137(P2,越权域):`/api/agent/variables/*` 全局 Agent 变量表无租户隔离。
  *
  * 立因:`apps/api/src/routes/agent-variables.ts` 此前只挂 `checkAuth`,
  * 任意登录用户即可:
@@ -78,18 +78,18 @@ vi.mock('../src/plugins/require-permission.js', () => ({
 }))
 
 vi.mock('../src/db/misc-queries.js', () => ({
-  findCozeVariableList: queries.findList,
-  findCozeVariableByName: queries.findByName,
-  createCozeVariable: queries.create,
-  updateCozeVariable: queries.update,
-  deleteCozeVariable: queries.remove,
+  findAgentVariableList: queries.findList,
+  findAgentVariableByName: queries.findByName,
+  createAgentVariable: queries.create,
+  updateAgentVariable: queries.update,
+  deleteAgentVariable: queries.remove,
 }))
 
 import { agentVariablesRoutes } from '../src/routes/agent-variables.js'
 
 const BOT_ID = 'bot-1'
 const VAR_ID = '11111111-1111-4111-8111-111111111111'
-const SECRET = 'COZE_SECRET_TOKEN_VALUE_DO_NOT_LEAK'
+const SECRET = 'AGENT_SECRET_TOKEN_VALUE_DO_NOT_LEAK'
 const ROW = {
   id: VAR_ID,
   botId: BOT_ID,

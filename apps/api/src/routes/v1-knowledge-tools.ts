@@ -83,7 +83,7 @@
  * 51. GET    /v1/projects/:id/files                 — 项目文件(workspace:read)
  * 52. GET    /v1/workflows/:id                      — 工作流详情(workflows:read)
  * 53. POST   /v1/workflows/instances                — 运行工作流(workflows:write)
- * 54. POST   /v1/workflows/coze/run                 — Coze 工作流(workflows:write)
+ * 54. POST   /v1/workflows/agent/run                 — Agent 工作流(workflows:write)
  * 55. POST   /v1/workflows/n8n/run                  — n8n 工作流(workflows:write)
  * 56. GET    /v1/usage                              — 用量统计(stats:read)
  * 57. GET    /v1/usage/:vendor                       — 厂商用量(stats:read)
@@ -366,7 +366,7 @@ const runWorkflowSchema = z.object({
   inputs: z.record(z.string(), z.unknown()).optional(),
 })
 
-const runCozeWorkflowSchema = z.object({
+const runAgentWorkflowSchema = z.object({
   workflowId: z.string().min(1),
   parameters: z.record(z.string(), z.unknown()),
 })
@@ -3349,12 +3349,12 @@ const v1KnowledgeToolsRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // ===== 54. POST /workflows/coze/run — Coze 工作流 =====
+  // ===== 54. POST /workflows/agent/run — Agent 工作流 =====
   server.post(
-    '/workflows/coze/run',
+    '/workflows/agent/run',
     {
       schema: {
-        description: 'Coze 工作流运行',
+        description: 'Agent 工作流运行',
         tags: ['Workflows'],
         body: {
           type: 'object',
@@ -3375,11 +3375,11 @@ const v1KnowledgeToolsRoutes: FastifyPluginAsync = async (server) => {
     async (request, reply) => {
       const userId = getUserId(request, reply)
       if (!userId) return
-      const parsed = runCozeWorkflowSchema.safeParse(request.body)
+      const parsed = runAgentWorkflowSchema.safeParse(request.body)
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      return forwardInternal(reply, '/api/ai/coze/workflow/run', jsonInit(parsed.data), userId)
+      return forwardInternal(reply, '/api/ai/agent/workflow/run', jsonInit(parsed.data), userId)
     },
   )
 

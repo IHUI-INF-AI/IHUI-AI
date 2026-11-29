@@ -40,7 +40,7 @@
 
 Hi r/LocalLLaMA,
 
-I've been building an open-source AI platform for the past 18 months. It's Apache 2.0, self-hostable, and tries to combine what Dify / Coze / LangChain / Cursor / Claude Code each do separately into one repo.
+I've been building an open-source AI platform for the past 18 months. It's Apache 2.0, self-hostable, and tries to combine what Dify / Agent / LangChain / Cursor / Claude Code each do separately into one repo.
 
 **GitHub**: https://github.com/IHUI-INF-AI/IHUI-AI
 **Live demo**: https://aizhs.top
@@ -139,14 +139,14 @@ Happy to answer any questions. Not trying to sell anything — it's Apache 2.0, 
 
 ### Title
 ```
-[Self-hosted] IHUI-AI — Apache 2.0 AI platform (Dify/Coze alternative) you can run in 5 min with docker compose
+[Self-hosted] IHUI-AI — Apache 2.0 AI platform (Dify/Agent alternative) you can run in 5 min with docker compose
 ```
 
 ### Body
 
 Hey r/selfhosted,
 
-If you've been looking for a self-hostable alternative to Dify / Coze / FastGPT that also does payments + auth + multi-platform, I open-sourced IHUI-AI under Apache 2.0.
+If you've been looking for a self-hostable alternative to Dify / Agent / FastGPT that also does payments + auth + multi-platform, I open-sourced IHUI-AI under Apache 2.0.
 
 **GitHub**: https://github.com/IHUI-INF-AI/IHUI-AI
 **Live demo**: https://aizhs.top
@@ -175,9 +175,9 @@ pnpm dev
 
 **No telemetry, no phone-home, no cloud dependency**. Bring your own DB (PostgreSQL), Redis, LLM API keys.
 
-**Why not just use Dify/Coze?**
+**Why not just use Dify/Agent?**
 - Dify: great for AI app orchestration, but no payments/auth/multi-platform
-- Coze: closed-source, vendor lock-in
+- Agent: closed-source, vendor lock-in
 - LangChain/AutoGen: just frameworks, not deployable products
 
 IHUI-AI tries to be the "whole car off the line" — deployable product, not just a framework.
@@ -331,7 +331,7 @@ Happy to answer architecture / engineering questions. Criticism welcome.
 
    I'm the maker of IHUI-AI. After 18 months of nights/weekends, I open-sourced it under Apache 2.0.
 
-   **What it is**: A full-stack AI platform that combines what Dify / Coze / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri each do — into one repo.
+   **What it is**: A full-stack AI platform that combines what Dify / Agent / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri each do — into one repo.
 
    **Numbers** (all grep-able, no PPT):
    - 8 platforms (web/api/ai-service/cli/desktop/extension/mobile/miniapp)
@@ -398,9 +398,9 @@ Happy to answer architecture / engineering questions. Criticism welcome.
 
 ## Response Templates (copy-paste for common comments)
 
-### "How is this different from Dify/Coze/LangChain?"
+### "How is this different from Dify/Agent/LangChain?"
 
-> Dify/FastGPT do AI app orchestration only — no payments/auth/multi-platform. Coze is closed-source. LangChain/AutoGen are frameworks, not deployable products. IHUI-AI combines all of these + adds 8 platforms + SaaS stack + AI education. It's broader, not deeper — if you only need AI chat, Dify is more mature. If you want a full SaaS + multi-platform AI business, IHUI-AI is the only open-source option.
+> Dify/FastGPT do AI app orchestration only — no payments/auth/multi-platform. Agent is closed-source. LangChain/AutoGen are frameworks, not deployable products. IHUI-AI combines all of these + adds 8 platforms + SaaS stack + AI education. It's broader, not deeper — if you only need AI chat, Dify is more mature. If you want a full SaaS + multi-platform AI business, IHUI-AI is the only open-source option.
 
 ### "340 tables is overkill"
 

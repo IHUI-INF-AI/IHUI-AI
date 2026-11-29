@@ -12,7 +12,7 @@
  * 「查看我的电脑,找到需要导入的 AI 应用」「个人应用/企业应用」,且 `zip`、`上传`、
  * `选择文件`、`备份` 均 0 命中 —— 入口是**扫描本机已安装的 AI 应用**(再由用户选要
  * 导入哪一个),不是文件选择/上传。手搓的 conversations.json 在这条入口上对不上。
- * 另外账号侧 `import/entry/list` 只暴露 Coze,`import/start` 无权限,API 全自动也
+ * 另外账号侧 `import/entry/list` 只暴露 Agent,`import/start` 无权限,API 全自动也
  * 走不通。故本版把「官方导入已可用」降级为「入口形态待目标账号 UI 实测」。
  *
  * 因此本模块的可交付主路径改为:
@@ -390,7 +390,7 @@ export function prepareImport(opts = {}) {
         '打开豆包(已登新号) → 左下角头像 → 设置 → 数据导入与同步',
         `来源选 ChatGPT → 选 ${zipFile ?? file}(ZIP 优先;不认再试裸 conversations.json)`,
         '导入完成后确认会话是否进入列表、能否直接续聊(以目标账号 UI 实测为准,不预承诺)',
-        `若该账号的「数据导入与同步」没有 ChatGPT 来源(实测 API 只暴露 Coze),改用交接单:${handoffFile ?? '(未生成)'}`,
+        `若该账号的「数据导入与同步」没有 ChatGPT 来源(实测 API 只暴露 Agent),改用交接单:${handoffFile ?? '(未生成)'}`,
       ],
       note:
         `豆包导入文件已备好 ✓ ${conversations} 个会话的逐条对话 → ZIP ${zipFile ?? '(未生成)'} / 裸JSON ${file};` +

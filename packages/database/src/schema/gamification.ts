@@ -88,11 +88,11 @@ export const pointTransactions = pgTable(
       .on(t.userId, t.referenceId)
       .where(sql`${t.source} = 'wallet_exchange' AND ${t.referenceId} IS NOT NULL`),
     // AI 用量积分结算的并发兜底:同一用户 + source + reference_id 只允许一条 spend 流水。
-    // 只覆盖带稳定 referenceId 的入口(callback / career / coze);crew/stock 无 ref,靠调用点天然单次。
+    // 只覆盖带稳定 referenceId 的入口(callback / career / agent);crew/stock 无 ref,靠调用点天然单次。
     aiSettlementRefUnique: uniqueIndex('ux_point_transactions_ai_settlement_ref')
       .on(t.userId, t.source, t.referenceId)
       .where(
-        sql`${t.type} = 'spend' AND ${t.source} IN ('llm_chat', 'crew_llm', 'stock_analysis', 'ai_career_advice', 'coze_workflow_chat') AND ${t.referenceId} IS NOT NULL`,
+        sql`${t.type} = 'spend' AND ${t.source} IN ('llm_chat', 'crew_llm', 'stock_analysis', 'ai_career_advice', 'agent_workflow_chat') AND ${t.referenceId} IS NOT NULL`,
       ),
     // 媒体生成结算的并发兜底:同一用户 + ai_media + reference_id 只允许一条 spend 流水。
     // 与上面的 AI 结算索引分开,避免把媒体 source 塞进 LLM 口径后误伤其他 source。

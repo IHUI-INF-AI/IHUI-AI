@@ -23,9 +23,9 @@ IHUI-AI 是一个**全栈 AI 平台**(TS Monorepo + pnpm workspace + Turborepo),
 - 不是纯前端项目(后端 + AI 服务 + 多端 + CLI + SDK 全栈)
 - 不是 SaaS 托管服务(开源自部署,deploy/saas/ 是可选的多租户方案)
 
-### Q3:与 ChatGPT / Claude / Dify / Coze 的区别?
+### Q3:与 ChatGPT / Claude / Dify / Agent 的区别?
 
-| 维度 | IHUI-AI | ChatGPT/Claude | Dify | Coze |
+| 维度 | IHUI-AI | ChatGPT/Claude | Dify | Agent |
 | --- | --- | --- | --- | --- |
 | 定位 | 自部署全栈 AI 平台 | 托管聊天产品 | LLMOps 平台 | Bot 搭建平台 |
 | 多端 | 8 端 + 5 语言 SDK | 仅 Web/App | Web 为主 | Web 为主 |

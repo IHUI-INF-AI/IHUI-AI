@@ -4,7 +4,7 @@
 
 /**
  * API 设置页 — mobile-rn wrapper(2026-07-29 重构为 shared component)
- * 配置 Coze 平台连接:PAT/API Key、Base URL、默认 bot_id、超时。
+ * 配置 Agent 平台连接:PAT/API Key、Base URL、默认 bot_id、超时。
  * 平台逻辑(load/save/reset/test)留 wrapper,UI 交 SharedApiSettingsScreen。
  */
 import { useCallback, useEffect, useState } from 'react'
@@ -19,11 +19,11 @@ import {
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import {
-  COZE_DEFAULT_BASE_URL,
-  COZE_DEFAULT_TIMEOUT,
-  clearCozeConfig,
-  loadCozeConfig,
-  saveCozeConfig,
+  AGENT_DEFAULT_BASE_URL,
+  AGENT_DEFAULT_TIMEOUT,
+  clearAgentConfig,
+  loadAgentConfig,
+  saveAgentConfig,
   testConnection,
 } from '../api/agent-platform'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -36,9 +36,9 @@ export function ApiSettingsScreen() {
   const navigation = useNavigation<Nav>()
   const [config, setConfig] = useState<ApiSettingsConfig>({
     token: '',
-    baseUrl: COZE_DEFAULT_BASE_URL,
+    baseUrl: AGENT_DEFAULT_BASE_URL,
     botId: '',
-    timeout: COZE_DEFAULT_TIMEOUT,
+    timeout: AGENT_DEFAULT_TIMEOUT,
   })
   const [showToken, setShowToken] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -50,7 +50,7 @@ export function ApiSettingsScreen() {
   useEffect(() => {
     void (async () => {
       try {
-        setConfig(await loadCozeConfig())
+        setConfig(await loadAgentConfig())
       } catch {
         /* 默认值已初始化 */
       } finally {
@@ -71,7 +71,7 @@ export function ApiSettingsScreen() {
     setSaving(true)
     setToast('')
     try {
-      await saveCozeConfig(config)
+      await saveAgentConfig(config)
       setToast(t('apiSettings.saved'))
     } catch {
       setToast(t('apiSettings.saveFailed'))
@@ -81,12 +81,12 @@ export function ApiSettingsScreen() {
   }, [config, t])
 
   const reset = useCallback(async () => {
-    await clearCozeConfig()
+    await clearAgentConfig()
     setConfig({
       token: '',
-      baseUrl: COZE_DEFAULT_BASE_URL,
+      baseUrl: AGENT_DEFAULT_BASE_URL,
       botId: '',
-      timeout: COZE_DEFAULT_TIMEOUT,
+      timeout: AGENT_DEFAULT_TIMEOUT,
     })
     setToast(t('apiSettings.resetDone'))
     setTesting('idle')
@@ -97,7 +97,7 @@ export function ApiSettingsScreen() {
     setTesting('testing')
     setTestMsg('')
     try {
-      await saveCozeConfig(config)
+      await saveAgentConfig(config)
       const r = await testConnection()
       setTesting(r.ok ? 'success' : 'failed')
       setTestMsg(r.message)
@@ -117,8 +117,8 @@ export function ApiSettingsScreen() {
       testMsg={testMsg}
       toast={toast}
       loading={loading}
-      defaultBaseUrl={COZE_DEFAULT_BASE_URL}
-      defaultTimeout={COZE_DEFAULT_TIMEOUT}
+      defaultBaseUrl={AGENT_DEFAULT_BASE_URL}
+      defaultTimeout={AGENT_DEFAULT_TIMEOUT}
       onConfigChange={handleConfigChange}
       onToggleShowToken={() => setShowToken((p) => !p)}
       onSave={save}

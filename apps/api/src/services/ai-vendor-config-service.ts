@@ -70,7 +70,7 @@ const LEGACY_PRIORITIES: Record<string, number> = {
   gemini: 3,
   suno: 4,
   sora2: 5,
-  coze: 6,
+  agent: 6,
   bailian: 7,
   jimeng4: 8,
   n8n: 9,

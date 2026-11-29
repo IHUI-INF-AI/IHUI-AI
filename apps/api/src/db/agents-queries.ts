@@ -18,8 +18,8 @@ import {
   type AgentSettlement,
   type AgentExamine,
 } from '@ihui/database'
-// 拉取详情只允许刷新 Coze 缓存列；avatar / agent_model / cover 的保留理由见映射源。
-import type { CozeAgentPatch } from '../lib/agent-bot-config.js'
+// 拉取详情只允许刷新 Agent 缓存列；avatar / agent_model / cover 的保留理由见映射源。
+import type { AgentAgentPatch } from '../lib/agent-bot-config.js'
 
 // =============================================================================
 // Agents 智能体
@@ -678,7 +678,7 @@ export async function findAgentSuggestions(botId: string): Promise<string[] | nu
 
 export async function updateAgentDetails(
   agentId: string,
-  details: CozeAgentPatch,
+  details: AgentAgentPatch,
 ): Promise<Agent | undefined> {
   const rows = await db
     .update(agents)

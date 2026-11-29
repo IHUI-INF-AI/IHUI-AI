@@ -8,7 +8,7 @@
 
 ASGI 拓扑:
 - FastAPI 处理所有 HTTP 路由(/api/* /health /metrics 等)
-- Socket.IO 处理 /socket.io/* 路径(兼容历史 coze_zhs_py 客户端)
+- Socket.IO 处理 /socket.io/* 路径(兼容历史 agent_zhs_py 客户端)
 - 根 ASGI app = socketio.ASGIApp(sio, other_asgi_app=fastapi_app)
   /socket.io/* → sio,其余 → fastapi_app(含中间件栈)
 """
@@ -1685,7 +1685,7 @@ fastapi_app = create_app()
 register_handlers(sio)
 
 # 根 ASGI app: /socket.io/* → sio,其余 → fastapi_app(中间件栈保留)
-# 兼容历史 coze_zhs_py 客户端通过 Socket.IO 协议连接新 ai-service。
+# 兼容历史 agent_zhs_py 客户端通过 Socket.IO 协议连接新 ai-service。
 #
 # 2026-10-28 DDoS 加固:fastapi_app 外面包一层按 IP 的 WebSocket 闸门。
 # 包在这一层而不是逐个 handler 改,是因为现成的限流中间件(input_sanitizer)只管 HTTP,

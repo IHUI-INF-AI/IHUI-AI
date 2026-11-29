@@ -17,7 +17,7 @@ import {
  * AI 厂商配置表 (ai_vendor_configs)。
  *
  * R4 重构：将原 ai-vendors.ts 中硬编码的 VENDORS 对象迁移到数据库，
- * 支持动态管理多模态 AI 厂商（DASHSCOPE/DOUBAO/GEMINI/SUNO/SORA2/COZE/BAILIAN/JIMENG4/N8N/TENCENT/VOLCENGINE）。
+ * 支持动态管理多模态 AI 厂商（DASHSCOPE/DOUBAO/GEMINI/SUNO/SORA2/AGENT/BAILIAN/JIMENG4/N8N/TENCENT/VOLCENGINE）。
  *
  * 字段说明：
  * - vendorCode: 厂商唯一编码（路由路径段，例如 'dashscope'）

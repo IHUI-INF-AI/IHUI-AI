@@ -5,7 +5,7 @@
 /**
  * 腾讯混元 3D API 转发路由 (R81 真实化)
  *
- * D 盘源: coze_zhs_py/api/tencent_hunyuan_3d.py
+ * D 盘源: agent_zhs_py/api/tencent_hunyuan_3d.py
  * 路径前缀: /tencent/hunyuan3d
  *
  * 端点 (1:1 迁移 D 盘):

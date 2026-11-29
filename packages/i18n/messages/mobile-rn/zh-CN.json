@@ -1786,7 +1786,7 @@
   },
   "apiSettings": {
     "title": "API 设置",
-    "cozeTitle": "Coze 配置",
+    "agentTitle": "Agent 配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "请输入 API Token",
     "baseUrl": "接口地址",
@@ -3863,13 +3863,13 @@
     "rating": "评分",
     "startChat": "开始对话",
     "uses": "使用次数",
-    "cozeTitle": "上游能力",
-    "cozePrologue": "开场白",
-    "cozeSuggested": "建议问题",
-    "cozePlugins": "插件",
-    "cozeWorkflows": "工作流",
-    "cozeKnowledge": "知识库",
-    "cozeShortcuts": "快捷指令"
+    "agentTitle": "上游能力",
+    "agentPrologue": "开场白",
+    "agentSuggested": "建议问题",
+    "agentPlugins": "插件",
+    "agentWorkflows": "工作流",
+    "agentKnowledge": "知识库",
+    "agentShortcuts": "快捷指令"
   },
   "agentMarket": {
     "empty": "暂无智能体",

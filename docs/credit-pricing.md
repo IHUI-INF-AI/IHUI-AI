@@ -44,7 +44,7 @@
 - 有 token 至少扣 1 积分；零 token 才返回 0。
 - `points_multiplier` 已退出计费链路，仅作为历史字段保留；迁移已把所有 `<=0` 的倍率清零/回填。
 
-实现：`apps/api/src/services/llm-points-pricing.ts` 负责成本→费率，`ai-points-billing.ts` 负责换算、冻结、结算；`proxy-llm.ts`、`/ai/llm/chat`、对话压缩、WS capability/provider、AI 回调 worker、Crew 子 LLM、股票分析、生涯建议、Coze workflow、移动端 Agent 聊天与流式聊天共用同一份。
+实现：`apps/api/src/services/llm-points-pricing.ts` 负责成本→费率，`ai-points-billing.ts` 负责换算、冻结、结算；`proxy-llm.ts`、`/ai/llm/chat`、对话压缩、WS capability/provider、AI 回调 worker、Crew 子 LLM、股票分析、生涯建议、Agent workflow、移动端 Agent 聊天与流式聊天共用同一份。
 
 ### 2.2 预检与冻结
 
@@ -83,7 +83,7 @@
 | Crew 子 LLM | `crew_llm` | `ai_cost_records` |
 | 股票分析 | `stock_analysis` | `ai_cost_records` |
 | 生涯建议 | `ai_career_advice` | `ai_cost_records` |
-| Coze workflow | `coze_workflow_chat` | `ai_cost_records` |
+| Agent workflow | `agent_workflow_chat` | `ai_cost_records` |
 
 以上入口只扣 `user_points`，不再调用 `token-balance-service` 扣钱包。钱包只保留充值、提现、Relay/API Key 等现金场景。
 

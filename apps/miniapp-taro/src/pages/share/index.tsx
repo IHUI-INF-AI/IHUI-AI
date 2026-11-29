@@ -276,7 +276,7 @@ export default function ShareIndexPage() {
 
   const loadModelList = useCallback(async () => {
     try {
-      const res = (await api.getCozeApiList()) as { list?: unknown[]; models?: unknown[] }
+      const res = (await api.getAgentApiList()) as { list?: unknown[]; models?: unknown[] }
       const rawList = Array.isArray(res?.list)
         ? res.list
         : Array.isArray(res?.models)

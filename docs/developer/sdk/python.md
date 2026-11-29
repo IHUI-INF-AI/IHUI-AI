@@ -493,7 +493,7 @@ files = client.user.list_project_files("project-123")
 # 工作流
 workflow = client.user.get_workflow("wf-123")
 instance = client.user.run_workflow({"workflowId": "wf-123", "inputs": {"key": "value"}})
-coze = client.user.run_coze_workflow({"workflowId": "coze-123", "parameters": {...}})
+agent = client.user.run_agent_workflow({"workflowId": "agent-123", "parameters": {...}})
 n8n = client.user.run_n8n_workflow({"workflowId": "n8n-123", "data": {...}})
 
 # 用量统计

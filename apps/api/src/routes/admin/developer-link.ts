@@ -17,8 +17,8 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 
 const createSchema = z.object({
   userId: z.string().min(1),
-  cozeAccountId: z.string().optional(),
-  cozeAccountName: z.string().optional(),
+  agentAccountId: z.string().optional(),
+  agentAccountName: z.string().optional(),
   status: z.number().int().optional(),
 })
 
@@ -66,8 +66,8 @@ const developerLinkRoutes: FastifyPluginAsync = async (server) => {
       .insert(zhsDeveloperLink)
       .values({
         userId: parsed.data.userId,
-        cozeAccountId: parsed.data.cozeAccountId ?? null,
-        cozeAccountName: parsed.data.cozeAccountName ?? null,
+        agentAccountId: parsed.data.agentAccountId ?? null,
+        agentAccountName: parsed.data.agentAccountName ?? null,
         status: parsed.data.status ?? 1,
       })
       .returning()
@@ -84,11 +84,11 @@ const developerLinkRoutes: FastifyPluginAsync = async (server) => {
       .update(zhsDeveloperLink)
       .set({
         ...(parsed.data.userId !== undefined ? { userId: parsed.data.userId } : {}),
-        ...(parsed.data.cozeAccountId !== undefined
-          ? { cozeAccountId: parsed.data.cozeAccountId }
+        ...(parsed.data.agentAccountId !== undefined
+          ? { agentAccountId: parsed.data.agentAccountId }
           : {}),
-        ...(parsed.data.cozeAccountName !== undefined
-          ? { cozeAccountName: parsed.data.cozeAccountName }
+        ...(parsed.data.agentAccountName !== undefined
+          ? { agentAccountName: parsed.data.agentAccountName }
           : {}),
         ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
         updatedAt: new Date(),

@@ -130,7 +130,7 @@ pnpm turbo build typecheck lint test
 
 | 服务                | 端点数 | 前缀                  | 路由文件数 | 覆盖域                                                                                                                                                                                                                                                             |
 | ------------------- | ------ | --------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **apps/api**        | 4393   | `/api` + `/api/admin` | 267        | 30+ 业务域(auth/users/billing/content/chat/teams/workspace/agents/coze/oss/order/vip/exam/learn/live/news/topic/search/drama/stock/gdpr/rbac/tenant/community/edu/payment/wallet/point/ranking/distribution/developer/workflows/business-card/customer-service 等) |
+| **apps/api**        | 4393   | `/api` + `/api/admin` | 267        | 30+ 业务域(auth/users/billing/content/chat/teams/workspace/agents/agent/oss/order/vip/exam/learn/live/news/topic/search/drama/stock/gdpr/rbac/tenant/community/edu/payment/wallet/point/ranking/distribution/developer/workflows/business-card/customer-service 等) |
 | **apps/ai-service** | ~55    | `/api`                | 12 routers | a2a(5)/ agents(9)/ health(4)/ llm(2)/ mcp(10)/ tools(3)/ personas(4)/ voice_stt(3)/ self_media(6)/ publish(8)/ agent_runtime(6)/ legacy                                                                                                                            |
 
 **统一响应格式:**
@@ -187,7 +187,7 @@ pnpm turbo build typecheck lint test
 | `/v1/ai/capabilities/ws/stream` | 通用 AI 能力流(代理到 AI 服务 SSE)                               |
 | `/ws/stock/stream`              | 股票行情流                                                       |
 | `/ws/timbre/generate`           | 音色克隆生成流                                                   |
-| `/ws/coze/chat`                 | Coze 对话流                                                      |
+| `/ws/agent/chat`                 | Agent 对话流                                                      |
 | `/ws/live/chat`                 | 直播聊天室                                                       |
 
 所有 WS 端点通过 `wsAuth(socket, token)` 校验 JWT,支持心跳 ping/pong,多实例通过 Redis Pub/Sub 跨实例广播。

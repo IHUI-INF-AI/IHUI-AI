@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Coze `GET /v1/bot/get_online_info` 的响应形状 ↔ agents 表缓存列的映射(单源)。
+ * Agent `GET /v1/bot/get_online_info` 的响应形状 ↔ agents 表缓存列的映射(单源)。
  *
- * 形状取证 2026-10-20 真跑 api.coze.cn(凭据取自交接存档 coze_zhs_py/config.py 的 JWT 应用,
+ * 形状取证 2026-10-20 真跑 api.agent.cn(凭据取自交接存档 agent_zhs_py/config.py 的 JWT 应用,
  * 样本 bot 7530528655878078473,工作区 7451231663906193408):
  * - `data` 是**平铺**的,没有 `bot_info` 包裹层;
  * - `model_info` 是**对象**:`{model_id:"1749615103", model_name:"豆包·1.6·自动深度思考",
@@ -17,16 +17,16 @@
  *
  * 刻意不映射的三列(每条都是现读出来的,不是"保守起见"):
  * - `avatar`:远端地址会过期(上面那两个 30 天 / 3 天读数),而本表存的是导入时转存的本地件
- *   `apps/web/public/agents/coze/<bot_id>.webp`;一次"拉取详情"把长效本地路径换成短命签名 URL,
+ *   `apps/web/public/agents/agent/<bot_id>.webp`;一次"拉取详情"把长效本地路径换成短命签名 URL,
  *   等于把头像刷新成一张若干天后必然 404 的图。
  * - `agent_model`:该列是**可路由**字段 —— `v1-public.ts:1084` 把它当 model 透给 ai-service,
- *   `:454` 又折进 capabilities。Coze 的 `model_id` 是 Coze 侧的数字主键、`model_name` 是中文展示名,
+ *   `:454` 又折进 capabilities。Agent 的 `model_id` 是 Agent 侧的数字主键、`model_name` 是中文展示名,
  *   两者拿到我们的路由上都不认识(2026-10-20 导入时就因写展示名把 `/v1/agents/:id/call` 打断过)。
  * - `agent_temperature`:列型是 integer(schema `agents-extended.ts`),而远端是 0.8 这类浮点,
  *   写进去会被 PG 取整成 0/1 的假值 —— 宁可不写。
  */
 
-type CozeModelInfo = {
+type AgentModelInfo = {
   model_id?: string
   model_name?: string
   temperature?: number
@@ -35,24 +35,24 @@ type CozeModelInfo = {
   context_round?: number
 }
 
-type CozePromptInfo = {
+type AgentPromptInfo = {
   prompt?: string
   prompt_mode?: string
 }
 
-export type CozeOnlineInfoData = {
+export type AgentOnlineInfoData = {
   bot_id?: string
   name?: string
   description?: string
   icon_url?: string
   version?: string | number
-  prompt_info?: CozePromptInfo | string
-  model_info?: CozeModelInfo | string
+  prompt_info?: AgentPromptInfo | string
+  model_info?: AgentModelInfo | string
   variables?: unknown[]
 }
 
 /** 允许被"拉取详情"刷新的列 —— 与 updateAgentDetails 的参数类型同源,收窄到这一组。 */
-export type CozeDetailPatch = {
+export type AgentDetailPatch = {
   agentPrompt?: string
   agentVersion?: string
   agentMaxTokens?: number
@@ -62,20 +62,20 @@ export type CozeDetailPatch = {
 const AGENT_VERSION_MAX_LEN = 32 // schema: varchar('agent_version', { length: 32 })
 const PG_INTEGER_MAX = 2147483647
 
-function promptTextOf(p: CozePromptInfo | string | undefined): string | undefined {
+function promptTextOf(p: AgentPromptInfo | string | undefined): string | undefined {
   if (typeof p === 'string') return p.trim() ? p : undefined
   const text = p?.prompt
   return typeof text === 'string' && text.trim() ? text : undefined
 }
 
-function versionOf(v: CozeOnlineInfoData['version']): string | undefined {
+function versionOf(v: AgentOnlineInfoData['version']): string | undefined {
   const s = typeof v === 'number' ? String(v) : v
   if (typeof s !== 'string') return undefined
   const trimmed = s.trim()
   return trimmed && trimmed.length <= AGENT_VERSION_MAX_LEN ? trimmed : undefined
 }
 
-function maxTokensOf(m: CozeModelInfo | string | undefined): number | undefined {
+function maxTokensOf(m: AgentModelInfo | string | undefined): number | undefined {
   if (!m || typeof m === 'string') return undefined
   const n = m.max_tokens
   return Number.isInteger(n) && (n as number) > 0 && (n as number) <= PG_INTEGER_MAX ? n : undefined
@@ -85,8 +85,8 @@ function maxTokensOf(m: CozeModelInfo | string | undefined): number | undefined 
  * 把远端 data 折成"可直接落库的差量"。返回空对象 ⇒ 远端这次没给出任何可用字段,
  * 调用方据此**不写库**(否则只是把 updated_at 顶新、把该条挤到列表前面)。
  */
-export function mapCozeOnlineInfo(data: CozeOnlineInfoData | undefined): CozeDetailPatch {
-  const patch: CozeDetailPatch = {}
+export function mapAgentOnlineInfo(data: AgentOnlineInfoData | undefined): AgentDetailPatch {
+  const patch: AgentDetailPatch = {}
   if (!data) return patch
 
   const prompt = promptTextOf(data.prompt_info)

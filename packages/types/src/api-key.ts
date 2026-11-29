@@ -100,7 +100,7 @@ export const API_KEY_PERMISSIONS = [
   // ===== Workflows 类 =====
   /** 工作流定义查询:GET /v1/workflows/:id */
   'workflows:read',
-  /** 工作流实例执行:POST /v1/workflows/instances, POST /v1/workflows/coze/run */
+  /** 工作流实例执行:POST /v1/workflows/instances, POST /v1/workflows/agent/run */
   'workflows:write',
   // ===== Stats 类 =====
   /** 使用量统计:GET /v1/usage, GET /v1/usage/:vendor */

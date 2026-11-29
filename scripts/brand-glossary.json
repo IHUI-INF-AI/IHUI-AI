@@ -213,7 +213,7 @@
     "AccessToken": "AccessToken",
     "RefreshToken": "RefreshToken",
     "User-Agent": "User-Agent",
-    "Coze": "Coze",
+    "Agent": "Agent",
     "Claude Code": "Claude Code",
     "Cursor Code": "Cursor Code",
     "iOS": "iOS",
