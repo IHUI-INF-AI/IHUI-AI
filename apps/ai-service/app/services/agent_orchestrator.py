@@ -2412,7 +2412,12 @@ class AgentOrchestrator:
                             "content": blocked_msg,
                         })
                         continue
-                    exec_result = await mcp_server.call_tool(tool_name, args)
+                    exec_result = await mcp_server.call_tool(
+                        tool_name,
+                        args,
+                        user_id=self._owner_user_id,
+                        session_id=sid,
+                    )
                     _tool_ok = bool(exec_result.get("ok"))
                     tool_calls.append({
                         "tool": tool_name,

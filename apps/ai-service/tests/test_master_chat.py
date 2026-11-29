@@ -1,7 +1,7 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
-"""P3-01/P3-02 总管对话：人格与三工具由服务端固定，不由请求体决定。"""
+"""P3-01/P3-02 总管对话：人格与四工具由服务端固定，不由请求体决定。"""
 
 from __future__ import annotations
 

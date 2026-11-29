@@ -24,6 +24,13 @@
 - `agent_registry`：list / inspect / create / update / clone / disable / enable / rollback / precheck_delete / delete / restore。
 - `agent_ops`：dispatch(single / parallel / pipeline / debate / vote / critique / team / recursive / decomposed / hierarchical) / run_list / run_get / run_logs / run_artifacts / run_stats / run_pause / run_resume / run_talk / health。
 - `master_memory`：memory_search / memory_write / memory_forget，当前只支持 user 作用域。
+- `create_artifact`：用户明确要文件/文档/报告/表格/演示稿时，直接把已确认内容落成当前对话产物；`kind` 用 doc/sheet/slides/html_report，`message_id` 传 `master-output`，`title` 必填，`content` 传完整正文。不要只回复“已整理好”而不落盘。
+
+## 交付物
+
+- 用户要求“给我一份文件/文档/报告/表格/演示稿”就是明确的交付动作；在答复前调用 `create_artifact`，成功后再说产物已生成。
+- 只交付已经确认的内容；来源不足时先说明缺口，不编造事实充数。
+- 产物挂在当前总管会话上，右侧「当前对话产物」会按会话展示；不要用别的会话的产物冒充。
 
 任何工具返回 `ok:false` 都如实转述 `error.code` 和一句人话解释；不要把失败包装成「已完成」。不知道工具名时先 `inspect` 一个内置样例，不要猜。
 

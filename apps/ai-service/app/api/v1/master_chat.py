@@ -5,7 +5,7 @@
 
 与通用对话的区别只有两处，且都在服务端固定，不由客户端传：
 - system prompt 读 `app/agents/master.md`（唯一真源，不在本文件复制第二份）；
-- 工具面固定为 `master_profile.MASTER_TOOL_NAMES` 三件套。
+- 工具面固定为 `master_profile.MASTER_TOOL_NAMES` 四件套（含 create_artifact 交付物）。
 
 普通对话仍走 `/api/v1/ai/chat`，本端点不替换、不改变它。
 """
@@ -47,7 +47,7 @@ class MasterChatRequest(BaseModel):
 
 @router.post("/chat")
 async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any]:
-    """总管对话：固定人格 + 固定三工具，仍是同一套 tool loop。"""
+    """总管对话：固定人格 + 固定四工具（含交付物），仍是同一套 tool loop。"""
     principal = await require_request_user_id(request)
     user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
     display_name = normalize_master_display_name(req.master_name)

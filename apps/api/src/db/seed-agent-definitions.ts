@@ -45,7 +45,31 @@ const PROMPT_REGISTRY_PY = resolve(REPO_ROOT, 'apps/ai-service/app/services/prom
 const MASTER_PROMPT_MD = resolve(REPO_ROOT, 'apps/ai-service/app/agents/master.md')
 
 /** master 的可调用工具面；与 apps/ai-service/app/agents/master_profile.py 同源，种子只做落库。 */
-const MASTER_TOOLS = ['agent_registry', 'agent_ops', 'master_memory']
+const MASTER_TOOLS = ['agent_registry', 'agent_ops', 'master_memory', 'create_artifact']
+
+/**
+ * 内置 worker 的默认可调用工具。
+ *
+ * 只放**非 admin 专属**的只读工具 + create_artifact：系统定义被派发时
+ * 不一定带管理员角色，不能把 write_file / run_command / git_operations
+ * 这类 admin-only 工具写进默认面，否则运行时会稳定拿到 PERMISSION_DENIED。
+ * 统一交付物工具在全部可写作角色上开放，保证“派个 agent 做文档”能真正
+ * 落到 tmp/artifacts，而不是只回一段聊天文本。
+ */
+const DELIVERABLE_TOOL = 'create_artifact'
+const READ_SEARCH_TOOLS = ['read_file', 'file_search', 'search_codebase', 'analyze_code']
+const BUILTIN_TOOLSETS: Record<string, string[]> = {
+  researcher: [...READ_SEARCH_TOOLS, 'web_search', 'search_web', DELIVERABLE_TOOL],
+  architect: [...READ_SEARCH_TOOLS, DELIVERABLE_TOOL],
+  reviewer: [...READ_SEARCH_TOOLS],
+  debugger: [...READ_SEARCH_TOOLS, DELIVERABLE_TOOL],
+  coder: [...READ_SEARCH_TOOLS, 'generate_test', DELIVERABLE_TOOL],
+  'frontend-dev': [...READ_SEARCH_TOOLS, DELIVERABLE_TOOL],
+  'backend-dev': [...READ_SEARCH_TOOLS, DELIVERABLE_TOOL],
+  devops: [...READ_SEARCH_TOOLS, DELIVERABLE_TOOL],
+  'security-auditor': [...READ_SEARCH_TOOLS],
+  'test-engineer': [...READ_SEARCH_TOOLS, 'generate_test', DELIVERABLE_TOOL],
+}
 
 /** prompt_registry.py 里的 10 个内置角色(DEFAULT_PROMPTS 的键) */
 interface BuiltinPromptSeed {
@@ -242,7 +266,7 @@ function buildSeedRow(seed: BuiltinPromptSeed, isDispatchable: boolean): SeedRow
     systemPrompt: seed.content,
     promptVersion: 1,
     model: null,
-    tools: seed.tools ?? [],
+    tools: seed.tools ?? BUILTIN_TOOLSETS[seed.name] ?? [],
     skills: [],
     permissions: {},
     memoryPolicy: {},

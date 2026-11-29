@@ -15,7 +15,12 @@ from typing import Final
 MASTER_AGENT_NAME: Final = "master"
 MASTER_DISPLAY_NAME: Final = "总管"
 MASTER_DISPLAY_NAME_MAX: Final = 24
-MASTER_TOOL_NAMES: Final = ("agent_registry", "agent_ops", "master_memory")
+MASTER_TOOL_NAMES: Final = (
+    "agent_registry",
+    "agent_ops",
+    "master_memory",
+    "create_artifact",
+)
 MASTER_PROMPT_PATH: Final = Path(__file__).with_name("master.md")
 _MASTER_DISPLAY_NAME_RE: Final = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9_·\- ]+$")
 

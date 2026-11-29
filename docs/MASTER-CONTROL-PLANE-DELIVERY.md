@@ -5,7 +5,7 @@
 本分支 `feat/ma-api` 已把「总管」落到可运行代码，而不是提示词方案：
 
 - 总管人格：`apps/ai-service/app/agents/master.md`，服务端固定注入；`POST /api/v1/ai/master/chat` 不接受客户端改人格或工具面。
-- 固定三工具：`agent_registry`（注册表治理）、`agent_ops`（派发/运行控制）、`master_memory`（user/team 长期记忆）。
+- 固定四工具：`agent_registry`（注册表治理）、`agent_ops`（派发/运行控制）、`master_memory`（user/team 长期记忆）、`create_artifact`（把已确认内容落成当前对话产物）。
 - 运行控制面：`run_pause` / `run_resume` / `run_talk` 对 master 自己派发的 `single` run 真实可用；`run_stop` / `run_cancel` 保留终态停止语义。
 - 三层治理：注册表定义（system/personal/team scope + 版本 + 内置保护）、运行账本（`agent_runs` / `agent_run_events`）、审批（删除/回滚/清理必须人工 typedName 确认）。
 
@@ -203,7 +203,7 @@ checkpointId / detail`，不在前端伪造状态。
 - 名字限制 24 字符，只收中英文、数字、空格、下划线、中间点；换行/引号等会被 400 拒绝，
   避免名字拼进 system prompt 时形成指令分隔符。
 - `POST /api/v1/ai/master/chat` 新增可选 `master_name`；服务端只把它追加为“显示名”，
-  明确声明“不改变人格、工具边界或审批纪律”。三工具、`master.md` 人格仍由服务端固定。
+  明确声明“不改变人格、工具边界或审批纪律”。四工具、`master.md` 人格仍由服务端固定。
 - Web 新组件 `MasterIdentityHeader`：深色渐变身份头、头像首字、在线状态、注册表/待审批统计、
   内联重命名与恢复默认；名字写入后下一轮对话即用新名字自称。
 - `/master` 页按控制台语义重排：身份头 → 对话 → 运行控制 → 注册表；聊天增加空态建议词与
@@ -241,6 +241,17 @@ checkpointId / detail`，不在前端伪造状态。
   每 5 秒自动刷新；不再回落到全局产物列表。
 - 浏览器实测：点击 `quick-master` → `/master` 右侧出现“当前对话产物”面；发送一条消息后
   真实接口返回 1 件产物并渲染；截图 `ma-api-e2e/master-artifact-after-click.png`。
+- 2026-11-29 15:15 真实产物收口：总管工具面加入 `create_artifact`，总管可直接把已确认内容
+  落成当前会话产物；子智能体运行时也补上了 `call_tool(user_id, session_id)` 注入，避免
+  `create_artifact` 因缺少会话/归属而无法落盘。内置 worker 种子增加只读工具与
+  `create_artifact`（不放 admin-only 的 write_file/run_command，避免派发时权限错）。
+- 真实验收会话 `conv-1795907713`：`POST /api/v1/ai/master/chat`（模型 `agnes/agnes-3.0-flash`）
+  纯文本请求生成 1 件 doc；`GET /api/master/artifacts?sessionId=conv-1795907713` 返回
+  `total: 1`、`name: 总管真实产物截图`、`agent_name: 总管`、`run_count: 0`。
+- Playwright 从首页真实点击 `quick-master`，真实登录、真实 `/api/master/chat`，只把请求模型
+  注入当前可用的 `agnes`（默认 Cloudflare 免费额度已耗尽），产物卡片由真实接口轮询长出；
+  截图 `ma-api-e2e/master-real-artifact-after-click.png`，右侧裁剪
+  `ma-api-e2e/master-real-artifact-right.png`，`page errors: []`。
 - 测试：Web master 9 文件 `22 passed`；API artifact 套件 `28 passed`；Python
   `test_master_ops_tool.py` `27 passed`；Web/API typecheck 均通过。
 
