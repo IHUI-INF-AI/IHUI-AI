@@ -46,6 +46,7 @@ let calls: FetchCall[] = []
 
 beforeEach(() => {
   calls = []
+  window.localStorage.clear()
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -86,7 +87,9 @@ describe('MasterMyTasksPanel', () => {
     await waitFor(() => expect(screen.getByText('拆三个今天的选题')).toBeTruthy())
     fireEvent.click(screen.getByText('卡住的任务？按编号精确控制'))
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: '精确控制某条任务' })).toBeTruthy())
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: '精确控制某条任务' })).toBeTruthy(),
+    )
     expect(screen.getByPlaceholderText('粘贴任务编号')).toBeTruthy()
   })
 
@@ -118,7 +121,9 @@ describe('MasterMyTasksPanel', () => {
 
   it('从任务卡片点控制时自动带入 runId，不用手工复制', async () => {
     render(<MasterMyTasksPanel />)
-    await waitFor(() => expect(screen.getAllByRole('button', { name: '控制' }).length).toBeGreaterThan(0))
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: '控制' }).length).toBeGreaterThan(0),
+    )
     const controlButton = screen.getAllByRole('button', { name: '控制' })[0]
     if (!controlButton) throw new Error('control button not found')
     fireEvent.click(controlButton)
@@ -130,7 +135,9 @@ describe('MasterMyTasksPanel', () => {
 
   it('任务详情留在本页，能看到完整目标和任务编号', async () => {
     render(<MasterMyTasksPanel />)
-    await waitFor(() => expect(screen.getAllByRole('button', { name: '详情' }).length).toBeGreaterThan(0))
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: '详情' }).length).toBeGreaterThan(0),
+    )
     fireEvent.click(screen.getAllByRole('button', { name: '详情' })[0] as HTMLElement)
 
     expect(screen.getByText('任务详情')).toBeTruthy()
@@ -182,11 +189,7 @@ describe('MasterMyTasksPanel', () => {
         requestedMode: 'hierarchical',
       },
     })
-    const children = [
-      child('a', 1, 'architect'),
-      child('b', 2, 'coder'),
-      child('c', 3, 'reviewer'),
-    ]
+    const children = [child('a', 1, 'architect'), child('b', 2, 'coder'), child('c', 3, 'reviewer')]
     const steps: Record<string, Array<{ agent: string; status: string; durationMs: number }>> = {
       'hier-child-a': [
         { agent: 'debugger', status: 'succeeded', durationMs: 9000 },
@@ -237,5 +240,75 @@ describe('MasterMyTasksPanel', () => {
     expect(screen.getAllByText('任务2的检查目标').length).toBeGreaterThan(0)
     expect(screen.getAllByText('任务3的检查目标').length).toBeGreaterThan(0)
   })
-})
 
+  it('任务分解下父任务和所有子任务都收尾后弹窗确认，并可从列表清除这组记录', async () => {
+    const parent = {
+      id: 'finished-parent',
+      definitionName: '内容策划助手',
+      goal: '整理一批已经结束的选题任务',
+      status: 'succeeded',
+      mode: 'decomposed',
+      createdAt: '2026-11-29T09:07:22.667Z',
+      startedAt: '2026-11-29T09:07:22.667Z',
+      endedAt: '2026-11-29T09:09:12.547Z',
+      artifactCount: 1,
+      errorMessage: null,
+      metadata: {
+        source: 'master_tools.agent_ops.dispatch',
+        hierarchy: 'conversation_tasks',
+        requestedMode: 'hierarchical',
+        masterSessionId: 'master-session-1',
+        dispatchPayload: { maxConversationTasks: 2, maxSubTasks: 1 },
+      },
+    }
+    const child = {
+      ...parent,
+      id: 'finished-child',
+      parentRunId: parent.id,
+      goal: '子任务：核对选题结果',
+      status: 'succeeded',
+      metadata: {
+        source: 'master_tools.agent_ops.dispatch.hierarchical',
+        conversationTaskIndex: 1,
+        leadAgent: 'reviewer',
+        requestedMode: 'hierarchical',
+      },
+    }
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        calls.push({ url, init })
+        if (url.includes('/runs?limit=100')) {
+          return ok({ items: [parent, child], total: 2 })
+        }
+        if (url.includes('/runs/finished-child/logs')) {
+          return ok({ items: [] })
+        }
+        return ok({ items: [] })
+      }),
+    )
+
+    render(<MasterMyTasksPanel />)
+
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
+    expect(screen.getByText('这组任务已经全部收尾')).toBeTruthy()
+    expect(screen.getByText(/下的 1 个任务、1 个子智能体都已结束/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '清除这组记录' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByText('总管派发 · 任务分解')).toBeNull()
+    expect(
+      calls.some(
+        (call) =>
+          call.url.includes('/api/master/sessions/master-session-1') &&
+          call.init?.method === 'DELETE',
+      ),
+    ).toBe(true)
+    const hiddenIds = JSON.parse(window.localStorage.getItem('ihui.master.hiddenRunIds') ?? '[]')
+    expect(hiddenIds).toContain('finished-parent')
+    expect(hiddenIds).toContain('finished-child')
+  })
+})

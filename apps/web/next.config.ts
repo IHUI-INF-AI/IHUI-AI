@@ -412,6 +412,13 @@ const nextConfig: NextConfig = {
           source: '/api/master/runs/:path*',
           destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/runs/:path*`,
         },
+        // 2026-11-29:总管任务全部收尾后清空这次对话的记忆。ai-service 的
+        // /agents/sessions/{id} 是真正的会话记忆删除面；经 /api/master/sessions
+        // 同源转发，浏览器仍靠 auth_token cookie 鉴权。
+        {
+          source: '/api/master/sessions/:path*',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/agents/sessions/:path*`,
+        },
         {
           source: '/api/master/chat',
           destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat`,

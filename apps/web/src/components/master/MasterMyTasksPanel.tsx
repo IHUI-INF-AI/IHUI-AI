@@ -51,6 +51,7 @@ interface AgentRunView {
     conversationTaskIndex?: number
     conversationTaskId?: string
     leadAgent?: string
+    masterSessionId?: string
     dispatchPayload?: {
       goal?: string
       maxConversationTasks?: number
@@ -256,9 +257,7 @@ function SubAgentAvatar({
           <path d="M9.5 6.8h3M19.5 6.8h3" stroke={accent} strokeWidth="1.2" />
         </>
       )}
-      {variant === 3 && (
-        <path d="M16 10V6.5" stroke={accent} strokeWidth="1.4" />
-      )}
+      {variant === 3 && <path d="M16 10V6.5" stroke={accent} strokeWidth="1.4" />}
       {variant === 1 ? (
         <>
           <path d="M11.5 16h2M18.5 16h2" stroke={accent} strokeWidth="1.5" />
@@ -309,18 +308,13 @@ function latestHierarchyParent(runs: AgentRunView[]): AgentRunView | null {
       run,
       childCount: runs.filter((child) => child.parentRunId === run.id).length,
     }))
-    .sort(
-      (a, b) =>
-        b.childCount - a.childCount || b.run.createdAt.localeCompare(a.run.createdAt),
-    )
+    .sort((a, b) => b.childCount - a.childCount || b.run.createdAt.localeCompare(a.run.createdAt))
   return parents[0]?.run ?? null
 }
 
 async function loadRunSteps(runId: string): Promise<{ steps: RunStep[]; error?: string }> {
   try {
-    const result = await api<{ items?: RunLogItem[] }>(
-      `/api/agent-registry/runs/${runId}/logs`,
-    )
+    const result = await api<{ items?: RunLogItem[] }>(`/api/agent-registry/runs/${runId}/logs`)
     return {
       steps: (result.items ?? [])
         .filter((item) => item.type === 'step' && item.payload && typeof item.payload === 'object')
@@ -363,6 +357,62 @@ function statusIcon(status: string) {
   return <CheckCircle2 className="h-4 w-4 text-[#a29a8e]" />
 }
 
+const TERMINAL_RUN_STATUSES = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
+const HIDDEN_RUNS_KEY = 'ihui.master.hiddenRunIds'
+const DISMISSED_CLEAR_KEY = 'ihui.master.dismissedClearPrompts'
+
+/** 父任务和所有子任务都离开运行态，才算真正的“全部收尾”。 */
+function hierarchyFinished(hierarchy: HierarchyView): boolean {
+  return (
+    hierarchy.children.length > 0 &&
+    TERMINAL_RUN_STATUSES.has(hierarchy.parent.status) &&
+    hierarchy.children.every((child) => TERMINAL_RUN_STATUSES.has(child.run.status))
+  )
+}
+
+function readStoredSet(key: string): Set<string> {
+  if (typeof window === 'undefined') return new Set()
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(key) ?? '[]')
+    return new Set(Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function writeStoredSet(key: string, value: Set<string>) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(key, JSON.stringify([...value]))
+  } catch {
+    // 隐私模式或存储已满时不阻断主流程；本次页面内仍然按内存里的集合生效。
+  }
+}
+
+/** 总管对话记忆存在 ai-service 的会话存储里；清空它才是真的清掉对话上下文。 */
+async function clearMasterSession(sessionId: string): Promise<void> {
+  const response = await fetch(`/api/master/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!response.ok) {
+    throw new Error(`清空对话记录失败（HTTP ${response.status}）`)
+  }
+  const body = (await response.json().catch(() => null)) as {
+    code?: number
+    cleared?: boolean
+    message?: string
+  } | null
+  if (body?.code && body.code !== 0) {
+    throw new Error(body.message || '清空对话记录失败')
+  }
+  if (body?.cleared === false) {
+    throw new Error('对话记录没有被清空，请稍后重试')
+  }
+}
+
 interface MasterMyTasksPanelProps {
   className?: string
   masterName?: string
@@ -380,6 +430,11 @@ export function MasterMyTasksPanel({
   const [controlRunId, setControlRunId] = useState('')
   const [detailRun, setDetailRun] = useState<AgentRunView | null>(null)
   const [taskQuery, setTaskQuery] = useState('')
+  const [clearPrompt, setClearPrompt] = useState<HierarchyView | null>(null)
+  const [clearBusy, setClearBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const hiddenRunIdsRef = useRef<Set<string>>(readStoredSet(HIDDEN_RUNS_KEY))
+  const dismissedClearRef = useRef<Set<string>>(readStoredSet(DISMISSED_CLEAR_KEY))
   const controlRef = useRef<HTMLDetailsElement>(null)
 
   const load = useCallback(async (silent = false) => {
@@ -387,7 +442,10 @@ export function MasterMyTasksPanel({
     try {
       const result = await api<{ items?: AgentRunView[] }>('/api/agent-registry/runs?limit=100')
       const nextRuns = (result.items ?? []).filter(
-        (run) => !isTestDefinition(run.definitionName) && !/\be2e[-_]/i.test(run.goal),
+        (run) =>
+          !isTestDefinition(run.definitionName) &&
+          !/\be2e[-_]/i.test(run.goal) &&
+          !hiddenRunIdsRef.current.has(run.id),
       )
       setRuns(nextRuns)
       setError('')
@@ -401,8 +459,7 @@ export function MasterMyTasksPanel({
           .sort(
             (a, b) =>
               (a.metadata?.conversationTaskIndex ?? 99) -
-                (b.metadata?.conversationTaskIndex ?? 99) ||
-              a.createdAt.localeCompare(b.createdAt),
+                (b.metadata?.conversationTaskIndex ?? 99) || a.createdAt.localeCompare(b.createdAt),
           )
         const childViews = await Promise.all(
           children.map(async (run) => {
@@ -427,6 +484,12 @@ export function MasterMyTasksPanel({
     return () => window.clearInterval(timer)
   }, [load])
 
+  useEffect(() => {
+    if (!hierarchy || !hierarchyFinished(hierarchy)) return
+    if (dismissedClearRef.current.has(hierarchy.parent.id)) return
+    setClearPrompt(hierarchy)
+  }, [hierarchy])
+
   // 窄屏下 AI 面板会以浮窗覆盖工作区；进「我的任务」先收起它，先把任务目录完整让出来。
   // 需要聊天时仍可从左侧「AI总管」重新打开，不会丢会话。
   useEffect(() => {
@@ -447,8 +510,7 @@ export function MasterMyTasksPanel({
 
   // 顶部统计覆盖全部 run（含任务分解），分组只列非分解任务，避免同一棵树被数两遍。
   const countStatus = (status: string) => runs.filter((run) => run.status === status).length
-  const runningCount =
-    countStatus('queued') + countStatus('running') + countStatus('paused')
+  const runningCount = countStatus('queued') + countStatus('running') + countStatus('paused')
   const blockedCount = countStatus(BLOCKED_STATUS)
   const succeededCount = countStatus('succeeded')
   const failedCount = countStatus('failed')
@@ -479,6 +541,44 @@ export function MasterMyTasksPanel({
       element.open = true
       element.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
     })
+  }
+
+  function dismissClearPrompt() {
+    if (!clearPrompt) return
+    dismissedClearRef.current.add(clearPrompt.parent.id)
+    writeStoredSet(DISMISSED_CLEAR_KEY, dismissedClearRef.current)
+    setClearPrompt(null)
+  }
+
+  async function clearHierarchy() {
+    if (!clearPrompt || clearBusy) return
+    const target = clearPrompt
+    const sessionId = target.parent.metadata?.masterSessionId
+    setClearBusy(true)
+
+    let memoryError = ''
+    if (sessionId) {
+      try {
+        await clearMasterSession(sessionId)
+      } catch (err) {
+        memoryError = err instanceof Error ? err.message : '清空对话记录失败，请稍后重试'
+      }
+    }
+
+    const ids = [target.parent.id, ...target.children.map((child) => child.run.id)]
+    for (const id of ids) hiddenRunIdsRef.current.add(id)
+    writeStoredSet(HIDDEN_RUNS_KEY, hiddenRunIdsRef.current)
+    setRuns((current) => current.filter((run) => !ids.includes(run.id)))
+    setHierarchy(null)
+    setClearPrompt(null)
+    setClearBusy(false)
+    setNotice(
+      memoryError
+        ? `已收起这组任务记录；但这次对话的上下文记忆没清掉：${memoryError}`
+        : sessionId
+          ? '已收起这组任务记录，这次对话的上下文记忆也清空了；已经生成的文件和审计记录保留。'
+          : '已从「我的任务」收起这组任务记录；审计记录和已生成的文件都保留。',
+    )
   }
 
   return (
@@ -550,6 +650,21 @@ export function MasterMyTasksPanel({
         </div>
       )}
 
+      {notice && (
+        <div className="shrink-0 px-5 pt-3">
+          <div className="flex items-center justify-between gap-3 rounded-md border border-[#d9e7d4] bg-[#f3f8f1] px-4 py-2 text-[12px] text-[#4d7447]">
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice('')}
+              className="text-[11px] text-[#7f9679] underline underline-offset-2"
+            >
+              知道了
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
         {loading && !hasRuns ? (
           <p className="py-16 text-center text-[12px] text-[#a29a8e]">正在读取你的任务…</p>
@@ -571,7 +686,13 @@ export function MasterMyTasksPanel({
               />
             ) : (
               <>
-                {hierarchy && <HierarchySection hierarchy={hierarchy} />}
+                {hierarchy && (
+                  <HierarchySection
+                    hierarchy={hierarchy}
+                    clearable={hierarchyFinished(hierarchy)}
+                    onClear={() => setClearPrompt(hierarchy)}
+                  />
+                )}
 
                 <RunGroup
                   title="等你确认"
@@ -653,14 +774,128 @@ export function MasterMyTasksPanel({
           onControl={openControl}
         />
       )}
+      {clearPrompt && (
+        <ClearTaskGroupDialog
+          hierarchy={clearPrompt}
+          busy={clearBusy}
+          onDismiss={dismissClearPrompt}
+          onConfirm={() => void clearHierarchy()}
+        />
+      )}
     </section>
   )
 }
 
-function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
+function ClearTaskGroupDialog({
+  hierarchy,
+  busy,
+  onDismiss,
+  onConfirm,
+}: {
+  hierarchy: HierarchyView
+  busy: boolean
+  onDismiss: () => void
+  onConfirm: () => void
+}) {
   const { parent, children } = hierarchy
-  const requestedTasks =
-    parent.metadata?.dispatchPayload?.maxConversationTasks ?? children.length
+  const requestedSubTasks = parent.metadata?.dispatchPayload?.maxSubTasks ?? 2
+  const totalSubAgents = children.reduce(
+    (total, child) => total + Math.max(child.steps.length, requestedSubTasks),
+    0,
+  )
+  const succeeded = children.filter((child) => child.run.status === 'succeeded').length
+  const failed = children.filter((child) => child.run.status === 'failed').length
+  const endedOther = children.length - succeeded - failed
+  const canClearMemory = Boolean(parent.metadata?.masterSessionId)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy) onDismiss()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [busy, onDismiss])
+
+  return (
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-[#211b14]/45 px-4 py-8">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="clear-task-group-title"
+        className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-[#e6dccb] bg-[#fffdf8] p-5 shadow-[0_24px_70px_rgba(35,27,17,0.24)]"
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eef5ec]">
+            <CheckCircle2 className="h-5 w-5 text-[#4d7447]" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="clear-task-group-title" className="text-[18px] font-semibold text-[#2c2823]">
+              这组任务已经全部收尾
+            </h2>
+            <p className="mt-1 text-[12px] leading-5 text-[#8d8271]">
+              「{taskName(parent.goal)}」下的 {children.length} 个任务、{totalSubAgents}{' '}
+              个子智能体都已结束。
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-[#e9dfce] bg-white px-4 py-3 text-[12px] leading-6 text-[#5d564b]">
+          <p>
+            成功 <strong className="font-medium text-[#3f7144]">{succeeded}</strong> 个
+            {failed > 0 ? (
+              <>
+                ，失败 <strong className="font-medium text-[#a2483b]">{failed}</strong> 个
+              </>
+            ) : null}
+            {endedOther > 0 ? (
+              <>
+                ，取消/超时 <strong className="font-medium text-[#5d564b]">{endedOther}</strong> 个
+              </>
+            ) : null}
+            。继续留在列表里只会越积越多，后面再找任务就容易乱。
+          </p>
+          <p className="mt-1 text-[#8d8271]">
+            清除后，这组任务会从「我的任务」收起，不再反复出现
+            {canClearMemory ? '，这次对话的上下文记忆也会一起清空' : ''}
+            ；已经生成的文件和审计记录不会被删除。
+          </p>
+        </div>
+
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onDismiss}
+            disabled={busy}
+            className="rounded-lg border border-[#ded8ce] bg-white px-4 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            先保留
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#4f6f4a] px-4 py-2 text-[12px] font-medium text-white transition hover:bg-[#3f5c3b] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {busy ? '正在清除…' : '清除这组记录'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function HierarchySection({
+  hierarchy,
+  clearable = false,
+  onClear,
+}: {
+  hierarchy: HierarchyView
+  clearable?: boolean
+  onClear?: () => void
+}) {
+  const { parent, children } = hierarchy
+  const requestedTasks = parent.metadata?.dispatchPayload?.maxConversationTasks ?? children.length
   const requestedSubTasks = parent.metadata?.dispatchPayload?.maxSubTasks ?? 2
   const totalSubAgents = children.reduce(
     (total, child) => total + Math.max(child.steps.length, requestedSubTasks),
@@ -680,6 +915,15 @@ function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
         <span className="text-[9px] text-[#8d8271]">
           总管拆成 {requestedTasks} 个任务 · 共 {totalSubAgents} 个子智能体
         </span>
+        {clearable && onClear && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="ml-auto rounded border border-[#d8cdb9] bg-white px-2 py-0.5 text-[9px] text-[#8a6b3f] transition hover:bg-[#fdf8ec]"
+          >
+            清除记录
+          </button>
+        )}
       </div>
 
       <div className="p-3">
@@ -702,9 +946,7 @@ function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
                 <span className="rounded bg-[#f1ede6] px-1.5 py-0.5 text-[9px] text-[#8d8271]">
                   两级编排
                 </span>
-                <span className="ml-auto text-[9px] text-[#aaa298]">
-                  {runTime(parent)} 派出
-                </span>
+                <span className="ml-auto text-[9px] text-[#aaa298]">{runTime(parent)} 派出</span>
               </div>
               <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#756d61]">
                 {humanGoal(parent.goal)}
@@ -760,19 +1002,13 @@ function ChildTaskCard({
     <article className="relative rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-2 py-1.5">
       <span className="absolute -left-[15px] top-3.5 h-1.5 w-1.5 rounded-full border-2 border-[#fffdf8] bg-[#b99a63]" />
       <div className="flex items-start gap-1.5">
-        <SubAgentAvatar
-          seed={`${run.id}-${lead}`}
-          name={lead}
-          className="mt-0.5 h-6 w-6"
-        />
+        <SubAgentAvatar seed={`${run.id}-${lead}`} name={lead} className="mt-0.5 h-6 w-6" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded bg-[#fbf1d9] px-1.5 py-0.5 text-[8px] font-medium text-[#8a6114]">
               {taskIndexLabel(index)}
             </span>
-            <h4 className="min-w-0 truncate text-[11px] font-semibold text-[#2c2823]">
-              {title}
-            </h4>
+            <h4 className="min-w-0 truncate text-[11px] font-semibold text-[#2c2823]">{title}</h4>
             <span
               className={`rounded px-1.5 py-0.5 text-[8px] ${
                 STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
@@ -797,9 +1033,7 @@ function ChildTaskCard({
           <div className="mt-1 rounded border border-[#efe9de] bg-white px-1.5 py-1">
             <div className="flex flex-wrap gap-1">
               {steps.length === 0 ? (
-                <span className="text-[9px] text-[#a29a8e]">
-                  {stepsError ?? '暂无执行明细'}
-                </span>
+                <span className="text-[9px] text-[#a29a8e]">{stepsError ?? '暂无执行明细'}</span>
               ) : (
                 steps.map((step, stepIndex) => (
                   <span
@@ -814,9 +1048,7 @@ function ChildTaskCard({
                     <span className="font-medium">{agentLabel(step.agent)}</span>
                     <span className="text-[#b0a696]">子任务 {stepIndex + 1}</span>
                     <span
-                      className={
-                        step.status === 'succeeded' ? 'text-[#4d7447]' : 'text-[#8a6114]'
-                      }
+                      className={step.status === 'succeeded' ? 'text-[#4d7447]' : 'text-[#8a6114]'}
                     >
                       {step.status === 'succeeded'
                         ? '已完成'
@@ -944,7 +1176,9 @@ function RunDetailDialog({
               {taskName(run.goal)}
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#8d8579]">
-              <span className={`rounded px-1.5 py-0.5 text-[10px] ${STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'}`}>
+              <span
+                className={`rounded px-1.5 py-0.5 text-[10px] ${STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'}`}
+              >
                 {statusLabel(run.status)}
               </span>
               <span>{agentLabel(run.metadata?.leadAgent || run.definitionName)}</span>
@@ -1136,6 +1370,3 @@ function EmptyState({ title, body }: { title: string; body: string }) {
     </div>
   )
 }
-
-
-
