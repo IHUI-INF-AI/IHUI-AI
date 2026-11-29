@@ -41,6 +41,7 @@ import { logger } from '../utils/logger.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { getSystemAccessToken } from '../utils/system-access-token.js'
 import { AI_APPS, AI_REPOS_GITHUB, AI_TOOLS, type AiWorldCatalogEntry } from './ai-world-catalog.js'
+import { AI_WORLD_EXTRA_CONTENT } from './ai-world-content-extra.js'
 import {
   fetchWithinDeadline,
   mergedSignal,
@@ -586,6 +587,11 @@ function catalogOrderOf(entry: AiWorldCatalogEntry, kind: ItemKind): number | un
   return index >= 0 ? index + 1 : undefined
 }
 
+/** 目录补充详情:优先用详情文案表,其次用目录单行简介,保证详情页不出现「暂无内容」。 */
+function catalogContentOf(entry: AiWorldCatalogEntry): string | undefined {
+  return AI_WORLD_EXTRA_CONTENT[entry.source] ?? entry.description
+}
+
 /** 解析官网 HTML 元数据(title + meta description + og:image),fetchSiteMeta 与浏览器兜底共用 */
 function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
   const $ = cheerio.load(html)
@@ -600,8 +606,9 @@ function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemK
     source: entry.source,
     sourceUrl: entry.url,
     title: entry.name,
-    summary: entry.description?.slice(0, 1000) || description.slice(0, 1000) || `${entry.name} 官方产品`,
-    content: entry.description || description || undefined,
+    summary:
+      entry.description?.slice(0, 1000) || description.slice(0, 1000) || `${entry.name} 官方产品`,
+    content: catalogContentOf(entry) || description || undefined,
     url: entry.url,
     // 应用/工具统一使用本地官方图标:catalog 里声明 logo 后不再依赖第三方 og:image
     coverImage: entry.logo ?? ogImage,
@@ -673,7 +680,7 @@ function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): Fetche
     sourceUrl: entry.url,
     title: entry.name,
     summary: entry.description?.slice(0, 1000) || `${entry.name} 官方产品`,
-    content: entry.description,
+    content: catalogContentOf(entry),
     url: entry.url,
     coverImage: entry.logo,
     metadata: {
@@ -1215,7 +1222,11 @@ export async function pruneAiWorldStaleData(): Promise<{
   ): Promise<number> {
     const canonical = new Map(entries.map((entry) => [entry.source, normalizeUrl(entry.url)]))
     const rows = await db
-      .select({ id: aiWorldItems.id, source: aiWorldItems.source, sourceUrl: aiWorldItems.sourceUrl })
+      .select({
+        id: aiWorldItems.id,
+        source: aiWorldItems.source,
+        sourceUrl: aiWorldItems.sourceUrl,
+      })
       .from(aiWorldItems)
       .where(and(eq(aiWorldItems.kind, kind), eq(aiWorldItems.status, 1)))
 
@@ -1253,9 +1264,7 @@ export async function pruneAiWorldStaleData(): Promise<{
       ),
     )
 
-  const offTopicIds = newsRows
-    .filter((row) => !isAiRelated(row.title))
-    .map((row) => row.id)
+  const offTopicIds = newsRows.filter((row) => !isAiRelated(row.title)).map((row) => row.id)
 
   if (offTopicIds.length > 0) {
     await db

@@ -38,6 +38,7 @@ import { initOtel } from './plugins/otel.js'
 import { isWechatPayConfigured, isPlatformCertConfigured } from './services/wechat-pay.js'
 import {
   startAiWorldSyncScheduler,
+  startTrendingScheduler,
   stopAiWorldSyncScheduler,
   stopRankingScheduler,
   stopTrendingScheduler,
@@ -317,9 +318,10 @@ async function waitForSchedulerOwnership(log: {
  * (蓝绿活跃色独占),内容与顺序逐字保留 —— 这些 stop* 在 shutdown 相位里的顺序与之对应。
  */
 function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer>>): void {
-  // 启动 AI World 数据同步定时任务(每 12 小时一次,默认开启,ENABLE_AI_WORLD_SYNC=false 禁用)
+  // 启动 AI World 数据同步定时任务(全量每 12 小时;工具 stars 每 4 小时单独刷新)
   if (process.env.ENABLE_AI_WORLD_SYNC !== 'false') {
     startAiWorldSyncScheduler()
+    startTrendingScheduler()
   }
 
   // 权威榜单(LMArena / AA / OpenRouter)每 6 小时自动刷新,写 Redis 快照;
