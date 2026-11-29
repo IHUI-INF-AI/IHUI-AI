@@ -1084,7 +1084,8 @@ export function detectClientProcesses(imageNames?: string[]): string[] {
           stdio: ['ignore', 'pipe', 'ignore'],
           windowsHide: true,
           encoding: 'utf8',
-          // 进程表探测不能无限挂住；2s 无样本按“未探测到”处理。
+          // 进程表探测是搬移前的一道闸,但不能让 tasklist/pgrep 在重负载机器上
+          // 无限挂住;2s 无样本即按“未探测到”处理,与 process-probe 的 1s 红线同向。
           timeout: 2_000,
         },
       )

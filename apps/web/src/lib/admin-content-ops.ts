@@ -30,7 +30,8 @@ export interface AdminContentOps {
 
 function qs(query: Record<string, unknown> = {}): string {
   const sp = new URLSearchParams()
-  for (const [k, v] of Object.entries(query)) if (v != null && v !== '') sp.set(k, String(v))
+  for (const [k, v] of Object.entries(query))
+    if (v !== null && v !== undefined && v !== '') sp.set(k, String(v))
   const s = sp.toString()
   return s ? `?${s}` : ''
 }
@@ -41,9 +42,7 @@ async function listAdminAnnouncements(
   return fetchApi<{ list: unknown[]; total: number }>(`/api/admin/content/announcement${qs(query)}`)
 }
 
-async function addAnnouncement(
-  body: Record<string, unknown>,
-): Promise<ApiResult<unknown>> {
+async function addAnnouncement(body: Record<string, unknown>): Promise<ApiResult<unknown>> {
   return fetchApi<unknown>('/api/admin/content/announcement', {
     method: 'POST',
     body: JSON.stringify(body),
@@ -77,7 +76,11 @@ export function createAdminContentOps(): AdminContentOps {
       return toOutcome(await updateAnnouncement(id, body))
     },
     async listCarousels(query) {
-      return toOutcome(await listCarousel((query ?? {}) as Record<string, string | number | boolean | null | undefined>))
+      return toOutcome(
+        await listCarousel(
+          (query ?? {}) as Record<string, string | number | boolean | null | undefined>,
+        ),
+      )
     },
     async createCarousel(body) {
       return toOutcome(await addCarousel(body))

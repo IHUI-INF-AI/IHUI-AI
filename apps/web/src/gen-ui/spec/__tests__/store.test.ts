@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 import {
   discardPageSpecDraft,
@@ -70,11 +73,7 @@ function memoryAdapter(initial: ConfigRow[] = []) {
 
 describe('normalizeConfigRows', () => {
   it('数组与 {list} 两种响应都能归一化，坏行被丢弃', () => {
-    const rows = normalizeConfigRows([
-      { id: '1', key: 'a', value: '1' },
-      { key: 'b' },
-      null,
-    ])
+    const rows = normalizeConfigRows([{ id: '1', key: 'a', value: '1' }, { key: 'b' }, null])
     expect(rows).toHaveLength(1)
     expect(rows[0]?.key).toBe('a')
 
@@ -120,7 +119,11 @@ describe('loadPageSpec', () => {
 
   it('spec 结构非法 → 返回校验错误', async () => {
     const adapter = memoryAdapter([
-      { id: '1', key: pageSpecKey('admin.configs'), value: JSON.stringify({ version: '1.0', id: 'x' }) },
+      {
+        id: '1',
+        key: pageSpecKey('admin.configs'),
+        value: JSON.stringify({ version: '1.0', id: 'x' }),
+      },
     ])
     const result = await loadPageSpec('admin.configs', adapter)
     expect(result.spec).toBeNull()
@@ -162,9 +165,7 @@ describe('savePageSpec', () => {
 
 describe('removePageSpec / summarizeSpecs', () => {
   it('删除已存在的 spec', async () => {
-    const adapter = memoryAdapter([
-      { id: '1', key: pageSpecKey('admin.configs'), value: '{}' },
-    ])
+    const adapter = memoryAdapter([{ id: '1', key: pageSpecKey('admin.configs'), value: '{}' }])
     expect(await removePageSpec('admin.configs', adapter)).toBe(true)
     expect(adapter.rows).toHaveLength(0)
     expect(await removePageSpec('missing', adapter)).toBe(false)
@@ -487,3 +488,4 @@ describe('版本历史 / 回滚', () => {
     expect(await loadPageSpecMeta('admin.configs', adapter)).toBeNull()
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

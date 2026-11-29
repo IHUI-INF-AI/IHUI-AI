@@ -33,6 +33,12 @@ const paneSrc = norm(readFileSync(path.resolve(__dirname, '..', 'in-site-message
 const actionsSrc = norm(
   readFileSync(path.resolve(ROOT, 'apps/miniapp-taro/src/components/MessageActions.tsx'), 'utf8'),
 )
+const sharedScreenSrc = norm(
+  readFileSync(
+    path.resolve(ROOT, 'packages/app/src/features/message-center/MessageCenterScreen.tsx'),
+    'utf8',
+  ),
+)
 const apiSrc = readFileSync(path.resolve(ROOT, 'apps/miniapp-taro/src/api/index.ts'), 'utf8')
 
 describe('消息中心数据钩子接线锁', () => {
@@ -41,8 +47,7 @@ describe('消息中心数据钩子接线锁', () => {
       expect(pageSrc).not.toContain(norm(key))
     }
   })
-  it('A2 删除确认层不引用不存在键:content=行名回落,deleteConfirm 不得被消费', () => {
-    expect(pageSrc).toContain(norm("content: room.name || t('messageCenter.conversations')"))
+  it('A2 删除确认层不引用不存在键:不再消费 deleteConfirm', () => {
     expect(pageSrc).not.toContain(norm('messageCenter.deleteConfirm'))
     // 端包此刻必须仍无 deleteConfirm(键与词包批解耦,由 batch-two 决定何时加)
     const zh = JSON.parse(
@@ -63,18 +68,17 @@ describe('消息中心数据钩子接线锁', () => {
     )
     expect(apiSrc).toMatch(/getMessages[\s\S]*'\/messages'/)
   })
-  it('B2 页面按行来源分轨调用(公告/系统 vs 私信不混出口)', () => {
-    expect(pageSrc).toContain(norm('room.kind ==='))
-    expect(pageSrc).toContain('markPrivateRead(room.id)')
-    expect(pageSrc).toContain('markMessageRead(room.id)')
-    expect(pageSrc).toContain('deletePrivateMessage(room.id)')
-    expect(pageSrc).toContain('deleteMessage(room.id)')
+  it('B2 页面按行来源分轨调用(会话与通知不混出口)', () => {
+    expect(pageSrc).toContain(norm("room.kind === 'conversation'"))
+    expect(pageSrc).toContain(norm('post(`/messages/${encoded}/read`)'))
+    expect(pageSrc).toContain(norm('patch(`/notifications/${encoded}/read`)'))
+    expect(pageSrc).toContain(norm('del(`/notifications/${encodeURIComponent(detail.id)}`)'))
   })
-  it('C spec 四键由端内消费并带无障碍标签', () => {
-    // 搜索占位词改走 sharedT(2026-11 五语言同源),markRead/deleteConv 仍是端内 t 键。
+  it('C spec 四键由端内/共享屏消费并带无障碍标签', () => {
+    // 搜索占位词改走 sharedT(2026-11 五语言同源),markRead 仍是端内 t 键。
     expect(pageSrc).toContain(norm("sharedT('messageCenter.searchPh')"))
     expect(pageSrc).toContain(norm("markReadLabel={t('messageCenter.markRead')}"))
-    expect(pageSrc).toContain(norm("deleteLabel={t('messageCenter.deleteConv')}"))
+    expect(sharedScreenSrc).toContain(norm("accessibilityLabel={t('messageCenter.deleteConv')}"))
     expect(paneSrc).toContain(norm("t('messageCenter.loadMore')"))
     expect(actionsSrc).toContain(norm('aria-label={markReadLabel'))
     expect(actionsSrc).toContain(norm('aria-label={deleteLabel'))

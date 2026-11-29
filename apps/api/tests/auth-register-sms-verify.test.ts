@@ -421,7 +421,12 @@ describe('G-876 register 验证码校验', () => {
         ip: '203.0.113.9',
         headers: { 'user-agent': 'ua', 'x-device-fingerprint': 'fp' },
         // 上一次成功登录来自不同 /16 网段 ⇒ loginRegionChanged
-        server: { redis: { get: async () => '198.51.100.7' } },
+        server: {
+          redis: {
+            exists: async () => 1,
+            sismember: async (_key: string, region: string) => (region === '198.51' ? 1 : 0),
+          },
+        },
         log: { warn: vi.fn() },
       }
       const ctx = await authTest.buildLoginRiskContext(fakeRequest as never, 'user-001')

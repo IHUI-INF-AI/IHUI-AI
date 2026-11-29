@@ -56,8 +56,8 @@ describe('P0-8l 仓库路径登记面', () => {
   })
 
   it('journal 登记本票迁移且 idx 正确', () => {
-    // idx 是 journal 的 0-based 数组位置;按 tag 定点查,再用同一数组位置校验,
-    // 避免后续迁移推进后硬编码 453 变成“每加一条迁移就红一次”的恒红断言。
+    // idx 是 0-based 数组位置;按 tag 定点查,并用同一数组位置校验,避免后续迁移推进后
+    // 硬编码 453 变成“每加一条迁移就红一次”的恒红断言。
     const ownIndex = JOURNAL.entries.findIndex((e) => e.tag === '20261123210000_codebase_repos')
     expect(ownIndex).toBeGreaterThanOrEqual(0)
     expect(JOURNAL.entries[ownIndex]?.idx).toBe(ownIndex)

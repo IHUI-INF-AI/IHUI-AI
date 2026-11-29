@@ -16025,16 +16025,7 @@
   },
   "eduCoursesPage": {
     "subtitle": "管理已報名的全部課程",
-    "title": "我的課程",
-    "empty": "尚無課程",
-    "loading": "載入中...",
-    "progress": "進度 {n}%",
-    "searchAriaLabel": "搜尋課程",
-    "searchPlaceholder": "搜尋課程...",
-    "statusCompleted": "已完成",
-    "statusInProgress": "進行中",
-    "statusNotStarted": "未開始",
-    "total": "共 {n} 門"
+    "title": "我的課程"
   },
   "eduDashboardPage": {
     "coursesCard": {

@@ -1347,7 +1347,7 @@
       "online": "온라인",
       "offline": "오프라인",
       "pairTitle": "새 기기 페어링",
-      "pairHint": "로그인 상태가 없는 머신(CLI / 서버) 전용입니다. 대상 머신에서 ihui device pair 「코드」를 실행하세요. 이 PC의 데스크톱 앱은 코드가 필요 없으며 위의 ‘원클릭 사용’을 누르면 됩니다.",
+      "pairHint": "로그인 상태가 없는 머신(CLI / 서버) 전용입니다. 대상 머신에서 ihui device pair <code>코드</code>를 실행하세요. 이 PC의 데스크톱 앱은 코드가 필요 없으며 위의 ‘원클릭 사용’을 누르면 됩니다.",
       "pairRateLimited": "페어링 속도 제한",
       "pairFailed": "페어링 실패",
       "pairExpired": "페어링 만료",

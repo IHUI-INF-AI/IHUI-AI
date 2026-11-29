@@ -59,8 +59,9 @@ const ARTIFACT_HOOK = path.join(ROOT, 'scripts', 'desktop-artifact-single.mjs')
  * @param {boolean} debug
  * @returns {string}
  */
-function artifactDirFor(debug) {
-  return path.join(DESKTOP, 'src-tauri', 'target', debug ? 'debug' : 'release', 'bundle', 'nsis')
+function artifactDirFor(debug, env = process.env) {
+  const target = String(env.CARGO_TARGET_DIR ?? '').trim() || path.join(DESKTOP, 'src-tauri', 'target')
+  return path.join(target, debug ? 'debug' : 'release', 'bundle', 'nsis')
 }
 /**
  * 本次构建独占的那一格临时 config 目录名(F-042)。
@@ -472,7 +473,7 @@ async function main(argv = process.argv.slice(2)) {
     }
     const tail = await runChild({
       cmd: process.execPath,
-      args: [ARTIFACT_HOOK, '--dir', artifactDirFor(opts.debug)],
+      args: [ARTIFACT_HOOK, '--dir', artifactDirFor(opts.debug, toolchain.env)],
       cwd: DESKTOP,
       env: toolchain.env,
       shell: false,

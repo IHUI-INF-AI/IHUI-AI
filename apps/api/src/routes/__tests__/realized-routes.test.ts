@@ -53,7 +53,7 @@ describe('Realized Routes API (8 端点真实化 - 401 without auth)', () => {
       },
       // 3. GET /members/me
       { method: 'GET', url: '/api/members/me' },
-      // 4. GET /agent/chat/history/:botId/:conversationId（端点已下线；未登录先被鉴权闸拦 401）
+      // 4. GET /agent/chat/history/:botId/:conversationId(端点已下线;未登录先被鉴权闸拦 401)
       { method: 'GET', url: '/api/agent/chat/history/bot-001/conv-001' },
       // 6. GET /ai/careers
       { method: 'GET', url: '/api/ai/careers' },

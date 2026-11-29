@@ -277,22 +277,27 @@ describe('两端真消费源码锁', () => {
     return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '')
   }
 
-  it('小程序页必须消费共享段/钩子,且不得再出现 Taro.chooseImage / Taro.*StorageSync', () => {
+  it('共享 Ask 屏必须消费共享段/钩子,端内页与适配器不得再出现 Taro.chooseImage / Taro.*StorageSync', () => {
     const page = stripComments(
       readFileSync(resolve(root, 'apps/miniapp-taro/src/pages/ask/create.tsx'), 'utf8'),
     )
-    expect(page).toContain('@ihui/rn-app/features/ask-create/AskImageField')
-    expect(page).toContain('@ihui/rn-app/features/ask-create/ask-draft')
-    expect(page).toContain('createAskMediaPort')
-    expect(page).toContain('createAskDraftPort')
+    const sharedScreen = stripComments(
+      readFileSync(resolve(root, 'packages/app/src/features/ask-create/AskCreateScreen.tsx'), 'utf8'),
+    )
+    expect(sharedScreen).toContain("from './AskImageField'")
+    expect(sharedScreen).toContain("from './ask-draft'")
     expect(page).not.toMatch(/Taro\.chooseImage/)
     expect(page).not.toMatch(/Taro\.(get|set|remove)StorageSync/)
+    expect(sharedScreen).not.toMatch(/Taro\.chooseImage/)
+    expect(sharedScreen).not.toMatch(/Taro\.(get|set|remove)StorageSync/)
   })
 
-  it('小程序宿主适配器必须真调 Taro 平台 API', () => {
+  it('小程序宿主适配器必须真调 Taro 平台 API,并交出共享屏两份端口', () => {
     const adapter = stripComments(
       readFileSync(resolve(root, 'apps/miniapp-taro/src/host/ask-create-ports.ts'), 'utf8'),
     )
+    expect(adapter).toContain('createAskMediaPort')
+    expect(adapter).toContain('createAskDraftPort')
     expect(adapter).toMatch(/Taro\.chooseImage/)
     expect(adapter).toMatch(/Taro\.getStorageSync/)
     expect(adapter).toMatch(/Taro\.setStorageSync/)

@@ -104,7 +104,8 @@ describe('F-54 Agent 聊天历史归属校验', () => {
 
   it('旧 agent_chat_history 的无归属读取层不得回归', () => {
     const queryPath = resolve(HERE, '..', 'src', 'db', 'agent-chat-queries.ts')
-    // 同名文件已被本地会话写路径复用；这里锁的是旧表读取语义，不是禁止文件名本身。
+    // 同名文件在 2026-11-02 后已被本地会话写路径复用;这里锁的是旧表读取语义,
+    // 不是禁止该文件名本身。
     if (existsSync(queryPath)) {
       const querySrc = readFileSync(queryPath, 'utf8')
       expect(querySrc).not.toContain('agentChatHistory')

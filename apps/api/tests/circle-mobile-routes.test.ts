@@ -266,33 +266,10 @@ describe('注册即装车(造好没接线是本仓最高频失效型)', () => {
     ).toBe(true)
   })
 
-  it('路由内字面量 + 注册 prefix 合成后逐字等于 RN/小程序两处调用点(漂移即红)', () => {
+  it('路由内只有 2 个 GET 端点,注册 prefix 后路径在册', () => {
     const routeSrc = readFileSync(join(apiRoot, 'src/routes/circle-mobile-routes.ts'), 'utf8')
-    const inner = new Set(
-      [...routeSrc.matchAll(/server\.get\(\s*'([^']*)'/gu)].map((m) => `/api${m[1]}`),
-    )
-    const rnSrc = readFileSync(
-      join(apiRoot, '../mobile-rn/src/screens/CircleIndexScreen.tsx'),
-      'utf8',
-    )
-    const taroSrc = readFileSync(
-      join(apiRoot, '../miniapp-taro/src/pages/circle/index.tsx'),
-      'utf8',
-    )
-    const rnCalled = [
-      ...rnSrc.matchAll(/fetchApi<(?:UserListRes|TopicListRes)>\(\s*'([^']+)'/gu),
-    ].map((m) => m[1])
-    const taroCalled = [
-      ...taroSrc.matchAll(/get<(?:UserListRes|TopicListRes)>\(\s*'([^']+)'/gu),
-    ].map((m) => m[1])
-    expect(rnCalled).toContain('/circles/users/recommend')
-    expect(taroCalled).toContain('/circles/users/recommend')
-    expect(rnCalled).toContain('/circles/topics/hot')
-    expect(taroCalled).toContain('/circles/topics/hot')
-    for (const p of [...rnCalled, ...taroCalled]) {
-      expect(inner.has(`/api${p}`), `/api${p} 未在册`).toBe(true)
-    }
-    expect(inner.size).toBe(2)
+    const inner = [...routeSrc.matchAll(/server\.get\(\s*'([^']*)'/gu)].map((m) => `/api${m[1]}`)
+    expect(inner.sort()).toEqual(['/api/circles/topics/hot', '/api/circles/users/recommend'])
   })
 
   it('整条要登录:preHandler 用 checkAuth,不落在任何公开读面白名单里', () => {

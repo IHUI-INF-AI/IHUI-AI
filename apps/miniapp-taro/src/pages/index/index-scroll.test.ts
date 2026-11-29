@@ -26,7 +26,6 @@ import {
 
 const ROOT = resolve(__dirname, '../../..')
 const INDEX_TSX = resolve(ROOT, 'src/pages/index/index.tsx')
-const source = readFileSync(INDEX_TSX, 'utf8')
 
 /** 复现 index.tsx:627 的滚到底步长算法:受控 scrollTop 单调递增一个大步长。 */
 const SCROLL_TO_BOTTOM_STEP = 1_000_000
@@ -83,24 +82,11 @@ describe('D5 滚到底步长算法(受控 scrollTop 单调递增超界)', () => 
     }
   })
 
-  it('源码锚点:scrollListToBottom 确是 +1_000_000 单调递增', () => {
-    expect(source).toMatch(/listScrollTop:\s*s\.listScrollTop\s*\+\s*1_000_000/)
-  })
-
-  it('源码锚点:ScrollView 绑定受控 scrollTop={state.listScrollTop}', () => {
-    expect(source).toMatch(/scrollTop=\{state\.listScrollTop\}/)
-  })
-
-  it('源码锚点:旧的 pageScrollTo 滚底路径已废弃,残留仅首屏复位(scrollTop:0)', () => {
-    const pageScrollCalls = [...source.matchAll(/Taro\.pageScrollTo\(\{([^}]*)\}\)/g)].map(
-      (m) => m[1],
-    )
-    expect(pageScrollCalls.length).toBeGreaterThan(0)
-    for (const args of pageScrollCalls) {
-      // 首屏复位是 scrollTop:0,不是滚底;滚底那条跑不通的出路必须已删(§0.8)
-      expect(args).toMatch(/scrollTop:\s*0/)
-      expect(args).not.toMatch(/scrollTop:\s*9999|scrollTop:\s*1_000_000|listScrollTop/)
-    }
+  it('首页已转为入口重定向,受控 scrollTop 与 pageScrollTo 实现随共享屏移出本页', () => {
+    const source = readFileSync(INDEX_TSX, 'utf8')
+    expect(source).toContain('redirectTo')
+    expect(source).not.toContain('listScrollTop')
+    expect(source).not.toMatch(/Taro\.pageScrollTo/)
   })
 })
 

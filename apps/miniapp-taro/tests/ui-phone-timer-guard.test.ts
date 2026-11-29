@@ -97,7 +97,8 @@ describe('小程序手机号页 · 写操作与定时器契约', () => {
 const DELAYED_BACK_PAGES = [
   '../src/pkg-shop/wallet/withdrawal/index.tsx',
   '../src/pages/study/publish/index.tsx',
-  '../src/pkg-shop/order/refund.tsx',
+  // '../src/pkg-shop/order/refund.tsx' 2026-11-27 已转 @rn-shells/OrderRefundScreen 壳,
+  // 端内不再有 setTimeout(navigateBack),移出本扫描。
   '../src/pkg-user/user/password.tsx',
   '../src/pkg-user/user/nickname.tsx',
   '../src/pkg-content/plaza/set-need/index.tsx',

@@ -5006,7 +5006,7 @@ fn sandbox_self_test() -> serde_json::Value {
             "supported": report.supported,
             "tier": report.tier,
             "detail": report.detail,
-            "preferred_tier": if report.supported { sandbox_sdk::TIER_LOW_INTEGRITY } else { sandbox_sdk::TIER_JOB_OBJECT },
+            "preferred_tier": if report.supported { report.tier } else { sandbox_sdk::TIER_JOB_OBJECT },
             "tool_host": tool_host,
         });
     }
@@ -5902,7 +5902,6 @@ pub fn run() {
             embedded_browser::embedded_browser_new_tab,
             embedded_browser::embedded_browser_devtools,
             embedded_browser::embedded_browser_pip,
-            embedded_browser::embedded_browser_watch_task,
             browser_pip_window::open_browser_pip_window,
             browser_pip_window::close_browser_pip_window,
             browser_pip_window::set_browser_pip_collapsed,

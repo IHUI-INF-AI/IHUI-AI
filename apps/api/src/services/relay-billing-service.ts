@@ -2406,6 +2406,11 @@ export interface PreDeductInput {
    */
   callType?: 'chat' | 'image' | 'video' | 'audio'
   billingUnits?: number
+  /**
+   * strict 模式(2026-11-27):预扣写库失败必须向上抛,不得降级为「无预扣」放行。
+   * 仅限确实把预扣额当风控前置的调用方使用;默认 false 保持既有容错语义。
+   */
+  strict?: boolean
 }
 
 /**
@@ -2545,6 +2550,9 @@ export async function preDeductQuota(input: PreDeductInput): Promise<PreDeductio
   } catch (err) {
     // 计费熔断(F):定价不可用必须向上穿透(fail-closed),不得降级为"无预扣"放行
     if (err instanceof BillingUnavailableError) throw err
+    // strict 模式(2026-11-27):预扣写库失败同样必须穿透,否则调用方以为已预扣、
+    // 实际全程无预扣,余额被跑穿也无人知。
+    if (input.strict) throw err
     logger.error('[billing] preDeductQuota failed(降级为无预扣)', {
       apiKeyId: input.apiKeyId,
       model: input.model,

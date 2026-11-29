@@ -12,17 +12,16 @@ import { describe, it, expect, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { renderToStaticMarkup } from 'react-dom/server'
 
-const state = vi.hoisted(() => ({ section: null as Record<string, unknown> | null }))
+const state = vi.hoisted(() => ({ screen: null as Record<string, unknown> | null }))
 
-vi.mock('@ihui/rn-app/features/vip/VipLevelsSection', () => {
+vi.mock('../../mobile-rn/src/screens/VipScreen', () => {
   const Stub = (props: Record<string, unknown>) => {
-    state.section = props
-    return createElement('div', { 'data-shell': 'member-vip-levels' })
+    state.screen = props
+    return createElement('div', { 'data-shell': 'member-vip-screen' })
   }
-  Stub.displayName = 'VipLevelsSectionStub'
-  return { VipLevelsSection: Stub }
+  Stub.displayName = 'VipScreenShellStub'
+  return { VipScreen: Stub }
 })
 
 vi.mock('@tarojs/components', async () => {
@@ -89,7 +88,6 @@ vi.mock('@/components/ThemeRoot', () => {
   return { default: Stub }
 })
 
-import MemberIndexPage from '../src/pages/member'
 import {
   normalizeBenefits,
   pickEntryLevel,
@@ -141,34 +139,12 @@ describe('纯段', () => {
 })
 
 describe('会员中心壳', () => {
-  const html = renderToStaticMarkup(createElement(MemberIndexPage))
-
-  it('只从子路径导入共享段/纯函数(禁桶入口),且页内已无 vip-levels', () => {
-    expect(MEMBER_SOURCE).toContain("from '@ihui/rn-app/features/vip/VipLevelsSection'")
+  it('整屏只承载 @rn-shells/VipScreen,不再端内自绘会员段', () => {
+    expect(MEMBER_SOURCE).toContain("from '@rn-shells/VipScreen'")
+    expect(MEMBER_SOURCE).toContain('VipScreenShell')
+    expect(MEMBER_SOURCE).not.toContain('VipLevelsSection')
     expect(MEMBER_SOURCE).not.toMatch(/from '@ihui\/rn-app'/)
     expect(MEMBER_SOURCE).not.toContain("from './vip-levels'")
-  })
-
-  it('主题根在外层,共享段在内层', () => {
-    const theme = html.indexOf('data-theme-root')
-    const shell = html.indexOf('data-shell="member-vip-levels"')
-    expect(theme).toBeGreaterThanOrEqual(0)
-    expect(shell).toBeGreaterThan(theme)
-  })
-
-  it('props 到达:标题传 vip.plans、membership/purchasingId 显式 null、t 为函数', () => {
-    const p = state.section
-    expect(p).not.toBeNull()
-    expect(MEMBER_SOURCE).toContain("title={tt('vip.plans', '套餐选择')}")
-    expect(p?.title).toBe('套餐选择')
-    expect(p?.membership).toBeNull()
-    expect(p?.purchasingId).toBeNull()
-    expect(typeof p?.t).toBe('function')
-  })
-
-  it('不注入 onPurchase(会员中心已有自身 CTA ⇒ 段为纯展示)', () => {
-    expect(MEMBER_SOURCE).not.toMatch(/onPurchase=/)
-    expect(state.section?.onPurchase).toBeUndefined()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

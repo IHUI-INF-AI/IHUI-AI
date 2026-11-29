@@ -45,6 +45,9 @@ vi.mock('../src/services/webhook-relay-notifier.js', () => ({
   notifyRelayEvent: mockNotifyRelayEvent,
 }))
 vi.mock('../src/services/sms-notify.js', () => ({ sendNoticeSmsToUser: mockSendNoticeSms }))
+vi.mock('../src/services/business-notify.js', () => ({
+  deliverNotificationPush: vi.fn(async () => undefined),
+}))
 
 import {
   notifyLoginAnomaly,
@@ -75,11 +78,8 @@ function installInsert(mode: 'ok' | 'fail') {
     values: (values: Record<string, unknown>) => {
       mockDbInsertValues(values)
       return {
-        then: (r: (v: unknown) => unknown, j?: (e: unknown) => unknown) =>
-          (mode === 'ok'
-            ? Promise.resolve({ id: 'n1' })
-            : Promise.reject(new Error('db down'))
-          ).then(r, j),
+        returning: () =>
+          mode === 'ok' ? Promise.resolve([{ id: 'n1' }]) : Promise.reject(new Error('db down')),
       }
     },
   })

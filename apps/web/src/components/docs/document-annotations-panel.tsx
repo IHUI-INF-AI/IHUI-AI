@@ -102,6 +102,11 @@ export function DocumentAnnotationsPanel({
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [items],
   )
+  /** 可交回主 AI 的 AI 预审结论:必须有锚点,人工批注永不混入。 */
+  const aiFindings = React.useMemo(
+    () => roots.filter((root) => root.origin === 'ai' && root.anchor),
+    [roots],
+  )
   const replies = React.useMemo(() => {
     const map = new Map<string, DocumentAnnotationRecord[]>()
     for (const item of items) {
@@ -218,6 +223,41 @@ export function DocumentAnnotationsPanel({
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {aiFindings.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+              aria-label="把全部 AI 预审结论一次带回主 AI 对话"
+              data-testid="annotation-ai-handoff-all"
+              onClick={() => {
+                const first = aiFindings[0]
+                if (!first?.anchor) return
+                const rawAnchor = first.anchor as Record<string, unknown>
+                emitAnchorReference({
+                  text: `AI 全文预审，共 ${aiFindings.length} 条\n\n${aiFindings
+                    .map(
+                      (finding, index) =>
+                        `${index + 1}. [${finding.label || 'AI 预审'}] ${finding.body}`,
+                    )
+                    .join('\n\n')}\n\n请基于以上全部 AI 预审结论,给出可执行的修订方案,并指出需要补充的证据。`,
+                  anchor: rawAnchor as unknown as AnnotationAnchor,
+                  source: 'ai-finding',
+                  paneId,
+                  page: typeof rawAnchor.page === 'number' ? rawAnchor.page : undefined,
+                  slide: typeof rawAnchor.slide === 'number' ? rawAnchor.slide : undefined,
+                  element: typeof rawAnchor.element === 'string' ? rawAnchor.element : undefined,
+                  note: aiFindings.map((finding) => finding.body).join('\n\n'),
+                  autoSend: true,
+                  autoSendPrompt:
+                    '请基于这份文档的全部 AI 预审结论,逐条给出可执行的修订方案,并指出需要补充的证据。',
+                })
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              全部交给主 AI
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="sm"
@@ -255,10 +295,10 @@ export function DocumentAnnotationsPanel({
         <div className="flex items-center justify-between gap-2">
           <span className="text-size-badge text-muted-foreground">选中正文后“添加到任务”会自动存为锚点批注</span>
           <Button
-            size="sm"
+            size="xs"
             onClick={() => void submitRoot()}
             disabled={!composer.trim() || submitting}
-            className="h-7 gap-1 px-2 text-size-caption"
+            className="gap-1 px-2 text-size-caption"
           >
             {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
             发表批注
@@ -388,7 +428,7 @@ export function DocumentAnnotationsPanel({
                       variant="ghost"
                       size="sm"
                       className="h-6 gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
-                      title="把这条 AI 结论带回主 AI 对话继续处理"
+                      aria-label="把这条 AI 结论带回主 AI 对话继续处理"
                       onClick={() => {
                         const rawAnchor = root.anchor as Record<string, unknown>
                         emitAnchorReference({
@@ -402,6 +442,9 @@ export function DocumentAnnotationsPanel({
                             typeof rawAnchor.element === 'string' ? rawAnchor.element : undefined,
                           excerpt: root.excerpt ?? undefined,
                           note: root.body,
+                          autoSend: true,
+                          autoSendPrompt:
+                            '请基于这条 AI 预审意见,给出可执行的修订方案,并指出需要补充的证据。',
                         })
                       }}
                       data-testid="annotation-ai-handoff"

@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 import {
   generateFromGenTable,
@@ -13,16 +16,89 @@ import { validateSpec } from '../../spec/validate'
 const payload: GenTablePayload = {
   table: { tableName: 'sys_carousel', tableComment: '轮播图', businessName: 'carousel' },
   columns: [
-    { columnName: 'id', columnType: 'uuid', isPk: '1', isRequired: '1', isList: '1', isEdit: '0', isQuery: '0' },
-    { columnName: 'title', columnComment: '标题', columnType: 'varchar', isRequired: '1', isList: '1', isEdit: '1', isQuery: '1' },
-    { columnName: 'image_url', columnComment: '图片地址', columnType: 'varchar', isRequired: '1', isList: '1', isEdit: '1' },
-    { columnName: 'status', columnComment: '状态', columnType: 'varchar', isRequired: '1', isList: '1', isEdit: '1', isQuery: '1', htmlType: 'select', dictType: 'carousel_status' },
-    { columnName: 'sort_order', columnComment: '排序', columnType: 'int4', isRequired: '1', isList: '1', isEdit: '1' },
-    { columnName: 'is_active', columnComment: '是否启用', columnType: 'bool', isRequired: '1', isList: '1', isEdit: '1' },
-    { columnName: 'start_at', columnComment: '开始时间', columnType: 'timestamptz', isRequired: '0', isList: '1', isEdit: '1' },
-    { columnName: 'metadata', columnComment: '扩展信息', columnType: 'jsonb', isRequired: '0', isList: '0', isEdit: '1' },
-    { columnName: 'created_at', columnType: 'timestamptz', isRequired: '1', isList: '0', isEdit: '0' },
-    { columnName: 'updated_at', columnType: 'timestamptz', isRequired: '1', isList: '0', isEdit: '0' },
+    {
+      columnName: 'id',
+      columnType: 'uuid',
+      isPk: '1',
+      isRequired: '1',
+      isList: '1',
+      isEdit: '0',
+      isQuery: '0',
+    },
+    {
+      columnName: 'title',
+      columnComment: '标题',
+      columnType: 'varchar',
+      isRequired: '1',
+      isList: '1',
+      isEdit: '1',
+      isQuery: '1',
+    },
+    {
+      columnName: 'image_url',
+      columnComment: '图片地址',
+      columnType: 'varchar',
+      isRequired: '1',
+      isList: '1',
+      isEdit: '1',
+    },
+    {
+      columnName: 'status',
+      columnComment: '状态',
+      columnType: 'varchar',
+      isRequired: '1',
+      isList: '1',
+      isEdit: '1',
+      isQuery: '1',
+      htmlType: 'select',
+      dictType: 'carousel_status',
+    },
+    {
+      columnName: 'sort_order',
+      columnComment: '排序',
+      columnType: 'int4',
+      isRequired: '1',
+      isList: '1',
+      isEdit: '1',
+    },
+    {
+      columnName: 'is_active',
+      columnComment: '是否启用',
+      columnType: 'bool',
+      isRequired: '1',
+      isList: '1',
+      isEdit: '1',
+    },
+    {
+      columnName: 'start_at',
+      columnComment: '开始时间',
+      columnType: 'timestamptz',
+      isRequired: '0',
+      isList: '1',
+      isEdit: '1',
+    },
+    {
+      columnName: 'metadata',
+      columnComment: '扩展信息',
+      columnType: 'jsonb',
+      isRequired: '0',
+      isList: '0',
+      isEdit: '1',
+    },
+    {
+      columnName: 'created_at',
+      columnType: 'timestamptz',
+      isRequired: '1',
+      isList: '0',
+      isEdit: '0',
+    },
+    {
+      columnName: 'updated_at',
+      columnType: 'timestamptz',
+      isRequired: '1',
+      isList: '0',
+      isEdit: '0',
+    },
   ],
 }
 
@@ -44,9 +120,9 @@ describe('tableMetaFromGenTable', () => {
   })
 
   it('缺 tableName 直接报错', () => {
-    expect(() =>
-      tableMetaFromGenTable({ table: { tableName: '' }, columns: [] }),
-    ).toThrow('缺少 tableName')
+    expect(() => tableMetaFromGenTable({ table: { tableName: '' }, columns: [] })).toThrow(
+      '缺少 tableName',
+    )
   })
 })
 
@@ -99,9 +175,7 @@ describe('requirementFromGenTable', () => {
         { value: 'published', label: '已发布' },
       ],
     })
-    expect(requirement).toContain(
-      'status（状态，必填，可选值：draft=草稿/published=已发布）',
-    )
+    expect(requirement).toContain('status（状态，必填，可选值：draft=草稿/published=已发布）')
   })
 
   it('没有可编辑列时也不产出空表单文案', () => {
@@ -124,7 +198,14 @@ describe('generateFromGenTable', () => {
     const columnKeys = generated.spec.columns.map((column) => column.key)
     expect(columnKeys).not.toContain('metadata')
     expect(columnKeys).not.toContain('created_at')
-    expect(columnKeys).toEqual(['title', 'image_url', 'status', 'sort_order', 'is_active', 'start_at'])
+    expect(columnKeys).toEqual([
+      'title',
+      'image_url',
+      'status',
+      'sort_order',
+      'is_active',
+      'start_at',
+    ])
 
     const fieldKeys = generated.spec.form.fields.map((field) => field.key)
     expect(fieldKeys).toContain('metadata')
@@ -133,7 +214,10 @@ describe('generateFromGenTable', () => {
   })
 
   it('is_query=1 的 varchar 列退化成 search 筛选', () => {
-    const generated = generateFromGenTable({ ...payload, columns: payload.columns.filter((column) => column.columnName !== 'status') })
+    const generated = generateFromGenTable({
+      ...payload,
+      columns: payload.columns.filter((column) => column.columnName !== 'status'),
+    })
     expect(generated.spec.filters).toHaveLength(1)
     expect(generated.spec.filters?.[0]?.kind).toBe('search')
     expect(generated.spec.filters?.[0]?.key).toBe('title')
@@ -174,11 +258,19 @@ describe('generateFromGenTable', () => {
 
     const statusFilter = generated.spec.filters?.[0]
     expect(statusFilter?.kind).toBe('tabs')
-    expect(statusFilter?.options?.map((option) => option.value)).toEqual(['draft', 'published', 'archived'])
+    expect(statusFilter?.options?.map((option) => option.value)).toEqual([
+      'draft',
+      'published',
+      'archived',
+    ])
 
     const statusField = generated.spec.form.fields.find((field) => field.key === 'status')
     expect(statusField?.kind).toBe('select')
-    expect(statusField?.options?.map((option) => option.value)).toEqual(['draft', 'published', 'archived'])
+    expect(statusField?.options?.map((option) => option.value)).toEqual([
+      'draft',
+      'published',
+      'archived',
+    ])
     expect(statusField?.options?.[0]?.label.fallback).toBe('草稿')
   })
 
@@ -214,3 +306,4 @@ describe('generateFromGenTable', () => {
     expect(result.ok).toBe(true)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

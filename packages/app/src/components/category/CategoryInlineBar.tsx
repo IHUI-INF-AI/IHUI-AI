@@ -199,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      // 未选:透明底 + 1px 中性角色描边 stroke.default(亮 rgba(0,0,0,0.1) 10% 黑 / 暗 rgba(255,255,255,0.12) 12% 白);
+      // 未选:surface.muted 中性底 + 1px 中性角色描边 stroke.default(亮 rgba(0,0,0,0.1) 10% 黑 / 暗 rgba(255,255,255,0.12) 12% 白);
       // 选中:itemActive 实底 brand.cta + 反转字。描边不取墨档,状态不改宽。
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,

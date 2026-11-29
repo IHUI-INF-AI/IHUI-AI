@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍‌​‌‌​​‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌​​​​​​‍‍‌‌‌‍‍​‌​​​​​‌‍‍​​‌‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌​​​​​​‍‍‌‌‌‍‍​‌​​​​​‌‍‍​​‌‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌​​​​​​‍‍‌‌‌‍‍​‌​​​​​‌‍‍​​‌‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌​​​​​​‍‍​​‌‌​​‌​‍‍‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌‌‌‌​‍‍‌‌‌​‌​‍‍​‌‌‌​​‌‌‍‍​​‌‌‌‌​‍‍‌‌‌​‌​‍‍​‌‌‌​​‌‌‍‍​​‌‌‌‌​‍‍‌‌‌​‌​‍‍​‌‌‌​​‌‌‍‍​​‌‌‌‌​‍‍‌‌‌​‌​‍‍​‌‌‌​​‌‍
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 会话输入草稿跨端接口(2026-11-27 I-03 收口)。
@@ -55,10 +55,7 @@ const draftBodySchema = z.object({
   source: z.enum(DRAFT_SOURCES).optional(),
 })
 
-function resolveDraftKey(input: {
-  conversationId?: string
-  draftKey?: string
-}): string {
+function resolveDraftKey(input: { conversationId?: string; draftKey?: string }): string {
   if (input.draftKey) return input.draftKey
   return input.conversationId ?? DRAFT_NEW_KEY
 }
@@ -100,37 +97,34 @@ export const chatDraftRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // PUT / — 保存草稿(text 为空且无附件 => 删除)
-  server.put<{ Body: unknown }>(
-    '/',
-    async (request: FastifyRequest<{ Body: unknown }>, reply) => {
-      if (!(await checkAuth(request, reply))) return
-      const userId = request.userId!
-      const parsed = draftBodySchema.safeParse(request.body)
-      if (!parsed.success) return reply.status(400).send(error(400, 'Invalid draft body'))
+  server.put<{ Body: unknown }>('/', async (request: FastifyRequest<{ Body: unknown }>, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const userId = request.userId!
+    const parsed = draftBodySchema.safeParse(request.body)
+    if (!parsed.success) return reply.status(400).send(error(400, 'Invalid draft body'))
 
-      const key = resolveDraftKey(parsed.data)
-      const text = parsed.data.text
-      const attachments = parsed.data.attachments ?? []
-      if (text.trim().length === 0 && attachments.length === 0) {
-        await deleteUserPreference(userId, DRAFT_GROUP, key)
-        return reply.send(success({ draft: emptyDraft() }))
-      }
-      if (text.length > DRAFT_MAX_TEXT) {
-        return reply
-          .status(413)
-          .send(error(413, `Draft text exceeds ${DRAFT_MAX_TEXT} characters`, 'DRAFT_TOO_LONG'))
-      }
+    const key = resolveDraftKey(parsed.data)
+    const text = parsed.data.text
+    const attachments = parsed.data.attachments ?? []
+    if (text.trim().length === 0 && attachments.length === 0) {
+      await deleteUserPreference(userId, DRAFT_GROUP, key)
+      return reply.send(success({ draft: emptyDraft() }))
+    }
+    if (text.length > DRAFT_MAX_TEXT) {
+      return reply
+        .status(413)
+        .send(error(413, `Draft text exceeds ${DRAFT_MAX_TEXT} characters`, 'DRAFT_TOO_LONG'))
+    }
 
-      const payload: ChatDraftPayload = {
-        text,
-        attachments: attachments.length > 0 ? attachments : undefined,
-        updatedAt: new Date().toISOString(),
-        source: parsed.data.source ?? 'web',
-      }
-      await upsertUserPreference(userId, DRAFT_GROUP, key, JSON.stringify(payload))
-      return reply.send(success({ draft: payload }))
-    },
-  )
+    const payload: ChatDraftPayload = {
+      text,
+      attachments: attachments.length > 0 ? attachments : undefined,
+      updatedAt: new Date().toISOString(),
+      source: parsed.data.source ?? 'web',
+    }
+    await upsertUserPreference(userId, DRAFT_GROUP, key, JSON.stringify(payload))
+    return reply.send(success({ draft: payload }))
+  })
 
   // DELETE / — 清空当前会话草稿
   server.delete('/', async (request, reply) => {
@@ -153,3 +147,4 @@ export const chatDraftRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
