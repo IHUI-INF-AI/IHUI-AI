@@ -111,8 +111,7 @@ export default function AiWorldDetailPage() {
     error,
   } = useQuery({
     queryKey: ['ai-world', 'detail', params.id],
-    queryFn: () =>
-      apiOrThrow<AiWorldItem>(`/api/ai-world/items/${params.id}`),
+    queryFn: () => apiOrThrow<AiWorldItem>(`/api/ai-world/items/${params.id}`),
     enabled: !!params.id,
   })
 
@@ -207,11 +206,9 @@ export default function AiWorldDetailPage() {
   const trending = world.trendingMetrics ?? {}
   const categorySlug = asText(metadata.category)
   const categoryName =
-    catData?.find((c) => c.id === world.categoryId)?.name ??
-    CATEGORY_LABEL[categorySlug] ??
-    '-'
+    catData?.find((c) => c.id === world.categoryId)?.name ?? CATEGORY_LABEL[categorySlug] ?? '-'
   const summary = world.summary?.trim() ?? ''
-  const body = world.content?.trim() ?? ''
+  const body = world.content?.trim() || summary
   const kindLabel = KIND_LABEL[world.kind] ?? '条目'
   const stars = asNumber(trending.githubStars ?? metadata.githubStars ?? metadata.stars)
   const forks = asNumber(trending.githubForks ?? metadata.githubForks ?? metadata.forks)
@@ -223,9 +220,7 @@ export default function AiWorldDetailPage() {
   const websiteUrl = homepage || (world.kind === 'tool' ? '' : world.url || '')
   const repoUrl = world.kind === 'tool' ? world.sourceUrl || world.url || '' : ''
   const updatedAt = world.trendingUpdatedAt ?? world.fetchedAt ?? world.updatedAt
-  const related = (relatedData?.items ?? [])
-    .filter((item) => item.id !== world.id)
-    .slice(0, 4)
+  const related = (relatedData?.items ?? []).filter((item) => item.id !== world.id).slice(0, 4)
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
@@ -295,7 +290,9 @@ export default function AiWorldDetailPage() {
                 <Tag className="h-3 w-3" />
                 {categoryName}
               </span>
-              {world.source && <span className="rounded-md bg-muted px-2 py-0.5">@{world.source}</span>}
+              {world.source && (
+                <span className="rounded-md bg-muted px-2 py-0.5">@{world.source}</span>
+              )}
               <span className="inline-flex items-center gap-1">
                 <Eye className="h-3 w-3" />
                 {world.viewCount} 次浏览
@@ -374,7 +371,9 @@ export default function AiWorldDetailPage() {
             <div>
               <span className="text-muted-foreground">数据来源</span>
               <div className="mt-0.5 text-foreground">
-                {world.kind === 'tool' ? 'GitHub API · 每 12 小时同步' : '官方产品信息 · 每 12 小时同步'}
+                {world.kind === 'tool'
+                  ? 'GitHub API · 每 4 小时同步'
+                  : '官方产品信息 · 每 12 小时同步'}
               </div>
             </div>
             {license && (
@@ -394,7 +393,10 @@ export default function AiWorldDetailPage() {
           {topics.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {topics.map((topic) => (
-                <span key={topic} className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                <span
+                  key={topic}
+                  className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground"
+                >
                   #{topic}
                 </span>
               ))}
@@ -447,7 +449,9 @@ export default function AiWorldDetailPage() {
                 </div>
                 <span className="line-clamp-2 text-body font-medium">{item.title}</span>
                 {item.summary && (
-                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{item.summary}</p>
+                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">
+                    {item.summary}
+                  </p>
                 )}
               </Link>
             ))}
