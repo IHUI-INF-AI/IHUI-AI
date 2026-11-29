@@ -12,8 +12,8 @@ vi.hoisted(() => {
   process.env.DASHSCOPE_API_KEY = 'test-dashscope'
   process.env.N8N_BASE_URL = 'https://n8n.test'
   process.env.N8N_WEBHOOK_PATH = '/webhook/chat'
-  process.env.COZE_API_KEY = 'test-coze'
-  process.env.COZE_API_BASE = 'https://coze.test'
+  process.env.AGENT_API_KEY = 'test-agent'
+  process.env.AGENT_API_BASE = 'https://agent.test'
   process.env.LANGCHAIN_BASE_URL = 'https://langchain.test'
   process.env.LANGCHAIN_API_KEY = 'test-langchain'
   process.env.NODE_ENV = 'test'
@@ -58,7 +58,7 @@ describe('F-192 /multi/multi vendors 数量上限', () => {
       'openrouter',
       'bailian',
       'n8n',
-      'coze_workflow',
+      'agent_workflow',
       'langchain',
       'vendor7',
       'vendor8',

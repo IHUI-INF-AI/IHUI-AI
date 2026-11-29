@@ -55,7 +55,7 @@ IHUI-AI 架构迁移(Java 微服务 → TS Monorepo)的多阶段审计脚本,比
 | audit-migration.mjs              | 4 合 1 审计脚本(i18n/frontend-routes/db-fields/api-routes) | —             | `--target=<子项>` 切换                         |
 | audit-migration-file-list.mjs    | 阶段 1:文件清单级迁移审计(6 个子项目 vs IHUI-AI)           | —             | 输出 `reports/migration-audit-*.csv`           |
 | audit-migration-api-routes.mjs   | 阶段 2:Java 微服务端点 vs Fastify 路由 content-level 比对  | —             | 输出 4 类对照表 CSV                            |
-| audit-migration-db-schema.mjs    | 阶段 3:数据库 schema content-level 比对(旧 SQL vs Drizzle) | —             | 比对来源:edu/coze_zhs_py/ai-smart-society-java |
+| audit-migration-db-schema.mjs    | 阶段 3:数据库 schema content-level 比对(旧 SQL vs Drizzle) | —             | 比对来源:edu/agent_zhs_py/ai-smart-society-java |
 | audit-edu-pages-sample-check.mjs | edu 业务编辑子页抽样核对(架构迁移审计阶段 5)               | —             | 三分类输出                                     |
 | audit-multi-platform-sync.mjs    | 多端同步对接审计(8 端 vs 6 个新端点 + 27 张表)             | —             | AGENTS.md §9                                   |
 | audit-remaining-evaluate.mjs     | 架构迁移审计 P3 剩余评估项三分类决策                       | —             | 设计风格差异 / 真实补开发 / 废弃               |

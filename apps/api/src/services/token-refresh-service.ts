@@ -5,7 +5,7 @@
 /**
  * 第三方平台 Token 刷新服务(2026-07-20 P0 补齐)
  *
- * 背景：D 盘 coze_zhs_py / ZHS 集成有 3 个 Token 刷新任务(Python APScheduler):
+ * 背景：D 盘 agent_zhs_py / ZHS 集成有 3 个 Token 刷新任务(Python APScheduler):
  *   - WorkWechatTokenService  企业微信 access_token(7200s 过期)
  *   - WechatTokenService      微信公众号 access_token(7200s 过期)
  *   - DingTalkTokenService    钉钉 access_token(7200s 过期)

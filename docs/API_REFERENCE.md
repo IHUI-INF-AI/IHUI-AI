@@ -205,7 +205,7 @@ interface ApiError {
 | GET | `/api/topics` | 专题列表 |
 | GET | `/api/articles` | 文章列表 |
 
-### 5.5 聊天与智能体(chat / agents / crew / coze)
+### 5.5 聊天与智能体(chat / agents / crew / agent)
 
 | 方法 | 路径 | 用途 |
 |------|------|------|
@@ -218,9 +218,9 @@ interface ApiError {
 | GET | `/api/agents/categories/list` | 智能体分类 |
 | GET | `/api/agents/settlement/list` | 结算列表 |
 | POST | `/api/crew/sessions` | 多智能体 Crew 会话 |
-| POST | `/api/coze/chat` | Coze 平台对话代理 |
-| GET | `/api/coze/datasets` | Coze 数据集 |
-| POST | `/api/coze/oauth/authorize` | Coze OAuth 授权(device/web/pkce/jwt) |
+| POST | `/api/agent/chat` | Agent 平台对话代理 |
+| GET | `/api/agent/datasets` | Agent 数据集 |
+| POST | `/api/agent/oauth/authorize` | Agent OAuth 授权(device/web/pkce/jwt) |
 
 ### 5.6 文件与资源(files / oss / resource / chunked-upload)
 
@@ -482,7 +482,7 @@ WS 端点总览见 [architecture.md §3 的表](./architecture.md#websocket-端�
 | AI 能力流 | `wss://host/v1/ai/capabilities/ws/stream` | WS token | 1:1(代理到 ai-service SSE) |
 | 股票行情 | `wss://host/ws/stock/stream` | WS token | 1:1 |
 | 音色克隆 | `wss://host/ws/timbre/generate` | WS token | 1:1 |
-| Coze 对话 | `wss://host/ws/coze/chat` | WS token | 1:1 |
+| Agent 对话 | `wss://host/ws/agent/chat` | WS token | 1:1 |
 | live-chat | `wss://host/ws/live-chat?roomId=xxx` | WS token | 房间广播 |
 | IM 消息 | `wss://host/ws/messages` | WS token | Redis Pub/Sub(`im:user:{userId}`) |
 | 任务进度 | `wss://host/ws/tasks/:taskId` | WS token | Redis Pub/Sub(`task:{taskId}`) |
@@ -625,7 +625,7 @@ curl -H "X-Api-Key: ihui_xxx.sk_yyy" ...
 |------|------|------|------|
 | API Key | `/v1/*` + `routes/developer.ts` | 第三方开发者集成 OpenAPI | `ihui_` |
 | Personal Access Token (PAT) | `routes/sdks.ts` | 用户个人长期访问令牌 | `pat-` |
-| User SK | `routes/user-sk.ts`(`/ihui-ai-api/user-sk/*`) | 用户 SK 密钥(迁移自 D 盘 coze_zhs_py) | `sk-` |
+| User SK | `routes/user-sk.ts`(`/ihui-ai-api/user-sk/*`) | 用户 SK 密钥(迁移自 D 盘 agent_zhs_py) | `sk-` |
 
 详细区别与使用场景见 [AUTHENTICATION.md](./AUTHENTICATION.md)。
 

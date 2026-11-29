@@ -10,7 +10,7 @@
 - GET  /v1/projects/:id/files(项目文件)
 - GET  /v1/workflows/:id(工作流详情)
 - POST /v1/workflows/instances(运行工作流)
-- POST /v1/workflows/coze/run(Coze 工作流)
+- POST /v1/workflows/agent/run(Agent 工作流)
 - POST /v1/workflows/n8n/run(n8n 工作流)
 - GET  /v1/usage(用量统计)
 - GET  /v1/usage/:vendor(厂商用量)
@@ -25,8 +25,8 @@ from ..base import BaseClient
 from ..types import (
     V1ProjectFilesResponse,
     V1ProjectsResponse,
-    V1RunCozeWorkflowRequest,
-    V1RunCozeWorkflowResponse,
+    V1RunAgentWorkflowRequest,
+    V1RunAgentWorkflowResponse,
     V1RunN8nWorkflowRequest,
     V1RunN8nWorkflowResponse,
     V1RunWorkflowRequest,
@@ -64,9 +64,9 @@ class UserApi:
         """POST /v1/workflows/instances(运行工作流)。"""
         return self._client.request("POST", "/workflows/instances", req)
 
-    def run_coze_workflow(self, req: V1RunCozeWorkflowRequest) -> V1RunCozeWorkflowResponse:
-        """POST /v1/workflows/coze/run(Coze 工作流)。"""
-        return self._client.request("POST", "/workflows/coze/run", req)
+    def run_agent_workflow(self, req: V1RunAgentWorkflowRequest) -> V1RunAgentWorkflowResponse:
+        """POST /v1/workflows/agent/run(Agent 工作流)。"""
+        return self._client.request("POST", "/workflows/agent/run", req)
 
     def run_n8n_workflow(self, req: V1RunN8nWorkflowRequest) -> V1RunN8nWorkflowResponse:
         """POST /v1/workflows/n8n/run(n8n 工作流)。"""
@@ -107,9 +107,9 @@ class AsyncUserApi:
         """POST /v1/workflows/instances(运行工作流)。"""
         return await self._client.request("POST", "/workflows/instances", req)
 
-    async def run_coze_workflow(self, req: V1RunCozeWorkflowRequest) -> V1RunCozeWorkflowResponse:
-        """POST /v1/workflows/coze/run(Coze 工作流)。"""
-        return await self._client.request("POST", "/workflows/coze/run", req)
+    async def run_agent_workflow(self, req: V1RunAgentWorkflowRequest) -> V1RunAgentWorkflowResponse:
+        """POST /v1/workflows/agent/run(Agent 工作流)。"""
+        return await self._client.request("POST", "/workflows/agent/run", req)
 
     async def run_n8n_workflow(self, req: V1RunN8nWorkflowRequest) -> V1RunN8nWorkflowResponse:
         """POST /v1/workflows/n8n/run(n8n 工作流)。"""

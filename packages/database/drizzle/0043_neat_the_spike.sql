@@ -1690,7 +1690,7 @@ CREATE TABLE IF NOT EXISTS "edu_uploaded_papers" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "coze_variables" (
+CREATE TABLE IF NOT EXISTS "agent_variables" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"bot_id" varchar(100) NOT NULL,
 	"variable_name" varchar(100) NOT NULL,
@@ -1811,7 +1811,7 @@ CREATE TABLE IF NOT EXISTS "agents" (
 	"usage_count" bigint DEFAULT 0 NOT NULL,
 	"like_count" bigint DEFAULT 0 NOT NULL,
 	"share_count" bigint DEFAULT 0 NOT NULL,
-	"coze_account_id" varchar(64)
+	"agent_account_id" varchar(64)
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "agent_rule" (

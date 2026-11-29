@@ -116,8 +116,8 @@ function fullAgentRow(overrides: Record<string, unknown> = {}) {
     botId: 'bot-123',
     botIdStr: 'bot-str-123',
     botName: 'bot-name',
-    publishChannel: 'coze',
-    cozeAccountId: 'coze-1',
+    publishChannel: 'agent',
+    agentAccountId: 'agent-1',
     suggestedQuestions: null,
     usageCount: 5,
     likeCount: 1,
@@ -164,7 +164,7 @@ describe('agents 市场公开化 — 游客视图', () => {
     expect(row).not.toHaveProperty('agentPrompt')
     expect(row).not.toHaveProperty('botId')
     expect(row).not.toHaveProperty('agentVariables')
-    expect(row).not.toHaveProperty('cozeAccountId')
+    expect(row).not.toHaveProperty('agentAccountId')
     expect(row).not.toHaveProperty('remark')
     expect(row).not.toHaveProperty('workspaceId')
   })
@@ -237,7 +237,7 @@ describe('agents 市场公开化 — 游客视图', () => {
       'botIdStr',
       'botName',
       'publishChannel',
-      'cozeAccountId',
+      'agentAccountId',
       'workspaceId',
       'remark',
       'suggestedQuestions',
@@ -261,7 +261,7 @@ describe('agents 市场公开化 — 游客视图', () => {
   const LOCAL_IDENTITY_FIELDS = [
     'userId',
     'workspaceId',
-    'cozeAccountId',
+    'agentAccountId',
     'botId',
     'botIdStr',
     'botName',
@@ -317,7 +317,7 @@ describe('agents 市场公开化 — 游客视图', () => {
       // 夹具里每个身份/敏感字段的取值都是独有串:整份响应体里搜不到,才排除了
       // "换了个键名照样把值发出去"这一型(逐键判据对它是盲的)。
       expect(rawBody).not.toContain('ws-internal-1')
-      expect(rawBody).not.toContain('coze-1')
+      expect(rawBody).not.toContain('agent-1')
       expect(rawBody).not.toContain('bot-123')
       expect(rawBody).not.toContain('bot-str-123')
       expect(rawBody).not.toContain('bot-name')
@@ -415,12 +415,12 @@ describe('agents 市场公开化 — 游客视图', () => {
     const futureRow = fullAgentRow({
       // 模拟 agents 表日后新增的一列(旧写法 { ...row } + delete 会把它原样发给游客)
       internalSecret: 'LEAK-ME-IF-DENYLIST',
-      newCozeRuntimeField: { nested: 'LEAK-ME-NESTED' },
+      newAgentRuntimeField: { nested: 'LEAK-ME-NESTED' },
       publishStatus: 'published',
     })
     const out = sanitizePublicAgent(futureRow)
     expect(out).not.toHaveProperty('internalSecret')
-    expect(out).not.toHaveProperty('newCozeRuntimeField')
+    expect(out).not.toHaveProperty('newAgentRuntimeField')
     expect(Object.keys(out).sort()).toEqual([...PUBLIC_CONTRACT_FIELDS].sort())
 
     // 同一条判据伸到 HTTP 面:整份响应体里搜不到那两串取值

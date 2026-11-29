@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 工具类子路由:Coze(9 端点)+ Bailian(2)+ JiMeng4(1)+ N8N(5)+ Kling(3)。
+ * 工具类子路由:Agent(9 端点)+ Bailian(2)+ JiMeng4(1)+ N8N(5)+ Kling(3)。
  */
 import { z } from 'zod'
 import { wsUpgradeRequiresCredential } from '../../plugins/ws-helpers.js'
@@ -55,6 +55,7 @@ import {
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import { upstreamApiUrl } from '../../lib/upstream-config.js'
 
 // 即梦视频官方参数(火山引擎 CVSync2AsyncSubmitTask:req_key/seed/video_quality/duration/aspect_ratio/i2v_align 等)
 const jimengVideoBody = z.object({
@@ -78,8 +79,8 @@ const videoTasksQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 })
 
-// Coze v1/chat 官方参数:bot_id/user_id/additional_messages/conversation_id/auto_save_history/stream/custom_variables/parameters/extra_params
-const cozeChatBody = z.object({
+// Agent v1/chat 官方参数:bot_id/user_id/additional_messages/conversation_id/auto_save_history/stream/custom_variables/parameters/extra_params
+const agentChatBody = z.object({
   botId: z.string().optional(),
   user: z.string().optional(),
   messages: z.array(z.unknown()).max(100).optional(),
@@ -92,8 +93,8 @@ const cozeChatBody = z.object({
   extraParams: z.record(z.string(), z.unknown()).optional(),
 })
 
-// Coze v1/workflow/run 官方参数:workflow_id/parameters/app_id/ext(JSON字符串)/is_async/bypass_skill
-const cozeWorkflowRunBody = z.object({
+// Agent v1/workflow/run 官方参数:workflow_id/parameters/app_id/ext(JSON字符串)/is_async/bypass_skill
+const agentWorkflowRunBody = z.object({
   workflowId: z.string().optional(),
   parameters: z.record(z.string(), z.unknown()).optional(),
   appId: z.string().optional(),
@@ -147,7 +148,7 @@ const n8nAddAgentBody = z.object({
   agentAvatar: z.string().optional(),
 })
 
-const cozeWorkflowChatBody = z.object({
+const agentWorkflowChatBody = z.object({
   text: z.string().min(1),
   sessionId: z.string().optional(),
   projectId: z.number().optional(),
@@ -187,24 +188,24 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
-  // 7. Coze(扣子)— 8 端点
+  // 7. Agent(智能体)— 8 端点
   // ==========================================================================
 
-  // POST /coze/chat
+  // POST /agent/chat
   server.post(
-    '/coze/chat',
+    '/agent/chat',
     {
       bodyLimit: MEDIA_BASE64_BODY_LIMIT,
       schema: buildSchema({
-        summary: 'Coze 对话',
-        description: '代理调用 Coze v1/chat 接口进行智能体对话',
-        tags: ['AI', 'Coze'],
-        body: cozeChatBody,
+        summary: 'Agent 对话',
+        description: '代理调用 Agent v1/chat 接口进行智能体对话',
+        tags: ['AI', 'Agent'],
+        body: agentChatBody,
       }),
     },
     async (request, reply) => {
-      const body = cozeChatBody.parse(request.body)
-      // camelCase → Coze 官方 snake_case 组装
+      const body = agentChatBody.parse(request.body)
+      // camelCase → Agent 官方 snake_case 组装
       const payload: Record<string, unknown> = {}
       if (body.botId) payload.bot_id = body.botId
       if (body.user) payload.user_id = body.user
@@ -216,94 +217,94 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
       if (body.customVariables) payload.custom_variables = body.customVariables
       if (body.parameters) payload.parameters = body.parameters
       if (body.extraParams) payload.extra_params = body.extraParams
-      const data = await callVendor('coze', 'https://api.coze.cn/v1/chat', reply, {
+      const data = await callVendor('agent', upstreamApiUrl('/v1/chat'), reply, {
         method: 'POST',
         body: JSON.stringify(payload),
       })
       if (data === null) return
-      recordUsage(request.userId!, 'coze')
+      recordUsage(request.userId!, 'agent')
       return reply.send(success(data))
     },
   )
 
-  // POST /coze/bot/create
+  // POST /agent/bot/create
   server.post(
-    '/coze/bot/create',
+    '/agent/bot/create',
     {
       schema: buildSchema({
-        summary: 'Coze 创建智能体',
-        description: '代理调用 Coze v1/bot/create 接口创建智能体(透传请求体)',
-        tags: ['AI', 'Coze'],
+        summary: 'Agent 创建智能体',
+        description: '代理调用 Agent v1/bot/create 接口创建智能体(透传请求体)',
+        tags: ['AI', 'Agent'],
       }),
     },
     async (request, reply) => {
-      const data = await callVendor('coze', 'https://api.coze.cn/v1/bot/create', reply, {
+      const data = await callVendor('agent', upstreamApiUrl('/v1/bot/create'), reply, {
         method: 'POST',
         body: JSON.stringify(request.body),
       })
       if (data === null) return
-      recordUsage(request.userId!, 'coze')
+      recordUsage(request.userId!, 'agent')
       return reply.send(success(data))
     },
   )
 
-  // POST /coze/bot/update
+  // POST /agent/bot/update
   server.post(
-    '/coze/bot/update',
+    '/agent/bot/update',
     {
       schema: buildSchema({
-        summary: 'Coze 更新智能体',
-        description: '代理调用 Coze v1/bot/update 接口更新智能体(透传请求体)',
-        tags: ['AI', 'Coze'],
+        summary: 'Agent 更新智能体',
+        description: '代理调用 Agent v1/bot/update 接口更新智能体(透传请求体)',
+        tags: ['AI', 'Agent'],
       }),
     },
     async (request, reply) => {
-      const data = await callVendor('coze', 'https://api.coze.cn/v1/bot/update', reply, {
+      const data = await callVendor('agent', upstreamApiUrl('/v1/bot/update'), reply, {
         method: 'POST',
         body: JSON.stringify(request.body),
       })
       if (data === null) return
-      recordUsage(request.userId!, 'coze')
+      recordUsage(request.userId!, 'agent')
       return reply.send(success(data))
     },
   )
 
-  // POST /coze/bot/delete
+  // POST /agent/bot/delete
   server.post(
-    '/coze/bot/delete',
+    '/agent/bot/delete',
     {
       schema: buildSchema({
-        summary: 'Coze 删除智能体',
-        description: '代理调用 Coze v1/bot/delete 接口删除智能体(透传请求体)',
-        tags: ['AI', 'Coze'],
+        summary: 'Agent 删除智能体',
+        description: '代理调用 Agent v1/bot/delete 接口删除智能体(透传请求体)',
+        tags: ['AI', 'Agent'],
       }),
     },
     async (request, reply) => {
-      const data = await callVendor('coze', 'https://api.coze.cn/v1/bot/delete', reply, {
+      const data = await callVendor('agent', upstreamApiUrl('/v1/bot/delete'), reply, {
         method: 'POST',
         body: JSON.stringify(request.body),
       })
       if (data === null) return
-      recordUsage(request.userId!, 'coze')
+      recordUsage(request.userId!, 'agent')
       return reply.send(success(data))
     },
   )
 
-  // GET /coze/bots
+  // GET /agent/bots
   server.get(
-    '/coze/bots',
+    '/agent/bots',
     {
       schema: buildSchema({
-        summary: 'Coze 智能体列表',
-        description: '代理调用 Coze v1/bots/list 接口获取智能体列表(支持 page_size)',
-        tags: ['AI', 'Coze'],
+        summary: 'Agent 智能体列表',
+        description: '代理调用 Agent v1/bots/list 接口获取智能体列表(支持 page_size)',
+        tags: ['AI', 'Agent'],
       }),
     },
     async (request, reply) => {
       const query = pageSizeQuery.parse(request.query)
       const data = await callVendor(
-        'coze',
-        `https://api.coze.cn/v1/bots/list?${new URLSearchParams({ page_size: query.page_size ?? '20' })}`,
+        'agent',
+        upstreamApiUrl(`/v1/bots/list?${new URLSearchParams({ page_size: query.page_size ?? '20' })}`),
         reply,
         { method: 'GET' },
       )
@@ -312,22 +313,22 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // GET /coze/bots/:botId
+  // GET /agent/bots/:botId
   server.get(
-    '/coze/bots/:botId',
+    '/agent/bots/:botId',
     {
       schema: buildSchema({
-        summary: 'Coze 智能体详情',
-        description: '代理调用 Coze v1/bot/get_online_info 接口获取智能体在线信息',
-        tags: ['AI', 'Coze'],
+        summary: 'Agent 智能体详情',
+        description: '代理调用 Agent v1/bot/get_online_info 接口获取智能体在线信息',
+        tags: ['AI', 'Agent'],
         params: botIdParam,
       }),
     },
     async (request, reply) => {
       const { botId } = botIdParam.parse(request.params)
       const data = await callVendor(
-        'coze',
-        `https://api.coze.cn/v1/bot/get_online_info?bot_id=${encodeURIComponent(botId)}`,
+        'agent',
+        upstreamApiUrl(`/v1/bot/get_online_info?bot_id=${encodeURIComponent(botId)}`),
         reply,
         { method: 'GET' },
       )
@@ -336,19 +337,19 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // POST /coze/workflow/run
+  // POST /agent/workflow/run
   server.post(
-    '/coze/workflow/run',
+    '/agent/workflow/run',
     {
       schema: buildSchema({
-        summary: 'Coze 工作流运行',
-        description: '代理调用 Coze v1/workflow/run 接口运行指定工作流',
-        tags: ['AI', 'Coze'],
-        body: cozeWorkflowRunBody,
+        summary: 'Agent 工作流运行',
+        description: '代理调用 Agent v1/workflow/run 接口运行指定工作流',
+        tags: ['AI', 'Agent'],
+        body: agentWorkflowRunBody,
       }),
     },
     async (request, reply) => {
-      const body = cozeWorkflowRunBody.parse(request.body)
+      const body = agentWorkflowRunBody.parse(request.body)
       const payload: Record<string, unknown> = {
         workflow_id: body.workflowId,
         parameters: body.parameters,
@@ -357,28 +358,28 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
       if (body.ext) payload.ext = JSON.stringify(body.ext)
       if (body.isAsync !== undefined) payload.is_async = body.isAsync
       if (body.bypassSkill !== undefined) payload.bypass_skill = body.bypassSkill
-      const data = await callVendor('coze', 'https://api.coze.cn/v1/workflow/run', reply, {
+      const data = await callVendor('agent', upstreamApiUrl('/v1/workflow/run'), reply, {
         method: 'POST',
         body: JSON.stringify(payload),
       })
       if (data === null) return
-      recordUsage(request.userId!, 'coze')
+      recordUsage(request.userId!, 'agent')
       return reply.send(success(data))
     },
   )
 
-  // GET /coze/workflows
+  // GET /agent/workflows
   server.get(
-    '/coze/workflows',
+    '/agent/workflows',
     {
       schema: buildSchema({
-        summary: 'Coze 工作流列表',
-        description: '代理调用 Coze v1/workflows/list 接口获取工作流列表',
-        tags: ['AI', 'Coze'],
+        summary: 'Agent 工作流列表',
+        description: '代理调用 Agent v1/workflows/list 接口获取工作流列表',
+        tags: ['AI', 'Agent'],
       }),
     },
     async (_request, reply) => {
-      const data = await callVendor('coze', 'https://api.coze.cn/v1/workflows/list', reply, {
+      const data = await callVendor('agent', upstreamApiUrl('/v1/workflows/list'), reply, {
         method: 'GET',
       })
       if (data === null) return
@@ -386,44 +387,44 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // POST /coze/knowledge/upload
+  // POST /agent/knowledge/upload
   server.post(
-    '/coze/knowledge/upload',
+    '/agent/knowledge/upload',
     {
       schema: buildSchema({
-        summary: 'Coze 知识库文档上传',
-        description: '代理调用 Coze v1/knowledge/document/create 接口上传知识库文档(透传请求体)',
-        tags: ['AI', 'Coze'],
+        summary: 'Agent 知识库文档上传',
+        description: '代理调用 Agent v1/knowledge/document/create 接口上传知识库文档(透传请求体)',
+        tags: ['AI', 'Agent'],
       }),
     },
     async (request, reply) => {
       const data = await callVendor(
-        'coze',
-        'https://api.coze.cn/v1/knowledge/document/create',
+        'agent',
+        upstreamApiUrl('/v1/knowledge/document/create'),
         reply,
         { method: 'POST', body: JSON.stringify(request.body) },
       )
       if (data === null) return
-      recordUsage(request.userId!, 'coze')
+      recordUsage(request.userId!, 'agent')
       return reply.send(success(data))
     },
   )
 
-  // GET /coze/knowledge/list
+  // GET /agent/knowledge/list
   server.get(
-    '/coze/knowledge/list',
+    '/agent/knowledge/list',
     {
       schema: buildSchema({
-        summary: 'Coze 知识库列表',
-        description: '代理调用 Coze v1/knowledge/list 接口获取知识库列表(支持 page_size)',
-        tags: ['AI', 'Coze'],
+        summary: 'Agent 知识库列表',
+        description: '代理调用 Agent v1/knowledge/list 接口获取知识库列表(支持 page_size)',
+        tags: ['AI', 'Agent'],
       }),
     },
     async (request, reply) => {
       const query = pageSizeQuery.parse(request.query)
       const data = await callVendor(
-        'coze',
-        `https://api.coze.cn/v1/knowledge/list?${new URLSearchParams({ page_size: query.page_size ?? '20' })}`,
+        'agent',
+        upstreamApiUrl(`/v1/knowledge/list?${new URLSearchParams({ page_size: query.page_size ?? '20' })}`),
         reply,
         { method: 'GET' },
       )
@@ -974,36 +975,36 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
   )
 
   // ==========================================================================
-  // 11. Coze workflow + WebSocket 推送 + AI 积分计费
+  // 11. Agent workflow + WebSocket 推送 + AI 积分计费
   // ==========================================================================
 
-  // POST /coze/workflow/chat
+  // POST /agent/workflow/chat
   server.post(
-    '/coze/workflow/chat',
+    '/agent/workflow/chat',
     {
       schema: buildSchema({
-        summary: 'Coze 工作流对话',
-        description: '通过 Coze workflow 进行对话,推送通知 + 写入历史 + AI 积分计费',
-        tags: ['AI', 'Coze'],
-        body: cozeWorkflowChatBody,
+        summary: 'Agent 工作流对话',
+        description: '通过 Agent workflow 进行对话,推送通知 + 写入历史 + AI 积分计费',
+        tags: ['AI', 'Agent'],
+        body: agentWorkflowChatBody,
       }),
     },
     async (request, reply) => {
-      const body = cozeWorkflowChatBody.parse(request.body)
+      const body = agentWorkflowChatBody.parse(request.body)
       const userId = request.userId!
-      const cozeWorkflowUrl = process.env.COZE_WORKFLOW_URL
-      const cozeWorkflowToken = process.env.COZE_WORKFLOW_TOKEN
-      if (!cozeWorkflowUrl || !cozeWorkflowToken)
+      const agentWorkflowUrl = process.env.AGENT_WORKFLOW_URL
+      const agentWorkflowToken = process.env.AGENT_WORKFLOW_TOKEN
+      if (!agentWorkflowUrl || !agentWorkflowToken)
         return reply
           .status(503)
-          .send(error(503, 'Coze workflow 未配置(COZE_WORKFLOW_URL/COZE_WORKFLOW_TOKEN)'))
-      const chatId = body.chatId ?? genId('coze')
+          .send(error(503, 'Agent workflow 未配置(AGENT_WORKFLOW_URL/AGENT_WORKFLOW_TOKEN)'))
+      const chatId = body.chatId ?? genId('agent')
       const sessionId = body.sessionId ?? genId('session')
       const projectId = body.projectId ?? 0
-      // Coze 的定价模型只用于积分/成本换算;上游工作流本身不变。
-      const pricingModel = process.env.COZE_PRICING_MODEL?.trim() || resolveDefaultChatModel()
+      // Agent 的定价模型只用于积分/成本换算;上游工作流本身不变。
+      const pricingModel = process.env.AGENT_PRICING_MODEL?.trim() || resolveDefaultChatModel()
       const promptEstimate = Math.ceil(body.text.length / 4)
-      const cozeBillingReference = `coze:${request.id ?? chatId}`
+      const agentBillingReference = `agent:${request.id ?? chatId}`
       if (
         !(await ensureLlmPointsBalance(
           request,
@@ -1011,13 +1012,13 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
           pricingModel,
           promptEstimate,
           DEFAULT_MAX_COMPLETION_TOKENS,
-          { source: 'coze_workflow_chat', referenceId: cozeBillingReference },
+          { source: 'agent_workflow_chat', referenceId: agentBillingReference },
         ))
       )
         return
       try {
         server.pushNotification(userId, {
-          type: 'coze_workflow',
+          type: 'agent_workflow',
           event: 'user',
           chatId,
           status: 'run',
@@ -1029,11 +1030,11 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
       let answerContent = ''
       try {
         const resp = await fetchWithTimeout(
-          cozeWorkflowUrl,
+          agentWorkflowUrl,
           {
             method: 'POST',
             headers: {
-              Authorization: `Bearer ${cozeWorkflowToken}`,
+              Authorization: `Bearer ${agentWorkflowToken}`,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
@@ -1049,7 +1050,7 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
           const errText = await resp.text().catch(() => '')
           return reply
             .status(502)
-            .send(error(502, `Coze workflow 失败: ${resp.status} ${errText.slice(0, 200)}`))
+            .send(error(502, `Agent workflow 失败: ${resp.status} ${errText.slice(0, 200)}`))
         }
         const text = await resp.text()
         for (const line of text.split('\n')) {
@@ -1064,7 +1065,7 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
         }
         try {
           server.pushNotification(userId, {
-            type: 'coze_workflow',
+            type: 'agent_workflow',
             event: 'chat_result',
             chatId,
             status: 'stop',
@@ -1089,9 +1090,9 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
             promptTokens,
             completionTokens,
             totalTokens: promptTokens + completionTokens,
-            requestType: 'coze_workflow_chat',
-            // 同一 Coze 计费引用只落一条成本;重试/重放不双记。
-            idempotencyKey: `llm_cost:${cozeBillingReference}`,
+            requestType: 'agent_workflow_chat',
+            // 同一 Agent 计费引用只落一条成本;重试/重放不双记。
+            idempotencyKey: `llm_cost:${agentBillingReference}`,
             cost: Math.ceil(actual.cost),
             currency: actual.currency,
           })
@@ -1104,15 +1105,15 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
             modelId: pricingModel,
             promptTokens,
             completionTokens,
-            source: 'coze_workflow_chat',
-            description: 'Coze 工作流对话',
-            referenceId: cozeBillingReference,
-            holdReferenceId: cozeBillingReference,
+            source: 'agent_workflow_chat',
+            description: 'Agent 工作流对话',
+            referenceId: agentBillingReference,
+            holdReferenceId: agentBillingReference,
           })
           if (settlement.shortfall > 0) {
             request.log.warn(
               { userId, chatId, points: settlement.quote.points, deducted: settlement.deducted },
-              'Coze workflow 积分不足,已部分扣费',
+              'Agent workflow 积分不足,已部分扣费',
             )
           }
         } catch {
@@ -1120,18 +1121,18 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
         }
         try {
           await db.execute(sql`
-          INSERT INTO coze_chat_history (uuid, bot_id, conversation_id, problem, answer, chat_id, created_at)
-          VALUES (${userId}, 'coze_workflow', ${sessionId}, ${body.text}, ${answerContent}, ${chatId}, now())
+          INSERT INTO agent_chat_history (uuid, bot_id, conversation_id, problem, answer, chat_id, created_at)
+          VALUES (${userId}, 'agent_workflow', ${sessionId}, ${body.text}, ${answerContent}, ${chatId}, now())
           ON CONFLICT DO NOTHING
         `)
         } catch {
           /* 表不存在时忽略 */
         }
-        recordUsage(userId, 'coze')
+        recordUsage(userId, 'agent')
         return reply.send(success({ answer: answerContent, chatId, sessionId }))
       } catch (e) {
         const msg = (e as Error).name === 'AbortError' ? '请求超时' : (e as Error).message
-        return reply.status(502).send(error(502, `Coze workflow 异常: ${msg}`))
+        return reply.status(502).send(error(502, `Agent workflow 异常: ${msg}`))
       }
     },
   )

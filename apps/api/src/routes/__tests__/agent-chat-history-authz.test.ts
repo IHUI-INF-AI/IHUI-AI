@@ -35,7 +35,7 @@ describe('F-54 智能体聊天历史越权', () => {
   it('任意用户请求他人 conversationId 均返回 404', async () => {
     const res = await app.inject({
       method: 'GET',
-      url: '/api/agent-platform/chat/history/bot-1/conversation-of-user-b',
+      url: '/api/agent/chat/history/bot-1/conversation-of-user-b',
     })
     expect(res.statusCode).toBe(404)
     expect(res.json().code).toBe(404)
@@ -44,7 +44,7 @@ describe('F-54 智能体聊天历史越权', () => {
   it('端点下线后不返回任何会话内容', async () => {
     const res = await app.inject({
       method: 'GET',
-      url: '/api/agent-platform/chat/history/bot-1/conversation-mine',
+      url: '/api/agent/chat/history/bot-1/conversation-mine',
     })
     expect(res.statusCode).toBe(404)
     expect(res.body).not.toContain('他人会话机密内容')

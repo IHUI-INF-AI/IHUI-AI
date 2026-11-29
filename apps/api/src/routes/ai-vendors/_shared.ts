@@ -15,6 +15,7 @@ import {
 } from '../../utils/proxy-dispatcher.js'
 import { z } from 'zod'
 import { generateTrackingId } from '../../utils/crypto-random.js'
+import { UPSTREAM_API_BASE } from '../../lib/upstream-config.js'
 
 export type { FastifyRequest, FastifyReply, FastifyPluginAsync }
 
@@ -396,10 +397,10 @@ export const VENDORS: Record<string, VendorConfig> = {
     baseUrl: 'https://api.openai.com',
     authHeader: (key) => ({ Authorization: `Bearer ${key}` }),
   },
-  coze: {
-    name: 'Coze(扣子)',
-    keyEnv: 'COZE_API_KEY',
-    baseUrl: 'https://api.coze.cn',
+  agent: {
+    name: 'Agent(智能体)',
+    keyEnv: 'AGENT_API_KEY',
+    baseUrl: UPSTREAM_API_BASE,
     authHeader: (key) => ({ Authorization: `Bearer ${key}` }),
   },
   agnes: {

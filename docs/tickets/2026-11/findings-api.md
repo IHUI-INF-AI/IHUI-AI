@@ -789,15 +789,15 @@
 - **建议修法**：`/auth/profile` 移除 `email`，或复用 `/auth/me` 的密码校验 + 唯一性 + 吊销 refresh token + 安全事件；最小改动为 `email !== user.email` 时返回 403 引导走 `/auth/me`。
 - **是否当场可修**：是。
 
-### F-54 Coze 聊天历史接口无归属校验，可读他人会话全文
+### F-54 Agent 聊天历史接口无归属校验，可读他人会话全文
 
 - **严重度**：P1
-- **文件与行号**：`apps/api/src/routes/user/member-routes.ts:24-33`；`apps/api/src/db/coze-chat-queries.ts:12-35`
-- **触发路径**：任意登录用户 `GET /api/coze/chat/history/:botId/:conversationId`，无需是该会话创建者。
+- **文件与行号**：`apps/api/src/routes/user/member-routes.ts:24-33`；`apps/api/src/db/agent-chat-queries.ts:12-35`
+- **触发路径**：任意登录用户 `GET /api/agent/chat/history/:botId/:conversationId`，无需是该会话创建者。
 - **根因**：路由只挂用户级 preHandler，handler 完全不使用 `request.userId`；查询 where 仅 `botId + conversationId`，模型无 user 列。
 - **证据**：
-  - `member-routes.ts:29`：`const result = await findCozeChatHistory(botId, conversationId, q.page, q.pageSize)`
-  - 查询：`and(eq(cozeChatHistory.botId, botId), eq(cozeChatHistory.conversationId, conversationId))`
+  - `member-routes.ts:29`：`const result = await findAgentChatHistory(botId, conversationId, q.page, q.pageSize)`
+  - 查询：`and(eq(agentChatHistory.botId, botId), eq(agentChatHistory.conversationId, conversationId))`
 - **影响面**：跨用户聊天正文泄露（`conversationId` 会下发前端/日志/分享链接）。
 - **建议修法**：表补/映射 `user_id`，查询强制 `AND user_id = request.userId`；迁移前先下线该端点。
 - **是否当场可修**：是（查询加谓词）。
@@ -1571,19 +1571,19 @@
 - **建议修法**：`try/catch/finally` 在所有早退分支 `release`；IIFE 末尾 `.catch` 关 socket。
 - **是否当场可修**：是。
 
-### F-112 ws-ai：客户端可控身份字段覆盖服务端 `userId`/`provider`，并直传 Coze `user_id`
+### F-112 ws-ai：客户端可控身份字段覆盖服务端 `userId`/`provider`，并直传 Agent `user_id`
 
 - **严重度**：P1
 - **文件与行号**：`apps/api/src/plugins/ws-ai.ts:541+561`、`:694+718`、`:1046-1047`、`:1061`、`:1092`
-- **触发路径**：`{"type":"capability.start","prompt":"...","metadata":{"userId":"<受害者ID>","provider":"x"}}`；Coze 端点 `{"event":"chat.message","user_id":"<受害者ID>"}`。
-- **根因**：`metadata: { userId, ...metadata }` 展开顺序让客户端覆盖；Coze 分支直接采信 `msg.user_id`；ai-service 以 `metadata.userId` 为准。
+- **触发路径**：`{"type":"capability.start","prompt":"...","metadata":{"userId":"<受害者ID>","provider":"x"}}`；Agent 端点 `{"event":"chat.message","user_id":"<受害者ID>"}`。
+- **根因**：`metadata: { userId, ...metadata }` 展开顺序让客户端覆盖；Agent 分支直接采信 `msg.user_id`；ai-service 以 `metadata.userId` 为准。
 - **证据**：
   - `:561`：`metadata: { userId, ...metadata }`
   - `:718`：`metadata: { userId, provider, ...metadata }`
   - `:1046-1047`：`const reqUserId = (msg.user_id as string) || userId`
   - `:1092`：`user_id: reqUserId`
 - **影响面**：伪造下游配额/计费/租户/审计归属（成本转嫁）；可跨用户读写上下文。
-- **建议修法**：改为 `{ ...metadata, userId, provider }` 并剥离保留键；Coze 强制用 `userId`；`bot_id` 白名单。
+- **建议修法**：改为 `{ ...metadata, userId, provider }` 并剥离保留键；Agent 强制用 `userId`；`bot_id` 白名单。
 - **是否当场可修**：是。
 
 ### F-113 ws-notifications：Redis publish fire-and-forget，拒绝未处理且降级路径不可达
@@ -1875,13 +1875,13 @@
 - **建议修法**：续费走「待支付订单 + 回调激活」；duration 枚举限上限。
 - **是否当场可修**：是。
 
-### F-137 `/api/coze/variables` 全局 Coze 变量表无租户隔离：任意登录用户可按名读值、改、删
+### F-137 `/api/agent/variables` 全局 Agent 变量表无租户隔离：任意登录用户可按名读值、改、删
 - **严重度**：P2
-- **文件与行号**：`apps/api/src/routes/coze-variables.ts:57-119`；`apps/api/src/db/misc-queries.ts:45-85`；`packages/database/src/schema/misc-extended.ts:27-36`
-- **触发路径**：`GET /api/coze/variables/retrieve?variableName=xxx&botId=yyy` 直接返回整行（含 `variableValue`）；`POST /update`、`/delete` 按 uuid 改/删任意变量。
+- **文件与行号**：`apps/api/src/routes/agent-variables.ts:57-119`；`apps/api/src/db/misc-queries.ts:45-85`；`packages/database/src/schema/misc-extended.ts:27-36`
+- **触发路径**：`GET /api/agent/variables/retrieve?variableName=xxx&botId=yyy` 直接返回整行（含 `variableValue`）；`POST /update`、`/delete` 按 uuid 改/删任意变量。
 - **根因**：插件仅 `checkAuth`；查询不过滤主体；表结构无 user/tenant 列；变量名可枚举。
-- **证据**：`coze-variables.ts` `findCozeVariableByName(...)` 直接 `reply.send(success(variable))`；`misc-queries.ts:45-85` `.select()` 全列。
-- **影响**：读取/覆盖/删除全站 Coze 变量（常含 token/密钥类值）。
+- **证据**：`agent-variables.ts` `findAgentVariableByName(...)` 直接 `reply.send(success(variable))`；`misc-queries.ts:45-85` `.select()` 全列。
+- **影响**：读取/覆盖/删除全站 Agent 变量（常含 token/密钥类值）。
 - **建议修法**：纳入管理员权限或加 owner 列过滤；`retrieve` 只回必要字段。
 - **是否当场可修**：是。
 
@@ -3343,15 +3343,15 @@
 - **建议修法**：补齐 5 表；SET 增 `gender:0, birthday:null`；整体事务，失败回滚并返回明细。
 - **是否当场可修**：是。
 
-### F-270 Coze access_token 全局单槽缓存不区分 userUuid，scope 被静默丢弃
+### F-270 Agent access_token 全局单槽缓存不区分 userUuid，scope 被静默丢弃
 
 - **严重度**：P2
 - **文件与行号**：`apps/api/src/services/agent-auth-utils.ts:30-31,98-110,141-143`；`apps/api/src/services/agent-oauth-apps.ts:303-317`；`apps/api/src/routes/agent-oauth.ts:87-100,200-212,302-318`
 - **触发路径**：管理员先以 `user_uuid=A` 获取 token 写入单槽缓存，随后以 `user_uuid=B` 请求命中缓存返回 A 的 token。
-- **根因**：模块级 `{token, expireTime}` 键不含 userUuid/scope/clientId；`scope` 未传入 `getCozeAccessToken`。
+- **根因**：模块级 `{token, expireTime}` 键不含 userUuid/scope/clientId；`scope` 未传入 `getAgentAccessToken`。
 - **证据**：`:30-31` 单槽；`:98-110` 命中即返回；`agent-oauth-apps.ts:303-317` 只传 userUuid。
 - **影响面**：A 的主体 token 被当 B 返回；应用级全平台 token 被用户级请求复用，越权/身份错配；最小 scope 实际拿到全量。
-- **建议修法**：缓存键 `clientId|userUuid??'app'|scope??''`；`getCozeAccessToken` 加 scope；`expires_in` 用真实 TTL。
+- **建议修法**：缓存键 `clientId|userUuid??'app'|scope??''`；`getAgentAccessToken` 加 scope；`expires_in` 用真实 TTL。
 - **是否当场可修**：是。
 
 ### F-271 企微 suite 登录绑定只取 open_userid、丢弃 corpId，缺租户维度
@@ -4243,11 +4243,11 @@
 - 建议修法：加 `unique(news_id)` + 路由 `onConflictDoUpdate`；先清理存量重复。
 - 是否当场可修：是。
 
-#### F-355 coze_variables 缺 (bot_id, variable_name) 唯一 + create 无查重 + retrieve 无 ORDER BY LIMIT 1
+#### F-355 agent_variables 缺 (bot_id, variable_name) 唯一 + create 无查重 + retrieve 无 ORDER BY LIMIT 1
 - 严重度：P3
-- 文件与行号：`packages/database/src/schema/misc-extended.ts:27-36`；`db/misc-queries.ts:73-85,95-107`；`routes/coze-variables.ts:63-71,101-108`
-- 触发路径：任意登录用户两次 `POST /api/coze/variables/create` 同名同 bot → 两行；`GET /retrieve` 任取其一。
-- 根因：`findCozeVariableByName` 用 `.limit(1)` 且无 orderBy；create 不校验已存在；表无唯一约束。
+- 文件与行号：`packages/database/src/schema/misc-extended.ts:27-36`；`db/misc-queries.ts:73-85,95-107`；`routes/agent-variables.ts:63-71,101-108`
+- 触发路径：任意登录用户两次 `POST /api/agent/variables/create` 同名同 bot → 两行；`GET /retrieve` 任取其一。
+- 根因：`findAgentVariableByName` 用 `.limit(1)` 且无 orderBy；create 不校验已存在；表无唯一约束。
 - 证据：`misc-queries.ts:79-84` 无 orderBy；`:95-107` 纯 insert；schema 无 unique。
 - 影响面：同名变量指向哪个值不确定（含密钥类值时随机取旧值/他人值）。
 - 建议修法：加 unique + `onConflictDoUpdate`；retrieve 加 `orderBy(desc(updatedAt))`。
@@ -4256,7 +4256,7 @@
 #### F-356 多个分页查询仅按非唯一 createdAt 排序，LIMIT/OFFSET 翻页重复/漏行
 - 严重度：P3
 - 文件与行号：`db/content-generation-queries.ts:45`；`db/video-task-queries.ts:29`；`db/authorizations-queries.ts:41`；`db/misc-queries.ts:62`
-- 触发路径：用户历史/视频任务/活跃会话/Coze 变量列表翻页。
+- 触发路径：用户历史/视频任务/活跃会话/Agent 变量列表翻页。
 - 根因：`orderBy(desc(createdAt))` 无 `id` 兜底，`createdAt` 为 `defaultNow()`，同毫秒并列行顺序不稳定。
 - 证据：四处均 `.orderBy(desc(x.createdAt)).limit().offset()`；同仓 `billing-queries.ts` 已采用全序排序。
 - 影响面：翻页重复/漏项；安全相关的是"活跃会话"列表可能翻不到待撤销会话。
@@ -5522,10 +5522,10 @@
 - 建议修法：`AbortSignal.timeout(10_000)`，超时返回 504。
 - 是否当场可修：是。
 
-#### F-474 Coze SSE 代理无超时、不随客户端断连取消
+#### F-474 Agent SSE 代理无超时、不随客户端断连取消
 - 严重度：P2
-- 文件与行号：`routes/coze.ts:165-211`（`:179 fetch`）
-- 触发路径：`POST /api/coze/chat-audio/one-to-one`（`reply.hijack()` 后进入）。
+- 文件与行号：`routes/agent.ts:165-211`（`:179 fetch`）
+- 触发路径：`POST /api/agent/chat-audio/one-to-one`（`reply.hijack()` 后进入）。
 - 根因：hijack 后裸 `fetch` 无 `signal`，`request.raw.on('close')` 未绑定 abort，`reader.read()` 可永久等待。
 - 证据：`:179` 的 fetch 参数；`:165-211` 无 abort 绑定。
 - 影响面：一条挂起上游永久占用 undici socket + SSE 连接；客户端已断开仍持续转发。
@@ -6774,14 +6774,14 @@
 - 建议修法：移到 `adminStatisticsRoutes` 或加 `requireAdmin`；改为显式列并隐藏 `sessionId/userAgent`。
 - 是否当场可修：是。
 
-#### F-593 `GET /api/agent/zhsAgent/:id` 直出 agents 整行（含系统提示词/变量/Coze 账号）
+#### F-593 `GET /api/agent/zhsAgent/:id` 直出 agents 整行（含系统提示词/变量/Agent 账号）
 - 严重度：P2
 - 文件与行号：`db/agents-queries.ts:66-69`；`routes/agentic-service.ts:39-44`；`packages/database/src/schema/agents-extended.ts:55,59,65,67`
 - 触发路径：任意登录用户（`agentic-service.ts` 顶部为 `checkAuth` preHandler）`GET /api/agent/zhsAgent/<任意 agentId>`。
 - 根因：查询 `select()` 全列，路由 `success(agent)` 原样返回；无字段白名单、无 `publishStatus/status` 过滤，绕过 `routes/agents.ts` 的公开字段白名单。
-- 证据：`agents-queries.ts:66-69` 全列 + `limit(1)`；`agentic-service.ts:39-44` 查到即 `success(agent)`；schema 含 `agentPrompt/agentVariables/cozeAccountId/publishStatus`。
-- 影响面：可读未上架/审核中/已下线 agent 的系统提示词与 Coze 变量（可能含凭据），核心资产与草稿内容泄露。
-- 建议修法：显式列 + 发布态/归属校验，`agentPrompt/agentVariables/cozeAccountId` 永不出现在公开响应。
+- 证据：`agents-queries.ts:66-69` 全列 + `limit(1)`；`agentic-service.ts:39-44` 查到即 `success(agent)`；schema 含 `agentPrompt/agentVariables/agentAccountId/publishStatus`。
+- 影响面：可读未上架/审核中/已下线 agent 的系统提示词与 Agent 变量（可能含凭据），核心资产与草稿内容泄露。
+- 建议修法：显式列 + 发布态/归属校验，`agentPrompt/agentVariables/agentAccountId` 永不出现在公开响应。
 - 是否当场可修：是。
 
 #### F-594 任意登录用户可触发 `agent-heat/refresh`，删改任意日期的全站热度
@@ -7709,7 +7709,7 @@
 
 ### 第二十一轮未判定（证据不足，不计入结论）
 
-1. **`agent-oauth-apps.ts:55-57`**：非 JWT 路径只判 `res.ok`，若 Coze 以 HTTP 200 返回 `{code,msg}` 错误体会把空 token 当成功；缺 Coze 错误响应样例。
+1. **`agent-oauth-apps.ts:55-57`**：非 JWT 路径只判 `res.ok`，若 Agent 以 HTTP 200 返回 `{code,msg}` 错误体会把空 token 当成功；缺 Agent 错误响应样例。
 2. **`relay-account-format.ts` 掩码手机号作 name**：同手机号多平台账号同名，是否撞库/去重取决于 `ai_relay_account_pool.name` 唯一性与导入 upsert 键，未取证。
 3. **`relay-account-pool-scheduler.ts` 10 分钟分布式锁 TTL**：是否覆盖单轮最坏耗时（50 号/并发 5 × 3 次重试），缺适配器单次超时预算实测。
 4. **`budget-alert-service.ts` 日界 `setHours(0,0,0,0)`** 依赖进程本地时区，与 channel-quota 的 Asia/Shanghai 口径是否一致，缺运行环境 TZ 证据（同既有“host 时区”缺口）。
@@ -8431,7 +8431,7 @@
 
 ### 第六轮覆盖（五路并行）
 - admin 面：`routes/admin.ts`、`admin-sys/{index,_shared,_audit-hook,user-routes,role-routes,config-routes,online-routes,operlog-routes}.ts`、`admin/_shared.ts`、`admin/{member-users,auth-accounts,system-operation-logs,redemption-codes,coupons,export-csv,user-roles,auth-role,role-permissions,auth-tokens,auth-user-vip,user-billing-groups,topup-config,developer-link,member-permissions,user-agent-image,task-developer,stats,webhook-debug,ai-gc,zhs-identity}.ts`、`admin-extended/{user-routes,order-routes,role-routes,index,_shared}.ts`、`admin-extended.ts`、`admin-zone.ts`、`admin-missing-routes.ts`、`admin-invoices.ts`、`admin-saas-proxy.ts`、`admin-sms.ts`、`admin-monitoring-routes.ts`。
-- 顶层 agent/AI：`agent-extended.ts`、`agent-runs/agent-runtime/agent-team/agent-canvas/agent-langgraph/agentic-service/agent-reviews/agents-kanban`、`ai-extended/ai-generation/ai-callback/ai-pricing/ai-tutor-routes/ai-education/ai-grading/ai-user-model-chat/ai-world`、`coze*/clawdbot/openclaw-routes/mcp-extended/orchestration/subagent-dispatch/subagents-extended-routes/super-agent/crew/chat-collab/conversation-import/team-memory/meta-learner/engine-control-frames/engine-voice`；关联 `apps/ai-service/app/{main.py,core/jwt_auth.py,routers/orchestration.py}`。
+- 顶层 agent/AI：`agent-extended.ts`、`agent-runs/agent-runtime/agent-team/agent-canvas/agent-langgraph/agentic-service/agent-reviews/agents-kanban`、`ai-extended/ai-generation/ai-callback/ai-pricing/ai-tutor-routes/ai-education/ai-grading/ai-user-model-chat/ai-world`、`agent*/clawdbot/openclaw-routes/mcp-extended/orchestration/subagent-dispatch/subagents-extended-routes/super-agent/crew/chat-collab/conversation-import/team-memory/meta-learner/engine-control-frames/engine-voice`；关联 `apps/ai-service/app/{main.py,core/jwt_auth.py,routers/orchestration.py}`。
 - services 面：`knowledge-rag-service`、`knowledge-chat-context`、`embedding-provider`、`document-parser`、`knowledge-team-service`、`relay-conversation-service`、`storage-service`、`oss-sts-service`、`tencent-live-service`、`markdown-converter-service`、`workbook-service`、`transcode-service`、`pdf-service`、`srs-service`、`srs-review-service`、`sms-notify`、`push-provider`、`cache-warmup-service`、`cleanup-service`、`scheduled-tasks-service`、`account-lockout-service`、`mfa-service`、`relay-account-pool-scheduler`、`repo-wiki-service`、`excel-export-service`、`upload-merge-gate`。
 - utils/db/schema：utils 15 个有状态模块（含 `ssrf-guard`、`pessimistic-lock`、`distributed-lock`、`sse-replay-buffer`、`sse-stream-registry`、`proxy-dispatcher`、`dead-letter-queue`、`money`、`positive-int`、`timezone-utils`、`internal-jwt`）、lib 全 3 个、db 约 19 个（`plugin-events`、`comment`、`learn-extended`、`learn-record`、`vip`、`exchange-rate`、`developer`、`admin`、`registry`、`social`、`queries` 等）、schema 12 个资金/权益/幂等相关表与 `drizzle/*.sql` 索引核对。
 - other/user 剩余：`routes/other/*` 26 个、`routes/user/*` 19 个、`community/*` 5 个、`developer/*` 2 个、`learn/get-lesson-video.ts`、`ws/live-chat.ts`。
@@ -8455,7 +8455,7 @@
 - plugins：`anti-automation.ts`、`rate-limit-failsafe-store.ts`、`cache-resilience.ts`、`scheduler.ts`、`redis.ts`、`open-idempotency.ts`、`payment-idempotency.ts`、`rls-context.ts`、`require-permission.ts`、`internal-secret-auth.ts`、`internal-service-ticket.ts`、`sse-registry.ts`、`terminal-cleanup.ts`、`terminal-ws.ts`、`slow-sql-killer.ts`、`db-keepalive.ts`、`ws-{helpers,guard,messages,tasks,relay-ops}.ts`、`threat-detector.ts`、`business-metrics.ts`（指标写入段）、`canary-router.ts`、`cors-origin.ts`。
 - services 运营/通知/财务：`alert-check-service.ts`、`alert-notification-service.ts`、`broadcast-email-service.ts`、`email-service.ts`、`sms.ts`、`sms-notify.ts`、`sms-tencent.ts`、`sms-review-status.ts`、`wechat-subscribe-message.ts`、`scheduled-tasks-service.ts`、`cleanup-service.ts`、`cache-warmup-service.ts`、`backup-jobs-service.ts`、`data-archive-service.ts`、`expiration-monitor-service.ts`、`vip-expire-service.ts`、`plan-entitlement-service.ts`、`subscription-service.ts`、`subscription-window-service.ts`、`settlement-service.ts`、`commission-service.ts`、`commission-settle-service.ts`、`reconciliation-service.ts`、`credits-usage-service.ts`、`points-service.ts`、`redemption-code-service.ts`、`risk-engine-service.ts`。
 - services relay/供应商/基础设施：`relay-session-sync-*.ts`、`relay-stop-truncate.ts`、`relay-user-attributes-service.ts`、`relay-model-catalog.ts`、`relay-account-pool-{credential,reauth,reconcile,scheduler}.ts`、`relay-account-shared-state.ts`、`relay-plugins-service.ts`、`relay-param-ops*.ts`、`relay-pool-policy.ts`、`relay-task-center.ts`、`relay-pool-stats-service.ts`、`relay-local-login.ts`、`relay-account-usage.ts`、`relay-queue-name.ts`、`relay-error-rules-service.ts`、`relay-insights-service.ts`、`relay-alert-rules-service.ts`、`relay-health-check-service.ts`、`relay-account-pool-checkin-sync.ts`、`api-key-{share,group,tpm}-service.ts`、`developer-api-keys-service.ts`、`key-rate-window-service.ts`、`user-rate-limit.ts`、`user-concurrency-service.ts`、`vendor-{auth-strategies,caller-service,error-handler}.ts`、`model-mapping-service.ts`、`litellm-price-sync.ts`、`terminal-service.ts`。
-- db 剩余：`admin-queries.ts`、`ai-world-queries.ts`、`analytics-queries.ts`、`audit-queries.ts`、`authorizations-queries.ts`、`background-context.ts`、`chat-*.ts`、`coze-chat-queries.ts`、`customer-service-queries.ts`、`developer-queries.ts`、`element-pack-queries.ts`、`exchange-rate-queries.ts`、`file-queries.ts`、`live-calendar-queries.ts`、`message-queries.ts`、`misc-{extended-,}queries.ts`、`my-member-queries.ts`、`oauth-queries.ts`、`oss-queries.ts`、`payment-queries.ts`、`point-queries.ts`、`promotion-queries.ts`、`queries.ts`、`registry-queries.ts`、`search-queries.ts`、`setting-queries.ts`、`site-categories-queries.ts`、`sql-event-bus.ts`、`system-queries.ts`、`user-preferences-queries.ts`、`usercenter-queries.ts`、`video-task-queries.ts`、`vip-queries.ts`、`ai-modules-queries.ts`。
+- db 剩余：`admin-queries.ts`、`ai-world-queries.ts`、`analytics-queries.ts`、`audit-queries.ts`、`authorizations-queries.ts`、`background-context.ts`、`chat-*.ts`、`agent-chat-queries.ts`、`customer-service-queries.ts`、`developer-queries.ts`、`element-pack-queries.ts`、`exchange-rate-queries.ts`、`file-queries.ts`、`live-calendar-queries.ts`、`message-queries.ts`、`misc-{extended-,}queries.ts`、`my-member-queries.ts`、`oauth-queries.ts`、`oss-queries.ts`、`payment-queries.ts`、`point-queries.ts`、`promotion-queries.ts`、`queries.ts`、`registry-queries.ts`、`search-queries.ts`、`setting-queries.ts`、`site-categories-queries.ts`、`sql-event-bus.ts`、`system-queries.ts`、`user-preferences-queries.ts`、`usercenter-queries.ts`、`video-task-queries.ts`、`vip-queries.ts`、`ai-modules-queries.ts`。
 
 ### 第十轮覆盖（五路并行）
 - A 路 services/智能体与自动化：`agent-automation-scheduler.ts`、`context-engine-service.ts`、`subagent-dispatch-service.ts`（二次深挖）、`relay-enterprise-service.ts`、`super-agent-pump-service.ts`、`run-idempotency.ts`、`utils/ai-service-fetch.ts`。
@@ -8518,7 +8518,7 @@
 - A 路 零散路由组1：`routes/interactions.ts`、`carousel.ts`、`app-version.ts`、`admin-faq.ts`、`admin-agreements.ts`（部分）、`admin-maintenance-notice.ts`、`admin-plugin-stats.ts`；`db/agreements-queries.ts`；对照 `routes/comments.ts`、`admin/content/crud.ts`。
 - B 路 零散路由组2：`routes/{leaderboard,goods,groups,dict,announcements,articles}.ts`；辅助 `db/content-queries.ts`、`db/news-queries.ts`、`services/leaderboard-service.ts`、`routes/admin/member-users.ts`、`routes/admin-sys/user-routes.ts`、`schema/{groups,users,model-leaderboard,zhs-full}.ts`、`plugins/{public-paths,auth-default-deny,require-permission}.ts`、`utils/public-edge-cache.ts`。`admin-users.ts` 不存在（Glob 已确认），以 `admin/member-users.ts` 替代。
 - C 路 workers：`workers/image-task-worker.ts`、`batch-worker.ts`、`relay-account-pool-worker.ts`、`registry-sync-worker.ts`、`ai-callback-worker.ts`。
-- D 路 server 生命周期：`server.ts` 全量（1-963，重点 98-176/144-310/294-460/452-570/586-746）、`routes/index.ts` 全量（重点 583-1535 的 230+ 注册项）、`index.ts` 1-540、`static-hardening.ts`、`plugins/ai-cost.ts`、`token-balance-service.ts`、`fastify/lib/{route,content-type-parser}.js`、`@fastify/multipart/index.js`，及 admin-extended/edu-extended/education-platform/notifications/public-socket/dict/coze-variables/relay-enterprise/team-memory/knowledge-team 路由。
+- D 路 server 生命周期：`server.ts` 全量（1-963，重点 98-176/144-310/294-460/452-570/586-746）、`routes/index.ts` 全量（重点 583-1535 的 230+ 注册项）、`index.ts` 1-540、`static-hardening.ts`、`plugins/ai-cost.ts`、`token-balance-service.ts`、`fastify/lib/{route,content-type-parser}.js`、`@fastify/multipart/index.js`，及 admin-extended/edu-extended/education-platform/notifications/public-socket/dict/agent-variables/relay-enterprise/team-memory/knowledge-team 路由。
 - E 路 learn/live/ai-ext/clawdbot：`routes/learn.ts`、`live.ts`、`ai-extended.ts`、`mobile-chat-routes.ts` 全文；`services/clawdbot/{index,tool-executor,session-manager,gateway,message-processor,models,tools,clawdbot-service}.ts`；定向 `routes/{clawdbot,tools,agent-runtime,auth}.ts`、`db/{live-queries,learn-queries,learn-record-queries,learn-extended-queries,agent-chat-queries,community-queries}.ts`、`schema/{system,community,learn-record}.ts`、`plugins/require-permission.ts`、`utils/sms-send-captcha.ts`、`routes/index.ts`。
 - 本轮主代理复核：F-479（interactions 无 sanitizeUgcInput）、F-490（member-users `.returning()`）、F-492/F-493（image-task-worker `running`/无超时）、F-499（server.ts 无 import）、F-500（ai-ext url 全等比较）。
 - 本轮负结论：`server.ts` 钩子时序（preReady 快照）非缺陷；JSON parser `parseAs:'string'` 非法 JSON 已兜 400；`admin` 前缀插件抽查未发现守卫遗漏；`educationPlatformRoutes` 双注册前缀不同，非重复路由；goods/dict/leaderboard 零新增。

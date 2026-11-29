@@ -220,8 +220,8 @@ req.setInput(Map.of("text", "处理这段文本"));
 // 平台原生工作流
 JsonNode result = client.user.runWorkflow(req);
 
-// Coze 工作流
-JsonNode cozeResult = client.user.runCozeWorkflow(req);
+// Agent 工作流
+JsonNode agentResult = client.user.runAgentWorkflow(req);
 
 // n8n 工作流
 JsonNode n8nResult = client.user.runN8nWorkflow(req);

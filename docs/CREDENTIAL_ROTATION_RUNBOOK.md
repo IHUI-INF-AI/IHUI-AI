@@ -61,7 +61,7 @@
 
 | 项目 | 值 |
 |---|---|
-| 位置 | `D:\历史项目存档\ljd-交接文件\coze_zhs_py\jks-password.txt` |
+| 位置 | `D:\历史项目存档\ljd-交接文件\agent_zhs_py\jks-password.txt` |
 | 用途 | Java 项目 jwt.jks 解锁 |
 | 状态 | **已封存 (SEALED)**,新项目 g:\IHUI-AI 不使用 |
 | 轮换频率 | N/A (历史项目已封存,新项目用 JWT_SECRET 替代) |

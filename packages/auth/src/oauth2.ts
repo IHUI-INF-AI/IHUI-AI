@@ -5,7 +5,7 @@
 /**
  * OAuth2 Server 底层逻辑 + PKCE。
  *
- * 设计对齐 legacy `app/api/v1/auth/oauth.py` 的 Coze 多模式 OAuth2 + PKCE。
+ * 设计对齐 legacy `app/api/v1/auth/oauth.py` 的 Agent 多模式 OAuth2 + PKCE。
  * 本文件只实现可复用的底层逻辑（生成 code / 验证 redirect_uri / PKCE 计算 / 换 token），
  * HTTP 端点（/oauth/authorize、/oauth/token）属于 apps/api 的工作。
  *

@@ -2685,8 +2685,8 @@
         "default"
       ],
       "apps/mobile-rn/src/api/agent-platform.ts": [
-        "CozeApiError",
-        "createCozeClient"
+        "AgentApiError",
+        "createAgentClient"
       ],
       "apps/mobile-rn/src/lib/sso.ts": [
         "getSsoLoginUrl"
@@ -4679,15 +4679,15 @@
         "ChatMessage",
         "ChatMessageItem",
         "ChatStatus",
-        "CozeChatCreated",
-        "CozeChatMessage",
-        "CozeChatMessageItem",
-        "CozeChatStatus",
-        "CozeClient",
-        "CozeCreateChatOptions",
-        "CozeStreamChatHandlers",
-        "CozeUsage",
-        "CozeWorkflowRunResult",
+        "AgentChatCreated",
+        "AgentChatMessage",
+        "AgentChatMessageItem",
+        "AgentChatStatus",
+        "AgentClient",
+        "AgentCreateChatOptions",
+        "AgentStreamChatHandlers",
+        "AgentUsage",
+        "AgentWorkflowRunResult",
         "CreateChatOptions",
         "StreamChatHandlers",
         "WorkflowRunResult"
@@ -6281,7 +6281,7 @@
         "V1UploadCompleteResponse"
       ],
       "packages/sdk/src/user.ts": [
-        "V1RunCozeWorkflowResponse",
+        "V1RunAgentWorkflowResponse",
         "V1RunN8nWorkflowResponse"
       ],
       "packages/design-tokens/src/rn-tokens.ts": [

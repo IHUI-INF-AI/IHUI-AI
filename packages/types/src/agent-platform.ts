@@ -3,16 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Coze 跨端共享类型定义
- * 各端 Coze 客户端禁止本地定义类型,必须 import 本文件。
- * 字段命名与 Coze 官方 API 保持一致(snake_case);token/baseUrl/botId/timeout 为本地配置。
+ * Agent 跨端共享类型定义
+ * 各端 Agent 客户端禁止本地定义类型,必须 import 本文件。
+ * 字段命名与 Agent 官方 API 保持一致(snake_case);token/baseUrl/botId/timeout 为本地配置。
  */
 
-/** Coze 客户端配置(PAT 直连 Coze 官方 API) */
-export interface CozeConfig {
-  /** Coze 个人访问令牌(PAT) */
+/** Agent 客户端配置(PAT 直连 Agent 官方 API) */
+export interface AgentConfig {
+  /** Agent 个人访问令牌(PAT) */
   token: string
-  /** API 基础地址,默认 https://api.coze.cn */
+  /** API 基础地址,由运行环境配置 */
   baseUrl: string
   /** 默认 Bot ID */
   botId: string
@@ -21,51 +21,51 @@ export interface CozeConfig {
 }
 
 /** 对话消息(请求体) */
-export interface CozeChatMessage {
+export interface UpstreamChatMessage {
   role: 'user' | 'assistant' | 'system'
   content: string
   content_type?: 'text' | 'object_string'
-  /** Coze 消息类型,如 question / answer */
+  /** Agent 消息类型,如 question / answer */
   type?: string
   meta_data?: Record<string, unknown>
 }
 
 /** 创建对话请求参数 */
-export interface CozeCreateChatOptions {
+export interface AgentCreateChatOptions {
   bot_id?: string
   user_id: string
   conversation_id?: string
-  additional_messages?: CozeChatMessage[]
+  additional_messages?: UpstreamChatMessage[]
   custom_variables?: Record<string, unknown>
   parameters?: Record<string, unknown>
   auto_save_history?: boolean
 }
 
 /** Token 用量统计 */
-export interface CozeUsage {
+export interface AgentUsage {
   input_count?: number
   output_count?: number
   token_count?: number
 }
 
 /** 创建对话响应 */
-export interface CozeChatCreated {
+export interface AgentChatCreated {
   id: string
   conversation_id: string
   status: string
-  usage?: CozeUsage
+  usage?: AgentUsage
 }
 
 /** 对话状态查询响应 */
-export interface CozeChatStatus {
+export interface AgentChatStatus {
   status: string
-  usage?: CozeUsage
+  usage?: AgentUsage
   last_error?: string
   completed_at?: number
 }
 
 /** 对话消息列表项 */
-export interface CozeChatMessageItem {
+export interface AgentChatMessageItem {
   id: string
   type: string
   content: string
@@ -74,14 +74,14 @@ export interface CozeChatMessageItem {
 }
 
 /** Workflow 运行结果 */
-export interface CozeWorkflowRunResult {
+export interface AgentWorkflowRunResult {
   execute_id: string
   debug_url?: string
   data?: unknown
 }
 
 /** 流式对话回调处理器 */
-export interface CozeStreamChatHandlers {
+export interface AgentStreamChatHandlers {
   onDelta?: (delta: string) => void
   onDone?: () => void
   onError?: (err: Error) => void
@@ -89,12 +89,12 @@ export interface CozeStreamChatHandlers {
 
 // =============================================================================
 // 智能体（Bot）完整配置类型
-// 权威来源：https://api.coze.cn/v1/bots/:bot_id?is_published=true
-// 官方文档：https://docs.coze.cn/developer_guides/get_metadata_draft_published
+// 权威来源：上游官方 Bot 详情接口
+// 官方文档：上游开发者指南
 // =============================================================================
 
 /** 前缀缓存提示词（PromptInfo.prompt_mode=prefix 时返回） */
-export interface CozeBotPrefixPromptInfo {
+export interface AgentBotPrefixPromptInfo {
   /** 缓存提示词，固定规则/模板/背景信息 */
   prefix_prompt?: string
   /** 非缓存提示词，仅对当前请求生效的动态信息 */
@@ -102,17 +102,17 @@ export interface CozeBotPrefixPromptInfo {
 }
 
 /** 提示词配置 */
-export interface CozeBotPromptInfo {
+export interface AgentBotPromptInfo {
   /** 人设与回复逻辑，0~20000 字符 */
   prompt?: string
   /** standard（默认）| prefix */
   prompt_mode?: string
   /** 前缀缓存模式下的提示词拆分 */
-  prefix_prompt_info?: CozeBotPrefixPromptInfo
+  prefix_prompt_info?: AgentBotPrefixPromptInfo
 }
 
 /** 开场白配置。官方同时存在 snake_case 与历史 PascalCase 两种返回形态。 */
-export interface CozeBotOnboardingInfo {
+export interface AgentBotOnboardingInfo {
   prologue?: string
   suggested_questions?: string[]
   /** 历史字段名，部分租户/版本会返回 */
@@ -124,7 +124,7 @@ export interface CozeBotOnboardingInfo {
 }
 
 /** 插件工具（ApiInfo） */
-export interface CozeBotPluginApiInfo {
+export interface AgentBotPluginApiInfo {
   api_id?: string
   name?: string
   description?: string
@@ -132,22 +132,22 @@ export interface CozeBotPluginApiInfo {
 }
 
 /** 插件（PluginInfo） */
-export interface CozeBotPluginInfo {
+export interface AgentBotPluginInfo {
   plugin_id?: string
   name?: string
   icon_url?: string
   description?: string
-  api_info_list?: CozeBotPluginApiInfo[]
+  api_info_list?: AgentBotPluginApiInfo[]
   [key: string]: unknown
 }
 
 /** 模型配置（ModelInfo） */
-export interface CozeBotModelInfo {
+export interface AgentBotModelInfo {
   /** 采样候选集大小 */
   top_k?: number
   /** Top P 采样，0~1 */
   top_p?: number
-  /** Coze 模型 ID，非本项目可路由模型名 */
+  /** Agent 模型 ID，非本项目可路由模型名 */
   model_id?: string
   /** 输出 token 上限 */
   max_tokens?: number
@@ -173,20 +173,20 @@ export interface CozeBotModelInfo {
 }
 
 /** 知识库条目 */
-export interface CozeBotKnowledgeInfo {
+export interface AgentBotKnowledgeInfo {
   id?: string
   name?: string
   [key: string]: unknown
 }
 
 /** 知识库配置 */
-export interface CozeBotKnowledge {
-  knowledge_infos?: CozeBotKnowledgeInfo[]
+export interface AgentBotKnowledge {
+  knowledge_infos?: AgentBotKnowledgeInfo[]
   [key: string]: unknown
 }
 
 /** 智能体变量 */
-export interface CozeBotVariable {
+export interface AgentBotVariable {
   /** 是否启用 */
   enable?: boolean
   /** 变量类型，当前仅 custom */
@@ -203,21 +203,21 @@ export interface CozeBotVariable {
 }
 
 /** 语音通话配置 */
-export interface CozeBotMediaConfig {
+export interface AgentBotMediaConfig {
   /** 是否关闭语音通话 */
   is_voice_call_closed?: boolean
   [key: string]: unknown
 }
 
 /** 音色 */
-export interface CozeBotVoiceInfo {
+export interface AgentBotVoiceInfo {
   voice_id?: string
   language_code?: string
   [key: string]: unknown
 }
 
 /** 快捷指令组件 */
-export interface CozeBotShortcutCommandComponent {
+export interface AgentBotShortcutCommandComponent {
   name?: string
   description?: string
   type?: string
@@ -228,7 +228,7 @@ export interface CozeBotShortcutCommandComponent {
 }
 
 /** 快捷指令使用的工具 */
-export interface CozeBotShortcutCommandTool {
+export interface AgentBotShortcutCommandTool {
   name?: string
   /** plugin | workflow */
   type?: string
@@ -236,7 +236,7 @@ export interface CozeBotShortcutCommandTool {
 }
 
 /** 快捷指令 */
-export interface CozeBotShortcutCommandInfo {
+export interface AgentBotShortcutCommandInfo {
   id?: string
   name?: string
   command?: string
@@ -244,13 +244,13 @@ export interface CozeBotShortcutCommandInfo {
   query_template?: string
   icon_url?: string
   agent_id?: string
-  components?: CozeBotShortcutCommandComponent[]
-  tool?: CozeBotShortcutCommandTool
+  components?: AgentBotShortcutCommandComponent[]
+  tool?: AgentBotShortcutCommandTool
   [key: string]: unknown
 }
 
 /** 工作流 */
-export interface CozeBotWorkflowInfo {
+export interface AgentBotWorkflowInfo {
   id?: string
   name?: string
   description?: string
@@ -259,7 +259,7 @@ export interface CozeBotWorkflowInfo {
 }
 
 /** 背景图裁剪/渐变位置 */
-export interface CozeBotBackgroundPosition {
+export interface AgentBotBackgroundPosition {
   top?: number
   left?: number
   width?: number
@@ -269,24 +269,24 @@ export interface CozeBotBackgroundPosition {
 }
 
 /** 单端背景图配置 */
-export interface CozeBotBackgroundImageDetail {
+export interface AgentBotBackgroundImageDetail {
   image_url?: string
   origin_image_url?: string
   theme_color?: string
-  canvas_position?: CozeBotBackgroundPosition
-  gradient_position?: CozeBotBackgroundPosition
+  canvas_position?: AgentBotBackgroundPosition
+  gradient_position?: AgentBotBackgroundPosition
   [key: string]: unknown
 }
 
 /** Web / 移动端背景图配置 */
-export interface CozeBotBackgroundImageInfo {
-  web_background_image?: CozeBotBackgroundImageDetail
-  mobile_background_image?: CozeBotBackgroundImageDetail
+export interface AgentBotBackgroundImageInfo {
+  web_background_image?: AgentBotBackgroundImageDetail
+  mobile_background_image?: AgentBotBackgroundImageDetail
   [key: string]: unknown
 }
 
 /** 用户问题建议配置 */
-export interface CozeBotSuggestReplyInfo {
+export interface AgentBotSuggestReplyInfo {
   /** enable 等 */
   reply_mode?: string
   customized_prompt?: string
@@ -296,9 +296,9 @@ export interface CozeBotSuggestReplyInfo {
 /**
  * `GET /v1/bots/:bot_id` 返回的完整智能体配置。
  * 保留 `[key: string]: unknown`，让未来新增字段在未更新类型时也不会被丢弃：
- * 服务端会把完整 payload 原样写入 `agents.coze_config_raw` 与快照表。
+ * 服务端会把完整 payload 原样写入 `agents.agent_config_raw` 与快照表。
  */
-export interface CozeBotConfig {
+export interface AgentBotConfig {
   bot_id?: string
   name?: string
   description?: string
@@ -306,32 +306,32 @@ export interface CozeBotConfig {
   create_time?: number
   update_time?: number
   version?: string
-  prompt_info?: CozeBotPromptInfo
-  onboarding_info?: CozeBotOnboardingInfo
+  prompt_info?: AgentBotPromptInfo
+  onboarding_info?: AgentBotOnboardingInfo
   /** 0 单 Agent；1 多 Agent */
   bot_mode?: number
-  plugin_info_list?: CozeBotPluginInfo[]
-  model_info?: CozeBotModelInfo
+  plugin_info_list?: AgentBotPluginInfo[]
+  model_info?: AgentBotModelInfo
   folder_id?: string
-  knowledge?: CozeBotKnowledge
-  variables?: CozeBotVariable[]
-  media_config?: CozeBotMediaConfig
+  knowledge?: AgentBotKnowledge
+  variables?: AgentBotVariable[]
+  media_config?: AgentBotMediaConfig
   owner_user_id?: string
-  voice_info_list?: CozeBotVoiceInfo[]
+  voice_info_list?: AgentBotVoiceInfo[]
   /** 历史字段，等同 voice_info_list */
-  voice_data_list?: CozeBotVoiceInfo[]
-  shortcut_commands?: CozeBotShortcutCommandInfo[]
-  workflow_info_list?: CozeBotWorkflowInfo[]
-  background_image_info?: CozeBotBackgroundImageInfo
+  voice_data_list?: AgentBotVoiceInfo[]
+  shortcut_commands?: AgentBotShortcutCommandInfo[]
+  workflow_info_list?: AgentBotWorkflowInfo[]
+  background_image_info?: AgentBotBackgroundImageInfo
   /** text | voice | call */
   default_user_input_type?: string
-  suggest_reply_info?: CozeBotSuggestReplyInfo
+  suggest_reply_info?: AgentBotSuggestReplyInfo
   [key: string]: unknown
 }
 
 /** `GET /v1/bot/get_online_info` 的兼容形态（在线版字段子集） */
-export type CozeBotOnlineInfoData = Pick<
-  CozeBotConfig,
+export type AgentBotOnlineInfoData = Pick<
+  AgentBotConfig,
   | 'bot_id'
   | 'name'
   | 'description'
@@ -358,7 +358,7 @@ export type CozeBotOnlineInfoData = Pick<
 >
 
 /** `GET /v1/bots` 列表项（BotSimpleInfo） */
-export interface CozeBotListItem {
+export interface AgentBotListItem {
   id?: string
   name?: string
   description?: string
@@ -372,8 +372,8 @@ export interface CozeBotListItem {
 }
 
 /** `GET /v1/bots` 分页返回 */
-export interface CozeBotListResult {
-  items?: CozeBotListItem[]
+export interface AgentBotListResult {
+  items?: AgentBotListItem[]
   total?: number
   [key: string]: unknown
 }
@@ -402,5 +402,3 @@ export interface AgentPublicCapabilities {
   voiceCallClosed: boolean | null
 }
 
-/** 公开能力面的新命名；保留 AgentPublicCapabilities 作为兼容别名。 */
-export type CozePublicCapabilities = AgentPublicCapabilities

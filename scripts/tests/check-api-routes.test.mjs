@@ -1025,7 +1025,7 @@ test('真仓 HEAD 面:通道等价维必须现读出现写档、守卫 0 个,并
   assert.equal(r.status, 0, `真仓 HEAD 面不得因本维变红(新增恒红 = 逼人 --no-verify)\n${out.slice(0, 800)}`)
   assert.match(
     out,
-    /通道等价\(CE\)① 归一改写档\(读自 head 面 packages\/api-client\/src\/client\.ts::normalizeUrl\):\/cozeZhsApi→\/api/,
+    /通道等价\(CE\)① 归一改写档\(读自 head 面 packages\/api-client\/src\/client\.ts::normalizeUrl\):\/agentZhsApi→\/api/,
     '①的读数必须逐字来自真 normalizeUrl 的改写档(空档要看得见)',
   )
   assert.match(out, /通道等价\(CE\)② 通道守卫:.*在册 0 个/, '②必须如实报"在册 0 个"')
@@ -1082,7 +1082,7 @@ test('形状锁:通道等价三维必须挂在主流程,且不得自带第二份
 //   FG-1 `endpoints/token.ts` 的 `fetchApi<TokenBalance>('/api/user/token-balance')` ⇒ 可判(进调用集)
 //   FG-2 `endpoints/user.ts` 的 `fetchApi<UserStatistics>('/api/statistics/user-center')` ⇒ 可判,
 //        且必须**逐条**判(同文件另有一条跨行 options 的已注册 POST,不得被连带判死)
-//   FG-3 `endpoints/agent.ts` 的 `fetchApi<AgentCategories>('/cozeZhsApi/cache/…')` ⇒ **不可判**:
+//   FG-3 `endpoints/agent.ts` 的 `fetchApi<AgentCategories>('/agentZhsApi/cache/…')` ⇒ **不可判**:
 //        `pathRe` 要求引号紧邻 `/api/`,而这种字面量要等 transport 的 normalizeUrl 才补出 `/api/`,
 //        归一档只被 CE① 读、主对账从不应用 ⇒ 一条都不进调用集,既不判死也不落任何既有未判定桶
 //        ⇒ 按票第 3 条:登记成「未判定(改写前缀字面量)」并逐条报名,不判红、不写假用例凑数
@@ -1105,8 +1105,8 @@ const FG_TRANSPORT = [
   '  if (/^https?:\\/\\//i.test(url)) return url',
   '  const normalized = (() => {',
   "    if (url.startsWith('/api/') || url.startsWith('/uploads/') || url.startsWith('/ws/')) return url",
-  "    if (url.startsWith('/cozeZhsApi')) {",
-  "      return url.replace(/^\\/cozeZhsApi/, '/api')",
+  "    if (url.startsWith('/agentZhsApi')) {",
+  "      return url.replace(/^\\/agentZhsApi/, '/api')",
   '    }',
   "    if (url.startsWith('/')) return `/api${url}`",
   '    return `/api/${url}`',
@@ -1226,10 +1226,10 @@ test('FG-2 反向对照:两条拼写都后端在册 ⇒ exit 0(该面不得因�
 // ─── FG-3a 阳性对照:改写前缀字面量今天**静态对账看不见** ⇒ 必须落「未判定」并逐条报名 ───
 // 这条测的不是"判红",而是"不许静默":实测该形态在补本档之前,api-client 死调用 0 处 +
 // 未判定 0 处 + exit 0 —— 三个数一起把"从没看过这一族"伪装成"已对账且干净"。
-test('FG-3 阳性对照:/cozeZhsApi/cache/… 字面量必须被登记成未判定并点名(不得静默算通过)', () => {
+test('FG-3 阳性对照:/agentZhsApi/cache/… 字面量必须被登记成未判定并点名(不得静默算通过)', () => {
   const dir = fgRoot({
     'packages/api-client/src/endpoints/agent.ts':
-      "export async function getAgentCategories(): Promise<ApiResult<AgentCategories>> {\n  return fetchApi<AgentCategories>('/cozeZhsApi/cache/agent-category-dict/categories')\n}\n",
+      "export async function getAgentCategories(): Promise<ApiResult<AgentCategories>> {\n  return fetchApi<AgentCategories>('/agentZhsApi/cache/agent-category-dict/categories')\n}\n",
   })
   try {
     const r = runScript(dir)
@@ -1242,12 +1242,12 @@ test('FG-3 阳性对照:/cozeZhsApi/cache/… 字面量必须被登记成未判�
     )
     assert.match(
       r.out,
-      /endpoints\/agent\.ts:2 .*\/cozeZhsApi\/cache\/agent-category-dict\/categories.*→归一后 \/api\/cache/,
+      /endpoints\/agent\.ts:2 .*\/agentZhsApi\/cache\/agent-category-dict\/categories.*→归一后 \/api\/cache/,
       '必须点名到站点并给出归一后的拼写',
     )
     assert.doesNotMatch(
       r.out,
-      /❌.*cozeZhsApi/,
+      /❌.*agentZhsApi/,
       '本档只报名不判红:该字面量不得被写成死调用(那是把别人存量钉成恒红)',
     )
   } finally {
@@ -1394,7 +1394,7 @@ test('FG-LOCK 反向锁:三条阳性对照各跑恰好一次,且盲区档挂在�
   const judgeCode = maskComments(src.slice(0, judgeLayerStart))
   assert.doesNotMatch(
     judgeCode,
-    /['"]\/cozeZhsApi['"]/,
+    /['"]\/agentZhsApi['"]/,
     '判定层不得写死改写前缀名(事实源只能是 transport)',
   )
 })

@@ -968,8 +968,8 @@ export interface V1RunWorkflowResponse {
   outputs?: Record<string, unknown>
 }
 
-/** POST /v1/workflows/coze/run 请求体。 */
-export interface V1RunCozeWorkflowRequest {
+/** POST /v1/workflows/agent/run 请求体。 */
+export interface V1RunAgentWorkflowRequest {
   workflowId: string
   parameters: Record<string, unknown>
 }

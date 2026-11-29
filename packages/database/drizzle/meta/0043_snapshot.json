@@ -12908,8 +12908,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.coze_variables": {
-      "name": "coze_variables",
+    "public.agent_variables": {
+      "name": "agent_variables",
       "schema": "",
       "columns": {
         "id": {
@@ -13795,8 +13795,8 @@
           "notNull": true,
           "default": 0
         },
-        "coze_account_id": {
-          "name": "coze_account_id",
+        "agent_account_id": {
+          "name": "agent_account_id",
           "type": "varchar(64)",
           "primaryKey": false,
           "notNull": false

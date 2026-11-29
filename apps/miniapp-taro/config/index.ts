@@ -551,9 +551,9 @@ export default defineConfig(async (merge) => {
                   // 壳复用腿:RN 壳目录也在 mini 编译面里(未预编译的 TS 源,默认 exclude 会
                   // 让它落进"无 loader"而 ModuleParseError;与 @ihui/* 同一条处理法)
                   path.resolve(__dirname, '..', '..', '..', 'apps', 'mobile-rn', 'src'),
-                  // 2026-11-28:部分 @ihui/* junction 指向 .tmp/coze-full 镜像,其 TS 源
+                  // 2026-11-28:部分 @ihui/* junction 指向 .tmp/agent-full 镜像,其 TS 源
                   // 不在 canonical 根下;两处镜像根一并入列,避免 ModuleParseError(avatar-spec)。
-                  path.resolve(__dirname, '..', '..', '..', '.tmp', 'coze-full', 'packages'),
+                  path.resolve(__dirname, '..', '..', '..', '.tmp', 'agent-full', 'packages'),
                   path.resolve(__dirname, '..', '..', '..', '.tmp', 'sync', 'packages'),
                 ]
               })(),
@@ -792,9 +792,9 @@ export default defineConfig(async (merge) => {
         ].map((pkg) => path.resolve(__dirname, '..', '..', '..', 'packages', pkg, 'src'))
         workspaceTsRoots.push(
           path.resolve(__dirname, '..', '..', '..', 'apps', 'mobile-rn', 'src'),
-          // 2026-11-28:本机 workspace 的部分 @ihui/* junction 指向 .tmp/coze-full 镜像
+          // 2026-11-28:本机 workspace 的部分 @ihui/* junction 指向 .tmp/agent-full 镜像
           // (与 canonical 源同内容),H5 解析会落到镜像路径;两处镜像根一并过 loader。
-          path.resolve(__dirname, '..', '..', '..', '.tmp', 'coze-full', 'packages'),
+          path.resolve(__dirname, '..', '..', '..', '.tmp', 'agent-full', 'packages'),
           path.resolve(__dirname, '..', '..', '..', '.tmp', 'sync', 'packages'),
         )
         for (const root of workspaceTsRoots) chain.module.rule('script').include.add(root)

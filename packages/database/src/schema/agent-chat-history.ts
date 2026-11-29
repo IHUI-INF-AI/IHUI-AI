@@ -5,13 +5,13 @@
 import { pgTable, uuid, varchar, text, timestamp, index } from 'drizzle-orm/pg-core'
 
 /**
- * Coze 聊天历史记录表。
- * - botId: Coze bot 标识。
- * - conversationId: Coze 会话标识。
+ * Agent 聊天历史记录表。
+ * - botId: Agent bot 标识。
+ * - conversationId: Agent 会话标识。
  * - role: 消息角色（user/assistant/system 等）。
  */
-export const cozeChatHistory = pgTable(
-  'coze_chat_history',
+export const agentChatHistory = pgTable(
+  'agent_chat_history',
   {
     id: uuid('id').defaultRandom().primaryKey(),
     botId: varchar('bot_id', { length: 100 }).notNull(),
@@ -21,10 +21,10 @@ export const cozeChatHistory = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({
-    botConvIdx: index('ix_coze_chat_history_bot_conv').on(t.botId, t.conversationId),
+    botConvIdx: index('ix_agent_chat_history_bot_conv').on(t.botId, t.conversationId),
   }),
 )
 
-export type CozeChatHistory = typeof cozeChatHistory.$inferSelect
-export type NewCozeChatHistory = typeof cozeChatHistory.$inferInsert
+export type AgentChatHistory = typeof agentChatHistory.$inferSelect
+export type NewAgentChatHistory = typeof agentChatHistory.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

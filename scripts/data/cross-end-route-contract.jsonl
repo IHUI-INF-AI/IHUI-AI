@@ -448,7 +448,7 @@
 {"web":"compare/ihui-vs-bolt-new","webPath":"/compare/ihui-vs-bolt-new","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-claude-code","webPath":"/compare/ihui-vs-claude-code","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-copilot-studio","webPath":"/compare/ihui-vs-copilot-studio","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"compare/ihui-vs-coze","webPath":"/compare/ihui-vs-coze","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-agent","webPath":"/compare/ihui-vs-agent","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-crewai","webPath":"/compare/ihui-vs-crewai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-cursor","webPath":"/compare/ihui-vs-cursor","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-deepseek-platform","webPath":"/compare/ihui-vs-deepseek-platform","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}

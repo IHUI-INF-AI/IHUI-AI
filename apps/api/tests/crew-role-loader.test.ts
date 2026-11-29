@@ -36,7 +36,7 @@ describe('crew-role-loader', () => {
     ])
     expect(roles.planner?.goal).toContain('任务分解')
     expect(roles.researcher?.tools).toContain('rag_search')
-    expect(roles.executor?.tools).toContain('coze_workflow')
+    expect(roles.executor?.tools).toContain('agent_workflow')
   })
 
   it('CREW_ROLES_JSON env → 覆盖内置', () => {

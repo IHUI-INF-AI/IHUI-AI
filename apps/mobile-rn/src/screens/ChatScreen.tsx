@@ -1213,7 +1213,7 @@ export function ChatScreen() {
     }
   }, [])
 
-  // ── Agent 列表加载(对齐 Uniapp getCozeApiList → AgentList) ──
+  // ── Agent 列表加载(对齐 Uniapp getAgentApiList → AgentList) ──
   useEffect(() => {
     let cancelled = false
     getAgents({ status: 'published' })
@@ -3496,7 +3496,7 @@ export function ChatScreen() {
     [models],
   )
 
-  // ── AgentList items(由 agents 派生,对齐 Uniapp getCozeApiList → AgentList) ──
+  // ── AgentList items(由 agents 派生,对齐 Uniapp getAgentApiList → AgentList) ──
   const agentListItems: AgentListItem[] = agents.map((a) => ({
     id: a.agentId,
     name: a.name,

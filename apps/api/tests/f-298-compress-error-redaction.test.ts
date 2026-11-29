@@ -34,7 +34,7 @@ vi.mock('../src/config/index.js', () => ({
     JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long!!!',
     JWT_EXPIRES_IN: '7d',
     AI_SERVICE_URL: 'http://localhost:8803',
-    COZE_API_KEY: '',
+    AGENT_API_KEY: '',
   },
 }))
 

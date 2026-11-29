@@ -113,7 +113,7 @@ d5379c08df feat(admin): P0-3c admin AI 成本治理看板补全(用户排行+预
 aa82ff64bf fix(web): VIP 套餐卡片等高对齐 - items-stretch + auto-rows-fr
 30cce23e42 docs(plan): 追加多端维护成本优化阶段5 完成条目(3.5x->3.3x,3 screen 接入 FavoriteItem/LetterMember/GroupLetterMember)
 e6a9789711 refactor(mobile-rn,types): 阶段5 接入跨端类型契约(FavoriteItem/LetterMember/GroupLetterMember)
-0904a73e2b refactor(shared): APP+小程序维护成本深度优化 - 共享常量层+Coze下沉+P0修复
+0904a73e2b refactor(shared): APP+小程序维护成本深度优化 - 共享常量层+Agent下沉+P0修复
 75ae4695c4 fix(web): AgentTaskProgressPane dark mode 遗漏透明度修复 + in_progress 背景增强(/5→/10)
 af3aa587fd fix(web): AgentTaskProgressPane a11y 修复(role=toolbar) + i18n sectionsToolbarLabel 5 语言
 f67cfd7f15 refactor(web): AgentTaskProgressPane i18n 改造 + ja/ko 翻译同步

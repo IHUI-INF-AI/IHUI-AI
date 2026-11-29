@@ -49,7 +49,7 @@
 | --- | --- |
 | 增加曝光 | npm 月活 1700 万开发者,`npm view` / unpkg / jsDelivr 自然流量;SEO 反哺 GitHub star |
 | 便于集成 | 用户 `pnpm add @ihui-ai/sdk` 即可用,无需 clone 仓库;CI/CD 友好 |
-| 建立品牌 | `@ihui` scope 占位,建立"全栈 AI 平台"心智;对比 Dify/Coze 的 npm 包更显专业 |
+| 建立品牌 | `@ihui` scope 占位,建立"全栈 AI 平台"心智;对比 Dify/Agent 的 npm 包更显专业 |
 | 版本可信 | semver + tag + changelog,用户敢用于生产;Apache 2.0 商业友好 |
 | 跨端复用 | 9 端代码同源,SDK 一处发布、多端调用;降低集成摩擦 |
 

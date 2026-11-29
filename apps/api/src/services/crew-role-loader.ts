@@ -51,7 +51,7 @@ const FALLBACK_ROLES: Record<string, AgentRoleConfig> = {
     backstory:
       '你是一位全能的执行专家,具备广泛的技能和丰富的实战经验。你能够调用各种工具和API来完成任务,确保输出结果的准确性和完整性。',
     llmModelId: '',
-    tools: ['coze_workflow', 'llm_generate'],
+    tools: ['agent_workflow', 'llm_generate'],
     allowDelegation: false,
     verbose: true,
   },

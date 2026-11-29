@@ -215,7 +215,7 @@
     "apps/web/app/(main)/compare/ihui-vs-bolt-new/page.tsx": 7,
     "apps/web/app/(main)/compare/ihui-vs-claude-code/page.tsx": 7,
     "apps/web/app/(main)/compare/ihui-vs-copilot-studio/page.tsx": 7,
-    "apps/web/app/(main)/compare/ihui-vs-coze/page.tsx": 7,
+    "apps/web/app/(main)/compare/ihui-vs-agent/page.tsx": 7,
     "apps/web/app/(main)/compare/ihui-vs-crewai/page.tsx": 7,
     "apps/web/app/(main)/compare/ihui-vs-cursor/page.tsx": 7,
     "apps/web/app/(main)/compare/ihui-vs-deepseek-platform/page.tsx": 7,

@@ -16,18 +16,18 @@ import {
 
 /**
  * 智能体计费表 (agent_billings)。
- * 迁移自 D 盘 coze_zhs_py/models/agent_models.py:179-239 AgentBilling。
- * 接收 Coze 平台账单回调 (event_id/record_id) 与计费 (change_balance/balance_type)，
+ * 迁移自 D 盘 agent_zhs_py/models/agent_models.py:179-239 AgentBilling。
+ * 接收 Agent 平台账单回调 (event_id/record_id) 与计费 (change_balance/balance_type)，
  * 关联资源 (resource_type/model_id) 与计量 (input/output token, TTS char, ASR audio)。
  *
  * 核心字段:
  * - billing_id / event_id / record_id: 主键 + 事件幂等 (event_id 唯一)
- * - consume_time / consume_datetime / created_at_coze: Coze 端时间戳
+ * - consume_time / consume_datetime / created_at_agent: Agent 端时间戳
  * - change_balance / balance_type: 余额变化与扣费类型
  * - model_input_token / model_output_token: 模型 token 计量
  * - tts_char_num / tts_count / asr_audio_length: 多模态计量
  * - rtc_begin_time / rtc_end_time / rtc_duration: 实时通话计量
- * - raw_callback_data: 原始 Coze 回调 JSON（用于审计/重放）
+ * - raw_callback_data: 原始 Agent 回调 JSON（用于审计/重放）
  */
 export const agentBillings = pgTable(
   'agent_billings',
@@ -40,7 +40,7 @@ export const agentBillings = pgTable(
     // 时间信息
     consumeTime: bigint('consume_time', { mode: 'number' }).notNull(),
     consumeDatetime: timestamp('consume_datetime', { withTimezone: true }),
-    createdAtCoze: varchar('created_at_coze', { length: 20 }),
+    createdAtAgent: varchar('created_at_agent', { length: 20 }),
     // 关联信息
     recordRootId: varchar('record_root_id', { length: 64 }),
     connectorId: varchar('connector_id', { length: 64 }),

@@ -3,10 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 一次性回填全部 Coze BotInfo 配置。
+ * 一次性回填全部 Agent BotInfo 配置。
  *
  * 用法：
- *   node --env-file=D:\IHUI-AI\apps\api\.env --import tsx scripts/coze-sync-all.ts
+ *   node --env-file=D:\IHUI-AI\apps\api\.env --import tsx scripts/agent-sync-all.ts
  *
  * 按 agentIds 分批（服务端单批上限 100），确保不会因为错误条目导致剩余条目饿死。
  */
@@ -15,8 +15,8 @@ import { isNotNull } from 'drizzle-orm'
 import { agents } from '@ihui/database'
 import { dbRead } from '../src/db/index.js'
 import {
-  getCozeCoverage,
-  syncManyCozeAgents,
+  getAgentCoverage,
+  syncManyAgentAgents,
   type SyncAgentResult,
 } from '../src/services/agent-bot-sync.js'
 
@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {
     const chunk = rows.slice(i, i + BATCH_SIZE)
     const started = Date.now()
-    const result = await syncManyCozeAgents({
+    const result = await syncManyAgentAgents({
       agentIds: chunk.map((r) => r.agentId),
       limit: BATCH_SIZE,
       concurrency: CONCURRENCY,
@@ -63,7 +63,7 @@ async function main(): Promise<void> {
   const failed = allResults.filter((r) => r.status === 'error')
   const notFound = allResults.filter((r) => r.status === 'not_found')
   const partial = allResults.filter((r) => r.status === 'partial')
-  const coverage = await getCozeCoverage()
+  const coverage = await getAgentCoverage()
   console.log(
     JSON.stringify(
       {

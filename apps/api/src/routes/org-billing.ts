@@ -25,7 +25,7 @@ import {
  *
  * 端点(注册时挂 prefix '/api'):
  * - GET /api/org/billing/summary?from=&to=  组织维度聚合成员用量:按成员/按模型/按日
- *   (数据源 ai_cost_records;agent_billings 为 Coze 平台级账单、无组织归属列,
+ *   (数据源 ai_cost_records;agent_billings 为 Agent 平台级账单、无组织归属列,
  *   故单列一节按模型汇总作参考,不参与成员归属);
  * - GET /api/org/policies                   本组织全部策略(含停用行,管理页数据源);
  * - PUT /api/org/policies/:key              管理员 upsert 策略(存在则 version+1,不存在则
@@ -152,7 +152,7 @@ export const orgBillingRoutes: FastifyPluginAsync = async (server) => {
             ORDER BY 1 ASC`,
       )) as Record<string, unknown>[]
 
-      // agent_billings(Coze 智能体账单)无组织/成员归属列,按模型单列平台级参考汇总
+      // agent_billings(Agent 智能体账单)无组织/成员归属列,按模型单列平台级参考汇总
       const agentByModel = (await db.execute(
         sql`SELECT a."model_id" AS "modelId",
                    COALESCE(SUM(a."change_balance"), 0)::text AS "balance",
@@ -172,7 +172,7 @@ export const orgBillingRoutes: FastifyPluginAsync = async (server) => {
           byModel,
           byDay,
           agentBillings: {
-            note: 'agent_billings 为 Coze 平台级账单,无组织归属列,按模型汇总仅作参考',
+            note: 'agent_billings 为 Agent 平台级账单,无组织归属列,按模型汇总仅作参考',
             byModel: agentByModel,
           },
         }),

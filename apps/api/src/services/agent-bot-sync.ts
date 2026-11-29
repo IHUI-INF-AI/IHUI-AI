@@ -3,102 +3,103 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Coze BotInfo 拉取、全量落库与覆盖率统计。
+ * Agent BotInfo 拉取、全量落库与覆盖率统计。
  *
  * 端点优先级：
  *  1. `GET /v1/bots/:bot_id?is_published=true` —— 完整配置（推荐，官方 getMetadata 权限）
  *  2. 若未发布且允许草稿：`GET /v1/bots/:bot_id?is_published=false`
  *  3. 兼容旧端点：`GET /v1/bot/get_online_info?bot_id=...`（只返回在线子集，标记 partial）
  *
- * 没拿到 token 时不伪造数据：抛 `COZE_TOKEN_MISSING`，由路由返回 503；
+ * 没拿到 token 时不伪造数据：抛 `AGENT_TOKEN_MISSING`，由路由返回 503；
  * 批量同步入口在发请求前先检查凭据，避免把 116 条全部写成 error。
  */
 
 import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import {
   agents,
-  cozeBotSnapshots,
-  cozeVariables,
+  agentBotSnapshots,
+  agentVariables,
   type Agent,
-  type CozeVariable,
+  type AgentVariable,
 } from '@ihui/database'
-import type { CozeBotConfig } from '@ihui/types'
+import type { AgentBotConfig } from '@ihui/types'
 import { db, dbRead } from '../db/index.js'
-import { mapCozeBotConfig, toAgentPublicCapabilities, type CozeConfigSource } from '../lib/agent-bot-config.js'
-import { getCozeAccessToken, loadCozeOAuthConfig } from './agent-auth-utils.js'
+import { mapAgentBotConfig, toAgentPublicCapabilities, type AgentConfigSource } from '../lib/agent-bot-config.js'
+import { getAgentAccessToken, loadAgentOAuthConfig } from './agent-auth-utils.js'
 import { AGENT_PLATFORM_DISABLED_MESSAGE, AGENT_PLATFORM_INTEGRATION_ENABLED } from '../lib/agent-platform.js'
+import { UPSTREAM_API_BASE } from '../lib/upstream-config.js'
 
-const DEFAULT_COZE_BASE_URL = 'https://api.coze.cn'
+
 const FETCH_TIMEOUT_MS = 20000
 const MAX_SYNC_BATCH = 100
 const DEFAULT_SYNC_BATCH = 25
 
-export type CozeSyncErrorCode =
-  | 'COZE_TOKEN_MISSING'
-  | 'COZE_BOT_ID_MISSING'
-  | 'COZE_AGENT_NOT_FOUND'
-  | 'COZE_BOT_NOT_FOUND'
-  | 'COZE_HTTP_ERROR'
-  | 'COZE_API_ERROR'
-  | 'COZE_TIMEOUT'
-  | 'COZE_RESPONSE_INVALID'
+export type AgentSyncErrorCode =
+  | 'AGENT_TOKEN_MISSING'
+  | 'AGENT_BOT_ID_MISSING'
+  | 'AGENT_AGENT_NOT_FOUND'
+  | 'AGENT_BOT_NOT_FOUND'
+  | 'AGENT_HTTP_ERROR'
+  | 'AGENT_API_ERROR'
+  | 'AGENT_TIMEOUT'
+  | 'AGENT_RESPONSE_INVALID'
   | 'AGENT_PLATFORM_DISABLED'
 
-export class CozeSyncError extends Error {
-  code: CozeSyncErrorCode
-  cozeCode: number | null
+export class AgentSyncError extends Error {
+  code: AgentSyncErrorCode
+  agentCode: number | null
   statusCode: number
   detail: string
 
   constructor(
-    code: CozeSyncErrorCode,
+    code: AgentSyncErrorCode,
     message: string,
-    opts: { cozeCode?: number | null; statusCode?: number; detail?: string } = {},
+    opts: { agentCode?: number | null; statusCode?: number; detail?: string } = {},
   ) {
     super(message)
-    this.name = 'CozeSyncError'
+    this.name = 'AgentSyncError'
     this.code = code
-    this.cozeCode = opts.cozeCode ?? null
+    this.agentCode = opts.agentCode ?? null
     this.statusCode = opts.statusCode ?? 500
     this.detail = opts.detail ?? ''
   }
 }
 
-export interface CozeCredentialStatus {
+export interface AgentCredentialStatus {
   configured: boolean
   mode: 'pat' | 'oauth' | 'none'
   envName: string | null
   baseUrl: string
 }
 
-function resolveCozeBaseUrl(): string {
+function resolveAgentBaseUrl(): string {
   return (
-    process.env.COZE_API_BASE_URL ||
-    process.env.COZE_API_BASE ||
-    DEFAULT_COZE_BASE_URL
+    process.env.AGENT_API_BASE_URL ||
+    process.env.AGENT_API_BASE ||
+    UPSTREAM_API_BASE
   ).replace(/\/$/, '')
 }
 
-export function getCozeCredentialStatus(): CozeCredentialStatus {
+export function getAgentCredentialStatus(): AgentCredentialStatus {
   if (!AGENT_PLATFORM_INTEGRATION_ENABLED) {
-    return { configured: false, mode: 'none', envName: null, baseUrl: resolveCozeBaseUrl() }
+    return { configured: false, mode: 'none', envName: null, baseUrl: resolveAgentBaseUrl() }
   }
-  if (loadCozeOAuthConfig()) {
+  if (loadAgentOAuthConfig()) {
     return {
       configured: true,
       mode: 'oauth',
-      envName: 'COZE_OAUTH_JWT',
-      baseUrl: resolveCozeBaseUrl(),
+      envName: 'AGENT_OAUTH_JWT',
+      baseUrl: resolveAgentBaseUrl(),
     }
   }
-  const candidates = ['COZE_API_KEY', 'COZE_API_TOKEN', 'COZE_PAT_TOKEN'] as const
+  const candidates = ['AGENT_API_KEY', 'AGENT_API_TOKEN', 'AGENT_PAT_TOKEN'] as const
   for (const name of candidates) {
     if (process.env[name]?.trim()) {
       return {
         configured: true,
         mode: 'pat',
         envName: name,
-        baseUrl: resolveCozeBaseUrl(),
+        baseUrl: resolveAgentBaseUrl(),
       }
     }
   }
@@ -106,53 +107,53 @@ export function getCozeCredentialStatus(): CozeCredentialStatus {
     configured: false,
     mode: 'none',
     envName: null,
-    baseUrl: resolveCozeBaseUrl(),
+    baseUrl: resolveAgentBaseUrl(),
   }
 }
 
-async function resolveCozeToken(): Promise<string> {
+async function resolveAgentToken(): Promise<string> {
   // OAuth JWT 优先：一次配置长期自动换 token，PAT 只作为兜底。
-  if (loadCozeOAuthConfig()) {
-    const oauthToken = await getCozeAccessToken()
+  if (loadAgentOAuthConfig()) {
+    const oauthToken = await getAgentAccessToken()
     if (oauthToken) return oauthToken
     console.error('[agent-bot-sync] OAuth JWT 未取到 token，回退 PAT')
   }
   const token =
-    process.env.COZE_API_KEY?.trim() ||
-    process.env.COZE_API_TOKEN?.trim() ||
-    process.env.COZE_PAT_TOKEN?.trim() ||
+    process.env.AGENT_API_KEY?.trim() ||
+    process.env.AGENT_API_TOKEN?.trim() ||
+    process.env.AGENT_PAT_TOKEN?.trim() ||
     ''
   if (!token) {
-    throw new CozeSyncError(
-      'COZE_TOKEN_MISSING',
-      'COZE_OAUTH_APP_ID/COZE_PUBLIC_KEY_ID/COZE_PRIVATE_KEY(_PATH) 与 PAT 均未配置',
+    throw new AgentSyncError(
+      'AGENT_TOKEN_MISSING',
+      'AGENT_OAUTH_APP_ID/AGENT_PUBLIC_KEY_ID/AGENT_PRIVATE_KEY(_PATH) 与 PAT 均未配置',
       { statusCode: 503 },
     )
   }
   return token
 }
 
-interface CozeApiEnvelope<T> {
+interface AgentApiEnvelope<T> {
   code: number
   msg?: string
   data?: T
   detail?: { logid?: string }
 }
 
-interface CozeFetchResult {
-  data: CozeBotConfig
-  source: Exclude<CozeConfigSource, 'legacy_cache'>
+interface AgentFetchResult {
+  data: AgentBotConfig
+  source: Exclude<AgentConfigSource, 'legacy_cache'>
   isPublished: boolean
-  cozeCode: number
+  agentCode: number
   logid?: string
 }
 
-async function cozeGet<T>(
+async function agentGet<T>(
   token: string,
   baseUrl: string,
   path: string,
   params?: Record<string, string>,
-): Promise<CozeApiEnvelope<T>> {
+): Promise<AgentApiEnvelope<T>> {
   const url = new URL(`${baseUrl}${path}`)
   for (const [k, v] of Object.entries(params ?? {})) url.searchParams.set(k, v)
   const controller = new AbortController()
@@ -164,30 +165,30 @@ async function cozeGet<T>(
       signal: controller.signal,
     })
     const text = await res.text().catch(() => '')
-    let body: CozeApiEnvelope<T>
+    let body: AgentApiEnvelope<T>
     try {
-      body = JSON.parse(text) as CozeApiEnvelope<T>
+      body = JSON.parse(text) as AgentApiEnvelope<T>
     } catch {
-      throw new CozeSyncError('COZE_RESPONSE_INVALID', `Coze 返回非 JSON（HTTP ${res.status}）`, {
+      throw new AgentSyncError('AGENT_RESPONSE_INVALID', `Agent 返回非 JSON（HTTP ${res.status}）`, {
         statusCode: 502,
         detail: text.slice(0, 500),
       })
     }
     if (!res.ok && body.code === undefined) {
-      throw new CozeSyncError('COZE_HTTP_ERROR', `Coze HTTP ${res.status}`, {
+      throw new AgentSyncError('AGENT_HTTP_ERROR', `Agent HTTP ${res.status}`, {
         statusCode: 502,
         detail: text.slice(0, 500),
       })
     }
     return body
   } catch (err) {
-    if (err instanceof CozeSyncError) throw err
+    if (err instanceof AgentSyncError) throw err
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new CozeSyncError('COZE_TIMEOUT', `Coze 请求超时（>${FETCH_TIMEOUT_MS}ms）`, {
+      throw new AgentSyncError('AGENT_TIMEOUT', `Agent 请求超时（>${FETCH_TIMEOUT_MS}ms）`, {
         statusCode: 504,
       })
     }
-    throw new CozeSyncError('COZE_HTTP_ERROR', err instanceof Error ? err.message : String(err), {
+    throw new AgentSyncError('AGENT_HTTP_ERROR', err instanceof Error ? err.message : String(err), {
       statusCode: 502,
     })
   } finally {
@@ -195,14 +196,14 @@ async function cozeGet<T>(
   }
 }
 
-function unwrapBotConfig(data: unknown): CozeBotConfig {
+function unwrapBotConfig(data: unknown): AgentBotConfig {
   if (data && typeof data === 'object' && !Array.isArray(data)) {
     const record = data as Record<string, unknown>
     const nested = record.bot_info
     if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
-      return nested as CozeBotConfig
+      return nested as AgentBotConfig
     }
-    return record as CozeBotConfig
+    return record as AgentBotConfig
   }
   return {}
 }
@@ -212,8 +213,8 @@ async function fetchBotConfig(
   baseUrl: string,
   botId: string,
   isPublished: boolean,
-): Promise<CozeFetchResult> {
-  const body = await cozeGet<CozeBotConfig>(
+): Promise<AgentFetchResult> {
+  const body = await agentGet<AgentBotConfig>(
     token,
     baseUrl,
     `/v1/bots/${encodeURIComponent(botId)}`,
@@ -224,7 +225,7 @@ async function fetchBotConfig(
   if (body.code === 0) {
     const data = unwrapBotConfig(body.data)
     if (!data.bot_id && !data.name) {
-      throw new CozeSyncError('COZE_RESPONSE_INVALID', 'Coze 返回空 BotInfo', {
+      throw new AgentSyncError('AGENT_RESPONSE_INVALID', 'Agent 返回空 BotInfo', {
         statusCode: 502,
         detail: 'BotInfo 为空(上游响应体不回传)',
       })
@@ -233,25 +234,25 @@ async function fetchBotConfig(
       data,
       source: 'get_bot_config',
       isPublished,
-      cozeCode: body.code,
+      agentCode: body.code,
       logid: body.detail?.logid,
     }
   }
-  // Coze 对不存在/已删除 Bot 可能返回两种业务码：
+  // Agent 对不存在/已删除 Bot 可能返回两种业务码：
   //  - 4000 + "The parameter BotId is invalid"
   //  - 4200 + "Requested resource bot does not exist ..."（HTTP 404）
   if (
     (body.code === 4000 || body.code === 4200) &&
     /bot|resource identifier|resource does not exist/i.test(body.msg ?? '')
   ) {
-    throw new CozeSyncError('COZE_BOT_NOT_FOUND', 'Coze 上游不存在该 Bot（可能已删除或未发布）', {
-      cozeCode: body.code,
+    throw new AgentSyncError('AGENT_BOT_NOT_FOUND', 'Agent 上游不存在该 Bot（可能已删除或未发布）', {
+      agentCode: body.code,
       statusCode: 404,
       detail: body.msg ?? '',
     })
   }
-  throw new CozeSyncError('COZE_API_ERROR', body.msg || `Coze 业务错误 code=${body.code}`, {
-    cozeCode: body.code,
+  throw new AgentSyncError('AGENT_API_ERROR', body.msg || `Agent 业务错误 code=${body.code}`, {
+    agentCode: body.code,
     statusCode: 502,
     detail: JSON.stringify(body.detail ?? {}),
   })
@@ -261,8 +262,8 @@ async function fetchOnlineInfo(
   token: string,
   baseUrl: string,
   botId: string,
-): Promise<CozeFetchResult> {
-  const body = await cozeGet<CozeBotConfig>(token, baseUrl, '/v1/bot/get_online_info', {
+): Promise<AgentFetchResult> {
+  const body = await agentGet<AgentBotConfig>(token, baseUrl, '/v1/bot/get_online_info', {
     bot_id: botId,
   })
   if (body.code === 0) {
@@ -271,12 +272,12 @@ async function fetchOnlineInfo(
       data,
       source: 'get_online_info',
       isPublished: true,
-      cozeCode: body.code,
+      agentCode: body.code,
       logid: body.detail?.logid,
     }
   }
-  throw new CozeSyncError('COZE_API_ERROR', body.msg || `Coze 业务错误 code=${body.code}`, {
-    cozeCode: body.code,
+  throw new AgentSyncError('AGENT_API_ERROR', body.msg || `Agent 业务错误 code=${body.code}`, {
+    agentCode: body.code,
     statusCode: 502,
     detail: JSON.stringify(body.detail ?? {}),
   })
@@ -286,19 +287,19 @@ async function fetchOnlineInfo(
  * 优先完整配置；未发布时按 allowDraft 取草稿；完整端点不可用时回退在线版。
  * 鉴权错误（4101/401）不降级，避免把权限问题误报为“bot 不存在”。
  */
-async function fetchCozeBot(
+async function fetchAgentBot(
   botId: string,
   opts: { isPublished: boolean; allowDraft: boolean },
-): Promise<CozeFetchResult> {
-  const token = await resolveCozeToken()
-  const baseUrl = getCozeCredentialStatus().baseUrl
-  let firstError: CozeSyncError | null = null
+): Promise<AgentFetchResult> {
+  const token = await resolveAgentToken()
+  const baseUrl = getAgentCredentialStatus().baseUrl
+  let firstError: AgentSyncError | null = null
   try {
     return await fetchBotConfig(token, baseUrl, botId, opts.isPublished)
   } catch (err) {
     firstError =
-      err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
-    if (firstError.cozeCode === 4101 || firstError.statusCode === 401) throw firstError
+      err instanceof AgentSyncError ? err : new AgentSyncError('AGENT_API_ERROR', String(err))
+    if (firstError.agentCode === 4101 || firstError.statusCode === 401) throw firstError
   }
 
   if (opts.allowDraft && opts.isPublished) {
@@ -306,8 +307,8 @@ async function fetchCozeBot(
       return await fetchBotConfig(token, baseUrl, botId, false)
     } catch (err) {
       const draftError =
-        err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
-      if (draftError.cozeCode === 4101 || draftError.statusCode === 401) throw draftError
+        err instanceof AgentSyncError ? err : new AgentSyncError('AGENT_API_ERROR', String(err))
+      if (draftError.agentCode === 4101 || draftError.statusCode === 401) throw draftError
     }
   }
 
@@ -315,11 +316,11 @@ async function fetchCozeBot(
     return await fetchOnlineInfo(token, baseUrl, botId)
   } catch (err) {
     const onlineError =
-      err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
-    if (onlineError.cozeCode === 4101 || onlineError.statusCode === 401) throw onlineError
+      err instanceof AgentSyncError ? err : new AgentSyncError('AGENT_API_ERROR', String(err))
+    if (onlineError.agentCode === 4101 || onlineError.statusCode === 401) throw onlineError
     if (firstError) {
-      throw new CozeSyncError(firstError.code, firstError.message, {
-        cozeCode: firstError.cozeCode,
+      throw new AgentSyncError(firstError.code, firstError.message, {
+        agentCode: firstError.agentCode,
         statusCode: firstError.statusCode,
         detail: `get_bot_config: ${firstError.detail}; get_online_info: ${onlineError.detail}`,
       })
@@ -332,7 +333,7 @@ export interface SyncAgentResult {
   agentId: string
   botId: string | null
   status: 'synced' | 'partial' | 'error' | 'not_found' | 'skipped_no_token'
-  source: CozeConfigSource | null
+  source: AgentConfigSource | null
   isPublished: boolean | null
   updatedFields: string[]
   variables: number
@@ -345,44 +346,44 @@ export interface SyncAgentOptions {
   allowDraft?: boolean
 }
 
-async function markSyncFailure(agent: Agent, err: CozeSyncError): Promise<void> {
+async function markSyncFailure(agent: Agent, err: AgentSyncError): Promise<void> {
   await db
     .update(agents)
     .set({
-      cozeConfigStatus:
-        err.code === 'COZE_TOKEN_MISSING'
+      agentConfigStatus:
+        err.code === 'AGENT_TOKEN_MISSING'
           ? 'skipped_no_token'
-          : err.code === 'COZE_BOT_NOT_FOUND'
+          : err.code === 'AGENT_BOT_NOT_FOUND'
             ? 'not_found'
             : 'error',
-      cozeConfigError: `${err.code}: ${err.message}`.slice(0, 2000),
+      agentConfigError: `${err.code}: ${err.message}`.slice(0, 2000),
       updatedAt: new Date(),
     })
     .where(eq(agents.agentId, agent.agentId))
 }
 
-export async function syncAgentCozeConfig(
+export async function syncAgentAgentConfig(
   agent: Agent,
   opts: SyncAgentOptions = {},
 ): Promise<SyncAgentResult> {
   if (!AGENT_PLATFORM_INTEGRATION_ENABLED) {
-    throw new CozeSyncError('AGENT_PLATFORM_DISABLED', AGENT_PLATFORM_DISABLED_MESSAGE, {
+    throw new AgentSyncError('AGENT_PLATFORM_DISABLED', AGENT_PLATFORM_DISABLED_MESSAGE, {
       statusCode: 410,
     })
   }
   if (!agent.botId) {
-    const err = new CozeSyncError('COZE_BOT_ID_MISSING', 'agent.botId 为空，无法定位 Coze 智能体', {
+    const err = new AgentSyncError('AGENT_BOT_ID_MISSING', 'agent.botId 为空，无法定位 Agent 智能体', {
       statusCode: 400,
     })
     await markSyncFailure(agent, err)
     throw err
   }
 
-  const fetched = await fetchCozeBot(agent.botId, {
+  const fetched = await fetchAgentBot(agent.botId, {
     isPublished: opts.isPublished ?? true,
     allowDraft: opts.allowDraft ?? true,
   })
-  const mapped = mapCozeBotConfig(fetched.data, fetched.source)
+  const mapped = mapAgentBotConfig(fetched.data, fetched.source)
   if (
     fetched.source === 'get_bot_config' &&
     fetched.data.bot_id &&
@@ -410,7 +411,7 @@ export async function syncAgentCozeConfig(
     }
 
     const inserted = await tx
-      .insert(cozeBotSnapshots)
+      .insert(agentBotSnapshots)
       .values({
         agentId: agent.agentId,
         botId: agent.botId!,
@@ -422,7 +423,7 @@ export async function syncAgentCozeConfig(
         fetchedAt: new Date(),
       })
       .onConflictDoNothing()
-      .returning({ id: cozeBotSnapshots.id })
+      .returning({ id: agentBotSnapshots.id })
     snapshotCreated = inserted.length > 0
 
     const rows = mapped.variables
@@ -441,10 +442,10 @@ export async function syncAgentCozeConfig(
       }))
     for (const row of rows) {
       await tx
-        .insert(cozeVariables)
+        .insert(agentVariables)
         .values(row)
         .onConflictDoUpdate({
-          target: [cozeVariables.botId, cozeVariables.variableName],
+          target: [agentVariables.botId, agentVariables.variableName],
           set: {
             variableValue: row.variableValue,
             description: row.description,
@@ -492,14 +493,14 @@ export interface SyncManyResult {
   results: SyncAgentResult[]
 }
 
-export async function syncManyCozeAgents(opts: SyncManyOptions = {}): Promise<SyncManyResult> {
+export async function syncManyAgentAgents(opts: SyncManyOptions = {}): Promise<SyncManyResult> {
   if (!AGENT_PLATFORM_INTEGRATION_ENABLED) {
-    throw new CozeSyncError('AGENT_PLATFORM_DISABLED', AGENT_PLATFORM_DISABLED_MESSAGE, {
+    throw new AgentSyncError('AGENT_PLATFORM_DISABLED', AGENT_PLATFORM_DISABLED_MESSAGE, {
       statusCode: 410,
     })
   }
   // 凭据缺失直接 503，不逐条写库；否则 116 条都会被标成 skipped_no_token。
-  await resolveCozeToken()
+  await resolveAgentToken()
   const limit = Math.min(Math.max(opts.limit ?? DEFAULT_SYNC_BATCH, 1), MAX_SYNC_BATCH)
   const concurrency = Math.min(Math.max(opts.concurrency ?? 4, 1), 8)
   const conditions = [isNotNull(agents.botId)]
@@ -508,7 +509,7 @@ export async function syncManyCozeAgents(opts: SyncManyOptions = {}): Promise<Sy
     .select()
     .from(agents)
     .where(and(...conditions))
-    .orderBy(sql`${agents.cozeConfigSyncedAt} asc nulls first`, asc(agents.createdAt))
+    .orderBy(sql`${agents.agentConfigSyncedAt} asc nulls first`, asc(agents.createdAt))
     .limit(limit)
 
   const results: SyncAgentResult[] = []
@@ -529,18 +530,18 @@ export async function syncManyCozeAgents(opts: SyncManyOptions = {}): Promise<Sy
       if (index >= candidates.length) return
       const agent = candidates[index]!
       try {
-        results.push(await syncAgentCozeConfig(agent, opts))
+        results.push(await syncAgentAgentConfig(agent, opts))
       } catch (err) {
         const e =
-          err instanceof CozeSyncError ? err : new CozeSyncError('COZE_API_ERROR', String(err))
+          err instanceof AgentSyncError ? err : new AgentSyncError('AGENT_API_ERROR', String(err))
         await markSyncFailure(agent, e)
         results.push({
           agentId: agent.agentId,
           botId: agent.botId,
           status:
-            e.code === 'COZE_TOKEN_MISSING'
+            e.code === 'AGENT_TOKEN_MISSING'
               ? 'skipped_no_token'
-              : e.code === 'COZE_BOT_NOT_FOUND'
+              : e.code === 'AGENT_BOT_NOT_FOUND'
                 ? 'not_found'
                 : 'error',
           source: null,
@@ -566,7 +567,7 @@ export async function syncManyCozeAgents(opts: SyncManyOptions = {}): Promise<Sy
   }
 }
 
-export interface CozeAgentConfigView {
+export interface AgentAgentConfigView {
   agentId: string
   name: string
   botId: string | null
@@ -614,7 +615,7 @@ export interface CozeAgentConfigView {
   description: string | null
   createTime: number | null
   updateTime: number | null
-  variables: CozeVariable[]
+  variables: AgentVariable[]
   publicCapabilities: ReturnType<typeof toAgentPublicCapabilities>
   raw: Record<string, unknown> | null
   snapshots: Array<{
@@ -627,26 +628,26 @@ export interface CozeAgentConfigView {
   }>
 }
 
-export async function getCozeAgentConfigView(agent: Agent): Promise<CozeAgentConfigView> {
+export async function getAgentAgentConfigView(agent: Agent): Promise<AgentAgentConfigView> {
   const variables = agent.botId
     ? await dbRead
         .select()
-        .from(cozeVariables)
-        .where(eq(cozeVariables.botId, agent.botId))
-        .orderBy(asc(cozeVariables.variableName))
+        .from(agentVariables)
+        .where(eq(agentVariables.botId, agent.botId))
+        .orderBy(asc(agentVariables.variableName))
     : []
   const snapshots = await dbRead
     .select({
-      id: cozeBotSnapshots.id,
-      source: cozeBotSnapshots.source,
-      version: cozeBotSnapshots.version,
-      payloadHash: cozeBotSnapshots.payloadHash,
-      fetchedAt: cozeBotSnapshots.fetchedAt,
-      isPublished: cozeBotSnapshots.isPublished,
+      id: agentBotSnapshots.id,
+      source: agentBotSnapshots.source,
+      version: agentBotSnapshots.version,
+      payloadHash: agentBotSnapshots.payloadHash,
+      fetchedAt: agentBotSnapshots.fetchedAt,
+      isPublished: agentBotSnapshots.isPublished,
     })
-    .from(cozeBotSnapshots)
-    .where(eq(cozeBotSnapshots.agentId, agent.agentId))
-    .orderBy(desc(cozeBotSnapshots.fetchedAt))
+    .from(agentBotSnapshots)
+    .where(eq(agentBotSnapshots.agentId, agent.agentId))
+    .orderBy(desc(agentBotSnapshots.fetchedAt))
     .limit(10)
 
   return {
@@ -654,32 +655,32 @@ export async function getCozeAgentConfigView(agent: Agent): Promise<CozeAgentCon
     name: agent.name,
     botId: agent.botId ?? null,
     botName: agent.botName ?? null,
-    status: agent.cozeConfigStatus,
-    source: agent.cozeConfigSource ?? null,
-    error: agent.cozeConfigError ?? null,
-    syncedAt: agent.cozeConfigSyncedAt ?? null,
-    hash: agent.cozeConfigHash ?? null,
-    version: agent.cozeConfigVersion ?? null,
+    status: agent.agentConfigStatus,
+    source: agent.agentConfigSource ?? null,
+    error: agent.agentConfigError ?? null,
+    syncedAt: agent.agentConfigSyncedAt ?? null,
+    hash: agent.agentConfigHash ?? null,
+    version: agent.agentConfigVersion ?? null,
     prompt: {
       text: agent.agentPrompt ?? null,
       mode: agent.agentPromptMode ?? null,
       prefixPrompt: (agent.agentPrefixPrompt as Record<string, unknown> | null) ?? null,
     },
     model: {
-      id: agent.cozeModelId ?? null,
-      name: agent.cozeModelName ?? null,
+      id: agent.agentModelId ?? null,
+      name: agent.agentModelName ?? null,
       temperature: agent.agentTemperature ?? null,
-      topP: agent.cozeTopP ?? null,
-      topK: agent.cozeTopK ?? null,
+      topP: agent.agentTopP ?? null,
+      topK: agent.agentTopK ?? null,
       maxTokens: agent.agentMaxTokens ?? null,
-      contextRound: agent.cozeContextRound ?? null,
-      responseFormat: agent.cozeResponseFormat ?? null,
-      presencePenalty: agent.cozePresencePenalty ?? null,
-      frequencyPenalty: agent.cozeFrequencyPenalty ?? null,
-      parameters: (agent.cozeModelParameters as Record<string, unknown> | null) ?? null,
+      contextRound: agent.agentContextRound ?? null,
+      responseFormat: agent.agentResponseFormat ?? null,
+      presencePenalty: agent.agentPresencePenalty ?? null,
+      frequencyPenalty: agent.agentFrequencyPenalty ?? null,
+      parameters: (agent.agentModelParameters as Record<string, unknown> | null) ?? null,
     },
-    onboarding: (agent.cozeOnboarding as Record<string, unknown> | null) ?? null,
-    prologue: agent.cozePrologue ?? null,
+    onboarding: (agent.agentOnboarding as Record<string, unknown> | null) ?? null,
+    prologue: agent.agentPrologue ?? null,
     suggestedQuestions: (() => {
       if (!agent.suggestedQuestions) return null
       try {
@@ -688,31 +689,31 @@ export async function getCozeAgentConfigView(agent: Agent): Promise<CozeAgentCon
         return null
       }
     })(),
-    plugins: (agent.cozePlugins as unknown[] | null) ?? null,
-    workflows: (agent.cozeWorkflows as unknown[] | null) ?? null,
-    knowledge: (agent.cozeKnowledge as unknown[] | null) ?? null,
-    shortcutCommands: (agent.cozeShortcutCommands as unknown[] | null) ?? null,
-    voices: (agent.cozeVoices as unknown[] | null) ?? null,
-    mediaConfig: (agent.cozeMediaConfig as Record<string, unknown> | null) ?? null,
-    backgroundImage: (agent.cozeBackgroundImage as Record<string, unknown> | null) ?? null,
-    suggestReply: (agent.cozeSuggestReply as Record<string, unknown> | null) ?? null,
-    botMode: agent.cozeBotMode ?? null,
-    defaultUserInputType: agent.cozeDefaultUserInputType ?? null,
-    folderId: agent.cozeFolderId ?? null,
-    ownerUserId: agent.cozeOwnerUserId ?? null,
-    iconUrl: agent.cozeIconUrl ?? null,
-    description: agent.cozeDescription ?? null,
-    createTime: agent.cozeCreateTime ?? null,
-    updateTime: agent.cozeUpdateTime ?? null,
+    plugins: (agent.agentPlugins as unknown[] | null) ?? null,
+    workflows: (agent.agentWorkflows as unknown[] | null) ?? null,
+    knowledge: (agent.agentKnowledge as unknown[] | null) ?? null,
+    shortcutCommands: (agent.agentShortcutCommands as unknown[] | null) ?? null,
+    voices: (agent.agentVoices as unknown[] | null) ?? null,
+    mediaConfig: (agent.agentMediaConfig as Record<string, unknown> | null) ?? null,
+    backgroundImage: (agent.agentBackgroundImage as Record<string, unknown> | null) ?? null,
+    suggestReply: (agent.agentSuggestReply as Record<string, unknown> | null) ?? null,
+    botMode: agent.agentBotMode ?? null,
+    defaultUserInputType: agent.agentDefaultUserInputType ?? null,
+    folderId: agent.agentFolderId ?? null,
+    ownerUserId: agent.agentOwnerUserId ?? null,
+    iconUrl: agent.agentIconUrl ?? null,
+    description: agent.agentDescription ?? null,
+    createTime: agent.agentCreateTime ?? null,
+    updateTime: agent.agentUpdateTime ?? null,
     variables,
     publicCapabilities: toAgentPublicCapabilities(agent),
-    raw: (agent.cozeConfigRaw as Record<string, unknown> | null) ?? null,
+    raw: (agent.agentConfigRaw as Record<string, unknown> | null) ?? null,
     snapshots,
   }
 }
 
-export interface CozeCoverage {
-  credentials: CozeCredentialStatus
+export interface AgentCoverage {
+  credentials: AgentCredentialStatus
   totalBots: number
   status: {
     synced: number
@@ -728,19 +729,19 @@ export interface CozeCoverage {
   batch: { size: number; max: number; concurrency: number }
 }
 
-export async function getCozeCoverage(): Promise<CozeCoverage> {
+export async function getAgentCoverage(): Promise<AgentCoverage> {
   const baseWhere = isNotNull(agents.botId)
   const [statusRows, fieldRows, variableRows] = await Promise.all([
     dbRead
       .select({
         total: sql<number>`count(*)::int`,
-        synced: sql<number>`count(*) filter (where ${agents.cozeConfigStatus} = 'synced')::int`,
-        partial: sql<number>`count(*) filter (where ${agents.cozeConfigStatus} = 'partial')::int`,
-        error: sql<number>`count(*) filter (where ${agents.cozeConfigStatus} = 'error')::int`,
-        notFound: sql<number>`count(*) filter (where ${agents.cozeConfigStatus} = 'not_found')::int`,
-        skipped: sql<number>`count(*) filter (where ${agents.cozeConfigStatus} = 'skipped_no_token')::int`,
-        never: sql<number>`count(*) filter (where ${agents.cozeConfigStatus} = 'never')::int`,
-        lastSyncedAt: sql<Date | null>`max(${agents.cozeConfigSyncedAt})`,
+        synced: sql<number>`count(*) filter (where ${agents.agentConfigStatus} = 'synced')::int`,
+        partial: sql<number>`count(*) filter (where ${agents.agentConfigStatus} = 'partial')::int`,
+        error: sql<number>`count(*) filter (where ${agents.agentConfigStatus} = 'error')::int`,
+        notFound: sql<number>`count(*) filter (where ${agents.agentConfigStatus} = 'not_found')::int`,
+        skipped: sql<number>`count(*) filter (where ${agents.agentConfigStatus} = 'skipped_no_token')::int`,
+        never: sql<number>`count(*) filter (where ${agents.agentConfigStatus} = 'never')::int`,
+        lastSyncedAt: sql<Date | null>`max(${agents.agentConfigSyncedAt})`,
       })
       .from(agents)
       .where(baseWhere),
@@ -748,40 +749,40 @@ export async function getCozeCoverage(): Promise<CozeCoverage> {
       .select({
         prompt: sql<number>`count(*) filter (where ${agents.agentPrompt} is not null)::int`,
         promptMode: sql<number>`count(*) filter (where ${agents.agentPromptMode} is not null)::int`,
-        modelId: sql<number>`count(*) filter (where ${agents.cozeModelId} is not null)::int`,
-        modelName: sql<number>`count(*) filter (where ${agents.cozeModelName} is not null)::int`,
+        modelId: sql<number>`count(*) filter (where ${agents.agentModelId} is not null)::int`,
+        modelName: sql<number>`count(*) filter (where ${agents.agentModelName} is not null)::int`,
         temperature: sql<number>`count(*) filter (where ${agents.agentTemperature} is not null)::int`,
-        topP: sql<number>`count(*) filter (where ${agents.cozeTopP} is not null)::int`,
-        topK: sql<number>`count(*) filter (where ${agents.cozeTopK} is not null)::int`,
+        topP: sql<number>`count(*) filter (where ${agents.agentTopP} is not null)::int`,
+        topK: sql<number>`count(*) filter (where ${agents.agentTopK} is not null)::int`,
         maxTokens: sql<number>`count(*) filter (where ${agents.agentMaxTokens} is not null)::int`,
-        contextRound: sql<number>`count(*) filter (where ${agents.cozeContextRound} is not null)::int`,
-        responseFormat: sql<number>`count(*) filter (where ${agents.cozeResponseFormat} is not null)::int`,
-        presence: sql<number>`count(*) filter (where ${agents.cozePresencePenalty} is not null)::int`,
-        frequency: sql<number>`count(*) filter (where ${agents.cozeFrequencyPenalty} is not null)::int`,
-        modelParameters: sql<number>`count(*) filter (where ${agents.cozeModelParameters} is not null)::int`,
-        botMode: sql<number>`count(*) filter (where ${agents.cozeBotMode} is not null)::int`,
-        inputType: sql<number>`count(*) filter (where ${agents.cozeDefaultUserInputType} is not null)::int`,
-        onboarding: sql<number>`count(*) filter (where ${agents.cozeOnboarding} is not null)::int`,
-        prologue: sql<number>`count(*) filter (where ${agents.cozePrologue} is not null)::int`,
-        plugins: sql<number>`count(*) filter (where ${agents.cozePlugins} is not null)::int`,
-        workflows: sql<number>`count(*) filter (where ${agents.cozeWorkflows} is not null)::int`,
-        knowledge: sql<number>`count(*) filter (where ${agents.cozeKnowledge} is not null)::int`,
-        shortcuts: sql<number>`count(*) filter (where ${agents.cozeShortcutCommands} is not null)::int`,
-        voices: sql<number>`count(*) filter (where ${agents.cozeVoices} is not null)::int`,
-        media: sql<number>`count(*) filter (where ${agents.cozeMediaConfig} is not null)::int`,
-        background: sql<number>`count(*) filter (where ${agents.cozeBackgroundImage} is not null)::int`,
-        suggestReply: sql<number>`count(*) filter (where ${agents.cozeSuggestReply} is not null)::int`,
-        variables: sql<number>`count(*) filter (where ${agents.cozeVariablesRaw} is not null)::int`,
-        raw: sql<number>`count(*) filter (where ${agents.cozeConfigRaw} is not null)::int`,
+        contextRound: sql<number>`count(*) filter (where ${agents.agentContextRound} is not null)::int`,
+        responseFormat: sql<number>`count(*) filter (where ${agents.agentResponseFormat} is not null)::int`,
+        presence: sql<number>`count(*) filter (where ${agents.agentPresencePenalty} is not null)::int`,
+        frequency: sql<number>`count(*) filter (where ${agents.agentFrequencyPenalty} is not null)::int`,
+        modelParameters: sql<number>`count(*) filter (where ${agents.agentModelParameters} is not null)::int`,
+        botMode: sql<number>`count(*) filter (where ${agents.agentBotMode} is not null)::int`,
+        inputType: sql<number>`count(*) filter (where ${agents.agentDefaultUserInputType} is not null)::int`,
+        onboarding: sql<number>`count(*) filter (where ${agents.agentOnboarding} is not null)::int`,
+        prologue: sql<number>`count(*) filter (where ${agents.agentPrologue} is not null)::int`,
+        plugins: sql<number>`count(*) filter (where ${agents.agentPlugins} is not null)::int`,
+        workflows: sql<number>`count(*) filter (where ${agents.agentWorkflows} is not null)::int`,
+        knowledge: sql<number>`count(*) filter (where ${agents.agentKnowledge} is not null)::int`,
+        shortcuts: sql<number>`count(*) filter (where ${agents.agentShortcutCommands} is not null)::int`,
+        voices: sql<number>`count(*) filter (where ${agents.agentVoices} is not null)::int`,
+        media: sql<number>`count(*) filter (where ${agents.agentMediaConfig} is not null)::int`,
+        background: sql<number>`count(*) filter (where ${agents.agentBackgroundImage} is not null)::int`,
+        suggestReply: sql<number>`count(*) filter (where ${agents.agentSuggestReply} is not null)::int`,
+        variables: sql<number>`count(*) filter (where ${agents.agentVariablesRaw} is not null)::int`,
+        raw: sql<number>`count(*) filter (where ${agents.agentConfigRaw} is not null)::int`,
       })
       .from(agents)
       .where(baseWhere),
     dbRead
       .select({
         rows: sql<number>`count(*)::int`,
-        bots: sql<number>`count(distinct ${cozeVariables.botId})::int`,
+        bots: sql<number>`count(distinct ${agentVariables.botId})::int`,
       })
-      .from(cozeVariables),
+      .from(agentVariables),
   ])
 
   const s = statusRows[0]
@@ -817,7 +818,7 @@ export async function getCozeCoverage(): Promise<CozeCoverage> {
   ]
 
   return {
-    credentials: getCozeCredentialStatus(),
+    credentials: getAgentCredentialStatus(),
     totalBots: s?.total ?? 0,
     status: {
       synced: s?.synced ?? 0,
