@@ -10,6 +10,8 @@ import {
   carouselDefaultHeightPx,
   carouselIndicatorWrapStyle,
   carouselDotStyle,
+  communityBannerRingStyle,
+  communityBannerSparkleStyle,
 } from '@ihui/shared/ui/carousel-spec'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import { useAutoPlay } from '@ihui/shared'
@@ -229,17 +231,12 @@ export default function Carousel({
                   />
                 ) : null}
                 {!hasImg && variant === 'banner' ? (
+                  // 装饰几何取 @ihui/shared/ui/carousel-spec 单一源(web / RN / 小程序同值),
+                  // 端内只做 rpx 换算 —— 2026-11-30 收口前这里是 -22px/88px/44px 等字面量,
+                  // 与 RN 共享屏 / web 页各写一份且三端互不相同。
                   <View
                     style={{
-                      position: 'absolute',
-                      right: '-22px',
-                      top: '-26px',
-                      width: '88px',
-                      height: '88px',
-                      borderRadius: '44px',
-                      borderWidth: '1px',
-                      borderStyle: 'solid',
-                      borderColor: 'rgba(255,255,255,0.16)',
+                      ...communityBannerRingStyle(toUnit, 'large'),
                       boxSizing: 'border-box',
                     }}
                   />
@@ -247,15 +244,7 @@ export default function Carousel({
                 {!hasImg && variant === 'banner' ? (
                   <View
                     style={{
-                      position: 'absolute',
-                      right: '30px',
-                      top: '26px',
-                      width: '46px',
-                      height: '46px',
-                      borderRadius: '23px',
-                      borderWidth: '1px',
-                      borderStyle: 'solid',
-                      borderColor: 'rgba(255,255,255,0.12)',
+                      ...communityBannerRingStyle(toUnit, 'small'),
                       boxSizing: 'border-box',
                     }}
                   />
@@ -263,13 +252,8 @@ export default function Carousel({
                 {!hasImg && variant === 'banner' ? (
                   <Text
                     style={{
-                      position: 'absolute',
-                      right: '36rpx',
-                      top: '18rpx',
-                      fontSize: '72rpx',
-                      fontWeight: 600,
+                      ...communityBannerSparkleStyle(toUnit),
                       color: '#ffffff',
-                      opacity: 0.16,
                     }}
                   >
                     ✦

@@ -22,6 +22,13 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
+import {
+  communityBannerRingStyle,
+  communityBannerSparkleStyle,
+} from '@ihui/shared/ui/carousel-spec'
+
+/** web 单位就是逻辑 px，换算取恒等（与 RN 共享屏同一写法）。 */
+const webPxUnit = (px: number) => px
 
 import { AgentGrid } from '../agents/AgentGrid'
 import { fetchAgents, fetchCategories } from '../agents/helpers'
@@ -98,6 +105,11 @@ function CommunityBannerCard({
   const href = banner.linkUrl || banner.link || banner.url || '/agents'
   const fallbackTone =
     COMMUNITY_BANNER_FALLBACK_TONES[index % COMMUNITY_BANNER_FALLBACK_TONES.length]
+  // 无图态装饰几何取 @ihui/shared/ui/carousel-spec 单一源,与 RN 共享屏 / 小程序同名组件同值
+  // (2026-11-30 收口前 web 走 Tailwind 档 96/48/36,两端是 88/46,同一纹理三端三个大小)。
+  const ringLargeStyle = communityBannerRingStyle(webPxUnit, 'large')
+  const ringSmallStyle = communityBannerRingStyle(webPxUnit, 'small')
+  const sparkleStyle = communityBannerSparkleStyle(webPxUnit)
 
   return (
     <Link
@@ -110,19 +122,21 @@ function CommunityBannerCard({
     >
       {!hasImage ? (
         <>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -right-6 -top-7 h-24 w-24 rounded-full border border-white/15"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute right-9 top-7 h-12 w-12 rounded-full border border-white/10"
-          />
+          <span aria-hidden className="pointer-events-none absolute" style={ringLargeStyle} />
+          <span aria-hidden className="pointer-events-none absolute" style={ringSmallStyle} />
           <Sparkle
             aria-hidden
             fill="currentColor"
             strokeWidth={0}
-            className="pointer-events-none absolute right-3 top-1 z-10 h-9 w-9 text-white/15"
+            className="pointer-events-none absolute z-10 text-white"
+            style={{
+              right: sparkleStyle.right,
+              top: sparkleStyle.top,
+              opacity: sparkleStyle.opacity,
+              // lucide 的尺寸走 width/height,字号在 SVG 上不生效:同一份档换到这边的量纲
+              width: sparkleStyle.fontSize,
+              height: sparkleStyle.fontSize,
+            }}
           />
         </>
       ) : null}

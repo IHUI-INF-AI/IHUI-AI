@@ -29,8 +29,18 @@
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
       "count": 3,
-      "reason": "两端盒档读数仍有差;本批只登记为允许差异,不改 UI 结构与视觉取值;到期前必须由 owner 复核收敛或续期。",
-      "evidence": "check-cross-end-ui-parity --json: Carousel diffCount=6(onlyMiniapp=6 / onlyRn=0)；2026-11-13 复核收紧:额度 6→2(门现值 diffCount=2,白名单不超量防空壳),由 owner cross-end-ui 现读 check-cross-end-ui-parity 收口；2026-11-14 复核:HEAD(9f5d9041c9 i18n 文案提交)后门现值涨到 3(onlyMiniapp=[2,44] / onlyRn=[12],含 2 条 geoUnreadable:小程序 toUnit(itemWidth*total)/toUnit(itemWidth) 换算式解不到),台账与实测脱节 ⇒ 额度 2→3 对齐现值(属台账元数据刷新,非削判据/非放宽阈值逻辑:门仍对第 4 条新增差异报红),几何值未收敛留给 owner 到期前处理"
+      "reason": "剩余 3 处全部是「结构不同、视觉同值或无对照物」:1) 课程徽章 py-[4rpx]→2 与 RN 课程卡在另一枚组件 CourseCarousel(不在本配对面);2) 指示点 88rpx→44 是 weapp 最小热区的透明命中层,RN 由 Pressable 自身承接、无此层;3) RN 空态文案 text-xs→12 而小程序空列表 return null。装饰几何(两同心圆环 + ✦)已于 2026-11-30 收口到 @ihui/shared/ui/carousel-spec,三端同源,由 10 降至 3。到期前复核这三处是否被结构改造消解。",
+      "evidence": "check-cross-end-ui-parity --staged --json(2026-11-30): Carousel diffCount=3(onlyMiniapp=[2,44] / onlyRn=[12])、radiusCount=1(onlyMiniapp=[8])、geoUnreadable 2(小程序 toUnit(itemWidth*total)/toUnit(itemWidth) 换算式);收口前读数 diffCount=10(onlyMiniapp=[2,9,18,26,30,36,44,46,88] / onlyRn=[12])。三端装饰同源见 packages/shared/src/ui/carousel-spec.ts 的 communityBannerRingStyle/communityBannerSparkleStyle,消费方 apps/web/app/(main)/community/PageClient.tsx、packages/app/src/features/community-home/CommunityHomeScreen.tsx、apps/miniapp-taro/src/components/Carousel.tsx"
+    },
+    {
+      "component": "Carousel",
+      "key": "radius",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "只有小程序读到一个 RN 侧没有出现在同名组件文件里的圆角档 8(rounded-lg):它落在 banner 变体容器上。RN 端的同一容器圆角取 rnRadius.lg=8,但那份实现位于共享屏 packages/app/src/features/community-home/CommunityHomeScreen.tsx 的 styles.banner,而本门按「同名组件文件」配对,不看共享屏 ⇒ 该档在 rn 腿上读不到。视觉值两端相同,属配对单位差异,不向 RN 侧补假字面量;若日后 banner 渲染收进两端同名组件,本条目应随之撤销。",
+      "evidence": "check-cross-end-ui-parity --staged --json(2026-11-30): Carousel radiusCount=1(onlyMiniapp=[8] / onlyRn=[]);对照 apps/miniapp-taro/src/components/Carousel.tsx:140,161 的 rounded-lg 与 packages/app/src/features/community-home/CommunityHomeScreen.tsx 的 banner: { borderRadius: rnRadius.lg }(design-tokens radius lg=8)"
     },
     {
       "component": "DrawerComponent",
@@ -1915,6 +1925,56 @@
       "count": 1,
       "reason": "2026-11-26 复核:5px 圆角对应 web 6px 档的 RN 取整,登记。",
       "evidence": "check-cross-end-ui-parity --json: RN:radius:borderRadius tier=5 diffCount=1; source apps/mobile-rn/src rounded card vs web 6px tier"
+    },
+    {
+      "component": "CommunityHomeScreen.searchBtn",
+      "key": "styleTier:radius:borderRadius:20",
+      "platform": "rn",
+      "owner": "cross-end",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "40×40 搜索按钮取 20 = 直径一半的正圆(shape=circle),不是圆角档;落 16 会把圆形按钮改成圆角方块。与 radius=28(56×56 FAB 正圆)同型,登记为在期允许差异,配套 decision 见 scripts/data/style-tier-fork-decisions.jsonl。",
+      "evidence": "check-web-rn-style-tiers --staged --json: forkAllowance.pendingTop borderRadius=20px×1;出处 packages/app/src/features/community-home/CommunityHomeScreen.tsx:231 searchBtn"
+    },
+    {
+      "component": "CommunityHomeScreen.chip",
+      "key": "styleTier:radius:borderRadius:999",
+      "platform": "rn",
+      "owner": "cross-end",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "分类 chip 高度 30 + 999 是「按高度自适应全圆」的胶囊语义(shape=capsule);落 16 会把胶囊变成圆角矩形,属可感视觉变化,故登记为在期允许差异。",
+      "evidence": "check-web-rn-style-tiers --staged --json: forkAllowance.pendingTop borderRadius=999px×1;出处 CommunityHomeScreen.tsx:291 chip"
+    },
+    {
+      "component": "CommunityHomeScreen.cardAvatarLarge",
+      "key": "styleTier:radius:borderRadius:14",
+      "platform": "rn",
+      "owner": "cross-end",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "64×64 圆角方头像取 14,不在现行档表(0.5/2/6/8/12/16);距 12 与 16 各 2、平手取小落 12,但改头像圆角属视觉敏感改写,本轮登记、到期前与 web 卡片头像逐屏目检后落 12。",
+      "evidence": "check-web-rn-style-tiers --staged --json: forkAllowance.pendingTop borderRadius=14px×1;出处 CommunityHomeScreen.tsx:330 cardAvatarLarge"
+    },
+    {
+      "component": "CommunityHomeScreen.cardInitial",
+      "key": "styleTier:radius:borderRadius:32",
+      "platform": "rn",
+      "owner": "cross-end",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "64×64 首字母占位取 32 = 直径一半的正圆,与 searchBtn/chip 同属 shape 语义,不落入圆角档表;登记为在期允许差异,待正圆类元素统一走 shape=circle 语汇时一并收口。",
+      "evidence": "check-web-rn-style-tiers --staged --json: forkAllowance.pendingTop borderRadius=32px×1;出处 CommunityHomeScreen.tsx:334 cardInitial"
+    },
+    {
+      "component": "CommunityHomeScreen.badges",
+      "key": "styleTier:radius:borderRadius:4",
+      "platform": "rn",
+      "owner": "cross-end",
+      "expires": "2027-03-31",
+      "count": 2,
+      "reason": "vipBadge / priceBadge 两枚角标取 4px;4px 档已于 2026-11-26 从 radius.js 删除(并入 md=6),距 2 与 6 各 2、平手取小落 2,落 2/6 都会让角标观感差 2px,故登记 2 处为在期允许差异。",
+      "evidence": "check-web-rn-style-tiers --staged --json: forkAllowance.pendingTop borderRadius=4px×2;出处 CommunityHomeScreen.tsx:343 vipBadge / :350 priceBadge"
     }
   ]
 }

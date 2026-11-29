@@ -539,4 +539,66 @@ test('J2 CLI 两面旗同给 ⇒ exit 2 并点名"取材面不明"(§0.4 不允�
   assert.equal(out.status, 2)
   assert.match(out.stderr, /取材面不明/)
 })
+
+// N 族(2026-11-30 立):入口维的 pending 档。
+// 立因:台账里 status=pending 的行是「有人判过、未验收」,evaluateMap 与文件头都明确它
+// 「仍算这一条有人判过(不回落 unmapped)」;但入口维原先只认 aligned/gap/excluded,
+// 于是带 pending 行的入口(现读 community)被判成「台账无记录」—— 与台账事实相反。
+test('N1 pending 行在入口维归「判过未验证」,不再报台账无记录', () => {
+  const ev = {
+    aligned: [],
+    excluded: [],
+    judgedGap: [],
+    prefixRows: [],
+    pendingRows: [{ web: 'community' }],
+    portalCarried: new Map(),
+  }
+  const nav = { parsed: 1, entries: [{ route: 'community', href: '/community' }] }
+  const r = RULER.evaluateNav(nav, ev, [])
+  assert.equal(r.counts.pending, 1)
+  assert.equal(r.counts.unrecorded, 0)
+  assert.deepEqual(r.pendingItems, ['community'])
+  assert.equal(r.byRoute.get('community'), 'pending')
+})
+
+test('N2 任何档都没有的入口仍报 unrecorded(新档不得顺手放宽判据)', () => {
+  const ev = {
+    aligned: [],
+    excluded: [],
+    judgedGap: [],
+    prefixRows: [],
+    pendingRows: [{ web: 'community' }],
+    portalCarried: new Map(),
+  }
+  const nav = { parsed: 1, entries: [{ route: 'nowhere-page', href: '/nowhere-page' }] }
+  const r = RULER.evaluateNav(nav, ev, [])
+  assert.equal(r.counts.unrecorded, 1)
+  assert.deepEqual(r.unrecordedItems, ['nowhere-page'])
+})
+
+test('N3 真 HEAD 面:社区入口归 pending,且 unrecorded 归零(等式锁,不硬写名次)', () => {
+  const FACE = 'HEAD'
+  const webRoutes = RULER.collectWebRoutes(FACE)
+  const rnScreens = RULER.collectRnScreens(FACE)
+  const mapDetail = RULER.loadMapDetailed(FACE)
+  const portal = RULER.collectPortalRoutes(FACE)
+  const ev = RULER.evaluateMap(
+    webRoutes,
+    mapDetail.rows,
+    rnScreens,
+    FACE,
+    portal,
+    mapDetail.unreadable,
+  )
+  const nav = RULER.collectNavEntries(FACE)
+  assert.notEqual(nav, null, '侧栏导航取不到 ⇒ 应给 null(未判定),不该冒充判过')
+  const r = RULER.evaluateNav(
+    nav,
+    ev,
+    webRoutes.map((x) => x.route),
+  )
+  assert.equal(r.undetermined, false)
+  assert.equal(r.byRoute.get('community'), 'pending', 'community 在册 pending ⇒ 入口维必须同档')
+  assert.equal(r.counts.unrecorded, 0)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

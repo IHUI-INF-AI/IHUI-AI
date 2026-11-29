@@ -28,6 +28,13 @@ import {
 } from 'react-native'
 import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
+import {
+  communityBannerRingStyle,
+  communityBannerSparkleStyle,
+} from '@ihui/shared/ui/carousel-spec'
+
+/** RN 单位是 dp，与逻辑 px 1:1（与端内 Carousel 的 toUnit 同一写法）。 */
+const rnPxUnit = (px: number) => px
 import { ChevronRight, Clock, Image as ImageIcon, Mic, Plus, Search } from 'lucide-react-native'
 
 /**
@@ -259,34 +266,9 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  bannerSparkle: {
-    position: 'absolute',
-    right: rnSpacing.lg,
-    top: rnSpacing.xs,
-    fontSize: 36,
-    fontWeight: '600',
-    opacity: 0.1,
-  },
-  bannerRingLarge: {
-    position: 'absolute',
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    right: -22,
-    top: -26,
-  },
-  bannerRingSmall: {
-    position: 'absolute',
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    right: 30,
-    top: 26,
-  },
+  bannerSparkle: communityBannerSparkleStyle(rnPxUnit),
+  bannerRingLarge: communityBannerRingStyle(rnPxUnit, 'large'),
+  bannerRingSmall: communityBannerRingStyle(rnPxUnit, 'small'),
   bannerText: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
   bannerTitle: {
     fontSize: rnType.body.size,

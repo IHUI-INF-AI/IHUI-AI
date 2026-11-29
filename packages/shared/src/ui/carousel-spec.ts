@@ -154,4 +154,94 @@ export function carouselDotStyle<U extends string | number>(
     height: toUnit(CAROUSEL_DOT_HEIGHT_PX),
   }
 }
+
+/**
+ * 社区 banner「无图兜底装饰」几何 —— web / RN / 小程序三端唯一源。
+ *
+ * 背景(2026-11-30 收口):同一套同心圆 + ✦ 纹理在三端各写了一份数字,且**互不相同**:
+ *   · web `PageClient` 走 Tailwind 档:大环 96/-24/-28、小环 48/36/28、✦ 36/12/4;
+ *   · RN 共享屏 `community-home` 走 StyleSheet 字面量:88/-22/-26、46/30/26、✦ 36/16/4;
+ *   · 小程序 `components/Carousel` 走 JSX 内联 px/rpx:88/-22/-26、46/30/26、✦ 36/18/9。
+ * 三端屏幕上看到的是**三个不同大小/位置的装饰**,而守门 128 只比 miniapp↔RN 的 Carousel
+ * 一对,web 那腿根本不在射程内 ⇒ 差异一直没人报。
+ *
+ * 取值裁决:以 RN/小程序已同值的一组为基准(88/46),web 侧按此收敛;✦ 位置取小程序现值
+ * (18/9),RN 的 16/4 同步跟齐。端内只做单位换算(`toUnit`),不再自持数字。
+ */
+const COMMUNITY_BANNER_RING_LARGE_PX = {
+  size: 88,
+  radius: 44,
+  offsetRight: -22,
+  offsetTop: -26,
+} as const
+
+const COMMUNITY_BANNER_RING_SMALL_PX = {
+  size: 46,
+  radius: 23,
+  offsetRight: 30,
+  offsetTop: 26,
+} as const
+
+const COMMUNITY_BANNER_SPARKLE_PX = { size: 36, offsetRight: 18, offsetTop: 9 } as const
+
+/** 装饰描边透明度:大环 .16 / 小环 .12(三端原值不一,此处统一)。 */
+export const COMMUNITY_BANNER_RING_BORDER_ALPHA = { large: 0.16, small: 0.12 } as const
+
+/** ✦ 的填充透明度:三端原值 0.16 / 0.1 / 0.16,统一 0.16 与两环同族。 */
+export const COMMUNITY_BANNER_SPARKLE_OPACITY = 0.16
+
+export type CommunityBannerRingScale = 'large' | 'small'
+
+/**
+ * 同心圆环的绝对定位盒(含描边)。
+ * @param toUnit 端内单位换算(小程序 rpx / RN·web 恒等)
+ */
+export function communityBannerRingStyle<U extends string | number>(
+  toUnit: GeometryUnit<U>,
+  scale: CommunityBannerRingScale,
+): {
+  position: 'absolute'
+  width: U
+  height: U
+  borderRadius: U
+  borderWidth: U
+  borderStyle: 'solid'
+  borderColor: string
+  right: U
+  top: U
+} {
+  const ring = scale === 'large' ? COMMUNITY_BANNER_RING_LARGE_PX : COMMUNITY_BANNER_RING_SMALL_PX
+  return {
+    position: 'absolute',
+    width: toUnit(ring.size),
+    height: toUnit(ring.size),
+    borderRadius: toUnit(ring.radius),
+    borderWidth: toUnit(1),
+    borderStyle: 'solid',
+    borderColor: `rgba(255,255,255,${COMMUNITY_BANNER_RING_BORDER_ALPHA[scale]})`,
+    right: toUnit(ring.offsetRight),
+    top: toUnit(ring.offsetTop),
+  }
+}
+
+/** ✦ 装饰的绝对定位盒(字号 + 位置 + 透明度;字重/颜色留给端内主题)。 */
+export function communityBannerSparkleStyle<U extends string | number>(
+  toUnit: GeometryUnit<U>,
+): {
+  position: 'absolute'
+  fontSize: U
+  fontWeight: 600
+  opacity: number
+  right: U
+  top: U
+} {
+  return {
+    position: 'absolute',
+    fontSize: toUnit(COMMUNITY_BANNER_SPARKLE_PX.size),
+    fontWeight: 600,
+    opacity: COMMUNITY_BANNER_SPARKLE_OPACITY,
+    right: toUnit(COMMUNITY_BANNER_SPARKLE_PX.offsetRight),
+    top: toUnit(COMMUNITY_BANNER_SPARKLE_PX.offsetTop),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

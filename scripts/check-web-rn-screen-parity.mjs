@@ -814,6 +814,11 @@ function evaluateNav(nav, ev, routeKeys = []) {
     return hit ? { key: hit.key, via: hit.key } : { key: route, via: null }
   }
   const aligned = new Set(ev.aligned.map((r) => r.web))
+  // pending 档(2026-11-30 补):台账里 status=pending 的行是「有人判过、但未验收」——
+  // 文件头 :82 与 evaluateMap :652-654 都明确它「仍算这一条有人判过(不回落 unmapped)」,
+  // 但入口维此前只认 aligned/gap/excluded,于是 community 这类**已有 pending 行**的入口
+  // 被报成「台账无记录」,与台账事实相反,也叫人去补一件已经补过的事。
+  const pending = new Set(ev.pendingRows.map((r) => r.web))
   const excluded = new Set(ev.excluded.map((r) => r.web))
   const gap = new Set(ev.judgedGap.map((r) => r.web))
   // 段级豁免的射程一律走 prefixScopeOf + routeInScope(§0.6 单源):此前这里是 `web.slice(0,-3)` 再
@@ -821,12 +826,21 @@ function evaluateNav(nav, ev, routeKeys = []) {
   // 差一条 `developers`(它另有逐条 excluded 行 ⇒ 账面恰好看不出来)。射程只留一把,防止下次
   // 出现"入口级说被段级豁免、路由级说不在射程"的幽灵差额。
   const prefixes = ev.prefixRows.map((r) => prefixScopeOf(r.web))
-  const counts = { aligned: 0, portal: 0, excluded: 0, prefixExcluded: 0, gap: 0, unrecorded: 0 }
+  const counts = {
+    aligned: 0,
+    pending: 0,
+    portal: 0,
+    excluded: 0,
+    prefixExcluded: 0,
+    gap: 0,
+    unrecorded: 0,
+  }
   // byRoute:入口 → 桶名。下游(分诊探针)必须按这张表判"是不是侧栏入口",
   // 不得自己再判一次字面量归属 —— 那样就会出现"尺子说入口级缺口 11、探针说 13"的两把尺子,
   // 而差额(动态段归并的那两条)没有任何一档认领。
   const byRoute = new Map()
   const gapItems = []
+  const pendingItems = []
   const unrecordedItems = []
   let viaPattern = 0
   for (const e of nav.entries) {
@@ -835,6 +849,7 @@ function evaluateNav(nav, ev, routeKeys = []) {
     const tag = `${e.route}${e.admin ? '[admin]' : ''}${e.advanced ? '[advanced]' : ''}${via ? ` → ${via}` : ''}`
     let label
     if (aligned.has(key)) label = 'aligned'
+    else if (pending.has(key)) label = 'pending'
     else if (gap.has(key)) label = 'gap'
     else if (excluded.has(key)) label = 'excluded'
     else if (ev.portalCarried.has(key) || ev.portalCarried.has(e.route)) label = 'portal'
@@ -843,6 +858,7 @@ function evaluateNav(nav, ev, routeKeys = []) {
     counts[label]++
     byRoute.set(e.route, label)
     if (label === 'gap') gapItems.push(tag)
+    else if (label === 'pending') pendingItems.push(tag)
     else if (label === 'unrecorded') unrecordedItems.push(tag)
   }
   return {
@@ -850,6 +866,7 @@ function evaluateNav(nav, ev, routeKeys = []) {
     counts,
     byRoute,
     gapItems,
+    pendingItems,
     unrecordedItems,
     viaPattern,
     total: nav.entries.length,
@@ -1189,7 +1206,7 @@ function run() {
     const c = navEval.counts
     log(
       `入口可达性(web 侧栏) : ${navEval.total} 条去重入口(解析 ${navEval.parsed})` +
-        ` ⇒ 已承载 ${c.aligned} / 门户 ${c.portal} / 豁免 ${c.excluded} / 段级豁免 ${c.prefixExcluded}` +
+        ` ⇒ 已承载 ${c.aligned} / 判过未验证 ${c.pending} / 门户 ${c.portal} / 豁免 ${c.excluded} / 段级豁免 ${c.prefixExcluded}` +
         ` / **入口级缺口 ${c.gap}** / **台账无记录 ${c.unrecorded}**` +
         `  (其中 ${navEval.viaPattern} 条经动态段归并归类,如 messages/notice → messages/[type])`,
     )
