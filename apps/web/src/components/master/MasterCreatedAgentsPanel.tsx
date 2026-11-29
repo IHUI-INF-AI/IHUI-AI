@@ -361,7 +361,7 @@ function AgentDefinitionCard({
                 STATUS_STYLES[item.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
               }`}
             >
-              {item.status === 'active' ? '可用' : item.status === 'disabled' ? '已停用' : item.status}
+              {item.status === 'active' ? '可用' : item.status === 'disabled' ? '已停用' : '不可用'}
             </span>
           </div>
           {item.description && (
@@ -370,7 +370,7 @@ function AgentDefinitionCard({
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[#aaa298]">
-            <span>{SCOPE_LABELS[item.scope] ?? item.scope}</span>
+            <span>{SCOPE_LABELS[item.scope] ?? '未知范围'}</span>
             <span>· v{item.version}</span>
             <span>· {item.tools.length} 个工具</span>
             {item.updatedAt && <span>· {dateText(item.updatedAt)} 更新</span>}
