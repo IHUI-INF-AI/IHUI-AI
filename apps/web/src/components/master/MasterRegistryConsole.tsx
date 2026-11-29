@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import {
   Activity,
+  AlertTriangle,
   Bot,
   ChevronDown,
   FileText,
@@ -99,6 +100,75 @@ function formatWhen(value?: string) {
   return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')} 前`
 }
 
+/**
+ * 删除确认统一走屏幕居中的 Modal，不再用右侧抽屉。
+ * 这里刻意复用 feedback/Modal 的视觉参数（遮罩、居中、圆角、危险按钮），
+ * 但不经由 feedback 的聚合入口，避免总管页拖着整套组件图一起编译。
+ */
+function ApprovalConfirmDialog({
+  open,
+  name,
+  loading,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean
+  name: string
+  loading: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !loading) onCancel()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, loading, onCancel])
+
+  if (!open) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="确认删除"
+    >
+      <div className="w-full max-w-sm rounded-lg border border-border bg-background p-4 shadow-elevation-lg">
+        <div className="flex items-start gap-2 pr-2">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold leading-none tracking-tight">确认删除</h2>
+            <p className="mt-3 text-[13px] leading-6 text-muted-foreground">
+              将删除「{name || '这个智能体'}」，删除后不能恢复。
+            </p>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            className="h-7 rounded-md border border-border bg-foreground/5 px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground disabled:opacity-50"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={loading}
+            className="h-7 rounded-md bg-destructive px-3 text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          >
+            {loading ? '正在删除…' : '确认删除'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals'
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -144,7 +214,7 @@ export function MasterRegistryConsole({
   const [selected, setSelected] = useState<DefinitionView | null>(null)
   const [versions, setVersions] = useState<Array<Record<string, unknown>>>([])
   const [approval, setApproval] = useState<ApprovalView | null>(null)
-  const [typedName, setTypedName] = useState('')
+  const [deciding, setDeciding] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [view, setView] = useState<ConsoleView>(initialView)
   const [chatKey, setChatKey] = useState(0)
@@ -173,7 +243,12 @@ export function MasterRegistryConsole({
         ).catch(() => ({ items: [] as ApprovalView[] })),
       ])
       setItems(defs.items)
-      setApprovals(apps.items ?? [])
+      const now = Date.now()
+      setApprovals(
+        (apps.items ?? []).filter(
+          (item) => !item.expiresAt || new Date(item.expiresAt).getTime() > now,
+        ),
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : '加载失败')
     } finally {
@@ -291,7 +366,6 @@ export function MasterRegistryConsole({
       )
       const detail = await api<ApprovalView>(`/api/agent-registry/approvals/${created.approvalId}`)
       setApproval(detail)
-      setTypedName('')
       setNotice('删除确认已生成，请在「待你确认」中处理；未确认前不会删除。')
       await reload()
     } catch (err) {
@@ -301,18 +375,30 @@ export function MasterRegistryConsole({
 
   async function decide(approved: boolean) {
     if (!approval) return
+    setDeciding(true)
     try {
       await api(`/api/agent-registry/approvals/${approval.id}/${approved ? 'approve' : 'reject'}`, {
         method: 'POST',
         body: JSON.stringify(
-          approved ? { typedName, reason: '控制台二次确认' } : { reason: '控制台拒绝' },
+          approved
+            ? { typedName: approval.definitionName ?? '', reason: '控制台确认删除' }
+            : { reason: '控制台拒绝' },
         ),
       })
       setNotice(approved ? '已批准并执行' : '已拒绝')
       setApproval(null)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '审批失败')
+      const message = err instanceof Error ? err.message : '审批失败'
+      if (message.includes('APPROVAL_EXPIRED')) {
+        setApproval(null)
+        setNotice('审批已过期，已刷新待确认列表')
+        await reload()
+      } else {
+        setError(message)
+      }
+    } finally {
+      setDeciding(false)
     }
   }
 
@@ -320,7 +406,7 @@ export function MasterRegistryConsole({
   useEffect(() => {
     if (view !== 'approvals') {
       setApproval(null)
-      setTypedName('')
+      setDeciding(false)
     }
     if (view !== 'registry') setSelected(null)
   }, [view])
@@ -833,7 +919,6 @@ export function MasterRegistryConsole({
                           <button
                             type="button"
                             onClick={() => {
-                              setTypedName('')
                               setApproval(item)
                             }}
                             className="rounded-md border border-[#ded8ce] bg-white px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
@@ -851,42 +936,9 @@ export function MasterRegistryConsole({
         </main>
       </div>
 
-      {((view === 'approvals' && approval) || (view === 'registry' && selected)) && (
+      {view === 'registry' && selected && (
         <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-[#e6e0d6] bg-white p-6 text-[#3d372f] shadow-[-12px_0_40px_rgba(34,28,18,0.12)]">
-          {view === 'approvals' && approval && (
-            <section className="mb-6 rounded-lg border border-[#e8cda8] bg-[#fbf4e6] p-4 text-[#6f4b1a]">
-              <h2 className="text-[15px] font-semibold">待确认删除</h2>
-              <p className="mt-1 text-[12px] leading-5 text-[#8b6a3c]">
-                输入智能体名确认，确认后才会删除。
-              </p>
-              <input
-                value={typedName}
-                onChange={(event) => setTypedName(event.target.value)}
-                placeholder="输入智能体名"
-                className="mt-3 w-full rounded-md border border-[#e4d2b4] bg-white px-3 py-2 text-[13px] text-[#3d372f] outline-none placeholder:text-[#b9aa91]"
-              />
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  disabled={!typedName.trim()}
-                  onClick={() => void decide(true)}
-                  className="flex-1 rounded-md bg-[#a8483b] px-3 py-2 text-[12px] font-medium text-white disabled:opacity-30"
-                >
-                  批准删除
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void decide(false)}
-                  className="flex-1 rounded-md border border-[#e6ded2] px-3 py-2 text-[12px] text-[#6d665b]"
-                >
-                  拒绝
-                </button>
-              </div>
-            </section>
-          )}
-
-          {view === 'registry' && selected && (
-            <section>
+          <section>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[20px] font-semibold text-[#23211c]">
@@ -940,9 +992,16 @@ export function MasterRegistryConsole({
                 ))}
               </ul>
             </section>
-          )}
         </aside>
       )}
+
+      <ApprovalConfirmDialog
+        open={view === 'approvals' && Boolean(approval)}
+        name={approval?.definitionName ?? ''}
+        loading={deciding}
+        onCancel={() => setApproval(null)}
+        onConfirm={() => void decide(true)}
+      />
 
       {(error || notice) && (
         <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 px-4">
