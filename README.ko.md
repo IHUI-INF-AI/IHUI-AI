@@ -2226,6 +2226,9 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 ## 최근 업데이트 (자동 유지)
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-11-30**
+- 📚 문서:A7 官方 1.28.6 真机分享掩码通过 (8cab5e1d4)
+
 **2026-11-29**
 - 📚 문서:收口 README.ko.md 品牌文案 (764f7a368)
 - 📚 문서:收口 README.ja.md 品牌文案 (6974833d7)

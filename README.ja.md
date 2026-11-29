@@ -2226,6 +2226,9 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 ## 最近の更新 (自動維持)
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-11-30**
+- 📚 ドキュメント:A7 官方 1.28.6 真机分享掩码通过 (8cab5e1d4)
+
 **2026-11-29**
 - 📚 ドキュメント:收口 README.ko.md 品牌文案 (764f7a368)
 - 📚 ドキュメント:收口 README.ja.md 品牌文案 (6974833d7)
