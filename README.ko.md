@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 수정:修复合并残留并收口桌面与小程序构建 (13b0f43fc)
 - 🔧 기타:补齐存量文件版权与溯源水印 (c21149a24)
 - 🐞 수정:清理 RN 合并残留重复块并补齐原生模块声明 (c28ca939a)
 - 🐞 수정:清理合并重复的组件头、导入与字段 (0f72b486e)

@@ -119,7 +119,7 @@ describe('F-54 coze 聊天历史:端点已下线(404)', () => {
   it.each([['0'], ['9']])('角色 roleId=%s 也是 404', async (role) => {
     const res = await server.inject({
       method: 'GET',
-      url: '/coze/chat/history/bot-1/conv-1',
+      url: '/agent-platform/chat/history/bot-1/conv-1',
       headers: { 'x-test-role': role },
     })
     expect(res.statusCode).toBe(404)

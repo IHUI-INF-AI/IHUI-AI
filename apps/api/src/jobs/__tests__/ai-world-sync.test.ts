@@ -32,7 +32,8 @@ const mocks = vi.hoisted(() => {
   }))
   const mockInsert = vi.fn(() => ({ values: mockValues }))
 
-  const mockUpdateWhere = vi.fn(() => undefined)
+  const mockUpdateReturning = vi.fn(() => [])
+  const mockUpdateWhere = vi.fn(() => ({ returning: mockUpdateReturning }))
   const mockSet = vi.fn(() => ({ where: mockUpdateWhere }))
   const mockUpdate = vi.fn(() => ({ set: mockSet }))
 
@@ -48,6 +49,7 @@ const mocks = vi.hoisted(() => {
     mockOnConflictDoNothing,
     mockSet,
     mockUpdateWhere,
+    mockUpdateReturning,
   }
 })
 
@@ -178,18 +180,18 @@ describe('AI World Sync — 数据完整性', () => {
 describe('AI World Sync — 信源数量(深度打磨后)', () => {
   it('getSourceStats 应返回国内外全覆盖的信源数量', () => {
     const stats = getSourceStats()
-    // RSS: 11 国外官方 + 9 国外媒体 + 5 国内媒体 = 25(2026-09-05 深度根治剔除死源后口径)
+    // RSS: 11 国外官方 + 9 国外媒体 + 4 国内媒体 = 24(2026-11-29 移出虎嗅后的存活口径)
     // 断言用下限 + 与总数组一致,避免绑定到会随源增删而变动的绝对数。
-    expect(stats.rss).toBeGreaterThanOrEqual(25)
+    expect(stats.rss).toBeGreaterThanOrEqual(24)
     // arXiv 分类:6
     expect(stats.arxiv).toBeGreaterThanOrEqual(6)
     // GitHub topics:12
     expect(stats.github).toBeGreaterThanOrEqual(12)
     // AI Apps:35+
     expect(stats.apps).toBeGreaterThanOrEqual(35)
-    // AI Tools:35+
-    expect(stats.tools).toBeGreaterThanOrEqual(35)
-    // 总源数:rss(25) + 1(arxiv) + 1(hf papers) + 12(github topics) + 35(apps) + 35(tools) + 5(rankings) + 8(trending) ≈ 122
+    // AI Tools:31(GitHub stars 工具榜口径)
+    expect(stats.tools).toBeGreaterThanOrEqual(31)
+    // 总源数:rss(24) + 1(arxiv) + 1(hf papers) + 12(github topics) + 35(apps) + 31(tools) + 5(rankings) + 8(trending) ≈ 117
     expect(stats.total).toBeGreaterThanOrEqual(stats.rss)
     expect(stats.total).toBeGreaterThanOrEqual(100)
   })
