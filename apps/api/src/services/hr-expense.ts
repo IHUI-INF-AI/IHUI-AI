@@ -312,9 +312,10 @@ export async function linkVoucher(id: string, expenseAccountCode: string, userId
     },
     userId,
   )
+  const changed = { voucherId: voucher.id, voucherNo: voucher.voucherNo }
   await db
     .update(hrExpenseClaim)
-    .set({ voucherId: voucher.id, voucherNo: voucher.voucherNo, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrExpenseClaim.id, id))
   const out = await getClaim(id)
   return { ...out, idempotent: false }
@@ -332,9 +333,10 @@ export async function voidClaim(id: string, actor: string | null) {
   if (claim.status !== 'submitted' && claim.status !== 'approved') {
     throw new AppError(`状态 ${claim.status} 不可作废`, 409, 'EXPENSE_NOT_VOIDABLE')
   }
+  const changed = { status: 'voided' as const }
   await db
     .update(hrExpenseClaim)
-    .set({ status: 'voided', updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrExpenseClaim.id, id))
   await notifyExpense(claim.submittedBy ?? actor, '报销单已作废', claim.title, id, {
     action: 'void',

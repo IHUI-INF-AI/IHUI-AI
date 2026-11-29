@@ -2134,7 +2134,7 @@
       "resetTip": "已重置為預設值",
       "testSuccess": "連線成功",
       "testFailed": "連線失敗",
-      "capabilitiesTitle": "智能体 API 配置",
+      "capabilitiesTitle": "智能體 API 配置",
       "apiToken": "API 令牌(Token)",
       "tokenPlaceholder": "請輸入您的 智能體 API 令牌",
       "workflowId": "工作流 ID(Workflow ID)",
@@ -6737,7 +6737,7 @@
   },
   "apiSettings": {
     "title": "API 設定",
-    "capabilitiesTitle": "智能体配置",
+    "capabilitiesTitle": "智能體配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "請輸入 API Token",
     "baseUrl": "介面位址",

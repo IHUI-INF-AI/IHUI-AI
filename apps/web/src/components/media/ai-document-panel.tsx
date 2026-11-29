@@ -8,7 +8,8 @@ import * as React from 'react'
 import { Check, Copy, Loader2, Send, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { fetchApi, getBaseUrl, getToken } from '@/lib/api'
+import { fetchApi } from '@/lib/api'
+import { streamOfficeAnalyze } from '@ihui/api-client'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import { MarkdownBody } from '@/components/docs/markdown-body'
 
@@ -174,25 +175,17 @@ async function consumeAnalyzeStream(
  */
 async function requestAnalyze(options: RequestAnalyzeOptions): Promise<AiAnalyzeResult> {
   const query = analyzeQuery(options.mode, options.question)
-  const streamPath = `/api/office/analyze/stream?${query}`
   const jsonPath = `/api/office/analyze?${query}`
 
   if (typeof fetch !== 'function') return analyzeViaJson(options, jsonPath)
 
-  const token = getToken()
   let response: Response
   try {
-    response = await fetch(`${getBaseUrl()}${streamPath}`, {
-      method: 'POST',
-      headers: {
-        Accept: 'text/event-stream',
-        'X-Requested-With': 'XMLHttpRequest',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: analyzeForm(options.file, options.name),
-      credentials: 'include',
-      signal: options.signal,
-    })
+    response = await streamOfficeAnalyze(
+      query,
+      analyzeForm(options.file, options.name),
+      options.signal,
+    )
   } catch (err) {
     if (options.signal.aborted) throw err
     return analyzeViaJson(options, jsonPath)

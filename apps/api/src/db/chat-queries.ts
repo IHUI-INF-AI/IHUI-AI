@@ -25,6 +25,7 @@ import { randomBytes } from 'node:crypto'
 import type { HistoryCursorState } from '@ihui/shared/chat'
 // 2026-11-23:标题入库前净化 —— 与 auto-title 生成侧同一份纯文本规则(单一真相源)。
 import { plainTitleText } from '@ihui/shared'
+import { asContainsTerm } from '../utils/like-escape.js'
 import { db, dbRead } from './index.js'
 import {
   chatConversations,
@@ -98,8 +99,7 @@ export async function findConversationsByUser(
   const conds = [eq(chatConversations.userId, userId)]
   if (opts.search) {
     // 2026-11-23:转义 LIKE 通配符 —— 原来用户搜一个「%」会把全部会话都命中。
-    const escaped = opts.search.replace(/[\\%_]/g, (m) => `\\${m}`)
-    conds.push(ilike(chatConversations.title, `%${escaped}%`))
+    conds.push(ilike(chatConversations.title, asContainsTerm(opts.search)))
   }
   if (!opts.includeArchived) conds.push(isNull(chatConversations.archivedAt))
   const where = and(...conds)

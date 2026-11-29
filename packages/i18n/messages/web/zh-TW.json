@@ -9276,8 +9276,8 @@
           "action": "確認帳號權限後重試"
         },
         "CURSORIGNORE_DENIED": {
-          "title": "忽略游標被拒絕",
-          "action": "調整游標參數後重試"
+          "title": "忽略遊標被拒絕",
+          "action": "調整遊標參數後重試"
         },
         "LIST_FAILED": {
           "title": "列表載入失敗",
@@ -9322,6 +9322,34 @@
         "WRITE_NOT_ALLOWED": {
           "title": "不允許寫入",
           "action": "檢查連接器寫入權限"
+        },
+        "DELEGATE_REQUIRED": {
+          "title": "需要瀏覽器端執行",
+          "action": "請在網頁端聊天中使用該工具，本機直調會被拒絕"
+        },
+        "MEMORY_DREAM_FAILED": {
+          "title": "記憶夢境整理失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_FORGET_FAILED": {
+          "title": "記憶遺忘清理失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_PROCEDURAL_SAVE_FAILED": {
+          "title": "工具用法記憶儲存失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_RECALL_FAILED": {
+          "title": "記憶檢索失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_SAVE_FAILED": {
+          "title": "記憶儲存失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_TOPICS_FAILED": {
+          "title": "記憶主題產生失敗",
+          "action": "請稍後重試"
         }
       },
       "worktree": {
@@ -13631,42 +13659,7 @@
     "progress": "學習進度",
     "progressLessons": "已學 {completed}/{total} 堂",
     "completed": "已完成",
-    "complete": "完成學習",
-    "chapters": {
-      "empty": "尚無章節",
-      "sectionCount": "{count} 節"
-    },
-    "interaction": {
-      "favorite": "收藏",
-      "like": "喜歡"
-    },
-    "tabs": {
-      "anonymous": "匿名",
-      "certAcquired": "課程已完成，已取得證書",
-      "certNo": "證書編號：{no}",
-      "certPending": "完成所有課程並通過評測即可獲得證書",
-      "certPreview": "證照預覽",
-      "certStudent": "學生姓名",
-      "certTitle": "證照",
-      "certificate": "證照",
-      "comments": "留言",
-      "homework": "作業",
-      "instructor": "講師",
-      "intro": "課程簡介",
-      "noComments": "尚無留言",
-      "noHomework": "尚無作業",
-      "noIntro": "尚無介紹",
-      "noRating": "尚無評分",
-      "objectives": "學習目標",
-      "overview": "總覽",
-      "ratersCount": "{count} 則評分",
-      "rating": "評分",
-      "scoreUnit": "分"
-    },
-    "video": {
-      "cover": "課程封面",
-      "selectChapter": "請選擇章節開始"
-    }
+    "complete": "完成學習"
   },
   "courses": {
     "subtitle": "探索豐富的AI課程，提升您的技能",
@@ -13890,7 +13883,6 @@
     "description": "描述",
     "domain": "域名",
     "domainHint": "域名解析提示",
-    "duration": "耗時",
     "editInfo": "編輯資訊",
     "estimatedHint": "預估說明",
     "highlight": "高亮",
@@ -13898,7 +13890,6 @@
     "memory": "記憶體",
     "name": "名稱",
     "noInstances": "暫無實例",
-    "objectives": "目標",
     "question": "題目",
     "resources": "資源",
     "resourcesHint": "資源佔用提示",
@@ -21467,55 +21458,6 @@
       "more": "更多",
       "tenK": "萬",
       "title": "熱門資訊"
-    },
-    "integral": {
-      "all": "全部",
-      "currentPoints": "目前點數",
-      "mall": "點數商城",
-      "myRank": "我的排名",
-      "recentRecords": "最近紀錄",
-      "title": "點數中心",
-      "weeklyGain": "本週獲得"
-    },
-    "messageSystem": {
-      "messageCenterAria": "訊息中心",
-      "noNewMessages": "沒有新訊息",
-      "title": "訊息中心",
-      "unreadCount": "{count} 則未讀",
-      "viewAll": "查看全部"
-    },
-    "rightModule": {
-      "defaultEntries": {
-        "help": {
-          "description": "使用指南",
-          "label": "說明中心"
-        },
-        "invite": {
-          "description": "賺取點數",
-          "label": "邀請好友"
-        },
-        "mall": {
-          "description": "兌換獎勵",
-          "label": "點數商城"
-        },
-        "vip": {
-          "description": "會員權益",
-          "label": "會員中心"
-        }
-      },
-      "defaultTags": {
-        "agent": "代理",
-        "backend": "後端",
-        "frontend": "前端",
-        "llm": "大語言模型",
-        "opensource": "開源",
-        "rag": "檢索增強生成",
-        "tutorial": "教學"
-      },
-      "hotTags": "熱門標籤",
-      "more": "查看更多",
-      "promotion": "推廣",
-      "quickEntries": "快捷入口"
     }
   },
   "operationLogs": {
@@ -26036,16 +25978,10 @@
   },
   "slashCmd": {
     "goal": "以目標驅動模式執行任務",
-    "agent": "在已綁定的工作區啟動背景執行 Agent",
-    "agentArgTitle": "工作區任務",
     "goalArgTitle": "目標參數",
     "loop": "控制目標驅動的迴圈次數",
     "loopArgTitle": "迴圈參數",
-    "plan": "為目前任務產生執行計畫",
-    "act": "直接執行目前任務",
-    "build": "建置並驗證目前專案",
     "review": "審查程式碼變更並提出改善建議",
-    "spec": "為目前功能產生規格文件",
     "permissionAsk": "以詢問模式執行，操作前徵求確認",
     "permissionAuto": "以自動模式執行，自動批准常規操作",
     "permissionFull": "以完整權限模式執行，直接執行所有操作"
@@ -26055,8 +25991,7 @@
     "empty": "暫無活動",
     "startTime": "開始時間",
     "endTime": "結束時間",
-    "participants": "參與人數",
-    "joinNow": "立即參與"
+    "participants": "參與人數"
   },
   "agentReviewDetail": {
     "title": "審核詳情",
@@ -26110,24 +26045,6 @@
     "answers": "{count} 個回答",
     "views": "{count} 次瀏覽"
   },
-  "assistant": {
-    "badgePublished": "已發布",
-    "badgeReviewing": "審核中",
-    "badgeRejected": "已拒絕",
-    "badgeOffline": "已下線",
-    "badgeDraft": "草稿",
-    "metaCategory": "分類",
-    "metaCycleForever": "永久",
-    "metaAudience": "適用族群",
-    "metaPublishTime": "發布時間",
-    "actionSettings": "設定",
-    "actionOffline": "下線",
-    "actionReedit": "重新編輯",
-    "title": "我的智慧體",
-    "searchPlaceholder": "搜尋智慧體",
-    "loading": "載入中…",
-    "empty": "暫無智慧體"
-  },
   "certDetail": {
     "loadFailed": "載入失敗",
     "title": "證書詳情",
@@ -26150,11 +26067,7 @@
   },
   "courseScreen": {
     "title": "課程",
-    "searchPlaceholder": "搜尋課程",
-    "empty": "暫無課程",
-    "free": "免費",
-    "studentCount": "{count} 人學習",
-    "nextPage": "下一頁"
+    "free": "免費"
   },
   "customerService": {
     "empty": "暫無客服資訊",
@@ -26171,14 +26084,6 @@
     "empty": "暫無考試記錄",
     "passed": "通過",
     "failed": "未通過"
-  },
-  "helpDetail": {
-    "empty": "暫無說明內容",
-    "title": "說明詳情",
-    "answer": "答案"
-  },
-  "icpRecord": {
-    "licenseLabel": "ICP 備案/許可證號"
   },
   "identityVerify": {
     "uploadFront": "上傳身分證人像面",
@@ -26311,28 +26216,17 @@
     "unverifiedDesc": "您尚未完成實名認證，請完善以下資訊。",
     "name": "真實姓名",
     "namePlaceholder": "請輸入真實姓名",
-    "idNumber": "身分證號",
-    "idNumberPlaceholder": "請輸入身分證號",
     "submitting": "提交中…",
     "submit": "提交認證"
   },
   "recruitment": {
-    "title": "招聘資訊",
-    "count": "共 {count} 個職位",
-    "empty": "暫無招聘資訊",
-    "applied": "已申請",
-    "close": "關閉",
-    "description": "職位描述",
-    "requirements": "任職要求",
-    "appliedWaiting": "已申請，等待處理",
-    "applyNow": "立即申請"
+    "title": "招聘資訊"
   },
   "studyProgress": {
     "loadFailed": "載入失敗",
     "title": "學習進度",
     "courses": "學習課程",
     "totalMinutes": "累計學習時長",
-    "weekMinutes": "本週學習時長",
     "streak": "連續學習",
     "courseProgress": "課程進度"
   },
@@ -27007,8 +26901,7 @@
   },
   "typewriter": {
     "ctaPrimary": "立即諮詢",
-    "ctaSecondary": "瞭解更多",
-    "miniappBtn": "微信小程式"
+    "ctaSecondary": "瞭解更多"
   },
   "device": {
     "title": "裝置管理",
@@ -27023,11 +26916,8 @@
   },
   "agentCreate": {
     "title": "建立 Agent",
-    "name": "名稱",
     "namePlaceholder": "請輸入名稱",
-    "category": "分類",
     "categoryPlaceholder": "請選擇分類",
-    "description": "描述",
     "descPlaceholder": "請輸入描述",
     "systemPrompt": "系統提示詞",
     "promptPlaceholder": "請輸入系統提示詞",
@@ -27094,7 +26984,6 @@
     "remove": "移除"
   },
   "certList": {
-    "title": "我的證書",
     "empty": "暫無證書",
     "issuer": "頒發機構",
     "issuedAt": "頒發時間"
@@ -27135,7 +27024,6 @@
   },
   "courseQAList": {
     "title": "課程問答",
-    "ask": "提問",
     "empty": "暫無問答",
     "asker": "提問者",
     "answers": "回答"
@@ -27144,9 +27032,7 @@
     "loadFailed": "載入考試結果失敗",
     "passed": "已通過",
     "failed": "未通過",
-    "correct": "答對 {count}/{total}",
     "duration": "用時 {min} 分鐘",
-    "wrongQuestions": "錯題",
     "yourAnswer": "你的答案",
     "correctAnswer": "正確答案"
   },
@@ -27212,7 +27098,6 @@
     "actionEdit": "編輯"
   },
   "notificationSettings": {
-    "title": "通知設定",
     "push": "推播通知",
     "message": "訊息提醒",
     "email": "郵件通知",
@@ -27313,9 +27198,7 @@
   "withdraw": {
     "title": "提現",
     "availableBalance": "可提現餘額",
-    "amount": "提現金額",
     "amountPlaceholder": "請輸入提現金額",
-    "bankCard": "銀行卡 ID",
     "bankCardPlaceholder": "請輸入銀行卡 ID(選填)",
     "submitting": "提現中...",
     "submit": "確認提現",
@@ -27459,7 +27342,6 @@
     "save": "儲存"
   },
   "aigcCover": {
-    "loading": "載入中…",
     "title": "封面設定",
     "subtitle": "為「{title}」生成封面",
     "empty": "暫無封面,請先生成",
@@ -27477,7 +27359,6 @@
   },
   "apiSettings": {
     "title": "API 設定",
-    "智能体Title": "智能體 設定",
     "apiToken": "API Token",
     "tokenPlaceholder": "請輸入 API Token",
     "baseUrl": "Base URL",
@@ -27532,18 +27413,8 @@
     "size": "大小",
     "open": "開啟"
   },
-  "finance": {
-    "empty": "暫無財務資料",
-    "balance": "餘額",
-    "todayIncome": "今日收益",
-    "totalIncome": "累計收益",
-    "totalExpense": "累計支出",
-    "title": "財務中心"
-  },
   "following": {
-    "title": "我的關注",
-    "empty": "暫無關注",
-    "unfollow": "取消關注"
+    "title": "我的關注"
   },
   "menu": {
     "sectionDiscover": "發現"
@@ -27591,7 +27462,6 @@
     "rateLabel": "分潤比例",
     "withdrawModal": {
       "title": "選擇提現方式",
-      "close": "關閉",
       "subtitle": "可提現金額",
       "wechat": "微信",
       "moreMethods": "更多提現方式陸續開放",
@@ -27700,9 +27570,6 @@
     "phone": "手機號碼",
     "save": "儲存"
   },
-  "square": {
-    "title": "廣場"
-  },
   "studyRecord": {
     "statusCompleted": "已完成",
     "statusPaused": "已暫停",
@@ -27732,7 +27599,6 @@
   },
   "team": {
     "retry": "重試",
-    "title": "我的團隊",
     "subtitle": "團隊管理",
     "totalMembers": "總成員",
     "activeMembers": "活躍成員",
@@ -30318,10 +30184,6 @@
     "title": "交易",
     "subtitle": "收益、訂單、支付與會員積分"
   },
-  "personalHub": {
-    "title": "個人中心",
-    "subtitle": "帳戶、收藏、學習與訂閱"
-  },
   "developerHub": {
     "title": "開發者",
     "subtitle": "API、金鑰、用量與除錯工具"
@@ -31535,83 +31397,10 @@
     "scanLoginTimeout": "掃描逾時,請重試",
     "scanLoginTitle": "掃描登入",
     "scanWithPhoneHint": "使用手機掃描 QR 碼",
-    "selectPlatform": "選擇平臺",
     "startScanLogin": "開始掃描",
     "subtitle": "管理社群平臺帳號",
     "title": "帳號管理",
     "verify": "驗證"
-  },
-  "eduCertificatesPage": {
-    "backToList": "返回證書列表",
-    "certificateNo": "證書編號: {no}",
-    "completed": "已完成",
-    "download": "下載證書",
-    "downloadFailed": "下載失敗 ({status})",
-    "issuanceText": "完成學習與評估後頒發",
-    "issuedAt": "發行日期: {date}",
-    "loading": "載入中...",
-    "notFound": "找不到證書",
-    "print": "列印",
-    "status": {
-      "revoked": "已作廢",
-      "valid": "有效"
-    }
-  },
-  "defaultEntries": {
-    "mall": {
-      "label": "商場",
-      "description": "購物優惠"
-    },
-    "vip": {
-      "label": "VIP",
-      "description": "加入VIP尊享專屬福利"
-    },
-    "invite": {
-      "label": "邀請",
-      "description": "邀約好友賺取獎勵"
-    },
-    "help": {
-      "label": "協助",
-      "description": "常見問題與指南"
-    }
-  },
-  "defaultTags": {
-    "llm": "LLM",
-    "tutorial": "教學",
-    "rag": "知識庫",
-    "agent": "代理",
-    "frontend": "前端",
-    "backend": "後端",
-    "opensource": "開源"
-  },
-  "terminalSessionList": {
-    "statusActive": "執行中",
-    "statusExited": "已結束",
-    "statusClosed": "已關閉",
-    "title": "終端機工作階段",
-    "newTerminalAria": "新終端機",
-    "loading": "載入中",
-    "empty": "沒有會話",
-    "closeTerminalAria": "關閉終端機"
-  },
-  "eduCourses": {
-    "backToCourses": "返回課程",
-    "chaptersTitle": "章節",
-    "detail": "詳細資訊",
-    "notFound": "找不到課程",
-    "studentsCount": "{count} 人學習中"
-  },
-  "dailyCheckIn": {
-    "retry": "重試",
-    "title": "每日簽到",
-    "subtitle": "每日簽到領取獎勵",
-    "streak": "連續簽到",
-    "monthlyDays": "本月天數",
-    "totalDays": "累計天數",
-    "checkedIn": "已簽到",
-    "checkInBtn": "簽到",
-    "calendar": "簽到行事曆",
-    "empty": "暫無簽到記錄"
   },
   "finAccounting": {
     "filingApprove": "通過",
@@ -32159,9 +31948,6 @@
     "escalatedDone": "已升級 {count} 筆",
     "loading": "載入中"
   },
-  "sourceWeb": "Web",
-  "sourceApp": "手機",
-  "sourceMiniApp": "小程式",
   "hrGap": {
     "tabGrade": "職級",
     "tabPerf": "績效",

@@ -36,6 +36,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app import __version__
 from app.api.v1.router import api_v1_router
+from app.core.background_tasks import spawn
 from app.core.config import settings
 from app.core.conn_guard import WsConnGuardMiddleware, ws_conn_gate
 from app.core.jwt_auth import JWTAuthMiddleware
@@ -1025,7 +1026,7 @@ async def lifespan(app: FastAPI) -> Any:
         except Exception as exc:  # noqa: BLE001
             logger.warning("[browser_hub] 开机恢复失败(忽略,首次使用会再启动): %s", exc)
 
-    asyncio.create_task(_restore_browser_sessions())
+    spawn(_restore_browser_sessions(), name="restore-browser-sessions")
 
     yield
     # P0 修复(2026-08-02):移除 yield 后的 shutdown_telemetry() 重复调用,

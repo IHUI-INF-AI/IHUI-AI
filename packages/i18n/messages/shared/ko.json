@@ -324,15 +324,15 @@
     "toolSpecialDeductionCalc": "특별공제 계산",
     "toolApplyPatchSet": "패치 세트 적용",
     "toolApplyPatchSetActivity": "{state, select, running {일괄 쓰기 중} completed {일괄 쓰기 완료} other {여러 파일 일괄 쓰기}}",
-    "toolAutoRebuildCodebase": "코드베이스 자동 재빌드",
+    "toolAutoRebuildCodebase": "코드베이스 자동 재구축",
     "toolAutoRebuildCodebaseActivity": "{state, select, running {인덱스 재구축 중} completed {인덱스 재구축 완료} other {코드 인덱스 자동 재구축}}",
     "toolCreatePublishDraft": "게시 초안 생성",
     "toolCreatePublishDraftActivity": "{state, select, running {게시 초안 생성 중} completed {게시 초안 생성 완료} other {게시 초안 생성}}",
-    "toolFinanceLedgerOps": "재무 장부 작업",
+    "toolFinanceLedgerOps": "재무 원장 작업",
     "toolFinanceLedgerOpsActivity": "{state, select, running {장부 처리 중} completed {장부 처리 완료} other {회계 장부 작업}}",
-    "toolFinanceTaxOps": "세무 작업",
+    "toolFinanceTaxOps": "재무 세무 작업",
     "toolFinanceTaxOpsActivity": "{state, select, running {세무 처리 중} completed {세무 처리 완료} other {세무·인보이스 작업}}",
-    "toolFindImportEdges": "가져오기 의존성 찾기",
+    "toolFindImportEdges": "가져오기 의존성 간선 찾기",
     "toolFindImportEdgesActivity": "{state, select, running {관계 조회 중} completed {관계 조회 완료} other {임포트 관계 조회}}",
     "toolGenerateContent": "콘텐츠 생성",
     "toolGenerateContentActivity": "{state, select, running {초안 생성 중} completed {초안 생성 완료} other {콘텐츠 초안 생성}}",
@@ -342,21 +342,21 @@
     "toolGetPublishStatsActivity": "{state, select, running {실적 집계 중} completed {실적 집계 완료} other {게시 실적 집계}}",
     "toolGetPublishTask": "게시 작업 조회",
     "toolGetPublishTaskActivity": "{state, select, running {작업 조회 중} completed {작업 조회 완료} other {게시 작업 조회}}",
-    "toolHrGapOps": "HR 격차 처리",
+    "toolHrGapOps": "인사 공백 처리",
     "toolHrGapOpsActivity": "{state, select, running {보완 업무 처리 중} completed {보완 업무 처리 완료} other {인사 보완 업무}}",
     "toolHrLifecycleOps": "직원 생애주기 작업",
     "toolHrLifecycleOpsActivity": "{state, select, running {라이프사이클 처리 중} completed {라이프사이클 처리 완료} other {직원 라이프사이클}}",
-    "toolHrPayoutOps": "급여 지급 작업",
+    "toolHrPayoutOps": "인사 지급 작업",
     "toolHrPayoutOpsActivity": "{state, select, running {급여 지급 실행 중} completed {급여 지급 실행 완료} other {급여 지급 실행}}",
-    "toolListProjectRules": "프로젝트 규칙 나열",
+    "toolListProjectRules": "프로젝트 규칙 목록",
     "toolListProjectRulesActivity": "{state, select, running {규칙 읽는 중} completed {규칙 읽기 완료} other {프로젝트 규칙 목록}}",
-    "toolListPublishAccounts": "게시 계정 나열",
+    "toolListPublishAccounts": "게시 계정 목록",
     "toolListPublishAccountsActivity": "{state, select, running {계정 조회 중} completed {계정 조회 완료} other {게시 계정 목록}}",
-    "toolListPublishTasks": "게시 작업 나열",
+    "toolListPublishTasks": "게시 작업 목록",
     "toolListPublishTasksActivity": "{state, select, running {작업 읽는 중} completed {작업 읽기 완료} other {게시 작업 목록}}",
-    "toolListSymbolDefinitions": "심볼 정의 나열",
+    "toolListSymbolDefinitions": "심볼 정의 목록",
     "toolListSymbolDefinitionsActivity": "{state, select, running {정의 조회 중} completed {정의 조회 완료} other {심볼 정의 조회}}",
-    "toolPrecheckContent": "콘텐츠 사전 검사",
+    "toolPrecheckContent": "콘텐츠 사전 점검",
     "toolPrecheckContentActivity": "{state, select, running {콘텐츠 점검 중} completed {콘텐츠 점검 완료} other {게시 전 점검}}",
     "toolPreparePublishDraft": "게시 초안 준비",
     "toolPreparePublishDraftActivity": "{state, select, running {초안 준비 중} completed {초안 준비 완료} other {초안 일괄 준비}}",
@@ -364,7 +364,7 @@
     "toolPublishPreflightActivity": "{state, select, running {사전 점검 중} completed {사전 점검 완료} other {게시 전 사전 점검}}",
     "toolReadProjectRule": "프로젝트 규칙 읽기",
     "toolReadProjectRuleActivity": "{state, select, running {규칙 읽는 중} completed {규칙 읽기 완료} other {프로젝트 규칙 읽기}}",
-    "toolUpdatePublishDraft": "게시 초안 수정",
+    "toolUpdatePublishDraft": "게시 초안 업데이트",
     "toolUpdatePublishDraftActivity": "{state, select, running {초안 수정 중} completed {초안 수정 완료} other {게시 초안 수정}}"
   },
   "a11y": {
@@ -3143,7 +3143,7 @@
       "mcpRequiresApproval": "MCP 주석이 승인 필요",
       "taintEgressGate": "세션 오염: 외부 통신 승인 필요",
       "policyRequiresApproval": "정책상 승인 필요",
-      "approvalPolicyDeny": "정책상実行拒否",
+      "approvalPolicyDeny": "정책상 실행 거부",
       "policySkipsApproval": "정책상 승인 생략",
       "guardianReviewSuggested": "검토가 더 안전한 경로를 제안",
       "guardianReviewAlternativeApplied": "검토 제안 경로 적용됨",
@@ -5390,116 +5390,116 @@
   "sourceApp": "모바일",
   "sourceMiniApp": "미니",
   "personalHub": {
-    "title": "个人中心",
-    "subtitle": "账户、收藏、学习与订阅",
+    "title": "개인 센터",
+    "subtitle": "계정, 즐겨찾기, 학습 및 구독",
     "sections": {
-      "assets": "我的资产",
-      "points": "权益与积分",
-      "study": "我的学习",
-      "content": "我的内容",
-      "account": "账号与安全",
-      "service": "服务与支持"
+      "assets": "내 자산",
+      "points": "혜택 및 포인트",
+      "study": "내 학습",
+      "content": "내 콘텐츠",
+      "account": "계정 및 보안",
+      "service": "서비스 및 지원"
     },
     "entries": {
       "order": {
-        "label": "我的订单",
-        "desc": "查看相关订单"
+        "label": "내 주문",
+        "desc": "관련 주문 보기"
       },
       "wallet": {
-        "label": "我的钱包",
-        "desc": "查看余额与充值"
+        "label": "내 지갑",
+        "desc": "잔액 및 충전 확인"
       },
       "company": {
-        "label": "我的公司",
-        "desc": "查看员工与业绩"
+        "label": "내 회사",
+        "desc": "직원 및 실적 보기"
       },
       "token": {
-        "label": "我的智汇值",
-        "desc": "智汇消耗信息"
+        "label": "내 Zhihui 크레딧",
+        "desc": "Zhihui 사용 정보"
       },
       "points": {
-        "label": "我的积分"
+        "label": "내 포인트"
       },
       "vip": {
-        "label": "我的会员"
+        "label": "내 멤버십"
       },
       "myLessons": {
-        "label": "我的课程"
+        "label": "내 강좌"
       },
       "studyRecord": {
-        "label": "学习记录"
+        "label": "학습 기록"
       },
       "favorites": {
-        "label": "我的收藏"
+        "label": "내 즐겨찾기"
       },
       "follow": {
-        "label": "我的关注"
+        "label": "팔로잉"
       },
       "fans": {
-        "label": "我的粉丝"
+        "label": "내 팔로워"
       },
       "subscriptions": {
-        "label": "我的订阅"
+        "label": "내 구독"
       },
       "webFollow": {
-        "label": "关注我的"
+        "label": "나를 팔로우한 사람"
       },
       "userArticles": {
-        "label": "我的文章"
+        "label": "내 게시글"
       },
       "myComments": {
-        "label": "我的评论"
+        "label": "내 댓글"
       },
       "myResources": {
-        "label": "我的资源"
+        "label": "내 리소스"
       },
       "examHistory": {
-        "label": "我的考试"
+        "label": "내 시험"
       },
       "signUp": {
-        "label": "我的报名"
+        "label": "내 신청"
       },
       "myAsk": {
-        "label": "我的提问"
+        "label": "내 질문"
       },
       "myCircle": {
-        "label": "我的圈子"
+        "label": "내 서클"
       },
       "sharePlanet": {
-        "label": "分享星球"
+        "label": "플래닛 공유"
       },
       "profileEdit": {
-        "label": "个人资料"
+        "label": "프로필"
       },
       "realNameAuth": {
-        "label": "实名认证"
+        "label": "실명 인증"
       },
       "messageCenter": {
-        "label": "消息中心"
+        "label": "메시지 센터"
       },
       "notificationSettings": {
-        "label": "通知设置"
+        "label": "알림 설정"
       },
       "securitySettings": {
-        "label": "安全设置"
+        "label": "보안 설정"
       },
       "mySubscription": {
-        "label": "订阅管理"
+        "label": "구독 관리"
       },
       "settings": {
-        "label": "设置"
+        "label": "설정"
       },
       "help": {
-        "label": "帮助中心"
+        "label": "고객센터"
       },
       "feedback": {
-        "label": "意见反馈"
+        "label": "의견 피드백"
       },
       "about": {
-        "label": "关于我们"
+        "label": "회사 소개"
       },
       "student": {
-        "label": "学生中心"
+        "label": "학생 센터"
       }
     }
   }

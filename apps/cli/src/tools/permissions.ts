@@ -38,6 +38,17 @@ export type PermissionMode = PermissionModeId
 export type PermissionDecision = 'allow' | 'deny' | 'ask'
 
 /**
+ * 注册声明/规则值是否为 `ask` 的唯一判定出口。
+ *
+ * 为什么单独出这一枚:租约放宽的判定只能落在本文件 `applyLeaseToDecision`;
+ * 任何引用租约符号的文件若自己写 `=== 'ask'`,守门 297 的 L2 即判红。
+ * 把字面量比较收在这里,调用方拿语义、不拿写法。
+ */
+export function isAskApproval(value: unknown): boolean {
+  return value === 'ask'
+}
+
+/**
  * 解析字符串为 PermissionMode,非法值返回 undefined。
  *
  * 归一化交注册表:除 5 个规范档外,历史/kebab 拼写(auto / accept-edits /

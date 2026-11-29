@@ -66,11 +66,11 @@ const MESSAGES_DIR = path.join(REPO_ROOT, 'packages', 'i18n', 'messages')
 const BASELINE_PATH = path.join(__dirname, 'data', 'i18n-placeholder-arity-baseline.json')
 
 const argv = process.argv.slice(2)
-const KNOWN = new Set(['--staged', '--update-baseline', '--self-test'])
+const KNOWN = new Set(['--staged', '--worktree', '--update-baseline', '--self-test'])
 for (const a of argv) {
   if (!KNOWN.has(a)) {
     console.error(
-      `❌ 未识别的参数: ${JSON.stringify(a)}(可用: --staged / --update-baseline / --self-test)`,
+      `❌ 未识别的参数: ${JSON.stringify(a)}(可用: --staged / --worktree / --update-baseline / --self-test)`,
     )
     process.exit(2)
   }

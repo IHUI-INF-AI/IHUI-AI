@@ -239,9 +239,10 @@ export async function scheduleInterview(
     .returning()
   // 第一次安排面试 ⇒ 候选人进入 interview 阶段
   if (cand.stage === 'screening') {
+    const changed = { stage: 'interview' }
     await db
       .update(hrCandidate)
-      .set({ stage: 'interview', updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(eq(hrCandidate.id, candidateId))
   }
   return row

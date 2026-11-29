@@ -86,7 +86,12 @@ export function maskText(src, { blankStrings = true } = {}) {
     }
     // 正则字面量按"值位置才是正则"的启发式跳过:不认它,里面的引号会把整份文件读盲
     // (实测真仓 13 个文件因此失明,判据看不见存量却一路报绿)。
-    if (c === '/' && regexMayStartHere(lastSig, word)) {
+    // 关键字判定取**斜杠前真实词元**:`word` 是跨空白累加的历史缓冲(上一行尾词会粘到
+    // 下一行首词,如 `raw\nreturn` ⇒ `rawreturn`),不能当"上一个词";否则 `return /re/`
+    // 在跨行处被判成除法,正则体里的引号又开出一个假字符串 ⇒ 整份文件词法残留(门 243
+    // 在 skill-*-csv.ts 上实测两枚)。这里只修"取词"这一个点,不动分词状态机语义。
+    const beforeWord = (src.slice(Math.max(0, i - 24), i).trimEnd().match(/[\w$]+$/) || [''])[0]
+    if (c === '/' && regexMayStartHere(lastSig, beforeWord)) {
       const end = scanRegexLiteral(src, i)
       if (end > 0) {
         for (let j = i; j < end; j++) K(j)

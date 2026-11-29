@@ -599,9 +599,10 @@ export async function closePeriod(ledgerId: string, period: string, userId?: str
           updatedAt: new Date(),
         },
       })
+    const changed = { currentPeriod: nextPeriod(period) }
     await tx
       .update(finLedger)
-      .set({ currentPeriod: nextPeriod(period), updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(eq(finLedger.id, ledgerId))
   })
 
@@ -639,17 +640,20 @@ export async function reopenPeriod(ledgerId: string, period: string, userId?: st
     )
   }
   await db.transaction(async (tx) => {
-    await tx
-      .update(finVoucher)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(
-        and(
-          eq(finVoucher.ledgerId, ledgerId),
-          eq(finVoucher.period, period),
-          eq(finVoucher.source, 'closing'),
-          isNull(finVoucher.deletedAt),
-        ),
-      )
+    {
+      const changed = { deletedAt: new Date() }
+      await tx
+        .update(finVoucher)
+        .set({ ...changed, updatedAt: new Date() })
+        .where(
+          and(
+            eq(finVoucher.ledgerId, ledgerId),
+            eq(finVoucher.period, period),
+            eq(finVoucher.source, 'closing'),
+            isNull(finVoucher.deletedAt),
+          ),
+        )
+    }
     await tx
       .update(finPeriodClose)
       .set({
@@ -664,16 +668,19 @@ export async function reopenPeriod(ledgerId: string, period: string, userId?: st
     // 「12 月已重开但 3103 已被转走」的断链。年结台账同步标记 reopened。
     if (period.endsWith('-12')) {
       const year = Number(period.slice(0, 4))
-      await tx
-        .update(finVoucher)
-        .set({ deletedAt: new Date(), updatedAt: new Date() })
-        .where(
-          and(
-            eq(finVoucher.ledgerId, ledgerId),
-            eq(finVoucher.sourceRef, `year-end:${ledgerId}:${year}`),
-            isNull(finVoucher.deletedAt),
-          ),
-        )
+      {
+        const changed = { deletedAt: new Date() }
+        await tx
+          .update(finVoucher)
+          .set({ ...changed, updatedAt: new Date() })
+          .where(
+            and(
+              eq(finVoucher.ledgerId, ledgerId),
+              eq(finVoucher.sourceRef, `year-end:${ledgerId}:${year}`),
+              isNull(finVoucher.deletedAt),
+            ),
+          )
+      }
       await tx
         .update(finYearEnd)
         .set({
@@ -687,10 +694,13 @@ export async function reopenPeriod(ledgerId: string, period: string, userId?: st
     await tx
       .delete(finAccountBalance)
       .where(and(eq(finAccountBalance.ledgerId, ledgerId), eq(finAccountBalance.period, period)))
-    await tx
-      .update(finLedger)
-      .set({ currentPeriod: period, updatedAt: new Date() })
-      .where(eq(finLedger.id, ledgerId))
+    {
+      const changed = { currentPeriod: period }
+      await tx
+        .update(finLedger)
+        .set({ ...changed, updatedAt: new Date() })
+        .where(eq(finLedger.id, ledgerId))
+    }
   })
   return { period, status: 'open', currentPeriod: period }
 }

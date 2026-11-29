@@ -114,9 +114,16 @@ async function writeJobs(
   metadata: Record<string, unknown>,
   jobs: WechatJob[],
 ): Promise<void> {
+  const nextMetadata = { ...metadata, jobs } as never
+  const [current] = await db
+    .select({ metadata: wechatHubAccounts.metadata })
+    .from(wechatHubAccounts)
+    .where(eq(wechatHubAccounts.id, accountId))
+  if (JSON.stringify(current?.metadata) === JSON.stringify(nextMetadata)) return
+  const changed = { metadata: nextMetadata }
   await db
     .update(wechatHubAccounts)
-    .set({ metadata: { ...metadata, jobs } as never, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(wechatHubAccounts.id, accountId))
 }
 

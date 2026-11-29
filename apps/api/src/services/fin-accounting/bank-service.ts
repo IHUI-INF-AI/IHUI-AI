@@ -46,10 +46,11 @@ export async function createBankAccount(
     throw new AppError('银行账号必填', 400, 'FIN_BANK_ACCOUNT_NO_REQUIRED')
   return db.transaction(async (tx) => {
     if (input.isDefault) {
+      const changed = { isDefault: false }
       await tx
         .update(finBankAccount)
-        .set({ isDefault: false, updatedAt: new Date() })
-        .where(eq(finBankAccount.ledgerId, ledgerId))
+        .set({ ...changed, updatedAt: new Date() })
+        .where(and(eq(finBankAccount.ledgerId, ledgerId), eq(finBankAccount.isDefault, true)))
     }
     try {
       const [row] = await tx

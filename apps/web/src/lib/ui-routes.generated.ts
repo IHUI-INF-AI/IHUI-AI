@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: b7e17bd4e2e7aed41b5f18d85dc4fd4db4152bfc
-// inputsSha256: 19cef3cabaad3fef1a15f27971c71f1e28e60e6c821fa1064094b87181bbcdf9
+// sourceCommit: 001e7093c2253f6913fd6abeac1d457424dcc947
+// inputsSha256: 4aaa2d18ef1334820422df48768d41d98b08625b306f18ee2955ca45677b2160
 // input: apps/web/app/(auth)/apple/callback/page.tsx f328ceb139ed3b61c0e79bc671e93885a6c1e1b6b7c356febbc97f3255da2075
 // input: apps/web/app/(auth)/callback/page.tsx d17f249c8506951babf768ff47e0800dc7ed191a9c80ddb124142a8520bcd80e
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -316,11 +316,11 @@
 // input: apps/web/app/(main)/admin/shop/funds/page.tsx 51ec4285ae5b86642474a60b78b4d82b89bd9a01f43d530ab7353f79ff6c2601
 // input: apps/web/app/(main)/admin/shop/payments/page.tsx 524fabcde4ac13958108d9457579bc8d8f6deb06160b2daf64cbbcedf8b42e43
 // input: apps/web/app/(main)/admin/shop/products/page.tsx ca7e2f546db8956243f57296378d8b6c7cb466266e6f076fad0066088ae54e97
-// input: apps/web/app/(main)/admin/shop/withdrawals/page.tsx 80841b8c026e4b0b6eaf99f0176b3c60821d67aed7d88168b634b683a7d21723
+// input: apps/web/app/(main)/admin/shop/withdrawals/page.tsx 637fe1e1476c83d867014a0d21ce6297d8241ee15ae5ab1efb20f50281c7f395
 // input: apps/web/app/(main)/admin/signin-rule/page.tsx fcd2218c408001fc4717f50deab4313a8e4915ae1a8036d804d7da3f4b9c8925
 // input: apps/web/app/(main)/admin/skill-batch/page.tsx 2f75906c0ec8e004fd1d1ef0f1d7fc13318e80e0605365f3a9e8f7e8d494b95d
 // input: apps/web/app/(main)/admin/skill-categories/page.tsx 1d38feda1ed53edd28b29deed17baf994378c9a987228805b6bce86175336c98
-// input: apps/web/app/(main)/admin/skill-market/page.tsx 147e2d791cc8544825bc7aeb5b62d5904af552143fc1c7bde1aac3561ea37614
+// input: apps/web/app/(main)/admin/skill-market/page.tsx ce957c3eb749f4e17e2a47e9171d65d1b2af4b1a025ce0758722cb5f67fa2030
 // input: apps/web/app/(main)/admin/skill-stats/page.tsx 991e25cff285e901c0c8bbabb82af26832e6570b578daf67686f407f320d8c51
 // input: apps/web/app/(main)/admin/skill-versions/page.tsx 2f508287b80cc679d5b7287b5f734724f51c677398981bd2efc36486f6738ace
 // input: apps/web/app/(main)/admin/skills/page.tsx ec133e44c28944baa809162c2c651d88b608a99ea26ae0c2e43e64775b718323
@@ -633,7 +633,7 @@
 // input: apps/web/app/(main)/favorites/page.tsx 386d9ef8da26780282ff4e3f68728b56214d9a260e7a8169133e1fc3a02c809e
 // input: apps/web/app/(main)/feature-center/agents/page.tsx 8061ad27c1795c013da7d168b483178fead4209b2af66bc138956f84bba1c11e
 // input: apps/web/app/(main)/feature-center/apis/page.tsx 9368bba9ee1c022511a6be9d9fb11cb3200060aacc30a8558deed530895fec19
-// input: apps/web/app/(main)/feature-center/documents/page.tsx caaadd3e031f5dfbb2097bfb5af88b84ad1264291991e03061fc62277e44846a
+// input: apps/web/app/(main)/feature-center/documents/page.tsx 4b454a22f22a45da74392cdf1356f5e5abccfba8250069841eb4fa7f04415bf6
 // input: apps/web/app/(main)/feature-center/models/page.tsx 14d57835b609844558e1a9e29d07e134b0e34c49cc73734424998dd1ce5350e1
 // input: apps/web/app/(main)/feature-center/page.tsx 824e9140d9b9a05c71bef2c4834d7171e8658b434a258475a5db70adf5065e97
 // input: apps/web/app/(main)/feature-center/sdks/page.tsx f69a1995239d6ce1d043574bf60b4ceadf9ee5c2fdaed6645c15df4427919f1e
@@ -653,8 +653,8 @@
 // input: apps/web/app/(main)/hr/my-expense/page.tsx 70d1b9040eb263f5c0491269152cf01e9f904234b5e1ef571df1d25a4bede381
 // input: apps/web/app/(main)/hr/my-leave/page.tsx b62ab685e0ac7600edfd916a7096256909b408b85d3a2e64510a18ec9a7e0ca0
 // input: apps/web/app/(main)/hr/my-payroll/page.tsx 024d355f223f84d1c186b8815f982333d4eca0447002d85ae6e299cda0da3500
-// input: apps/web/app/(main)/hr/my-perf/page.tsx 0d1a633313f31c39a1197c05a9c44caf831edc7b6e214b39751e2d462a5afc99
-// input: apps/web/app/(main)/hr/my-training/page.tsx a50bf5dc311cad27940fbbeb8d90d57ca30009111707f619b08880a6eb394625
+// input: apps/web/app/(main)/hr/my-perf/page.tsx 31c96122237f62614463cec39ea4183efb29c99ec72470163329270341bf86a4
+// input: apps/web/app/(main)/hr/my-training/page.tsx 1fcd09ff5de8ef40ea55de0fdaa53a29295eafe1981bc17956edab2c73011453
 // input: apps/web/app/(main)/image-gen/favorites/page.tsx 5cdc64e17969f50a89d42e1d7763821495d6e7fa14e850d6f07471ea531184ad
 // input: apps/web/app/(main)/image-gen/gallery/page.tsx 8ff24c38e1380167be980f28ba55573d4454874ecd03e5042036d68148b9b1e7
 // input: apps/web/app/(main)/image-gen/history/page.tsx e15ad1851aad0ab2a2ca45ee43e590aa00a60e546c3ef2b09d2efbdbb885870a
@@ -845,9 +845,9 @@
 // input: apps/web/app/(main)/share/[code]/page.tsx 167c448e4b4a8fc29be5687451d9507f01ee71ce9633cc34fae01875dea45992
 // input: apps/web/app/(main)/share/page.tsx d5df784435de4fdc6af70d10d3c1dedeaa4359289d56e9d4da7778f0acddb552
 // input: apps/web/app/(main)/skills-market/[id]/page.tsx 22c9297245a249350e204aacc1e1e978198704afda124abd0e11d6e06c91f8f9
-// input: apps/web/app/(main)/skills-market/earnings/page.tsx c9c88439290ffb0872c7f918b0f1c8bd7bdf1984f8aa0c36e7d47b79e7f0fb0b
+// input: apps/web/app/(main)/skills-market/earnings/page.tsx 9f07dccefb139a484700e09b6fd612f292c163d149f5073aef280a747103e69a
 // input: apps/web/app/(main)/skills-market/page.tsx a766040ff3b687a5a3d7149bfcc1290d96559d2472a5240a23e5bd2b134ba600
-// input: apps/web/app/(main)/skills-market/purchases/page.tsx d9faa91a9ae18ff1560b5028bf438a3eba98182c0269db49c797487379053e68
+// input: apps/web/app/(main)/skills-market/purchases/page.tsx 560c6a6a43d56cae7ac9c9a3062ca20dc4995847038c3ef861776175cb63942f
 // input: apps/web/app/(main)/skills/market/page.tsx c16de43387def3a1cccf5559b5b3613a81982bfe2f6e401ed0e53ffdae4c72bb
 // input: apps/web/app/(main)/skills/page.tsx 38765932b5d79e111a9d91fa22317363d4be64742dd17ae1e1d012e9cd098f40
 // input: apps/web/app/(main)/spec/[id]/page.tsx aa87c22226e7b4f4618429c44041536bd60b8774b1a7109580b93eadb0363876
@@ -931,7 +931,7 @@
 // input: apps/web/app/(main)/vip/trader/page.tsx cb646ee9c2e6df0bdafeb293467c8b14253e7be2b9cf2a8977f3e33688f2a404
 // input: apps/web/app/(main)/voices/page.tsx 5e07a22d300fe46b32bd20cc86eb299d3b1aec06a450c34ce0a2f9aef95de907
 // input: apps/web/app/(main)/wallet/bank-cards/page.tsx 2d55243adec5423b4b08e5b6a7315f24d4c9978591624231cdab3f9b8e98c824
-// input: apps/web/app/(main)/wallet/page.tsx 60e7cfe55da7df3492c27d3a720b1d4b25ad2fabb56c29809491a8ef6a192387
+// input: apps/web/app/(main)/wallet/page.tsx 83285a9ccd2bf516436b473dc1c4d44803ddb473ec0900908e673fcc604b27dc
 // input: apps/web/app/(main)/wallet/recharge/fail/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/wallet/recharge/page.tsx d8a6e5398125764a49e9f74049dd0405b5dd21735854e51628c8300254942d1c
 // input: apps/web/app/(main)/wallet/recharge/success/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
@@ -972,7 +972,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx bf75df2bfcad093f6ec6405984b9a3fa2e7cba0c353f405066f6809c382bceca
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-11-28T17:04:09.277Z
+// generatedAt: 2026-11-28T20:06:09.857Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [

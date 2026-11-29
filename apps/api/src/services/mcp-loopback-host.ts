@@ -28,6 +28,7 @@
 import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { pathToFileURL } from 'node:url'
+import { describeBoundedJsonValue } from '@ihui/shared/chat/business-forms'
 
 export const MCP_LOOPBACK_HOST = '127.0.0.1' as const
 export const MCP_ROUTE_TOKEN_HEADER = 'x-ihui-route-token' as const
@@ -196,7 +197,7 @@ export class McpLoopbackHost {
     const address = server.address()
     if (!address || typeof address === 'string' || address.address !== MCP_LOOPBACK_HOST) {
       server.close()
-      throw new Error(`MCP host 监听地址异常: ${JSON.stringify(address)}`)
+      throw new Error(`MCP host 监听地址异常: ${describeBoundedJsonValue(JSON.stringify(address))}`)
     }
     this.server = server
     this.boundPort = address.port
