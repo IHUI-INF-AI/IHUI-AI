@@ -7,7 +7,7 @@ import type { AiWorldCatalogEntry } from './ai-world-catalog.js'
 
 export const AI_APPS_DOMESTIC: AiWorldCatalogEntry[] = [
   {
-    source: 'wenxin',
+    source: 'wenxin-app',
     name: '文心一言',
     url: 'https://yiyan.baidu.com',
     category: 'chat',
@@ -27,7 +27,7 @@ export const AI_APPS_DOMESTIC: AiWorldCatalogEntry[] = [
       '腾讯元宝是腾讯混元大模型面向用户的 AI 助手，提供网页版和 App。\n\n支持混元与 DeepSeek 模型切换，可用于日常问答、长文档总结、图片识别、翻译和创意写作；与腾讯生态内的内容、搜索能力有联动。\n\n适合习惯微信/腾讯系产品、需要中文长文档处理的人；具体模型与会员权益以官网为准。',
   },
   {
-    source: 'xinghuo',
+    source: 'xinghuo-app',
     name: '讯飞星火',
     url: 'https://xinghuo.xfyun.cn',
     category: 'chat',
