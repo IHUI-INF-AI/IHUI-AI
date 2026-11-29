@@ -13,6 +13,7 @@ import pytest
 from app.services.tool_search import (
     ToolSearchIndex,
     expand_query,
+    is_tool_search_embedding_enabled,
     is_tool_search_enabled,
 )
 
@@ -101,6 +102,28 @@ async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> 
     accepted = await invoke.executor({"tool_name": "read_file", "arguments": {"path": "a.txt"}})
     assert accepted["ok"] is True
     assert accepted["name"] == "read_file"
+
+
+def test_embedding_default_off(monkeypatch) -> None:
+    monkeypatch.delenv("TOOL_SEARCH_EMBEDDING", raising=False)
+    assert is_tool_search_embedding_enabled() is False
+
+
+def test_hybrid_uses_vectors_when_query_vector_available() -> None:
+    tools = _tools()
+    embeddings = {tool.name: [0.0, 1.0] for tool in tools}
+    embeddings["edu_list_arrears"] = [1.0, 0.0]
+    index = ToolSearchIndex(tools, embeddings=embeddings, embed_query=lambda _: [1.0, 0.0])
+    hits = index.search("zzzz", 1)
+    assert hits[0].name == "edu_list_arrears"
+
+
+def test_hybrid_falls_back_to_bm25_when_query_vector_missing() -> None:
+    tools = _tools()
+    embeddings = {tool.name: [1.0, 0.0] for tool in tools}
+    index = ToolSearchIndex(tools, embeddings=embeddings, embed_query=lambda _: None)
+    hits = index.search("欠费", 1)
+    assert hits[0].name == "edu_list_arrears"
 
 
 @pytest.mark.asyncio
