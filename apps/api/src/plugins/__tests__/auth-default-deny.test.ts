@@ -82,6 +82,8 @@ describe('鉴权默认拒绝兜底闸', () => {
     app.post('/api/internal/relay/account-pool/credential', async () => ({ ok: true }))
     app.get('/api/memory', async () => ({ ok: true }))
     app.get('/api/chat/ws/zhipu', async () => ({ ok: true }))
+    // 2026-11-29:教育账单自助读面(handler 内 checkAuthOrInternalService)
+    app.get('/api/edu-ai-management/my-bills', async () => ({ ok: true }))
     // 段边界反证:这条不在豁免清单里,不能被 `/api/memory` 顺带放过
     app.get('/api/memoryXYZ', async () => ({ ok: true }))
     app.get(
@@ -269,6 +271,7 @@ describe('鉴权默认拒绝兜底闸', () => {
         '/api/internal/relay/account-pool/credential',
         '/api/memory',
         '/api/chat/ws/zhipu',
+        '/api/edu-ai-management/my-bills',
       ]) {
         const method = url === '/api/ai/callback' || url.includes('credential') ? 'POST' : 'GET'
         const res = await app.inject({ method, url })
@@ -293,6 +296,8 @@ describe('鉴权默认拒绝兜底闸', () => {
       )
       // 而"没带斜杠的等值条目"不得变成前缀
       expect(__test__.isSelfAuthenticatedRoute('/api/ai/callbackXYZ')).toBe(false)
+      // 教育账单的豁免是单端点,不得顺带放过同前缀的管理面
+      expect(__test__.isSelfAuthenticatedRoute('/api/edu-ai-management/students')).toBe(false)
     } finally {
       state.env = 'test'
     }
