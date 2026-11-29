@@ -402,6 +402,7 @@ allowBuilds:
   unrs-resolver: true # oxlint resolver native binding
   '@alicloud/openapi-core': true # 阿里云 SDK build script
   dtrace-provider: true # native dtrace probe(缓存/instrumentation 依赖)
+  llama.rn: true # 端侧模型 llama.rn native binding(2026-11-29 新增依赖)
   less: false
 
 verifyDepsBeforeRun: false
