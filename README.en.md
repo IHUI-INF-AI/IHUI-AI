@@ -147,7 +147,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🚀 Feature/Improvement:提现退回回单 AI 自动录入（本地 OCR + 文本结构化） (8000df3ca)
 - 🐞 Fix:RN 失败/无会话提示改全角逗号，与小程序端逐字一致（303p 未裁 0，state=clean） (eeb9c9497)
 - 🐞 Fix:清理 2026-11-29 并发合并残片，恢复 RN/App 可构建 (e52ca88c3)
-- 🔧 Chore/Other:删除已无引用的 Coze 旧适配器，修复 typecheck 过期导出 (42c1016b3)
+- 🔧 Chore/Other:删除已无引用的 legacy platform adapter，修复 typecheck 过期导出 (42c1016b3)
 - 🐞 Fix:认证就绪后补解析 initial URL，冷启动深链 reset 到目标路由 (0a6aee25b)
 - 🔧 Chore/Other:清零语言包与工具向量的旧平台字节残留 (fc9ec9914)
 - 🔧 Chore/Other:收敛冷启动深链兜底与 linking 生成物 (3bd105eb0f)
