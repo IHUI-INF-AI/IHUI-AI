@@ -42,7 +42,10 @@ export function CapabilityAppRail() {
           <div className="flex items-center gap-2 border-b border-border px-3 py-2">
             <LayoutGrid className="h-4 w-4 text-muted-foreground" aria-hidden />
             <span className="text-body font-medium">{t('railTitle')}</span>
-            <Link href="/apps" className="font-[weight:inherit] ml-auto text-label text-primary hover:underline">
+            <Link
+              href="/apps"
+              className="font-[weight:inherit] ml-auto text-label text-primary hover:underline"
+            >
               {t('railManage')}
             </Link>
             <button
@@ -86,7 +89,7 @@ export function CapabilityAppRail() {
       >
         <LayoutGrid className="h-4 w-4" aria-hidden />
         {t('railTitle')}
-        <span className="rounded-full bg-cta px-1.5 text-[11px] font-medium text-cta-foreground">
+        <span className="rounded-full bg-cta px-1.5 text-size-caption font-medium text-cta-foreground">
           {railApps.length}
         </span>
         <ChevronDown

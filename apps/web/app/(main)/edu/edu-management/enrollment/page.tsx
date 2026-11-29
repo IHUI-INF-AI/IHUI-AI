@@ -1063,7 +1063,7 @@ export default function EnrollmentPage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 LEAD_STATUS_COLOR_MAP.get(lead.status) ?? 'bg-gray-500',
                               )}
                             >
@@ -1189,7 +1189,7 @@ export default function EnrollmentPage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 TRIAL_STATUS_COLOR_MAP.get(t.status) ?? 'bg-gray-500',
                               )}
                             >
@@ -1373,7 +1373,7 @@ export default function EnrollmentPage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 ENROLLMENT_STATUS_COLOR_MAP.get(e.status) ?? 'bg-gray-500',
                               )}
                             >
@@ -1556,7 +1556,7 @@ export default function EnrollmentPage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 ENROLLMENT_STATUS_COLOR_MAP.get(r.status) ?? 'bg-gray-500',
                               )}
                             >

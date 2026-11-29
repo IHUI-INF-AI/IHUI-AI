@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 
 /**
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   headerTitle: {
     fontSize: rnType.subtitle.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   headerSubtitle: {
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   tabTextActive: {
     color: tokens.brand.DEFAULT,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,
   tabTextNormal: {
     color: tokens.text.secondary,
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   },
   vipBadgeText: {
     fontSize: rnType.badge.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   info: {
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   instructorRow: {
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: rnType.badge.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   },
   instructorName: {
@@ -394,12 +394,12 @@ const styles = StyleSheet.create({
   },
   pricePaid: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.success.deepText,
   },
   priceFree: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   studentCount: {

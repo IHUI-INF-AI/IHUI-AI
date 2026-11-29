@@ -66,7 +66,7 @@
   justify-content: center;
   color: var(--color-primary-foreground);
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 .rc-user-info {
   margin-left: var(--spacing-sm-loose);
@@ -76,7 +76,7 @@
 .rc-user-name {
   font-size: var(--text-strong);
   color: var(--color-cta-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .rc-user-sub {
   margin-top: var(--spacing-xs);
@@ -96,7 +96,7 @@
   display: block;
   font-size: var(--text-subtitle);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin-bottom: var(--spacing-md);
 }
 /* 金额档位 — 对齐 RN amountGrid(gap 10/mb 12)+ amountCard(30% 宽/paddingY 14/radius 12) */
@@ -122,7 +122,7 @@
   display: block;
   font-size: var(--text-title);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .rc-preset--active .rc-preset-text {
   color: var(--color-primary);
@@ -184,7 +184,7 @@
   display: block;
   font-size: var(--text-title);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin-bottom: var(--spacing-sm);
 }
 .rc-activity-rule {
@@ -211,7 +211,7 @@
   color: var(--color-cta-foreground);
   border-radius: var(--radius-md);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* 支付方式 — 对齐 RN payList(gap 10)+ payItem(padding 14/radius 12/选中 brand 描边) */
@@ -251,7 +251,7 @@
 }
 .rc-method--active .rc-method-name {
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .rc-radio {
   width: 36rpx;
@@ -279,7 +279,7 @@
   color: var(--color-cta-foreground);
   border-radius: var(--radius-xl);
   font-size: var(--text-subtitle);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   padding: 0;
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

@@ -238,7 +238,7 @@ export default function WebToolsPage() {
               placeholder={t('fieldsPlaceholder')}
               className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-label outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
-            <p className="text-[10px] text-muted-foreground">{t('fieldsHint')}</p>
+            <p className="text-size-badge text-muted-foreground">{t('fieldsHint')}</p>
           </div>
         )}
       </section>
@@ -271,7 +271,7 @@ export default function WebToolsPage() {
               </Button>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-size-caption text-muted-foreground">
             {result.message}
             {elapsed > 0 && ` · ${elapsed}ms`}
             {result.rendered && ` · ${t('metaRendered')}`}

@@ -18,7 +18,7 @@ import { View, Text } from '@tarojs/components'
 import { useEffect, useState, useRef, type CSSProperties } from 'react'
 import { useLaunch } from '@tarojs/taro'
 import { useI18n } from '@/i18n'
-import { rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import {
   applyAppUpdate,
   dismissAppUpdate,
@@ -123,12 +123,12 @@ export function AppUpdateBanner() {
   }
   const titleStyle: CSSProperties = {
     color: 'var(--color-foreground)',
-    fontSize: 15,
-    fontWeight: 600,
+    fontSize: taroType.strong.fontSize,
+    fontWeight: FONT_WEIGHTS.semibold,
   }
   const bodyStyle: CSSProperties = {
     color: 'var(--color-muted-foreground)',
-    fontSize: 12,
+    fontSize: taroType.label.fontSize,
     lineHeight: '18px',
   }
   const closeBtnStyle: CSSProperties = {
@@ -160,22 +160,22 @@ export function AppUpdateBanner() {
   }
   const actionTextStyle: CSSProperties = {
     color: 'var(--color-primary-foreground)',
-    fontSize: 14,
-    fontWeight: 600,
+    fontSize: taroType.body.fontSize,
+    fontWeight: FONT_WEIGHTS.semibold,
   }
 
   return (
     <View style={wrapStyle}>
       <View style={headerStyle}>
         <View style={iconBadgeStyle}>
-          <Text style={{ fontSize: 18, color: 'var(--color-brand-accent-deep)' }}>↑</Text>
+          <Text style={{ fontSize: taroType.subtitle.fontSize, color: 'var(--color-brand-accent-deep)' }}>↑</Text>
         </View>
         <View style={titleWrapStyle}>
           <Text style={titleStyle}>{t('appUpdate.title')}</Text>
           <Text style={bodyStyle}>{t('appUpdate.readyBody')}</Text>
         </View>
         <View style={closeBtnStyle} hoverClass="opacity-60" onClick={handleClose}>
-          <Text style={{ fontSize: 16, color: 'var(--color-muted-foreground)' }}>×</Text>
+          <Text style={{ fontSize: taroType.title.fontSize, color: 'var(--color-muted-foreground)' }}>×</Text>
         </View>
       </View>
       <View style={footerStyle}>

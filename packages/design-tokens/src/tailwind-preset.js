@@ -19,8 +19,46 @@
  *
  * @type {import('tailwindcss').Config}
  */
+import { readFileSync } from 'node:fs'
 import { RADIUS_REM } from './radius.js'
 import alphaCompatPlugin from './tailwind-alpha-plugin.js'
+
+/**
+ * Tailwind 标准字号类 → token 档位名。
+ *
+ * 为什么在 preset 里读 tokens.css 而不是再抄一份数字:RN / 小程序走 Tailwind v3,
+ * `text-sm` 这类标准类默认吃 Tailwind 自带的 rem 值,既不跟 token,也不跟外观缩放。
+ * 值只从 tokens.css 的 `--text-<step>` 读,数字本身仍然只有 typography.ts 一个源。
+ * 行高取 `--text-<step>--line-height`,与字号同源;Web 端走 Tailwind v4 别名,不走本文件。
+ */
+const TEXT_CLASS_TO_TOKEN = {
+  xs: 'label',
+  sm: 'body',
+  base: 'title',
+  lg: 'subtitle',
+  xl: 'heading',
+  '2xl': 'display',
+  '3xl': 'display-lg',
+  '4xl': 'hero-sm',
+  '5xl': 'hero',
+  '6xl': 'hero-lg',
+}
+
+function readTokenTypeScale() {
+  const css = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8')
+  const out = {}
+  for (const [className, step] of Object.entries(TEXT_CLASS_TO_TOKEN)) {
+    const size = new RegExp(`--text-${step}(?!-)\\s*:\\s*([0-9.]+)px`).exec(css)
+    const lineHeight = new RegExp(`--text-${step}--line-height\\s*:\\s*([0-9.]+)px`).exec(css)
+    if (!size || !lineHeight) {
+      throw new Error(`[tailwind-preset] tokens.css 缺 --text-${step} 或 --text-${step}--line-height`)
+    }
+    out[className] = [`${size[1]}px`, { lineHeight: `${lineHeight[1]}px` }]
+  }
+  return out
+}
+
+const TYPE_SCALE = readTokenTypeScale()
 
 export default {
   darkMode: 'class',
@@ -125,6 +163,10 @@ export default {
         },
       },
       borderRadius: RADIUS_REM,
+      /* 标准字号类(text-xs…text-6xl)在 RN / 小程序两端也走 token 档位:
+       * 值从 tokens.css 的 --text-<step> 读,数字唯一源仍是 typography.ts 的 TYPE_STEPS。
+       * 这会替换 Tailwind v3 的默认 rem 值,但名义档位与设计档逐位同值,视觉不跳变。 */
+      fontSize: TYPE_SCALE,
       /* 阴影档位(2026-11-12 立):v3 两端(miniapp-taro / mobile-rn)此前**没有** boxShadow 映射,
        * 端内写 `shadow-elevation-*` 会静默生成零条规则(类名在、样式无)。取值统一指向
        * `--shadow-elevation-*`(源 packages/design-tokens/src/elevation.ts 的 ELEVATION_CSS,

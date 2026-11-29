@@ -17,7 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
   EduTeacherClass,
   EduTeacherPlanForm,
@@ -840,7 +840,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
     },
-    headerTitle: { fontSize: rnType.title.size, fontWeight: '500', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     headerSpacer: { width: 32 },
     subtitle: {
       fontSize: rnType.label.size,
@@ -874,7 +874,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.medium,
     },
-    errorRetryText: { fontSize: rnType.caption.size, fontWeight: '600', color: tk.text.primary },
+    errorRetryText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     /* 选择区 */
     filterCard: {
       marginTop: rnSpacing.md,
@@ -908,7 +908,7 @@ function createStyles(tk: AppThemeTokens) {
     selectHint: { fontSize: rnType.caption.size, color: tk.brandAccent.deep },
     createBtn: {
       marginTop: rnSpacing.md,
-      minHeight: 44,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -916,7 +916,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     createBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     btnDisabled: { opacity: 0.5 },
@@ -927,7 +927,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    sectionTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     sectionCount: { fontSize: rnType.caption.size, color: tk.text.medium },
     emptyText: {
       marginTop: rnSpacing.sm,
@@ -955,7 +955,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       flexShrink: 1,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     planTitleDone: { color: tk.text.medium, textDecorationLine: 'line-through' },
@@ -965,7 +965,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     metaRow: {
       marginTop: rnSpacing.sm,
       flexDirection: 'row',
@@ -996,7 +996,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      minHeight: 28,
+      minHeight: rnControlHeight.compact,
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -1031,7 +1031,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
-    detailTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    detailTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     detailDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
@@ -1046,7 +1046,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     statusChip: {
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
@@ -1056,17 +1056,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusChipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.brandAccent.light },
     statusChipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    statusChipTextActive: { color: tk.text.primary, fontWeight: '600' },
+    statusChipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     splitBtn: {
       marginTop: rnSpacing.md,
-      minHeight: 40,
+      minHeight: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    splitBtnText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    splitBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     itemsLoading: { marginTop: rnSpacing.md },
     itemBlock: { marginTop: rnSpacing.xs },
     itemRow: {
@@ -1117,7 +1117,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.lg,
       paddingBottom: rnSpacing.xl,
     },
-    modalTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    modalTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     modalList: { marginTop: rnSpacing.sm, maxHeight: 320 },
     modalItem: {
       paddingVertical: rnSpacing.md,
@@ -1126,7 +1126,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalItemActive: { backgroundColor: tk.surface.muted },
     modalItemText: { fontSize: rnType.body.size, color: tk.text.primary },
-    modalItemTextActive: { color: tk.text.primary, fontWeight: '600' },
+    modalItemTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     modalCancel: { marginTop: rnSpacing.md, paddingVertical: rnSpacing.md, alignItems: 'center' },
     modalCancelText: { fontSize: rnType.body.size, color: tk.text.secondary },
     formAvoid: { flex: 1, justifyContent: 'flex-end' },
@@ -1155,7 +1155,7 @@ function createStyles(tk: AppThemeTokens) {
     rowCell: { flex: 1 },
     formActions: { marginTop: rnSpacing.lg, flexDirection: 'row', gap: rnSpacing.sm },
     ghostBtn: {
-      minHeight: 46,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,
@@ -1164,7 +1164,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ghostBtnText: { fontSize: rnType.body.size, color: tk.text.secondary },
     submitBtn: {
-      minHeight: 46,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -1172,7 +1172,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

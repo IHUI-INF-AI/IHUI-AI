@@ -43,7 +43,7 @@ export default function CapabilitiesStrip({
               <p className="text-body font-semibold">{item.label}</p>
               <span
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px]',
+                  'rounded-md px-1.5 py-0.5 text-size-badge',
                   item.compliance === 'official'
                     ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                     : 'bg-muted text-muted-foreground',
@@ -52,7 +52,9 @@ export default function CapabilitiesStrip({
                 {COMPLIANCE_LABELS[item.compliance]}
               </span>
             </div>
-            <p className="font-[weight:inherit] line-clamp-2 text-label text-muted-foreground">{item.notes}</p>
+            <p className="font-[weight:inherit] line-clamp-2 text-label text-muted-foreground">
+              {item.notes}
+            </p>
             <div className="flex flex-wrap gap-1">
               {SUPPORT_LABELS.map(([key, label]) => {
                 const enabled = item.supports[key]
@@ -60,7 +62,7 @@ export default function CapabilitiesStrip({
                   <span
                     key={key}
                     className={cn(
-                      'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px]',
+                      'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge',
                       enabled
                         ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                         : 'bg-muted text-muted-foreground line-through',

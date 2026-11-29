@@ -455,7 +455,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
           <span className="text-label font-semibold text-foreground">{t('title')}</span>
           <Link
             href="/ai-skills"
-            className="ml-0.5 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="ml-0.5 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             {t('viewAll')}
             <ArrowRight className="h-3 w-3" aria-hidden />
@@ -470,7 +470,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             title={t('reloadSkillsHint')}
             aria-label={t('reloadSkills')}
             data-testid="skill-library-reload"
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
           >
             {reloading ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -487,7 +487,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             title={t('reloadPluginsHint')}
             aria-label={t('reloadPlugins')}
             data-testid="skill-library-reload-plugins"
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
           >
             {pluginsReloading ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -503,7 +503,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                 setEditing(null)
                 setCreating(true)
               }}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="h-3 w-3" />
               <span>{t('create')}</span>
@@ -517,7 +517,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         <div
           role="alert"
           data-testid="skill-library-reload-error"
-          className="rounded-md bg-destructive/10 px-2 py-1 text-[11px] text-destructive"
+          className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive"
         >
           {t('reloadSkillsFailed')}: {reloadError}
         </div>
@@ -525,7 +525,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       {reloadResult && (
         <div
           data-testid="skill-library-reload-result"
-          className="rounded-md bg-muted/50 px-2 py-1.5 text-[11px] text-muted-foreground"
+          className="rounded-md bg-muted/50 px-2 py-1.5 text-size-caption text-muted-foreground"
         >
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="font-medium text-foreground">{t('reloadSkillsSuccess')}</span>
@@ -568,7 +568,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         <div
           role="alert"
           data-testid="skill-library-reload-plugins-error"
-          className="rounded-md bg-destructive/10 px-2 py-1 text-[11px] text-destructive"
+          className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive"
         >
           {t('reloadPluginsFailed')}: {pluginsReloadError}
         </div>
@@ -576,7 +576,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       {pluginsReloadResult && (
         <div
           data-testid="skill-library-reload-plugins-result"
-          className="rounded-md bg-muted/50 px-2 py-1.5 text-[11px] text-muted-foreground"
+          className="rounded-md bg-muted/50 px-2 py-1.5 text-size-caption text-muted-foreground"
         >
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="font-medium text-foreground">{t('reloadPluginsSuccess')}</span>
@@ -637,7 +637,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             type="button"
             onClick={() => setActiveTab(tab.key)}
             className={cn(
-              'shrink-0 rounded-md px-2 py-1 text-[11px] transition-colors',
+              'shrink-0 rounded-md px-2 py-1 text-size-caption transition-colors',
               activeTab === tab.key
                 ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',
@@ -659,7 +659,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       />
 
       {error && (
-        <div className="rounded-md bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
+        <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
           {error}
         </div>
       )}
@@ -677,7 +677,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         {(activeTab === 'custom' || activeTab === 'all') && !loading && (
           <>
             {activeTab === 'all' && filteredCustom.length > 0 && (
-              <div className="px-1.5 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground/70">
+              <div className="px-1.5 pt-1.5 pb-0.5 text-size-badge font-medium uppercase tracking-wide text-muted-foreground/70">
                 {t('sectionCustom')}
               </div>
             )}
@@ -712,7 +712,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         {activeTab !== 'custom' && activeTab !== 'ai-skills' && !loading && (
           <>
             {activeTab === 'all' && filteredBuiltin.length > 0 && (
-              <div className="px-1.5 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground/70">
+              <div className="px-1.5 pt-1.5 pb-0.5 text-size-badge font-medium uppercase tracking-wide text-muted-foreground/70">
                 {t('sectionBuiltin')}
               </div>
             )}
@@ -737,11 +737,11 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5">
                       <span className="min-w-0 truncate text-label font-medium">{skill.name}</span>
-                      <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+                      <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
                         {categoryLabel(skill.category)}
                       </span>
                     </div>
-                    <div className="line-clamp-2 text-[11px] text-muted-foreground">
+                    <div className="line-clamp-2 text-size-caption text-muted-foreground">
                       {skill.desc}
                     </div>
                   </div>
@@ -755,7 +755,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         {(activeTab === 'ai-skills' || activeTab === 'all') && (
           <>
             {activeTab === 'all' && aiSkills.length > 0 && (
-              <div className="px-1.5 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground/70">
+              <div className="px-1.5 pt-1.5 pb-0.5 text-size-badge font-medium uppercase tracking-wide text-muted-foreground/70">
                 {t('sectionAiSkills')}
               </div>
             )}
@@ -882,16 +882,16 @@ function CustomSkillItem({
         <div className="flex-1 min-w-0 space-y-0.5">
           <div className="flex items-center gap-1.5">
             <span className="min-w-0 truncate text-label font-medium">{skill.name}</span>
-            <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
               {scenarioLabel}
             </span>
             {!skill.enabled && (
-              <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+              <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
                 {t('disabled')}
               </span>
             )}
           </div>
-          <div className="line-clamp-2 text-[11px] text-muted-foreground">
+          <div className="line-clamp-2 text-size-caption text-muted-foreground">
             {skill.prompt || t('noContent')}
           </div>
         </div>
@@ -959,7 +959,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
   return (
     <div className="space-y-2 rounded-xl border border-border bg-card p-2">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-foreground">
+        <span className="text-size-caption font-medium text-foreground">
           {skill ? t('editTitle') : t('createTitle')}
         </span>
         <button
@@ -1020,7 +1020,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('cancel')}
         </button>
@@ -1029,7 +1029,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           onClick={handleSave}
           disabled={saving || !name.trim() || !prompt.trim()}
           className={cn(
-            'rounded-md px-2 py-1 text-[11px] transition-colors',
+            'rounded-md px-2 py-1 text-size-caption transition-colors',
             saving || !name.trim() || !prompt.trim()
               ? 'cursor-not-allowed bg-muted text-muted-foreground/50'
               : 'bg-cta text-cta-foreground hover:bg-cta/90',
@@ -1067,18 +1067,18 @@ function AiSkillItem({ skill, onPick }: AiSkillItemProps) {
         'hover:bg-accent hover:text-accent-foreground',
       )}
     >
-      <div className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-cta/10 text-[10px] font-bold text-primary">
+      <div className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-cta/10 text-size-badge font-bold text-primary">
         AI
       </div>
       <div className="flex-1 min-w-0 space-y-0.5">
         <div className="flex items-center gap-1.5">
           <span className="min-w-0 truncate text-label font-medium">{skill.name}</span>
-          <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+          <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
             {categoryLabel}
           </span>
           <span
             className={cn(
-              'rounded-md px-1 text-[9px]',
+              'rounded-md px-1 text-size-badge',
               skill.available
                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                 : 'bg-muted text-muted-foreground',
@@ -1087,9 +1087,11 @@ function AiSkillItem({ skill, onPick }: AiSkillItemProps) {
             {skill.available ? t('statusAvailable') : t('statusComingSoon')}
           </span>
         </div>
-        <div className="line-clamp-2 text-[11px] text-muted-foreground">{skill.description}</div>
+        <div className="line-clamp-2 text-size-caption text-muted-foreground">
+          {skill.description}
+        </div>
         {skill.tags.length > 0 && (
-          <div className="line-clamp-1 text-[10px] text-muted-foreground/70">
+          <div className="line-clamp-1 text-size-badge text-muted-foreground/70">
             {skill.tags.slice(0, 3).join(' · ')}
           </div>
         )}
@@ -1137,15 +1139,15 @@ export function AiSkillInvokeDialog({
       <div className="space-y-2 rounded-xl border border-border bg-card p-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-foreground">{skill.name}</span>
-            <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+            <span className="text-size-caption font-medium text-foreground">{skill.name}</span>
+            <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
               {t('statusComingSoon')}
             </span>
           </div>
           <CloseButton aria-label={t('invokeClose')} onClick={onCancel} />
         </div>
-        <div className="text-[11px] text-muted-foreground">{skill.description}</div>
-        <div className="rounded-md bg-muted/50 px-2 py-1.5 text-[11px] text-muted-foreground">
+        <div className="text-size-caption text-muted-foreground">{skill.description}</div>
+        <div className="rounded-md bg-muted/50 px-2 py-1.5 text-size-caption text-muted-foreground">
           {t('comingSoonHint')}
         </div>
         {skill.sourceUrl && (
@@ -1153,7 +1155,7 @@ export function AiSkillInvokeDialog({
             href={skill.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md bg-cta px-2 py-1 text-[11px] text-cta-foreground transition-colors hover:bg-cta/90"
+            className="inline-flex items-center gap-1 rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
           >
             <ExternalLink className="h-3 w-3" />
             {t('openGitHub')}
@@ -1206,14 +1208,14 @@ export function AiSkillInvokeDialog({
     <div className="space-y-2 rounded-xl border border-border bg-card p-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-foreground">{skill.name}</span>
-          <span className="rounded-md bg-emerald-500/10 px-1 text-[9px] text-emerald-600 dark:text-emerald-400">
+          <span className="text-size-caption font-medium text-foreground">{skill.name}</span>
+          <span className="rounded-md bg-emerald-500/10 px-1 text-size-badge text-emerald-600 dark:text-emerald-400">
             {t('statusAvailable')}
           </span>
         </div>
         <CloseButton aria-label={t('invokeClose')} onClick={onCancel} />
       </div>
-      <div className="text-[11px] text-muted-foreground">{skill.description}</div>
+      <div className="text-size-caption text-muted-foreground">{skill.description}</div>
       {/* 动态渲染变量输入字段(基于 promptTemplate 解析的 {key}) */}
       {fallbackVars.map((key) => {
         const long = isLongText(key)
@@ -1227,13 +1229,15 @@ export function AiSkillInvokeDialog({
             <label
               htmlFor={`inv-var-${key}`}
               className={cn(
-                'text-[10px] font-medium',
+                'text-size-badge font-medium',
                 isMissing ? 'text-destructive' : 'text-foreground',
               )}
             >
               {td(labelKey)}
               {isMissing && (
-                <span className="ml-1 text-[9px] text-destructive">*{t('invokeRequired')}</span>
+                <span className="ml-1 text-size-badge text-destructive">
+                  *{t('invokeRequired')}
+                </span>
               )}
             </label>
             {long ? (
@@ -1292,7 +1296,7 @@ export function AiSkillInvokeDialog({
         )
       })}
       {error && (
-        <div className="rounded-md bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
+        <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
           {error}
         </div>
       )}
@@ -1300,7 +1304,7 @@ export function AiSkillInvokeDialog({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('invokeBackToList')}
         </button>
@@ -1309,7 +1313,7 @@ export function AiSkillInvokeDialog({
           onClick={handleSubmit}
           disabled={running}
           className={cn(
-            'rounded-md px-2 py-1 text-[11px] transition-colors',
+            'rounded-md px-2 py-1 text-size-caption transition-colors',
             running
               ? 'cursor-not-allowed bg-muted text-muted-foreground/50'
               : 'bg-cta text-cta-foreground hover:bg-cta/90',
@@ -1341,15 +1345,15 @@ export function AiSkillResultDialog({
     <div className="space-y-2 rounded-xl border border-border bg-card p-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-foreground">
+          <span className="text-size-caption font-medium text-foreground">
             {t('invokeResult')} · {result.skillId}
           </span>
           {result.model && (
-            <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
               {result.model}
             </span>
           )}
-          <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+          <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
             {result.duration_ms}ms
           </span>
         </div>
@@ -1363,7 +1367,7 @@ export function AiSkillResultDialog({
           className="thin-scroll h-[180px] w-full rounded-md border border-border bg-background"
         />
       ) : result.contentType === 'json' ? (
-        <pre className="thin-scroll max-h-[180px] overflow-auto rounded-md bg-muted/50 p-2 text-[10px] leading-snug">
+        <pre className="thin-scroll max-h-[180px] overflow-auto rounded-md bg-muted/50 p-2 text-size-badge leading-snug">
           {(() => {
             try {
               return JSON.stringify(JSON.parse(result.content), null, 2)
@@ -1373,7 +1377,7 @@ export function AiSkillResultDialog({
           })()}
         </pre>
       ) : (
-        <div className="thin-scroll max-h-[180px] overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 text-[11px] leading-snug">
+        <div className="thin-scroll max-h-[180px] overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 text-size-caption leading-snug">
           {result.content}
         </div>
       )}
@@ -1381,7 +1385,7 @@ export function AiSkillResultDialog({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('invokeBackToList')}
         </button>
@@ -1392,7 +1396,7 @@ export function AiSkillResultDialog({
               onSendToChat(result.content)
               onClose()
             }}
-            className="rounded-md bg-cta px-2 py-1 text-[11px] text-cta-foreground transition-colors hover:bg-cta/90"
+            className="rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
           >
             {t('invokeSendToChat')}
           </button>
@@ -1400,7 +1404,7 @@ export function AiSkillResultDialog({
         <button
           type="button"
           onClick={() => onFillInput(result.content)}
-          className="rounded-md bg-cta px-2 py-1 text-[11px] text-cta-foreground transition-colors hover:bg-cta/90"
+          className="rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
         >
           {t('invokeFillInput')}
         </button>

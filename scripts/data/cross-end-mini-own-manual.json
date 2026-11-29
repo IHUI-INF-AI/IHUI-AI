@@ -16,5 +16,11 @@
     "rn": "apps/mobile-rn/src/screens/EduMyAttendanceScreen.tsx",
     "mini": "pkg-user/edu-my-attendance/index",
     "evidence": "Web /edu/attendance 与小程序 pkg-user/edu-my-attendance/index 均为学生本人考勤：列表 + 自签；同用 GET /edu-ai-management/attendance/me 与 POST /edu-ai-management/attendance/self-check-in，身份按登录态收敛。证据：apps/miniapp-taro/src/pkg-user/edu-my-attendance/index.tsx:7-9；apps/mobile-rn/src/screens/EduMyAttendanceScreen.tsx"
+  },
+  {
+    "web": "memory/new",
+    "rn": "apps/mobile-rn/src/screens/MemoryNewScreen.tsx",
+    "mini": "pkg-mirror2/memory/index",
+    "evidence": "Web /memory/new 与 RN MemoryNewScreen 都是 POST /api/memory 新建记忆；小程序 pkg-mirror2/memory/index 渲染 MemoryScreen，内含 createVisible 新建弹窗、newCategory/newType/newScope 与 onCreateSubmit 直调同一 POST /api/memory ⇒ 小程序自有页已承载该动作，不需另造 /memory/new 壳。证据：packages/app/src/features/memory/MemoryScreen.tsx:49-61,314-317；apps/mobile-rn/src/screens/MemoryScreen.tsx:63-67,100；apps/mobile-rn/src/screens/MemoryNewScreen.tsx:33-35"
   }
 ]

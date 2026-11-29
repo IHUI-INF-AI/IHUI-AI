@@ -6,7 +6,7 @@
 
 import { StyleSheet, Text, View } from 'react-native'
 import { WifiOff, Wifi, HelpCircle } from 'lucide-react-native'
-import { rnTokens, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnTokens, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
 import { useI18n } from '../i18n'
 
@@ -82,8 +82,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     paddingHorizontal: rnSpacing.lg,
   },
-  text: { color: rnTokens.error.text, fontSize: rnType.body.size, fontWeight: '500' },
-  slowText: { color: rnTokens.warning.amberText, fontSize: rnType.body.size, fontWeight: '500' },
-  mutedText: { color: rnTokens.text.secondary, fontSize: rnType.body.size, fontWeight: '500' },
+  text: { color: rnTokens.error.text, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
+  slowText: { color: rnTokens.warning.amberText, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
+  mutedText: { color: rnTokens.text.secondary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

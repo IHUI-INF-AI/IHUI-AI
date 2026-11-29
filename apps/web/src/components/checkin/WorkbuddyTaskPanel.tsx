@@ -290,9 +290,11 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               不冒充未启用。配色按档位查表(七档穷举,漏一档即编译期红)。 */}
           {isDoubao ? (
             <div
-              className="mt-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground"
+              className="mt-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground"
               data-testid="doubao-task-sweep-status"
-              data-tone={sweep === undefined ? 'loading' : sweep?.doubao_tasks?.enabled ? 'on' : 'off'}
+              data-tone={
+                sweep === undefined ? 'loading' : sweep?.doubao_tasks?.enabled ? 'on' : 'off'
+              }
             >
               {sweep === undefined ? (
                 <span>{t('taskPanelAutoLoading')}</span>
@@ -333,42 +335,42 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               )}
             </div>
           ) : (
-          <div
-            className={`mt-2 rounded-md border px-2 py-1.5 text-[11px] ${WB_SWEEP_TONE_CLASS[sweepView.tone]}`}
-            data-testid="wb-task-sweep-status"
-            data-tone={sweepView.tone}
-          >
-            <span className="font-medium">{t('taskPanelAutoTitle')}：</span>
-            <span>{sweepView.text}</span>
-            {sweepView.next && (
-              <span className="ml-1.5 font-mono">
-                {t('taskPanelAutoNext', { time: sweepView.next })}
-              </span>
-            )}
-            {sweepView.pathsMissing && (
-              <span className="mt-0.5 block">{t('taskPanelAutoPaths')}</span>
-            )}
-            {/* 上一轮巡检的战果:自动跑完却没有回执,用户等于在盲飞。note 非空
+            <div
+              className={`mt-2 rounded-md border px-2 py-1.5 text-size-caption ${WB_SWEEP_TONE_CLASS[sweepView.tone]}`}
+              data-testid="wb-task-sweep-status"
+              data-tone={sweepView.tone}
+            >
+              <span className="font-medium">{t('taskPanelAutoTitle')}：</span>
+              <span>{sweepView.text}</span>
+              {sweepView.next && (
+                <span className="ml-1.5 font-mono">
+                  {t('taskPanelAutoNext', { time: sweepView.next })}
+                </span>
+              )}
+              {sweepView.pathsMissing && (
+                <span className="mt-0.5 block">{t('taskPanelAutoPaths')}</span>
+              )}
+              {/* 上一轮巡检的战果:自动跑完却没有回执,用户等于在盲飞。note 非空
                 = 本轮未跑完(出站暂停/无账号/中途中止),原样摆出来不粉饰。
                 分段连接符走共享出口(三端同一句同一长相,不再各写一份)。 */}
-            {sweep?.wb_tasks && (
-              <span className="mt-0.5 block">
-                {(() => {
-                  const last = sweep.wb_tasks?.last_sweep
-                  if (!last) return t('taskPanelAutoLastNever')
-                  return joinWbSweepParts([
-                    t('taskPanelAutoLast', { time: formatWbIsoMinute(last.at) ?? '—' }),
-                    t('taskPanelAutoLastStats', {
-                      families: last.families,
-                      accepted: last.accepted,
-                      claimed: last.claimed,
-                    }),
-                    last.note,
-                  ])
-                })()}
-              </span>
-            )}
-          </div>
+              {sweep?.wb_tasks && (
+                <span className="mt-0.5 block">
+                  {(() => {
+                    const last = sweep.wb_tasks?.last_sweep
+                    if (!last) return t('taskPanelAutoLastNever')
+                    return joinWbSweepParts([
+                      t('taskPanelAutoLast', { time: formatWbIsoMinute(last.at) ?? '—' }),
+                      t('taskPanelAutoLastStats', {
+                        families: last.families,
+                        accepted: last.accepted,
+                        claimed: last.claimed,
+                      }),
+                      last.note,
+                    ])
+                  })()}
+                </span>
+              )}
+            </div>
           )}
 
           <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -448,7 +450,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
                     >
                       <span className="min-w-0">
                         <span className="font-medium">{task.title ?? task.task_code}</span>
-                        <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">
+                        <span className="ml-1.5 font-mono text-size-caption text-muted-foreground">
                           {task.task_code}
                         </span>
                       </span>
@@ -468,7 +470,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
                 </ul>
               )}
               {(listReason || unjudged) && (
-                <p className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-500">
+                <p className="mt-1.5 text-size-caption text-amber-600 dark:text-amber-500">
                   {listReason ?? 'unjudged'}
                 </p>
               )}
@@ -478,7 +480,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
           {result && (
             <div className="mt-3 rounded-md border border-border px-2 py-1.5 text-label">
               <p className="font-semibold">{t('taskPanelResult')}</p>
-              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-size-caption text-muted-foreground">
                 <span>ok={String(result.ok)}</span>
                 <span>accepted={result.accepted.length}</span>
                 <span>claimed={result.claimed.length}</span>
@@ -486,23 +488,25 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
                 <span>unjudged={String(result.unjudged)}</span>
               </p>
               {result.accepted.length > 0 && (
-                <p className="mt-1 break-all text-[11px] text-muted-foreground">
+                <p className="mt-1 break-all text-size-caption text-muted-foreground">
                   +{result.accepted.join(', ')}
                 </p>
               )}
               {result.claimed.length > 0 && (
-                <p className="mt-0.5 break-all text-[11px] text-green-600 dark:text-green-500">
+                <p className="mt-0.5 break-all text-size-caption text-green-600 dark:text-green-500">
                   {result.claimed.join(', ')}
                 </p>
               )}
               {result.reason && (
-                <p className="mt-1 break-all text-[11px] text-muted-foreground">{result.reason}</p>
+                <p className="mt-1 break-all text-size-caption text-muted-foreground">
+                  {result.reason}
+                </p>
               )}
             </div>
           )}
 
           {!isDoubao && (
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-size-caption text-muted-foreground">
               {Object.values(KIND_LABEL).join(' · ')}
             </p>
           )}

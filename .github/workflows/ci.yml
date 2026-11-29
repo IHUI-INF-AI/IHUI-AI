@@ -105,6 +105,14 @@ jobs:
       # **禁止**改成裸 `pnpm install` 或加 --no-frozen-lockfile —— 那等于把这道门删掉;
       # 也**禁止**挪到任何 build 步骤之后。
 
+      # 全端对外版本号的单一真源 = 仓库根 `app-version.json`:RN / 小程序 / Web / 桌面 /
+      # Tauri 壳 / 浏览器扩展 / Capacitor 的派生值必须与它逐字一致(生成器 =
+      # scripts/sync-app-version.mjs,根 postinstall 也会跑它)。同 app.json 那步一样,
+      # 必须排在 `pnpm install` **之前**,否则 postinstall 先自愈,提交里的漂移就再也抓不到。
+      - name: App version single-source freshness (全端派生值必须与 app-version.json 一致)
+        id: app-version-fresh
+        run: node scripts/sync-app-version.mjs --check
+
       # 移动端 app.json 的 expo.version 是 apps/mobile-rn/package.json 的**派生产物**
       # (生成器 = scripts/sync-mobile-app-json-version.mjs,根 postinstall 会跑它)。
       # 本步必须排在 `pnpm install` **之前**:装依赖时 postinstall 会把陈旧提交先自愈,

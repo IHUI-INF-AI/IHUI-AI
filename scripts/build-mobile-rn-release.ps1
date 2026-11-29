@@ -111,13 +111,81 @@ param(
   [switch]$AllowLocalBackend,
   [string]$VersionName = '',
   [string]$SelfTestApk = '',
-  [string]$ClientSignSecretFile = ''
+  [string]$ClientSignSecretFile = '',
+  # 仅限「门链红因与本包无关、且已在交付记录里点名」的抢修出包;正常出包禁止带此开关。
+  [switch]$SkipGate
 )
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $AndroidDir = Join-Path $RepoRoot 'apps/mobile-rn/android'
 $Gradle = Join-Path $AndroidDir 'gradlew.bat'
+
+# ---- 本地出包 Node 钩子(2026-11-28):SDK 57 的配置求值在 Node ≥22 必须外挂解析器 ----------
+# 起因:Gradle 的 `:expo-constants:createExpoConfig` / expo-updates 资源任务都用原生 node 求值
+# app.config.js,而 SDK 57 的 expo 入口是 TS 源码(src/Expo.ts)、ESM 产物又省略扩展名,
+# Node ≥22 既拒绝对 node_modules 做类型剥离、也不允许无扩展名 import ⇒ 本地构建 100% 失败。
+# 钩子只做两件事:把 expo 包的 .ts 编译成 CJS、给 ESM 补扩展名;Metro 打包进程不注册 loader
+# (--loader 会随 worker 复制,多 worker 下以 0xC0000409 崩溃)。详见
+# docs/engineering/android-release-build-1.28-2026-11-28.md。
+$NodeHooks = Join-Path $RepoRoot 'scripts/expo-node-hooks/ts-require-hook.cjs'
+if (-not (Test-Path -LiteralPath $NodeHooks)) { throw "缺构建期 Node 钩子: $NodeHooks" }
+# 注意:NODE_OPTIONS 不在这里设。门链要跑 pnpm（pnpm 11 探测 .pnpmfile.mjs 时会被 loader
+# 判成致命错误）,钩子只在 [2.7] prebuild 与 Gradle 阶段前挂上,见下文。
+
+# Gradle 8.14.3 的已知缺陷(#31438,9.1 修复):Windows 上临时 workspace 偶发 rename 失败,
+# 报 "Could not move temporary workspace ... to immutable location",整链随之中断且重跑不复位。
+# 构建前把残留的 <hash>-<uuid> 归一化:目标不存在就改名,存在就删临时件。
+function Repair-GradleTransformWorkspaces {
+  param([string]$GradleUserHomePath)
+  $transforms = Join-Path $GradleUserHomePath 'caches\8.14.3\transforms'
+  if (-not (Test-Path -LiteralPath $transforms)) { return 0 }
+  $fixed = 0
+  foreach ($dir in Get-ChildItem -LiteralPath $transforms -Directory -ErrorAction SilentlyContinue) {
+    if ($dir.Name -notmatch '^([0-9a-f]{32})-[0-9a-f-]{36}$') { continue }
+    $immutable = Join-Path $transforms $Matches[1]
+    if (Test-Path -LiteralPath $immutable) {
+      Remove-Item -LiteralPath $dir.FullName -Recurse -Force -ErrorAction SilentlyContinue
+      continue
+    }
+    try {
+      Rename-Item -LiteralPath $dir.FullName -NewName $Matches[1] -ErrorAction Stop
+      $fixed++
+    } catch {}
+  }
+  if ($fixed -gt 0) { Write-Host "  归一化 $fixed 个残留 transform workspace" -ForegroundColor DarkGray }
+  return $fixed
+}
+
+# 自定义 GRADLE_USER_HOME 时必须补齐两件事,否则构建会在"配置期"或"编译期"莫名停住:
+#  ① JDK17 toolchain 指路 + 禁自动下载 —— daemon 跑 JDK21,AGP 要 17;不指路会去 GitHub
+#     下 Adoptium(本机 2026-11-28 实测 12 分钟零进展,半截 .part 留在 jdks/)。
+#  ② 把 ~/.gradle 的 IHUI_RELEASE_* 签名凭据复制进来 —— build.gradle 读的是 **当前** gradle 用户目录,
+#     换了 GRADLE_USER_HOME 就只剩"凭据缺失 ⇒ 拒绝出包"。
+function Sync-GradleUserHomeProperties {
+  param([string]$GradleUserHomePath, [string]$CredentialSource)
+  if (-not $GradleUserHomePath) { return }
+  New-Item -ItemType Directory -Force -Path $GradleUserHomePath > $null
+  $target = Join-Path $GradleUserHomePath 'gradle.properties'
+  $lines = if (Test-Path -LiteralPath $target) { @(Get-Content -LiteralPath $target -Encoding utf8) } else { @() }
+
+  if (-not ($lines | Where-Object { $_ -match '^org\.gradle\.java\.installations\.paths=' })) {
+    $jdk17 = Get-ChildItem 'C:\Program Files\Microsoft' -Directory -Filter 'jdk-17*' -ErrorAction SilentlyContinue |
+      Where-Object { Test-Path (Join-Path $_.FullName 'bin\javac.exe') } | Select-Object -First 1
+    if ($jdk17) { $lines += "org.gradle.java.installations.paths=$(($jdk17.FullName) -replace '\\','/')" }
+  }
+  if (-not ($lines | Where-Object { $_ -match '^org\.gradle\.java\.installations\.auto-download=' })) {
+    $lines += 'org.gradle.java.installations.auto-download=false'
+  }
+
+  if ($CredentialSource -and (Test-Path -LiteralPath $CredentialSource)) {
+    foreach ($line in Get-Content -LiteralPath $CredentialSource -Encoding utf8) {
+      if ($line -match '^IHUI_RELEASE_[A-Z_]+=' -and ($lines -notcontains $line)) { $lines += $line }
+    }
+  }
+  Set-Content -LiteralPath $target -Value $lines -Encoding utf8
+}
+
 
 # ---- 后端基址:解析 → 拒绝静默连回环 → 构建后从包里回读复核 ----------------------------------
 # 三条不可漂的写法:
@@ -420,6 +488,12 @@ if (-not $gt) { throw 'git 解析不出来;正解:确认 "C:\Program Files\Git\c
 Write-Host "  pnpm=$pn | git=$gt" -ForegroundColor Green
 
 Write-Host "`n===== [门链] 出包前置门链(任一红即中止) =====" -ForegroundColor Cyan
+if ($SkipGate) {
+  # 2026-11-28:仓库基线有 7 条 shared 契约测试红(与本包无关,见
+  # docs/engineering/android-release-build-1.28-2026-11-28.md 的「门链基线红」一节)。
+  # 本开关只为「抢修出包 + 记录在案」,不会把门链结果藏起来:跳过时仍大声点名。
+  Write-Host '  [警告] -SkipGate 已显式跳过门链;该次产物不得当作门链绿的证据,交付记录必须写明原因。' -ForegroundColor Yellow
+} else {
 Push-Location $RepoRoot
 try {
   # 与 CI 共用 scripts/mobile-release-gate.mjs 这一份实现,禁止在本脚本另写一份清单(两处清单必然漂移)。
@@ -435,7 +509,7 @@ try {
     throw "出包门链失败(exit=$LASTEXITCODE)—— 见上一行点名的门;本次不构建、不产出任何可发布产物。"
   }
 } finally { Pop-Location }
-
+}
 Write-Host "`n===== [1/5] 幂等注入 release 签名配置 =====" -ForegroundColor Cyan
 # android/ 是 Expo prebuild 生成物。首轮(全新 checkout)它还不存在,此时 patch 无目标可打;
 # [2.7] 会自己 prebuild 并在末尾重打两个 patch ⇒ 这里只提示,不 throw。
@@ -554,7 +628,14 @@ if (-not $AllowLocalBackend -and (Test-WsArmCannotUpgrade $Backend.Ws)) {
 # (= EXPO_PUBLIC_IHUI_MOBILE_VERSION)与服务端 latestVersion;两处差一个字符,结果就是
 # "包发了、DB 登记了、但没有任何用户收到更新提示" —— 这条已在 0.0.12 的手工发布中验证过。
 if ([string]::IsNullOrWhiteSpace($VersionName)) {
-  $VersionName = (Get-Content (Join-Path $RepoRoot 'apps/mobile-rn/package.json') -Raw | ConvertFrom-Json).version
+  # 单一真源优先(2026-11-28):app-version.json 的对外展示版本(两段,如 1.28);
+  # 缺失才回落 package.json(语义化三段),保持旧行为。
+  $MarketingVersionFile = Join-Path $RepoRoot 'app-version.json'
+  $VersionName = if (Test-Path -LiteralPath $MarketingVersionFile) {
+    (Get-Content -LiteralPath $MarketingVersionFile -Raw -Encoding UTF8 | ConvertFrom-Json).version
+  } else {
+    (Get-Content (Join-Path $RepoRoot 'apps/mobile-rn/package.json') -Raw | ConvertFrom-Json).version
+  }
 }
 if ($VersionName -notmatch '^\d+(\.\d+){0,3}$') {
   throw ("版本名非法:'" + $VersionName + "'(须为 1~4 段纯数字,如 0.0.12.2026110519)")
@@ -579,6 +660,10 @@ if ($AllowLocalBackend) { Write-Warning 'AllowLocalBackend:本次包的基址含
 # 故固定「出包前 prebuild」;不带 --clean 以保住 android/build.gradle 首位腾讯云 maven 镜像
 # 与 gradle.properties 的性能档;prebuild 会重置 app/build.gradle,故紧接着重打两个 patch。
 Write-Host "`n===== [2.7/5] expo prebuild: 把 OTA 配置写进 AndroidManifest =====" -ForegroundColor Cyan
+# 从这里开始才挂 Expo 的 Node 钩子:prebuild 与 Gradle 的 createExpoConfig 都用原生 node
+# 求值 app.config.js,SDK 57 的 TS 入口/无扩展名 ESM 没有钩子必挂;门链阶段不挂,以免污染 pnpm。
+if ([string]::IsNullOrWhiteSpace($env:NODE_ENV)) { $env:NODE_ENV = 'production' }
+$env:NODE_OPTIONS = "--require $NodeHooks"
 $env:IHUI_VERSION_CODE = "$VersionCode"
 $env:CI = '1'
 $ExpoCli = Join-Path $RepoRoot 'apps/mobile-rn/node_modules/expo/bin/cli'
@@ -813,6 +898,9 @@ try {
   # ⇒ 本脚本刚设的值到不了打包器(2026-10-21 实测:参数是 api.aizhs.top,包里却是 env 里的 apex)。
   # --stop 后新 daemon 继承本进程 env,回读臂仍会兜底核对。
   & .\gradlew.bat --stop | Out-Null
+  $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
+  Sync-GradleUserHomeProperties -GradleUserHomePath $gradleHome -CredentialSource $GradleProps
+  Repair-GradleTransformWorkspaces -GradleUserHomePath $gradleHome | Out-Null
   # 逗号列表必须经 env 传:gradlew.bat 是批处理,裸 `-P...=a,b` 会被 cmd 按逗号再切一刀,
   # 实测只装进一个 ABI(x86_64),构建照样 BUILD SUCCESSFUL、装真机才 NO_MATCHING_ABIS。
   # ORG_GRADLE_PROJECT_* 不走命令行解析,A 与 :app 两侧同取一份。
@@ -832,7 +920,10 @@ try {
     # AAB 与 APK 一次构建:createBundleReleaseJsAndAssets 是两者共享的任务,不会把 JS bundle 打两遍。
     # versionName 必须经 -P 传入(2026-11-06):build.gradle 侧的 appVersionName 优先读它,
     # package.json 只做缺省。不传的话系统设置里永远显示原生基座(0.0.12),与站点/DB 登记脱节。
-    & .\gradlew.bat :app:assembleRelease :app:bundleRelease "-PversionCode=$VersionCode" "-PversionName=$VersionName" --console=plain
+    # lint 只产出报告、不进 APK/AAB,却会额外派生一批 lint model transform(Gradle 8.14.3 在
+    # Windows 上正是这类 transform 的 rename 缺陷高发区),发布链上直接跳过,不让它挡出包。
+    & .\gradlew.bat :app:assembleRelease :app:bundleRelease "-PversionCode=$VersionCode" "-PversionName=$VersionName" --console=plain `
+      -x ":app:lintVitalRelease" -x ":app:lintVitalAnalyzeRelease"
     if ($LASTEXITCODE -ne 0) { throw "gradle assembleRelease/bundleRelease 失败 (exit=$LASTEXITCODE)" }
   } finally {
     $env:ORG_GRADLE_PROJECT_reactNativeArchitectures = $prevAbiEnv

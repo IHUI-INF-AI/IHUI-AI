@@ -453,7 +453,7 @@ export default function AccountProxyPage() {
                   {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-size-caption text-muted-foreground">
                 支持 http(s):// 与
                 socks5://。保存后立即用于该账号的转发、换票与巡检，其他账号不受影响。
               </p>

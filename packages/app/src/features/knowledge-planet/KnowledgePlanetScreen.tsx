@@ -16,7 +16,7 @@ import { Globe, Newspaper, Users } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
 export type { KnowledgePlanetScreenProps }
 
@@ -128,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     flex: { flex: 1 } as ViewStyle,
@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     itemTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
     itemSummary: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     planetName: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
     planetDesc: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,

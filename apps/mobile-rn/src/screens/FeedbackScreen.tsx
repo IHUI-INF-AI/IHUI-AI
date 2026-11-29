@@ -14,7 +14,7 @@
  *   未知字段被 fastify 忽略,不报错);后端 feedbacks 表加 file_path 字段后即可持久化。
  */
 import { t as tStatic } from '../i18n'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as ImagePicker from '@/platform/image-picker'
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   },
   historyBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.deep,
   },
 })

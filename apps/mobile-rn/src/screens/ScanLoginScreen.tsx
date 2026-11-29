@@ -11,7 +11,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { parseQrLoginTicket } from '@ihui/shared'
 import { confirmQrLogin } from '@ihui/api-client'
-import { rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   safeTitle: {
     color: tokens.text.primary,
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',
   },
   safeHint: {
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   },
   ctaButtonText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   cancelText: {
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   titleWhite: {
     color: CAMERA_TEXT,
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     textShadowColor: rnCssLight.black75,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     color: CAMERA_TEXT,
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

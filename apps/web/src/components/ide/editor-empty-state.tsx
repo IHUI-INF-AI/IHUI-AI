@@ -224,7 +224,7 @@ export function EditorEmptyState() {
                       {s.keys.map((k, i) => (
                         <React.Fragment key={i}>
                           {i > 0 && <span className="text-muted-foreground/50">+</span>}
-                          <kbd className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                          <kbd className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground">
                             {k}
                           </kbd>
                         </React.Fragment>

@@ -239,7 +239,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
               {t('connectionFailed')}
               {connectionError && (
                 <Tooltip content={connectionError}>
-                  <span className="ml-1 text-[10px] text-muted-foreground/60">
+                  <span className="ml-1 text-size-badge text-muted-foreground/60">
                     ({connectionError.slice(0, 30)})
                   </span>
                 </Tooltip>
@@ -251,7 +251,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                   setConnectionError(null)
                   setRetryKey((k) => k + 1)
                 }}
-                className="ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-primary hover:bg-accent/40"
+                className="ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
               >
                 <RotateCw className="h-2.5 w-2.5" aria-hidden /> {t('retry')}
               </button>
@@ -288,12 +288,12 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
               <AlertTriangle className="mx-auto mb-2 h-5 w-5" aria-hidden />
               <p>{t('sseConnectionFailed')}</p>
               {connectionError && (
-                <p className="mt-1 text-[10px] text-muted-foreground/60">{connectionError}</p>
+                <p className="mt-1 text-size-badge text-muted-foreground/60">{connectionError}</p>
               )}
               <button
                 type="button"
                 onClick={() => setRetryKey((k) => k + 1)}
-                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-accent/40"
+                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-size-caption hover:bg-accent/40"
               >
                 <RotateCw className="h-3 w-3" aria-hidden /> {t('retry')}
               </button>

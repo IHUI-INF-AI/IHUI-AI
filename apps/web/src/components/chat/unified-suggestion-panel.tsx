@@ -245,27 +245,27 @@ export function UnifiedSuggestionPanel({
             >
               <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
                 <Icon className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-                <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+                <span className="text-size-badge font-medium uppercase tracking-wider text-muted-foreground/70">
                   {t(sourceLabelKey(section.source))}
                 </span>
                 {section.status === 'loading' && (
                   <>
                     <Loader2 className="h-3 w-3 animate-spin text-muted-foreground/60" />
-                    <span className="text-[10px] text-muted-foreground/60">
+                    <span className="text-size-badge text-muted-foreground/60">
                       {t('loadingLabel')}
                     </span>
                   </>
                 )}
                 {section.status === 'failed' && (
                   <span className="ml-auto flex items-center gap-1.5">
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-size-badge text-muted-foreground">
                       {t('sourceFailedTag')}
                     </span>
                     {onRetry && (
                       <button
                         type="button"
                         onClick={() => onRetry(section.source)}
-                        className="rounded-md px-1 py-0.5 text-[10px] text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                       >
                         <span>{t('retryLabel')}</span>
                       </button>
@@ -305,7 +305,7 @@ export function UnifiedSuggestionPanel({
                         {item.label}
                       </span>
                       {item.detail && (
-                        <span className="truncate font-mono text-[10px] leading-snug text-muted-foreground">
+                        <span className="truncate font-mono text-size-badge leading-snug text-muted-foreground">
                           {item.detail}
                         </span>
                       )}
@@ -313,7 +313,7 @@ export function UnifiedSuggestionPanel({
                     {/* 逐源来源标注(封闭词表六档,渲染为可见文本徽章) */}
                     <span
                       data-testid={`unified-suggestion-provenance-${prov}`}
-                      className="mt-0.5 shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground"
+                      className="mt-0.5 shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge leading-none text-muted-foreground"
                     >
                       {t(provenanceLabelKey(prov))}
                     </span>
@@ -325,23 +325,23 @@ export function UnifiedSuggestionPanel({
         })}
       </div>
       {/* 底部:键盘提示行 + 引用计数 + 「引用标签不新增执行授权」安全声明(可见文本,非 aria-only)。 */}
-      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-[10px] text-muted-foreground">
+      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-[9px] leading-none">
+          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
             ↑↓
           </kbd>
           {t('hintSelect')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-[9px] leading-none">
+          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
             Enter
           </kbd>
           {t('hintConfirm')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-[9px] leading-none">
+          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
             ESC
           </kbd>
           {t('hintClose')}
@@ -352,7 +352,7 @@ export function UnifiedSuggestionPanel({
       </div>
       <p
         data-testid="unified-suggestion-authorization-notice"
-        className="bg-muted/20 px-3 pb-2 text-[10px] leading-snug text-muted-foreground"
+        className="bg-muted/20 px-3 pb-2 text-size-badge leading-snug text-muted-foreground"
       >
         {t('authorizationNotice')}
       </p>
@@ -403,12 +403,12 @@ export function UnifiedPasteReferencePreview({
         className="rounded-md border border-border bg-muted/40 px-3 py-2"
       >
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-medium text-muted-foreground">
+          <span className="text-size-badge font-medium text-muted-foreground">
             {t('pastePreviewTitle')}
           </span>
           <span
             data-testid="unified-paste-editor-mock-badge"
-            className="rounded bg-muted px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground"
+            className="rounded bg-muted px-1.5 py-0.5 text-size-badge leading-none text-muted-foreground"
           >
             {tc('referencePreview.available')}
           </span>
@@ -428,7 +428,7 @@ export function UnifiedPasteReferencePreview({
               key={p.raw}
               data-testid={`unified-paste-ref-${p.recognized ? 'valid' : 'unknown'}`}
               className={cn(
-                'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] leading-none',
+                'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-size-badge leading-none',
                 p.recognized ? 'bg-success/10 text-success-text' : 'bg-muted text-muted-foreground',
               )}
             >
@@ -450,12 +450,12 @@ export function UnifiedPasteReferencePreview({
         />
         {/* 「原始输入正文」分区:固定回显未编辑的粘贴原文,与草稿编辑态对照 */}
         <div className="mt-1 flex min-w-0 items-center gap-2">
-          <span className="shrink-0 text-[10px] text-muted-foreground">
+          <span className="shrink-0 text-size-badge text-muted-foreground">
             {tc('referencePreview.source')}
           </span>
           <span
             data-testid="unified-paste-editor-source"
-            className="min-w-0 flex-1 truncate font-mono text-[10px] text-muted-foreground/70"
+            className="min-w-0 flex-1 truncate font-mono text-size-badge text-muted-foreground/70"
           >
             {previews.map((p) => p.raw).join('\n')}
           </span>
@@ -469,7 +469,7 @@ export function UnifiedPasteReferencePreview({
                 prev ? `${prev} ${SAMPLE_CAPABILITY_TOKEN}` : SAMPLE_CAPABILITY_TOKEN,
               )
             }
-            className="rounded-md border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="rounded-md border border-border px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             {tc('referencePreview.select')}
           </button>
@@ -477,7 +477,7 @@ export function UnifiedPasteReferencePreview({
             type="button"
             data-testid="unified-paste-editor-clear"
             onClick={() => setDraft('')}
-            className="rounded-md border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="rounded-md border border-border px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             {tc('referencePreview.clear')}
           </button>
@@ -490,7 +490,7 @@ export function UnifiedPasteReferencePreview({
               onSend(draft.trim())
               onDismiss()
             }}
-            className="ml-auto rounded-md bg-cta px-2 py-0.5 text-[10px] text-cta-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             {tc('referencePreview.send')}
           </button>
@@ -499,7 +499,7 @@ export function UnifiedPasteReferencePreview({
             声明复用 D68 既有 authorizationNotice 键,可见文本渲染,不另立第二套键。 */}
         <p
           data-testid="unified-paste-editor-authorization"
-          className="mt-1 text-[10px] leading-snug text-muted-foreground/70"
+          className="mt-1 text-size-badge leading-snug text-muted-foreground/70"
         >
           {t('authorizationNotice')}
         </p>
@@ -512,7 +512,7 @@ export function UnifiedPasteReferencePreview({
       // E 节(2026-09-30 深度对齐二轮):限高 4.5rem 滚动,粘贴预览再多也不顶高输入区
       className="flex max-h-[4.5rem] flex-wrap items-center gap-1.5 overflow-y-auto rounded-md bg-muted/40 px-3 py-1.5"
     >
-      <span className="text-[10px] font-medium text-muted-foreground">
+      <span className="text-size-badge font-medium text-muted-foreground">
         {t('pastePreviewTitle')}
       </span>
       {previews.map((p) => (
@@ -520,7 +520,7 @@ export function UnifiedPasteReferencePreview({
           key={p.raw}
           data-testid={`unified-paste-ref-${p.recognized ? 'valid' : 'unknown'}`}
           className={cn(
-            'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] leading-none',
+            'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-size-badge leading-none',
             p.recognized ? 'bg-success/10 text-success-text' : 'bg-muted text-muted-foreground',
           )}
         >

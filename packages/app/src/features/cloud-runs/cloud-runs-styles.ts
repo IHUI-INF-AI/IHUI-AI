@@ -9,7 +9,7 @@
  * running 走品牌主色(与 web `bg-primary` 同档)⇒ 本域不自立第二份色表。
  * 圆角一律取 `rnRadius.*` 角色档(§4 圆角单源),不写 px 字面量。
  */
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -23,7 +23,7 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     headerActions: {
       marginLeft: 'auto',
       flexDirection: 'row',
@@ -55,13 +55,13 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
     cardTitle: {
       flexShrink: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     cardMeta: { fontSize: rnType.label.size, color: tk.text.medium },
     statusRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     statusDot: { width: 8, height: 8, borderRadius: rnRadius.xs },
-    statusText: { fontSize: rnType.label.size, fontWeight: '600' },
+    statusText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
 
     detailLabel: { width: 96, fontSize: rnType.label.size, color: tk.text.medium },
     detailValue: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.primary },

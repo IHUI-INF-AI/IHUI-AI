@@ -25,7 +25,7 @@
 import { useMemo } from 'react'
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import type { TFunction } from '@ihui/types'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens, type AppThemeMode } from '../../theme/tokens'
 
 /** 连接器授权卡五态(穷尽,组件内不得有 default 分支)—— 与 web 端 CONNECTOR_AUTH_STATES 逐字同 */
@@ -208,17 +208,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.label.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     connectedLabel: {
       fontSize: rnType.label.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.success.deep,
     },
     mutedLabel: {
       fontSize: rnType.label.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.medium,
     },
     smallMutedLabel: {

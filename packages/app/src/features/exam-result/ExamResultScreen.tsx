@@ -7,7 +7,7 @@ import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -126,7 +126,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     scoreCard: {
@@ -138,17 +138,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     scoreCardPassed: { borderColor: tk.brandAccent.deep, backgroundColor: tk.success.light },
     scoreCardFailed: { borderColor: 'transparent' },
-    scoreText: { fontSize: rnType.displayLg.size, fontWeight: '700', color: tk.text.primary },
+    scoreText: { fontSize: rnType.displayLg.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     passedText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
     failedText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
     rankText: {

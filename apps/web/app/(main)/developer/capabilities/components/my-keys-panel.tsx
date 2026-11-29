@@ -109,7 +109,7 @@ export function MyKeysPanel(): React.JSX.Element {
                         <span className="truncate">{apiKey.name}</span>
                         <span
                           className={cn(
-                            'rounded px-1.5 py-0.5 text-[10px] leading-none font-medium',
+                            'rounded px-1.5 py-0.5 text-size-badge leading-none font-medium',
                             apiKey.status === 'active'
                               ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                               : 'bg-muted text-muted-foreground',
@@ -118,7 +118,7 @@ export function MyKeysPanel(): React.JSX.Element {
                           {apiKey.status === 'active' ? t('keyActive') : t('keyRevoked')}
                         </span>
                         {blocked > 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-rose-700 dark:text-rose-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-rose-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-none text-rose-700 dark:text-rose-300">
                             <span>{t('blockedScopeLabel')}</span>
                             <CountBadge
                               count={blocked}
@@ -127,10 +127,10 @@ export function MyKeysPanel(): React.JSX.Element {
                           </span>
                         ) : null}
                       </p>
-                      <code className="block truncate font-mono text-[11px] text-muted-foreground">
+                      <code className="block truncate font-mono text-size-caption text-muted-foreground">
                         {apiKey.key}
                       </code>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-size-caption text-muted-foreground">
                         {apiKey.expiresAt
                           ? t('keyExpires', { date: formatExpiry(apiKey.expiresAt, locale) })
                           : t('keyNoExpiry')}
@@ -146,7 +146,7 @@ export function MyKeysPanel(): React.JSX.Element {
                     </Button>
                   </div>
 
-                  <p className="mt-2 text-[11px] text-muted-foreground">
+                  <p className="mt-2 text-size-caption text-muted-foreground">
                     {t('grantedScopes', { total: apiKey.permissions.length })}
                   </p>
                   {apiKey.permissions.length > 0 ? (

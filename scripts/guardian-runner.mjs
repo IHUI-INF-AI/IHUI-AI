@@ -53,6 +53,14 @@ import { rootGuardDeclarationPairing } from './lib/root-guard-declaration-pairin
 
 // === 检查配置(按 mode 分组;项数与分级见 `--help`,勿在此写死数字——写死必然过期) ===
 
+/*
+2026-11-27 门号迁移留痕: 329/329p 全量 Web↔小程序路由契约门 → 330/330p;
+以下三行为迁移前逐字原行,保留以证明不是静默删除:
+  // 329:全量 Web↔小程序路由契约。射程 = 三端路由清单 + 承载台账 + 契约产物。
+  // 329p:全量 Web↔小程序路由契约（push 面同样拦截，防止绕过 pre-commit 直推；主 checks 用 329）。
+    id: '329p',
+*/
+
 const checks = [
   // --- blocking(项数见 --help) ---
   {
@@ -6831,6 +6839,90 @@ const checks = [
 
   // --- info (1 项) ---
   {
+    id: '330',
+    label: '🧭 全量 Web↔小程序路由契约门(932 路由逐条 carrier;漂移/未知即红)',
+    script: 'check-cross-end-route-contract.mjs',
+    args: ['--check'],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/app/',
+      'apps/web/src/lib/ui-routes.generated.ts',
+      'apps/mobile-rn/src/navigation/',
+      'apps/mobile-rn/src/constants/ui-routes.generated.ts',
+      'apps/miniapp-taro/src/app.config.ts',
+      'apps/miniapp-taro/src/constants/ui-routes.generated.ts',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'scripts/data/cross-end-screen-registry.json',
+      'scripts/data/web-mp-route-carrier-ledger.jsonl',
+      'scripts/data/web-mp-route-carrier-legal.jsonl',
+      'scripts/data/cross-end-route-contract.jsonl',
+      'scripts/data/cross-end-route-contract-summary.json',
+      'scripts/check-cross-end-route-contract.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT',
+    onFailHint: [
+      '  💡 红 = 三端路由/共享屏/承载台账变更后契约未重落，或有路由变成未知 carrier。',
+      '     改法:node scripts/check-cross-end-route-contract.mjs --worktree --write && 复核 git diff',
+      '     应急放行:HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1 git commit ...(不推荐;跳过会留痕)',
+    ].join('\n'),
+  },
+  // 331:控件高度唯一 token。射程 = 共享屏 / RN 壳 / ui-native 的单行控件 style 块。
+  {
+    id: '331',
+    label: '📏 控件高度唯一 token 门(按钮/输入/chip 裸数值即红)',
+    script: 'check-control-height-tokens.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/app/src/',
+      'apps/mobile-rn/src/',
+      'packages/ui-native/src/',
+      'packages/design-tokens/src/control-height.ts',
+      'scripts/check-control-height-tokens.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_CONTROL_HEIGHT',
+    onFailHint: [
+      '  💡 红 = 单行控件的 style 块里又写了 height/minHeight 裸数值（50/48/46…）。',
+      '     改法：height: rnControlHeight.<mini|compact|regular|medium|touch>，见 packages/design-tokens/src/control-height.ts',
+      '     多行输入/富文本/取色盘/开关轨道/图片按钮按 key 显式豁免，不要一刀切。',
+      '     应急放行：HUSKY_SKIP_CONTROL_HEIGHT=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
+  // 332:字体排版唯一 token。射程 = 共享屏 / RN 壳 / ui-native / 共享 UI spec / 小程序 / Web / ui-react / 扩展端。
+  {
+    id: '332',
+    label: '🔤 字体排版唯一 token 门(字号/字重/字族/字形裸值即红)',
+    script: 'check-typography-tokens.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/app/src/',
+      'apps/mobile-rn/src/',
+      'packages/ui-native/src/',
+      'packages/shared/src/',
+      'apps/miniapp-taro/src/',
+      'packages/design-tokens/src/typography.ts',
+      'scripts/check-typography-tokens.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_TYPOGRAPHY',
+    onFailHint: [
+      '  💡 红 = 字号/字重/字族/字形又写了字面量，或 `const *_FONT* = 数字` 的第二份真相。',
+      '     改法：fontSize 用 rnType/taroType.<档>.size，字重用 FONT_WEIGHTS.<档>，',
+      '     字族用 RN_FONT_FAMILIES.<sans|mono|monoIos>，字形用 FONT_STYLES.<normal|italic>。',
+      '     图标/emoji/头像首字母等字形盒按 style key 或 @font-glyph 显式豁免，不算文字号阶。',
+      '     应急放行：HUSKY_SKIP_TYPOGRAPHY=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
+
+]
+
+// === push 门检查集(2026-08-31 新增) ===
+// .husky/pre-push 直跑 `pnpm typecheck:full`,多会话并行时被其他会话非暂存损坏文件误伤
+// (上千个 TS1005 全部来自非暂存文件,却输出"❌ 全量 typecheck 失败,推送已阻止")。
+// 新增 scripts/check-typecheck.mjs 包装做 staged-scope 降级判定(全部报错文件均不在
+// 暂存区 → 降级为警告放行),经 --push-gate 显式启用;hook 本体不在改动允许范围内。
+const pushGateChecks = [
+  {
     id: '23',
     label: '📋 staged 文件清单(info)',
     script: 'check-staged-files.mjs',
@@ -8268,14 +8360,6 @@ const checks = [
       '',
     ].join('\n'),
   },
-]
-
-// === push 门检查集(2026-08-31 新增) ===
-// .husky/pre-push 直跑 `pnpm typecheck:full`,多会话并行时被其他会话非暂存损坏文件误伤
-// (上千个 TS1005 全部来自非暂存文件,却输出"❌ 全量 typecheck 失败,推送已阻止")。
-// 新增 scripts/check-typecheck.mjs 包装做 staged-scope 降级判定(全部报错文件均不在
-// 暂存区 → 降级为警告放行),经 --push-gate 显式启用;hook 本体不在改动允许范围内。
-const pushGateChecks = [
   {
     id: 'T1',
     label: '🔍 push 门全量 typecheck(staged-scope 降级)',
@@ -8450,6 +8534,84 @@ const pushGateChecks = [
       '     应急放行:HUSKY_SKIP_WEB_MP_ROUTE_CARRIERS=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
+  // 2026-11-20:push 面已按推送改动面(PUSH_SCOPE_FILES)消费 stagedTriggers ⇒ 下面这些
+  // 收窄档各自声明触发面;未声明的(T1/47p/IG/193)仍恒跑。声明缺失 = 恒跑,不是恒跳。
+  {
+    id: '330p',
+    label: '🧭 全量 Web↔小程序路由契约门(932 路由逐条 carrier;漂移/未知即红)',
+    script: 'check-cross-end-route-contract.mjs',
+    args: ['--check'],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/app/',
+      'apps/web/src/lib/ui-routes.generated.ts',
+      'apps/mobile-rn/src/navigation/',
+      'apps/mobile-rn/src/constants/ui-routes.generated.ts',
+      'apps/miniapp-taro/src/app.config.ts',
+      'apps/miniapp-taro/src/constants/ui-routes.generated.ts',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'scripts/data/cross-end-screen-registry.json',
+      'scripts/data/web-mp-route-carrier-ledger.jsonl',
+      'scripts/data/web-mp-route-carrier-legal.jsonl',
+      'scripts/data/cross-end-route-contract.jsonl',
+      'scripts/data/cross-end-route-contract-summary.json',
+      'scripts/check-cross-end-route-contract.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT',
+    onFailHint: [
+      '  💡 红 = 三端路由/共享屏/承载台账变更后契约未重落，或有路由变成未知 carrier。',
+      '     改法:node scripts/check-cross-end-route-contract.mjs --worktree --write && 复核 git diff',
+      '     应急放行:HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1 git commit ...(不推荐;跳过会留痕)',
+    ].join('\n'),
+  },
+  // 331p:控件高度唯一 token（push 面同样拦截，防止绕过 pre-commit 直推；主 checks 用 331）。
+  {
+    id: '331p',
+    label: '📏 控件高度唯一 token 门(按钮/输入/chip 裸数值即红)',
+    script: 'check-control-height-tokens.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/app/src/',
+      'apps/mobile-rn/src/',
+      'packages/ui-native/src/',
+      'packages/design-tokens/src/control-height.ts',
+      'scripts/check-control-height-tokens.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_CONTROL_HEIGHT',
+    onFailHint: [
+      '  💡 红 = 单行控件的 style 块里又写了 height/minHeight 裸数值（50/48/46…）。',
+      '     改法：height: rnControlHeight.<mini|compact|regular|medium|touch>，见 packages/design-tokens/src/control-height.ts',
+      '     多行输入/富文本/取色盘/开关轨道/图片按钮按 key 显式豁免，不要一刀切。',
+      '     应急放行：HUSKY_SKIP_CONTROL_HEIGHT=1 git push ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
+  // 332p:字体排版唯一 token（push 面同样拦截，防止绕过 pre-commit 直推；主 checks 用 332）。
+  {
+    id: '332p',
+    label: '🔤 字体排版唯一 token 门(字号/字重/字族/字形裸值即红)',
+    script: 'check-typography-tokens.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/app/src/',
+      'apps/mobile-rn/src/',
+      'packages/ui-native/src/',
+      'packages/shared/src/',
+      'apps/miniapp-taro/src/',
+      'packages/design-tokens/src/typography.ts',
+      'scripts/check-typography-tokens.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_TYPOGRAPHY',
+    onFailHint: [
+      '  💡 红 = 字号/字重/字族/字形又写了字面量，或 `const *_FONT* = 数字` 的第二份真相。',
+      '     改法：fontSize 用 rnType/taroType.<档>.size，字重用 FONT_WEIGHTS.<档>，',
+      '     字族用 RN_FONT_FAMILIES.<sans|mono|monoIos>，字形用 FONT_STYLES.<normal|italic>。',
+      '     图标/emoji/头像首字母等字形盒按 style key 或 @font-glyph 显式豁免，不算文字号阶。',
+      '     应急放行：HUSKY_SKIP_TYPOGRAPHY=1 git push ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
+
   // 2026-11-20:push 面已按推送改动面(PUSH_SCOPE_FILES)消费 stagedTriggers ⇒ 下面这些
   // 收窄档各自声明触发面;未声明的(T1/47p/IG/193)仍恒跑。声明缺失 = 恒跑,不是恒跳。
   {

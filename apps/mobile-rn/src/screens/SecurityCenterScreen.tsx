@@ -37,7 +37,7 @@ import {
   type TwoFactorSetup,
   type TwoFactorStatus,
 } from '@ihui/api-client'
-import { rnLightTokens, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnLightTokens, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -557,7 +557,7 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     loading: { paddingVertical: rnSpacing.lg },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
     scoreRow: {
@@ -566,9 +566,9 @@ function makeStyles() {
       gap: rnSpacing.xs,
       marginTop: rnSpacing.xs,
     },
-    scoreValue: { fontSize: rnType.displayLg.size, fontWeight: '700' },
+    scoreValue: { fontSize: rnType.displayLg.size, fontWeight: FONT_WEIGHTS.bold },
     scoreMax: { fontSize: rnType.body.size, color: tokens.text.medium },
-    scoreLevel: { marginLeft: rnSpacing.sm, fontSize: rnType.body.size, fontWeight: '600' },
+    scoreLevel: { marginLeft: rnSpacing.sm, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     track: {
       height: 6,
       borderRadius: rnRadius.xs,
@@ -577,9 +577,9 @@ function makeStyles() {
       marginTop: rnSpacing['xs-loose'],
     },
     trackFill: { height: '100%', borderRadius: rnRadius.xs },
-    statusOn: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.success.deepText },
+    statusOn: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.success.deepText },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -589,7 +589,7 @@ function makeStyles() {
       backgroundColor: tokens.surface.bg,
     },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',
@@ -599,7 +599,7 @@ function makeStyles() {
     buttonDisabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     dangerButton: {
@@ -609,7 +609,7 @@ function makeStyles() {
     },
     dangerButtonText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.danger.deepText,
     },
     // QR 码必须恒定亮底(跟随暗色主题会让多数扫码器识别失败),故取亮色板的书面白,不走当前主题。
@@ -619,7 +619,7 @@ function makeStyles() {
       backgroundColor: rnLightTokens.surface.light,
     },
     secret: {
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.bodySm.size,
       color: tokens.text.primary,
       paddingVertical: rnSpacing.xs,
@@ -631,10 +631,10 @@ function makeStyles() {
       backgroundColor: tokens.surface.bg,
       gap: rnSpacing['xs-loose'],
     },
-    backupTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+    backupTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     backupGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     backupCode: {
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.bodySm.size,
       color: tokens.text.primary,
       width: '45%',
@@ -649,7 +649,7 @@ function makeStyles() {
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     rowPrimary: { fontSize: rnType.body.size, color: tokens.text.primary },
     rowSecondary: { fontSize: rnType.label.size, color: tokens.text.medium },
-    revoke: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.danger.deepText },
+    revoke: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
     linkRow: {
       flexDirection: 'row',
       alignItems: 'center',

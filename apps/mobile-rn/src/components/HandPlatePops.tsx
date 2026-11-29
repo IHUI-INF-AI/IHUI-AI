@@ -49,7 +49,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 export interface HandPlatePaymentMethod {
@@ -110,7 +110,7 @@ const HANDLE_HEIGHT = 4
 const HANDLE_AREA_PADDING_V = 12
 const HEADER_PADDING_H = rnSpacing.xl
 const HEADER_PADDING_V = 8
-const TITLE_FONT_SIZE = 16
+const TITLE_FONT_SIZE = rnType.title.size
 const TITLE_SPACER_WIDTH = 24 // 标题左右各放一个等宽占位,保证居中
 const CONTENT_PADDING_H = rnSpacing.xl
 const CONTENT_PADDING_B = 16
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     textAlign: 'center',
   } as TextStyle,
@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
   purchaseName: {
     fontSize: rnType.title.size,
     lineHeight: rnType.strong.lineHeight,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     textAlign: 'center',
   } as TextStyle,
@@ -507,13 +507,13 @@ const styles = StyleSheet.create({
   purchaseSymbol: {
     fontSize: rnType.title.size,
     lineHeight: rnType.title.lineHeight,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.success.deepText,
   } as TextStyle,
   purchasePrice: {
     fontSize: rnType.heading.size,
     lineHeight: rnType.heading.lineHeight,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.success.deepText,
   } as TextStyle,
   purchaseOriginal: {
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.strong.lineHeight,
     color: tokens.brandAccent.deep,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   purchasePayment: {
     gap: rnSpacing['xs-loose'],
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   purchasePaymentIconText: {
     fontSize: rnType.label.size,
     color: tokens.surface.light,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,
   purchasePaymentName: {
     flex: 1,
@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: 13,
     color: tokens.surface.light,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,
   purchaseAgreementTextWrap: {
     flexShrink: 1,
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   purchasePayBtn: {
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
@@ -641,7 +641,7 @@ const styles = StyleSheet.create({
   purchasePayBtnText: {
     fontSize: rnType.title.size,
     lineHeight: rnType.body.lineHeight,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,
 })

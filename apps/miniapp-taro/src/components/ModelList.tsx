@@ -6,7 +6,7 @@ import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react'
 import Taro from '@tarojs/taro'
 import { useI18n, useTt, type TtFn } from '@/i18n'
 import { View, Text } from '@tarojs/components'
-import { cn, rnRadius, TARO_RPX_PER_PX, taroSpacing, taroType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, cn, rnRadius, TARO_RPX_PER_PX, taroSpacing, taroType } from '@ihui/design-tokens'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_FONT_PX,
@@ -299,7 +299,7 @@ export default function ModelList({
         {/* 分类标题(对齐原项目 .title,display:none 在原项目但保留为视觉锚点)*/}
         {currentType && TYPE_LABELS(tt)[currentType] ? (
           <View style={{ padding: '0 15rpx', height: rpx(40), display: 'none' }}>
-            <Text style={{ fontSize: toUnit(MODEL_LIST_SECTION_HEADER_FONT_PX), fontWeight: 600 }}>
+            <Text style={{ fontSize: toUnit(MODEL_LIST_SECTION_HEADER_FONT_PX), fontWeight: FONT_WEIGHTS.semibold }}>
               {TYPE_LABELS(tt)[currentType]}
             </Text>
           </View>
@@ -329,7 +329,7 @@ export default function ModelList({
                 style={{
                   fontSize: toUnit(MODEL_LIST_NAME_FONT_PX),
                   color: 'var(--color-foreground)',
-                  fontWeight: agentActive ? 'bold' : 'normal',
+                  fontWeight: agentActive ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
                 }}
               >
                 {tt('ModelList.text1', 'Agent模式')}
@@ -431,7 +431,7 @@ export default function ModelList({
                   style={{
                     fontSize: toUnit(MODEL_LIST_NAME_FONT_PX),
                     color: 'var(--color-foreground)',
-                    fontWeight: selected ? 'bold' : 'normal',
+                    fontWeight: selected ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
                   }}
                 >
                   {model.name}
@@ -458,7 +458,7 @@ export default function ModelList({
                     <Text
                       style={{
                         fontSize: toUnit(MODEL_LIST_BADGE_FONT_PX),
-                        fontWeight: '700',
+                        fontWeight: FONT_WEIGHTS.bold,
                         color: 'var(--color-warning-foreground)',
                       }}
                     >
@@ -641,7 +641,7 @@ export default function ModelList({
                           style={{
                             fontSize: toUnit(MODEL_LIST_NAME_FONT_PX),
                             color: 'var(--color-foreground)',
-                            fontWeight: selected ? 'bold' : 'normal',
+                            fontWeight: selected ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
                           }}
                         >
                           {model.name}

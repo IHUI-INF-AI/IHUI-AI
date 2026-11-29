@@ -92,8 +92,9 @@ export function HomeComparison() {
     <section className="relative space-y-6">
       {/* 编辑式章节标题 */}
       <RevealOnView as="div" className="relative space-y-1.5 text-center">
+        {/* 装饰序号,走 --glyph-decor-sm|lg,非正文 */}
         <div
-          className="font-edix pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none text-[120px] font-bold leading-none tracking-tighter text-foreground animate-mag-section-breathe min-[640px]:text-[160px]"
+          className="font-edix pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none text-[length:var(--glyph-decor-sm)] font-bold leading-none tracking-tighter text-foreground animate-mag-section-breathe min-[640px]:text-[length:var(--glyph-decor-lg)]"
           aria-hidden="true"
         >
           05
@@ -113,27 +114,27 @@ export function HomeComparison() {
             <thead className="bg-muted/50">
               <tr>
                 <th className="px-3 py-3 font-semibold min-[640px]:px-4 min-[640px]:py-3.5">
-                  <span className="font-edix text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                     {t('colFeature')}
                   </span>
                 </th>
                 <th className="bg-primary/8 px-3 py-3 font-semibold text-primary min-[640px]:px-4 min-[640px]:py-3.5">
-                  <span className="font-edix text-[10px] uppercase tracking-[0.15em]">
+                  <span className="font-edix text-size-badge uppercase tracking-[0.15em]">
                     {t('colUs')}
                   </span>
                 </th>
                 <th className="px-3 py-3 font-semibold min-[640px]:px-4 min-[640px]:py-3.5">
-                  <span className="font-edix text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                     {t('colClaude')}
                   </span>
                 </th>
                 <th className="px-3 py-3 font-semibold min-[640px]:px-4 min-[640px]:py-3.5">
-                  <span className="font-edix text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                     {t('colCursor')}
                   </span>
                 </th>
                 <th className="px-3 py-3 font-semibold min-[640px]:px-4 min-[640px]:py-3.5">
-                  <span className="font-edix text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                     {t('colChatgpt')}
                   </span>
                 </th>
@@ -160,7 +161,7 @@ export function HomeComparison() {
                         className="absolute left-0 top-1/2 h-0 w-0.5 -translate-y-1/2 bg-primary transition-all duration-300 group-hover/row:h-3/4"
                         aria-hidden="true"
                       />
-                      <span className="font-edix mr-1.5 text-[10px] text-muted-foreground/40">
+                      <span className="font-edix mr-1.5 text-size-badge text-muted-foreground/40">
                         {String(n).padStart(2, '0')}
                       </span>
                       {feature}

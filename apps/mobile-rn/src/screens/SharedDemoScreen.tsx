@@ -29,7 +29,7 @@ import { useTheme } from '../context/ThemeContext'
 import { rpx } from '../utils/rpx'
 import { APP_VERSION } from '../lib/config'
 
-import { rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
 
 type Tab = 'about' | 'profile' | 'settings' | 'cards'
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   tabActive: { backgroundColor: tokens.brand.cta },
-  tabText: { fontSize: rnType.bodySm.size, fontWeight: '500', color: tokens.text.medium },
+  tabText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.medium },
   statusText: {
     padding: rpx(24),
     fontSize: rnType.bodySm.size,
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   cardsContent: { padding: rpx(32), gap: rpx(16) },
   sectionTitle: {
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     marginTop: rpx(24),
     marginBottom: rpx(8),

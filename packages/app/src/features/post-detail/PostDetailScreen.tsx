@@ -40,7 +40,7 @@ function actionIcon(id: PostActionId) {
 }
 import type { PostDetailScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -214,7 +214,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     metaRow: {
@@ -224,7 +224,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       marginBottom: rnSpacing.md,
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: '500' },
+    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.medium },
     circle: {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,

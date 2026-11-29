@@ -293,15 +293,17 @@ export function AiWritingAssistant({
               <CollapsibleContent>
                 <div className="space-y-1.5 rounded-b-md bg-muted/20 px-2.5 py-2">
                   {state.error ? (
-                    <p className="text-[11px] text-rose-600 dark:text-rose-400">{state.error}</p>
+                    <p className="text-size-caption text-rose-600 dark:text-rose-400">
+                      {state.error}
+                    </p>
                   ) : state.loading && !hasResult ? (
-                    <p className="text-[11px] text-muted-foreground">{t('ai.thinking')}</p>
+                    <p className="text-size-caption text-muted-foreground">{t('ai.thinking')}</p>
                   ) : (
                     <>
                       {isStream ? (
                         <pre
                           className={cn(
-                            'max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 p-2 text-[11px] leading-relaxed',
+                            'max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 p-2 text-size-caption leading-relaxed',
                           )}
                         >
                           {state.result || t('ai.thinking')}
@@ -318,7 +320,7 @@ export function AiWritingAssistant({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 px-2 text-[10px]"
+                                className="h-6 px-2 text-size-badge"
                                 onClick={() => onApplyTitle(title)}
                               >
                                 {t('ai.apply')} {i + 1}
@@ -329,7 +331,7 @@ export function AiWritingAssistant({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="h-6 px-2 text-[10px]"
+                              className="h-6 px-2 text-size-badge"
                               onClick={() => applyResult(fn, state.result)}
                             >
                               {t('ai.apply')}
@@ -340,7 +342,7 @@ export function AiWritingAssistant({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="h-6 px-2 text-[10px]"
+                              className="h-6 px-2 text-size-badge"
                               onClick={() => applyAnalyzeAll(state.data as AiAnalyzeAllResult)}
                             >
                               {t('ai.apply')}
@@ -350,7 +352,7 @@ export function AiWritingAssistant({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-6 px-2 text-[10px] text-muted-foreground"
+                            className="h-6 px-2 text-size-badge text-muted-foreground"
                             onClick={() => triggerFn(fn, false)}
                           >
                             {t('ai.retry')}
@@ -366,7 +368,7 @@ export function AiWritingAssistant({
         )
       })}
       {!content.trim() && (
-        <p className="px-1 text-[10px] text-muted-foreground">{t('ai.emptyContent')}</p>
+        <p className="px-1 text-size-badge text-muted-foreground">{t('ai.emptyContent')}</p>
       )}
     </div>
   )
@@ -384,13 +386,13 @@ function EndpointResult({
 }) {
   const t = useTranslations('publish')
   if (loading || !data) {
-    return <p className="text-[11px] text-muted-foreground">{t('ai.thinking')}</p>
+    return <p className="text-size-caption text-muted-foreground">{t('ai.thinking')}</p>
   }
 
   if (fn === 'seo') {
     const seo = data as SeoReport
     return (
-      <div className="space-y-1.5 rounded bg-muted/40 p-2 text-[11px]">
+      <div className="space-y-1.5 rounded bg-muted/40 p-2 text-size-caption">
         <div className="flex items-center gap-1.5">
           <span className="text-muted-foreground">{t('ai.seoScore')}</span>
           <span className="font-medium">{seo.score}</span>
@@ -404,14 +406,14 @@ function EndpointResult({
             {Object.entries(seo.keywordDensity)
               .slice(0, 6)
               .map(([kw, pct]) => (
-                <span key={kw} className="rounded bg-background px-1.5 py-0.5 text-[10px]">
+                <span key={kw} className="rounded bg-background px-1.5 py-0.5 text-size-badge">
                   {kw} {pct}%
                 </span>
               ))}
           </div>
         )}
         {seo.suggestions.length > 0 && (
-          <ul className="space-y-0.5 pl-4 text-[10px] text-muted-foreground">
+          <ul className="space-y-0.5 pl-4 text-size-badge text-muted-foreground">
             {seo.suggestions.slice(0, 5).map((s, i) => (
               <li key={i} className="list-disc">
                 {s}
@@ -426,7 +428,7 @@ function EndpointResult({
   if (fn === 'cover') {
     const covers = data as string[]
     return (
-      <ul className="space-y-0.5 rounded bg-muted/40 p-2 text-[11px] leading-relaxed">
+      <ul className="space-y-0.5 rounded bg-muted/40 p-2 text-size-caption leading-relaxed">
         {covers.map((c, i) => (
           <li key={i} className="list-disc pl-3">
             {c}
@@ -439,10 +441,10 @@ function EndpointResult({
   // analyzeAll
   const all = data as AiAnalyzeAllResult
   return (
-    <div className="space-y-1.5 rounded bg-muted/40 p-2 text-[11px]">
+    <div className="space-y-1.5 rounded bg-muted/40 p-2 text-size-caption">
       {all.titles.length > 0 && (
         <div>
-          <div className="mb-0.5 text-[10px] font-medium text-muted-foreground">
+          <div className="mb-0.5 text-size-badge font-medium text-muted-foreground">
             {t('ai.generateTitles')}
           </div>
           <ul className="space-y-0.5 pl-4">
@@ -457,22 +459,22 @@ function EndpointResult({
       {all.tags.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {all.tags.slice(0, 8).map((tg) => (
-            <span key={tg} className="rounded bg-background px-1.5 py-0.5 text-[10px]">
+            <span key={tg} className="rounded bg-background px-1.5 py-0.5 text-size-badge">
               #{tg}
             </span>
           ))}
         </div>
       )}
-      {all.summary && <p className="text-[10px] text-muted-foreground">{all.summary}</p>}
+      {all.summary && <p className="text-size-badge text-muted-foreground">{all.summary}</p>}
       {all.seo && (
-        <div className="flex items-center gap-1.5 text-[10px]">
+        <div className="flex items-center gap-1.5 text-size-badge">
           <span className="text-muted-foreground">{t('ai.seoScore')}</span>
           <span className="font-medium">{all.seo.score}</span>
           <span className="text-muted-foreground">/100</span>
         </div>
       )}
       {all.covers.length > 0 && (
-        <ul className="space-y-0.5 pl-4 text-[10px]">
+        <ul className="space-y-0.5 pl-4 text-size-badge">
           {all.covers.slice(0, 3).map((cv, i) => (
             <li key={i} className="list-disc">
               {cv}

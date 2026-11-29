@@ -14,7 +14,7 @@ import type {
   NotificationSettingsScreenProps,
 } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -171,7 +171,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     body: { padding: rnSpacing.lg },
     card: {
       padding: rnSpacing.md,
@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
     saveBtn: {
       marginTop: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      height: 50,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.brand.cta,

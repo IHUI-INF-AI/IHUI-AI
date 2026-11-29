@@ -173,7 +173,7 @@ function NextStepsCardBase({
   return (
     <section className="shrink-0 bg-muted/30 px-2 py-1.5" aria-label={title} data-testid={testId}>
       <div className="mb-1 flex items-center justify-between">
-        <span className="flex items-center gap-1 text-[11px] font-medium text-foreground">
+        <span className="flex items-center gap-1 text-size-caption font-medium text-foreground">
           <Sparkles className="h-3 w-3 shrink-0 text-primary" aria-hidden />
           {title}
         </span>
@@ -193,7 +193,7 @@ function NextStepsCardBase({
             key={s.key}
             type="button"
             onClick={() => handleSuggestionClick(s.label)}
-            className="flex w-full items-center gap-1.5 rounded-md border border-stroke-subtle bg-background px-2 py-1 text-left text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="flex w-full items-center gap-1.5 rounded-md border border-stroke-subtle bg-background px-2 py-1 text-left text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             data-testid={`${testId}-suggestion-${s.key}`}
           >
             <s.icon className="h-3 w-3 shrink-0 text-primary" aria-hidden />

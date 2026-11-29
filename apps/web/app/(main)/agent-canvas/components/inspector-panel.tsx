@@ -43,7 +43,7 @@ function LogList({ logs, dropped }: { logs: CanvasLogEntry[]; dropped: number })
       {logs.length === 0 ? (
         <p className="py-6 text-center text-label text-muted-foreground">{t('noLogs')}</p>
       ) : (
-        <ul className="space-y-1 font-mono text-[11px] leading-relaxed">
+        <ul className="space-y-1 font-mono text-size-caption leading-relaxed">
           {dropped > 0 ? (
             // G-641:溢出丢弃必须可见 —— 残缺的节点日志不得伪装成完整
             <li data-testid="canvas-log-dropped" className="text-muted-foreground">

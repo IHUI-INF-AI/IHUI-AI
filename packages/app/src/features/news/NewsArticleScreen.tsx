@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Bookmark, Calendar, Eye, Heart, MessageSquare } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { NewsArticleItem, NewsArticleScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -232,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     headerSpacer: {
@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     summary: {
@@ -263,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     author: {
       fontSize: rnType.label.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     metaInline: {

@@ -130,14 +130,16 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="truncate text-body font-medium">{app.title}</div>
-          <div className="truncate text-[11px] text-muted-foreground">
+          <div className="truncate text-size-caption text-muted-foreground">
             {app.spec.blocks.length} {t('blocks')} · {t(SLOT_KEY[app.slot])}
           </div>
         </div>
         <Sparkles className="h-4 w-4 text-primary" aria-hidden />
       </div>
       {app.description ? (
-        <p className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">{app.description}</p>
+        <p className="font-[weight:inherit] px-3 py-2 text-label text-muted-foreground">
+          {app.description}
+        </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
         <button

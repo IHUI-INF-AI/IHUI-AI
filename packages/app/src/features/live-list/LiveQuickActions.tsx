@@ -7,7 +7,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { LiveQuickActionsProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 /** 直播列表快捷动作条 — 平台无关;开播 / 直播日历 / 我的订阅 */
 export type { LiveQuickActionsProps, LiveQuickActionsLabels } from '@ihui/types'
@@ -99,7 +99,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionPrimaryText: {
       color: tk.brand.ctaForeground,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
   })
 }

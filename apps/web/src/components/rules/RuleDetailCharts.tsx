@@ -8,7 +8,7 @@ import { rnRadius } from '@ihui/design-tokens'
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-background px-2 py-1.5">
-      <p className="text-[10px] text-muted-foreground">{label}</p>
+      <p className="text-size-badge text-muted-foreground">{label}</p>
       <p className="text-body font-medium">{value}</p>
     </div>
   )
@@ -37,17 +37,17 @@ function HitsBarChart({ hits7d, hits30d }: { hits7d: number; hits30d: number }) 
         rx={rnRadius.xs}
         className="fill-green-500/40"
       />
-      <text x="25" y="62" textAnchor="middle" className="fill-muted-foreground text-[8px]">
+      <text x="25" y="62" textAnchor="middle" className="fill-muted-foreground text-size-badge">
         {t('axisDays30')}
       </text>
-      <text x="75" y="62" textAnchor="middle" className="fill-muted-foreground text-[8px]">
+      <text x="75" y="62" textAnchor="middle" className="fill-muted-foreground text-size-badge">
         {t('axisDays7')}
       </text>
       <text
         x="25"
         y={56 - barH(hits30d)}
         textAnchor="middle"
-        className="fill-muted-foreground text-[8px]"
+        className="fill-muted-foreground text-size-badge"
       >
         {hits30d}
       </text>
@@ -55,7 +55,7 @@ function HitsBarChart({ hits7d, hits30d }: { hits7d: number; hits30d: number }) 
         x="75"
         y={56 - barH(hits7d)}
         textAnchor="middle"
-        className="fill-muted-foreground text-[8px]"
+        className="fill-muted-foreground text-size-badge"
       >
         {hits7d}
       </text>
@@ -92,7 +92,7 @@ function SatisfactionPie({ positive, total }: { positive: number; total: number 
           transform="rotate(-90 24 24)"
         />
       </svg>
-      <div className="space-y-0.5 text-[10px]">
+      <div className="space-y-0.5 text-size-badge">
         <p className="flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-md bg-green-500/50" />
           {t('positiveCount', { n: positive })}

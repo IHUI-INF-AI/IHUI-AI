@@ -163,7 +163,7 @@ function TenantsRankingTable({
             >
               <div className="min-[640px]:col-span-2">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-muted text-[10px] font-bold text-muted-foreground">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-muted text-size-badge font-bold text-muted-foreground">
                     {idx + 1}
                   </span>
                   <Link
@@ -173,7 +173,7 @@ function TenantsRankingTable({
                     {tn.slug}
                   </Link>
                 </div>
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-size-badge text-muted-foreground">
                   {t('containers', { count: tn.containers })}
                 </p>
               </div>

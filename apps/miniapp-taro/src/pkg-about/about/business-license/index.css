@@ -73,7 +73,7 @@
   display: block;
   font-size: var(--text-body);
   color: var(--color-foreground);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   margin-bottom: var(--spacing-sm);
 }
 .scope-text {

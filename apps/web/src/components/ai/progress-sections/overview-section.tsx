@@ -199,7 +199,7 @@ export const OverviewSection = React.memo(function OverviewSection({
         </Tooltip>
       }
     >
-      <div className="space-y-0.5 text-[11px] leading-relaxed">
+      <div className="space-y-0.5 text-size-caption leading-relaxed">
         {/* 会话状态 */}
         <div className="flex items-center gap-1.5">
           <Icon
@@ -214,14 +214,16 @@ export const OverviewSection = React.memo(function OverviewSection({
           </span>
           {overview.error && (
             <Tooltip content={overview.error}>
-              <span className="flex-1 break-all text-[10px] text-red-500/80">{overview.error}</span>
+              <span className="flex-1 break-all text-size-badge text-red-500/80">
+                {overview.error}
+              </span>
             </Tooltip>
           )}
         </div>
         {/* 统计行 */}
         {stats.map((s) => (
           <div key={s.label} className="flex items-center gap-1.5">
-            <span className="w-8 shrink-0 text-[10px] text-muted-foreground/60">{s.label}</span>
+            <span className="w-8 shrink-0 text-size-badge text-muted-foreground/60">{s.label}</span>
             <span className={cn('flex-1 break-all text-muted-foreground tabular-nums', s.cls)}>
               {s.value}
             </span>

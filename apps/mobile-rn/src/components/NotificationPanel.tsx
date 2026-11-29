@@ -19,7 +19,7 @@ import { useNotificationStore } from '../stores/notification'
 import { formatShortDateTime } from '../utils/date-utils'
 import { Bell, X } from 'lucide-react-native'
 import { useI18n, t as tStatic } from '../i18n'
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -56,7 +56,7 @@ export default function NotificationPanel() {
           onPress={(e) => e.stopPropagation()}
         >
           <View className="flex-row items-center justify-between px-4 py-3">
-            <Text className="text-[15px] font-semibold text-gray-900 dark:text-neutral-100">
+            <Text className="font-semibold text-gray-900 dark:text-neutral-100" style={{ fontSize: rnType.strong.size }}>
               {tStatic('notificationList.title')}
             </Text>
             <View className="flex-row items-center gap-2">
@@ -77,7 +77,7 @@ export default function NotificationPanel() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity className="px-2 py-0.5" onPress={() => setVisible(false)}>
-                <Text className="text-[20px] text-gray-500 dark:text-neutral-400 leading-[22px]">
+                <Text className="text-gray-500 dark:text-neutral-400 leading-[22px]" style={{ fontSize: rnType.heading.size }}>
                   ×
                 </Text>
               </TouchableOpacity>
@@ -90,7 +90,7 @@ export default function NotificationPanel() {
               <View
                 className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-gray-100 dark:bg-neutral-800' : ''}`}
               >
-                <Text className="text-[13px] font-medium text-gray-900 dark:text-neutral-100 mb-0.5">
+                <Text className="font-medium text-gray-900 dark:text-neutral-100 mb-0.5" style={{ fontSize: rnType.bodySm.size }}>
                   {item.title}
                 </Text>
                 {item.content ? (
@@ -98,13 +98,13 @@ export default function NotificationPanel() {
                     {item.content}
                   </Text>
                 ) : null}
-                <Text className="text-[11px] text-gray-400 dark:text-neutral-500">
+                <Text className="text-gray-400 dark:text-neutral-500" style={{ fontSize: rnType.caption.size }}>
                   {formatShortDateTime(item.createdAt)}
                 </Text>
               </View>
             )}
             ListEmptyComponent={
-              <Text className="py-10 text-center text-gray-400 dark:text-neutral-500 text-[13px]">
+              <Text className="py-10 text-center text-gray-400 dark:text-neutral-500" style={{ fontSize: rnType.bodySm.size }}>
                 {tStatic('notificationList.empty')}
               </Text>
             }
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   info: { flex: 1, minWidth: 0 } as ViewStyle,
   title: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rnSpacing['2xs'],
   } as TextStyle,

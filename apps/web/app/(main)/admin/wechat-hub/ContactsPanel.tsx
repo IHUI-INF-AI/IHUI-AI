@@ -125,7 +125,9 @@ export default function ContactsPanel({
               加载联系人…
             </div>
           ) : contacts.length === 0 ? (
-            <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">暂无联系人。</p>
+            <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">
+              暂无联系人。
+            </p>
           ) : (
             <div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
               {contacts.map((item) => (
@@ -142,7 +144,7 @@ export default function ContactsPanel({
                       {item.remark || item.displayName || item.platformUserId}
                     </span>
                     {item.blocked ? (
-                      <span className="ml-auto rounded-md bg-danger/10 px-1.5 py-0.5 text-[10px] text-danger">
+                      <span className="ml-auto rounded-md bg-danger/10 px-1.5 py-0.5 text-size-badge text-danger">
                         已屏蔽
                       </span>
                     ) : null}
@@ -165,7 +167,9 @@ export default function ContactsPanel({
           </CardHeader>
           <CardContent className="space-y-3">
             {!selected ? (
-              <p className="font-[weight:inherit] text-body text-muted-foreground">先从左侧选择一位联系人。</p>
+              <p className="font-[weight:inherit] text-body text-muted-foreground">
+                先从左侧选择一位联系人。
+              </p>
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-3 min-[760px]:grid-cols-2">

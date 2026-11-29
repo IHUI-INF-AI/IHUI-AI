@@ -156,8 +156,9 @@ export function HomeRoi() {
     <section className="relative space-y-6">
       {/* 编辑式章节标题 */}
       <RevealOnView as="div" className="relative space-y-1.5 text-center">
+        {/* 装饰序号,走 --glyph-decor-sm|lg,非正文 */}
         <div
-          className="font-edix pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none text-[120px] font-bold leading-none tracking-tighter text-foreground animate-mag-section-breathe min-[640px]:text-[160px]"
+          className="font-edix pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none text-[length:var(--glyph-decor-sm)] font-bold leading-none tracking-tighter text-foreground animate-mag-section-breathe min-[640px]:text-[length:var(--glyph-decor-lg)]"
           aria-hidden="true"
         >
           04
@@ -211,17 +212,17 @@ export function HomeRoi() {
               </span>
 
               {/* 标题 */}
-              <h3 className="font-edix text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+              <h3 className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                 {title}
               </h3>
 
               {/* 描述 */}
-              <p className="text-[11px] leading-relaxed text-muted-foreground min-[640px]:text-label">
+              <p className="text-size-caption leading-relaxed text-muted-foreground min-[640px]:text-label">
                 {description}
               </p>
 
               {/* 计算公式 — monospace 风格 */}
-              <p className="mt-auto rounded bg-background/60 px-2 py-1.5 font-mono text-[9px] leading-relaxed text-muted-foreground/60 min-[640px]:text-[10px]">
+              <p className="mt-auto rounded bg-background/60 px-2 py-1.5 font-mono text-size-badge leading-relaxed text-muted-foreground/60 min-[640px]:text-size-badge">
                 {calculation}
               </p>
             </RevealOnView>

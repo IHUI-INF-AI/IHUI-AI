@@ -482,12 +482,12 @@ export function AiRevisionPanel({
     >
       <header className="flex items-start justify-between gap-2 border-b border-violet-200/60 px-3 py-2.5 dark:border-violet-900/50">
         <div className="flex min-w-0 items-start gap-2">
-          <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-elevation-sm">
+          <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-sm">
             <Wand2 className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold leading-5">{t('reviseTitle')}</h3>
-            <p className="truncate text-[11px] text-muted-foreground">{name}</p>
+            <p className="truncate text-size-caption text-muted-foreground">{name}</p>
           </div>
         </div>
         {onClose ? (
@@ -502,18 +502,18 @@ export function AiRevisionPanel({
         ) : null}
       </header>
 
-      <div className="space-y-2 border-b border-stroke-subtle px-3 py-2.5">
+      <div className="space-y-2 border-b border-border/60 px-3 py-2.5">
         {baseText ? (
           <p
             data-testid="revision-base-hint"
-            className="rounded-md bg-violet-100/70 px-2 py-1 text-[11px] text-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
+            className="rounded-md bg-violet-100/70 px-2 py-1 text-size-caption text-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
           >
             {t('reviseContinueBase', { round: roundNo - 1 })}
           </p>
         ) : null}
         <label
           htmlFor="ai-revision-instruction"
-          className="block text-[11px] font-medium text-muted-foreground"
+          className="block text-size-caption font-medium text-muted-foreground"
         >
           {t('reviseInstructionLabel')}
         </label>
@@ -524,7 +524,7 @@ export function AiRevisionPanel({
           rows={2}
           maxLength={800}
           placeholder={t('reviseInstructionPlaceholder')}
-          className="w-full resize-y rounded-md border bg-background px-2 py-1.5 text-xs leading-relaxed outline-none focus:border-violet-400"
+          className="w-full resize-y rounded-lg border bg-background px-2 py-1.5 text-xs leading-relaxed outline-none focus:border-violet-400"
         />
 
         <div className="flex flex-wrap gap-1.5">
@@ -538,7 +538,7 @@ export function AiRevisionPanel({
               type="button"
               disabled={running}
               onClick={() => setInstruction(preset.text)}
-              className="rounded-full border border-violet-200/70 bg-violet-50/60 px-2 py-0.5 text-[11px] text-violet-700 transition-colors hover:border-violet-400 hover:bg-violet-100 disabled:opacity-40 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-300"
+              className="rounded-full border border-violet-200/70 bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 transition-colors hover:border-violet-400 hover:bg-violet-100 disabled:opacity-40 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-300"
             >
               {preset.text.length > 18 ? `${preset.text.slice(0, 18)}…` : preset.text}
             </button>
@@ -550,7 +550,7 @@ export function AiRevisionPanel({
             type="button"
             onClick={() => void run()}
             disabled={running}
-            className="inline-flex items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-violet-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-size-caption font-medium text-white transition-colors hover:bg-violet-700 disabled:opacity-50"
           >
             {running ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -565,12 +565,12 @@ export function AiRevisionPanel({
             <button
               type="button"
               onClick={stop}
-              className="rounded-md border border-stroke-subtle px-2.5 py-1.5 text-[11px] text-muted-foreground hover:bg-muted"
+              className="rounded-md border px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
             >
               {t('reviseStop')}
             </button>
           ) : null}
-          <span className="text-[11px] text-muted-foreground">{t('reviseLimit')}</span>
+          <span className="text-size-caption text-muted-foreground">{t('reviseLimit')}</span>
         </div>
       </div>
 
@@ -579,7 +579,7 @@ export function AiRevisionPanel({
           <p>{error}</p>
           <button
             type="button"
-            className="mt-2 rounded-md border border-destructive/30 px-2 py-1 text-[11px] hover:bg-destructive/10"
+            className="mt-2 rounded border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
             onClick={() => void run()}
           >
             {t('retry')}
@@ -597,13 +597,13 @@ export function AiRevisionPanel({
       {!running && !result && !error ? (
         <div className="m-3 space-y-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
           <p>{t('reviseHint')}</p>
-          <p className="text-[11px]">{t('reviseSteps')}</p>
+          <p className="text-size-caption">{t('reviseSteps')}</p>
         </div>
       ) : null}
 
       {result && diff && stats ? (
         <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-stroke-subtle px-3 py-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 px-3 py-2 text-size-caption">
             <span className="font-medium text-emerald-700 dark:text-emerald-400">
               +{stats.added}
             </span>
@@ -681,7 +681,7 @@ export function AiRevisionPanel({
           <div className="min-h-0 flex-1 overflow-auto">
             {viewMode === 'split' ? (
               <div className="min-w-[42rem]">
-                <div className="sticky top-0 z-10 grid grid-cols-2 gap-px border-b bg-background/95 text-[11px] font-medium text-muted-foreground backdrop-blur">
+                <div className="sticky top-0 z-10 grid grid-cols-2 gap-px border-b bg-background/95 text-size-caption font-medium text-muted-foreground backdrop-blur">
                   <div className="px-3 py-1.5">{t('reviseOriginal')}</div>
                   <div className="px-3 py-1.5">{t('reviseRevised')}</div>
                 </div>
@@ -691,13 +691,13 @@ export function AiRevisionPanel({
                     <React.Fragment key={`${row.op}-${index}`}>
                       <div
                         className={cn(
-                          'grid grid-cols-2 gap-px border-b border-stroke-subtle text-xs leading-relaxed',
+                          'grid grid-cols-2 gap-px border-b border-border/40 text-xs leading-relaxed',
                           row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
                           row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
                         )}
                       >
                         <div className="flex gap-2 px-3 py-1">
-                          <span className="w-8 shrink-0 select-none text-right text-[10px] tabular-nums text-muted-foreground/70">
+                          <span className="w-8 shrink-0 select-none text-right text-size-badge tabular-nums text-muted-foreground/70">
                             {row.oldNum ?? ''}
                           </span>
                           {row.op === 'delete' ? (
@@ -718,7 +718,7 @@ export function AiRevisionPanel({
                           )}
                         </div>
                         <div className="flex gap-2 px-3 py-1">
-                          <span className="w-8 shrink-0 select-none text-right text-[10px] tabular-nums text-muted-foreground/70">
+                          <span className="w-8 shrink-0 select-none text-right text-size-badge tabular-nums text-muted-foreground/70">
                             {row.newNum ?? ''}
                           </span>
                           {row.op === 'insert' ? (
@@ -766,12 +766,12 @@ export function AiRevisionPanel({
                     <React.Fragment key={`${row.op}-u-${index}`}>
                       <div
                         className={cn(
-                          'flex gap-2 border-b border-stroke-subtle px-3 py-1 text-xs leading-relaxed',
+                          'flex gap-2 border-b border-border/40 px-3 py-1 text-xs leading-relaxed',
                           row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
                           row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
                         )}
                       >
-                        <span className="w-4 shrink-0 select-none text-center font-mono text-[10px] text-muted-foreground/70">
+                        <span className="w-4 shrink-0 select-none text-center font-mono text-size-badge text-muted-foreground/70">
                           {row.op === 'insert' ? '+' : row.op === 'delete' ? '−' : ' '}
                         </span>
                         <span
@@ -814,18 +814,18 @@ export function AiRevisionPanel({
               </div>
             )}
             {capped ? (
-              <p className="px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">
+              <p className="px-3 py-2 text-size-caption text-amber-700 dark:text-amber-300">
                 {t('reviseRenderCapped', { rows: MAX_RENDER_ROWS })}
               </p>
             ) : null}
           </div>
 
-          <footer className="flex flex-wrap items-center gap-2 border-t border-stroke-subtle px-3 py-2">
+          <footer className="flex flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2">
             <button
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
               disabled={accepted.size === totalHunks}
-              className="rounded-md border border-stroke-subtle px-2.5 py-1 text-[11px] hover:bg-muted disabled:opacity-40"
+              className="rounded-md border px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseAcceptAll')}
             </button>
@@ -833,7 +833,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(new Set())}
               disabled={accepted.size === 0}
-              className="rounded-md border border-stroke-subtle px-2.5 py-1 text-[11px] hover:bg-muted disabled:opacity-40"
+              className="rounded-md border px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseRejectAll')}
             </button>
@@ -841,7 +841,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle px-2.5 py-1 text-[11px] hover:bg-muted disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? t('reviseCopied') : t('reviseCopy')}
@@ -850,7 +850,7 @@ export function AiRevisionPanel({
               <button
                 type="button"
                 onClick={continueRevision}
-                className="rounded-md border border-violet-300/70 px-2.5 py-1 text-[11px] text-violet-700 hover:bg-violet-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="rounded-md border border-violet-300/70 px-2.5 py-1 text-size-caption text-violet-700 hover:bg-violet-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {t('reviseContinue')}
               </button>
@@ -860,7 +860,7 @@ export function AiRevisionPanel({
                 type="button"
                 onClick={() => void startSave()}
                 disabled={accepted.size === 0 || saving || exporting}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-violet-300/70 px-3 py-1.5 text-[11px] font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-violet-300/70 px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {saving ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -875,7 +875,7 @@ export function AiRevisionPanel({
               onClick={() => void exportFile()}
               disabled={accepted.size === 0 || exporting || saving}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-violet-700 disabled:opacity-50',
+                'inline-flex items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-size-caption font-medium text-white hover:bg-violet-700 disabled:opacity-50',
                 totalHunks === 0 && 'ml-auto',
               )}
             >
@@ -890,7 +890,7 @@ export function AiRevisionPanel({
           {pickerOpen ? (
             <div
               data-testid="revision-project-picker"
-              className="flex flex-wrap items-center gap-2 border-t border-stroke-subtle px-3 py-2 text-[11px]"
+              className="flex flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2 text-size-caption"
             >
               <span className="text-muted-foreground">{t('revisePickProject')}</span>
               {loadingProjects ? (
@@ -904,7 +904,7 @@ export function AiRevisionPanel({
                     aria-label={t('revisePickProject')}
                     value={pickerProjectId}
                     onChange={(event) => setPickerProjectId(event.target.value)}
-                    className="min-w-0 max-w-[16rem] rounded-md border bg-background px-2 py-1 text-[11px]"
+                    className="min-w-0 max-w-[16rem] rounded-md border bg-background px-2 py-1 text-size-caption"
                   >
                     {projects.map((project) => (
                       <option key={project.id} value={project.id}>
@@ -927,20 +927,22 @@ export function AiRevisionPanel({
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="ml-auto rounded-md border border-stroke-subtle px-2.5 py-1 text-muted-foreground hover:bg-muted"
+                className="ml-auto rounded-md border px-2.5 py-1 text-muted-foreground hover:bg-muted"
               >
                 {t('reviseClose')}
               </button>
             </div>
           ) : null}
           {totalHunks === 0 ? (
-            <p className="px-3 pb-2 text-[11px] text-muted-foreground">{t('reviseNoChanges')}</p>
+            <p className="px-3 pb-2 text-size-caption text-muted-foreground">
+              {t('reviseNoChanges')}
+            </p>
           ) : accepted.size === 0 ? (
-            <p className="px-3 pb-2 text-[11px] text-muted-foreground">
+            <p className="px-3 pb-2 text-size-caption text-muted-foreground">
               {t('reviseNothingAccepted')}
             </p>
           ) : (
-            <p className="px-3 pb-2 text-[11px] text-muted-foreground">
+            <p className="px-3 pb-2 text-size-caption text-muted-foreground">
               {ext === 'docx' ? t('reviseExportDocxNote') : t('reviseExportNote')}
             </p>
           )}
@@ -1017,7 +1019,7 @@ function HunkBar({
       data-accepted={accepted ? 'true' : 'false'}
       data-active={active ? 'true' : 'false'}
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 border-y border-violet-200/70 bg-violet-50/70 px-3 py-1.5 text-[11px] dark:border-violet-900/50 dark:bg-violet-950/25',
+        'flex flex-wrap items-center justify-between gap-2 border-y border-violet-200/70 bg-violet-50/70 px-3 py-1.5 text-size-caption dark:border-violet-900/50 dark:bg-violet-950/25',
         compact && 'pl-9',
         active && 'ring-2 ring-inset ring-violet-500/70',
       )}
@@ -1032,7 +1034,7 @@ function HunkBar({
           aria-pressed={accepted}
           onClick={onAccept}
           className={cn(
-            'rounded-md border px-2 py-0.5 transition-colors',
+            'rounded border px-2 py-0.5 transition-colors',
             accepted
               ? 'border-emerald-500 bg-emerald-600 text-white'
               : 'border-border bg-background text-muted-foreground hover:border-emerald-400',
@@ -1045,7 +1047,7 @@ function HunkBar({
           aria-pressed={!accepted}
           onClick={onReject}
           className={cn(
-            'rounded-md border px-2 py-0.5 transition-colors',
+            'rounded border px-2 py-0.5 transition-colors',
             !accepted
               ? 'border-rose-500 bg-rose-600 text-white'
               : 'border-border bg-background text-muted-foreground hover:border-rose-400',

@@ -18,6 +18,7 @@
  * 读到空,一条恒绿的配对比没有配对更坏。
  */
 import { INPUT_AREA_CONTAINER_PADDING_X_PX, INPUT_AREA_SHELL_HEIGHT_PX } from './input-area-spec'
+import { rnType } from '@ihui/design-tokens'
 
 /**
  * 胶囊高 = AI 输入框外壳单行静态档(62)。
@@ -37,13 +38,13 @@ export const TAB_BAR_MARGIN_H_PX = INPUT_AREA_CONTAINER_PADDING_X_PX
 export const TAB_BAR_ICON_SIZE_PX = 24
 
 /** 标签字号 11(未选中) */
-export const TAB_BAR_FONT_SIZE_PX = 11
+export const TAB_BAR_FONT_SIZE_PX = rnType.caption.size
 
 /**
  * 选中态字号 12:比未选中大 1px(2026-10-20 用户定稿「选中时文字稍微放大加粗」)。
  * 截断余量:最宽标签「AI应用商店」11px 占 54px / 单格约 81px,12px 约 60px ⇒ 不截断。
  */
-export const TAB_BAR_FONT_SIZE_ACTIVE_PX = 12
+export const TAB_BAR_FONT_SIZE_ACTIVE_PX = rnType.label.size
 
 /** 选中态顶部指示条高 3 */
 export const TAB_BAR_INDICATOR_H_PX = 3

@@ -730,10 +730,12 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                         )}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span className="text-[10px] leading-tight">{t(`topBar.${item.key}`)}</span>
+                        <span className="text-size-badge leading-tight">
+                          {t(`topBar.${item.key}`)}
+                        </span>
                         {/* 快捷键角标(仅"设置"项):右上角小标,不占格子主空间 */}
                         {item.shortcut && (
-                          <span className="absolute right-1 top-1 text-[9px] opacity-40">
+                          <span className="absolute right-1 top-1 text-size-badge opacity-40">
                             {item.shortcut}
                           </span>
                         )}
@@ -746,7 +748,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                   无 border-t(§4 禁止分割线),用 mt-1 间距 + 低对比度文字视觉分隔
                   2026-07-30 升级:加入 Ctrl+Shift+P 全局打开提示,让用户知道命令面板入口
                   (VS Code 用户最熟悉的快捷键,接入 useGlobalShortcuts 后被 Ctrl+/ 帮助面板自动收录) */}
-              <div className="mt-1 flex items-center gap-3 px-3 py-1.5 text-[10px] text-muted-foreground/70">
+              <div className="mt-1 flex items-center gap-3 px-3 py-1.5 text-size-badge text-muted-foreground/70">
                 <span>↑↓←→ 导航</span>
                 <span>↵ 确认</span>
                 <span>Esc 关闭</span>
@@ -1053,7 +1055,7 @@ function TopBarEcosystemMenu() {
         </Link>
 
         {/* 分组标题(非分割线:§4 禁 border-t,用 mt 间距 + 低对比文字分隔) */}
-        <div className="mt-1 px-2 pt-1 pb-0.5 text-[10px] font-medium text-muted-foreground/70">
+        <div className="mt-1 px-2 pt-1 pb-0.5 text-size-badge font-medium text-muted-foreground/70">
           {tEco('marketsSection')}
         </div>
 

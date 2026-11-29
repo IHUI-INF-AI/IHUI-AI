@@ -535,7 +535,7 @@ function TemplateDialog({
                       <div className="flex items-center gap-2">
                         <ClipboardList className="h-4 w-4 text-muted-foreground" />
                         <span className="text-body font-medium">{name}</span>
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-size-badge">
                           {t('template.itemCount', { count })}
                         </Badge>
                       </div>
@@ -614,7 +614,7 @@ function TemplateDialog({
                           {entry?.dishName && (
                             <div className="mt-0.5 space-y-0.5">
                               <Input
-                                className="h-6 text-[10px]"
+                                className="h-6 text-size-badge"
                                 placeholder={t('template.ingredientsPlaceholder')}
                                 value={entry.ingredients}
                                 onChange={(e) =>
@@ -622,7 +622,7 @@ function TemplateDialog({
                                 }
                               />
                               <Input
-                                className="h-6 text-[10px]"
+                                className="h-6 text-size-badge"
                                 placeholder={t('template.nutritionPlaceholder')}
                                 value={entry.nutrition}
                                 onChange={(e) =>
@@ -1067,7 +1067,7 @@ export default function MealPage() {
           </button>
         </div>
         {mealsForType.length === 0 ? (
-          <p className="py-2 text-center text-[10px] text-muted-foreground">
+          <p className="py-2 text-center text-size-badge text-muted-foreground">
             {t('page.emptyMeal')}
           </p>
         ) : (
@@ -1114,8 +1114,12 @@ export default function MealPage() {
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     // 早退块(上方 mealsError)仍保留 BackButton,让加载失败时用户可返回。
-    <FeaturePageShell title={t('page.title')} description={t('page.subtitle')} icon={UtensilsCrossed} domain="edu">
-
+    <FeaturePageShell
+      title={t('page.title')}
+      description={t('page.subtitle')}
+      icon={UtensilsCrossed}
+      domain="edu"
+    >
       {/* Toolbar */}
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">

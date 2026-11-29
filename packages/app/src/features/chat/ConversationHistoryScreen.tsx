@@ -26,7 +26,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { ConversationHistoryRow, ConversationHistoryScreenProps } from '@ihui/types'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 
@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchGrow: { flex: 1 },
     searchInput: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    retryText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     filterRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -368,7 +368,7 @@ function createStyles(tk: AppThemeTokens) {
     rowTitle: {
       flexShrink: 1,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     pinDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: tk.text.secondary },
@@ -377,7 +377,12 @@ function createStyles(tk: AppThemeTokens) {
     rowMetaLine: { flexDirection: 'row', gap: rnSpacing.sm },
     rowMeta: { fontSize: rnType.label.size, color: tk.text.medium },
     rowPreview: { fontSize: rnType.label.size, color: tk.text.secondary },
-    pinButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+    pinButton: {
+      width: 36,
+      height: rnControlHeight.regular,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     footer: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.xs },
     footerText: { fontSize: rnType.label.size, color: tk.text.medium },
   })

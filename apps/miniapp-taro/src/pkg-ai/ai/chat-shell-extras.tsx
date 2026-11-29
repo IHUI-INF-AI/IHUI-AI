@@ -17,7 +17,7 @@
 import { Text, View, ScrollView, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { ReactNode } from 'react'
-import { rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
 import { getModelContextCapacity } from '@ihui/api-client'
 import { onToast } from '@/host/on-toast'
@@ -30,6 +30,11 @@ import MessageVersionMenu from './message-version-menu'
 import ContextUsageStrip from './context-usage-strip'
 import CompactionBoundaryStrip from './compaction-boundary-strip'
 import { budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
+import {
+  matchSlashCommands,
+  resolveSlashCommands,
+  type SlashCommand,
+} from '@ihui/shared/chat/slash-commands'
 import { describeBudgetStopMeta } from './chat-cap-text'
 import type { BudgetStopView } from '@/lib/chat-budget-ledger-frames'
 import McpStatusStrip from './mcp-status-strip'
@@ -214,7 +219,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         {/* 对齐 RN ChatScreen modelBar 的「{模型}: {当前模型}」:选择器此前没有字段名,只有值 */}
         <Text
           style={{
-            fontSize: '22rpx',
+            fontSize: taroType.caption.fontSize,
             color: 'var(--color-muted-foreground)',
             marginRight: 'var(--spacing-xs)',
           }}
@@ -242,7 +247,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           </View>
         ) : null}
         <View hoverClass="opacity-60" onClick={() => setAgentTipVisible(true)}>
-          <Text className="nav-history" style={{ fontSize: '30rpx', fontWeight: '600' }}>
+          <Text className="nav-history" style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.semibold }}>
             ?
           </Text>
         </View>
@@ -270,7 +275,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           className="permission-tier"
           style={{ padding: `${rpx(taroSpacing.xs)} ${rpx(taroSpacing.md)}` }}
         >
-          <Text style={{ fontSize: '22rpx', color: 'var(--color-muted-foreground)' }}>
+          <Text style={{ fontSize: taroType.caption.fontSize, color: 'var(--color-muted-foreground)' }}>
             {tierText.label}: {tierText.title} · {tierText.desc}
           </Text>
         </View>
@@ -402,9 +407,99 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     />
   )
 
+  /**
+   * 斜杠命令:2026-11-27 与 RN 同源下沉 `@ihui/shared/chat/slash-commands`。
+   * 本端可真执行 `/new /clear /model /status /help` 与模板类;`/compact` 依赖手动压缩端点,
+   * 小程序暂未接,先不出现在候选里,避免"点了没反应"的假 affordance。
+   */
+  const slashCommands = resolveSlashCommands(t).filter((cmd) => cmd.id !== 'slashCompact')
+  const slashCandidates = inputValue.trimStart().startsWith('/')
+    ? matchSlashCommands(inputValue, slashCommands)
+    : []
+
+  const runSlashCommand = (cmd: SlashCommand): void => {
+    if (cmd.id === 'slashNew') {
+      setInputValue('')
+      clearChat()
+      return
+    }
+    if (cmd.id === 'slashClear') {
+      setInputValue('')
+      return
+    }
+    if (cmd.id === 'slashModel') {
+      setInputValue('')
+      openModelDrawer()
+      return
+    }
+    if (cmd.id === 'slashStatus') {
+      setInputValue('')
+      onToast(
+        t('slashCmd.statusToast', {
+          model: currentModelName || currentModel || t('chat.modelLabel'),
+          count: messages.length,
+          state: t(thinking ? 'slashCmd.stateStreaming' : 'slashCmd.stateIdle'),
+        }),
+        { kind: 'info', duration: 3000 },
+      )
+      return
+    }
+    if (cmd.id === 'slashHelp') {
+      setInputValue('')
+      // 只列本端真能执行的命令:共享 formatSlashHelp 会带上 /compact,本端暂未接。
+      onToast(
+        t('slashCmd.helpPrefix', {
+          list: slashCommands.map((c) => `${c.trigger} ${c.title}`).join(' · '),
+        }),
+        { kind: 'info', duration: 4000 },
+      )
+      return
+    }
+    if (cmd.promptTemplate !== undefined) {
+      setInputValue(cmd.promptTemplate)
+      return
+    }
+    setInputValue('')
+  }
+
   const inputSlot = (
     <View className="input-box-content safe-area-bottom">
+      {/* 斜杠命令候选:输入以 `/` 开头时出现;点一条即执行或填充模板。 */}
+      {slashCandidates.length > 0 ? (
+        <View className="mx-[8rpx] mb-[8rpx] overflow-hidden rounded-md border border-border bg-card">
+          <ScrollView scrollY showScrollbar={false} className="max-h-[360rpx]">
+            {slashCandidates.map((cmd) => (
+              <View
+                key={cmd.id}
+                className="px-[20rpx] py-[14rpx]"
+                hoverClass="opacity-60"
+                onClick={() => runSlashCommand(cmd)}
+              >
+                <View className="flex flex-row items-center justify-between">
+                  <Text className="text-body font-medium text-foreground">{cmd.title}</Text>
+                  <Text className="text-caption text-muted-foreground">{cmd.trigger}</Text>
+                </View>
+                {cmd.description ? (
+                  <Text className="mt-[2rpx] text-caption text-muted-foreground">
+                    {cmd.description}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
       <View className="tool-icons">
+        {/* `/` 入口:小程序没有键盘斜杠习惯,给一个可见触发钮,点一下即打开候选。 */}
+        <View
+          className="tool-icon flex h-[40rpx] w-[40rpx] items-center justify-center"
+          hoverClass="opacity-60"
+          ariaRole="button"
+          ariaLabel={t('slashCmd.paletteTitle')}
+          onClick={() => setInputValue('/')}
+        >
+          <Text className="font-semibold text-muted-foreground" style={{ fontSize: taroType.bodySm.fontSize }}>/</Text>
+        </View>
         <Image
           ariaLabel={t('ai.materialPopup.title')}
           src={floderInputIcon}
@@ -559,7 +654,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             boxShadow: '0 2px 12px rgba(0,0,0,0.18)',
           }}
         >
-          <Text style={{ fontSize: '15px', fontWeight: 'bold', color: 'var(--color-foreground)' }}>
+          <Text style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.bold, color: 'var(--color-foreground)' }}>
             {pendingQuestion.prompt}
           </Text>
           {pendingQuestion.options.map((o: { id: string; label: string }) => (
@@ -580,7 +675,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                 borderColor: 'var(--color-border)',
               }}
             >
-              <Text style={{ fontSize: '14px', color: 'var(--color-foreground)' }}>{o.label}</Text>
+              <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-foreground)' }}>{o.label}</Text>
             </View>
           ))}
           <View
@@ -592,7 +687,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             }}
             style={{ marginTop: '10px', padding: '8px' }}
           >
-            <Text style={{ fontSize: '13px', color: 'var(--color-muted-foreground)' }}>
+            <Text style={{ fontSize: taroType.bodySm.fontSize, color: 'var(--color-muted-foreground)' }}>
               {pendingQuestion.allowCustom
                 ? pendingQuestion.allowMultiple
                   ? '可多选 / 自行输入,也可关闭'
@@ -640,7 +735,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               }}
             >
               <Text
-                style={{ fontSize: '28rpx', fontWeight: '600', color: 'var(--color-foreground)' }}
+                style={{ fontSize: taroType.body.fontSize, fontWeight: FONT_WEIGHTS.semibold, color: 'var(--color-foreground)' }}
               >
                 {t('ai.chatMessageItem.thinkingProcess')}
               </Text>
@@ -655,7 +750,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             </View>
             <Text
               style={{
-                fontSize: '24rpx',
+                fontSize: taroType.label.fontSize,
                 color: 'var(--color-foreground)',
                 lineHeight: '1.6',
                 whiteSpace: 'pre-wrap',
@@ -735,7 +830,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               >
                 <Text
                   className="bubble-text"
-                  style={{ fontSize: '24rpx', color: 'var(--color-muted-foreground)' }}
+                  style={{ fontSize: taroType.label.fontSize, color: 'var(--color-muted-foreground)' }}
                 >
                   {t('ai.stream.title')} ({streamActivities.length}){' '}
                   {streamActivityExpanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}
@@ -747,7 +842,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                     <Text
                       key={a.id}
                       className="bubble-text"
-                      style={{ display: 'block', fontSize: '22rpx', lineHeight: '1.6' }}
+                      style={{ display: 'block', fontSize: taroType.caption.fontSize, lineHeight: '1.6' }}
                     >
                       · {a.text}
                     </Text>

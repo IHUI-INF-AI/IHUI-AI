@@ -35,7 +35,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AlertCircle, QrCode, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -489,9 +489,9 @@ function makeStyles() {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: rnType.title.size, fontWeight: '700', color: tokens.text.secondary },
+    avatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.secondary },
     itemMain: { flex: 1, gap: rnSpacing['2xs'] },
-    itemName: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.text.primary },
+    itemName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     itemDesc: { fontSize: rnType.label.size, color: tokens.text.secondary },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
     pill: {
@@ -502,7 +502,7 @@ function makeStyles() {
     },
     pillOn: { backgroundColor: tokens.success.light },
     pillText: { fontSize: rnType.badge.size, color: tokens.text.secondary },
-    pillTextOn: { color: tokens.success.deepText, fontWeight: '600' },
+    pillTextOn: { color: tokens.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -516,7 +516,7 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     overlay: { flex: 1, justifyContent: 'flex-end' },
     mask: {
       position: 'absolute',
@@ -538,14 +538,14 @@ function makeStyles() {
     sheetTitle: {
       flex: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     panelBody: { gap: rnSpacing.sm },
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     qr: { width: 200, height: 200, borderRadius: rnRadius.md },
     outlineBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -555,9 +555,9 @@ function makeStyles() {
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    outlineBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     primaryBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       flexDirection: 'row',
@@ -567,17 +567,17 @@ function makeStyles() {
     },
     primaryBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     dangerBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
       alignItems: 'center',
       justifyContent: 'center',
     },
-    dangerText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.danger.deepText },
+    dangerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
     disabled: { opacity: 0.5 },
   })
 }

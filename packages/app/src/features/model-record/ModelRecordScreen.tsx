@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 // 行/结果类型直接取 @ihui/types(app 的 types.ts barrel 尚未增列这两枚,不在本票允许改动面内)
 import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 
@@ -583,7 +583,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     headerText: { flexShrink: 1, gap: rnSpacing['2xs'] },
-    title: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     content: {
       paddingHorizontal: rnSpacing.lg,
@@ -605,7 +605,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statLabelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     statLabel: { flexShrink: 1, fontSize: rnType.caption.size, color: tk.text.medium },
-    statValue: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    statValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     // 查询卡
     sectionCard: {
       padding: rnSpacing.lg,
@@ -615,11 +615,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       gap: rnSpacing.md,
     },
-    sectionTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
       flex: 1,
-      height: 38,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -633,14 +633,14 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.xs,
-      height: 38,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       // CTA 成对取档:品牌实底 + 其上文字
       backgroundColor: tk.brand.cta,
     },
     ctaPressed: { opacity: 0.88 },
-    ctaText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    ctaText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     selectWrap: { flex: 1, gap: rnSpacing.xs },
     fieldLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
@@ -649,7 +649,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: rnSpacing.xs,
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -685,7 +685,7 @@ function createStyles(tk: AppThemeTokens) {
     recordTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     statusChip: {
@@ -694,7 +694,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.success.light,
     },
-    statusChipText: { fontSize: rnType.badge.size, fontWeight: '600', color: tk.success.deepText },
+    statusChipText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
     recordRows: { gap: rnSpacing['xs-loose'] },
     metaRow: { flexDirection: 'row', gap: rnSpacing.sm },
     metaLabel: { width: 72, fontSize: rnType.label.size, color: tk.text.medium },
@@ -703,7 +703,7 @@ function createStyles(tk: AppThemeTokens) {
     recordNo: {
       flexShrink: 1,
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     recordActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
@@ -803,7 +803,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    sheetTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    sheetTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     sheetList: { maxHeight: 320 },
     sheetItem: {
       flexDirection: 'row',
@@ -816,7 +816,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sheetItemActive: { backgroundColor: tk.brand.cta },
     sheetItemText: { flexShrink: 1, fontSize: rnType.body.size, color: tk.text.primary },
-    sheetItemActiveText: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    sheetItemActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

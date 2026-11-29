@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 export interface UserInfoCardProps {
   /** 头像 URL */
@@ -175,9 +175,9 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     avatarImg: { width: 48, height: 48, borderRadius: rnRadius['2xl'] },
-    avatarText: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.surface.light },
+    avatarText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.surface.light },
     userMeta: { flex: 1, gap: rnSpacing.xs },
-    nickname: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tk.text.primary },
+    nickname: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     bio: { fontSize: rnType.body.size, color: tk.text.secondary },
     contactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.lg },
     contactItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
@@ -185,7 +185,7 @@ function createStyles(tk: AppThemeTokens) {
     contactValue: { fontSize: rnType.body.size, color: tk.text.primary },
     statsRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xl'] },
     statCell: { gap: rnSpacing.xs },
-    statValue: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    statValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     statLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
     statSpacer: { flex: 1 },
     followBtn: {
@@ -204,8 +204,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing['xs-loose'],
     },
-    followBtnText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.surface.light },
-    followBtnOutlineText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    followBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    followBtnOutlineText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     footer: { marginTop: rnSpacing.sm },
   })
 }

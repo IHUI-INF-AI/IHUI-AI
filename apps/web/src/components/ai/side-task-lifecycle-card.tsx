@@ -92,14 +92,17 @@ export function SideTaskLifecycleCard({
           </div>
 
           {/* 显式声明:四态恒渲染 —— 创建时就告知「临时任务关闭后消失」 */}
-          <p className="text-[11px] text-muted-foreground" data-side-task-ephemeral-notice="true">
+          <p
+            className="text-size-caption text-muted-foreground"
+            data-side-task-ephemeral-notice="true"
+          >
             {t(view.ephemeralNoticeKey)}
           </p>
 
           {view.hintKey ? (
             <p
               className={cn(
-                'text-[11px]',
+                'text-size-caption',
                 view.tone === 'warning' ? TONE_CLASS.warning : 'text-muted-foreground',
               )}
               data-side-task-hint={view.hintKey}
@@ -110,7 +113,7 @@ export function SideTaskLifecycleCard({
 
           {/* 并行运行位置:同文件夹 / 同环境 —— 用户得知道自己改动落在哪儿 */}
           <p
-            className="text-[11px] text-muted-foreground/80"
+            className="text-size-caption text-muted-foreground/80"
             data-side-task-location={view.location}
           >
             {`${t('location.label')} · ${t(view.locationKey)}`}
@@ -118,7 +121,7 @@ export function SideTaskLifecycleCard({
 
           {/* 文件变更计数:n = 0 走明确空态文案,不显示孤零零的「0」 */}
           <p
-            className="text-[11px] text-muted-foreground/80"
+            className="text-size-caption text-muted-foreground/80"
             data-side-task-files={view.files.count}
             data-side-task-files-empty={view.files.empty ? 'true' : 'false'}
           >
@@ -129,7 +132,7 @@ export function SideTaskLifecycleCard({
 
           {view.cleanedFrom ? (
             <p
-              className="text-[11px] text-muted-foreground/70"
+              className="text-size-caption text-muted-foreground/70"
               data-side-task-cleaned-from={view.cleanedFrom.title}
             >
               {t(view.cleanedFrom.key, { ...view.cleanedFrom.values })}
@@ -142,7 +145,7 @@ export function SideTaskLifecycleCard({
                 type="button"
                 onClick={() => onAction('close')}
                 data-action="close"
-                className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 {t('action.close')}
               </button>
@@ -151,7 +154,7 @@ export function SideTaskLifecycleCard({
                   type="button"
                   onClick={() => onAction('cleanup')}
                   data-action="cleanup"
-                  className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   {t('action.cleanup')}
                 </button>
@@ -170,7 +173,10 @@ export function SideTaskLifecycleCard({
               <p className="text-label font-medium" data-side-task-confirm-title="true">
                 {t('closeConfirm.title')}
               </p>
-              <p className="text-[11px] text-muted-foreground" data-side-task-confirm-desc="true">
+              <p
+                className="text-size-caption text-muted-foreground"
+                data-side-task-confirm-desc="true"
+              >
                 {t('closeConfirm.desc', {
                   artifacts: String(view.unsavedArtifacts),
                   children: String(view.runningChildProcesses),
@@ -181,7 +187,7 @@ export function SideTaskLifecycleCard({
                   type="button"
                   onClick={() => onAction?.('confirmClose')}
                   data-action="confirmClose"
-                  className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   {t('closeConfirm.confirm')}
                 </button>
@@ -189,7 +195,7 @@ export function SideTaskLifecycleCard({
                   type="button"
                   onClick={() => onAction?.('cancelClose')}
                   data-action="cancelClose"
-                  className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+                  className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
                 >
                   {t('closeConfirm.cancel')}
                 </button>
@@ -198,7 +204,7 @@ export function SideTaskLifecycleCard({
           ) : null}
         </React.Fragment>
       ) : cleanedList.length === 0 ? (
-        <p className="text-[11px] text-muted-foreground" data-side-task-empty="true">
+        <p className="text-size-caption text-muted-foreground" data-side-task-empty="true">
           {t('empty')}
         </p>
       ) : null}
@@ -208,7 +214,7 @@ export function SideTaskLifecycleCard({
           {cleanedList.map((entry) => (
             <li
               key={entry.id}
-              className="text-[11px] text-muted-foreground/70"
+              className="text-size-caption text-muted-foreground/70"
               data-side-task-cleaned-from={entry.title}
             >
               {t(entry.labelKey, { ...entry.values })}

@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, ScrollText } from 'lucide-react-native'
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -325,7 +325,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
@@ -338,7 +338,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing['sm-loose'],
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    wfName: { flex: 1, fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    wfName: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['md-loose'] },
     metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
@@ -346,7 +346,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: 3,
       borderRadius: rnRadius.md,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     errorText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 17 },
     errorBox: {
       flex: 1,
@@ -367,7 +367,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     skeletonRow: { height: 44, borderRadius: rnRadius.lg, backgroundColor: tk.border.light },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: '700', color: tk.text.primary },
+    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
     taskBox: {
       borderWidth: StyleSheet.hairlineWidth,
@@ -383,7 +383,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: 9,
     },
     taskStep: { fontSize: rnType.caption.size, color: tk.text.medium, width: 28 },
-    taskName: { flex: 1, fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    taskName: { flex: 1, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     typeTag: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
@@ -397,7 +397,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing['xs-loose'],
     },
     taskErrBox: { gap: rnSpacing['2xs'] },
-    jsonLabel: { fontSize: rnType.caption.size, fontWeight: '600', color: tk.text.secondary },
+    jsonLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     jsonBox: {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
@@ -406,7 +406,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     jsonText: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       lineHeight: rnType.caption.lineHeight,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
@@ -420,10 +420,10 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     logRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
-    logTime: { fontSize: rnType.badge.size, color: tk.text.medium, fontFamily: 'monospace' },
-    logLevel: { fontSize: rnType.badge.size, fontWeight: '700', width: 44 },
+    logTime: { fontSize: rnType.badge.size, color: tk.text.medium, fontFamily: RN_FONT_FAMILIES.mono },
+    logLevel: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, width: 44 },
     logMsg: {
       flex: 1,
       fontSize: rnType.caption.size,

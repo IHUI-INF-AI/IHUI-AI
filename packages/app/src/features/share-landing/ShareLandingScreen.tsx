@@ -4,7 +4,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -328,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     content: {
@@ -353,7 +353,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     modelBody: { flex: 1, gap: rnSpacing['2xs'] },
-    modelName: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    modelName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     authorRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     avatar: { width: 24, height: 24, borderRadius: rnRadius.md },
@@ -421,11 +421,11 @@ function createStyles(tk: AppThemeTokens) {
     actionPrimary: { backgroundColor: tk.brand.cta },
     actionPrimaryText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     actionSecondary: { backgroundColor: tk.surface.muted },
-    actionSecondaryText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    actionSecondaryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
   })
 }
 

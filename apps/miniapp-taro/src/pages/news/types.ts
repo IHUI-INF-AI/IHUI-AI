@@ -12,6 +12,9 @@ export interface ArticleRow {
   viewCount?: number
   publishedAt?: string
   createdAt?: string
+  /** 置顶标记（后端二选一：`isPinned` / `isTop`，与 RN NewsScreen 同读法） */
+  isPinned?: boolean
+  isTop?: boolean
 }
 
 export interface Envelope {

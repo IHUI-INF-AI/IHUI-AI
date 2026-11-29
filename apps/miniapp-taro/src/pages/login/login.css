@@ -65,7 +65,7 @@
 
 .login-welcome {
   font-size: var(--text-headline);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1rpx;
   color: var(--color-foreground);
 }
@@ -118,7 +118,7 @@
   border-radius: var(--radius-md);
   font-size: var(--text-body);
   color: var(--color-muted-foreground);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   /* 标签单行展示,防"手机号登录"在激活态折行(对齐 RN tabText 单行) */
   white-space: nowrap;
   overflow: hidden;
@@ -204,7 +204,7 @@
   justify-content: center;
   font-size: var(--text-body-sm);
   color: var(--color-foreground);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -335,7 +335,7 @@
   /* brand 底配主题反色文字(黑底白字/白底黑字) */
   color: var(--color-primary-foreground);
   font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .login-btn-disabled {
@@ -361,7 +361,7 @@
   background: var(--color-miniapp-green);
   color: var(--color-miniapp-green-foreground);
   font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .login-wechat-icon {
@@ -421,7 +421,7 @@
 
 .login-register-link {
   font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-foreground);
 }
 

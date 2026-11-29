@@ -509,6 +509,8 @@ export interface WithdrawalItem {
   failedAt?: number
   /** 失败登记操作人 userId;渠道回调失败时为空 */
   failedBy?: string
+  /** 渠道实际退回的流水号/退款单号;打款失败登记时可选录入 */
+  returnReference?: string
   weChatMsg?: string
   withdrawalTime?: number
   auditAmount?: number

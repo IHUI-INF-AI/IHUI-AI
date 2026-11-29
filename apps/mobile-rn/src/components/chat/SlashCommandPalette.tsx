@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import type { SlashCommand } from '../../lib/slash-commands'
 import { Tappable } from '@ihui/ui-native'
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   },
   listDialogTitle: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   listDialogClose: {

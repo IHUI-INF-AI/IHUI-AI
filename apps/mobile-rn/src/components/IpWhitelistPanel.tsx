@@ -7,7 +7,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
-import { rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
@@ -169,11 +169,11 @@ const styles = StyleSheet.create({
     gap: rpx(16),
   },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(12) },
-  title: { fontSize: rpx(30), fontWeight: '600', color: tokens.text.primary },
-  hint: { fontSize: rpx(22), lineHeight: rpx(34), color: tokens.text.secondary },
+  title: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  hint: { fontSize: rnType.caption.size, lineHeight: rpx(34), color: tokens.text.secondary },
   center: { alignItems: 'center', paddingVertical: rpx(24) },
   empty: {
-    fontSize: rpx(24),
+    fontSize: rnType.label.size,
     color: tokens.text.medium,
     textAlign: 'center',
     paddingVertical: rpx(16),
@@ -190,9 +190,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.light,
   },
-  ip: { flex: 1, fontSize: rpx(26), color: tokens.text.primary, fontFamily: 'monospace' },
+  ip: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary, fontFamily: RN_FONT_FAMILIES.mono },
   removeBtn: { paddingHorizontal: rpx(taroSpacing['xs-loose']), paddingVertical: rpx(6) },
-  removeText: { fontSize: rpx(24), color: tokens.danger.deepText },
+  removeText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(12) },
   input: { flex: 1 },
   addBtn: {
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brand.cta,
   },
   addBtnBusy: { opacity: 0.6 },
-  addText: { fontSize: rpx(26), fontWeight: '600', color: tokens.brand.ctaForeground },
-  errorText: { fontSize: rpx(22), color: tokens.danger.deepText },
+  addText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.brand.ctaForeground },
+  errorText: { fontSize: rnType.caption.size, color: tokens.danger.deepText },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -14,7 +14,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentCreateScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 
@@ -23,6 +23,7 @@ export type { AgentCreateScreenProps }
 
 export function AgentCreateScreen({
   t,
+  variant = 'market',
   name,
   description,
   systemPrompt,
@@ -65,26 +66,30 @@ export function AgentCreateScreen({
         placeholder={t('agentCreate.namePlaceholder')}
         placeholderTextColor={tk.text.secondary}
       />
-      <Text style={styles.label}>{t('agent.fieldCategory')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={category}
-        onChangeText={onCategoryChange}
-        placeholder={t('agentCreate.categoryPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <Text style={styles.label}>{t('agent.fieldDescription')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[styles.input, styles.inputMultiline]}
-        value={description}
-        onChangeText={onDescriptionChange}
-        placeholder={t('agentCreate.descPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
+      {variant === 'market' ? (
+        <>
+          <Text style={styles.label}>{t('agent.fieldCategory')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={category}
+            onChangeText={onCategoryChange}
+            placeholder={t('agentCreate.categoryPlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+          />
+          <Text style={styles.label}>{t('agent.fieldDescription')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={[styles.input, styles.inputMultiline]}
+            value={description}
+            onChangeText={onDescriptionChange}
+            placeholder={t('agentCreate.descPlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            multiline
+            textAlignVertical="top"
+          />
+        </>
+      ) : null}
       <Text style={styles.label}>{t('agentCreate.systemPrompt')}</Text>
       <TextField
         colorScheme={colorScheme}
@@ -96,12 +101,14 @@ export function AgentCreateScreen({
         multiline
         textAlignVertical="top"
       />
-      <TouchableOpacity style={styles.publicToggle} onPress={onTogglePublic}>
-        <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
-        <Text style={styles.publicValue}>
-          {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
-        </Text>
-      </TouchableOpacity>
+      {variant === 'market' ? (
+        <TouchableOpacity style={styles.publicToggle} onPress={onTogglePublic}>
+          <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
+          <Text style={styles.publicValue}>
+            {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
       <TouchableOpacity
         style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
         onPress={onSubmit}
@@ -133,7 +140,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,
       fontSize: rnType.display.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     error: { marginBottom: rnSpacing.sm, fontSize: rnType.body.size, color: tk.error.text },
@@ -162,17 +169,17 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     publicLabel: { fontSize: rnType.title.size, color: tk.text.primary },
-    publicValue: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.DEFAULT },
+    publicValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
     submitBtn: {
       marginTop: rnSpacing.xl,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
     submitBtnDisabled: { opacity: 0.5 },
-    submitBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: '600' },
+    submitBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

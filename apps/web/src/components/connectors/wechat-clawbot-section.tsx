@@ -107,7 +107,7 @@ export function WechatClawbotSection() {
               />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-label font-medium">{ch.name}</p>
-                <p className="break-words text-[11px] text-muted-foreground">{ch.type}</p>
+                <p className="break-words text-size-caption text-muted-foreground">{ch.type}</p>
               </div>
               <Badge variant={ch.connected ? 'success' : 'default'}>
                 {ch.connected ? t('wechatClawbotConnected') : t('wechatClawbotDisconnected')}
@@ -126,10 +126,10 @@ export function WechatClawbotSection() {
         </ul>
       )}
 
-      {error ? <p className="text-[11px] text-destructive">{error}</p> : null}
+      {error ? <p className="text-size-caption text-destructive">{error}</p> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke-subtle pt-2">
-        <p className="text-[11px] text-muted-foreground">{t('wechatClawbotNote')}</p>
+        <p className="text-size-caption text-muted-foreground">{t('wechatClawbotNote')}</p>
         <Button variant="outline" size="sm" asChild>
           <Link href="/openclaw">
             <ExternalLink className="mr-1.5 h-3.5 w-3.5" />

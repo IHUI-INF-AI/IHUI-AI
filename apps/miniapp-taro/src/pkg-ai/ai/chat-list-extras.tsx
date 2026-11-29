@@ -19,6 +19,7 @@ import LineIcon from '@/components/LineIcon'
 import { IntelligentAssistant } from '@/components'
 import BusinessFormCard, { type BusinessFormCardProps } from '@/components/BusinessFormCard'
 import { aizhsUrl } from '@/constants/icon-urls'
+import { taroType } from '@ihui/design-tokens'
 
 const tishiIcon = aizhsUrl('remote-images/tishi_icon.png')
 const recordBackIcon = '/pkg-ai/assets/record_back.png'
@@ -162,7 +163,7 @@ export function ChatThinkingPlaceholder({ t }: ChatThinkingPlaceholderProps) {
         {/* 流式占位文案:共享屏气泡在「最后一条 AI 消息还没内容」时显示的就是这一句 */}
         <Text
           className="bubble-text"
-          style={{ fontSize: '22rpx', color: 'var(--color-muted-foreground)' }}
+          style={{ fontSize: taroType.caption.fontSize, color: 'var(--color-muted-foreground)' }}
         >
           {t('chat.thinking')}
         </Text>

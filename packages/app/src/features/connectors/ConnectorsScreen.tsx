@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { rnGeometry, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -279,14 +279,14 @@ function createStyles(tk: AppThemeTokens) {
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
-      fontSize: rnGeometry.textStrong,
-      fontWeight: '600',
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     /** 无返回键时标题自己顶到上边(否则多出 8 的空档,与原 NavBar 顶距不对齐) */
     titleNoBack: {
-      fontSize: rnGeometry.textStrong,
-      fontWeight: '600',
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     body: { flex: 1 },
@@ -300,13 +300,13 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     quickTitle: {
-      fontSize: rnGeometry.textBody,
-      fontWeight: '600',
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     quickHint: {
       marginTop: rnSpacing.xs,
-      fontSize: rnGeometry.textCaption,
+      fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
     quickRow: {
@@ -316,18 +316,18 @@ function createStyles(tk: AppThemeTokens) {
     },
     quickInfo: { flex: 1, marginRight: rnSpacing.sm },
     quickLabel: {
-      fontSize: rnGeometry.textCaption,
-      fontWeight: '600',
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     quickDesc: {
       marginTop: rnSpacing['2xs'],
-      fontSize: rnGeometry.textCaption,
+      fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
     quickMissing: {
       marginTop: rnSpacing['2xs'],
-      fontSize: rnGeometry.textCaption,
+      fontSize: rnType.caption.size,
       color: tk.error.text,
     },
     card: {
@@ -342,8 +342,8 @@ function createStyles(tk: AppThemeTokens) {
     cardName: {
       flex: 1,
       marginRight: rnSpacing.sm,
-      fontSize: rnGeometry.textBody,
-      fontWeight: '600',
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     badge: {
@@ -353,10 +353,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeOn: { backgroundColor: tk.brand.DEFAULT },
     badgeOff: { backgroundColor: tk.surface.muted },
-    badgeOnText: { fontSize: rnGeometry.textCaption, color: tk.brand.foreground },
-    badgeOffText: { fontSize: rnGeometry.textCaption, color: tk.text.secondary },
-    meta: { marginTop: rnSpacing.xs, fontSize: rnGeometry.textCaption, color: tk.text.medium },
-    itemError: { marginTop: rnSpacing.sm, fontSize: rnGeometry.textCaption, color: tk.error.text },
+    badgeOnText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
+    badgeOffText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    meta: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.medium },
+    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.error.text },
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
     actionBtn: {
       marginRight: rnSpacing.sm,
@@ -370,8 +370,8 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
     },
-    actionSolidText: { fontSize: rnGeometry.textCaption, color: tk.brand.foreground },
-    actionOutlineText: { fontSize: rnGeometry.textCaption, color: tk.text.medium },
+    actionSolidText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
+    actionOutlineText: { fontSize: rnType.caption.size, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

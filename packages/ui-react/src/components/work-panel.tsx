@@ -398,7 +398,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 <Star className="h-3 w-3" />
                 <span>{labels.tabFavorites}</span>
                 {favorites && favorites.length > 0 && (
-                  <span className="text-[10px] text-muted-foreground">{favorites.length}</span>
+                  <span className="text-size-badge text-muted-foreground">{favorites.length}</span>
                 )}
               </button>
               <button
@@ -414,7 +414,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 <Clock className="h-3 w-3" />
                 <span>{labels.tabHistory}</span>
                 {recentUrls && recentUrls.length > 0 && (
-                  <span className="text-[10px] text-muted-foreground">{recentUrls.length}</span>
+                  <span className="text-size-badge text-muted-foreground">{recentUrls.length}</span>
                 )}
               </button>
             </div>

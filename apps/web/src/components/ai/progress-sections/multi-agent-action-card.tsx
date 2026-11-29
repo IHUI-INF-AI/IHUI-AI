@@ -19,10 +19,7 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import {
-  type AgentAction,
-  type AgentActionPhase,
-} from '@ihui/shared/chat'
+import { type AgentAction, type AgentActionPhase } from '@ihui/shared/chat'
 
 export interface MultiAgentActionEntry {
   /** 动作(六动作之一) */
@@ -138,7 +135,7 @@ export function MultiAgentActionCard({
             {group.map((entry, index) => (
               <li
                 key={`${entry.agent}-${entry.phase}-${index}`}
-                className="flex items-center gap-1.5 text-[11px]"
+                className="flex items-center gap-1.5 text-size-caption"
               >
                 {entry.phase === 'inProgress' && (
                   <Loader2

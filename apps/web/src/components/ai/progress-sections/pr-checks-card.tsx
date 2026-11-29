@@ -109,11 +109,14 @@ export function PrChecksCard({
       data-checks-summary={resolved}
     >
       <div className="flex items-center gap-2">
-        <span className={cn('text-label font-medium', SUMMARY_TONE[resolved])} data-testid="pr-checks-summary">
+        <span
+          className={cn('text-label font-medium', SUMMARY_TONE[resolved])}
+          data-testid="pr-checks-summary"
+        >
           {summaryLabel[resolved]}
         </span>
         {list.length > 0 ? (
-          <span className="text-[11px] tabular-nums text-muted-foreground">
+          <span className="text-size-caption tabular-nums text-muted-foreground">
             {t('countLabel', { passed: counts.passed, total: list.length })}
           </span>
         ) : null}
@@ -122,10 +125,10 @@ export function PrChecksCard({
       {list.length > 0 ? (
         <ul className="flex flex-col gap-0.5">
           {list.map((check) => (
-            <li key={check.name} className="flex items-center gap-1.5 text-[11px]">
+            <li key={check.name} className="flex items-center gap-1.5 text-size-caption">
               <Tooltip content={stateLabel[check.state]}>
                 <span
-                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-muted/50 text-[10px] leading-none"
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-muted/50 text-size-badge leading-none"
                   aria-label={stateLabel[check.state]}
                   data-check-state={check.state}
                 >
@@ -146,7 +149,7 @@ export function PrChecksCard({
               type="button"
               onClick={() => onAction(action)}
               data-action={action}
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               {actionLabel[action]}
             </button>

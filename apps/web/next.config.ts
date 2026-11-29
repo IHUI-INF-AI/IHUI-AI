@@ -4,6 +4,8 @@
 
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { vueToNextRedirects } from './src/config/redirects.config'
 import { buildAiServiceEdgeRewrites } from './src/config/ai-service-edge'
 import { buildCsp } from './src/config/csp'
@@ -14,6 +16,33 @@ import { resolveBasePath } from './src/config/base-path'
 // 本文件不再写第二份仓库名;同一值经 `env` 注入给客户端(见 nextConfig.env)。
 const isGitHubPages = process.env.GITHUB_PAGES === 'true'
 const basePath = resolveBasePath()
+
+/**
+ * 对外版本号(2026-11-28 全端统一):真源 = 仓库根 `app-version.json`。
+ *
+ * 病灶:此前 `NEXT_PUBLIC_APP_VERSION` 全仓无注入方,apps/web/src/lib/app-version-gate.ts
+ * 的 WEB_APP_VERSION 恒为哨兵 0.0.0,整套 web 版本策略长期 fail-open("不拦也不提示");
+ * 而同一时刻手机端显示的是另一个号 —— 同一次发版在两端对不上。
+ *
+ * 这里在 Node 侧读一次真源并注入,不产生第二份数字;读不到(部分构建上下文)时不注入,
+ * 维持旧的 fail-open 行为,而不是编一个号。
+ */
+const appVersionMarketing = (() => {
+  for (const candidate of [
+    join(process.cwd(), 'app-version.json'),
+    join(process.cwd(), '..', '..', 'app-version.json'),
+  ]) {
+    try {
+      const value = JSON.parse(readFileSync(candidate, 'utf8')).version
+      if (typeof value === 'string' && /^\d+\.\d+(?:\.\d+)?$/.test(value.trim())) {
+        return value.trim()
+      }
+    } catch {
+      // 换下一个候选路径;全部失败时返回空串(不注入)
+    }
+  }
+  return ''
+})()
 
 // 2026-07-28 修复:Next.js 16 dev server 启动校验更严,`output: 'export'` + middleware.ts
 // 共存直接报错 "Middleware cannot be used with output: export" 并死锁 8801 端口
@@ -77,6 +106,8 @@ const nextConfig: NextConfig = {
   // 供 config/data 层的站内绝对路径(src/config/base-path.ts 的 withBasePath)使用。
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
+    // 对外版本号(2026-11-28):真源 app-version.json,读不到时不注入 ⇒ gate 维持旧 fail-open
+    ...(appVersionMarketing ? { NEXT_PUBLIC_APP_VERSION: appVersionMarketing } : {}),
   },
   // 2026-09-04 性能优化(用户授权"本地开发版最快速度"):关闭 StrictMode。
   // 实测:React 19 StrictMode 在 dev 模式双重渲染,使按钮点击延迟 +35%

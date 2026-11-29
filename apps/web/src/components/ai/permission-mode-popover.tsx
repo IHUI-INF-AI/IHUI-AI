@@ -519,7 +519,7 @@ export function PermissionModePopover({
             <div className="flex flex-col">
               <span className="text-body font-semibold text-foreground">{t('popoverTitle')}</span>
               {!hasWorkspace && (
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-size-caption text-muted-foreground">
                   {t('popoverHintNoWorkspace')}
                 </span>
               )}
@@ -620,12 +620,12 @@ export function PermissionModePopover({
                         {tierText.title}
                       </span>
                       {opt.risk === 'high' && (
-                        <span className="rounded-md bg-amber-500/10 px-1 py-px text-[9px] font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                        <span className="rounded-md bg-amber-500/10 px-1 py-px text-size-badge font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
                           {t('highRisk')}
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                    <p className="mt-0.5 text-size-caption leading-snug text-muted-foreground">
                       {tierText.desc}
                     </p>
                   </div>
@@ -680,7 +680,7 @@ export function PermissionModePopover({
                 }}
                 disabled={setDefault.isPending || activeWorkspace?.mode === currentMode}
                 data-testid="permission-set-default"
-                className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] text-muted-foreground transition-colors hover:bg-muted/30 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {setDefault.isPending ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -693,22 +693,22 @@ export function PermissionModePopover({
           </Tooltip>
 
           {/* 键盘提示(2026-07-25 深化):底部小字,提醒用户可用 ↑/↓/Enter/1-3 键盘操作 */}
-          <div className="flex items-center gap-1.5 px-1 pt-0.5 text-[10px] text-muted-foreground">
-            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+          <div className="flex items-center gap-1.5 px-1 pt-0.5 text-size-badge text-muted-foreground">
+            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
               ↑
             </kbd>
-            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
               ↓
             </kbd>
             <span>{t('kbdNavigate')}</span>
             <span className="ml-auto inline-flex items-center gap-0.5">
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
                 1
               </kbd>
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
                 2
               </kbd>
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
                 3
               </kbd>
             </span>
@@ -719,7 +719,7 @@ export function PermissionModePopover({
           <PermissionHistoryPanel embedded />
 
           {updateMode.isError && (
-            <p className="px-1 text-[11px] text-destructive">
+            <p className="px-1 text-size-caption text-destructive">
               {(updateMode.error as Error)?.message || tCommon('error')}
             </p>
           )}

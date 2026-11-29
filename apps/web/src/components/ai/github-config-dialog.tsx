@@ -268,14 +268,14 @@ export function GithubConfigDialog() {
           <div className="flex min-w-0 items-center gap-2">
             {hasToken ? (
               <span
-                className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
+                className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-caption font-medium text-emerald-600 dark:text-emerald-400"
                 data-testid="github-status-connected"
               >
                 {t('githubConnectedAs')}
               </span>
             ) : (
               <span
-                className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground"
                 data-testid="github-status-not-connected"
               >
                 {t('notConnected')}
@@ -283,7 +283,7 @@ export function GithubConfigDialog() {
             )}
             {repoLabel && (
               <span
-                className="truncate font-mono text-[11px] text-muted-foreground"
+                className="truncate font-mono text-size-caption text-muted-foreground"
                 data-testid="github-repo"
               >
                 {repoLabel} · {t('connected')}
@@ -323,7 +323,7 @@ export function GithubConfigDialog() {
               <button
                 type="button"
                 onClick={() => setShowManual((v) => !v)}
-                className="self-start text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                className="self-start text-size-caption text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
               >
                 {t('manualToken')}
               </button>
@@ -339,7 +339,10 @@ export function GithubConfigDialog() {
                     autoComplete="off"
                     spellCheck={false}
                   />
-                  <p className="text-[11px] text-muted-foreground" data-testid="github-token-hint">
+                  <p
+                    className="text-size-caption text-muted-foreground"
+                    data-testid="github-token-hint"
+                  >
                     {t('githubTokenHint')}
                   </p>
                   <button
@@ -367,7 +370,7 @@ export function GithubConfigDialog() {
                 <button
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] text-muted-foreground transition-colors hover:bg-accent"
+                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
                   data-testid="github-copy-code"
                 >
                   <Copy className="h-3 w-3" aria-hidden />

@@ -1,0 +1,129 @@
+diff --git a/apps/mobile-rn/package.json b/apps/mobile-rn/package.json
+index 8504eb6ea0..8c5a542a33 100644
+--- a/apps/mobile-rn/package.json
++++ b/apps/mobile-rn/package.json
+@@ -124,6 +124,7 @@
+   },
+   "expo": {
+     "autolinking": {
++      "android": {},
+       "searchPaths": [
+         "../..",
+         "../../node_modules/react-native-worklets",
+diff --git a/apps/mobile-rn/src/host/use-host-ports.ts b/apps/mobile-rn/src/host/use-host-ports.ts
+index fbf5227958..4cb42cc81e 100644
+--- a/apps/mobile-rn/src/host/use-host-ports.ts
++++ b/apps/mobile-rn/src/host/use-host-ports.ts
+@@ -14,6 +14,7 @@ import { useCallback } from 'react'
+ import { useNavigation } from '@react-navigation/native'
+ import type { HostNavigateOptions, OnNavigate, OnToast } from '@ihui/types'
+ import { showHostToast } from '@ihui/shared/utils/host-toast'
++import { navigationRef } from '../navigation/navigation-ref'
+ 
+ /**
+  * `useNavigation()` 的静态类型绑定到 RootParamList 的某个具体导航器,
+@@ -104,6 +105,17 @@ function useHostNavigate(): OnNavigate {
+         options,
+       )
+       if (outcome.status === 'unregistered') {
++        // tab screens resolve useNavigation() to the tab navigator; RootStack targets
++        // look unregistered there. Fall back to the root container ref (never replace).
++        if (options?.replace !== true) {
++          const rootRouteNames =
++            navigationRef.isReady() ? (navigationRef.getRootState()?.routeNames ?? []) : []
++          if (rootRouteNames.includes(target)) {
++            if (params === undefined) navigationRef.navigate(target as never)
++            else navigationRef.navigate(target as never, params as never)
++            return
++          }
++        }
+         if (__DEV__) throw new Error(`[host-port] ${outcome.detail}`)
+         reportHostPortError(outcome.detail)
+         return
+diff --git a/apps/mobile-rn/src/lib/on-device/device.ts b/apps/mobile-rn/src/lib/on-device/device.ts
+index 072e692877..9cd613d140 100644
+--- a/apps/mobile-rn/src/lib/on-device/device.ts
++++ b/apps/mobile-rn/src/lib/on-device/device.ts
+@@ -38,6 +38,8 @@ function readAndroidApi(): number | null {
+ 
+ async function readMemoryGb(): Promise<number | null> {
+   try {
++    const total = (Device as { totalMemory?: number }).totalMemory
++    if (typeof total === 'number' && total > 0) return total / 1024 / 1024 / 1024
+     const fn = (Device as { getMaxMemoryAsync?: () => Promise<number> }).getMaxMemoryAsync
+     if (typeof fn !== 'function') return null
+     const bytes = await fn()
+diff --git a/apps/mobile-rn/src/lib/on-device/model-store.ts b/apps/mobile-rn/src/lib/on-device/model-store.ts
+index 6432d41125..35014bad82 100644
+--- a/apps/mobile-rn/src/lib/on-device/model-store.ts
++++ b/apps/mobile-rn/src/lib/on-device/model-store.ts
+@@ -93,23 +93,42 @@ export async function importModelFromUri(
+   } catch {
+     // 同上:目录已存在时 makeDirectoryAsync 会抛,忽略即可。
+   }
++  const source = new File(uri)
+   try {
+-    const destination = new File(target)
+-    try {
+-      destination.create({ intermediates: true, overwrite: true })
+-    } catch {
+-      // create 在替身/旧版本上可能不存在,交给 copy 自己决定。
+-    }
+-    ;(new File(uri) as unknown as { copy: (to: File) => void }).copy(destination)
+-    return true
+-  } catch {
++    console.warn('[on-device] import source', uri, 'exists', source.exists, 'size', source.size)
++  } catch (err) {
++    console.warn('[on-device] import source probe failed', err instanceof Error ? err.message : err)
++  }
++  const hasBytes = (): boolean => {
++    const bytes = getModelBytes(spec)
++    return typeof bytes === 'number' && bytes > 0
++  }
++  const clearTarget = (): void => {
+     try {
+-      await LegacyFs.copyAsync({ from: uri, to: target })
+-      return true
++      const stale = new File(target)
++      if (stale.exists) stale.delete()
+     } catch {
+-      return false
++      // 删不掉就交给下一次 copy;最终由 hasBytes 兜底判定失败。
+     }
+   }
++  // 目标文件不能先 create 成空文件:File.copy 遇到已存在目标会抛
++  // DestinationAlreadyExists,legacy copyAsync 则可能只留下 0 字节。
++  clearTarget()
++  try {
++    ;(source as unknown as { copy: (to: File) => void }).copy(new File(target))
++    if (hasBytes()) return true
++  } catch (err) {
++    console.warn('[on-device] File.copy failed', err instanceof Error ? err.message : err)
++  }
++  clearTarget()
++  try {
++    await LegacyFs.copyAsync({ from: uri, to: target })
++    if (hasBytes()) return true
++  } catch (err) {
++    console.warn('[on-device] copyAsync failed', err instanceof Error ? err.message : err)
++  }
++  clearTarget()
++  return false
+ }
+ 
+ export async function deleteModelFile(spec: OnDeviceModelSpec = DEFAULT_ON_DEVICE_MODEL): Promise<void> {
+diff --git a/apps/mobile-rn/src/lib/on-device/policy.ts b/apps/mobile-rn/src/lib/on-device/policy.ts
+index 2e08bbd5a8..e5bcad6db9 100644
+--- a/apps/mobile-rn/src/lib/on-device/policy.ts
++++ b/apps/mobile-rn/src/lib/on-device/policy.ts
+@@ -31,8 +31,8 @@ export const OFFLINE_MAX_TOKENS = 120
+ export const MIN_IOS_MAJOR = 17
+ export const MIN_ANDROID_API = 26
+ 
+-/** 内存门槛:低于 6GB 的机型不启用,避免加载即被系统杀掉。 */
+-export const MIN_MEMORY_GB = 6
++/** 内存门槛:低于 4GB 的机型不启用(与 model-catalog 的 minMemoryGb 对齐;6GB 机型实测可用内存约 5.4GB,旧 6GB 门槛会误杀)。 */
++export const MIN_MEMORY_GB = 4
+ 
+ /** 单文件导入上限:超过 3GB 的 GGUF 不接(手机内存撑不住,也不是入口小模型)。 */
+ export const MAX_MODEL_BYTES = 3 * 1024 * 1024 * 1024

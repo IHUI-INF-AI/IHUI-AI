@@ -69,13 +69,13 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.affectedFiles.slice(0, 20).map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>
               ))}
               {p.impactResult.affectedFiles.length > 20 && (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   +{p.impactResult.affectedFiles.length - 20}
                 </span>
               )}
@@ -89,13 +89,13 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.affectedTests.slice(0, 10).map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>
               ))}
               {p.impactResult.affectedTests.length > 10 && (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   +{p.impactResult.affectedTests.length - 10}
                 </span>
               )}
@@ -109,7 +109,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.downstreamSpecs.map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>
@@ -129,7 +129,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
             </div>
           )}
           {p.impactResult.llmAnalysis?.error && (
-            <p className="text-[10px] text-amber-600 dark:text-amber-400">
+            <p className="text-size-badge text-amber-600 dark:text-amber-400">
               LLM 不可用({p.impactResult.llmAnalysis.error}),仅展示静态扫描结果
             </p>
           )}

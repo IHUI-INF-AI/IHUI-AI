@@ -44,8 +44,7 @@ export function PayoutTab() {
   const summaryQ = useQuery({
     queryKey: ['hrl', 'payout-summary', periodMonth],
     enabled: Boolean(periodMonth),
-    queryFn: () =>
-      api<PayoutSummary>(`${PAYOUT_RESOURCE}/summary?periodMonth=${periodMonth}`),
+    queryFn: () => api<PayoutSummary>(`${PAYOUT_RESOURCE}/summary?periodMonth=${periodMonth}`),
   })
   const summary = summaryQ.data
   const invalidate = () => qc.invalidateQueries({ queryKey: ['hrl'] })
@@ -158,7 +157,7 @@ export function PayoutTab() {
         title={t('payoutSummaryTitle')}
         actions={
           summary ? (
-            <span className="text-[11px] text-muted-foreground">{summary.periodMonth}</span>
+            <span className="text-size-caption text-muted-foreground">{summary.periodMonth}</span>
           ) : null
         }
       >
@@ -178,9 +177,7 @@ export function PayoutTab() {
                 <span>
                   {t('totalAmount')}: <b>{fmtMoney(summary.batch.totalAmount)}</b>
                 </span>
-                <span
-                  className={summary.batch.missing > 0 ? 'text-warning' : 'text-success'}
-                >
+                <span className={summary.batch.missing > 0 ? 'text-warning' : 'text-success'}>
                   {t('missingCards')}: <b>{summary.batch.missing}</b>
                 </span>
               </>
@@ -245,7 +242,7 @@ export function PayoutTab() {
                   <td className={td}>{b.periodMonth}</td>
                   <td className={`${td} tabular-nums`}>{b.headCount}</td>
                   <td className={`${td} tabular-nums`}>{fmtMoney(b.totalAmount)}</td>
-                  <td className={`${td} font-mono text-[10px]`}>
+                  <td className={`${td} font-mono text-size-badge`}>
                     {b.fileHash?.slice(0, 12) ?? '-'}
                   </td>
                   <td className={td}>
@@ -313,7 +310,7 @@ export function PayoutTab() {
         title={t('payslipsTitle')}
         actions={
           <div className="flex items-center gap-1">
-            <span className="text-[11px] text-muted-foreground">{slips.length}</span>
+            <span className="text-size-caption text-muted-foreground">{slips.length}</span>
             <Button
               size="sm"
               variant="outline"

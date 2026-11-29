@@ -12,7 +12,7 @@ import type {
   PromoteScreenProps,
 } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -181,7 +181,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
-    title: { fontSize: rnType.display.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     statsCard: {
       marginHorizontal: rnSpacing['sm-loose'],
@@ -191,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     statItem: { alignItems: 'center', flex: 1, minWidth: 80 },
-    statValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.success.deepText },
+    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
     statLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -205,7 +205,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    linkLabel: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.medium },
+    linkLabel: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
     linkText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.success.deepText },
     linkActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['sm-loose'] },
     linkBtn: {
@@ -230,7 +230,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     rulesCard: {
@@ -258,12 +258,12 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     recordInfo: { flex: 1, marginRight: rnSpacing.sm },
-    recordName: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    recordName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     recordDate: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     recordRight: { alignItems: 'flex-end' },
     recordContribution: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
     recordStatus: {

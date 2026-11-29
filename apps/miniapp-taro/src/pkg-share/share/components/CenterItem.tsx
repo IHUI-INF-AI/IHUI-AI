@@ -7,7 +7,7 @@ import { useTt } from '@/i18n'
 import { View, Text, Image } from '@tarojs/components'
 import { rpx } from '@/utils/rpx'
 
-import { taroType, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, taroType, rnRadius, taroSpacing } from '@ihui/design-tokens'
 
 /**
  * CenterItem 盒子卡片组件
@@ -48,7 +48,7 @@ export default function CenterItem({ items, onItemClick }: CenterItemProps) {
       <Text
         style={{
           fontSize: taroType.strong.fontSize,
-          fontWeight: 'bold',
+          fontWeight: FONT_WEIGHTS.bold,
           color: 'var(--color-foreground)',
           marginBottom: rpx(taroSpacing['sm']),
           display: 'block',
@@ -119,7 +119,7 @@ export default function CenterItem({ items, onItemClick }: CenterItemProps) {
               <Text
                 style={{
                   fontSize: taroType.bodySm.fontSize,
-                  fontWeight: '500',
+                  fontWeight: FONT_WEIGHTS.medium,
                   color: 'var(--color-foreground)',
                   display: 'block',
                   marginBottom: rpx(taroSpacing['xs']),

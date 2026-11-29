@@ -31,7 +31,7 @@
   border: 1px solid var(--color-stroke-default);
   background: var(--color-muted);
   color: var(--color-muted-foreground);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
   box-sizing: border-box;
 }
@@ -94,7 +94,7 @@
 
 .title-switch-type-bar__modal-title {
   font-size: var(--text-label);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   color: var(--color-card-foreground);
   margin-bottom: 50rpx;
 }
@@ -118,7 +118,7 @@
   align-items: center;
   justify-content: center;
   font-size: var(--text-label);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   color: var(--color-cta-foreground);
   background: var(--color-cta);
   border-radius: var(--radius-md);

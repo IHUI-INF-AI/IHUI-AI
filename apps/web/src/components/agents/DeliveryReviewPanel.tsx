@@ -69,7 +69,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
         >
           <span
             className={cn(
-              'shrink-0 rounded-md px-1 py-px text-[9px] font-medium uppercase',
+              'shrink-0 rounded-md px-1 py-px text-size-badge font-medium uppercase',
               FILE_KIND_BADGE_CLS[f.kind],
             )}
             data-testid={`delivery-review-kind-${i}`}
@@ -82,7 +82,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
           </span>
           {/* §4 禁原生 title:截断全文改走 TruncatedText(只在真截断时挂项目 Tooltip,
               比原生 title 少一层"没截断也弹"的噪音) */}
-          <TruncatedText value={f.path} className="min-w-0 flex-1 text-[11px]" mono />
+          <TruncatedText value={f.path} className="min-w-0 flex-1 text-size-caption" mono />
           {f.stepIds.length > 0 && (
             <Tooltip
               content={
@@ -92,17 +92,17 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
               }
             >
               <span
-                className="shrink-0 rounded-md border border-stroke-subtle px-1 py-px text-[9px] text-muted-foreground cursor-default"
+                className="shrink-0 rounded-md border border-stroke-subtle px-1 py-px text-size-badge text-muted-foreground cursor-default"
                 data-testid={`delivery-review-steps-${i}`}
               >
                 S{f.stepIds.length}
               </span>
             </Tooltip>
           )}
-          <span className="shrink-0 tabular-nums text-[10px] text-emerald-600 dark:text-emerald-400">
+          <span className="shrink-0 tabular-nums text-size-badge text-emerald-600 dark:text-emerald-400">
             +{f.additions}
           </span>
-          <span className="shrink-0 tabular-nums text-[10px] text-rose-600 dark:text-rose-400">
+          <span className="shrink-0 tabular-nums text-size-badge text-rose-600 dark:text-rose-400">
             -{f.deletions}
           </span>
         </button>
@@ -153,18 +153,18 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
           {deliverables.outputSummary}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          <span className="text-[10px] text-muted-foreground/70">{t('toolsSummary')}</span>
+          <span className="text-size-badge text-muted-foreground/70">{t('toolsSummary')}</span>
           {toolBadges.map(([tool, count]) => (
             <span
               key={tool}
-              className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+              className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground"
               data-testid={`delivery-review-tool-${tool}`}
             >
               {tool}
               <span className="tabular-nums opacity-70">×{count}</span>
             </span>
           ))}
-          <span className="tabular-nums text-[10px] text-muted-foreground/70">
+          <span className="tabular-nums text-size-badge text-muted-foreground/70">
             Σ{deliverables.toolsSummary.total}
           </span>
         </div>
@@ -179,7 +179,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
           <div className="mb-1 flex items-center gap-1 text-label font-medium text-muted-foreground/80">
             <FileCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>{t('presentedFiles')}</span>
-            <span className="tabular-nums text-[10px] opacity-70">
+            <span className="tabular-nums text-size-badge opacity-70">
               ({deliverables.presentedFiles.length})
             </span>
           </div>
@@ -192,10 +192,10 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
                 className="flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-label transition-colors hover:bg-accent/40"
                 data-testid={`delivery-review-presented-${i}`}
               >
-                <TruncatedText value={f.path} className="min-w-0 flex-1 text-[11px]" mono />
+                <TruncatedText value={f.path} className="min-w-0 flex-1 text-size-caption" mono />
                 {f.description && (
                   <span
-                    className="max-w-[45%] truncate text-[10px] text-muted-foreground"
+                    className="max-w-[45%] truncate text-size-badge text-muted-foreground"
                     data-testid={`delivery-review-presented-desc-${i}`}
                   >
                     {f.description}
@@ -211,7 +211,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
       <div data-testid="delivery-review-files">
         <div className="mb-1 text-label font-medium text-muted-foreground/80">
           {t('filesChanged')}
-          <span className="ml-1 tabular-nums text-[10px] opacity-70">
+          <span className="ml-1 tabular-nums text-size-badge opacity-70">
             ({deliverables.filesChanged.length})
           </span>
         </div>
@@ -226,7 +226,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
 
       {/* 5. 生成时间(相对时间) */}
       <div
-        className="text-right text-[10px] text-muted-foreground/70"
+        className="text-right text-size-badge text-muted-foreground/70"
         data-testid="delivery-review-generated-at"
       >
         {t('generatedAt', { time: generatedAtLabel })}

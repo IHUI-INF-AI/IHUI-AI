@@ -85,7 +85,7 @@ export function DiffCommentPanel({
             : t('diffComment.placeholderFile')
         }
         rows={2}
-        className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1.5 text-[11px] text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1.5 text-size-caption text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         data-testid="diff-comment-input"
       />
       <div className="flex items-center gap-1.5">
@@ -93,13 +93,13 @@ export function DiffCommentPanel({
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit}
-          className="inline-flex items-center gap-1 rounded-md bg-cta px-2 py-1 text-[10px] font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md bg-cta px-2 py-1 text-size-badge font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
           data-testid="diff-comment-submit"
         >
           <CornerDownLeft className="h-2.5 w-2.5" />
           <span>{t('diffComment.submit')}</span>
         </button>
-        <span className="text-[10px] text-muted-foreground/60">{t('diffComment.hint')}</span>
+        <span className="text-size-badge text-muted-foreground/60">{t('diffComment.hint')}</span>
       </div>
 
       {fileComments.length > 0 && (
@@ -107,7 +107,7 @@ export function DiffCommentPanel({
           {fileComments.map((c) => (
             <li
               key={c.id}
-              className="group flex items-start gap-1.5 rounded-md bg-muted/40 px-1.5 py-1 text-[10px] text-muted-foreground"
+              className="group flex items-start gap-1.5 rounded-md bg-muted/40 px-1.5 py-1 text-size-badge text-muted-foreground"
               data-testid={`diff-comment-item-${c.id}`}
             >
               <span className="shrink-0 tabular-nums text-muted-foreground/70">

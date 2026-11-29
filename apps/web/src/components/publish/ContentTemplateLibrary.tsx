@@ -160,7 +160,7 @@ export function ContentTemplateLibrary({
         </div>
 
         <div className="space-y-1.5">
-          <span className="text-[10px] font-medium uppercase text-muted-foreground">
+          <span className="text-size-badge font-medium uppercase text-muted-foreground">
             {t('templates.presetTemplates')}
           </span>
           {PRESET_TEMPLATES.map((tpl) => (
@@ -176,7 +176,7 @@ export function ContentTemplateLibrary({
 
         {custom.length > 0 && (
           <div className="space-y-1.5">
-            <span className="text-[10px] font-medium uppercase text-muted-foreground">
+            <span className="text-size-badge font-medium uppercase text-muted-foreground">
               {t('templates.customTemplates')}
             </span>
             {custom.map((tpl) => (

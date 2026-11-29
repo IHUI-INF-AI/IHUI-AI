@@ -12,6 +12,7 @@ import {
   CHART_GREEN,
   CHART_PINK,
   CHART_PURPLE,
+  TYPE_STEPS,
 } from '@ihui/design-tokens'
 import { CloseButton } from '@ihui/ui-react'
 import type { LeaderboardEntry, ModelCapabilities } from '@/lib/ai-news-api'
@@ -118,7 +119,7 @@ function MultiRadar({ entries }: { entries: LeaderboardEntry[] }) {
             textAnchor={anchor}
             dominantBaseline="middle"
             className="fill-muted-foreground"
-            fontSize={9}
+            fontSize={TYPE_STEPS.badge.size}
             fontWeight={500}
           >
             {l.label}
@@ -217,7 +218,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
         {/* 头部 */}
         <div className="flex items-center gap-2 bg-muted/30 px-5 py-3">
           <h3 className="text-body font-semibold">{t('compare.label')}</h3>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-size-badge text-muted-foreground">
             {t('compare.selected', { count: entries.length })}
           </span>
           <CloseButton aria-label={t('close')} onClick={onClose} className="ml-auto" />
@@ -228,13 +229,13 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
           <table className="w-full text-label">
             <thead>
               <tr>
-                <th className="w-28 px-2 py-2 text-left text-[10px] font-medium uppercase text-muted-foreground">
+                <th className="w-28 px-2 py-2 text-left text-size-badge font-medium uppercase text-muted-foreground">
                   {t('compare.colModel')}
                 </th>
                 {entries.map((e) => (
                   <th key={e.id} className="min-w-[120px] px-2 py-2 text-left">
                     <div className="text-label font-semibold leading-tight">{e.modelName}</div>
-                    <div className="text-[10px] text-muted-foreground">{e.vendor}</div>
+                    <div className="text-size-badge text-muted-foreground">{e.vendor}</div>
                   </th>
                 ))}
               </tr>
@@ -250,7 +251,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
                     >
                       {row.render(e)}
                       {row.hl?.(e) ? (
-                        <span className="ml-1 text-[9px] text-emerald-500">
+                        <span className="ml-1 text-size-badge text-emerald-500">
                           {t('compare.cheapest')}
                         </span>
                       ) : null}
@@ -267,7 +268,9 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
           <h4 className="mb-1 text-label font-semibold text-muted-foreground">
             {t('compare.priceChartTitle')}
           </h4>
-          <p className="mb-2 text-[10px] text-muted-foreground">{t('compare.priceChartHint')}</p>
+          <p className="mb-2 text-size-badge text-muted-foreground">
+            {t('compare.priceChartHint')}
+          </p>
           <PriceChart entries={entries} />
         </div>
 

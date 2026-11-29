@@ -17,7 +17,7 @@ import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } fro
 import type { ReactNode } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { Check, CircleCheck, Crown, Sparkles, X, type LucideIcon } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
 export interface BenefitItem {
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   levelText: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   expireText: {
     fontSize: rnType.label.size,
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   benefitTitle: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   } as TextStyle,
   benefitDesc: {
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   promoTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
   priceBlock: {
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   priceRow: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   priceStrike: {
     textDecorationLine: 'line-through',
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     width: '40%',
     textAlign: 'center',
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   colTier: {
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   headerCell: {
     fontSize: rnType.bodySm.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     textAlign: 'center',
   } as TextStyle,
   tierNormal: {
@@ -390,16 +390,16 @@ const styles = StyleSheet.create({
     color: tokens.success.deepText,
   } as TextStyle,
   rowTitle: {
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
   cellCheck: {
     fontSize: rnType.body.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.success.deepText,
   } as TextStyle,
   cellCross: {
     fontSize: rnType.body.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.danger.deepText,
   } as TextStyle,
   cellText: {
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   } as TextStyle,
   openBtn: {
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brandAccent.DEFAULT,
     alignItems: 'center',
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   openBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.foreground,
   } as TextStyle,
   pressed: { opacity: 0.85 } as ViewStyle,

@@ -158,10 +158,10 @@ export function DelimitedFilePreview({
     >
       <div className="flex items-center justify-between gap-2 bg-muted/40 px-2 py-1">
         <span className="flex min-w-0 shrink items-center gap-2">
-          <span className="shrink-0 rounded-xs bg-muted px-1 text-[10px] font-semibold uppercase tabular-nums">
+          <span className="shrink-0 rounded-xs bg-muted px-1 text-size-badge font-semibold uppercase tabular-nums">
             {format}
           </span>
-          <span className="truncate text-[10px] font-medium text-muted-foreground">
+          <span className="truncate text-size-badge font-medium text-muted-foreground">
             {t('csvPreviewMeta', { rows: bodyView.total, cols: header.length })}
             {bodyView.truncated ? ` · ${t('officeRowsTruncated', { rows: bodyView.shown })}` : ''}
           </span>
@@ -172,7 +172,7 @@ export function DelimitedFilePreview({
             <button
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
               data-testid="delimited-expand-toggle"
             >
               {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}

@@ -415,11 +415,15 @@ test('⑦c v20(app-bound)⇒ code=cookie-app-bound,不静默 NULL', async () => 
 // =============================================================================
 import {
   buildReplayText,
+  buildReplayChunks,
   pickNewConversationId,
   replayArchive,
   replayConversation,
   replayFingerprint,
 } from '../lib/doubao-carry.mjs'
+import { __test__ as carryLib } from '../lib/doubao-carry.mjs'
+
+const { buildReplayEnvelope } = carryLib
 
 const SSE_OK = 'data: {"event_data":{"conversation":{"conversation_id":"7421112222333"},"section_id":"s1"}}\n\ndata: {"event_data":{"message":{"content":"收到"}}}\n\n'
 
@@ -486,6 +490,57 @@ test('⑧a-3 buildReplayText:超大会话安全阀截断,总长不超上限且�
   assert.match(t, /【\.\.\.中间省略 \d+ 条消息,完整记录见原归档\.\.\.】/)
   assert.match(t, /第0条消息内容/) // 头部保留
   assert.match(t, /第3999条消息内容/) // 尾部保留
+})
+
+test('⑧a-4 buildReplayChunks:单块装得下 ⇒ 与 buildReplayText 逐字一致(旧链路零变化)', () => {
+  const msgs = [
+    { role: 'user', content: '帮我设计登录页' },
+    { role: 'assistant', content: '好的,方案如下…' },
+  ]
+  const conv = { name: '需求讨论' }
+  const chunks = buildReplayChunks(conv, msgs)
+  assert.equal(chunks.length, 1)
+  assert.equal(chunks[0], buildReplayText(conv, msgs))
+})
+
+test('⑧a-5 buildReplayChunks:超长会话分块,每块不超上限、拼合覆盖全部消息、块头带 1/N', () => {
+  const big = Array.from({ length: 4000 }, (_, i) => ({
+    role: i % 2 ? 'assistant' : 'user',
+    content: `第${i}条消息内容 padding-${'-'.repeat(80)}`,
+  }))
+  const conv = { name: '大会话' }
+  const chunks = buildReplayChunks(conv, big)
+  assert.ok(chunks.length >= 2, `应分多块,实得 ${chunks.length}`)
+  const joined = chunks.join('\n')
+  for (const [i, c] of chunks.entries()) {
+    assert.ok(c.length <= 200_000, `第 ${i + 1} 块 ${c.length} 字符超上限`)
+    assert.match(c, new RegExp(`【对话迁移·第 ${i + 1}/${chunks.length} 部分】会话名:大会话`), `第 ${i + 1} 块头缺 1/N 标注`)
+  }
+  // 首尾消息都在,且分块不丢中段(抽中段两条抽查)
+  assert.ok(joined.includes('用户:第0条消息内容'))
+  assert.ok(joined.includes('第2000条消息内容'))
+  assert.ok(joined.includes('第3999条消息内容'))
+})
+
+test('⑧a-6 buildReplayChunks:单行超长硬切,该行全文仍在(分片连续)', () => {
+  const huge = '长回复'.repeat(60_000) // 180K 字符单行
+  const msgs = [
+    { role: 'user', content: '问' },
+    { role: 'assistant', content: huge },
+  ]
+  const chunks = buildReplayChunks({ name: '巨行会话' }, msgs)
+  const joined = chunks.join('')
+  for (const c of chunks) assert.ok(c.length <= 200_000, `块 ${c.length} 超上限`)
+  assert.ok(joined.includes(huge), '单行超长内容被硬切后必须逐字完整')
+})
+
+test('⑧a-7 buildReplayEnvelope:续发形态(带 conversationId)⇒ 不新建会话', () => {
+  const fresh = buildReplayEnvelope('第一块')
+  assert.equal(fresh.client_meta.conversation_id, '')
+  assert.equal(fresh.option.need_create_conversation, true)
+  const cont = buildReplayEnvelope('第二块', '7421112222333')
+  assert.equal(cont.client_meta.conversation_id, '7421112222333')
+  assert.equal(cont.option.need_create_conversation, false)
 })
 
 test('⑧b replayFingerprint:同会话稳定,消息/时间变化即换指纹', () => {

@@ -419,7 +419,7 @@ function VoiceInputBase(
       <div className="flex shrink-0 items-center gap-1">
         {pendingSegments > 0 && (
           <span
-            className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+            className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
             data-testid="voice-live-pending"
           >
             {t('voiceInputPending', { count: pendingSegments })}

@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { rnSpacing, rnType, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadius } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
     left: { flexDirection: 'row', alignItems: 'center' },
     modelRow: { flexDirection: 'row', alignItems: 'center' },
     modelLabel: { fontSize: rnType.label.size, color: tk.text.secondary },
-    modelName: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    modelName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     chevron: {
       marginLeft: rnSpacing['2xs'],
       fontSize: rnType.label.size,
@@ -283,14 +283,14 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       textAlign: 'center',
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     right: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     navItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     navText: { fontSize: rnType.body.size, color: tk.text.secondary },
     agentText: { fontSize: rnType.label.size, color: tk.text.secondary, maxWidth: 90 },
-    helpText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.secondary },
+    helpText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     card: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
     // 2026-11-23 改:原实现是一行裸文字「关闭卡片/查看卡片」贴左 —— 既不像按钮也不说明在干什么,
     // 实测被读成"这行字是什么"。改成胶囊切换件(与上方上下文条同一族),文字仍是同一 i18n 键。
@@ -317,7 +317,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    bannerTitle: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.secondary },
+    bannerTitle: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     bannerMessage: { fontSize: rnType.label.size, color: tk.text.secondary },
   })
 }

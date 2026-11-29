@@ -244,11 +244,17 @@ export function CompTab() {
         ) : (
           <div className="space-y-2">
             {social.slice(0, 15).map((c) => (
-              <div key={String(c.id)} className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
+              <div
+                key={String(c.id)}
+                className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label"
+              >
                 <span>{String(c.changeType)}</span>
                 <span className="text-muted-foreground">{String(c.effectiveMonth)}</span>
                 <Badge status={String(c.status)} />
-                <button className="text-[11px] underline" onClick={() => setRefRow(String(c.id))}>
+                <button
+                  className="text-size-caption underline"
+                  onClick={() => setRefRow(String(c.id))}
+                >
                   选中回填
                 </button>
               </div>
@@ -360,19 +366,22 @@ export function CompTab() {
         ) : (
           <ul className="mt-2 space-y-1">
             {periods.slice(0, 12).map((p) => (
-              <li key={String(p.periodMonth)} className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
+              <li
+                key={String(p.periodMonth)}
+                className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label"
+              >
                 <span className="font-mono">{String(p.periodMonth)}</span>
                 <Badge status={String(p.status)} />
                 {String(p.status) === 'calculated' && (
                   <>
                     <button
-                      className="text-[11px] underline"
+                      className="text-size-caption underline"
                       onClick={() => submitMut.mutate(String(p.periodMonth))}
                     >
                       提交复核
                     </button>
                     <button
-                      className="text-[11px] text-success underline"
+                      className="text-size-caption text-success underline"
                       onClick={() =>
                         reviewMut.mutate({
                           periodMonth: String(p.periodMonth),
@@ -383,7 +392,7 @@ export function CompTab() {
                       批准
                     </button>
                     <button
-                      className="text-[11px] text-destructive underline"
+                      className="text-size-caption text-destructive underline"
                       onClick={() =>
                         reviewMut.mutate({ periodMonth: String(p.periodMonth), decision: 'reject' })
                       }

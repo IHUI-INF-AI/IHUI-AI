@@ -24,7 +24,7 @@
 .page-title {
   flex: 1;
   font-size: var(--text-heading);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   text-align: left;
 }
@@ -92,7 +92,7 @@
   border-radius: var(--radius-2xl);
 }
 .upload-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
   color: var(--color-text-tertiary);
   line-height: 1;
 }

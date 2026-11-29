@@ -358,7 +358,7 @@ export function TaskDetailDialog({
                     {task.dependencies.map((dep) => (
                       <span
                         key={dep}
-                        className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-mono"
+                        className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-mono"
                       >
                         {dep.slice(0, 8)}
                       </span>

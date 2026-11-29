@@ -426,7 +426,7 @@ export function QueueInteractionBar({
         >
           {t('interruptAndRun')}
         </button>
-        <span className="text-[11px] text-muted-foreground" data-queue-mode-label>
+        <span className="text-size-caption text-muted-foreground" data-queue-mode-label>
           {t('mode.label')}
         </span>
         {(['steer', 'queue'] as const).map((m) => (
@@ -450,7 +450,7 @@ export function QueueInteractionBar({
       {/* 降级句:steer 偏好遇到不支持插话的 Runtime —— 必须显式渲染,不得静默降级 */}
       {modeResolution.degraded && modeResolution.degradedKey ? (
         <span
-          className="text-[11px] text-amber-600 dark:text-amber-500"
+          className="text-size-caption text-amber-600 dark:text-amber-500"
           data-mode-degraded={modeResolution.degradedKey}
         >
           {t(modeResolution.degradedKey)}
@@ -477,7 +477,7 @@ export function QueueInteractionBar({
         return (
           <span
             key={kind}
-            className="text-[11px] text-muted-foreground"
+            className="text-size-caption text-muted-foreground"
             data-queue-denied={kind}
             data-denied-key={verdict.deniedKey ?? ''}
           >

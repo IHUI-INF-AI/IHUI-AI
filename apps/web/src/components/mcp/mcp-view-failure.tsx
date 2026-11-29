@@ -81,7 +81,7 @@ export function McpViewFailure({
             </div>
 
             {resolution.errorCodeText && (
-              <div className="break-all font-mono text-[11px] text-muted-foreground tabular-nums">
+              <div className="break-all font-mono text-size-caption text-muted-foreground tabular-nums">
                 {t('errorCodeLabel', { errorCode: resolution.errorCodeText })}
               </div>
             )}

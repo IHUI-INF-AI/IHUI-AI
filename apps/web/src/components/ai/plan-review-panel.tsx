@@ -181,7 +181,7 @@ export function PlanReviewPanel({
             {i > 0 && <span className="w-3 shrink-0" aria-hidden="true" />}
             <span
               className={cn(
-                'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors',
+                'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge font-medium transition-colors',
                 i < phaseIdx
                   ? 'bg-primary/10 text-primary'
                   : i === phaseIdx

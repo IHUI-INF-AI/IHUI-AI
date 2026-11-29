@@ -73,7 +73,7 @@ export function ProviderStatusBadge({
         <TooltipTrigger asChild>
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] transition-colors hover:bg-accent/50',
+              'inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-size-caption transition-colors hover:bg-accent/50',
               config.text,
             )}
           >

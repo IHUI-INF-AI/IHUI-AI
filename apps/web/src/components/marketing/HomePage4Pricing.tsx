@@ -95,7 +95,7 @@ export function HomePage4Pricing() {
         <h2 className="text-heading font-bold tracking-tight min-[640px]:text-display">
           {t('title')}
         </h2>
-        <h3 className="font-edix mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <h3 className="font-edix mt-0.5 text-size-badge uppercase tracking-wider text-muted-foreground">
           {t('titleEn')}
         </h3>
         <p className="mt-1 text-label text-muted-foreground min-[640px]:text-body">
@@ -126,7 +126,7 @@ export function HomePage4Pricing() {
                     {/* 推荐角标是双色系装饰渐变,其前景与 from-primary 同步反转、两态 ≥15:1 无缺陷;
                         换成 from-cta 会把黑→翠绿改成蓝→翠绿,属营销观感决策,不在同源迁移范围内。 */}
                     {/* r5-cta-exempt: 装饰性双色渐变角标,非"品牌实底 + 其上文字"档(判据只认同行或紧邻上行) */}
-                    <span className="inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-primary to-emerald-500 px-2 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-elevation-md shadow-primary/30">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-primary to-emerald-500 px-2 py-0.5 text-size-badge font-semibold text-primary-foreground shadow-elevation-md shadow-primary/30">
                       <Sparkles className="h-3 w-3" />
                       {t('recommended')}
                     </span>
@@ -137,7 +137,9 @@ export function HomePage4Pricing() {
                   <h3 className="text-base font-bold leading-tight tracking-tight">
                     {t(plan.nameKey)}
                   </h3>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{t(plan.descKey)}</p>
+                  <p className="mt-0.5 text-size-caption text-muted-foreground">
+                    {t(plan.descKey)}
+                  </p>
                 </div>
 
                 <div className="mb-3 flex items-baseline gap-1">

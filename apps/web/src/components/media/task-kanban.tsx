@@ -140,12 +140,12 @@ export function TaskKanban({
         >
           <div className="mb-2 flex items-center gap-1.5 px-1">
             <h3 className={cn('text-label font-medium', col.accentCls)}>{col.label}</h3>
-            <span className="tabular-nums text-[11px] text-muted-foreground">
+            <span className="tabular-nums text-size-caption text-muted-foreground">
               {col.items.length}
             </span>
           </div>
           {col.items.length === 0 ? (
-            <p className="px-1 py-4 text-center text-[11px] text-muted-foreground/60">
+            <p className="px-1 py-4 text-center text-size-caption text-muted-foreground/60">
               {t('colEmpty')}
             </p>
           ) : (
@@ -198,14 +198,16 @@ function TaskKanbanCard({
       <div className="flex flex-wrap items-center gap-1.5">
         <MediaKindBadge kind={task.kind} t={t} />
         <MediaTaskStatusBadge status={task.status} t={t} />
-        <span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground/60">
+        <span className="ml-auto shrink-0 text-size-badge tabular-nums text-muted-foreground/60">
           {formatShortTime(task.created_at, locale)}
         </span>
       </div>
 
       {task.message && (
         <Tooltip content={task.message}>
-          <p className="line-clamp-2 text-[11px] leading-snug text-foreground/85">{task.message}</p>
+          <p className="line-clamp-2 text-size-caption leading-snug text-foreground/85">
+            {task.message}
+          </p>
         </Tooltip>
       )}
 
@@ -218,13 +220,13 @@ function TaskKanbanCard({
         />
       )}
       {!imageThumb && urls.video_url && (
-        <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
           <Video className="h-3 w-3" />
           {t('playable')}
         </span>
       )}
       {!imageThumb && !urls.video_url && urls.audio_url && (
-        <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
           <Music className="h-3 w-3" />
           {t('playable')}
         </span>
@@ -234,7 +236,7 @@ function TaskKanbanCard({
         {canJump && (
           <Link
             href={`/chat?conversationId=${encodeURIComponent(task.chat_id!)}`}
-            className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
             data-testid={`kanban-jump-${task.task_id || task.id}`}
           >
             <ExternalLink className="h-2.5 w-2.5" />
@@ -247,7 +249,7 @@ function TaskKanbanCard({
             type="button"
             onClick={() => onCancel(task.task_id)}
             disabled={cancelling}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
             data-testid={`kanban-cancel-${task.task_id || task.id}`}
           >
             {cancelling ? (

@@ -53,7 +53,7 @@ export function SuperAgentPanel() {
         <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 truncate">{t('superAgentPanelTitle')}</span>
         <span
-          className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums"
+          className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums"
           data-super-agent-count=""
         >
           {count.toString()}
@@ -81,7 +81,7 @@ export function SuperAgentPanel() {
                 <p className="truncate text-label" title={row.scope}>
                   {row.scope}
                 </p>
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate text-size-caption text-muted-foreground">
                   {row.stage.stage === 'person'
                     ? t(PERSON_ACTION_KEYS[row.stage.action])
                     : t('superAgentStageIdle')}
@@ -145,7 +145,7 @@ export function SuperAgentPanel() {
           ))}
 
           {panel && panel.quietDrops > 0 && (
-            <p className="text-[11px] text-muted-foreground" data-super-agent-quiet="">
+            <p className="text-size-caption text-muted-foreground" data-super-agent-quiet="">
               {t('superAgentQuietDrops', { count: panel.quietDrops })}
             </p>
           )}

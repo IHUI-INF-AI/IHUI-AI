@@ -96,7 +96,7 @@ export default function TopicsPage() {
                   {tp.description}
                 </p>
               ) : null}
-              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground">
+              <div className="mt-1.5 flex items-center gap-3 text-size-caption text-muted-foreground">
                 <span>
                   {t('page.topics.discussions', { count: fmtCount(tp.postCount, locale) })}
                 </span>

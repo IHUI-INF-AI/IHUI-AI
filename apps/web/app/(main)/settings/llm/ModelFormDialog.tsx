@@ -499,7 +499,7 @@ function ParamField({
         }}
         className="h-8 text-label"
       />
-      <p className="text-[10px] leading-tight text-muted-foreground">{help}</p>
+      <p className="text-size-badge leading-tight text-muted-foreground">{help}</p>
     </div>
   )
 }

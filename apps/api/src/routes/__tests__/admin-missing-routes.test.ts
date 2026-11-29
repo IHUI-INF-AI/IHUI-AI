@@ -186,6 +186,32 @@ describe('Admin Missing Routes — PUT /configs (upsert)', () => {
     expect(db.insert).toHaveBeenCalled()
   })
 
+  it('审计事件 key 不能通过 configs upsert 写入', async () => {
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/configs',
+      headers: AUTH_HEADERS,
+      payload: {
+        key: 'admin_page_spec_events.ai.e2e_gen_widget',
+        value: '[]',
+      },
+    })
+    expect(res.statusCode).toBe(403)
+    expect(res.json().message).toContain('保留 key')
+
+    const anchor = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/configs',
+      headers: AUTH_HEADERS,
+      payload: {
+        key: 'admin_page_spec_audit_anchor.ai.e2e_gen_widget',
+        value: '{}',
+      },
+    })
+    expect(anchor.statusCode).toBe(403)
+    expect(anchor.json().message).toContain('保留 key')
+  })
+
   it('GET /oss/files 无 auth 返回 401', async () => {
     vi.mocked(verifyAccessToken).mockRejectedValue(
       Object.assign(new Error('Authentication required'), { statusCode: 401 }),

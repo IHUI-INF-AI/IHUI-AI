@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 9f1f58834e3236db6234fb52ad636dba630d0b06
-// inputsSha256: de4990588d4385f9beffc1ac43c50cc7a0920abd8d975788bcf0541c6daf3e53
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx e8fc979ea9c450aa0d3776c63e603ccb88aa19920ad92af6ddf2ee1f07f2754e
-// input: apps/mobile-rn/src/navigation/linking.ts d003573a24de25dea1e7fc9abe5deb78223e68486d626712ebc1ce1721531cd7
+// sourceCommit: ce238225e8789436020ff2598daf1b52afd5d868
+// inputsSha256: ad4d6557a881964c0b812f5aef7f1a937f5c78f092a94dc57505605a2c40f49a
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 03af851d7dd0091ea153056d8ced26588f92f0fd9bc36087ce02bd14b33663d1
+// input: apps/mobile-rn/src/navigation/linking.ts e425e7a731cef96a2225960b6b5a28c18bfe605b30a1718046cb052c34fed6b7
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-11-28T09:09:46.048Z
+// generatedAt: 2026-11-27T09:33:20.839Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 350 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 349 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -138,10 +138,9 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'NewsCategory', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'SkillMarketDetail', tab: false, requiresParams: true, requiredParams: ['name'] },
   { name: 'SkillMarketList', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'SkillMarketPurchases', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ArticleEdit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ArticleHot', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AskEdit', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'AskEdit', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'PlazaNew', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'BusinessCardEdit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiWorldCreate', tab: false, requiresParams: false, requiredParams: [] },

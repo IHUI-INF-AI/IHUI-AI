@@ -45,7 +45,7 @@ export function SourcesPanel({ sources }: SourcesPanelProps) {
               <span className="tabular-nums text-muted-foreground">[{i + 1}]</span>
               <span
                 className={cn(
-                  'rounded px-1.5 py-0.5 text-[10px] font-medium',
+                  'rounded px-1.5 py-0.5 text-size-badge font-medium',
                   TIER_STYLES[s.tier] ?? TIER_STYLES.unknown,
                 )}
               >

@@ -64,7 +64,7 @@
 
 .share-popup-title {
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   text-align: center;
 }
@@ -82,7 +82,7 @@
   text-align: center;
   border-radius: var(--radius-md);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   background: var(--color-primary, var(--color-primary));
   color: var(--color-primary-foreground, var(--color-foreground));
   margin-top: var(--spacing-sm);
@@ -138,7 +138,7 @@
 
 .membership-benefits-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 
@@ -189,20 +189,12 @@
   gap: var(--spacing-md);
 }
 
-/* AlimamaFangYuanTi 字体(对齐原项目 font-family: "AlimamaFangYuanTi")
- * 字体文件:src/static/fonts/AlimamaFangYuanTiVF-Thin.ttf(7.4MB,Taro copy.patterns 复制到 dist/static/)
- * H5 端:由 app.tsx FontLoader 运行时注入 @font-face(URL 方式,规避 webpack 把 7.4MB 字体
- *   内联成 base64 导致 weapp-tailwindcss adaptor 处理崩溃);小程序端:不支持本地 @font-face,降级系统字体。
+/* AlimamaFangYuanTi 字体(对齐原项目 font-family: var(--font-brand);小程序端:不支持本地 @font-face,降级系统字体。
  * 注意:此处不得再写相对路径 @font-face —— webpack 会内联 base64,weapp 构建必挂。 */
 
 /* 应用到关键标题文字(对齐原项目) */
 .user-content-title,
 .user-section-title {
-  font-family:
-    'AlimamaFangYuanTi',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--font-brand);
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

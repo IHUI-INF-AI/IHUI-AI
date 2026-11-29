@@ -168,17 +168,17 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 {highlight(entry.modelName, searchQuery)}
               </h3>
               {rankDelta !== null && rankDelta > 0 ? (
-                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600">
+                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1.5 py-0.5 text-size-badge font-medium text-emerald-600">
                   <TrendingUp className="h-2.5 w-2.5" />
                   {rankDelta}
                 </span>
               ) : rankDelta !== null && rankDelta < 0 ? (
-                <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium text-rose-600">
+                <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/10 px-1.5 py-0.5 text-size-badge font-medium text-rose-600">
                   <TrendingDown className="h-2.5 w-2.5" />
                   {Math.abs(rankDelta)}
                 </span>
               ) : rankDelta === 0 ? (
-                <span className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <span className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
                   <Minus className="h-2.5 w-2.5" />
                   {t('stable')}
                 </span>
@@ -203,7 +203,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 {capabilityTags.map((tag) => (
                   <span
                     key={tag.key}
-                    className="rounded bg-cta/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                    className="rounded bg-cta/10 px-1.5 py-0.5 text-size-badge font-medium text-primary"
                   >
                     {t(tag.label)}
                   </span>
@@ -229,7 +229,9 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
             </div>
             {entry.highlight ? (
               <div className="mt-3 rounded-md bg-cta/5 px-3 py-2">
-                <p className="text-[10px] font-medium text-muted-foreground">{t('highlight')}</p>
+                <p className="text-size-badge font-medium text-muted-foreground">
+                  {t('highlight')}
+                </p>
                 <p className="mt-0.5 text-label leading-relaxed">{entry.highlight}</p>
               </div>
             ) : null}
@@ -309,7 +311,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                   ) : null}
                 </div>
                 {platform.note ? (
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  <p className="text-size-badge leading-relaxed text-muted-foreground">
                     {platform.note}
                   </p>
                 ) : null}
@@ -324,7 +326,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                   <span>{t('quickImport')}</span>
                 </button>
               ) : (
-                <span className="shrink-0 rounded-md bg-muted px-3 py-1.5 text-[10px] text-muted-foreground">
+                <span className="shrink-0 rounded-md bg-muted px-3 py-1.5 text-size-badge text-muted-foreground">
                   {t('noQuickImport')}
                 </span>
               )}

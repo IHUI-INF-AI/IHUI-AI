@@ -48,7 +48,7 @@
 }
 .share-rank-title {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .share-rank-subtitle {
@@ -66,7 +66,7 @@
 .share-rank-enter-text {
   font-size: var(--text-body-sm);
   color: var(--color-cta-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .share-rank-enter:active .share-rank-enter-arrow {
   transform: translateX(4rpx);
@@ -88,7 +88,7 @@
 }
 .share-rank-card-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .share-rank-card-unit {
@@ -200,7 +200,7 @@
 }
 .share-tag-panel-title {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 

@@ -23,7 +23,7 @@ import type {
   LiveDetailScreenProps,
 } from '../../types'
 
-import { rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
@@ -261,7 +261,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
     },
-    btnPrimaryText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: '600' },
+    btnPrimaryText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     btnDisabled: { opacity: 0.5 },
     header: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -314,7 +314,7 @@ function createStyles(tk: AppThemeTokens) {
     actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
@@ -355,7 +355,7 @@ function createStyles(tk: AppThemeTokens) {
     chatNickname: {
       flex: 1,
       fontSize: rnType.caption.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.medium,
       marginRight: rnSpacing.sm,
     },

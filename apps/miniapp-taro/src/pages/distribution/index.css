@@ -53,7 +53,7 @@
   padding: 0;
   background: var(--color-cta);
   color: var(--color-cta-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .dist-qrpop-btn::after {
   border: none;
@@ -86,7 +86,7 @@
 }
 .dist-verify-title {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .dist-verify-avatar {
@@ -126,7 +126,7 @@
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-md);
 }
 .dist-verify-btn:active {

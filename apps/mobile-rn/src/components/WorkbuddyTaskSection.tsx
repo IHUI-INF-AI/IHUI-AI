@@ -27,7 +27,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { CheckinSchedulerStatusResponse, CheckinWbSweepSummary } from '@ihui/types'
 import {
   composeWbSweepText,
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   headLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, flexShrink: 1 },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.text.primary },
+  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   chevronOpen: { transform: [{ rotate: '180deg' }] },
   body: { gap: rnSpacing.sm, paddingTop: rnSpacing['2xs'] },
   muted: {
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   sweepWarn: { backgroundColor: tokens.warning.light, borderColor: tokens.warning.DEFAULT },
   sweepIdle: { backgroundColor: tokens.surface.muted, borderColor: tokens.border.light },
   sweepLine: { fontSize: rnType.caption.size, lineHeight: rnType.label.lineHeight },
-  sweepLabel: { fontWeight: '600' },
+  sweepLabel: { fontWeight: FONT_WEIGHTS.semibold },
   sweepOnText: { color: tokens.success.deepText },
   sweepWarnText: { color: tokens.warning.amberText },
   sweepIdleText: { color: tokens.text.secondary },
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
   actionPrimary: { backgroundColor: tokens.brand.cta },
   actionPrimaryText: {
     fontSize: rnType.label.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground ?? tokens.surface.bg,
   },
   list: {
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     gap: rnSpacing['2xs'],
   },
-  resultTitle: { fontSize: rnType.label.size, fontWeight: '600', color: tokens.text.primary },
+  resultTitle: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   claimed: { fontSize: rnType.caption.size, color: tokens.success.deepText },
 })
 

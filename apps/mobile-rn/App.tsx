@@ -45,7 +45,7 @@ import {
 } from './src/lib/oauth-deeplink'
 import { rnAuthStore } from './src/stores/auth-store'
 import { tokens } from './src/theme/active-tokens'
-import type { RnThemeTokens } from '@ihui/design-tokens'
+import { RN_FONT_FAMILIES, type RnThemeTokens } from '@ihui/design-tokens'
 import { isVideoImmersive, subscribeVideoImmersive } from './src/lib/video-immersive'
 import type { LoginResult } from '@ihui/api-client'
 import { GlobalFloatBox } from './src/components/GlobalFloatBox'
@@ -193,10 +193,10 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
 /**
  * 全局默认字体:阿里妈妈方圆体(对齐 D 盘 uniapp Ai-WXMiniVue 的 App.vue 全局字体)。
  * PostScript name = AlimamaFangYuanTiVF-Thin(见 assets/fonts/AlimamaFangYuanTiVF-Thin.ttf)。
+ * 字体家族唯一源 = `RN_FONT_FAMILIES.sans`,不在这里另写一份字面量。
  * 通过 defaultProps.style 注入,所有未显式指定 fontFamily 的 Text/TextInput 默认走此字体;
  * 显式 style 中的 fontFamily 优先级更高,不受影响。
  */
-const GLOBAL_FONT_FAMILY = 'AlimamaFangYuanTiVF-Thin'
 // 2026-11-24:注册端标识 —— 必须在任何会话请求之前执行(模块顶层,早于组件挂载)
 setClientPlatform('rn')
 // 2026-11-24:注册端标识 —— 必须在任何会话请求之前执行(模块顶层,早于组件挂载)
@@ -205,11 +205,11 @@ setClientPlatform('rn')
 /* eslint-disable @typescript-eslint/no-explicit-any */
 ;(Text as any).defaultProps = {
   ...(Text as any).defaultProps,
-  style: { fontFamily: GLOBAL_FONT_FAMILY },
+  style: { fontFamily: RN_FONT_FAMILIES.sans },
 }
 ;(TextInput as any).defaultProps = {
   ...(TextInput as any).defaultProps,
-  style: { fontFamily: GLOBAL_FONT_FAMILY },
+  style: { fontFamily: RN_FONT_FAMILIES.sans },
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

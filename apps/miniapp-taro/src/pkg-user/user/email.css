@@ -19,7 +19,7 @@
 .email-title {
   display: block;
   font-size: var(--text-headline);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   text-align: center;
 }
@@ -62,12 +62,12 @@
   flex-shrink: 0;
   margin-left: var(--spacing-md);
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-brand-accent-deep);
   white-space: nowrap;
 }
 .email-code-btn.disabled {
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
   color: var(--color-muted-foreground);
 }
 /* RN submitBtn */
@@ -79,7 +79,7 @@
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   border-radius: var(--radius-xl);
   margin-top: var(--spacing-sm);
 }

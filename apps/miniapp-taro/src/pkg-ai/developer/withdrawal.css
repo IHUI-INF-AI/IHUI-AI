@@ -14,7 +14,7 @@
 }
 .page-title {
   font-size: var(--text-subtitle);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .summary-card {
@@ -36,7 +36,7 @@
 }
 .summary-value {
   font-size: var(--text-title-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-top: var(--spacing-xs);
 }
@@ -58,7 +58,7 @@
 .withdrawal-amount {
   font-size: var(--text-title);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   display: block;
   margin-bottom: var(--spacing-xs);
 }

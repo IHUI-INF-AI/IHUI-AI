@@ -223,7 +223,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
       <header className="flex flex-wrap items-center gap-2.5">
         <div className="min-w-0 flex-1">
           <h2 className="text-body font-semibold text-foreground">平台 API 目录覆盖</h2>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-size-caption text-muted-foreground">
             按业务域查看目录与真实能力状态,只读探测,写操作需手动勾选开启
           </p>
         </div>
@@ -280,13 +280,13 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
         <div className="flex flex-col items-center gap-2 rounded-md border border-stroke-subtle bg-muted/20 py-10 text-center">
           <Unplug className="h-7 w-7 text-muted-foreground" />
           <p className="text-body font-medium text-foreground">目录台账未就绪(未判定)</p>
-          <p className="max-w-md text-[11px] text-muted-foreground">
+          <p className="max-w-md text-size-caption text-muted-foreground">
             该平台的接口目录台账尚未完成抓取与判定,暂时无法展示 API 清单。
             {catalog.source.enumeration_method ? ` 枚举方式:${catalog.source.enumeration_method}` : ''}
             {catalog.source.fetched_at ? ` 更新于:${catalog.source.fetched_at}` : ''}
           </p>
           {catalog.unjudged_reason ? (
-            <p className="max-w-md text-[11px] text-muted-foreground">原因:{catalog.unjudged_reason}</p>
+            <p className="max-w-md text-size-caption text-muted-foreground">原因:{catalog.unjudged_reason}</p>
           ) : null}
         </div>
       ) : catalog ? (
@@ -294,12 +294,12 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           <CoverageProbeSummary catalog={catalog} />
           {(catalog.unenumerated_domains ?? []).length > 0 ? (
             <div className="space-y-1.5 rounded-md border border-stroke-subtle bg-muted/20 p-2.5">
-              <p className="text-[11px] font-medium text-foreground">
+              <p className="text-size-caption font-medium text-foreground">
                 未展开域 {catalog.unenumerated_domains.length} 个(台账遗留,未纳入下方分组)
               </p>
               <ul className="space-y-1">
                 {catalog.unenumerated_domains.map((domain) => (
-                  <li key={domain.key || domain.label} className="text-[11px] text-muted-foreground">
+                  <li key={domain.key || domain.label} className="text-size-caption text-muted-foreground">
                     {domain.label || domain.key}
                     {domain.reason ? ` · ${domain.reason}` : ''}
                   </li>
@@ -358,11 +358,11 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-label font-medium text-foreground">{piece.label}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-size-badge text-muted-foreground">
                         {piece.domain} · {piece.api_ids.length} 个 API
                       </p>
                     </div>
-                    <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                    <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
                       {piece.operations} 操作
                     </span>
                   </li>

@@ -529,7 +529,7 @@ export default function DesignPage({ onComment }: DesignPageProps) {
         onOpenTemplates={() => setTemplateDialogOpen(true)}
       />
       {(saveMsg || aiMsg || exportMsg) && (
-        <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--muted)' }}>
+        <p style={{ margin: '0 0 8px', fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
           {[saveMsg, aiMsg, exportMsg].filter(Boolean).join(' · ')}
         </p>
       )}

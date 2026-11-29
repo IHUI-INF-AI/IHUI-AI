@@ -4,7 +4,7 @@
 
 import { View, Text } from '@tarojs/components'
 import { useState, type CSSProperties } from 'react'
-import { rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
 
 export interface StudyBarItem {
@@ -48,8 +48,8 @@ const styles: Record<string, CSSProperties> = {
     height: '52rpx',
     borderRadius: rnRadius.lg,
     color: 'var(--color-muted-foreground)',
-    fontSize: '28rpx',
-    fontWeight: 'normal',
+    fontSize: taroType.body.fontSize,
+    fontWeight: FONT_WEIGHTS.regular,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -60,8 +60,8 @@ const styles: Record<string, CSSProperties> = {
     height: '52rpx',
     borderRadius: rnRadius.md,
     color: 'var(--color-foreground)',
-    fontSize: '28rpx',
-    fontWeight: 'bold',
+    fontSize: taroType.body.fontSize,
+    fontWeight: FONT_WEIGHTS.bold,
     background: 'var(--color-card)',
     display: 'flex',
     alignItems: 'center',

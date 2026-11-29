@@ -113,7 +113,7 @@ function StatCard({ icon, label, value, sublabel }: StatCardProps) {
           </span>
           <span className="text-heading font-semibold tabular-nums">{formatNumber(value)}</span>
           {sublabel && (
-            <span className="text-[10px] text-muted-foreground/70 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+            <span className="text-size-badge text-muted-foreground/70 [&>span]:translate-y-[var(--text-vcenter-offset)]">
               <span>{sublabel}</span>
             </span>
           )}
@@ -255,7 +255,7 @@ export default function PluginStatsPage() {
               <TrendingUp className="h-4 w-4" />
               热度榜单 Top 20
             </CardTitle>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-size-badge text-muted-foreground">
               热度 = 安装×10 + 点击×1 + 收藏×20 - 卸载×5
             </span>
           </CardHeader>
@@ -326,7 +326,7 @@ export default function PluginStatsPage() {
                 />
               ))}
             {/* 图例 */}
-            <div className="flex items-center gap-4 pt-2 text-[10px] text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+            <div className="flex items-center gap-4 pt-2 text-size-badge text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-md bg-primary/80" />
                 <span>安装</span>

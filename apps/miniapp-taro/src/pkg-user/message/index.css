@@ -19,7 +19,7 @@
 }
 .message-title {
   font-size: var(--text-strong);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-foreground);
   display: block;
   margin-bottom: var(--spacing-xs);

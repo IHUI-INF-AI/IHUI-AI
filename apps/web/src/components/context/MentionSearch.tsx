@@ -118,7 +118,7 @@ export function MentionSearch({
             >
               <span
                 className={cn(
-                  'mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                  'mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                   TYPE_BADGE[m.type],
                 )}
               >
@@ -130,7 +130,7 @@ export function MentionSearch({
                   <p className="truncate text-label text-muted-foreground">{m.detail}</p>
                 )}
                 {m.insertText && (
-                  <code className="mt-1 inline-block max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  <code className="mt-1 inline-block max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {m.insertText}
                   </code>
                 )}

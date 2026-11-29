@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { rnGeometry, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -262,14 +262,14 @@ function createStyles(tk: AppThemeTokens) {
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
-      fontSize: rnGeometry.textStrong,
-      fontWeight: '600',
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     /** 无返回键时标题自己顶到上边(否则多出 8 的空档,与原 NavBar 顶距不对齐) */
     titleNoBack: {
-      fontSize: rnGeometry.textStrong,
-      fontWeight: '600',
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     filterRow: {
@@ -285,8 +285,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     filterChipOn: { backgroundColor: tk.brand.DEFAULT },
     filterChipOff: { backgroundColor: tk.surface.muted },
-    filterChipOnText: { fontSize: rnGeometry.textCaption, color: tk.brand.foreground },
-    filterChipOffText: { fontSize: rnGeometry.textCaption, color: tk.text.medium },
+    filterChipOnText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
+    filterChipOffText: { fontSize: rnType.caption.size, color: tk.text.medium },
     body: { flex: 1 },
     bodyContent: { padding: rnSpacing.md },
     card: {
@@ -301,8 +301,8 @@ function createStyles(tk: AppThemeTokens) {
     cardName: {
       flex: 1,
       marginRight: rnSpacing.sm,
-      fontSize: rnGeometry.textBody,
-      fontWeight: '600',
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     gradeTag: {
@@ -311,16 +311,16 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    gradeTagText: { fontSize: rnGeometry.textCaption, color: tk.text.medium },
-    desc: { marginTop: rnSpacing.xs, fontSize: rnGeometry.textCaption, color: tk.text.secondary },
+    gradeTagText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    desc: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.secondary },
     metaRow: {
       marginTop: rnSpacing.sm,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
     },
-    meta: { marginRight: rnSpacing.md, fontSize: rnGeometry.textCaption, color: tk.text.medium },
-    itemError: { marginTop: rnSpacing.sm, fontSize: rnGeometry.textCaption, color: tk.error.text },
+    meta: { marginRight: rnSpacing.md, fontSize: rnType.caption.size, color: tk.text.medium },
+    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.error.text },
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
     actionBtn: {
       marginRight: rnSpacing.sm,
@@ -334,9 +334,9 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
     },
     actionDisabled: { backgroundColor: tk.surface.muted },
-    actionSolidText: { fontSize: rnGeometry.textCaption, color: tk.brand.foreground },
-    actionOutlineText: { fontSize: rnGeometry.textCaption, color: tk.text.medium },
-    actionDisabledText: { fontSize: rnGeometry.textCaption, color: tk.text.medium },
+    actionSolidText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
+    actionOutlineText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    actionDisabledText: { fontSize: rnType.caption.size, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

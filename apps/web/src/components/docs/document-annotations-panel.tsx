@@ -16,7 +16,6 @@ import {
   type DocumentAnnotationRecord,
 } from '@/lib/document-annotations'
 import { emitAnchorReference } from '@/components/chat/annotation-anchor'
-import { useConfirm } from '@/hooks/use-confirm'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
 import type { AnnotationAnchor } from '@ihui/shared/chat/annotation-anchors'
 import { cn } from '@/lib/utils'
@@ -78,7 +77,6 @@ export function DocumentAnnotationsPanel({
   const [replyBusy, setReplyBusy] = React.useState(false)
   const asideRef = React.useRef<HTMLElement>(null)
   const paneId = useOptionalPaneId()
-  const { confirm, ConfirmDialogRenderer } = useConfirm()
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -103,10 +101,6 @@ export function DocumentAnnotationsPanel({
         .filter((item) => !item.parentId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [items],
-  )
-  const aiRoots = React.useMemo(
-    () => roots.filter((root) => root.origin === 'ai' && root.anchor),
-    [roots],
   )
   const replies = React.useMemo(() => {
     const map = new Map<string, DocumentAnnotationRecord[]>()
@@ -186,12 +180,7 @@ export function DocumentAnnotationsPanel({
   }
 
   const removeRoot = async (root: DocumentAnnotationRecord) => {
-    const ok = await confirm({
-      title: '删除批注',
-      description: '删除这条批注及其全部回复?',
-      variant: 'destructive',
-    })
-    if (!ok) return
+    if (!window.confirm('删除这条批注及其全部回复?')) return
     setError('')
     try {
       await deleteDocumentAnnotation(root.id, documentId)
@@ -204,77 +193,31 @@ export function DocumentAnnotationsPanel({
     }
   }
 
-  /**
-   * 全部 AI 结论一次带回主对话:用户不必逐条点「交给主 AI」。
-   * 这不是把 finding 摘要成一段散文——每条都保留自己的坐标 label/证据,
-   * 主 AI 才能按优先级给出一份可执行修订计划,而不是泛泛建议。
-   */
-  const handoffAllAi = () => {
-    const first = aiRoots[0]
-    if (!first?.anchor) return
-    const rawAnchor = first.anchor as Record<string, unknown>
-    const lines = aiRoots.map(
-      (root, index) =>
-        `${index + 1}. [${root.label || 'AI 预审'}] ${root.body.slice(0, 1000)}`,
-    )
-    emitAnchorReference({
-      text: [
-        `【${documentTitle || '文档'} · AI 全文预审，共 ${aiRoots.length} 条】`,
-        ...lines,
-        '请基于以上全部 AI 预审结论，按优先级给出可执行的修订计划，并逐项标注对应的段落/单元格；同时列出需要补充的证据和复核动作。',
-      ].join('\n\n'),
-      anchor: first.anchor as unknown as AnnotationAnchor,
-      source: 'ai-finding',
-      paneId,
-      page: typeof rawAnchor.page === 'number' ? rawAnchor.page : undefined,
-      slide: typeof rawAnchor.slide === 'number' ? rawAnchor.slide : undefined,
-      element: typeof rawAnchor.element === 'string' ? rawAnchor.element : undefined,
-      excerpt: first.excerpt ?? undefined,
-      note: `全部 AI 预审结论 ${aiRoots.length} 条`,
-      autoSend: true,
-      autoSendPrompt: '请基于这份文档的全部 AI 预审结论，按优先级给出可执行的修订计划，并逐项标注对应的段落/单元格。',
-    })
-  }
-
   return (
     <aside
       ref={asideRef}
       className={cn(
-        'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-stroke-subtle bg-background shadow-elevation-xl',
+        'flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-stroke-subtle bg-background shadow-xl',
         className,
       )}
       data-testid="document-annotations-panel"
     >
       <div className="flex shrink-0 items-start justify-between gap-2 border-b border-stroke-subtle p-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
+          <div className="flex items-center gap-1.5 text-body font-semibold">
             <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
             文档批注
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
               {roots.length}
             </span>
           </div>
           {documentTitle ? (
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground" title={documentTitle}>
+            <p className="mt-0.5 truncate text-size-caption text-muted-foreground" title={documentTitle}>
               {documentTitle}
             </p>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {aiRoots.length > 0 ? (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={handoffAllAi}
-              className="gap-1 px-1.5 text-[10px] text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
-              title="把全部 AI 预审结论一次带回主 AI 对话"
-              data-testid="annotation-ai-handoff-all"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              全部交给主 AI
-              <span className="rounded-full bg-violet-500/10 px-1 text-[9px]">{aiRoots.length}</span>
-            </Button>
-          ) : null}
           <Button
             variant="ghost"
             size="sm"
@@ -306,16 +249,16 @@ export function DocumentAnnotationsPanel({
           rows={3}
           maxLength={4000}
           placeholder="写一条文档批注,或先在正文选中文字再添加到任务…"
-          className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1.5 text-label text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           data-testid="annotation-composer"
         />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] text-muted-foreground">选中正文后“添加到任务”会自动存为锚点批注</span>
+          <span className="text-size-badge text-muted-foreground">选中正文后“添加到任务”会自动存为锚点批注</span>
           <Button
-            size="xs"
+            size="sm"
             onClick={() => void submitRoot()}
             disabled={!composer.trim() || submitting}
-            className="gap-1 px-2 text-[11px]"
+            className="h-7 gap-1 px-2 text-size-caption"
           >
             {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
             发表批注
@@ -324,22 +267,22 @@ export function DocumentAnnotationsPanel({
       </div>
 
       {error ? (
-        <div className="mx-3 mt-2 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
+        <div className="mx-3 mt-2 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-size-caption text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
           {error}
         </div>
       ) : null}
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] flex items-center justify-center py-8 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             正在加载批注
           </div>
         ) : roots.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] flex flex-col items-center justify-center gap-2 py-8 text-center text-label text-muted-foreground">
             <MessageSquare className="h-5 w-5 opacity-40" />
             <p>还没有批注</p>
-            <p className="text-[10px]">点查看器里的「AI 预审」让 AI 自动落点,也可选中文字留下人工上下文</p>
+            <p className="text-size-badge">点查看器里的「AI 预审」让 AI 自动落点,也可选中文字留下人工上下文</p>
           </div>
         ) : (
           roots.map((root) => {
@@ -361,7 +304,7 @@ export function DocumentAnnotationsPanel({
                 data-annotation-status={root.status}
                 data-annotation-focused={focused ? 'true' : undefined}
               >
-                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                   <span className="font-medium text-foreground">{root.author}</span>
                   {root.origin === 'ai' ? (
                     <span className="rounded bg-violet-500/10 px-1 py-0.5 font-medium text-violet-700 dark:text-violet-300">
@@ -376,24 +319,24 @@ export function DocumentAnnotationsPanel({
                   ) : null}
                 </div>
                 {root.label ? (
-                  <span className="mt-1.5 inline-flex max-w-full truncate rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                  <span className="mt-1.5 inline-flex max-w-full truncate rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
                     {root.label}
                   </span>
                 ) : null}
                 {root.excerpt ? (
-                  <blockquote className="mt-1.5 line-clamp-2 border-l-2 border-stroke-subtle pl-2 text-[10px] text-muted-foreground">
+                  <blockquote className="mt-1.5 line-clamp-2 border-l-2 border-stroke-subtle pl-2 text-size-badge text-muted-foreground">
                     {root.excerpt}
                   </blockquote>
                 ) : null}
-                <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">
+                <p className="font-[weight:inherit] mt-1.5 whitespace-pre-wrap break-words text-label leading-relaxed text-foreground">
                   {root.body}
                 </p>
 
                 {rootReplies.length > 0 ? (
                   <div className="mt-2 space-y-1.5 border-l border-stroke-subtle pl-2">
                     {rootReplies.map((reply) => (
-                      <div key={reply.id} className="text-[11px]">
-                        <div className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
+                      <div key={reply.id} className="text-size-caption">
+                        <div className="flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
                           <span className="font-medium text-foreground">{reply.author}</span>
                           <span>{formatTime(reply.createdAt)}</span>
                         </div>
@@ -411,14 +354,14 @@ export function DocumentAnnotationsPanel({
                       rows={2}
                       maxLength={4000}
                       placeholder="回复这条批注…"
-                      className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-[11px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                      className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-caption focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                       data-testid="annotation-reply-input"
                     />
                     <div className="flex justify-end gap-1">
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 px-1.5 text-[10px]"
+                        className="h-6 px-1.5 text-size-badge"
                         onClick={() => {
                           setReplyTarget(null)
                           setReplyBody('')
@@ -428,7 +371,7 @@ export function DocumentAnnotationsPanel({
                       </Button>
                       <Button
                         size="sm"
-                        className="h-6 gap-1 px-1.5 text-[10px]"
+                        className="h-6 gap-1 px-1.5 text-size-badge"
                         disabled={!replyBody.trim() || replyBusy}
                         onClick={() => void submitReply(root.id)}
                       >
@@ -444,7 +387,7 @@ export function DocumentAnnotationsPanel({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 gap-1 px-1.5 text-[10px] text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                      className="h-6 gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
                       title="把这条 AI 结论带回主 AI 对话继续处理"
                       onClick={() => {
                         const rawAnchor = root.anchor as Record<string, unknown>
@@ -459,8 +402,6 @@ export function DocumentAnnotationsPanel({
                             typeof rawAnchor.element === 'string' ? rawAnchor.element : undefined,
                           excerpt: root.excerpt ?? undefined,
                           note: root.body,
-                          autoSend: true,
-                          autoSendPrompt: '请基于这条 AI 预审结论，给出可执行的修订方案。',
                         })
                       }}
                       data-testid="annotation-ai-handoff"
@@ -472,7 +413,7 @@ export function DocumentAnnotationsPanel({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 gap-1 px-1.5 text-[10px]"
+                    className="h-6 gap-1 px-1.5 text-size-badge"
                     onClick={() => {
                       setReplyTarget(root.id)
                       setReplyBody('')
@@ -484,7 +425,7 @@ export function DocumentAnnotationsPanel({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 gap-1 px-1.5 text-[10px]"
+                    className="h-6 gap-1 px-1.5 text-size-badge"
                     onClick={() => void toggleStatus(root)}
                   >
                     {root.status === 'resolved' ? (
@@ -502,7 +443,7 @@ export function DocumentAnnotationsPanel({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="ml-auto h-6 gap-1 px-1.5 text-[10px] text-muted-foreground hover:text-rose-600"
+                    className="ml-auto h-6 gap-1 px-1.5 text-size-badge text-muted-foreground hover:text-rose-600"
                     onClick={() => void removeRoot(root)}
                     aria-label="删除批注"
                     title="删除批注"
@@ -515,7 +456,6 @@ export function DocumentAnnotationsPanel({
           })
         )}
       </div>
-      <ConfirmDialogRenderer />
     </aside>
   )
 }

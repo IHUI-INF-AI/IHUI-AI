@@ -43,7 +43,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import { useI18n } from '../i18n'
 
-import { ELEVATION_STEPS, rnGeometry, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnControlHeight,
+  rnGeometry,
+  rnRadius,
+  rnSpacing,
+  FONT_WEIGHTS,
+  rnType,
+} from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 
@@ -61,7 +69,7 @@ const DRAG_CLOSE_THRESHOLD = 80 // 下拉超过此阈值触发关闭
 
 const HEADER_PADDING_H = rnSpacing.xl
 const HEADER_PADDING_V = 15
-const TITLE_FONT_SIZE = 17
+const TITLE_FONT_SIZE = rnType.titleLg.size
 const CLOSE_BUTTON_SIZE = 32
 const CONTENT_PADDING_H = rnSpacing.xl
 const CONTENT_PADDING_B = 16
@@ -359,6 +367,10 @@ export function AppConfirmHost() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    // H5/Taro 的 RN Modal 宿主会把内容层 shrink-wrap:本件只有 absolute 的 sheet 子节点,
+    // 不给根层显式宽度时 sheet 的 left:0/right:0 会落到 0 宽(标题 x=195、w=0,视觉整层消失)。
+    // 原生端 100% 即屏幕宽,布局语义不变;H5 端才真正把 sheet 撑回满宽。
+    width: '100%',
     justifyContent: 'flex-end',
   } as ViewStyle,
   mask: {
@@ -397,7 +409,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 4,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
   closeButton: {
@@ -418,8 +430,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   // ── AppConfirm 确认弹层(共享,替代原生 Alert) ──
   confirmMessage: {
-    fontSize: rnGeometry.textBody,
-    lineHeight: rnGeometry.textBody + 6,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.size + 6,
     color: tokens.text.secondary,
     paddingTop: rnSpacing.xs,
     paddingBottom: rnSpacing.xl,
@@ -430,7 +442,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   confirmBtn: {
     flex: 1,
-    height: 48,
+    // 确认/取消统一走控件高度 touch 档 44,不再写 48。
+    height: rnControlHeight.touch,
     // 角色=control ⇒ 必须取 sm 档(RADIUS_ROLES.control→sm,门 150);这里原来取 lg,
     // 是"按元素大就配大圆角"的直觉 —— 两端各按直觉选档时,门 77(档位表)和门 150(角色档)
     // 互相指认、无人看守,这一型就是本门立项的立因。
@@ -442,24 +455,24 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   } as ViewStyle,
   confirmBtnCancelText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '600',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   confirmBtnPrimary: {
     backgroundColor: tokens.brand.cta,
   } as ViewStyle,
   confirmBtnPrimaryText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '600',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,
   confirmBtnDanger: {
     backgroundColor: tokens.error.bg,
   } as ViewStyle,
   confirmBtnDangerText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '600',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.error.text,
   } as TextStyle,
 })

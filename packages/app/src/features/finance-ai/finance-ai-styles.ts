@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -35,7 +35,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     headerIcon: { color: tk.brandAccent.DEFAULT },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       flex: 1,
     },
@@ -57,7 +57,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     cardIcon: { color: tk.brandAccent.DEFAULT },
     cardTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       flex: 1,
     },
@@ -67,7 +67,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
 
-    fieldLabel: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    fieldLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     input: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
@@ -98,7 +98,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       backgroundColor: FINANCE_AI_PALETTE.emerald.bg,
     },
     targetChipText: { fontSize: rnType.label.size, color: tk.text.primary },
-    targetChipTextActive: { color: FINANCE_AI_PALETTE.emerald.fg, fontWeight: '600' },
+    targetChipTextActive: { color: FINANCE_AI_PALETTE.emerald.fg, fontWeight: FONT_WEIGHTS.semibold },
 
     cta: {
       flexDirection: 'row',
@@ -110,7 +110,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     ctaDisabled: { opacity: 0.5 },
-    ctaText: { color: tk.brand.ctaForeground, fontWeight: '600', fontSize: rnType.body.size },
+    ctaText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold, fontSize: rnType.body.size },
     note: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -119,7 +119,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
 
     // 进度回显
     progressHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    progressTitle: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    progressTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.xs },
     stepDot: {
       marginTop: rnSpacing.xs,

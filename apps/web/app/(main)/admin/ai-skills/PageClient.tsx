@@ -4,7 +4,7 @@
 
 'use client'
 
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadius, TYPE_STEPS } from '@ihui/design-tokens'
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -168,12 +168,12 @@ export default function AdminAiSkillStatsPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: TYPE_STEPS.caption.size }}
                   tickFormatter={(v: string) => v.slice(5)}
                   stroke="var(--muted-foreground)"
                 />
                 <YAxis
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: TYPE_STEPS.caption.size }}
                   stroke="var(--muted-foreground)"
                   allowDecimals={false}
                 />
@@ -182,7 +182,7 @@ export default function AdminAiSkillStatsPage() {
                     background: 'var(--popover)',
                     border: '1px solid var(--border)',
                     borderRadius: rnRadius.md,
-                    fontSize: 12,
+                    fontSize: TYPE_STEPS.label.size,
                   }}
                 />
                 <Bar
@@ -240,7 +240,7 @@ export default function AdminAiSkillStatsPage() {
               >
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{skill.skillName}</span>
-                  <Badge variant="danger" className="text-[10px]">
+                  <Badge variant="danger" className="text-size-badge">
                     {(skill.successRate * 100).toFixed(1)}%
                   </Badge>
                 </div>

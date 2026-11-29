@@ -10,7 +10,7 @@ import type { RefundDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 /**
  * 退款详情共享屏 — 平台无关渲染层。
  *
@@ -98,7 +98,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     body: { padding: rnSpacing['md-loose'] },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     row: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -109,7 +109,7 @@ function createStyles(tk: AppThemeTokens) {
     value: {
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       flexShrink: 1,
       marginLeft: rnSpacing.md,
       textAlign: 'right',

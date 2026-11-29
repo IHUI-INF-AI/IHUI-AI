@@ -136,11 +136,11 @@ export function BankCard() {
       </div>
 
       {!employeeId ? (
-        <p className="mt-2 text-[11px] text-muted-foreground">{t('bankPickHint')}</p>
+        <p className="mt-2 text-size-caption text-muted-foreground">{t('bankPickHint')}</p>
       ) : !b ? (
         <Empty text={t('loading')} />
       ) : (
-        <div className="mt-2 flex items-center gap-2 text-[11px] tabular-nums">
+        <div className="mt-2 flex items-center gap-2 text-size-caption tabular-nums">
           <CreditCard className="h-3 w-3 text-muted-foreground" />
           <span>{b.employeeNo}</span>
           <span className="font-medium">{b.name}</span>

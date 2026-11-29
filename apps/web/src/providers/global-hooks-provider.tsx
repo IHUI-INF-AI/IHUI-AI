@@ -316,23 +316,42 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
               boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
             }}
           >
-            <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 600 }}>{tHelp('title')}</h3>
+            <h3
+              style={{
+                margin: '0 0 16px',
+                fontSize: 'var(--text-title)',
+                fontWeight: 'var(--font-weight-semibold)',
+              }}
+            >
+              {tHelp('title')}
+            </h3>
             <ul className="m-0 grid list-none gap-2 p-0">
               {shortcuts
                 .filter((s) => s.active)
                 .map((s) => {
                   const descKey = SHORTCUT_DESC_KEYS[s.key]
                   return (
-                    <li key={s.key} className="flex justify-between gap-6" style={{ fontSize: 14 }}>
+                    <li
+                      key={s.key}
+                      className="flex justify-between gap-6"
+                      style={{ fontSize: 'var(--text-body)' }}
+                    >
                       <span style={{ opacity: 0.7 }}>
                         {descKey ? tHelp(descKey) : (s.description ?? s.key)}
                       </span>
-                      <code style={{ fontSize: 12, opacity: 0.9 }}>{s.key}</code>
+                      <code style={{ fontSize: 'var(--text-label)', opacity: 0.9 }}>{s.key}</code>
                     </li>
                   )
                 })}
             </ul>
-            <p style={{ margin: '16px 0 0', fontSize: 12, opacity: 0.5, textAlign: 'center' }}>
+            <p
+              style={{
+                margin: '16px 0 0',
+                fontSize: 'var(--text-label)',
+                opacity: 0.5,
+                textAlign: 'center',
+              }}
+            >
               {tHelp('closeHint')}
             </p>
           </div>

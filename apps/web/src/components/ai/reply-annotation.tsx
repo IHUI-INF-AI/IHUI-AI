@@ -215,7 +215,7 @@ export function ReplyAnnotationLayer({
             onChange={(e) => setDraft(e.target.value)}
             placeholder={t('placeholder')}
             rows={2}
-            className="w-56 resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-[11px] text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="w-56 resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-caption text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             data-testid="annotation-input"
           />
           <div className="mt-1 flex items-center gap-1.5">
@@ -223,7 +223,7 @@ export function ReplyAnnotationLayer({
               type="button"
               onClick={submitAnnotation}
               disabled={draft.trim().length === 0}
-              className="inline-flex items-center rounded-md bg-cta px-2 py-1 text-[10px] font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center rounded-md bg-cta px-2 py-1 text-size-badge font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
               data-testid="annotation-save"
             >
               {t('save')}
@@ -234,7 +234,7 @@ export function ReplyAnnotationLayer({
                 setPopover(null)
                 setDraft('')
               }}
-              className="rounded-md px-2 py-1 text-[10px] text-muted-foreground transition-colors hover:bg-muted/60"
+              className="rounded-md px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
               data-testid="annotation-cancel"
             >
               {t('cancel')}
@@ -246,7 +246,7 @@ export function ReplyAnnotationLayer({
       {/* 删除失败反馈(非静默) */}
       {deleteError && (
         <div
-          className="mt-1 rounded-md bg-destructive/10 px-2 py-1 text-[10px] text-destructive"
+          className="mt-1 rounded-md bg-destructive/10 px-2 py-1 text-size-badge text-destructive"
           data-testid="annotation-delete-error"
         >
           {t('deleteFailed')}
@@ -256,7 +256,7 @@ export function ReplyAnnotationLayer({
       {/* 批注边栏(注释 {n} 标记 + valid/invalid 失效态 + 编辑/删除) */}
       {annotations.length > 0 && (
         <div className="mt-2 space-y-1 pt-2" data-testid="annotation-rail">
-          <div className="text-[10px] font-medium text-muted-foreground">
+          <div className="text-size-badge font-medium text-muted-foreground">
             {t('countSummary', { n: annotations.length })}
           </div>
           <ul className="space-y-1">
@@ -266,7 +266,7 @@ export function ReplyAnnotationLayer({
               return (
                 <li
                   key={ann.id}
-                  className="group rounded-md bg-muted/40 px-1.5 py-1 text-[10px]"
+                  className="group rounded-md bg-muted/40 px-1.5 py-1 text-size-badge"
                   data-testid={`annotation-item-${ann.id}`}
                 >
                   <div className="flex items-start gap-1.5">
@@ -311,7 +311,7 @@ export function ReplyAnnotationLayer({
 
                   {isInvalid && (
                     <div
-                      className="mt-0.5 text-[10px] text-muted-foreground/70"
+                      className="mt-0.5 text-size-badge text-muted-foreground/70"
                       data-testid={`annotation-invalid-${ann.id}`}
                     >
                       {t('invalid')}
@@ -324,7 +324,7 @@ export function ReplyAnnotationLayer({
                         value={editDraft}
                         onChange={(e) => setEditDraft(e.target.value)}
                         rows={2}
-                        className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-[11px] text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                        className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-caption text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                         data-testid={`annotation-edit-input-${ann.id}`}
                       />
                       <div className="flex items-center gap-1.5">
@@ -332,7 +332,7 @@ export function ReplyAnnotationLayer({
                           type="button"
                           onClick={() => handleEditSave(ann.id)}
                           disabled={editDraft.trim().length === 0}
-                          className="inline-flex items-center rounded-md bg-cta px-2 py-1 text-[10px] font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex items-center rounded-md bg-cta px-2 py-1 text-size-badge font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
                           data-testid={`annotation-edit-save-${ann.id}`}
                         >
                           {t('save')}
@@ -343,7 +343,7 @@ export function ReplyAnnotationLayer({
                             setEditingId(null)
                             setEditDraft('')
                           }}
-                          className="rounded-md px-2 py-1 text-[10px] text-muted-foreground transition-colors hover:bg-muted/60"
+                          className="rounded-md px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
                           data-testid={`annotation-edit-cancel-${ann.id}`}
                         >
                           {t('cancel')}

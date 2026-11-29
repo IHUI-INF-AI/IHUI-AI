@@ -29,7 +29,7 @@ import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { useAuthStore, selectIsAuthenticated } from '../stores/auth-store'
 import { useI18n } from '../i18n'
@@ -442,7 +442,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     },
     backText: { padding: rnSpacing.xs },
     backTextInner: { color: tk.text.primary, fontSize: rnType.body.size },
-    title: { color: tk.text.primary, fontSize: rnType.subtitle.size, fontWeight: '600' },
+    title: { color: tk.text.primary, fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     section: { paddingHorizontal: rnSpacing.lg, gap: rnSpacing.sm },
     sectionTitle: { color: tk.text.secondary, fontSize: rnType.caption.size },
@@ -458,7 +458,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     },
     classChipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
     classChipText: { color: tk.text.primary, fontSize: rnType.caption.size, maxWidth: 180 },
-    classChipOnText: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    classChipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     qrArea: {
       flex: 1,
       alignItems: 'center',
@@ -477,7 +477,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     readout: {
       color: tk.text.primary,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       fontVariant: ['tabular-nums'],
     },
     subtitle: { color: tk.text.secondary, fontSize: rnType.caption.size },
@@ -494,7 +494,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     refreshBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     emptyBox: { padding: rnSpacing.xl, alignItems: 'center' },
     emptyText: { color: tk.text.secondary, fontSize: rnType.body.size },
@@ -515,7 +515,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.xl,
       backgroundColor: tk.surface.card,
     },
-    plainTitle: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: '600' },
+    plainTitle: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     plainHint: { color: tk.text.secondary, fontSize: rnType.body.size, textAlign: 'center' },
     ctaBtn: {
       borderRadius: rnRadiusFor.control,
@@ -523,7 +523,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.xl,
       paddingVertical: rnSpacing.sm,
     },
-    ctaBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: '600' },
+    ctaBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     camRoot: { flex: 1, backgroundColor: tk.gray.black },
     camOverlay: {
       flex: 1,
@@ -537,7 +537,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     camTitle: {
       color: CAMERA_TEXT,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       ...CAMERA_SHADOW,
     },
     camHint: {
@@ -566,7 +566,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.xl,
       paddingVertical: rnSpacing.sm,
     },
-    camCancelText: { color: CAMERA_TEXT, fontSize: rnType.body.size, fontWeight: '500' },
+    camCancelText: { color: CAMERA_TEXT, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
   })
 }
 

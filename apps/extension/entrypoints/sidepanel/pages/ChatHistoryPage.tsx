@@ -94,7 +94,7 @@ export default function ChatHistoryPage() {
           <button
             type="button"
             onClick={() => navigate('/chat/import')}
-            className="px-2 py-1 text-[11px] rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+            className="px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
           >
             {t('conversationImport.entry')}
           </button>
@@ -121,7 +121,7 @@ export default function ChatHistoryPage() {
                     e.stopPropagation()
                     void onDelete(c.id)
                   }}
-                  className="shrink-0 px-2 py-1 text-[11px] rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                  className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                 >
                   {t('common.delete')}
                 </button>
@@ -131,7 +131,7 @@ export default function ChatHistoryPage() {
                   {c.lastMessage}
                 </p>
               ) : null}
-              <div className="mt-1.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+              <div className="mt-1.5 flex items-center gap-2 text-size-caption text-muted-foreground">
                 <span className="whitespace-nowrap">{fmtDate(c.lastMessageAt || c.updatedAt)}</span>
                 {typeof c.messageCount === 'number' ? (
                   <span className="tabular-nums">{c.messageCount} 条</span>

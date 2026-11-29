@@ -126,7 +126,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
         ) : null}
         {groups.map((group) => (
           <div key={group.key} className="mb-1 last:mb-0">
-            <div className="sticky top-0 z-10 bg-muted/30 px-2.5 pb-0.5 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">
+            <div className="sticky top-0 z-10 bg-muted/30 px-2.5 pb-0.5 pt-2 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
               {tg(group.key)}
             </div>
             <ul className="flex flex-col gap-0.5">
@@ -163,7 +163,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                       {item.pinned ? (
                         <Pin className="h-3 w-3 shrink-0 text-primary" aria-hidden />
                       ) : null}
-                      <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/70 group-hover:hidden">
+                      <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground/70 group-hover:hidden">
                         {formatRelativeTime(item.lastMessageAt, locale)}
                       </span>
                       {/* 菜单已外提为行 button 的兄弟(HTML 不允许 button 嵌 button);

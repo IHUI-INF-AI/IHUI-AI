@@ -58,7 +58,6 @@ export function CloudChatOpsCard({
     const map = {} as Record<CloudChatOp, string>
     for (const op of CLOUD_CHAT_OPS) map[op] = t(cloudChatOpLabelKey(op))
     return map
-     
   }, [t])
 
   if (!view || view.rows.length === 0) return null
@@ -82,14 +81,14 @@ export function CloudChatOpsCard({
       <span className="text-label font-medium text-foreground">{t(CLOUD_CHAT_OPS_TITLE_KEY)}</span>
       {[...groups.entries()].map(([op, rows]) => (
         <div key={op} className="flex flex-col gap-1" data-cloud-chat-op-group={op}>
-          <span className="text-[11px] font-medium text-foreground">{opLabel[op]}</span>
+          <span className="text-size-caption font-medium text-foreground">{opLabel[op]}</span>
           <ul className="flex flex-col gap-0.5">
             {rows.map((row, index) => {
               const cell = cloudChatOpKeys(row.op, row.phase)
               return (
                 <li
                   key={`${row.phase}-${row.target ?? ''}-${index}`}
-                  className="flex flex-wrap items-center gap-1.5 text-[11px]"
+                  className="flex flex-wrap items-center gap-1.5 text-size-caption"
                   aria-label={t(cell.ariaKey)}
                 >
                   <span className={cn(PHASE_TONE[row.phase])} data-cloud-chat-phase={row.phase}>
@@ -107,7 +106,10 @@ export function CloudChatOpsCard({
         </div>
       ))}
       {view.waitingOpCount > 0 ? (
-        <span className="text-[11px] text-amber-600 dark:text-amber-500" data-cloud-chat-waiting>
+        <span
+          className="text-size-caption text-amber-600 dark:text-amber-500"
+          data-cloud-chat-waiting
+        >
           {t(CLOUD_CHAT_OPS_WAITING_KEY)}
         </span>
       ) : null}

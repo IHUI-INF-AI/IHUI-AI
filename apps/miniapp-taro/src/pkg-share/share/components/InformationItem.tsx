@@ -10,7 +10,7 @@ import LineIcon from '@/components/LineIcon'
 import Taro from '@tarojs/taro'
 import { rpx } from '@/utils/rpx'
 
-import { taroType, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, taroType, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { onToast } from '@/host/on-toast'
 const copyIcon = aizhsUrl('remote-images/copy.png')
 
@@ -133,7 +133,7 @@ export default function InformationItem({
           style={{
             fontSize: taroType.title.fontSize,
             lineHeight: '44rpx',
-            fontWeight: '600',
+            fontWeight: FONT_WEIGHTS.semibold,
             color: 'var(--color-foreground)',
             display: 'block',
             marginBottom: rpx(taroSpacing['xs-loose']),
@@ -186,7 +186,7 @@ export default function InformationItem({
                   style={{
                     fontSize: taroType.label.fontSize,
                     lineHeight: '28rpx',
-                    fontWeight: '600',
+                    fontWeight: FONT_WEIGHTS.semibold,
                     color: 'var(--color-foreground)',
                   }}
                 >

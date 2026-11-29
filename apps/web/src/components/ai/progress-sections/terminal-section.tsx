@@ -87,7 +87,7 @@ function AnsiCodeBlock({
         style={{
           color,
           background: bg,
-          fontWeight: s.bold ? 600 : undefined,
+          fontWeight: s.bold ? 'var(--font-weight-semibold)' : undefined,
           fontStyle: s.italic ? 'italic' : undefined,
           textDecoration: decoration,
           opacity: s.dim ? 0.7 : undefined,
@@ -439,7 +439,7 @@ export const TerminalSection = React.memo(function TerminalSection({
           <TerminalItem key={term.id} term={term} />
         ))}
         {omittedCount > 0 && (
-          <div className="px-1 text-[11px] text-muted-foreground/60">
+          <div className="px-1 text-size-caption text-muted-foreground/60">
             {t('terminal.moreItems', { n: omittedCount })}
           </div>
         )}

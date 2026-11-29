@@ -182,7 +182,7 @@ export function IntegrationsPanel() {
                 aria-pressed={on}
                 onClick={() => toggleChannelEvent(ch, ev as AgentHookEvent)}
                 className={cn(
-                  'rounded-md border border-input px-1.5 py-0.5 text-[10px] transition-colors',
+                  'rounded-md border border-input px-1.5 py-0.5 text-size-badge transition-colors',
                   on
                     ? 'bg-accent font-medium text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50',
@@ -231,7 +231,7 @@ export function IntegrationsPanel() {
                 {t('githubTest')}
               </button>
             </div>
-            <p className="text-[10px] text-muted-foreground">{t('githubHint')}</p>
+            <p className="text-size-badge text-muted-foreground">{t('githubHint')}</p>
           </div>
         )}
 
@@ -258,7 +258,7 @@ export function IntegrationsPanel() {
 
         {ch === 'push' && (
           <div className="space-y-1">
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-size-badge text-muted-foreground">
               {t('pushPermission')}: {t(`pushPerm.${permission}`)}
             </p>
             <button
@@ -277,7 +277,7 @@ export function IntegrationsPanel() {
 
   return (
     <div data-testid="integrations-panel" className="space-y-3 text-body">
-      <p className="text-[10px] text-muted-foreground">{t('description')}</p>
+      <p className="text-size-badge text-muted-foreground">{t('description')}</p>
 
       <div className="space-y-2">{INTEGRATION_CHANNELS.map(renderChannel)}</div>
 
@@ -290,7 +290,7 @@ export function IntegrationsPanel() {
             data-testid="integrations-log-clear"
             onClick={clearLog}
             disabled={log.length === 0}
-            className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Trash2 className="h-3 w-3" />
             {t('clearLog')}
@@ -298,7 +298,10 @@ export function IntegrationsPanel() {
         </div>
         {droppedLog > 0 ? (
           // G-641:溢出丢弃必须可见 —— 残缺的转发日志不得伪装成完整
-          <p data-testid="integrations-log-dropped" className="text-[10px] text-muted-foreground">
+          <p
+            data-testid="integrations-log-dropped"
+            className="text-size-badge text-muted-foreground"
+          >
             {droppedNotice(droppedLog)}
           </p>
         ) : null}
@@ -315,7 +318,7 @@ export function IntegrationsPanel() {
               <div
                 key={e.id}
                 data-testid={`integrations-log-item-${i}`}
-                className="rounded-md border px-2 py-1 text-[10px]"
+                className="rounded-md border px-2 py-1 text-size-badge"
               >
                 <span className="font-medium">{t(e.channel)}</span>
                 <span className="mx-1 text-muted-foreground">·</span>

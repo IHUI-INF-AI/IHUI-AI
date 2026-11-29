@@ -110,7 +110,7 @@ export default function ExpertPackDetailPageClient() {
               data-market={marketKey}
             >
               <div className="flex items-start gap-3">
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums text-muted-foreground">
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
                   {index + 1}
                 </span>
                 <MarketIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -126,7 +126,9 @@ export default function ExpertPackDetailPageClient() {
                   </p>
                   {sample ? (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] text-muted-foreground">{t('entrySample')}</span>
+                      <span className="text-size-badge text-muted-foreground">
+                        {t('entrySample')}
+                      </span>
                       <Link
                         href={sample.href}
                         className="rounded-md bg-muted px-2 py-1 text-label transition-colors hover:bg-accent"

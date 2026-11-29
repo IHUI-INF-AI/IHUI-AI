@@ -292,7 +292,7 @@ function HookRow({ hook, onEdit, onDelete, onToggle, onViewLogs }: HookRowProps)
           <div className="flex items-center gap-2">
             <span className="truncate text-body font-medium">{hook.name}</span>
             {!hook.enabled && (
-              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                 {t('disabled')}
               </span>
             )}
@@ -347,7 +347,7 @@ function Badge({ className, children }: { className?: string; children: React.Re
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap',
+        'inline-flex items-center rounded-md border px-2 py-0.5 text-size-badge font-medium whitespace-nowrap',
         className,
       )}
     >
@@ -734,7 +734,7 @@ function LogRow({ log, showHookId = true }: { log: HookLog; showHookId?: boolean
         <Badge className={EVENT_BADGE_CLASS[log.event]}>{log.event}</Badge>
         <span
           className={cn(
-            'inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium',
+            'inline-flex items-center rounded-md border px-2 py-0.5 text-size-badge font-medium',
             log.success
               ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300'
               : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300',
@@ -747,7 +747,7 @@ function LogRow({ log, showHookId = true }: { log: HookLog; showHookId?: boolean
         {showHookId && <span className="text-muted-foreground">#{log.hookId.slice(-8)}</span>}
       </div>
       {log.result && (
-        <pre className="mt-1.5 max-h-24 overflow-auto rounded-md bg-muted/40 p-1.5 font-mono text-[11px] thin-scroll">
+        <pre className="mt-1.5 max-h-24 overflow-auto rounded-md bg-muted/40 p-1.5 font-mono text-size-caption thin-scroll">
           {log.result}
         </pre>
       )}
@@ -776,7 +776,7 @@ function Field({
         {required && <span className="text-destructive">*</span>}
       </label>
       {children}
-      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-size-caption text-muted-foreground">{hint}</p>}
     </div>
   )
 }

@@ -326,7 +326,9 @@ export function ByokWizard() {
                 >
                   {s < step ? <Check className="h-3.5 w-3.5" /> : s + 1}
                 </div>
-                <span className="truncate text-[10px] text-muted-foreground">{stepTitles[s]}</span>
+                <span className="truncate text-size-badge text-muted-foreground">
+                  {stepTitles[s]}
+                </span>
               </div>
             ))}
           </div>
@@ -353,8 +355,8 @@ export function ByokWizard() {
                       <span
                         className={
                           p.free
-                            ? 'rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'
-                            : 'rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400'
+                            ? 'rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400'
+                            : 'rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400'
                         }
                       >
                         {p.free ? t('freeBadge') : t('paidBadge')}

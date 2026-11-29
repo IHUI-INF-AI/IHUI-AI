@@ -12,7 +12,7 @@ import { appAlert } from './BottomPops'
 import { Building2, Gem, Receipt, Wallet } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 
-import { ELEVATION_STEPS, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 export type UserCardKey = 'order' | 'company' | 'token' | 'wallet'
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   subtitle: {

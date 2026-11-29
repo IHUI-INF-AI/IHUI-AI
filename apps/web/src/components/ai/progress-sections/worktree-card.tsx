@@ -93,19 +93,28 @@ export function WorktreeCard({
           {stateLabel[view.state]}
         </span>
         {event?.branch ? (
-          <span className="text-[11px] tabular-nums text-muted-foreground" data-worktree-branch={event.branch}>
+          <span
+            className="text-size-caption tabular-nums text-muted-foreground"
+            data-worktree-branch={event.branch}
+          >
             {event.branch}
           </span>
         ) : null}
         {event?.path ? (
-          <span className="truncate text-[11px] text-muted-foreground/70" data-worktree-path={event.path}>
+          <span
+            className="truncate text-size-caption text-muted-foreground/70"
+            data-worktree-path={event.path}
+          >
             {event.path}
           </span>
         ) : null}
       </div>
 
       {event?.reason ? (
-        <p className="text-[11px] text-muted-foreground/70" data-worktree-reason={event.reason}>
+        <p
+          className="text-size-caption text-muted-foreground/70"
+          data-worktree-reason={event.reason}
+        >
           {event.reason}
         </p>
       ) : null}
@@ -113,7 +122,7 @@ export function WorktreeCard({
       {view.hintKey ? (
         <p
           className={cn(
-            'text-[11px]',
+            'text-size-caption',
             view.tone === 'warning' || view.tone === 'danger'
               ? TONE_CLASS[view.tone]
               : 'text-muted-foreground',
@@ -135,7 +144,7 @@ export function WorktreeCard({
               type="button"
               onClick={() => onAction(restoreAction)}
               data-action={restoreAction}
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               {actionLabel[restoreAction]}
             </button>
@@ -145,7 +154,7 @@ export function WorktreeCard({
               type="button"
               onClick={() => onAction('reclaimDisk')}
               data-action="reclaimDisk"
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               {actionLabel.reclaimDisk}
             </button>
@@ -154,7 +163,7 @@ export function WorktreeCard({
             type="button"
             onClick={() => onAction('dismiss')}
             data-action="dismiss"
-            className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
           >
             {actionLabel.dismiss}
           </button>
