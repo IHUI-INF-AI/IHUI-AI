@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 📚 Docs:记录六分片收口提交 (3a9e56b0d)
 - 🐞 Fix:收口六分片测试与前后端契约 (1320904c8)
 - 🐞 Fix:收口分片1测试、历史路由契约与源目录口径 (962cf7c2b)
 - 🐞 Fix:修复合并残留并收口桌面与小程序构建 (13b0f43fc)

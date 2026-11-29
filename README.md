@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 📚 文档:记录六分片收口提交 (3a9e56b0d)
 - 🐞 修复:收口六分片测试与前后端契约 (1320904c8)
 - 🐞 修复:收口分片1测试、历史路由契约与源目录口径 (962cf7c2b)
 - 🐞 修复:修复合并残留并收口桌面与小程序构建 (13b0f43fc)
