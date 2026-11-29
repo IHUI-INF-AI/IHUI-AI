@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 自定义代码沙箱：iframe opaque origin + postMessage 数据桥。禁止直连外网/读宿主存储。
 
 'use client'
@@ -12,6 +15,31 @@ import { useGenAppRender } from './render-context'
 
 const BRIDGE_CHANNEL = 'ihui-gen-app-bridge'
 const RESULT_CHANNEL = 'ihui-gen-app-bridge-result'
+
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function nonceAttribute(nonce?: string): string {
+  return nonce ? ` nonce="${escapeHtmlAttribute(nonce)}"` : ''
+}
+
+/**
+ * srcDoc 文档会继承父页的 CSP。CSP3 的 nonce 分支不含 'unsafe-inline'，
+ * 因此自定义 HTML 里的每个内联 script 都必须带上与父页相同的 nonce，否则
+ * 会出现“iframe 已挂载、脚本却完全不执行”。已有 nonce 先剥掉再统一注入，
+ * 避免自定义代码自带的旧 nonce 与本次请求不匹配。
+ */
+function applyScriptNonce(html: string, nonce?: string): string {
+  if (!nonce) return html
+  return html
+    .replace(/\snonce=("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/<script\b/gi, `<script${nonceAttribute(nonce)}`)
+}
 
 interface DataScope {
   collection: string
@@ -42,8 +70,8 @@ function hasScope(manifest: SandboxManifest, collection: string, mode: 'read' | 
   })
 }
 
-function bridgeScript(): string {
-  return `<script>
+function bridgeScript(nonce?: string): string {
+  return `<script${nonceAttribute(nonce)}>
 (() => {
   let seq = 0;
   const pending = new Map();
@@ -81,24 +109,29 @@ function bridgeScript(): string {
 </script>`
 }
 
-function buildDocument(block: GenAppBlock): string {
+function buildDocument(block: GenAppBlock, nonce?: string): string {
   const baseStyle = `<style>
     *{box-sizing:border-box} body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#fff;line-height:1.6}
     button,input,select,textarea{font:inherit} a{color:inherit}
   </style>`
-  const source = block.code ?? ''
+  const source = applyScriptNonce(block.code ?? '', nonce)
   if (block.type === 'custom_html') {
-    const bridge = bridgeScript()
-    if (/<html[\s>]/i.test(source)) {
-      return source.replace(/<\/body>/i, `${bridge}</body>`)
+    const bridge = bridgeScript(nonce)
+    // 桥必须先于用户代码执行：用户脚本常在页面顶部直接调用 GenAppBridge，
+    // 若把 bridge 追加到 </body> 前，用户脚本已经跑完，桥对象还不存在。
+    if (/<head[\s>]/i.test(source)) {
+      return source.replace(/<head([^>]*)>/i, `<head$1>${bridge}`)
     }
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}</head><body>${source}${bridge}</body></html>`
+    if (/<html[\s>]/i.test(source)) {
+      return source.replace(/<html([^>]*)>/i, `<html$1><head>${bridge}</head>`)
+    }
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}${bridge}</head><body>${source}</body></html>`
   }
   const compiled = typeof block.meta?.compiledCode === 'string' ? block.meta.compiledCode : ''
   if (!compiled) {
     return `<!doctype html><html><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:14px">React 区块尚未编译，请先在应用设置中发布/编译</body></html>`
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}</head><body><div id="root"></div>${bridgeScript()}<script>${compiled.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}</head><body><div id="root"></div>${bridgeScript(nonce)}<script${nonceAttribute(nonce)}>${compiled.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
 }
 
 export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
@@ -108,8 +141,14 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
   const [reloadKey, setReloadKey] = React.useState(0)
   const [error, setError] = React.useState<string | null>(null)
   const [ready, setReady] = React.useState(false)
+  const [nonce, setNonce] = React.useState('')
   const manifest = React.useMemo(() => readManifest(block), [block])
-  const doc = React.useMemo(() => buildDocument(block), [block])
+  const doc = React.useMemo(() => buildDocument(block, nonce), [block, nonce])
+
+  React.useEffect(() => {
+    const meta = document.querySelector('meta[name="ihui-csp-nonce"]')
+    setNonce(meta?.getAttribute('content') ?? '')
+  }, [])
 
   const reply = React.useCallback(
     (id: string, ok: boolean, data: unknown, errorMessage?: string) => {
@@ -148,7 +187,8 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
         }
         if (data.type === 'mutate') {
           const collection = String(payload.collection ?? '')
-          if (!hasScope(manifest, collection, 'write')) throw new Error('该区块没有写入此集合的权限')
+          if (!hasScope(manifest, collection, 'write'))
+            throw new Error('该区块没有写入此集合的权限')
           const values =
             payload.data && typeof payload.data === 'object'
               ? (payload.data as Record<string, unknown>)
@@ -167,7 +207,9 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           return
         }
         if (data.type === 'toast') {
-          window.dispatchEvent(new CustomEvent('ihui:toast', { detail: String(payload.message ?? '') }))
+          window.dispatchEvent(
+            new CustomEvent('ihui:toast', { detail: String(payload.message ?? '') }),
+          )
           reply(id, true, { ok: true })
           return
         }
@@ -178,7 +220,8 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           return
         }
         if (data.type === 'upload') {
-          if (!manifest.assets && manifest.storage !== 'asset') throw new Error('该区块未申请文件上传权限')
+          if (!manifest.assets && manifest.storage !== 'asset')
+            throw new Error('该区块未申请文件上传权限')
           const file = payload.file
           if (!(file instanceof File)) throw new Error('上传内容不是文件')
           const asset = await ctx.uploadAsset(file)
@@ -196,7 +239,8 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
             throw new Error('URL 不合法')
           }
           const allowed = manifest.network.allowedHosts ?? []
-          if (allowed.length && !allowed.includes(host)) throw new Error(`域名 ${host} 不在权限清单内`)
+          if (allowed.length && !allowed.includes(host))
+            throw new Error(`域名 ${host} 不在权限清单内`)
           const result = await ctx.requestExternalFetch({
             blockId: block.id,
             url,
@@ -229,7 +273,14 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           <Shield className="h-3.5 w-3.5" />
           自定义代码沙箱 · 独立源 · 数据桥受权限清单约束
         </span>
-        <button type="button" className="inline-flex items-center gap-1 hover:text-slate-800" onClick={() => { setReady(false); setReloadKey((key) => key + 1) }}>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 hover:text-slate-800"
+          onClick={() => {
+            setReady(false)
+            setReloadKey((key) => key + 1)
+          }}
+        >
           <RefreshCw className={cn('h-3.5 w-3.5', !ready && 'animate-spin')} />
           重载
         </button>
@@ -260,3 +311,4 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
     </section>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

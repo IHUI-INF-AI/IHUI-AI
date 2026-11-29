@@ -1,3 +1,9 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
 # 生成式应用平台 · 18 周实施计划完成交付报告
 
 - 交付日期：2026-11-29
@@ -13,7 +19,7 @@
 
 本轮继续收口了此前只在代码里存在、尚未真正接上生产链路的几项：生成式应用 8 条路由注册、ClamAV 病毒扫描、OSS/本地资产存储抽象、邮件/短信/IM 外部通知投递、广场举报审核台；同时修复了公开页在 200 并发下被请求上下文连接租约拖死的真实瓶颈。真实 SMTP 邮件外发与真实 ClamAV 1.5.5 引擎已完成本机验证（含 EICAR 拒绝落库为 0）；OSS 凭证、短信模板与 IM 机器人真实 webhook 仍属于部署参数，未伪造为已联网验证。
 
-本机全量证据：`@ihui/api` 与 `@ihui/web` 的 `tsc --noEmit` 均为 **0 错误**；公开页扩展长稳 **10 万/100 并发、10 万/200 并发 keep-alive 均 100000/100000 成功、0 错误**，后者 431.79s、p95 1280.5ms、231.6 RPS；1 万/200 短连接基线 45.37s、p95 1411.5ms；核心 UI 5/5、通知设置 UI 5/5、举报审核台 3/3、安全冒烟 11/11、SSRF 12/12、noindex 4/4 通过。全仓构建结果见 4.6.4，Web 最新生产构建见 4.6.6，扩展长稳、生产就绪门与最后安全复核见 4.6.7/4.6.8。
+本机全量证据：`@ihui/api` 与 `@ihui/web` 的 `tsc --noEmit` 均为 **0 错误**；公开页扩展长稳 **10 万/100 并发、10 万/200 并发 keep-alive 均 100000/100000 成功、0 错误**，后者 431.79s、p95 1280.5ms、231.6 RPS；1 万/200 短连接基线 45.37s、p95 1411.5ms；核心 UI 5/5、通知设置 UI 5/5、举报审核台 3/3、安全冒烟 11/11、SSRF 12/12、noindex 4/4 通过。全仓构建结果见 4.6.4，Web 最新生产构建见 4.6.6，扩展长稳、生产就绪门与最后安全复核见 4.6.7/4.6.8。2026-11-30 追加：自定义代码沙箱 CSP nonce 与桥注入顺序修复后，生产构建 UI 5/5、严格 CSP 下浏览器逃逸 PoC 通过（4.6.10）。
 
 ## 2. 18 周交付对照
 
@@ -333,8 +339,8 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 **7）仍未自动化的安全项**
 
-- 自定义代码沙箱逃逸 PoC：代码层已确认 iframe `sandbox` 不含 `allow-same-origin`，消息处理校验 `event.source`，但未做“恶意 HTML 尝试读父页 Cookie/localStorage”的浏览器级逃逸测试。
-- 其余 13 张 `gen_app_*` 表只验证了授权与策略存在，未逐表构造跨租户读写数据；`gen_apps` 已完成租户可见性与跨租户插入拒绝。
+- 自定义代码沙箱逃逸 PoC：代码层已确认 iframe `sandbox` 不含 `allow-same-origin`，消息处理校验 `event.source`，但未做“恶意 HTML 尝试读父页 Cookie/localStorage”的浏览器级逃逸测试。**已在 4.6.10 完成生产构建下的浏览器逃逸测试，本节保留历史。**
+- 其余 13 张 `gen_app_*` 表只验证了授权与策略存在，未逐表构造跨租户读写数据；`gen_apps` 已完成租户可见性与跨租户插入拒绝。**已在 4.6.10 前的本轮补测中完成 14/14 逐表 42501，本节保留历史。**
 - 连接池泄漏：`postgres.js` 未暴露内部池状态，当前无法采样 `in_use/checkedout`；只做了长稳压测的进程内存观测，未做 24 小时连接数曲线。
 
 #### 4.6.9 合并 `origin/main` 后的复核（2026-11-30）
@@ -357,6 +363,29 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - Web 3005 用 webpack 档启动，`/` 与 `/apps` 均返回 **200**；Turbopack 档在 pnpm 重装后报 “Could not find the Next.js package”，属于本机依赖布局问题，不影响应用代码。
 - 生成式应用源码、迁移、脚本、桌面配置与两份交付文档共 63 个文件已提交为 `c402967b0c feat(gen-app): 生成式应用平台落地与验收收口`；`packages/api-client` 在提交后仍完整（0 删除）。本地 `main` 领先 `origin/main` 11 个提交（含 WIP 快照、合并提交与 6 个跨端登记提交），尚未 push。
 - 桌面 release 编译与安装包本轮已重跑并产出：`node scripts/desktop-build.mjs --no-artifact-check`，MSVC 注入成功，`ihui-desktop` release 9m08s、129 warnings、0 error；tool-host 2120 KiB、launcher 501.5 KiB、安装资产 5 档 × 30 BMP 校验通过、6 个 PNG + 6 个 ICO 同源校验通过。NSIS 最终产出 `D:\DevEnv\IHUI-Build\target\release\bundle\nsis\智汇AI_1.28.1_x64-setup.exe`，10.21 MB，`FileVersion=1.28.1`，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`。本次为显式未签名本地包（`DESKTOP_ALLOW_UNSIGNED=1`），Authenticode=NotSigned，只能用于安装验证，不得进更新源/下载 CDN；日志 `.gen-app-desktop-build-20261130b.out.log`、`.err.log`。
+
+#### 4.6.10 自定义代码沙箱 CSP nonce 与桥顺序修复（2026-11-30）
+
+首次浏览器逃逸 PoC 返回 `pageStatus=200` 但 `probe=null`。根因不是 iframe 没挂载，而是两个叠加缺陷：
+
+1. **CSP3 nonce 分支把 `srcDoc` 内的内联脚本全部拦掉**。`buildCsp()` 在带 nonce 时按 CSP3 不带 `'unsafe-inline'`，`iframe srcDoc` 继承父页 CSP；自定义 HTML 的 `<script>`、桥脚本和 React 编译产物都没有父页 nonce，浏览器控制台报 `Executing inline script violates Content Security Policy`。因此 iframe 在 DOM 里，但脚本从未执行。
+2. **桥脚本被追加在 `</body>` 前，晚于用户代码**。用户脚本若在页面顶部直接调用 `window.GenAppBridge`，此时桥对象还不存在。
+
+修复：
+
+- `app/layout.tsx` 增加 `<meta name="ihui-csp-nonce" content={nonce ?? ''}>`，把逐请求 nonce 暴露给客户端沙箱组件；无 nonce 的静态/无用户态分支仍由 CSP 的 `unsafe-inline` 放行。
+- `custom-sandbox.tsx` 新增 `applyScriptNonce()`：先剥掉自定义 HTML 里可能残留的旧 `nonce`，再给每个 `<script>` 注入当前请求 nonce；桥脚本、React 编译脚本同样带 nonce。
+- 桥脚本改为注入 `<head>`（有 `<head>` 时插到 head 开头，只有 `<html>` 时补一个 head），保证它先于用户代码执行；无 html 包装时也放在 head 中。
+
+验证：
+
+- `pnpm --filter @ihui/web exec tsc --noEmit`：**0 错误**，日志 `.gen-app-web-tsc-20261130c.log`。
+- CSP 回归单测 `tests/csp-headers.test.ts`、`tests/csp-nonce-dev-eval.test.ts`：**2 个文件 12/12 通过**，日志 `.gen-app-csp-tests-20261130.log`。
+- Web 生产构建：`next build --webpack`，**13.9min 编译成功**，1018/1018 静态页生成；Turbopack 档仍因本机 pnpm 依赖布局报 “Could not find the Next.js package”，故生产验收固定使用 webpack 档。日志 `.gen-app-web-build-20261130.log`。
+- 生产构建 UI 烟测（3006 + 隔离 API 8900）：我的应用、工作区、设置、公开页、应用广场 **5/5 通过**；结果 `apps/web/.gen-ui-preview/gen-app-ui-smoke.json`，日志 `.gen-app-ui-smoke-prod-20261130.log`。
+- 生产构建 + 严格 CSP 下重跑沙箱逃逸 PoC：`pageStatus=200`，`insecure=[]`，`cspViolations=[]`；父页 `document.cookie`/`localStorage`/`location`、`top.location` 全部 `SecurityError`，`document.cookie` 自身 `SecurityError`，桥对象为 `object`，未观察到外部弹窗。证据 `.gen-app-sandbox-escape-20261130.json`（`web=http://localhost:3006`）、`.gen-app-sandbox-escape-prod-20261130.log`。
+
+仍保留的边界：sandbox 字符串仍含 `allow-popups`，本次 PoC 未观察到弹窗；若产品不需要自定义代码开新窗口，后续可移除该权限。`fetch` 函数在 opaque origin 内存在，但受父页 `connect-src` 与桥权限清单双重约束，本轮只验证了逃逸与桥注入，未做真实外网 exfil 压测。
 
 ## 5. 关键文件与接口
 
@@ -439,7 +468,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 3. 密钥：配置 `GEN_APP_ASSET_SECRET`、`AUDIT_LOG_HMAC_SECRET`（≥32 字符），不要使用 dev 默认值。
 4. 限流与配额：按套餐设定 `GEN_APP_MAX_APPS_PER_USER`；在网关层叠加 IP/账号限流。
 5. 通知：邮件通道已真实验证；生产需报备短信模板、创建钉钉/飞书/企微机器人，配置后先小流量灰度，核对失败重试与收件目标回退。
-6. 安全：生产部署 ClamAV 并设 `GEN_APP_CLAMAV_REQUIRED=1`；本机已跑签名 URL/跨租户/上传白名单/EICAR 11/11、SSRF 12/12、noindex 4/4（4.6.8）；生产仍需补 sandbox 逃逸浏览器 PoC、其余 13 张表逐表 RLS 与网关级 Origin 校验。
+6. 安全：生产部署 ClamAV 并设 `GEN_APP_CLAMAV_REQUIRED=1`；本机已跑签名 URL/跨租户/上传白名单/EICAR 11/11、SSRF 12/12、noindex 4/4（4.6.8），14 张表逐表 RLS 14/14（4.6.10 前补测），生产构建下 sandbox 逃逸浏览器 PoC 通过（4.6.10）；生产仍需补网关级 Origin 校验与真实外网 exfil 压测。
 7. 压测：本机 10 万/100、10 万/200 keep-alive、5 万/200 均已通过（4.6.7）；生产必须开启 HTTP keep-alive 并在网关限制单实例并发（建议 200），不要用短连接压测结果当容量门。预发继续补峰值提交、生成任务并发与 24 小时长稳，记录 p95/p99、错误率、DB 连接池与进程 RSS。
 8. 灰度与回滚：先 `GEN_APP_PLATFORM_ENABLED=false` 部署，确认 8801/8802 不受影响后再全局改 `true`（当前是全局路由级开关，没有租户白名单）；异常时关闭开关，应用级用版本回滚。
 9. 监控：看板覆盖 API 5xx、生成任务失败率、公开提交 409/429、资产上传失败、广场举报量。
@@ -454,3 +483,4 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 主测试应用 `周末亲子活动报名` 保持 `published`、4 页、v5、广场上架；两条举报中“疑似重复活动”一条已在本轮 UI 验收中驳回，另一条仍为待处置，可直接打开 `/admin/gen-apps/reports` 继续验收。
 
 生产切换的具体命令、体检、备份、冒烟与回滚步骤见 `docs/engineering/gen-app-production-cutover-runbook-2026-11-29.md`；该手册未在生产执行。
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
