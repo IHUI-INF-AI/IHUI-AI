@@ -80,4 +80,45 @@ export interface LeaderboardInfo {
   leaderboard: LeaderboardId
   categories: string[]
 }
+
+export interface AiWorldNewsBrief {
+  updatedAt: string
+  degraded: boolean
+  daily: {
+    date: string
+    generatedAt: string | null
+    url: string
+    lead: { title: string; summary: string }
+    highlights: Array<{
+      id: string
+      title: string
+      summary: string
+      sourceName: string
+      url: string
+      originalUrl: string
+    }>
+  } | null
+  hotTopics: Array<{
+    rank: number
+    id: string
+    title: string
+    sourceName: string
+    sourceCount: number
+    latestAt: string | null
+    url: string
+    originalUrl: string
+    storyUrl: string
+  }>
+}
+
+export interface AiWorldNewsFacets {
+  total: number
+  aihot: number
+  selected: number
+  aihot24h: number
+  today: number
+  sources: number
+  lastSyncedAt: string | null
+  categories: Array<{ key: string; count: number }>
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

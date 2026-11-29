@@ -91,15 +91,15 @@ export async function fetchAiFeedNotifications(
   return data?.list ?? []
 }
 
-const AIHOT_API = 'https://aihot.virxact.com/api/public'
+const AIHOT_API = 'https://aihot.news/api/v1'
 const AIHOT_UA =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 
 interface AihotItem {
   id: string
   title: string
-  url: string
-  source: string
+  links?: { aihot?: string | null; original?: string | null } | null
+  source?: { name?: string | null } | null
   publishedAt: string | null
   summary: string | null
   category: string | null
@@ -116,14 +116,13 @@ export async function fetchAiFeedHot(limit = 10): Promise<
     llmCategory: string | null
   }>
 > {
-  // 1. 优先调用 aihot API(精选 AI 模型资讯,按发布时间倒序,最近 7 天)
+  // 1. 优先调用 AIHOT v1(精选 7 天,按发布时间倒序)。旧 /api/public 已于 2026-11 下线。
   try {
-    const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
-    const url = `${AIHOT_API}/items?mode=selected&category=ai-models&since=${since}&take=${limit * 2}`
+    const url = `${AIHOT_API}/items?mode=selected&window=7d&limit=${Math.min(limit * 2, 100)}&lang=zh`
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 8000)
     try {
-      // 2026-09-09 0-5-f 豁免确认:第三方 aihot API,响应非平台统一 code 包装,
+      // 2026-09-09 0-5-f 豁免确认:第三方 AIHOT API,响应非平台统一 code 包装,
       // 且带自定义 User-Agent/Accept 头与 no-store 缓存语义;fetchApi 不适用第三方 API。
       const res = await fetch(url, {
         headers: { 'User-Agent': AIHOT_UA, Accept: 'application/json' },
@@ -132,7 +131,9 @@ export async function fetchAiFeedHot(limit = 10): Promise<
       })
       if (res.ok) {
         const json = (await res.json()) as { items?: AihotItem[] }
-        const items = (json.items ?? []).filter((it) => it.title && it.url)
+        const items = (json.items ?? []).filter(
+          (it) => it.title && (it.links?.original || it.links?.aihot),
+        )
         if (items.length > 0) {
           return items.slice(0, limit).map((it) => ({
             id: `aihot-${it.id}`,
@@ -140,7 +141,7 @@ export async function fetchAiFeedHot(limit = 10): Promise<
             sourceCode: 'aihot',
             currentHot: null,
             currentRank: null,
-            url: it.url,
+            url: it.links?.original || it.links?.aihot || null,
             llmCategory: it.category,
           }))
         }

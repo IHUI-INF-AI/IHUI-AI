@@ -15,8 +15,10 @@
  *  - 不把空壳需求当 brief：去掉动词/平台/体裁后不足 4 字，说明用户还没说要讲什么。
  */
 
+import { parseStartAutomation, type StartAutomationDraft } from './start-automation'
+
 /** 能在 /start 首屏当场跑完的能力（其余仍走页面或对话，不假装执行）。 */
-export const START_EXECUTABLE_KINDS = ['draft', 'stats', 'queue', 'accounts'] as const
+export const START_EXECUTABLE_KINDS = ['draft', 'stats', 'queue', 'accounts', 'automation'] as const
 export type StartExecutionKind = (typeof START_EXECUTABLE_KINDS)[number]
 
 export interface StartExecutionPlan {
@@ -34,6 +36,12 @@ export interface StartExecutionPlan {
   readonly needsPlatforms?: boolean
   /** 为什么不能当场执行（给 UI 的原话，不吞输入） */
   readonly blockedReason?: string
+  /** 自动化计划（kind=automation 时存在） */
+  readonly automation?: StartAutomationDraft
+  /** 自动化缺时间计划，需要用户补一句 */
+  readonly needsSchedule?: boolean
+  /** 写操作：UI 必须先让用户确认，再创建 */
+  readonly requiresConfirmation?: boolean
 }
 
 interface PlatformAlias {
@@ -140,6 +148,9 @@ function executableKind(capabilityId: string): StartExecutionKind | null {
       return 'queue'
     case 'account.list':
       return 'accounts'
+    // 自动化不是“跳去自动化页”，而是把这句话编译成可排期的任务；创建前必须人工确认。
+    case 'tool.automation.create':
+      return 'automation'
     default:
       return null
   }
@@ -153,6 +164,7 @@ export function buildStartExecution(input: {
   readonly text: string
   readonly capabilityId: string
   readonly platformIds?: readonly string[]
+  readonly now?: Date
 }): StartExecutionPlan | null {
   const kind = executableKind(input.capabilityId)
   if (!kind) return null
@@ -192,6 +204,30 @@ export function buildStartExecution(input: {
       kind,
       days: extractStartDays(text),
       status: extractStartQueueStatus(text),
+    }
+  }
+  if (kind === 'automation') {
+    const parsed = parseStartAutomation(text, input.now)
+    if (parsed.blockedReason) {
+      return {
+        capabilityId: input.capabilityId,
+        kind,
+        blockedReason: parsed.blockedReason,
+      }
+    }
+    if (!parsed.draft) {
+      return {
+        capabilityId: input.capabilityId,
+        kind,
+        needsSchedule: true,
+        blockedReason: '还没说什么时候跑。补一句“每天9点”“每周一9点”或“明天下午3点”再创建。',
+      }
+    }
+    return {
+      capabilityId: input.capabilityId,
+      kind,
+      automation: parsed.draft,
+      requiresConfirmation: true,
     }
   }
   return { capabilityId: input.capabilityId, kind }

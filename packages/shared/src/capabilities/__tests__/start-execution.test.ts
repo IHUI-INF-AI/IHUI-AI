@@ -109,5 +109,40 @@ describe('buildStartExecution', () => {
   it('不在白名单的能力不假装可执行', () => {
     expect(buildStartExecution({ text: '生成一张封面图', capabilityId: 'media.image' })).toBeNull()
   })
+
+  it('自动化 → 生成可排期草稿，但必须先确认', () => {
+    const plan = buildStartExecution({
+      text: '每天早上9点自动整理AI新闻并发到公众号',
+      capabilityId: 'tool.automation.create',
+      now: new Date('2026-11-30T02:30:00+08:00'),
+    })
+    expect(plan).toMatchObject({
+      kind: 'automation',
+      requiresConfirmation: true,
+      automation: {
+        scheduleType: 'recurring',
+        rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0',
+      },
+    })
+  })
+
+  it('自动化缺时间 → 明确提示补时间，不默认排期', () => {
+    const plan = buildStartExecution({
+      text: '每天自动整理AI新闻',
+      capabilityId: 'tool.automation.create',
+      now: new Date('2026-11-30T02:30:00+08:00'),
+    })
+    expect(plan?.blockedReason).toContain('没看到具体时间')
+    expect(plan?.automation).toBeUndefined()
+  })
+
+  it('自动化不支持的间隔 → 明确拒绝', () => {
+    const plan = buildStartExecution({
+      text: '每隔2小时检查一次',
+      capabilityId: 'tool.automation.create',
+      now: new Date('2026-11-30T02:30:00+08:00'),
+    })
+    expect(plan?.blockedReason).toContain('暂不支持自定义间隔')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
