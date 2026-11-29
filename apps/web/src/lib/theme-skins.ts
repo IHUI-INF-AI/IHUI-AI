@@ -70,7 +70,8 @@ export function applySkinChoice(
   const { update, setTheme, customTheme } = deps
   if (choice === 'pink') {
     update({ accentColor: 'rose', customTheme: { ...PINK_SKIN } })
-    setTheme('system')
+    // 粉色皮肤自带亮/暗两套色板,但产品语义是「固定亮档」,不能跟随系统变暗。
+    setTheme('light')
     return
   }
   update({ accentColor: 'default', customTheme: { ...customTheme, enabled: false } })

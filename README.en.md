@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 Fix:收口分片1测试、历史路由契约与源目录口径 (962cf7c2b)
 - 🐞 Fix:修复合并残留并收口桌面与小程序构建 (13b0f43fc)
 - 🔧 Chore/Other:补齐存量文件版权与溯源水印 (c21149a24)
 - 🐞 Fix:清理 RN 合并残留重复块并补齐原生模块声明 (c28ca939a)

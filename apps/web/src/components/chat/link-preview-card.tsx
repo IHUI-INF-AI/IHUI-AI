@@ -52,8 +52,13 @@ export function LinkPreviewCard({
 
   if (!preview) return null
 
+  // 远程图标必须走同源媒体代理(SSRF/防盗链/混合内容都在服务端收敛);data URL 直接内联。
   const iconSrc =
-    preview.status === 'ok' && preview.icon?.startsWith('data:image/') ? preview.icon : ''
+    preview.status === 'ok' && preview.icon
+      ? preview.icon.startsWith('data:image/')
+        ? preview.icon
+        : `/api/media/image?url=${encodeURIComponent(preview.icon)}`
+      : ''
 
   // 把后端 reason 映射成具体人话:同一句"暂时无法判定"会让用户无法判断是登录墙、
   // 超时还是地址被拦。未知 reason 才回落到三态总文案(未判定 ≠ 读不到)。

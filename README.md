@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 修复:收口分片1测试、历史路由契约与源目录口径 (962cf7c2b)
 - 🐞 修复:修复合并残留并收口桌面与小程序构建 (13b0f43fc)
 - 🔧 工程/其他:补齐存量文件版权与溯源水印 (c21149a24)
 - 🐞 修复:清理 RN 合并残留重复块并补齐原生模块声明 (c28ca939a)

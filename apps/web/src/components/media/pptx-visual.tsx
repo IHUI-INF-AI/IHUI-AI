@@ -597,7 +597,8 @@ async function parseTextShape(
 ): Promise<PptxTextShape | null> {
   const spPr = firstKid(sp, 'spPr')
   const ph = firstDesc(sp, 'ph')
-  const phType = ph?.getAttribute('type') ?? null
+  // `<p:ph idx="N"/>` 省略 type 时按 OOXML 默认语义就是 body,不能当无类型丢掉。
+  const phType = ph ? (ph.getAttribute('type') ?? 'body') : null
   const phKey = placeholderKey(sp)
   const inherited = phKey ? layoutPlaceholders.get(phKey) : undefined
   const raw = readBox(spPr) ?? inherited?.box ?? null
