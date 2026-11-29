@@ -2055,6 +2055,16 @@
       "count": 1,
       "reason": "RN 6×6 步骤点半径 3 = 正圆；Web 同页步骤条为独立实现，无同名样式节点可比值。属单端展示，登记防新增。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): finance-ai-styles.stepDot styleTier:radius:borderRadius:3 需登记 1 处；源 packages/app/src/features/finance-ai/finance-ai-styles.ts:124-130 {width:6,height:6,borderRadius:3}。"
+    },
+    {
+      "component": "ScreenStates",
+      "key": "geometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "小程序 `<LineIcon size={52}>` 按 750 稿换算为 26px,等同 RN `GLYPH_BOX_SIZES.sm=26`;门只解析到小程序字面量、未解析 RN 的常量引用,属量具盲区而非视觉差。与 baseline.waivers.ScreenStates 同一裁决,登记 1 处。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-29): ScreenStates diffCount=1(onlyMiniapp=[26] / onlyRn=[])，hint 小程序 apps/miniapp-taro/src/components/ScreenStates.taro.tsx:141 size={52}(52rpx=26px)；RN packages/app/src/components/ScreenStates.tsx:291 fontSize: GLYPH_BOX_SIZES.sm，packages/design-tokens/src/typography.ts:110 sm=26。"
     }
   ]
 }
