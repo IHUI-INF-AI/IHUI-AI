@@ -200,6 +200,37 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     expect(frozen.params).toContain(980)
   })
 
+  it('FAIL 回调超长 fail_reason 截断到 500，不触发 22001', async () => {
+    const updates: Array<{ table: string; values: Record<string, unknown> }> = []
+    const flow = {
+      id: 'flow-long-reason',
+      userId: 'user-long-reason',
+      amount: 980,
+      fee: 20,
+      originalAmount: 1000,
+      status: 1,
+      partnerTradeNo: 'BILL-LONG',
+    }
+    mockTransaction.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb(feeFlowTx(updates, flow)),
+    )
+
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload: JSON.stringify({
+        out_bill_no: 'BILL-LONG',
+        state: 'FAIL',
+        fail_reason: 'x'.repeat(600),
+      }),
+    })
+
+    expect(res.statusCode).toBe(200)
+    const flowUpdate = updates.find((u) => u.table === 'withdrawal_flows')
+    expect(flowUpdate?.values.failureReason).toHaveLength(500)
+  })
+
   it('F-17:事务成功后 nonce=ok → SUCCESS(正常路径不回退)', async () => {
     mockTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => cb(emptyTx))
     const res = await app.inject({

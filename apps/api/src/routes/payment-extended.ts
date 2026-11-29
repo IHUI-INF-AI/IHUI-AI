@@ -214,7 +214,11 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
             }
           } else if (state === 'FAIL') {
             // 转账失败:更新状态为 failed(3),记录失败原因
-            const failReason = (body.fail_reason as string) ?? '转账失败'
+            const rawFailReason =
+              typeof body.fail_reason === 'string' && body.fail_reason.trim()
+                ? body.fail_reason.trim()
+                : '转账失败'
+            const failReason = rawFailReason.slice(0, 500)
             await tx
               .update(withdrawalFlows)
               .set({
