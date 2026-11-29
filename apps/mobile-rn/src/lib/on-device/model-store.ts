@@ -77,7 +77,11 @@ export async function downloadModel(
     const result = await resumable.downloadAsync()
     return { ok: Boolean(result?.uri), path: target }
   } catch (err) {
-    return { ok: false, path: target, error: err instanceof Error ? err.message : 'download_failed' }
+    return {
+      ok: false,
+      path: target,
+      error: err instanceof Error ? err.message : 'download_failed',
+    }
   }
 }
 
@@ -93,26 +97,47 @@ export async function importModelFromUri(
   } catch {
     // 同上:目录已存在时 makeDirectoryAsync 会抛,忽略即可。
   }
+  const source = new File(uri)
   try {
-    const destination = new File(target)
+    console.warn('[on-device] import source', uri, 'exists', source.exists, 'size', source.size)
+  } catch (err) {
+    console.warn('[on-device] import source probe failed', err instanceof Error ? err.message : err)
+  }
+  const hasBytes = (): boolean => {
+    const bytes = getModelBytes(spec)
+    return typeof bytes === 'number' && bytes > 0
+  }
+  const clearTarget = (): void => {
     try {
-      destination.create({ intermediates: true, overwrite: true })
+      const stale = new File(target)
+      if (stale.exists) stale.delete()
     } catch {
-      // create 在替身/旧版本上可能不存在,交给 copy 自己决定。
-    }
-    ;(new File(uri) as unknown as { copy: (to: File) => void }).copy(destination)
-    return true
-  } catch {
-    try {
-      await LegacyFs.copyAsync({ from: uri, to: target })
-      return true
-    } catch {
-      return false
+      // 删不掉就交给下一次 copy;最终由 hasBytes 兜底判定失败。
     }
   }
+  // 目标文件不能先 create 成空文件:File.copy 遇到已存在目标会抛
+  // DestinationAlreadyExists,legacy copyAsync 则可能只留下 0 字节。
+  clearTarget()
+  try {
+    ;(source as unknown as { copy: (to: File) => void }).copy(new File(target))
+    if (hasBytes()) return true
+  } catch (err) {
+    console.warn('[on-device] File.copy failed', err instanceof Error ? err.message : err)
+  }
+  clearTarget()
+  try {
+    await LegacyFs.copyAsync({ from: uri, to: target })
+    if (hasBytes()) return true
+  } catch (err) {
+    console.warn('[on-device] copyAsync failed', err instanceof Error ? err.message : err)
+  }
+  clearTarget()
+  return false
 }
 
-export async function deleteModelFile(spec: OnDeviceModelSpec = DEFAULT_ON_DEVICE_MODEL): Promise<void> {
+export async function deleteModelFile(
+  spec: OnDeviceModelSpec = DEFAULT_ON_DEVICE_MODEL,
+): Promise<void> {
   try {
     new File(modelFilePath(spec)).delete()
     return

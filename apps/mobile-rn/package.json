@@ -124,6 +124,7 @@
   },
   "expo": {
     "autolinking": {
+      "android": {},
       "searchPaths": [
         "../..",
         "../../node_modules/react-native-worklets",

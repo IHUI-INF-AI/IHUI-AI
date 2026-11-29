@@ -38,6 +38,8 @@ function readAndroidApi(): number | null {
 
 async function readMemoryGb(): Promise<number | null> {
   try {
+    const total = (Device as { totalMemory?: number }).totalMemory
+    if (typeof total === 'number' && total > 0) return total / 1024 / 1024 / 1024
     const fn = (Device as { getMaxMemoryAsync?: () => Promise<number> }).getMaxMemoryAsync
     if (typeof fn !== 'function') return null
     const bytes = await fn()

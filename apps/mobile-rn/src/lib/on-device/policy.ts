@@ -31,8 +31,8 @@ export const OFFLINE_MAX_TOKENS = 120
 export const MIN_IOS_MAJOR = 17
 export const MIN_ANDROID_API = 26
 
-/** 内存门槛:低于 6GB 的机型不启用,避免加载即被系统杀掉。 */
-export const MIN_MEMORY_GB = 6
+/** 内存门槛:低于 4GB 的机型不启用(与 model-catalog 的 minMemoryGb 对齐;6GB 机型实测可用内存约 5.4GB,旧 6GB 门槛会误杀)。 */
+export const MIN_MEMORY_GB = 4
 
 /** 单文件导入上限:超过 3GB 的 GGUF 不接(手机内存撑不住,也不是入口小模型)。 */
 export const MAX_MODEL_BYTES = 3 * 1024 * 1024 * 1024
