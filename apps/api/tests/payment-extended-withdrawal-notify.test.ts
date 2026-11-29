@@ -212,5 +212,46 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     expect(res.json().code).toBe('SUCCESS')
     expect(mockConsumeNotifyNonce).toHaveBeenCalledWith('withdrawal', '1700000000', 'nonce-raw')
   })
+
+  it('SUCCESS 回调回单号撞跨单唯一索引 → 409/FAIL 且不消费 nonce', async () => {
+    const pgError = Object.assign(
+      new Error('duplicate key value violates unique constraint "withdrawal_flows_payment_no_uq"'),
+      { code: '23505', constraint_name: 'withdrawal_flows_payment_no_uq' },
+    )
+    // drizzle 0.45 会包一层 DrizzleQueryError，SQLSTATE 在 cause 上
+    const wrapped = Object.assign(new Error('Failed query'), { cause: pgError })
+    mockTransaction.mockRejectedValueOnce(wrapped)
+
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload:
+        '{"out_bill_no":"BILL-DUP","state":"SUCCESS","transfer_bill_no":"WX-BILL-DUP"}',
+    })
+
+    expect(res.statusCode).toBe(409)
+    expect(res.json().code).toBe('FAIL')
+    expect(res.json().message).toContain('回单号')
+    expect(mockConsumeNotifyNonce).not.toHaveBeenCalled()
+  })
+
+  it('其他 23505 不被误报成回单号冲突，仍回 500 让微信重投', async () => {
+    const pgError = Object.assign(new Error('duplicate key value violates unique constraint'), {
+      code: '23505',
+      constraint_name: 'some_other_unique_index',
+    })
+    mockTransaction.mockRejectedValueOnce(Object.assign(new Error('Failed query'), { cause: pgError }))
+
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload: '{"out_bill_no":"BILL-OTHER-UQ","state":"SUCCESS"}',
+    })
+
+    expect(res.statusCode).toBe(500)
+    expect(res.json().code).toBe('FAIL')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
