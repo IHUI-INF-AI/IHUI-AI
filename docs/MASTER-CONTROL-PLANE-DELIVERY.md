@@ -37,8 +37,9 @@
   「AI总管」/「我的智能体」/「我的任务」,`/master/approvals` 为「待你确认」。
 - 旧的 `MasterRegistryConsole` 保留 `embedded` 模式:只画工作区面板,不画顶部菜单栏和左栏导航;
   embedded 的 workbench / registry / tasks / approvals 四个视图分别渲染今日面、智能体定义、任务列表和审批。
-- 视觉半径统一收口:页签/操作按钮 8px、标签/徽标 6px、卡片/弹窗/身份卡 12px;
-  只有像素头像、状态圆点、聊天发送圆按钮保留圆形,不再把控件做成胶囊。
+- 视觉半径统一按 `packages/design-tokens/src/radius.js` 的角色档取用，不再写任意值：
+  控件/页签/按钮/标签/徽标 6px（md），卡片/下拉 8px（lg），面板/弹窗/身份卡 12px（xl），
+  聊天气泡 16px（2xl）；只有 ≤8px 的状态点和装饰线保留纯圆，容器不再使用 `rounded-full`。
 
 
 ## 本轮提交
