@@ -267,7 +267,18 @@ export const CAPABILITY_INTENT_RULES: readonly CapabilityIntentRule[] = [
   },
   {
     capabilityId: 'tool.automation.create',
-    keywords: ['自动化', '定时任务', '工作流', '机器人', 'automation'],
+    keywords: [
+      '自动化',
+      '定时任务',
+      '定时执行',
+      '自动执行',
+      '自动跑',
+      '循环执行',
+      '工作流',
+      '机器人',
+      'automation',
+    ],
+    weight: 2,
   },
   {
     capabilityId: 'tool.web.fetch',

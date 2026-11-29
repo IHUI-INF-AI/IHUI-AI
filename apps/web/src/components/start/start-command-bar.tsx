@@ -13,6 +13,7 @@ import {
   buildCapabilityLaunchHref,
   buildStartExecution,
   getCapability,
+  looksLikeStartAutomation,
   resolveCapabilityIntent,
   type CapabilityIntentMatch,
   type CapabilityIntentResolution,
@@ -28,6 +29,7 @@ import {
   StartExecutionRunning,
   startPlatformLabel,
   type StartAccountsResult,
+  type StartAutomationResult,
   type StartDraftResult,
   type StartQueueResult,
   type StartStatsResult,
@@ -44,6 +46,7 @@ import {
  */
 
 const EXAMPLES = [
+  '每天早上9点自动整理AI新闻并发到公众号',
   '写一篇关于AI超级App的公众号文章',
   '看看上周发布数据',
   '我有哪些发布账号',
@@ -52,6 +55,7 @@ const EXAMPLES = [
 
 type Phase =
   | { kind: 'idle' }
+  | { kind: 'confirm'; plan: StartExecutionPlan }
   | { kind: 'running'; plan: StartExecutionPlan; label: string }
   | { kind: 'done'; plan: StartExecutionPlan; payload: unknown }
   | { kind: 'error'; plan?: StartExecutionPlan; message: string }
@@ -62,6 +66,7 @@ function loadingLabel(plan: StartExecutionPlan): string {
   if (plan.kind === 'draft') return '正在出稿、过合规、落草稿（约 20–40 秒）'
   if (plan.kind === 'stats') return '正在读发布数据'
   if (plan.kind === 'queue') return '正在读任务队列'
+  if (plan.kind === 'automation') return '正在创建自动化任务'
   return '正在读账号池'
 }
 
@@ -115,6 +120,24 @@ export function StartCommandBar() {
         setPhase({ kind: 'done', plan, payload })
         return
       }
+      if (plan.kind === 'automation') {
+        if (!plan.automation) throw new Error('自动化计划为空，不能创建')
+        const payload = await apiOrThrow<StartAutomationResult>('/api/automations', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: plan.automation.name,
+            prompt: plan.automation.prompt,
+            scheduleType: plan.automation.scheduleType,
+            rrule: plan.automation.rrule,
+            scheduledAt: plan.automation.scheduledAt,
+            timezone: plan.automation.timezone,
+          }),
+          headers: { 'Content-Type': 'application/json' },
+          timeoutMs: 30_000,
+        })
+        setPhase({ kind: 'done', plan, payload })
+        return
+      }
       const payload = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me')
       setPhase({ kind: 'done', plan, payload })
     } catch (error) {
@@ -148,6 +171,26 @@ export function StartCommandBar() {
     }
   }, [])
 
+  const handlePlan = React.useCallback(
+    (plan: StartExecutionPlan, fallbackHref: string | null) => {
+      if (plan.blockedReason) {
+        setPhase({ kind: 'blocked', plan, href: fallbackHref })
+        return
+      }
+      if (plan.needsPlatforms) {
+        void openPlatformPicker(plan)
+        return
+      }
+      // 创建自动化是写操作：先把计划摊开给用户确认，确认后才 POST。
+      if (plan.kind === 'automation') {
+        setPhase({ kind: 'confirm', plan })
+        return
+      }
+      void runPlan(plan)
+    },
+    [openPlatformPicker, runPlan],
+  )
+
   const tryExecute = React.useCallback(
     (match: CapabilityIntentMatch) => {
       const text = value.trim()
@@ -159,17 +202,9 @@ export function StartCommandBar() {
         else handoffToChat(text)
         return
       }
-      if (plan.blockedReason) {
-        setPhase({ kind: 'blocked', plan, href: buildCapabilityLaunchHref(match, text) })
-        return
-      }
-      if (plan.needsPlatforms) {
-        void openPlatformPicker(plan)
-        return
-      }
-      void runPlan(plan)
+      handlePlan(plan, buildCapabilityLaunchHref(match, text))
     },
-    [handoffToChat, openPlatformPicker, router, runPlan, value],
+    [handoffToChat, handlePlan, router, value],
   )
 
   const handleSubmit = React.useCallback(
@@ -178,6 +213,17 @@ export function StartCommandBar() {
       const text = value.trim()
       if (!text) return
       setResolution(null)
+      // “有时间计划 + 有任务动词”优先建自动化；否则再走普通能力意图。
+      if (looksLikeStartAutomation(text)) {
+        const automationPlan = buildStartExecution({
+          text,
+          capabilityId: 'tool.automation.create',
+        })
+        if (automationPlan) {
+          handlePlan(automationPlan, null)
+          return
+        }
+      }
       const next = resolveCapabilityIntent(text)
       if (next.kind === 'resolved' && next.best) {
         tryExecute(next.best)
@@ -189,7 +235,7 @@ export function StartCommandBar() {
       }
       handoffToChat(text)
     },
-    [handoffToChat, tryExecute, value],
+    [handoffToChat, handlePlan, tryExecute, value],
   )
 
   const reset = React.useCallback(() => {
@@ -218,7 +264,7 @@ export function StartCommandBar() {
             setResolution(null)
             if (phase.kind !== 'idle') setPhase({ kind: 'idle' })
           }}
-          placeholder="说一句你要做的事，比如：写一篇关于AI超级App的公众号文章"
+          placeholder="说一句你要做的事，比如：每天早上9点自动整理AI新闻并发到公众号"
           aria-label="用一句话描述你要做的事"
           icon={Sparkles}
           autoComplete="off"
@@ -272,6 +318,7 @@ export function StartCommandBar() {
             kind={phase.plan.kind}
             payload={phase.payload}
             brief={phase.plan.brief}
+            scheduleLabel={phase.plan.automation?.scheduleLabel}
             onReset={reset}
           />
         </div>
@@ -288,6 +335,8 @@ export function StartCommandBar() {
                 variant="outline"
                 onClick={() => {
                   if (phase.plan?.needsPlatforms) void openPlatformPicker(phase.plan)
+                  else if (phase.plan?.kind === 'automation')
+                    setPhase({ kind: 'confirm', plan: phase.plan })
                   else if (phase.plan) void runPlan(phase.plan)
                 }}
               >
@@ -296,6 +345,45 @@ export function StartCommandBar() {
             )}
             <Button type="button" size="sm" variant="ghost" onClick={() => handoffToChat(value)}>
               交给 AI
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {phase.kind === 'confirm' && phase.plan.automation && (
+        <div className="mt-2 rounded-md border border-primary/30 bg-primary/5 p-3">
+          <p className="text-caption font-medium text-foreground">确认创建这条自动化</p>
+          <div className="mt-2 rounded-md border border-border bg-card p-3">
+            <p className="text-body font-semibold">{phase.plan.automation.name}</p>
+            <p className="mt-1 text-caption text-muted-foreground">
+              {phase.plan.automation.scheduleLabel} · 时区 {phase.plan.automation.timezone}
+            </p>
+            {phase.plan.automation.rrule && (
+              <p className="mt-1 break-all text-[11px] text-muted-foreground">
+                重复规则：{phase.plan.automation.rrule}
+              </p>
+            )}
+            {phase.plan.automation.scheduledAt && (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                执行时间：{phase.plan.automation.scheduledAt}
+              </p>
+            )}
+            <p className="mt-2 line-clamp-3 text-caption leading-relaxed text-muted-foreground">
+              {phase.plan.automation.prompt}
+            </p>
+          </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            创建只会登记计划，不会立刻发布任何内容；到点后由 AI 按任务说明执行。
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={() => void runPlan(phase.plan)}>
+              确认创建
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={reset}>
+              取消
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => handoffToChat(value)}>
+              交给 AI 改计划
             </Button>
           </div>
         </div>
