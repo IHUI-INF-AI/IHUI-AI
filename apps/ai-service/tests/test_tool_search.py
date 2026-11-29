@@ -68,6 +68,19 @@ def test_search_respects_limit() -> None:
     assert len(hits) == 2
 
 
+def test_examples_expand_search_document() -> None:
+    from app.services.tool_search import _document
+
+    tool = FakeTool(
+        name="browser_navigate",
+        description="浏览器导航到指定 URL",
+        input_schema={"type": "object", "properties": {}},
+    )
+    tokens = _document(tool, examples=["打开后台页面"])
+    assert "后台" in tokens
+    assert "打开" in tokens
+
+
 def test_expand_query_maps_variant_to_canonical() -> None:
     synonyms = [{"canonical": "欠费", "variants": ["没交钱", "未缴"]}]
     expanded = expand_query("谁没交钱", synonyms)
