@@ -578,6 +578,13 @@ async function fetchGithubTrending(): Promise<FetchedItem[]> {
 const BROWSER_FALLBACK_HOST_RE =
   /(?:^|\.)(?:openai\.com|claude\.ai|midjourney\.com|leonardo\.ai|ideogram\.ai|sora\.com|perplexity\.ai|theinformation\.com|01\.ai|codeium\.com|console\.mistral\.ai)$/i
 
+/** 应用/工具在目录中的固定位次:应用集首页按它排序,避免平台类应用把旗舰应用挤下去 */
+function catalogOrderOf(entry: AiWorldCatalogEntry, kind: ItemKind): number | undefined {
+  const list = kind === 'app' ? AI_APPS : kind === 'tool' ? AI_TOOLS : []
+  const index = list.findIndex((item) => item.source === entry.source)
+  return index >= 0 ? index + 1 : undefined
+}
+
 /** 解析官网 HTML 元数据(title + meta description + og:image),fetchSiteMeta 与浏览器兜底共用 */
 function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
   const $ = cheerio.load(html)
@@ -601,6 +608,7 @@ function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemK
       siteTitle: title,
       logo: entry.logo,
       pinned: entry.pinned ? 1 : 0,
+      catalogOrder: catalogOrderOf(entry, kind),
     },
     categorySlug: entry.category,
   }
@@ -665,6 +673,7 @@ function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): Fetche
       logo: entry.logo,
       pinned: entry.pinned ? 1 : 0,
       catalogFallback: true,
+      catalogOrder: catalogOrderOf(entry, kind),
     },
     categorySlug: entry.category,
   }
@@ -924,7 +933,7 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   // 2026-09-04 优化:仅新条目或无摘要的旧条目才调 LLM 改写;已有摘要的旧条目复用原摘要。
   // 否则每轮对全部已入库条目重复调用 LLM(条目串行处理,~25s/条),一轮 cron 会拖到数小时。
   const [summary, categoryId] = await Promise.all([
-    existing.length > 0 && existing[0]!.summary
+    existing.length > 0 && existing[0]!.summary && item.kind !== 'app' && item.kind !== 'tool'
       ? Promise.resolve(existing[0]!.summary)
       : rewriteSummaryWithLLM(item),
     item.categorySlug ? getCategoryIdBySlug(item.categorySlug) : Promise.resolve(null),
