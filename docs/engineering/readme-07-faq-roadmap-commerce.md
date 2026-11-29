@@ -21,14 +21,14 @@
 </details>
 
 <details>
-<summary><strong>Q2:与 40+ 国际/国内对标产品(OpenAI ChatGPT / Dify / LangChain / RAGFlow / Coze / Claude Code / Cursor / GitHub Copilot / Khan Academy / Stripe+Auth0 等)有何不同?</strong></summary>
+<summary><strong>Q2:与 40+ 国际/国内对标产品(OpenAI ChatGPT / Dify / LangChain / RAGFlow / Agent / Claude Code / Cursor / GitHub Copilot / Khan Academy / Stripe+Auth0 等)有何不同?</strong></summary>
 
 IHUI-AI 不是单一 AI 工具,而是**开源 AI 商业级一体化基座**,把以下 6 大类产品的能力**整合在一个 Apache 2.0 仓库**:
 
 | 对标类别          | 代表产品                                                                     | IHUI-AI 差异                                                                                    |
 | ----------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | 通用 AI 对话      | OpenAI ChatGPT / Anthropic Claude.ai / Google Gemini / Microsoft Copilot     | IHUI-AI 自托管 + 101 模型(不限 OpenAI)+ 带计费/教育/发布等业务                                  |
-| AI 应用开发平台   | Dify / FastGPT / Langflow / RAGFlow / Flowise / Coze(扣子)                   | IHUI-AI 多了 6 端、自研 CLI、完整商业闭环、AI 教育、38 平台发布                                 |
+| AI 应用开发平台   | Dify / FastGPT / Langflow / RAGFlow / Flowise / Agent(智能体)                   | IHUI-AI 多了 6 端、自研 CLI、完整商业闭环、AI 教育、38 平台发布                                 |
 | AI Agent 框架     | LangChain / LlamaIndex / AutoGen / CrewAI / AutoGPT / MetaGPT                | 那些是开发框架("造车零件"),IHUI-AI 是产品化基座("整车下线"),非技术团队也能用                    |
 | AI 编程 CLI / IDE | Claude Code / Cursor / GitHub Copilot / Windsurf / Amazon Q / Cline / Aider  | IHUI-AI 的 CLI 不仅编程,还整合 AI 应用平台(对话/RAG/Agent/计费),且 Apache 2.0 开源,其他全部闭源 |
 | AI 教育平台       | Khan Academy / Coursera / edX / Google 教育 AI                               | IHUI-AI 的 AI 教育是开源全栈(课程/题库/考试/直播流媒体(SRS)/证书),可二次定制,那几个是闭源 SaaS  |
@@ -323,7 +323,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - 自媒体工作台(公众号文章 + 口播稿双流水线)+ Skills 系统(content_engine + koubo_workflow)
 - 3838 平台一键自动发布平台 + 38 adapter + AES-256-GCM 凭证加密
 - AI 教育全栈(课程 / 题库 / 考试 / 直播流媒体(SRS) / 报告 / 证书 / 讲师 / 学生端 12 子页)
-- 多智能体市场 + 开发者中心(13 子页)+ Coze SDK 代理 + OpenClaw + Crew + N8N
+- 多智能体市场 + 开发者中心(13 子页)+ Agent SDK 代理 + OpenClaw + Crew + N8N
 - 社区互动(圈子 / 广场 / 私信 / 关注 / 分享)
 - 运营增长(积分 / 签到 / 排行 / 抽奖 / 分销 / 邀请 / 游戏化)
 - 计费交易闭环(VIP / 订阅 / 钱包 / 积分 / 退款 / 发票 / 汇率 / 10 支付网关(含海外 Stripe + PayPal))

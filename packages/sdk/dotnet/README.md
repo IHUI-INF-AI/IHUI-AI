@@ -246,8 +246,8 @@ var req = new WorkflowRequest
 // 平台原生工作流
 var result = await client.User.RunWorkflowAsync(req);
 
-// Coze 工作流
-var cozeResult = await client.User.RunCozeWorkflowAsync(req);
+// Agent 工作流
+var agentResult = await client.User.RunAgentWorkflowAsync(req);
 
 // n8n 工作流
 var n8nResult = await client.User.RunN8nWorkflowAsync(req);
@@ -370,7 +370,7 @@ SDK 自动为每个请求注入以下 header:
 - `client.Memory.*` → 8 端点(save / recall / search / dream / forget / working / episodic / procedural)
 - `client.Messages.*` → 4 端点(publish / subscribe / unsubscribe / status)
 - `client.Files.*` → 9 端点(list / upload / get / delete / getContent / getVersions / uploadInit / uploadChunk / uploadComplete)
-- `client.User.*` → 9 端点(me / projects / projectFiles / workflows / runWorkflow / runCozeWorkflow / runN8nWorkflow / usage / vendorUsage)
+- `client.User.*` → 9 端点(me / projects / projectFiles / workflows / runWorkflow / runAgentWorkflow / runN8nWorkflow / usage / vendorUsage)
 
 ## 依赖
 

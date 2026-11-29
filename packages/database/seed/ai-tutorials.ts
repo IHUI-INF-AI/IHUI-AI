@@ -771,12 +771,12 @@ const aiTutorials = [
     description: '本地部署、RAG知识库。2025最新',
   },
   {
-    title: 'DeepSeek本地部署+Coze智能体快速入门',
+    title: 'DeepSeek本地部署+Agent智能体快速入门',
     category: 'expert-course',
     type: 'video',
     source: 'expert_courses.json',
     url: 'https://www.bilibili.com/video/BV1SjdpYdENr/',
-    description: 'Ollama部署、Coze智能体。零成本部署',
+    description: 'Ollama部署、Agent智能体。零成本部署',
   },
   // LangChain 与 AI Agent
   {

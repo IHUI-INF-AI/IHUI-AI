@@ -3,18 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Coze OAuth 认证工具。
- * 迁移自 v1.0.2-sealed: server/app/utils/coze_auth_utils.py
+ * Agent OAuth 认证工具。
+ * 迁移自 v1.0.2-sealed: server/app/utils/agent_auth_utils.py
  *
  * 提供:
- * - loadCozeOAuthConfig: 加载 OAuth 配置（环境变量优先）
- * - getCozeAccessToken: 获取 access_token（带内存缓存, RS256 JWT 签发）
+ * - loadAgentOAuthConfig: 加载 OAuth 配置（环境变量优先）
+ * - getAgentAccessToken: 获取 access_token（带内存缓存, RS256 JWT 签发）
  *
  * 环境变量:
- * - COZE_OAUTH_APP_ID / COZE_PUBLIC_KEY_ID / COZE_PRIVATE_KEY(_PATH)
- * - COZE_OAUTH_APP_AUD (默认 api.coze.cn，不能带 https://)
- * - COZE_API_BASE (默认 https://api.coze.cn)
- * - COZE_OAUTH_TOKEN_URL (默认 ${COZE_API_BASE}/api/permission/oauth2/token)
+ * - AGENT_OAUTH_APP_ID / AGENT_PUBLIC_KEY_ID / AGENT_PRIVATE_KEY(_PATH)
+ * - AGENT_OAUTH_APP_AUD (默认 api.agent.cn，不能带 https://)
+ * - AGENT_API_BASE (默认由 AGENT_PLATFORM_HOST 推导)
+ * - AGENT_OAUTH_TOKEN_URL (默认 ${AGENT_API_BASE}/api/permission/oauth2/token)
  */
 
 import { env } from 'node:process'
@@ -22,15 +22,16 @@ import { readFileSync } from 'node:fs'
 import { createPrivateKey, randomUUID, type KeyObject } from 'node:crypto'
 import { SignJWT } from 'jose'
 import { AGENT_PLATFORM_INTEGRATION_ENABLED } from '../lib/agent-platform.js'
+import { UPSTREAM_API_BASE, UPSTREAM_OAUTH_AUD, UPSTREAM_WWW_BASE } from '../lib/upstream-config.js'
 
 const TOKEN_TTL = 86399 // 24h - 1s, 与原平台 JWT 流程一致
 
-const DEFAULT_COZE_API_BASE = 'https://api.coze.cn'
+
 /**
- * JWT 的 aud 必须是 `api.coze.cn`（不带协议）。
- * 官方文档示例与实测均如此；带 `https://` 会被 Coze 以 invalid_client 拒绝。
+ * JWT 的 aud 必须是 `api.agent.cn`（不带协议）。
+ * 官方文档示例与实测均如此；带 `https://` 会被 Agent 以 invalid_client 拒绝。
  */
-const DEFAULT_COZE_AUD = 'api.coze.cn'
+
 
 /** 缓存分槽上限:每个 (clientId, userUuid, scope) 一套 token,防止无界增长。 */
 const MAX_CACHED_TOKENS = 200
@@ -77,11 +78,11 @@ function writeCachedToken(key: string, token: string, expireTime: number): void 
   }
 }
 
-export interface CozeOAuthConfig {
+export interface AgentOAuthConfig {
   clientType: 'jwt'
   clientId: string
-  cozeWwwBase: string
-  cozeApiBase: string
+  agentWwwBase: string
+  agentApiBase: string
   privateKey: string
   publicKeyId: string
 }
@@ -96,41 +97,41 @@ function normalizePrivateKey(pem: string): string {
   return pem.replace(/\\n/g, '\n').trim()
 }
 
-function resolveCozePrivateKey(): string | null {
-  const inline = env.COZE_PRIVATE_KEY?.trim()
+function resolveAgentPrivateKey(): string | null {
+  const inline = env.AGENT_PRIVATE_KEY?.trim()
   if (inline) return normalizePrivateKey(inline)
-  const filePath = env.COZE_PRIVATE_KEY_PATH?.trim()
+  const filePath = env.AGENT_PRIVATE_KEY_PATH?.trim()
   if (!filePath) return null
   try {
     return normalizePrivateKey(readFileSync(filePath, 'utf8'))
   } catch (e) {
     console.error(
-      '[agent-auth-utils] 读取 COZE_PRIVATE_KEY_PATH 失败:',
+      '[agent-auth-utils] 读取 AGENT_PRIVATE_KEY_PATH 失败:',
       e instanceof Error ? e.message : String(e),
     )
     return null
   }
 }
 
-/** JWT aud 规范化为 `api.coze.cn`（接受误配成 https://api.coze.cn 的旧值）。 */
-function normalizeCozeAud(value: string | undefined): string {
-  return (value ?? DEFAULT_COZE_AUD)
+/** JWT aud 规范化：由 AGENT_PLATFORM_HOST 推导，兼容带协议的误配值。 */
+function normalizeAgentAud(value: string | undefined): string {
+  return (value ?? UPSTREAM_OAUTH_AUD)
     .replace(/^https?:\/\//, '')
     .replace(/\/$/, '')
 }
 
-/** 加载 Coze OAuth 配置（环境变量优先） */
-export function loadCozeOAuthConfig(): CozeOAuthConfig | null {
+/** 加载 Agent OAuth 配置（环境变量优先） */
+export function loadAgentOAuthConfig(): AgentOAuthConfig | null {
   if (!AGENT_PLATFORM_INTEGRATION_ENABLED) return null
-  const clientId = env.COZE_OAUTH_APP_ID
-  const publicKeyId = env.COZE_PUBLIC_KEY_ID
-  const privateKey = resolveCozePrivateKey()
+  const clientId = env.AGENT_OAUTH_APP_ID
+  const publicKeyId = env.AGENT_PUBLIC_KEY_ID
+  const privateKey = resolveAgentPrivateKey()
   if (!clientId || !publicKeyId || !privateKey) return null
   return {
     clientType: 'jwt',
     clientId,
-    cozeWwwBase: 'https://www.coze.cn',
-    cozeApiBase: env.COZE_API_BASE ?? DEFAULT_COZE_API_BASE,
+    agentWwwBase: UPSTREAM_WWW_BASE,
+    agentApiBase: env.AGENT_API_BASE ?? UPSTREAM_API_BASE,
     privateKey,
     publicKeyId,
   }
@@ -138,19 +139,19 @@ export function loadCozeOAuthConfig(): CozeOAuthConfig | null {
 
 /** 从环境变量/私钥文件获取私钥 */
 export function getPrivateKey(): string | null {
-  return resolveCozePrivateKey()
+  return resolveAgentPrivateKey()
 }
 
 /** 生成 RS256 签名的 JWT token */
 async function buildJwtToken(userUuid: string | null, privateKey: string): Promise<string> {
-  const clientId = env.COZE_OAUTH_APP_ID
-  const publicKeyId = env.COZE_PUBLIC_KEY_ID
-  if (!clientId || !publicKeyId) throw new Error('COZE_OAUTH_APP_ID/COZE_PUBLIC_KEY_ID 未配置')
+  const clientId = env.AGENT_OAUTH_APP_ID
+  const publicKeyId = env.AGENT_PUBLIC_KEY_ID
+  if (!clientId || !publicKeyId) throw new Error('AGENT_OAUTH_APP_ID/AGENT_PUBLIC_KEY_ID 未配置')
 
   const now = Math.floor(Date.now() / 1000)
   const payload: Record<string, string | number> = {
     iss: clientId,
-    aud: normalizeCozeAud(env.COZE_OAUTH_APP_AUD),
+    aud: normalizeAgentAud(env.AGENT_OAUTH_APP_AUD),
     iat: now,
     exp: now + TOKEN_TTL,
     jti: randomUUID().replace(/-/g, ''),
@@ -163,14 +164,14 @@ async function buildJwtToken(userUuid: string | null, privateKey: string): Promi
 }
 
 /**
- * 获取 Coze 访问令牌（异步, 带内存缓存）。
+ * 获取 Agent 访问令牌（异步, 带内存缓存）。
  * 流程:
  * 1. 检查缓存中的 token 是否有效（未过期且非强制刷新）
  * 2. 生成 JWT token（RS256）
- * 3. 调用 Coze 授权接口换取 access_token
+ * 3. 调用 Agent 授权接口换取 access_token
  * 4. 缓存 token 以便后续使用
  */
-export async function getCozeAccessToken(
+export async function getAgentAccessToken(
   options: {
     userUuid?: string | null
     privateKey?: string | null
@@ -189,12 +190,12 @@ export async function getCozeAccessToken(
   try {
     const now = Math.floor(Date.now() / 1000)
 
-    const clientId = env.COZE_OAUTH_APP_ID
-    const publicKeyId = env.COZE_PUBLIC_KEY_ID
+    const clientId = env.AGENT_OAUTH_APP_ID
+    const publicKeyId = env.AGENT_PUBLIC_KEY_ID
     const privateKey = pkOverride ?? getPrivateKey()
     if (!clientId || !publicKeyId || !privateKey) {
       throw new Error(
-        'JWT 配置不完整 (COZE_OAUTH_APP_ID/COZE_PUBLIC_KEY_ID/COZE_PRIVATE_KEY(_PATH))',
+        'JWT 配置不完整 (AGENT_OAUTH_APP_ID/AGENT_PUBLIC_KEY_ID/AGENT_PRIVATE_KEY(_PATH))',
       )
     }
 
@@ -206,8 +207,8 @@ export async function getCozeAccessToken(
 
     const jwtToken = await buildJwtToken(userUuid, privateKey)
     const tokenUrl =
-      env.COZE_OAUTH_TOKEN_URL ??
-      `${env.COZE_API_BASE ?? DEFAULT_COZE_API_BASE}/api/permission/oauth2/token`
+      env.AGENT_OAUTH_TOKEN_URL ??
+      `${env.AGENT_API_BASE ?? UPSTREAM_API_BASE}/api/permission/oauth2/token`
     const resp = await fetch(tokenUrl, {
       method: 'POST',
       headers: {
@@ -220,13 +221,13 @@ export async function getCozeAccessToken(
       }),
     })
     if (!resp.ok) {
-      throw new Error(`Coze 授权接口 HTTP ${resp.status}`)
+      throw new Error(`Agent 授权接口 HTTP ${resp.status}`)
     }
     const result = (await resp.json()) as { access_token?: string; expires_in?: number }
     if (!result.access_token) {
-      throw new Error('Coze 授权响应缺少 access_token')
+      throw new Error('Agent 授权响应缺少 access_token')
     }
-    // Coze 的 expires_in 实测是「绝对过期 Unix 时间戳」，不是 duration；
+    // Agent 的 expires_in 实测是「绝对过期 Unix 时间戳」，不是 duration；
     // 兼容少量返回 duration 的旧响应，避免把 24h token 缓存成几十年。
     const nowAfter = Math.floor(Date.now() / 1000)
     const rawExpires = Number(result.expires_in)
@@ -238,7 +239,7 @@ export async function getCozeAccessToken(
     return result.access_token
   } catch (e) {
     console.error(
-      '[agent-auth-utils] getCozeAccessToken 失败:',
+      '[agent-auth-utils] getAgentAccessToken 失败:',
       e instanceof Error ? e.message : String(e),
     )
     return null

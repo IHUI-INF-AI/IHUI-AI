@@ -24,7 +24,7 @@
 | MCP 工具 | 16 | `tools:read` `tools:call` | MCP 工具调用 / 资源 / 提示词 / 技能 / slash 命令 / 人格 / 代码库搜索 / 网页搜索 / 截图 |
 | 记忆 | 8 | `memory:read` `memory:write` | 记忆保存 / 召回 / 语义搜索 / 工作记忆 / 情景记忆 / 程序记忆 / Dream 梦境 |
 | 消息 | 4 | `messages:read` `messages:write` | 消息发布 / 订阅 / 取消订阅 / 状态查询 |
-| 用户/工作区/工作流/统计 | 9 | `user:read` `workspace:read` `workflows:read` `workflows:write` `stats:read` | 当前用户 / 项目列表 / 工作流执行 / Coze / n8n / 用量统计 |
+| 用户/工作区/工作流/统计 | 9 | `user:read` `workspace:read` `workflows:read` `workflows:write` `stats:read` | 当前用户 / 项目列表 / 工作流执行 / Agent / n8n / 用量统计 |
 
 ## 核心特性
 

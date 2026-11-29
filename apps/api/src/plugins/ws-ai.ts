@@ -23,7 +23,7 @@ import { estimateTokens } from '../services/context-manager-service.js'
 import { resolveDefaultChatModel } from '../utils/retired-providers.js'
 import { findAgentByAgentId } from '../db/agents-queries.js'
 import { db } from '../db/index.js'
-import { cozeChatHistory } from '@ihui/database'
+import { agentChatHistory } from '@ihui/database'
 
 /**
  * F-461:消息收发时刷新 ws-auto-recovery 的活动时间(内存时间戳,轻量、不落库)。
@@ -61,8 +61,8 @@ function readTextOrEmpty(resp: { text(): Promise<string> }): Promise<string> {
 }
 
 /**
- * 2026-11-28 完全弃用 Coze：本地执行模式的对话历史。
- * 按 `${userId}:${botId}` 维护最近 24 条消息（进程内），不再依赖 Coze 的 auto_save_history。
+ * 2026-11-28 完全弃用 Agent：本地执行模式的对话历史。
+ * 按 `${userId}:${botId}` 维护最近 24 条消息（进程内），不再依赖 Agent 的 auto_save_history。
  */
 const localChatHistories = new Map<
   string,
@@ -213,10 +213,10 @@ export function mergeServerMetadata(
 }
 
 /**
- * F-112:Coze 会话的 bot/user 只认连接态。客户端消息体里的 bot_id/user_id 可整写,
+ * F-112:Agent 会话的 bot/user 只认连接态。客户端消息体里的 bot_id/user_id 可整写,
  * 采信即等于允许把会话挂到任意 bot 或伪造任意用户身份。
  */
-export function resolveCozeIdentity(ctx: { botId: string; userId: string }): {
+export function resolveAgentIdentity(ctx: { botId: string; userId: string }): {
   botId: string
   userId: string
 } {
@@ -1294,7 +1294,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
-  // 6. /ws/agent/chat — 智能体 WebSocket 聊天（迁移自 coze_zhs_py/api/websocket.py）
+  // 6. /ws/agent/chat — 智能体 WebSocket 聊天（迁移自 agent_zhs_py/api/websocket.py）
   //    协议事件:
   //      客户端 → 服务端: chat.start / chat.message / chat.stop / chat.clear
   //      服务端 → 客户端: chat.created / conversation.chat.created /
@@ -1309,11 +1309,11 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
       const userId = await wsAuth(socket, query.token)
       if (!userId) return
       // 2026-11-28:公开面不暴露 botId，前端按社区 agentId 接入；
-      // 服务端解析到 botId 后再交给 Coze，客户端仍可通过 bot_id 走兼容旧链路。
+      // 服务端解析到 botId 后再交给 Agent，客户端仍可通过 bot_id 走兼容旧链路。
       let agentMeta: Awaited<ReturnType<typeof findAgentByAgentId>> | undefined
       if (query.agent_id) {
         const agent = await findAgentByAgentId(query.agent_id)
-        // 2026-11-28 完全弃用 Coze：不再要求 botId，本地自建智能体（无 bot_id）同样可对话。
+        // 2026-11-28 完全弃用 Agent：不再要求 botId，本地自建智能体（无 bot_id）同样可对话。
         if (!agent || agent.status !== 'published') {
           send(socket, { code: 404, event: 'error', message: '智能体不存在或未发布' })
           socket.close(1008, '智能体不存在或未发布')
@@ -1329,13 +1329,13 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
       }
       // 2026-08-02 P1 安全审计:单用户并发连接数限制
       if (!userConnectionLimiter.acquire(userId)) {
-        server.log.warn({ userId }, 'ws-ai(coze/chat)拒绝连接:单用户连接数超限')
+        server.log.warn({ userId }, 'ws-ai(agent/chat)拒绝连接:单用户连接数超限')
         socket.close(WS_CLOSE.TOO_MANY_CONNECTIONS, '单用户连接数超限')
         return
       }
       send(socket, { code: 0, msg: 'success', event: 'ready', user: userId, bot_id: botId })
 
-      // 2026-11-28 完全弃用 Coze：不再签发 Coze token、不再访问 api.coze.cn。
+      // 2026-11-28 完全弃用 Agent：不再签发 Agent token、不再访问 api.agent.cn。
       // 对话由本地 LLM 承接（/api/llm/complete/stream），人格取自 agents.agent_prompt。
 
       let conversationId = ''
@@ -1392,12 +1392,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
         // chat.start — 初始化会话
         if (eventType === 'chat.start') {
           // F-112:bot_id/user_id 以连接态为准(忽略消息体里的可写同名键)。
-          const { botId: reqBotId, userId: reqUserId } = resolveCozeIdentity({ botId, userId })
+          const { botId: reqBotId, userId: reqUserId } = resolveAgentIdentity({ botId, userId })
           send(socket, {
             code: 200,
             msg: 'success',
             event: 'chat.created',
-            // F-112(2026-11-08):Coze user_id 一律用服务端鉴权身份,不采信客户端自报。
+            // F-112(2026-11-08):Agent user_id 一律用服务端鉴权身份,不采信客户端自报。
             data: { bot_id: reqBotId, user_id: reqUserId, conversation_id: conversationId },
           })
           return
@@ -1407,7 +1407,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
         if (eventType === 'chat.message') {
           const queryText = msg.content as string | undefined
           // F-112:同 chat.start,忽略消息体里的 bot_id/user_id。
-          const { botId: reqBotId } = resolveCozeIdentity({ botId, userId })
+          const { botId: reqBotId } = resolveAgentIdentity({ botId, userId })
           if (!queryText) {
             send(socket, { code: 400, event: 'error', message: '缺少 content' })
             return
@@ -1429,18 +1429,18 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
           startHeartbeat()
 
           // 计费引用必须在 try 外声明，catch 里的 releasePointsHold 才能拿到同一引用。
-          const billingReference = `ws-coze:${userId}:${randomUUID()}`
+          const billingReference = `ws-agent:${userId}:${randomUUID()}`
           try {
             // ============================================================
-            // 2026-11-28 完全弃用 Coze：本地 LLM 执行。
-            // 人格 = agents.agent_prompt（Coze 全量配置已落库为 coze_config_raw）；
+            // 2026-11-28 完全弃用 Agent：本地 LLM 执行。
+            // 人格 = agents.agent_prompt（Agent 全量配置已落库为 agent_config_raw）；
             // 模型 = agent_model → 默认 chat 模型；会话历史维护在 localChatHistories。
-            // 事件协议保持 conversation.*，前端（coze-agent-panel）零改动。
+            // 事件协议保持 conversation.*，前端（agent-agent-panel）零改动。
             // ============================================================
             const meta = agentMeta
             const basePrompt = String(meta?.agentPrompt ?? '').trim()
             const botName = String(meta?.name ?? '').trim()
-            // Coze 时代的人格 = bot 名称 + 描述/指令（Coze 运行时默认把名称注入 system），
+            // Agent 时代的人格 = bot 名称 + 描述/指令（Agent 运行时默认把名称注入 system），
             // 本地化后必须显式拼装，否则模型只会看到一句能力描述而自称底层模型。
             // 身份声明放末尾：长 prompt（几千字角色设定）在前时会淹没前置指令（lost-in-the-middle），
             // 把「你叫谁」放到最后一行，指令遵循度最高。
@@ -1452,7 +1452,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             if (!conversationId) conversationId = `local_${randomUUID()}`
             const historyKey = `${userId}:${reqBotId}`
             const history = localChatHistories.get(historyKey) ?? []
-            // 2026-11-28 完全弃用 Coze 后的本地计费：与 /chat/stream、WS capability 同口径预扣，
+            // 2026-11-28 完全弃用 Agent 后的本地计费：与 /chat/stream、WS capability 同口径预扣，
             // 避免 /ws/agent/chat 成为绕过计费的免费口子。
             // system 人格双写：messages[0] + system_prompt 字段（两条路都验证过 ai-service 生效），
             // 另打一条结构化日志便于线上核对 prompt 是否取到。
@@ -1464,7 +1464,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             // system_prompt 两路即可（两条通道都验证过生效）。user 消息只放真实问题。
             messages.push({ role: 'user', content: queryText })
             server.log.info(
-              `ws-coze 本地执行 agentId=${meta?.agentId ?? 'none'} promptLen=${systemPrompt.length} model=${localModel}`,
+              `ws-agent 本地执行 agentId=${meta?.agentId ?? 'none'} promptLen=${systemPrompt.length} model=${localModel}`,
             )
 
             // 预扣积分（同 provider 通道口径）
@@ -1479,7 +1479,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
                 referenceId: billingReference,
               },
               userId,
-              'ws-coze 积分预检异常',
+              'ws-agent 积分预检异常',
             )
             if (!billing?.ok) {
               stopHeartbeat()
@@ -1571,12 +1571,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             localChatHistories.set(historyKey, history.slice(-24))
             // 2026-11-28:会话历史落库（进程重启不再丢），并结算本轮积分（同 provider 通道口径）
             try {
-              await db.insert(cozeChatHistory).values([
+              await db.insert(agentChatHistory).values([
                 { botId: reqBotId, conversationId, role: 'user', content: queryText },
                 { botId: reqBotId, conversationId, role: 'assistant', content: fullAnswer || '(empty)' },
               ])
             } catch (e) {
-              server.log.warn({ err: e, userId, conversationId }, 'ws-coze 会话历史落库失败(已忽略)')
+              server.log.warn({ err: e, userId, conversationId }, 'ws-agent 会话历史落库失败(已忽略)')
             }
             try {
               await settleLlmPointsUsage({
@@ -1585,12 +1585,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
                 promptTokens: Math.max(1, estimateTokens(messages.map((m) => m.content).join('\n'))),
                 completionTokens: Math.max(1, estimateTokens(fullAnswer)),
                 source: 'llm_chat',
-                description: `WS coze-local ${localModel}`,
+                description: `WS agent-local ${localModel}`,
                 referenceId: billingReference,
                 holdReferenceId: billingReference,
               })
             } catch (e) {
-              server.log.error({ err: e, userId, billingReference }, 'ws-coze 积分结算失败')
+              server.log.error({ err: e, userId, billingReference }, 'ws-agent 积分结算失败')
             }
             send(socket, {
               code: 200,

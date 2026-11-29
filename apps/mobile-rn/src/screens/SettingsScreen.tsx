@@ -235,7 +235,7 @@ export default function SettingsScreen() {
     { key: 'IcpRecord', label: t('menu.icpRecord'), icon: Globe },
     { key: 'ModelRecord', label: t('menu.modelRecord'), icon: Bot },
     { key: 'OnDeviceModel', label: '端侧模型', icon: Bot },
-    // API 设置(对齐原项目 pagesA/settings/api-settings.vue:Coze PAT/Base URL 配置)
+    // API 设置(对齐原项目 pagesA/settings/api-settings.vue:Agent PAT/Base URL 配置)
     { key: 'ApiSettings', label: t('menu.apiSettings'), icon: Plug },
     { key: 'Announcement', label: t('announcement.title'), icon: Megaphone },
     { key: 'Status', label: t('statusPage.title'), icon: Activity },

@@ -43,7 +43,7 @@
 
 > 因表格列数较多,建议在桌面端横向滚动查看。移动端可只看"IHUI-AI"列和"关键结论"小节。
 
-| 维度               | IHUI-AI                                                          | OpenAI ChatGPT | Dify        | LangChain        | RAGFlow    | Coze(扣子)     | Claude Code | Cursor      | GitHub Copilot | Khan Academy   | Stripe+Auth0  |
+| 维度               | IHUI-AI                                                          | OpenAI ChatGPT | Dify        | LangChain        | RAGFlow    | Agent(智能体)     | Claude Code | Cursor      | GitHub Copilot | Khan Academy   | Stripe+Auth0  |
 | ------------------ | ---------------------------------------------------------------- | -------------- | ----------- | ---------------- | ---------- | -------------- | ----------- | ----------- | -------------- | -------------- | ------------- |
 | **对标类别**       | 6 大类整合(应用+CLI+多端+商业+教育+内容)                         | 通用 AI 对话   | AI 应用开发 | AI Agent 框架    | RAG 知识库 | AI 智能体 SaaS | AI 编程 CLI | AI 编程 IDE | AI 编程助手    | AI 教育平台    | 支付+认证基座 |
 | **License**        | **Apache 2.0**                                                   | **闭源**       | Apache 2.0  | MIT              | Apache 2.0 | **闭源**       | **闭源**    | **闭源**    | **闭源**       | **闭源**(免费) | **闭源 SaaS** |
@@ -71,7 +71,7 @@
 - 比 **Dify / FastGPT / Langflow / RAGFlow**:IHUI-AI 多了 6 端、自研 CLI、完整商业闭环、AI 教育全栈、38 平台发布、企业级安全栈、SRE 可观测性
 - 比 **LangChain / LlamaIndex / AutoGen**:那些是开发框架("造车零件"),IHUI-AI 是产品化基座("整车下线"),非技术团队也能用
 - 比 **Claude Code / Cursor / GitHub Copilot / Windsurf / Amazon Q**:IHUI-AI 的 CLI 不仅做编程,还整合了 AI 应用平台能力(对话/RAG/Agent/计费),且整个仓库 Apache 2.0 开源,其他都是闭源
-- 比 **Coze(扣子)**:IHUI-AI 完全自托管,数据主权 100%,License 商用友好,而 Coze 是闭源 SaaS,数据上交字节
+- 比 **Agent(智能体)**:IHUI-AI 完全自托管,数据主权 100%,License 商用友好,而 Agent 是闭源 SaaS,数据上交字节
 - 比 **Khan Academy / Coursera**:IHUI-AI 的 AI 教育是开源全栈(课程/题库/考试/直播流媒体(SRS)/证书),可二次定制,那两个是闭源 SaaS
 - 比 **Stripe + Auth0 + Mailgun + Mixpanel**:IHUI-AI 把支付/认证/邮件/分析全部预置,一站式集成 4-6 类 SaaS 能力,月省 $300+
 

@@ -1796,7 +1796,7 @@
   },
   "apiSettings": {
     "title": "API Settings",
-    "cozeTitle": "Coze Configuration",
+    "agentTitle": "Agent Configuration",
     "apiToken": "API Token",
     "tokenPlaceholder": "Enter API token",
     "baseUrl": "Base URL",
@@ -3873,13 +3873,13 @@
       "rating": "Rating",
     "startChat": "Start chat",
     "uses": "Uses",
-    "cozeTitle": "Upstream capabilities",
-    "cozePrologue": "Prologue",
-    "cozeSuggested": "Suggested questions",
-    "cozePlugins": "Plugins",
-    "cozeWorkflows": "Workflows",
-    "cozeKnowledge": "Knowledge",
-    "cozeShortcuts": "Shortcut commands"
+    "agentTitle": "Upstream capabilities",
+    "agentPrologue": "Prologue",
+    "agentSuggested": "Suggested questions",
+    "agentPlugins": "Plugins",
+    "agentWorkflows": "Workflows",
+    "agentKnowledge": "Knowledge",
+    "agentShortcuts": "Shortcut commands"
   },
   "agentMarket": {
     "empty": "No agents",

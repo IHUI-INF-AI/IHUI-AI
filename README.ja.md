@@ -41,7 +41,7 @@
 </p>
 
 <p align="center">
-  <sub><strong>40+ の国際/国内製品に対抗</strong>:OpenAI ChatGPT · Anthropic Claude · Google Gemini · Microsoft Copilot · Dify · FastGPT · Langflow · RAGFlow · Coze(扣子)· LangChain · LlamaIndex · AutoGen · CrewAI · Claude Code · Cursor · GitHub Copilot · Amazon Q · Khan Academy · Jasper · Stripe · Auth0 · Mailgun · Mixpanel · 百度千帆(Baidu Qianfan)· 阿里百煉(Alibaba Bailian)· 騰訊混元(Tencent Hunyuan)· 字節跳動豆包(ByteDance Doubao)· 智譜開放プラットフォーム(Zhipu AI Platform)· 訊飛星火(iFlytek Spark)· DeepSeek · 月之暗面 Kimi(Moonshot Kimi)</sub>
+  <sub><strong>40+ の国際/国内製品に対抗</strong>:OpenAI ChatGPT · Anthropic Claude · Google Gemini · Microsoft Copilot · Dify · FastGPT · Langflow · RAGFlow · Agent(智能体)· LangChain · LlamaIndex · AutoGen · CrewAI · Claude Code · Cursor · GitHub Copilot · Amazon Q · Khan Academy · Jasper · Stripe · Auth0 · Mailgun · Mixpanel · 百度千帆(Baidu Qianfan)· 阿里百煉(Alibaba Bailian)· 騰訊混元(Tencent Hunyuan)· 字節跳動豆包(ByteDance Doubao)· 智譜開放プラットフォーム(Zhipu AI Platform)· 訊飛星火(iFlytek Spark)· DeepSeek · 月之暗面 Kimi(Moonshot Kimi)</sub>
 </p>
 
 <p align="center">
@@ -218,7 +218,7 @@ IHUI-AI のポジショニングは「ユーザー価値 → 製品形態 → �
    第 2 層       │  製品形態(What)                                │
    製品形態      │  オープンソース AI 商用グレード統合ファウンデーション │
    (What)        │  • 6 大製品カテゴリを統合:                       │
-                 │    ① AI アプリケーション開発プラットフォーム(Dify/Coze/RAGFlow に対抗)│
+                 │    ① AI アプリケーション開発プラットフォーム(Dify/Agent/RAGFlow に対抗)│
                  │    ② AI プログラミング CLI(Claude Code/Cursor に対抗)│
                  │    ③ マルチクライアントフレームワーク(Tauri/Expo/Taro/WXT に対抗)│
                  │    ④ 商業 SaaS ファウンデーション(Stripe+Auth0+Mixpanel に対抗)│
@@ -312,9 +312,9 @@ IHUI-AI はいかなる単一プロジェクトを置き換えることが目的
 
 | 対抗カテゴリ                                   | 代表製品                                                                                                                                                                                                                                                                                                    | IHUI-AI の対抗能力                                                                                                                                                                                  |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **AI アプリケーション開発プラットフォーム**    | Dify / FastGPT / Langflow / RAGFlow / Flowise / Coze(扣子)                                                                                                                                                                                                                                                  | 118 モデル LiteLLM ゲートウェイ + LangGraph ワークフロー + ナレッジベース RAG + pgvector ベクトル DB + ナレッジグラフ + Agent Runtime + Persona                                                    |
+| **AI アプリケーション開発プラットフォーム**    | Dify / FastGPT / Langflow / RAGFlow / Flowise / Agent(智能体)                                                                                                                                                                                                                                                  | 118 モデル LiteLLM ゲートウェイ + LangGraph ワークフロー + ナレッジベース RAG + pgvector ベクトル DB + ナレッジグラフ + Agent Runtime + Persona                                                    |
 | **AI プログラミング CLI / IDE**                | Claude Code / Cursor / Windsurf / GitHub Copilot / Copilot Workspace / Amazon Q Developer / Cody Sourcegraph / Cline / Aider / Devin / Tabnine / GitLab Duo / Gemini CLI / OpenCode / CodeGeeX / Continue / Roo Code / Codeium / JetBrains AI Assistant                                                     | 自社製 CLI 17 コマンド + 13 内蔵ツール + ACP Server(Zed/VSCode/Cursor 埋め込み)+ 6 ソース設定インポート + Skills + CodeGraph + Worktree                                                             |
-| **エンタープライズ AI Agent プラットフォーム** | Google Gemini Enterprise Agent Platform / OpenAI Agents SDK / Microsoft Copilot Studio / IBM watsonx.ai / Salesforce Agentforce / ServiceNow Now Assist / AWS Bedrock Agents / Crew                                                                                                                         | LangGraph + MCP + A2A トリプルスタック + Agent マーケット + デベロッパーセンター + Coze SDK プロキシ + OpenClaw + Crew 統合 + N8N プロキシ                                                          |
+| **エンタープライズ AI Agent プラットフォーム** | Google Gemini Enterprise Agent Platform / OpenAI Agents SDK / Microsoft Copilot Studio / IBM watsonx.ai / Salesforce Agentforce / ServiceNow Now Assist / AWS Bedrock Agents / Crew                                                                                                                         | LangGraph + MCP + A2A トリプルスタック + Agent マーケット + デベロッパーセンター + Agent SDK プロキシ + OpenClaw + Crew 統合 + N8N プロキシ                                                          |
 | **AI Agent フレームワーク(オープンソース)**    | LangChain / LangGraph / LlamaIndex / AutoGen / CrewAI / AutoGPT / MetaGPT / smol agents / Semantic Kernel / Spring AI / Hugging Face Transformers Agents                                                                                                                                                    | トリプルスタック連携 + 完全な Agent Runtime + Persona レジストリ + Agent マーケット — 単なるフレームワークではなく、製品化された落地方案                                                            |
 | **マルチクライアントフレームワーク**           | Tauri / Electron / Expo / React Native / Taro / WXT / Next.js / Remix / Nuxt / SvelteKit                                                                                                                                                                                                                    | 8 クライアント統一アーキテクチャ + 16 共有パッケージ + クロスクライアント型安全 + 共有 UI(`@ihui/ui-react` / `@ihui/ui-native` / `@ihui/design-tokens`)                                             |
 | **AI 教育 / コンテンツプラットフォーム**       | Khan Academy / Coursera / edX / Google 教育 AI / 智譜清言教育 / 学而思 AI / Jasper / Copy.ai / Rytr / WriteSonic / Notion AI / 蟻客 / 新媒体管家                                                                                                                                                            | AI 教育フルスタック(コース / 問題集 / 試験 / SRS / ライブ / 証明書)+ 38 プラットフォームワンクリック配信 + セルフメディアワークベンチ + AI ニュース + AI 求職 + ショートドラマ + ビジネス名刺       |
@@ -350,7 +350,7 @@ IHUI-AI はいかなる単一プロジェクトを置き換えることが目的
 |                                      | ベクトルメモリ                             | コサイン類似度セマンティック検索 / セッションを跨ぐ長期記憶 / vector-memory                                                                                                      |
 | **マルチエージェントエコシステム**   | エージェントマーケット                     | 購入 / 審査 / 決済 / 出金 / 分類 / 推薦 / ランキング / ピックアップ                                                                                                              |
 |                                      | デベロッパーセンター                       | API Keys / 呼出ログ / チーム管理 / 収益分析 / 13 サブページ                                                                                                                      |
-|                                      | Coze SDK プロキシ                          | Bot / 対話 / ワークフロー / データセット / テンプレート / 変数 / ワークスペース / OAuth                                                                                          |
+|                                      | Agent SDK プロキシ                          | Bot / 対話 / ワークフロー / データセット / テンプレート / 変数 / ワークスペース / OAuth                                                                                          |
 |                                      | OpenClaw                                   | オープンソース Agent フレームワーク接続 / clawdbot / openclaw-routes                                                                                                             |
 |                                      | Skills システム                            | content_engine(build_gpt56_sol / export_csdn_md / full_audit / publish_pipeline)+ koubo_workflow(10+ ツール)                                                                     |
 | **8 プラットフォームフレームワーク** | Web                                        | Next.js 16 / 250+ ページ / PWA / SEO / ダークモード / 5 言語                                                                                                                     |
@@ -439,7 +439,7 @@ IHUI-AI はいかなる単一プロジェクトを置き換えることが目的
 
 > テーブル列数が多いため、デスクトップ環境で横スクロールして閲覧することを推奨します。モバイル環境では「IHUI-AI」列と「重要な結論」セクションのみをご覧ください。
 
-| 次元                           | IHUI-AI                                                                        | OpenAI ChatGPT          | Dify                    | LangChain                  | RAGFlow            | Coze(扣子)           | Claude Code           | Cursor                | GitHub Copilot                | Khan Academy               | Stripe+Auth0                  |
+| 次元                           | IHUI-AI                                                                        | OpenAI ChatGPT          | Dify                    | LangChain                  | RAGFlow            | Agent(智能体)           | Claude Code           | Cursor                | GitHub Copilot                | Khan Academy               | Stripe+Auth0                  |
 | ------------------------------ | ------------------------------------------------------------------------------ | ----------------------- | ----------------------- | -------------------------- | ------------------ | -------------------- | --------------------- | --------------------- | ----------------------------- | -------------------------- | ----------------------------- |
 | **対抗カテゴリ**               | 6 大カテゴリ統合(アプリ + CLI + マルチクライアント + 商業 + 教育 + コンテンツ) | 汎用 AI 対話            | AI アプリケーション開発 | AI Agent フレームワーク    | RAG ナレッジベース | AI エージェント SaaS | AI プログラミング CLI | AI プログラミング IDE | AI プログラミングアシスタント | AI 教育プラットフォーム    | 決済 + 認証ファウンデーション |
 | **License**                    | **Apache 2.0**                                                                 | **クローズドソース**    | Apache 2.0              | MIT                        | Apache 2.0         | **クローズドソース** | **クローズドソース**  | **クローズドソース**  | **クローズドソース**          | **クローズドソース**(無料) | **クローズド SaaS**           |
@@ -467,7 +467,7 @@ IHUI-AI はいかなる単一プロジェクトを置き換えることが目的
 - **Dify / FastGPT / Langflow / RAGFlow より**:IHUI-AI は 6 クライアント、自社製 CLI、完全な商業ループ、AI 教育フルスタック、38 プラットフォーム配信、エンタープライズ級セキュリティスタック、SRE オブザーバビリティを追加装備
 - **LangChain / LlamaIndex / AutoGen より**:それらは開発フレームワーク(「車の部品」)、IHUI-AI は製品化ファウンデーション(「完成車のラインオフ」)、非技術チームでも利用可能
 - **Claude Code / Cursor / GitHub Copilot / Windsurf / Amazon Q より**:IHUI-AI の CLI はプログラミングだけでなく、AI アプリケーションプラットフォーム能力(対話 / RAG / Agent / 課金)も統合、リポジトリ全体が Apache 2.0 でオープンソース、他はすべてクローズドソース
-- **Coze(扣子)より**:IHUI-AI は完全セルフホスト、データ主権 100%、License は商用フレンドリー、一方 Coze はクローズドソース SaaS、データは ByteDance に提出
+- **Agent(智能体)より**:IHUI-AI は完全セルフホスト、データ主権 100%、License は商用フレンドリー、一方 Agent はクローズドソース SaaS、データは ByteDance に提出
 - **Khan Academy / Coursera より**:IHUI-AI の AI 教育はオープンソースフルスタック(コース / 問題集 / 試験 / SRS / ライブ / 証明書)、二次カスタマイズ可能、これらはクローズドソース SaaS
 - **Stripe + Auth0 + Mailgun + Mixpanel より**:IHUI-AI は決済 / 認証 / メール / 分析をすべてプリセット、ワンストップで 4-6 個の SaaS を代替、月 $300+ 節約
 
@@ -825,14 +825,14 @@ LiteLLM ゲートウェイで統一接続、インテリジェントルーティ
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **エージェントマーケット** | 購入 / 審査 / 決済 / 出金 / 分類 / 推薦 / ランキング / ピックアップ / agent-commerce + agent-billings + agent-reviews                                                                                                                                         |
 | **デベロッパーセンター**   | API Keys / 呼出ログ / チーム管理 / 収益分析 / デベロッパー認証 / 13 サブページ                                                                                                                                                                                |
-| **Coze SDK プロキシ**      | Bot / 対話 / ワークフロー / データセット / テンプレート / 変数 / ワークスペース / OAuth / coze-test + coze-ecosystem + coze-variables                                                                                                                         |
+| **Agent SDK プロキシ**      | Bot / 対話 / ワークフロー / データセット / テンプレート / 変数 / ワークスペース / OAuth / agent-test + agent-ecosystem + agent-variables                                                                                                                         |
 | **OpenClaw**               | オープンソース Agent フレームワーク接続 / clawdbot + openclaw-routes + openclaw-items                                                                                                                                                                         |
 | **Crew 統合**              | CrewAI マルチエージェント協調 / crew.ts                                                                                                                                                                                                                       |
 | **N8N プロキシ**           | N8N ワークフロープラットフォームリバースプロキシ / n8n-proxy.ts                                                                                                                                                                                               |
 | **Skills システム**        | content_engine(build_gpt56_sol / export_csdn_md / full_audit / publish_pipeline)+ koubo_workflow(10+ ツール含む koubo_quality_gate / koubo_validate / hot_topic_coverage_gate / archive_daily / project_hygiene / pre_publish_check / topic_pool / x_sources) |
 | **MCP 拡張**               | mcp-servers schema + mcp-extended ルート + カスタムツール登録                                                                                                                                                                                                 |
 | **Persona**                | ロール定義レジストリ / personas.py + persona_registry.py                                                                                                                                                                                                      |
-| **Socket.IO 互換レイヤー** | sio/handlers.py で旧 coze_zhs_py クライアント互換                                                                                                                                                                                                             |
+| **Socket.IO 互換レイヤー** | sio/handlers.py で旧 agent_zhs_py クライアント互換                                                                                                                                                                                                             |
 
 ### C. コンテンツ創作と教育(クリエイターと教育者向け)
 
@@ -1146,7 +1146,7 @@ pnpm turbo build typecheck lint test
 
 | サービス            | エンドポイント数 | プレフィックス        | ルートファイル数 | カバレッジドメイン                                                                                                                                                                                                                                                       |
 | ------------------- | ---------------- | --------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **apps/api**        | 4551             | `/api` + `/api/admin` | 603              | 30+ 業務ドメイン(auth/users/billing/content/chat/teams/workspace/agents/coze/oss/order/vip/exam/learn/live/news/topic/search/drama/stock/gdpr/rbac/tenant/community/edu/payment/wallet/point/ranking/distribution/developer/workflows/business-card/customer-service 等) |
+| **apps/api**        | 4551             | `/api` + `/api/admin` | 603              | 30+ 業務ドメイン(auth/users/billing/content/chat/teams/workspace/agents/agent/oss/order/vip/exam/learn/live/news/topic/search/drama/stock/gdpr/rbac/tenant/community/edu/payment/wallet/point/ranking/distribution/developer/workflows/business-card/customer-service 等) |
 | **apps/ai-service** | ~577              | `/api`                | 12 routers       | a2a(5)/ agents(9)/ health(4)/ llm(2)/ mcp(10)/ tools(3)/ personas(4)/ voice_stt(3)/ self_media(6)/ publish(8)/ agent_runtime(6)/ legacy                                                                                                                                  |
 
 **統一レスポンス形式:**
@@ -1174,7 +1174,7 @@ pnpm turbo build typecheck lint test
 | `/v1/ai/capabilities/ws/stream` | 汎用 AI 能力ストリーム(AI サービス SSE へプロキシ)                                 |
 | `/ws/stock/stream`              | 株式行情ストリーム                                                                 |
 | `/ws/timbre/generate`           | 音声クローン生成ストリーム                                                         |
-| `/ws/coze/chat`                 | Coze 対話ストリーム                                                                |
+| `/ws/agent/chat`                 | Agent 対話ストリーム                                                                |
 | `/ws/live/chat`                 | ライブチャットルーム                                                               |
 
 全 WS エンドポイントは `wsAuth(socket, token)` で JWT を検証、ハートビート ping/pong サポート、マルチインスタンスは Redis Pub/Sub でクロスインスタンスブロードキャスト。
@@ -1460,14 +1460,14 @@ node apps/api/scripts/pg-backup.mjs
 </details>
 
 <details>
-<summary><strong>Q2:40+ の国際/国内対抗製品(OpenAI ChatGPT / Dify / LangChain / RAGFlow / Coze / Claude Code / Cursor / GitHub Copilot / Khan Academy / Stripe+Auth0 など)とどう違いますか?</strong></summary>
+<summary><strong>Q2:40+ の国際/国内対抗製品(OpenAI ChatGPT / Dify / LangChain / RAGFlow / Agent / Claude Code / Cursor / GitHub Copilot / Khan Academy / Stripe+Auth0 など)とどう違いますか?</strong></summary>
 
 IHUI-AI は単一の AI ツールではなく、**オープンソース AI 商用グレード統合ファウンデーション**であり、以下の 6 大カテゴリの製品能力を**1 つの Apache 2.0 リポジトリに統合**しています:
 
 | 対抗カテゴリ                            | 代表製品                                                                     | IHUI-AI の差異                                                                                                                                                                |
 | --------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 汎用 AI 対話                            | OpenAI ChatGPT / Anthropic Claude.ai / Google Gemini / Microsoft Copilot     | IHUI-AI はセルフホスト + 118 モデル(OpenAI に限定されず)+ 課金 / 教育 / 配信などの業務を搭載                                                                                 |
-| AI アプリケーション開発プラットフォーム | Dify / FastGPT / Langflow / RAGFlow / Flowise / Coze(扣子)                   | IHUI-AI は 6 クライアント、自社製 CLI、完全な商業ループ、AI 教育、38 プラットフォーム配信を追加装備                                                                           |
+| AI アプリケーション開発プラットフォーム | Dify / FastGPT / Langflow / RAGFlow / Flowise / Agent(智能体)                   | IHUI-AI は 6 クライアント、自社製 CLI、完全な商業ループ、AI 教育、38 プラットフォーム配信を追加装備                                                                           |
 | AI Agent フレームワーク                 | LangChain / LlamaIndex / AutoGen / CrewAI / AutoGPT / MetaGPT                | それらは開発フレームワーク(「車の部品」)、IHUI-AI は製品化ファウンデーション(「完成車のラインオフ」)、非技術チームでも利用可能                                                |
 | AI プログラミング CLI / IDE             | Claude Code / Cursor / GitHub Copilot / Windsurf / Amazon Q / Cline / Aider  | IHUI-AI の CLI はプログラミングだけでなく、AI アプリケーションプラットフォーム(対話 / RAG / Agent / 課金)も統合、かつ Apache 2.0 でオープンソース、他はすべてクローズドソース |
 | AI 教育プラットフォーム                 | Khan Academy / Coursera / edX / Google 教育 AI                               | IHUI-AI の AI 教育はオープンソースフルスタック(コース / 問題集 / 試験 / SRS / ライブ / 証明書)、二次カスタマイズ可能、これらはクローズドソース SaaS                           |
@@ -1688,7 +1688,7 @@ pnpm は monorepo シナリオで優位性が顕著:厳密な依存分離(ファ
 - セルフメディアワークベンチ(公衆号記事 + 口播稿デュアルパイプライン)+ Skills システム(content_engine + koubo_workflow)
 - 38 プラットフォームワンクリック自動配信プラットフォーム + 38 adapter + AES-256-GCM 認証情報暗号化
 - AI 教育フルスタック(コース / 問題集 / 試験 / SRS / ライブ / レポート / 証明書 / 講師 / 学生側 12 サブページ)
-- マルチエージェントマーケット + デベロッパーセンター(13 サブページ)+ Coze SDK プロキシ + OpenClaw + Crew + N8N
+- マルチエージェントマーケット + デベロッパーセンター(13 サブページ)+ Agent SDK プロキシ + OpenClaw + Crew + N8N
 - コミュニティインタラクション(サークル / 広場 / DM / フォロー / シェア)
 - 運営グロース(ポイント / チェックイン / ランキング / くじ / ディストリビューション / 招待 / ゲーミフィケーション)
 - 課金取引クローズドループ(VIP / サブスクリプション / ウォレット / ポイント / 返金 / インボイス / 為替レート / 8 決済ゲートウェイ)
@@ -2259,7 +2259,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 **2026-11-28**
 - 🐞 修正:本地执行人格改走 system_prompt 置顶注入（messages 仅对话，避免被注入链覆盖） (3cbf0ccafa)
-- 🚀 機能/改善:/ws/coze/chat 切本地 LLM 执行，完全弃用 Coze 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf2)
+- 🚀 機能/改善:/ws/agent/chat 切本地 LLM 执行，完全弃用 Agent 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf2)
 - 🔧 その他:accept provenance watermark on MCP 2026 test (9d57f17940)
 - 🚀 機能/改善:hybrid lexical + BM25 scoring, golden 49/49 and natural 48/48 unchanged (56119149ad)
 - 🚀 機能/改善:native tool protocol, PTC writable bindings, MCP 2026 stateless HTTP, depth 5 (ede83556ce)
@@ -2285,7 +2285,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🚀 機能/改善:文件级 diff 审批(G4)+ macOS 执行器宿主 (78f76b29cc)
 - 🚀 機能/改善:AA 详情补首答案 token、缓存写入价格与分钟级耗时 (f6bfafd679)
 - 🚀 機能/改善:买家退款申请与运营审核闭环 (2b2a17387d)
-- 🐞 修正:面板对话接通 Coze v3/chat，补 agent_id 解析、OAuth 鉴权与 SSE 事件名 (7583ac9020)
+- 🐞 修正:面板对话接通 Agent v3/chat，补 agent_id 解析、OAuth 鉴权与 SSE 事件名 (7583ac9020)
 - 🐞 修正:终端等待提示带 prompt 占位并补推理默认档五语 (f574c8c8e8)
 - 🔧 その他:收口 13 个存量失败套件（动态高亮/胶囊/守卫/移动路由/权限） (d7397b8672)
 - 🚀 機能/改善:wire full AA metrics and LMArena categories (b36cab4f64)
@@ -2450,7 +2450,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🐞 修正:补齐 publish:submit 权限点标签映射 (6041210595)
 - 🐞 修正:清两端样式守门存量——描边旧名/圆角档/按钮高度/图标语义/emoji/阴影命名/按压反馈/原生弹窗 (f7ab33e19f)
 - 📚 ドキュメント:同步 README 最近提交记录 (0a848fcc62)
-- 🚀 機能/改善:AI 面板接入 Coze 智能体联调与 OAuth WS (ce6dbc86a2)
+- 🚀 機能/改善:AI 面板接入 Agent 智能体联调与 OAuth WS (ce6dbc86a2)
 - 📚 ドキュメント:更新 dist 版 weapp 体积与 CSS 门读数 (824237c9a2)
 - 🐞 修正:恢复 sql.js 与 exceljs 类型边界 (57fa358590)
 - 📚 ドキュメント:记录 H5 验收提交与生产边界 (1c591fe2b9)
@@ -2570,7 +2570,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🔧 その他:隐藏集复验推翻别名 100% 结论；中英词典只改文档把 Top-5 做到 93.5% (5b5c139bd)
 - 🐞 修正:结算月份边界按 ISO 字符串传参，修复作者结算 500 (feaf0cda2)
 - 🐞 修正:macOS Universal tool-host 双架构编译 + lipo 合并 (d5b3d62c6)
-- 🐞 修正:补齐 Coze 管理视图类型与运营工具清单类型 (8002d4adc)
+- 🐞 修正:补齐 Agent 管理视图类型与运营工具清单类型 (8002d4adc)
 - ♻️ リファクタ:彻底清除旧平台残留命名，头像与协议前缀统一归并 (e6ef2b9c2)
 - 🐞 修正:补齐运营内容工具执行器，修复 web 构建类型引用 (480cc5374)
 - 🐞 修正:出款参考扣除本月已提，避免重复付款 (29fb179d1)
@@ -2587,7 +2587,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🔧 その他:BM25 工具检索基线（100 条金标 Recall@5 83%） (65f27f0a98)
 - 🔧 その他:工具调用评测基线（156 工具审计 + 100 条金标 + 打分器） (a2338482b5)
 - 📚 ドキュメント:更新最近变更记录 (ff2a1fe549)
-- 🐞 修正:恢复被误删的 Coze 面板组件，修复 Turbopack 缺模块 (1ec6db670b)
+- 🐞 修正:恢复被误删的 Agent 面板组件，修复 Turbopack 缺模块 (1ec6db670b)
 - 🚀 機能/改善:权威榜主榜按覆盖阈值排序，全榜厂商真实 logo (22f5262d7f)
 - 📚 ドキュメント:更新最近变更记录 (ff2a1fe54)
 - 🚀 機能/改善:权威榜主榜按覆盖阈值排序，全榜厂商真实 logo (22f5262d7)
@@ -2597,7 +2597,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🐞 修正:修齐记忆错误码词条、personalHub 归属与 ITCP 审批决策词 (107b1ebd6)
 - 🐞 修正:技能市场退款弹窗 z-50→z-modal,避免被 AI 面板遮挡 (15e92e25c)
 - 🐞 修正:G-17 六工具可达性补正 + taro 离线语言包重生成 (cdd248b88)
-- 🚀 機能/改善:永久停用 Coze 平台集成（路由/同步/OAuth 全断） (d70a672dd)
+- 🚀 機能/改善:永久停用 Agent 平台集成（路由/同步/OAuth 全断） (d70a672dd)
 - 🔧 その他:G-17 运营内容工具显示名五语言(21 键,含修复 9 枚存量键缺失) (8d4200557)
 - 🚀 機能/改善:运营内容 agent 手第一腿(G-17)——公告/轮播 CRUD 接入对话 tool loop (e8e1efbcb)
 - 🐞 修正:SSE 开流即发首帧心跳，压掉 EdgeOne 15s 首包 524 (d2736df7b)
@@ -2620,9 +2620,9 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🚀 機能/改善:统一账户流水三视图与移动端收益入口 (1994cd83b)
 - 🐞 修正:合并后修复 chat.ts 重复导入与 usage 类型收窄 (228e33207)
 - 🔧 その他:对齐协议与预算变更后的源锁断言 (7a506ede2)
-- 🐞 修正:ws-coze 计费引用提升到 try 外，修复 catch 作用域编译错误 (d0a49fcdf)
+- 🐞 修正:ws-agent 计费引用提升到 try 外，修复 catch 作用域编译错误 (d0a49fcdf)
 - 🚀 機能/改善:权威榜接入 9 个官方源并全量展示 (520f7888c)
-- 🚀 機能/改善:/api/chat/coze/stream 切本地执行——顺带修复 uuid 列失效的存量 500 (6fcca14c8)
+- 🚀 機能/改善:/api/chat/agent/stream 切本地执行——顺带修复 uuid 列失效的存量 500 (6fcca14c8)
 - 🐞 修正:validate MCP EMA and client-credentials config fields (3ec851205)
 - 🚀 機能/改善:complete MCP auth extensions and real-model A/B comparison (069c549a5)
 - 🚀 機能/改善:设备执行面结构化上屏,对齐 TRAE 三端任务视图 (2e6b7791e)
@@ -2630,13 +2630,13 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🚀 機能/改善:finish native tool loop, MCP 2026 extensions, and real-model A/B (cda68e992)
 - 🐞 修正:本地执行身份声明移至末尾（长 prompt 前置会淹没名称指令） (7d78cdd02)
 - 🚀 機能/改善:RN 购买退款与统一账户钱包总览 (cd9fb63de)
-- 🚀 機能/改善:/ws/coze/chat 本地执行接积分预扣/结算 + 会话历史落库 (ed5a640e7)
+- 🚀 機能/改善:/ws/agent/chat 本地执行接积分预扣/结算 + 会话历史落库 (ed5a640e7)
 - 🚀 機能/改善:执行面随会话实时互通(工具卡/计划/终端三端镜像) (9f1f58834)
-- 🐞 修正:设备 diff 五语补键并收口 Coze 状态与 tab 结构守门 (5c7c01cdc)
-- 🐞 修正:本地执行人格补齐 bot 名称——Coze 人格=名称+描述，缺名导致模型自称底层模型 (c447b3191)
+- 🐞 修正:设备 diff 五语补键并收口 Agent 状态与 tab 结构守门 (5c7c01cdc)
+- 🐞 修正:本地执行人格补齐 bot 名称——Agent 人格=名称+描述，缺名导致模型自称底层模型 (c447b3191)
 - 🐞 修正:本地执行 system 人格双写 + 结构化日志（定位 prompt 取值） (2b4d8e077)
 - 🐞 修正:本地执行人格改走 system_prompt 置顶注入（messages 仅对话，避免被注入链覆盖） (3cbf0ccaf)
-- 🚀 機能/改善:/ws/coze/chat 切本地 LLM 执行，完全弃用 Coze 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf)
+- 🚀 機能/改善:/ws/agent/chat 切本地 LLM 执行，完全弃用 Agent 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf)
 - 🔧 その他:accept provenance watermark on MCP 2026 test (9d57f1794)
 - 🚀 機能/改善:hybrid lexical + BM25 scoring, golden 49/49 and natural 48/48 unchanged (56119149a)
 - 🔧 その他:G-17 运营内容工具显示名五语言(21 键,含修复 9 枚存量键缺失) (8d42005570)
@@ -2660,10 +2660,10 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🚀 機能/改善:统一账户流水三视图与移动端收益入口 (1994cd83bb)
 - 🐞 修正:合并后修复 chat.ts 重复导入与 usage 类型收窄 (228e332075)
 - 🔧 その他:对齐协议与预算变更后的源锁断言 (7a506ede2e)
-- 🚀 機能/改善:/api/chat/coze/stream 切本地执行——顺带修复 uuid 列失效的存量 500 (6fcca14c81)
+- 🚀 機能/改善:/api/chat/agent/stream 切本地执行——顺带修复 uuid 列失效的存量 500 (6fcca14c81)
 - 🚀 機能/改善:设备执行面结构化上屏,对齐 TRAE 三端任务视图 (2e6b7791e9)
 - 🐞 修正:本地执行人格改走 system_prompt 置顶注入（messages 仅对话，避免被注入链覆盖） (3cbf0ccafa)
-- 🚀 機能/改善:/ws/coze/chat 切本地 LLM 执行，完全弃用 Coze 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf2)
+- 🚀 機能/改善:/ws/agent/chat 切本地 LLM 执行，完全弃用 Agent 后端（人格取 agent_prompt，历史进程内维护） (1fa02efdf2)
 - 🔧 その他:accept provenance watermark on MCP 2026 test (9d57f17940)
 - 🚀 機能/改善:hybrid lexical + BM25 scoring, golden 49/49 and natural 48/48 unchanged (56119149ad)
 - 🚀 機能/改善:native tool protocol, PTC writable bindings, MCP 2026 stateless HTTP, depth 5 (ede83556ce)
@@ -2689,7 +2689,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🚀 機能/改善:文件级 diff 审批(G4)+ macOS 执行器宿主 (78f76b29cc)
 - 🚀 機能/改善:AA 详情补首答案 token、缓存写入价格与分钟级耗时 (f6bfafd679)
 - 🚀 機能/改善:买家退款申请与运营审核闭环 (2b2a17387d)
-- 🐞 修正:面板对话接通 Coze v3/chat，补 agent_id 解析、OAuth 鉴权与 SSE 事件名 (7583ac9020)
+- 🐞 修正:面板对话接通 Agent v3/chat，补 agent_id 解析、OAuth 鉴权与 SSE 事件名 (7583ac9020)
 - 🐞 修正:终端等待提示带 prompt 占位并补推理默认档五语 (f574c8c8e8)
 - 🔧 その他:收口 13 个存量失败套件（动态高亮/胶囊/守卫/移动路由/权限） (d7397b8672)
 - 🚀 機能/改善:wire full AA metrics and LMArena categories (b36cab4f64)
@@ -2854,7 +2854,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🐞 修正:补齐 publish:submit 权限点标签映射 (6041210595)
 - 🐞 修正:清两端样式守门存量——描边旧名/圆角档/按钮高度/图标语义/emoji/阴影命名/按压反馈/原生弹窗 (f7ab33e19f)
 - 📚 ドキュメント:同步 README 最近提交记录 (0a848fcc62)
-- 🚀 機能/改善:AI 面板接入 Coze 智能体联调与 OAuth WS (ce6dbc86a2)
+- 🚀 機能/改善:AI 面板接入 Agent 智能体联调与 OAuth WS (ce6dbc86a2)
 - 📚 ドキュメント:更新 dist 版 weapp 体积与 CSS 门读数 (824237c9a2)
 - 🐞 修正:恢复 sql.js 与 exceljs 类型边界 (57fa358590)
 - 📚 ドキュメント:记录 H5 验收提交与生产边界 (1c591fe2b9)

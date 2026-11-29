@@ -117,7 +117,7 @@ import Tiangong from '@lobehub/icons/es/Tiangong/components/Mono'
 import InternLM from '@lobehub/icons/es/InternLM/components/Mono'
 // === 集团 ===
 import ByteDance from '@lobehub/icons/es/ByteDance/components/Mono'
-import Coze from '@lobehub/icons/es/Coze/components/Mono'
+import AgentVoice from '@lobehub/icons/es/AgentVoice/components/Mono'
 import Qingyan from '@lobehub/icons/es/Qingyan/components/Mono'
 import ChatGLM from '@lobehub/icons/es/ChatGLM/components/Mono'
 import AgnesAI from '@lobehub/icons/es/AgnesAI/components/Mono'
@@ -260,7 +260,7 @@ const VENDOR_COMPONENTS = {
   internlm: InternLM,
   // 集团
   bytedance: ByteDance,
-  coze: Coze,
+  agent: AgentVoice,
   tongyi: Qwen, // 通义 = Qwen 同厂商
   qingyan: Qingyan,
   chatglm: ChatGLM,

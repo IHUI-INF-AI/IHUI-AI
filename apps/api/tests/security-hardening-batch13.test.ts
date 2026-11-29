@@ -12,7 +12,7 @@
  *   不依赖真 nginx 运行。
  * - M-2 /socket.io/ 剥 X-IHUI-Principal / X-Api-Key;/ai-service/ 前缀补剥 X-Api-Key
  *   (与精确项同档);⑥ 护栏复验:WS location 的 Upgrade/Connection/长超时不被本批改动掉。
- * - SSE 错误帧脱敏:coze 流式代理在 fetch 失败时回固定文案,不把错误原文
+ * - SSE 错误帧脱敏:agent 流式代理在 fetch 失败时回固定文案,不把错误原文
  *   (ECONNREFUSED + 内网 IP)写给客户端。
  */
 

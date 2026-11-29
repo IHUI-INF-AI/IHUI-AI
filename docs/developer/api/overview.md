@@ -129,7 +129,7 @@ API Key 创建时需从以下 **27 个** 权限点中选择授予:
 | `user:read` | 当前用户信息 + 配额 | `GET /v1/me` |
 | `workspace:read` | 工作区项目/文件 | `GET /v1/projects` `GET /v1/projects/:id/files` |
 | `workflows:read` | 工作流定义查询 | `GET /v1/workflows/:id` |
-| `workflows:write` | 工作流实例执行 + Coze/n8n | `POST /v1/workflows/instances` `POST /v1/workflows/coze/run` `POST /v1/workflows/n8n/run` |
+| `workflows:write` | 工作流实例执行 + Agent/n8n | `POST /v1/workflows/instances` `POST /v1/workflows/agent/run` `POST /v1/workflows/n8n/run` |
 | `stats:read` | 使用量统计 | `GET /v1/usage` `GET /v1/usage/:vendor` |
 
 ## 105 端点完整清单
@@ -284,7 +284,7 @@ API Key 创建时需从以下 **27 个** 权限点中选择授予:
 | `/v1/projects/:id/files` | GET | `workspace:read` | 项目文件 |
 | `/v1/workflows/:id` | GET | `workflows:read` | 工作流详情 |
 | `/v1/workflows/instances` | POST | `workflows:write` | 运行工作流 |
-| `/v1/workflows/coze/run` | POST | `workflows:write` | Coze 工作流 |
+| `/v1/workflows/agent/run` | POST | `workflows:write` | Agent 工作流 |
 | `/v1/workflows/n8n/run` | POST | `workflows:write` | n8n 工作流 |
 | `/v1/usage` | GET | `stats:read` | 用量统计 |
 | `/v1/usage/:vendor` | GET | `stats:read` | 厂商用量 |

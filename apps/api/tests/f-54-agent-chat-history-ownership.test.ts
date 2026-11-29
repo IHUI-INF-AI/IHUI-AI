@@ -6,7 +6,7 @@
  * F-54(P1,越权域):`GET /api/agent-platform/chat/history/:botId/:conversationId` 无会话归属校验。
  *
  * 立因(修前):路由只挂用户级 preHandler,handler 不使用 `request.userId`;
- * 查询层 `apps/api/src/db/coze-chat-queries.ts` 的 where 只有 `botId + conversationId`,
+ * 查询层 `apps/api/src/db/agent-chat-queries.ts` 的 where 只有 `botId + conversationId`,
  * 任意登录用户按 conversationId 即可读他人会话全文。
  *
  * 现状事实:`packages/database/src/schema/agent-chat-history.ts` 只有
@@ -28,7 +28,7 @@ import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// mock db:coze 历史端点不应触碰任何数据层;findMyMember 是 member-routes 唯一可达的 DB 出口。
+// mock db:agent 历史端点不应触碰任何数据层;findMyMember 是 member-routes 唯一可达的 DB 出口。
 const memberQueries = vi.hoisted(() => ({ findMyMember: vi.fn(async () => null) }))
 
 vi.mock('../src/db/my-member-queries.js', () => memberQueries)
@@ -39,7 +39,7 @@ import { error } from '../src/utils/response.js'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HISTORY_URL = '/api/agent-platform/chat/history/bot-1'
 
-describe('F-54 Coze 聊天历史归属校验', () => {
+describe('F-54 Agent 聊天历史归属校验', () => {
   let app: FastifyInstance
 
   beforeAll(async () => {
@@ -102,8 +102,8 @@ describe('F-54 Coze 聊天历史归属校验', () => {
     expect(memberQueries.findMyMember).not.toHaveBeenCalled()
   })
 
-  it('无归属谓词的查询层 coze-chat-queries.ts 不得回归', () => {
-    expect(existsSync(resolve(HERE, '..', 'src', 'db', 'coze-chat-queries.ts'))).toBe(false)
+  it('无归属谓词的查询层 agent-chat-queries.ts 不得回归', () => {
+    expect(existsSync(resolve(HERE, '..', 'src', 'db', 'agent-chat-queries.ts'))).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

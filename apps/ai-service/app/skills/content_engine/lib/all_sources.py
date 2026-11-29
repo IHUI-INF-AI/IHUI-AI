@@ -90,7 +90,7 @@ CN_OFFICIAL = [
      'note': '混元系列，发布潮核心'},
     {'name': '字节 豆包', 'platform': 'cn_official', 'handle': 'doubao',
      'url': 'https://www.doubao.com/', 'official': True, 'priority': 2, 'fetch': 'webfetch',
-     'note': '豆包 / Coze'},
+     'note': '豆包 / Agent'},
     {'name': '阶跃星辰 StepFun', 'platform': 'cn_official', 'handle': 'StepFunAI',
      'url': 'https://www.stepfun.com/', 'official': True, 'priority': 2, 'fetch': 'webfetch',
      'note': 'Step 系列'},

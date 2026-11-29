@@ -170,7 +170,7 @@ API Key 创建时需从以下 **27 个** 权限点中选择授予。每个权限
 | 权限点 | 说明 | 关联端点 |
 |--------|------|----------|
 | `workflows:read` | 工作流定义查询 | `GET /v1/workflows/:id` |
-| `workflows:write` | 工作流实例执行 + Coze/n8n | `POST /v1/workflows/instances` `POST /v1/workflows/coze/run` `POST /v1/workflows/n8n/run` |
+| `workflows:write` | 工作流实例执行 + Agent/n8n | `POST /v1/workflows/instances` `POST /v1/workflows/agent/run` `POST /v1/workflows/n8n/run` |
 
 ### Stats 类(1)
 

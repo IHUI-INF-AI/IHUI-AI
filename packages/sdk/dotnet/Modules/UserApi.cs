@@ -13,7 +13,7 @@ namespace aizhs.top;
 ///   <item>GET  /v1/projects/:id/files(项目文件)</item>
 ///   <item>GET  /v1/workflows/:id(工作流详情)</item>
 ///   <item>POST /v1/workflows/instances(运行工作流)</item>
-///   <item>POST /v1/workflows/coze/run(Coze 工作流)</item>
+///   <item>POST /v1/workflows/agent/run(Agent 工作流)</item>
 ///   <item>POST /v1/workflows/n8n/run(n8n 工作流)</item>
 ///   <item>GET  /v1/usage(用量统计)</item>
 ///   <item>GET  /v1/usage/:vendor(厂商用量)</item>
@@ -58,12 +58,12 @@ public sealed class UserApi
     public Task<JsonElement?> RunWorkflowAsync(WorkflowRequest req, CancellationToken cancellationToken = default)
         => _client.RequestAsync<JsonElement>("POST", "/workflows/instances", req, cancellationToken);
 
-    /// <summary>POST /v1/workflows/coze/run(Coze 工作流)。</summary>
+    /// <summary>POST /v1/workflows/agent/run(Agent 工作流)。</summary>
     /// <param name="req">工作流运行请求</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>运行结果(JsonElement,透传上游 Coze 响应)</returns>
-    public Task<JsonElement?> RunCozeWorkflowAsync(WorkflowRequest req, CancellationToken cancellationToken = default)
-        => _client.RequestAsync<JsonElement>("POST", "/workflows/coze/run", req, cancellationToken);
+    /// <returns>运行结果(JsonElement,透传上游 Agent 响应)</returns>
+    public Task<JsonElement?> RunAgentWorkflowAsync(WorkflowRequest req, CancellationToken cancellationToken = default)
+        => _client.RequestAsync<JsonElement>("POST", "/workflows/agent/run", req, cancellationToken);
 
     /// <summary>POST /v1/workflows/n8n/run(n8n 工作流)。</summary>
     /// <param name="req">工作流运行请求</param>

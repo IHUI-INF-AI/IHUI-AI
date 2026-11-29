@@ -2,7 +2,7 @@
 -- Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 -- [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
--- Phase 5/6 new tables: user preferences, knowledge, skills, likes, security logs, export tasks, content generation, mcp, openclaw, site categories, analytics, funds, ai feed, ai world, workspace ai, ai modules, developer, coze chat, agent reviews
+-- Phase 5/6 new tables: user preferences, knowledge, skills, likes, security logs, export tasks, content generation, mcp, openclaw, site categories, analytics, funds, ai feed, ai world, workspace ai, ai modules, developer, agent chat, agent reviews
 
 -- ============================================================
 -- user_preferences
@@ -454,9 +454,9 @@ CREATE TABLE IF NOT EXISTS "developer_pricing" (
 CREATE INDEX IF NOT EXISTS "ix_developer_pricing_status" ON "developer_pricing" ("status");
 
 -- ============================================================
--- coze_chat_history
+-- agent_chat_history
 -- ============================================================
-CREATE TABLE IF NOT EXISTS "coze_chat_history" (
+CREATE TABLE IF NOT EXISTS "agent_chat_history" (
   "id" uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   "bot_id" varchar(100) NOT NULL,
   "conversation_id" varchar(100) NOT NULL,
@@ -465,7 +465,7 @@ CREATE TABLE IF NOT EXISTS "coze_chat_history" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS "ix_coze_chat_history_bot_conv" ON "coze_chat_history" ("bot_id", "conversation_id");
+CREATE INDEX IF NOT EXISTS "ix_agent_chat_history_bot_conv" ON "agent_chat_history" ("bot_id", "conversation_id");
 
 -- ============================================================
 -- agent_reviews

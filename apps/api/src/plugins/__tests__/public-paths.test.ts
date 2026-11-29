@@ -390,7 +390,7 @@ describe('BUG-4 公开面单一真相源', () => {
         '/ws/realtime/pcm',
         '/ws/stock/stream',
         '/ws/timbre/generate',
-        '/ws/coze/chat',
+        '/ws/agent/chat',
         '/ws/tasks/abc-123',
         '/ws/room/42',
         '/ws/payment/status/ORDER123',

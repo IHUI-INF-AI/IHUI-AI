@@ -11,7 +11,7 @@
 - POST /api/legacy/category/cache/refresh: Redis 不可用 503 + 成功删除
 - GET /api/legacy/public-socket/status
 - GET /api/legacy/ws-audio/status
-- GET /api/legacy/coze/compat
+- GET /api/legacy/agent/compat
 - GET /api/legacy/old-api/status
 """
 
@@ -146,8 +146,8 @@ class TestOtherStatusEndpoints:
         assert data["supported"] is True
         assert data["endpoint"] == "/ws/realtime/pcm"
 
-    async def test_coze_compat(self, client):
-        resp = await client.get("/api/legacy/coze/compat")
+    async def test_agent_compat(self, client):
+        resp = await client.get("/api/legacy/agent/compat")
         assert resp.status_code == 200
         data = resp.json()
         assert data["supported"] is True

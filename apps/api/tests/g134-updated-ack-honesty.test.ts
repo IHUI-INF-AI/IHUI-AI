@@ -6,7 +6,7 @@
  * 守门 134 第二格:写结果 ack 必须由库侧 RETURNING 派生(2026-10-22)。
  *
  * 三条被人工核查判为「返回 updated 但并未真正写入/无法证明写入」的端点:
- *   ① PUT /api/admin/developer/coze/:id/status —— 表无 status 列,整趟不发写 ⇒ 不得回 updated:true;
+ *   ① PUT /api/admin/developer/agent/:id/status —— 表无 status 列,整趟不发写 ⇒ 不得回 updated:true;
  *   ② PUT /api/auth/user-sk/:skId —— update 补 .returning({id}),updated 由命中行数派生;
  *   ③ PUT /api/admin/learn/lessons/:id/exam-paper —— upsert 的 update/insert 均补 .returning,
  *      updated 由返回行数派生(响应键名不变);
@@ -153,10 +153,10 @@ describe('G-134 updated ack 由库侧 RETURNING 派生', () => {
     expect(miss.json().data.updated).toBe(false)
   })
 
-  it('PUT /api/admin/developer/coze/:id/status 不发写 ⇒ 不再回 updated:true', async () => {
+  it('PUT /api/admin/developer/agent/:id/status 不发写 ⇒ 不再回 updated:true', async () => {
     const res = await app.inject({
       method: 'PUT',
-      url: '/api/admin/developer/coze/42/status',
+      url: '/api/admin/developer/agent/42/status',
       payload: { status: 1 },
     })
     expect(res.statusCode).toBe(200)

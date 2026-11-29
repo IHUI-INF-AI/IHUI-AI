@@ -76,14 +76,14 @@ type RunWorkflowResponse struct {
 	Outputs    map[string]any `json:"outputs,omitempty"`
 }
 
-// RunCozeWorkflowRequest 是 POST /v1/workflows/coze/run 请求体。
-type RunCozeWorkflowRequest struct {
+// RunAgentWorkflowRequest 是 POST /v1/workflows/agent/run 请求体。
+type RunAgentWorkflowRequest struct {
 	WorkflowID string         `json:"workflowId"`
 	Parameters map[string]any `json:"parameters"`
 }
 
-// RunCozeWorkflowResponse 是 Coze 工作流运行响应(透传上游)。
-type RunCozeWorkflowResponse = map[string]any
+// RunAgentWorkflowResponse 是 Agent 工作流运行响应(透传上游)。
+type RunAgentWorkflowResponse = map[string]any
 
 // RunN8nWorkflowRequest 是 POST /v1/workflows/n8n/run 请求体。
 type RunN8nWorkflowRequest struct {

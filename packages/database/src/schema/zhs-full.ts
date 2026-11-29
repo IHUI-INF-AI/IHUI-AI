@@ -162,15 +162,15 @@ export const zhsAiModelInfo = pgTable(
   }),
 )
 
-/** 开发者-Coze 账号关联表 */
+/** 开发者-Agent 账号关联表 */
 export const zhsDeveloperLink = pgTable(
   'zhs_developer_link',
   {
     id: serial('id').primaryKey(),
     userId: varchar('user_id', { length: 64 }).notNull(),
-    cozeAccountId: varchar('coze_account_id', { length: 64 }),
-    cozeAccountName: varchar('coze_account_name', { length: 200 }),
-    // R80 补齐: D 盘 coze_zhs_py/models/agent_models.py:449 DeveloperLink 字段
+    agentAccountId: varchar('agent_account_id', { length: 64 }),
+    agentAccountName: varchar('agent_account_name', { length: 200 }),
+    // R80 补齐: D 盘 agent_zhs_py/models/agent_models.py:449 DeveloperLink 字段
     expiresAt: timestamp('expires_at', { withTimezone: true }),
     field1: varchar('field1', { length: 500 }),
     field2: varchar('field2', { length: 500 }),
@@ -587,9 +587,9 @@ export type ZhsAgentCategory = typeof zhsAgentCategory.$inferSelect
 export type NewZhsAgentCategory = typeof zhsAgentCategory.$inferInsert
 // =============================================================================
 // M-63 Round 14 P0: 补 D 盘 zhs_agent_buy/Examine/Settlement/WithdrawalDetail 4 张表
-// 迁移自 D:\历史项目存档\ljd-交接文件\coze_zhs_py\models\agent_models.py:327-393
-//                D:\历史项目存档\ljd-交接文件\coze_zhs_py\models\agent_settlement.py:12-35
-//                D:\历史项目存档\ljd-交接文件\coze_zhs_py\models\agent_withdrawal_detail.py:12-43
+// 迁移自 D:\历史项目存档\ljd-交接文件\agent_zhs_py\models\agent_models.py:327-393
+//                D:\历史项目存档\ljd-交接文件\agent_zhs_py\models\agent_settlement.py:12-35
+//                D:\历史项目存档\ljd-交接文件\agent_zhs_py\models\agent_withdrawal_detail.py:12-43
 // =============================================================================
 // 注: zhsAgentBuy/zhsAgentWithdrawalDetail 的权威定义在 agent-commerce.ts(带外键+规范字段)
 //      D 盘旧版本(Legacy)已彻底移除,避免命名冲突与表名重复(schema drift)

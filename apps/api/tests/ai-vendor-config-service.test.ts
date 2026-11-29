@@ -41,7 +41,7 @@ describe('FALLBACK_VENDORS', () => {
       'gemini',
       'suno',
       'sora2',
-      'coze',
+      'agent',
       'bailian',
       'jimeng4',
       'n8n',

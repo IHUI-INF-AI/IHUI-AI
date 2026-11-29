@@ -803,7 +803,7 @@ _REGISTRY: list[FreeProvider] = [
     # 命名对齐,便于双端 key 状态一致。注意:
     # - 既有 48 条一律不动,本区块纯追加。
     # - 同端点但 Node 端 env 名不同的走别名条目(step/baidu/vercel),备注已说明。
-    # - Node VENDORS 中的专有 REST 媒体/向量/平台类(suno/sora2/coze/jimeng4/n8n/tencent(3D)/
+    # - Node VENDORS 中的专有 REST 媒体/向量/平台类(suno/sora2/agent/jimeng4/n8n/tencent(3D)/
     #   volcengine(visual)/stability/flux/kling/runway/luma/elevenlabs/ideogram/recraft/vidu/
     #   pixverse/fishaudio/leonardo/firefly/deepgram/cartesia/azure-speech/voyage/jina/assemblyai/
     #   replicate/mureka/playai/hume/inworld/soniox/gladia/getimg/bria/freepik)无对话 chat 模型,

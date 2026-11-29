@@ -149,7 +149,7 @@ if (
 }
 // 测试档必须显式钉死:ZCODE_RUNTIME_ENV 优先级高于 NODE_ENV(config 唯一出口的解析顺序),
 // 宿主 shell 若导出了 production(真机现测存在),真 config 的"生产守卫"会在测试里误开
-// (如 agents.ts 的 COZE_WEBHOOK_SECRET 拒绝启动)。与下面 NODE_ENV 同性质:强制,非补缺。
+// (如 agents.ts 的 AGENT_WEBHOOK_SECRET 拒绝启动)。与下面 NODE_ENV 同性质:强制,非补缺。
 process.env.ZCODE_RUNTIME_ENV = 'test'
 process.env.NODE_ENV = 'test'
 // 2026-10-28:管理员 TOTP 闸在测试档默认关掉。
