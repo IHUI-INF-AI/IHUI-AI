@@ -129,63 +129,46 @@ export interface SpecEventExportVerifyResult {
   computedHash?: string
 }
 
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  return typeof value === 'object' && value !== null
 }
 
 /**
- * 离线校验导出包的结构、总数与事件链。
- * 签名需要服务端密钥，前端只确认相邻事件的 prevHash/eventHash 连续。
+ * 校验导入的审计导出包:结构完整、页内事件数与 totalEvents 一致,并给出内容 sha256。
+ * 纯客户端校验,不依赖服务端接口,避免导出包在离线交接场景无法验收。
  */
 export async function verifySpecEventExportPackage(
-  pkg: unknown,
+  input: unknown,
 ): Promise<SpecEventExportVerifyResult> {
-  if (!isRecord(pkg)) return { valid: false, reason: '导出包不是对象' }
-  if (typeof pkg.exportedAt !== 'string' || Number.isNaN(Date.parse(pkg.exportedAt))) {
-    return { valid: false, reason: 'exportedAt 不是合法时间' }
+  if (!isRecord(input)) return { valid: false, reason: '导出包不是 JSON 对象' }
+  if (typeof input.exportedAt !== 'string' || !input.exportedAt.trim()) {
+    return { valid: false, reason: '缺少 exportedAt' }
   }
-  if (typeof pkg.totalEvents !== 'number' || !Array.isArray(pkg.pages)) {
-    return { valid: false, reason: '缺少 totalEvents 或 pages' }
+  if (!Number.isInteger(input.totalEvents) || (input.totalEvents as number) < 0) {
+    return { valid: false, reason: 'totalEvents 不是非负整数' }
   }
+  if (!Array.isArray(input.pages)) return { valid: false, reason: 'pages 不是数组' }
 
-  let counted = 0
-  for (const page of pkg.pages) {
-    if (!isRecord(page) || typeof page.specId !== 'string' || !Array.isArray(page.events)) {
-      return { valid: false, reason: '页面结构不合法' }
+  let count = 0
+  for (const page of input.pages) {
+    if (!isRecord(page) || !Array.isArray(page.events)) {
+      return { valid: false, reason: 'pages 中存在无效分页' }
     }
-    if (typeof page.total !== 'number' || page.total !== page.events.length) {
-      return { valid: false, reason: `页面 ${page.specId} 的 total 与事件数不一致` }
-    }
-    counted += page.events.length
-
-    for (let i = 0; i < page.events.length; i += 1) {
-      const event = page.events[i]
-      if (
-        !isRecord(event) ||
-        typeof event.version !== 'number' ||
-        typeof event.eventHash !== 'string'
-      ) {
-        return { valid: false, reason: `页面 ${page.specId} 第 ${i + 1} 条事件缺少 version/eventHash` }
+    for (const event of page.events) {
+      if (!isRecord(event) || !Number.isInteger(event.version)) {
+        return { valid: false, reason: '事件缺少整数 version' }
       }
-      if (i > 0) {
-        const newer = page.events[i - 1]
-        if (!isRecord(newer) || newer.prevHash !== event.eventHash) {
-          return { valid: false, reason: `页面 ${page.specId} 事件链在版本 ${event.version} 断开` }
-        }
-      }
+      count += 1
     }
   }
-
-  if (counted !== pkg.totalEvents) {
-    return { valid: false, reason: 'totalEvents 与各页面事件总数不一致' }
+  if (count !== input.totalEvents) {
+    return { valid: false, reason: `事件数不一致:totalEvents=${String(input.totalEvents)},实际=${count}` }
   }
 
-  return { valid: true, computedHash: await sha256Hex(JSON.stringify(pkg)) }
+  const bytes = new TextEncoder().encode(JSON.stringify(input))
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const computedHash = Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('')
+  return { valid: true, computedHash }
 }

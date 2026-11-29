@@ -42,7 +42,7 @@ interface TabDef {
 
 const TABS: TabDef[] = [
   { key: 'benchmark', label: '模型榜', icon: BarChart3, layout: 'list', hasSidebar: false },
-  { key: 'tools', label: '工具集', icon: Wrench, kind: 'tool', layout: 'grid', hasSidebar: true },
+  { key: 'tools', label: '工具榜', icon: Wrench, kind: 'tool', layout: 'grid', hasSidebar: true },
   { key: 'apps', label: '应用集', icon: AppWindow, kind: 'app', layout: 'grid', hasSidebar: true },
   { key: 'news', label: '资讯', icon: Newspaper, kind: 'news', layout: 'list', hasSidebar: false },
   {
@@ -63,6 +63,12 @@ const TABS: TabDef[] = [
   },
   { key: 'rankings', label: '模型排行', icon: Trophy, layout: 'list', hasSidebar: false },
 ]
+
+/** 工具榜/应用集只展示各自有数据的分类，避免「AI 资讯/论文」等空分类混进侧栏 */
+const TAB_CATEGORY_SLUGS: Partial<Record<TabKey, string[]>> = {
+  tools: ['image', 'video', 'audio', 'code', 'framework', 'platform'],
+  apps: ['chat', 'search', 'code', 'image', 'video', 'audio', 'platform'],
+}
 
 const HOT_APPS: Array<{ id: string; name: string; href: string; hot?: boolean }> = [
   { id: 'ihui-ai', name: '智汇AI', href: '/chat', hot: true },
@@ -94,6 +100,10 @@ export default function AiWorldPage() {
   })
 
   const categories = data?.categories ?? []
+  const allowedCategorySlugs = TAB_CATEGORY_SLUGS[activeTab]
+  const visibleCategories = allowedCategorySlugs
+    ? categories.filter((category) => allowedCategorySlugs.includes(category.slug))
+    : categories
   const hotApps = HOT_APPS.map((app) => ({
     id: app.id,
     name: app.name,
@@ -167,7 +177,7 @@ export default function AiWorldPage() {
         <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[200px_1fr]">
           <aside className="rounded-lg border bg-card p-2">
             <CategorySidebar
-              categories={categories}
+              categories={visibleCategories}
               activeCategory={activeCategory}
               onChange={setActiveCategory}
             />
@@ -177,6 +187,7 @@ export default function AiWorldPage() {
             category={activeCategory ?? undefined}
             layout="grid"
             pageSize={12}
+            defaultOrder={activeTabDef.key === 'tools' ? 'trending' : 'latest'}
             emptyHint="该分类暂无数据,等待下次同步"
           />
         </div>

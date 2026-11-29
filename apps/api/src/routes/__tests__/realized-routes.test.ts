@@ -53,7 +53,7 @@ describe('Realized Routes API (8 端点真实化 - 401 without auth)', () => {
       // 3. GET /members/me
       { method: 'GET', url: '/api/members/me' },
       // 4. GET /coze/chat/history/:botId/:conversationId
-      { method: 'GET', url: '/api/coze/chat/history/bot-001/conv-001' },
+      { method: 'GET', url: '/api/agent-platform/chat/history/bot-001/conv-001' },
       // 6. GET /ai/careers
       { method: 'GET', url: '/api/ai/careers' },
       // 7. GET /ai/chat-types
@@ -87,10 +87,10 @@ describe('Realized Routes API (8 端点真实化 - 401 without auth)', () => {
       expect(body).toHaveProperty('message')
     })
 
-    it('GET /api/coze/chat/history/... 返回标准 { code, message } 格式', async () => {
+    it('GET /api/agent-platform/chat/history/... 返回标准 { code, message } 格式', async () => {
       const res = await app.inject({
         method: 'GET',
-        url: '/api/coze/chat/history/bot-001/conv-001',
+        url: '/api/agent-platform/chat/history/bot-001/conv-001',
       })
       expect(res.statusCode).toBe(401)
       const body = res.json()

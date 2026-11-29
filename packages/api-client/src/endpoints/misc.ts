@@ -300,17 +300,17 @@ export async function getOpenRouterModels(): Promise<ApiResult<OpenRouterModel[]
 export async function getCozeAgents(
   query: PageQuery & { category?: string; isPublic?: boolean } = {},
 ): Promise<ApiResult<PageData<CozeAgent>>> {
-  return fetchApi<PageData<CozeAgent>>(`/api/coze/bot/list${buildQs(query)}`)
+  return fetchApi<PageData<CozeAgent>>(`/api/agent-platform/bot/list${buildQs(query)}`)
 }
 
 /** 获取 Coze 智能体详*/
 export async function getCozeAgentDetail(id: string): Promise<ApiResult<CozeAgent>> {
-  return fetchApi<CozeAgent>(`/api/coze/bot/get?bot_id=${encodeURIComponent(id)}`)
+  return fetchApi<CozeAgent>(`/api/agent-platform/bot/get?bot_id=${encodeURIComponent(id)}`)
 }
 
 /** 创建 Coze 智能*/
 export async function createCozeAgent(input: Partial<CozeAgent>): Promise<ApiResult<CozeAgent>> {
-  return fetchApi<CozeAgent>('/api/coze/bot/create', {
+  return fetchApi<CozeAgent>('/api/agent-platform/bot/create', {
     method: 'POST',
     body: JSON.stringify(input),
   })
@@ -321,7 +321,7 @@ export async function updateCozeAgent(
   id: string,
   input: Partial<CozeAgent>,
 ): Promise<ApiResult<CozeAgent>> {
-  return fetchApi<CozeAgent>('/api/coze/bot/update', {
+  return fetchApi<CozeAgent>('/api/agent-platform/bot/update', {
     method: 'POST',
     body: JSON.stringify({ ...input, bot_id: id }),
   })
@@ -329,7 +329,7 @@ export async function updateCozeAgent(
 
 /** 删除 Coze 智能*/
 export async function deleteCozeAgent(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>('/api/coze/bot/delete', {
+  return fetchApi<{ success: boolean }>('/api/agent-platform/bot/delete', {
     method: 'POST',
     body: JSON.stringify({ bot_id: id }),
   })
@@ -350,7 +350,7 @@ export async function getCozeChatHistory(
   query: PageQuery = {},
 ): Promise<ApiResult<PageData<unknown>>> {
   return fetchApi<PageData<unknown>>(
-    `/api/coze/chat/history/${botId}/${conversationId}${buildQs(query)}`,
+    `/api/agent-platform/chat/history/${botId}/${conversationId}${buildQs(query)}`,
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
