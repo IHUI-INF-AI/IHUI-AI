@@ -41,6 +41,14 @@ vi.mock('@ihui/api-client/endpoints/system', () => ({
   checkAppVersion: vi.fn(),
 }))
 
+// 2026-11-29:桌面端(薄壳)不再渲染 web 的「应用更新 / 立即更新」卡片 ——
+// bundle 由壳侧 auto_refresh 换页,客户端本体更新走 update_v2(自动下载 + 细进度条 + 重启胶囊)。
+// 这里把 isTauri 做成可控开关,钉住「web 出卡片、桌面不出卡片」两支。
+const desktopEnv = vi.hoisted(() => ({ isTauri: false }))
+vi.mock('@/lib/tauri-bridge', () => ({
+  isTauri: () => desktopEnv.isTauri,
+}))
+
 import { checkAppVersion } from '@ihui/api-client/endpoints/system'
 import { appVersionGateCheck } from '@/lib/app-version-gate'
 import { AppVersionGatePrompt } from '../AppVersionGatePrompt'
@@ -81,6 +89,20 @@ describe('AppVersionGatePrompt:强更决策必须真的渲染出阻塞弹窗', (
     expect(screen.queryByRole('alertdialog')).toBeNull()
     screen.getByLabelText('close').click()
     await waitFor(() => expect(screen.queryByText('title')).toBeNull())
+  })
+
+  it('桌面端(isTauri)⇒ 普通更新卡片不渲染,只有强更才拦', async () => {
+    desktopEnv.isTauri = true
+    try {
+      await renderWithDecision({ hasUpdate: true, forceUpdate: false, latestVersion: '1.1.0' })
+      await waitFor(() => expect(mockedCheck).toHaveBeenCalled())
+      // 不渲染 = 不再出现「立即更新」按钮;桌面端的更新入口只剩 v2 胶囊链。
+      expect(screen.queryByText('title')).toBeNull()
+      expect(screen.queryByText('action')).toBeNull()
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+    } finally {
+      desktopEnv.isTauri = false
+    }
   })
 
   it('无更新 ⇒ 什么都不渲染', async () => {
