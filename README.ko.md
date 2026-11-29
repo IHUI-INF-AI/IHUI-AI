@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 수정:修复端口探测误报、部署环状态判定与告警预算文案；桌面大屏登录后重试 (a468c571c0)
 - 🚀 기능/개선:数据大屏部署与启动进度面板 + 开机自检守护 (34180fa40e)
 - 🚀 기능/개선:run_tool_plan 程序化多工具执行器 (4e9e6d15b1)
 - 🐞 수정:容忍 legacy platforms 条目缺 size/sha256,修复 update_v2_check 反序列化红 (ee3e505bda)

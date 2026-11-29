@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 Fix:修复端口探测误报、部署环状态判定与告警预算文案；桌面大屏登录后重试 (a468c571c0)
 - 🚀 Feature/Improvement:数据大屏部署与启动进度面板 + 开机自检守护 (34180fa40e)
 - 🚀 Feature/Improvement:run_tool_plan 程序化多工具执行器 (4e9e6d15b1)
 - 🐞 Fix:容忍 legacy platforms 条目缺 size/sha256,修复 update_v2_check 反序列化红 (ee3e505bda)
