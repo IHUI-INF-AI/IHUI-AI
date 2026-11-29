@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { UpdateNoticeCard } from './UpdateNoticeCard'
+import { isTauri } from '@/lib/tauri-bridge'
 
 /** Service Worker 侧"新版本已就绪"事件名(PwaUpdateWatcher 派发,此处消费)。 */
 export const PWA_UPDATE_AVAILABLE_EVENT = 'pwa-update-available'
@@ -57,7 +58,11 @@ export function PWAUpdatePrompt({ onUpdate, className }: PWAUpdatePromptProps) {
     }
   }
 
-  if (!visible) return null
+  // 2026-11-30:桌面壳(Tauri)里不再弹这张「应用更新 / 立即更新」PWA 卡片。
+  // 桌面壳是薄壳:web bundle 由 auto_refresh 指纹自动换页,客户端本体走 update_v2
+  // (后台自动下载 + 细进度条 + 重启生效胶囊)。SW 换版本这件事在壳里没有手动点按的意义,
+  // 用户看到的就是"每次都要我点立即更新" —— 与 2026-11-29 关掉版本门卡片同一条根因。
+  if (!visible || isTauri()) return null
 
   return (
     <div
