@@ -898,6 +898,19 @@ export function MasterRegistryConsole({
 
             {view === 'chat' && (
               <>
+                {pendingApprovalCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApprovalTab('pending')
+                      setView('approvals')
+                    }}
+                    className="mx-4 mt-3 flex shrink-0 items-center justify-between gap-3 rounded-md border border-[#eee2cf] bg-[#fbf7ef] px-3 py-2 text-left text-[12px] text-[#7d5a1f] transition hover:bg-[#f7f1e6]"
+                  >
+                    <span>有 {pendingApprovalCount} 条删除申请等你确认。</span>
+                    <span className="shrink-0 font-medium underline underline-offset-2">去处理</span>
+                  </button>
+                )}
                 <MasterIdentityHeader
                   name={masterName}
                   maxLength={masterNameMax}
