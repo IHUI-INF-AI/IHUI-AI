@@ -85,6 +85,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 修复:清理合并残留的重复导入与样式键 (dfe7537b3)
+- 🐞 修复:修合并回流品牌残留与钱包缺键 (d5b22f445)
+- 🔧 工程/其他:重生成四端路由与小程序离线语言包 (89e1a0cfc)
 - 🐞 修复:收口全仓 CI 六片存量失败与契约漂移 (7709bb5e6)
 - 🐞 修复:同步 web 五语命名空间去重与记忆错误键 (375978943)
 - 🐞 修复:close remaining RN tab dead links and tooltip disabled targets (d4495defb)
