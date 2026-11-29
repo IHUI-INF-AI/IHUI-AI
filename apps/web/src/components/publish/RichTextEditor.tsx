@@ -486,15 +486,17 @@ export function RichTextEditor({
                 key={`${act.labelKey}-${i}`}
                 content={t(act.labelKey as never) + (act.shortcut ? ` (${act.shortcut})` : '')}
               >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => runAction(act)}
-                  disabled={mode === 'richtext' && !act.rich}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </Button>
+                <span className="inline-flex">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => runAction(act)}
+                    disabled={mode === 'richtext' && !act.rich}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </Button>
+                </span>
               </Tooltip>
             )
           })}

@@ -353,32 +353,36 @@ export const MessageSearchBar = React.memo(function MessageSearchBar({
         {resultLabel}
       </span>
       <Tooltip content={t('searchPrev')}>
-        <IconButton
-          onClick={handlePrev}
-          disabled={prevDisabled}
-          aria-label={t('searchPrev')}
-          data-testid="message-search-prev"
-          className={cn(
-            prevDisabled &&
-              'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
-          )}
-        >
-          <ChevronUp aria-hidden />
-        </IconButton>
+        <span className="inline-flex">
+          <IconButton
+            onClick={handlePrev}
+            disabled={prevDisabled}
+            aria-label={t('searchPrev')}
+            data-testid="message-search-prev"
+            className={cn(
+              prevDisabled &&
+                'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
+            )}
+          >
+            <ChevronUp aria-hidden />
+          </IconButton>
+        </span>
       </Tooltip>
       <Tooltip content={t('searchNext')}>
-        <IconButton
-          onClick={handleNext}
-          disabled={nextDisabled}
-          aria-label={t('searchNext')}
-          data-testid="message-search-next"
-          className={cn(
-            nextDisabled &&
-              'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
-          )}
-        >
-          <ChevronDown aria-hidden />
-        </IconButton>
+        <span className="inline-flex">
+          <IconButton
+            onClick={handleNext}
+            disabled={nextDisabled}
+            aria-label={t('searchNext')}
+            data-testid="message-search-next"
+            className={cn(
+              nextDisabled &&
+                'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
+            )}
+          >
+            <ChevronDown aria-hidden />
+          </IconButton>
+        </span>
       </Tooltip>
       <Tooltip content={t('searchClose')}>
         <CloseButton
