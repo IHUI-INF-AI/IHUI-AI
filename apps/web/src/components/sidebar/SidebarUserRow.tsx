@@ -46,6 +46,8 @@ import {
 } from '@/components/feature-center'
 import { buildNoticeDetail, readNoticeSessionId } from '@ihui/shared/notifications'
 import { LANGUAGES } from './nav-data'
+// 2026-11-29:折叠条(收回态)底部动作组,与头像菜单同源派生,治「60px 条下半部一片空白」
+import { SidebarRailActions, type SidebarRailAction } from './SidebarRailActions'
 import {
   getActiveCurrency,
   getSelectedCurrency,
@@ -498,6 +500,52 @@ export function SidebarUserRow({
     },
   ]
 
+  /**
+   * 设置项单源(2026-11-29):头像菜单与折叠条底部动作组共用这一枚 ——
+   * 两处各写一份必然漂(改文案改落点只改一处,另一处静默变旧)。
+   */
+  const settingsItem: DropdownItem = {
+    key: 'settings',
+    label: t('settings'),
+    icon: Settings,
+    onSelect: () => {
+      navigate('/settings')
+      onCloseMobile()
+    },
+  }
+
+  /**
+   * 折叠条(60px 收回态)底部动作组(2026-11-29 立,治「下面一片空白」)。
+   * 与头像菜单**同源**:直接由 actionItems 派生,只剔掉低频的展示货币(折叠条没有文字,
+   * 「消息/语言/下载/主题」四个图标比把它塞进头像更好找);设置按登录态追加,
+   * 与 guestMenuItems 口径一致(未登录不进 /settings)。
+   */
+  const railActions: SidebarRailAction[] = [
+    ...actionItems
+      .filter((item) => item.key !== 'displayCurrency' && item.icon)
+      .map((item) => ({
+        key: item.key,
+        label: typeof item.label === 'string' ? item.label : item.key,
+        icon: item.icon as React.ComponentType<{ className?: string }>,
+        items: item.children,
+        onSelect: item.onSelect,
+        badge:
+          item.key === 'messages' && unreadCount > 0 ? (
+            <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+          ) : undefined,
+      })),
+    ...(showAuthed
+      ? [
+          {
+            key: settingsItem.key,
+            label: t('settings'),
+            icon: Settings,
+            onSelect: settingsItem.onSelect,
+          } as SidebarRailAction,
+        ]
+      : []),
+  ]
+
   // 菜单内容:已登录 = 用户信息头 + 个人中心/会员中心 + 工具项(消息/语言/下载/主题/设置) + 退出登录
   const userMenuItems: DropdownItem[] = [
     {
@@ -535,15 +583,7 @@ export function SidebarUserRow({
       },
     },
     ...actionItems,
-    {
-      key: 'settings',
-      label: t('settings'),
-      icon: Settings,
-      onSelect: () => {
-        navigate('/settings')
-        onCloseMobile()
-      },
-    },
+    settingsItem,
     {
       key: 'logout',
       label: tc('logout'),
@@ -603,7 +643,10 @@ export function SidebarUserRow({
         // 整行 row 容器样式:与 NAV_ITEM_BASE_CLASS 对齐 —— h-9 + px-2.5 + gap-2.5 +
         // text-sm,左对齐(不再居中)。圆角按角色表取 control=md(2026-11-26 起 4px 档删除),
         // 与导航项(chip=md)同为 6px。
-        'font-[weight:inherit] group/row flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-body transition-colors hover:bg-sidebar-item-hover-bg',
+        // 2026-11-29 折叠条修复:60px 宽里 `w-full px-2.5` 只剩 44px,头像贴左、右侧空一截,
+        // 视觉上像"没有按钮"。折叠态改为 36×36 居中、无横向内边距,与 nav 折叠图标同档。
+        'font-[weight:inherit] group/row flex h-9 items-center rounded-md text-body transition-colors hover:bg-sidebar-item-hover-bg',
+        collapsed ? 'mx-auto w-9 justify-center px-0' : 'w-full gap-2.5 px-2.5',
         // 按钮态样式:outline-none + focus-visible ring 保留键盘可访问性
         'outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
       )}
@@ -613,6 +656,9 @@ export function SidebarUserRow({
         <Avatar
           src={user?.avatar ?? undefined}
           name={user?.nickname ?? 'U'}
+          // 2026-11-29:折叠条 24px 头像装不下两个字的中文名(原来被裁成「李春」半截),
+          // 折叠态只取首字,展开态仍走完整姓名/首字母兜底。
+          fallback={collapsed ? user?.nickname?.trim().slice(0, 1) || 'U' : undefined}
           size="xs"
           className="ring-1 ring-inset ring-border/30"
         />
@@ -636,6 +682,13 @@ export function SidebarUserRow({
   return (
     // 机主 2026-10-21 定档:这一格不做任何透明/玻璃效果 —— 纯色底(与侧栏同源)+ 上下对称 8px。
     <div className="px-2 py-2 bg-background">
+      {/*
+        2026-11-29 折叠条修复:60px 收回态在头像上方补一排 36×36 动作按钮
+        (消息/语言/下载/主题/设置)。此前折叠态底部只剩一个 24px 头像,
+        图标列表走完就是一大段空白 —— 用户反馈「收回态下面一片空白」。
+        只在 collapsed 渲染:展开态仍按 2026-09-21 定稿走头像下拉菜单。
+      */}
+      {collapsed && <SidebarRailActions actions={railActions} />}
       {/*
         group/row:头像+昵称作为整体悬停单元
         - 2026-07-20 v3 改(根除"文字贴上按钮右侧"问题):

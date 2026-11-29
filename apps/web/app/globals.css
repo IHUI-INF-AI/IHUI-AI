@@ -1276,26 +1276,21 @@ iframe::-webkit-scrollbar {
  * 根因:旧方案用 useIsMobile + setCollapsed effect,SSR/CSR 不一致导致 hydration mismatch
  * + 闪烁(首帧展开 → effect 跑 setCollapsed(true) → 重渲染折叠)。
  * 新方案:纯 CSS 媒体查询,不改 JS state,无 hydration 问题,无闪烁。
- * - aside[data-viewport-collapsed] 在 640-1023px 平板区间强制折叠宽(取 --sidebar-collapsed-width,
+ * - aside[data-viewport-collapsed] 在 <1024px(手机+平板)统一强制折叠宽(取 --sidebar-collapsed-width,
  *   即几何档 sidebarCollapsedWidth;覆盖 collapsed prop + inline width);
- *   <640px 时桌面 aside 为 display:none(见下方 2026-09-05 分段规则),故本行不覆盖手机
+ *   2026-11-29 起手机不再例外隐藏 —— 全部宽度共用同一条折叠条
  * - 导航项文字 span 在 <1024px 隐藏,只显示图标(折叠视觉态)
  * - 导航项本身用 NAV_ITEM_COLLAPSED_CLASS 的 w-9 36×36 正方形布局(已由 collapsed prop 控制
  *   或 CSS 强制居中),此处只补文字隐藏
  * ============================================================
- * 2026-09-05 移动端根治:分段处理,手机(<640px)完全隐藏桌面侧栏,平板(640-1023px)保留图标条(折叠宽)。
- * - 手机视口 <640px:桌面 aside 整体 display:none(logo 竖排文字重叠、折叠图标列挤占内容区的根因);
- *   移动端抽屉是桌面 aside 的兄弟节点(fixed z-modal),不受影响,仍由 GlobalTopBar 菜单按钮唤起。
- *   GlobalShell 的 Sidebar Suspense fallback 占位同样带 data-viewport-collapsed,同步隐藏,几何一致。
- * - 640px-1023px 平板区间:维持折叠图标条(折叠宽取 --sidebar-collapsed-width,有足够横向空间)。
+ * 2026-11-29 根治(用户规则:侧栏是全局固定组件,任何宽度都必须在):
+ *   删除 2026-09-05 的「手机 <640px 整条 display:none」例外 —— 这一档不只把侧栏藏了,
+ *   连 60px 条底部那排动作按钮一起消失,现场表现就是「收回态下面一片空白」。
+ *   现在 <1024px 一律走同一条折叠条(60px):宽度、图标态、文字隐藏共用下面这一条规则,
+ *   不再存在"消失"这第三档;手机上的 AI 全屏面让开折叠条宽度(见下方 max-width:639px 那格)。
  * - 桌面端(≥1024px)此规则不生效,完全由 collapsed prop + localStorage 偏好控制
  * ============================================================ */
-@media (max-width: 639px) {
-  aside[data-viewport-collapsed='true'] {
-    display: none;
-  }
-}
-@media (min-width: 640px) and (max-width: 1023px) {
+@media (max-width: 1023px) {
   aside[data-viewport-collapsed='true'] {
     /* 折叠宽度取 tokens.css 的 --sidebar-collapsed-width(= 几何档 sidebarCollapsedWidth),
        不再写死 60px —— 这一族曾三处各写一遍并实测漂成 54(2026-09-09 守门记录)。
@@ -2100,6 +2095,14 @@ button[data-state='closed']:focus-visible {
  * 3. -webkit-tap-highlight-color:移除移动端点击灰色高亮
  * 4. 文字大小:移动端最小 14px,防止 iOS Safari 缩放 */
 @media (max-width: 639px) {
+  /* 2026-11-29 根治:侧栏在手机宽度也常驻 60px 折叠条,AI 全屏面必须从折叠条右侧起算,
+     不再从 0 起覆盖整屏 —— 否则侧栏虽已常驻,用户看到的仍是"左侧一片空白"。
+     保留 TSX 里的 `fixed inset-0` 类名不动(globals.css 安全区规则与 E2E 定位都靠它),
+     这里只覆写 left(3 类选择器 > inset-0 的 1 类,压得住)。 */
+  .ai-panel-root.fixed.inset-0 {
+    left: var(--sidebar-collapsed-width);
+  }
+
   /* AI 面板全屏覆盖时,aside 撑满视口 + 安全区 */
   .ai-panel-root.fixed.inset-0 > aside {
     padding-top: env(safe-area-inset-top, 0px);

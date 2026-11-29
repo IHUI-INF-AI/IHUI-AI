@@ -233,6 +233,9 @@
   --color-ai-input-glow: #8b5cf6;
   --color-ai-input-glow-soft: rgba(139, 92, 246, 0.1);
   --color-ai-input-glow-strong: rgba(139, 92, 246, 0.18);
+
+  /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-ring: rgba(0, 0, 0, 0.24);
 }
 
 .dark {
@@ -372,6 +375,9 @@
   --color-stroke-focus: #ffffff;
   --color-stroke-selected: #a3c4d6;
   --color-stroke-danger: #ef4444;
+
+  /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-ring: rgba(255, 255, 255, 0.28);
 }
 
 /* 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)

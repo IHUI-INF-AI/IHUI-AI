@@ -7998,7 +7998,7 @@
     "userAgreementTitle": "《用户协议》",
     "and": "与",
     "privacyPolicyTitle": "《隐私政策》",
-    "nicknameLengthHint": "2-20 个字符",
+    "nicknameLengthHint": "最多 3 个汉字或 6 个字母/数字",
     "cumulativeIncome": "累计收入(元):",
     "withdrawableAmount": "可提现金额:",
     "pleaseReadAndAgree": "请阅读并同意以下内容后继续使用",

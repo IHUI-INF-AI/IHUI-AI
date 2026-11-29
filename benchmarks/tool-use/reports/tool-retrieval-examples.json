@@ -11,13 +11,13 @@
     "todo_read",
     "list_publish_tasks",
     "generate_report",
-    "create_artifact"
+    "ai_reimbursement"
   ],
   "heldout": {
     "cases": 62,
-    "top1": 0.8548,
+    "top1": 0.871,
     "top5": 1.0,
-    "mrr": 0.908,
+    "mrr": 0.916,
     "baseline": {
       "top1": 0.8065,
       "top5": 0.9677,
@@ -46,6 +46,14 @@
         "before": "list_publish_tasks",
         "before_rank1_correct": false,
         "after": "todo_read",
+        "after_rank1_correct": true
+      },
+      {
+        "id": "held-fin-001",
+        "query": "把这笔餐饮发票记到公司账上",
+        "before": "ai_bookkeeping",
+        "before_rank1_correct": false,
+        "after": "ai_reimbursement",
         "after_rank1_correct": true
       }
     ],
