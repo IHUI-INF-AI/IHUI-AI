@@ -62,10 +62,10 @@
 // 仅 A∧B 而 C/D/E/F 皆不成立(`JSON.stringify(errData)` / `(genData)` / `(data)`)→ **不拦**,
 // 只进「低置信候选」清单供人审(打印但不计入失败)。现 30 处:8 处为本进程自造的常量错误对象
 // (不含任何上游数据),其余为厂商**推理/生成端点**错误体透传 —— 已逐个回溯其 fetch 端点确认非令牌端点,
-// 含经 `callVendor` / `cozeRequest` / `callLuyala` 转发的动态 URL 情形(其全部调用点 path 均为推理接口);
+// 含经 `callVendor` / `agentRequest` / `callLuyala` 转发的动态 URL 情形(其全部调用点 path 均为推理接口);
 // throw 形态新增的 4 处也已逐个看明:STS 为真缺陷(已由 F 拦下并修),
 // cli installer(本地插件 source 描述符)、cli browser(CDP exceptionDetails)、
-// api-client coze(上游文本进 error 的**字段**而非 message,且为浏览器侧库)三处不含凭据。
+// api-client agent(上游文本进 error 的**字段**而非 message,且为浏览器侧库)三处不含凭据。
 // 这类透传属中低危(泄露的是上游错误描述),故本门不对其恒红。
 //
 // 用法:node scripts/check-credential-leak-in-message.mjs

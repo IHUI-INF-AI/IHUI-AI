@@ -18,7 +18,7 @@ vi.mock('../src/config/index.js', () => ({
     JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long!!!',
     JWT_EXPIRES_IN: '7d',
     AI_SERVICE_URL: 'http://localhost:8803',
-    COZE_API_KEY: '',
+    AGENT_API_KEY: '',
   },
 }))
 
@@ -75,11 +75,11 @@ describe('chat routes', () => {
   })
 })
 
-describe('coze/stream 越权校验', () => {
+describe('agent/stream 越权校验', () => {
   const server = Fastify({ logger: false })
 
   beforeAll(async () => {
-    delete process.env.COZE_API_KEY
+    delete process.env.AGENT_API_KEY
     await server.register(chatRoutes, { prefix: '/api/chat' })
     await server.ready()
   })
@@ -88,10 +88,10 @@ describe('coze/stream 越权校验', () => {
     await server.close()
   })
 
-  it('未登录调?/coze/stream 返回 401', async () => {
+  it('未登录调?/agent/stream 返回 401', async () => {
     const res = await server.inject({
       method: 'POST',
-      url: '/api/chat/coze/stream',
+      url: '/api/chat/agent/stream',
       body: { botId: 'bot-1', userId: 'user-a', query: 'hi' },
     })
     expect(res.statusCode).toBe(401)
@@ -103,20 +103,20 @@ describe('coze/stream 越权校验', () => {
     })
     const res = await server.inject({
       method: 'POST',
-      url: '/api/chat/coze/stream',
+      url: '/api/chat/agent/stream',
       body: { botId: 'bot-1', userId: 'user-b', query: 'hi' },
     })
     expect(res.statusCode).toBe(403)
     expect(res.json().message).toContain('无权操作')
   })
 
-  it('登录用户 A ?targetUserId=user-a 时通过越权校验,?COZE_API_KEY 未配置返?503', async () => {
+  it('登录用户 A ?targetUserId=user-a 时通过越权校验,?AGENT_API_KEY 未配置返?503', async () => {
     mockAuthenticate.mockImplementationOnce(async (request: any) => {
       request.userId = 'user-a'
     })
     const res = await server.inject({
       method: 'POST',
-      url: '/api/chat/coze/stream',
+      url: '/api/chat/agent/stream',
       body: { botId: 'bot-1', userId: 'user-a', query: 'hi' },
     })
     expect(res.statusCode).toBe(503)

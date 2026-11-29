@@ -81,7 +81,7 @@ IHUI-AI is an open-source, 8-end (Web / API / AI Service / CLI / Desktop / Brows
 
 ### Comparison
 
-| | Dify | Coze | FastGPT | **IHUI-AI** |
+| | Dify | Agent | FastGPT | **IHUI-AI** |
 | --- | --- | --- | --- | --- |
 | 8 ends | ❌ | ❌ | ❌ | ✅ |
 | 176 models | 50+ | limited | 30+ | **176** |
@@ -129,7 +129,7 @@ IHUI-AI 是 8 端全栈 AI 操作系统(Web / API / AI Service / CLI / Desktop /
 
 ### 对标
 
-ChatGPT Team / Dify / Coze / FastGPT / n8n 的开源替代方案,价格仅 ChatGPT 的 30%。
+ChatGPT Team / Dify / Agent / FastGPT / n8n 的开源替代方案,价格仅 ChatGPT 的 30%。
 ```
 
 ---
@@ -202,7 +202,7 @@ ChatGPT Team / Dify / Coze / FastGPT / n8n 的开源替代方案,价格仅 ChatG
 
 | 平台 | 类型 | 提交方式 |
 | --- | --- | --- |
-| [AlternativeTo](https://alternativeto.net) | 软件替代 | 添加 IHUI-AI 作为 ChatGPT/Dify/Coze 的替代 |
+| [AlternativeTo](https://alternativeto.net) | 软件替代 | 添加 IHUI-AI 作为 ChatGPT/Dify/Agent 的替代 |
 | [Product Hunt](https://producthunt.com) | 产品发布 | 准备 Launch Day |
 | [SaaSHub](https://saashub.com) | SaaS 目录 | 添加 IHUI-AI |
 | [Open Source Builders](https://github.com/osbuilders) | 开源生态 | 提交项目 |
@@ -212,6 +212,6 @@ ChatGPT Team / Dify / Coze / FastGPT / n8n 的开源替代方案,价格仅 ChatG
 ### 提交到 AlternativeTo 的文案
 
 ```
-IHUI-AI is an open-source, self-hosted alternative to ChatGPT Team, Dify, and Coze. It provides 8-end coverage (Web, API, CLI, Desktop, Extension, Mobile, Miniapp), 176 LLM model support, LangGraph + MCP + A2A agent orchestration, RAG knowledge base, and an agent marketplace. Apache 2.0 licensed, commercial-ready.
+IHUI-AI is an open-source, self-hosted alternative to ChatGPT Team, Dify, and Agent. It provides 8-end coverage (Web, API, CLI, Desktop, Extension, Mobile, Miniapp), 176 LLM model support, LangGraph + MCP + A2A agent orchestration, RAG knowledge base, and an agent marketplace. Apache 2.0 licensed, commercial-ready.
 ```
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

@@ -45,7 +45,7 @@
 - `ANTHROPIC_API_KEY` — Anthropic API Key
 - `DEEPSEEK_API_KEY` — DeepSeek API Key
 - `QWEN_API_KEY` — 通义千问 API Key
-- `COZE_API_KEY` — Coze API Key
+- `AGENT_API_KEY` — Agent API Key
 
 ### 消息推送
 

@@ -14,7 +14,7 @@
 //
 // **取材扩展已被实测否证,所以本票不扩面**:把这类字面量抽进调用集会让死调用 0→4,
 // 而那 4 条**全是误报**(误报率 100%):WS 四条归一后是"谁都没发过的路径"
-// (buildWsUrl 不过 normalizeUrl,后端亦用裸 /cozeZhsApi 注册),另两条真错但归因不同。
+// (buildWsUrl 不过 normalizeUrl,后端亦用裸 /agentZhsApi 注册),另两条真错但归因不同。
 // 误报率 100% ⇒ 不扩面(守门 skill §3b:形态可疑 ≠ 形态异常,先找反例)。
 //
 // 覆盖面(每条都盯住一种"修过头/修漏/静默失效"的方向):
@@ -75,8 +75,8 @@ function seedAliasSource(dir) {
       '  const normalized = (() => {',
       "    if (url.startsWith('/api/') || url.startsWith('/uploads/') || url.startsWith('/ws/'))",
       '      return url',
-      "    if (url.startsWith('/cozeZhsApi')) {",
-      "      return url.replace(/^\\/cozeZhsApi/, '/api')",
+      "    if (url.startsWith('/agentZhsApi')) {",
+      "      return url.replace(/^\\/agentZhsApi/, '/api')",
       '    }',
       '    return url',
       '  })()',
@@ -115,9 +115,9 @@ function aliasEntries(out) {
 
 // ─── T1 三型各自归类,且逐条都被点名 ───
 // 复刻本仓 HEAD 面三处真实现场(形态照抄,路径改成夹具值):
-//   ① apps/web/src/config/backend-paths.ts:10  `const COZE = '/cozeZhsApi'`  ⇒ 前缀常量声明
-//   ② apps/web/src/hooks/use-ai-websocket.ts:15 `qwen: '/cozeZhsApi/ws/…'`   ⇒ 片段/表项(无传输口)
-//   ③ packages/api-client/src/endpoints/agent.ts:97 `fetchApi('/cozeZhsApi/cache/…')` ⇒ 真调用点
+//   ① apps/web/src/config/backend-paths.ts:10  `const AGENT = '/agentZhsApi'`  ⇒ 前缀常量声明
+//   ② apps/web/src/hooks/use-ai-websocket.ts:15 `qwen: '/agentZhsApi/ws/…'`   ⇒ 片段/表项(无传输口)
+//   ③ packages/api-client/src/endpoints/agent.ts:97 `fetchApi('/agentZhsApi/cache/…')` ⇒ 真调用点
 // 后端注册 `/api/ws/qwen/stream` 与 `/api/cache/…` 各一条,好让 T3 能区分在册/不在册。
 test('T1 三型各自归类(前缀常量声明/路径片段/真调用点)且逐条被点名', () => {
   const dir = root()
@@ -129,7 +129,7 @@ test('T1 三型各自归类(前缀常量声明/路径片段/真调用点)且逐�
     put(
       dir,
       'apps/web/src/config/paths.ts',
-      ["const COZE = '/cozeZhsApi'", "export const P = { login: `${COZE}/login` }", ''].join('\n'),
+      ["const AGENT = '/agentZhsApi'", "export const P = { login: `${AGENT}/login` }", ''].join('\n'),
     )
     // ② 路径片段/表项:是条路径但**本行没有传输口** ⇒ 片段,真调用在别处
     put(
@@ -137,7 +137,7 @@ test('T1 三型各自归类(前缀常量声明/路径片段/真调用点)且逐�
       'apps/web/src/hooks/ws.ts',
       [
         'export const PROVIDER_PATHS = {',
-        "  qwen: '/cozeZhsApi/ws/qwen/stream',",
+        "  qwen: '/agentZhsApi/ws/qwen/stream',",
         '}',
         "export function pick(p: string) { return p }",
         '',
@@ -150,7 +150,7 @@ test('T1 三型各自归类(前缀常量声明/路径片段/真调用点)且逐�
       [
         "import { fetchApi } from '@ihui/api-client'",
         'export async function getDict() {',
-        "  return fetchApi<unknown>('/cozeZhsApi/cache/dict')",
+        "  return fetchApi<unknown>('/agentZhsApi/cache/dict')",
         '}',
         '',
       ].join('\n'),
@@ -205,7 +205,7 @@ test('T2 防过度收紧:普通 /api/ 调用不得被吸进改写前缀这一桶
         "  return fetchApi('/api/agents/list')",
         '}',
         'export function aliased() {',
-        "  return fetchApi('/cozeZhsApi/agents/list')",
+        "  return fetchApi('/agentZhsApi/agents/list')",
         '}',
         '',
       ].join('\n'),
@@ -255,10 +255,10 @@ test('T3 可判型逐条算出归一后路径的在册与否(在册/不在册两
       [
         "import { fetchApi } from '@ihui/api-client'",
         'export async function hit() {',
-        "  return fetchApi<unknown>('/cozeZhsApi/agents/list', { method: 'POST' })",
+        "  return fetchApi<unknown>('/agentZhsApi/agents/list', { method: 'POST' })",
         '}',
         'export async function miss() {',
-        "  return fetchApi<unknown>('/cozeZhsApi/cache/dict')",
+        "  return fetchApi<unknown>('/agentZhsApi/cache/dict')",
         '}',
         '',
       ].join('\n'),
@@ -356,7 +356,7 @@ test('T5 死调用读数不变、退出码 0(本票不新增任何判红路径)'
       [
         "import { fetchApi } from '@ihui/api-client'",
         'export async function gone() {',
-        "  return fetchApi<unknown>('/cozeZhsApi/definitely/missing')",
+        "  return fetchApi<unknown>('/agentZhsApi/definitely/missing')",
         '}',
         '',
       ].join('\n'),

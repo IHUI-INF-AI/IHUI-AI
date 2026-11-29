@@ -533,7 +533,7 @@ export * from './endpoints/publish.js'
 // 账号保活中心(2026-10-26):三条保活线的统一状态面,账号页只读本组。
 export * from './endpoints/keepalive.js'
 
-// Coze 平台 API 端点(2026-07-27 立,PAT 直连 Coze 官方 API,跨端共享)
+// Agent 平台 API 端点(2026-07-27 立,PAT 直连 Agent 官方 API,跨端共享)
 export * from './endpoints/agent-platform.js'
 
 // IM 渠道管理 API 端点(2026-07-31 立,P0 admin/im-channels 16 平台管理配套)

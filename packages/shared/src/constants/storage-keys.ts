@@ -48,7 +48,7 @@ export const VIP_PAID_STATUS_KEY = 'ihui-paid-status' as const
 export const INVITE_CODE_STORAGE_KEY = 'ihui-invite-code' as const
 export const SSO_CODE_STORAGE_KEY = 'ihui-sso-code' as const
 export const SSO_USER_STORAGE_KEY = 'ihui-sso-user' as const
-export const COZE_CONFIG_STORAGE_KEY = 'coze-config-v1' as const
+export const AGENT_CONFIG_STORAGE_KEY = 'agent-config-v1' as const
 
 // extension 专用 storage key / alarm name(从 apps/extension/lib/config.ts 下沉)
 export const EXPIRES_IN_STORAGE_KEY = 'ihui_token_expires_in' as const

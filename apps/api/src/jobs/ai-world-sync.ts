@@ -232,7 +232,7 @@ const AI_ONLY_RSS_SOURCES = new Set([
 ])
 
 const AI_RELEVANCE_RE =
-  /(?:\bAI\b|AIGC|LLM|大模型|人工智能|生成式|智能体|机器学习|深度学习|多模态|具身智能|算力|提示工程|微调|模型训练|推理模型|OpenAI|Anthropic|Claude|ChatGPT|GPT-\d|Gemini|DeepSeek|Kimi|Qwen|通义|文心|豆包|混元|智谱|Moonshot|Mistral|Llama|Hugging\s*Face|英伟达|NVIDIA|GPU|AGI|RAG|MCP|Agentic)/i
+  /(?:\bAI\b|\bAIGC\b|\bLLMs?\b|大模型|人工智能|生成式|智能体|机器学习|深度学习|多模态|具身智能|算力|提示工程|微调|模型训练|推理模型|OpenAI|Anthropic|Claude|ChatGPT|GPT-\d|Gemini|DeepSeek|Kimi|Qwen|通义|文心|豆包|混元|智谱|Moonshot|Mistral|Llama|Hugging\s*Face|英伟达|NVIDIA|\bGPUs?\b|\bAGI\b|\bRAGs?\b|\bMCP\b|Agentic)/i
 
 function isAiRelated(text: string): boolean {
   return AI_RELEVANCE_RE.test(text)
@@ -444,7 +444,8 @@ async function fetchRssFeed(feed: {
     categorySlug: feed.categorySlug,
   }))
   if (!AI_ONLY_RSS_SOURCES.has(feed.source)) return items
-  return items.filter((item) => isAiRelated(`${item.title} ${item.summary ?? ''}`))
+  // 综合源只看标题:LLM 改写后的摘要常把任何科技新闻都往 AI 上靠,用摘要判断会漏放。
+  return items.filter((item) => isAiRelated(item.title))
 }
 
 /** 抓 arXiv 论文(多分类合并) */
@@ -578,6 +579,13 @@ async function fetchGithubTrending(): Promise<FetchedItem[]> {
 const BROWSER_FALLBACK_HOST_RE =
   /(?:^|\.)(?:openai\.com|claude\.ai|midjourney\.com|leonardo\.ai|ideogram\.ai|sora\.com|perplexity\.ai|theinformation\.com|01\.ai|codeium\.com|console\.mistral\.ai)$/i
 
+/** 应用/工具在目录中的固定位次:应用集首页按它排序,避免平台类应用把旗舰应用挤下去 */
+function catalogOrderOf(entry: AiWorldCatalogEntry, kind: ItemKind): number | undefined {
+  const list = kind === 'app' ? AI_APPS : kind === 'tool' ? AI_TOOLS : []
+  const index = list.findIndex((item) => item.source === entry.source)
+  return index >= 0 ? index + 1 : undefined
+}
+
 /** 解析官网 HTML 元数据(title + meta description + og:image),fetchSiteMeta 与浏览器兜底共用 */
 function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
   const $ = cheerio.load(html)
@@ -601,6 +609,7 @@ function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemK
       siteTitle: title,
       logo: entry.logo,
       pinned: entry.pinned ? 1 : 0,
+      catalogOrder: catalogOrderOf(entry, kind),
     },
     categorySlug: entry.category,
   }
@@ -665,6 +674,7 @@ function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): Fetche
       logo: entry.logo,
       pinned: entry.pinned ? 1 : 0,
       catalogFallback: true,
+      catalogOrder: catalogOrderOf(entry, kind),
     },
     categorySlug: entry.category,
   }
@@ -924,7 +934,7 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   // 2026-09-04 优化:仅新条目或无摘要的旧条目才调 LLM 改写;已有摘要的旧条目复用原摘要。
   // 否则每轮对全部已入库条目重复调用 LLM(条目串行处理,~25s/条),一轮 cron 会拖到数小时。
   const [summary, categoryId] = await Promise.all([
-    existing.length > 0 && existing[0]!.summary
+    existing.length > 0 && existing[0]!.summary && item.kind !== 'app' && item.kind !== 'tool'
       ? Promise.resolve(existing[0]!.summary)
       : rewriteSummaryWithLLM(item),
     item.categorySlug ? getCategoryIdBySlug(item.categorySlug) : Promise.resolve(null),
@@ -1230,7 +1240,7 @@ export async function pruneAiWorldStaleData(): Promise<{
     )
 
   const offTopicIds = newsRows
-    .filter((row) => !isAiRelated(`${row.title} ${row.summary ?? ''}`))
+    .filter((row) => !isAiRelated(row.title))
     .map((row) => row.id)
 
   if (offTopicIds.length > 0) {

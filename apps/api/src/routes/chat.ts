@@ -25,7 +25,7 @@ import { authenticate } from '../plugins/auth.js'
 import { db } from '../db/index.js'
 import { dedupeIds, batchWriteOutcome } from '../utils/batch-outcome.js'
 // 批量操作的"哪些 id 根本没被写"对账需要直接按 (userId, ids) 查一次归属(见 POST /conversations/batch)
-import { chatConversations, cozeChatHistory } from '@ihui/database'
+import { chatConversations, agentChatHistory } from '@ihui/database'
 import {
   createConversationGroup,
   deleteConversationGroup,
@@ -159,11 +159,11 @@ function truncateUpstreamLogBody(text: string): string {
 }
 
 // =============================================================================
-// Coze conversation_id 自动管理（迁移自 coze_zhs_py/api/chat.py）
+// Agent conversation_id 自动管理（迁移自 agent_zhs_py/api/chat.py）
 // =============================================================================
 
-// 2026-11-28 完全弃用 Coze 后，/coze/stream 的本地会话历史（进程内，按 user+bot 分槽）。
-const cozeHttpHistories = new Map<string, Array<{ role: 'user' | 'assistant'; content: string }>>()
+// 2026-11-28 完全弃用 Agent 后，/agent/stream 的本地会话历史（进程内，按 user+bot 分槽）。
+const agentHttpHistories = new Map<string, Array<{ role: 'user' | 'assistant'; content: string }>>()
 
 const agentStreamSchema = z.object({
   botId: z.string().min(1),
@@ -2468,7 +2468,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // POST /agent/stream — 智能体流式聊天 + conversation_id 自动管理
-  // 迁移自 coze_zhs_py/api/chat.py stream_generator
+  // 迁移自 agent_zhs_py/api/chat.py stream_generator
   server.post('/agent/stream', async (request, reply) => {
     await requireAuth(request, reply)
     if (!request.userId) return
@@ -2479,12 +2479,12 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     }
     const { botId, userId: targetUserId, query, conversationId } = parsed.data
 
-    // 安全校验:客户端可控的 targetUserId 必须与登录用户一致,防止越权访问他人 Coze 会话
+    // 安全校验:客户端可控的 targetUserId 必须与登录用户一致,防止越权访问他人 Agent 会话
     if (targetUserId !== request.userId)
       return reply.status(403).send(error(403, '无权操作其他用户的会话'))
 
-    // 2026-11-28 完全弃用 Coze：本历史代理端点改为本地 LLM 执行（SSE 帧与 /ws/agent/chat 同构），
-    // 不再要求 COZE_API_KEY、不再访问 api.coze.cn；botId 既可传 Coze bot_id，也可传本地 agentId。
+    // 2026-11-28 完全弃用 Agent：本历史代理端点改为本地 LLM 执行（SSE 帧与 /ws/agent/chat 同构），
+    // 不再要求 AGENT_API_KEY、不再访问 api.agent.cn；botId 既可传 Agent bot_id，也可传本地 agentId。
     const agent = (await findAgentByBotId(botId)) ?? (await findAgentByAgentId(botId))
     if (!agent) return reply.status(404).send(error(404, '智能体不存在或未上线'))
 
@@ -2499,7 +2499,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     // 改为只认客户端传入的 conversation_id，缺省即新开本地会话。
     const localConvId = conversationId || `local_${randomUUID()}`
     const histKey = `${targetUserId}:${botId}`
-    const hist = cozeHttpHistories.get(histKey) ?? []
+    const hist = agentHttpHistories.get(histKey) ?? []
     const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = []
     if (systemPrompt) messages.push({ role: 'system', content: systemPrompt })
     for (const h of hist.slice(-12)) messages.push(h)
@@ -2521,7 +2521,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     const timeoutGuard = setTimeout(() => controller.abort(), 5 * 60 * 1000)
 
     // 本地计费与 /ws/agent/chat 同口径：预扣 → 结算，失败释放
-    const billingReference = `chat-coze:${targetUserId}:${randomUUID()}`
+    const billingReference = `chat-agent:${targetUserId}:${randomUUID()}`
     const billing = await reserveLlmPoints({
       userId: targetUserId,
       modelId: localModel,
@@ -2613,10 +2613,10 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
       // 会话 id 随本轮 SSE 帧回传，前端下次原样带回即可
       hist.push({ role: 'user', content: query })
       if (fullAnswer) hist.push({ role: 'assistant', content: fullAnswer })
-      cozeHttpHistories.set(histKey, hist.slice(-24))
+      agentHttpHistories.set(histKey, hist.slice(-24))
       // 与 /ws/agent/chat 同表落库，失败忽略
       try {
-        await db.insert(cozeChatHistory).values([
+        await db.insert(agentChatHistory).values([
           { botId, conversationId: localConvId, role: 'user', content: query },
           { botId, conversationId: localConvId, role: 'assistant', content: fullAnswer || '(empty)' },
         ])
@@ -2630,7 +2630,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
           Number(usage?.prompt_tokens ?? 0) || Math.max(1, estimateTokens(messages.map((m) => m.content).join('\n'))),
         completionTokens: Number(usage?.completion_tokens ?? 0) || Math.max(1, estimateTokens(fullAnswer)),
         source: 'llm_chat',
-        description: `HTTP coze-local ${localModel}`,
+        description: `HTTP agent-local ${localModel}`,
         referenceId: billingReference,
         holdReferenceId: billingReference,
       }).catch(() => undefined)
@@ -2647,7 +2647,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
       if (!(e instanceof Error && e.name === 'AbortError')) {
         // 2026-10-31 安全强化第 13 批:错误帧固定文案 —— fetch/上游错误原文可能带
         // 内网主机与上游响应片段,响应面不回传,细节进日志
-        request.log.error({ err: e }, '[coze-local] 流式执行失败')
+        request.log.error({ err: e }, '[agent-local] 流式执行失败')
         reply.raw.write(`data: ${JSON.stringify({ error: '流式生成失败,请稍后重试' })}\n\n`)
       }
     } finally {

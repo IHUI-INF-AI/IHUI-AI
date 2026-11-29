@@ -225,7 +225,7 @@ export async function ensurePointsBalance(
 /**
  * 调用后按实际 token 数扣 AI 积分;无 usage 时用请求/响应字符数估算兜底,
  * 绝不因为网关少回一个字段就整笔免单。
- * 统一走 ai-points-billing,与 Crew / 回调 / 股票 / 生涯 / Coze 同一份公式。
+ * 统一走 ai-points-billing,与 Crew / 回调 / 股票 / 生涯 / Agent 同一份公式。
  */
 export async function chargePointsForCall(
   request: FastifyRequest,

@@ -12,7 +12,7 @@
  * - 空值/非字符串 → fallback(本地占位图)
  * - http(s):// 开头 → 原样透传
  * - 本端静态前缀(/pkg-ai/ /static/ /images/ /assets/) → 原样透传,不拼站点底座
- * - 其余相对路径(如 /agents/coze/<bot>.webp) → 交 `resolveAsset` 补全;补全落空 → fallback
+ * - 其余相对路径(如 /agents/agent/<bot>.webp) → 交 `resolveAsset` 补全;补全落空 → fallback
  *
  * 站点底座拼装不在本文件:端侧 `resolveWebAssetUrl` 复用 shared `joinUrl`,避免第二套 base。
  */
@@ -31,7 +31,7 @@ export interface AvatarResolveOptions {
  * 头像 URL 三态判定。
  *
  * @example
- * resolveAvatarUrlCore('/agents/coze/x.webp', { fallback: '/pkg-ai/assets/default-agent.png', resolveAsset: (p) => `https://aizhs.top${p}` })
+ * resolveAvatarUrlCore('/agents/agent/x.webp', { fallback: '/pkg-ai/assets/default-agent.png', resolveAsset: (p) => `https://aizhs.top${p}` })
  */
 export function resolveAvatarUrlCore(avatar: unknown, opts: AvatarResolveOptions): string {
   const { fallback, resolveAsset } = opts

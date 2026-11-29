@@ -2190,7 +2190,7 @@ export const getMyCreation = (params: ApiParams) => get('/ai/my-creation', param
 /** 获取 AI 团队智能体类型 */
 export const getAgentType = () => get('/agents/types')
 /** 获取模型列表（统一接口） */
-export const getCozeApiList = () => fetchModelsShared()
+export const getAgentApiList = () => fetchModelsShared()
 
 /* ============ 音频 / Sora ============ */
 /** Sora 请求结束 */

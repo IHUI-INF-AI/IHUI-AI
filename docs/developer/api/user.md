@@ -6,7 +6,7 @@
 
 # 用户、工作区、工作流、统计 API
 
-> 权限点:`user:read`、`workspace:read`、`workflows:read`、`workflows:write`、`stats:read`。本模块覆盖 9 个端点,包括当前用户信息、项目文件、工作流执行(Coze/n8n)、用量统计。
+> 权限点:`user:read`、`workspace:read`、`workflows:read`、`workflows:write`、`stats:read`。本模块覆盖 9 个端点,包括当前用户信息、项目文件、工作流执行(Agent/n8n)、用量统计。
 
 ## GET /v1/me
 
@@ -199,9 +199,9 @@ const result = await client.user.runWorkflow({
 })
 ```
 
-## POST /v1/workflows/coze/run
+## POST /v1/workflows/agent/run
 
-运行 Coze 工作流。
+运行 Agent 工作流。
 
 **权限点**:`workflows:write`
 
@@ -209,7 +209,7 @@ const result = await client.user.runWorkflow({
 
 ```json
 {
-  "workflowId": "coze-wf-1",
+  "workflowId": "agent-wf-1",
   "parameters": {
     "input": "待处理文本",
     "mode": "summary"
@@ -219,18 +219,18 @@ const result = await client.user.runWorkflow({
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| workflowId | string | 是 | Coze 工作流 ID |
-| parameters | object | 是 | 工作流参数,结构由 Coze 工作流定义 |
+| workflowId | string | 是 | Agent 工作流 ID |
+| parameters | object | 是 | 工作流参数,结构由 Agent 工作流定义 |
 
 ### 响应(200)
 
-返回 Coze 工作流执行结果(结构由 Coze 决定)。
+返回 Agent 工作流执行结果(结构由 Agent 决定)。
 
 ### 代码示例
 
 ```typescript
-const result = await client.user.runCozeWorkflow({
-  workflowId: 'coze-wf-1',
+const result = await client.user.runAgentWorkflow({
+  workflowId: 'agent-wf-1',
   parameters: { input: '待处理文本', mode: 'summary' },
 })
 ```
@@ -354,7 +354,7 @@ console.log('OpenAI 花费:$', vendorUsage.cost)
 | 403 | 缺少 `user:read` / `workspace:read` / `workflows:read` / `workflows:write` / `stats:read` 权限 |
 | 404 | 项目/工作流不存在 |
 | 429 | 配额超限 |
-| 502 | 上游 Coze/n8n 服务错误 |
+| 502 | 上游 Agent/n8n 服务错误 |
 
 ---
 

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * F-270:Coze access_token 曾是全局单槽缓存 —— 先取 A 的 token,再取 B 时直接命中返回 A 的,
+ * F-270:Agent access_token 曾是全局单槽缓存 —— 先取 A 的 token,再取 B 时直接命中返回 A 的,
  * 越权/身份错配而响应完全同形。缓存必须按 clientId|userUuid|scope 分槽。
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
@@ -37,7 +37,7 @@ const fetchMock = vi.hoisted(() =>
 
 vi.stubGlobal('fetch', fetchMock)
 
-import { clearTokenCache, getCozeAccessToken } from '../src/services/agent-auth-utils.js'
+import { clearTokenCache, getAgentAccessToken } from '../src/services/agent-auth-utils.js'
 
 /** jose v6 会真实解析 PEM，测试必须给合法 RSA 私钥而不是任意字符串。 */
 const TEST_PRIVATE_KEY = generateKeyPairSync('rsa', {
@@ -49,16 +49,16 @@ const TEST_PRIVATE_KEY = generateKeyPairSync('rsa', {
 beforeEach(() => {
   clearTokenCache()
   fetchMock.mockClear()
-  process.env.COZE_OAUTH_APP_ID = 'app-1'
-  process.env.COZE_PUBLIC_KEY_ID = 'kid-1'
-  process.env.COZE_PRIVATE_KEY = TEST_PRIVATE_KEY
-  delete process.env.COZE_PRIVATE_KEY_PATH
+  process.env.AGENT_OAUTH_APP_ID = 'app-1'
+  process.env.AGENT_PUBLIC_KEY_ID = 'kid-1'
+  process.env.AGENT_PRIVATE_KEY = TEST_PRIVATE_KEY
+  delete process.env.AGENT_PRIVATE_KEY_PATH
 })
 
-describe('F-270 Coze token 缓存按主体分槽', () => {
+describe('F-270 Agent token 缓存按主体分槽', () => {
   it('不同 userUuid 各拿各的 token,不会复用对方的', async () => {
-    const tokenA = await getCozeAccessToken({ userUuid: 'user-a' })
-    const tokenB = await getCozeAccessToken({ userUuid: 'user-b' })
+    const tokenA = await getAgentAccessToken({ userUuid: 'user-a' })
+    const tokenB = await getAgentAccessToken({ userUuid: 'user-b' })
 
     expect(tokenA).toBe('token-user-a')
     expect(tokenB).toBe('token-user-b')
@@ -66,29 +66,29 @@ describe('F-270 Coze token 缓存按主体分槽', () => {
   })
 
   it('同一 userUuid 第二次命中缓存,不再请求上游', async () => {
-    await getCozeAccessToken({ userUuid: 'user-a' })
-    const again = await getCozeAccessToken({ userUuid: 'user-a' })
+    await getAgentAccessToken({ userUuid: 'user-a' })
+    const again = await getAgentAccessToken({ userUuid: 'user-a' })
     expect(again).toBe('token-user-a')
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('应用级(Null userUuid)与用户级是不同槽位', async () => {
-    const app = await getCozeAccessToken()
-    const user = await getCozeAccessToken({ userUuid: 'user-a' })
+    const app = await getAgentAccessToken()
+    const user = await getAgentAccessToken({ userUuid: 'user-a' })
     expect(app).toBe('token-app')
     expect(user).toBe('token-user-a')
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('scope 不同不得命中同一槽位', async () => {
-    await getCozeAccessToken({ userUuid: 'user-a', scope: 'read' })
-    await getCozeAccessToken({ userUuid: 'user-a', scope: 'write' })
+    await getAgentAccessToken({ userUuid: 'user-a', scope: 'read' })
+    await getAgentAccessToken({ userUuid: 'user-a', scope: 'write' })
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('forceRefresh 绕过缓存', async () => {
-    await getCozeAccessToken({ userUuid: 'user-a' })
-    await getCozeAccessToken({ userUuid: 'user-a', forceRefresh: true })
+    await getAgentAccessToken({ userUuid: 'user-a' })
+    await getAgentAccessToken({ userUuid: 'user-a', forceRefresh: true })
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
@@ -102,10 +102,10 @@ describe('F-270 Coze token 缓存按主体分槽', () => {
         expires_in: Math.floor(Date.now() / 1000) + 3600,
       }),
     }))
-    const first = await getCozeAccessToken({ userUuid: 'user-a' })
+    const first = await getAgentAccessToken({ userUuid: 'user-a' })
     expect(first).toBe('token-epoch')
     vi.advanceTimersByTime(3600 * 1000)
-    const second = await getCozeAccessToken({ userUuid: 'user-a' })
+    const second = await getAgentAccessToken({ userUuid: 'user-a' })
     expect(second).toBe('token-epoch')
     expect(fetchMock).toHaveBeenCalledTimes(2)
     vi.useRealTimers()

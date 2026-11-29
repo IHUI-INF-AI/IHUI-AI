@@ -191,6 +191,7 @@ import {
   recordAuth2faUsed,
 } from '../plugins/business-metrics.js'
 import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js'
+import { UPSTREAM_API_BASE } from '../lib/upstream-config.js'
 
 /**
  * 登录链路按请求所属租户取平台应用凭据（2026-11-23）。
@@ -2352,7 +2353,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 注：实名认证端点已迁移到独立路由文件 auth-identity.ts（M-67）
 
   // ============================================================================
-  // OAuth 核心端点（迁移自 coze_zhs_py oauth_auth.py，共 20 端点）
+  // OAuth 核心端点（迁移自 agent_zhs_py oauth_auth.py，共 20 端点）
   // 已有: GET /auth/oauth/authorize（授权页面）、POST /auth/oauth/token（令牌交换）
   // 以下补齐缺失的 18 个端点
   // ============================================================================
@@ -2743,7 +2744,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 为什么不是"补验签"：验签需要先有公钥注册通道（DCR 时上传 JWKS + 轮转 + 撤销），
   // 那是新功能而非修 bug；在没有可信公钥来源时任何"看起来在验签"的实现都只是
   // 把同一把钥匙换到另一处。仓库内也无任何消费者（唯一 jwt-bearer 引用在
-  // services/agent-auth-utils.ts，那是**出站**调 Coze，方向相反）。
+  // services/agent-auth-utils.ts，那是**出站**调 Agent，方向相反）。
   //
   // 保留路由形状（而非删掉）是为了给旧调用方一个可诊断的 501 而不是 404 迷雾；
   // 审计日志照记，用于取证谁还在试。恢复条件：oauth_apps 增加 jwks/public_key 列
@@ -3003,18 +3004,18 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  // ========== 历史补齐:Coze PAT（个人访问令牌）端点 ==========
-  // 迁移自 coze_zhs_py/api/auth.py 的 /pat + /pat/async。
-  // 新架构不依赖 coze-py SDK，直接 HTTP 调用 Coze /v1/users/me。
+  // ========== 历史补齐:Agent PAT（个人访问令牌）端点 ==========
+  // 迁移自 agent_zhs_py/api/auth.py 的 /pat + /pat/async。
+  // 新架构不依赖 agent-py SDK，直接 HTTP 调用 Agent /v1/users/me。
   const patRequestSchema = z.object({
     token: z.string().min(1),
     baseUrl: z.url().optional(),
   })
 
-  const COZE_DEFAULT_BASE_URL = 'https://api.coze.cn'
+  const AGENT_DEFAULT_BASE_URL = UPSTREAM_API_BASE
 
   /**
-   * POST /auth/pat — 使用 Coze PAT 验证身份（同步）。
+   * POST /auth/pat — 使用 Agent PAT 验证身份（同步）。
    * @body { token: string, baseUrl?: string }
    * @returns { success: true, user: { name, ... } }
    */
@@ -3027,14 +3028,14 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { token, baseUrl } = parsed.data
-      const apiUrl = `${baseUrl ?? COZE_DEFAULT_BASE_URL}/v1/users/me`
+      const apiUrl = `${baseUrl ?? AGENT_DEFAULT_BASE_URL}/v1/users/me`
       try {
         const res = await fetch(apiUrl, {
           method: 'GET',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         })
         if (!res.ok) {
-          return reply.status(401).send(error(401, `Coze 认证失败: HTTP ${res.status}`))
+          return reply.status(401).send(error(401, `Agent 认证失败: HTTP ${res.status}`))
         }
         const data = (await res.json()) as {
           code?: number
@@ -3042,7 +3043,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           data?: { user_name?: string; nickname?: string; user_id?: string }
         }
         if (data.code !== 0) {
-          return reply.status(401).send(error(401, data.msg ?? 'Coze 认证失败'))
+          return reply.status(401).send(error(401, data.msg ?? 'Agent 认证失败'))
         }
         const user = data.data ?? {}
         return reply.send(
@@ -3062,7 +3063,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   )
 
   /**
-   * POST /auth/pat/async — 使用 Coze PAT 验证身份（异步,语义与 /pat 一致,保留端点兼容）。
+   * POST /auth/pat/async — 使用 Agent PAT 验证身份（异步,语义与 /pat 一致,保留端点兼容）。
    * @body { token: string, baseUrl?: string }
    */
   server.post(
@@ -3074,14 +3075,14 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { token, baseUrl } = parsed.data
-      const apiUrl = `${baseUrl ?? COZE_DEFAULT_BASE_URL}/v1/users/me`
+      const apiUrl = `${baseUrl ?? AGENT_DEFAULT_BASE_URL}/v1/users/me`
       try {
         const res = await fetch(apiUrl, {
           method: 'GET',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         })
         if (!res.ok) {
-          return reply.status(401).send(error(401, `Coze 异步认证失败: HTTP ${res.status}`))
+          return reply.status(401).send(error(401, `Agent 异步认证失败: HTTP ${res.status}`))
         }
         const data = (await res.json()) as {
           code?: number
@@ -3089,7 +3090,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           data?: { user_name?: string; nickname?: string; user_id?: string }
         }
         if (data.code !== 0) {
-          return reply.status(401).send(error(401, data.msg ?? 'Coze 异步认证失败'))
+          return reply.status(401).send(error(401, data.msg ?? 'Agent 异步认证失败'))
         }
         const user = data.data ?? {}
         return reply.send(

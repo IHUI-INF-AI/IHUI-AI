@@ -67,10 +67,10 @@ func (a *UserApi) RunWorkflow(ctx context.Context, req *model.RunWorkflowRequest
 	return out, nil
 }
 
-// RunCozeWorkflow POST /v1/workflows/coze/run(Coze 工作流)。
-func (a *UserApi) RunCozeWorkflow(ctx context.Context, req *model.RunCozeWorkflowRequest) (*model.RunCozeWorkflowResponse, error) {
-	out := &model.RunCozeWorkflowResponse{}
-	if err := a.client.Request(ctx, "POST", "/workflows/coze/run", req, out); err != nil {
+// RunAgentWorkflow POST /v1/workflows/agent/run(Agent 工作流)。
+func (a *UserApi) RunAgentWorkflow(ctx context.Context, req *model.RunAgentWorkflowRequest) (*model.RunAgentWorkflowResponse, error) {
+	out := &model.RunAgentWorkflowResponse{}
+	if err := a.client.Request(ctx, "POST", "/workflows/agent/run", req, out); err != nil {
 		return nil, err
 	}
 	return out, nil

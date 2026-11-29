@@ -535,7 +535,7 @@ function baseSymHit(expr) {
   if (ABS_THIRD_PARTY_RE.test(expr) && !BASE_SYM_RE.test(expr) && !API_PATH_RE.test(expr))
     return false
   if (BASE_SYM_RE.test(expr)) {
-    // baseUrl/baseURL 常是"任意 HTTP 客户端"的基址(discord/coze 等第三方),
+    // baseUrl/baseURL 常是"任意 HTTP 客户端"的基址(discord/agent 等第三方),
     // 只有同一表达式里还有 /api/ 路径段或自家 host 才算本仓后端 —— 宁漏第三方不误伤本仓。
     if (/baseUrl|baseURL|apiPath/i.test(expr) && !API_PATH_RE.test(expr) && !OWN_HOST_RE.test(expr))
       return false

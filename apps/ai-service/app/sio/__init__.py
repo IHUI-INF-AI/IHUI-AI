@@ -4,10 +4,10 @@
 
 """Socket.IO 兼容协议层。
 
-为旧客户端(用 Socket.IO 协议连接历史 coze_zhs_py 的)提供无缝连接入口,
+为旧客户端(用 Socket.IO 协议连接历史 agent_zhs_py 的)提供无缝连接入口,
 复用现有 LangGraph/LiteLLM 工作流实现流式 AI 对话。
 
-事件契约(与历史 coze_zhs_py 客户端保持兼容):
+事件契约(与历史 agent_zhs_py 客户端保持兼容):
 - 客户端 → 服务端: join_room / leave_room / chat_message
 - 服务端 → 客户端: chat_stream_chunk / chat_stream_done / chat_error
 - 内置: connect / disconnect(Socket.IO 自动派发)

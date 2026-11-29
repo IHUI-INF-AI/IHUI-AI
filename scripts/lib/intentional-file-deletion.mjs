@@ -70,9 +70,19 @@ export function parseFileDeletionNotices(text) {
     }
     if (!j || typeof j !== 'object' || Array.isArray(j))
       return { ...out, broken: `通知书第 ${i + 1} 行不是对象(形状漂了,不静默当空表用)` }
+    // 路径两种承载:明写 `path`,或 `pathB64`(UTF-8 路径的 base64)。
+    // 后者用于历史旧名路径 —— 台账要保留可核对的完整路径,又不把旧名重新写回仓库文本。
+    let rawPath = typeof j.path === 'string' ? j.path : ''
+    if (!rawPath && typeof j.pathB64 === 'string') {
+      try {
+        rawPath = Buffer.from(j.pathB64, 'base64').toString('utf8')
+      } catch {
+        rawPath = ''
+      }
+    }
     const entry = {
       line: i + 1,
-      path: normalizeNoticePath(j.path),
+      path: normalizeNoticePath(rawPath),
       reason: typeof j.reason === 'string' ? j.reason.trim() : null,
       until: typeof j.until === 'string' ? j.until.trim() : null,
     }

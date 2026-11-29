@@ -7,11 +7,11 @@ import { z } from 'zod'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import {
-  findCozeVariableList,
-  findCozeVariableByName,
-  createCozeVariable,
-  updateCozeVariable,
-  deleteCozeVariable,
+  findAgentVariableList,
+  findAgentVariableByName,
+  createAgentVariable,
+  updateAgentVariable,
+  deleteAgentVariable,
 } from '../db/misc-queries.js'
 
 // =============================================================================
@@ -65,7 +65,7 @@ export const agentVariablesRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const variable = await findCozeVariableByName(parsed.data.variableName, parsed.data.botId)
+    const variable = await findAgentVariableByName(parsed.data.variableName, parsed.data.botId)
     if (!variable) return reply.status(404).send(error(404, '变量不存在'))
     return reply.send(success(variable))
   })
@@ -77,7 +77,7 @@ export const agentVariablesRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const { botId, search, page, pageSize } = parsed.data
-    const result = await findCozeVariableList({ botId, search, page, pageSize })
+    const result = await findAgentVariableList({ botId, search, page, pageSize })
     return reply.send(success(result))
   })
 
@@ -88,7 +88,7 @@ export const agentVariablesRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const { id, variableName, variableValue, description, dataType } = parsed.data
-    const variable = await updateCozeVariable(id, {
+    const variable = await updateAgentVariable(id, {
       ...(variableName !== undefined ? { variableName } : {}),
       ...(variableValue !== undefined ? { variableValue } : {}),
       ...(description !== undefined ? { description } : {}),
@@ -104,7 +104,7 @@ export const agentVariablesRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const variable = await createCozeVariable(parsed.data)
+    const variable = await createAgentVariable(parsed.data)
     return reply.status(201).send(success(variable))
   })
 
@@ -114,7 +114,7 @@ export const agentVariablesRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    await deleteCozeVariable(parsed.data.id)
+    await deleteAgentVariable(parsed.data.id)
     return reply.send(success({ id: parsed.data.id }))
   })
 }

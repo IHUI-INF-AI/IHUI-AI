@@ -791,6 +791,15 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "混合检索默认关；开启需 LLM_PROVIDERS 里 nvidia 配置，query 向量在线算，失败自动回退 BM25；离线工具向量已固化到 tool_search_data",
     },
     {
+        "key": "tool_selector",
+        "env": "TOOL_SELECTOR_ENABLED",
+        "default": "off",
+        "category": "门控类",
+        "owner_module": "app.services.tool_selector",
+        "doc_ref": "app/services/tool_selector.py:39",
+        "reason_if_off": "强模型选择器默认关；开启且 Top-1/Top-2 归一化分差 ≤0.05（或 tool_search 传 select=true）时，才额外调用 NVIDIA 选择器；失败自动回退检索顺序",
+    },
+    {
         "key": "agent_supertool",
         "env": "AGENT_SUPERTOOL_ENABLED",
         "default": "on",

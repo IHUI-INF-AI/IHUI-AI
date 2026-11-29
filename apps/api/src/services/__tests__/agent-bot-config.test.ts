@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Agent } from '@ihui/database'
-import { mapCozeBotConfig, toAgentPublicCapabilities } from '../../lib/agent-bot-config.js'
+import { mapAgentBotConfig, toAgentPublicCapabilities } from '../../lib/agent-bot-config.js'
 
 const basePayload = {
   bot_id: '7535001979559919616',
@@ -88,9 +88,9 @@ const basePayload = {
   unknown_future_field: { nested: true },
 }
 
-describe('mapCozeBotConfig', () => {
+describe('mapAgentBotConfig', () => {
   it('treats rotating signed CDN URLs as the same config version', () => {
-    const first = mapCozeBotConfig(
+    const first = mapAgentBotConfig(
       {
         ...basePayload,
         icon_url:
@@ -104,7 +104,7 @@ describe('mapCozeBotConfig', () => {
       },
       'get_bot_config',
     )
-    const second = mapCozeBotConfig(
+    const second = mapAgentBotConfig(
       {
         ...basePayload,
         icon_url:
@@ -121,59 +121,59 @@ describe('mapCozeBotConfig', () => {
 
     expect(second.hash).toBe(first.hash)
     // 原始 payload 仍保留当次签名 URL，不能被哈希规范化污染。
-    expect(second.patch.cozeIconUrl).toContain('x-expires=1796415159')
+    expect(second.patch.agentIconUrl).toContain('x-expires=1796415159')
   })
 
   it('maps every BotInfo field into structured columns', () => {
-    const mapped = mapCozeBotConfig(basePayload, 'get_bot_config')
+    const mapped = mapAgentBotConfig(basePayload, 'get_bot_config')
     const p = mapped.patch
 
     expect(p.botId).toBe('7535001979559919616')
     expect(p.botName).toBe('测试 Bot')
-    expect(p.cozeDescription).toBe('真实上游描述')
-    expect(p.cozeIconUrl).toBe('https://example.com/icon.png')
-    expect(p.cozeConfigVersion).toBe('1.2.3.4')
+    expect(p.agentDescription).toBe('真实上游描述')
+    expect(p.agentIconUrl).toBe('https://example.com/icon.png')
+    expect(p.agentConfigVersion).toBe('1.2.3.4')
     expect(p.agentVersion).toBe('1.2.3.4')
     expect(p.agentPrompt).toBe('你是测试助手')
     expect(p.agentPromptMode).toBe('prefix')
     expect(p.agentPrefixPrompt).toEqual({ prefix_prompt: '固定前缀', dynamic_prompt: '动态部分' })
-    expect(p.cozePrologue).toBe('你好，我是测试助手')
+    expect(p.agentPrologue).toBe('你好，我是测试助手')
     expect(p.suggestedQuestions).toBe(JSON.stringify(['问题一', '问题二']))
     expect(p.agentTemperature).toBe('0.800')
-    expect(p.cozeTopP).toBe('0.950')
-    expect(p.cozeTopK).toBe(50)
+    expect(p.agentTopP).toBe('0.950')
+    expect(p.agentTopK).toBe(50)
     expect(p.agentMaxTokens).toBe(4096)
-    expect(p.cozeContextRound).toBe(10)
-    expect(p.cozeResponseFormat).toBe('markdown')
-    expect(p.cozePresencePenalty).toBe('0.100')
-    expect(p.cozeFrequencyPenalty).toBe('0.200')
-    expect(p.cozeModelId).toBe('m1')
-    expect(p.cozeModelName).toBe('豆包·1.5·Pro·32k')
-    expect(p.cozeModelParameters).toEqual({
+    expect(p.agentContextRound).toBe(10)
+    expect(p.agentResponseFormat).toBe('markdown')
+    expect(p.agentPresencePenalty).toBe('0.100')
+    expect(p.agentFrequencyPenalty).toBe('0.200')
+    expect(p.agentModelId).toBe('m1')
+    expect(p.agentModelName).toBe('豆包·1.5·Pro·32k')
+    expect(p.agentModelParameters).toEqual({
       thinking_type: 'enabled',
       api_mode: 'chat_api',
       cache_type: 'open',
     })
-    expect(p.cozeBotMode).toBe(1)
-    expect(p.cozeDefaultUserInputType).toBe('text')
-    expect(p.cozePlugins).toEqual(basePayload.plugin_info_list)
-    expect(p.cozeWorkflows).toEqual(basePayload.workflow_info_list)
-    expect(p.cozeKnowledge).toEqual([{ id: 'k1', name: '知识库一' }])
-    expect(p.cozeShortcutCommands).toEqual(basePayload.shortcut_commands)
-    expect(p.cozeVoices).toEqual(basePayload.voice_info_list)
-    expect(p.cozeMediaConfig).toEqual({ is_voice_call_closed: true })
-    expect(p.cozeBackgroundImage).toEqual(basePayload.background_image_info)
-    expect(p.cozeSuggestReply).toEqual(basePayload.suggest_reply_info)
-    expect(p.cozeFolderId).toBe('f1')
-    expect(p.cozeOwnerUserId).toBe('u1')
-    expect(p.cozeCreateTime).toBe(1760000000)
-    expect(p.cozeUpdateTime).toBe(1760000100)
-    expect(p.cozeVariablesRaw).toEqual(basePayload.variables)
+    expect(p.agentBotMode).toBe(1)
+    expect(p.agentDefaultUserInputType).toBe('text')
+    expect(p.agentPlugins).toEqual(basePayload.plugin_info_list)
+    expect(p.agentWorkflows).toEqual(basePayload.workflow_info_list)
+    expect(p.agentKnowledge).toEqual([{ id: 'k1', name: '知识库一' }])
+    expect(p.agentShortcutCommands).toEqual(basePayload.shortcut_commands)
+    expect(p.agentVoices).toEqual(basePayload.voice_info_list)
+    expect(p.agentMediaConfig).toEqual({ is_voice_call_closed: true })
+    expect(p.agentBackgroundImage).toEqual(basePayload.background_image_info)
+    expect(p.agentSuggestReply).toEqual(basePayload.suggest_reply_info)
+    expect(p.agentFolderId).toBe('f1')
+    expect(p.agentOwnerUserId).toBe('u1')
+    expect(p.agentCreateTime).toBe(1760000000)
+    expect(p.agentUpdateTime).toBe(1760000100)
+    expect(p.agentVariablesRaw).toEqual(basePayload.variables)
     expect(p.agentVariables).toBe(JSON.stringify(basePayload.variables))
-    expect(p.cozeConfigRaw).toEqual(basePayload)
-    expect(p.cozeConfigStatus).toBe('synced')
-    expect(p.cozeConfigSource).toBe('get_bot_config')
-    expect(p.cozeConfigError).toBeNull()
+    expect(p.agentConfigRaw).toEqual(basePayload)
+    expect(p.agentConfigStatus).toBe('synced')
+    expect(p.agentConfigSource).toBe('get_bot_config')
+    expect(p.agentConfigError).toBeNull()
     expect(p.agentModel).toBeUndefined()
     expect(p.avatar).toBeUndefined()
     expect(p.cover).toBeUndefined()
@@ -181,34 +181,34 @@ describe('mapCozeBotConfig', () => {
   })
 
   it('keeps explicit empty upstream arrays as empty, not null', () => {
-    const mapped = mapCozeBotConfig(
+    const mapped = mapAgentBotConfig(
       { bot_id: 'b', name: 'n', plugin_info_list: [], workflow_info_list: [], knowledge: {} },
       'get_bot_config',
     )
-    expect(mapped.patch.cozePlugins).toEqual([])
-    expect(mapped.patch.cozeWorkflows).toEqual([])
-    expect(mapped.patch.cozeKnowledge).toEqual([])
-    expect(mapped.patch.cozeShortcutCommands).toEqual([])
-    expect(mapped.patch.cozeVoices).toEqual([])
+    expect(mapped.patch.agentPlugins).toEqual([])
+    expect(mapped.patch.agentWorkflows).toEqual([])
+    expect(mapped.patch.agentKnowledge).toEqual([])
+    expect(mapped.patch.agentShortcutCommands).toEqual([])
+    expect(mapped.patch.agentVoices).toEqual([])
   })
 
   it('supports snake_case onboarding as well as PascalCase', () => {
-    const mapped = mapCozeBotConfig(
+    const mapped = mapAgentBotConfig(
       {
         onboarding_info: { prologue: 'snake 开场白', suggested_questions: ['A'] },
       },
       'get_bot_config',
     )
-    expect(mapped.patch.cozePrologue).toBe('snake 开场白')
+    expect(mapped.patch.agentPrologue).toBe('snake 开场白')
     expect(mapped.patch.suggestedQuestions).toBe(JSON.stringify(['A']))
   })
 
   it('produces a stable hash for object key order changes', () => {
-    const a = mapCozeBotConfig(
+    const a = mapAgentBotConfig(
       { bot_id: 'b', name: 'n', model_info: { temperature: 0.8, top_p: 0.9 } },
       'get_bot_config',
     )
-    const b = mapCozeBotConfig(
+    const b = mapAgentBotConfig(
       { model_info: { top_p: 0.9, temperature: 0.8 }, name: 'n', bot_id: 'b' },
       'get_bot_config',
     )
@@ -218,9 +218,9 @@ describe('mapCozeBotConfig', () => {
 
 describe('toAgentPublicCapabilities', () => {
   const agent = {
-    cozePrologue: '你好',
-    cozeOnboarding: { suggested_questions: ['问题一'] },
-    cozePlugins: [
+    agentPrologue: '你好',
+    agentOnboarding: { suggested_questions: ['问题一'] },
+    agentPlugins: [
       {
         name: '搜索插件',
         description: '联网搜索',
@@ -228,12 +228,12 @@ describe('toAgentPublicCapabilities', () => {
         api_info_list: [{ name: 'search', description: '搜索' }],
       },
     ],
-    cozeWorkflows: [{ name: '工作流一', description: '流程' }],
-    cozeKnowledge: [{ name: '知识库一' }],
-    cozeShortcutCommands: [{ name: '查天气', command: 'weather', description: '查询天气' }],
-    cozeDefaultUserInputType: 'text',
-    cozeBotMode: 1,
-    cozeMediaConfig: { is_voice_call_closed: true },
+    agentWorkflows: [{ name: '工作流一', description: '流程' }],
+    agentKnowledge: [{ name: '知识库一' }],
+    agentShortcutCommands: [{ name: '查天气', command: 'weather', description: '查询天气' }],
+    agentDefaultUserInputType: 'text',
+    agentBotMode: 1,
+    agentMediaConfig: { is_voice_call_closed: true },
     agentPrompt: '不应公开的提示词',
     agentTemperature: '0.800',
   } as unknown as Partial<Agent>

@@ -7,7 +7,7 @@ import Fastify, { type FastifyInstance } from 'fastify'
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
   process.env.JWT_SECRET ??= 'test-jwt-secret-for-vitest-at-least-32-chars'
-  process.env.COZE_API_KEY ??= 'test-coze-key'
+  process.env.AGENT_API_KEY ??= 'test-agent-key'
   process.env.NODE_ENV = 'test'
 })
 
@@ -185,8 +185,8 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
     expect(metadata.trace).toBe('t1')
   })
 
-  it('Coze chat.start 的 user_id 固定为服务端身份', async () => {
-    const conn = await connect(app, '/ws/coze/chat?token=token-a&bot_id=bot-1')
+  it('Agent chat.start 的 user_id 固定为服务端身份', async () => {
+    const conn = await connect(app, '/ws/agent/chat?token=token-a&bot_id=bot-1')
     await conn.waitFor((frames) => frames.some((f) => f.includes('"event":"ready"')))
     conn.ws.send(JSON.stringify({ type: 'chat.start', user_id: 'victim-user' }))
     const frames = await conn.waitFor((next) =>
@@ -198,8 +198,8 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
     expect(JSON.parse(created).data.user_id).toBe(USER_A)
   })
 
-  it('Coze chat.message 不向 Coze 透传客户端 user_id', async () => {
-    const conn = await connect(app, '/ws/coze/chat?token=token-a&bot_id=bot-1')
+  it('Agent chat.message 不向 Agent 透传客户端 user_id', async () => {
+    const conn = await connect(app, '/ws/agent/chat?token=token-a&bot_id=bot-1')
     await conn.waitFor((frames) => frames.some((f) => f.includes('"event":"ready"')))
     conn.ws.send(JSON.stringify({ type: 'chat.message', content: 'hi', user_id: 'victim-user' }))
     const deadline = Date.now() + 2_000

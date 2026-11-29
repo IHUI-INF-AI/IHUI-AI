@@ -1796,7 +1796,7 @@
   },
   "apiSettings": {
     "title": "API 설정",
-    "cozeTitle": "Coze 구성",
+    "agentTitle": "Agent 구성",
     "apiToken": "API Token",
     "tokenPlaceholder": "API Token을 입력하세요",
     "baseUrl": "인터페이스 주소",
@@ -3873,13 +3873,13 @@
       "rating": "평점",
     "startChat": "대화 시작",
     "uses": "사용 횟수",
-    "cozeTitle": "업스트림 기능",
-    "cozePrologue": "오프닝",
-    "cozeSuggested": "추천 질문",
-    "cozePlugins": "플러그인",
-    "cozeWorkflows": "워크플로",
-    "cozeKnowledge": "지식",
-    "cozeShortcuts": "단축 명령"
+    "agentTitle": "업스트림 기능",
+    "agentPrologue": "오프닝",
+    "agentSuggested": "추천 질문",
+    "agentPlugins": "플러그인",
+    "agentWorkflows": "워크플로",
+    "agentKnowledge": "지식",
+    "agentShortcuts": "단축 명령"
   },
   "agentMarket": {
     "empty": "에이전트가 없습니다",
@@ -7352,7 +7352,8 @@
     "avgScoreStat": "평균 {score}",
     "scoreRateStat": "득점률 {percentage}%",
     "examCountStat": "{count}회 시험",
-    "subtitle": "학생 {studentId}의 성적 추이와 취약점"
+    "subtitle": "학생 {studentId}의 성적 추이와 취약점",
+    "subtitleAnon": "학생 성적 추이와 취약점"
   },
   "eduTeacherStudyPlan": {
     "title": "학습 계획",

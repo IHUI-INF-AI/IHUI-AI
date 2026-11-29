@@ -295,7 +295,7 @@ add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" alway
 | 微信支付 API | 支付下单 / 回调 | https://api.mch.weixin.qq.com | 支付功能不可用 | 关闭支付入口 + 公告 |
 | 阿里云 OSS (后续) | 用户上传文件存储 | https://oss-cn-hangzhou.aliyuncs.com | 上传功能不可用 | 提示用户稍后重试 |
 | 飞书开放平台 | OAuth 登录 | https://open.feishu.cn | 飞书登录不可用 | 引导其他登录方式 |
-| Coze 平台 | OAuth 登录 / Bot | https://api.coze.cn | Coze 相关功能不可用 | 关闭相关入口 |
+| 上游平台 | OAuth 登录 / Bot | 由运行环境 `AGENT_PLATFORM_HOST` 配置 | 相关功能不可用 | 关闭相关入口 |
 
 ### 外部依赖监控
 

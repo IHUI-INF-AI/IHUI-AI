@@ -67,7 +67,7 @@ const MEDIA_FACE = [
   /^v1-realtime\.ts$/,
   /^v1-midjourney\.ts$/,
   /^chat-models\.ts$/,
-  /^coze(-ecosystem)?\.ts$/,
+  /^agent(-ecosystem)?\.ts$/,
   /^edu-canteen\.ts$/,
   /^tasks\.ts$/,
   /^remote-extended\.ts$/,

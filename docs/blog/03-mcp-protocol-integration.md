@@ -30,7 +30,7 @@ LLM 应用最尴尬的现状:**模型很聪明,但被关在玻璃箱子里**。
 - Anthropic Tool Use:`tool_use` block
 - LangChain Tools:`BaseTool` 类
 - AutoGen Tools:`@tool` 装饰器
-- Coze / Dify:可视化插件
+- Agent / Dify:可视化插件
 
 你写了一个"查询订单"工具,要适配 5 个框架,写 5 份代码。
 

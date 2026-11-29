@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createCozeClient } from './agent-platform.js'
+import { createAgentClient } from './agent-platform.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -21,12 +21,12 @@ function mockFetch(data: unknown): ReturnType<typeof vi.fn> {
   return fn
 }
 
-describe('Coze client bot config endpoints', () => {
+describe('Agent client bot config endpoints', () => {
   it('uses GET /v1/bots with all documented list params', async () => {
     const fetchMock = mockFetch({ items: [], total: 0 })
-    const client = createCozeClient({
+    const client = createAgentClient({
       token: 't',
-      baseUrl: 'https://api.coze.cn',
+      baseUrl: 'https://agent.test',
       botId: '',
       timeout: 1000,
     })
@@ -50,9 +50,9 @@ describe('Coze client bot config endpoints', () => {
   it('uses GET /v1/bots/:bot_id?is_published=', async () => {
     const payload = { bot_id: 'b1', name: 'Bot 1', prompt_info: { prompt: 'p' } }
     const fetchMock = mockFetch(payload)
-    const client = createCozeClient({
+    const client = createAgentClient({
       token: 't',
-      baseUrl: 'https://api.coze.cn',
+      baseUrl: 'https://agent.test',
       botId: '',
       timeout: 1000,
     })
@@ -67,9 +67,9 @@ describe('Coze client bot config endpoints', () => {
 
   it('uses GET /v1/bot/get_online_info?bot_id= for the legacy endpoint', async () => {
     const fetchMock = mockFetch({ bot_id: 'b1', name: 'Bot 1' })
-    const client = createCozeClient({
+    const client = createAgentClient({
       token: 't',
-      baseUrl: 'https://api.coze.cn',
+      baseUrl: 'https://agent.test',
       botId: '',
       timeout: 1000,
     })

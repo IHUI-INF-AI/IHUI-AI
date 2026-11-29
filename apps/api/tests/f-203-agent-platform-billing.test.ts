@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * F-203 / 2026-11-26:Coze workflow 只扣 AI 积分,平台成本另记 ai_cost_records。
+ * F-203 / 2026-11-26:Agent workflow 只扣 AI 积分,平台成本另记 ai_cost_records。
  *
  * 旧行为:字符按 4:1 估 token 后直接按成本扣钱包,钱包与积分两本账混用。
  * 现行为:同一份 token 估算,用户积分按模型倍率扣;平台真实成本记 ai_cost_records。
@@ -139,14 +139,14 @@ function makeReply() {
   }
 }
 
-function cozeSse(answer: string) {
+function agentSse(answer: string) {
   return { ok: true, text: async () => `${JSON.stringify({ content: { answer } })}\n` }
 }
 
-async function runCoze(text: string, answer: string) {
-  mocks.fetchWithTimeout.mockResolvedValueOnce(cozeSse(answer))
+async function runAgent(text: string, answer: string) {
+  mocks.fetchWithTimeout.mockResolvedValueOnce(agentSse(answer))
   const reply = makeReply()
-  await handlers.get('POST /coze/workflow/chat')!(
+  await handlers.get('POST /agent/workflow/chat')!(
     {
       userId: 'u1',
       body: { text },
@@ -158,9 +158,9 @@ async function runCoze(text: string, answer: string) {
 }
 
 beforeEach(() => {
-  process.env.COZE_WORKFLOW_URL = 'https://coze.test/workflow'
-  process.env.COZE_WORKFLOW_TOKEN = 'token'
-  process.env.COZE_PRICING_MODEL = 'coze-price-model'
+  process.env.AGENT_WORKFLOW_URL = 'https://agent.test/workflow'
+  process.env.AGENT_WORKFLOW_TOKEN = 'token'
+  process.env.AGENT_PRICING_MODEL = 'agent-price-model'
   mocks.fetchWithTimeout.mockReset()
   mocks.resolveAiCost.mockReset().mockResolvedValue({ cost: 3.2, currency: 'CNY', pricing: null })
   mocks.recordAiCost.mockReset().mockResolvedValue({ cost: 4, currency: 'CNY' })
@@ -185,37 +185,37 @@ beforeEach(() => {
     })
 })
 
-describe('Coze workflow 两本账计费', () => {
+describe('Agent workflow 两本账计费', () => {
   it('输入/输出分别按 4:1 估 token,再按倍率扣积分;平台成本单独记账', async () => {
-    const reply = await runCoze('abcd', 'efgh')
+    const reply = await runAgent('abcd', 'efgh')
 
     expect(reply.statusCode).toBe(200)
     expect(mocks.ensureLlmPointsBalance).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'u1' }),
       expect.anything(),
-      'coze-price-model',
+      'agent-price-model',
       1,
       4096,
-      { source: 'coze_workflow_chat', referenceId: 'coze:coze-id' },
+      { source: 'agent_workflow_chat', referenceId: 'agent:agent-id' },
     )
     expect(mocks.settleLlmPointsUsage).toHaveBeenCalledWith({
       userId: 'u1',
-      modelId: 'coze-price-model',
+      modelId: 'agent-price-model',
       promptTokens: 1,
       completionTokens: 1,
-      source: 'coze_workflow_chat',
-      description: 'Coze 工作流对话',
-      referenceId: 'coze:coze-id',
-      holdReferenceId: 'coze:coze-id',
+      source: 'agent_workflow_chat',
+      description: 'Agent 工作流对话',
+      referenceId: 'agent:agent-id',
+      holdReferenceId: 'agent:agent-id',
     })
     expect(mocks.recordAiCost).toHaveBeenCalledWith(
-      expect.objectContaining({ model: 'coze-price-model', cost: 4, totalTokens: 2 }),
+      expect.objectContaining({ model: 'agent-price-model', cost: 4, totalTokens: 2 }),
     )
   })
 
   it('长文本不再按 chars/1000 扣:8000 字符折 2000 token → 按倍率结算', async () => {
     mocks.resolveAiCost.mockResolvedValue({ cost: 48, currency: 'CNY', pricing: null })
-    const reply = await runCoze('a'.repeat(4000), 'b'.repeat(4000))
+    const reply = await runAgent('a'.repeat(4000), 'b'.repeat(4000))
 
     expect(reply.statusCode).toBe(200)
     expect(mocks.settleLlmPointsUsage).toHaveBeenCalledWith(
@@ -225,7 +225,7 @@ describe('Coze workflow 两本账计费', () => {
 
   it('模型无定价(成本 0)时仍不产生钱包扣费', async () => {
     mocks.resolveAiCost.mockResolvedValue({ cost: 0, currency: 'CNY', pricing: null })
-    const reply = await runCoze('abcd', 'efgh')
+    const reply = await runAgent('abcd', 'efgh')
 
     expect(reply.statusCode).toBe(200)
     // 旧钱包链路已完全移除

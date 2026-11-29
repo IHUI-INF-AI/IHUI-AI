@@ -9,7 +9,7 @@
  *   - ai-vendors/_shared.ts        共享 schema / VENDORS / 工具函数(422 行)
  *   - ai-vendors/proxy-llm.ts      LLM:Dashscope + Doubao + Gemini + V2 样板(473 行)
  *   - ai-vendors/proxy-media.ts    多媒体:Suno + Sora2(134 行)
- *   - ai-vendors/proxy-tools.ts    工具:Coze + Bailian + JiMeng4 + N8N + Coze workflow + Kling(753 行)
+ *   - ai-vendors/proxy-tools.ts    工具:Agent + Bailian + JiMeng4 + N8N + Agent workflow + Kling(753 行)
  *   - ai-vendors/proxy-extended.ts 扩展:Tencent + Volcengine + 通用端点 + Admin(728 行)
  *
  * 注册(server.ts):

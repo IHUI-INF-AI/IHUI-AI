@@ -15,7 +15,7 @@ import {
   zhsCourseVideo,
   zhsCourseTemp,
   zhsCourseVideoTemp,
-  cozeVariables,
+  agentVariables,
   oauthApps,
 } from '@ihui/database'
 import { eq, ilike, desc, sql, or } from 'drizzle-orm'
@@ -215,8 +215,8 @@ const systemLoginLogsRoutes: FastifyPluginAsync = async (server) => {
   // ===========================================================================
   // 5. 平台/API 管理模块 — 路由已迁移至 admin-monitoring-routes.ts / admin-shop-routes.ts
   // ===========================================================================
-  registerCrud(server, '/developer/coze', cozeVariables, {
-    searchField: cozeVariables.variableName,
+  registerCrud(server, '/developer/agent', agentVariables, {
+    searchField: agentVariables.variableName,
     map: fields({
       botId: 'string',
       variableName: 'string',
@@ -225,9 +225,9 @@ const systemLoginLogsRoutes: FastifyPluginAsync = async (server) => {
       dataType: 'string',
     }),
   })
-  // PATCH/PUT /developer/coze/:id/status — 状态切换（cozeVariables 表无 status 字段）
+  // PATCH/PUT /developer/agent/:id/status — 状态切换（agentVariables 表无 status 字段）
   // 本端点整趟不发任何写，故不承诺 updated（旧形态无条件 updated:true 是假 ack）。
-  server.put('/developer/coze/:id/status', async (request, reply) => {
+  server.put('/developer/agent/:id/status', async (request, reply) => {
     const p = idParamSchema.safeParse(request.params)
     if (!p.success) return reply.status(400).send(error(400, '参数错误'))
     return reply.send(

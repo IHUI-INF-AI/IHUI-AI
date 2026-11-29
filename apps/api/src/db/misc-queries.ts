@@ -4,7 +4,7 @@
 
 import { eq, and, desc, asc, sql, ilike } from 'drizzle-orm'
 import { db } from './index.js'
-import { plazaItems, cozeVariables, type PlazaItem, type CozeVariable } from '@ihui/database'
+import { plazaItems, agentVariables, type PlazaItem, type AgentVariable } from '@ihui/database'
 
 // =============================================================================
 // PlazaItems - 需求广场智能体条目
@@ -39,58 +39,58 @@ export async function findPlazaItemList(opts?: {
 }
 
 // =============================================================================
-// CozeVariables - Coze 变量
+// AgentVariables - Agent 变量
 // =============================================================================
 
-export async function findCozeVariableList(opts?: {
+export async function findAgentVariableList(opts?: {
   botId?: string
   search?: string
   page?: number
   pageSize?: number
-}): Promise<{ list: CozeVariable[]; total: number; page: number; pageSize: number }> {
+}): Promise<{ list: AgentVariable[]; total: number; page: number; pageSize: number }> {
   const page = opts?.page ?? 1
   const pageSize = opts?.pageSize ?? 20
   const conds = []
-  if (opts?.botId) conds.push(eq(cozeVariables.botId, opts.botId))
-  if (opts?.search) conds.push(ilike(cozeVariables.variableName, `%${opts.search}%`))
+  if (opts?.botId) conds.push(eq(agentVariables.botId, opts.botId))
+  if (opts?.search) conds.push(ilike(agentVariables.variableName, `%${opts.search}%`))
   const where = conds.length ? and(...conds) : undefined
   const [list, totalRows] = await Promise.all([
     db
       .select()
-      .from(cozeVariables)
+      .from(agentVariables)
       .where(where)
       // F-356: createdAt 同毫秒并列时补 id 兜底,保证 LIMIT/OFFSET 翻页全序稳定
-      .orderBy(desc(cozeVariables.createdAt), desc(cozeVariables.id))
+      .orderBy(desc(agentVariables.createdAt), desc(agentVariables.id))
       .limit(pageSize)
       .offset((page - 1) * pageSize),
     db
       .select({ count: sql<number>`count(*)::int` })
-      .from(cozeVariables)
+      .from(agentVariables)
       .where(where),
   ])
   return { list, total: totalRows[0]?.count ?? 0, page, pageSize }
 }
 
-export async function findCozeVariableByName(
+export async function findAgentVariableByName(
   name: string,
   botId?: string,
-): Promise<CozeVariable | undefined> {
-  const conds = [eq(cozeVariables.variableName, name)]
-  if (botId) conds.push(eq(cozeVariables.botId, botId))
+): Promise<AgentVariable | undefined> {
+  const conds = [eq(agentVariables.variableName, name)]
+  if (botId) conds.push(eq(agentVariables.botId, botId))
   const rows = await db
     .select()
-    .from(cozeVariables)
+    .from(agentVariables)
     .where(and(...conds))
     // F-355:不带 botId 时同名变量可能跨 bot 命中多行,旧写法 `.limit(1)` 无 ORDER BY
     // ⇒ 返回哪一行由物理顺序决定(含密钥类值时等于随机给出旧值/别人的值)。
     // 按「最近更新优先」取唯一一行,平局用 id 兜底,读数可复现。
     // 带 botId 时该 (bot_id, variable_name) 已有唯一约束,排序不改变命中行。
-    .orderBy(desc(cozeVariables.updatedAt), desc(cozeVariables.id))
+    .orderBy(desc(agentVariables.updatedAt), desc(agentVariables.id))
     .limit(1)
   return rows[0]
 }
 
-export interface CreateCozeVariableInput {
+export interface CreateAgentVariableInput {
   botId: string
   variableName: string
   variableValue?: string | null
@@ -98,13 +98,13 @@ export interface CreateCozeVariableInput {
   dataType?: string
 }
 
-export async function createCozeVariable(data: CreateCozeVariableInput): Promise<CozeVariable> {
+export async function createAgentVariable(data: CreateAgentVariableInput): Promise<AgentVariable> {
   // F-355:同一 bot 的变量名是逻辑主键。(bot_id, variable_name) 唯一索引 + 冲突即更新,
   // 把「任意登录管理员连点两次 create」从落两行改成覆盖同一行 —— 旧行为下 retrieve
   // 会在这两行里随机取一行,同名变量(可能是密钥)读到哪个值不确定。
   // 未传的字段不覆盖(undefined 在 SET 里被略过),只刷新 updated_at。
   const rows = await db
-    .insert(cozeVariables)
+    .insert(agentVariables)
     .values({
       botId: data.botId,
       variableName: data.variableName,
@@ -113,7 +113,7 @@ export async function createCozeVariable(data: CreateCozeVariableInput): Promise
       dataType: data.dataType,
     })
     .onConflictDoUpdate({
-      target: [cozeVariables.botId, cozeVariables.variableName],
+      target: [agentVariables.botId, agentVariables.variableName],
       set: {
         variableValue: data.variableValue,
         description: data.description,
@@ -123,32 +123,32 @@ export async function createCozeVariable(data: CreateCozeVariableInput): Promise
     })
     .returning()
   const row = rows[0]
-  if (!row) throw new Error('创建 Coze 变量失败')
+  if (!row) throw new Error('创建 Agent 变量失败')
   return row
 }
 
-export interface UpdateCozeVariableInput {
+export interface UpdateAgentVariableInput {
   variableName?: string
   variableValue?: string | null
   description?: string | null
   dataType?: string
 }
 
-export async function updateCozeVariable(
+export async function updateAgentVariable(
   id: string,
-  data: UpdateCozeVariableInput,
-): Promise<CozeVariable | undefined> {
+  data: UpdateAgentVariableInput,
+): Promise<AgentVariable | undefined> {
   const set: Record<string, unknown> = {}
   if (data.variableName !== undefined) set.variableName = data.variableName
   if (data.variableValue !== undefined) set.variableValue = data.variableValue
   if (data.description !== undefined) set.description = data.description
   if (data.dataType !== undefined) set.dataType = data.dataType
   set.updatedAt = new Date()
-  const rows = await db.update(cozeVariables).set(set).where(eq(cozeVariables.id, id)).returning()
+  const rows = await db.update(agentVariables).set(set).where(eq(agentVariables.id, id)).returning()
   return rows[0]
 }
 
-export async function deleteCozeVariable(id: string): Promise<void> {
-  await db.delete(cozeVariables).where(eq(cozeVariables.id, id))
+export async function deleteAgentVariable(id: string): Promise<void> {
+  await db.delete(agentVariables).where(eq(agentVariables.id, id))
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

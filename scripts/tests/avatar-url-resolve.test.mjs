@@ -50,7 +50,7 @@ test('本端静态路径(/pkg-ai/ 等)原样透传,不拼站点底座', () => {
 })
 
 test('补全落空(resolveAsset 返回 undefined)→ 本地占位图兜底', () => {
-  const out = resolveAvatarUrlCore('/agents/coze/x.webp', {
+  const out = resolveAvatarUrlCore('/agents/agent/x.webp', {
     fallback: FALLBACK,
     resolveAsset: () => undefined,
   })

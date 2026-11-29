@@ -91,7 +91,7 @@ export async function listAiWorldItems(opts: ListItemsOptions = {}): Promise<AiW
             ? sql`COALESCE((${aiWorldItems.trendingMetrics}->>'githubStars')::numeric, 0) DESC`
             : desc(aiWorldItems.trendingScore)
           : opts.kind === 'app'
-            ? sql`COALESCE((${aiWorldItems.metadata}->>'pinned')::int, 0) DESC, COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) DESC`
+            ? sql`COALESCE((${aiWorldItems.metadata}->>'pinned')::int, 0) DESC, COALESCE((${aiWorldItems.metadata}->>'catalogOrder')::int, 9999) ASC, COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) DESC`
             : sql`COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) DESC`
 
   return db

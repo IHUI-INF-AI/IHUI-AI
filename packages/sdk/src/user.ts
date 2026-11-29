@@ -11,7 +11,7 @@
  * - GET  /v1/projects/:id/files(项目文件)
  * - GET  /v1/workflows/:id(工作流详情)
  * - POST /v1/workflows/instances(运行工作流)
- * - POST /v1/workflows/coze/run(Coze 工作流)
+ * - POST /v1/workflows/agent/run(Agent 工作流)
  * - POST /v1/workflows/n8n/run(n8n 工作流)
  * - GET  /v1/usage(用量统计)
  * - GET  /v1/usage/:vendor(厂商用量)
@@ -25,14 +25,14 @@ import type {
   V1WorkflowInfo,
   V1RunWorkflowRequest,
   V1RunWorkflowResponse,
-  V1RunCozeWorkflowRequest,
+  V1RunAgentWorkflowRequest,
   V1RunN8nWorkflowRequest,
   V1UsageResponse,
   V1VendorUsageResponse,
 } from '@ihui/types'
 
-/** Coze 工作流运行响应(透传上游)。 */
-export type V1RunCozeWorkflowResponse = Record<string, unknown>
+/** Agent 工作流运行响应(透传上游)。 */
+export type V1RunAgentWorkflowResponse = Record<string, unknown>
 
 /** n8n 工作流运行响应(透传上游)。 */
 export type V1RunN8nWorkflowResponse = Record<string, unknown>
@@ -48,8 +48,8 @@ export interface UserModule {
   getWorkflow(id: string): Promise<V1WorkflowInfo>
   /** POST /v1/workflows/instances(运行工作流)。 */
   runWorkflow(req: V1RunWorkflowRequest): Promise<V1RunWorkflowResponse>
-  /** POST /v1/workflows/coze/run(Coze 工作流)。 */
-  runCozeWorkflow(req: V1RunCozeWorkflowRequest): Promise<V1RunCozeWorkflowResponse>
+  /** POST /v1/workflows/agent/run(Agent 工作流)。 */
+  runAgentWorkflow(req: V1RunAgentWorkflowRequest): Promise<V1RunAgentWorkflowResponse>
   /** POST /v1/workflows/n8n/run(n8n 工作流)。 */
   runN8nWorkflow(req: V1RunN8nWorkflowRequest): Promise<V1RunN8nWorkflowResponse>
   /** GET /v1/usage(用量统计)。 */
@@ -71,8 +71,8 @@ export function createUserModule(client: BaseClient): UserModule {
       client.request<V1WorkflowInfo>('GET', `/workflows/${encodeURIComponent(id)}`),
     runWorkflow: (req) =>
       client.request<V1RunWorkflowResponse>('POST', '/workflows/instances', req),
-    runCozeWorkflow: (req) =>
-      client.request<V1RunCozeWorkflowResponse>('POST', '/workflows/coze/run', req),
+    runAgentWorkflow: (req) =>
+      client.request<V1RunAgentWorkflowResponse>('POST', '/workflows/agent/run', req),
     runN8nWorkflow: (req) =>
       client.request<V1RunN8nWorkflowResponse>('POST', '/workflows/n8n/run', req),
     getUsage: () => client.request<V1UsageResponse>('GET', '/usage'),
