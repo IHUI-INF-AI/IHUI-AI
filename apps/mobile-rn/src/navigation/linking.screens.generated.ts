@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=833acb49626b0c7da059d19d429c637ece8eefee021dc3396f25c3f4d79303a1 navigator=d2f1b415fd9a6178cf64ff5a205a1c81af6e1787566f65523a1d5db5ebcae2b9 overrides=10b9981656fc7df350b36b653915b3596ca568a44a3905ca558d312a0d523e8b
+// inputSha256: contract=220d60f6bd5d299e973e0f2925423f6b279f445a8b5bed6d39b44c343d28a740 navigator=03af851d7dd0091ea153056d8ced26588f92f0fd9bc36087ce02bd14b33663d1 overrides=10b9981656fc7df350b36b653915b3596ca568a44a3905ca558d312a0d523e8b
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -49,7 +49,6 @@ export const LINKING_SCREENS: Record<
   "AskEdit": "asks/edit/:id",
   "AskList": {"path":"asks","alias":["student/my-asks","user/ask"]},
   "Automations": "automations",
-  "BankCard": "wallet/bank-cards",
   "BusinessCard": "business-card",
   "BusinessCardEdit": "business-card/edit",
   "BusinessLicense": "business-license",
@@ -188,7 +187,6 @@ export const LINKING_SCREENS: Record<
   "Points": "points",
   "PointsMall": "points/mall",
   "Privacy": "settings/privacy",
-  "ProfileAllFunctions": "all",
   "ProfileEdit": "user/profile",
   "Publish": {"path":"publish","alias":["publish/history"]},
   "PublishAccounts": "publish/accounts",
@@ -209,8 +207,8 @@ export const LINKING_SCREENS: Record<
   "SearchHistory": "search/history",
   "SecurityAudit": "security-audit",
   "SecurityCenter": {"path":"settings/security-log","alias":["settings/authorizations"]},
+  "SecuritySettings": "settings",
   "SelfHealing": "self-healing",
-  "Settings": "settings",
   "SignUp": "user/sign-up",
   "SkillMarketDetail": "skills-market/:name",
   "SkillMarketList": "skills-market",
