@@ -35,6 +35,7 @@ EMBEDDING_FILE = DATA_DIR / "tool-embeddings-nvidia-nemotron-3.5-embed-1b.json"
 # 高危工具（write_file / run_command / browser_click_element / computer_* 等）不在这里，
 # 由 agents.py 按高危名单强制展开，避免 invoke_tool 绕过审批门。
 DEFAULT_CORE_TOOLS: tuple[str, ...] = (
+    "get_tool_schema",
     "read_file",
     "write_file",
     "file_edit",
@@ -67,6 +68,23 @@ def is_tool_search_embedding_enabled() -> bool:
         "1",
         "true",
         "yes",
+    )
+
+
+def is_tool_search_two_stage_enabled() -> bool:
+    """两阶段装载：默认 on（工具检索只回轻量卡，选中后再取完整 schema）。
+
+    背景：156 枚工具全量 schema 约 5 万 tokens；tool_search 已把工具面降到 37 枚、
+    7.8k tokens，但候选里仍随身携带完整 `input_schema`，一次 5 条候选仍可能多花
+    数千 tokens。两阶段把“检索”和“契约装载”拆开：search 只回 name/description/
+    score，模型确定目标后调用 `get_tool_schema` 取完整 schema，再 `invoke_tool`。
+    设 `TOOL_SEARCH_TWO_STAGE=off` 可回退旧的一步式候选。
+    """
+    return os.environ.get("TOOL_SEARCH_TWO_STAGE", "on").strip().lower() not in (
+        "off",
+        "0",
+        "false",
+        "no",
     )
 
 

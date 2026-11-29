@@ -299,6 +299,42 @@ def test_embedding_default_off(monkeypatch) -> None:
     assert is_tool_search_embedding_enabled() is False
 
 
+def test_two_stage_default_on_and_compact_card(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.tool_search import (
+        ToolSearchHit,
+        is_tool_search_two_stage_enabled,
+    )
+
+    monkeypatch.delenv("TOOL_SEARCH_TWO_STAGE", raising=False)
+    assert is_tool_search_two_stage_enabled() is True
+    monkeypatch.setenv("TOOL_SEARCH_TWO_STAGE", "off")
+    assert is_tool_search_two_stage_enabled() is False
+
+    hit = ToolSearchHit(
+        name="read_file",
+        description="读取文件",
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        score=0.91,
+    )
+    compact = agents._compact_search_hit(hit)
+    assert compact["name"] == "read_file"
+    assert compact["schema_loaded"] is False
+    assert "input_schema" not in compact
+
+    second = ToolSearchHit(
+        name="write_file",
+        description="写文件",
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        score=0.72,
+    )
+    cards = agents._search_tool_cards([hit, second], True)
+    assert cards[0]["schema_loaded"] is True
+    assert cards[0]["input_schema"]["type"] == "object"
+    assert cards[1]["schema_loaded"] is False
+    assert "input_schema" not in cards[1]
+
+
 def test_hybrid_uses_vectors_when_query_vector_available() -> None:
     tools = _tools()
     embeddings = {tool.name: [0.0, 1.0] for tool in tools}
@@ -417,4 +453,55 @@ def test_filter_drops_invalid_parameters_schema() -> None:
 
     filtered = agents._filter_admin_only_tool_defs([good, bad], 0)
     assert [tool.name for tool in filtered] == ["read_file"]
+
+
+def test_validate_tool_arguments_returns_retryable_structured_error() -> None:
+    from app.routers import agents
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "start_line": {"type": "integer"},
+        },
+        "required": ["path"],
+        "additionalProperties": False,
+    }
+
+    assert agents._validate_tool_arguments(schema, {"path": "README.md"}) is None
+    missing = agents._validate_tool_arguments(schema, {"start_line": 1})
+    assert missing is not None
+    assert missing["errorCode"] == "INVALID_ARGUMENTS"
+    assert missing["retryable"] is True
+    assert missing["path"] == "$"
+    assert "path" in missing["error"]
+    wrong_type = agents._validate_tool_arguments(
+        schema, {"path": "README.md", "start_line": "one"}
+    )
+    assert wrong_type is not None
+    assert wrong_type["path"] == "$.start_line"
+    assert wrong_type["got"] == "one"
+
+
+def test_filter_hides_deprecated_search_web_alias() -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+    from app.services.agent_loop_v2 import ToolDefinition
+
+    web_search = ToolDefinition(
+        name="web_search",
+        description="网页搜索",
+        parameters={"type": "object", "properties": {"query": {"type": "string"}}},
+        executor=AsyncMock(),
+    )
+    search_web = ToolDefinition(
+        name="search_web",
+        description="旧版网页搜索",
+        parameters={"type": "object", "properties": {"query": {"type": "string"}}},
+        executor=AsyncMock(),
+    )
+
+    filtered = agents._filter_admin_only_tool_defs([web_search, search_web], 0)
+    assert [tool.name for tool in filtered] == ["web_search"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
