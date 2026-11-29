@@ -1,0 +1,151 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * ChatStreamPanel — 对话「流式展示区 + AI 输入框」的唯一共享壳(2026-11-29 立)。
+ *
+ * 之前 `WorkbenchNewTask` / `MasterChatPanel` / `ChatPaneBody` / `AiSidePanel` 各自拼一遍
+ * `<MessageList>` + `<MessageInput>` + flex 布局;视觉和交互明明是一套,
+ * 却要在四处同步维护。本件把这一段收成唯一出口:
+ *  - 消息流固定用内核 `MessageList`(真实流式、markdown、工具卡、diff、历史分页全继承);
+ *  - 输入固定用内核 `MessageInput`(工具栏、发送/停止、附件、模型选择全继承);
+ *  - 宿主只传数据与少量透传项,不再自己写第二套气泡、textarea、发送按钮。
+ *
+ * 空态分两种:
+ *  - 传 `empty` ⇒ 空会话时渲染宿主欢迎面(如工作台 WorkbenchWelcome);
+ *  - 不传 `empty` ⇒ 交给 MessageList 自带空态(总管用这个,只通过 `emptyExtra` 加开屏提示)。
+ *
+ * 不在这里放 transport/会话状态:总管 HTTP、主聊天 useChat、工作台 pane store 各有各的
+ * 数据源,但"怎么显示、怎么发"只有这一件。唯一例外是 AiSidePanel 浮窗折叠态:它只有
+ * 一条输入框、没有消息流,仍直接用 `MessageInput`(同一内核输入件,不是第二套)。
+ */
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+
+import { MessageInput } from '@/components/chat/message-input'
+import { MessageList } from '@/components/chat/message-list/MessageList'
+import { cn } from '@/lib/utils'
+
+type MessageListProps = React.ComponentProps<typeof MessageList>
+type MessageInputProps = React.ComponentProps<typeof MessageInput>
+
+type MessageListExtras = Omit<MessageListProps, 'messages' | 'isStreaming'>
+type MessageInputExtras = Omit<
+  MessageInputProps,
+  | 'onSend'
+  | 'onStop'
+  | 'isStreaming'
+  | 'placeholder'
+  | 'sendLabel'
+  | 'stopLabel'
+  | 'model'
+  | 'onModelChange'
+  | 'modelLabel'
+>
+
+export interface ChatStreamPanelProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
+  /** 当前会话消息(宿主数据源,本件不改写) */
+  messages: MessageListProps['messages']
+  /** 是否正在流式生成 */
+  isStreaming: MessageListProps['isStreaming']
+  /** 空会话时的宿主欢迎面;不传 = 使用 MessageList 自带空态 */
+  empty?: React.ReactNode
+  /** 消息列上方/下方的宿主浮层(来源交代、进度 popover 等;位于滚动容器内) */
+  messageListBefore?: React.ReactNode
+  messageListAfter?: React.ReactNode
+  /** 消息区与输入框之间的宿主工具条(工具面板、压缩/成本状态栏等) */
+  beforeInput?: React.ReactNode
+  /** 输入框之后的宿主弹窗/终端坞 */
+  afterInput?: React.ReactNode
+  /** 发送入口(透传 MessageInput;附件由宿主决定是否消费) */
+  onSend: MessageInputProps['onSend']
+  /** 停止在途流 */
+  onStop: MessageInputProps['onStop']
+  placeholder: MessageInputProps['placeholder']
+  /** 发送/停止/模型标签默认取 chat 命名空间,宿主只在需要改写时传 */
+  sendLabel?: MessageInputProps['sendLabel']
+  stopLabel?: MessageInputProps['stopLabel']
+  model: MessageInputProps['model']
+  onModelChange: MessageInputProps['onModelChange']
+  modelLabel?: MessageInputProps['modelLabel']
+  /** MessageList 的其余透传项(空态文案、历史分页、diff、模板等) */
+  messageListProps?: Partial<MessageListExtras>
+  /** MessageInput 的其余透传项(紧凑态、浮窗头、附件限制等) */
+  inputProps?: Partial<MessageInputExtras>
+  /** 消息列外层附加类 */
+  contentClassName?: string
+}
+
+export function ChatStreamPanel({
+  messages,
+  isStreaming,
+  empty,
+  messageListBefore,
+  messageListAfter,
+  beforeInput,
+  afterInput,
+  onSend,
+  onStop,
+  placeholder,
+  sendLabel,
+  stopLabel,
+  model,
+  onModelChange,
+  modelLabel,
+  messageListProps,
+  inputProps,
+  className,
+  contentClassName,
+  ...rootProps
+}: ChatStreamPanelProps) {
+  const t = useTranslations('chat')
+  const showEmpty = empty !== undefined && messages.length === 0 && !isStreaming
+  const resolvedSendLabel = sendLabel ?? t('send')
+  const resolvedStopLabel = stopLabel ?? t('stop')
+  const resolvedModelLabel = modelLabel ?? t('model')
+
+  return (
+    <div
+      {...rootProps}
+      className={cn('flex h-full min-h-0 w-full flex-col', className)}
+    >
+      <div className={cn('min-h-0 flex-1', contentClassName)}>
+        {messageListBefore}
+        {showEmpty ? (
+          empty
+        ) : (
+          <MessageList
+            messages={messages}
+            isStreaming={isStreaming}
+            emptyTitle={t('empty')}
+            emptyHint={t('emptyHint')}
+            assistantLabel={t('assistant')}
+            loadingLabel={t('loading')}
+            {...messageListProps}
+          />
+        )}
+        {messageListAfter}
+      </div>
+
+      {beforeInput}
+
+      <MessageInput
+        onSend={onSend}
+        onStop={onStop}
+        isStreaming={isStreaming}
+        placeholder={placeholder}
+        sendLabel={resolvedSendLabel}
+        stopLabel={resolvedStopLabel}
+        model={model}
+        onModelChange={onModelChange}
+        modelLabel={resolvedModelLabel}
+        {...inputProps}
+      />
+
+      {afterInput}
+    </div>
+  )
+}

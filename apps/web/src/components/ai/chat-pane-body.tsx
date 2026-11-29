@@ -26,8 +26,7 @@ import dynamic from 'next/dynamic'
 import { getConversation, getConversationHistory, getMessages } from '@ihui/api-client'
 import { toast } from '@/components/common'
 import { ImportProvenanceSlot } from '@/components/ai/import-source-banner'
-import { MessageInput } from '@/components/chat/message-input'
-import { MessageList } from '@/components/chat/message-list/MessageList'
+import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 // 2026-11-08 立:提问改为消息流内联卡(非模态、不遮挡对话、键盘可达),原 QuestionDialog 弹窗退场
 import { InlineQuestionCard } from '@/components/ai/inline-question-card'
 import { useChat } from '@/hooks/use-chat'
@@ -501,93 +500,79 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
     setLoadingMoreHistory,
   ])
 
+  /* 2026-11-03:补 overflow-hidden —— 本层是相对定位块,按 CSS 绘制顺序整棵子树会盖在
+     后面的非定位兄弟(AiSidePanelTools / MessageInput)之上。输入区变高(排队侧问交互条 +
+     D75 侧任务卡 + 状态槽)时,上面留给消息列的高度可能小于 MessageList 顶部固定块
+     (搜索条 / 档位胶囊 / D181 画中画节),溢出的画中画空态卡就会压在输入区的
+     「插话优先 / 排队优先」按钮上:CI e2e 实测点击被 <div data-testid="pip-empty-state">
+     拦截(真用户同样点不到)。消息列只允许在自己的框内滚动,不许越界绘制。 */
   return (
-    <div
-      className="flex h-full min-h-0 w-full flex-col overflow-hidden"
+    <ChatStreamPanel
       data-chat-pane-body={paneId}
-    >
-      {/* 2026-11-03:补 overflow-hidden —— 本层是相对定位块,按 CSS 绘制顺序整棵子树会盖在
-          后面的非定位兄弟(AiSidePanelTools / MessageInput)之上。输入区变高(排队侧问交互条 +
-          D75 侧任务卡 + 状态槽)时,上面留给消息列的高度可能小于 MessageList 顶部固定块
-          (搜索条 / 档位胶囊 / D181 画中画节),溢出的画中画空态卡就会压在输入区的
-          「插话优先 / 排队优先」按钮上:CI e2e 实测点击被 <div data-testid="pip-empty-state">
-          拦截(真用户同样点不到)。消息列只允许在自己的框内滚动,不许越界绘制。 */}
-      <div className="relative min-h-0 flex-1 overflow-hidden">
-        {/* D28 补齐层:导入会话的来源交代 + 分析入口(与根窗格同一组件、同一显示条件;
-            自建会话整块不渲染)。入口在片3 才接通 —— 弹窗草稿此前恒写根单例,点了不落本窗格。 */}
-        {importProvenance && (
+      className="overflow-hidden"
+      contentClassName="relative overflow-hidden"
+      messages={messages}
+      isStreaming={isStreaming}
+      onSend={sendMessageWithAttachments}
+      onStop={stop}
+      placeholder={t('placeholder')}
+      model={currentModel}
+      onModelChange={setModel}
+      messageListBefore={
+        importProvenance ? (
           <ImportProvenanceSlot
             provenance={importProvenance}
             onOpenAnalysis={() => setAnalysisOpen(true)}
           />
-        )}
-        <MessageList
-          messages={messages}
-          isStreaming={isStreaming}
-          isLoading={loadingHistory}
-          emptyTitle={
-            chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? t('turnAnchorUnresolvedTitle') : t('empty')
-          }
-          emptyHint={
-            chatError === TURN_ANCHOR_UNRESOLVED_ERROR
-              ? t('turnAnchorUnresolvedHint')
-              : t('emptyHint')
-          }
-          emptyKind={chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome'}
-          assistantLabel={t('assistant')}
-          loadingLabel={t('loading')}
-          hasMoreHistory={hasMoreHistory}
-          loadingMoreHistory={loadingMoreHistory}
-          onLoadMoreHistory={handleLoadMoreHistory}
-          onApplyDiff={applyDiff}
-          onRejectDiff={rejectDiff}
-          onApplyAllDiffs={applyAllDiffs}
-          onRejectAllDiffs={rejectAllDiffs}
-          onApplyPartialDiff={applyDiffSelection}
-          onTemplateSelect={(content) => chatStore.setState({ draftInput: content })}
-          subAgentActivities={subAgentActivities}
-          stepBudget={
-            subAgentActivities.length > 0
-              ? {
-                  used: subAgentActivities.reduce((sum, a) => sum + a.completedSteps.length, 0),
-                  total: 60,
-                }
-              : undefined
-          }
-          trailing={
-            <InlineQuestionCard
-              question={pendingQuestion}
-              onSubmit={submitQuestionResponse}
-              className="mb-2 px-1"
-            />
-          }
-        />
-      </div>
-
-      {/* W10 工具面板(片3 接进非根窗格):与根窗格同一组件,tab 数据源/展开态都读本窗格 */}
-      <AiSidePanelTools />
-
-      <MessageInput
-        onSend={sendMessageWithAttachments}
-        onStop={stop}
-        isStreaming={isStreaming}
-        placeholder={t('placeholder')}
-        sendLabel={t('send')}
-        stopLabel={t('stop')}
-        model={currentModel}
-        onModelChange={setModel}
-        modelLabel={t('model')}
-      />
-
-      {/* D28 补齐层:「用场景分析」弹窗(片3 闭合)—— 草稿经 usePaneChatStore 落**本窗格**输入框 */}
-      {importProvenance && (
-        <ImportAnalysisDialog
-          open={analysisOpen}
-          onOpenChange={setAnalysisOpen}
-          source={importProvenance.source}
-        />
-      )}
-    </div>
+        ) : null
+      }
+      beforeInput={<AiSidePanelTools />}
+      afterInput={
+        importProvenance ? (
+          <ImportAnalysisDialog
+            open={analysisOpen}
+            onOpenChange={setAnalysisOpen}
+            source={importProvenance.source}
+          />
+        ) : null
+      }
+      messageListProps={{
+        isLoading: loadingHistory,
+        emptyTitle:
+          chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? t('turnAnchorUnresolvedTitle') : t('empty'),
+        emptyHint:
+          chatError === TURN_ANCHOR_UNRESOLVED_ERROR
+            ? t('turnAnchorUnresolvedHint')
+            : t('emptyHint'),
+        emptyKind: chatError === TURN_ANCHOR_UNRESOLVED_ERROR ? 'anchor-unresolved' : 'welcome',
+        assistantLabel: t('assistant'),
+        loadingLabel: t('loading'),
+        hasMoreHistory,
+        loadingMoreHistory,
+        onLoadMoreHistory: handleLoadMoreHistory,
+        onApplyDiff: applyDiff,
+        onRejectDiff: rejectDiff,
+        onApplyAllDiffs: applyAllDiffs,
+        onRejectAllDiffs: rejectAllDiffs,
+        onApplyPartialDiff: applyDiffSelection,
+        onTemplateSelect: (content) => chatStore.setState({ draftInput: content }),
+        subAgentActivities,
+        stepBudget:
+          subAgentActivities.length > 0
+            ? {
+                used: subAgentActivities.reduce((sum, a) => sum + a.completedSteps.length, 0),
+                total: 60,
+              }
+            : undefined,
+        trailing: (
+          <InlineQuestionCard
+            question={pendingQuestion}
+            onSubmit={submitQuestionResponse}
+            className="mb-2 px-1"
+          />
+        ),
+      }}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

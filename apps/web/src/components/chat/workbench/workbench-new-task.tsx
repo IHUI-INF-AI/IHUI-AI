@@ -9,7 +9,7 @@
  *
  * 与内核的关系一句话:**壳只切"看什么",不写"怎么发"** ——
  * - 空窗格(还没发出第一条)⇒ WorkbenchWelcome(快捷指令卡 + 模板 chips,点击=回填本窗格草稿);
- * - 消息一出现 ⇒ 内核 MessageList(与 ChatPaneBody 同一件),真实流式渲染零复制;
+ * - 消息一出现 ⇒ 唯一共享壳 ChatStreamPanel(内部固定 MessageList + MessageInput);
  * - sendMessage/stop/setModel 全部来自 useChat() —— 与 ChatPaneBody 同一内核出口;
  *   useChat 经 ChatPaneProvider(壳挂的 WORKBENCH_PANE_ID)读**同一 pane store**:
  *   首发 → createConversation → 发送链 URL 同步(chatDeeplinkPath 钉)落
@@ -22,8 +22,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import type { ChatAttachmentInput } from '@ihui/types'
 
-import { MessageInput } from '@/components/chat/message-input'
-import { MessageList } from '@/components/chat/message-list/MessageList'
+import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { WorkbenchWelcome } from '@/components/chat/workbench/workbench-welcome'
 import { useChat } from '@/hooks/use-chat'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -58,41 +57,23 @@ export function WorkbenchNewTask({ resetSeq }: WorkbenchNewTaskProps) {
     [chatStore],
   )
 
-  const showWelcome = messages.length === 0 && !isStreaming
-
   return (
-    <div className="flex h-full min-h-0 w-full flex-col" data-workbench-new-task="">
-      {showWelcome ? (
-        <div className="min-h-0 flex-1" data-workbench-welcome="">
+    <ChatStreamPanel
+      data-workbench-new-task=""
+      messages={messages}
+      isStreaming={isStreaming}
+      empty={
+        <div className="h-full" data-workbench-welcome="">
           <WorkbenchWelcome onPrefill={prefillDraft} />
         </div>
-      ) : (
-        <div className="min-h-0 flex-1">
-          <MessageList
-            messages={messages}
-            isStreaming={isStreaming}
-            isLoading={false}
-            emptyTitle={t('workbenchHeroTitle')}
-            emptyHint={t('workbenchHeroHint')}
-            assistantLabel={t('assistant')}
-            loadingLabel={t('loading')}
-            onTemplateSelect={prefillDraft}
-          />
-        </div>
-      )}
-      {/* 输入面即内核:首发建会话后由发送链把 URL 换成深链,壳无缝换装 ChatPaneBody */}
-      <MessageInput
-        onSend={sendMessageWithAttachments}
-        onStop={stop}
-        isStreaming={isStreaming}
-        placeholder={t('placeholder')}
-        sendLabel={t('send')}
-        stopLabel={t('stop')}
-        model={currentModel}
-        onModelChange={setModel}
-        modelLabel={t('model')}
-      />
-    </div>
+      }
+      onSend={sendMessageWithAttachments}
+      onStop={stop}
+      placeholder={t('placeholder')}
+      model={currentModel}
+      onModelChange={setModel}
+      messageListProps={{ onTemplateSelect: prefillDraft }}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

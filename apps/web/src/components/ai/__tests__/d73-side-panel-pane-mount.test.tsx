@@ -173,15 +173,15 @@ describe('M3 D73 词包对账:挂载用到的每个键在五语言 ai.pane.multi
 })
 
 describe('M4 D73 边界 1:根窗格单例主体 + 非根窗格独立主体(票60 步序四)', () => {
-  // 1 / 2 是宿主挂载前(HEAD 基线)自身的实测值:<MessageInput> 有两处是既有形态 ——
-  // 一处在**浮窗态**面板(ai-side-panel.tsx 的 float 分支,自带输入框但无 MessageList),
-  // 一处在主体会话区。本票的纪律是"挂载不得再加一套",所以断言锚回基线计数而非硬写 1。
-  it('宿主里 <MessageList 恰好 1 处(与基线同数;窗格只套布局壳,不再多一套消息流)', () => {
-    expect(host.match(/<MessageList\b/g) ?? []).toHaveLength(1)
+  // 2026-11-29 收口:主体会话区改挂唯一共享壳 <ChatStreamPanel>(内部固定 MessageList +
+  // MessageInput),宿主自身只剩浮窗折叠态那一处 <MessageInput>。纪律不变:
+  // 窗格只套布局壳,不得再立第二套消息流/输入框。
+  it('宿主里 <ChatStreamPanel 恰好 1 处(主体唯一共享壳)', () => {
+    expect(host.match(/<ChatStreamPanel\b/g) ?? []).toHaveLength(1)
   })
 
-  it('宿主里 <MessageInput 恰好 2 处(浮窗态 + 主体,与基线同数;本票未新增输入区)', () => {
-    expect(host.match(/<MessageInput\b/g) ?? []).toHaveLength(2)
+  it('宿主里 <MessageInput 恰好 1 处(仅浮窗折叠态;主体输入由共享壳持有)', () => {
+    expect(host.match(/<MessageInput\b/g) ?? []).toHaveLength(1)
   })
 
   it('非根窗格已承载会话时挂 ChatPaneProvider + ChatPaneBody;空窗格只给承载标记', () => {
@@ -196,7 +196,7 @@ describe('M4 D73 边界 1:根窗格单例主体 + 非根窗格独立主体(票60
     const markerBranch = host.match(/data-pane-marker=\{paneId\}[\s\S]{0,400}?\)/)
     expect(markerBranch, '找不到承载标记分支').not.toBeNull()
     expect(markerBranch?.[0] ?? '').not.toMatch(
-      /<MessageList\b|<MessageInput\b|d73ConversationBody\(/,
+      /<MessageList\b|<MessageInput\b|<ChatStreamPanel\b|d73ConversationBody\(/,
     )
   })
 })

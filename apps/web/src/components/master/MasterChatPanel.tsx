@@ -5,19 +5,17 @@
  * 总管对话面板(2026-11-29 收口为共用聊天组件)。
  *
  * 输入框与流式展示区不再自建一套:
- *  - 消息区 = 仓库共用 `MessageList`(与 AI 面板 / 新建任务面板同一件);
- *  - 输入区 = 仓库共用 `MessageInput`(同一套工具栏、发送态、停止态、附件入口);
+ *  - 唯一共享壳 = `ChatStreamPanel`(内部固定 `MessageList` + `MessageInput`,
+ *    与 AI 面板 / 新建任务面板 / 主聊天同一件);
  *  - 总管只额外提供三句开屏提示语(通过 MessageList 的空态附加槽),不复制气泡和输入框。
  * 人格、三工具、审批边界仍在 ai-service 固定,前端只负责传话和展示真实结果。
  */
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
 import type { ChatAttachmentInput } from '@ihui/types'
 
-import { MessageList } from '@/components/chat/message-list/MessageList'
-import { MessageInput } from '@/components/chat/message-input'
+import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 
@@ -45,7 +43,6 @@ export function MasterChatPanel({
   initialSessionId,
   onSessionIdChange,
 }: MasterChatPanelProps) {
-  const t = useTranslations('chat')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
   const [model, setModel] = useState('auto')
@@ -187,35 +184,24 @@ export function MasterChatPanel({
 
   return (
     <ChatPaneProvider paneId={MASTER_CHAT_PANE_ID}>
-      <section
-        className="flex h-full min-h-0 flex-1 flex-col bg-white"
+      <ChatStreamPanel
         data-testid="master-chat-panel"
-      >
-        <div className="min-h-0 flex-1">
-          <MessageList
-            messages={messages}
-            isStreaming={sending}
-            emptyTitle={`嗨，我是${masterName}！`}
-            emptyHint="想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。"
-            emptyExtra={welcomePrompts}
-            assistantLabel={masterName}
-            loadingLabel={t('loading')}
-          />
-        </div>
-
-        <MessageInput
-          onSend={sendMessage}
-          onStop={stop}
-          isStreaming={sending}
-          placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
-          sendLabel={t('send')}
-          stopLabel={t('stop')}
-          model={model}
-          onModelChange={setModel}
-          modelLabel={t('model')}
-          forceToolbarText
-        />
-      </section>
+        className="flex-1 bg-white"
+        messages={messages}
+        isStreaming={sending}
+        onSend={sendMessage}
+        onStop={stop}
+        placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
+        model={model}
+        onModelChange={setModel}
+        messageListProps={{
+          emptyTitle: `嗨，我是${masterName}！`,
+          emptyHint: '想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。',
+          emptyExtra: welcomePrompts,
+          assistantLabel: masterName,
+        }}
+        inputProps={{ forceToolbarText: true }}
+      />
     </ChatPaneProvider>
   )
 }

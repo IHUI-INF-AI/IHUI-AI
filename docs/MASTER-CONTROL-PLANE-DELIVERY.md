@@ -198,6 +198,11 @@ checkpointId / detail`，不在前端伪造状态。
   （与 AI 面板、新建任务面板同一套共用件），总管只通过空态附加槽多几句开屏提示语；
   不再维护独立的气泡渲染和 composer。附件入口保留共用件的按钮，但总管接口暂不消费附件，
   UI 会明确提示改用文字描述。
+- 2026-11-29 二次收口：新增 `ChatStreamPanel` 作为「流式消息区 + AI 输入框」的唯一共享壳，
+  主聊天 `ChatPaneBody`、AI 侧栏主体、工作台新建任务、总管对话四处统一走这一件；
+  宿主只传数据、会话回调与少量插槽（工具面板/状态栏/弹窗），不再各自拼
+  `<MessageList>` + `<MessageInput>` 布局。`AiSidePanel` 浮窗折叠态因为只有输入条、
+  没有消息流，仍直接用共用 `MessageInput`，不算第二套聊天面。
 - 浏览器不发送 `X-Tenant-Id`，`/api/master/profile` 与 `/api/agent-registry` 加入租户豁免；
   两者都不在免登录清单，鉴权仍由路由自身强制。
 
@@ -219,6 +224,11 @@ checkpointId / detail`，不在前端伪造状态。
 - API `pnpm --filter @ihui/api typecheck`：通过。
 - API 总管名字路由测试：`master-profile.test.ts` `4 passed`（默认名 / PUT 持久化 / 注入形状拒绝 / DELETE 复位）。
 - Web 组件测试：master 9 个文件 `26 passed`（含工作台 1 + 工作台八卡配置 6 + 我的任务 2）。
+- 对话面统一回归：`ChatStreamPanel` 契约 3 项、master 8 文件 20 项、ChatPaneBody 6 文件 25 项、
+  AiSidePanel 挂载/分屏/工具域 5 文件 59 项、工作台壳接线 10 项，共 `117 passed`。
+- 统一对话面 E2E：`chat-surfaces-shared-check.js` 实测 `/chat` 的 AI 面板只有 1 个 textarea、
+  1 个共用发送钮，`/chat/workbench` 只有 1 个新建任务壳、1 个欢迎面、1 个 textarea、
+  1 个发送钮，`page errors: []`；截图 `chat-panel-shared.png`、`workbench-newtask-shared.png`。
 - 工作台整合 E2E：`master-workbench-integration.js` 实测 `/workspace` 点击 AI总管落到 `/master`、
   八卡与今日队列可见、`/master/agents` 与 `/master/tasks` 往返、`/start 200 → /master` 重定向；截图
   `ma-api-e2e/master-workbench-integrated.png`、`master-my-tasks.png`、`master-my-agents.png`。
