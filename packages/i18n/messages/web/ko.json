@@ -5333,7 +5333,7 @@
           "fail": {
             "returnReference": "환불 참조번호",
             "returnReferencePlaceholder": "선택. 은행 반환 추적번호 또는 채널 환불 ID",
-            "returnReferenceHint": "채널이 실제로 반환한 참조번호만 입력하세요. 없으면 비워 두세요.",
+            "returnReferenceHint": "반환 증빙은 한 번만 등록할 수 있습니다. 채널이 반환한 증빙만 입력하고 없으면 비워 두세요.",
             "returnReferenceInvalid": "환불 참조번호는 4-64자여야 합니다. 없으면 비워 두세요",
             "action": "출금 실패 등록",
             "title": "출금 실패 등록",
@@ -5485,11 +5485,15 @@
         "tabConflict": "입금표 이상",
         "conflict": {
           "title": "입금표 번호 충돌",
-          "subtitle": "같은 WeChat 입금표 번호가 두 출금 건에 사용되면 콜백은 409를 반환합니다. 충돌을 기록하고 수동 확인 후 처리 완료로 표시할 수 있습니다.",
+          "subtitle": "같은 출금 입금표 번호 또는 반환 증빙이 두 출금 건에 사용되면 작업은 409를 반환합니다. 충돌을 기록하고 수동 확인 후 처리 완료로 표시할 수 있습니다.",
           "statusOpen": "확인 대기",
           "statusResolved": "확인 완료",
           "statusAll": "전체",
+          "kindWechat": "WeChat 입금표",
+          "kindManualComplete": "수동 완료",
+          "kindReturnReference": "반환 증빙",
           "columns": {
+            "kind": "유형",
             "outBillNo": "가맹점 출금 번호",
             "transferBillNo": "WeChat 입금표 번호",
             "ownerPartnerTradeNo": "점유 중인 출금 번호",

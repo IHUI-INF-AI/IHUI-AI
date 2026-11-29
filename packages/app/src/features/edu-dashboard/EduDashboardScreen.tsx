@@ -23,6 +23,14 @@ export interface EduRecentCourse {
   lastLearnAt: string
 }
 
+/** ISO 时间 → 本地短日期(YYYY-MM-DD HH:mm),异常值原样返回,不再把 2026-11-29T05:34:43.916Z 直接甩给用户。 */
+export function formatLearnAt(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export interface EduDashboardData {
   studyHours: number
   totalCourses: number
@@ -123,7 +131,7 @@ export function EduDashboardScreen({
             </Text>
             <Text style={styles.rowMeta}>
               {t('eduDashboard.progress')} {Math.round(item.progress)}%
-              {item.lastLearnAt ? ` · ${item.lastLearnAt}` : ''}
+              {item.lastLearnAt ? ` · ${formatLearnAt(item.lastLearnAt)}` : ''}
             </Text>
           </View>
         )}

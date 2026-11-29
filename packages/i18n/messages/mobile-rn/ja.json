@@ -7352,7 +7352,8 @@
     "avgScoreStat": "平均点 {score}",
     "scoreRateStat": "得点率 {percentage}%",
     "examCountStat": "{count} 回の試験",
-    "subtitle": "学生 {studentId} の成績推移と弱点"
+    "subtitle": "学生 {studentId} の成績推移と弱点",
+    "subtitleAnon": "生徒の成績推移と弱点"
   },
   "eduTeacherStudyPlan": {
     "title": "学習プラン",

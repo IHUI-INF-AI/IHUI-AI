@@ -7352,7 +7352,8 @@
     "avgScoreStat": "Avg {score}",
     "scoreRateStat": "Score rate {percentage}%",
     "examCountStat": "{count} exams",
-    "subtitle": "Score trend and weak areas for student {studentId}"
+    "subtitle": "Score trend and weak areas for student {studentId}",
+    "subtitleAnon": "Student score trend and weak areas"
   },
   "eduTeacherStudyPlan": {
     "title": "Study Plans",

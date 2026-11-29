@@ -125,6 +125,7 @@ def _document(
     tool: Any,
     aliases: list[str] | None = None,
     lexicon: list[dict[str, Any]] | None = None,
+    examples: list[str] | None = None,
 ) -> list[str]:
     schema = getattr(tool, "input_schema", None) or {}
     props = schema.get("properties") or {}
@@ -136,6 +137,7 @@ def _document(
         if isinstance(value, dict):
             tokens.extend(tokenize(expand_terms(value.get("description") or "", lexicon)))
     tokens.extend(tokenize(" ".join(aliases or [])) * 2)
+    tokens.extend(tokenize(" ".join(examples or [])) * 2)
     return tokens
 
 
@@ -294,9 +296,15 @@ class ToolSearchIndex:
         self.aliases = _load_json("tool-aliases.json")
         self.synonyms = _load_json("query-synonyms.json")
         self.lexicon = _load_json("bilingual-lexicon.json")
+        self.examples = _load_json("tool-examples.json")
         self.bm25 = _BM25(
             {
-                name: _document(tool, self.aliases.get(name) if isinstance(self.aliases, dict) else None, self.lexicon)
+                name: _document(
+                    tool,
+                    self.aliases.get(name) if isinstance(self.aliases, dict) else None,
+                    self.lexicon,
+                    self.examples.get(name) if isinstance(self.examples, dict) else None,
+                )
                 for name, tool in self.tools.items()
             }
         )

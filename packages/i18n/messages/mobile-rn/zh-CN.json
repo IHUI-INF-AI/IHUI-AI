@@ -3845,7 +3845,6 @@
     "rechargeMethod": "支付方式",
     "flowBalance": "余额",
     "loading": "加载中...",
-    "rechargeOrderNo": "订单号",
     "flowRecharge": "充值",
     "flowDeduct": "扣减",
     "flowExpire": "过期",
@@ -3854,11 +3853,9 @@
     "flowAdminAdjust": "管理员调整",
     "flowQuota": "配额类变动",
     "flowPointsExchange": "兑换 AI 积分",
-    "flowOther": "其他变动"
-,
-    "rechargeOrderNo": "订单号"
-,
+    "flowOther": "其他变动",
     "rechargeOrderNo": "订单号",
+    "incomeDetail": "收益明细",
     "overviewTitle": "统一账户",
     "commissionTotal": "累计佣金",
     "withdrawable": "可提现佣金",
@@ -7363,7 +7360,8 @@
     "avgScoreStat": "平均分 {score}",
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考试",
-    "subtitle": "学生 {studentId} 的成绩趋势与薄弱环节"
+    "subtitle": "学生 {studentId} 的成绩趋势与薄弱环节",
+    "subtitleAnon": "学生成绩趋势与薄弱环节"
   },
   "eduTeacherStudyPlan": {
     "title": "学习计划",
