@@ -2151,7 +2151,7 @@ function extractFrontendCalls(src, file, opts) {
  *    并**按面读 transport 现读的 `normalizeUrl` 裸路径档**(`alias.barePrefix`)做同形核验:
  *    两边对不上 ⇒ 该条落「未判定(归一口与事实源不同形)」,一条都不硬判。
  * 3. **改写档那一族不归本腿**:`/cozeZhsApi/…` 命中 normalizeUrl 的**前缀替换**档,归一后是
- *    `/api/…` 而不是 `/api/cozeZhsApi/…`,把它按裸路径腿抽进来就是 2026-09-29 实测否证的
+ *    `/api/…` 而不是 `/api/agent-platformZhsApi/…`,把它按裸路径腿抽进来就是 2026-09-29 实测否证的
  *    100% 误报(见 `collectAliasLiteralBlindSites` 上方)。本腿把它单列一桶报名,判权仍在 CE/③'。
  * 4. 透传档(`/api/`、`/uploads/`、`/ws/…`)与 `:param` 假影同样单列成桶,**不静默丢**。
  * 5. 转发豁免(`isNextRewriteForwardedPath`)、不透明挂载(`OPAQUE_MOUNT_PREFIXES`)、

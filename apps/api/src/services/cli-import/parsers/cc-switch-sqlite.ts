@@ -51,7 +51,7 @@ async function getSqlJs(): Promise<SqlJsStatic> {
     sqlPromise = initSqlJs({
       locateFile: (_url: string, _scriptDirectory: string) => wasmPath,
       useOldExtensionFunctions: true,
-    })
+    } as unknown as Parameters<typeof initSqlJs>[0])
   }
   return sqlPromise
 }

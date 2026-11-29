@@ -122,3 +122,53 @@ export interface SpecEventsExport {
 export async function exportAllSpecEvents(): Promise<SpecEventsExport> {
   return apiOrThrow<SpecEventsExport>('/api/gen-ui/spec-events/export')
 }
+
+export interface SpecEventExportVerifyResult {
+  valid: boolean
+  reason?: string
+  computedHash?: string
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+/**
+ * 校验导入的审计导出包:结构完整、页内事件数与 totalEvents 一致,并给出内容 sha256。
+ * 纯客户端校验,不依赖服务端接口,避免导出包在离线交接场景无法验收。
+ */
+export async function verifySpecEventExportPackage(
+  input: unknown,
+): Promise<SpecEventExportVerifyResult> {
+  if (!isRecord(input)) return { valid: false, reason: '导出包不是 JSON 对象' }
+  if (typeof input.exportedAt !== 'string' || !input.exportedAt.trim()) {
+    return { valid: false, reason: '缺少 exportedAt' }
+  }
+  if (!Number.isInteger(input.totalEvents) || (input.totalEvents as number) < 0) {
+    return { valid: false, reason: 'totalEvents 不是非负整数' }
+  }
+  if (!Array.isArray(input.pages)) return { valid: false, reason: 'pages 不是数组' }
+
+  let count = 0
+  for (const page of input.pages) {
+    if (!isRecord(page) || !Array.isArray(page.events)) {
+      return { valid: false, reason: 'pages 中存在无效分页' }
+    }
+    for (const event of page.events) {
+      if (!isRecord(event) || !Number.isInteger(event.version)) {
+        return { valid: false, reason: '事件缺少整数 version' }
+      }
+      count += 1
+    }
+  }
+  if (count !== input.totalEvents) {
+    return { valid: false, reason: `事件数不一致:totalEvents=${String(input.totalEvents)},实际=${count}` }
+  }
+
+  const bytes = new TextEncoder().encode(JSON.stringify(input))
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const computedHash = Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('')
+  return { valid: true, computedHash }
+}

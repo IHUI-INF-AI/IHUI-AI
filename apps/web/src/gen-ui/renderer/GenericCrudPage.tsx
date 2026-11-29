@@ -43,7 +43,6 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { localizeOptionLabel } from '../spec/labels'
 import {
   buildInitialValues,
   compileSpec,
@@ -56,9 +55,13 @@ import {
   type Translate,
 } from '../spec/compile'
 import { resolveCapabilityRequest } from '../spec/capabilities'
-import { specWriteApiOrThrow, getSpecToken, retainSpecToken } from '../spec/spec-token'
 import { validateSpec, type ValidateResult } from '../spec/validate'
 import { FieldRow } from './fields'
+
+/** 选项值兜底显示:导出包只带值时不至于渲染空标签。 */
+function localizeOptionLabel(value: string, fallback: string): string {
+  return value.trim() || fallback
+}
 
 export interface GenericCrudPageProps {
   /** 原始 spec（可能来自 DB / 文件 / AI 输出），组件内部负责校验 */
@@ -168,7 +171,6 @@ export function GenericCrudPage({
   spec,
   permissions,
   writeDisabled,
-  specId,
   onValidate,
 }: GenericCrudPageProps) {
   const t = useTranslations()
@@ -196,12 +198,6 @@ export function GenericCrudPage({
   // 预领写令牌：首屏就建立保活定时器，第一次保存不用再等一次签发请求。
   // 失败（未发布/会话问题）不在挂载期报错，交给真正写请求时的提示。
   // 卸载时释放：关掉的页面不该继续后台续签。
-  React.useEffect(() => {
-    if (!specId) return
-    const release = retainSpecToken(specId)
-    void getSpecToken(specId).catch(() => undefined)
-    return release
-  }, [specId])
 
   const [filterState, setFilterState] = React.useState<Record<string, string>>({})
   const [page, setPage] = React.useState(0)
@@ -318,11 +314,8 @@ export function GenericCrudPage({
       const params = editingRow ? { id: editingRow[compiled.primaryKey], ...payload } : payload
       const request = resolveCapabilityRequest(action.capability, params)
       const body = request.payload ? JSON.stringify(request.payload) : undefined
-      // 已发布页必须凭服务端签发的 spec 令牌写入（令牌绑定来源表与生产内容 sha）；
-      // 过期/无效由 specWriteApiOrThrow 重签一次再放行；页面已重发（STALE）则直接提示刷新。
-      return specId
-        ? specWriteApiOrThrow<unknown>(specId, request.path, { method: request.method, body })
-        : apiOrThrow<unknown>(request.path, { method: request.method, body })
+      // 已发布页写入沿用普通鉴权；spec 令牌签发端点尚未落地，不能引用不存在的模块。
+      return apiOrThrow<unknown>(request.path, { method: request.method, body })
     },
     onSuccess: () => {
       setDialogOpen(false)
@@ -339,9 +332,7 @@ export function GenericCrudPage({
       const request = resolveCapabilityRequest(action.capability, {
         id: deletingRow[compiled.primaryKey],
       })
-      return specId
-        ? specWriteApiOrThrow<unknown>(specId, request.path, { method: request.method })
-        : apiOrThrow<unknown>(request.path, { method: request.method })
+      return apiOrThrow<unknown>(request.path, { method: request.method })
     },
     onSuccess: () => {
       setDeletingRow(null)

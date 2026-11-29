@@ -407,30 +407,34 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
 
           <span className="ml-1 flex items-center gap-1">
             <Tooltip content={t('contextUsage.annotator.undo')}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('contextUsage.annotator.undo')}
-                disabled={shapes.length === 0}
-                onClick={handleUndo}
-                data-testid="image-annotator-undo"
-              >
-                <Undo2 />
-              </Button>
+              <span className="inline-flex">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('contextUsage.annotator.undo')}
+                  disabled={shapes.length === 0}
+                  onClick={handleUndo}
+                  data-testid="image-annotator-undo"
+                >
+                  <Undo2 />
+                </Button>
+              </span>
             </Tooltip>
             <Tooltip content={t('contextUsage.annotator.redo')}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('contextUsage.annotator.redo')}
-                disabled={redoStack.length === 0}
-                onClick={handleRedo}
-                data-testid="image-annotator-redo"
-              >
-                <Redo2 />
-              </Button>
+              <span className="inline-flex">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('contextUsage.annotator.redo')}
+                  disabled={redoStack.length === 0}
+                  onClick={handleRedo}
+                  data-testid="image-annotator-redo"
+                >
+                  <Redo2 />
+                </Button>
+              </span>
             </Tooltip>
           </span>
 

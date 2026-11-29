@@ -42,7 +42,7 @@ def provider_config(provider: str) -> dict[str, Any]:
     return config
 
 
-def chat(config: dict[str, Any], model: str, prompt: str, max_tokens: int = 256) -> tuple[str, dict[str, Any]]:
+def chat(config: dict[str, Any], model: str, prompt: str, max_tokens: int = 1024) -> tuple[str, dict[str, Any]]:
     url = config["api_base"].rstrip("/") + "/chat/completions"
     payload = {
         "model": model,
@@ -109,6 +109,7 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--topk", type=int, default=5)
     parser.add_argument("--sleep", type=float, default=1.5)
+    parser.add_argument("--max-tokens", type=int, default=1024)
     parser.add_argument("--retrieval", choices=("bm25", "hybrid"), default="bm25")
     parser.add_argument("--alpha", type=float, default=0.4)
     parser.add_argument("--embed-provider", default="nvidia")
@@ -143,7 +144,7 @@ def main() -> int:
         expected = set(case["expected_tools"]) | set(case.get("alternatives") or [])
         started = time.time()
         try:
-            content, usage = chat(config, args.model, prompt_for(case["user"], tools, names))
+            content, usage = chat(config, args.model, prompt_for(case["user"], tools, names), max_tokens=args.max_tokens)
             chosen = parse_tool(content, names)
         except Exception as error:  # noqa: BLE001
             content, usage, chosen = f"ERROR: {error}", {}, None
@@ -168,6 +169,8 @@ def main() -> int:
     correct = sum(1 for row in rows if row["correct"])
     invalid = sum(1 for row in rows if not row["chosen"])
     valid = total - invalid
+    retrieval_hit_rows = [row for row in rows if set(row["expected"]) & set(row["candidates"])]
+    retrieval_hit_correct = sum(1 for row in retrieval_hit_rows if row["correct"])
     report = {
         "provider": args.provider,
         "model": args.model,
@@ -180,6 +183,8 @@ def main() -> int:
         "valid": valid,
         "top1_valid": round(correct / valid, 4) if valid else 0,
         "invalid": invalid,
+        "retrieval_hit": len(retrieval_hit_rows),
+        "top1_on_retrieval_hit": round(retrieval_hit_correct / len(retrieval_hit_rows), 4) if retrieval_hit_rows else 0,
         "usage": usage_total,
         "misses": [row for row in rows if not row["correct"]],
         "rows": rows,

@@ -21,6 +21,7 @@ interface Props {
   pageSize?: number
   showSearch?: boolean
   showOrder?: boolean
+  defaultOrder?: OrderKey
   emptyHint?: string
 }
 
@@ -33,6 +34,12 @@ const ORDER_OPTIONS: Array<{ key: OrderKey; label: string }> = [
   { key: 'trending', label: '热度榜' },
 ]
 
+const TOOL_ORDER_OPTIONS: Array<{ key: OrderKey; label: string }> = [
+  { key: 'trending', label: 'Star 榜' },
+  { key: 'latest', label: '最新收录' },
+  { key: 'hot', label: '热门' },
+]
+
 export function ItemList({
   kind,
   category,
@@ -40,16 +47,23 @@ export function ItemList({
   pageSize = 12,
   showSearch = true,
   showOrder = true,
+  defaultOrder = 'latest',
   emptyHint = '暂无数据',
 }: Props) {
   const [search, setSearch] = React.useState('')
-  const [order, setOrder] = React.useState<OrderKey>('latest')
+  const [order, setOrder] = React.useState<OrderKey>(defaultOrder)
   const [offset, setOffset] = React.useState(0)
 
   // 切换 kind/category 时重置分页
   React.useEffect(() => {
     setOffset(0)
   }, [kind, category, search, order])
+
+  React.useEffect(() => {
+    setOrder(defaultOrder)
+  }, [defaultOrder, kind])
+
+  const orderOptions = kind === 'tool' ? TOOL_ORDER_OPTIONS : ORDER_OPTIONS
 
   const { data, isLoading, error, isFetching } = useQuery({
     queryKey: ['ai-world-items', kind, category, search, order, offset, pageSize],
@@ -83,7 +97,7 @@ export function ItemList({
           )}
           {showOrder && (
             <div className="flex items-center gap-1 ui-card rounded-lg border bg-card p-0.5">
-              {ORDER_OPTIONS.map((opt) => (
+              {orderOptions.map((opt) => (
                 <Button
                   key={opt.key}
                   variant={order === opt.key ? 'secondary' : 'ghost'}
@@ -121,8 +135,13 @@ export function ItemList({
                 : 'space-y-2'
             }
           >
-            {items.map((item) => (
-              <ItemCard key={item.id} item={item} layout={layout} />
+            {items.map((item, index) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                layout={layout}
+                rank={kind === 'tool' && order === 'trending' ? offset + index + 1 : undefined}
+              />
             ))}
           </div>
           {hasMore && (

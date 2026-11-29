@@ -13,6 +13,7 @@ import pytest
 from app.services.tool_search import (
     ToolSearchIndex,
     expand_query,
+    is_tool_search_embedding_enabled,
     is_tool_search_enabled,
 )
 
@@ -101,6 +102,86 @@ async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> 
     accepted = await invoke.executor({"tool_name": "read_file", "arguments": {"path": "a.txt"}})
     assert accepted["ok"] is True
     assert accepted["name"] == "read_file"
+
+
+@pytest.mark.asyncio
+async def test_invoke_tool_emits_inner_tool_after_event(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.hook_engine import hook_engine
+    from app.services.mcp_server import mcp_server
+
+    events: list[tuple[str, dict]] = []
+
+    async def fake_emit(event: str, payload: dict) -> None:
+        events.append((event, payload))
+
+    async def fake_call_tool(name, args, **kwargs):
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(hook_engine, "emit", fake_emit)
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-test")
+    invoke = next(tool for tool in tools if tool.name == "invoke_tool")
+
+    result = await invoke.executor(
+        {"tool_name": "read_file", "arguments": {"path": "a.txt"}}
+    )
+    assert result["ok"] is True
+    assert events and events[-1][0] == "tool.after"
+    payload = events[-1][1]
+    assert payload["source"] == "invoke_tool"
+    assert payload["tool_results"][0]["name"] == "read_file"
+    assert payload["tool_results"][0]["status"] == "ok"
+
+
+@pytest.mark.asyncio
+async def test_invoke_tool_event_marks_failure(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.hook_engine import hook_engine
+    from app.services.mcp_server import mcp_server
+
+    events: list[tuple[str, dict]] = []
+
+    async def fake_emit(event: str, payload: dict) -> None:
+        events.append((event, payload))
+
+    async def fake_call_tool(name, args, **kwargs):
+        return {"ok": False, "error": "boom", "errorCode": "BOOM"}
+
+    monkeypatch.setattr(hook_engine, "emit", fake_emit)
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-test")
+    invoke = next(tool for tool in tools if tool.name == "invoke_tool")
+
+    result = await invoke.executor(
+        {"tool_name": "read_file", "arguments": {"path": "a.txt"}}
+    )
+    assert result["ok"] is False
+    payload = events[-1][1]
+    assert payload["tool_results"][0]["status"] == "error"
+    assert payload["tool_results"][0]["error_type"] == "BOOM"
+
+
+def test_embedding_default_off(monkeypatch) -> None:
+    monkeypatch.delenv("TOOL_SEARCH_EMBEDDING", raising=False)
+    assert is_tool_search_embedding_enabled() is False
+
+
+def test_hybrid_uses_vectors_when_query_vector_available() -> None:
+    tools = _tools()
+    embeddings = {tool.name: [0.0, 1.0] for tool in tools}
+    embeddings["edu_list_arrears"] = [1.0, 0.0]
+    index = ToolSearchIndex(tools, embeddings=embeddings, embed_query=lambda _: [1.0, 0.0])
+    hits = index.search("zzzz", 1)
+    assert hits[0].name == "edu_list_arrears"
+
+
+def test_hybrid_falls_back_to_bm25_when_query_vector_missing() -> None:
+    tools = _tools()
+    embeddings = {tool.name: [1.0, 0.0] for tool in tools}
+    index = ToolSearchIndex(tools, embeddings=embeddings, embed_query=lambda _: None)
+    hits = index.search("欠费", 1)
+    assert hits[0].name == "edu_list_arrears"
 
 
 @pytest.mark.asyncio

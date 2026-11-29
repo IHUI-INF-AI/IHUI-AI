@@ -256,15 +256,9 @@ export function ProfileScreen() {
         break
       case 'plaza':
         rootNav?.navigate('Main', { screen: 'PlazaMain' })
-,
-        rootNav?.navigate('Plaza')
-        rootNav?.navigate('Plaza' as never)
         break
       case 'news':
         rootNav?.navigate('Main', { screen: 'NewsMain' })
-,
-        rootNav?.navigate('News')
-        rootNav?.navigate('News' as never)
         break
       case 'mine':
         break // 当前 Tab
@@ -427,21 +421,7 @@ export function ProfileScreen() {
   // ── Drawer 回调(对齐 Uniapp user/index.vue DrawerComponentall) ──
   const handleDrawerNavigate = (tab: DrawerTab) => {
     setDrawerVisible(false)
-    // square/share 无对应 RN Tab,跳转独立 RootStack 页(对齐 Uniapp 广场页/资讯页)
-    if (tab === 'square') {
-      rootNav?.navigate('Main', { screen: 'PlazaMain' })
-,
-      rootNav?.navigate('Plaza')
-      rootNav?.navigate('Plaza' as never)
-      return
-    }
-    if (tab === 'share') {
-      rootNav?.navigate('Main', { screen: 'NewsMain' })
-,
-      rootNav?.navigate('News')
-      rootNav?.navigate('News' as never)
-      return
-    }
+    // square/share 实际是 MainTabs 的 PlazaMain/NewsMain；RootStack 无 Plaza/News。
     navigateDrawerTab(rootNav, tab)
   }
   const handleDrawerNavigateCompany = () => {

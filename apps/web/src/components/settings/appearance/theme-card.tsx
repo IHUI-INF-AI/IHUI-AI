@@ -112,9 +112,6 @@ export function ThemeCard() {
               aria-checked={skin.active}
               onClick={skin.onClick}
               data-testid={`appearance-skin-${skin.id}`}
-              className={`flex items-center gap-2 rounded-sm border px-2 py-2 text-body transition-colors ${skin.active ? BTN.active : BTN.idle}`}
-,
-              className={`flex items-center gap-2 rounded-md border px-2 py-2 text-body transition-colors ${skin.active ? BTN.active : BTN.idle}`}
               className={`flex items-center gap-2 rounded-md border border-stroke-subtle px-2 py-2 text-body transition-colors ${skin.active ? BTN.active : BTN.idle}`}
             >
               {skin.swatch}

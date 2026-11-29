@@ -271,26 +271,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     bankCardText: { ...rnType.caption, color: tk.text.secondary },
     bankCardTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
-    bankCardRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing.sm,
-      marginTop: rnSpacing.sm,
-    },
-    bankCardItem: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.muted,
-    },
-    bankCardItemActive: {
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.light,
-    },
-    bankCardText: { ...rnType.caption, color: tk.text.secondary },
-    bankCardTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
     methodItem: {
       paddingHorizontal: rnSpacing.lg,
       // 与银行卡 chip 同档,避免两个按钮容器一个 38 一个 36。

@@ -43,6 +43,29 @@ import {
 import { isAlipayConfigured, buildSignedUrl } from '../services/alipay.js'
 import { config } from '../config/index.js'
 
+/**
+ * drizzle 0.45 会把底层 PostgresError 包进 DrizzleQueryError.cause，
+ * 这里沿 cause 链取 SQLSTATE；只认 payment_no 相关的 23505，
+ * 其他唯一冲突仍走通用 500，避免把别的问题误报成回单号占用。
+ */
+function isPaymentNoConflict(error: unknown): boolean {
+  let current: unknown = error
+  for (let depth = 0; depth < 5 && current && typeof current === 'object'; depth += 1) {
+    const candidate = current as {
+      code?: unknown
+      constraint_name?: unknown
+      constraint?: unknown
+      cause?: unknown
+    }
+    if (candidate.code === '23505') {
+      const constraint = String(candidate.constraint_name ?? candidate.constraint ?? '')
+      return constraint === '' || constraint.includes('payment_no')
+    }
+    current = candidate.cause
+  }
+  return false
+}
+
 // =============================================================================
 // Zod schemas
 // =============================================================================
@@ -234,6 +257,18 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
 
         return reply.send({ code: 'SUCCESS', message: 'OK' })
       } catch (e) {
+        // payment_no 是跨单唯一索引:同一渠道回单号落到两张提现单时必须 fail-closed,
+        // 不能回 500 让微信无限重投,也不能 ACK SUCCESS 把流水留在中间态。
+        if (isPaymentNoConflict(e)) {
+          const callbackBillNo = (request.body as Record<string, unknown> | undefined)?.out_bill_no
+          request.log.error(
+            { err: e, outBillNo: callbackBillNo },
+            'withdrawal notify duplicate payment_no, manual reconcile required',
+          )
+          return reply
+            .code(409)
+            .send({ code: 'FAIL', message: '渠道回单号已被其他提现单占用，需人工核对' })
+        }
         request.log.error({ err: e }, 'withdrawal notify processing failed')
         // F-17:处理失败必须让微信重投(非 SUCCESS)。回复 SUCCESS 等于替微信关掉了重试,
         // 资金流水会永久停在中间态;事务回滚后重投可安全重放。

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * F-54(P1,越权域):`GET /api/coze/chat/history/:botId/:conversationId` 无会话归属校验。
+ * F-54(P1,越权域):`GET /api/agent-platform/chat/history/:botId/:conversationId` 无会话归属校验。
  *
  * 立因(修前):路由只挂用户级 preHandler,handler 不使用 `request.userId`;
  * 查询层 `apps/api/src/db/coze-chat-queries.ts` 的 where 只有 `botId + conversationId`,
@@ -37,7 +37,7 @@ import memberRoutes from '../src/routes/user/member-routes.js'
 import { error } from '../src/utils/response.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const HISTORY_URL = '/api/coze/chat/history/bot-1'
+const HISTORY_URL = '/api/agent-platform/chat/history/bot-1'
 
 describe('F-54 Coze 聊天历史归属校验', () => {
   let app: FastifyInstance
