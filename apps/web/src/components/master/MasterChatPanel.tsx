@@ -111,14 +111,14 @@ export function MasterChatPanel({
               turn.role === 'user' ? (
                 <div
                   key={`${turn.role}-${index}`}
-                  className="ml-auto max-w-[76%] whitespace-pre-wrap break-words rounded-[16px] rounded-br-[7px] bg-[#e8f1e6] px-4 py-2.5 text-[16px] leading-7 text-[#26352a]"
+                  className="ml-auto max-w-[76%] whitespace-pre-wrap break-words rounded-2xl bg-[#e8f1e6] px-4 py-2.5 text-[16px] leading-7 text-[#26352a]"
                 >
                   {turn.text}
                 </div>
               ) : (
                 <div
                   key={`${turn.role}-${index}`}
-                  className="mr-auto max-w-full whitespace-pre-wrap break-words rounded-[16px] rounded-bl-[7px] bg-[#f2f1ee] px-4 py-2.5 text-[16px] leading-7 text-[#29261f]"
+                  className="mr-auto max-w-full whitespace-pre-wrap break-words rounded-2xl bg-[#f2f1ee] px-4 py-2.5 text-[16px] leading-7 text-[#29261f]"
                 >
                   {turn.text}
                 </div>
@@ -126,7 +126,7 @@ export function MasterChatPanel({
             )
           )}
           {sending && (
-            <div className="flex items-center gap-2 rounded-[16px] bg-[#f2f1ee] px-4 py-2.5 text-[13px] text-[#8a8378]">
+            <div className="flex items-center gap-2 rounded-2xl bg-[#f2f1ee] px-4 py-2.5 text-[13px] text-[#8a8378]">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6e9f76]" />
               {masterName}正在处理…
             </div>
@@ -143,7 +143,7 @@ export function MasterChatPanel({
       <div className="shrink-0 px-4 pb-4 pt-2">
         <form
           onSubmit={send}
-          className="mx-auto w-full rounded-[18px] border border-[#e8e3da] bg-[#faf9f6] px-4 pb-2.5 pt-3 shadow-[0_1px_3px_rgba(34,28,18,0.03)] transition focus-within:border-[#cbc4b8]"
+          className="mx-auto w-full rounded-md border border-[#e8e3da] bg-[#faf9f6] px-4 pb-2.5 pt-3 shadow-[0_1px_3px_rgba(34,28,18,0.03)] transition focus-within:border-[#cbc4b8]"
         >
           <textarea
             value={input}
@@ -164,7 +164,7 @@ export function MasterChatPanel({
               type="submit"
               aria-label="发送"
               disabled={sending || !input.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#23211d] text-white transition hover:bg-[#3a372f] disabled:cursor-not-allowed disabled:opacity-20"
+              className="flex h-9 w-9 items-center justify-center rounded-md bg-[#23211d] text-white transition hover:bg-[#3a372f] disabled:cursor-not-allowed disabled:opacity-20"
             >
               <ArrowUp className="h-4 w-4" />
             </button>
@@ -177,7 +177,7 @@ export function MasterChatPanel({
 
 function Bubble({ children }: { children: ReactNode }) {
   return (
-    <div className="max-w-full whitespace-pre-wrap break-words rounded-[16px] rounded-bl-[7px] bg-[#f2f1ee] px-4 py-2.5 text-[16px] leading-7 text-[#29261f]">
+    <div className="max-w-full whitespace-pre-wrap break-words rounded-2xl bg-[#f2f1ee] px-4 py-2.5 text-[16px] leading-7 text-[#29261f]">
       {children}
     </div>
   )

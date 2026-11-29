@@ -124,7 +124,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master"
           data-testid="master-open-today"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
         >
           <LayoutGrid className="h-3.5 w-3.5" />
           今日
@@ -132,7 +132,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/agents"
           data-testid="master-open-agents"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
         >
           <Users className="h-3.5 w-3.5" />
           我的智能体
@@ -140,7 +140,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/tasks"
           data-testid="master-open-tasks"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
         >
           <ListTodo className="h-3.5 w-3.5" />
           我的任务
@@ -148,7 +148,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/approvals"
           data-testid="master-open-approvals"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#e7e2d8] bg-[#fbfaf7] px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:border-[#d8d0c2] hover:bg-white hover:text-[#2c2823]"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
           待你确认

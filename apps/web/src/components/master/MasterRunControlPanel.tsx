@@ -168,7 +168,7 @@ export function MasterRunControlPanel({
               placeholder="粘贴任务编号"
               id="master-run-id"
               aria-label="runId"
-              className="min-w-0 flex-1 rounded-lg border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2.5 text-[12px] text-[#3a352d] outline-none placeholder:text-[#b0a89d] focus:border-[#bdb5a8]"
+              className="min-w-0 flex-1 rounded-md border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2.5 text-[12px] text-[#3a352d] outline-none placeholder:text-[#b0a89d] focus:border-[#bdb5a8]"
             />
             {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
               <button
@@ -176,7 +176,7 @@ export function MasterRunControlPanel({
                 type="button"
                 disabled={!runId.trim() || busy !== null}
                 onClick={() => void call(action)}
-                className={`rounded-lg border px-3.5 py-2.5 text-[12px] font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
+                className={`rounded-md border px-3.5 py-2.5 text-[12px] font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
               >
                 {busy === action ? '处理中' : ACTION_LABELS[action]}
               </button>
@@ -198,12 +198,12 @@ export function MasterRunControlPanel({
                 id="master-run-talk"
                 aria-label="中途提示"
                 maxLength={8000}
-                className="min-w-0 flex-1 rounded-lg border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2.5 text-[13px] text-[#3a352d] outline-none placeholder:text-[#b0a89d] focus:border-[#bdb5a8]"
+                className="min-w-0 flex-1 rounded-md border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2.5 text-[13px] text-[#3a352d] outline-none placeholder:text-[#b0a89d] focus:border-[#bdb5a8]"
               />
               <button
                 type="submit"
                 disabled={!runId.trim() || !message.trim() || busy !== null}
-                className="rounded-lg border border-[#ded8ce] bg-white px-3.5 py-2.5 text-[12px] font-medium text-[#5e574d] transition hover:bg-[#f7f4ef] disabled:opacity-25"
+                className="rounded-md border border-[#ded8ce] bg-white px-3.5 py-2.5 text-[12px] font-medium text-[#5e574d] transition hover:bg-[#f7f4ef] disabled:opacity-25"
               >
                 {busy === 'talk' ? '发送中' : '发送'}
               </button>
@@ -211,7 +211,7 @@ export function MasterRunControlPanel({
           </form>
 
           {error && (
-            <p className="mt-5 rounded-lg border border-[#e8c9b4] bg-[#fbf1e9] px-3.5 py-2.5 text-[12px] leading-5 text-[#9a5b2c]">
+            <p className="mt-5 rounded-md border border-[#e8c9b4] bg-[#fbf1e9] px-3.5 py-2.5 text-[12px] leading-5 text-[#9a5b2c]">
               {error}
             </p>
           )}

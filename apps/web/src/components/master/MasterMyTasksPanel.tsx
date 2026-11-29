@@ -162,7 +162,7 @@ export function MasterMyTasksPanel({
             type="button"
             onClick={() => void load(false)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             刷新
@@ -183,7 +183,7 @@ export function MasterMyTasksPanel({
 
       {error && (
         <div className="shrink-0 px-7 pt-4">
-          <div className="rounded-lg border border-[#f0d9d4] bg-[#fbf4f2] px-4 py-2.5 text-[12px] text-[#a2483b]">
+          <div className="rounded-md border border-[#f0d9d4] bg-[#fbf4f2] px-4 py-2.5 text-[12px] text-[#a2483b]">
             {error}
             <button
               type="button"
@@ -281,9 +281,9 @@ function RunGroup({
 function AgentRunRow({ run }: { run: AgentRunView }) {
   const isActive = ACTIVE_STATUSES.has(run.status)
   return (
-    <li className="rounded-xl border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5 transition hover:border-[#ddd5c8] hover:bg-white">
+    <li className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5 transition hover:border-[#ddd5c8] hover:bg-white">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f1ede6]">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#f1ede6]">
           {isActive ? (
             <Loader2 className="h-4 w-4 animate-spin text-[#8a6a2f]" aria-label="进行中" />
           ) : (
@@ -324,7 +324,7 @@ function AgentRunRow({ run }: { run: AgentRunView }) {
 function EmptyState({ title, body }: { title: string; body: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f4f0e8]">
+      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#f4f0e8]">
         <Activity className="h-5 w-5 text-[#b09a72]" />
       </span>
       <h3 className="mt-4 text-[15px] font-semibold text-[#2c2823]">{title}</h3>

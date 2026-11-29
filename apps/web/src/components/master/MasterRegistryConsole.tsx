@@ -386,14 +386,14 @@ export function MasterRegistryConsole({
           href="/workspace"
           aria-label="返回工作空间"
           title="返回工作空间"
-          className="mr-1 flex h-8 w-8 items-center justify-center rounded-lg text-[#7d7569] transition hover:bg-[#eeeae3] hover:text-[#3f3a32]"
+          className="mr-1 flex h-8 w-8 items-center justify-center rounded-md text-[#7d7569] transition hover:bg-[#eeeae3] hover:text-[#3f3a32]"
         >
           <PanelLeft className="h-4 w-4" />
         </Link>
         <button
           type="button"
           aria-label="菜单"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#716a5f] transition hover:bg-[#eeeae3]"
+          className="flex h-8 w-8 items-center justify-center rounded-md text-[#716a5f] transition hover:bg-[#eeeae3]"
         >
           <Menu className="h-4 w-4" />
         </button>
@@ -401,7 +401,7 @@ export function MasterRegistryConsole({
           type="button"
           aria-label="搜索"
           onClick={() => setView('registry')}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#716a5f] transition hover:bg-[#eeeae3]"
+          className="flex h-8 w-8 items-center justify-center rounded-md text-[#716a5f] transition hover:bg-[#eeeae3]"
         >
           <Search className="h-4 w-4" />
         </button>
@@ -430,7 +430,7 @@ export function MasterRegistryConsole({
           <button
             type="button"
             onClick={newConversation}
-            className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[15px] text-[#4c463d] transition hover:bg-[#ece8e1]"
+            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-[15px] text-[#4c463d] transition hover:bg-[#ece8e1]"
           >
             <Plus className="h-[18px] w-[18px] text-[#6f685d]" />
             新建任务
@@ -448,7 +448,7 @@ export function MasterRegistryConsole({
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setView(item.key)}
-                  className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[15px] transition ${
+                  className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-[15px] transition ${
                     active
                       ? 'bg-[#e9e5dd] font-medium text-[#1f1c18]'
                       : 'text-[#4c463d] hover:bg-[#ece8e1] hover:text-[#26221c]'
@@ -499,7 +499,7 @@ export function MasterRegistryConsole({
                     setView('registry')
                     void inspect(item)
                   }}
-                  className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[13px] text-[#6d665b] transition hover:bg-[#ece8e1] hover:text-[#332f28]"
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-[#6d665b] transition hover:bg-[#ece8e1] hover:text-[#332f28]"
                 >
                   <FileText className="h-3.5 w-3.5 shrink-0 text-[#a49c90]" />
                   <span className="min-w-0 flex-1 truncate">{item.displayName}</span>
@@ -538,7 +538,7 @@ export function MasterRegistryConsole({
             className={`flex h-full min-h-0 flex-col overflow-hidden bg-white ${
               embedded
                 ? 'rounded-none'
-                : 'rounded-[14px] border border-[#e8e3da] shadow-[0_1px_2px_rgba(34,28,18,0.03)]'
+                : 'rounded-xl border border-[#e8e3da] shadow-[0_1px_2px_rgba(34,28,18,0.03)]'
             }`}
           >
             {embedded && (
@@ -558,7 +558,7 @@ export function MasterRegistryConsole({
                       type="button"
                       onClick={() => setView(item.key)}
                       aria-current={active ? 'page' : undefined}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 transition ${
                         active
                           ? 'bg-[#23211d] font-medium text-white'
                           : 'text-[#6d665b] hover:bg-[#f3efe8] hover:text-[#2c2823]'
@@ -616,7 +616,7 @@ export function MasterRegistryConsole({
                     <button
                       type="button"
                       onClick={toggleCreate}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#23211d] px-3.5 py-2 text-[12px] font-medium text-white transition hover:bg-[#3a372f]"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#23211d] px-3.5 py-2 text-[12px] font-medium text-white transition hover:bg-[#3a372f]"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {showCreate ? '收起新建' : '新建智能体'}
@@ -634,19 +634,19 @@ export function MasterRegistryConsole({
                       placeholder="英文标识（小写字母）"
                       value={form.name}
                       onChange={(event) => setForm({ ...form, name: event.target.value })}
-                      className="rounded-lg border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
+                      className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
                     />
                     <input
                       required
                       placeholder="智能体名称"
                       value={form.displayName}
                       onChange={(event) => setForm({ ...form, displayName: event.target.value })}
-                      className="rounded-lg border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
+                      className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
                     />
                     <select
                       value={form.scope}
                       onChange={(event) => setForm({ ...form, scope: event.target.value })}
-                      className="rounded-lg border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none"
+                      className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none"
                     >
                       <option value="personal">个人</option>
                       <option value="team">团队（需先选团队）</option>
@@ -657,25 +657,25 @@ export function MasterRegistryConsole({
                         placeholder="团队 ID"
                         value={form.teamId}
                         onChange={(event) => setForm({ ...form, teamId: event.target.value })}
-                        className="rounded-lg border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
+                        className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
                       />
                     )}
                     <input
                       placeholder="可调用的工具（可留空）"
                       value={form.tools}
                       onChange={(event) => setForm({ ...form, tools: event.target.value })}
-                      className="rounded-lg border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
+                      className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
                     />
                     <textarea
                       required
                       placeholder="它是谁、负责什么、怎么做事"
                       value={form.systemPrompt}
                       onChange={(event) => setForm({ ...form, systemPrompt: event.target.value })}
-                      className="min-h-24 rounded-lg border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d] md:col-span-2"
+                      className="min-h-24 rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d] md:col-span-2"
                     />
                     <button
                       type="submit"
-                      className="rounded-lg bg-[#23211d] px-4 py-2.5 text-[12px] font-medium text-white md:col-span-2"
+                      className="rounded-md bg-[#23211d] px-4 py-2.5 text-[12px] font-medium text-white md:col-span-2"
                     >
                       保存智能体
                     </button>
@@ -687,12 +687,12 @@ export function MasterRegistryConsole({
                     placeholder="搜索智能体名称"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    className="min-w-56 flex-1 rounded-lg border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d] focus:border-[#bdb5a8]"
+                    className="min-w-56 flex-1 rounded-md border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d] focus:border-[#bdb5a8]"
                   />
                   <select
                     value={status}
                     onChange={(event) => setStatus(event.target.value)}
-                    className="rounded-lg border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2 text-[12px] text-[#615a4f] outline-none"
+                    className="rounded-md border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2 text-[12px] text-[#615a4f] outline-none"
                   >
                     <option value="active">可用</option>
                     <option value="disabled">已停用</option>
@@ -702,7 +702,7 @@ export function MasterRegistryConsole({
                   <button
                     type="button"
                     onClick={() => void reload()}
-                    className="rounded-lg border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+                    className="rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
                   >
                     刷新
                   </button>
@@ -712,7 +712,7 @@ export function MasterRegistryConsole({
                   {loading ? (
                     <p className="py-14 text-center text-[12px] text-[#a29a8e]">加载中…</p>
                   ) : items.length === 0 ? (
-                    <p className="rounded-xl border border-[#eee9e1] bg-[#faf9f6] py-14 text-center text-[12px] text-[#a29a8e]">
+                    <p className="rounded-lg border border-[#eee9e1] bg-[#faf9f6] py-14 text-center text-[12px] text-[#a29a8e]">
                       这里还没有智能体
                     </p>
                   ) : (
@@ -720,10 +720,10 @@ export function MasterRegistryConsole({
                       {items.map((item) => (
                         <article
                           key={item.id}
-                          className="group flex min-h-[154px] flex-col rounded-xl border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-[0_6px_20px_rgba(34,28,18,0.05)]"
+                          className="group flex min-h-[154px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-[0_6px_20px_rgba(34,28,18,0.05)]"
                         >
                           <div className="flex items-start gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#efebe3] text-[#5a5449]">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#efebe3] text-[#5a5449]">
                               <LayoutTemplate className="h-[18px] w-[18px]" />
                             </span>
                             <div className="min-w-0 flex-1">
@@ -803,7 +803,7 @@ export function MasterRegistryConsole({
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
                   {approvals.length === 0 ? (
-                    <p className="rounded-xl border border-[#eee9e1] bg-[#faf9f6] py-14 text-center text-[12px] text-[#a29a8e]">
+                    <p className="rounded-lg border border-[#eee9e1] bg-[#faf9f6] py-14 text-center text-[12px] text-[#a29a8e]">
                       没有待确认
                     </p>
                   ) : (
@@ -811,7 +811,7 @@ export function MasterRegistryConsole({
                       {approvals.map((item) => (
                         <li
                           key={item.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5"
                         >
                           <div>
                             <p className="text-[14px] font-medium text-[#3a352d]">
@@ -827,7 +827,7 @@ export function MasterRegistryConsole({
                               setTypedName('')
                               setApproval(item)
                             }}
-                            className="rounded-lg border border-[#ded8ce] bg-white px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
+                            className="rounded-md border border-[#ded8ce] bg-white px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
                           >
                             去确认
                           </button>
@@ -845,7 +845,7 @@ export function MasterRegistryConsole({
       {(selected || approval) && (
         <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-[#e6e0d6] bg-white p-6 text-[#3d372f] shadow-[-12px_0_40px_rgba(34,28,18,0.12)]">
           {approval && (
-            <section className="mb-6 rounded-xl border border-[#e8cda8] bg-[#fbf4e6] p-4 text-[#6f4b1a]">
+            <section className="mb-6 rounded-lg border border-[#e8cda8] bg-[#fbf4e6] p-4 text-[#6f4b1a]">
               <h2 className="text-[15px] font-semibold">待确认删除</h2>
               <p className="mt-1 text-[12px] leading-5 text-[#8b6a3c]">
                 输入智能体名确认，确认后才会删除。
@@ -854,21 +854,21 @@ export function MasterRegistryConsole({
                 value={typedName}
                 onChange={(event) => setTypedName(event.target.value)}
                 placeholder="输入智能体名"
-                className="mt-3 w-full rounded-lg border border-[#e4d2b4] bg-white px-3 py-2 text-[13px] text-[#3d372f] outline-none placeholder:text-[#b9aa91]"
+                className="mt-3 w-full rounded-md border border-[#e4d2b4] bg-white px-3 py-2 text-[13px] text-[#3d372f] outline-none placeholder:text-[#b9aa91]"
               />
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"
                   disabled={!typedName.trim()}
                   onClick={() => void decide(true)}
-                  className="flex-1 rounded-lg bg-[#a8483b] px-3 py-2 text-[12px] font-medium text-white disabled:opacity-30"
+                  className="flex-1 rounded-md bg-[#a8483b] px-3 py-2 text-[12px] font-medium text-white disabled:opacity-30"
                 >
                   批准删除
                 </button>
                 <button
                   type="button"
                   onClick={() => void decide(false)}
-                  className="flex-1 rounded-lg border border-[#e6ded2] px-3 py-2 text-[12px] text-[#6d665b]"
+                  className="flex-1 rounded-md border border-[#e6ded2] px-3 py-2 text-[12px] text-[#6d665b]"
                 >
                   拒绝
                 </button>
@@ -887,7 +887,7 @@ export function MasterRegistryConsole({
                 </div>
                 <button
                   type="button"
-                  className="rounded-lg border border-[#e2dcd1] px-2.5 py-1 text-[11px] text-[#6d665b]"
+                  className="rounded-md border border-[#e2dcd1] px-2.5 py-1 text-[11px] text-[#6d665b]"
                   onClick={() => setSelected(null)}
                 >
                   关闭
@@ -916,7 +916,7 @@ export function MasterRegistryConsole({
               <h3 className="mt-7 text-[11px] uppercase tracking-[0.14em] text-[#a29a8e]">
                 历史版本
               </h3>
-              <ul className="mt-2 divide-y divide-[#f1ede5] overflow-hidden rounded-xl border border-[#eee9e1]">
+              <ul className="mt-2 divide-y divide-[#f1ede5] overflow-hidden rounded-lg border border-[#eee9e1]">
                 {versions.length === 0 && (
                   <li className="px-3.5 py-3 text-[12px] text-[#a29a8e]">暂无版本</li>
                 )}
@@ -938,12 +938,12 @@ export function MasterRegistryConsole({
       {(error || notice) && (
         <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 px-4">
           {error && (
-            <p className="rounded-lg border border-[#e6c2b8] bg-[#fdf0ec] px-3.5 py-2.5 text-center text-[12px] text-[#99493a] shadow-lg">
+            <p className="rounded-md border border-[#e6c2b8] bg-[#fdf0ec] px-3.5 py-2.5 text-center text-[12px] text-[#99493a] shadow-lg">
               {error}
             </p>
           )}
           {notice && (
-            <p className="mt-1 rounded-lg border border-[#cdddca] bg-[#f1f7ef] px-3.5 py-2.5 text-center text-[12px] text-[#4b724d] shadow-lg">
+            <p className="mt-1 rounded-md border border-[#cdddca] bg-[#f1f7ef] px-3.5 py-2.5 text-center text-[12px] text-[#4b724d] shadow-lg">
               {notice}
             </p>
           )}

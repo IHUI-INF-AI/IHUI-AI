@@ -195,7 +195,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           type="button"
           onClick={() => void load(false)}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           刷新
@@ -205,12 +205,12 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       {(notice || error) && (
         <div className="shrink-0 px-7 pt-4">
           {notice && (
-            <div className="rounded-lg border border-[#e6e0d5] bg-[#fbfaf7] px-4 py-2.5 text-[12px] text-[#6d665b]">
+            <div className="rounded-md border border-[#e6e0d5] bg-[#fbfaf7] px-4 py-2.5 text-[12px] text-[#6d665b]">
               {notice}
             </div>
           )}
           {error && (
-            <div className="rounded-lg border border-[#f0d9d4] bg-[#fbf4f2] px-4 py-2.5 text-[12px] text-[#a2483b]">
+            <div className="rounded-md border border-[#f0d9d4] bg-[#fbf4f2] px-4 py-2.5 text-[12px] text-[#a2483b]">
               {error}
               <button
                 type="button"
@@ -285,7 +285,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             className="relative w-full max-w-[440px] rounded-xl border border-[#e7e1d7] bg-white p-5 shadow-xl"
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbefed]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#fbefed]">
                 <Trash2 className="h-4 w-4 text-[#a2483b]" />
               </span>
               <div className="min-w-0">
@@ -303,13 +303,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               <input
                 value={deleteConfirm}
                 onChange={(event) => setDeleteConfirm(event.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#e3ddd2] bg-white px-3 py-2 text-[13px] text-[#3b352c] outline-none focus:border-[#b9ad9b]"
+                className="mt-1.5 w-full rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[13px] text-[#3b352c] outline-none focus:border-[#b9ad9b]"
                 placeholder={deleteTarget.name}
               />
             </label>
 
             {deleteError && (
-              <p className="mt-2 rounded-lg bg-[#fbf4f2] px-3 py-2 text-[12px] text-[#a2483b]">
+              <p className="mt-2 rounded-md bg-[#fbf4f2] px-3 py-2 text-[12px] text-[#a2483b]">
                 {deleteError}
               </p>
             )}
@@ -319,14 +319,14 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleteBusy}
-                className="rounded-lg border border-[#ded8ce] bg-white px-3.5 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:opacity-50"
+                className="rounded-md border border-[#ded8ce] bg-white px-3.5 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:opacity-50"
               >
                 取消
               </button>
               <button
                 type="submit"
                 disabled={deleteBusy || deleteConfirm.trim() !== deleteTarget.name}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#a2483b] px-3.5 py-2 text-[12px] font-medium text-white transition hover:bg-[#8d3b30] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#a2483b] px-3.5 py-2 text-[12px] font-medium text-white transition hover:bg-[#8d3b30] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {deleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 确认删除
@@ -352,9 +352,9 @@ function AgentDefinitionCard({
 }) {
   const active = item.status === 'active'
   return (
-    <li className="rounded-xl border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5 transition hover:border-[#ddd5c8] hover:bg-white">
+    <li className="rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5 transition hover:border-[#ddd5c8] hover:bg-white">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f1ede6]">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#f1ede6]">
           <Bot className="h-4 w-4 text-[#8a6a2f]" />
         </span>
         <div className="min-w-0 flex-1">
@@ -387,7 +387,7 @@ function AgentDefinitionCard({
               type="button"
               onClick={onToggle}
               disabled={busy}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -402,7 +402,7 @@ function AgentDefinitionCard({
               type="button"
               onClick={onDelete}
               disabled={busy || item.isBuiltin}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#f0d9d4] bg-white px-2.5 py-1.5 text-[11px] text-[#a2483b] transition hover:bg-[#fbf4f2] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-md border border-[#f0d9d4] bg-white px-2.5 py-1.5 text-[11px] text-[#a2483b] transition hover:bg-[#fbf4f2] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Trash2 className="h-3.5 w-3.5" />
               删除
@@ -417,7 +417,7 @@ function AgentDefinitionCard({
 function EmptyState({ title, body }: { title: string; body: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f4f0e8]">
+      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#f4f0e8]">
         <Sparkles className="h-5 w-5 text-[#b09a72]" />
       </span>
       <h3 className="mt-4 text-[15px] font-semibold text-[#2c2823]">{title}</h3>

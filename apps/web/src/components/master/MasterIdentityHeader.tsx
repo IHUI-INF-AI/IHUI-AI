@@ -110,7 +110,7 @@ export function MasterIdentityHeader({
               type="button"
               aria-label="重命名"
               onClick={beginEdit}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-[#9a9388] opacity-0 transition hover:bg-[#f1eee8] hover:text-[#4e483f] group-hover:opacity-100 focus-visible:opacity-100"
+              className="flex h-6 w-6 items-center justify-center rounded-md text-[#9a9388] opacity-0 transition hover:bg-[#f1eee8] hover:text-[#4e483f] group-hover:opacity-100 focus-visible:opacity-100"
             >
               <Pencil className="h-3 w-3" />
             </button>
@@ -120,7 +120,7 @@ export function MasterIdentityHeader({
                 aria-label="恢复默认名"
                 disabled={saving}
                 onClick={() => void reset()}
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[#9a9388] transition hover:bg-[#f1eee8] hover:text-[#4e483f] disabled:opacity-40"
+                className="flex h-6 w-6 items-center justify-center rounded-md text-[#9a9388] transition hover:bg-[#f1eee8] hover:text-[#4e483f] disabled:opacity-40"
               >
                 <RotateCcw className="h-3 w-3" />
               </button>
@@ -146,14 +146,14 @@ export function MasterIdentityHeader({
             }}
             maxLength={maxLength}
             aria-label="总智能体名字"
-            className="w-full rounded-lg border border-[#ded9cf] bg-[#fbfaf7] px-3 py-2 text-[13px] text-[#24211c] outline-none placeholder:text-[#aaa399] focus:border-[#b9b1a4]"
+            className="w-full rounded-md border border-[#ded9cf] bg-[#fbfaf7] px-3 py-2 text-[13px] text-[#24211c] outline-none placeholder:text-[#aaa399] focus:border-[#b9b1a4]"
           />
           <div className="mt-2 flex items-center gap-2">
             <button
               type="button"
               disabled={saving}
               onClick={() => void save()}
-              className="rounded-lg bg-[#23211d] px-3 py-1.5 text-[11px] font-medium text-white disabled:opacity-40"
+              className="rounded-md bg-[#23211d] px-3 py-1.5 text-[11px] font-medium text-white disabled:opacity-40"
             >
               {saving ? '保存中' : '保存'}
             </button>
@@ -161,7 +161,7 @@ export function MasterIdentityHeader({
               type="button"
               disabled={saving}
               onClick={cancelEdit}
-              className="rounded-lg border border-[#ded9cf] px-3 py-1.5 text-[11px] text-[#6d665b] disabled:opacity-40"
+              className="rounded-md border border-[#ded9cf] px-3 py-1.5 text-[11px] text-[#6d665b] disabled:opacity-40"
             >
               取消
             </button>
@@ -181,10 +181,10 @@ export function MasterPixelAvatar() {
   return (
     <span
       aria-hidden
-      className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-[11px] bg-[#252b39] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+      className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-md bg-[#252b39] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
     >
-      <span className="absolute left-[14px] top-[15px] h-[7px] w-[7px] rounded-[1px] bg-[#f3efe4]" />
-      <span className="absolute left-[30px] top-[15px] h-[7px] w-[7px] rounded-[1px] bg-[#f3efe4]" />
+      <span className="absolute left-[14px] top-[15px] h-[7px] w-[7px] rounded-xs bg-[#f3efe4]" />
+      <span className="absolute left-[30px] top-[15px] h-[7px] w-[7px] rounded-xs bg-[#f3efe4]" />
       <span className="absolute left-[20px] top-[31px] h-[2px] w-[12px] rounded-full bg-[#9fe3bd]" />
     </span>
   )
