@@ -779,7 +779,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "门控类",
         "owner_module": "app.routers.agents",
         "doc_ref": "app/routers/agents.py:291",
-        "reason_if_off": "生产灰度未开启；开启后核心/高危常驻，长尾经 tool_search 检索，工具面 156 枚 50,063 tokens 收缩到 36 枚 7,600 tokens",
+        "reason_if_off": "生产灰度未开启；开启后核心/高危常驻，长尾经 tool_search 检索，工具面 156 枚 50,063 tokens 收缩到 37 枚 7,820 tokens",
     },
     {
         "key": "agent_supertool",

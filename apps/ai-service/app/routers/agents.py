@@ -479,7 +479,7 @@ async def _build_tool_search_tools(
     """
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
     from ..services.mcp_server import mcp_server
-    from ..services.tool_search import DEFAULT_CORE_TOOLS, build_index
+    from ..services.tool_search import DEFAULT_CORE_TOOLS, build_index, split_subqueries
 
     allowed = {getattr(tool, "name", "") for tool in all_tools}
     scope = allowed & set(tool_names) if tool_names else set(allowed)
@@ -507,6 +507,27 @@ async def _build_tool_search_tools(
             "hint": "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。",
         }
 
+    async def _plan(args: dict[str, Any]) -> Any:
+        query = str(args.get("query") or "").strip()
+        if not query:
+            return {"ok": False, "error": "query 不能为空"}
+        try:
+            per_query = max(1, min(int(args.get("per_query") or 5), 5))
+            limit = max(1, min(int(args.get("limit") or 15), 15))
+        except (TypeError, ValueError):
+            per_query, limit = 5, 15
+        subqueries = split_subqueries(query)[:4]
+        hits = await asyncio.to_thread(index.search_plan, query, per_query, 4, limit)
+        visible = [hit for hit in hits if hit.name in scope][:limit]
+        return {
+            "ok": True,
+            "query": query,
+            "subqueries": subqueries,
+            "count": len(visible),
+            "tools": [hit.as_dict() for hit in visible],
+            "hint": "多工具请求按子意图分别挑选候选，再逐个用 invoke_tool 调用；高危工具必须直接调用。",
+        }
+
     async def _invoke(args: dict[str, Any]) -> Any:
         name = str(args.get("tool_name") or "").strip()
         raw_args = args.get("arguments") or {}
@@ -516,7 +537,7 @@ async def _build_tool_search_tools(
             return {"ok": False, "error": "arguments 必须是对象"}
         if name not in scope:
             return {"ok": False, "error": f"工具不在当前会话可见面: {name}"}
-        if name in {"tool_search", "invoke_tool"}:
+        if name in {"tool_search", "plan_tools", "invoke_tool"}:
             return {"ok": False, "error": "不能经 invoke_tool 递归调用元工具"}
         if _matches_high_risk_name(name):
             return {
@@ -568,6 +589,38 @@ async def _build_tool_search_tools(
                 "additionalProperties": False,
             },
             executor=_search,
+        )
+    )
+    tools.append(
+        ToolDefinition(
+            name="plan_tools",
+            description=(
+                "多工具/多步骤请求先调用：把一句请求拆成多个子意图，逐段检索并去重，"
+                "返回最多 10 个候选工具。单工具请求用 tool_search 即可。"
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "包含多个动作/目标的完整请求"},
+                    "per_query": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5,
+                        "default": 5,
+                        "description": "每个子意图取几个候选，默认 5",
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 15,
+                        "default": 15,
+                        "description": "并集去重后最多返回几个，默认 15",
+                    },
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+            executor=_plan,
         )
     )
     tools.append(

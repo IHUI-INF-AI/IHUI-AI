@@ -104,6 +104,26 @@ async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> 
 
 
 @pytest.mark.asyncio
+async def test_plan_tools_splits_multi_intent(monkeypatch) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+
+    monkeypatch.setattr(agents, "_build_supertool_pool", AsyncMock(return_value=None))
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "on")
+    tools = await agents._build_loop_v2_tools(None, 0, "", "")
+    plan = next(tool for tool in tools if tool.name == "plan_tools")
+    result = await plan.executor(
+        {"query": "查三年级二班还有哪些学员欠费，然后给欠费家长发催缴通知", "per_query": 3}
+    )
+    assert result["ok"] is True
+    assert len(result["subqueries"]) >= 2
+    names = {item["name"] for item in result["tools"]}
+    assert "edu_list_arrears" in names
+    assert "edu_send_fee_reminder_batch" in names
+
+
+@pytest.mark.asyncio
 async def test_feature_flag_off_keeps_full_tool_face(monkeypatch) -> None:
     from unittest.mock import AsyncMock
 
@@ -128,6 +148,7 @@ async def test_feature_flag_shrinks_tool_face(monkeypatch) -> None:
     tools = await agents._build_loop_v2_tools(None, 0, "", "")
     names = {tool.name for tool in tools}
     assert "tool_search" in names
+    assert "plan_tools" in names
     assert "invoke_tool" in names
     assert "write_file" in names  # 高危工具必须常驻
     assert "edu_list_arrears" not in names  # 长尾走检索
