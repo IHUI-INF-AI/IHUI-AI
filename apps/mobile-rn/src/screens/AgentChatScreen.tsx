@@ -19,9 +19,20 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { taroSpacing } from '@ihui/design-tokens'
+import { tryOfflineReply } from '../lib/on-device/facade'
 
 type Route = RouteProp<RootStackParamList, 'AgentChat'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/**
+ * 服务端把上游失败写成助手正文的场景:SSE 先报 error,一次性 POST 回落又成功返回,
+ * completion 会正常 resolve、不走 reject。这里按错误签名识别,交给端侧兜底。
+ * 只认明确的供应商错误前缀,避免把正常解释性回答误判成失败。
+ */
+function isProviderFailureText(text: string): boolean {
+  if (!text) return false
+  return /litellm\.|OpenAIException|InternalServerError/i.test(text)
+}
 
 export function AgentChatScreen() {
   const { resolvedTheme } = useTheme()
@@ -76,6 +87,29 @@ export function AgentChatScreen() {
     }
   }, [agentId, t])
 
+  /** 失败兜底:本地模型就绪时追加一条明确标注的离线回答;原错误提示保持不变。 */
+  const appendOfflineReply = useCallback(
+    (failedText: string) => {
+      void (async () => {
+        const reply = await tryOfflineReply(failedText)
+        console.warn('[on-device] offline append', {
+          hasReply: !!reply,
+          mounted: mountedRef.current,
+        })
+        if (!reply || !mountedRef.current) return
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `local_${Date.now()}_offline`,
+            role: 'assistant',
+            content: `【${t('agentChat.offlineReply')}】\n${reply}`,
+          },
+        ])
+      })()
+    },
+    [t],
+  )
+
   const onSend = () => {
     const text = input.trim()
     if (!text || sending) return
@@ -125,6 +159,8 @@ export function AgentChatScreen() {
               },
             ],
         )
+        // 上游失败被服务端写成助手正文时,completion 仍是 resolve:按签名补一次端侧兜底
+        if (isProviderFailureText(outcome.content)) appendOfflineReply(text)
       },
       (err: unknown) => {
         if (!mountedRef.current) return
@@ -139,6 +175,8 @@ export function AgentChatScreen() {
         setMessages((prev) => prev.filter((m) => m.id !== optimisticUser.id))
         setInput((prev) => (prev ? prev : text))
         setSendError(toFriendlyOr(err, t('agentChat.sendFailed')))
+        // 端侧兜底:原错误提示仍然保留 —— 兜底不能掩盖"这一轮请求失败了"这个事实。
+        appendOfflineReply(text)
       },
     )
   }
