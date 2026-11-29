@@ -37,6 +37,7 @@ import { requireAdmin, requireAuth } from '../plugins/require-permission.js'
 
 const ListQuerySchema = z.object({
   category: z.string().optional(),
+  region: z.enum(['cn', 'global']).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).default(0),
   search: z.string().optional(),
@@ -119,17 +120,18 @@ export const aiWorldRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.message ?? '参数错误'))
     }
-    const { category, limit, offset, search, order } = parsed.data
+    const { category, region, limit, offset, search, order } = parsed.data
     const [items, total] = await Promise.all([
       listAiWorldItems({
         kind: 'tool' as ItemKind,
         categorySlug: category,
+        region,
         limit,
         offset,
         search,
         orderBy: order ?? 'trending',
       }),
-      countAiWorldItems({ kind: 'tool', categorySlug: category, search }),
+      countAiWorldItems({ kind: 'tool', categorySlug: category, region, search }),
     ])
     return reply.send(success({ items: items.map(toItemDTO), total, limit, offset }))
   })
@@ -140,17 +142,18 @@ export const aiWorldRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.message ?? '参数错误'))
     }
-    const { category, limit, offset, search, order } = parsed.data
+    const { category, region, limit, offset, search, order } = parsed.data
     const [items, total] = await Promise.all([
       listAiWorldItems({
         kind: 'app' as ItemKind,
         categorySlug: category,
+        region,
         limit,
         offset,
         search,
         orderBy: order,
       }),
-      countAiWorldItems({ kind: 'app', categorySlug: category, search }),
+      countAiWorldItems({ kind: 'app', categorySlug: category, region, search }),
     ])
     return reply.send(success({ items: items.map(toItemDTO), total, limit, offset }))
   })

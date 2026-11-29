@@ -24,6 +24,7 @@ export async function fetchAiWorldCategories(): Promise<AiWorldCategory[]> {
 export interface FetchItemsParams {
   kind: ItemKind
   category?: string
+  region?: 'cn' | 'global'
   limit?: number
   offset?: number
   search?: string
@@ -33,6 +34,7 @@ export interface FetchItemsParams {
 export async function fetchAiWorldItems(params: FetchItemsParams): Promise<PaginatedItems> {
   const qs = new URLSearchParams()
   if (params.category) qs.set('category', params.category)
+  if (params.region) qs.set('region', params.region)
   if (params.limit) qs.set('limit', String(params.limit))
   if (params.offset) qs.set('offset', String(params.offset))
   if (params.search) qs.set('search', params.search)

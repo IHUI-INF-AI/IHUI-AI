@@ -54,7 +54,11 @@ export function usePush() {
   }, [])
 
   const register = useCallback(async () => {
-    if (!Device.isDevice) {
+    // Android 模拟器在具备 GMS 时同样能取到 FCM token,是验收推送落窗/点击深链的唯一
+    // 低成本环境;这里不能按 isDevice 一刀切,否则 QA 包永远注册不上。iOS 模拟器没有
+    // APNs,仍按原逻辑拒绝。
+    const pushCapable = Device.isDevice || Platform.OS === 'android'
+    if (!pushCapable) {
       setState({ token: null, permission: 'unknown', error: '仅真机支持推送', registered: false })
       return
     }

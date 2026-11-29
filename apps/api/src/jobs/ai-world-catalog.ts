@@ -29,13 +29,82 @@ export interface AiWorldCatalogEntry {
   stars?: number
   /** 应用集默认排序置顶(目前仅智汇AI) */
   pinned?: boolean
+  /** 国内/海外标记,只用于筛选;不参与真实榜单排序 */
+  region?: 'cn' | 'global'
+  /** 详情页正文;未填时回退 description */
+  content?: string
 }
 
 import { AI_TOOLS_EXTRA } from './ai-world-tools-extra.js'
 import { AI_APPS_EXTRA } from './ai-world-apps-extra.js'
+import { AI_APPS_DOMESTIC } from './ai-world-apps-cn.js'
+import { AI_TOOLS_DOMESTIC } from './ai-world-tools-cn.js'
 
-/** 消费级 AI 应用 + 商业平台(48 + 12) */
-export const AI_APPS: AiWorldCatalogEntry[] = [
+/**
+ * 现有目录里已收录的国内产品/团队。新补的国内条目带 region:'cn',
+ * 这里把上一轮就在库里的国内条目补齐,避免筛选「国内」时漏掉深度求索、扣子等。
+ */
+export const AI_WORLD_CN_SOURCES = new Set<string>([
+  'ihui-ai',
+  'deepseek',
+  'kimi',
+  'doubao',
+  'qwen',
+  'zhipu',
+  'minimax',
+  'manus',
+  'trae',
+  'qoder',
+  'kling',
+  'hailuo',
+  'fishaudio',
+  'bailian',
+  'volcengine-ark',
+  'qianfan',
+  'zhipu-open',
+  'dify',
+  'ragflow',
+  'deer-flow',
+  'llamafactory',
+  'cowagent',
+  'astrbot',
+  'weknora',
+  'fish-speech',
+  'hunyuanvideo',
+  'wenxin',
+  'yuanbao',
+  'xinghuo',
+  'tiangong',
+  'nami',
+  'quark',
+  'metaso',
+  'jimeng',
+  'wanxiang',
+  'yige',
+  'whee',
+  'liblib',
+  'vidu',
+  'pixverse',
+  'tencent-zhijing',
+  'xunfei-zhizuo',
+  'wps-ai',
+  'xunfei-zhiwen',
+  'aippt',
+  'coze',
+  'yuanqi',
+  'wenxin-agents',
+  'lingma',
+  'comate',
+  'codegeex',
+  'marscode',
+  'codebuddy',
+  'xiaohuanyou',
+  'modelscope',
+  'siliconflow',
+])
+
+/** 消费级 AI 应用 + 商业平台(基础 48 条;国内 30 条插入前三之后) */
+const AI_APPS_BASE: AiWorldCatalogEntry[] = [
   // 对话助手 / Agent / 生产力(15)
   {
     source: 'ihui-ai',
@@ -379,10 +448,20 @@ export const AI_APPS: AiWorldCatalogEntry[] = [
     category: 'platform',
     logo: '/brands/ai-world/apps/zhipu-open.svg',
   },
+]
+
+/**
+ * 应用集顺序:智汇AI置顶 → ChatGPT/Claude 两个海外旗舰 → 30 个国内产品 → 其余海外/平台。
+ * 只有智汇AI自己的 pinned 字段参与置顶;其他应用不伪造热度或排名。
+ */
+export const AI_APPS: AiWorldCatalogEntry[] = [
+  ...AI_APPS_BASE.slice(0, 3),
+  ...AI_APPS_DOMESTIC,
+  ...AI_APPS_BASE.slice(3),
   ...AI_APPS_EXTRA,
 ]
 
-/** 开源 AI 工具榜(31 条精选 + 31 条 GitHub 高星工具，全部有 GitHub 仓库，按 stars 排序) */
+/** 开源 AI 工具榜:全部有 GitHub 仓库,按 GitHub stars 实时排序 */
 export const AI_TOOLS: AiWorldCatalogEntry[] = [
   // 图像(4)
   {
@@ -638,6 +717,7 @@ export const AI_TOOLS: AiWorldCatalogEntry[] = [
     logo: '/brands/ai-world/tools/anythingllm.png',
     repo: { owner: 'Mintplex-Labs', repo: 'anything-llm' },
   },
+  ...AI_TOOLS_DOMESTIC,
   ...AI_TOOLS_EXTRA,
 ]
 

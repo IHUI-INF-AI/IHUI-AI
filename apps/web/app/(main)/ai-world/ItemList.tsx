@@ -26,6 +26,13 @@ interface Props {
 }
 
 type OrderKey = 'latest' | 'hot' | 'published' | 'trending'
+type RegionKey = 'all' | 'cn' | 'global'
+
+const REGION_OPTIONS: Array<{ key: RegionKey; label: string }> = [
+  { key: 'all', label: '全部' },
+  { key: 'cn', label: '国内' },
+  { key: 'global', label: '海外' },
+]
 
 const ORDER_OPTIONS: Array<{ key: OrderKey; label: string }> = [
   { key: 'latest', label: '最新' },
@@ -52,25 +59,28 @@ export function ItemList({
 }: Props) {
   const [search, setSearch] = React.useState('')
   const [order, setOrder] = React.useState<OrderKey>(defaultOrder)
+  const [region, setRegion] = React.useState<RegionKey>('all')
   const [offset, setOffset] = React.useState(0)
 
-  // 切换 kind/category 时重置分页
+  // 切换 kind/category/地域时重置分页
   React.useEffect(() => {
     setOffset(0)
-  }, [kind, category, search, order])
+  }, [kind, category, search, order, region])
 
   React.useEffect(() => {
     setOrder(defaultOrder)
   }, [defaultOrder, kind])
 
   const orderOptions = kind === 'tool' ? TOOL_ORDER_OPTIONS : ORDER_OPTIONS
+  const showRegion = kind === 'app' || kind === 'tool'
 
   const { data, isLoading, error, isFetching } = useQuery({
-    queryKey: ['ai-world-items', kind, category, search, order, offset, pageSize],
+    queryKey: ['ai-world-items', kind, category, region, search, order, offset, pageSize],
     queryFn: () =>
       fetchAiWorldItems({
         kind,
         category,
+        region: region === 'all' ? undefined : region,
         offset,
         limit: pageSize,
         search: search.trim() || undefined,
@@ -98,7 +108,7 @@ export function ItemList({
 
   return (
     <div className="space-y-3">
-      {(showSearch || showOrder) && (
+      {(showSearch || showOrder || showRegion) && (
         <div className="flex flex-wrap items-center gap-2">
           {showSearch && (
             <SearchInput
@@ -118,6 +128,21 @@ export function ItemList({
                   size="xs"
                   className="px-2.5 text-label"
                   onClick={() => setOrder(opt.key)}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          )}
+          {showRegion && (
+            <div className="flex items-center gap-1 ui-card rounded-lg border bg-card p-0.5">
+              {REGION_OPTIONS.map((opt) => (
+                <Button
+                  key={opt.key}
+                  variant={region === opt.key ? 'secondary' : 'ghost'}
+                  size="xs"
+                  className="px-2.5 text-label"
+                  onClick={() => setRegion(opt.key)}
                 >
                   {opt.label}
                 </Button>

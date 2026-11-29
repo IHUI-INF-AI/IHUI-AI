@@ -1,0 +1,58 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment node
+/**
+ * OTA 防回退锁(2026-11-29 立,李总:「以后不要再出现回退的问题」)。
+ *
+ * 这不是行为测试,而是把三条曾被合并/历史快照冲掉的承诺钉在源码上:
+ *  ① 原生启动阶段不抢先下载:app.config.js 的 checkOnLaunch 必须是 NEVER,
+ *    否则 JS 读条卡还没挂载,更新已经在后台下完(慢网时甚至完全没有反馈)。
+ *  ② 就绪态只能出现「立即重启」:UpdatePrompt.tsx 不得再引用 appUpdate.action,
+ *    且 restartNow 必须同时覆盖普通横幅与强制阻塞层。
+ *  ③ 下载完保留一拍 downloading,让 0% 读条至少画出来;APK 自动拉起靠进程级版本锁,
+ *    不得退回 AsyncStorage 的 12 小时节流。
+ */
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+function read(rel: string): string {
+  return readFileSync(join(ROOT, rel), 'utf8')
+}
+
+describe('OTA 更新链路防回退锁', () => {
+  it('app.config.js 关闭原生启动抢先下载(checkOnLaunch=NEVER)', () => {
+    const config = read('app.config.js')
+    expect(config).toMatch(/checkOnLaunch:\s*'NEVER'/)
+    expect(config).not.toMatch(/checkOnLaunch:\s*'ALWAYS'/)
+  })
+
+  it('UpdatePrompt 就绪态只用 restartNow,不得回退到 appUpdate.action', () => {
+    const prompt = read('src/components/UpdatePrompt.tsx')
+    expect(prompt).not.toContain('appUpdate.action')
+    expect(prompt.match(/appUpdate\.restartNow/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+  })
+
+  it('下载完成后保留 300ms downloading,让读条可见', () => {
+    const ota = read('src/lib/ota-update.ts')
+    expect(ota).toMatch(/fetchUpdateAsync\(\)[\s\S]{0,500}setTimeout\(resolve, 300\)/)
+  })
+
+  it('APK 自动拉起按进程内版本锁,不退回 AsyncStorage 节流', () => {
+    const autoInstall = read('src/lib/auto-install.ts')
+    expect(autoInstall).toContain('autoStartedVersion')
+    expect(autoInstall).not.toMatch(/12\s*\*\s*60\s*\*\s*60/)
+  })
+
+  it('更新卡保留紫色光环层(otaGlowRing)', () => {
+    const prompt = read('src/components/UpdatePrompt.tsx')
+    expect(prompt).toContain('otaGlowRing')
+    expect(prompt).toContain('glowPulse')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -16,6 +16,7 @@
 
 import * as React from 'react'
 import { ActivityIndicator, Animated, AppState, StyleSheet, Text, View } from 'react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { RefreshCw, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -130,12 +131,30 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 否则 dismissed 一变 true 卡片会瞬间消失,看不到"滑回去"。
   const shouldShow = (state === 'ready' || downloading) && !dismissed
   const [render, setRender] = React.useState(shouldShow)
+  const [cardSize, setCardSize] = React.useState({ width: 0, height: 0 })
+  // 紫光呼吸:更新卡出现时在卡片外圈做一层缓慢明暗的紫色光环。
+  // 只在 render 期间启动,卸载即停,不让隐藏卡片继续跑动画耗电。
+  const glowPulse = React.useRef(new Animated.Value(0.55)).current
   // 初始即置于屏幕外上方:首帧就不会在屏幕内闪一下,再滑入挂住
   const slideAnim = React.useRef(new Animated.Value(-320)).current
   const cardH = React.useRef(0)
   React.useEffect(() => {
     if (shouldShow) setRender(true)
   }, [shouldShow])
+  React.useEffect(() => {
+    if (!render) return
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowPulse, { toValue: 1, duration: 1600, useNativeDriver: true }),
+        Animated.timing(glowPulse, { toValue: 0.55, duration: 1600, useNativeDriver: true }),
+      ]),
+    )
+    loop.start()
+    return () => {
+      loop.stop()
+      glowPulse.setValue(0.55)
+    }
+  }, [render, glowPulse])
   React.useEffect(() => {
     if (!render) return
     const off = -(cardH.current || 320)
@@ -227,66 +246,134 @@ export function UpdatePrompt(): React.JSX.Element | null {
    * 配色仍全部取 token:品牌实底只出现在主钮(`brand.cta` ↔ `brand.ctaForeground` 成对)。
    */
   return (
-    <Animated.View
-      style={[
-        styles.card,
-        { top: insets.top + rnSpacing.sm },
-        { transform: [{ translateY: slideAnim }] },
-      ]}
-      onLayout={(e) => {
-        cardH.current = e.nativeEvent.layout.height
-      }}
-      accessibilityRole="alert"
-      accessibilityLabel={t('appUpdate.title')}
-    >
-      <View style={styles.header}>
-        <View style={styles.iconBadge}>
-          <RefreshCw size={16} color={tokens.brandAccent.deep} />
-        </View>
-        <View style={styles.titleWrap}>
-          <Text style={styles.title}>{t('appUpdate.title')}</Text>
-          <Text style={styles.body}>
-            {downloading ? `${t('appUpdate.downloading')} ${progress}%` : t('appUpdate.readyBody')}
-          </Text>
-        </View>
-        <Tappable
-          onPress={dismissOtaPrompt}
-          hitSlop={10}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t('appUpdate.close')}
-        >
-          <X size={16} color={tokens.text.secondary} />
-        </Tappable>
-      </View>
-      {downloading ? (
-        <View style={styles.track}>
-          <View style={[styles.trackBar, { width: `${progress}%` }]} />
-        </View>
-      ) : null}
-      <View style={styles.footer}>
-        {downloading ? null : (
+    <View pointerEvents="box-none" style={styles.layer}>
+      {/* 紫色光环:外层宽描边做出柔光扩散,内层 SVG 渐变描边勾出清晰的紫边。 */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.glow,
+          {
+            top: insets.top + rnSpacing.sm,
+            height: cardSize.height > 0 ? cardSize.height + 8 : 0,
+            opacity: glowPulse,
+          },
+        ]}
+      >
+        {cardSize.width > 0 && cardSize.height > 0 ? (
+          <Svg width={cardSize.width + 8} height={cardSize.height + 8}>
+            <Defs>
+              <LinearGradient id="otaGlowRing" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#C4B5FD" stopOpacity={0.95} />
+                <Stop offset="0.45" stopColor="#8B5CF6" stopOpacity={1} />
+                <Stop offset="1" stopColor="#6366F1" stopOpacity={0.95} />
+              </LinearGradient>
+            </Defs>
+            <Rect
+              x={2}
+              y={2}
+              width={cardSize.width + 4}
+              height={cardSize.height + 4}
+              rx={rnRadius.lg + 4}
+              stroke="url(#otaGlowRing)"
+              strokeWidth={2}
+              fill="none"
+            />
+          </Svg>
+        ) : null}
+      </Animated.View>
+      <Animated.View
+        style={[
+          styles.card,
+          { top: insets.top + rnSpacing.sm },
+          { transform: [{ translateY: slideAnim }] },
+        ]}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout
+          cardH.current = height
+          setCardSize((prev) =>
+            prev.width === width && prev.height === height ? prev : { width, height },
+          )
+        }}
+        accessibilityRole="alert"
+        accessibilityLabel={t('appUpdate.title')}
+      >
+        <View style={styles.header}>
+          <View style={styles.iconBadge}>
+            <RefreshCw size={16} color={tokens.brandAccent.deep} />
+          </View>
+          <View style={styles.titleWrap}>
+            <Text style={styles.title}>{t('appUpdate.title')}</Text>
+            <Text style={styles.body}>
+              {downloading
+                ? `${t('appUpdate.downloading')} ${progress}%`
+                : t('appUpdate.readyBody')}
+            </Text>
+          </View>
           <Tappable
-            onPress={() => void handleUpdate()}
-            style={styles.actionBtn}
-            pressedStyle={styles.actionBtnPressed}
+            onPress={dismissOtaPrompt}
+            hitSlop={10}
+            style={styles.closeBtn}
             accessibilityRole="button"
-            accessibilityLabel={t('appUpdate.restartNow')}
+            accessibilityLabel={t('appUpdate.close')}
           >
-            <Text style={styles.actionText}>{t('appUpdate.restartNow')}</Text>
+            <X size={16} color={tokens.text.secondary} />
           </Tappable>
-        )}
-      </View>
-    </Animated.View>
+        </View>
+        {downloading ? (
+          <View style={styles.track}>
+            <View style={[styles.trackBar, { width: `${progress}%` }]} />
+          </View>
+        ) : null}
+        <View style={styles.footer}>
+          {downloading ? null : (
+            <Tappable
+              onPress={() => void handleUpdate()}
+              style={styles.actionBtn}
+              pressedStyle={styles.actionBtnPressed}
+              accessibilityRole="button"
+              accessibilityLabel={t('appUpdate.restartNow')}
+            >
+              <Text style={styles.actionText}>{t('appUpdate.restartNow')}</Text>
+            </Tappable>
+          )}
+        </View>
+      </Animated.View>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  layer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  // 紫色柔光层:宽描边 + 半透明紫底,罩在卡片外沿;卡片本体会把中间盖住,只留一圈光。
+  glow: {
+    position: 'absolute',
+    left: rnSpacing.lg,
+    right: rnSpacing.lg,
+    marginHorizontal: -4,
+    marginTop: -4,
+    borderRadius: rnRadius.lg + 6,
+    borderWidth: 6,
+    borderColor: 'rgba(139,92,246,0.18)',
+    backgroundColor: 'rgba(139,92,246,0.06)',
+    shadowColor: '#8B5CF6',
+    shadowOpacity: 0.8,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
+    zIndex: 1,
+  },
   card: {
     position: 'absolute',
     top: rnSpacing.sm,
     left: rnSpacing.lg,
     right: rnSpacing.lg,
+    zIndex: 2,
     // 2026-11-13:从 bottom:18% 浮层改为顶部横幅 —— 机主期望"从顶部滑下来挂住"。
     // 顶部绝对定位相对 App.tsx 的 SafeAreaView(edges=['top']),top 已是状态栏下沿,无需再加 safe area。
     // 滑入/滑出动画由组件内的 Animated translateY 驱动(初始在屏幕外上方,滑到 0 挂住)。
