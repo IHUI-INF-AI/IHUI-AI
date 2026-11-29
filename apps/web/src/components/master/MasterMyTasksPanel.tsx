@@ -122,7 +122,7 @@ const AGENT_LABELS: Record<string, string> = {
   'test-engineer': '测试工程师',
   tester: '测试员',
   writer: '文案',
-  'conversation-task': '对话任务',
+  'conversation-task': '任务执行',
 }
 
 const MODE_LABELS: Record<string, string> = {
@@ -152,6 +152,20 @@ function agentLabel(name?: string | null): string {
   return AGENT_LABELS[normalized] ?? (/\p{Script=Han}/u.test(raw) ? raw : '执行者')
 }
 
+const TASK_NUMBERS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+
+/** 任务是按顺序排的，给用户一个自然的序号，不再用“对话任务 01”这种内部叫法。 */
+function taskIndexLabel(index: number): string {
+  if (!Number.isFinite(index) || index <= 0) return '任务'
+  if (index <= 10) return `任务${TASK_NUMBERS[index]}`
+  return `任务 ${index}`
+}
+
+/** 账本里的“对话任务”是内部拆分名；给用户看的描述统一说“任务”。 */
+function humanGoal(goal: string): string {
+  return goal.replace(/对话任务/g, '任务')
+}
+
 /** 从真实 task goal 推一个短任务名；不改写 goal 本身，卡片仍保留原始目标。 */
 function taskName(goal: string): string {
   const rules: Array<[RegExp, string]> = [
@@ -169,7 +183,7 @@ function taskName(goal: string): string {
     .split(/[：:；;。]/)
     .map((part) => part.trim())
     .filter(Boolean)[0]
-  return (firstClause || goal).slice(0, 18)
+  return humanGoal((firstClause || goal).slice(0, 18))
 }
 
 function stringHash(value: string): number {
@@ -516,12 +530,12 @@ function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
         <span className="flex h-5 w-5 items-center justify-center rounded bg-[#eadfca]">
           <GitBranch className="h-3 w-3 text-[#7d6233]" />
         </span>
-        <h3 className="text-[12px] font-semibold text-[#332c21]">总管派发 · 父子任务树</h3>
+        <h3 className="text-[12px] font-semibold text-[#332c21]">总管派发 · 任务分解</h3>
         <span className="rounded bg-[#e8f1e6] px-1.5 py-0.5 text-[9px] text-[#4d7447]">
           真实落库
         </span>
         <span className="text-[9px] text-[#8d8271]">
-          父任务 + {requestedTasks} 个对话任务 + {totalSubAgents} 个子智能体
+          总管拆成 {requestedTasks} 个任务 · 共 {totalSubAgents} 个子智能体
         </span>
       </div>
 
@@ -532,7 +546,7 @@ function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="rounded bg-[#332c21] px-1.5 py-0.5 text-[9px] font-medium text-white">
-                  父任务
+                  总管任务
                 </span>
                 <h4 className="text-[12px] font-semibold text-[#2c2823]">总管</h4>
                 <span
@@ -550,14 +564,14 @@ function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
                 </span>
               </div>
               <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#756d61]">
-                {parent.goal}
+                {humanGoal(parent.goal)}
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-1 text-[9px] text-[#9c9386]">
-                <span>{requestedTasks} 个对话任务</span>
+                <span>{requestedTasks} 个任务</span>
                 <span>·</span>
-                <span>每组 {requestedSubTasks} 个子智能体并行</span>
+                <span>每个任务 {requestedSubTasks} 个子智能体并行</span>
                 <span>·</span>
-                <span title={parent.id}>父任务编号 {parent.id.slice(0, 8)}</span>
+                <span title={parent.id}>任务编号 {parent.id.slice(0, 8)}</span>
               </div>
             </div>
           </div>
@@ -566,7 +580,7 @@ function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
         <div className="relative ml-2.5 mt-2 space-y-1.5 border-l-2 border-[#e8dcc9] pl-2.5">
           {children.length === 0 ? (
             <p className="rounded-md border border-dashed border-[#e7e1d7] bg-[#fbfaf7] px-3 py-3 text-center text-[10px] text-[#a29a8e]">
-              父任务已建立，等待它派出对话任务…
+              总管任务已建立，等待拆出任务…
             </p>
           ) : (
             children.map((child, index) => (
@@ -611,7 +625,7 @@ function ChildTaskCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded bg-[#fbf1d9] px-1.5 py-0.5 text-[8px] font-medium text-[#8a6114]">
-              对话任务 {String(index).padStart(2, '0')}
+              {taskIndexLabel(index)}
             </span>
             <h4 className="min-w-0 truncate text-[11px] font-semibold text-[#2c2823]">
               {title}
@@ -632,7 +646,9 @@ function ChildTaskCard({
             {steps.length > 0 && <span className="text-[#4d7447]">· 已回报 {steps.length} 步</span>}
           </div>
           {showFullGoal && (
-            <p className="mt-0.5 line-clamp-2 text-[9px] leading-4 text-[#756d61]">{run.goal}</p>
+            <p className="mt-0.5 line-clamp-2 text-[9px] leading-4 text-[#756d61]">
+              {humanGoal(run.goal)}
+            </p>
           )}
 
           <div className="mt-1 rounded border border-[#efe9de] bg-white px-1.5 py-1">
@@ -734,7 +750,7 @@ function AgentRunRow({ run }: { run: AgentRunView }) {
           </div>
           {showFullGoal && (
             <p className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-[#756d61]">
-              {run.goal}
+              {humanGoal(run.goal)}
             </p>
           )}
           <div className="mt-1 flex flex-wrap items-center gap-1 text-[9px] text-[#aaa298]">
@@ -742,7 +758,7 @@ function AgentRunRow({ run }: { run: AgentRunView }) {
             <span>·</span>
             <span>{timeText(run.createdAt)} 派出</span>
             {run.parentRunId ? (
-              <span className="rounded bg-[#fbf1d9] px-1 py-0.5 text-[#8a6114]">对话任务</span>
+              <span className="rounded bg-[#fbf1d9] px-1 py-0.5 text-[#8a6114]">子任务</span>
             ) : (
               run.mode && <span>· {modeLabel(run.mode)}</span>
             )}

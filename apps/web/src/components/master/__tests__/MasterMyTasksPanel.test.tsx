@@ -70,7 +70,7 @@ describe('MasterMyTasksPanel', () => {
 
     await waitFor(() => expect(screen.getByText('拆三个今天的选题')).toBeTruthy())
     expect(screen.getByText('复盘上周发布数据')).toBeTruthy()
-    expect(screen.getByText('对话任务')).toBeTruthy()
+    expect(screen.getByText('子任务')).toBeTruthy()
     expect(screen.getByRole('heading', { name: '我的任务' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: '进行中' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: '已完成' })).toBeTruthy()
@@ -90,7 +90,7 @@ describe('MasterMyTasksPanel', () => {
     expect(screen.getByPlaceholderText('粘贴任务编号')).toBeTruthy()
   })
 
-  it('把 hierarchical 的父 run、3 个对话任务和每任务 2 个子智能体展示成树', async () => {
+  it('把 hierarchical 的父 run、3 个任务和每任务 2 个子智能体展示成树', async () => {
     const parent = {
       id: 'hier-parent-1',
       definitionName: 'researcher',
@@ -161,19 +161,19 @@ describe('MasterMyTasksPanel', () => {
 
     render(<MasterMyTasksPanel />)
 
-    await waitFor(() => expect(screen.getByText('总管派发 · 父子任务树')).toBeTruthy())
-    expect(screen.getByText('父任务 + 3 个对话任务 + 6 个子智能体')).toBeTruthy()
-    expect(screen.getByText('对话任务 01')).toBeTruthy()
-    expect(screen.getByText('对话任务 02')).toBeTruthy()
-    expect(screen.getByText('对话任务 03')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('总管派发 · 任务分解')).toBeTruthy())
+    expect(screen.getByText('总管拆成 3 个任务 · 共 6 个子智能体')).toBeTruthy()
+    expect(screen.getByText('任务一')).toBeTruthy()
+    expect(screen.getByText('任务二')).toBeTruthy()
+    expect(screen.getByText('任务三')).toBeTruthy()
     expect(screen.getAllByText('调试员').length).toBeGreaterThan(0)
     expect(screen.getAllByText('文案').length).toBeGreaterThan(0)
     expect(screen.getAllByText('测试员').length).toBeGreaterThan(0)
     expect(screen.getAllByText('架构师').length).toBeGreaterThan(0)
     expect(screen.getAllByText('调研员').length).toBeGreaterThan(0)
-    expect(screen.getByText('对话任务1的检查目标')).toBeTruthy()
-    expect(screen.getByText('对话任务2的检查目标')).toBeTruthy()
-    expect(screen.getByText('对话任务3的检查目标')).toBeTruthy()
+    expect(screen.getAllByText('任务1的检查目标').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('任务2的检查目标').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('任务3的检查目标').length).toBeGreaterThan(0)
   })
 })
 

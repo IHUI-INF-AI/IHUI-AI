@@ -316,6 +316,15 @@ export function MasterRegistryConsole({
     }
   }
 
+  // 页签一换，别的页签的浮层就必须收掉；任务页不能被审批抽屉压在右边。
+  useEffect(() => {
+    if (view !== 'approvals') {
+      setApproval(null)
+      setTypedName('')
+    }
+    if (view !== 'registry') setSelected(null)
+  }, [view])
+
   async function create(event: FormEvent) {
     event.preventDefault()
     try {
@@ -842,9 +851,9 @@ export function MasterRegistryConsole({
         </main>
       </div>
 
-      {(selected || approval) && (
+      {((view === 'approvals' && approval) || (view === 'registry' && selected)) && (
         <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-[#e6e0d6] bg-white p-6 text-[#3d372f] shadow-[-12px_0_40px_rgba(34,28,18,0.12)]">
-          {approval && (
+          {view === 'approvals' && approval && (
             <section className="mb-6 rounded-lg border border-[#e8cda8] bg-[#fbf4e6] p-4 text-[#6f4b1a]">
               <h2 className="text-[15px] font-semibold">待确认删除</h2>
               <p className="mt-1 text-[12px] leading-5 text-[#8b6a3c]">
@@ -876,7 +885,7 @@ export function MasterRegistryConsole({
             </section>
           )}
 
-          {selected && (
+          {view === 'registry' && selected && (
             <section>
               <div className="flex items-start justify-between gap-2">
                 <div>
