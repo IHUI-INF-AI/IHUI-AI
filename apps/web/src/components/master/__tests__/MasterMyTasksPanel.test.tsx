@@ -89,4 +89,87 @@ describe('MasterMyTasksPanel', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: '精确控制某条任务' })).toBeTruthy())
     expect(screen.getByPlaceholderText('粘贴任务编号')).toBeTruthy()
   })
+
+  it('把 hierarchical 的父 run、3 个对话任务和每任务 2 个子智能体展示成树', async () => {
+    const parent = {
+      id: 'hier-parent-1',
+      definitionName: 'researcher',
+      goal: '用三个对话任务验证总管真实运行链路',
+      status: 'succeeded',
+      mode: 'decomposed',
+      createdAt: '2026-11-29T09:07:22.667Z',
+      startedAt: '2026-11-29T09:07:22.667Z',
+      endedAt: '2026-11-29T09:09:12.547Z',
+      artifactCount: 0,
+      errorMessage: null,
+      metadata: {
+        source: 'master_tools.agent_ops.dispatch',
+        hierarchy: 'conversation_tasks',
+        requestedMode: 'hierarchical',
+        dispatchPayload: { maxConversationTasks: 3, maxSubTasks: 2 },
+      },
+    }
+    const child = (suffix: string, index: number, lead: string) => ({
+      ...parent,
+      id: `hier-child-${suffix}`,
+      parentRunId: parent.id,
+      goal: `对话任务${index}的检查目标`,
+      definitionName: lead,
+      metadata: {
+        source: 'master_tools.agent_ops.dispatch.hierarchical',
+        conversationTaskIndex: index,
+        leadAgent: lead,
+        requestedMode: 'hierarchical',
+      },
+    })
+    const children = [
+      child('a', 1, 'architect'),
+      child('b', 2, 'coder'),
+      child('c', 3, 'reviewer'),
+    ]
+    const steps: Record<string, Array<{ agent: string; status: string; durationMs: number }>> = {
+      'hier-child-a': [
+        { agent: 'debugger', status: 'succeeded', durationMs: 9000 },
+        { agent: 'writer', status: 'succeeded', durationMs: 12000 },
+      ],
+      'hier-child-b': [
+        { agent: 'tester', status: 'succeeded', durationMs: 15000 },
+        { agent: 'reviewer', status: 'succeeded', durationMs: 18000 },
+      ],
+      'hier-child-c': [
+        { agent: 'architect', status: 'succeeded', durationMs: 21000 },
+        { agent: 'researcher', status: 'succeeded', durationMs: 24000 },
+      ],
+    }
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.includes('/runs?limit=100')) {
+          return ok({ items: [parent, ...children], total: 4 })
+        }
+        const match = url.match(/\/runs\/(hier-child-[abc])\/logs/)
+        if (match) {
+          return ok({
+            items: steps[match[1]].map((payload) => ({ type: 'step', payload })),
+          })
+        }
+        return ok({ items: [] })
+      }),
+    )
+
+    render(<MasterMyTasksPanel />)
+
+    await waitFor(() => expect(screen.getByText('总管派发 · 父子任务树')).toBeTruthy())
+    expect(screen.getByText('父 run + 3 个对话任务 + 6 个子智能体')).toBeTruthy()
+    expect(screen.getByText('对话任务 01')).toBeTruthy()
+    expect(screen.getByText('对话任务 02')).toBeTruthy()
+    expect(screen.getByText('对话任务 03')).toBeTruthy()
+    expect(screen.getByText('debugger')).toBeTruthy()
+    expect(screen.getByText('writer')).toBeTruthy()
+    expect(screen.getByText('tester')).toBeTruthy()
+    expect(screen.getAllByText('architect').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('researcher').length).toBeGreaterThan(0)
+  })
 })

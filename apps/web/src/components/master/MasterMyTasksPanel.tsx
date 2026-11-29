@@ -16,9 +16,11 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   Activity,
   Ban,
+  Bot,
   CheckCircle2,
   ChevronDown,
   Clock3,
+  GitBranch,
   Loader2,
   RefreshCw,
   XCircle,
@@ -39,6 +41,42 @@ interface AgentRunView {
   endedAt: string | null
   artifactCount: number
   errorMessage: string | null
+  metadata?: {
+    source?: string
+    hierarchy?: string
+    requestedMode?: string
+    conversationTaskIndex?: number
+    conversationTaskId?: string
+    leadAgent?: string
+    dispatchPayload?: {
+      goal?: string
+      maxConversationTasks?: number
+      maxSubTasks?: number
+    }
+  } | null
+}
+
+interface RunStep {
+  agent?: string
+  status?: string
+  durationMs?: number
+  runId?: string
+}
+
+interface RunLogItem {
+  seq?: number
+  type: string
+  payload?: RunStep
+}
+
+interface ChildRunView {
+  run: AgentRunView
+  steps: RunStep[]
+}
+
+interface HierarchyView {
+  parent: AgentRunView
+  children: ChildRunView[]
 }
 
 interface ApiBody<T> {
@@ -90,10 +128,53 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data as T
 }
 
+function latestHierarchyParent(runs: AgentRunView[]): AgentRunView | null {
+  const parents = runs
+    .filter(
+      (run) =>
+        !run.parentRunId &&
+        (run.metadata?.hierarchy === 'conversation_tasks' ||
+          run.metadata?.requestedMode === 'hierarchical') &&
+        runs.some((child) => child.parentRunId === run.id),
+    )
+    .map((run) => ({
+      run,
+      childCount: runs.filter((child) => child.parentRunId === run.id).length,
+    }))
+    .sort(
+      (a, b) =>
+        b.childCount - a.childCount || b.run.createdAt.localeCompare(a.run.createdAt),
+    )
+  return parents[0]?.run ?? null
+}
+
+async function loadRunSteps(runId: string): Promise<RunStep[]> {
+  try {
+    const result = await api<{ items?: RunLogItem[] }>(
+      `/api/agent-registry/runs/${runId}/logs`,
+    )
+    return (result.items ?? [])
+      .filter((item) => item.type === 'step' && item.payload && typeof item.payload === 'object')
+      .map((item) => item.payload as RunStep)
+  } catch {
+    return []
+  }
+}
+
 function timeText(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+}
+
+function durationText(ms?: number): string {
+  if (!ms || ms < 0) return ''
+  if (ms < 1000) return `${ms}ms`
+  return `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s`
+}
+
+function runTime(run: AgentRunView): string {
+  return timeText(run.createdAt)
 }
 
 function statusIcon(status: string) {
@@ -122,6 +203,7 @@ export function MasterMyTasksPanel({
   masterName = '总管',
 }: MasterMyTasksPanelProps) {
   const [runs, setRuns] = useState<AgentRunView[]>([])
+  const [hierarchy, setHierarchy] = useState<HierarchyView | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
@@ -130,8 +212,28 @@ export function MasterMyTasksPanel({
     if (!silent) setLoading(true)
     try {
       const result = await api<{ items?: AgentRunView[] }>('/api/agent-registry/runs?limit=100')
-      setRuns(result.items ?? [])
+      const nextRuns = result.items ?? []
+      setRuns(nextRuns)
       setError('')
+
+      const parent = latestHierarchyParent(nextRuns)
+      if (!parent) {
+        setHierarchy(null)
+      } else {
+        const children = nextRuns
+          .filter((run) => run.parentRunId === parent.id)
+          .sort(
+            (a, b) =>
+              (a.metadata?.conversationTaskIndex ?? 99) -
+                (b.metadata?.conversationTaskIndex ?? 99) ||
+              a.createdAt.localeCompare(b.createdAt),
+          )
+        const childViews = await Promise.all(
+          children.map(async (run) => ({ run, steps: await loadRunSteps(run.id) })),
+        )
+        setHierarchy({ parent, children: childViews })
+      }
+
       setUpdatedAt(new Date())
     } catch (err) {
       setError(err instanceof Error ? err.message : '加载失败')
@@ -146,8 +248,15 @@ export function MasterMyTasksPanel({
     return () => window.clearInterval(timer)
   }, [load])
 
-  const active = runs.filter((run) => ACTIVE_STATUSES.has(run.status))
-  const completed = runs.filter((run) => COMPLETED_STATUSES.has(run.status))
+  const hierarchyIds = hierarchy
+    ? new Set([hierarchy.parent.id, ...hierarchy.children.map((child) => child.run.id)])
+    : new Set<string>()
+  const active = runs.filter(
+    (run) => ACTIVE_STATUSES.has(run.status) && !hierarchyIds.has(run.id),
+  )
+  const completed = runs.filter(
+    (run) => COMPLETED_STATUSES.has(run.status) && !hierarchyIds.has(run.id),
+  )
   const hasRuns = runs.length > 0
 
   return (
@@ -221,6 +330,8 @@ export function MasterMyTasksPanel({
               </div>
             </details>
 
+            {hierarchy && <HierarchySection hierarchy={hierarchy} />}
+
             <RunGroup
               title="进行中"
               hint="圆形旋转代表它还在干活"
@@ -242,6 +353,147 @@ export function MasterMyTasksPanel({
         )}
       </div>
     </section>
+  )
+}
+
+function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
+  const { parent, children } = hierarchy
+  const requestedTasks =
+    parent.metadata?.dispatchPayload?.maxConversationTasks ?? children.length
+  const requestedSubTasks = parent.metadata?.dispatchPayload?.maxSubTasks ?? 2
+  const totalSubAgents = children.reduce(
+    (total, child) => total + Math.max(child.steps.length, requestedSubTasks),
+    0,
+  )
+
+  return (
+    <section className="mt-5 overflow-hidden rounded-xl border border-[#e5d8c1] bg-[#fffdf8]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#efe5d5] bg-[#f8f1e4] px-4 py-3">
+        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#eadfca]">
+          <GitBranch className="h-3.5 w-3.5 text-[#7d6233]" />
+        </span>
+        <h3 className="text-[14px] font-semibold text-[#332c21]">总管派发 · 父子任务树</h3>
+        <span className="rounded-md bg-[#e8f1e6] px-2 py-0.5 text-[10px] text-[#4d7447]">
+          真实落库
+        </span>
+        <span className="text-[11px] text-[#8d8271]">
+          父 run + {requestedTasks} 个对话任务 + {totalSubAgents} 个子智能体
+        </span>
+      </div>
+
+      <div className="p-4">
+        <div className="rounded-lg border border-[#e9dfce] bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-[#332c21] px-2 py-0.5 text-[10px] font-medium text-white">
+              父 run
+            </span>
+            <h4 className="text-[14px] font-semibold text-[#2c2823]">
+              {parent.definitionName || '总管'}
+            </h4>
+            <span
+              className={`rounded-md px-2 py-0.5 text-[11px] ${
+                STATUS_STYLES[parent.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
+              }`}
+            >
+              {STATUS_LABELS[parent.status] ?? parent.status}
+            </span>
+            <span className="rounded-md bg-[#f1ede6] px-1.5 py-0.5 text-[10px] text-[#8d8271]">
+              hierarchical
+            </span>
+            <span className="ml-auto text-[11px] text-[#aaa298]">
+              {runTime(parent)} 派出
+            </span>
+          </div>
+          <p className="mt-1.5 text-[12px] leading-5 text-[#756d61]">{parent.goal}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-[#9c9386]">
+            <span>{requestedTasks} 个对话任务</span>
+            <span>·</span>
+            <span>每组 {requestedSubTasks} 个子智能体并行</span>
+            <span>·</span>
+            <span title={parent.id}>父 run 编号 {parent.id.slice(0, 8)}</span>
+          </div>
+        </div>
+
+        <div className="relative ml-4 mt-3 space-y-2.5 border-l-2 border-[#e8dcc9] pl-4">
+          {children.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-[#e7e1d7] bg-[#fbfaf7] px-4 py-4 text-center text-[12px] text-[#a29a8e]">
+              父 run 已建立，等待它派出对话任务…
+            </p>
+          ) : (
+            children.map((child, index) => (
+              <ChildTaskCard
+                key={child.run.id}
+                child={child}
+                index={child.run.metadata?.conversationTaskIndex ?? index + 1}
+                expectedSubTasks={requestedSubTasks}
+              />
+            ))
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function ChildTaskCard({
+  child,
+  index,
+  expectedSubTasks,
+}: {
+  child: ChildRunView
+  index: number
+  expectedSubTasks: number
+}) {
+  const { run, steps } = child
+  const expected = Math.max(steps.length, expectedSubTasks)
+  return (
+    <article className="relative rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-3.5 py-3">
+      <span className="absolute -left-[23px] top-6 h-2.5 w-2.5 rounded-full border-2 border-[#fffdf8] bg-[#b99a63]" />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-md bg-[#fbf1d9] px-2 py-0.5 text-[10px] font-medium text-[#8a6114]">
+          对话任务 {String(index).padStart(2, '0')}
+        </span>
+        <h4 className="text-[13px] font-semibold text-[#2c2823]">{run.definitionName || '子 run'}</h4>
+        <span
+          className={`rounded-md px-2 py-0.5 text-[10px] ${
+            STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
+          }`}
+        >
+          {STATUS_LABELS[run.status] ?? run.status}
+        </span>
+        <span className="ml-auto text-[10px] text-[#aaa298]">{runTime(run)} 派出</span>
+      </div>
+      <p className="mt-1 text-[12px] leading-5 text-[#756d61]">{run.goal}</p>
+
+      <div className="mt-2 rounded-md border border-[#efe9de] bg-white px-2.5 py-2">
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#8d8271]">
+          <Bot className="h-3 w-3 text-[#8a6a2f]" />
+          <span>子智能体 {expected} 个并行</span>
+          {steps.length > 0 && <span className="text-[#4d7447]">· 已回报 {steps.length} 步</span>}
+        </div>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {steps.length === 0 ? (
+            <span className="text-[10px] text-[#a29a8e]">正在读取子智能体执行明细…</span>
+          ) : (
+            steps.map((step, stepIndex) => (
+              <span
+                key={`${run.id}-${stepIndex}-${step.agent ?? ''}`}
+                className="inline-flex items-center gap-1 rounded-md border border-[#e7e1d7] bg-[#fbfaf7] px-2 py-1 text-[10px] text-[#5f584c]"
+              >
+                <Bot className="h-3 w-3 text-[#9b835c]" />
+                <span className="font-medium">{step.agent || `子智能体 ${stepIndex + 1}`}</span>
+                <span className={step.status === 'succeeded' ? 'text-[#4d7447]' : 'text-[#8a6114]'}>
+                  {STATUS_LABELS[step.status ?? ''] ?? step.status ?? '执行中'}
+                </span>
+                {step.durationMs ? (
+                  <span className="text-[#b0a696]">{durationText(step.durationMs)}</span>
+                ) : null}
+              </span>
+            ))
+          )}
+        </div>
+      </div>
+    </article>
   )
 }
 
