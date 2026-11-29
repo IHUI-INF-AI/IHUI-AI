@@ -681,12 +681,7 @@
     "fieldCategory": "分类",
     "fieldDescription": "描述",
     "fieldPrice": "价格",
-    "createTitle": "创建智能体",
-    "mainAll": "全部",
-    "mainWriting": "写作",
-    "mainCoding": "编程",
-    "mainOffice": "办公",
-    "mainLearning": "学习"
+    "createTitle": "创建智能体"
   },
   "chat": {
     "assetCatText": "文本",
@@ -972,16 +967,6 @@
     "modeSpec": "规格",
     "modeSpecDesc": "AI 将从代码反向生成 spec 文档",
     "modeSwitcherLabel": "切换 AI 模式"
-,
-    "hookFailureTitle": "Hook 执行失败:{name}",
-    "questionSubmitting": "提交中…",
-    "questionSubmit": "提交",
-    "questionWithdraw": "撤回",
-    "questionAnswer": "回答",
-    "questionNoSession": "无法定位会话,此题无法作答",
-    "questionFailed": "提交失败,请重试"
-,
-    "hookFailureTitle": "Hook 执行失败:{name}"
   },
   "settings": {
     "title": "设置",
@@ -1286,8 +1271,7 @@
     "loadMore": "加载更多",
     "user": "用户",
     "retryShort": "重试",
-    "known": "知道了",
-    "free": "免费"
+    "known": "知道了"
   },
   "network": {
     "offline": "网络已断开,部分功能不可用",
@@ -1809,7 +1793,7 @@
     "botId": "Bot ID",
     "botIdPlaceholder": "请输入 Bot ID",
     "timeout": "超时时间(秒)",
-    "tokenHint": "用于调用智能体接口的访问令牌",
+    "tokenHint": "用于调用 Coze 接口的访问令牌",
     "save": "保存",
     "reset": "重置",
     "diagnoseTitle": "连通性诊断",
@@ -3854,11 +3838,8 @@
     "flowAdminAdjust": "管理员调整",
     "flowQuota": "配额类变动",
     "flowPointsExchange": "兑换 AI 积分",
-    "flowOther": "其他变动"
-,
-    "rechargeOrderNo": "订单号"
-,
-    "rechargeOrderNo": "订单号",
+    "flowOther": "其他变动",
+    "incomeDetail": "收益明细",
     "overviewTitle": "统一账户",
     "commissionTotal": "累计佣金",
     "withdrawable": "可提现佣金",
@@ -4843,11 +4824,9 @@
     "agentCreate": "创建智能体",
     "learnHome": "学习中心",
     "publishAccountPool": "发布账号池",
-    "publishAiDraft": "AI 出稿",
     "hrMyPerf": "我的绩效",
     "hrMyTraining": "我的培训",
     "hrMyExpense": "我的报销",
-    "publishAccountPool": "发布账号池",
     "news": "资讯",
     "learnTopic": "课程专题",
     "kbSearch": "知识库检索",
@@ -8000,7 +7979,7 @@
     "userAgreementTitle": "《用户协议》",
     "and": "与",
     "privacyPolicyTitle": "《隐私政策》",
-    "nicknameLengthHint": "2-20 个字符",
+    "nicknameLengthHint": "最多 3 个汉字或 6 个字母/数字",
     "cumulativeIncome": "累计收入(元):",
     "withdrawableAmount": "可提现金额:",
     "pleaseReadAndAgree": "请阅读并同意以下内容后继续使用",
