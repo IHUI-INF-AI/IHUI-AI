@@ -84,6 +84,7 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 修复:收口全仓 CI 六片存量失败与契约漂移 (7709bb5e6)
 - 🐞 修复:同步 web 五语命名空间去重与记忆错误键 (375978943)
 - 🐞 修复:close remaining RN tab dead links and tooltip disabled targets (d4495defb)
 - 🔧 工程/其他:登记 328 判面为 auto(全量档 HEAD/索引档 staged) (012e44c6d)

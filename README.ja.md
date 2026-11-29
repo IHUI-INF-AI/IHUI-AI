@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 修正:收口全仓 CI 六片存量失败与契约漂移 (7709bb5e6)
 - 🐞 修正:同步 web 五语命名空间去重与记忆错误键 (375978943)
 - 🐞 修正:close remaining RN tab dead links and tooltip disabled targets (d4495defb)
 - 🔧 その他:登记 328 判面为 auto(全量档 HEAD/索引档 staged) (012e44c6d)

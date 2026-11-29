@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 Fix:收口全仓 CI 六片存量失败与契约漂移 (7709bb5e6)
 - 🐞 Fix:同步 web 五语命名空间去重与记忆错误键 (375978943)
 - 🐞 Fix:close remaining RN tab dead links and tooltip disabled targets (d4495defb)
 - 🔧 Chore/Other:登记 328 判面为 auto(全量档 HEAD/索引档 staged) (012e44c6d)
