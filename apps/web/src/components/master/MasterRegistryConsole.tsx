@@ -56,6 +56,8 @@ interface ApprovalView {
   definitionName?: string
   definitionVersion?: number
   requestedAt?: string
+  decidedAt?: string | null
+  consumedAt?: string | null
   expiresAt?: string
   reason?: string | null
   impactHash?: string
@@ -100,12 +102,35 @@ function statusText(status: string) {
   return status
 }
 
-/** 审批到期时间，用用户能直接对照的本地时间。 */
-function formatWhen(value?: string) {
-  if (!value) return '尽快确认'
+/** 审批记录时间，用用户能直接对照的本地时间。 */
+function formatMoment(value?: string) {
+  if (!value) return '刚刚'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')} 前`
+  return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+/** 到期时间带“前”，历史记录时间不带。 */
+function formatWhen(value?: string) {
+  if (!value) return '尽快确认'
+  return `${formatMoment(value)} 前`
+}
+
+function approvalStatusText(status: string) {
+  if (status === 'pending') return '等你确认'
+  if (status === 'approved') return '已批准，执行中'
+  if (status === 'consumed') return '已执行'
+  if (status === 'rejected') return '已拒绝'
+  if (status === 'expired') return '已过期'
+  if (status === 'failed') return '执行失败'
+  return '状态未知'
+}
+
+function approvalStatusStyle(status: string) {
+  if (status === 'consumed') return 'bg-[#eef5ec] text-[#3f7144]'
+  if (status === 'approved') return 'bg-[#fbf1d9] text-[#8a6114]'
+  if (status === 'rejected' || status === 'failed') return 'bg-[#fbefed] text-[#a2483b]'
+  return 'bg-[#f2eee7] text-[#7c7468]'
 }
 
 interface ImpactFinding {
@@ -332,9 +357,11 @@ export function MasterRegistryConsole({
   const [versions, setVersions] = useState<Array<Record<string, unknown>>>([])
   const [approval, setApproval] = useState<ApprovalView | null>(null)
   const [deciding, setDeciding] = useState<'approve' | 'reject' | null>(null)
+  const [approvalTab, setApprovalTab] = useState<'pending' | 'history'>('pending')
   const [approvalLimit, setApprovalLimit] = useState(20)
   const [approvalTotal, setApprovalTotal] = useState(0)
   const [approvalApiCount, setApprovalApiCount] = useState(0)
+  const [pendingApprovalCount, setPendingApprovalCount] = useState(0)
   const [expiredApprovalCount, setExpiredApprovalCount] = useState(0)
   const [showCreate, setShowCreate] = useState(false)
   const [view, setView] = useState<ConsoleView>(initialView)
@@ -355,12 +382,15 @@ export function MasterRegistryConsole({
       if (query.trim()) params.set('q', query.trim())
       if (status) params.set('status', status)
       const allParams = new URLSearchParams({ limit: '100' })
+      const approvalParams = new URLSearchParams()
+      if (approvalTab === 'pending') approvalParams.set('status', 'pending')
+      approvalParams.set('limit', String(approvalLimit))
       const [defs, apps, allDefs] = await Promise.all([
         api<{ items: DefinitionView[]; total: number }>(
           `/api/agent-registry/definitions?${params}`,
         ),
         api<{ items?: ApprovalView[]; total?: number }>(
-          `/api/agent-registry/approvals?status=pending&limit=${approvalLimit}`,
+          `/api/agent-registry/approvals?${approvalParams.toString()}`,
         ).catch(() => ({ items: [] as ApprovalView[], total: 0 })),
         api<{ items?: DefinitionView[]; total?: number }>(
           `/api/agent-registry/definitions?${allParams}`,
@@ -378,24 +408,37 @@ export function MasterRegistryConsole({
       const rawApprovals = apps.items ?? []
       const now = Date.now()
       const expired = rawApprovals.filter(
-        (item) => item.expiresAt && new Date(item.expiresAt).getTime() <= now,
+        (item) =>
+          item.status === 'pending' &&
+          item.expiresAt &&
+          new Date(item.expiresAt).getTime() <= now,
       )
-      setExpiredApprovalCount(expired.length)
+      const pendingRaw = rawApprovals.filter(
+        (item) =>
+          item.status === 'pending' &&
+          !isTestDefinition(item.definitionName) &&
+          (!item.expiresAt || new Date(item.expiresAt).getTime() > now),
+      )
+      setPendingApprovalCount(pendingRaw.length)
+      setExpiredApprovalCount(approvalTab === 'pending' ? expired.length : 0)
       setApprovalApiCount(rawApprovals.length)
       setApprovalTotal(apps.total ?? rawApprovals.length)
       setApprovals(
-        rawApprovals.filter(
-          (item) =>
-            !isTestDefinition(item.definitionName) &&
-            (!item.expiresAt || new Date(item.expiresAt).getTime() > now),
-        ),
+        rawApprovals.filter((item) => {
+          if (isTestDefinition(item.definitionName)) return false
+          if (approvalTab === 'history') return item.status !== 'pending'
+          return (
+            item.status === 'pending' &&
+            (!item.expiresAt || new Date(item.expiresAt).getTime() > now)
+          )
+        }),
       )
     } catch (err) {
       if (!silent) setError(err instanceof Error ? err.message : '加载失败')
     } finally {
       if (!silent) setLoading(false)
     }
-  }, [approvalLimit, query, status])
+  }, [approvalLimit, approvalTab, query, status])
 
   useEffect(() => {
     // 当前对话产物由面板自己按 masterSessionId 读取,不拉注册表;
@@ -405,12 +448,12 @@ export function MasterRegistryConsole({
       return
     }
     void reload()
-    if (view === 'approvals') {
+    if (view === 'approvals' && approvalTab === 'pending') {
       const timer = window.setInterval(() => void reload(true), 10_000)
       return () => window.clearInterval(timer)
     }
     return undefined
-  }, [embedded, reload, view])
+  }, [approvalTab, embedded, reload, view])
 
   useEffect(() => {
     // 审批、智能体库和任务页优先让出整宽；聊天入口仍在左侧，需要时再打开。
@@ -519,6 +562,7 @@ export function MasterRegistryConsole({
       )
       const detail = await api<ApprovalView>(`/api/agent-registry/approvals/${created.approvalId}`)
       setApproval(detail)
+      setApprovalTab('pending')
       setView('approvals')
       setNotice('删除确认已生成，请在「待你确认」中处理；未确认前不会删除。')
       await reload()
@@ -562,6 +606,7 @@ export function MasterRegistryConsole({
     if (view !== 'approvals') {
       setApproval(null)
       setDeciding(null)
+      setApprovalTab('pending')
     }
     if (view !== 'registry') setSelected(null)
   }, [view])
@@ -603,6 +648,19 @@ export function MasterRegistryConsole({
     }
   }
 
+  function switchApprovalTab(next: 'pending' | 'history') {
+    if (next === approvalTab) return
+    setApprovalTab(next)
+    setApproval(null)
+    setDeciding(null)
+    setApprovals([])
+    setApprovalApiCount(0)
+    setApprovalTotal(0)
+    setExpiredApprovalCount(0)
+    setApprovalLimit(20)
+    setError('')
+  }
+
   const navItems: Array<{
     key: ConsoleView
     label: string
@@ -618,7 +676,7 @@ export function MasterRegistryConsole({
       key: 'approvals',
       label: '待你确认',
       icon: ShieldCheck,
-      attention: approvals.length > 0,
+      attention: pendingApprovalCount > 0,
     },
   ]
 
@@ -1045,30 +1103,76 @@ export function MasterRegistryConsole({
 
             {view === 'approvals' && (
               <div className="flex min-h-0 flex-1 flex-col">
-                <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b border-[#f0ebe3] px-7 py-6">
+                <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b border-[#f0ebe3] px-7 py-5">
                   <div>
-                    <h2 className="text-[22px] font-semibold leading-8 text-[#23211c]">待你确认</h2>
+                    <h2 className="text-[22px] font-semibold leading-8 text-[#23211c]">
+                      {approvalTab === 'pending' ? '待你确认' : '已处理'}
+                    </h2>
                     <p className="mt-1 text-[12px] text-[#8d8579]">
-                      删除前，需要你点一下头；也可以直接拒绝。
+                      {approvalTab === 'pending'
+                        ? '删除前，需要你点一下头；也可以直接拒绝。'
+                        : '已经批准、拒绝或收起的申请，留在这里回看。'}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void reload()}
-                    disabled={loading}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                    刷新
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      className="inline-flex items-center gap-0.5 rounded-md border border-[#ded8ce] bg-white p-0.5"
+                      role="tablist"
+                      aria-label="审批记录"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={approvalTab === 'pending'}
+                        onClick={() => switchApprovalTab('pending')}
+                        className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-[11px] transition ${
+                          approvalTab === 'pending'
+                            ? 'bg-[#f1ede6] text-[#3f3a32]'
+                            : 'text-[#8d8579] hover:bg-[#faf8f4]'
+                        }`}
+                      >
+                        待你确认
+                        {pendingApprovalCount > 0 && (
+                          <span className="rounded bg-[#fbf1d9] px-1 text-[10px] text-[#8a6114]">
+                            {pendingApprovalCount}
+                          </span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={approvalTab === 'history'}
+                        onClick={() => switchApprovalTab('history')}
+                        className={`rounded px-2.5 py-1.5 text-[11px] transition ${
+                          approvalTab === 'history'
+                            ? 'bg-[#f1ede6] text-[#3f3a32]'
+                            : 'text-[#8d8579] hover:bg-[#faf8f4]'
+                        }`}
+                      >
+                        已处理
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void reload()}
+                      disabled={loading}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                      刷新
+                    </button>
+                  </div>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
-                  {(expiredApprovalCount > 0 || approvalApiCount < approvalTotal) && (
+                  {((approvalTab === 'pending' && expiredApprovalCount > 0) ||
+                    (approvals.length > 0 && approvalApiCount < approvalTotal)) && (
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#eee2cf] bg-[#fbf7ef] px-3 py-2 text-[11px] text-[#8a6114]">
                       <span>
-                        {expiredApprovalCount > 0
+                        {approvalTab === 'pending' && expiredApprovalCount > 0
                           ? `已自动隐藏 ${expiredApprovalCount} 条过期审批。`
-                          : '还有更多待确认记录。'}
+                          : approvalTab === 'pending'
+                            ? '还有更多待确认记录。'
+                            : `共 ${approvalTotal} 条已处理记录。`}
                         {approvalApiCount < approvalTotal
                           ? ` 当前显示 ${approvalApiCount}/${approvalTotal} 条。`
                           : ''}
@@ -1086,40 +1190,68 @@ export function MasterRegistryConsole({
                   )}
                   {approvals.length === 0 ? (
                     <p className="rounded-lg border border-[#eee9e1] bg-[#faf9f6] py-14 text-center text-[12px] text-[#a29a8e]">
-                      没有待确认。删除申请会出现在这里，过期后会自动收起。
+                      {approvalTab === 'pending'
+                        ? '没有待确认。删除申请会出现在这里，过期后会自动收起。'
+                        : '还没有处理记录。批准、拒绝或过期的申请会留在这里。'}
                     </p>
                   ) : (
                     <ul className="space-y-2">
-                      {approvals.map((item) => (
-                        <li
-                          key={item.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[14px] font-medium text-[#3a352d]">
-                              删除「{approvalName(item)}」
-                            </p>
-                            <p className="mt-0.5 text-[12px] text-[#a29a8e]">
-                              {impactSummary(item.impactSnapshot)}
-                              {item.expiresAt ? ` · ${formatWhen(item.expiresAt)}确认` : ''}
-                            </p>
-                            {item.reason && (
-                              <p className="mt-0.5 truncate text-[11px] text-[#b3aa9d]">
-                                原因：{stripInternalIds(item.reason)}
-                              </p>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setApproval(item)
-                            }}
-                            className="rounded-md border border-[#ded8ce] bg-white px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
+                      {approvals.map((item) => {
+                        const when = item.decidedAt || item.consumedAt || item.requestedAt
+                        return (
+                          <li
+                            key={item.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5"
                           >
-                            去确认
-                          </button>
-                        </li>
-                      ))}
+                            <div className="min-w-0 flex-1">
+                              <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium text-[#3a352d]">
+                                <span className="min-w-0 break-words">
+                                  删除「{approvalName(item)}」
+                                </span>
+                                {approvalTab === 'history' && (
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 text-[10px] ${approvalStatusStyle(item.status)}`}
+                                  >
+                                    {approvalStatusText(item.status)}
+                                  </span>
+                                )}
+                              </p>
+                              <p className="mt-0.5 text-[12px] text-[#a29a8e]">
+                                {approvalTab === 'pending' ? (
+                                  <>
+                                    {impactSummary(item.impactSnapshot)}
+                                    {item.expiresAt ? ` · ${formatWhen(item.expiresAt)}确认` : ''}
+                                  </>
+                                ) : (
+                                  <>
+                                    {approvalStatusText(item.status)}
+                                    {when ? ` · ${formatMoment(when)}` : ''}
+                                    {item.expiresAt && item.status === 'expired'
+                                      ? ` · 原定 ${formatWhen(item.expiresAt)}确认`
+                                      : ''}
+                                  </>
+                                )}
+                              </p>
+                              {item.reason && (
+                                <p className="mt-0.5 truncate text-[11px] text-[#b3aa9d]">
+                                  原因：{stripInternalIds(item.reason)}
+                                </p>
+                              )}
+                            </div>
+                            {approvalTab === 'pending' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setApproval(item)
+                                }}
+                                className="rounded-md border border-[#ded8ce] bg-white px-3 py-1.5 text-[12px] text-[#5e574d] transition hover:bg-[#f5f1ea]"
+                              >
+                                去确认
+                              </button>
+                            )}
+                          </li>
+                        )
+                      })}
                     </ul>
                   )}
                 </div>

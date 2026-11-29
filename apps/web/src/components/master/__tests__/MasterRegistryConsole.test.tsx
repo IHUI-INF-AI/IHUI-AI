@@ -185,6 +185,61 @@ describe('MasterRegistryConsole', () => {
     })
   })
 
+  it('已处理页签保留批准、拒绝和过期记录，不再提供去确认', async () => {
+    installFetch((call) => {
+      if (call.url.includes('/approvals?status=pending')) {
+        return jsonResponse({
+          code: 0,
+          data: {
+            items: [
+              {
+                id: 'a-pending',
+                status: 'pending',
+                definitionId: 'd-1',
+                definitionName: 'writer',
+                expiresAt: '2026-11-30T01:00:00.000Z',
+              },
+            ],
+            total: 1,
+          },
+        })
+      }
+      if (call.url.includes('/approvals?limit=')) {
+        return jsonResponse({
+          code: 0,
+          data: {
+            items: [
+              {
+                id: 'a-consumed',
+                status: 'consumed',
+                definitionId: 'd-1',
+                definitionName: 'writer',
+                decidedAt: '2026-11-29T01:00:00.000Z',
+              },
+              {
+                id: 'a-rejected',
+                status: 'rejected',
+                definitionId: 'd-1',
+                definitionName: 'writer',
+                decidedAt: '2026-11-29T00:30:00.000Z',
+              },
+            ],
+            total: 2,
+          },
+        })
+      }
+      return jsonResponse({ code: 0, data: { items: [definition], total: 1 } })
+    })
+
+    render(<MasterRegistryConsole embedded initialView="approvals" />)
+    await screen.findByText('去确认')
+    fireEvent.click(screen.getByRole('tab', { name: '已处理' }))
+
+    await screen.findByText('已执行')
+    expect(screen.getByText('已拒绝')).toBeTruthy()
+    expect(screen.queryByText('去确认')).toBeNull()
+  })
+
   it('embedded 模式落在右侧工作区:只有面板,不出现独立页的聊天/导航', async () => {
     installFetch((call) => {
       if (call.url.includes('/approvals')) return jsonResponse({ code: 0, data: { items: [] } })
