@@ -3,6 +3,16 @@
   "model": "nvidia/nemotron-3.5-embed-1b",
   "variant": "hybrid alpha=0.4 + tool examples",
   "description": "Tool-search documents include tool-examples.json in addition to aliases, query synonyms, and the bilingual lexicon.",
+  "examples": [
+    "browser_navigate",
+    "ai_bookkeeping",
+    "browser_scroll",
+    "computer_mouse_scroll",
+    "todo_read",
+    "list_publish_tasks",
+    "generate_report",
+    "create_artifact"
+  ],
   "heldout": {
     "cases": 62,
     "top1": 0.8548,
@@ -37,6 +47,30 @@
         "before_rank1_correct": false,
         "after": "todo_read",
         "after_rank1_correct": true
+      }
+    ],
+    "regressions": []
+  },
+  "multitool": {
+    "cases": 30,
+    "coverage": 0.9778,
+    "all": 0.9333,
+    "baseline": {
+      "coverage": 0.9556,
+      "all": 0.8667
+    },
+    "changed_cases": [
+      {
+        "id": "multi-media-001",
+        "query": "录音转文字，整理纪要，发给团队",
+        "missing_before": "generate_report",
+        "fixed": true
+      },
+      {
+        "id": "multi-media-005",
+        "query": "查历史会话，找方案，生成文档",
+        "missing_before": "create_artifact",
+        "fixed": true
       }
     ],
     "regressions": []
