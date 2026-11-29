@@ -1,0 +1,125 @@
+{
+  "schema": "ihui.real-e2e.v1",
+  "generated_at": "2026-11-29T17:24:00+08:00",
+  "code": {
+    "branch": "toolsearch-e2e-push",
+    "baseline": "3bd105eb0",
+    "e2e_fix": "5e095a0d1",
+    "original_fix_on_prod_branch": "f25b484fb",
+    "service_import": "C:\\IHUI-AI\\.worktrees\\toolsearch-e2e-push\\apps\\ai-service"
+  },
+  "service": {
+    "base_url": "http://127.0.0.1:8010",
+    "entry": "POST /api/agents/execute",
+    "engine": "AgentLoopV2",
+    "event_loop": "asyncio.SelectorEventLoop",
+    "model": "agnes/agnes-3.0-flash",
+    "env": {
+      "TOOL_SEARCH_ENABLED": "on",
+      "TOOL_SEARCH_EMBEDDING": "on",
+      "TOOL_SELECTOR_ENABLED": "off"
+    },
+    "auth": "real HS256 access JWT, sub=a real users-table UUID, roleId=0, aud=ihui-ai-users"
+  },
+  "bug_found_by_e2e": {
+    "symptom": "tool_search 选中正确工具后，invoke_tool 内层返回 INTERNAL_AUTH_UNAVAILABLE，教育/财务工具永远执行不到",
+    "cause": "tool_search / 常驻工具 / read_tool_output 三条 mcp_server.call_tool 包装只传 user_role、session_id，没有传 JWT 解析出的 user_id；handler 内 __user_id 为空，内部票签不出来",
+    "fix": "在 agents.py 的全部内层 call_tool 出口透传 user_id，并补两条防回归单测",
+    "regression_tests": [
+      "test_invoke_tool_forwards_jwt_user_id_to_mcp",
+      "test_resident_tool_forwards_jwt_user_id_to_mcp"
+    ]
+  },
+  "successful_runs": [
+    {
+      "id": "direct-core-tool",
+      "session_id": "e2e-local-readfile-001",
+      "goal": "读取 C:\\IHUI-AI\\README.md 的前 20 行，并用原文告诉我第 1 行是什么",
+      "status": "completed",
+      "iterations": 2,
+      "elapsed_s": 17.92,
+      "steps": [
+        "iteration 1: read_file -> ok true, returned lines 1-20 of README.md, totalLines=2222",
+        "iteration 2: assistant answered with the literal first line"
+      ],
+      "assertion": "常驻工具真实执行并读取到真实文件内容，不是模型编造"
+    },
+    {
+      "id": "tool-search-invoke",
+      "session_id": "e2e-toolsearch-publish-001",
+      "goal": "查看我当前的发布任务队列，列出前 3 条的任务 ID、状态和平台",
+      "tools_whitelist": ["tool_search", "plan_tools", "invoke_tool", "list_publish_tasks"],
+      "status": "completed",
+      "iterations": 3,
+      "elapsed_s": 17.28,
+      "steps": [
+        "iteration 1: tool_search -> ok true, count=1, top1=list_publish_tasks, score=83.1757",
+        "iteration 2: invoke_tool(list_publish_tasks) -> ok true, days=30, count=0, items=[]",
+        "iteration 3: assistant answered 0 tasks"
+      ],
+      "assertion": "真实 tool_search 路由 + 真实 invoke_tool 内层执行 + 真实用户隔离查询；0 条是数据库真实结果"
+    },
+    {
+      "id": "plan-tools-multi-invoke",
+      "session_id": "e2e-plan-publish-001",
+      "goal": "先做多工具规划，再分别查最近 30 天的发布任务队列和当前可用的发布账号清单",
+      "tools_whitelist": [
+        "plan_tools",
+        "invoke_tool",
+        "list_publish_tasks",
+        "list_publish_accounts"
+      ],
+      "status": "completed",
+      "iterations": 3,
+      "elapsed_s": 16.7,
+      "steps": [
+        "iteration 1: plan_tools -> ok true, subqueries=2, candidates=list_publish_tasks(score=109.5935), list_publish_accounts(score=27.2493)",
+        "iteration 2: invoke_tool(list_publish_tasks) -> ok true, count=0",
+        "iteration 2: invoke_tool(list_publish_accounts) -> ok true, count=0",
+        "iteration 3: assistant summarized both real query results"
+      ],
+      "assertion": "真实 plan_tools 多子意图检索 + 两次真实 invoke_tool 执行，均返回 ok true"
+    }
+  ],
+  "boundary_run": {
+    "id": "edu-tool-search-invoke",
+    "session_id": "e2e-toolsearch-edu-001",
+    "goal": "把上周收的学费记录调出来，给我看记录列表",
+    "status": "completed",
+    "iterations": 3,
+    "elapsed_s": 15.61,
+    "steps": [
+      "iteration 1: tool_search -> ok true, top1=edu_my_bills",
+      "iteration 2: invoke_tool(edu_my_bills) -> ok false, errorCode=HTTP_401, error=Authentication required"
+    ],
+    "assertion": "身份修复后已不再出现 INTERNAL_AUTH_UNAVAILABLE；工具真实到达 apps/api(8802)，但后端验票/会话仍返回 HTTP_401，属于后端鉴权边界，不是检索或选择错误"
+  },
+  "final_integration_recheck": {
+    "id": "tool-search-invoke-final-tree",
+    "base_commit": "3bd105eb0",
+    "fix_commit": "5e095a0d1",
+    "service_import": "C:\\IHUI-AI\\.worktrees\\toolsearch-e2e-push\\apps\\ai-service",
+    "status": "completed",
+    "iterations": 3,
+    "elapsed_s": 12.14,
+    "steps": [
+      "iteration 1: tool_search -> ok true, count=1, top1=list_publish_tasks",
+      "iteration 2: invoke_tool(list_publish_tasks) -> ok true, days=30, count=0, items=[]",
+      "iteration 3: assistant answered 0 tasks"
+    ],
+    "assertion": "在最终远端主线 3bd105eb0 + E2E 修复 5e095a0d1 的集成树上重启真实服务复跑，仍为 completed 且 invoke 内层 ok true"
+  },
+  "failed_samples": [
+    {
+      "id": "list-files-direct",
+      "status": "failed",
+      "iterations": 3,
+      "elapsed_s": 47.24,
+      "note": "模型直接选择常驻高危 run_command -> role=0 被拒；随后 read_file 指向目录失败；最后 Agnes 429，status=failed。该样本不计入成功"
+    }
+  ],
+  "tests": {
+    "command": "python -m pytest tests/test_tool_search.py tests/test_capability_matrix.py -q",
+    "result": "30 passed"
+  }
+}
