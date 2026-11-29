@@ -542,7 +542,7 @@ export function MasterRegistryConsole({
             }`}
           >
             {embedded && (
-              <div className="flex h-14 shrink-0 items-center gap-1 border-b border-[#eee9e1] px-5 text-[13px]">
+              <div className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-[#eee9e1] px-3 text-[12px]">
                 {(
                   [
                     { key: 'artifacts' as const, label: '当前对话产物' },
@@ -558,7 +558,7 @@ export function MasterRegistryConsole({
                       type="button"
                       onClick={() => setView(item.key)}
                       aria-current={active ? 'page' : undefined}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 transition ${
+                      className={`inline-flex shrink-0 items-center gap-1 rounded px-2.5 py-1 transition ${
                         active
                           ? 'bg-[#23211d] font-medium text-white'
                           : 'text-[#6d665b] hover:bg-[#f3efe8] hover:text-[#2c2823]'
@@ -952,3 +952,4 @@ export function MasterRegistryConsole({
     </div>
   )
 }
+
