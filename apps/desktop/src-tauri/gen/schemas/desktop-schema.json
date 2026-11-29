@@ -3105,10 +3105,28 @@
           "markdownDescription": "Enables the toggle_fullscreen command without any pre-configured scope."
         },
         {
+          "description": "Enables the update_v2_check command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-update-v2-check",
+          "markdownDescription": "Enables the update_v2_check command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the update_v2_ready command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-update-v2-ready",
+          "markdownDescription": "Enables the update_v2_ready command without any pre-configured scope."
+        },
+        {
           "description": "Enables the update_v2_restart command without any pre-configured scope.",
           "type": "string",
           "const": "allow-update-v2-restart",
           "markdownDescription": "Enables the update_v2_restart command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the update_v2_rollback command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-update-v2-rollback",
+          "markdownDescription": "Enables the update_v2_rollback command without any pre-configured scope."
         },
         {
           "description": "Enables the update_v2_stage command without any pre-configured scope.",
@@ -3121,6 +3139,12 @@
           "type": "string",
           "const": "allow-update-v2-sync-autostart",
           "markdownDescription": "Enables the update_v2_sync_autostart command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the update_v2_take_rollback_notice command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-update-v2-take-rollback-notice",
+          "markdownDescription": "Enables the update_v2_take_rollback_notice command without any pre-configured scope."
         },
         {
           "description": "Enables the workbuddy_quarantine_delete command without any pre-configured scope.",
@@ -3993,10 +4017,28 @@
           "markdownDescription": "Denies the toggle_fullscreen command without any pre-configured scope."
         },
         {
+          "description": "Denies the update_v2_check command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-update-v2-check",
+          "markdownDescription": "Denies the update_v2_check command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the update_v2_ready command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-update-v2-ready",
+          "markdownDescription": "Denies the update_v2_ready command without any pre-configured scope."
+        },
+        {
           "description": "Denies the update_v2_restart command without any pre-configured scope.",
           "type": "string",
           "const": "deny-update-v2-restart",
           "markdownDescription": "Denies the update_v2_restart command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the update_v2_rollback command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-update-v2-rollback",
+          "markdownDescription": "Denies the update_v2_rollback command without any pre-configured scope."
         },
         {
           "description": "Denies the update_v2_stage command without any pre-configured scope.",
@@ -4009,6 +4051,12 @@
           "type": "string",
           "const": "deny-update-v2-sync-autostart",
           "markdownDescription": "Denies the update_v2_sync_autostart command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the update_v2_take_rollback_notice command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-update-v2-take-rollback-notice",
+          "markdownDescription": "Denies the update_v2_take_rollback_notice command without any pre-configured scope."
         },
         {
           "description": "Denies the workbuddy_quarantine_delete command without any pre-configured scope.",

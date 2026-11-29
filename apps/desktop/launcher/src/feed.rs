@@ -75,7 +75,11 @@ impl Rollout {
 #[serde(rename_all = "camelCase")]
 pub struct Payload {
     pub url: String,
+    /// v2 顶层载荷必填;legacy Tauri feed(platforms 映射)只给 url+signature,
+    /// 故缺失时按 0 容忍 —— 下载端一律"有值才校验"(见 update_v2::stage)。
+    #[serde(default)]
     pub size: u64,
+    #[serde(default)]
     pub sha256: String,
     #[serde(default)]
     pub signature: String,
@@ -333,10 +337,11 @@ impl Payload {
         if !self.url.starts_with("https://") {
             return Err("payload url must be https".into());
         }
-        if self.size == 0 {
-            return Err("payload size must be > 0".into());
-        }
-        if !is_sha256(&self.sha256) {
+        // size/sha256 是 v2 载荷的完整性双证,但 legacy Tauri feed 的 platforms 条目
+        // 只带 url+signature(线上 desktop-feed.json 就是这种形态:顶层 payload 带齐,
+        // 兼容用的 platforms 条目不带)。这里按"有值即校验"收口:
+        // 缺 size 时下载端用 Content-Length 兜底,缺 sha256 时完整性交给 minisign(签名覆盖整包)。
+        if self.size > 0 && !is_sha256(&self.sha256) {
             return Err("payload sha256 must be 64 hex chars".into());
         }
         if self.signature.trim().is_empty() {
@@ -579,6 +584,48 @@ mod tests {
         let feed = Feed::from_json(json).unwrap();
         assert_eq!(feed.schema, 1);
         let eval = feed.evaluate("0.1.93", "0.1.0", "machine-a", "windows-x86_64");
+        assert_eq!(eval.verdict, Verdict::Offer);
+    }
+
+    /// 线上 desktop-feed.json 的真实形态(schema 2):顶层 payload 带齐
+    /// url/size/sha256/signature,兼容用的 platforms 条目只有 url+signature。
+    /// 2026-11-29 回归:platforms 条目缺 size/sha256 曾让整个 feed 反序列化失败
+    /// (`missing field size`),update_v2_check 直接红,更新链整条哑掉。
+    #[test]
+    fn v2_feed_with_legacy_platforms_entries_is_accepted() {
+        let json = r#"{
+          "schema": 2,
+          "version": "0.1.96",
+          "channel": "stable",
+          "rollout": {"percent": 100},
+          "minSupported": null,
+          "revoked": [],
+          "rollbackTo": null,
+          "notes": "acl fix",
+          "payload": {
+            "url": "https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/desktop-v0.1.96/ihui-0.1.96-windows-x86_64.zip",
+            "size": 6350308,
+            "sha256": "0e06638763c842d90775fecb43c1afc170d5c556dc6cd127f00729471a274e14",
+            "signature": "sig",
+            "format": "zip",
+            "platform": "windows-x86_64",
+            "minLauncher": "0.1.0"
+          },
+          "pub_date": "2026-11-26T15:39:51Z",
+          "platforms": {
+            "windows-x86_64": {
+              "signature": "sig",
+              "url": "https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/desktop-v0.1.96/AI_0.1.96_x64-setup.exe"
+            }
+          }
+        }"#;
+        let feed = Feed::from_json(json).expect("线上 feed 形态必须能解析");
+        assert_eq!(feed.schema, 2);
+        let payload = feed
+            .payload_for("windows-x86_64")
+            .expect("应取到顶层 v2 载荷");
+        assert_eq!(payload.size, 6350308);
+        let eval = feed.evaluate("0.1.94", "0.1.0", "machine-a", "windows-x86_64");
         assert_eq!(eval.verdict, Verdict::Offer);
     }
 

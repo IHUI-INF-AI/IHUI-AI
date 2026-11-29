@@ -144,6 +144,15 @@ fn main() {
             "update_v2_sync_autostart",
             "update_v2_stage",
             "update_v2_restart",
+            // 2026-11-29(更新链 P0 回归):上面五条补的是桥握手族,但 v2 更新链自己的
+            // check/ready/take_rollback_notice/rollback 四条同样只进了 invoke_handler、
+            // 没进本命令表 ⇒ 远程页调 update_v2_check 直接被 ACL 拒。前端 useUpdateReady
+            // 的启动探活第一步就是 check,被拒后整条链哑掉:不自动下载、没有下载进度、
+            // 下载完了也不出「重启生效」胶囊,只剩 web 的「应用更新/立即更新」手动卡片。
+            "update_v2_check",
+            "update_v2_ready",
+            "update_v2_take_rollback_notice",
+            "update_v2_rollback",
         ])),
     )
     .expect("failed to run tauri-build");
