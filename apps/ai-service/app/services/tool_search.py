@@ -204,17 +204,19 @@ def split_subqueries(query: str) -> list[str]:
 
 
 def _load_embeddings() -> tuple[dict[str, Any], float] | None:
-    """加载离线工具向量（float16 base64 JSON）；文件缺失/维度不一致时返回 None。"""
+    """加载离线工具向量（float16 base64/hex JSON）；文件缺失/维度不一致时返回 None。"""
     if not EMBEDDING_FILE.exists():
         return None
     try:
         import numpy as np
 
         payload = json.loads(EMBEDDING_FILE.read_text(encoding="utf-8"))
+        dtype = str(payload.get("dtype") or "float16_base64")
         dim = int(payload.get("dim") or 0)
         vectors: dict[str, Any] = {}
         for name, encoded in (payload.get("vectors") or {}).items():
-            array = np.frombuffer(base64.b64decode(encoded), dtype=np.float16).astype("float32")
+            raw = bytes.fromhex(encoded) if dtype == "float16_hex" else base64.b64decode(encoded)
+            array = np.frombuffer(raw, dtype=np.float16).astype("float32")
             if dim and len(array) != dim:
                 return None
             vectors[str(name)] = array
