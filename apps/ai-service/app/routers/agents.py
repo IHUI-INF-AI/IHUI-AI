@@ -512,10 +512,10 @@ async def _build_tool_search_tools(
         if not query:
             return {"ok": False, "error": "query 不能为空"}
         try:
-            per_query = max(1, min(int(args.get("per_query") or 5), 5))
-            limit = max(1, min(int(args.get("limit") or 15), 15))
+            per_query = max(1, min(int(args.get("per_query") or 8), 8))
+            limit = max(1, min(int(args.get("limit") or 20), 20))
         except (TypeError, ValueError):
-            per_query, limit = 5, 15
+            per_query, limit = 8, 20
         subqueries = split_subqueries(query)[:4]
         hits = await asyncio.to_thread(index.search_plan, query, per_query, 4, limit)
         visible = [hit for hit in hits if hit.name in scope][:limit]
@@ -605,16 +605,16 @@ async def _build_tool_search_tools(
                     "per_query": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 5,
-                        "default": 5,
-                        "description": "每个子意图取几个候选，默认 5",
+                        "maximum": 8,
+                        "default": 8,
+                        "description": "每个子意图取几个候选，默认 8",
                     },
                     "limit": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 15,
-                        "default": 15,
-                        "description": "并集去重后最多返回几个，默认 15",
+                        "maximum": 20,
+                        "default": 20,
+                        "description": "并集去重后最多返回几个，默认 20",
                     },
                 },
                 "required": ["query"],
