@@ -21,6 +21,7 @@ import {
 
 import { fetchAiWorld } from './helpers'
 import { ItemList } from './ItemList'
+import { NewsFeed } from './NewsFeed'
 import { CategorySidebar } from './CategorySidebar'
 import { HotAppsCard } from './HotAppsCard'
 import { RankingTable } from './RankingTable'
@@ -169,7 +170,9 @@ export default function AiWorldPage() {
       </div>
 
       {/* 主内容区 */}
-      {activeTab === 'rankings' ? (
+      {activeTab === 'news' ? (
+        <NewsFeed />
+      ) : activeTab === 'rankings' ? (
         <RankingTable />
       ) : activeTab === 'benchmark' ? (
         <AuthoritativeBenchmark />
