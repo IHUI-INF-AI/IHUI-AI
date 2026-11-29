@@ -5744,6 +5744,7 @@
           "statusOpen": "待核對",
           "statusResolved": "已核對",
           "statusAll": "全部",
+          "status": "狀態",
           "kindWechat": "微信回單",
           "kindManualComplete": "手工完成",
           "kindReturnReference": "退回憑證",
