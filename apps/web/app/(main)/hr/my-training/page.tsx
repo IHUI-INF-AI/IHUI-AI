@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import { apiOrThrow as api } from '@/lib/api'
+import { getMyTrainingEnrollments } from '@ihui/api-client'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 
@@ -30,7 +31,7 @@ type Enrollment = {
 function useSelfAuth() {
   const [ready, setReady] = React.useState<boolean | null>(null)
   React.useEffect(() => {
-    fetch(`${TR}/my/enrollments`, { credentials: 'include' })
+    getMyTrainingEnrollments()
       .then((r) => setReady(r.status !== 401))
       .catch(() => setReady(false))
   }, [])

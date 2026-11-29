@@ -1363,9 +1363,10 @@ async function refundSkillPurchaseTx(
             `skill_market_author_share:${purchase.id}:${purchase.skillName}`.slice(0, 255),
           ),
         )
+    const changed = { status: 0, updatedBy: input.operatorId }
     await tx
       .update(commissionFlows)
-      .set({ status: 0, updatedAt: new Date(), updatedBy: input.operatorId })
+      .set({ ...changed, updatedAt: new Date() })
       .where(commissionWhere)
   }
 

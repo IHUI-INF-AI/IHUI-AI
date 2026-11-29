@@ -132,9 +132,10 @@ export async function deleteShift(id: string, today = new Date().toISOString().s
   if (future.length > 0) {
     throw new AppError('该班次仍有未执行的排班,请先改排或删除排班', 409, 'HR_SHIFT_IN_USE')
   }
+  const changed = { deletedAt: new Date(), status: 'disabled' }
   await db
     .update(hrShift)
-    .set({ deletedAt: new Date(), updatedAt: new Date(), status: 'disabled' })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrShift.id, id))
   return { id, deleted: true }
 }

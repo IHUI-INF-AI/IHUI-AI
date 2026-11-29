@@ -31,7 +31,8 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { fetchApi, getBaseUrl, getToken } from '@/lib/api'
+import { fetchApi } from '@/lib/api'
+import { reviseOfficeDocument } from '@ihui/api-client'
 import { toast } from '@/components/common'
 import {
   allHunkIds,
@@ -89,18 +90,7 @@ async function requestRevision(options: {
   form.append('instruction', options.instruction)
   form.append('file', options.file, options.name)
 
-  const token = getToken()
-  const res = await fetch(`${getBaseUrl()}/api/office/revise`, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: form,
-    credentials: 'include',
-    signal: options.signal,
-  })
+  const res = await reviseOfficeDocument(form, options.signal)
 
   const payload = (await res.json().catch(() => null)) as {
     code?: number

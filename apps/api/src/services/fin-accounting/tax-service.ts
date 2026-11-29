@@ -120,9 +120,10 @@ export async function upsertTaxProfile(clientId: string, input: TaxProfileInput)
   }
 
   return db.transaction(async (tx) => {
+    const changed = { status: 'inactive' }
     const replaced = await tx
       .update(finTaxProfile)
-      .set({ status: 'inactive', updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(
         and(
           eq(finTaxProfile.clientId, clientId),
@@ -210,9 +211,13 @@ export async function updateTaxProfile(
 }
 
 export async function deactivateTaxProfile(id: string) {
+  const [current] = await db.select().from(finTaxProfile).where(eq(finTaxProfile.id, id))
+  if (!current) throw new AppError('税种核定不存在', 404, 'FIN_TAX_PROFILE_NOT_FOUND')
+  if (current.status === 'inactive') return current
+  const changed = { status: 'inactive' as const }
   const [row] = await db
     .update(finTaxProfile)
-    .set({ status: 'inactive', updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(finTaxProfile.id, id))
     .returning()
   if (!row) throw new AppError('税种核定不存在', 404, 'FIN_TAX_PROFILE_NOT_FOUND')
@@ -267,9 +272,10 @@ export async function ensureFilingCalendar(
         .where(and(eq(finFilingTask.taxProfileId, profile.id), eq(finFilingTask.period, period)))
       if (existing.length > 0) {
         if (existing[0]!.dueDate !== dueDate) {
+          const changed = { dueDate }
           await db
             .update(finFilingTask)
-            .set({ dueDate, updatedAt: new Date() })
+            .set({ ...changed, updatedAt: new Date() })
             .where(eq(finFilingTask.id, existing[0]!.id))
           updated += 1
         }
@@ -470,10 +476,13 @@ export async function bindLedger(clientId: string, ledgerId: string) {
   if (!ledger) throw new AppError('账套不存在', 404, 'FIN_LEDGER_NOT_FOUND')
   if (ledger.clientId !== clientId)
     throw new AppError('账套不属于该客户', 400, 'FIN_LEDGER_CLIENT_MISMATCH')
-  await db
-    .update(finFilingTask)
-    .set({ ledgerId, updatedAt: new Date() })
-    .where(and(eq(finFilingTask.clientId, clientId), isNull(finFilingTask.ledgerId)))
+  {
+    const changed = { ledgerId }
+    await db
+      .update(finFilingTask)
+      .set({ ...changed, updatedAt: new Date() })
+      .where(and(eq(finFilingTask.clientId, clientId), isNull(finFilingTask.ledgerId)))
+  }
   return { bound: true }
 }
 

@@ -213,9 +213,10 @@ export async function markSocialAccepted(id: string, note?: string | null) {
 
 export async function markSocialFailed(id: string, note: string) {
   if (!note.trim()) throw new AppError('退回必须写明原因', 400, 'HR_SOCIAL_FAIL_REASON_REQUIRED')
+  const changed = { status: 'failed', note: note.trim() }
   const [row] = await db
     .update(hrSocialInsuranceChange)
-    .set({ status: 'failed', note: note.trim(), updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrSocialInsuranceChange.id, id))
     .returning()
   if (!row) throw new AppError('增减员记录不存在', 404, 'HR_SOCIAL_CHANGE_NOT_FOUND')

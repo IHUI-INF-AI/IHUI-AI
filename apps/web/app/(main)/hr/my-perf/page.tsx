@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
+import { getMyPerfReviews } from '@ihui/api-client'
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
@@ -36,7 +37,7 @@ function useSelfAuth() {
   // 登录态判定复用 useAuthGate 先例:未登录出 AuthGatePrompt
   const [ready, setReady] = React.useState<boolean | null>(null)
   React.useEffect(() => {
-    fetch(`${PERF}/my/reviews`, { credentials: 'include' })
+    getMyPerfReviews()
       .then((r) => setReady(r.status !== 401))
       .catch(() => setReady(false))
   }, [])

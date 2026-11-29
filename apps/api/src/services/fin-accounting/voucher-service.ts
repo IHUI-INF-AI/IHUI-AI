@@ -362,9 +362,10 @@ export async function deleteVoucher(id: string) {
     throw new AppError('只有草稿凭证可删除(已过账请走红冲)', 409, 'FIN_VOUCHER_NOT_DRAFT')
   }
   await assertPeriodOpen(voucher.ledgerId, voucher.period)
+  const changed = { deletedAt: new Date() }
   await db
     .update(finVoucher)
-    .set({ deletedAt: new Date(), updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(finVoucher.id, id))
   return { deleted: true, id }
 }
@@ -399,9 +400,10 @@ export async function reverseVoucher(id: string, userId?: string | null, period?
     },
     userId,
   )
+  const changed = { status: 'reversed' as const, reversesVoucherId: newVoucher.id }
   await db
     .update(finVoucher)
-    .set({ status: 'reversed', reversesVoucherId: newVoucher.id, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(finVoucher.id, id))
   return { original: voucher.voucherNo, reversal: newVoucher.voucherNo, reversalId: newVoucher.id }
 }

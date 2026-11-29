@@ -393,10 +393,21 @@ export async function syncAgentCozeConfig(
 
   let snapshotCreated = false
   await db.transaction(async (tx) => {
-    await tx
-      .update(agents)
-      .set({ ...mapped.patch, updatedAt: new Date() })
-      .where(eq(agents.agentId, agent.agentId))
+    const [current] = await tx.select().from(agents).where(eq(agents.agentId, agent.agentId))
+    const changed: Record<string, unknown> = {}
+    if (current) {
+      for (const [key, value] of Object.entries(mapped.patch)) {
+        if (value !== undefined && (current as Record<string, unknown>)[key] !== value) {
+          changed[key] = value
+        }
+      }
+    }
+    if (Object.keys(changed).length > 0) {
+      await tx
+        .update(agents)
+        .set({ ...changed, updatedAt: new Date() })
+        .where(eq(agents.agentId, agent.agentId))
+    }
 
     const inserted = await tx
       .insert(cozeBotSnapshots)

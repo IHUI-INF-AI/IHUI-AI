@@ -333,9 +333,10 @@ export async function syncGroupMembersFromBridge(
       continue
     }
     if (current.nickname === member.nickname && current.role === member.role) continue
+    const changed = { nickname: member.nickname, role: member.role }
     await db
       .update(wechatHubGroupMembers)
-      .set({ nickname: member.nickname, role: member.role, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(eq(wechatHubGroupMembers.id, current.id))
     updated += 1
   }
@@ -376,9 +377,16 @@ async function refreshGroupMemberCount(accountId: string, conversationId: string
         eq(wechatHubGroupMembers.conversationId, conversationId),
       ),
     )
+  const nextCount = counts[0]?.count ?? 0
+  const [current] = await dbRead
+    .select({ memberCount: wechatHubConversations.memberCount })
+    .from(wechatHubConversations)
+    .where(eq(wechatHubConversations.id, conversationId))
+  if (current?.memberCount === nextCount) return
+  const changed = { memberCount: nextCount }
   await db
     .update(wechatHubConversations)
-    .set({ memberCount: counts[0]?.count ?? 0, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(wechatHubConversations.id, conversationId))
 }
 
@@ -475,9 +483,16 @@ async function applyGroupLocalState(
     return
   }
   if (input.action === 'rename' && input.title?.trim()) {
+    const nextTitle = input.title.trim()
+    const [current] = await dbRead
+      .select({ title: wechatHubConversations.title })
+      .from(wechatHubConversations)
+      .where(eq(wechatHubConversations.id, targetConversationId))
+    if (current?.title === nextTitle) return
+    const changed = { title: nextTitle }
     await db
       .update(wechatHubConversations)
-      .set({ title: input.title.trim(), updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(eq(wechatHubConversations.id, targetConversationId))
   }
 }
