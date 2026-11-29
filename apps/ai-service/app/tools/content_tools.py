@@ -177,7 +177,10 @@ async def generate_content(arguments: dict[str, Any]) -> dict[str, Any]:
     if hashtag_count:
         rules.append(f"话题词个数：{hashtag_count}")
     if min_chars >= 400:
-        rules.append("正文分 5 个自然段，每段约 90-100 字，段间空行，不要编号、不要小标题")
+        rules.append(
+            f"正文总字数必须达到 {min_chars} 字以上，宁多勿少；"
+            "建议分 5 个自然段，每段 95-100 字，段间空行，不要编号、不要小标题"
+        )
     user_prompt = "\n".join(rules)
     messages = [
         {"role": "system", "content": system_prompt},
@@ -291,24 +294,34 @@ async def generate_content(arguments: dict[str, Any]) -> dict[str, Any]:
             f"你是中文标题编辑。把给定标题改成恰好 {title_chars} 个字符，"
             "保留原意，只输出标题本身，不要引号、不要解释。"
         )
-        title_user = f"原标题：{title}\n目标字数：{title_chars}"
-        try:
-            fixed = await llm_gateway.complete(
-                [
-                    {"role": "system", "content": title_system},
-                    {"role": "user", "content": title_user},
-                ],
-                model="auto",
-                owner_uuid=user_id or None,
-                billing_user_id=user_id or None,
-                conversation_id=session_id or None,
+        candidate = title
+        for _ in range(3):
+            title_user = (
+                f"原标题：{title}\n上一版：{candidate}（{len(candidate)} 字，"
+                f"{'多了' if len(candidate) > title_chars else '少了'} "
+                f"{abs(len(candidate) - title_chars)} 字）\n目标字数：{title_chars}"
             )
-            raw_title = _strip_fence(str(fixed.get("content") or ""))
-            candidate = raw_title.splitlines()[0].strip().strip('"“”') if raw_title else ""
-            if len(candidate) == title_chars:
-                title = candidate
-        except Exception:  # noqa: BLE001
-            logger.warning("[content] 标题字数校正失败，保留原标题", exc_info=True)
+            try:
+                fixed = await llm_gateway.complete(
+                    [
+                        {"role": "system", "content": title_system},
+                        {"role": "user", "content": title_user},
+                    ],
+                    model="auto",
+                    owner_uuid=user_id or None,
+                    billing_user_id=user_id or None,
+                    conversation_id=session_id or None,
+                )
+                raw_title = _strip_fence(str(fixed.get("content") or ""))
+                candidate = (
+                    raw_title.splitlines()[0].strip().strip('"“”') if raw_title else ""
+                )
+                if len(candidate) == title_chars:
+                    title = candidate
+                    break
+            except Exception:  # noqa: BLE001
+                logger.warning("[content] 标题字数校正失败，保留原标题", exc_info=True)
+                break
 
     title_length = len(title)
     within_range = (min_chars == 0 or count >= min_chars) and (max_chars == 0 or count <= max_chars)
