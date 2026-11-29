@@ -2,11 +2,13 @@
   "schema": "ihui.real-e2e.v1",
   "generated_at": "2026-11-29T17:24:00+08:00",
   "code": {
-    "branch": "toolsearch-e2e-push",
+    "branch": "toolsearch-closeout",
     "baseline": "3bd105eb0",
     "e2e_fix": "5e095a0d1",
     "original_fix_on_prod_branch": "f25b484fb",
-    "service_import": "C:\\IHUI-AI\\.worktrees\\toolsearch-e2e-push\\apps\\ai-service"
+    "service_import": "C:\\IHUI-AI\\.worktrees\\toolsearch-closeout\\apps\\ai-service",
+    "tested_code_head": "10429469b",
+    "integration_head": "2be1067c8"
   },
   "service": {
     "base_url": "http://127.0.0.1:8010",
