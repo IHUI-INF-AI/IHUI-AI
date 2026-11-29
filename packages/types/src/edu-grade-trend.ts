@@ -65,8 +65,6 @@ export interface EduGradeWeaknessItem {
  */
 export interface EduGradeTrendScreenProps {
   t: TFunction
-  /** 学生 id(web 路由段;副标题只展示前 8 位,同 web) */
-  studentId: string
   /** 趋势点(已按 examDate 升序;空数组 ⇒ 渲染「暂无成绩数据」) */
   entries: EduGradeTrendEntry[]
   /** 科目薄弱统计(空数组 ⇒ 分布卡/薄弱卡各渲染自己的空态) */
