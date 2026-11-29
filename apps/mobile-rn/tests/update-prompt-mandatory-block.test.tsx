@@ -87,6 +87,7 @@ vi.mock('@ihui/design-tokens', () => ({
   rnRadius: tokenProxy(),
   rnType: tokenProxy(),
   ELEVATION_STEPS: tokenProxy(),
+  FONT_WEIGHTS: { light: 300, regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800 },
   getRnTokens: () => tokenProxy(),
 }))
 // Tappable 薄壳 → 可点击元素(与 edu-attendance-screens 同型)。

@@ -254,7 +254,9 @@ function clickHandler(
   props: RNBaseProps,
   extra?: () => void,
 ): ((event: Parameters<NonNullable<EventHandler>>[0]) => void) | undefined {
-  const onPress = props.onPress as EventHandler
+  const onPress =
+    (props.onPress as EventHandler | undefined) ??
+    ((props as unknown as { onClick?: EventHandler }).onClick ?? undefined)
   if (props.disabled === true) return undefined
   if (!onPress && !extra) return undefined
   return (event) => {
@@ -451,6 +453,8 @@ function ViewInner(props: RNCompatProps, ref: ForwardedRef<ViewInstance>) {
       className={finalClassName || undefined}
       style={toTaroStyle(mergedStyle)}
       id={probeId}
+      ariaRole={p.accessibilityRole as never}
+      ariaLabel={p.accessibilityLabel}
       onClick={onClick}
       onLongPress={p.onLongPress as EventHandler}
       onTouchStart={p.onTouchStart as TaroViewProps['onTouchStart']}

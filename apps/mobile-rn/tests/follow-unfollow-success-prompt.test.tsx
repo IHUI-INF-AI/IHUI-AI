@@ -50,6 +50,15 @@ vi.mock('../src/hooks', () => ({
 }))
 vi.mock('../src/context/ThemeContext', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
 vi.mock('@react-navigation/native', () => ({
+  createNavigationContainerRef: () => ({
+    isReady: () => false,
+    getRootState: () => undefined,
+    getCurrentRoute: () => undefined,
+    navigate: () => {},
+    reset: () => {},
+    canGoBack: () => false,
+    addListener: () => () => {},
+  }),
   useNavigation: () => ({
     navigate: vi.fn(),
     replace: vi.fn(),

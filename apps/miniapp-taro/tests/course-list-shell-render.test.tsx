@@ -41,6 +41,13 @@ vi.mock('@/components/ThemeRoot', () => {
   return { default: Stub }
 })
 
+vi.mock('@/components/AuthReadyGate', () => {
+  const Stub = (props: { children?: ReactNode }) =>
+    createElement('div', { 'data-auth-gate': '' }, props.children)
+  Stub.displayName = 'AuthReadyGateStub'
+  return { default: Stub }
+})
+
 import CourseList from '../src/pkg-learn/course/list'
 
 const PAGE_SOURCE = readFileSync(resolve('src/pkg-learn/course/list.tsx'), 'utf8')

@@ -30,6 +30,10 @@ const { apiMocks } = vi.hoisted(() => ({
     // SearchOverlay(2026-10-15 顶栏搜索改弹窗)经 fetchApi('/api/search') 取结果;
     // 本套件渲染 AgentScreen 必然加载该模块,mock 补齐避免误走真实网络。
     fetchApi: vi.fn(),
+    // use-search-history 已切服务端权威历史;本套件只验 AgentScreen,服务端读取保持 pending。
+    getSearchHistoryRows: vi.fn(() => new Promise(() => {})),
+    recordSearchHistory: vi.fn(async () => ({ success: true })),
+    clearSearchHistoryAll: vi.fn(async () => ({ success: true })),
     navigate: vi.fn(),
     goBack: vi.fn(),
   },
@@ -40,6 +44,9 @@ vi.mock('@ihui/api-client', () => ({
   getAiModels: apiMocks.getAiModels,
   getAgentCategories: apiMocks.getAgentCategories,
   fetchApi: apiMocks.fetchApi,
+  getSearchHistoryRows: apiMocks.getSearchHistoryRows,
+  recordSearchHistory: apiMocks.recordSearchHistory,
+  clearSearchHistoryAll: apiMocks.clearSearchHistoryAll,
 }))
 
 vi.mock('@react-navigation/native', async () => {
@@ -49,6 +56,15 @@ vi.mock('@react-navigation/native', async () => {
   // 用 useEffect 跑 effect、卸载时调 cleanup,不自造第二份语义。
   const { useEffect } = await import('react')
   return {
+    createNavigationContainerRef: () => ({
+      isReady: () => false,
+      getRootState: () => undefined,
+      getCurrentRoute: () => undefined,
+      navigate: () => {},
+      reset: () => {},
+      canGoBack: () => false,
+      addListener: () => () => {},
+    }),
     useNavigation: () => ({
       navigate: apiMocks.navigate,
       goBack: apiMocks.goBack,

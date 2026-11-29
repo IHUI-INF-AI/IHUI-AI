@@ -1,8 +1,4 @@
 {
-  "personalHub": {
-    "title": "내 계정",
-    "subtitle": "계정·즐겨찾기·학습·구독"
-  },
   "ecosystem": {
     "packMembers": "마켓 {count}개 포함",
     "skillsSection": "스킬 마켓",

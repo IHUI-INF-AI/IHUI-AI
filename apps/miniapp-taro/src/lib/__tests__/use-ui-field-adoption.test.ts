@@ -53,7 +53,9 @@ const ADOPTED: readonly string[] = [
   // (端内 23 行薄壳,渲染 = @rn-shells/PostCreateScreen → packages/app PostCreateScreen),
   // 三个登记点随壳源走(shared 屏内已有 useUiField),端内不再有表单代码,移出本锁射程;
   // 采纳语义由壳源负责(与 ApiSettings / feedback 同一条口径)。
-  'pkg-shop/order/refund.tsx',
+  // 'pkg-shop/order/refund.tsx' 2026-11-27 摘除:该页转为壳承载形制
+  // (端内薄壳,渲染 = @rn-shells/OrderRefundScreen → packages/app OrderRefundScreen),
+  // 端内不再有表单代码,useUiField 登记点随承载形制移出本锁射程。
   'pkg-user/user/email.tsx',
   // 'pkg-user/user/feedback.tsx' 2026-10-31 摘除:c94567126c 把该页转为壳承载形制
   // (端内 23 行薄壳,渲染 = packages/app FeedbackScreen,「改行为请改源头」)——

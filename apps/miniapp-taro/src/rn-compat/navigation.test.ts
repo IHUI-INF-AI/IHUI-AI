@@ -319,7 +319,7 @@ describe('createCompatNavigation 端口等价面', () => {
     return { nav, failures }
   }
 
-  it('getState() 不再 TypeError,形状为 { routeNames, index, route, params }', () => {
+  it('getState() 不再 TypeError,形状为 { routeNames, index, route, params, routes }', () => {
     taro.getCurrentInstance.mockReturnValue({
       page: null,
       router: { path: '/pkg-about/about/index', params: { id: '7', gone: null } },
@@ -327,7 +327,7 @@ describe('createCompatNavigation 端口等价面', () => {
     taro.getCurrentPages.mockReturnValue([{}, {}, {}])
 
     const state = getNavigationState()
-    expect(Object.keys(state).sort()).toEqual(['index', 'params', 'route', 'routeNames'])
+    expect(Object.keys(state).sort()).toEqual(['index', 'params', 'route', 'routeNames', 'routes'])
     expect(state.routeNames).toEqual(Object.keys(RN_ROUTE_MAP))
     expect(state.index).toBe(2)
     expect(state.route).toBe('/pkg-about/about/index')

@@ -44,6 +44,15 @@ vi.mock('@ihui/api-client', () => ({
 }))
 
 vi.mock('@react-navigation/native', () => ({
+  createNavigationContainerRef: () => ({
+    isReady: () => false,
+    getRootState: () => undefined,
+    getCurrentRoute: () => undefined,
+    navigate: () => {},
+    reset: () => {},
+    canGoBack: () => false,
+    addListener: () => () => {},
+  }),
   useNavigation: () => ({ goBack: rnMocks.goBack, navigate: vi.fn() }),
 }))
 

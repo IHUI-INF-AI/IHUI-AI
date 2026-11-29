@@ -24,6 +24,7 @@ const { apiMocks } = vi.hoisted(() => ({
     navigate: vi.fn(),
     goBack: vi.fn(),
     alert: vi.fn(),
+    conversations: [] as Array<Record<string, unknown>>,
   },
 }))
 
@@ -39,6 +40,15 @@ vi.mock('@react-navigation/native', async () => {
   // apps/miniapp-taro/src/rn-compat/navigation.tsx 的 useFocusEffect(useEffect 跑 effect + 卸载调 cleanup)。
   const { useEffect } = await import('react')
   return {
+    createNavigationContainerRef: () => ({
+      isReady: () => false,
+      getRootState: () => undefined,
+      getCurrentRoute: () => undefined,
+      navigate: () => {},
+      reset: () => {},
+      canGoBack: () => false,
+      addListener: () => () => {},
+    }),
     useNavigation: () => ({ navigate: apiMocks.navigate, goBack: apiMocks.goBack }),
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
@@ -220,7 +230,20 @@ const mockMessage = {
 describe('MessageCenterScreen 消息中心', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    apiMocks.fetchApi.mockResolvedValue({ success: true, data: { list: [mockMessage], total: 1 } })
+    apiMocks.conversations = [
+      { id: 'c1', title: 'AI客服', lastMessageAt: '2026-08-19T10:00:00Z' },
+    ]
+    // RN 壳与 Web 同源:通知与 /api/messages/list 都走 fetchApi;按 URL 分流,
+    // 不再依赖已从产品路径下线的 listConversations 直调。
+    apiMocks.fetchApi.mockImplementation(async (url: string) => {
+      if (String(url).includes('/api/messages/list')) {
+        return {
+          success: true,
+          data: { list: apiMocks.conversations, total: apiMocks.conversations.length },
+        }
+      }
+      return { success: true, data: { list: [mockMessage], total: 1 } }
+    })
     apiMocks.listConversations.mockResolvedValue({
       success: true,
       data: {
@@ -235,7 +258,6 @@ describe('MessageCenterScreen 消息中心', () => {
 
     await waitFor(() => {
       expect(apiMocks.fetchApi).toHaveBeenCalled()
-      expect(apiMocks.listConversations).toHaveBeenCalled()
     })
     await waitFor(() => {
       const messages = container.querySelectorAll('[data-testid="messages"]')
@@ -248,10 +270,7 @@ describe('MessageCenterScreen 消息中心', () => {
   })
 
   it('无会话时不渲染会话区块', async () => {
-    apiMocks.listConversations.mockResolvedValue({
-      success: true,
-      data: { conversations: [], total: 0 },
-    })
+    apiMocks.conversations = []
     const { container } = render(<MessageCenterScreen />)
 
     await waitFor(() => {
@@ -260,7 +279,7 @@ describe('MessageCenterScreen 消息中心', () => {
     })
   })
 
-  it('点击会话跳 MessageChat(peerId/name)', async () => {
+  it('点击会话跳 Chat(conversationId/title)', async () => {
     const { container } = render(<MessageCenterScreen />)
 
     await waitFor(() => {
@@ -271,9 +290,11 @@ describe('MessageCenterScreen 消息中心', () => {
     fireEvent.click(conversations[0]!.querySelector('button') as HTMLButtonElement)
 
     await waitFor(() => {
-      expect(apiMocks.navigate).toHaveBeenCalledWith('MessageChat', {
-        peerId: 'c1',
-        name: 'AI客服',
+      // 2026-11-27 会话统一:RN 壳直接进 Chat,参数用 conversationId/title;
+      // 旧的 MessageChat + peerId/name 路由已不再由本屏消费。
+      expect(apiMocks.navigate).toHaveBeenCalledWith('Chat', {
+        conversationId: 'c1',
+        title: 'AI客服',
       })
     })
   })
@@ -281,16 +302,10 @@ describe('MessageCenterScreen 消息中心', () => {
   // ── D20 会话置顶(G-11)端内接线:调了哪个方法 / 参数对不对 / 顺序变没变 / 失败喊没喊 ──
 
   it('点置顶 → setConversationPinned(id,true) 且列表按置顶优先重排', async () => {
-    apiMocks.listConversations.mockResolvedValue({
-      success: true,
-      data: {
-        conversations: [
-          { id: 'c1', title: '第一' },
-          { id: 'c2', title: '第二' },
-        ],
-        total: 2,
-      },
-    })
+    apiMocks.conversations = [
+      { id: 'c1', title: '第一' },
+      { id: 'c2', title: '第二' },
+    ]
     const { container } = render(<MessageCenterScreen />)
     await waitFor(() => {
       expect(container.querySelectorAll('[data-pin-id="c2"]').length).toBe(1)
@@ -312,16 +327,10 @@ describe('MessageCenterScreen 消息中心', () => {
   })
 
   it('置顶失败 → Alert 喊出(不得静默),列表顺序原样', async () => {
-    apiMocks.listConversations.mockResolvedValue({
-      success: true,
-      data: {
-        conversations: [
-          { id: 'c1', title: '第一' },
-          { id: 'c2', title: '第二' },
-        ],
-        total: 2,
-      },
-    })
+    apiMocks.conversations = [
+      { id: 'c1', title: '第一' },
+      { id: 'c2', title: '第二' },
+    ]
     apiMocks.setConversationPinned.mockRejectedValueOnce(new Error('403'))
     const { container } = render(<MessageCenterScreen />)
     await waitFor(() => {

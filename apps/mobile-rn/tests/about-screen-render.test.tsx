@@ -61,6 +61,15 @@ vi.mock('@react-navigation/native', async () => {
   const { RN_UI_ROUTES } = await import('../src/constants/ui-routes.generated')
   const routeNames = [...RN_UI_ROUTES.map((entry) => entry.name), 'Register']
   return {
+    createNavigationContainerRef: () => ({
+      isReady: () => false,
+      getRootState: () => undefined,
+      getCurrentRoute: () => undefined,
+      navigate: () => {},
+      reset: () => {},
+      canGoBack: () => false,
+      addListener: () => () => {},
+    }),
     useNavigation: () => ({
       navigate: nav.navigate,
       goBack: nav.goBack,

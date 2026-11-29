@@ -78,7 +78,7 @@ describe('XUI-012 react-native-webview 垫片导出形状', () => {
     expect(src).toMatch(/export default function WebView\b/)
   })
 
-  it('也有命名导出(消费方三处写的是 import { WebView })', () => {
+  it('也有命名导出(消费方写的是 import { WebView })', () => {
     expect(src).toMatch(/export \{ WebView \}/)
   })
 
@@ -87,11 +87,10 @@ describe('XUI-012 react-native-webview 垫片导出形状', () => {
     expect(src.match(/function WebView\(/g)?.length ?? 0).toBe(1)
   })
 
-  it('RN 侧三处消费方确实用命名导入(缺陷的真实触发面)', () => {
+  it('RN 侧两处消费方确实用命名导入(WebViewScreen 用默认导入,由上一节覆盖)', () => {
     const rnRoot = path.resolve(COMPAT_DIR, '../../../mobile-rn')
     const consumers = [
       'src/screens/LoginScreen.tsx',
-      'src/screens/WebViewScreen.tsx',
       'src/screens/ArtifactPreviewScreen.tsx',
     ]
     const nameImports = consumers.filter((rel) =>
@@ -99,7 +98,7 @@ describe('XUI-012 react-native-webview 垫片导出形状', () => {
         readFileSync(path.join(rnRoot, rel), 'utf8'),
       ),
     )
-    expect(nameImports.length).toBe(3)
+    expect(nameImports.length).toBe(2)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

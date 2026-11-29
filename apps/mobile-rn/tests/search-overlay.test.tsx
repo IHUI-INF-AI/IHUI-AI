@@ -24,13 +24,23 @@ import { render, waitFor, fireEvent, act } from '@testing-library/react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 const { apiMocks, onCloseMock, navigateMock } = vi.hoisted(() => ({
-  apiMocks: { fetchApi: vi.fn() },
+  apiMocks: {
+    fetchApi: vi.fn(),
+    // use-search-history 已切服务端权威历史;本套件只验面板交互,服务端读取保持 pending
+    // ⇒ hook 回退本地缓存,既覆盖"预置历史",又不引入真实网络时序。
+    getSearchHistoryRows: vi.fn(() => new Promise(() => {})),
+    recordSearchHistory: vi.fn(async () => ({ success: true })),
+    clearSearchHistoryAll: vi.fn(async () => ({ success: true })),
+  },
   onCloseMock: vi.fn(),
   navigateMock: vi.fn(),
 }))
 
 vi.mock('@ihui/api-client', () => ({
   fetchApi: apiMocks.fetchApi,
+  getSearchHistoryRows: apiMocks.getSearchHistoryRows,
+  recordSearchHistory: apiMocks.recordSearchHistory,
+  clearSearchHistoryAll: apiMocks.clearSearchHistoryAll,
 }))
 
 vi.mock('@react-navigation/native', () => ({

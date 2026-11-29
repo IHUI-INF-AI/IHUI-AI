@@ -21,10 +21,11 @@ vi.mock('@ihui/rn-app/features/message-center/MessageCenterScreen', () => ({
   },
 }))
 vi.mock('@ihui/api-client', () => ({
-  fetchApi: vi.fn(async () => ({ success: true, data: { list: [], total: 0 } })),
-  listConversations: vi.fn(async () => ({
+  // RN 壳的会话列表与通知列表都走 fetchApi(源码见 MessageCenterScreen load),
+  // 这里返回一条会话,既覆盖槽位真传,又不依赖已下线的 listConversations 直调路径。
+  fetchApi: vi.fn(async () => ({
     success: true,
-    data: { conversations: [{ id: 'c1', title: '会话A', lastMessage: 'hi' }] },
+    data: { list: [{ id: 'c1', title: '会话A', lastMessage: 'hi' }], total: 1 },
   })),
   deleteConversation: vi.fn(async () => ({ success: true })),
   markMessageRead: vi.fn(async () => ({ success: true })),

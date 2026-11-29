@@ -157,9 +157,14 @@ describe('O13 迁移 20260927100000:租户面行级策略第一批', () => {
       '清单外的表',
       'N11 清单外的表被建策略',
     )
+    const notRegisteredJournal = JSON.parse(journalJson)
+    const target = notRegisteredJournal.entries.find(
+      (entry: { tag: string }) => entry.tag === MIGRATION_TAG,
+    )
+    if (target) target.tag = 'other_tag'
     const notRegistered = checkTenantRlsMigration(
       migrationSql,
-      journalJson.replace(`"tag": "${MIGRATION_TAG}"`, '"tag": "other_tag"'),
+      JSON.stringify(notRegisteredJournal),
     )
     expect(notRegistered.problems.join('\n')).toContain('未登记')
     const empty = checkTenantRlsMigration('', journalJson)

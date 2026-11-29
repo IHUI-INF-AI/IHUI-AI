@@ -41,8 +41,6 @@ export const STEP_DECISIONS = [
   'taint_egress_gate',
   // ITCP 工具契约声明了 human_approval_mandated ⇒ 抬升为需人工确认(agent_loop_v2 写 _decision_hints)
   'itcp_contract_requires_approval',
-  // ITCP 契约的 permission 面声明必须人工审批:声明面硬约束,会话级授权不能绕过
-  'itcp_contract_requires_approval',
   'approval_policy_always',
   // 工具级审批策略 deny:本会问人的一律确定性拒绝(agent_loop_v2 写 _decision_hints)
   'approval_policy_deny',

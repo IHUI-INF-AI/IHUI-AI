@@ -1,8 +1,4 @@
 {
-  "personalHub": {
-    "title": "マイページ",
-    "subtitle": "アカウント・お気に入り・学習・サブスクリプション"
-  },
   "ecosystem": {
     "packMembers": "マーケット {count} 個を含む",
     "skillsSection": "スキルマーケット",

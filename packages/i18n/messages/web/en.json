@@ -1,8 +1,4 @@
 {
-  "personalHub": {
-    "title": "Account",
-    "subtitle": "Account, favorites, learning and subscriptions"
-  },
   "ecosystem": {
     "packMembers": "Includes {count} markets",
     "skillsSection": "Skill Market",

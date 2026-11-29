@@ -49,12 +49,29 @@ vi.mock('react-native', async (importOriginal) => {
 vi.mock('expo-font', () => ({ useFonts: () => [true] }))
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 vi.mock('@react-navigation/native', () => ({
+  createNavigationContainerRef: () => ({
+    isReady: () => false,
+    getRootState: () => undefined,
+    getCurrentRoute: () => undefined,
+    navigate: () => {},
+    reset: () => {},
+    canGoBack: () => false,
+    addListener: () => () => {},
+  }),
   NavigationContainer: ({ children }: { children: unknown }) => children,
   DarkTheme: {},
   DefaultTheme: {},
 }))
 vi.mock('../src/navigation/RootNavigator', () => ({ RootNavigator: () => null }))
 vi.mock('../src/navigation/linking', () => ({ linking: {} }))
+vi.mock('../src/hooks/use-push', () => ({ usePush: () => ({ register: vi.fn(async () => {}) }) }))
+vi.mock('../src/platform/push', () => ({
+  Notifications: {
+    addNotificationResponseReceivedListener: () => ({ remove: vi.fn() }),
+    getLastNotificationResponseAsync: async () => null,
+    clearLastNotificationResponseAsync: async () => {},
+  },
+}))
 vi.mock('../src/navigation/navigation-ref', () => ({
   navigationRef: {
     isReady: () => env.ready,
@@ -87,6 +104,8 @@ vi.mock('../src/context/ThemeContext', () => ({
 }))
 vi.mock('../src/context/AuthContext', () => ({
   AuthProvider: ({ children }: { children: unknown }) => children,
+  // App 内 PushRegistrar 读 token;本套件只验根底色,未登录态即可短路推送注册。
+  useAuth: () => ({ token: null }),
 }))
 vi.mock('../src/i18n', () => ({
   t: (key: string) => key,

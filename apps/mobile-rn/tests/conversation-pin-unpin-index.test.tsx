@@ -46,6 +46,15 @@ vi.mock('@react-navigation/native', async () => {
   // apps/miniapp-taro/src/rn-compat/navigation.tsx 的 useFocusEffect(useEffect 跑 effect + 卸载调 cleanup)。
   const { useEffect } = await import('react')
   return {
+    createNavigationContainerRef: () => ({
+      isReady: () => false,
+      getRootState: () => undefined,
+      getCurrentRoute: () => undefined,
+      navigate: () => {},
+      reset: () => {},
+      canGoBack: () => false,
+      addListener: () => () => {},
+    }),
     useNavigation: () => ({ navigate: apiMocks.navigate, goBack: apiMocks.goBack }),
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
@@ -235,7 +244,20 @@ function renderedRows(
 
 describe('取消置顶即时落位(RN 渲染 index 判据)', () => {
   beforeEach(() => {
-    apiMocks.fetchApi.mockResolvedValue({ success: true, data: { list: [], total: 0 } })
+    // RN 壳已改为与 Web 同源:会话列表走 fetchApi('/api/messages/list');
+    // listConversations 直调路径不再被产品代码消费,这里按新口径喂同一组夹具。
+    apiMocks.fetchApi.mockResolvedValue({
+      success: true,
+      data: {
+        list: [
+          { id: 'A', title: '置顶一', pinned: true },
+          { id: 'B', title: '置顶二', pinned: true },
+          { id: 'C', title: '普通一' },
+          { id: 'D', title: '普通二' },
+        ],
+        total: 4,
+      },
+    })
     apiMocks.setConversationPinned.mockResolvedValue({ conversation: { id: 'ok' } })
     apiMocks.listConversations.mockResolvedValue({
       success: true,

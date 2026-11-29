@@ -31,12 +31,28 @@ vi.mock('react-native', async (importOriginal) => {
 vi.mock('expo-font', () => ({ useFonts: () => [true] }))
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }))
 vi.mock('@react-navigation/native', () => ({
+  createNavigationContainerRef: () => ({
+    isReady: () => false,
+    getRootState: () => undefined,
+    getCurrentRoute: () => undefined,
+    navigate: () => {},
+    reset: () => {},
+    canGoBack: () => false,
+    addListener: () => () => {},
+  }),
   NavigationContainer: ({ children }: { children: unknown }) => children,
   DarkTheme: {},
   DefaultTheme: {},
 }))
 vi.mock('../src/navigation/RootNavigator', () => ({ RootNavigator: () => null }))
 vi.mock('../src/navigation/linking', () => ({ linking: {} }))
+vi.mock('../src/platform/push', () => ({
+  Notifications: {
+    addNotificationResponseReceivedListener: () => ({ remove: vi.fn() }),
+    getLastNotificationResponseAsync: async () => null,
+    clearLastNotificationResponseAsync: async () => {},
+  },
+}))
 vi.mock('../src/navigation/navigation-ref', () => ({
   navigationRef: {
     isReady: () => true,

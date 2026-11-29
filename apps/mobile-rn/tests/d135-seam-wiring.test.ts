@@ -276,10 +276,10 @@ describe('ChatScreen 屏侧接线(源码级,23 缺口逐名在回调表)', () =>
     expect(SCREEN_SOURCE).toMatch(/if \(\(viz\?\.planSteps\?\.length \?\? 0\) > 0\) return viz/)
   })
 
-  it('历史回放缺口被点名,而不是被读成"已还原"(metadata 映射现在仍是 N8n 屏私有实现)', () => {
+  it('历史执行面从 metadata 读回,不是被读成"已还原"的空注释', () => {
     const clears = SCREEN_SOURCE.match(/setExecutionVizById\(\{\}\)/g) ?? []
     expect(clears.length).toBeGreaterThanOrEqual(2)
-    expect(SCREEN_SOURCE).toMatch(/历史消息 metadata 里的 toolCalls\/planSteps/)
+    expect(SCREEN_SOURCE).toMatch(/readAssistantExecutionVizFromMetadata\(m\.metadata\)/)
   })
 
   it('onToolApproval 交审批队列且组件装车(D136 四点:import/hook/接帧/挂 host)', () => {

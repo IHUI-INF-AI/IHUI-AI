@@ -10,7 +10,18 @@ import { describe, expect, it, vi } from 'vitest'
 
 // 只测纯函数 performHostNavigate；不要加载真实 @react-navigation/native
 // (其 theming 模块在 node 环境会因 Platform.select 缺失而崩)。
-vi.mock('@react-navigation/native', () => ({ useNavigation: vi.fn() }))
+vi.mock('@react-navigation/native', () => ({
+  useNavigation: vi.fn(),
+  createNavigationContainerRef: () => ({
+    isReady: () => false,
+    getRootState: () => undefined,
+    getCurrentRoute: () => undefined,
+    navigate: () => {},
+    reset: () => {},
+    canGoBack: () => false,
+    addListener: () => () => {},
+  }),
+}))
 
 import { performHostNavigate, type LooseNavigation } from '../src/host/use-host-ports'
 

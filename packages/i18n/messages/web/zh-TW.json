@@ -1,8 +1,4 @@
 {
-  "personalHub": {
-    "title": "個人中心",
-    "subtitle": "帳戶、收藏、學習與訂閱"
-  },
   "ecosystem": {
     "packMembers": "包含 {count} 個市場",
     "skillsSection": "技能市場",
