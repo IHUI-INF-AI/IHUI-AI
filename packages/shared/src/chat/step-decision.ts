@@ -8,9 +8,6 @@
  * 数据来源:`apps/ai-service` 的 `_derive_step_decision()`(从结果可见路径推导)与
  * `_decision_hints`(auto 免审批等不可见路径手工写入)。本表登记后端字面量全集(26 条,
  * 数量随后端增补;新增字面量由用例与守门 57 一起逼齐),不另建第二套枚举。
-,
- * `_decision_hints`(auto 免审批等不可见路径手工写入),两处合计 25 个字面量。
- * 本模块只认**全集**,不另建第二套枚举(后端新增字面量时由用例与守门 57 一起逼齐)。
  * `_decision_hints`(auto 免审批等不可见路径手工写入),两处合计 26 个字面量。
  * 本模块只认**全集**,不另建第二套枚举(后端新增字面量时由用例与守门 57 一起逼齐)。
  *
@@ -42,7 +39,6 @@ export const STEP_DECISIONS = [
   // ITCP 工具契约声明了 human_approval_mandated ⇒ 抬升为需人工确认(agent_loop_v2 写 _decision_hints)
   'itcp_contract_requires_approval',
   // ITCP 契约的 permission 面声明必须人工审批:声明面硬约束,会话级授权不能绕过
-  'itcp_contract_requires_approval',
   'approval_policy_always',
   // 工具级审批策略 deny:本会问人的一律确定性拒绝(agent_loop_v2 写 _decision_hints)
   'approval_policy_deny',
