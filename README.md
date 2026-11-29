@@ -85,6 +85,15 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🔧 工程/其他:收敛冷启动深链兜底与 linking 生成物 (3bd105eb0f)
+- 🔧 工程/其他:清零生产文档与删除白名单中的旧平台名 (ab5351183e)
+- 🔧 工程/其他:清零最新主线文档与删除白名单中的旧平台名 (da1542d5bd)
+- 🔧 工程/其他:回退未稳定的深链 reset 兜底，保留认证就绪门 (ea963e5604)
+- 🐞 修复:修正 /settings 深链绑定，消除 Settings/SecuritySettings pattern 冲突 (e524474df1)
+- 🔧 工程/其他:锁定回单 OCR 的 opencv 版本 (266b30a605)
+- 🐞 修复:恢复 RN 测试门与消息中心/分类条接线，解除 APK 出包阻塞 (d032f0f868)
+- 🐞 修复:代理 CDN 语言包前缀,修复小程序公网拉包 404 (136bf4832f)
+- 🚀 新功能/改进:提现退回回单 AI 自动录入（本地 OCR + 文本结构化） (8000df3cad)
 - 🔧 工程/其他:锁定回单 OCR 的 opencv 版本 (266b30a60)
 - 🐞 修复:代理 CDN 语言包前缀,修复小程序公网拉包 404 (136bf4832)
 - 🐞 修复:代理 /remote-locales 到 cdn-server 统一载荷通道 (3574e8593)

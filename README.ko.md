@@ -2227,6 +2227,15 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🔧 기타:收敛冷启动深链兜底与 linking 生成物 (3bd105eb0f)
+- 🔧 기타:清零生产文档与删除白名单中的旧平台名 (ab5351183e)
+- 🔧 기타:清零最新主线文档与删除白名单中的旧平台名 (da1542d5bd)
+- 🔧 기타:回退未稳定的深链 reset 兜底，保留认证就绪门 (ea963e5604)
+- 🐞 수정:修正 /settings 深链绑定，消除 Settings/SecuritySettings pattern 冲突 (e524474df1)
+- 🔧 기타:锁定回单 OCR 的 opencv 版本 (266b30a605)
+- 🐞 수정:恢复 RN 测试门与消息中心/分类条接线，解除 APK 出包阻塞 (d032f0f868)
+- 🐞 수정:代理 CDN 语言包前缀,修复小程序公网拉包 404 (136bf4832f)
+- 🚀 기능/개선:提现退回回单 AI 自动录入（本地 OCR + 文本结构化） (8000df3cad)
 - 🔧 기타:锁定回单 OCR 的 opencv 版本 (266b30a60)
 - 🐞 수정:代理 CDN 语言包前缀,修复小程序公网拉包 404 (136bf4832)
 - 🐞 수정:代理 /remote-locales 到 cdn-server 统一载荷通道 (3574e8593)
