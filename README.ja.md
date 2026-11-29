@@ -2227,6 +2227,15 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🚀 機能/改善:任务级首跑、只读别名与自助身份提示 (9a7e569ef)
+- 🐞 修正:构建指纹带首枚 JS chunk + 桌面端 web bundle 落后时静默自刷 (a73c9b1af)
+- 📚 ドキュメント:A7真机失败并定位1.28.3构建分支缺失修复 (5dd5b196b)
+- 🐞 修正:补齐 wallboard 漏交的 DeployProgressCard 占位，修复 main 构建断裂 (ddc1e43a9)
+- 🐞 修正:容忍 legacy platforms 条目缺 size/sha256,修复 update_v2_check 反序列化红 (ee3e505bd)
+- 🚀 機能/改善:命令栏从意图跳页升级为真执行，打通一句话出稿落草稿 (a1eb869e9)
+- 🔧 その他:重新生成 ACL schemas(含 update_v2 四条命令授权) (4dd33c36c)
+- 📚 ドキュメント:同步最近更新(自动生成) (64beea5e8)
+- 🐞 修正:恢复桌面 v2 更新链自动下载与重启胶囊,补 update_v2 四条 ACL (7aeac64f6)
 - 🐞 修正:挂载部署进度端点并收敛推送与悬空导入扫描 (e9288dce7a)
 - 🐞 修正:注册 withGradleMemory 插件 (38807bf0f8)
 - 🐞 修正:prebuild 注入 4G Gradle 堆，消除 RN 新架构 OOM (f6098c6074)
