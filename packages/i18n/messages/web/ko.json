@@ -5501,6 +5501,7 @@
           "statusOpen": "확인 대기",
           "statusResolved": "확인 완료",
           "statusAll": "전체",
+          "status": "상태",
           "kindWechat": "WeChat 입금표",
           "kindManualComplete": "수동 완료",
           "kindReturnReference": "반환 증빙",

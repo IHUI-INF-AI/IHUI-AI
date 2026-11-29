@@ -287,6 +287,18 @@ export async function extractWithdrawalReturnReceipt(
       const parsed = extractJsonObject(data.content ?? '')
       if (!parsed) throw new AppError('OCR 已识别，但结构化失败', 502, 'RECEIPT_AI_BAD_JSON')
       const extraction = mergeFallback(normalize(parsed), ruleExtraction)
+      // 模型偶尔会把“交易单号”当成退回凭证号；OCR 原文若出现专用退款流水号，
+      // 以确定性标签抽取为准，避免把渠道交易单号填进退回凭证号。
+      const dedicatedReference = pickLabeledValue(ocrText, [
+        '退款流水号',
+        '退回流水号',
+        '退款单号',
+        '银行流水号',
+      ])
+      if (dedicatedReference) {
+        extraction.returnReference = dedicatedReference
+        extraction.rawReturnReference = dedicatedReference
+      }
       if (!extraction.isReturnReceipt) {
         throw new AppError(
           '这张图不像退回回单，请换一张清晰的退款/退回详情截图',

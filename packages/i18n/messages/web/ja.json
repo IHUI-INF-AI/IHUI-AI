@@ -5501,6 +5501,7 @@
           "statusOpen": "未確認",
           "statusResolved": "確認済み",
           "statusAll": "すべて",
+          "status": "ステータス",
           "kindWechat": "WeChat 入金票",
           "kindManualComplete": "手動完了",
           "kindReturnReference": "返却凭证",

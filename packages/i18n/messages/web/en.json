@@ -5470,6 +5470,7 @@
           "statusOpen": "Open",
           "statusResolved": "Resolved",
           "statusAll": "All",
+          "status": "Status",
           "kindWechat": "WeChat receipt",
           "kindManualComplete": "Manual completion",
           "kindReturnReference": "Return reference",
