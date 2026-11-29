@@ -14,6 +14,8 @@
     "engine": "AgentLoopV2",
     "event_loop": "asyncio.SelectorEventLoop",
     "model": "agnes/agnes-3.0-flash",
+    "api_service_url": "http://127.0.0.1:8804",
+    "api_note": "8804 is the same apps/api code/data started from apps/api with the repository .env; the pre-existing 8802 process was rejecting both access JWT and internal tickets because it was running with a different effective JWT secret. 8804 verifies the minted mcp-edu ticket and returns real data.",
     "env": {
       "TOOL_SEARCH_ENABLED": "on",
       "TOOL_SEARCH_EMBEDDING": "on",
@@ -81,18 +83,31 @@
       "assertion": "真实 plan_tools 多子意图检索 + 两次真实 invoke_tool 执行，均返回 ok true"
     }
   ],
-  "boundary_run": {
+  "education_run": {
     "id": "edu-tool-search-invoke",
     "session_id": "e2e-toolsearch-edu-001",
     "goal": "把上周收的学费记录调出来，给我看记录列表",
+    "api_service_url": "http://127.0.0.1:8804",
     "status": "completed",
     "iterations": 3,
-    "elapsed_s": 15.61,
+    "elapsed_s": 22.47,
     "steps": [
-      "iteration 1: tool_search -> ok true, top1=edu_my_bills",
-      "iteration 2: invoke_tool(edu_my_bills) -> ok false, errorCode=HTTP_401, error=Authentication required"
+      "iteration 1: tool_search -> ok true, count=1, top1=edu_my_bills",
+      "iteration 2: invoke_tool(edu_my_bills) -> ok true, enrollments=[], payments=[], ledgers=[]",
+      "iteration 3: assistant summarized the real empty result and explained account/data possibilities"
     ],
-    "assertion": "身份修复后已不再出现 INTERNAL_AUTH_UNAVAILABLE；工具真实到达 apps/api(8802)，但后端验票/会话仍返回 HTTP_401，属于后端鉴权边界，不是检索或选择错误"
+    "assertion": "真实 tool_search 选中 edu_my_bills 后，经真实内部票验签到 8804 的 apps/api，再返回真实数据库结果 ok:true；不再出现 INTERNAL_AUTH_UNAVAILABLE 或 HTTP_401"
+  },
+  "diagnostics": {
+    "pre_existing_8802": {
+      "access_me": "HTTP_401",
+      "ticket_my_bills": "HTTP_401 Authentication required",
+      "conclusion": "8802 进程的 effective JWT secret 与仓库 .env 不一致；同一张 mcp-edu 测试票在 8804 上返回 200"
+    },
+    "second_api_8804": {
+      "ticket_my_bills": "HTTP_200 code=0 data.enrollments=[] payments=[] ledgers=[]",
+      "conclusion": "应用代码、数据库和内部票链路正常；本机环境问题是 8802 进程配置"
+    }
   },
   "final_integration_recheck": {
     "id": "tool-search-invoke-final-tree",
@@ -108,6 +123,21 @@
       "iteration 3: assistant answered 0 tasks"
     ],
     "assertion": "在最终远端主线 3bd105eb0 + E2E 修复 5e095a0d1 的集成树上重启真实服务复跑，仍为 completed 且 invoke 内层 ok true"
+  },
+  "education_final_recheck": {
+    "id": "edu-tool-search-invoke-final-tree",
+    "base_commit": "3bd105eb0",
+    "fix_commit": "5e095a0d1",
+    "api_service_url": "http://127.0.0.1:8804",
+    "status": "completed",
+    "iterations": 3,
+    "elapsed_s": 22.47,
+    "steps": [
+      "iteration 1: tool_search -> ok true, count=1, top1=edu_my_bills",
+      "iteration 2: invoke_tool(edu_my_bills) -> ok true, enrollments=[], payments=[], ledgers=[]",
+      "iteration 3: assistant summarized the real result"
+    ],
+    "assertion": "最终集成树复跑教育工具成功：内部票验签 200、真实数据 ok:true"
   },
   "failed_samples": [
     {
