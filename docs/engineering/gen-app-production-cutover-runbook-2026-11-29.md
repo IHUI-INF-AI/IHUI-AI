@@ -1,0 +1,172 @@
+# 生成式应用平台 · 生产上线切换手册
+
+- 适用版本：2026-11-29 收口版（影子库演练 499 条迁移、14 张 `gen_app_*` 表）
+- 适用环境：生产 Web/API `8801/8802`、生产 PostgreSQL、`D:\DevEnv\ihui-prod`
+- 原则：先体检、再备份、再迁移、后切流量；任何一步失败按第 6 节回滚。本手册未在本机生产环境执行。
+
+## 1. 上线前必须由 DBA 完成的 4 件事
+
+1. **预装 pgvector**：`CREATE EXTENSION IF NOT EXISTS vector;`。生成式应用迁移里有多处 `CREATE EXTENSION`，应用属主通常没有超级用户权限，必须先由 DBA 装好。
+2. **预创建应用角色 `ihui_app`**：`LOGIN`、非 `SUPERUSER`、非 `BYPASSRLS`。迁移脚本只在角色不存在时创建；生产属主一般没有 `CREATEROLE`，不能靠迁移代建。
+3. **属主与应用角色分离**：另建 `ihui_migrator` 之类的数据库属主执行迁移；**不要**用 `ihui_app` 当数据库属主。`20260921160000_scoped_app_role_owner_rls.sql` 会对 `ihui_app` 执行 `REVOKE ALL ...`，属主同名会把自身权限清掉。
+4. **迁移后补授 14 张新表权限**：迁移 SQL 只建 RLS 策略、不含 `GRANT`；必须由属主跑 `db:grant:gen-app`，否则 `ihui_app` 查新表直接 `permission denied`（4.1）。
+
+## 2. 迁移前体检
+
+在能连生产库的跳板机执行，`DATABASE_URL` 使用**属主角色**，不要用 `ihui_app`：
+
+```bash
+export DATABASE_URL='postgresql://ihui_migrator:<password>@<host>:<port>/<db>'
+pnpm --filter @ihui/database db:preflight:gen-app
+```
+
+期望 `ok=true`，`mode=pre-migration`，并确认：
+
+- `current_user` 不是 `ihui_app`
+- `vector` 有版本号
+- `ihui_app` 存在且 `rolsuper=false`、`rolbypassrls=false`
+
+任一阻断项先处理，不要继续迁移。
+
+### 2.1 生产就绪门（只读，不打印密钥值）
+
+在 API 工作目录、加载生产 `.env` 后执行：
+
+```bash
+pnpm --filter @ihui/api gen-app:prod-readiness
+```
+
+脚本检查 9 项：`DATABASE_URL`、`DATABASE_APP_URL` 是否分离、Redis、JWT secret、`GEN_APP_ASSET_SECRET`、资产存储 local/oss、ClamAV required、邮件通道、平台开关。local 存储按 env 文件所在目录解析并实测可写；`GEN_APP_CLAMAV_REQUIRED=1` 时脚本会实际 TCP 探测 `GEN_APP_CLAMAV_HOST:PORT`，不是只看键是否存在。2026-11-29 对 `D:\DevEnv\ihui-prod\apps\api\.env` 实测：`ok=false`，7 项通过，阻断项为 `asset_secret` 缺失、`GEN_APP_CLAMAV_REQUIRED` 未开；存储为 `local`，`D:\DevEnv\ihui-prod\apps\api\.data` 可写、磁盘余量约 402GB，SMTP 已就绪。用临时 env 副本补 `GEN_APP_ASSET_SECRET` 与 `GEN_APP_CLAMAV_HOST/PORT/REQUIRED` 后重跑得到 `ok=true`、ClamAV 项 `tcp=open`，证明补齐这几项即可过门；临时副本已删除，生产原文件未改。先补齐后再进入第 3 节备份。
+
+## 3. 备份
+
+```bash
+pg_dump -Fc -h <host> -p <port> -U <backup_user> -d <db> -f gen_app_pre_migrate_$(date +%Y%m%d_%H%M).dump
+```
+
+同时保留当前 API/Web 构建产物与部署版本号；迁移是增量建表，但回滚仍以备份为准。
+
+## 4. 执行迁移
+
+```bash
+export DATABASE_URL='postgresql://ihui_migrator:<password>@<host>:<port>/<db>'
+pnpm --filter @ihui/database db:migrate
+```
+
+迁移后再次体检，期望 `mode=post-migration` 且全部为 `true`：
+
+- `gen_app_table_count_14 = 14`
+- `gen_app_policy_count_56 = 56`
+- `gen_app_forced_rls_14 = 14`
+- 迁移账本包含 `20261128220000_gen_app_platform`
+
+如果 `db:migrate` 报错，停止，不要重复执行；按第 6 节恢复备份后再排障。
+
+### 4.1 授权应用角色访问 14 张新表（迁移后必须，否则 API 全部 500）
+
+`20261128220000_gen_app_platform.sql` 只创建表与 56 条 RLS 策略，**不包含 `GRANT`**；历史上的 `0068_rls_policies.sql` 也只写了手工授权说明。影子库实测：表与策略都在，但应用角色 `ihui_app` 对新表没有任何权限，直接 `SELECT gen_apps` 报 `permission denied`。因此迁移成功后、切 API 流量前，必须由属主连接补跑授权：
+
+```bash
+export DATABASE_OWNER_URL='postgresql://ihui_migrator:<password>@<host>:<port>/<db>'
+export DATABASE_APP_ROLE='ihui_app'
+pnpm --filter @ihui/database db:grant:gen-app
+```
+
+脚本只对 14 张 `gen_app_*` 表授予 `SELECT/INSERT/UPDATE/DELETE`，并逐表用 `has_table_privilege` 校验；期望输出 `ok=true`、`tableCount=14`、14 张表四权限全为 `true`。本机在 8899 影子库 `shadow_owner` 实测 **14/14 全 true**，随后 `ihui_app` 在该库完成 RLS 验证：租户 A 只看到自己的 1 条、看不到租户 B；跨租户插入被 `42501` 拒绝；切到租户 B 只看到自己的 1 条、看不到租户 A。证据 `.gen-app-grant-shadow-20261129.json`、`.gen-app-rls-shadow-20261129.log`。
+
+**不要**把这一步交给应用启动时自动执行：API 连接的是 `ihui_app`，没有授权权限；也不要在迁移 SQL 里给 `PUBLIC` 授表权限，那会绕过租户隔离的最小权限原则。授权失败时 API 日志会出现 `permission denied for table gen_app_*`，回滚口径见第 6 节第 1 条（先关平台开关止血）。
+
+## 5. 部署与冒烟
+
+### 5.1 构建
+
+```bash
+pnpm --filter @ihui/web build
+pnpm --filter @ihui/api build
+```
+
+`@ihui/desktop` 不纳入本次 Web/API 上线。桌面端本机构建的两个环境前提：
+
+- `cargo` 必须显式加入 PATH：本机 `C:\Users\Administrator\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin`，否则 Tauri 报 `failed to run cargo metadata: program not found`。
+- 本机 `sharp/librsvg` 在渲染含中文 SVG 文本时会崩（`exit -1073741819`），因此 `beforeBuildCommand` 已改为 `desktop-installer-assets.mjs --verify`：只校验已提交的 5 档 × 30 个 BMP 与 `ihui-assets-path.nsh`，不重新生成。要改安装器视觉时，才在字体环境正常的机器上手工跑无参数生成模式并提交资产。
+- `erased-serde` 在 `serde-untagged` 只开 `alloc`、Rust 1.100 下会走 no_std 分支并报 `error::Error` 未实现 `Display/Debug`；`Cargo.toml` 已显式加 `erased-serde = { features = ["std"] }` 统一 feature。
+- 构建时用 `CARGO_BUILD_JOBS=1` 避免本机 32GB 内存下 Rust 并行编译 OOM；未签名本地包必须带 `DESKTOP_ALLOW_UNSIGNED=1`，只可自测，不得发布或上传更新源。
+
+### 5.2 生产环境变量
+
+必须确认（值不要写进仓库）：
+
+- `GEN_APP_PLATFORM_ENABLED=true`（首次部署可先 `false`，确认 8801/8802 不受影响后再全局改 `true`；当前是无租户白名单的全局路由开关）
+- `GEN_APP_ASSET_SECRET`（≥32 字符，独立于 dev）
+- `GEN_APP_ASSET_STORAGE=local` 或 `oss`；选 `oss` 时补 `OSS_ACCESS_KEY_ID/OSS_ACCESS_KEY_SECRET/OSS_BUCKET/OSS_REGION/OSS_ENDPOINT`，选 `local` 时确认 `GEN_APP_ASSET_DIR`（默认 `.data/gen-app-assets`）所在磁盘可写且有容量
+- `GEN_APP_CLAMAV_HOST/PORT`，并设 `GEN_APP_CLAMAV_REQUIRED=1`
+- `SMTP_ENABLED/SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/SMTP_FROM`（或 Resend）
+- `DATABASE_URL`（应用角色 `ihui_app`）、`DATABASE_APP_URL`（scoped 连接）
+- `REDIS_URL`、`JWT_SECRET`、`AUDIT_LOG_HMAC_SECRET`
+
+当前生产 env 需要补的追加行（值在维护窗口现场生成/填入，不写进仓库）：
+
+```ini
+GEN_APP_ASSET_SECRET=<32 字节以上随机值，建议 48-64 字符>
+GEN_APP_CLAMAV_HOST=127.0.0.1
+GEN_APP_CLAMAV_PORT=3310
+GEN_APP_CLAMAV_REQUIRED=1
+```
+
+补完后重跑 `gen-app:prod-readiness`，期望 `ok=true`、`blocking=[]`。注意：`127.0.0.1:3310` 必须由生产机上的 ClamAV **常驻服务**提供。本机已用 NSSM 注册 `IHUI-CLAMAV`（Automatic，`clamd --foreground`）并建每日 03:30 的 `IHUI-CLAMAV-Freshclam` 任务；生产机仍必须按同样方式注册服务并配 `freshclam` 定时更新，不能依赖临时手工进程。
+
+本机验证过的服务注册命令（生产执行前把路径换成本机实际 ClamAV 目录，并以管理员 PowerShell 运行）：
+
+```powershell
+$nssm = 'C:\Windows\System32\nssm.exe'
+& $nssm install IHUI-CLAMAV 'C:\Program Files\ClamAV\clamd.exe' --foreground '--config-file=C:\Program Files\ClamAV\clamd.conf'
+& $nssm set IHUI-CLAMAV AppDirectory 'C:\Program Files\ClamAV'
+& $nssm set IHUI-CLAMAV AppParameters '--foreground "--config-file=C:\Program Files\ClamAV\clamd.conf"'
+& $nssm set IHUI-CLAMAV Start SERVICE_AUTO_START
+& $nssm set IHUI-CLAMAV AppStdout 'C:\Program Files\ClamAV\clamd-service.out.log'
+& $nssm set IHUI-CLAMAV AppStderr 'C:\Program Files\ClamAV\clamd-service.err.log'
+& $nssm set IHUI-CLAMAV AppRotateFiles 1
+& $nssm set IHUI-CLAMAV AppRotateBytes 10485760
+Start-Service IHUI-CLAMAV
+
+$tr = '"C:\Program Files\ClamAV\freshclam.exe" --config-file="C:\Program Files\ClamAV\freshclam.conf"'
+schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLAMAV-Freshclam' /TR $tr
+```
+
+`nssm install` 后必须再 `set AppParameters` 一次，否则含空格的 `--config-file=C:\Program Files\...` 会被拆成两段，服务启动即报 `Can't open/parse the config file C:\Program`（本机首次启动就踩到，已修正）。
+
+本机验证服务使用 NSSM 默认 `LocalSystem`，只用于联调；生产不要沿用。为 `IHUI-CLAMAV` 建专用低权限本地账号，仅授予 `C:\Program Files\ClamAV\database` 读权限和独立临时目录写权限，再用 `nssm set IHUI-CLAMAV ObjectName <账号>` 切换；`Freshclam` 计划任务可保持 SYSTEM，因为它只写病毒库。
+
+压测基线：公开读 10 万/200 keep-alive 时单 API 进程 private 约 2.0GB、p95 1.28s。生产单实例建议至少 4GB 可用内存，并在网关层限制并发（建议 200）；若同机还跑 8801/8802 双实例，按实例数预留内存。
+
+### 5.3 冒烟顺序
+
+0. 先跑迁移后授权：`pnpm --filter @ihui/database db:grant:gen-app`，确认 `ok=true`、`tableCount=14`；再跑 `db:preflight:gen-app`，确认 14 表/56 策略/14 张 FORCE RLS。授权不通过不要进入下面的冒烟。
+1. `GET /api/health` 返回 `status=ok`、`redis=up`。
+2. 管理员登录 `/api/auth/login/username`，`GET /api/gen-apps` 返回 200。
+3. 打开 `/apps`、`/apps/{id}/settings`、`/apps/{id}`，确认工作区不再空白；确认三页 HTML 的 `meta robots` 为 `noindex,nofollow,nocache`。
+4. 打开 `/s/{shortCode}`（登录态），确认公开页渲染且 noindex。
+5. 上传一张小 PNG：返回 201，`scan_status=passed`；下载签名 URL 200。
+6. 在通知设置启用创建者邮件，填真实邮箱保存；触发一次提交/审核通知，确认邮件到达。
+7. 打开 `/admin/gen-apps/reports`，确认待处置/已处置列表可读，驳回/下架按钮可见。
+8. 跑 `node apps/api/scripts/gen-app-security-smoke.mjs` 与 `node apps/api/scripts/gen-app-ssrf-smoke.mjs`，期望 11/11、12/12 全通过。
+9. 观察 30 分钟：API 5xx、生成任务失败率、提交 409/429、上传失败、举报量。
+
+## 6. 回滚
+
+按影响面从小到大：
+
+1. **路由级止血**：把 `GEN_APP_PLATFORM_ENABLED=false`，重启 API；生成式应用整族路由不挂载，现有 8801/8802 业务不受影响。
+2. **应用级回滚**：在应用设置“版本”里回滚到上一个已发布版本。
+3. **代码回滚**：切回上一版 Web/API 构建；新表是增量表，旧代码可忽略。
+4. **数据库回滚**：仅在确认新表写入导致不可接受问题时，停止写入并用第 3 节 dump 恢复；恢复会丢失迁移后产生的生成式应用数据，必须由业务确认。
+
+## 7. 当前仍缺的生产参数
+
+- 生产 env 未设 `GEN_APP_ASSET_STORAGE`，当前按 `local` 运行；若切 OSS，现有 env 仅有 `OSS_REGION`，缺 AccessKey/Bucket/Endpoint，未做真实 OSS 上传下载。
+- 生产 env 未设 `GEN_APP_ASSET_SECRET`；就绪门将其列为阻断项，资产签名会回退到 `JWT_SECRET`。
+- 生产迁移后尚未执行 `db:grant:gen-app`。迁移 SQL 不含 `GRANT`，影子库已实测 `ihui_app` 初始无新表权限；不补授权会直接 500。该步骤已写入 4.1，必须在切流量前执行并保留 `ok=true` 结果。
+- 短信：腾讯云密钥存在，但生成式应用通知没有已报备模板，未实发。
+- IM：没有真实钉钉/飞书/企微机器人 webhook，仅完成代码路径与 UI 验收。
+- ClamAV：本机已装 1.5.5，已用 NSSM 注册 `IHUI-CLAMAV` 常驻服务并建每日 03:30 `IHUI-CLAMAV-Freshclam`；INSTREAM、EICAR 拒绝与 fail-closed 均已验证（EICAR `.txt` 返回 400 `Eicar-Test-Signature`，资产表无对应行；停服务时上传返回 503，重启后恢复）。生产主机、生产服务注册与病毒库定时更新尚未部署，`GEN_APP_CLAMAV_HOST/PORT` 与 `GEN_APP_CLAMAV_REQUIRED=1` 也未写入生产 env，就绪门已列为阻断项。
+- 生产 8801/8802 未触碰；本手册所有命令均未在生产执行。
