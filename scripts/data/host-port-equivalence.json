@@ -36,6 +36,13 @@
       "miniappImpl": "apps/miniapp-taro/src/rn-compat/native-audio.ts",
       "semantics": "play(url) 起播：先停旧源再创建/复用播放器；stop() 立即停止并归零进度，幂等且未起播时安全返回；不允许用 noop 冒充播放/停止能力。",
       "evidence": "apps/miniapp-taro/src/rn-compat/native-audio.ts::AudioPlayer.play()/stop() + apps/mobile-rn/src/components/VoiceBubble.tsx::player.play()/pause()/remove()"
+    },
+    {
+      "port": "onAsyncKv",
+      "rnImpl": "apps/mobile-rn/src/screens/AskCreateScreen.tsx",
+      "miniappImpl": "apps/miniapp-taro/src/host/ask-create-ports.ts",
+      "semantics": "异步 KV 只承载问一问草稿：get 读不到/解析失败返回 null；set/remove 失败不抛（与同步 KvPort 同口径）；RN 走 AsyncStorage，小程序走 Taro storage 的 Promise 包装，不允许用同步写冒充异步端口。",
+      "evidence": "apps/mobile-rn/src/screens/AskCreateScreen.tsx::useDraftPort() + apps/miniapp-taro/src/host/ask-create-ports.ts::createAskDraftPort()"
     }
   ]
 }

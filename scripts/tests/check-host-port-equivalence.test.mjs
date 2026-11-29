@@ -28,11 +28,11 @@ function tempTable(t) {
   return join(dir, 'host-port-equivalence.json')
 }
 
-test('真实等价表完整 ⇒ 绿，且覆盖 onNavigate/onToast/onAudio', () => {
+test('真实等价表完整 ⇒ 绿，且覆盖 onNavigate/onToast/onAudio/onAsyncKv', () => {
   const result = validateHostPortEquivalence()
   assert.equal(result.ok, true)
-  assert.ok(result.entries >= 5)
-  assert.deepEqual(result.portKeys, ['onAudio', 'onNavigate', 'onToast'])
+  assert.ok(result.entries >= 6)
+  assert.deepEqual(result.portKeys, ['onAsyncKv', 'onAudio', 'onNavigate', 'onToast'])
   assert.deepEqual(result.issues, [])
 })
 

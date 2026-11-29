@@ -40,6 +40,7 @@ export const PORT_TYPE_DECLARATIONS = {
   onAudio: 'AudioPort',
   onSession: 'SessionPort',
   onKv: 'KvPort',
+  onAsyncKv: 'AsyncKvPort',
   onMedia: 'MediaPort',
   onUi: 'UiPort',
   onList: 'ListPort',
