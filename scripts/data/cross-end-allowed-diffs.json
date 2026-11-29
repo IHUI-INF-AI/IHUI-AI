@@ -208,8 +208,17 @@
       "platform": "both",
       "owner": "cross-end-platform",
       "expires": "2027-03-27",
-      "reason": "支付通道由宿主决定:小程序走 Taro.requestPayment/tradePay,RN 走 react-native-wechat-lib;两端不可共用同一实现。",
-      "evidence": "apps/miniapp-taro/src/platform/pay.ts:Taro.requestPayment/Taro.tradePay; apps/mobile-rn/src/hooks/useWechatPayment.ts:react-native-wechat-lib"
+      "reason": "支付渠道矩阵:Web 支持 jsapi/native/h5/alipay 四型(use-vip-payment.ts:14,默认 wechat_native);小程序支持微信小程序 requestPayment 与支付宝小程序 tradePay 两型(pay.ts:requestPayment 分派);RN 只支持微信 App 支付(react-native-wechat-lib)。三端渠道集合不同是宿主能力边界,不是功能缺口;同一订单契约、状态轮询与结果页必须一致。",
+      "evidence": "apps/web/src/hooks/use-vip-payment.ts:14 method:'jsapi'|'native'|'h5'|'alipay',:53 default='wechat_native'; apps/miniapp-taro/src/platform/pay.ts:requestPayment→requestWeappPayment(Taro.requestPayment)/requestAlipayPayment(Taro.tradePay); apps/mobile-rn/src/hooks/useWechatPayment.ts:openWeChatPayment/react-native-wechat-lib"
+    },
+    {
+      "component": "TouchTarget",
+      "key": "platform:touch-target-min",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "reason": "最小可点高度按输入设备取值:RN 用 rnControlHeight.medium=40 作为最小可点控件高度与热区;Web 桌面保留 32px 紧凑按钮(h-8)配合鼠标精度;小程序输入类控件以 44px 原生触控下限兜底。40/44/32 不是同一视觉按钮的漏改,而是平台可达性下限;同一页面不得为凑一个数把 Web 桌面按钮拉到 44,也不得把 RN 热区压到 32。",
+      "evidence": "packages/design-tokens/src/control-height.ts:rnControlHeight.medium=40; apps/web 桌面按钮 h-8=32(packages/ui-react/src/components/button.tsx); apps/miniapp-taro/src/rn-compat/primitives.tsx:1206 input minHeight='44px'"
     },
     {
       "component": "Share",
