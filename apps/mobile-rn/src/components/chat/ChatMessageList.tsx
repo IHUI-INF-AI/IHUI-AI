@@ -22,11 +22,19 @@ import {
   ThumbsUp,
 } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { RN_FONT_FAMILIES, FONT_WEIGHTS, rnRadius, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import {
+  RN_FONT_FAMILIES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  taroSpacing,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { VoiceBubble } from '../../components/VoiceBubble'
 import { VideoPlayer } from '../VideoPlayer'
 import { parseMessageContent } from '../../utils/message-parse'
+import { prepareOutbound } from '../../lib/on-device/facade'
 import { thinkingTitleView } from '@ihui/shared/chat/element-pack'
 import {
   subagentReplayRow,
@@ -243,7 +251,11 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: 17,
     color: tokens.gray['200'],
-    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
+    fontFamily: Platform.select({
+      ios: RN_FONT_FAMILIES.monoIos,
+      android: RN_FONT_FAMILIES.mono,
+      default: RN_FONT_FAMILIES.mono,
+    }),
   },
   // ── 消息富内容:思考过程(推理 reasoning,对齐 ai_index2 thinking-process) ──
   thinkingBlock: {
@@ -686,7 +698,9 @@ export function ChatMessageItem({
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => {
-                  void Share.share({ message: item.content })
+                  void Share.share({
+                    message: prepareOutbound(item.content, { maskPhone: true }).text,
+                  })
                     .then(() => {
                       void maybeTriggerFirstShareReward()
                     })

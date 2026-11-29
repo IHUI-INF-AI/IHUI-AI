@@ -14,7 +14,13 @@
 import { detectAppControlIntent } from '@ihui/shared/utils/app-control-intent'
 import { probeDeviceCapability } from './device'
 import { createOnDeviceEngine } from './engine'
-import { combineSignals, buildIntentPrompt, labelToSignals, parseIntentLabel, signalsToTools } from './intent'
+import {
+  combineSignals,
+  buildIntentPrompt,
+  labelToSignals,
+  parseIntentLabel,
+  signalsToTools,
+} from './intent'
 import { DEFAULT_ON_DEVICE_MODEL } from './model-catalog'
 import { getModelBytes, hasModelFile, modelFilePath } from './model-store'
 import {
@@ -25,11 +31,7 @@ import {
   ON_DEVICE_DISABLED,
 } from './policy'
 import { redactText, type RedactOptions } from './redact'
-import type {
-  OnDeviceEngine,
-  OnDeviceIntentSignals,
-  OnDeviceStatus,
-} from './types'
+import type { OnDeviceEngine, OnDeviceIntentSignals, OnDeviceStatus } from './types'
 
 const MODEL = DEFAULT_ON_DEVICE_MODEL
 
@@ -142,7 +144,12 @@ async function doEnsure(): Promise<boolean> {
     return false
   }
 
-  setStatus({ state: 'loading', reason: null, modelPath: modelFilePath(), modelBytes: getModelBytes() })
+  setStatus({
+    state: 'loading',
+    reason: null,
+    modelPath: modelFilePath(),
+    modelBytes: getModelBytes(),
+  })
   try {
     await engine.load(modelFilePath(), MODEL)
     setStatus({ state: 'ready', engineId: engine.id, reason: null, modelBytes: getModelBytes() })
@@ -235,14 +242,29 @@ function buildOfflinePrompt(text: string): string {
   ].join('\n')
 }
 
+/** 去掉 Qwen3 等模型的思考块，避免把 <think> 推理过程直接显示给用户。 */
+function stripThink(raw: string): string {
+  return raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<think>[\s\S]*$/i, '')
+    .trim()
+}
+
 /**
  * 断网兜底:仅当引擎已加载时生成短答。返回 null = 调用方继续走原有的错误提示,
  * 不改变任何既有失败面。
  */
 export async function tryOfflineReply(text: string): Promise<string | null> {
+  console.warn('[on-device] offline start', { ready: isOnDeviceReady(), busy: engineBusy })
   const ready = isOnDeviceReady() ? true : await ensureOnDeviceReady()
-  if (!ready || !engine) return null
-  if (engineBusy) return null
+  if (!ready || !engine) {
+    console.warn('[on-device] offline skip: not ready', { ready, hasEngine: !!engine })
+    return null
+  }
+  if (engineBusy) {
+    console.warn('[on-device] offline skip: engine busy')
+    return null
+  }
   engineBusy = true
   setStatus({ state: 'busy' })
   try {
@@ -250,12 +272,15 @@ export async function tryOfflineReply(text: string): Promise<string | null> {
       maxTokens: OFFLINE_MAX_TOKENS,
       temperature: 0.3,
       stop: ['<|im_end|>'],
-      timeoutMs: 20_000,
+      timeoutMs: 45_000,
     })
-    const reply = raw.trim()
+    const reply = stripThink(raw)
+    console.warn('[on-device] offline done', { chars: reply.length })
     return reply || null
   } catch (err) {
-    log('offline failed', { reason: err instanceof Error ? err.message : 'unknown' })
+    console.warn('[on-device] offline failed', {
+      reason: err instanceof Error ? err.message : 'unknown',
+    })
     return null
   } finally {
     engineBusy = false
