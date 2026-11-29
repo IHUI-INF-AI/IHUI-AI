@@ -54,7 +54,10 @@ export function usePush() {
   }, [])
 
   const register = useCallback(async () => {
-    if (!Device.isDevice) {
+    // 测试专用：允许在 Android 模拟器上验证 FCM/系统通知；正式构建不设置该变量。
+    const allowEmulatorPush = process.env.EXPO_PUBLIC_ALLOW_EMULATOR_PUSH === '1'
+    console.log('[push] register start', { isDevice: Device.isDevice, allowEmulatorPush })
+    if (!Device.isDevice && !allowEmulatorPush) {
       setState({ token: null, permission: 'unknown', error: '仅真机支持推送', registered: false })
       return
     }
@@ -66,6 +69,7 @@ export function usePush() {
         finalStatus = req.status
       }
       if (finalStatus !== 'granted') {
+        console.log('[push] permission denied', finalStatus)
         setState({
           token: null,
           permission: finalStatus,
@@ -74,6 +78,7 @@ export function usePush() {
         })
         return
       }
+      console.log('[push] permission granted; requesting Expo token')
       if (Platform.OS === 'android') {
         // 启动时预建全部通知渠道:8 条铃声 + 静音 + 历史兜底。
         // 渠道一旦创建,sound/importance 在 Android 侧即不可再改(卸载重装才复位),
@@ -90,8 +95,10 @@ export function usePush() {
         }
       }
       const t = await Notifications.getExpoPushTokenAsync()
+      console.log('[push] Expo token acquired', t.data)
       const deviceToken = t.data
       // 注册到后端,否则后端 edu_notification_device 表无此设备记录,推送链路断裂
+      console.log('[push] registering token to backend')
       const regRes = await fetchApi<{ registered: boolean }>('/push/devices/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -108,6 +115,7 @@ export function usePush() {
       }
       setState({ token: deviceToken, permission: finalStatus, error: null, registered: true })
     } catch (err) {
+      console.warn('[push] register failed', err)
       setState({
         token: null,
         permission: 'unknown',

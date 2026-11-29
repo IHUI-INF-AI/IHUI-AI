@@ -25,7 +25,6 @@ import {
   DarkTheme,
   DefaultTheme,
   getStateFromPath,
-  type NavigationState,
 } from '@react-navigation/native'
 import { AuthProvider, useAuth } from './src/context/AuthContext'
 import { ThemeProvider, useTheme } from './src/context/ThemeContext'
@@ -234,7 +233,7 @@ if (__DEV__) {
  * Wallet/Edu 等目标屏时会把 URL 解析丢成首页；这里在容器 ready 后按同一份 linking 配置
  * 再解析一次，并用 reset 落到目标路由。
  */
-let pendingInitialDeepLinkState: NavigationState | null = null
+let pendingInitialDeepLinkState: Parameters<typeof navigationRef.reset>[0] | null = null
 
 function initialDeepLinkPath(url: string): string | null {
   for (const prefix of linking.prefixes ?? []) {
@@ -261,10 +260,13 @@ function ThemedNavigation() {
         const state = getStateFromPath(path, linking.config)
         if (!state) return
         const targetState = {
-          ...state,
-          key: state.key ?? 'initial-deep-link',
-          stale: false,
-        } as unknown as NavigationState
+          index: state.index ?? 0,
+          routes: state.routes.map((route) => ({
+            name: route.name,
+            params: route.params,
+            state: route.state,
+          })),
+        } as Parameters<typeof navigationRef.reset>[0]
         if (navigationRef.isReady()) navigationRef.reset(targetState)
         else pendingInitialDeepLinkState = targetState
       })

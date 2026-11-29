@@ -487,10 +487,19 @@ async def _build_tool_search_tools(
     from ..services import tool_selector
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
     from ..services.mcp_server import mcp_server
-    from ..services.tool_search import DEFAULT_CORE_TOOLS, build_index, split_subqueries
+    from ..services.tool_search import (
+        DEFAULT_CORE_TOOLS,
+        build_index,
+        is_tool_search_two_stage_enabled,
+        split_subqueries,
+    )
 
     allowed = {getattr(tool, "name", "") for tool in all_tools}
     scope = allowed & set(tool_names) if tool_names else set(allowed)
+    if tool_names and is_tool_search_two_stage_enabled() and "get_tool_schema" in allowed:
+        # 两阶段装载下，调用方白名单常只列 tool_search/invoke_tool/目标工具；
+        # get_tool_schema 是装载契约的入口，必须强制可见，否则候选永远无法展开。
+        scope.add("get_tool_schema")
     by_name = {getattr(tool, "name", ""): tool for tool in all_tools}
     core = [name for name in DEFAULT_CORE_TOOLS if name in scope]
     high_risk = [name for name in scope if _matches_high_risk_name(name)]
@@ -506,7 +515,9 @@ async def _build_tool_search_tools(
         except (TypeError, ValueError):
             limit = 5
         hits = await asyncio.to_thread(index.search, query, 8)
-        visible = [hit for hit in hits if hit.name in scope][:limit]
+        visible = [
+            hit for hit in hits if hit.name in scope and hit.name not in _META_TOOL_NAMES
+        ][:limit]
         force_select = bool(args.get("select"))
         selection: dict[str, Any] | None = None
         if (
@@ -522,13 +533,22 @@ async def _build_tool_search_tools(
                     visible,
                     key=lambda hit: 0 if hit.name == selected else 1,
                 )
+        two_stage = is_tool_search_two_stage_enabled()
         payload: dict[str, Any] = {
             "ok": True,
             "query": query,
             "count": len(visible),
-            "tools": [hit.as_dict() for hit in visible],
-            "hint": "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。",
+            "tools": _search_tool_cards(visible, two_stage),
+            "hint": (
+                "Top-1 候选已带完整 input_schema，可直接 invoke_tool；其余候选是轻量卡，"
+                "选中后先 get_tool_schema 取完整参数再调用。高危工具必须直接调用，"
+                "不能经 invoke_tool。"
+                if two_stage
+                else "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。"
+            ),
         }
+        if two_stage:
+            payload["stage"] = "search"
         if selection is not None:
             payload["selector"] = {
                 "provider": selection.get("provider"),
@@ -539,7 +559,12 @@ async def _build_tool_search_tools(
                 payload["selected"] = selection["name"]
                 payload["hint"] = (
                     "优先调用 selected 指向的工具；若与请求明显不符，再用其他候选。"
-                    "高危工具必须直接调用。"
+                    + (
+                        "Top-1 候选已带完整 schema；若改用其他候选，先 get_tool_schema。"
+                        if two_stage
+                        else ""
+                    )
+                    + "高危工具必须直接调用。"
                 )
             elif selection.get("error"):
                 payload["selector_error"] = str(selection["error"])[:200]
@@ -556,14 +581,24 @@ async def _build_tool_search_tools(
             per_query, limit = 8, 20
         subqueries = split_subqueries(query)[:4]
         hits = await asyncio.to_thread(index.search_plan, query, per_query, 4, limit)
-        visible = [hit for hit in hits if hit.name in scope][:limit]
+        visible = [
+            hit for hit in hits if hit.name in scope and hit.name not in _META_TOOL_NAMES
+        ][:limit]
+        two_stage = is_tool_search_two_stage_enabled()
         return {
             "ok": True,
             "query": query,
             "subqueries": subqueries,
             "count": len(visible),
-            "tools": [hit.as_dict() for hit in visible],
-            "hint": "多工具请求按子意图分别挑选候选，再逐个用 invoke_tool 调用；高危工具必须直接调用。",
+            "tools": _search_tool_cards(visible, two_stage),
+            "hint": (
+                "多工具请求按子意图分别挑选候选；Top-1 已带完整 schema 可直接调用，"
+                "其余候选先用 get_tool_schema 展开，再逐个 invoke_tool；"
+                "高危工具必须直接调用。"
+                if two_stage
+                else "多工具请求按子意图分别挑选候选，再逐个用 invoke_tool 调用；高危工具必须直接调用。"
+            ),
+            **({"stage": "search"} if two_stage else {}),
         }
 
     invoke_seq = 0
@@ -585,6 +620,11 @@ async def _build_tool_search_tools(
                 "ok": False,
                 "error": f"{name} 是高危工具，必须直接调用以进入审批门",
             }
+        invalid = _validate_tool_arguments(
+            getattr(by_name[name], "input_schema", None), raw_args
+        )
+        if invalid is not None:
+            return invalid
         # 可观测性(2026-11-29):invoke_tool 的内层调用不经过 AgentLoopV2 的工具批，
         # 不会产生外层 tool.after；这里补一条同形事件，让低风险内层调用在 SSE
         # 与运行日志里也有独立记录。emit 失败只降级，绝不影响工具返回。
@@ -648,7 +688,14 @@ async def _build_tool_search_tools(
     for name in selected:
         meta = by_name[name]
 
-        async def _exec(args: dict[str, Any], _name: str = name) -> Any:
+        async def _exec(
+            args: dict[str, Any], _name: str = name, _meta: Any = meta
+        ) -> Any:
+            invalid = _validate_tool_arguments(
+                getattr(_meta, "input_schema", None), args
+            )
+            if invalid is not None:
+                return invalid
             return await mcp_server.call_tool(
                 _name,
                 args,
@@ -801,6 +848,107 @@ def _is_valid_tool_parameters(schema: Any) -> bool:
     return True
 
 
+def _validate_tool_arguments(schema: Any, arguments: dict[str, Any]) -> dict[str, Any] | None:
+    """执行前做 JSON Schema 2020-12 参数校验，返回可重试的结构化错误。
+
+    这不是“替模型改参数”，而是把参数错误从 handler 的 missing_argument /
+    invalid_argument 提前到统一入口：模型能拿到 path/expected/got，下一轮可以
+    自己修正。schema 本身不合法时跳过，不把工具挡在门外；schema 已由装配出口
+    的 `_filter_admin_only_tool_defs` 做过结构校验。
+    """
+    if os.environ.get("TOOL_ARG_VALIDATION", "on").strip().lower() in (
+        "off",
+        "0",
+        "false",
+        "no",
+    ):
+        return None
+    if not isinstance(schema, dict):
+        return None
+    try:
+        from jsonschema import Draft202012Validator
+        from jsonschema.exceptions import ValidationError
+
+        validator = Draft202012Validator(schema)
+        errors = sorted(
+            validator.iter_errors(arguments),
+            key=lambda err: (list(err.absolute_path), err.message),
+        )
+    except Exception:  # noqa: BLE001 - 坏 schema 已在上层丢弃，这里只降级
+        return None
+    if not errors:
+        return None
+    first: ValidationError = errors[0]
+    path = "$" + "".join(
+        f"[{part}]" if isinstance(part, int) else f".{part}"
+        for part in first.absolute_path
+    )
+    got: Any = arguments
+    for part in first.absolute_path:
+        if isinstance(got, dict):
+            got = got.get(part)
+        elif isinstance(got, list) and isinstance(part, int) and 0 <= part < len(got):
+            got = got[part]
+        else:
+            got = None
+            break
+    return {
+        "ok": False,
+        "errorCode": "INVALID_ARGUMENTS",
+        "error": f"参数校验失败: {path}: {first.message}",
+        "path": path,
+        "expected": str(first.validator),
+        "got": got,
+        "retryable": True,
+    }
+
+
+_DEPRECATED_TOOL_ALIASES: dict[str, str] = {
+    # 2026-11-29 工具面审计：search_web 与 web_search 描述/参数/行为几乎相同。
+    # 模型面只保留 web_search；search_web handler 继续存在，兼容旧 API 直调。
+    "search_web": "web_search",
+}
+
+# 元工具不是业务候选：检索时不应把 tool_search/plan_tools/invoke_tool 自己
+# 召回给模型，否则会诱导递归调用或浪费候选位。
+_META_TOOL_NAMES: frozenset[str] = frozenset(
+    {
+        "tool_search",
+        "plan_tools",
+        "invoke_tool",
+        "get_tool_schema",
+        "read_tool_output",
+    }
+)
+
+
+def _compact_search_hit(hit: Any) -> dict[str, Any]:
+    """两阶段装载的轻量候选卡：不带 input_schema，只留选择所需信息。"""
+    return {
+        "name": getattr(hit, "name", ""),
+        "description": (getattr(hit, "description", "") or "")[:600],
+        "score": round(float(getattr(hit, "score", 0.0)), 4),
+        "schema_loaded": False,
+    }
+
+
+def _search_tool_cards(hits: list[Any], two_stage: bool) -> list[dict[str, Any]]:
+    """渐进装载：两阶段下只给 Top-1 预装 schema，其余候选留轻量卡。
+
+    纯两阶段（全部候选都不带 schema）会让模型多走一轮 get_tool_schema，
+    实测把 `list_files` 从 4 轮拉到 5 轮。Top-1 预装是更好的折中：检索第一名
+    通常就是目标，模型可以直接 invoke_tool；只有 Top-1 不对时才需要为后续候选
+    拉 schema。相对旧版“5 条候选全带 schema”，仍砍掉 4 份完整契约。
+    """
+    if not two_stage:
+        return [hit.as_dict() for hit in hits]
+    cards = [_compact_search_hit(hit) for hit in hits]
+    if cards:
+        cards[0]["input_schema"] = dict(getattr(hits[0], "input_schema", None) or {})
+        cards[0]["schema_loaded"] = True
+    return cards
+
+
 def _filter_admin_only_tool_defs(tools: list[Any], user_role: int) -> list[Any]:
     """role=0 不暴露 admin-only 工具面，并丢弃结构非法的工具 schema。
 
@@ -818,6 +966,8 @@ def _filter_admin_only_tool_defs(tools: list[Any], user_role: int) -> list[Any]:
     filtered: list[Any] = []
     for tool in tools:
         name = getattr(tool, "name", None)
+        if name in _DEPRECATED_TOOL_ALIASES:
+            continue
         if user_role < 1 and name in _ADMIN_ONLY_TOOLS:
             continue
         parameters = getattr(tool, "parameters", None)
@@ -901,7 +1051,12 @@ async def _build_loop_v2_tools(
         if tool_names and mt.name not in tool_names and mt.name not in forced:
             continue
 
-        async def _exec(args: dict[str, Any], _name: str = mt.name) -> Any:
+        async def _exec(args: dict[str, Any], _name: str = mt.name, _mt: Any = mt) -> Any:
+            invalid = _validate_tool_arguments(
+                getattr(_mt, "input_schema", None), args
+            )
+            if invalid is not None:
+                return invalid
             # 角色是宿主事实,随工具定义一起固化(与聚合支路 _invoke 同一形态)
             # D201(2026-10-02):session_key 一并过桥 —— mcp_server.call_tool 用它
             # 注入该会话的附加目录覆盖层(多根工作区);缺省 None = 无会话覆盖层,

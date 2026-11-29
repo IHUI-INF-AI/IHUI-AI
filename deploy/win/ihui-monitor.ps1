@@ -110,6 +110,11 @@ $BrandNotifyMsgDir   = Join-Path $Root '.ihui-agent\tmp\monitor-notify'
 # 且这些是运行态,不是产物。
 $MonitorStateFile    = EnvOr 'IHUI_MONITOR_STATE_FILE' 'D:\DevEnv\state\ihui-monitor-state.json'
 $UndelFile           = EnvOr 'IHUI_MONITOR_UNDEL_FILE' 'D:\DevEnv\state\ihui-monitor-UNDELIVERED.json'
+# 开机自检窗口(2026-11-29 立):ihui-boot-guard.ps1 在开机后逐步拉起/验证服务(最长约 3 分钟)。
+# 窗口内 web/api 短暂不可用是预期过程,监控不得按"故障"连发邮件。
+# 只抑制 phase=starting 且开机 10 分钟内;窗口结束/失败/超时一律照常放行。
+$BootProgressFile    = EnvOr 'IHUI_MONITOR_BOOT_FILE' 'D:\DevEnv\state\boot-progress.json'
+$BootQuietMaxMinutes = [int](EnvOr 'IHUI_MONITOR_BOOT_QUIET_MIN' '10')
 # 族级窗口状态(2026-11-03 立):与部署环共用同一份(族名带「监控告警:」/「部署告警:」前缀,天然分槽)。
 # 判据在 scripts/lib/alert-family-gate.mjs;本文件只产族名与调用 PS 桥 alert-dedup.ps1。
 $AlertFamilyStateFile = EnvOr 'IHUI_MONITOR_FAMILY_STATE_FILE' (Join-Path $Root '.ihui-agent\state\alert-family-window.json')
@@ -632,6 +637,19 @@ function Test-DeployAffectedAlertItem {
 }
 
 function Send-Alert($msg, $detail = '') {
+  # [2026-11-29 开机自检窗口] 开机启动过程中服务逐个拉起,web/api 短暂不可用属预期;
+  # 该窗口由 ihui-boot-guard.ps1 写 boot-progress.json(phase=starting)。只压"启动中"且
+  # 开机 10 分钟内的告警;phase 变 ready/degraded/failed 或超时后照常发信。
+  $bootProgress = if (Test-Path -LiteralPath $BootProgressFile) {
+    try { Get-Content -LiteralPath $BootProgressFile -Raw -Encoding utf8 | ConvertFrom-Json } catch { $null }
+  } else { $null }
+  if ($bootProgress) {
+    $bootAgeMin = if ($bootProgress.bootAt) { [math]::Round(((Get-Date) - [datetime]$bootProgress.bootAt).TotalMinutes, 1) } else { 999 }
+    if ([string]$bootProgress.phase -eq 'starting' -and $bootAgeMin -ge 0 -and $bootAgeMin -le $BootQuietMaxMinutes) {
+      Log "[INFO] 开机自检中(phase=starting,开机 $bootAgeMin 分钟),告警暂存不寄信: $msg"
+      return
+    }
+  }
   # [2026-10-17 身份档位化] 新增可选第二参数 $detail:**实时读数只进正文,绝不进身份**
   # (与 ihui-deploy.ps1:422 那条"$Detail 只能进正文、绝不进签名"同一条规矩;身份里放抖动量
   #  = 每轮换身份 = 下面 Test-AlertDue 的 4h 窗结构上永不命中)。逐项**展示面**仍取 $msg 拆出来的
