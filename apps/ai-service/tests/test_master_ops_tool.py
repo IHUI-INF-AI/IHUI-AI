@@ -265,6 +265,247 @@ async def test_dispatch_decomposed_restricts_to_given_agents(monkeypatch: pytest
 
 
 @pytest.mark.asyncio
+async def test_dispatch_hierarchical_maps_two_levels(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.agent_orchestrator import (
+        AgentOrchestrator,
+        AgentStepResult,
+        OrchestrationResult,
+    )
+
+    definitions = [
+        _raw_definition("11111111-1111-4111-8111-111111111111", "dec-a"),
+        _raw_definition("22222222-2222-4222-8222-222222222222", "dec-b"),
+    ]
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+    captured: dict[str, Any] = {}
+
+    async def fake_hierarchical(
+        self,
+        task,
+        *,
+        agent_refs=None,
+        max_conversation_tasks=4,
+        max_sub_tasks=5,
+        session_id=None,
+        conversation_runner=None,
+    ):  # type: ignore[no-untyped-def]
+        captured.update(
+            {
+                "task": task,
+                "agent_refs": agent_refs,
+                "max_conversation_tasks": max_conversation_tasks,
+                "max_sub_tasks": max_sub_tasks,
+                "session_id": session_id,
+                "has_runner": callable(conversation_runner),
+            }
+        )
+        return OrchestrationResult(
+            orchestration_id="hier-test",
+            steps=[
+                AgentStepResult(
+                    agent_name="dec-a",
+                    input="对话任务1",
+                    output="甲产出",
+                    status="completed",
+                    run_id="child-run-1",
+                    children=[
+                        AgentStepResult(
+                            agent_name="child-a",
+                            input="子任务1",
+                            output="子产出1",
+                            status="completed",
+                        )
+                    ],
+                ),
+                AgentStepResult(
+                    agent_name="dec-b",
+                    input="对话任务2",
+                    output="乙产出",
+                    status="completed",
+                    run_id="child-run-2",
+                    children=[
+                        AgentStepResult(
+                            agent_name="child-b",
+                            input="子任务2",
+                            output="子产出2",
+                            status="completed",
+                        )
+                    ],
+                ),
+            ],
+            final_output="两级完成",
+            status="completed",
+            total_duration_ms=30.0,
+        )
+
+    monkeypatch.setattr(AgentOrchestrator, "run_hierarchical", fake_hierarchical)
+    envelope = await _tool(_run_handler(definitions, calls)).handle(
+        {
+            "action": "dispatch",
+            "mode": "hierarchical",
+            "definitionId": definitions[0]["id"],
+            "goal": "先拆两个对话任务，再各自拆 subagent",
+            "maxConversationTasks": 2,
+            "maxSubTasks": 3,
+            "agents": [{"definitionId": d["id"]} for d in definitions],
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True, envelope
+    assert captured["max_conversation_tasks"] == 2
+    assert captured["max_sub_tasks"] == 3
+    assert captured["has_runner"] is True
+    assert sorted(captured["agent_refs"]) == sorted(d["id"] for d in definitions)
+    assert [step["runId"] for step in envelope["data"]["steps"]] == [
+        "child-run-1",
+        "child-run-2",
+    ]
+    assert [
+        child["agent"]
+        for step in envelope["data"]["steps"]
+        for child in step["children"]
+    ] == ["child-a", "child-b"]
+
+    parent_payload = next(
+        payload
+        for method, path, payload in calls
+        if method == "POST" and path.endswith("/runs")
+    )
+    assert parent_payload["mode"] == "decomposed"
+    assert parent_payload["metadata"]["requestedMode"] == "hierarchical"
+    assert parent_payload["metadata"]["hierarchy"] == "conversation_tasks"
+
+
+@pytest.mark.asyncio
+async def test_dispatch_hierarchical_creates_child_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.agent_orchestrator import (
+        AgentOrchestrator,
+        AgentStepResult,
+        OrchestrationResult,
+    )
+    from app.services.task_decomposer import SubTask
+
+    definitions = [
+        _raw_definition("11111111-1111-4111-8111-111111111111", "dec-a"),
+        _raw_definition("22222222-2222-4222-8222-222222222222", "dec-b"),
+    ]
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+    child_calls: list[dict[str, Any]] = []
+
+    async def fake_run_decomposed(
+        self,
+        task,
+        strategy="dag",
+        session_id=None,
+        agent_refs=None,
+        *,
+        max_sub_tasks=10,
+        namespace=None,
+    ):  # type: ignore[no-untyped-def]
+        child_calls.append(
+            {
+                "task": task,
+                "session_id": session_id,
+                "max_sub_tasks": max_sub_tasks,
+                "namespace": namespace,
+            }
+        )
+        return OrchestrationResult(
+            orchestration_id=f"child-{namespace}",
+            steps=[
+                AgentStepResult(
+                    agent_name="child",
+                    input=task,
+                    output=f"{task}-产出",
+                    status="completed",
+                )
+            ],
+            final_output=f"{task}-产出",
+            status="completed",
+            total_duration_ms=1.0,
+        )
+
+    async def fake_hierarchical(
+        self,
+        task,
+        *,
+        agent_refs=None,
+        max_conversation_tasks=4,
+        max_sub_tasks=5,
+        session_id=None,
+        conversation_runner=None,
+    ):  # type: ignore[no-untyped-def]
+        assert conversation_runner is not None
+        sub_tasks = [
+            SubTask(id="st-1", description="对话任务1", recommendedAgentType="dec-a"),
+            SubTask(id="st-2", description="对话任务2", recommendedAgentType="dec-b"),
+        ]
+        child_results = [
+            await conversation_runner(sub_task, index)
+            for index, sub_task in enumerate(sub_tasks)
+        ]
+        return OrchestrationResult(
+            orchestration_id="hier-child-runs",
+            steps=[
+                AgentStepResult(
+                    agent_name=sub_task.recommendedAgentType,
+                    input=sub_task.description,
+                    output=child.final_output,
+                    status=child.status,
+                    run_id=getattr(sub_task, "child_run_id", None),
+                    children=child.steps,
+                )
+                for sub_task, child in zip(sub_tasks, child_results, strict=True)
+            ],
+            final_output="两级完成",
+            status="completed",
+            total_duration_ms=10.0,
+        )
+
+    monkeypatch.setattr(AgentOrchestrator, "run_decomposed", fake_run_decomposed)
+    monkeypatch.setattr(AgentOrchestrator, "run_hierarchical", fake_hierarchical)
+    envelope = await _tool(_run_handler(definitions, calls)).handle(
+        {
+            "action": "dispatch",
+            "mode": "hierarchical",
+            "definitionId": definitions[0]["id"],
+            "goal": "两级任务",
+            "maxConversationTasks": 2,
+            "maxSubTasks": 3,
+            "agents": [{"definitionId": d["id"]} for d in definitions],
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True, envelope
+    run_payloads = [
+        payload
+        for method, path, payload in calls
+        if method == "POST" and path.endswith("/runs")
+    ]
+    assert len(run_payloads) == 3
+    parent_payload = run_payloads[0]
+    child_payloads = run_payloads[1:]
+    assert parent_payload["metadata"]["requestedMode"] == "hierarchical"
+    assert [payload["parentRunId"] for payload in child_payloads] == [
+        parent_payload["runId"],
+        parent_payload["runId"],
+    ]
+    assert all(payload["mode"] == "decomposed" for payload in child_payloads)
+    assert [payload["goal"] for payload in child_payloads] == ["对话任务1", "对话任务2"]
+    assert [call["namespace"] for call in child_calls] == ["conv-1", "conv-2"]
+    assert all(call["max_sub_tasks"] == 3 for call in child_calls)
+    assert [step["runId"] for step in envelope["data"]["steps"]] == [
+        payload["runId"] for payload in child_payloads
+    ]
+
+
+@pytest.mark.asyncio
 async def test_dispatch_decomposed_requires_goal() -> None:
     definitions = [_raw_definition("11111111-1111-4111-8111-111111111111", "dec-a")]
     envelope = await _tool(_run_handler(definitions, [])).handle(

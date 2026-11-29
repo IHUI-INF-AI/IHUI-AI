@@ -9,6 +9,18 @@
 - 运行控制面：`run_pause` / `run_resume` / `run_talk` 对 master 自己派发的 `single` run 真实可用；`run_stop` / `run_cancel` 保留终态停止语义。
 - 三层治理：注册表定义（system/personal/team scope + 版本 + 内置保护）、运行账本（`agent_runs` / `agent_run_events`）、审批（删除/回滚/清理必须人工 typedName 确认）。
 
+## 2026-11-29 两级编排：对话任务 → 每任务再拆 subagent
+
+`agent_ops.dispatch` 新增 `hierarchical`，补上「总管先拆多个对话任务，每个对话任务自己再拆多个 subagent」的两层结构：
+
+- 第一层用 `TaskDecomposer` 只拆 1–6 个「对话任务」，每个任务是一个可独立推进的目标；
+- 第二层每个对话任务调用一次 `run_decomposed`，独立拆最多 10 个 subagent（默认 5），并带独立 namespace `conv-N`，把 `st-1` 改写成 `conv-1-st-1`，依赖、执行序、并行批次和全局黑板 key 同步隔离，避免并发撞 key；
+- 每个对话任务落一条独立子 run：`parentRunId` 指向父 run，`mode=decomposed`，`metadata.conversationTaskIndex` / `conversationTaskId` / `leadAgent` 标出层级；「我的任务」里会多出这些子 run，界面用「对话任务」徽标区分；
+- 父 run 在账本里仍落 `decomposed`（DB mode 是封闭枚举，不为一个编排变体改表），真实请求模式记在 `metadata.requestedMode=hierarchical`；
+- 父 run 的顶层 `steps` 每个对话任务一项，带 `runId`（对应子 run）和 `children`（该任务拆出的 subagent 明细）；顶层只做按任务汇总，给总管留二次汇总空间；
+- 对话任务之间最多 3 路并发，避免每个任务内部再 fan-out 子 agent 时把模型配额和工具体打满；
+- 总管人格增加任务难度路由：单点小改用 single；需要多角色、长链路、可并行的交付默认 hierarchical；用户明确说「只用一个 agent / 不要拆」才不拆。
+
 ## 2026-11-28 架构更正:总管是 AI 面板,不是独立页面
 
 用户明确否决了"单独做一个 `/master` 页面"的形态。当前定稿:

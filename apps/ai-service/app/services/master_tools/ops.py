@@ -3,8 +3,9 @@
 
 """总管智能体 · `agent_ops` 工具（P3-05）。
 
-已落地九种 dispatch：single / parallel / pipeline / debate / vote / critique /
-team / recursive / decomposed，全部创建父 run、真实执行并写步骤事件；
+已落地十种 dispatch：single / parallel / pipeline / debate / vote / critique /
+team / recursive / decomposed / hierarchical，全部创建父 run、真实执行并写步骤事件；
+hierarchical 额外把每个「对话任务」落成 parentRunId 指向父 run 的子 run。
 另含运行只读面（run_list/get/logs/artifacts/stats）+ pause/resume/talk +
 run_cancel/run_stop（当前进程硬取消，跨进程通过 Redis 取消位通知执行实例）+ run_retry（按 dispatchPayload 重建）。
 """
@@ -103,12 +104,27 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "vote",
                 "critique",
                 "decomposed",
+                "hierarchical",
                 "team",
                 "recursive",
             ],
         },
         "goal": {"type": "string", "maxLength": 8000},
         "maxRounds": {"type": "integer", "minimum": 1, "maximum": 6, "description": "debate/critique 轮次"},
+        "maxConversationTasks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "default": 4,
+            "description": "hierarchical 第一层对话任务数，默认 4",
+        },
+        "maxSubTasks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 5,
+            "description": "hierarchical 每个对话任务再拆的 subagent 子任务数，默认 5",
+        },
         "strategy": {
             "type": "string",
             "enum": ["merge", "best_of", "consensus"],
@@ -138,7 +154,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "agents": {
             "type": "array",
             "maxItems": 9,
-            "description": "parallel/debate/vote/critique/team/recursive/decomposed 的参与者；每项必须有 definitionId 或 name",
+            "description": "parallel/debate/vote/critique/team/recursive/decomposed/hierarchical 的参与者；每项必须有 definitionId 或 name",
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -180,8 +196,11 @@ INPUT_SCHEMA: dict[str, Any] = {
 }
 
 DESCRIPTION = (
-    "查看和控制智能体运行：dispatch 支持 single / parallel / pipeline / debate / vote / critique / team / recursive / decomposed，"
-    "会创建父 run、真实执行并写步骤事件；run_list/run_get/run_logs/run_artifacts/run_stats 可查；"
+    "查看和控制智能体运行：dispatch 支持 single / parallel / pipeline / debate / vote / critique / team / recursive / decomposed / hierarchical，"
+    "会创建父 run、真实执行并写步骤事件；hierarchical 是两级编排：先把 goal 拆成多个对话任务，"
+    "每个对话任务再独立拆 subagent 并行执行，并各自落一条子 run（parentRunId 指向父 run），"
+    "顶层步骤返回 children 子步骤明细；"
+    "run_list/run_get/run_logs/run_artifacts/run_stats 可查；"
     "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；"
     "run_cancel/run_stop 硬取消：本进程直接 cancel，跨进程通过 Redis 取消位通知执行实例；"
     "run_retry 按创建 run 时保存的 dispatchPayload 重建新 run。"
@@ -912,10 +931,10 @@ class AgentOpsTool:
         checkpoint: Any,
     ) -> dict[str, Any]:
         """从真实 paused checkpoint 继续同一 run；不重跑已完成轮次。"""
+        from ..agent_checkpoint import get_agent_checkpoint_manager
         from ..agent_definition_provider import AgentDefinitionProvider
         from ..agent_orchestrator import AgentOrchestrator, to_run_registry_status
         from ..agent_registry_client import AgentRegistryClient
-        from ..agent_checkpoint import get_agent_checkpoint_manager
         from ..run_ledger import RunLedgerClient
 
         metadata = getattr(checkpoint, "metadata", None) or {}
@@ -1131,6 +1150,7 @@ class AgentOpsTool:
             "team",
             "recursive",
             "decomposed",
+            "hierarchical",
         ):
             return await self._dispatch_multi(
             payload,
@@ -1141,7 +1161,7 @@ class AgentOpsTool:
         if mode != "single":
             raise OpsToolError(
                 "AGENT_MODE_NOT_IMPLEMENTED",
-                "dispatch 当前支持 single / parallel / pipeline / debate / vote / critique / team / recursive / decomposed，"
+                "dispatch 当前支持 single / parallel / pipeline / debate / vote / critique / team / recursive / decomposed / hierarchical，"
                 f"拒绝把 {mode} 当成已执行",
                 details={"mode": mode},
             )
@@ -1317,8 +1337,8 @@ class AgentOpsTool:
         await provider.prepare()
 
         resolved = [_resolve_dispatchable(provider, ref) for ref in refs]
-        if mode in ("debate", "vote", "critique", "team", "decomposed"):
-            # 这三个模式内部直接 _run_agent，不经过 invoke 的白名单校验；在父 run 建账前补上。
+        if mode in ("debate", "vote", "critique", "team", "decomposed", "hierarchical"):
+            # 这些模式内部直接 _run_agent，不经过 invoke 的白名单校验；在父 run 建账前补上。
             from ..agent_resolver import AgentResolveError
 
             validator = AgentOrchestrator(definition_provider=provider)
@@ -1376,6 +1396,13 @@ class AgentOpsTool:
             if not goal:
                 raise OpsToolError("AGENT_DISPATCH_INPUT_MISSING", "decomposed 需要顶层 goal 作为待分解任务")
             agent_ids = [definition.id for definition in resolved]
+        elif mode == "hierarchical":
+            if not goal:
+                raise OpsToolError(
+                    "AGENT_DISPATCH_INPUT_MISSING",
+                    "hierarchical 需要顶层 goal 作为两级编排目标",
+                )
+            agent_ids = [definition.id for definition in resolved]
         elif mode == "recursive":
             if not goal:
                 raise OpsToolError("AGENT_DISPATCH_INPUT_MISSING", "recursive 需要顶层 goal 作为递归目标")
@@ -1422,6 +1449,10 @@ class AgentOpsTool:
         run_id = str(uuid.uuid4())
         session_id = f"{run_id}-session"
         trace_id = f"tr_{uuid.uuid4().hex}"
+        # 两级编排的父 run 在账本里仍落 decomposed：DB 的 mode 是封闭枚举，
+        # 不为一个编排变体改表/迁移；hierarchical 语义放在 metadata.requestedMode，
+        # 子 run 用 parentRunId 挂回父 run，trace 树本身已经能表达层级。
+        ledger_mode = "decomposed" if mode == "hierarchical" else mode
         ledger = RunLedgerClient(
             user_id=user_id, base_url=self._base_url, transport=self._transport
         )
@@ -1433,7 +1464,7 @@ class AgentOpsTool:
                 "definitionName": parent.name,
                 "ownerUserId": user_id,
                 "sessionId": session_id,
-                "mode": mode,
+                "mode": ledger_mode,
                 "goal": goal,
                 "traceId": trace_id,
                 "status": "queued",
@@ -1441,6 +1472,11 @@ class AgentOpsTool:
                     "source": "master_tools.agent_ops.dispatch",
                     "participants": [definition.id for definition in resolved],
                     "dispatchPayload": _dispatch_snapshot(payload),
+                    **(
+                        {"requestedMode": mode, "hierarchy": "conversation_tasks"}
+                        if mode == "hierarchical"
+                        else {}
+                    ),
                     **(
                         {"masterSessionId": master_session_id}
                         if master_session_id
@@ -1491,6 +1527,137 @@ class AgentOpsTool:
                     strategy=str(payload.get("decomposeStrategy") or "dag"),
                     session_id=session_id,
                     agent_refs=agent_ids,
+                )
+            elif mode == "hierarchical":
+                max_sub_tasks = max(
+                    1, min(10, int(payload.get("maxSubTasks") or 5))
+                )
+                resolved_by_name = {
+                    definition.name: definition for definition in resolved
+                }
+
+                async def conversation_runner(
+                    sub_task: Any, index: int
+                ) -> Any:
+                    lead = resolved_by_name.get(
+                        str(getattr(sub_task, "recommendedAgentType", "") or "")
+                    ) or resolved[index % len(resolved)]
+                    child_run_id = str(uuid.uuid4())
+                    child_session_id = f"{run_id[:36]}-conv-{index + 1}"
+                    child_trace_id = f"tr_{uuid.uuid4().hex}"
+                    # 顶层步骤要能指回自己的子 run；dataclass 没有专门字段，
+                    # 用动态属性承载，run_hierarchical 再读出来落到 step.run_id。
+                    sub_task.child_run_id = child_run_id
+                    await ledger.create_run(
+                        {
+                            "runId": child_run_id,
+                            "definitionId": lead.id,
+                            "definitionVersion": lead.version,
+                            "definitionName": lead.name,
+                            "ownerUserId": user_id,
+                            "parentRunId": run_id,
+                            "sessionId": child_session_id,
+                            "mode": "decomposed",
+                            "goal": str(getattr(sub_task, "description", "") or goal),
+                            "traceId": child_trace_id,
+                            "status": "queued",
+                            "metadata": {
+                                "source": "master_tools.agent_ops.dispatch.hierarchical",
+                                "parentRunId": run_id,
+                                "conversationTaskId": str(
+                                    getattr(sub_task, "id", "") or ""
+                                ),
+                                "conversationTaskIndex": index + 1,
+                                "leadAgent": lead.name,
+                                "requestedMode": "hierarchical",
+                            },
+                        }
+                    )
+                    child_session = ledger.session(child_run_id)
+                    await child_session.status("running")
+                    try:
+                        child_result = await orchestrator.run_decomposed(
+                            str(getattr(sub_task, "description", "") or goal),
+                            strategy=str(
+                                payload.get("decomposeStrategy") or "dag"
+                            ),
+                            session_id=child_session_id,
+                            agent_refs=agent_ids,
+                            max_sub_tasks=max_sub_tasks,
+                            namespace=f"conv-{index + 1}",
+                        )
+                    except asyncio.CancelledError:
+                        with contextlib.suppress(Exception):
+                            await asyncio.shield(
+                                child_session.status(
+                                    "canceled",
+                                    error_code="AGENT_RUN_CANCELED",
+                                    error_message="父运行被取消",
+                                )
+                            )
+                        raise
+                    except Exception as error:
+                        with contextlib.suppress(Exception):
+                            await asyncio.shield(
+                                child_session.status(
+                                    "failed",
+                                    error_code="AGENT_DISPATCH_FAILED",
+                                    error_message=f"{type(error).__name__}: {error}"[:2000],
+                                )
+                            )
+                        raise
+
+                    for child_index, child_step in enumerate(
+                        child_result.steps, start=1
+                    ):
+                        await child_session.append(
+                            "step",
+                            {
+                                "iteration": child_index,
+                                "agent": child_step.agent_name,
+                                "status": to_run_registry_status(child_step.status),
+                                "durationMs": child_step.duration_ms,
+                                **(
+                                    {"error": child_step.error[:500]}
+                                    if child_step.error
+                                    else {}
+                                ),
+                            },
+                        )
+                    first_child_error = next(
+                        (
+                            child_step
+                            for child_step in child_result.steps
+                            if child_step.status == "failed"
+                        ),
+                        None,
+                    )
+                    await child_session.status(
+                        to_run_registry_status(child_result.status),
+                        error_code=(
+                            "AGENT_STUB_RESULT"
+                            if child_result.status == "stub"
+                            else (
+                                first_child_error.error_code
+                                if first_child_error
+                                else None
+                            )
+                        ),
+                        error_message=(
+                            first_child_error.error if first_child_error else None
+                        ),
+                    )
+                    return child_result
+
+                result = await orchestrator.run_hierarchical(
+                    goal,
+                    agent_refs=agent_ids,
+                    max_conversation_tasks=max(
+                        1, min(6, int(payload.get("maxConversationTasks") or 4))
+                    ),
+                    max_sub_tasks=max_sub_tasks,
+                    session_id=session_id,
+                    conversation_runner=conversation_runner,
                 )
             elif mode == "recursive":
                 from ..agent_teams import TeamContributor, TeamOrchestrator
@@ -1641,6 +1808,7 @@ class AgentOpsTool:
                     "agent": step.agent_name,
                     "status": to_run_registry_status(step.status),
                     "durationMs": step.duration_ms,
+                    **({"runId": step.run_id} if step.run_id else {}),
                     **({"error": step.error[:500]} if step.error else {}),
                 },
             )
@@ -1684,6 +1852,25 @@ class AgentOpsTool:
                     "output": _truncate(step.output),
                     "error": step.error,
                     "errorCode": step.error_code,
+                    **({"runId": step.run_id} if step.run_id else {}),
+                    **(
+                        {
+                            "children": [
+                                {
+                                    "agent": child.agent_name,
+                                    "status": child.status,
+                                    "runStatus": to_run_registry_status(child.status),
+                                    "durationMs": child.duration_ms,
+                                    "output": _truncate(child.output),
+                                    "error": child.error,
+                                    "errorCode": child.error_code,
+                                }
+                                for child in step.children
+                            ]
+                        }
+                        if step.children
+                        else {}
+                    ),
                 }
                 for step in result.steps
             ],

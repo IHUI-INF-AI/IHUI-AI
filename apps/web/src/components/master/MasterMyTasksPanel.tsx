@@ -32,6 +32,8 @@ interface AgentRunView {
   goal: string
   status: string
   mode: string
+  /** 两级编排里这一条是某个对话任务的独立子 run；父 run 也有自己的记录。 */
+  parentRunId?: string | null
   createdAt: string
   startedAt: string | null
   endedAt: string | null
@@ -306,7 +308,13 @@ function AgentRunRow({ run }: { run: AgentRunView }) {
           <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-[#756d61]">{run.goal}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#aaa298]">
             <span>{timeText(run.createdAt)} 派出</span>
-            {run.mode && <span>· {run.mode}</span>}
+            {run.parentRunId ? (
+              <span className="rounded-md bg-[#fbf1d9] px-1.5 py-0.5 text-[#8a6114]">
+                对话任务
+              </span>
+            ) : (
+              run.mode && <span>· {run.mode}</span>
+            )}
             {run.artifactCount > 0 && <span>· {run.artifactCount} 个产物</span>}
             {run.errorMessage && (
               <span className="text-[#a2483b]">· {run.errorMessage}</span>

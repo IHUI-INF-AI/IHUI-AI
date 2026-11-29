@@ -37,6 +37,7 @@ const doneRun = {
   definitionName: '数据复盘助手',
   goal: '复盘上周发布数据',
   status: 'succeeded',
+  parentRunId: 'parent-run-1',
   createdAt: '2026-11-27T02:00:00.000Z',
   artifactCount: 2,
 }
@@ -69,6 +70,7 @@ describe('MasterMyTasksPanel', () => {
 
     await waitFor(() => expect(screen.getByText('拆三个今天的选题')).toBeTruthy())
     expect(screen.getByText('复盘上周发布数据')).toBeTruthy()
+    expect(screen.getByText('对话任务')).toBeTruthy()
     expect(screen.getByRole('heading', { name: '我的任务' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: '进行中' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: '已完成' })).toBeTruthy()

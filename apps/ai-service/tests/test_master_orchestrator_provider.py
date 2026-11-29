@@ -129,6 +129,209 @@ async def test_run_decomposed_only_uses_explicit_agent_refs(
 
 
 @pytest.mark.asyncio
+async def test_run_hierarchical_splits_conversation_tasks_and_namespaces_children(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """两级编排：顶层只拆对话任务；每个任务再独立命名空间拆 subagent。"""
+    from types import SimpleNamespace
+
+    from app.services.agent_orchestrator import OrchestrationResult
+    from app.services.task_decomposer import SubTask, TaskDecomposer
+
+    runtimes = {
+        "def-a": _runtime(definition_id="def-a", name="agent-a"),
+        "def-b": _runtime(definition_id="def-b", name="agent-b"),
+    }
+    orchestrator = AgentOrchestrator(
+        registry=AgentRegistry(),
+        definition_provider=lambda ref: runtimes[ref],
+    )
+    calls: list[dict[str, Any]] = []
+
+    async def fake_top_decompose(self, request):  # type: ignore[no-untyped-def]
+        return SimpleNamespace(
+            subTasks=[
+                SubTask(id="st-1", description="对话任务1", recommendedAgentType="agent-a"),
+                SubTask(id="st-2", description="对话任务2", recommendedAgentType="agent-b"),
+                SubTask(id="st-3", description="对话任务3", recommendedAgentType="agent-a"),
+            ],
+            executionOrder=["st-1", "st-2", "st-3"],
+            parallelBatches=[["st-1", "st-2", "st-3"]],
+            strategy="parallel",
+        )
+
+    monkeypatch.setattr(TaskDecomposer, "decompose", fake_top_decompose)
+
+    async def fake_run_decomposed(
+        task,
+        strategy="dag",
+        session_id=None,
+        agent_refs=None,
+        *,
+        max_sub_tasks=10,
+        namespace=None,
+    ):  # type: ignore[no-untyped-def]
+        calls.append(
+            {
+                "task": task,
+                "session_id": session_id,
+                "max_sub_tasks": max_sub_tasks,
+                "namespace": namespace,
+                "agent_refs": agent_refs,
+            }
+        )
+        return OrchestrationResult(
+            orchestration_id=f"orch-{namespace}",
+            steps=[
+                AgentStepResult(
+                    agent_name="child",
+                    input=task,
+                    output=f"{task}-产出",
+                    status="completed",
+                )
+            ],
+            final_output=f"{task}-产出",
+            status="completed",
+            total_duration_ms=2.0,
+        )
+
+    monkeypatch.setattr(orchestrator, "run_decomposed", fake_run_decomposed)
+    result = await orchestrator.run_hierarchical(
+        "总目标",
+        agent_refs=["def-a", "def-b"],
+        max_conversation_tasks=2,
+        max_sub_tasks=3,
+    )
+
+    assert [call["namespace"] for call in calls] == ["conv-1", "conv-2"]
+    assert all(call["max_sub_tasks"] == 3 for call in calls)
+    assert all(call["agent_refs"] == ["def-a", "def-b"] for call in calls)
+    assert len(result.steps) == 2
+    assert result.steps[0].agent_name == "agent-a"
+    assert result.steps[0].input == "对话任务1"
+    assert len(result.steps[0].children) == 1
+    assert result.steps[0].children[0].agent_name == "child"
+    assert result.status == "completed"
+    assert result.trace[0]["phase"] == "conversation_decompose"
+    assert result.trace[0]["conversation_task_count"] == 2
+    assert result.trace[-1]["phase"] == "conversation_summary"
+    assert result.trace[-1]["sub_task_count"] == 2
+    assert "## 对话任务 1" in result.final_output
+
+
+def test_step_result_to_dict_exposes_nested_children() -> None:
+    child = AgentStepResult(
+        agent_name="child-a", input="子任务", output="子产出", status="completed"
+    )
+    parent = AgentStepResult(
+        agent_name="conversation-task",
+        input="对话任务",
+        output="汇总产出",
+        status="completed",
+        run_id="child-run-1",
+        children=[child],
+    )
+
+    data = AgentOrchestrator.step_result_to_dict(parent)
+
+    assert data["run_id"] == "child-run-1"
+    assert data["children"][0]["agent_name"] == "child-a"
+    assert data["children"][0]["status"] == "completed"
+
+
+@pytest.mark.asyncio
+async def test_run_decomposed_namespace_prefixes_ids_and_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """并发跑多个对话任务时，st-1 必须变成 conv-1-st-1，黑板 key 才不互相覆盖。"""
+    from types import SimpleNamespace
+
+    from app.services.scheduler import ScheduleDecision, SchedulingResult, TaskScheduler
+    from app.services.task_decomposer import SubTask, SubTaskDependency, TaskDecomposer
+
+    runtime = _runtime(definition_id="def-a", name="agent-a")
+    orchestrator = AgentOrchestrator(
+        registry=AgentRegistry(),
+        definition_provider=lambda _ref: runtime,
+    )
+    captured: dict[str, Any] = {"executed": []}
+
+    async def fake_decompose(self, request):  # type: ignore[no-untyped-def]
+        return SimpleNamespace(
+            subTasks=[
+                SubTask(
+                    id="st-1",
+                    description="第一步",
+                    recommendedAgentType="agent-a",
+                ),
+                SubTask(
+                    id="st-2",
+                    description="第二步",
+                    recommendedAgentType="agent-a",
+                    dependencies=[SubTaskDependency(dependsOn="st-1")],
+                ),
+            ],
+            executionOrder=["st-1", "st-2"],
+            parallelBatches=[["st-1"], ["st-2"]],
+            strategy="dag",
+        )
+
+    async def fake_schedule(
+        self, sub_tasks, available_agents, strategy="capability_match"
+    ):  # type: ignore[no-untyped-def]
+        captured["ids"] = [sub_task.id for sub_task in sub_tasks]
+        captured["deps"] = [
+            [dependency.dependsOn for dependency in sub_task.dependencies]
+            for sub_task in sub_tasks
+        ]
+        return SchedulingResult(
+            decisions=[
+                ScheduleDecision(
+                    subTaskId=sub_task.id,
+                    assignedAgent="agent-a",
+                    reason="test",
+                    matchScore=1.0,
+                    estimatedStartTime="",
+                    strategy="capability_match",
+                )
+                for sub_task in sub_tasks
+            ],
+            concurrency=1,
+            estimatedTotalDurationSeconds=0,
+            strategy="capability_match",
+        )
+
+    async def fake_execute(
+        self, sub_task, agent, retry_policy, session_id=None
+    ):  # type: ignore[no-untyped-def]
+        captured["executed"].append(sub_task.id)
+        return AgentStepResult(
+            agent_name=agent.name,
+            input=sub_task.description,
+            output=sub_task.id,
+            status="completed",
+        )
+
+    monkeypatch.setattr(TaskDecomposer, "decompose", fake_decompose)
+    monkeypatch.setattr(TaskScheduler, "schedule", fake_schedule)
+    monkeypatch.setattr(TaskScheduler, "execute_with_retry", fake_execute)
+    monkeypatch.setattr(orchestrator, "_get_agent", lambda _name: runtime)
+    result = await orchestrator.run_decomposed(
+        "总任务",
+        strategy="dag",
+        agent_refs=["def-a"],
+        max_sub_tasks=2,
+        namespace="conv-1",
+    )
+
+    assert captured["ids"] == ["conv-1-st-1", "conv-1-st-2"]
+    assert captured["deps"] == [[], ["conv-1-st-1"]]
+    assert captured["executed"] == ["conv-1-st-1", "conv-1-st-2"]
+    assert result.status == "completed"
+    assert [step.output for step in result.steps] == ["conv-1-st-1", "conv-1-st-2"]
+
+
+@pytest.mark.asyncio
 async def test_ledger_gets_registry_enum_not_completed(monkeypatch: pytest.MonkeyPatch) -> None:
     """`completed` 是编排语义；agent_runs 只认 succeeded，直写会被 R1 拒绝。"""
     statuses: list[tuple[str, str | None]] = []

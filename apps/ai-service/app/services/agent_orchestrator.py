@@ -25,7 +25,7 @@ import contextlib
 import logging
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -123,6 +123,11 @@ class AgentStepResult:
     definition_id: str | None = None
     definition_version: int | None = None
     prompt_hash: str | None = None
+    # 分层编排:顶层「对话任务」步骤挂它自己拆出来的 subagent 子步骤。
+    # 默认空列表 ⇒ 既有单层模式序列化逐键不变。
+    children: list[AgentStepResult] = field(default_factory=list)
+    # 分层编排里顶层对话任务对应的独立子 run；单层模式为 None。
+    run_id: str | None = None
 
 
 @dataclass
@@ -1329,6 +1334,9 @@ class AgentOrchestrator:
         strategy: str = "dag",
         session_id: str | None = None,
         agent_refs: list[str] | None = None,
+        *,
+        max_sub_tasks: int = 10,
+        namespace: str | None = None,
     ) -> OrchestrationResult:
         """分解式执行:任务分解 → 调度 → 按并行批次执行 → 重试/故障转移 → 汇总。
 
@@ -1339,6 +1347,10 @@ class AgentOrchestrator:
         4. 每个子任务调 execute_with_retry,失败时调 execute_with_failover
         5. 通过 AgentMessageBus + AgentBlackboard 共享中间结果
         6. 汇总所有子任务结果
+
+        `namespace` 给分层编排用:多个对话任务并发跑 `run_decomposed` 时,
+        TaskDecomposer 都会吐出 `st-1/st-2` 这种同名 id;不隔离就会在全局黑板
+        `result:{subTaskId}` 上互相覆盖。传 namespace 后统一前缀,依赖/执行序/批次同步改写。
         """
         # 懒导入避免循环依赖(scheduler 导入本模块的 AgentDefinition/AgentStepResult)
         from .agent_comm import BlackboardEntry, agent_blackboard, agent_message_bus
@@ -1384,7 +1396,7 @@ class AgentOrchestrator:
             task=task,
             availableAgents=available_agents_info,
             strategy=strategy,  # type: ignore[arg-type]
-            maxSubTasks=10,
+            maxSubTasks=max(1, min(int(max_sub_tasks), 10)),
         )
         try:
             decomp_result = await task_decomposer.decompose(decomp_request)
@@ -1406,6 +1418,28 @@ class AgentOrchestrator:
             "execution_order": decomp_result.executionOrder,
             "parallel_batches": decomp_result.parallelBatches,
         })
+
+        if namespace:
+            prefix = namespace.strip()
+            if prefix:
+                id_map = {
+                    sub_task.id: f"{prefix}-{sub_task.id}"
+                    for sub_task in decomp_result.subTasks
+                }
+                for sub_task in decomp_result.subTasks:
+                    sub_task.id = id_map[sub_task.id]
+                    for dependency in sub_task.dependencies:
+                        dependency.dependsOn = id_map.get(
+                            dependency.dependsOn, dependency.dependsOn
+                        )
+                decomp_result.executionOrder = [
+                    id_map.get(task_id, task_id)
+                    for task_id in decomp_result.executionOrder
+                ]
+                decomp_result.parallelBatches = [
+                    [id_map.get(task_id, task_id) for task_id in batch]
+                    for batch in decomp_result.parallelBatches
+                ]
 
         if not decomp_result.subTasks:
             return OrchestrationResult(
@@ -1520,6 +1554,252 @@ class AgentOrchestrator:
             f"[{r.agent_name}]: {r.output}"
             for r in step_results if r.status == "completed" and r.output
         ) or "[所有子任务执行失败]"
+
+        return OrchestrationResult(
+            orchestration_id=orchestration_id,
+            steps=step_results,
+            final_output=final_output,
+            status=status,
+            total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+            trace=trace,
+        )
+
+    # =========================================================================
+    # Hierarchical(两级编排:对话任务 → 每任务再拆 subagent,P2-1)
+    # =========================================================================
+
+    async def run_hierarchical(
+        self,
+        task: str,
+        *,
+        agent_refs: list[str] | None = None,
+        max_conversation_tasks: int = 4,
+        max_sub_tasks: int = 5,
+        session_id: str | None = None,
+        conversation_runner: Callable[[Any, int], Awaitable[OrchestrationResult]]
+        | None = None,
+    ) -> OrchestrationResult:
+        """两级编排:先把目标拆成多个「对话任务」,每个对话任务再独立拆 subagent。
+
+        与 `run_decomposed` 的单层分解不同:
+        - 第一层由 `TaskDecomposer` 只拆「对话任务」,每个任务是一个可独立推进的目标;
+        - 第二层每个任务各自调用一次 `run_decomposed`,拥有独立子任务 id 命名空间、
+          独立黑板 key、独立 session,避免并发时 `st-1` 互相覆盖;
+        - `conversation_runner` 由调用方注入,用来把每个对话任务落成独立子 run
+          (`parentRunId` 指向本次总管运行),这样「我的任务」里能看到每个对话任务,
+          而顶层步骤的 `children` 保留每个任务的 subagent 明细;
+        - 顶层只做结果汇总,不再把子任务输出直接拼成最终答复,给总管留二次汇总空间。
+        """
+        from .task_decomposer import TaskDecompositionRequest, task_decomposer
+
+        start = time.monotonic()
+        orchestration_id = f"hier-{uuid.uuid4().hex[:8]}"
+        sid = session_id or f"{orchestration_id}-session"
+        trace: list[dict[str, Any]] = []
+
+        if agent_refs:
+            all_agents = []
+            for ref in agent_refs:
+                runtime = self._get_runtime(ref)
+                if runtime is None:
+                    raise AgentResolveError("AGENT_NOT_FOUND", f"分层编排找不到定义 {ref}")
+                all_agents.append(runtime.to_legacy())
+        else:
+            all_agents = self._registry.list_agents()
+        if not all_agents:
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output="没有可用的智能体，无法进行两级编排",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=[{"error": "agents 列表为空"}],
+            )
+
+        available_agents_info = [
+            {
+                "name": agent.name,
+                "capabilities": agent.tools + (
+                    [str(agent.metadata.get("category"))]
+                    if agent.metadata.get("category") else []
+                ),
+            }
+            for agent in all_agents
+        ]
+
+        # 对话任务是“可独立推进的目标”，不要求一个任务一个不同 agent；
+        # 同一个 lead 可以承接多个任务，所以这里不按 agent 数截断。
+        conversation_task_limit = max(1, min(int(max_conversation_tasks), 6))
+        top_request = TaskDecompositionRequest(
+            task=task,
+            availableAgents=available_agents_info,
+            strategy="parallel",
+            maxSubTasks=conversation_task_limit,
+        )
+        try:
+            top_result = await task_decomposer.decompose(top_request)
+        except Exception as e:
+            logger.warning(
+                "agent_orchestrator.run_hierarchical 对话任务分解失败: %s",
+                e,
+                exc_info=True,
+            )
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output=f"对话任务分解失败: {e}",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=[{"error": str(e)}],
+            )
+
+        conversation_tasks = top_result.subTasks[:conversation_task_limit]
+        trace.append({
+            "phase": "conversation_decompose",
+            "strategy": "parallel",
+            "conversation_task_count": len(conversation_tasks),
+            "conversation_tasks": [
+                {
+                    "id": sub_task.id,
+                    "description": sub_task.description,
+                    "lead_agent": sub_task.recommendedAgentType,
+                }
+                for sub_task in conversation_tasks
+            ],
+        })
+        if not conversation_tasks:
+            return OrchestrationResult(
+                orchestration_id=orchestration_id,
+                steps=[],
+                final_output="对话任务分解未产生任何任务",
+                status="failed",
+                total_duration_ms=round((time.monotonic() - start) * 1000, 2),
+                trace=trace,
+            )
+
+        async def _default_runner(
+            sub_task: Any, index: int
+        ) -> OrchestrationResult:
+            return await self.run_decomposed(
+                sub_task.description,
+                strategy="dag",
+                session_id=f"{sid[:50]}-conv-{index + 1}",
+                agent_refs=agent_refs,
+                max_sub_tasks=max_sub_tasks,
+                namespace=f"conv-{index + 1}",
+            )
+
+        runner = conversation_runner or _default_runner
+        # 对话任务之间有真实并发价值,但每个任务内部还会再 fan-out 子 agent;
+        # 同时开太多会把模型配额和工具体打满,固定在 3 路已是当前供应商的安全上限。
+        semaphore = asyncio.Semaphore(3)
+
+        async def _run_one(
+            index: int, sub_task: Any
+        ) -> tuple[int, Any, OrchestrationResult | None, Exception | None, float]:
+            async with semaphore:
+                task_start = time.monotonic()
+                try:
+                    result = await runner(sub_task, index)
+                    return (
+                        index,
+                        sub_task,
+                        result,
+                        None,
+                        round((time.monotonic() - task_start) * 1000, 2),
+                    )
+                except Exception as e:
+                    logger.warning(
+                        "agent_orchestrator.run_hierarchical 对话任务执行失败(index=%s): %s",
+                        index,
+                        e,
+                        exc_info=True,
+                    )
+                    return (
+                        index,
+                        sub_task,
+                        None,
+                        e,
+                        round((time.monotonic() - task_start) * 1000, 2),
+                    )
+
+        outcomes = await asyncio.gather(
+            *[
+                _run_one(index, sub_task)
+                for index, sub_task in enumerate(conversation_tasks)
+            ]
+        )
+
+        step_results: list[AgentStepResult] = []
+        for index, sub_task, result, error, duration_ms in outcomes:
+            if result is None:
+                step_results.append(
+                    AgentStepResult(
+                        agent_name=sub_task.recommendedAgentType or "conversation-task",
+                        input=sub_task.description,
+                        output="",
+                        status="failed",
+                        duration_ms=duration_ms,
+                        error=str(error) if error else "对话任务执行失败",
+                    )
+                )
+                trace.append({
+                    "phase": "conversation_task",
+                    "index": index + 1,
+                    "id": sub_task.id,
+                    "agent": sub_task.recommendedAgentType,
+                    "status": "failed",
+                    "error": str(error) if error else "conversation_task_failed",
+                })
+                continue
+
+            first_error = next(
+                (child.error for child in result.steps if child.error),
+                None,
+            )
+            step_results.append(
+                AgentStepResult(
+                    agent_name=sub_task.recommendedAgentType or "conversation-task",
+                    input=sub_task.description,
+                    output=result.final_output,
+                    status=result.status,
+                    duration_ms=result.total_duration_ms,
+                    children=result.steps,
+                    error=first_error,
+                    run_id=getattr(sub_task, "child_run_id", None),
+                )
+            )
+            trace.append({
+                "phase": "conversation_task",
+                "index": index + 1,
+                "id": sub_task.id,
+                "agent": sub_task.recommendedAgentType,
+                "status": result.status,
+                "sub_task_count": len(result.steps),
+                "duration_ms": result.total_duration_ms,
+            })
+
+        statuses = [step.status for step in step_results]
+        if any(status == "failed" for status in statuses):
+            status = "failed"
+        elif statuses and all(status == "stub" for status in statuses):
+            status = "stub"
+        else:
+            status = "completed"
+
+        parts = [
+            f"## 对话任务 {index + 1}: {step.input}\n\n{step.output}"
+            for index, step in enumerate(step_results)
+            if step.status == "completed" and step.output
+        ]
+        final_output = "\n\n---\n\n".join(parts) or "[所有对话任务执行失败]"
+
+        trace.append({
+            "phase": "conversation_summary",
+            "conversation_task_count": len(step_results),
+            "sub_task_count": sum(len(step.children) for step in step_results),
+            "status": status,
+        })
 
         return OrchestrationResult(
             orchestration_id=orchestration_id,
@@ -2302,7 +2582,7 @@ class AgentOrchestrator:
 
     @staticmethod
     def step_result_to_dict(r: AgentStepResult) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "agent_name": r.agent_name,
             "input": r.input,
             "output": r.output,
@@ -2312,6 +2592,13 @@ class AgentOrchestrator:
             "tool_calls": r.tool_calls,
             "error": r.error,
         }
+        if r.children:
+            data["children"] = [
+                AgentOrchestrator.step_result_to_dict(child) for child in r.children
+            ]
+        if r.run_id:
+            data["run_id"] = r.run_id
+        return data
 
     @staticmethod
     def orchestration_to_dict(r: OrchestrationResult) -> dict[str, Any]:
