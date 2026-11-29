@@ -931,6 +931,19 @@ _META_TOOL_NAMES: frozenset[str] = frozenset(
     }
 )
 
+# 模型常把 Unix 习惯名写进计划步骤；只做只读、无损的别名归一，且必须目标在
+# 当前会话可见面内才替换。bash/sh 等不映射，避免把高危意图洗成安全工具。
+_PLAN_TOOL_ALIASES: dict[str, str] = {
+    "ls": "list_files",
+    "dir": "list_files",
+    "cat": "read_file",
+    "read": "read_file",
+    "type": "read_file",
+    "head": "read_file",
+    "grep": "file_search",
+    "find": "file_search",
+}
+
 
 def _build_run_tool_plan_tool(
     *,
@@ -972,6 +985,9 @@ def _build_run_tool_plan_tool(
                     "error": f"step[{index}] 必须是对象",
                 }
             name = str(raw.get("tool") or "").strip()
+            alias = _PLAN_TOOL_ALIASES.get(name.lower())
+            if alias and alias in scope:
+                name = alias
             raw_args = raw.get("arguments") or {}
             if not isinstance(raw_args, dict):
                 return {
