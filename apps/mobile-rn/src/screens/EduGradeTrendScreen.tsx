@@ -183,6 +183,7 @@ export function EduGradeTrendScreen() {
   return (
     <SharedEduGradeTrendScreen
       t={t}
+      studentId={studentId}
       entries={entries}
       weaknesses={weaknesses}
       selectedSubject={selectedSubject}

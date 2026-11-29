@@ -221,6 +221,7 @@ if (__DEV__) {
 
 function ThemedNavigation() {
   const { resolvedTheme } = useTheme()
+  const { ready } = useAuth()
   // 退后台即结算当前屏停留:visit-tracker 的 page_time 原本只在换屏时结算,
   // 用户直接退后台/杀 app 时最后一屏的停留永远丢(2026-10-27 收口)。
   useEffect(() => {
@@ -230,18 +231,27 @@ function ThemedNavigation() {
     return () => sub.remove()
   }, [])
   return (
-    <NavigationContainer
-      ref={navigationRef}
-      linking={linking}
-      theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-      onReady={() => {
-        reportScreenView(navigationRef.getCurrentRoute()?.name)
-        flushPendingPushNavigation()
-      }}
-      onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-    >
-      <RootNavigator />
-    </NavigationContainer>
+    ready ? (
+      <NavigationContainer
+        ref={navigationRef}
+        linking={linking}
+        theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+        onReady={() => {
+          reportScreenView(navigationRef.getCurrentRoute()?.name)
+          flushPendingPushNavigation()
+        }}
+        onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+      >
+        <RootNavigator />
+      </NavigationContainer>
+    ) : (
+      <View
+        className="flex-1 items-center justify-center"
+        style={{ backgroundColor: tokens.surface.bg }}
+      >
+        <ActivityIndicator color={tokens.brandAccent.deep} />
+      </View>
+    )
   )
 }
 
