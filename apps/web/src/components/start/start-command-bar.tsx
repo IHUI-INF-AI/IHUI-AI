@@ -86,7 +86,13 @@ export function StartCommandBar() {
     setPhase({ kind: 'running', plan, label: loadingLabel(plan) })
     try {
       if (plan.kind === 'draft') {
-        const payload = await apiOrThrow<StartDraftResult>('/api/publish/prepare-draft', {
+        // 出稿要跑模型+合规，常超过 EdgeOne 对 www 源的 15s 上限；
+        // 生产窗口直接走 api 子域（CORS 已放行 www），本地仍走同源反代。
+        const draftUrl =
+          typeof window !== 'undefined' && /(^|\.)aizhs\.top$/.test(window.location.hostname)
+            ? 'https://api.aizhs.top/api/publish/prepare-draft'
+            : '/api/publish/prepare-draft'
+        const payload = await apiOrThrow<StartDraftResult>(draftUrl, {
           method: 'POST',
           body: JSON.stringify({ brief: plan.brief, platforms: plan.platforms }),
           headers: { 'Content-Type': 'application/json' },

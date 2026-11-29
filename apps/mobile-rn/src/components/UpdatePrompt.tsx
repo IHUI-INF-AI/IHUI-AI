@@ -15,11 +15,12 @@
  */
 
 import * as React from 'react'
-import { ActivityIndicator, Animated, AppState, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
+import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 import { useI18n } from '../i18n'
 import { appAlert } from './BottomPops'
 import {
@@ -130,12 +131,42 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 否则 dismissed 一变 true 卡片会瞬间消失,看不到"滑回去"。
   const shouldShow = (state === 'ready' || downloading) && !dismissed
   const [render, setRender] = React.useState(shouldShow)
+  const [cardHeight, setCardHeight] = React.useState(0)
+  // 与 AI 输入框激活态同一套双层紫辉光;更新卡只额外做「收回/发散」呼吸:
+  // 只向内收(1 → 0.985),不向外胀——外胀会在卡片边和光之间露出一道缝,又变成双圈。
+  const glowPulse = React.useRef(new Animated.Value(0.65)).current
+  const glowScale = React.useRef(new Animated.Value(1)).current
   // 初始即置于屏幕外上方:首帧就不会在屏幕内闪一下,再滑入挂住
   const slideAnim = React.useRef(new Animated.Value(-320)).current
   const cardH = React.useRef(0)
   React.useEffect(() => {
     if (shouldShow) setRender(true)
   }, [shouldShow])
+  React.useEffect(() => {
+    if (!render) return
+    const breathe = (opacity: number, scale: number) =>
+      Animated.parallel([
+        Animated.timing(glowPulse, {
+          toValue: opacity,
+          duration: 1800,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(glowScale, {
+          toValue: scale,
+          duration: 1800,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ])
+    const loop = Animated.loop(Animated.sequence([breathe(1, 1), breathe(0.65, 0.985)]))
+    loop.start()
+    return () => {
+      loop.stop()
+      glowPulse.setValue(0.55)
+      glowScale.setValue(1)
+    }
+  }, [render, glowPulse, glowScale])
   React.useEffect(() => {
     if (!render) return
     const off = -(cardH.current || 320)
@@ -227,66 +258,105 @@ export function UpdatePrompt(): React.JSX.Element | null {
    * 配色仍全部取 token:品牌实底只出现在主钮(`brand.cta` ↔ `brand.ctaForeground` 成对)。
    */
   return (
-    <Animated.View
-      style={[
-        styles.card,
-        { top: insets.top + rnSpacing.sm },
-        { transform: [{ translateY: slideAnim }] },
-      ]}
-      onLayout={(e) => {
-        cardH.current = e.nativeEvent.layout.height
-      }}
-      accessibilityRole="alert"
-      accessibilityLabel={t('appUpdate.title')}
-    >
-      <View style={styles.header}>
-        <View style={styles.iconBadge}>
-          <RefreshCw size={16} color={tokens.brandAccent.deep} />
-        </View>
-        <View style={styles.titleWrap}>
-          <Text style={styles.title}>{t('appUpdate.title')}</Text>
-          <Text style={styles.body}>
-            {downloading ? `${t('appUpdate.downloading')} ${progress}%` : t('appUpdate.readyBody')}
-          </Text>
-        </View>
-        <Tappable
-          onPress={dismissOtaPrompt}
-          hitSlop={10}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t('appUpdate.close')}
-        >
-          <X size={16} color={tokens.text.secondary} />
-        </Tappable>
-      </View>
-      {downloading ? (
-        <View style={styles.track}>
-          <View style={[styles.trackBar, { width: `${progress}%` }]} />
-        </View>
-      ) : null}
-      <View style={styles.footer}>
-        {downloading ? null : (
+    <View pointerEvents="box-none" style={styles.layer}>
+      {/* 与 AI 输入框激活态同一套双层紫辉光:没有第二圈描边,只靠 boxShadow;
+          更新卡多一层 scale 1↔1.02 的收回/发散呼吸。 */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.glow,
+          {
+            top: insets.top + rnSpacing.sm,
+            height: cardHeight,
+            opacity: glowPulse,
+            transform: [{ scale: glowScale }],
+          },
+        ]}
+      />
+      <Animated.View
+        style={[
+          styles.card,
+          { top: insets.top + rnSpacing.sm },
+          { transform: [{ translateY: slideAnim }] },
+        ]}
+        onLayout={(e) => {
+          const height = e.nativeEvent.layout.height
+          cardH.current = height
+          setCardHeight((prev) => (prev === height ? prev : height))
+        }}
+        accessibilityRole="alert"
+        accessibilityLabel={t('appUpdate.title')}
+      >
+        <View style={styles.header}>
+          <View style={styles.iconBadge}>
+            <RefreshCw size={16} color={tokens.brandAccent.deep} />
+          </View>
+          <View style={styles.titleWrap}>
+            <Text style={styles.title}>{t('appUpdate.title')}</Text>
+            <Text style={styles.body}>
+              {downloading
+                ? `${t('appUpdate.downloading')} ${progress}%`
+                : t('appUpdate.readyBody')}
+            </Text>
+          </View>
           <Tappable
-            onPress={() => void handleUpdate()}
-            style={styles.actionBtn}
-            pressedStyle={styles.actionBtnPressed}
+            onPress={dismissOtaPrompt}
+            hitSlop={10}
+            style={styles.closeBtn}
             accessibilityRole="button"
-            accessibilityLabel={t('appUpdate.restartNow')}
+            accessibilityLabel={t('appUpdate.close')}
           >
-            <Text style={styles.actionText}>{t('appUpdate.restartNow')}</Text>
+            <X size={16} color={tokens.text.secondary} />
           </Tappable>
-        )}
-      </View>
-    </Animated.View>
+        </View>
+        {downloading ? (
+          <View style={styles.track}>
+            <View style={[styles.trackBar, { width: `${progress}%` }]} />
+          </View>
+        ) : null}
+        <View style={styles.footer}>
+          {downloading ? null : (
+            <Tappable
+              onPress={() => void handleUpdate()}
+              style={styles.actionBtn}
+              pressedStyle={styles.actionBtnPressed}
+              accessibilityRole="button"
+              accessibilityLabel={t('appUpdate.restartNow')}
+            >
+              <Text style={styles.actionText}>{t('appUpdate.restartNow')}</Text>
+            </Tappable>
+          )}
+        </View>
+      </Animated.View>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  layer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  // 与 InputArea 聚焦态完全同一份双层紫辉光;同尺寸垫在卡片后面,
+  // 靠 scale 1↔1.02 做「收回/发散」,不再画第二条边。
+  glow: {
+    position: 'absolute',
+    left: rnSpacing.lg,
+    right: rnSpacing.lg,
+    borderRadius: rnRadius.lg,
+    backgroundColor: tokens.surface.card,
+    boxShadow: AI_INPUT_GLOW_SHADOW,
+    zIndex: 1,
+  },
   card: {
     position: 'absolute',
     top: rnSpacing.sm,
     left: rnSpacing.lg,
     right: rnSpacing.lg,
+    zIndex: 2,
     // 2026-11-13:从 bottom:18% 浮层改为顶部横幅 —— 机主期望"从顶部滑下来挂住"。
     // 顶部绝对定位相对 App.tsx 的 SafeAreaView(edges=['top']),top 已是状态栏下沿,无需再加 safe area。
     // 滑入/滑出动画由组件内的 Animated translateY 驱动(初始在屏幕外上方,滑到 0 挂住)。
@@ -295,11 +365,10 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    // 描边取容器角色档 stroke.strong(16%):卡片与页面同属 surface 族,浅档在真机上几乎看不见边界。
-    // 2026-11-23:原 tokens.border.medium 属旧别名族,容器描边统一走 8 角色描边系统(门 323/卡片静息无描边锁)
-    borderColor: tokens.stroke.strong,
-    // 抬升档:让卡片从页面里"浮"出来(web shadow-lg 的 RN 对位)→ 档位 lg
-    ...ELEVATION_STEPS.lg,
+    // 与 AI 输入框激活态同一个描边档(stroke.field),外层只保留 boxShadow 紫辉光。
+    borderColor: tokens.stroke.field,
+    // 不再叠原生 elevation:那是另一层灰黑投影,会和紫辉光叠成“双影”。
+    // 输入框聚焦态本身也只有边框 + boxShadow,这里保持同一套。
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
   // 图标底:强调档浅底 + 深档图标(两主题都成对可见),给卡片一个视觉锚点

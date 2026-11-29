@@ -682,7 +682,11 @@ async def _build_tool_search_tools(
                     )
                 except Exception:  # noqa: BLE001 - 观测链故障不阻塞工具
                     pass
-        return result
+        return (
+            {**result, "invoked_tool": name}
+            if isinstance(result, dict) and "invoked_tool" not in result
+            else result
+        )
 
     tools: list[Any] = []
     for name in selected:
@@ -945,6 +949,36 @@ _PLAN_TOOL_ALIASES: dict[str, str] = {
 }
 
 
+def _canonical_plan_tool_name(name: str, scope: set[str]) -> str:
+    """把模型常见的只读工具写法收口成真实工具名。
+
+    只处理两类：精确别名（ls→list_files）和「元工具:...:只读工具」拼接名。
+    拼接名只接受只读前缀，避免把 `tool_search:delete_*` 洗成可执行写操作。
+    """
+    if name in scope:
+        return name
+    alias = _PLAN_TOOL_ALIASES.get(name.lower())
+    if alias and alias in scope:
+        return alias
+    if ":" in name:
+        tail = name.rsplit(":", 1)[-1].strip()
+        if tail in scope and tail.startswith(
+            (
+                "list_",
+                "read_",
+                "get_",
+                "search_",
+                "file_search",
+                "session_search",
+                "hr_my_",
+                "edu_my_",
+                "social_insurance_calc",
+            )
+        ):
+            return tail
+    return name
+
+
 def _build_run_tool_plan_tool(
     *,
     scope: set[str],
@@ -984,10 +1018,9 @@ def _build_run_tool_plan_tool(
                     "errorCode": "INVALID_PLAN",
                     "error": f"step[{index}] 必须是对象",
                 }
-            name = str(raw.get("tool") or "").strip()
-            alias = _PLAN_TOOL_ALIASES.get(name.lower())
-            if alias and alias in scope:
-                name = alias
+            name = _canonical_plan_tool_name(
+                str(raw.get("tool") or "").strip(), scope
+            )
             raw_args = raw.get("arguments") or {}
             if not isinstance(raw_args, dict):
                 return {

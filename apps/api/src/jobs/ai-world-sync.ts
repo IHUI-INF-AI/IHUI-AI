@@ -23,6 +23,7 @@
 import cron, { type ScheduledTask } from 'node-cron'
 import RSSParser from 'rss-parser'
 import * as cheerio from 'cheerio'
+import net from 'node:net'
 import { parquetReadObjects } from 'hyparquet'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
@@ -40,7 +41,13 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { logger } from '../utils/logger.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { getSystemAccessToken } from '../utils/system-access-token.js'
-import { AI_APPS, AI_REPOS_GITHUB, AI_TOOLS, type AiWorldCatalogEntry } from './ai-world-catalog.js'
+import {
+  AI_APPS,
+  AI_REPOS_GITHUB,
+  AI_TOOLS,
+  AI_WORLD_CN_SOURCES,
+  type AiWorldCatalogEntry,
+} from './ai-world-catalog.js'
 import { AI_WORLD_EXTRA_CONTENT } from './ai-world-content-extra.js'
 import {
   fetchWithinDeadline,
@@ -301,53 +308,60 @@ export const AI_WORLD_CATEGORIES: Array<{
     sort: 5,
   },
   {
+    slug: 'productivity',
+    name: '办公效率',
+    description: 'AI 文档、表格、演示与办公协作',
+    icon: 'Briefcase',
+    sort: 6,
+  },
+  {
     slug: 'search',
     name: '搜索问答',
     description: 'AI 搜索引擎与知识问答',
     icon: 'Search',
-    sort: 6,
+    sort: 7,
   },
   {
     slug: 'platform',
     name: '开发平台',
     description: 'AI 模型托管、训练与部署平台',
     icon: 'Cloud',
-    sort: 7,
+    sort: 8,
   },
   {
     slug: 'framework',
     name: '框架库',
     description: 'AI 应用开发框架与工具链',
     icon: 'Boxes',
-    sort: 8,
+    sort: 9,
   },
   {
     slug: 'multimodal',
     name: '多模态',
     description: '融合文本、图像、音频的多模态 AI',
     icon: 'Layers',
-    sort: 9,
+    sort: 10,
   },
   {
     slug: 'news',
     name: 'AI 资讯',
     description: 'AI 行业动态、官方博客与新闻',
     icon: 'Newspaper',
-    sort: 10,
+    sort: 11,
   },
   {
     slug: 'paper',
     name: 'AI 论文',
     description: 'arXiv 与 Hugging Face 每日论文',
     icon: 'FileText',
-    sort: 11,
+    sort: 12,
   },
   {
     slug: 'project',
     name: '开源项目',
     description: 'GitHub 趋势 AI 开源项目',
     icon: 'Github',
-    sort: 12,
+    sort: 13,
   },
 ]
 
@@ -358,50 +372,121 @@ const rssParser = new RSSParser({
   headers: { 'User-Agent': 'IHUI-AI/1.0 AI-World-Sync' },
 })
 
+const PROXY_PORTS = [7897, 7900, 7890, 7891, 7892, 7893, 7894, 7895, 7896, 7898, 7899]
+
+/** 只做 TCP 探活:Clash 的 mixed-port 会随重启在 7897/7900 之间变化,不能写死。 */
+function canConnectProxy(port: number, host = '127.0.0.1'): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port })
+    let done = false
+    const finish = (ok: boolean) => {
+      if (done) return
+      done = true
+      socket.destroy()
+      resolve(ok)
+    }
+    socket.setTimeout(300)
+    socket.once('connect', () => finish(true))
+    socket.once('timeout', () => finish(false))
+    socket.once('error', () => finish(false))
+  })
+}
+
+let syncProxyCache: { url: string | null; at: number } = { url: null, at: 0 }
+
+/** 优先用配置端口;配置端口挂了就自动扫描本机 Clash 常见端口,避免同步整批失败。 */
+async function resolveSyncProxyUrl(): Promise<string | null> {
+  const now = Date.now()
+  if (now - syncProxyCache.at < 30_000) return syncProxyCache.url
+  const configured = process.env.SYNC_PROXY_URL?.trim()
+  const candidates: string[] = []
+  if (configured) candidates.push(configured)
+  for (const port of PROXY_PORTS) candidates.push(`http://127.0.0.1:${port}`)
+
+  for (const candidate of candidates) {
+    try {
+      const parsed = new URL(candidate)
+      const port = Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 80))
+      if (await canConnectProxy(port, parsed.hostname)) {
+        if (candidate !== configured) {
+          logger.warn('[ai-world-sync] SYNC_PROXY_URL 不可用,自动切换到可用代理:', {
+            configured,
+            actual: candidate,
+          })
+        }
+        syncProxyCache = { url: candidate, at: now }
+        return candidate
+      }
+    } catch {
+      // 配置不是合法 URL,继续尝试常见端口
+    }
+  }
+  logger.warn('[ai-world-sync] 没有可用代理,本次请求走直连')
+  syncProxyCache = { url: null, at: now }
+  return null
+}
+
 const fetchWithTimeout = async (
   url: string,
   opts: RequestInit = {},
   timeoutMs = 20000,
 ): Promise<Response> => {
   // 2026-09-04:本机网络阻断大量国外数据源(huggingface/lmarena/suno/mistral 等 50+ 站)。
-  // 配置 SYNC_PROXY_URL(如 http://127.0.0.1:7897)后,同步抓取走出站代理;
-  // 不配置则行为不变。localhost/内网地址永不走代理(ai-service 本地调用不受影响)。
-  // G-814420(2026-09-29):deadline 罩到响应体消费结束(旧写法 headers 一到就 clearTimeout,
-  // 源站在响应头之后停滞会永久占住这条逐源串行的同步队列)。代理分支只换 fetch 实现,
-  // 计时/abort/收口共用 utils/fetch-deadline.ts 那一份。
+  // 配置 SYNC_PROXY_URL 后,同步抓取走出站代理;localhost/内网地址永不走代理。
+  // 2026-11-29:Clash 重启后端口会在 7897/7900 之间变化,改成自动探活 + 失败重试。
   const label = `ai-world-sync 抓取 ${url}`
-  const proxyUrl = process.env.SYNC_PROXY_URL
   const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/i.test(url)
-  if (proxyUrl && !isLocal) {
-    const dispatcher = getSyncProxyAgent(proxyUrl)
-    if (dispatcher) {
-      // 2026-09-05 根治:Node 22.22 的全局 fetch 已移除 RequestInit.dispatcher 支持
-      // (实测 UND_ERR_INVALID_ARG),代理分支必须用 undici 自带 fetch 显式传 dispatcher
-      const proxiedInit: RequestInit & { dispatcher?: unknown } = { ...opts, dispatcher }
-      return fetchWithinDeadline(url, proxiedInit, {
-        timeoutMs,
-        label,
-        fetchImpl: undiciFetch as unknown as FetchDeadlineImpl,
-      })
+
+  const run = async (proxyUrl: string | null): Promise<Response> => {
+    if (proxyUrl && !isLocal) {
+      const dispatcher = getSyncProxyAgent(proxyUrl)
+      if (dispatcher) {
+        // Node 22.22 的全局 fetch 已移除 RequestInit.dispatcher 支持,
+        // 代理分支必须用 undici 自带 fetch 显式传 dispatcher。
+        const proxiedInit: RequestInit & { dispatcher?: unknown } = { ...opts, dispatcher }
+        return fetchWithinDeadline(url, proxiedInit, {
+          timeoutMs,
+          label,
+          fetchImpl: undiciFetch as unknown as FetchDeadlineImpl,
+        })
+      }
     }
+    return fetchWithinDeadline(url, opts, { timeoutMs, label })
   }
-  return fetchWithinDeadline(url, opts, { timeoutMs, label })
+
+  if (isLocal) return run(null)
+  const proxyUrl = await resolveSyncProxyUrl()
+  try {
+    return await run(proxyUrl)
+  } catch (err) {
+    const message = err instanceof Error ? `${err.message} ${String(err.cause ?? '')}` : String(err)
+    const connectError = /ECONNREFUSED|UND_ERR_CONNECT_TIMEOUT|ENOTFOUND|socket hang up/i.test(
+      message,
+    )
+    if (!proxyUrl || !connectError) throw err
+    // 代理刚换端口:清缓存,重新探活后只重试一次。
+    syncProxyCache = { url: null, at: 0 }
+    const retryProxy = await resolveSyncProxyUrl()
+    if (retryProxy && retryProxy !== proxyUrl) return run(retryProxy)
+    throw err
+  }
 }
 
-/** SYNC_PROXY_URL 对应的 ProxyAgent 单例(懒加载,进程内复用连接池) */
-let syncProxyAgent: ProxyAgent | null | undefined
+/** ProxyAgent 按 URL 缓存;端口切换后不会复用旧连接池。 */
+const syncProxyAgents = new Map<string, ProxyAgent | null>()
 function getSyncProxyAgent(proxyUrl: string): ProxyAgent | null {
-  if (syncProxyAgent === undefined) {
+  if (!syncProxyAgents.has(proxyUrl)) {
     try {
-      syncProxyAgent = new ProxyAgent(proxyUrl)
+      syncProxyAgents.set(proxyUrl, new ProxyAgent(proxyUrl))
     } catch (err) {
-      logger.warn('[ai-world-sync] SYNC_PROXY_URL 无效,忽略代理:', {
+      logger.warn('[ai-world-sync] 代理地址无效,忽略代理:', {
+        proxyUrl,
         error: err instanceof Error ? err.message : err,
       })
-      syncProxyAgent = null
+      syncProxyAgents.set(proxyUrl, null)
     }
   }
-  return syncProxyAgent
+  return syncProxyAgents.get(proxyUrl) ?? null
 }
 
 /** 清洗 HTML 标签 + 截断 */
@@ -587,9 +672,14 @@ function catalogOrderOf(entry: AiWorldCatalogEntry, kind: ItemKind): number | un
   return index >= 0 ? index + 1 : undefined
 }
 
-/** 目录补充详情:优先用详情文案表,其次用目录单行简介,保证详情页不出现「暂无内容」。 */
+/** 目录补充详情:优先用详情文案表,其次用目录正文,最后用单行简介。 */
 function catalogContentOf(entry: AiWorldCatalogEntry): string | undefined {
-  return AI_WORLD_EXTRA_CONTENT[entry.source] ?? entry.description
+  return AI_WORLD_EXTRA_CONTENT[entry.source] ?? entry.content ?? entry.description
+}
+
+/** 国内/海外标记;只用于筛选,不参与工具 Star 榜排序。 */
+function regionOf(entry: AiWorldCatalogEntry): 'cn' | 'global' {
+  return entry.region ?? (AI_WORLD_CN_SOURCES.has(entry.source) ? 'cn' : 'global')
 }
 
 /** 解析官网 HTML 元数据(title + meta description + og:image),fetchSiteMeta 与浏览器兜底共用 */
@@ -618,6 +708,7 @@ function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemK
       logo: entry.logo,
       pinned: entry.pinned ? 1 : 0,
       catalogOrder: catalogOrderOf(entry, kind),
+      region: regionOf(entry),
       language: entry.language,
       license: entry.license,
       topics: entry.topics,
@@ -689,6 +780,7 @@ function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): Fetche
       pinned: entry.pinned ? 1 : 0,
       catalogFallback: true,
       catalogOrder: catalogOrderOf(entry, kind),
+      region: regionOf(entry),
       language: entry.language,
       license: entry.license,
       topics: entry.topics,
@@ -936,13 +1028,21 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   const existing =
     item.kind === 'app' || item.kind === 'tool'
       ? await db
-          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .select({
+            id: aiWorldItems.id,
+            summary: aiWorldItems.summary,
+            content: aiWorldItems.content,
+          })
           .from(aiWorldItems)
           .where(identity)
           .orderBy(desc(aiWorldItems.fetchedAt))
           .limit(1)
       : await db
-          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .select({
+            id: aiWorldItems.id,
+            summary: aiWorldItems.summary,
+            content: aiWorldItems.content,
+          })
           .from(aiWorldItems)
           .where(identity)
           .limit(1)
@@ -954,7 +1054,13 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   // 资讯/论文/项目仍复用已有摘要，仅新条目调用 LLM。
   const [summary, categoryId] = await Promise.all([
     item.kind === 'app' || item.kind === 'tool'
-      ? Promise.resolve(item.summary ?? existing[0]?.summary ?? null)
+      ? Promise.resolve(
+          item.summary && !item.summary.endsWith('官方产品')
+            ? item.summary
+            : existing[0]?.summary && !existing[0].summary.endsWith('官方产品')
+              ? existing[0].summary
+              : (item.summary ?? existing[0]?.summary ?? null),
+        )
       : existing.length > 0 && existing[0]!.summary
         ? Promise.resolve(existing[0]!.summary)
         : rewriteSummaryWithLLM(item),
@@ -966,7 +1072,13 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
     slug: null,
     title: item.title.slice(0, 500),
     summary: summary?.slice(0, 1000),
-    content: item.content,
+    content:
+      (item.kind === 'app' || item.kind === 'tool') &&
+      (!item.content || item.content.trim().length < 80) &&
+      existing[0]?.content &&
+      existing[0].content.trim().length > 80
+        ? existing[0].content
+        : item.content,
     url: item.url,
     coverImage: item.coverImage,
     source: item.source,
@@ -992,6 +1104,7 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
         publishedAt: payload.publishedAt,
         fetchedAt: payload.fetchedAt,
         metadata: payload.metadata,
+        status: payload.status,
         updatedAt: new Date(),
       })
       .where(eq(aiWorldItems.id, existingId))
