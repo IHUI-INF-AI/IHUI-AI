@@ -303,7 +303,7 @@ describe('MasterMyTasksPanel', () => {
     expect(
       calls.some(
         (call) =>
-          call.url.includes('/api/master/sessions/master-session-1') &&
+          call.url.includes('/api/v1/ai/agents/sessions/master-session-1') &&
           call.init?.method === 'DELETE',
       ),
     ).toBe(true)

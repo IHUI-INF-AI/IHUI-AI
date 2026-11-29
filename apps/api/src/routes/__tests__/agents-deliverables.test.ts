@@ -21,9 +21,10 @@ vi.hoisted(() => {
   process.env.JWT_SECRET ??= 'test-jwt-secret-for-vitest-at-least-32-chars'
 })
 
-const { mockCheckAuth, mockAiServiceFetch } = vi.hoisted(() => ({
+const { mockCheckAuth, mockAiServiceFetch, mockAiServiceUserFetch } = vi.hoisted(() => ({
   mockCheckAuth: vi.fn(async () => true),
   mockAiServiceFetch: vi.fn(),
+  mockAiServiceUserFetch: vi.fn(),
 }))
 
 // 鉴权插件 mock:checkAuth 默认放行(插件级 preHandler 对 /api/v1/ai/... 自动生效)
@@ -147,7 +148,10 @@ vi.mock('../../db/oauth-queries.js', () => ({
 vi.mock('@ihui/shared', () => ({ toUserFriendlyMessage: vi.fn((e: unknown) => String(e)) }))
 
 // D27 核心:ai-service 网关 fetch mock(控制三态)
-vi.mock('../../utils/ai-service-fetch.js', () => ({ aiServiceSystemFetch: mockAiServiceFetch }))
+vi.mock('../../utils/ai-service-fetch.js', () => ({
+  aiServiceSystemFetch: mockAiServiceFetch,
+  aiServiceFetch: mockAiServiceUserFetch,
+}))
 
 import { agentsRoutes } from '../agents.js'
 
@@ -238,6 +242,35 @@ describe('D27 代理端点 GET /api/v1/ai/agents/sessions/:sessionId/deliverable
     expect(res.statusCode).toBe(503)
     expect(res.json().code).toBe(503)
     expect(res.json().message).toContain('connect ECONNREFUSED')
+  })
+
+  it('清空总管会话：透传用户身份到 ai-service，返回统一包装', async () => {
+    mockAiServiceUserFetch.mockResolvedValueOnce(
+      fakeUpstream({ session_id: 'master-sess-1', cleared: true }),
+    )
+    const res = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/ai/agents/sessions/master-sess-1',
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toEqual({ sessionId: 'master-sess-1', cleared: true })
+    expect(mockCheckAuth).toHaveBeenCalled()
+    expect(mockAiServiceUserFetch).toHaveBeenCalledWith(
+      expect.anything(),
+      '/api/agents/sessions/master-sess-1',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
+  })
+
+  it('清空总管会话：ai-service 拒绝属主 → 403，不伪装成成功', async () => {
+    mockAiServiceUserFetch.mockResolvedValueOnce(fakeUpstream('该会话不属于当前用户', false, 403))
+    const res = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/ai/agents/sessions/master-sess-2',
+    })
+    expect(res.statusCode).toBe(403)
+    expect(res.json().code).toBe(403)
+    expect(res.json().message).toContain('该会话不属于当前用户')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

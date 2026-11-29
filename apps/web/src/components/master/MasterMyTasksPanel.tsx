@@ -391,10 +391,10 @@ function writeStoredSet(key: string, value: Set<string>) {
 
 /** 总管对话记忆存在 ai-service 的会话存储里；清空它才是真的清掉对话上下文。 */
 async function clearMasterSession(sessionId: string): Promise<void> {
-  const response = await fetch(`/api/master/sessions/${encodeURIComponent(sessionId)}`, {
+  const response = await fetch(`/api/v1/ai/agents/sessions/${encodeURIComponent(sessionId)}`, {
     method: 'DELETE',
     credentials: 'include',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     signal: AbortSignal.timeout(8000),
   })
   if (!response.ok) {
