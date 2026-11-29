@@ -7360,7 +7360,8 @@
     "avgScoreStat": "平均分 {score}",
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考试",
-    "subtitle": "学生 {studentId} 的成绩趋势与薄弱环节"
+    "subtitle": "学生 {studentId} 的成绩趋势与薄弱环节",
+    "subtitleAnon": "学生成绩趋势与薄弱环节"
   },
   "eduTeacherStudyPlan": {
     "title": "学习计划",
