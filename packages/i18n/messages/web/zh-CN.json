@@ -9326,6 +9326,30 @@
         "DELEGATE_REQUIRED": {
           "title": "需要浏览器端执行",
           "action": "请在网页端聊天中使用该工具，本地直调会被拒绝"
+        },
+        "MEMORY_DREAM_FAILED": {
+          "title": "记忆梦境整理失败",
+          "action": "请稍后重试"
+        },
+        "MEMORY_FORGET_FAILED": {
+          "title": "记忆遗忘清理失败",
+          "action": "请稍后重试"
+        },
+        "MEMORY_PROCEDURAL_SAVE_FAILED": {
+          "title": "工具用法记忆保存失败",
+          "action": "请稍后重试"
+        },
+        "MEMORY_RECALL_FAILED": {
+          "title": "记忆检索失败",
+          "action": "请稍后重试"
+        },
+        "MEMORY_SAVE_FAILED": {
+          "title": "记忆保存失败",
+          "action": "请稍后重试"
+        },
+        "MEMORY_TOPICS_FAILED": {
+          "title": "记忆主题生成失败",
+          "action": "请稍后重试"
         }
       },
       "worktree": {
@@ -30169,10 +30193,6 @@
   "tradeHub": {
     "title": "交易",
     "subtitle": "收益、订单、支付与会员积分"
-  },
-  "personalHub": {
-    "title": "个人中心",
-    "subtitle": "账户、收藏、学习与订阅"
   },
   "developerHub": {
     "title": "开发者",

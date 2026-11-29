@@ -9356,6 +9356,30 @@
         "DELEGATE_REQUIRED": {
           "title": "브라우저 세션 필요",
           "action": "웹 채팅에서 이 도구를 사용하세요. 로컬 직접 호출은 거부됩니다"
+        },
+        "MEMORY_DREAM_FAILED": {
+          "title": "기억 통합에 실패했습니다",
+          "action": "잠시 후 다시 시도하세요"
+        },
+        "MEMORY_FORGET_FAILED": {
+          "title": "기억 정리에 실패했습니다",
+          "action": "잠시 후 다시 시도하세요"
+        },
+        "MEMORY_PROCEDURAL_SAVE_FAILED": {
+          "title": "도구 사용 기억 저장에 실패했습니다",
+          "action": "잠시 후 다시 시도하세요"
+        },
+        "MEMORY_RECALL_FAILED": {
+          "title": "기억 검색에 실패했습니다",
+          "action": "잠시 후 다시 시도하세요"
+        },
+        "MEMORY_SAVE_FAILED": {
+          "title": "기억 저장에 실패했습니다",
+          "action": "잠시 후 다시 시도하세요"
+        },
+        "MEMORY_TOPICS_FAILED": {
+          "title": "기억 주제 생성에 실패했습니다",
+          "action": "잠시 후 다시 시도하세요"
         }
       },
       "worktree": {
@@ -29828,10 +29852,6 @@
   "tradeHub": {
     "title": "거래",
     "subtitle": "수익·주문·결제·멤버십 포인트"
-  },
-  "personalHub": {
-    "title": "내 계정",
-    "subtitle": "계정·즐겨찾기·학습·구독"
   },
   "developerHub": {
     "title": "개발자",
