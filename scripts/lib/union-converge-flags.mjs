@@ -49,6 +49,7 @@ export const UNION_VALUE_FLAGS = Object.freeze([
   '--supersede',
   '--fold-keep',
   '--declare-side-loss',
+  '--declare-ours-loss',
   '--accept-state-growth',
 ])
 
@@ -70,6 +71,7 @@ export const DECLARATION_FLAGS = Object.freeze([
   '--supersede',
   '--fold-keep',
   '--declare-side-loss',
+  '--declare-ours-loss',
 ])
 
 /** 本器认识的全部旗 = 动作档 ∪ 带值档（两份不得各自演进，否则正当用法被自己拦死）。 */

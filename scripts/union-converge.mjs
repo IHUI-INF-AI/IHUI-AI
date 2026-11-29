@@ -1033,6 +1033,7 @@ export function buildUnion(
   accepted = null,
   foldKeep = null,
   declaredLoss = null,
+  declaredOursLoss = null,
   takeTheirsDocs = null,
   lenient = false,
 ) {
@@ -1269,6 +1270,9 @@ export function buildUnion(
     // 人工逐行声明的少带(--declare-side-loss):销账的每一行都要报名,声明了却没命中的必须点名进 bad。
     const lossCredits = []
     const lossStale = []
+    // 对称通道(--declare-ours-loss):行内并集(本侧字号 token + 对侧形状 token)会让本侧原行字面不再出现,
+    // 被 lostAddedLines 判成"丢本侧独有行"。人已判过(信息由结果行承载)的逐行声明在此,同样逐条留凭据。
+    const oursLossCredits = []
     // 影子 .js 的两格(见下面循环里那条"刻意例外"):随合并传播掉的删除 / 被拦住没恢复的回归。
     const shadowDeletes = []
     const shadowRestores = []
@@ -1445,12 +1449,24 @@ export function buildUnion(
           run(['update-index', '--add', '--cacheinfo', `${mode},${oid},${p}`])
         mergedClean.push(p)
         humanResolved.push(p)
+        const lostOurs = lostAddedLines(baseText, oursText, theirsText, finalText)
         recordSideLosses(
-          lostAddedLines(baseText, oursText, theirsText, finalText),
+          lostOurs,
           `${p} 人工归并结果丢本侧独有行`,
           violations,
           caps,
+          declaredOursLoss?.get?.(p) ?? null,
+          oursLossCredits,
         )
+        const declOurs = declaredOursLoss?.get?.(p)
+        if (declOurs?.size) {
+          const flaggedOurs = new Set(lostOurs)
+          for (const [line, d] of declOurs)
+            if (!flaggedOurs.has(line))
+              violations.push(
+                `${p} --declare-ours-loss 声明未命中(该行本轮未被判改写作废 ⇒ 陈旧或串档,不记通过):${String(line).slice(0, 60)}`,
+              )
+        }
         const lostTheirs = lostAddedLines(baseText, theirsText, oursText, finalText)
         recordSideLosses(
           lostTheirs,
@@ -2186,6 +2202,7 @@ export function plan(
   supersede = null,
   foldKeep = null,
   declaredLoss = null,
+  declaredOursLoss = null,
   takeTheirsDocs = null,
   lenient = false,
 ) {
@@ -2233,6 +2250,7 @@ export function plan(
     accepted,
     foldKeep,
     declaredLoss,
+    declaredOursLoss,
     takeTheirsDocs,
     lenient,
   )
@@ -4429,6 +4447,49 @@ async function main() {
     }
     declaredLoss.set(doc, m)
   }
+  // --declare-ours-loss <path>=<声明档>(可重复):与 --declare-side-loss 对称的另一半。
+  //   行内并集(本侧字号 token + 对侧形状 token 合成为同一行)会让**本侧原行**字面不再出现,
+  //   被 lostAddedLines 判成"丢本侧独有行";此处是人已判过(信息由结果行承载)的逐行具名出口。
+  //   纪律完全同侧:line 逐字、why ≥10 字、未命中进 bad(陈旧/串档不记通过)。
+  const declaredOursLoss = new Map()
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] !== '--declare-ours-loss' || !argv[i + 1]) continue
+    const spec = argv[++i]
+    const eq = spec.indexOf('=')
+    if (eq <= 0) {
+      console.log(`❌ --declare-ours-loss 需要 <path>=<声明档 JSON>,得到的是:${spec}`)
+      process.exit(2)
+    }
+    const doc = spec.slice(0, eq)
+    const file = spec.slice(eq + 1)
+    let parsed
+    try {
+      const j = JSON.parse(readFileSync(file, 'utf8'))
+      parsed = Array.isArray(j) ? j : j?.items
+    } catch (e) {
+      console.log(`❌ --declare-ours-loss 读不到或解不开声明档 ${doc}=${file}:${e?.message ?? e}`)
+      process.exit(2)
+    }
+    if (!Array.isArray(parsed)) {
+      console.log(`❌ --declare-ours-loss 声明档既不是数组也没有 items 字段(${doc}=${file})⇒ 无从判定,拒绝执行`)
+      process.exit(2)
+    }
+    const m = declaredOursLoss.get(doc) || new Map()
+    for (const [k, d] of parsed.entries()) {
+      const problem = sideLossEntryProblem(d)
+      if (problem) {
+        console.log(`❌ --declare-ours-loss ${doc} 第 ${k + 1} 项${problem} ⇒ 拒绝执行`)
+        process.exit(2)
+      }
+      const line = d.line
+      if (m.has(line)) {
+        console.log(`❌ --declare-ours-loss ${doc} 第 ${k + 1} 项与前一条同 line(一行两条裁定 ⇒ 歧义,拒绝执行)`)
+        process.exit(2)
+      }
+      m.set(line, { why: d.why.trim() })
+    }
+    declaredOursLoss.set(doc, m)
+  }
   // --accept-state-growth <维>=<理由>(可重复):并集天然放大的三条量纲(F1 / F4 / F3-rotatedAuto)
   //   的**声明式出口**。它不是"关掉判据" —— 每条都必须带理由,两个读数与理由一起打印,并写进
   //   合并提交信息;维名不认识直接退 2;F5/F6/F9/F9b 与路径零丢失不接受放行(见 planStateRegressions 头注)。
@@ -4505,6 +4566,7 @@ async function main() {
     supersede.size ? supersede : null,
     foldKeep.size ? foldKeep : null,
     declaredLoss.size ? declaredLoss : null,
+    declaredOursLoss.size ? declaredOursLoss : null,
     takeTheirsDocs.size ? takeTheirsDocs : null,
     legacyLenient,
   )

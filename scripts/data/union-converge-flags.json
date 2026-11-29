@@ -125,6 +125,13 @@
       "why": "逐行声明「对侧某行被有意取代」(<path>=<声明档 JSON>),只作用于人已判过的 --resolve/--union-capped 路径;未命中进 bad 点名。"
     },
     {
+      "flag": "--declare-ours-loss",
+      "kind": "value",
+      "where": ["scripts/union-converge.mjs main(): if (argv[i] !== '--declare-ours-loss' || !argv[i + 1]) continue"],
+      "forwardedBy": ["scripts/git-sync-converge.mjs"],
+      "why": "--declare-side-loss 的对称另一半:行内并集(本侧字号 token + 对侧形状 token 合成为一行)会让本侧原行字面不再出现,逐行声明该行已被结果行承载,未命中进 bad。"
+    },
+    {
       "flag": "--accept-state-growth",
       "kind": "value",
       "where": [
