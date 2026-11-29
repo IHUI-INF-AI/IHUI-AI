@@ -1104,6 +1104,7 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
         publishedAt: payload.publishedAt,
         fetchedAt: payload.fetchedAt,
         metadata: payload.metadata,
+        status: payload.status,
         updatedAt: new Date(),
       })
       .where(eq(aiWorldItems.id, existingId))

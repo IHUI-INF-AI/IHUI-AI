@@ -15,12 +15,12 @@
  */
 
 import * as React from 'react'
-import { ActivityIndicator, Animated, AppState, StyleSheet, Text, View } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
+import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 import { useI18n } from '../i18n'
 import { appAlert } from './BottomPops'
 import {
@@ -131,10 +131,11 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 否则 dismissed 一变 true 卡片会瞬间消失,看不到"滑回去"。
   const shouldShow = (state === 'ready' || downloading) && !dismissed
   const [render, setRender] = React.useState(shouldShow)
-  const [cardSize, setCardSize] = React.useState({ width: 0, height: 0 })
-  // 紫光呼吸:更新卡出现时在卡片外圈做一层缓慢明暗的紫色光环。
-  // 只在 render 期间启动,卸载即停,不让隐藏卡片继续跑动画耗电。
-  const glowPulse = React.useRef(new Animated.Value(0.55)).current
+  const [cardHeight, setCardHeight] = React.useState(0)
+  // 与 AI 输入框激活态同一套双层紫辉光;更新卡只额外做「收回/发散」呼吸:
+  // 只向内收(1 → 0.985),不向外胀——外胀会在卡片边和光之间露出一道缝,又变成双圈。
+  const glowPulse = React.useRef(new Animated.Value(0.65)).current
+  const glowScale = React.useRef(new Animated.Value(1)).current
   // 初始即置于屏幕外上方:首帧就不会在屏幕内闪一下,再滑入挂住
   const slideAnim = React.useRef(new Animated.Value(-320)).current
   const cardH = React.useRef(0)
@@ -143,18 +144,29 @@ export function UpdatePrompt(): React.JSX.Element | null {
   }, [shouldShow])
   React.useEffect(() => {
     if (!render) return
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowPulse, { toValue: 1, duration: 1600, useNativeDriver: true }),
-        Animated.timing(glowPulse, { toValue: 0.55, duration: 1600, useNativeDriver: true }),
-      ]),
-    )
+    const breathe = (opacity: number, scale: number) =>
+      Animated.parallel([
+        Animated.timing(glowPulse, {
+          toValue: opacity,
+          duration: 1800,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(glowScale, {
+          toValue: scale,
+          duration: 1800,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ])
+    const loop = Animated.loop(Animated.sequence([breathe(1, 1), breathe(0.65, 0.985)]))
     loop.start()
     return () => {
       loop.stop()
       glowPulse.setValue(0.55)
+      glowScale.setValue(1)
     }
-  }, [render, glowPulse])
+  }, [render, glowPulse, glowScale])
   React.useEffect(() => {
     if (!render) return
     const off = -(cardH.current || 320)
@@ -247,40 +259,20 @@ export function UpdatePrompt(): React.JSX.Element | null {
    */
   return (
     <View pointerEvents="box-none" style={styles.layer}>
-      {/* 紫色光环:外层宽描边做出柔光扩散,内层 SVG 渐变描边勾出清晰的紫边。 */}
+      {/* 与 AI 输入框激活态同一套双层紫辉光:没有第二圈描边,只靠 boxShadow;
+          更新卡多一层 scale 1↔1.02 的收回/发散呼吸。 */}
       <Animated.View
         pointerEvents="none"
         style={[
           styles.glow,
           {
             top: insets.top + rnSpacing.sm,
-            height: cardSize.height > 0 ? cardSize.height + 8 : 0,
+            height: cardHeight,
             opacity: glowPulse,
+            transform: [{ scale: glowScale }],
           },
         ]}
-      >
-        {cardSize.width > 0 && cardSize.height > 0 ? (
-          <Svg width={cardSize.width + 8} height={cardSize.height + 8}>
-            <Defs>
-              <LinearGradient id="otaGlowRing" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#C4B5FD" stopOpacity={0.95} />
-                <Stop offset="0.45" stopColor="#8B5CF6" stopOpacity={1} />
-                <Stop offset="1" stopColor="#6366F1" stopOpacity={0.95} />
-              </LinearGradient>
-            </Defs>
-            <Rect
-              x={2}
-              y={2}
-              width={cardSize.width + 4}
-              height={cardSize.height + 4}
-              rx={rnRadius.lg + 4}
-              stroke="url(#otaGlowRing)"
-              strokeWidth={2}
-              fill="none"
-            />
-          </Svg>
-        ) : null}
-      </Animated.View>
+      />
       <Animated.View
         style={[
           styles.card,
@@ -288,11 +280,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
           { transform: [{ translateY: slideAnim }] },
         ]}
         onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout
+          const height = e.nativeEvent.layout.height
           cardH.current = height
-          setCardSize((prev) =>
-            prev.width === width && prev.height === height ? prev : { width, height },
-          )
+          setCardHeight((prev) => (prev === height ? prev : height))
         }}
         accessibilityRole="alert"
         accessibilityLabel={t('appUpdate.title')}
@@ -350,22 +340,15 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
-  // 紫色柔光层:宽描边 + 半透明紫底,罩在卡片外沿;卡片本体会把中间盖住,只留一圈光。
+  // 与 InputArea 聚焦态完全同一份双层紫辉光;同尺寸垫在卡片后面,
+  // 靠 scale 1↔1.02 做「收回/发散」,不再画第二条边。
   glow: {
     position: 'absolute',
     left: rnSpacing.lg,
     right: rnSpacing.lg,
-    marginHorizontal: -4,
-    marginTop: -4,
-    borderRadius: rnRadius.lg + 6,
-    borderWidth: 6,
-    borderColor: 'rgba(139,92,246,0.18)',
-    backgroundColor: 'rgba(139,92,246,0.06)',
-    shadowColor: '#8B5CF6',
-    shadowOpacity: 0.8,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 8,
+    borderRadius: rnRadius.lg,
+    backgroundColor: tokens.surface.card,
+    boxShadow: AI_INPUT_GLOW_SHADOW,
     zIndex: 1,
   },
   card: {
@@ -382,11 +365,10 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    // 描边取容器角色档 stroke.strong(16%):卡片与页面同属 surface 族,浅档在真机上几乎看不见边界。
-    // 2026-11-23:原 tokens.border.medium 属旧别名族,容器描边统一走 8 角色描边系统(门 323/卡片静息无描边锁)
-    borderColor: tokens.stroke.strong,
-    // 抬升档:让卡片从页面里"浮"出来(web shadow-lg 的 RN 对位)→ 档位 lg
-    ...ELEVATION_STEPS.lg,
+    // 与 AI 输入框激活态同一个描边档(stroke.field),外层只保留 boxShadow 紫辉光。
+    borderColor: tokens.stroke.field,
+    // 不再叠原生 elevation:那是另一层灰黑投影,会和紫辉光叠成“双影”。
+    // 输入框聚焦态本身也只有边框 + boxShadow,这里保持同一套。
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
   // 图标底:强调档浅底 + 深档图标(两主题都成对可见),给卡片一个视觉锚点
