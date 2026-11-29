@@ -2321,7 +2321,7 @@ async function fetchGithubRepoMetrics(
       } else {
         logger.warn(`[ai-world-sync] github repo ${owner}/${repo} HTTP ${res.status}, skip`)
       }
-      return null
+      return fetchUnghRepoMetrics(owner, repo)
     }
     const data = (await res.json()) as {
       stargazers_count?: number
@@ -2354,6 +2354,52 @@ async function fetchGithubRepoMetrics(
     logger.warn(`[ai-world-sync] github repo ${owner}/${repo} error:`, {
       error: err instanceof Error ? err.message : err,
     })
+    return fetchUnghRepoMetrics(owner, repo)
+  }
+}
+
+/** GitHub API 限额耗尽时的公开镜像回退，只取 stars/forks/watchers，不依赖 token */
+async function fetchUnghRepoMetrics(
+  owner: string,
+  repo: string,
+): Promise<{
+  stars: number
+  forks: number
+  watchers: number
+  subscribers: number
+  openIssues: number
+  language: string | null
+  license: string | null
+  topics: string[]
+  homepage: string | null
+  description: string | null
+} | null> {
+  try {
+    const res = await fetchWithTimeout(`https://ungh.cc/repos/${owner}/${repo}`, {}, 15000)
+    if (!res.ok) return null
+    const data = (await res.json()) as {
+      repo?: {
+        stars?: number
+        forks?: number
+        watchers?: number
+        description?: string | null
+      }
+    }
+    const r = data.repo
+    if (!r) return null
+    return {
+      stars: r.stars ?? 0,
+      forks: r.forks ?? 0,
+      watchers: r.watchers ?? 0,
+      subscribers: 0,
+      openIssues: 0,
+      language: null,
+      license: null,
+      topics: [],
+      homepage: null,
+      description: r.description || null,
+    }
+  } catch {
     return null
   }
 }
