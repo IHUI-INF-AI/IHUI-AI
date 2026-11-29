@@ -56,8 +56,19 @@ def _content_dict(content: Any) -> dict[str, Any] | None:
 def _effective_tools(step: dict[str, Any]) -> list[tuple[str, bool]]:
     name = str(step.get("tool_name") or "")
     content = _content_dict(step.get("content"))
+    args = step.get("tool_args")
+    args = args if isinstance(args, dict) else {}
     if name == "invoke_tool" and content:
-        return [(str(content.get("tool") or "invoke_tool"), bool(content.get("ok")))]
+        # invoke_tool 的成功载荷是内层 handler 的业务结果，通常不带 tool 字段；
+        # 内层工具名在调用参数 tool_args.tool 上，不能只看 content 就把它记成 invoke_tool。
+        inner = str(
+            content.get("invoked_tool")
+            or content.get("tool")
+            or args.get("tool")
+            or args.get("tool_name")
+            or "invoke_tool"
+        )
+        return [(inner, bool(content.get("ok")))]
     if name == "run_tool_plan" and content:
         results = content.get("results")
         if isinstance(results, list):
@@ -142,6 +153,7 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
         {
             "iteration": step.get("iteration"),
             "tool_name": step.get("tool_name"),
+            "tool_args": step.get("tool_args"),
             "status": step.get("status"),
             "content_preview": str(step.get("content"))[:180],
         }
