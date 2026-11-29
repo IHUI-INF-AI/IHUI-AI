@@ -35,6 +35,7 @@ _BLOCK_RE = re.compile(
 
 def _policy_mode(permission_mode: str | None) -> str:
     """把权限模式映射为 DSH 的三档文件策略名。"""
+    mode: str | None
     try:
         from app.core.permission_mode import normalize_permission_mode
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from app.core.logging import get_logger
 
@@ -86,7 +86,10 @@ class XiaohongshuAdapter(BasePlatformAdapter):
                     "expires": float(c["expires"]) if c.get("expires") not in (None, "") else -1,
                     "httpOnly": bool(c.get("httpOnly", False)),
                     "secure": bool(c.get("secure", False)),
-                    "sameSite": str(c.get("sameSite") or "Lax"),
+                    "sameSite": cast(
+                        Literal["Lax", "None", "Strict"],
+                        str(c.get("sameSite") or "Lax"),
+                    ),
                 })
             if any(c["name"] == "web_session" for c in out):
                 return out

@@ -395,7 +395,7 @@ async def test_ensure_accounts_table_timeout_becomes_503(monkeypatch: pytest.Mon
     import app.routers.publish as pub
 
     async def _timeout_ddl(conn) -> None:  # type: ignore[no-untyped-def]
-        raise asyncio.TimeoutError("statement timeout")
+        raise TimeoutError("statement timeout")
 
     monkeypatch.setattr(pub, "_ensure_accounts_table_ddl", _timeout_ddl)
     monkeypatch.setattr(pub, "_ACCOUNTS_TABLE_READY", False)

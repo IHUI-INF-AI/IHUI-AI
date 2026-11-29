@@ -16,6 +16,7 @@ import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
 import { rpx } from '@/utils/rpx'
+import { rnRadius } from '@ihui/design-tokens'
 import { taroType } from '@ihui/design-tokens'
 import { resolveWebAssetUrl } from '@/utils/web-asset-url'
 import LineIcon from '@/components/LineIcon'
@@ -123,7 +124,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
                   alignItems: 'center',
                   gap: rpx(16),
                   padding: rpx(16),
-                  borderRadius: rpx(12),
+                  borderRadius: rnRadius.md,
                   border: '2rpx solid var(--color-border)',
                   background: 'var(--color-card)',
                   boxSizing: 'border-box',

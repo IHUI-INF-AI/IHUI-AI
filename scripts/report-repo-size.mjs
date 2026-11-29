@@ -45,7 +45,7 @@ const GITEE_URL = process.env.REPO_SIZE_GITEE_URL || 'https://gitee.com/JLSLSSZW
 function git(args, cwd) {
   // 显式 store 助手,避免 Windows Git 的 credential-manager 路径损坏时无法读取
   // 已有的 .git-credentials;公开仓库不触发认证,不受影响。
-  const r = spawnSync('git', ['-c', 'credential.helper=store', ...args], {
+  const r = spawnSync('git', ['-c', 'credential.helper=store', ...args], { windowsHide: true,
     cwd,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,

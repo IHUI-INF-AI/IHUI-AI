@@ -84,6 +84,8 @@ export function equivalentEntry(text, declaredSpecs) {
 //   - NavBar | NavChrome | className 命中 header/nav/tabbar 词元(整棵子树);
 //   - 根容器(return 树最外层且 className/style 命中高度/背景基准,只豁免节点自身)。
 const HOST_NAV_TAGS = new Set(['NavBar', 'NavChrome'])
+/** 宿主骨架包装:鉴权门/RN 壳根容器/通知 Provider/加载屏。它们不是业务 UI,不占业务 JSX 配额。 */
+const HOST_SHELL_TAGS = new Set(['RnShellPage', 'AuthReadyGate', 'NotificationProvider', 'PageLoading'])
 const HOST_NAV_CLASS_RE = /(^|[^a-z0-9])(header|nav|tabbar)([^a-z0-9]|$)/i
 const ROOT_BASIS_RE = /(?:min-h-screen|h-screen|min-h-full|h-full|height|bg-background|bg-default)/i
 const FINGERPRINT_CACHE = new Map()
@@ -246,7 +248,7 @@ export function analyzePageForm(text, declaredSpecs = []) {
       const rootBasis =
         isRoot &&
         (ROOT_BASIS_RE.test(attrText(node, 'className')) || /height/.test(attrText(node, 'style')))
-      if (tag !== 'ThemeRoot' && !rootBasis) {
+      if (!HOST_SHELL_TAGS.has(tag) && tag !== 'ThemeRoot' && !rootBasis) {
         info.count++
         info.segments.push(node)
       }
@@ -486,6 +488,21 @@ export function classifyPage(page) {
     ...evidence,
     note,
   })
+  // 兼容旧路由页:正文只做 Taro 跳转、不承载任何业务 UI ⇒ 不是复制页。
+  if (info.count <= 1 && /Taro\.(?:redirectTo|navigateTo|switchTab)\s*\(/.test(codeOnly(text))) {
+    return {
+      route: page.route,
+      file: page.file,
+      loc: page.loc ?? text.split('\n').length,
+      mapStatus,
+      impl: 'shell',
+      reasonClass: null,
+      shellEntry: shellEntry || 'redirect',
+      declaredSpecs: declared,
+      ...evidence,
+      note: '兼容旧路由页,仅跳转不承载业务 UI',
+    }
+  }
   // 未接共享屏入口(import 与"实际渲染声明屏"双证皆无)⇒ 旧口径的复制页判定。
   if (!shellEntry && !info.invoked) {
     if (!byDeclaration && (page?.ambiguousNames || []).length > 0) {

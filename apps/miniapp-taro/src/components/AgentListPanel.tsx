@@ -20,6 +20,8 @@ export type AgentInfo = Pick<Agent, 'name'> & {
   /** @deprecated 使用 description 替代,兼容 agent.tsx 旧字段名 */
   desc?: string
   avatar?: string
+  /** 封面图(社区页卡片优先展示,缺省回落 avatar) */
+  cover?: string
   category?: string
   useCount?: number
   /** @deprecated 使用 useCount 替代,兼容 agent.tsx 旧字段名 */

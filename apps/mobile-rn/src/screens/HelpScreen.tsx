@@ -111,6 +111,7 @@ export function HelpScreen() {
       error={error}
       expandedId={expandedId}
       onRefresh={onRefresh}
+      onRetry={() => onRefresh()}
       onToggle={onToggle}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}

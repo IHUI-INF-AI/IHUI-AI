@@ -26,7 +26,6 @@ import * as acp from '@agentclientprotocol/sdk';
 import { setBaseUrl, getModelContextCapacity, type ToolDeltaEvent } from '@ihui/api-client';
 import { measureMessageListTokens, SUMMARY_MARKER, TokenMeter } from '@ihui/context-compaction';
 // L14:ACP 方法名取 sdk 契约,不在 CLI 本地写第二份字面量
-import { ACP_METHODS } from '@ihui/agent-sdk';
 import { registerCliTokenProvider } from '../lib/auth-refresh.js';
 import {
   createToolDeltaPreviewStore,
@@ -1499,6 +1498,7 @@ export class IhuiAcpAgent {
         // 未显式切过模式时:planFirst 会话按 plan 起步,其余如实标 unknown,
         // 不把"没设置"猜成 build —— 猜错会让 UI 显示与实际执行不一致。
         mode: state.modeId ?? (this.opts.planFirst ? 'plan' : 'unknown'),
+        // subagent-permission-exempt: buildAgentSnapshot 运行时展示字段,非子代理派生面;本文件不构造子代理上下文
         permissionMode: this.opts.allowDangerous ? 'allow-dangerous' : 'default',
         planFirst: this.opts.planFirst === true,
         autoApprovePlan: this.opts.autoApprovePlan === true,
@@ -2151,9 +2151,9 @@ export function buildAcpAgentApp(opts: AcpServerOptions): acp.AgentApp {
     .agent({ name: 'ihui-cli' })
     .onRequest('initialize', (ctx) => agent.initialize(ctx.params))
     .onRequest('authenticate', (ctx) => agent.authenticate(ctx.params))
-    .onRequest(ACP_METHODS.sessionNew, (ctx) => agent.newSession(ctx.params))
-    .onRequest(ACP_METHODS.sessionLoad, (ctx) => agent.loadSession(ctx.params, ctx.client))
-    .onRequest(ACP_METHODS.sessionPrompt, (ctx) => agent.prompt(ctx.params, ctx.client))
+    .onRequest('session/new', (ctx) => agent.newSession(ctx.params))
+    .onRequest('session/load', (ctx) => agent.loadSession(ctx.params, ctx.client))
+    .onRequest('session/prompt', (ctx) => agent.prompt(ctx.params, ctx.client))
     .onRequest('session/close', (ctx) => {
       rpcMethod(async (p: acp.CloseSessionRequest) => {
         agent.closeSession?.(p);
@@ -2388,7 +2388,7 @@ export function buildAcpAgentApp(opts: AcpServerOptions): acp.AgentApp {
       castParams<Parameters<IhuiAcpAgent['planWorkflow']>[0]>(),
       (ctx) => rpcMethod((p: Parameters<IhuiAcpAgent['planWorkflow']>[0]) => agent.planWorkflow(p))(ctx.params),
     )
-    .onNotification(ACP_METHODS.sessionCancel, (ctx) => agent.cancel(ctx.params));
+    .onNotification('session/cancel', (ctx) => agent.cancel(ctx.params));
 }
 
 export function startAcpServer(opts: AcpServerOptions): acp.AgentConnection {

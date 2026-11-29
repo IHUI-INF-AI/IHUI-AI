@@ -174,7 +174,7 @@ export function NewsCategoryPagedScreen() {
     <SharedNewsCategoryScreen
       t={t}
       colorScheme={resolvedTheme}
-      onBack={() => navigation.navigate('News')}
+      onBack={() => navigation.navigate('Main', { screen: 'NewsMain' })}
       categoriesLoading={categoriesLoading}
       categoriesError={categoriesError}
       categoryName={categoryName}

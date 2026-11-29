@@ -96,7 +96,7 @@ function copyChromeProfile() {
           `[IO.File]::Copy($s,'${dst.replace(/'/g, "''")}',$true)`,
           `[IO.File]::WriteAllText('${dst.replace(/'/g, "''")}.shadow','$($r.ShadowID)')`,
         ].join('; ')
-        const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], {
+        const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true,
           encoding: 'utf8',
         })
         if (r.status !== 0) return { copied: 0, vssId: '' }
@@ -115,7 +115,7 @@ function cleanup(vssId) {
   fs.rmSync(PROFILE_COPY, { recursive: true, force: true })
   if (vssId) {
     const ps = `$x = Get-WmiObject Win32_ShadowCopy -Filter "ID='${vssId}'"; if($x){ $x.Delete() | Out-Null }`
-    spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], {
+    spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true,
       encoding: 'utf8',
     })
   }

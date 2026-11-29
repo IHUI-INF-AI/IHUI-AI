@@ -776,10 +776,10 @@ export function HomeScreen() {
         rootNav?.navigate('Main', { screen: 'AiMain' })
         break
       case 'plaza':
-        rootNav?.navigate('Plaza')
+        rootNav?.navigate('Main', { screen: 'PlazaMain' })
         break
       case 'news':
-        rootNav?.navigate('News')
+        rootNav?.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
         rootNav?.navigate('Main', { screen: 'ProfileMain' })
@@ -890,11 +890,11 @@ export function HomeScreen() {
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     // square/share 是 RootStack 路由(Uniapp: 广场/动态)
     if (tab === 'square') {
-      rootNav?.navigate('Plaza')
+      rootNav?.navigate('Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      rootNav?.navigate('News')
+      rootNav?.navigate('Main', { screen: 'NewsMain' })
       return
     }
     // home/ai/mine 是 Tab 路由(Uniapp: AI 对话社区/AI 应用/我的)

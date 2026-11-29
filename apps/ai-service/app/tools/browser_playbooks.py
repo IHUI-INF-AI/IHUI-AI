@@ -575,7 +575,7 @@ def build_point_pack(
             return [walk(v) for v in node]
         return fill(node)
 
-    resolved = walk(pack)
+    resolved: dict[str, Any] = walk(pack)
     resolved["id"] = target_id
     resolved["version"] = POINT_PACK_VERSION
     resolved["contract"] = COMMON_CONTRACT

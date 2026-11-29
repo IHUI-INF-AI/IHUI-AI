@@ -107,6 +107,17 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🐞 Fix:并发撞回单唯一索引返回 409 而非 500 (bffdabf550)
 
 **2026-11-28**
+- 🐞 Fix:收窄运营内容工具名单 includes 的入参类型，修复 Web 构建 TS2345 (7f72e52fe)
+- 🔧 Chore/Other:隐藏集复验推翻别名 100% 结论；中英词典只改文档把 Top-5 做到 93.5% (5b5c139bd)
+- 🐞 Fix:结算月份边界按 ISO 字符串传参，修复作者结算 500 (feaf0cda2)
+- 🐞 Fix:macOS Universal tool-host 双架构编译 + lipo 合并 (d5b3d62c6)
+- 🐞 Fix:补齐 Coze 管理视图类型与运营工具清单类型 (8002d4adc)
+- ♻️ Refactor:彻底清除旧平台残留命名，头像与协议前缀统一归并 (e6ef2b9c2)
+- 🐞 Fix:补齐运营内容工具执行器，修复 web 构建类型引用 (480cc5374)
+- 🐞 Fix:出款参考扣除本月已提，避免重复付款 (29fb179d1)
+- 🔧 Chore/Other:工具别名把检索 Top-5 从 83% 拉到 100%（Top-1 73%） (401ba23f8)
+- 🔧 Chore/Other:BM25 工具检索基线（100 条金标 Recall@5 83%） (60e9c89d5)
+- 🔧 Chore/Other:工具调用评测基线（156 工具审计 + 100 条金标 + 打分器） (2ca4f07a0)
 - ♻️ Refactor:彻底清除旧平台残留命名，头像与协议前缀统一归并 (e6ef2b9c28)
 - 🚀 Feature/Improvement:22 枚存量工具补齐显示名 + 五语言 Activity 词条 (5dcc1f48df)
 - ♻️ Refactor:撤掉 J6 并集取巧,委托集回归职责单一 (72dfbd20bf)

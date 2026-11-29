@@ -198,13 +198,20 @@ async function notifyStepApprover(
   // ① 站内信(主通道:权威留痕,return true/false 据此)
   let inAppOk = false
   try {
-    await createNotification({
+    const notification = await createNotification({
       userId: approverId,
       type: 'hr_leave_approval',
       title,
       content,
-      data: { instanceId: instance.id, step: instance.currentStep },
+      data: {
+        instanceId: instance.id,
+        step: instance.currentStep,
+        kind: 'hr_leave_approval',
+        clickUrl: `https://www.aizhs.top/admin/hr/approvals?instanceId=${instance.id}`,
+      },
     })
+    const { deliverNotificationPush } = await import('./business-notify.js')
+    void deliverNotificationPush(notification).catch(() => {})
     inAppOk = true
   } catch (err) {
     logger.warn('审批站内信发送失败(不影响主流程)', {

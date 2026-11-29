@@ -413,10 +413,10 @@ class MCPClient:
             raw = resp["result"].get("resources", []) or []
             return [
                 MCPClientResource(
-                    uri=r.get("uri", ""),
-                    name=r.get("name", ""),
-                    description=r.get("description", ""),
-                    mime_type=r.get("mimeType", r.get("mime_type", "")),
+                    uri=str(r.get("uri", "") or ""),
+                    name=str(r.get("name", "") or ""),
+                    description=str(r.get("description", "") or ""),
+                    mime_type=str(r.get("mimeType", r.get("mime_type", "")) or ""),
                     server_name=self._config.name,
                 )
                 for r in raw
@@ -433,10 +433,10 @@ class MCPClient:
             raw = resp["result"].get("resourceTemplates", []) or []
             return [
                 MCPClientResourceTemplate(
-                    uri_template=t.get("uriTemplate", t.get("uri_template", "")),
-                    name=t.get("name", ""),
-                    description=t.get("description", ""),
-                    mime_type=t.get("mimeType", t.get("mime_type", "")),
+                    uri_template=str(t.get("uriTemplate", t.get("uri_template", "")) or ""),
+                    name=str(t.get("name", "") or ""),
+                    description=str(t.get("description", "") or ""),
+                    mime_type=str(t.get("mimeType", t.get("mime_type", "")) or ""),
                     server_name=self._config.name,
                 )
                 for t in raw

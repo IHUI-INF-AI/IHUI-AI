@@ -36,6 +36,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app import __version__
 from app.api.v1.router import api_v1_router
+from app.core.background_tasks import spawn
 from app.core.config import settings
 from app.core.conn_guard import WsConnGuardMiddleware, ws_conn_gate
 from app.core.jwt_auth import JWTAuthMiddleware
@@ -495,12 +496,11 @@ async def lifespan(app: FastAPI) -> Any:
     # 没人调 /publish/cookie-refresh 端点就永远不跑,"自动保活"等于没开)。
     # 随 lifespan 挂载,由 COOKIE_REFRESH_ENABLED 控制(默认 false,显式开启才跑),
     # 间隔 COOKIE_REFRESH_INTERVAL_HOURS 小时(默认 6)。未开启时本调用是 no-op。
-    from app.services.publish.cookie_refresh_daemon import cookie_daemon
-
     # 发布账号会话守护(2026-11-25 立):把"保活"从"cookie 名还在不在"升级成
     # adapter 真实登录态校验 + 失效告警 + 定点重登回池。必须先于 keepalive 中心启动:
     # 中心构造探针集合时会看 is_active(),据此让出发布线,避免两处同时访问同一账号。
     from app.services.publish import session_keeper as _session_keeper
+    from app.services.publish.cookie_refresh_daemon import cookie_daemon
     try:
         _keeper_on = await _session_keeper.start()
         logger.info("[session-keeper] 启动=%s status=%s", _keeper_on, _session_keeper.snapshot())
@@ -1026,7 +1026,7 @@ async def lifespan(app: FastAPI) -> Any:
         except Exception as exc:  # noqa: BLE001
             logger.warning("[browser_hub] 开机恢复失败(忽略,首次使用会再启动): %s", exc)
 
-    asyncio.create_task(_restore_browser_sessions())
+    spawn(_restore_browser_sessions(), name="restore-browser-sessions")
 
     yield
     # P0 修复(2026-08-02):移除 yield 后的 shutdown_telemetry() 重复调用,

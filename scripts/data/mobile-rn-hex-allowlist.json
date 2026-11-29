@@ -135,6 +135,60 @@
       "expires": "2027-03-27",
       "reason": "PDF 水印默认颜色,是交给 PDF 生成器的用户可改参数;design-tokens 的 text.* 无同值档,替换会改变默认水印视觉",
       "evidence": "PdfToolsHubScreen.tsx:196 wmColor 默认值"
+    },
+    {
+      "component": "provider-colors",
+      "value": "#10a37f",
+      "file": "packages/app/src/features/model-plaza/provider-colors.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "厂商 openai 品牌色为外部品牌资产,不随明暗主题翻面;design-tokens 无同值档,塞入会制造假语义",
+      "evidence": "provider-colors.ts PROVIDER_BRAND_COLORS.openai"
+    },
+    {
+      "component": "provider-colors",
+      "value": "#d97757",
+      "file": "packages/app/src/features/model-plaza/provider-colors.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "厂商 anthropic 品牌色为外部品牌资产,不随明暗主题翻面;design-tokens 无同值档,塞入会制造假语义",
+      "evidence": "provider-colors.ts PROVIDER_BRAND_COLORS.anthropic"
+    },
+    {
+      "component": "provider-colors",
+      "value": "#4285f4",
+      "file": "packages/app/src/features/model-plaza/provider-colors.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "厂商 google 品牌色为外部品牌资产,不随明暗主题翻面;design-tokens 无同值档,塞入会制造假语义",
+      "evidence": "provider-colors.ts PROVIDER_BRAND_COLORS.google"
+    },
+    {
+      "component": "provider-colors",
+      "value": "#f38020",
+      "file": "packages/app/src/features/model-plaza/provider-colors.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "厂商 cloudflare 品牌色为外部品牌资产,不随明暗主题翻面;design-tokens 无同值档,塞入会制造假语义",
+      "evidence": "provider-colors.ts PROVIDER_BRAND_COLORS.cloudflare"
+    },
+    {
+      "component": "provider-colors",
+      "value": "#e94560",
+      "file": "packages/app/src/features/model-plaza/provider-colors.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "厂商 stepfun 品牌色为外部品牌资产,不随明暗主题翻面;design-tokens 无同值档,塞入会制造假语义",
+      "evidence": "provider-colors.ts PROVIDER_BRAND_COLORS.stepfun"
+    },
+    {
+      "component": "provider-colors",
+      "value": "#76b900",
+      "file": "packages/app/src/features/model-plaza/provider-colors.ts",
+      "owner": "rn-ui",
+      "expires": "2027-03-31",
+      "reason": "厂商 nvidia 品牌色为外部品牌资产,不随明暗主题翻面;design-tokens 无同值档,塞入会制造假语义",
+      "evidence": "provider-colors.ts PROVIDER_BRAND_COLORS.nvidia"
     }
   ]
 }

@@ -282,7 +282,7 @@ _TEMPLATE_RE = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 try:
     import redis.asyncio as aioredis
 except ImportError:
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 
 # ====================== 预置模板(2026-07-23 立,超越创新功能) ======================

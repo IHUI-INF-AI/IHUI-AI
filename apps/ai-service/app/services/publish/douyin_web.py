@@ -1,5 +1,6 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE).
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """抖音创作者网页发布器(2026-11-27)。
 
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from app.core.logging import get_logger
 
@@ -43,8 +44,14 @@ class DouyinWebAdapter(BasePlatformAdapter):
     manage_url = "https://creator.douyin.com/creator-micro/content/manage"
 
     async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:
+        if self.db_account_id is None:
+            return False, "缺少 publish_accounts 账号 ID,无法探测抖音会话"
+        try:
+            account_id = int(self.db_account_id)
+        except (TypeError, ValueError):
+            return False, "publish_accounts 账号 ID 非整数,无法探测抖音会话"
         return await verify_cookie_session(
-            account_id=self.db_account_id,
+            account_id=account_id,
             platform=self.platform_id,
             credentials=credentials,
         )
@@ -69,7 +76,7 @@ class DouyinWebAdapter(BasePlatformAdapter):
             data = await resp.json()
             items = data.get("aweme_list") or []
             if items:
-                return items[0]
+                return cast(dict[str, Any], items[0])
         except Exception as e:  # noqa: BLE001
             logger.warning("douyin.web 读取作品列表失败: %s", e)
         return None
@@ -104,10 +111,16 @@ class DouyinWebAdapter(BasePlatformAdapter):
                 success=False, platform=self.platform_id,
                 error_message="douyin web cookie missing",
             )
+        if self.db_account_id is None:
+            return PublishResult(
+                success=False, platform=self.platform_id,
+                error_message="douyin web publish requires publish_accounts id",
+            )
+        account_id = str(self.db_account_id)
 
         async with async_playwright() as p:
             browser, context = await create_stealth_browser_context(
-                account_id=self.db_account_id,
+                account_id=account_id,
                 platform=self.platform_id,
                 playwright_instance=p,
                 headless=True,
@@ -234,3 +247,4 @@ class DouyinWebAdapter(BasePlatformAdapter):
                 )
             finally:
                 await close_stealth_context(browser, context)
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

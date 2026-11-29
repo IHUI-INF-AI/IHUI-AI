@@ -205,7 +205,7 @@ export function TaskRow({
       onClick={onSelect}
       data-testid={`agent-task-row-${task.taskId}`}
       className={cn(
-        'group w-full rounded-xl border bg-card p-4 text-left transition-colors',
+        'group w-full rounded-md border bg-card p-4 text-left transition-colors',
         'hover:border-stroke-strong hover:bg-accent/30',
         selected ? 'border-stroke-selected ring-1 ring-stroke-selected' : 'border-border',
       )}
@@ -266,9 +266,7 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
               <p className="truncate text-label font-medium">
                 {workspace.name || workspaceLabel(workspace.path)}
               </p>
-              <p
-                className="truncate font-mono text-[11px] text-muted-foreground"
-              >
+              <p className="truncate font-mono text-[11px] text-muted-foreground">
                 <Tooltip content={workspace.path}>
                   <span className="block w-full truncate">{workspace.path}</span>
                 </Tooltip>
@@ -366,7 +364,7 @@ function ApprovalChip({ state }: { state: NonNullable<AgentStepView['approval']>
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium',
+        'inline-flex shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
         meta.className,
       )}
     >

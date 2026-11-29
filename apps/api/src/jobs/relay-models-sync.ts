@@ -259,9 +259,10 @@ async function delistStaleModels(
   }
   if (stale.length === 0) return { delisted: 0, suppressedBySafety, total }
   for (const modelId of stale) {
+    const changed = { enabled: false }
     await db
       .update(aiModelConfigModels)
-      .set({ enabled: false, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(
         and(
           eq(aiModelConfigModels.configId, configId),

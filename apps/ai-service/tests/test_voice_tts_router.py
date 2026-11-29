@@ -13,8 +13,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.routers import voice_tts
-
 
 @pytest.fixture(autouse=True)
 def _bypass_jwt(monkeypatch, request):

@@ -24,10 +24,7 @@ import { AuthGatePrompt, BackButton } from '@/components/common'
 import { fetchMySkillSettlement, fetchSkillEarnings } from '@/lib/skills-market-api'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-
-function yuan(cents: number): string {
-  return `¥${(cents / 100).toFixed(2)}`
-}
+import { formatPrice } from '@ihui/shared/utils'
 
 function shanghaiMonth(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -137,7 +134,7 @@ export default function SkillEarningsPage() {
           {settlementMonth && (
             <button
               type="button"
-              className="inline-flex h-9 items-center rounded-md border px-3 text-label font-medium hover:bg-muted/40"
+              className="inline-flex h-9 items-center rounded-md border border-stroke-default px-3 text-label font-medium hover:bg-muted/40"
               onClick={() => setSettlementMonth('')}
             >
               {t('settlementAllPeriods')}
@@ -165,28 +162,28 @@ export default function SkillEarningsPage() {
             <div className="rounded-md border bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{t('earningsNet')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
-                {yuan(settlementRow.monthAuthorNetCents)}
+                {formatPrice(settlementRow.monthAuthorNetCents)}
               </div>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{t('settlementWithdrawn')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
-                {yuan(settlementRow.monthWithdrawnCents)}
+                {formatPrice(settlementRow.monthWithdrawnCents)}
               </div>
               <div className="mt-0.5 text-label text-muted-foreground">
-                {t('settlementRemaining')} {yuan(settlementRow.remainingMonthNetCents)}
+                {t('settlementRemaining')} {formatPrice(settlementRow.remainingMonthNetCents)}
               </div>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{tWallet('availableAmount')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
-                {yuan(settlementRow.withdrawableCents)}
+                {formatPrice(settlementRow.withdrawableCents)}
               </div>
             </div>
             <div className="rounded-md border bg-primary/5 p-3">
               <div className="text-label text-muted-foreground">{t('settlementSuggested')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums text-primary">
-                {yuan(settlementRow.suggestedPayoutCents)}
+                {formatPrice(settlementRow.suggestedPayoutCents)}
               </div>
             </div>
             <div className="rounded-md border bg-muted/30 p-3">
@@ -266,13 +263,13 @@ export default function SkillEarningsPage() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard
               label={t('earningsNet')}
-              value={yuan(net)}
-              detail={`${t('earningsGross')} ${yuan(gross)}`}
+              value={formatPrice(net)}
+              detail={`${t('earningsGross')} ${formatPrice(gross)}`}
               tone="primary"
             />
             <SummaryCard
               label={t('earningsClawback')}
-              value={yuan(clawback)}
+              value={formatPrice(clawback)}
               detail={`${t('earningsRefundedCount')} ${refundedCount}`}
             />
             <SummaryCard
@@ -283,7 +280,7 @@ export default function SkillEarningsPage() {
             <SummaryCard
               label={t('earningsRefundedCount')}
               value={String(refundedCount)}
-              detail={`${yuan(net)} ${t('earningsNet')}`}
+              detail={`${formatPrice(net)} ${t('earningsNet')}`}
             />
           </div>
 
@@ -302,7 +299,7 @@ export default function SkillEarningsPage() {
                   ) : availableQuery.error ? (
                     '—'
                   ) : (
-                    yuan(availableCents)
+                    formatPrice(availableCents)
                   )}
                 </div>
               </div>
@@ -310,7 +307,7 @@ export default function SkillEarningsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/wallet/withdraw"
-                className="inline-flex items-center gap-1 rounded-md bg-primary px-4 py-2 text-label font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-4 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90"
               >
                 {tWallet('withdrawBtn')}
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -346,11 +343,11 @@ export default function SkillEarningsPage() {
                       {dateFmt.format(new Date(item.createdAt))}
                     </td>
                     <td className="px-4 py-2.5 font-medium">{item.skillName}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5">{yuan(item.priceCents)}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5">{formatPrice(item.priceCents)}</td>
                     <td className="whitespace-nowrap px-4 py-2.5">
-                      <div className="font-medium">{yuan(item.netAuthorShareCents)}</div>
+                      <div className="font-medium">{formatPrice(item.netAuthorShareCents)}</div>
                       <div className="text-label text-muted-foreground">
-                        {t('earningsTableAuthor')} {yuan(item.authorShareCents)}
+                        {t('earningsTableAuthor')} {formatPrice(item.authorShareCents)}
                       </div>
                     </td>
                     <td className="px-4 py-2.5">
@@ -366,8 +363,8 @@ export default function SkillEarningsPage() {
                             {item.sellerClawbackCents === null
                               ? t('earningsClawbackMissing')
                               : t('earningsRefundDetail', {
-                                  refund: yuan(item.priceCents),
-                                  clawback: yuan(item.sellerClawbackCents),
+                                  refund: formatPrice(item.priceCents),
+                                  clawback: formatPrice(item.sellerClawbackCents),
                                 })}
                           </div>
                         </div>

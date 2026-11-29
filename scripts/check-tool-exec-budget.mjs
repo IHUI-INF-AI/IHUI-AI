@@ -60,6 +60,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SKIP_ENV = 'HUSKY_SKIP_TOOL_EXEC_BUDGET'
 /** 三个必须在场文件:少了任何一个 = 机制不成立,而不是"这次没扫到" */
 const FIXED_FILES = [MECHANISM_FILE, SUBAGENT_FILE, PARENT_CTX_FILE]
+/**
+ * 预算机制已拆成 policy 模块(index 只做装配与执行点)。
+ * S1f 常量、S1b 解析出口/S1b-cap 封顶都在 policy 里 —— 判据面必须跟随真实机制文件,
+ * 否则拆模块后门会对着 index 空喊"机制不见了"。
+ */
+const BUDGET_POLICY_FILE = 'apps/cli/src/tools/tool-exec-budget-policy.ts'
 
 /**
  * 候选清单:固定三文件 + 一次 `git grep` 预筛的声明/自建墙钟候选。
@@ -130,8 +136,15 @@ export function runAudit(root, face) {
   let declarations = 0
 
   // 封顶档由**机制文件在同面上**供给:声明散落在各工具文件,而常量表只有一份。
-  // 取不到 = 机制文件本身已判缺(S1f-max),此处如实传 null 让 B1 的越界判据不参与。
-  const mechanismSrc = contents.get(MECHANISM_FILE)
+  // index.ts 执行装配,policy.ts 承载常量/解析/封顶 —— 两文件同面拼接后才是完整机制面。
+  const indexSrc = contents.get(MECHANISM_FILE)
+  const policySrc = contents.get(BUDGET_POLICY_FILE)
+  const mechanismSrc =
+    typeof indexSrc === 'string' && typeof policySrc === 'string'
+      ? `${indexSrc}\n${policySrc}`
+      : typeof indexSrc === 'string'
+        ? indexSrc
+        : null
   const capMs = typeof mechanismSrc === 'string' ? parseExecBudgetConstants(mechanismSrc).maxMs : null
 
   for (const rel of files) {
@@ -141,7 +154,8 @@ export function runAudit(root, face) {
       else undetermined.push(rel)
       continue
     }
-    const res = auditFile(rel, src, capMs)
+    const auditSrc = rel === MECHANISM_FILE && typeof mechanismSrc === 'string' ? mechanismSrc : src
+    const res = auditFile(rel, auditSrc, capMs)
     declarations += res.declarations
     for (const h of res.hard) {
       // PARENT_CTX_FILE 上的 S1*/机制类判据不适用(它不承载机制);它只走下面的 S2 棘轮

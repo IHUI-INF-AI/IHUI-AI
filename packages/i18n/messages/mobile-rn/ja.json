@@ -1784,7 +1784,7 @@
     "botId": "Bot ID",
     "botIdPlaceholder": "Bot ID を入力してください",
     "timeout": "タイムアウト(秒)",
-    "tokenHint": "Coze のインターフェースを呼び出すためのアクセストークン",
+    "tokenHint": "Agent のインターフェースを呼び出すためのアクセストークン",
     "save": "保存",
     "reset": "リセット",
     "diagnoseTitle": "接続性診断",

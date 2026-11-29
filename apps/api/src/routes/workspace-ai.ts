@@ -296,6 +296,39 @@ export const workspaceAiRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  // 二进制预览(2026-11-28):文本读走 /fs/read,图片/PDF/Office/音视频走这里直出字节。
+  // 权限校验与文本读同一把尺子(fs.read),不因"只读展示"放宽。
+  server.post('/fs/raw', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    const body = z
+      .object({
+        path: z.string(),
+        workspacePath: z.string(),
+      })
+      .parse(request.body)
+    if (!body.path || !body.workspacePath)
+      return reply.status(400).send(error(400, 'path 和 workspacePath 不能为空'))
+    if (
+      (await assertWorkspacePermission(request, reply, {
+        workspacePath: body.workspacePath,
+        tool: 'fs.read',
+        args: { path: body.path },
+      })) !== null
+    )
+      return
+    try {
+      const result = fsBridge.readRaw(body)
+      reply.header('content-type', result.mimeType)
+      reply.header('content-length', String(result.size))
+      reply.header('x-content-type-options', 'nosniff')
+      reply.header('cache-control', 'no-store')
+      return reply.send(result.content)
+    } catch (e) {
+      return reply.status(400).send(error(400, (e as Error).message))
+    }
+  })
+
   server.post('/fs/write', async (request, reply) => {
     await requireAuth(request, reply)
     if (!request.userId) return

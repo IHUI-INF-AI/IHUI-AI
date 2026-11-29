@@ -63,7 +63,7 @@ _DELEGATE_REQUIRED_MESSAGE = (
 )
 
 
-def _delegate_only_handler(tool_name: str):
+def _delegate_only_handler(tool_name: str) -> Any:
     async def _handler(_args: dict[str, Any]) -> dict[str, Any]:
         return {
             "ok": False,

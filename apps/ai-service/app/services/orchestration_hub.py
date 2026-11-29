@@ -45,7 +45,7 @@ from ..core.executor_switch import guard_loop_v2_pilot, take_loop_v2_handoff  # 
 try:
     import redis.asyncio as aioredis
 except ImportError:  # pragma: no cover
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 # settings(降级为环境变量)
 try:

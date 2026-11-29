@@ -117,19 +117,29 @@ export async function quarantineMissingCostModels(opts?: {
   if (!dryRun) {
     const unpublishIds = [...unpublishIdSet]
     if (unpublishIds.length > 0) {
+      const changed = { isRelayPublic: false as const }
       await db
         .update(aiModelConfigModels)
-        .set({ isRelayPublic: false, updatedAt: new Date() })
-        .where(inArray(aiModelConfigModels.id, unpublishIds))
+        .set({ ...changed, updatedAt: new Date() })
+        .where(
+          and(
+            inArray(aiModelConfigModels.id, unpublishIds),
+            eq(aiModelConfigModels.isRelayPublic, true),
+          ),
+        )
     }
     if (disableRows.length > 0) {
+      const changed = { enabled: false as const, isRelayPublic: false as const }
       await db
         .update(aiModelConfigModels)
-        .set({ enabled: false, isRelayPublic: false, updatedAt: new Date() })
+        .set({ ...changed, updatedAt: new Date() })
         .where(
-          inArray(
-            aiModelConfigModels.id,
-            disableRows.map((row) => row.id),
+          and(
+            inArray(
+              aiModelConfigModels.id,
+              disableRows.map((row) => row.id),
+            ),
+            eq(aiModelConfigModels.enabled, true),
           ),
         )
     }

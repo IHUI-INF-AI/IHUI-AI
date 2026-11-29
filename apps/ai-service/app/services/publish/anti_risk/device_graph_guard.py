@@ -326,6 +326,23 @@ class DeviceGraphGuard:
         except OSError as e:
             logger.warning("[device_graph] 持久化失败: %s", e)
 
+    async def prune_orphan_bindings(self, known_account_ids: set[int]) -> int:
+        """删除已不在账号池里的幽灵绑定;返回删除条数。
+
+        账号删除/重建后旧键仍留在图谱里,会被 detect_linkage 当成「另一个账号与本账号
+        同设备」而误判高危。调用方只传*确认仍在册*的账号 id;查不到归属的账号不得传进来,
+        否则会和「归属表读取失败」混成一件事。
+        """
+        await self._ensure_loaded()
+        known = {str(int(account_id)) for account_id in known_account_ids}
+        async with self._lock:
+            orphan_ids = [key for key in self._bindings if key not in known]
+            for key in orphan_ids:
+                self._bindings.pop(key, None)
+            if orphan_ids:
+                await self._persist()
+        return len(orphan_ids)
+
     async def record_binding(
         self,
         account_id: str,

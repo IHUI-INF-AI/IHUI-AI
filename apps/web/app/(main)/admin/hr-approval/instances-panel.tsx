@@ -133,7 +133,7 @@ export function InstancesPanel() {
           />
         </label>
         <button
-          className="font-[weight:inherit] rounded-md bg-primary px-3 py-1.5 text-body text-primary-foreground disabled:opacity-50"
+          className="font-[weight:inherit] rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground disabled:opacity-50"
           disabled={submitMut.isPending}
           onClick={() => submitMut.mutate()}
         >

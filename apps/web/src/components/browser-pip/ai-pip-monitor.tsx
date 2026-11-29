@@ -21,7 +21,14 @@ import {
   WifiOff,
   X,
 } from 'lucide-react'
-import { buildBrowserWsUrl, setBrowserWsToken } from '@ihui/api-client'
+import {
+  buildBrowserWsUrl,
+  getBrowserSessionMjpeg,
+  getBrowserSessionScreenshot,
+  getBrowserSessionState,
+  resumeBrowserSessionCheckpoint,
+  setBrowserWsToken,
+} from '@ihui/api-client'
 
 import { useBrowserPipLabels } from '@/hooks/use-browser-pip-labels'
 import {
@@ -352,10 +359,7 @@ export function AiPipMonitor({
       if (stateBusy) return
       stateBusy = true
       try {
-        const resp = await fetch(`/api/browser/sessions/${encodeURIComponent(sessionId)}/state`, {
-          headers: { Authorization: `Bearer ${pipToken}` },
-          cache: 'no-store',
-        })
+        const resp = await getBrowserSessionState(sessionId, pipToken)
         if (!resp.ok) return
         const body = (await resp.json()) as {
           data?: {
@@ -407,13 +411,7 @@ export function AiPipMonitor({
       if (disposed || fallbackBusy) return
       fallbackBusy = true
       try {
-        const resp = await fetch(
-          `/api/browser/sessions/${encodeURIComponent(sessionId)}/screenshot`,
-          {
-            headers: { Authorization: `Bearer ${pipToken}` },
-            cache: 'no-store',
-          },
-        )
+        const resp = await getBrowserSessionScreenshot(sessionId, pipToken)
         if (!resp.ok) throw new Error(`screenshot ${resp.status}`)
         const blob = await resp.blob()
         const objectUrl = URL.createObjectURL(blob)
@@ -500,15 +498,10 @@ export function AiPipMonitor({
       void (async () => {
         let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
         try {
-          const fpsQuery = streamFps && streamFps >= 1 && streamFps <= 30 ? `&fps=${streamFps}` : ''
-          const resp = await fetch(
-            `/api/browser/sessions/${encodeURIComponent(sessionId)}/mjpeg?token=${encodeURIComponent(pipToken)}${fpsQuery}`,
-            {
-              headers: { Authorization: `Bearer ${pipToken}` },
-              cache: 'no-store',
-              signal: controller.signal,
-            },
-          )
+          const resp = await getBrowserSessionMjpeg(sessionId, pipToken, {
+            fps: streamFps,
+            signal: controller.signal,
+          })
           if (!resp.ok || !resp.body) throw new Error(`mjpeg ${resp.status}`)
           reader = resp.body.getReader()
           let buffer: Uint8Array<ArrayBufferLike> = new Uint8Array(0)
@@ -708,23 +701,10 @@ export function AiPipMonitor({
     // MJPEG 模式下 WS 本来就不通；检查点恢复走同源 HTTP，不能让人卡在等待态。
     void (async () => {
       try {
-        const resp = await fetch(
-          `/api/browser/sessions/${encodeURIComponent(sessionId)}/checkpoint`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${pipToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ action: 'resume', checkpoint_id: checkpointId }),
-          },
-        )
+        const resp = await resumeBrowserSessionCheckpoint(sessionId, pipToken, checkpointId)
         if (!resp.ok) throw new Error(`checkpoint ${resp.status}`)
         announceResume()
-        const state = await fetch(`/api/browser/sessions/${encodeURIComponent(sessionId)}/state`, {
-          headers: { Authorization: `Bearer ${pipToken}` },
-          cache: 'no-store',
-        })
+        const state = await getBrowserSessionState(sessionId, pipToken)
         if (state.ok) {
           const body = (await state.json()) as {
             data?: { task?: unknown; phase?: { phase?: string } }

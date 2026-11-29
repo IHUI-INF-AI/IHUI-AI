@@ -42,7 +42,7 @@ def parse_spec_text(raw: str) -> dict[str, Any]:
             raise ConnectorOperationError("OpenAPI 文档必须是对象")
         return data
     try:
-        import yaml  # type: ignore[import-untyped]
+        import yaml
     except ImportError as exc:
         raise ConnectorOperationError(
             "当前环境不支持 YAML,请上传 .json 格式的 OpenAPI 文档"
@@ -171,7 +171,8 @@ def parse_openapi(
         raise ConnectorOperationError("文档缺少 paths,不像是 OpenAPI/Swagger")
 
     resolved_base = _base_url_of(spec, base_url)
-    info = spec.get("info") if isinstance(spec.get("info"), dict) else {}
+    raw_info = spec.get("info")
+    info: dict[str, Any] = raw_info if isinstance(raw_info, dict) else {}
     title = str(info.get("title") or "")
     version = str(info.get("version") or "")
 

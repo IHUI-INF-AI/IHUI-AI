@@ -314,7 +314,7 @@ export default function MessageIndex() {
         content: row.content ?? '',
         ...(row.type === 'system' ? { type: 'system' as const } : {}),
         createdAt: formatStamp(row.createdAt, locale),
-        ...(typeof row.isRead === 'boolean' ? { read: row.isRead } : {}),
+        read: row.isRead === true,
       }))
       setSystemList(items)
       setSystemIso(
@@ -355,7 +355,7 @@ export default function MessageIndex() {
           ...(row.peerAvatar ? { userAvatar: row.peerAvatar } : {}),
           lastMessage: row.lastMessage ?? '',
           lastTime: formatStamp(row.lastTime, locale),
-          ...(unread !== undefined ? { unread } : {}),
+          unread: unread ?? 0,
         }
       })
       setPrivateList(items)
@@ -467,7 +467,7 @@ export default function MessageIndex() {
         void post(`/messages/${encodeURIComponent(item.id)}/read`)
           .then(() => {
             setPrivateList((prev) =>
-              prev.map((row) => (row.id === item.id ? { ...row, unread: undefined } : row)),
+              prev.map((row) => (row.id === item.id ? { ...row, unread: 0 } : row)),
             )
           })
           .catch(() => {

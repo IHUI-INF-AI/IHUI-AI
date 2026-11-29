@@ -1784,7 +1784,7 @@
     "botId": "Bot ID",
     "botIdPlaceholder": "Bot ID를 입력하세요",
     "timeout": "타임아웃(초)",
-    "tokenHint": "Coze 인터페이스 호출에 사용하는 액세스 토큰",
+    "tokenHint": "Agent 인터페이스 호출에 사용하는 액세스 토큰",
     "save": "저장",
     "reset": "초기화",
     "diagnoseTitle": "연결성 진단",

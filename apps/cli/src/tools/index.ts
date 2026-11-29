@@ -40,7 +40,7 @@ import {
   type ResolvedPermissionAxis,
 } from '../sandbox/permission-axis-runtime.js';
 import { observeShadowToolCall } from '../skills/allowed-tools-shadow.js';
-import { checkPermissionRules, checkRulesWithLease, withPermissionKeyAliases, type PermissionRules } from './permissions.js';
+import { checkPermissionRules, checkRulesWithLease, isAskApproval, withPermissionKeyAliases, type PermissionRules } from './permissions.js';
 import { activePermissionLease } from './permission-lease.js';
 import {
   enforceValidateToolArguments,
@@ -645,6 +645,17 @@ export type DangerousConfirmationOutcome =
 export interface ToolContext {
   workspacePath: string;
   /**
+   * 外层取消信号(Ctrl-C / 父任务停止),由 `executeWithinExecBudget()` 读取并**继续下发**给
+   * handler 与被 link 出来的子 controller。
+   *
+   * 为什么不是可选形参了还留 `?`:`commands/agent.ts` 构造 ctx 的那一处(以及 hub 适配器、
+   * server/agent-core 等 4 处构造点)不在本票文件清单内,收紧成必填会在别人的文件上产红。
+   * 所以本票装的是"接收端 + 下发端"两段,父级注入那一行由主会话补;在补上之前,
+   * **墙钟预算仍然生效**(它不依赖父信号),即挂死已被收口,只有"取消能走多深"这一半待接线。
+   * 该缺口由守门 `scripts/check-tool-exec-budget.mjs` 的 S2 按 HEAD 棘轮点名,不会静默。
+   */
+  signal?: AbortSignal;
+  /**
    * TaskPrepare 的已授权源根。任务副本模式下 `workspacePath` 指向副本，
    * 这里仍指向真实源工作区；run_command 用它维持宿主连接，避免因切换 cwd
    * 而重建宿主、把已经创建的任务副本丢掉。
@@ -734,17 +745,6 @@ export interface ToolContext {
   permissionAxis?: ResolvedPermissionAxis;
   /** P0-7 Permission rules:白名单/黑名单控制(--tools/--disallowed-tools CLI flag 注入) */
   permissions?: PermissionRules;
-  /**
-   * 外层取消信号(Ctrl-C / 父任务停止),由 `executeWithinExecBudget()` 读取并**继续下发**给
-   * handler 与被 link 出来的子 controller。
-   *
-   * 为什么不是可选形参了还留 `?`:`commands/agent.ts` 构造 ctx 的那一处(以及 hub 适配器、
-   * server/agent-core 等 4 处构造点)不在本票文件清单内,收紧成必填会在别人的文件上产红。
-   * 所以本票装的是"接收端 + 下发端"两段,父级注入那一行由主会话补;在补上之前,
-   * **墙钟预算仍然生效**(它不依赖父信号),即挂死已被收口,只有"取消能走多深"这一半待接线。
-   * 该缺口由守门 `scripts/check-tool-exec-budget.mjs` 的 S2 按 HEAD 棘轮点名,不会静默。
-   */
-  signal?: AbortSignal;
   /**
    * PTC 回合级绑定调用预算;由 runToolLoop 每回合新建,多个 run_code 共享。
    * 缺席(undefined)= 只按单程序预算,回合间不累计。
@@ -1358,7 +1358,7 @@ export function requiresUserConfirmation(tool: Tool, leaseContentDrifted = false
   if (tool.dangerLevel === 'dangerous') return true;
   if (leaseContentDrifted) return true;
   // 注册声明 ask:不降 dangerous、不覆盖规则 deny,只把“本来不用问”的工具强制问一次。
-  if (tool.registration?.approval === 'ask') return true;
+  if (isAskApproval(tool.registration?.approval)) return true;
   if (isAlwaysAskDeclared(tool)) return true;
   if (declaresApprovalExemption(tool) && !hasApprovalExemption(tool)) return true;
   return false;
@@ -1702,11 +1702,11 @@ async function executeToolCallInner(
       call,
       ctx,
       // 注册声明 ask 在 hub 分支也要问:axis=allow 时不能直接放过去。
-      { forceAsk: hubTool?.registration?.approval === 'ask' },
+      { forceAsk: isAskApproval(hubTool?.registration?.approval) },
     );
     if (hubAxisRejection) return hubAxisRejection;
     // 权限轴缺席时 gatePermissionAxis 整段不介入;注册声明 ask 不能因此漏问。
-    if (hubTool?.registration?.approval === 'ask' && !ctx.permissionAxis) {
+    if (hubTool && isAskApproval(hubTool.registration?.approval) && !ctx.permissionAxis) {
       const denied = await denyOrApproveDangerous(hubTool, call, ctx);
       if (denied) return denied;
     }

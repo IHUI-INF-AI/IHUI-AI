@@ -44,9 +44,10 @@ export async function submitPayrollForReview(
   if (Number(count) === 0) {
     throw new AppError('该周期没有工资明细,不能提交复核', 409, 'PAYROLL_ITEMS_EMPTY')
   }
+  const changed = { submittedBy: userId, submittedAt: new Date() }
   const [row] = await db
     .update(hrPayrollPeriod)
-    .set({ submittedBy: userId, submittedAt: new Date(), updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrPayrollPeriod.id, period.id))
     .returning()
   return row

@@ -171,7 +171,7 @@ export function NewsCategoryScreen() {
     <SharedNewsCategoryScreen
       t={t}
       colorScheme={resolvedTheme}
-      onBack={() => navigation.navigate('News')}
+      onBack={() => navigation.navigate('Main', { screen: 'NewsMain' })}
       categoryName={categoryName}
       items={articles}
       total={total}

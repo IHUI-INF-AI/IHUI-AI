@@ -214,7 +214,9 @@ const INSTALL_DIR_END = '==== IHUI 定制结束 ===='
  */
 export function checkInstallDirPolicy(text) {
   const beginIdx = text.indexOf(INSTALL_DIR_BEGIN)
-  const endIdx = text.indexOf(INSTALL_DIR_END)
+  // 结束标记必须取**起标记之后**的第一枚:同一份 nsi 里前面还有其它「IHUI 定制结束」
+  // (模板自带段),用全局 indexOf 会取到 begin 之前 ⇒ 结构上永远配不成对。
+  const endIdx = beginIdx < 0 ? -1 : text.indexOf(INSTALL_DIR_END, beginIdx + INSTALL_DIR_BEGIN.length)
   if (beginIdx < 0 || endIdx < 0 || endIdx <= beginIdx) {
     return {
       state: 'undetermined',

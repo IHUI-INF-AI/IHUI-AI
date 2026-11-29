@@ -16,7 +16,7 @@ from app.core.config import settings
 try:
     import redis.asyncio as aioredis
 except ImportError:
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 router = APIRouter(prefix="/api/legacy", tags=["legacy"])
 

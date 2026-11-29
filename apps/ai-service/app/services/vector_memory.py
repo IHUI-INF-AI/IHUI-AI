@@ -41,7 +41,7 @@ _HASH_DIM = 128  # hash 伪向量维度
 try:
     import redis.asyncio as aioredis
 except ImportError:  # pragma: no cover - 依赖存在时不触发
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 # 惰性 async Redis 客户端(用于 embedding 缓存 L2 跨进程共享)
 _redis_client: Any = None

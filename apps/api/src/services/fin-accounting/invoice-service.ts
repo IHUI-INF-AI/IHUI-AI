@@ -14,7 +14,7 @@
  * 不再每次现场去税局拉。
  */
 
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
@@ -253,10 +253,11 @@ export async function setInvoiceStatus(id: string, status: InvoiceStatus, checkP
 }
 
 export async function linkInvoiceToVoucher(id: string, voucherId: string) {
+  const changed = { voucherId }
   const [updated] = await db
     .update(finInvoice)
-    .set({ voucherId, updatedAt: new Date() })
-    .where(and(eq(finInvoice.id, id), isNull(finInvoice.deletedAt)))
+    .set({ ...changed, updatedAt: new Date() })
+    .where(and(eq(finInvoice.id, id), isNull(finInvoice.deletedAt), ne(finInvoice.voucherId, voucherId)))
     .returning()
   if (!updated) throw new AppError('发票不存在或已删除', 404, 'FIN_INVOICE_NOT_FOUND')
   return updated

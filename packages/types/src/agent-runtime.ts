@@ -973,6 +973,8 @@ export interface SubagentSpawnRequest {
   budget?: SubagentSpawnBudget
   /** W4-09:权限档;inherit/缺席 = 沿用父会话，绝不静默放宽 */
   permissionMode?: PermissionMode | 'inherit'
+  /** 父会话显式权限规则;与 permissionMode 同批下传,禁止子代理落回运行期默认档 */
+  permissions?: { allow?: string[]; deny?: string[]; ask?: string[] }
 }
 
 /** CLI 子进程 spawn 响应 */

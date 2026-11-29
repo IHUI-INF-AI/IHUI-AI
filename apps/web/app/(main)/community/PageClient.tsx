@@ -306,7 +306,7 @@ export default function CommunityPageClient() {
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-body transition-colors',
                     active
-                      ? 'border-stroke-selected bg-primary text-primary-foreground'
+                      ? 'border-stroke-selected bg-cta text-cta-foreground'
                       : 'border-stroke-default bg-card text-foreground hover:bg-secondary/60',
                   )}
                 >

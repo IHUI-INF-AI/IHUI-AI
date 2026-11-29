@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * BankCard 跨进程并发验收（2026-11-28）。
@@ -24,6 +25,7 @@ import { eq } from 'drizzle-orm'
 import { users } from '@ihui/database'
 import { db } from '../src/db/index.js'
 import { addStoredBankCard, listStoredBankCards } from '../src/services/bank-card-store.js'
+import { describeBoundedJsonValue } from '@ihui/shared/chat/business-forms'
 
 const SCRIPT = fileURLToPath(import.meta.url)
 const WORKER = process.env.BANK_CARD_LOCK_WORKER === '1'
@@ -115,7 +117,7 @@ async function parentMain() {
     const fulfilled = [r1, r2].filter((r) => r.status === 'fulfilled')
     const rejected = [r1, r2].filter((r) => r.status === 'rejected')
     if (fulfilled.length !== 1 || rejected.length !== 1 || rejected[0]?.code !== 'exists') {
-      throw new Error(`重复卡号场景不符合预期: ${JSON.stringify([r1, r2])}`)
+      throw new Error(`重复卡号场景不符合预期: ${describeBoundedJsonValue(JSON.stringify([r1, r2]))}`)
     }
     const cardsA = await listStoredBankCards(userA)
     if (cardsA.length !== 1) throw new Error(`重复卡号场景落库数量=${cardsA.length}`)
@@ -127,7 +129,7 @@ async function parentMain() {
       runWorker({ BANK_CARD_LOCK_USER_ID: userB, BANK_CARD_LOCK_CARD: '5555555555554444' }),
     ])
     if (d1.status !== 'fulfilled' || d2.status !== 'fulfilled') {
-      throw new Error(`双默认场景有 worker 失败: ${JSON.stringify([d1, d2])}`)
+      throw new Error(`双默认场景有 worker 失败: ${describeBoundedJsonValue(JSON.stringify([d1, d2]))}`)
     }
     const cardsB = await listStoredBankCards(userB)
     const defaults = cardsB.filter((item) => item.isDefault)
@@ -149,3 +151,4 @@ if (WORKER) {
 } else {
   await parentMain()
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

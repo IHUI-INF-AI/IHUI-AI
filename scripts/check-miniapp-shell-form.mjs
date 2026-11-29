@@ -252,7 +252,13 @@ function selfTestFn(root) {
   }
   if (real) {
     const realCopy = real.rows.find((r) => r.impl === 'copy')
-    const realShell = real.rows.find((r) => r.impl === 'shell' && r.mapStatus !== 'none')
+    const realShell = real.rows.find(
+      (r) =>
+        r.impl === 'shell' &&
+        r.mapStatus !== 'none' &&
+        r.shellEntry === '@rn-shells' &&
+        r.businessJsx > 0,
+    )
     add('D1 真实仓存在复制页(阳性对照材质)', Boolean(realCopy), realCopy ? `${realCopy.route} ${realCopy.loc}行` : null)
     add('D2 真实复制页不登记 ⇒ evaluateRatchet 必红', Boolean(realCopy) && evaluateRatchet([realCopy], []).reds.length === 1, Boolean(realCopy))
     add('D3 真实仓存在薄壳页(阴性对照材质)', Boolean(realShell), realShell ? realShell.route : null)

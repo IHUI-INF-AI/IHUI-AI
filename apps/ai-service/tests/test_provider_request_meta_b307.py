@@ -19,7 +19,6 @@ import logging
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
 import pytest
 
 from app.providers.base_provider import (
@@ -210,7 +209,7 @@ async def test_request_with_meta_annotates_span_and_log(
 
     meta_records = [r for r in caplog.records if "provider request meta" in r.message]
     assert len(meta_records) == 1
-    assert getattr(meta_records[0], "request_meta")["request_set_id"] == "rs-123"
+    assert meta_records[0].request_meta["request_set_id"] == "rs-123"
 
     # 上游请求体/headers 不含元数据
     _, kwargs = fake_client.request.call_args

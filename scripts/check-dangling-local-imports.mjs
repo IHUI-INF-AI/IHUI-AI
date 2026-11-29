@@ -169,7 +169,11 @@ const EXT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
 /** 带 `?raw` / `?url` 后缀的导入(Vite/测试里读源码文本):查询串在 resolveSpec 里剥掉,
  *  剩下的路径仍须存在 —— 首版把 6 处 `?raw` 全误判成 D2。 */
 const SRC_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
-const SKIP_DIR = /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios|coverage)\//
+const SKIP_DIR = /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios)\//
+// **不要把 `coverage` 当输出目录整段跳过**:2026-11-28 实测 `apps/web/src/components/connectors/coverage/`
+// 是连接器覆盖率面板的**源码目录**,被这条正则连坐后 `headFiles` 里没有它的 blob,门 98 读到 null
+// 正文 ⇒ 对 `CoveragePanel` 报了一条 D1 假红。输出目录只可能是仓根/端根的 `coverage/`,而那一类
+// 本来就不入 git;要收窄也只应收窄到 `(^|/)coverage/` 的产物层,不得连源码同名目录一起吞。
 /** 夹具树:里面的源码是**故意写坏**的样例(benchmark 任务),不参与任何真实对账 */
 const FIXTURE_ROOT = /^(benchmarks|testdata|fixtures)\//
 const GIT_TIMEOUT = 120000

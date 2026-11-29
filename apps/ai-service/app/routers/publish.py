@@ -75,7 +75,6 @@ from app.services.publish.metrics_collector import (
     _ensure_style_check_table,
     collect_metrics,
     latest_metrics,
-    latest_style_check,
     persist_style_check,
 )
 from app.services.publish.post_publish_verifier import verify_published

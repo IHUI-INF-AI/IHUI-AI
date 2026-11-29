@@ -115,6 +115,9 @@ export function AskListScreen() {
       refreshing={refreshing}
       error={error}
       onRefresh={() => load(true)}
+      onRetry={() => {
+        void load(true)
+      }}
       onLoadMore={() => void loadMore()}
       onPressItem={(id) => navigation.navigate('AskDetail', { id })}
       onCreate={() => navigation.navigate('AskCreate')}

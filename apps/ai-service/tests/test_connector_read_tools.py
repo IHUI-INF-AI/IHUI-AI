@@ -18,12 +18,12 @@ import uuid
 
 import pytest
 
+from app.services import mcp_server as _mcp_module
 from app.services.agent_security_prefs import (
     reset_security_principal,
     set_security_principal,
 )
 from app.services.connectors import connector_read_tools as crt
-from app.services import mcp_server as _mcp_module
 
 USER_A = str(uuid.uuid4())
 

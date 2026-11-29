@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 try:
     import redis.asyncio as aioredis
 except ImportError:  # pragma: no cover - 依赖存在时不触发
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 # Redis key 前缀 + TTL(7 天)
 _ARTIFACTS_KEY_PREFIX = "mcp:artifacts:"

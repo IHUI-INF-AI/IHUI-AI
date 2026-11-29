@@ -39,6 +39,7 @@ export function CircleIndexScreen({
   refreshing,
   error,
   onRefresh,
+  onRetry = onRefresh,
   onPressItem,
   onCreatePost,
   onBack,
@@ -121,7 +122,7 @@ export function CircleIndexScreen({
       ) : showError ? (
         <ErrorState
           message={error}
-          onRetry={onRefresh}
+          onRetry={onRetry}
           retryLabel={t('circle.index.retry')}
           colorScheme={colorScheme}
         />
@@ -171,7 +172,7 @@ export function CircleIndexScreen({
         accessibilityLabel={t('circle.index.goPublish')}
         style={({ pressed }) => [styles.fab, pressed ? styles.fabPressed : null]}
       >
-        <Plus size={24} color={tk.surface.light} />
+        <Plus size={24} color={tk.brand.ctaForeground} />
       </Pressable>
     </View>
   )
@@ -293,6 +294,7 @@ function createStyles(tk: AppThemeTokens) {
       // 正方 FAB 取几何半边构成正圆,与 study-index 同口径;不写死 28,也不占圆角档。
       borderRadius: rnGeometry.fabBox / 2,
       backgroundColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
       alignItems: 'center',
       justifyContent: 'center',
     },

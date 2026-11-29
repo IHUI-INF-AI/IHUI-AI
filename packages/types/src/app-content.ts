@@ -321,6 +321,8 @@ export interface AskListScreenProps {
   refreshing: boolean
   error: string
   onRefresh: () => void
+  /** 错误态真重载(不传则退化为下拉刷新,宿主可注入真实 reload) */
+  onRetry?: () => void
   /** 上拉触底加载下一页(注入式,由平台层提供 loadMore 实现) */
   onLoadMore?: () => void
   onPressItem: (id: string) => void
@@ -576,6 +578,8 @@ export interface CircleListScreenProps extends ListPaginationProps {
   refreshing: boolean
   error: string
   onRefresh: () => void
+  /** 错误态真重载(不传则退化为下拉刷新,宿主可注入真实 reload) */
+  onRetry?: () => void
   onPressItem: (item: CircleListItem) => void
   onCreatePost: () => void
   onBack: () => void

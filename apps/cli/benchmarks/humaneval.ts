@@ -9,9 +9,11 @@
 //   $env:IHUI_HUMANEVAL_N='50'
 //   tsx benchmarks/humaneval.ts
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { gunzipSync } from 'node:zlib'
 import { spawnSync } from 'node:child_process'
-import { tmpdir } from 'node:os'
+import { postOpenAiCompatibleChat } from '@ihui/api-client'
+
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -80,10 +82,10 @@ async function solve(p: Problem): Promise<{ code: string; raw: string }> {
     temperature: 0.0,
     max_tokens: 2048,
   }
-  const resp = await fetch(`${BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+  const resp = await postOpenAiCompatibleChat({
+    baseUrl: BASE_URL,
+    apiKey,
+    body,
     signal: AbortSignal.timeout(Number(process.env.IHUI_BENCH_TIMEOUT_MS ?? 120_000)),
   })
   const text = await resp.text()

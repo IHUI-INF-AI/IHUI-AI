@@ -21,6 +21,11 @@
 export const CHANNEL_KINDS = ['call', 'listen', 'subscribe'] as const
 export type ChannelKind = (typeof CHANNEL_KINDS)[number]
 
+/** 审计行里的错误文案只描述有界形状,不把用户传入的整串写进持久记录。 */
+function describeBoundedJsonValue(json: string): string {
+  return json.length > 160 ? `${json.slice(0, 160)}…` : json
+}
+
 /** L12 三域:代理执行面 / 界面面 / 远程会话面。 */
 export const CHANNEL_DOMAINS = ['agent', 'ui', 'remote-session'] as const
 export type ChannelDomain = (typeof CHANNEL_DOMAINS)[number]
@@ -88,7 +93,7 @@ export class ChannelRegistry {
     const name = spec.name.trim()
     const domain = spec.domain ?? 'agent'
     if (!CHANNEL_NAME_PATTERN.test(name)) {
-      throw new ChannelRegistryError('bad-name', `通道名不合法: ${JSON.stringify(spec.name)}`)
+      throw new ChannelRegistryError('bad-name', `通道名不合法: ${describeBoundedJsonValue(JSON.stringify(spec.name))}`)
     }
     if (!(CHANNEL_KINDS as readonly string[]).includes(spec.kind)) {
       throw new ChannelRegistryError('bad-kind', `未知种类: ${String(spec.kind)}`)

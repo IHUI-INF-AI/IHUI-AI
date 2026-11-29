@@ -253,10 +253,10 @@ export function ProfileScreen() {
         navigation.navigate('HomeMain')
         break
       case 'plaza':
-        rootNav?.navigate('Plaza')
+        rootNav?.navigate('Plaza' as never)
         break
       case 'news':
-        rootNav?.navigate('News')
+        rootNav?.navigate('News' as never)
         break
       case 'mine':
         break // 当前 Tab
@@ -421,11 +421,11 @@ export function ProfileScreen() {
     setDrawerVisible(false)
     // square/share 无对应 RN Tab,跳转独立 RootStack 页(对齐 Uniapp 广场页/资讯页)
     if (tab === 'square') {
-      rootNav?.navigate('Plaza')
+      rootNav?.navigate('Plaza' as never)
       return
     }
     if (tab === 'share') {
-      rootNav?.navigate('News')
+      rootNav?.navigate('News' as never)
       return
     }
     navigateDrawerTab(rootNav, tab)
@@ -2253,12 +2253,13 @@ const styles = StyleSheet.create({
   accountActionOutline: {
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
   },
   accountActionPrimary: {
     borderWidth: 1,
     borderColor: tokens.brand.cta,
     backgroundColor: tokens.brand.cta,
+    color: tokens.brand.ctaForeground,
   },
   accountActionGuest: {
     flex: 0,
@@ -2288,7 +2289,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     borderWidth: 1,
     borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
   },
   quickItem: {
     width: '25%',
@@ -2335,7 +2336,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
     gap: rpx(20),
   },
   membershipHeader: {
@@ -2565,6 +2566,7 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2585,6 +2587,7 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
   },
   audioTime: {
     fontSize: rnType.label.size,
@@ -2797,6 +2800,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(16),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
   },
   tabRetryText: {
     fontSize: rnType.body.size,
@@ -2862,6 +2866,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: rnRadius.md,
     borderTopLeftRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2921,6 +2926,7 @@ const styles = StyleSheet.create({
   editProfileSaveBtn: {
     flex: 1,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
     borderRadius: rnRadius.md,
     paddingVertical: rpx(24),
     alignItems: 'center',
@@ -2999,6 +3005,7 @@ const styles = StyleSheet.create({
   },
   levelIntroCloseBtn: {
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
     borderRadius: rnRadius.md,
     paddingVertical: rpx(24),
     alignItems: 'center',

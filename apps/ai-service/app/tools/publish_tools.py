@@ -63,7 +63,7 @@ def _iso(value: Any) -> str | None:
         return None
     if hasattr(value, "isoformat"):
         try:
-            return value.isoformat()
+            return str(value.isoformat())
         except Exception:  # noqa: BLE001
             return str(value)
     return str(value)
@@ -1266,7 +1266,7 @@ async def get_publish_stats(arguments: dict[str, Any]) -> dict[str, Any]:
         except (TypeError, ValueError):
             return 0
 
-    tasks = {
+    tasks: dict[str, Any] = {
         "total": _num(task_stats, "total"),
         "success": _num(task_stats, "success"),
         "failed": _num(task_stats, "failed"),

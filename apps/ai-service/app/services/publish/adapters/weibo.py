@@ -24,7 +24,9 @@ from typing import Any
 
 import httpx
 
+from app.core.background_tasks import spawn
 from app.core.logging import get_logger
+
 from ..anti_risk import create_stealth_browser_context
 from ..anti_risk.browser_factory import close_stealth_context
 from ..base_adapter import BasePlatformAdapter, PublishContent, PublishResult
@@ -108,7 +110,7 @@ class WeiboAdapter(BasePlatformAdapter):
                     # POST /ajax/statuses/update 并返回 mid/mblogid。
                     updates: list[dict[str, Any]] = []
 
-                    async def _on_update(r) -> None:
+                    async def _on_update(r: Any) -> None:
                         if "/ajax/statuses/update" not in r.url or r.request.method.upper() != "POST":
                             return
                         try:
@@ -117,7 +119,7 @@ class WeiboAdapter(BasePlatformAdapter):
                             return
                         updates.append({"status": r.status, "data": data})
 
-                    page.on("response", lambda r: asyncio.create_task(_on_update(r)))
+                    page.on("response", lambda r: spawn(_on_update(r), name="weibo-response-update"))
                     await area.press("Control+Enter")
                     for _ in range(20):
                         await asyncio.sleep(0.5)

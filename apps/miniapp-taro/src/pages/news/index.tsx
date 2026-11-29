@@ -6,19 +6,19 @@
 /**
  * 2026-11-24:承接底部第 4 个 tab「动态」。
  * 载体 = 端内原生实现(自 pkg-user/square 整体迁入主包,tabBar 页必须留主包),
- * 依据 existing 第 10 行结论「不套 RN 壳 —— 该壳在本端渲染为空」:数据走 Taro.request,
+ * 依据 existing 第 10 行结论「不套 RN 壳 —— 该壳在本端渲染为空」:数据走统一 api-client,
  * UI 用 Taro 原生组件,与 web 广场页 / RN NewsScreen 同源同业务(已发布资讯分页流)。
  * 与「分享星球」页刻意解耦:share 是 35KB 完整业务页,保留原样退为普通页,入口移到「我的」页。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, Image } from '@tarojs/components'
-import Taro, { useReachBottom } from '@tarojs/taro'
-import { BASE_URL } from '@/utils/api-config'
+import { useReachBottom } from '@tarojs/taro'
+import { getNewsFeed } from '@ihui/api-client'
 import ThemeRoot from '@/components/ThemeRoot'
 import { rnRadius } from '@ihui/design-tokens'
 import { useTt } from '@/i18n'
 import type { ArticleRow, Envelope } from './types'
-import { PAGE_SIZE, authHeader, fmtDate, goDetail } from './helpers'
+import { PAGE_SIZE, fmtDate, goDetail } from './helpers'
 
 export default function SquarePage() {
   const tt = useTt()
@@ -41,13 +41,7 @@ export default function SquarePage() {
     }
     setError(null)
     try {
-      const res = await Taro.request({
-        url: `${BASE_URL}/news/articles`,
-        method: 'GET',
-        data: { page: nextPage, pageSize: PAGE_SIZE },
-        header: authHeader(),
-      })
-      const body = res.data as Envelope
+      const body = (await getNewsFeed(nextPage, PAGE_SIZE)) as Envelope
       if (!body || body.success === false) {
         throw new Error(body?.message || '加载失败，请稍后重试')
       }

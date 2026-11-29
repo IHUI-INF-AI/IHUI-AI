@@ -43,9 +43,15 @@ async function syncCount(voucherId: string) {
     .where(
       and(eq(finVoucherAttachment.voucherId, voucherId), isNull(finVoucherAttachment.deletedAt)),
     )
+  const [current] = await db
+    .select({ attachmentCount: finVoucher.attachmentCount })
+    .from(finVoucher)
+    .where(eq(finVoucher.id, voucherId))
+  if (current?.attachmentCount === rows.length) return rows.length
+  const changed = { attachmentCount: rows.length }
   await db
     .update(finVoucher)
-    .set({ attachmentCount: rows.length, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(finVoucher.id, voucherId))
   return rows.length
 }
