@@ -104,6 +104,64 @@ async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> 
     assert accepted["name"] == "read_file"
 
 
+@pytest.mark.asyncio
+async def test_invoke_tool_emits_inner_tool_after_event(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.hook_engine import hook_engine
+    from app.services.mcp_server import mcp_server
+
+    events: list[tuple[str, dict]] = []
+
+    async def fake_emit(event: str, payload: dict) -> None:
+        events.append((event, payload))
+
+    async def fake_call_tool(name, args, **kwargs):
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(hook_engine, "emit", fake_emit)
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-test")
+    invoke = next(tool for tool in tools if tool.name == "invoke_tool")
+
+    result = await invoke.executor(
+        {"tool_name": "read_file", "arguments": {"path": "a.txt"}}
+    )
+    assert result["ok"] is True
+    assert events and events[-1][0] == "tool.after"
+    payload = events[-1][1]
+    assert payload["source"] == "invoke_tool"
+    assert payload["tool_results"][0]["name"] == "read_file"
+    assert payload["tool_results"][0]["status"] == "ok"
+
+
+@pytest.mark.asyncio
+async def test_invoke_tool_event_marks_failure(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.hook_engine import hook_engine
+    from app.services.mcp_server import mcp_server
+
+    events: list[tuple[str, dict]] = []
+
+    async def fake_emit(event: str, payload: dict) -> None:
+        events.append((event, payload))
+
+    async def fake_call_tool(name, args, **kwargs):
+        return {"ok": False, "error": "boom", "errorCode": "BOOM"}
+
+    monkeypatch.setattr(hook_engine, "emit", fake_emit)
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-test")
+    invoke = next(tool for tool in tools if tool.name == "invoke_tool")
+
+    result = await invoke.executor(
+        {"tool_name": "read_file", "arguments": {"path": "a.txt"}}
+    )
+    assert result["ok"] is False
+    payload = events[-1][1]
+    assert payload["tool_results"][0]["status"] == "error"
+    assert payload["tool_results"][0]["error_type"] == "BOOM"
+
+
 def test_embedding_default_off(monkeypatch) -> None:
     monkeypatch.delenv("TOOL_SEARCH_EMBEDDING", raising=False)
     assert is_tool_search_embedding_enabled() is False

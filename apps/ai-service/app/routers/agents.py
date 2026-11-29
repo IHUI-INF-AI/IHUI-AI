@@ -528,7 +528,10 @@ async def _build_tool_search_tools(
             "hint": "多工具请求按子意图分别挑选候选，再逐个用 invoke_tool 调用；高危工具必须直接调用。",
         }
 
+    invoke_seq = 0
+
     async def _invoke(args: dict[str, Any]) -> Any:
+        nonlocal invoke_seq
         name = str(args.get("tool_name") or "").strip()
         raw_args = args.get("arguments") or {}
         if isinstance(raw_args, str):
@@ -544,9 +547,60 @@ async def _build_tool_search_tools(
                 "ok": False,
                 "error": f"{name} 是高危工具，必须直接调用以进入审批门",
             }
-        return await mcp_server.call_tool(
-            name, raw_args, user_role=user_role, session_id=session_key or None
-        )
+        # 可观测性(2026-11-29):invoke_tool 的内层调用不经过 AgentLoopV2 的工具批，
+        # 不会产生外层 tool.after；这里补一条同形事件，让低风险内层调用在 SSE
+        # 与运行日志里也有独立记录。emit 失败只降级，绝不影响工具返回。
+        started = asyncio.get_running_loop().time()
+        result: Any = None
+        error_text: str | None = None
+        error_type: str | None = None
+        try:
+            result = await mcp_server.call_tool(
+                name, raw_args, user_role=user_role, session_id=session_key or None
+            )
+            if isinstance(result, dict) and result.get("ok") is False:
+                error_text = str(result.get("error") or f"{name} 调用失败")
+                error_type = str(result.get("errorCode") or "TOOL_FAILED")
+        except Exception as exc:  # noqa: BLE001 - 记录后原样上抛，不吞异常
+            error_text = str(exc)
+            error_type = "INVOKE_TOOL_ERROR"
+            raise
+        finally:
+            if session_key:
+                invoke_seq += 1
+                duration_ms = round(
+                    (asyncio.get_running_loop().time() - started) * 1000, 2
+                )
+                try:
+                    from ..services.hook_engine import hook_engine
+
+                    await hook_engine.emit(
+                        "tool.after",
+                        {
+                            "session_id": session_key,
+                            "iteration": 0,
+                            "tool_calls_count": 1,
+                            "tool_results_count": 1,
+                            "duration_ms": duration_ms,
+                            "source": "invoke_tool",
+                            "tool_results": [
+                                {
+                                    "name": name,
+                                    "id": f"invoke:{name}:{invoke_seq}",
+                                    "input": raw_args,
+                                    "status": "error" if error_text else "ok",
+                                    "error": error_text,
+                                    "error_type": error_type,
+                                    "retry_count": 0,
+                                    "duration_ms": duration_ms,
+                                    "source": "invoke_tool",
+                                }
+                            ],
+                        },
+                    )
+                except Exception:  # noqa: BLE001 - 观测链故障不阻塞工具
+                    pass
+        return result
 
     tools: list[Any] = []
     for name in selected:
