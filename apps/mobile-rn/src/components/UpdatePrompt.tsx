@@ -133,8 +133,8 @@ export function UpdatePrompt(): React.JSX.Element | null {
   const [render, setRender] = React.useState(shouldShow)
   const [cardHeight, setCardHeight] = React.useState(0)
   // 与 AI 输入框激活态同一套双层紫辉光;更新卡只额外做「收回/发散」呼吸:
-  // scale 1 → 1.02 → 1,同时 opacity 0.55 → 1 → 0.55,没有第二条硬描边。
-  const glowPulse = React.useRef(new Animated.Value(0.55)).current
+  // 只向内收(1 → 0.985),不向外胀——外胀会在卡片边和光之间露出一道缝,又变成双圈。
+  const glowPulse = React.useRef(new Animated.Value(0.65)).current
   const glowScale = React.useRef(new Animated.Value(1)).current
   // 初始即置于屏幕外上方:首帧就不会在屏幕内闪一下,再滑入挂住
   const slideAnim = React.useRef(new Animated.Value(-320)).current
@@ -159,7 +159,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
           useNativeDriver: true,
         }),
       ])
-    const loop = Animated.loop(Animated.sequence([breathe(1, 1.02), breathe(0.55, 1)]))
+    const loop = Animated.loop(Animated.sequence([breathe(1, 1), breathe(0.65, 0.985)]))
     loop.start()
     return () => {
       loop.stop()
