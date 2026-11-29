@@ -142,12 +142,12 @@ export default function AgentListPanel({
                       </Text>
                     ) : agent.isVipExclusive ? (
                       /* RN vipBadge: bg warning.DEFAULT / 字 warning-foreground(surface.light) */
-                      <Text className="shrink-0 text-badge px-[12rpx] py-[8rpx] rounded-md font-semibold bg-[var(--color-warning)] text-[var(--color-warning-foreground)]">
+                      <Text className="shrink-0 text-badge px-[12rpx] py-[8rpx] rounded-md font-semibold bg-warning text-warning-foreground">
                         VIP
                       </Text>
                     ) : null}
                     {agent.category && (
-                      <Text className="shrink-0 text-badge px-[12rpx] py-[8rpx] rounded-md bg-[var(--color-black-10)] text-[var(--color-primary)]">
+                      <Text className="shrink-0 text-badge px-[12rpx] py-[8rpx] rounded-md bg-primary/10 text-primary">
                         {agent.category}
                       </Text>
                     )}

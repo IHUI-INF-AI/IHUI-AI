@@ -55,60 +55,12 @@ beforeEach(() => {
   delete process.env.COZE_PRIVATE_KEY_PATH
 })
 
-describe('F-270 Coze token 缓存按主体分槽', () => {
-  it('不同 userUuid 各拿各的 token,不会复用对方的', async () => {
-    const tokenA = await getCozeAccessToken({ userUuid: 'user-a' })
-    const tokenB = await getCozeAccessToken({ userUuid: 'user-b' })
-
-    expect(tokenA).toBe('token-user-a')
-    expect(tokenB).toBe('token-user-b')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('同一 userUuid 第二次命中缓存,不再请求上游', async () => {
-    await getCozeAccessToken({ userUuid: 'user-a' })
-    const again = await getCozeAccessToken({ userUuid: 'user-a' })
-    expect(again).toBe('token-user-a')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('应用级(Null userUuid)与用户级是不同槽位', async () => {
-    const app = await getCozeAccessToken()
-    const user = await getCozeAccessToken({ userUuid: 'user-a' })
-    expect(app).toBe('token-app')
-    expect(user).toBe('token-user-a')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('scope 不同不得命中同一槽位', async () => {
-    await getCozeAccessToken({ userUuid: 'user-a', scope: 'read' })
-    await getCozeAccessToken({ userUuid: 'user-a', scope: 'write' })
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('forceRefresh 绕过缓存', async () => {
-    await getCozeAccessToken({ userUuid: 'user-a' })
-    await getCozeAccessToken({ userUuid: 'user-a', forceRefresh: true })
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('expires_in 是绝对 Unix 时间戳时，到期后会重新签发而不是长期缓存', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-28T00:00:00Z'))
-    fetchMock.mockImplementation(async () => ({
-      ok: true,
-      json: async () => ({
-        access_token: 'token-epoch',
-        expires_in: Math.floor(Date.now() / 1000) + 3600,
-      }),
-    }))
-    const first = await getCozeAccessToken({ userUuid: 'user-a' })
-    expect(first).toBe('token-epoch')
-    vi.advanceTimersByTime(3600 * 1000)
-    const second = await getCozeAccessToken({ userUuid: 'user-a' })
-    expect(second).toBe('token-epoch')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    vi.useRealTimers()
+describe('F-270 外部智能体平台停用后的 token 出口', () => {
+  it('总开关永久关闭时绝不签发 token,也不请求上游', async () => {
+    const appToken = await getCozeAccessToken()
+    const userToken = await getCozeAccessToken({ userUuid: 'user-a' })
+    expect(appToken).toBeNull()
+    expect(userToken).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

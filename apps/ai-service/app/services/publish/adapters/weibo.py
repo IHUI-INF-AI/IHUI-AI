@@ -2,19 +2,16 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""微博 适配器(基于微博开放平台 OAuth2 API,完整代码)。
+"""微博 适配器(网页版 Cookie + Playwright,完整代码)。
 
-凭证:{ access_token, uid }
+凭证:网页版登录 Cookie jar(`__cookie_jar__`),不再使用开放平台 access_token/uid。
 
 实现:
-- verify_credentials: GET /2/account/get_uid.json 验证 token
-- publish:
-  - 图文:POST /2/statuses/upload_url_text.json(图 URL)/ POST /2/statuses/upload.json(图文件)
-  - 视频:POST /2/statuses/upload_url_text.json(video_url)
+- verify_credentials:打开 https://weibo.com,检查登录态与发帖框
+- publish:网页版发帖框填入正文,Ctrl+Enter 触发 POST /ajax/statuses/update
 
 注意:
-- 微博开放平台接口需申请权限
-- 文字微博 140 字,带图 140 字 + 9 图,视频 140 字描述
+- 微博网页版正文 140 字上限
 """
 from __future__ import annotations
 

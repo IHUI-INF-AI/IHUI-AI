@@ -154,7 +154,10 @@ import { fileVersionRoutes } from '../src/routes/file-version.js'
 import { workspaceRoutes } from '../src/routes/workspace.js'
 import { readFileSync } from 'node:fs'
 
-const fileVersionSrc = readFileSync(new URL('../src/routes/file-version.ts', import.meta.url), 'utf8')
+const fileVersionSrc = readFileSync(
+  new URL('../src/routes/file-version.ts', import.meta.url),
+  'utf8',
+)
 const workspaceSrc = readFileSync(new URL('../src/routes/workspace.ts', import.meta.url), 'utf8')
 
 const FILE_ROW = { id: FILE_ID, projectId: 'project-uuid', name: 'spec.md', uploadedBy: OWNER }
@@ -344,8 +347,8 @@ describe('O21② 结构钉(防"改了又漂回去")', () => {
     expect(gate).toBeLessThan(readBuffer)
   })
 
-  it('workspace.ts 2 个版本端点都判 canAccessFile', () => {
-    expect(workspaceSrc.match(/canAccessFile\(request\.userId, file\)/g)).toHaveLength(2)
+  it('workspace.ts 3 个版本端点都判 canAccessFile', () => {
+    expect(workspaceSrc.match(/canAccessFile\(request\.userId, file\)/g)).toHaveLength(3)
   })
 
   it('serializeVersion / serializeFileVersion 不得再输出 path', () => {

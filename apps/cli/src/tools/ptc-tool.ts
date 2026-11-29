@@ -42,13 +42,19 @@ import type { NativeToolCallRunner, ToolExecutor } from './tool-executor.js'
 const ptcRequire = createRequire(import.meta.url)
 const PTC_RUNTIME_MODULE = '@ihui/ptc-runtime'
 
+type PtcRuntimeConstructor = new (options?: Record<string, unknown>) => PtcRuntime
+type PtcRuntimeModule = {
+  NodeReplRuntime: PtcRuntimeConstructor
+  NodePtcRuntime: PtcRuntimeConstructor
+}
+
 /** 与旧 runtime 常量对齐(仅在 CLI 参数校验/公告使用,不触发加载)。 */
 export const PTC_MAX_BINDING_TIMEOUT_MS = 600_000
 export const PTC_DEFAULT_BINDING_TIMEOUT_MS = 30_000
 
-function loadPtcRuntime(): typeof import('@ihui/ptc-runtime') {
+function loadPtcRuntime(): PtcRuntimeModule {
   try {
-    return ptcRequire(PTC_RUNTIME_MODULE) as typeof import('@ihui/ptc-runtime')
+    return ptcRequire(PTC_RUNTIME_MODULE) as PtcRuntimeModule
   } catch {
     throw new Error(
       'PTC runtime 未安装:需要先补齐 packages/ptc-runtime 或安装 @ihui/ptc-runtime;' +

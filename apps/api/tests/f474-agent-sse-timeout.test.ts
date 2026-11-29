@@ -10,36 +10,36 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 
-const src = readFileSync(
-  fileURLToPath(new URL('../src/routes/coze.ts', import.meta.url)),
-  'utf-8',
-)
+const src = readFileSync(fileURLToPath(new URL('../src/routes/chat.ts', import.meta.url)), 'utf-8')
 
-describe('F-474 Coze SSE 超时与断连取消', () => {
-  it('SSE 代理接收 request 并在客户端 close 时 abort', () => {
-    const at = src.indexOf('async function streamCozeSse(')
-    expect(at).toBeGreaterThan(-1)
-    const body = src.slice(at, at + 2200)
-    expect(body).toContain('request: FastifyRequest')
-    expect(body).toContain("request.raw.on('close', onClientClose)")
-    expect(body).toContain('signal: controller.signal')
+function streamBlock(): string {
+  const at = src.indexOf("server.post('/agent/stream'")
+  expect(at).toBeGreaterThan(-1)
+  const end = src.indexOf("server.post('/conversations/:id/share'", at)
+  expect(end).toBeGreaterThan(at)
+  return src.slice(at, end)
+}
+
+describe('F-474 Agent SSE 超时与断连取消', () => {
+  it('客户端 close 时 abort 上游,并在收尾移除监听', () => {
+    const body = streamBlock()
+    expect(body).toContain("request.raw.on('close', onClose)")
     expect(body).toContain('controller.abort()')
-    expect(body).toContain("request.raw.off('close', onClientClose)")
+    expect(body).toContain('signal: controller.signal')
+    expect(body).toContain("request.raw.removeListener('close', onClose)")
   })
 
-  it('每次读取都有空闲超时,读完清定时器', () => {
-    const at = src.indexOf('async function streamCozeSse(')
-    const body = src.slice(at, at + 2200)
-    expect(body).toContain('COZE_SSE_IDLE_TIMEOUT_MS')
-    expect(body).toContain('setTimeout(() => controller.abort(), COZE_SSE_IDLE_TIMEOUT_MS)')
-    expect(body).toContain('clearTimeout(idleTimer)')
+  it('5 分钟兜底超时会清理,不泄漏定时器', () => {
+    const body = streamBlock()
+    expect(body).toContain(
+      'const timeoutGuard = setTimeout(() => controller.abort(), 5 * 60 * 1000)',
+    )
+    expect(body).toContain('clearTimeout(timeoutGuard)')
   })
 
-  it('所有调用点都把 request 传进去', () => {
-    const calls = src.match(/streamCozeSse\(/g) ?? []
-    expect(calls.length).toBe(5) // 1 处定义 + 4 处调用
-    const withRequest = src.match(/streamCozeSse\(request,/g) ?? []
-    expect(withRequest.length).toBe(4)
+  it('上游流读取在 finally 内收尾,异常也不留半开连接', () => {
+    const body = streamBlock()
+    expect(body).toContain('} finally {')
+    expect(body).toContain('reply.raw.end()')
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

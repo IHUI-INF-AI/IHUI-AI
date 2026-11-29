@@ -57,8 +57,8 @@ export function WithdrawalFailDialog(props: Props) {
               <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
                 <div className="font-medium">{failForm.user ?? failForm.userName ?? '-'}</div>
                 <div className="mt-0.5 text-label text-muted-foreground">
-                  ¥{(failForm.amount / 100).toFixed(2)} ·{' '}
-                  {t(CHANNEL_LABEL[failForm.channel] ?? '')} · {failForm.account}
+                  ¥{(failForm.amount / 100).toFixed(2)} · {t(CHANNEL_LABEL[failForm.channel] ?? '')}{' '}
+                  · {failForm.account}
                 </div>
               </div>
               <div className="space-y-2">
@@ -71,7 +71,6 @@ export function WithdrawalFailDialog(props: Props) {
                   onChange={(e) => setFailReason(e.target.value)}
                   placeholder={t('withdrawals.detail.fail.reasonPlaceholder')}
                   maxLength={200}
-                  autoFocus
                 />
               </div>
               <p className="text-label text-muted-foreground">

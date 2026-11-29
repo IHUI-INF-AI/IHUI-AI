@@ -40,7 +40,7 @@ export default function UnreadBadge({
 
   return (
     <View
-      className="flex items-center justify-center bg-destructive rounded-md px-[6rpx]"
+      className="flex items-center justify-center bg-destructive rounded-md px-1"
       style={{ minWidth, height: size === 'sm' ? 16 : 20 }}
     >
       <Text

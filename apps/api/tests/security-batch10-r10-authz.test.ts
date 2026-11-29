@@ -48,7 +48,7 @@ describe('R10-5 平台币余额改写仅管理员', () => {
   const src = read('apps', 'api', 'src', 'routes', 'agents.ts')
 
   it('PUT 余额路由带 requireAdmin（造币面不得对普通用户开放）', () => {
-    const block = routeBlock(src, "'/cozeZhsApi/agents/token/balance/:userUuid'", 400)
+    const block = routeBlock(src, "'/agentZhsApi/agents/token/balance/:userUuid'", 400)
     expect(block).toContain('preHandler: requireAdmin')
   })
 
@@ -62,7 +62,7 @@ describe('R10-5 平台币余额改写仅管理员', () => {
   it('admin 判据取自单源 require-permission（不得自己比 roleId 字面量）', () => {
     expect(src).toContain("from '../plugins/require-permission.js'")
     // 余额路由段内不得出现裸 roleId 比较
-    const block = routeBlock(src, "'/cozeZhsApi/agents/token/balance/:userUuid'", 700)
+    const block = routeBlock(src, "'/agentZhsApi/agents/token/balance/:userUuid'", 700)
     expect(block).not.toMatch(/roleId\s*[<>]=?/)
   })
 })

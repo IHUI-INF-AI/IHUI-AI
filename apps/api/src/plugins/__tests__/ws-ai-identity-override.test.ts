@@ -185,8 +185,8 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
     expect(metadata.trace).toBe('t1')
   })
 
-  it('Coze chat.start 的 user_id 固定为服务端身份', async () => {
-    const conn = await connect(app, '/ws/coze/chat?token=token-a&bot_id=bot-1')
+  it('agent chat.start 的 user_id 固定为服务端身份', async () => {
+    const conn = await connect(app, '/ws/agent/chat?token=token-a&bot_id=bot-1')
     await conn.waitFor((frames) => frames.some((f) => f.includes('"event":"ready"')))
     conn.ws.send(JSON.stringify({ type: 'chat.start', user_id: 'victim-user' }))
     const frames = await conn.waitFor((next) =>
@@ -198,21 +198,21 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
     expect(JSON.parse(created).data.user_id).toBe(USER_A)
   })
 
-  it('Coze chat.message 不向 Coze 透传客户端 user_id', async () => {
-    const conn = await connect(app, '/ws/coze/chat?token=token-a&bot_id=bot-1')
+  it('agent chat.message 不向本地模型透传客户端 user_id', async () => {
+    const conn = await connect(app, '/ws/agent/chat?token=token-a&bot_id=bot-1')
     await conn.waitFor((frames) => frames.some((f) => f.includes('"event":"ready"')))
     conn.ws.send(JSON.stringify({ type: 'chat.message', content: 'hi', user_id: 'victim-user' }))
     const deadline = Date.now() + 2_000
-    while (fetchMock.mock.calls.length === 0 && Date.now() < deadline) {
+    while (aiServiceFetchStream.mock.calls.length === 0 && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 20))
     }
     conn.ws.close()
 
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    const call = fetchMock.mock.calls[0] as unknown as [unknown, { body?: string }]
-    const init = call[1]
-    const body = JSON.parse(init.body!) as Record<string, unknown>
-    expect(body.user_id).toBe(USER_A)
-    expect(body.user_id).not.toBe('victim-user')
+    expect(aiServiceFetchStream).toHaveBeenCalledTimes(1)
+    expect(streamBodies).toHaveLength(1)
+    const metadata = streamBodies[0]!.metadata as Record<string, unknown>
+    expect(metadata.userId).toBe(USER_A)
+    expect(metadata.provider).toBe('local')
+    expect(metadata.userId).not.toBe('victim-user')
   })
 })

@@ -30,6 +30,11 @@ vi.mock('../src/plugins/auth.js', () => ({
   authenticate: mockAuthenticate,
 }))
 
+vi.mock('../src/db/agents-queries.js', () => ({
+  findAgentByBotId: vi.fn(async () => null),
+  findAgentByAgentId: vi.fn(async () => null),
+}))
+
 import { chatRoutes } from '../src/routes/chat'
 
 beforeAll(() => {
@@ -75,7 +80,7 @@ describe('chat routes', () => {
   })
 })
 
-describe('coze/stream 越权校验', () => {
+describe('agent/stream 越权校验', () => {
   const server = Fastify({ logger: false })
 
   beforeAll(async () => {
@@ -88,10 +93,10 @@ describe('coze/stream 越权校验', () => {
     await server.close()
   })
 
-  it('未登录调?/coze/stream 返回 401', async () => {
+  it('未登录调?/agent/stream 返回 401', async () => {
     const res = await server.inject({
       method: 'POST',
-      url: '/api/chat/coze/stream',
+      url: '/api/chat/agent/stream',
       body: { botId: 'bot-1', userId: 'user-a', query: 'hi' },
     })
     expect(res.statusCode).toBe(401)
@@ -103,23 +108,23 @@ describe('coze/stream 越权校验', () => {
     })
     const res = await server.inject({
       method: 'POST',
-      url: '/api/chat/coze/stream',
+      url: '/api/chat/agent/stream',
       body: { botId: 'bot-1', userId: 'user-b', query: 'hi' },
     })
     expect(res.statusCode).toBe(403)
     expect(res.json().message).toContain('无权操作')
   })
 
-  it('登录用户 A ?targetUserId=user-a 时通过越权校验,?COZE_API_KEY 未配置返?503', async () => {
+  it('登录用户 A 传 userId=user-a 时通过越权校验,未知智能体返 404', async () => {
     mockAuthenticate.mockImplementationOnce(async (request: any) => {
       request.userId = 'user-a'
     })
     const res = await server.inject({
       method: 'POST',
-      url: '/api/chat/coze/stream',
+      url: '/api/chat/agent/stream',
       body: { botId: 'bot-1', userId: 'user-a', query: 'hi' },
     })
-    expect(res.statusCode).toBe(503)
+    expect(res.statusCode).toBe(404)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

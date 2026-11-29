@@ -175,6 +175,7 @@ describe('B02③ findChatSyncSnapshot(rev=N 全量读,归属一查定案)', () =
       role: 'assistant',
       content: '链头内容',
       reasoning: '推理',
+      metadata: null,
       rev: 3,
     })
   })

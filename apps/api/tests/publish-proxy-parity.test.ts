@@ -63,7 +63,14 @@ interface ProxyExemption {
   path: string
   reason: string
 }
-const PROXY_EXEMPTIONS: readonly ProxyExemption[] = []
+const PROXY_EXEMPTIONS: readonly ProxyExemption[] = [
+  {
+    method: 'GET',
+    path: '/api/publish/analytics/top-content',
+    reason:
+      '该 ai-service 端点只被 api 内部 publish-analytics 聚合路由调用并二次加工，不向浏览器暴露透传代理；补代理会多开一条无鉴权收益的公开面。',
+  },
+]
 
 // =============================================================================
 // 纯函数:解析与归一(导出给断言直接调用,变异都发生在这些函数的输入面上)
@@ -126,14 +133,18 @@ export function parseApiProxiedRoutes(src: string): RouteKey[] {
 
 function showHeadBlob(relPath: string): string {
   try {
-    return execFileSync('git', ['-c', 'safe.directory=*', '-C', REPO_ROOT, 'show', `HEAD:${relPath}`], {
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 30_000,
-      maxBuffer: 32 * 1024 * 1024,
-      // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    return execFileSync(
+      'git',
+      ['-c', 'safe.directory=*', '-C', REPO_ROOT, 'show', `HEAD:${relPath}`],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 30_000,
+        maxBuffer: 32 * 1024 * 1024,
+        // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
   } catch (e) {
     throw new Error(
       `无法从 git HEAD 面读取 ${relPath}(HEAD 不存在该路径 / git 不可用 / 超时):${

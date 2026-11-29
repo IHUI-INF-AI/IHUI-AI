@@ -17,16 +17,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type { Redis } from 'ioredis'
 
-const { mockFetch, mockInsert, mockInsertValues, mockUpdate, mockSet, mockSelectResult } = vi.hoisted(
-  () => ({
+const { mockFetch, mockInsert, mockInsertValues, mockUpdate, mockSet, mockSelectResult } =
+  vi.hoisted(() => ({
     mockFetch: vi.fn(),
     mockInsert: vi.fn(),
     mockInsertValues: vi.fn(),
     mockUpdate: vi.fn(),
     mockSet: vi.fn(),
     mockSelectResult: vi.fn().mockResolvedValue([]),
-  }),
-)
+  }))
 
 vi.mock('../src/utils/logger.js', () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -60,6 +59,7 @@ vi.mock('@ihui/database', () => ({
       (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
   }),
   agentTasks: { id: 'agent_tasks_id' },
+  userPreferences: { id: 'user_preferences_id' },
 }))
 
 vi.mock('../src/services/workspace-lock-heartbeat.js', () => ({
@@ -145,7 +145,12 @@ class FakeRedis {
     for (const m of members) z?.delete(m)
     return members.length
   }
-  async zrevrange(key: string, start: number, stop: number, withScores?: string): Promise<string[]> {
+  async zrevrange(
+    key: string,
+    start: number,
+    stop: number,
+    withScores?: string,
+  ): Promise<string[]> {
     const sorted = Array.from(this.zsets.get(key) ?? new Map<string, number>()).sort(
       (a, b) => b[1] - a[1],
     )

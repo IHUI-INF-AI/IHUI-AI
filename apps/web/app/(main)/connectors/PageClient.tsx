@@ -209,12 +209,11 @@ export default function ConnectorsPageClient() {
           aria-modal="true"
           aria-label={actions.docDialog.title}
           className="fixed inset-0 z-modal flex items-center justify-center bg-background/80 p-4"
-          onClick={() => actions.setDocDialog(null)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) actions.setDocDialog(null)
+          }}
         >
-          <div
-            className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border bg-card p-4 shadow-elevation-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border bg-card p-4 shadow-elevation-lg">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="text-body font-semibold">{actions.docDialog.title}</h2>
               <Button variant="outline" size="sm" onClick={() => actions.setDocDialog(null)}>
