@@ -5362,6 +5362,7 @@
           },
         "export": {
             "returnReference": "返金照会番号",
+            "failureReason": "失敗理由",
             "paymentNo": "レシート番号",
             "account": "アカウント",
           "amount": "金額",

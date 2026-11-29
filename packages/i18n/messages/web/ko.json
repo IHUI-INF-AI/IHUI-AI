@@ -5362,6 +5362,7 @@
           },
         "export": {
             "returnReference": "환불 참조번호",
+            "failureReason": "실패 사유",
             "paymentNo": "영수증 번호",
             "account": "계정",
           "amount": "금액",

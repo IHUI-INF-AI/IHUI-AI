@@ -5331,6 +5331,7 @@
           },
         "export": {
             "returnReference": "Return reference",
+            "failureReason": "Failure reason",
             "paymentNo": "Receipt no.",
             "account": "Account",
           "amount": "Amount",

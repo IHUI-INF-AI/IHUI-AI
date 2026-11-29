@@ -5605,6 +5605,7 @@
           },
         "export": {
             "returnReference": "退回凭证号",
+            "failureReason": "失败原因",
             "paymentNo": "回单号",
             "account": "账号",
           "amount": "金额",

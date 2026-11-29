@@ -74,6 +74,7 @@ export function getDetailExport(t: (key: string) => string) {
     { key: 'account', title: t('withdrawals.detail.export.account') },
     { key: 'paymentNo', title: t('withdrawals.detail.export.paymentNo') },
     { key: 'returnReference', title: t('withdrawals.detail.export.returnReference') },
+    { key: 'failureReason', title: t('withdrawals.detail.export.failureReason') },
     { key: 'status', title: t('withdrawals.detail.export.status') },
     { key: 'reviewer', title: t('withdrawals.detail.export.reviewer') },
     { key: 'createdAt', title: t('withdrawals.detail.export.createdAt') },

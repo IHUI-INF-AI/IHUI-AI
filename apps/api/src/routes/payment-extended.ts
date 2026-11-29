@@ -219,7 +219,8 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
               .update(withdrawalFlows)
               .set({
                 status: 3,
-                rejectReason: failReason,
+                rejectReason: null,
+                failureReason: failReason,
                 failureKind: 'payout_failed',
                 failedAt: new Date(),
                 failedBy: null,

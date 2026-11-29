@@ -393,11 +393,13 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     expect(res.json().data).toMatchObject({
       status: 'failed',
       reason: '银行退回',
+      failureReason: '银行退回',
       returnReference: 'BANK-RET-20261129-001',
     })
     expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flows[0]!.status).toBe(3)
-    expect(H.flows[0]!.rejectReason).toBe('银行退回')
+    expect(H.flows[0]!.rejectReason).toBeNull()
+    expect(H.flows[0]!.failureReason).toBe('银行退回')
     expect(H.flows[0]!.failureKind).toBe('payout_failed')
     expect(H.flows[0]!.returnReference).toBe('BANK-RET-20261129-001')
     expect(H.flows[0]!.failedBy).toBe(H.adminId)

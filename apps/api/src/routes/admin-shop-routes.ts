@@ -129,8 +129,12 @@ function mapWithdrawal(r: WithdrawalSelectRow) {
     reviewerTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
     outBillNo: r.w.partnerTradeNo ?? undefined,
     paymentNo: r.w.paymentNo ?? undefined,
-    notes: r.w.rejectReason ?? undefined,
+    notes:
+      r.w.failureKind === 'payout_failed'
+        ? (r.w.failureReason ?? r.w.rejectReason ?? undefined)
+        : (r.w.rejectReason ?? undefined),
     failureKind: r.w.failureKind ?? undefined,
+    failureReason: r.w.failureReason ?? undefined,
     failedAt: r.w.failedAt ? r.w.failedAt.getTime() : undefined,
     failedBy: r.w.failedBy ?? undefined,
     returnReference: r.w.returnReference ?? undefined,
@@ -786,6 +790,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
             id: row.id,
             status: 'failed',
             reason: b.data.reason,
+            failureReason: row.failureReason ?? null,
             returnReference: row.returnReference ?? null,
             idempotent: false,
           }),
@@ -797,6 +802,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           id: withdrawalFlows.id,
           status: withdrawalFlows.status,
           rejectReason: withdrawalFlows.rejectReason,
+          failureReason: withdrawalFlows.failureReason,
           returnReference: withdrawalFlows.returnReference,
         })
         .from(withdrawalFlows)
@@ -806,12 +812,16 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       if (current.status === WITHDRAWAL_INT.completed)
         return reply.status(409).send(error(409, '该提现已完成打款，不能登记失败'))
       // 已用同一失败原因登记过：幂等返回，避免网络重试再报错；不会再退一次款。
-      if (current.status === WITHDRAWAL_INT.rejected && current.rejectReason === b.data.reason) {
+      if (
+        current.status === WITHDRAWAL_INT.rejected &&
+        (current.failureReason ?? current.rejectReason) === b.data.reason
+      ) {
         return reply.send(
           success({
             id: current.id,
             status: 'failed',
             reason: b.data.reason,
+            failureReason: current.failureReason ?? current.rejectReason ?? null,
             returnReference: current.returnReference ?? null,
             idempotent: true,
           }),
@@ -839,6 +849,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .set({
             status: WITHDRAWAL_INT.rejected,
             rejectReason: b.data.notes ?? null,
+            failureReason: null,
             failureKind: 'rejected',
             failedAt: new Date(),
             failedBy: request.userId ?? null,

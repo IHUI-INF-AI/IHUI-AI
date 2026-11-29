@@ -184,7 +184,8 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     const flowUpdate = updates.find((u) => u.table === 'withdrawal_flows')
     expect(flowUpdate?.values).toMatchObject({
       status: 3,
-      rejectReason: '账户异常',
+      rejectReason: null,
+      failureReason: '账户异常',
       failureKind: 'payout_failed',
       failedBy: null,
     })

@@ -68,6 +68,8 @@ export const withdrawalFlows = pgTable(
     rejectReason: varchar('reject_reason', { length: 500 }),
     /** 终态细分:rejected=审核驳回;payout_failed=已审批后渠道打款失败。旧数据可能为空。 */
     failureKind: varchar('failure_kind', { length: 20 }),
+    /** 审批后渠道打款失败的原因;审核驳回原因仍存 reject_reason,旧数据可能为空 */
+    failureReason: varchar('failure_reason', { length: 500 }),
     failedAt: timestamp('failed_at', { withTimezone: true }),
     failedBy: uuid('failed_by').references(() => users.id, { onDelete: 'set null' }),
     /** 渠道实际退回的流水号/退款单号;打款失败登记时可选录入,便于财务对账 */
