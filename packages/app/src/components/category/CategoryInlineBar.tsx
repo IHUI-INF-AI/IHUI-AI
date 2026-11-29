@@ -202,7 +202,7 @@ function createStyles(tk: AppThemeTokens) {
       // 未选:透明底 + 1px 中性角色描边 stroke.default(亮 rgba(0,0,0,0.1) 10% 黑 / 暗 rgba(255,255,255,0.12) 12% 白);
       // 选中:itemActive 实底 brand.cta + 反转字。描边不取墨档,状态不改宽。
       borderColor: tk.stroke.default,
-      backgroundColor: 'transparent',
+      backgroundColor: tk.surface.muted,
       // 不写宽度上限:三端取齐 web 那份 ITEM_BASE(它既不封顶也不截断),长分类名靠横向滚动消化。
       // 单位数值刻意不写在这里 —— 门 128 的几何提取式会读注释,散文里的数字会被当成端上的档。
     },

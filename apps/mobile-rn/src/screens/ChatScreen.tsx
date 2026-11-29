@@ -1055,7 +1055,8 @@ export function ChatScreen() {
     {},
   )
 
-  // 消息行上的执行面投影(历史 metadata / 远端 chat-sync 帧)与本地流式帧快照合并。
+  // 消息行上的执行面投影与本地流式帧快照合并。
+  // 历史消息 metadata 里的 toolCalls/planSteps 仍由上游水合入口映射,本屏不复制 N8n 私有实现;
   // 本地流式帧优先:同一消息正在本端生成时,SSE 帧是这一格的权威;其余消息读服务端面。
   const derivedExecutionVizById = useMemo(() => {
     const map: Record<string, AssistantExecutionViz> = {}

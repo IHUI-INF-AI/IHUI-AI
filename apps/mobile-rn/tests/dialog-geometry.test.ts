@@ -114,13 +114,6 @@ const PANELS = [
     hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.stats)',
   },
   {
-    rel: 'screens/GroupsScreen.tsx',
-    keys: ['styles.sheet'],
-    vars: ['dialogMaxHeightStyle'],
-    min: 1,
-    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
-  },
-  {
     rel: 'screens/HomeScreen.tsx',
     keys: [
       'shellStyles.modelModalSheet',

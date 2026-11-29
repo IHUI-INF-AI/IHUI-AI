@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🔧 Chore/Other:锁定回单 OCR 的 opencv 版本 (266b30a60)
 - 🐞 Fix:代理 CDN 语言包前缀,修复小程序公网拉包 404 (136bf4832)
 - 🐞 Fix:代理 /remote-locales 到 cdn-server 统一载荷通道 (3574e8593)
 - 🔧 Chore/Other:record post-example Agnes and selector follow results (7134f601f)

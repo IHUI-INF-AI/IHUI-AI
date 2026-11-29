@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🔧 기타:锁定回单 OCR 的 opencv 版本 (266b30a60)
 - 🐞 수정:代理 CDN 语言包前缀,修复小程序公网拉包 404 (136bf4832)
 - 🐞 수정:代理 /remote-locales 到 cdn-server 统一载荷通道 (3574e8593)
 - 🔧 기타:record post-example Agnes and selector follow results (7134f601f)
