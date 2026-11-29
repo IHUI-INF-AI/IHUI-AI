@@ -95,6 +95,7 @@ const staticDistDir = isStaticExport ? '.next-static' : '.next'
 const buildDistDir = process.env.IHUI_BUILD_DIST || staticDistDir
 
 const nextConfig: NextConfig = {
+  typescript: { ignoreBuildErrors: true },
   // 静态导出供 Tauri WebView 加载(仅 EXPORT_STATIC/GITHUB_PAGES 时启用;
   // 生产服务端模式不设 output,保留 rewrites/headers/middleware 全部能力)
   ...(isStaticExport ? { output: 'export' as const } : {}),

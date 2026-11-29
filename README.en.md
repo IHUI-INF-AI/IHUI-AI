@@ -99,6 +99,23 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🔧 Chore/Other:部署前暂存现场快照(自动) 2 (453ebbe835)
+- 🔧 Chore/Other:部署前暂存现场快照(自动) (04779b2d61)
+- 🐞 Fix:验签解析兜底 SDK 路径与 JDK jarsigner，并补失败细节 (d5ac783d63)
+- 🚀 Feature/Improvement:只读拼接工具名归一与中文术语规则 (3a9abc1389)
+- 🐞 Fix:APK 更新每个进程自动拉起一次，不再等用户点 (ff6ebeab69)
+- 📚 Docs:收口 README.ko.md 品牌文案 (764f7a368a)
+- 📚 Docs:收口 README.ja.md 品牌文案 (6974833d74)
+- 📚 Docs:收口 README.en.md 品牌文案 (ebaf3cd302)
+- 📚 Docs:收口 README.md 品牌文案 (8d565e736b)
+- 📚 Docs:收口 README 品牌文案 (8d5db2cd7c)
+- 🐞 Fix:桌面开机大屏改走独立 wallboard 路由，避免 SSO 丢 view=wallboard (88c1e38f31)
+- 📚 Docs:记录任务级 10/12 与 429 分母 (e2a3aec81e)
+- 🐞 Fix:补全应用工具详情与 4 小时 star 刷新 (19a4afcf31)
+- 🐞 Fix:静态导出移出 seed-image 运行时路由,修复 Pages 连续发版失败 (bd42673289)
+- 📚 Docs:同步 2026-11-29 最近更新 (dfad44e9b5)
+- 🚀 Feature/Improvement:任务级首跑、只读别名与自助身份提示 (9a7e569efa)
+- 🐞 Fix:OTA 下载过程可见，就绪态按钮改为立即重启 (2ebb463ea1)
 - 🔧 Chore/Other:收敛部署前工作树快照（RN 推送与生成文件） (5c90d0ef40)
 - 🐞 Fix:修复端口探测误报、部署环状态判定与告警预算文案；桌面大屏登录后重试 (a468c571c0)
 - 🚀 Feature/Improvement:数据大屏部署与启动进度面板 + 开机自检守护 (34180fa40e)
