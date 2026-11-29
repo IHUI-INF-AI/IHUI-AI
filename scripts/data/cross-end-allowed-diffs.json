@@ -1930,6 +1930,8 @@
       "component": "DevicesScreen.checkBox",
       "key": "styleTier:radius:borderRadius:4",
       "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "RN 自绘 18×18 复选框取 4px 圆角；Web 同页用原生 input[type=checkbox]，无 radius 样式钩子，不能逐值比对。属单端自绘控件，不是跨端同元素异值。登记防新增，到期由 owner 复核是否收敛到 2px 档或补 4px 档。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): DevicesScreen.checkBox styleTier:radius:borderRadius:4 需登记 1 处；源 apps/mobile-rn/src/screens/DevicesScreen.tsx checkBox {width:18,height:18,borderRadius:4}；Web apps/web/app/(main)/settings/devices/page.tsx:750 为原生 checkbox 无圆角类。"
@@ -1938,6 +1940,8 @@
       "component": "OnDeviceModelScreen.progressTrack",
       "key": "styleTier:radius:borderRadius:4",
       "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "RN 进度轨道高 8px、半径 4 = 半高胶囊；该屏为 RN 专属（Web/小程序无同名节点），门只能读到单侧数值。形状按胶囊语义取值，不是散档；登记防新增。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): OnDeviceModelScreen.progressTrack styleTier:radius:borderRadius:4 需登记 1 处；源 apps/mobile-rn/src/screens/OnDeviceModelScreen.tsx progressTrack {height:8,borderRadius:4}。"
@@ -1946,6 +1950,8 @@
       "component": "OnDeviceModelScreen.progressFill",
       "key": "styleTier:radius:borderRadius:4",
       "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "RN 进度填充高 8px、半径 4 = 半高胶囊，与轨道同形；该屏为 RN 专属，门只能读到单侧数值。登记防新增。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): OnDeviceModelScreen.progressFill styleTier:radius:borderRadius:4 需登记 1 处；源 apps/mobile-rn/src/screens/OnDeviceModelScreen.tsx progressFill {height:8,borderRadius:4}。"
@@ -1954,6 +1960,8 @@
       "component": "ConversationHistoryScreen.pinDot",
       "key": "styleTier:radius:borderRadius:3",
       "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "RN 6×6 定位点半径 3 = 正圆；Web 仅在 shared-pilot 引用该共享屏，正式聊天历史走 AISidePanel，无同元素可比值。属单端展示，登记防新增。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): ConversationHistoryScreen.pinDot styleTier:radius:borderRadius:3 需登记 1 处；源 packages/app/src/features/chat/ConversationHistoryScreen.tsx pinDot {width:6,height:6,borderRadius:3}；Web 引用仅 apps/web/app/(pilot)/shared-pilot/page.tsx。"
@@ -1962,6 +1970,8 @@
       "component": "ConversationHistoryScreen.pinDotButton",
       "key": "styleTier:radius:borderRadius:5",
       "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "RN 10×10 点击热区半径 5 = 正圆，包住 6×6 定位点；Web 无同元素可比值。属单端展示，登记防新增。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): ConversationHistoryScreen.pinDotButton styleTier:radius:borderRadius:5 需登记 1 处；源 packages/app/src/features/chat/ConversationHistoryScreen.tsx pinDotButton {width:10,height:10,borderRadius:5}。"
@@ -1970,6 +1980,8 @@
       "component": "CommunityHomeScreen.searchBtn",
       "key": "styleTier:radius:borderRadius:20",
       "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "RN 40×40 搜索按钮半径 20 = 正圆；Web 未挂载 CommunityHomeScreen 共享屏（仅 packages/app 导出），无同元素可比值。属单端展示，登记防新增。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.searchBtn styleTier:radius:borderRadius:20 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx searchBtn {width:40,height:rnControlHeight.medium,borderRadius:20}，rnControlHeight.medium=40。"
@@ -1978,6 +1990,8 @@
       "component": "CommunityHomeScreen.bannerRingLarge",
       "key": "styleTier:radius:borderRadius:44",
       "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "RN 88×88 装饰圆环半径 44 = 正圆；Web 未挂载该共享屏，无同元素可比值。属单端展示，登记防新增。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.bannerRingLarge styleTier:radius:borderRadius:44 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx bannerRingLarge {width:88,height:88,borderRadius:44}。"
@@ -1986,6 +2000,8 @@
       "component": "CommunityHomeScreen.bannerRingSmall",
       "key": "styleTier:radius:borderRadius:23",
       "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "RN 46×46 装饰圆环半径 23 = 正圆；Web 未挂载该共享屏，无同元素可比值。属单端展示，登记防新增。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.bannerRingSmall styleTier:radius:borderRadius:23 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx bannerRingSmall {width:46,height:46,borderRadius:23}。"
@@ -1994,9 +2010,61 @@
       "component": "ScreenStates",
       "key": "geometry",
       "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
       "count": 1,
       "reason": "小程序 `<LineIcon size={52}>` 按 750 稿换算为 26px，等同 RN `GLYPH_BOX_SIZES.sm=26`；门只解析到小程序字面量、未解析 RN 的常量引用，属量具盲区而非视觉差。登记 1 处，到期前由 owner 复核解析器是否补常量求值。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-29): ScreenStates diffCount=1(onlyMiniapp=[26] / onlyRn=[])，hint 小程序 apps/miniapp-taro/src/components/ScreenStates.taro.tsx:141 size={52}(52rpx=26px)；RN packages/app/src/components/ScreenStates.tsx:291 fontSize: GLYPH_BOX_SIZES.sm，packages/design-tokens/src/typography.ts:110 sm=26。"
+    },
+    {
+      "component": "CommunityHomeScreen.cardAvatarLarge",
+      "key": "styleTier:radius:borderRadius:32",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "RN 64×64 卡片头像半径 32 = 正圆；Web 未挂载该共享屏，无同元素可比值。属单端展示，登记防新增。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.cardAvatarLarge styleTier:radius:borderRadius:32 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx:364 {width:64,height:64,borderRadius:32}。"
+    },
+    {
+      "component": "CommunityHomeScreen.cardInitial",
+      "key": "styleTier:radius:borderRadius:32",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "RN 64×64 卡片首字母底圆半径 32 = 正圆；Web 未挂载该共享屏，无同元素可比值。属单端展示，登记防新增。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.cardInitial styleTier:radius:borderRadius:32 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx:365-371 {width:64,height:64,borderRadius:32}。"
+    },
+    {
+      "component": "devices-styles.checkBox",
+      "key": "styleTier:radius:borderRadius:4",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "RN 共享样式 18×18 复选框取 4px 圆角；Web 同页用原生 input[type=checkbox]，无 radius 样式钩子，不能逐值比对。与 DevicesScreen.checkBox 同一视觉件，登记防新增。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-29): devices-styles.checkBox styleTier:radius:borderRadius:4 需登记 1 处；源 packages/app/src/features/devices/devices-styles.ts:211-214 {width:18,height:18,borderRadius:4}；Web apps/web/app/(main)/settings/devices/page.tsx:750 原生 checkbox 无圆角类。"
+    },
+    {
+      "component": "DistributionScreen.overviewAvatar",
+      "key": "styleTier:radius:borderRadius:24",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "RN 48×48 概览头像半径 24 = 正圆；Web 同页头像走独立实现，无同名样式节点可比值。属单端展示，登记防新增。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-29): DistributionScreen.overviewAvatar styleTier:radius:borderRadius:24 需登记 1 处；源 packages/app/src/features/distribution/DistributionScreen.tsx:575-583 {width:48,height:48,borderRadius:24}。"
+    },
+    {
+      "component": "finance-ai-styles.stepDot",
+      "key": "styleTier:radius:borderRadius:3",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "RN 6×6 步骤点半径 3 = 正圆；Web 同页步骤条为独立实现，无同名样式节点可比值。属单端展示，登记防新增。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-29): finance-ai-styles.stepDot styleTier:radius:borderRadius:3 需登记 1 处；源 packages/app/src/features/finance-ai/finance-ai-styles.ts:124-130 {width:6,height:6,borderRadius:3}。"
     }
   ]
 }
