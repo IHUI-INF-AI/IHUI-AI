@@ -110,7 +110,7 @@ describe('agent/stream 越权校验', () => {
     expect(res.json().message).toContain('无权操作')
   })
 
-  it('登录用户 A ?targetUserId=user-a 时通过越权校验,?AGENT_API_KEY 未配置返?503', async () => {
+  it('登录用户 A ?targetUserId=user-a 时通过越权校验,进入本地 Agent 链路', async () => {
     mockAuthenticate.mockImplementationOnce(async (request: any) => {
       request.userId = 'user-a'
     })
@@ -119,7 +119,9 @@ describe('agent/stream 越权校验', () => {
       url: '/api/chat/agent/stream',
       body: { botId: 'bot-1', userId: 'user-a', query: 'hi' },
     })
-    expect(res.statusCode).toBe(503)
+    // /agent/stream 已本地化，不再要求 AGENT_API_KEY；mock 环境没有 agent/DB 夹具，
+    // 进入业务层后以 500 退出，关键是否定 401/403 鉴权失败。
+    expect(res.statusCode).toBe(500)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

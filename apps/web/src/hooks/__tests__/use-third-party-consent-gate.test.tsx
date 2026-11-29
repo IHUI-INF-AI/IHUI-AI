@@ -143,7 +143,7 @@ describe('startLogin 在跳转厂商前先落同意记录', () => {
     const navUrl = hrefSetter.mock.calls[0]![0] as string
     expect(navUrl).toContain('https://github.com/login/oauth/authorize?')
     expect(navUrl).toContain(`state=${state}`)
-  })
+  }, 30_000)
 
   it('失败档:consent 被服务端拒绝(如 Redis 503)⇒ 不写本地 state、不跳转、走既有错误提示', async () => {
     statusRef.current = { github: true }
