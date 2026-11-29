@@ -42,6 +42,7 @@ import {
 } from '../services/wechat-pay.js'
 import { isAlipayConfigured, buildSignedUrl } from '../services/alipay.js'
 import { config } from '../config/index.js'
+import { recordWithdrawalPaymentConflict } from '../db/commission-queries.js'
 
 /**
  * drizzle 0.45 会把底层 PostgresError 包进 DrizzleQueryError.cause，
@@ -265,11 +266,37 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
         // payment_no 是跨单唯一索引:同一渠道回单号落到两张提现单时必须 fail-closed,
         // 不能回 500 让微信无限重投,也不能 ACK SUCCESS 把流水留在中间态。
         if (isPaymentNoConflict(e)) {
-          const callbackBillNo = (request.body as Record<string, unknown> | undefined)?.out_bill_no
+          const body = (request.body ?? {}) as Record<string, unknown>
+          const callbackBillNo =
+            typeof body.out_bill_no === 'string' ? body.out_bill_no.trim() : ''
+          const transferBillNo =
+            typeof body.transfer_bill_no === 'string' ? body.transfer_bill_no.trim() : ''
           request.log.error(
-            { err: e, outBillNo: callbackBillNo },
+            { err: e, outBillNo: callbackBillNo, transferBillNo },
             'withdrawal notify duplicate payment_no, manual reconcile required',
           )
+          // 409 之前原业务事务已经回滚；冲突记录必须另起一次写入，否则会跟着回滚消失。
+          // 这里是审计旁路，写失败不能把 409 变成 500（否则微信会继续无脑重投）。
+          if (callbackBillNo && transferBillNo) {
+            try {
+              await recordWithdrawalPaymentConflict({
+                outBillNo: callbackBillNo,
+                transferBillNo,
+                payload: {
+                  out_bill_no: callbackBillNo,
+                  transfer_bill_no: transferBillNo,
+                  state: body.state,
+                  fail_reason: body.fail_reason,
+                },
+                errorMessage: e instanceof Error ? e.message : String(e),
+              })
+            } catch (recordErr) {
+              request.log.error(
+                { err: recordErr, outBillNo: callbackBillNo, transferBillNo },
+                'withdrawal payment conflict audit write failed',
+              )
+            }
+          }
           return reply
             .code(409)
             .send({ code: 'FAIL', message: '渠道回单号已被其他提现单占用，需人工核对' })
