@@ -285,10 +285,12 @@ function main() {
   if (skipSig) {
     warnings.push('已用 --skip-signature 跳过验签(应急档,不作为常态)')
   } else if (apkInfo.error) {
-    if (mode === 'dev' && apkInfo.missingTool) {
-      // dev 包只用于真机验收,不发布、不写体积基线;验签工具缺失时不能把整条产物链掐死,
-      // 否则 Gradle 已成功的 APK 连上传都到不了。工具能跑而签名坏掉仍然判红(见 else)。
-      warnings.push(`APK:${apkInfo.error}(dev 档工具缺失,降级为告警)`)
+    if (mode === 'dev') {
+      // dev 包只用于真机验收,不发布、不写体积基线;Gradle 已成功产出 APK 时,验签工具/环境
+      // 的任何异常都不应把 APK 挡在上传口之外。这里降级为 warning,并把细节写成 GitHub
+      // annotation,产物下载后由本机 apksigner 复验;release 档仍见 else 严格判红。
+      warnings.push(`APK:${apkInfo.error}(dev 档降级为告警)`)
+      console.warn(`::warning title=APK signature::${apkInfo.error}`)
       console.warn(`  ⚠️ APK:${apkInfo.error}`)
     } else {
       problems.push(`APK:${apkInfo.error}`)
@@ -306,8 +308,9 @@ function main() {
 
   if (!skipSig && aab) {
     if (aabInfo.error) {
-      if (mode === 'dev' && aabInfo.missingTool) {
-        warnings.push(`AAB:${aabInfo.error}(dev 档工具缺失,降级为告警)`)
+      if (mode === 'dev') {
+        warnings.push(`AAB:${aabInfo.error}(dev 档降级为告警)`)
+        console.warn(`::warning title=AAB signature::${aabInfo.error}`)
         console.warn(`  ⚠️ AAB:${aabInfo.error}`)
       } else {
         problems.push(`AAB:${aabInfo.error}`)

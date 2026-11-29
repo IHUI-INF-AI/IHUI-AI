@@ -682,7 +682,11 @@ async def _build_tool_search_tools(
                     )
                 except Exception:  # noqa: BLE001 - 观测链故障不阻塞工具
                     pass
-        return result
+        return (
+            {**result, "invoked_tool": name}
+            if isinstance(result, dict) and "invoked_tool" not in result
+            else result
+        )
 
     tools: list[Any] = []
     for name in selected:
