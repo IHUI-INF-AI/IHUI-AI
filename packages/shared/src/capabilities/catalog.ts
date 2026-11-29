@@ -1120,7 +1120,7 @@ export const CAPABILITY_CATALOG: readonly Capability[] = [
     status: 'agent-ready',
     surfaces: WEB_AGENT,
     agentTool: 'create_automation',
-    uiHref: '/tools',
+    uiHref: '/automations',
   },
   {
     id: 'tool.web.fetch',
