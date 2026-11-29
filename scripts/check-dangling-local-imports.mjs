@@ -171,9 +171,6 @@ const EXT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
 const SRC_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
 const SKIP_DIR =
   /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios)\/|^(?:apps|packages)\/[^/]+\/coverage\/|^coverage[/]/
-,
-const SKIP_DIR = /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios|coverage)\//
-const SKIP_DIR = /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios)\//
 // **不要把 `coverage` 当输出目录整段跳过**:2026-11-28 实测 `apps/web/src/components/connectors/coverage/`
 // 是连接器覆盖率面板的**源码目录**,被这条正则连坐后 `headFiles` 里没有它的 blob,门 98 读到 null
 // 正文 ⇒ 对 `CoveragePanel` 报了一条 D1 假红。输出目录只可能是仓根/端根的 `coverage/`,而那一类
