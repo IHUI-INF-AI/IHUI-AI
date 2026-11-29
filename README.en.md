@@ -105,7 +105,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🔧 Chore/Other:record post-example Agnes and selector follow results (7134f601f)
 - 🐞 Fix:RN 失败/无会话提示改全角逗号，与小程序端逐字一致（303p 未裁 0，state=clean） (eeb9c9497)
 - 🐞 Fix:清理 2026-11-29 并发合并残片，恢复 RN/App 可构建 (e52ca88c3)
-- 🔧 Chore/Other:删除已无引用的 Coze 旧适配器，修复 typecheck 过期导出 (42c1016b3)
+- 🔧 Chore/Other:删除已无引用的 旧平台适配器，修复 typecheck 过期导出 (42c1016b3)
 - 🔧 Chore/Other:清零语言包与工具向量的旧平台字节残留 (fc9ec9914)
 - 🚀 Feature/Improvement:plan_tools 多意图检索与候选兜底 (5096ad20e)
 - 🚀 Feature/Improvement:tool_search 检索缩候选与 invoke_tool 安全路由（默认关闭） (312f94010)

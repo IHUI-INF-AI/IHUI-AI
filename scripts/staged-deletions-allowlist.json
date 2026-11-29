@@ -175,11 +175,6 @@
       "path": "scripts/tests/scrub-doc-numbers.test.mjs",
       "reason": "2026-11-21 随被测器物同批退役:scrub-doc-numbers.mjs(数字清偿器)是 check-doc-numbers.mjs 的写回侧配套,两者本枚一并删除,本测试只剩自指。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
-    },
-    {
-      "path": "apps/api/src/routes/__tests__/coze-chat-history-authz.test.ts",
-      "reason": "2026-11-29 随 Coze 旧适配器整族退役(GitHub main 11adb10df/fc9ec9914 同步):被测的 coze 鉴权工具 apps/api/src/services/coze-auth-utils.ts、coze-oauth-apps.ts 与 packages/types/src/coze.ts 已同批删除,测试无存续对象;门 99 E3 点名的 member-routes.ts 只是路由注册宿主,不是该测试的被测模块。删除由上游合入,本条仅登记同步时的暂存删除面。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
-      "until": "2027-06-30"
     }
   ]
 }
