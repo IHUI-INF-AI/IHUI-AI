@@ -40,7 +40,7 @@ const ListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).default(0),
   search: z.string().optional(),
-  order: z.enum(['latest', 'hot', 'published', 'trending']).default('latest'),
+  order: z.enum(['latest', 'hot', 'published', 'trending']).optional(),
 })
 
 function toItemDTO(item: Awaited<ReturnType<typeof listAiWorldItems>>[number]) {
@@ -124,7 +124,7 @@ export const aiWorldRoutes: FastifyPluginAsync = async (server) => {
         limit,
         offset,
         search,
-        orderBy: order,
+        orderBy: order ?? 'trending',
       }),
       countAiWorldItems({ kind: 'tool', categorySlug: category, search }),
     ])
