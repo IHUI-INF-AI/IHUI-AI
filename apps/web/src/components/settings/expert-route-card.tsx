@@ -101,12 +101,12 @@ export function ExpertRouteCard() {
                   {t(m)}
                   {isActive && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                   {m === DEFAULT_MODE && expertAutoRoute === null && !envLocked && (
-                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-normal text-muted-foreground">
                       {t('default')}
                     </span>
                   )}
                 </span>
-                <span className="text-center text-[11px] leading-snug text-muted-foreground">
+                <span className="text-center text-size-caption leading-snug text-muted-foreground">
                   {t(MODE_DESC_KEY[m])}
                 </span>
               </button>

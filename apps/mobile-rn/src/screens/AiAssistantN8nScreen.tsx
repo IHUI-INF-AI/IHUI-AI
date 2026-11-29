@@ -123,6 +123,9 @@ import {
   rnType,
   rnCssLight,
   taroSpacing,
+  rnControlHeight,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import {
   CitationList,
@@ -2246,7 +2249,7 @@ const styles = StyleSheet.create({
   /** 纯图标设置键：40×40 固定命中盒(与全仓纯图标按钮同档)；文字标签删除后不再参与布局 */
   modelConfigBtn: {
     width: 40,
-    height: 40,
+    height: rnControlHeight.medium,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: rnRadius.md,
@@ -2322,7 +2325,7 @@ const bubbleStyles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     backgroundColor: tokens.danger.light,
   },
-  errorTitle: { fontSize: rnType.label.size, fontWeight: '500', color: tokens.error.text },
+  errorTitle: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.error.text },
   errorBody: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
@@ -2406,7 +2409,7 @@ const bubbleStyles = StyleSheet.create({
   },
   blockTitle: {
     fontSize: rnType.caption.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.medium,
   },
   blockHint: {
@@ -2432,7 +2435,7 @@ const bubbleStyles = StyleSheet.create({
     flex: 1,
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
   },
   cardMeta: { fontSize: rnType.badge.size, color: tokens.text.medium },
   cardBody: {
@@ -2440,18 +2443,18 @@ const bubbleStyles = StyleSheet.create({
     paddingBottom: rpx(10),
     gap: rpx(6),
   },
-  sectionLabel: { fontSize: rnType.badge.size, fontWeight: '600', color: tokens.text.medium },
+  sectionLabel: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.medium },
   sectionGap: { marginTop: rpx(6) },
   // 等宽文本(工具参数/输出、终端命令与输出)
   monoText: {
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
     fontSize: rnType.caption.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
   },
   terminalCommand: {
     flex: 1,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
     fontSize: rnType.caption.size,
     color: tokens.text.primary,
   },
@@ -2478,7 +2481,7 @@ const bubbleStyles = StyleSheet.create({
     paddingVertical: rpx(2),
     borderRadius: rnRadius.md,
   },
-  badgeText: { fontSize: rnType.badge.size, fontWeight: '600' },
+  badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
   badgePending: { backgroundColor: tokens.gray[200] },
   badgePendingText: { color: tokens.text.secondary },
   badgeActive: { backgroundColor: tokens.warning.amberLight },
@@ -2510,7 +2513,7 @@ const pickerStyles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   close: {

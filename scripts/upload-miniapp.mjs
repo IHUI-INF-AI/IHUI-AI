@@ -93,7 +93,25 @@ try {
 
 const now = new Date()
 const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
-const version = args.version || process.env.MINIAPP_VERSION || `0.0.${stamp}`
+
+/**
+ * 对外版本号真源(2026-11-28 全端统一):仓库根 app-version.json。
+ * 小程序端的版本号由微信平台在审核发布时落库(`getAccountInfoSync().miniProgram.version`),
+ * 所以「统一」体现在**上传时传的那个 version**——它必须与 RN/Web 是同一个号。
+ * 读不到真源时保留旧的时间戳兜底,不制造假版本号。
+ */
+function readMarketingVersion() {
+  try {
+    const value = JSON.parse(readFileSync(join(ROOT, 'app-version.json'), 'utf8')).version
+    return typeof value === 'string' && /^\d+\.\d+(?:\.\d+)?$/.test(value.trim())
+      ? value.trim()
+      : ''
+  } catch {
+    return ''
+  }
+}
+
+const version = args.version || process.env.MINIAPP_VERSION || readMarketingVersion() || `0.0.${stamp}`
 const desc = args.desc || `IHUI-AI 小程序 ${version}`
 const robot = Number(args.robot || 1)
 

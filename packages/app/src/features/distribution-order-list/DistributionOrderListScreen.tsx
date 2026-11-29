@@ -18,7 +18,7 @@ import { ClipboardList } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { DistributionOrderListScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     searchWrap: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing.sm },
     searchInputWrap: {
       flexDirection: 'row',
@@ -206,7 +206,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.xl,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
     },
     searchInput: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
     tabsBar: {
@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabTextActive: {
       color: tk.surface.light,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     listContent: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -258,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    statusText: { fontSize: rnType.caption.size, color: tk.surface.light, fontWeight: '500' },
+    statusText: { fontSize: rnType.caption.size, color: tk.surface.light, fontWeight: FONT_WEIGHTS.medium },
     buyerText: { fontSize: rnType.body.size, color: tk.text.secondary },
     orderFooter: {
       flexDirection: 'row',
@@ -266,7 +266,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     footerLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    amountText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    amountText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     rateTag: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
@@ -276,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
     rateText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     footerRight: { alignItems: 'flex-end' },
     commissionLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    commissionValue: { fontSize: rnType.title.size, fontWeight: '600', color: tk.danger.deepText },
+    commissionValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
     timeText: { fontSize: rnType.body.size, color: tk.text.medium },
     footerLoading: { paddingVertical: rnSpacing.md, alignItems: 'center' },
   })

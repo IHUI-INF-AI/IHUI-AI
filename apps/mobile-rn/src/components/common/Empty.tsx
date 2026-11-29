@@ -16,7 +16,7 @@ import { tokens } from '../../theme/active-tokens'
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { PackageOpen, type LucideIcon } from 'lucide-react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../../i18n'
 
 export interface EmptyProps {
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   emoji: {
-    fontSize: 48,
+    fontSize: GLYPH_BOX_SIZES['2xl'],
   },
   image: {
     width: 100,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
 })

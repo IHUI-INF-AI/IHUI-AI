@@ -9,7 +9,7 @@ import type { AgentStatScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 /** Agent 统计共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentStatScreenProps }
 
@@ -93,7 +93,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     body: { padding: rnSpacing['md-loose'] },
-    title: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     row: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -103,7 +103,7 @@ function createStyles(tk: AppThemeTokens) {
     label: { fontSize: rnType.body.size, color: tk.text.secondary },
     value: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
       flexShrink: 0,
     },

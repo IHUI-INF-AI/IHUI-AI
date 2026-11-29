@@ -36,6 +36,18 @@ export const EDGE_FADE_HEIGHT_PX = 24
 /** `hsl(H S% L%)` → `rgba(r,g,b,a)`。微信内联 style 不解析 var(--color-*) 与斜杠 alpha,
  *  这里把 tokens 的 hsl 值手动转 rgba,以便渐变停点带正确透明度(同 hue/sat/light 保证无灰带)。 */
 function hslToRgba(hsl: string, alpha: number): string {
+  // 2026-11-27 根治:组件默认底色来自 `COLORS.bgPrimary`,该常量已是 **hex**(#f5f5f5 /
+  // #242424),而这里旧实现只认 hsl() ⇒ 正则不中时回落 `rgba(0,0,0,alpha)`。
+  // 实测后果:亮色页底部淡出层被画成「透明→纯黑」渐变,悬浮胶囊上方出现一条黑带,
+  // 与白底页面和白色胶囊都硬切。先认 hex,再保留旧 hsl 分支。
+  const hex = hsl.trim().match(/^#([0-9a-f]{6})$/i)
+  if (hex) {
+    const value = parseInt(hex[1]!, 16)
+    const r = (value >> 16) & 0xff
+    const g = (value >> 8) & 0xff
+    const b = value & 0xff
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`
+  }
   const m = hsl.match(/hsl\(\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%/)
   if (!m) return `rgba(0,0,0,${alpha})`
   const h = parseFloat(m[1] ?? '0')

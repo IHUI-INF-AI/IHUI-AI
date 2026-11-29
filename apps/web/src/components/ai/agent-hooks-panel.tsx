@@ -189,7 +189,10 @@ export function AgentHooksPanel() {
         </div>
         {droppedEvents > 0 ? (
           // G-641:溢出丢弃必须可见 —— 残缺的事件日志不得伪装成完整
-          <p data-testid="agent-hooks-events-dropped" className="text-[11px] text-muted-foreground">
+          <p
+            data-testid="agent-hooks-events-dropped"
+            className="text-size-caption text-muted-foreground"
+          >
             {droppedNotice(droppedEvents)}
           </p>
         ) : null}
@@ -201,7 +204,7 @@ export function AgentHooksPanel() {
               <div
                 key={e.id}
                 data-testid={`agent-hook-event-${e.id}`}
-                className="flex items-baseline gap-1.5 rounded-md bg-muted/50 px-2 py-1 text-[11px]"
+                className="flex items-baseline gap-1.5 rounded-md bg-muted/50 px-2 py-1 text-size-caption"
               >
                 <span className="shrink-0 font-mono text-muted-foreground">
                   {new Date(e.at).toLocaleTimeString()}

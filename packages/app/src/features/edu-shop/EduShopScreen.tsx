@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabOnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: '600' },
+    tabOnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     body: { padding: rnSpacing.lg },
     list: { gap: rnSpacing.md },
     card: {
@@ -349,21 +349,21 @@ function createStyles(tk: AppThemeTokens) {
       textDecorationLine: 'line-through',
       marginLeft: rnSpacing.sm,
     },
-    freeBadge: { ...rnType.body, color: tk.success.deepText, fontWeight: '600' },
+    freeBadge: { ...rnType.body, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
     statusBadge: { fontSize: rnType.label.size, color: tk.text.secondary },
     buyBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    buyBtnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: '600' },
+    buyBtnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     moreBtn: {
       alignItems: 'center',
-      height: 36,
+      height: rnControlHeight.regular,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     minorBtn: {
       alignItems: 'center',
       justifyContent: 'center',
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
@@ -385,12 +385,12 @@ function createStyles(tk: AppThemeTokens) {
     dangerBtn: {
       alignItems: 'center',
       justifyContent: 'center',
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.DEFAULT,
     },
-    dangerBtnText: { fontSize: rnType.body.size, color: tk.surface.onBrand, fontWeight: '600' },
+    dangerBtnText: { fontSize: rnType.body.size, color: tk.surface.onBrand, fontWeight: FONT_WEIGHTS.semibold },
     modalOverlay: {
       flex: 1,
       backgroundColor: rnCssLight.black50,

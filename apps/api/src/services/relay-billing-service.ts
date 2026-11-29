@@ -2368,8 +2368,6 @@ async function markRefundPending(taskId: string, lastError: string): Promise<Ref
 export interface PreDeduction {
   apiKeyId: string
   userId: string
-  /** 预扣时请求的模型名,用于退款/对账日志定位。 */
-  model?: string
   tokens: number
   cents: number
   /**
@@ -2408,11 +2406,6 @@ export interface PreDeductInput {
    */
   callType?: 'chat' | 'image' | 'video' | 'audio'
   billingUnits?: number
-  /**
-   * 严格模式:DB/定价异常时直接抛错,不降级为「无预扣」。
-   * 媒体路径必须开启——否则预扣写库失败会静默放行,并发下仍可超支。
-   */
-  strict?: boolean
 }
 
 /**
@@ -2466,7 +2459,7 @@ export async function preDeductQuota(input: PreDeductInput): Promise<PreDeductio
     if (tokensToDeduct <= 0 && centsToDeduct <= 0) return null
 
     const groupInfo = await getKeyGroup(input.apiKeyId)
-    const base = { apiKeyId: row.id, userId: row.userId, model: input.model }
+    const base = { apiKeyId: row.id, userId: row.userId }
 
     if (groupInfo && groupInfo.enabled) {
       if (groupInfo.sharedTokenBalance === -1 && groupInfo.sharedCostBalanceCents === -1)
@@ -2552,8 +2545,6 @@ export async function preDeductQuota(input: PreDeductInput): Promise<PreDeductio
   } catch (err) {
     // 计费熔断(F):定价不可用必须向上穿透(fail-closed),不得降级为"无预扣"放行
     if (err instanceof BillingUnavailableError) throw err
-    // 媒体严格模式:预扣写库失败同样 fail-closed,由路由转 503,不再静默放行
-    if (input.strict) throw err
     logger.error('[billing] preDeductQuota failed(降级为无预扣)', {
       apiKeyId: input.apiKeyId,
       model: input.model,
@@ -2631,29 +2622,6 @@ async function applySettlementDelta(
       .update(developerApiKeys)
       .set({ tokenBalance: tokenExpr, costBalanceCents: centsExpr, updatedAt: new Date() })
       .where(eq(developerApiKeys.id, pre.apiKeyId))
-  }
-}
-
-/**
- * 释放未消费的预扣凭证(2026-11-27 立)。
- *
- * 媒体在 preHandler 已预扣、但请求在上游成功计费前失败时,必须把预扣原路退回,
- * 否则 API Key 的 token/成本余额会被永久挂住。仅在结算未发生时调用。
- */
-export async function releasePreDeduction(pre: PreDeduction): Promise<void> {
-  if (pre.tokens <= 0 && pre.cents <= 0) return
-  try {
-    // applySettlementDelta 的 delta 语义为「预扣 - 实际」:正数退款、负数补扣。
-    // 释放未消费预扣必须传正数把余额加回;传负数会二次扣款。
-    await applySettlementDelta(pre, pre.tokens, pre.cents)
-  } catch (err) {
-    logger.error('[billing] 释放预扣失败(余额可能被挂住,需对账)', {
-      apiKeyId: pre.apiKeyId,
-      model: pre.model,
-      tokens: pre.tokens,
-      cents: pre.cents,
-      error: err instanceof Error ? err.message : String(err),
-    })
   }
 }
 

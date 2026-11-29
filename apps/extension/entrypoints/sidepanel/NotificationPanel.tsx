@@ -23,17 +23,17 @@ export default function NotificationPanel() {
         aria-label={t('notification.title')}
       >
         <div className="flex items-center justify-between px-3 py-2.5 shrink-0">
-          <span className="font-semibold text-[13px]">{t('notification.title')}</span>
+          <span className="font-semibold text-size-body-sm">{t('notification.title')}</span>
           <div className="flex items-center gap-1.5">
             <button
-              className="bg-transparent border border-border rounded-md px-2 py-0.5 text-[11px] cursor-pointer text-inherit hover:bg-muted"
+              className="bg-transparent border border-border rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
               onClick={markAllRead}
               type="button"
             >
               {t('notification.markAllRead')}
             </button>
             <button
-              className="bg-transparent border border-border rounded-md px-2 py-0.5 text-[11px] cursor-pointer text-inherit hover:bg-muted"
+              className="bg-transparent border border-border rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
               onClick={clearAll}
               type="button"
             >
@@ -56,11 +56,11 @@ export default function NotificationPanel() {
               >
                 <div className="font-medium text-xs mb-0.5">{n.title}</div>
                 {n.content ? (
-                  <div className="text-[11px] text-muted-foreground mb-0.5 break-words">
+                  <div className="text-size-caption text-muted-foreground mb-0.5 break-words">
                     {n.content}
                   </div>
                 ) : null}
-                <div className="text-[10px] text-muted-foreground">{fmtDate(n.createdAt)}</div>
+                <div className="text-size-badge text-muted-foreground">{fmtDate(n.createdAt)}</div>
               </div>
             ))
           )}

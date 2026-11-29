@@ -58,7 +58,7 @@ export function NativeBridgeBanner() {
         padding: '8px 12px',
         background: '#7f1d1d',
         color: '#fff',
-        fontSize: 13,
+        fontSize: 'var(--text-body-sm)',
         lineHeight: 1.5,
       }}
     >

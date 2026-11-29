@@ -381,7 +381,7 @@ export function PluginMarketplace() {
             )}
           >
             <span>{cat.label}</span>
-            <span className="text-[10px] opacity-70">{cat.count}</span>
+            <span className="text-size-badge opacity-70">{cat.count}</span>
           </button>
         ))}
       </div>
@@ -578,7 +578,7 @@ function PluginCardActions({
 /** 已安装徽章(右上角,与操作按钮同区) */
 function InstalledBadge({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+    <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
       <span>{label}</span>
     </span>
   )
@@ -653,7 +653,7 @@ function ProjectPluginCard({
           {plugin.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
             >
               {tag}
             </span>
@@ -787,7 +787,7 @@ function MarketPluginCard({
             >
               <span
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                  'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                   integrationBadge.className,
                 )}
               >
@@ -836,7 +836,7 @@ function MarketPluginCard({
         {plugin.tags.map((tag) => (
           <span
             key={tag}
-            className="rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+            className="rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground"
           >
             {tag}
           </span>

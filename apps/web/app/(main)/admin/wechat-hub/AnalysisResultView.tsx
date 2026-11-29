@@ -12,7 +12,9 @@ import { buildBarRows, type BarRow } from './analysis-chart'
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
-      <p className="text-label font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
+      <p className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </p>
       {children}
     </div>
   )
@@ -27,9 +29,9 @@ function Bars({ rows }: { rows: BarRow[] }) {
           <span className="w-28 shrink-0 truncate text-muted-foreground" title={row.label}>
             {row.label}
           </span>
-          <div className="relative h-1.5 min-w-0 flex-1 rounded-xs bg-muted">
+          <div className="relative h-1.5 min-w-0 flex-1 rounded-sm bg-muted">
             <div
-              className="absolute inset-y-0 left-0 rounded-xs bg-primary"
+              className="absolute inset-y-0 left-0 rounded-sm bg-primary"
               style={{ width: `${Math.max(2, Math.round(row.ratio * 100))}%` }}
             />
           </div>
@@ -62,7 +64,9 @@ export default function AnalysisResultView({ result }: { result: WechatAnalysisR
         <span>· 参与者 {result.stats.participantCount} 人</span>
       </div>
       <Section title="摘要">
-        <p className="font-[weight:inherit] whitespace-pre-wrap text-body leading-relaxed">{result.summary}</p>
+        <p className="font-[weight:inherit] whitespace-pre-wrap text-body leading-relaxed">
+          {result.summary}
+        </p>
       </Section>
       {result.highlights.length > 0 ? (
         <Section title="要点">

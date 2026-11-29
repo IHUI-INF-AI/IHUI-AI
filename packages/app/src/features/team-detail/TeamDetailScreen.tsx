@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TeamDetailScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -162,7 +162,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     scroll: { flex: 1 },
     scrollContent: { padding: rnSpacing['md-loose'], gap: rnSpacing.md },
     memberCard: {
@@ -181,9 +181,9 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: rnType.headline.size, fontWeight: '600', color: tk.surface.light },
+    avatarText: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
     memberMeta: { flex: 1, gap: rnSpacing.xs },
-    nickname: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tk.text.primary },
+    nickname: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     metaText: { fontSize: rnType.body.size, color: tk.text.secondary },
     statsRow: {
       flexDirection: 'row',
@@ -193,14 +193,14 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     statItem: { flex: 1, alignItems: 'center', gap: rnSpacing.xs },
-    statValue: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tk.brand.DEFAULT },
+    statValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
     statLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
     actionRow: { flexDirection: 'row', gap: rnSpacing.md },
     // 外层 = 在 actionRow 里占一半 + 定高的布局档;视觉档在下面的 actionBtn(内层面)。
     // 拆两层是为了把按压态从 Pressable 的 style 上摘下来(守门 131 那一型),数值逐字搬移未新增。
     actionBtnBox: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
     },
     actionBtn: {
       width: '100%',
@@ -211,10 +211,10 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     actionBtnPrimary: { backgroundColor: tk.brand.cta },
-    actionBtnText: { fontSize: rnType.title.size, fontWeight: '500', color: tk.text.primary },
+    actionBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     actionBtnPrimaryText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     },
     pressed: { opacity: 0.85 },

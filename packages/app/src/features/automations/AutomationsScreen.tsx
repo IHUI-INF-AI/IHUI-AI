@@ -15,7 +15,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { rnRadius, type RnThemeTokens, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, type RnThemeTokens, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import {
   deriveAutomationTerminalReason,
@@ -263,7 +263,7 @@ function createStyles(tk: RnThemeTokens) {
       cardTitle: {
         flex: 1,
         fontSize: rnType.title.size,
-        fontWeight: '600',
+        fontWeight: FONT_WEIGHTS.semibold,
         color: tk.text.primary,
       },
       badge: {

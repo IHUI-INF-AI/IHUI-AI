@@ -7,7 +7,7 @@ import { FlatList, RefreshControl, Text, TouchableOpacity, View, StyleSheet } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskListScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import {
   EmptyState,
@@ -108,8 +108,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginBottom: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
-    action: { fontSize: rnType.display.size, color: tk.brand.DEFAULT, fontWeight: '600' },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    action: { fontSize: rnType.display.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
@@ -118,7 +118,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       marginBottom: rnSpacing.md,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: rnSpacing.sm },
     author: { fontSize: rnType.caption.size, color: tk.text.medium },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },

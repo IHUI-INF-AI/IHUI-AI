@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePhoneScreenProps } from '../../types'
 import { ChevronDown } from 'lucide-react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
 
@@ -195,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
     content: { padding: rnSpacing['2xl'] },
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       textAlign: 'center',
       marginBottom: rnSpacing['2xl'],
@@ -204,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
     fieldGroup: { width: '100%', marginBottom: rnSpacing.lg },
     fieldLabel: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.xl,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       backgroundColor: tk.surface.muted,
     },
     areaBox: {
@@ -243,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.none,
     },
     sendBtn: { paddingLeft: rnSpacing.md },
-    sendText: { fontSize: rnType.body.size, fontWeight: '700', color: tk.brand.DEFAULT },
+    sendText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
     countdownText: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
@@ -269,7 +269,7 @@ function createStyles(tk: AppThemeTokens) {
     nationCode: { fontSize: rnType.body.size, color: tk.text.medium },
     tipText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.md },
     submitBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     submitBtnDisabled: { opacity: 0.6 },
-    submitText: { fontSize: rnType.title.size, fontWeight: '700', color: tk.brand.ctaForeground },
+    submitText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.ctaForeground },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -47,12 +47,12 @@ export function TreeView({
           background: isSelected ? 'var(--accent-soft, rgba(0,0,0,0.06))' : 'transparent',
           borderRadius: rnRadius.md,
           textAlign: 'left',
-          fontSize: 11,
+          fontSize: 'var(--text-caption)',
           cursor: 'pointer',
           color: 'var(--text, inherit)',
         }}
       >
-        <span style={{ width: 10, fontSize: 10, color: 'var(--muted)' }}>
+        <span style={{ width: 10, fontSize: 'var(--text-badge)', color: 'var(--muted)' }}>
           {hasChildren ? (
             collapsed ? (
               <ChevronRight size={10} />
@@ -63,7 +63,7 @@ export function TreeView({
             <span>·</span>
           )}
         </span>
-        <span style={{ fontFamily: 'monospace' }}>{label}</span>
+        <span style={{ fontFamily: 'var(--font-mono)' }}>{label}</span>
       </button>
       {!collapsed && hasChildren && (
         <div style={{ paddingLeft: 12 }}>

@@ -87,7 +87,7 @@ function KnowledgeGraphSvg({
               x={pos.x}
               y={pos.y - 12}
               textAnchor="middle"
-              className="fill-muted-foreground text-[7px]"
+              className="fill-muted-foreground text-size-badge"
             >
               {label.slice(0, 8)}
             </text>
@@ -161,7 +161,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
           </div>
         ) : graph ? (
           <div className="space-y-3">
-            <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-3 text-size-badge text-muted-foreground">
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-md bg-red-500/50" />
                 {t('kgConflict')}
@@ -190,11 +190,11 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
             )}
             {graph.edges.length > 0 && (
               <div className="thin-scroll max-h-32 space-y-1 overflow-y-auto">
-                <p className="text-[10px] text-muted-foreground">{t('relationList')}</p>
+                <p className="text-size-badge text-muted-foreground">{t('relationList')}</p>
                 {graph.edges.map((edge, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1 text-[10px]"
+                    className="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1 text-size-badge"
                   >
                     <span className="truncate">{ruleNameMap.get(edge.source) ?? edge.source}</span>
                     <span

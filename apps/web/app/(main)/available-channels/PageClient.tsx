@@ -133,13 +133,13 @@ export default function AvailableChannelsClient() {
                   {c.models.slice(0, 8).map((m) => (
                     <span
                       key={m}
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground"
                     >
                       {m}
                     </span>
                   ))}
                   {(c.modelsTruncated || c.models.length > 8) && (
-                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground">
                       {t('moreModels', { count: c.modelCount - Math.min(8, c.models.length) })}
                     </span>
                   )}

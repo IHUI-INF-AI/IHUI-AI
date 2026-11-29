@@ -131,7 +131,7 @@ export function CheckpointRollbackConfirm({
                 {t('rollbackUnavailableTitle')}
               </p>
               <p className="text-label text-destructive">{t('rollbackUnavailableDesc')}</p>
-              <p className="text-[11px] text-muted-foreground">{error}</p>
+              <p className="text-size-caption text-muted-foreground">{error}</p>
               <Button
                 variant="outline"
                 size="sm"
@@ -178,7 +178,7 @@ export function CheckpointRollbackConfirm({
                           /* G-814423:任一侧"读不到" ⇒ 显式缺省态,不渲染
                              "空文件 vs 内容"的伪 diff(整文件新增/删除) */
                           <p
-                            className="mt-1 flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-500"
+                            className="mt-1 flex items-center gap-1.5 text-size-caption text-amber-600 dark:text-amber-500"
                             data-testid="rollback-confirm-content-unreadable"
                           >
                             <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
@@ -187,7 +187,7 @@ export function CheckpointRollbackConfirm({
                         ) : (
                           <>
                             {f.contentTruncated && (
-                              <p className="mt-1 text-[11px] text-muted-foreground">
+                              <p className="mt-1 text-size-caption text-muted-foreground">
                                 {t('rollbackConfirmContentTruncated')}
                               </p>
                             )}

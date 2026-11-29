@@ -145,7 +145,7 @@ export const ConnectionStatus = React.memo(function ConnectionStatus({
         {showTextLabel && (
           <span
             className={cn(
-              'shrink-0 text-[10px] tabular-nums',
+              'shrink-0 text-size-badge tabular-nums',
               state === 'reconnecting' && 'text-amber-500',
               state === 'disconnected' && 'text-red-500',
             )}

@@ -196,6 +196,26 @@ export default async function globalSetup(): Promise<void> {
       command: 'pnpm --filter @ihui/api run seed:e2e-notifications',
       hint: 'notification-archive 相关用例可能失败',
     },
+    {
+      // gen-ui E2E 依赖 e2e_gen_widget_status 字典；此前是手工写库，新库重建后必挂。
+      // 用表名限定的 dictType，避免污染生产通用 status。
+      label: 'seed gen-ui 字典',
+      command: 'pnpm --filter @ihui/api run seed:e2e-gen-ui-dict',
+      hint: 'gen-ui 字典映射相关断言可能失败',
+    },
+    {
+      // 第十六轮 datetime-local 真实可用性：需要一张带静态 timestamp 默认值的物理表。
+      // 只建表 + 两行种子，gen_table 元数据仍由 E2E 的导入流程建立。
+      label: 'seed gen-ui 时间字段表',
+      command: 'pnpm --filter @ihui/api run seed:e2e-gen-ui-datetime',
+      hint: 'datetime-local 默认值相关断言可能失败',
+    },
+    {
+      // 第十七轮 time 控件真实可用性：纯 time 列默认值 08:30:00 必须出现在表单里。
+      label: 'seed gen-ui time 字段表',
+      command: 'pnpm --filter @ihui/api run seed:e2e-gen-ui-time',
+      hint: 'time 默认值相关断言可能失败',
+    },
   ]
 
   const notRun: string[] = []

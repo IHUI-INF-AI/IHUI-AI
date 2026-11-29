@@ -16,7 +16,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
@@ -152,7 +152,7 @@ function createStyles(tk: AppThemeTokens) {
     benefitsTitle: {
       marginBottom: rnSpacing.md,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     benefitCard: {
@@ -167,7 +167,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     benefitIcon: { marginTop: rnSpacing['2xs'] },
     benefitTextWrap: { flex: 1, gap: rnSpacing.xs },
-    benefitTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    benefitTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     benefitDesc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.body.lineHeight,
@@ -184,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     plansTitle: {
       ...rnType.title,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -210,15 +210,15 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: baseTokens.vip.gold,
       color: baseTokens.gray['800'],
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       overflow: 'hidden',
     },
     planName: { fontSize: rnType.label.size, color: tk.text.secondary },
-    planNameActive: { fontWeight: '700', color: tk.text.primary },
+    planNameActive: { fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     planPrice: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     planPriceActive: { color: baseTokens.vip.gold },
@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     memberDescTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
     },

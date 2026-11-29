@@ -401,7 +401,7 @@ function TermDialog({
                 <span className={cn(editTerm?.id === term.id && 'font-medium')}>
                   {term.name}
                   {term.isCurrent && (
-                    <Badge variant="default" className="ml-2 text-[10px]">
+                    <Badge variant="default" className="ml-2 text-size-badge">
                       {t('current')}
                     </Badge>
                   )}
@@ -868,7 +868,7 @@ export default function SchedulePage() {
           <span
             key={s.id}
             className={cn(
-              'inline-block rounded px-1.5 py-0.5 text-[10px] text-white',
+              'inline-block rounded px-1.5 py-0.5 text-size-badge text-white',
               s.color ?? 'bg-blue-500',
             )}
           >
@@ -876,7 +876,7 @@ export default function SchedulePage() {
           </span>
         ))}
         {list.length > 3 && (
-          <span className="text-[10px] text-muted-foreground">+{list.length - 3}</span>
+          <span className="text-size-badge text-muted-foreground">+{list.length - 3}</span>
         )}
       </div>
     )

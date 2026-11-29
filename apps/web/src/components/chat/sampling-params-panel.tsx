@@ -143,7 +143,7 @@ function NumberField({
           />
         </div>
       </div>
-      <p className="text-[11px] leading-snug text-muted-foreground">{hint}</p>
+      <p className="text-size-caption leading-snug text-muted-foreground">{hint}</p>
     </div>
   )
 }
@@ -205,7 +205,7 @@ export function SamplingParamsPanel({
 
         {/* 生效范围说明:会话级覆盖 vs 全局默认 */}
         <div className="flex items-start justify-between gap-2 rounded-md bg-muted px-2.5 py-2">
-          <p className="text-[11px] leading-snug text-muted-foreground">
+          <p className="text-size-caption leading-snug text-muted-foreground">
             {conversationId ? t('scopeSession') : t('scopeDefault')}
           </p>
           {conversationId && (
@@ -213,7 +213,7 @@ export function SamplingParamsPanel({
               type="button"
               data-testid="sampling-promote-defaults"
               onClick={() => promoteToDefaults(conversationId)}
-              className="shrink-0 text-[11px] font-medium text-primary hover:underline"
+              className="shrink-0 text-size-caption font-medium text-primary hover:underline"
             >
               {t('promoteToDefaults')}
             </button>
@@ -269,7 +269,7 @@ export function SamplingParamsPanel({
               <Label htmlFor="sampling-knowledge-context" className="text-label font-medium">
                 {t('knowledgeContext')}
               </Label>
-              <p className="text-[11px] leading-snug text-muted-foreground">
+              <p className="text-size-caption leading-snug text-muted-foreground">
                 {t('knowledgeContextHint')}
               </p>
             </div>
@@ -286,7 +286,7 @@ export function SamplingParamsPanel({
               <Label htmlFor="sampling-system-prompt" className="text-label font-medium">
                 {t('systemPrompt')}
               </Label>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
+              <span className="text-size-caption tabular-nums text-muted-foreground">
                 {systemPrompt.length}/{SAMPLING_LIMITS.systemPromptMax}
               </span>
             </div>
@@ -317,7 +317,7 @@ export function SamplingParamsPanel({
                 'placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
               )}
             />
-            <p className="text-[11px] leading-snug text-muted-foreground">
+            <p className="text-size-caption leading-snug text-muted-foreground">
               {t('systemPromptHint')}
             </p>
           </div>

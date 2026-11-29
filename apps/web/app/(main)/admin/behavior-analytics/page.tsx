@@ -285,14 +285,16 @@ export default function BehaviorAnalyticsPage() {
                         key={day}
                         className="group relative flex flex-1 flex-col items-center justify-end gap-1"
                       >
-                        <span className="text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                        <span className="text-size-badge text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
                           {count}
                         </span>
                         <div
                           className="w-full rounded-t bg-primary/60 transition-colors hover:bg-primary"
                           style={{ height: `${Math.max(4, (count / max) * 100)}%` }}
                         />
-                        <span className="text-[10px] text-muted-foreground">{day.slice(5)}</span>
+                        <span className="text-size-badge text-muted-foreground">
+                          {day.slice(5)}
+                        </span>
                       </div>
                     ))}
                   </div>

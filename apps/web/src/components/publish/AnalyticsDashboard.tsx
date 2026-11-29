@@ -354,7 +354,7 @@ export function AnalyticsDashboard({
                           <div className="font-medium">
                             {splitDisplayNameParts(a.displayName).name}
                           </div>
-                          <div className="text-[10px] text-muted-foreground">{a.platform}</div>
+                          <div className="text-size-badge text-muted-foreground">{a.platform}</div>
                         </td>
                         <td className="px-3">
                           <span
@@ -376,7 +376,7 @@ export function AnalyticsDashboard({
                             : '-'}
                         </td>
                         <td className="px-3">
-                          <Badge variant="secondary" className={cn('text-[10px]', risk.class)}>
+                          <Badge variant="secondary" className={cn('text-size-badge', risk.class)}>
                             {risk.label}
                           </Badge>
                         </td>
@@ -405,7 +405,7 @@ function StatCard({
   return (
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
-        <div className="text-[10px] text-muted-foreground">{label}</div>
+        <div className="text-size-badge text-muted-foreground">{label}</div>
         <div className={cn('mt-1 text-lg font-semibold', valueClass)}>{value}</div>
       </CardContent>
     </Card>
@@ -451,7 +451,7 @@ function TrendChart({ data }: { data: ReadonlyArray<{ date: string; count: numbe
               x={x}
               y={height - 4}
               textAnchor="middle"
-              className="fill-muted-foreground text-[8px]"
+              className="fill-muted-foreground text-size-badge"
             >
               {d.date.slice(5)}
             </text>
@@ -502,7 +502,7 @@ function PieChart({
       </svg>
       <div className="flex-1 min-w-0 space-y-1">
         {data.map((d, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-[11px]">
+          <div key={i} className="flex items-center gap-1.5 text-size-caption">
             <span className={cn('h-2 w-2 rounded-md', d.color)} />
             <span className="flex-1 truncate">{d.platform}</span>
             <span className="text-muted-foreground">{((d.count / total) * 100).toFixed(0)}%</span>
@@ -526,7 +526,7 @@ function BarChart({ data }: { data: ReadonlyArray<{ reason: string; count: numbe
     <div className="space-y-2">
       {data.map((d, i) => (
         <div key={i} className="flex items-center gap-2">
-          <span className="w-32 shrink-0 truncate text-right text-[11px] text-muted-foreground">
+          <span className="w-32 shrink-0 truncate text-right text-size-caption text-muted-foreground">
             {d.reason}
           </span>
           <div className="h-4 flex-1 overflow-hidden rounded-md bg-muted">
@@ -535,7 +535,7 @@ function BarChart({ data }: { data: ReadonlyArray<{ reason: string; count: numbe
               style={{ width: `${(d.count / max) * 100}%` }}
             />
           </div>
-          <span className="w-8 shrink-0 text-[11px] font-mono text-muted-foreground">
+          <span className="w-8 shrink-0 text-size-caption font-mono text-muted-foreground">
             {d.count}
           </span>
         </div>

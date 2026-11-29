@@ -350,7 +350,9 @@ function PanelRing({ ratio, usedTokens, maxTokens }: PanelRingProps) {
           </text>
         </svg>
       </div>
-      <span className={cn('rounded-md px-2 py-0.5 text-[10px] font-medium', style.bg, style.text)}>
+      <span
+        className={cn('rounded-md px-2 py-0.5 text-size-badge font-medium', style.bg, style.text)}
+      >
         {t(style.label)}
       </span>
       <div className="text-center text-label text-muted-foreground">
@@ -710,7 +712,7 @@ export function ContextUsageRing({
               <span className="text-body font-semibold">{t('title')}</span>
               <span
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                  'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                   style.bg,
                   style.text,
                 )}
@@ -748,7 +750,7 @@ export function ContextUsageRing({
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
                 <span className="text-label font-medium">{t('breakdownTitle')}</span>
                 {attribution.topKey && (
-                  <span className="min-w-0 truncate text-[10px] text-muted-foreground">
+                  <span className="min-w-0 truncate text-size-badge text-muted-foreground">
                     {t('topContributor', {
                       name: t(SEGMENT_META[attribution.topKey].labelKey),
                       share: formatShare(
@@ -791,7 +793,7 @@ export function ContextUsageRing({
                         disabled={!expandable}
                         aria-expanded={expandable ? open : undefined}
                         className={cn(
-                          'flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[11px] transition-colors',
+                          'flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-size-caption transition-colors',
                           expandable ? 'hover:bg-accent' : 'cursor-default',
                           !seg.observed && 'text-muted-foreground',
                         )}
@@ -817,7 +819,7 @@ export function ContextUsageRing({
                             占掉的,不该要先点开才知道(失败结果的原因尤其如此)。
                             展开后这行让位给完整明细,不重复占位。 */}
                         {!open && topDetail ? (
-                          <span className="min-w-0 flex-1 truncate text-[10px] text-muted-foreground/80">
+                          <span className="min-w-0 flex-1 truncate text-size-badge text-muted-foreground/80">
                             {translateDetail(topDetail)}
                           </span>
                         ) : null}
@@ -830,7 +832,7 @@ export function ContextUsageRing({
                       </button>
 
                       {!seg.observed && (
-                        <p className="py-0.5 pl-6 text-[10px] leading-relaxed text-muted-foreground">
+                        <p className="py-0.5 pl-6 text-size-badge leading-relaxed text-muted-foreground">
                           {seg.unobservedCode === 'server-only'
                             ? t('unobservedServerOnly')
                             : t('unobservedNotSupplied')}
@@ -846,7 +848,7 @@ export function ContextUsageRing({
                             {seg.details.map((detail, idx) => (
                               <div
                                 key={`${detail.label}-${idx}`}
-                                className="flex items-baseline gap-2 text-[10px]"
+                                className="flex items-baseline gap-2 text-size-badge"
                               >
                                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
                                   {translateDetail(detail)}
@@ -858,7 +860,7 @@ export function ContextUsageRing({
                             ))}
                           </div>
                           {seg.truncated > 0 && (
-                            <p className="mt-1 text-[10px] text-muted-foreground">
+                            <p className="mt-1 text-size-badge text-muted-foreground">
                               {t('detailsTruncated', { count: String(seg.truncated) })}
                             </p>
                           )}
@@ -872,7 +874,7 @@ export function ContextUsageRing({
               {/* 未归类开销:provider 真值高于归因和时如实交代差额来源,不假装对得上 */}
               {attribution.residualTokens > 0 && (
                 <p
-                  className="mt-1.5 text-[10px] leading-relaxed text-muted-foreground"
+                  className="mt-1.5 text-size-badge leading-relaxed text-muted-foreground"
                   data-testid="context-usage-residual"
                 >
                   {t('residualNote', {
@@ -883,7 +885,7 @@ export function ContextUsageRing({
 
               {/* 缓存命中:占用不变、重算量变 —— 两个数分开报,不得混为一谈 */}
               <div
-                className="mt-2 rounded-md bg-muted/40 px-2 py-1.5 text-[10px] leading-relaxed"
+                className="mt-2 rounded-md bg-muted/40 px-2 py-1.5 text-size-badge leading-relaxed"
                 data-testid="context-usage-cache"
               >
                 {attribution.cache.observed ? (
@@ -931,7 +933,7 @@ export function ContextUsageRing({
                 <span>{t('compressTitle')}</span>
               </div>
               {!conversationId ? (
-                <p className="text-[11px] text-muted-foreground">{t('noConversation')}</p>
+                <p className="text-size-caption text-muted-foreground">{t('noConversation')}</p>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
@@ -939,7 +941,7 @@ export function ContextUsageRing({
                     onClick={() => handleCompress(200000)}
                     disabled={compressDisabled}
                     className={cn(
-                      'inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-[11px] font-medium transition-colors',
+                      'inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       // 2026-07-19 中文 + 图标垂直对齐
@@ -958,7 +960,7 @@ export function ContextUsageRing({
                     onClick={() => handleCompress(1000000)}
                     disabled={compressDisabled}
                     className={cn(
-                      'inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-[11px] font-medium transition-colors',
+                      'inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       '[&>span]:translate-y-[var(--text-vcenter-offset)]',
@@ -976,7 +978,7 @@ export function ContextUsageRing({
 
               {/* 压缩结果 */}
               {compressResult && (
-                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-emerald-500/10 p-1.5 text-[11px] text-emerald-700 dark:text-emerald-400">
+                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-emerald-500/10 p-1.5 text-size-caption text-emerald-700 dark:text-emerald-400">
                   <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0" />
                   <div className="min-w-0">
                     <div className="font-medium">{t('compressSuccess')}</div>
@@ -998,7 +1000,7 @@ export function ContextUsageRing({
 
               {/* 压缩错误 */}
               {compressError && (
-                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-red-500/10 p-1.5 text-[11px] text-red-700 dark:text-red-400">
+                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-red-500/10 p-1.5 text-size-caption text-red-700 dark:text-red-400">
                   <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
                   <div className="min-w-0 break-words">{compressError}</div>
                 </div>
@@ -1006,7 +1008,7 @@ export function ContextUsageRing({
             </div>
 
             {/* 说明 */}
-            <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-size-badge leading-relaxed text-muted-foreground">
               {t('disclaimer')}
             </p>
           </div>,

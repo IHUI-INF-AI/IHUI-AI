@@ -86,20 +86,20 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
                 </span>
                 <span
                   className={cn(
-                    'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                    'rounded px-1.5 py-0.5 text-size-badge font-bold',
                     STAGE_STATUS_BADGE[stage.status] || STAGE_STATUS_BADGE.pending,
                   )}
                 >
                   {p.stageStatusLabel[stage.status] || stage.status}
                 </span>
                 {stage.finishedAt && stage.startedAt && (
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-size-badge text-muted-foreground">
                     {new Date(stage.finishedAt).getTime() - new Date(stage.startedAt).getTime()}ms
                   </span>
                 )}
               </div>
               {stage.log && (
-                <pre className="mt-1 max-h-20 overflow-auto whitespace-pre-wrap break-all text-[10px] text-muted-foreground">
+                <pre className="mt-1 max-h-20 overflow-auto whitespace-pre-wrap break-all text-size-badge text-muted-foreground">
                   {stage.log.slice(0, 800)}
                 </pre>
               )}
@@ -109,7 +109,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
             <span className="text-label text-muted-foreground">整体:</span>
             <span
               className={cn(
-                'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                'rounded px-1.5 py-0.5 text-size-badge font-bold',
                 STAGE_STATUS_BADGE[overallStatus as string] || STAGE_STATUS_BADGE.pending,
               )}
             >
@@ -118,14 +118,14 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
                 p.pipelineResult?.overallStatus}
             </span>
             {p.pipelineResult?.commitSha && (
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-size-badge text-muted-foreground">
                 commit: {p.pipelineResult.commitSha.slice(0, 8)}
               </span>
             )}
           </div>
           {/* 日志区域 */}
           {(p.pipelineStatus?.logs?.length || 0) > 0 && (
-            <pre className="mt-2 max-h-32 overflow-auto rounded bg-muted/30 p-2 text-[10px] text-muted-foreground">
+            <pre className="mt-2 max-h-32 overflow-auto rounded bg-muted/30 p-2 text-size-badge text-muted-foreground">
               {p.pipelineStatus?.logs?.join('\n')}
             </pre>
           )}

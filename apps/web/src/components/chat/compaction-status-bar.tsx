@@ -298,7 +298,7 @@ function ArchiveViewerDialog({
                 <div key={i} className="rounded-md border border-border p-2">
                   <span
                     className={cn(
-                      'mb-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium',
+                      'mb-1 inline-block rounded px-1.5 py-0.5 text-size-badge font-medium',
                       ARCHIVE_ROLE_BADGE[m.role] ?? 'bg-muted text-muted-foreground',
                     )}
                   >

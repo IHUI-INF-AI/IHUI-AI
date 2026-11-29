@@ -116,7 +116,7 @@ export function BrandMarquee() {
     // min-w-0 让 section 在 grid item 里能缩到 min-content 以下,
     // 外层 MarqueeRow 的 overflow-hidden 才能真正把 marquee 限在轨道宽度内。
     <section className="w-full min-w-0 space-y-2" aria-label="Brand marquee">
-      <header className="flex items-center justify-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.3em] text-muted-foreground/70">
+      <header className="flex items-center justify-center gap-1.5 text-size-caption font-medium uppercase tracking-[0.3em] text-muted-foreground/70">
         <Sparkles className="h-3 w-3 text-primary" />
         <span>TRUSTED BY 24+ BRANDS · 14 LEGACY</span>
       </header>

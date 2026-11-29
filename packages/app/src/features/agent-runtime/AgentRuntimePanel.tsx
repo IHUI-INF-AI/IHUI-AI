@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { View, Text, Pressable, ScrollView } from 'react-native'
-import { rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Check, X } from 'lucide-react-native'
 import { useAgentRuntime, toolDisplayKey, permissionDecisionWord } from '@ihui/shared'
 // D111:审批面板的档名与首屏交代行同源取词(permissionTierWordKeys → @ihui/types 唯一真源),
@@ -98,7 +98,7 @@ export function AgentRuntimePanel({
             color: tk.text.secondary,
             fontSize: rnType.body.size,
             lineHeight: rnType.body.lineHeight,
-            fontWeight: '600',
+            fontWeight: FONT_WEIGHTS.semibold,
           }}
         >
           {labels.title}
@@ -177,7 +177,7 @@ export function AgentRuntimePanel({
                 color: tk.text.medium,
                 fontSize: rnType.label.size,
                 lineHeight: rnType.label.lineHeight,
-                fontWeight: '500',
+                fontWeight: FONT_WEIGHTS.medium,
                 marginBottom: rnSpacing['xs-loose'],
               }}
             >
@@ -217,7 +217,7 @@ export function AgentRuntimePanel({
                 color: tk.warning.amberText,
                 fontSize: rnType.label.size,
                 lineHeight: rnType.label.lineHeight,
-                fontWeight: '500',
+                fontWeight: FONT_WEIGHTS.medium,
                 marginBottom: rnSpacing['xs-loose'],
               }}
             >
@@ -247,7 +247,7 @@ export function AgentRuntimePanel({
                 color: tk.text.medium,
                 fontSize: rnType.label.size,
                 lineHeight: rnType.label.lineHeight,
-                fontWeight: '500',
+                fontWeight: FONT_WEIGHTS.medium,
                 marginBottom: rnSpacing['xs-loose'],
               }}
             >
@@ -284,7 +284,7 @@ export function AgentRuntimePanel({
                 color: tk.error.text,
                 fontSize: rnType.label.size,
                 lineHeight: rnType.label.lineHeight,
-                fontWeight: '500',
+                fontWeight: FONT_WEIGHTS.medium,
                 marginBottom: rnSpacing.xs,
               }}
             >

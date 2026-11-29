@@ -100,7 +100,7 @@ export function NotificationCenter({
           <Bell className="h-4 w-4 text-primary" />
           <span className="text-body font-semibold">通知中心</span>
           {unreadCount > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium leading-none tabular-nums text-muted-foreground">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1.5 text-size-caption font-medium leading-none tabular-nums text-muted-foreground">
               {unreadCount}
             </span>
           )}
@@ -142,7 +142,7 @@ export function NotificationCenter({
               {t('myPendingDecisions')}
             </span>
             {pendingDecisions.length > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold leading-none tabular-nums text-primary">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1.5 text-size-badge font-semibold leading-none tabular-nums text-primary">
                 {pendingDecisions.length}
               </span>
             )}
@@ -239,7 +239,7 @@ export function NotificationCenter({
                       >
                         {item.title}
                       </p>
-                      <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                      <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
                         {formatDate(item.createdAt)}
                       </span>
                     </div>

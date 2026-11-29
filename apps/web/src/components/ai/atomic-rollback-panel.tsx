@@ -192,7 +192,7 @@ export function AtomicRollbackPanel() {
           {snapshots.map((s) => (
             <div key={s.id} className="rounded-lg border border-border bg-card p-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="font-mono text-[10px]">
+                <Badge variant="outline" className="font-mono text-size-badge">
                   {s.id}
                 </Badge>
                 <span className="text-label text-muted-foreground">

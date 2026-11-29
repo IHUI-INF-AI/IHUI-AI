@@ -92,7 +92,7 @@
 .community-fenlei-btn.active {
   color: var(--color-foreground);
   border-bottom: none;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   border: 1px solid var(--color-brand-accent-light);
   background: var(--color-track-active-bg);
   box-shadow: var(--shadow-elevation-sm);
@@ -177,7 +177,7 @@
 
 .agent-h-scroll-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 
@@ -240,7 +240,7 @@
 
 .agent-h-avatar-text {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-background);
 }
 
@@ -268,7 +268,7 @@
 
 .recent-title {
   font-size: var(--text-title);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 
@@ -321,7 +321,7 @@
 
 .recent-item .agent-avatar-fallback-text {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-background);
 }
 
@@ -352,7 +352,7 @@
 
 .my-title {
   font-size: var(--text-title);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 
@@ -405,7 +405,7 @@
 
 .my-item .agent-avatar-fallback-text {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-background);
 }
 
@@ -442,9 +442,9 @@
 }
 
 .community-agent-list-title {
-  font-size: 20px;
+  font-size: var(--text-heading);
   line-height: 28px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 
@@ -577,7 +577,7 @@
 .community-float-arrow-text {
   font-size: var(--text-heading);
   color: var(--color-primary);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
 }
 
 /* 内容区域 */
@@ -606,7 +606,7 @@
 
 .community-float-item-text {
   font-size: var(--text-caption);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   letter-spacing: 2rpx;
 }

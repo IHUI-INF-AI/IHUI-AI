@@ -166,6 +166,9 @@ export default defineConfig({
       // app-root-background-focused-route / video-immersive-band 同型收集期失败。
       // src/lib/__tests__/ota-update.test.ts 的局部 vi.mock 工厂仍优先生效,替身只兜宿主层。
       'expo-updates': resolve(__dirname, 'tests/__mocks__/expo-updates.ts'),
+      // expo-constants(2026-11-28 补):src/lib/config.ts 读 extra.appVersion 后,真包会把
+      // expo-modules-core 拖进图,求值期读全局 Expo ⇒ 所有触 config.ts 的套件收集期全红。
+      'expo-constants': resolve(__dirname, 'tests/__mocks__/expo-constants.ts'),
       // expo-audio:替身早已写好(tests/__mocks__/expo-audio.ts)却一直没接进本表
       // ⇒ 间接引用它的套件仍解析真包 → expo-modules-core 源码 → 收集期失败。
       'expo-audio': resolve(__dirname, 'tests/__mocks__/expo-audio.ts'),

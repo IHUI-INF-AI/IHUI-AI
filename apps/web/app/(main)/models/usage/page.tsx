@@ -123,7 +123,7 @@ function TrendChart({
               const pct = (val.tokens / maxTokens) * 100
               return (
                 <div key={day} className="flex flex-1 flex-col items-center gap-0.5">
-                  <span className="text-[10px] leading-none text-muted-foreground">
+                  <span className="text-size-badge leading-none text-muted-foreground">
                     {formatTokens(val.tokens)}
                   </span>
                   <div className="flex w-full flex-1 items-end justify-center pt-1">
@@ -140,7 +140,7 @@ function TrendChart({
                       </TooltipContent>
                     </Tooltip>
                   </div>
-                  <span className="text-[10px] leading-none text-muted-foreground">
+                  <span className="text-size-badge leading-none text-muted-foreground">
                     {day.length > 5 ? day.slice(5) : day}
                   </span>
                 </div>
@@ -175,7 +175,7 @@ function TrendChart({
                       </TooltipContent>
                     </Tooltip>
                   </div>
-                  <span className="text-[10px] leading-none text-muted-foreground">
+                  <span className="text-size-badge leading-none text-muted-foreground">
                     {day.length > 5 ? day.slice(5) : day}
                   </span>
                 </div>

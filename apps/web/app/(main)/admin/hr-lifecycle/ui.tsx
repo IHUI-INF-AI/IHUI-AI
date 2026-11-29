@@ -34,7 +34,11 @@ export function Card({
 }
 
 export function Empty({ text }: { text: string }) {
-  return <p className="font-[weight:inherit] py-3 text-center text-label text-muted-foreground">{text}</p>
+  return (
+    <p className="font-[weight:inherit] py-3 text-center text-label text-muted-foreground">
+      {text}
+    </p>
+  )
 }
 
 /** 状态徽章:ok 绿 / warn 黄 / danger 红 / 其余灰(词表与页内 hrTone 同一真相源) */
@@ -48,16 +52,16 @@ export function Badge({ status }: { status: string }) {
           ? 'bg-warning/10 text-warning'
           : 'bg-muted text-muted-foreground'
   return (
-    <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-medium ${tone}`}>
+    <span className={`inline-flex rounded-md px-1.5 py-0.5 text-size-caption font-medium ${tone}`}>
       {status}
     </span>
   )
 }
 
-export const th = 'px-2 py-1 text-left text-[11px] font-medium text-muted-foreground'
+export const th = 'px-2 py-1 text-left text-size-caption font-medium text-muted-foreground'
 export const td = 'px-2 py-1 text-xs'
 export const btnGhost =
-  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] hover:bg-muted'
+  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption hover:bg-muted'
 
 /** 文本落盘(BOM 由后端已带,这里只在需要时补) */
 export function downloadText(fileName: string, content: string, withBom = false) {

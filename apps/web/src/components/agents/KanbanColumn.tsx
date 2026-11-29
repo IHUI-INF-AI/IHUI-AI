@@ -40,7 +40,7 @@ export function KanbanColumn({ column, onSelectTask }: KanbanColumnProps) {
             <CenteredText>{t(column.status)}</CenteredText>
           </span>
         </div>
-        <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-muted px-1.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
+        <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-muted px-1.5 text-size-badge font-semibold tabular-nums text-muted-foreground">
           {sortedTasks.length}
         </span>
       </div>

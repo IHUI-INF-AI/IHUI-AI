@@ -363,7 +363,7 @@ function EventFeedTab() {
             <span
               key={k}
               className={cn(
-                'rounded border px-1.5 py-0.5 text-[10px] tabular-nums',
+                'rounded border px-1.5 py-0.5 text-size-badge tabular-nums',
                 pillarStyle(k),
               )}
             >
@@ -434,7 +434,7 @@ function EventFeedTab() {
                   <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', sevStyle.dot)} />
                   <span
                     className={cn(
-                      'rounded border px-1.5 py-0.5 text-[10px] font-medium',
+                      'rounded border px-1.5 py-0.5 text-size-badge font-medium',
                       eventTypeStyle(eventType),
                     )}
                   >
@@ -442,16 +442,18 @@ function EventFeedTab() {
                   </span>
                   <span
                     className={cn(
-                      'rounded border px-1.5 py-0.5 text-[10px]',
+                      'rounded border px-1.5 py-0.5 text-size-badge',
                       pillarStyle(e.pillar),
                     )}
                   >
                     {e.pillar ?? '-'}
                   </span>
                   {e.source && (
-                    <span className="truncate text-[10px] text-muted-foreground">{e.source}</span>
+                    <span className="truncate text-size-badge text-muted-foreground">
+                      {e.source}
+                    </span>
                   )}
-                  <span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                  <span className="ml-auto shrink-0 text-size-badge tabular-nums text-muted-foreground">
                     {relativeTime(e.ts)}
                   </span>
                   {e.payload !== null && e.payload !== undefined && (
@@ -470,7 +472,7 @@ function EventFeedTab() {
                   )}
                 </div>
                 {isOpen && e.payload !== null && e.payload !== undefined && (
-                  <pre className="mt-1.5 overflow-x-auto rounded bg-muted/50 p-2 text-[10px] leading-relaxed text-muted-foreground">
+                  <pre className="mt-1.5 overflow-x-auto rounded bg-muted/50 p-2 text-size-badge leading-relaxed text-muted-foreground">
                     {JSON.stringify(e.payload, null, 2)}
                   </pre>
                 )}
@@ -559,13 +561,13 @@ function DecisionsTab() {
                   {d.playbook && (
                     <>
                       <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                      <span className="rounded border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-400">
+                      <span className="rounded border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-size-badge text-violet-400">
                         {d.playbook}
                       </span>
                     </>
                   )}
                   {totalDur > 0 && (
-                    <span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                    <span className="ml-auto shrink-0 text-size-badge tabular-nums text-muted-foreground">
                       {t('decisions.duration')} {formatNumber(totalDur)}ms
                     </span>
                   )}
@@ -578,7 +580,7 @@ function DecisionsTab() {
                         <span
                           key={ai}
                           className={cn(
-                            'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px]',
+                            'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-size-badge',
                             ok
                               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
                               : 'border-red-500/30 bg-red-500/10 text-red-400',
@@ -629,7 +631,7 @@ function DecisionsTab() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-label font-medium">{pb.name ?? pb.id}</div>
                   {(pb.trigger || pb.description) && (
-                    <div className="truncate text-[10px] text-muted-foreground">
+                    <div className="truncate text-size-badge text-muted-foreground">
                       {t('decisions.trigger')}: {pb.trigger ?? pb.description}
                     </div>
                   )}
@@ -639,7 +641,7 @@ function DecisionsTab() {
                   onClick={() => void handleToggle(pb.id)}
                   disabled={isToggling}
                   className={cn(
-                    'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[10px] transition-colors disabled:opacity-50',
+                    'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors disabled:opacity-50',
                     enabled
                       ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
                       : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted',
@@ -717,13 +719,13 @@ function BudgetTab() {
         <div className="mb-2 flex items-end gap-4">
           <div className="flex flex-col">
             <span className="text-lg font-semibold tabular-nums">{formatNumber(tokensUsed)}</span>
-            <span className="text-[10px] text-muted-foreground">{t('budget.tokens')}</span>
+            <span className="text-size-badge text-muted-foreground">{t('budget.tokens')}</span>
           </div>
           <div className="flex flex-col">
             <span className="text-lg font-semibold tabular-nums text-emerald-400">
               ${cost.toFixed(4)}
             </span>
-            <span className="text-[10px] text-muted-foreground">{t('budget.cost')}</span>
+            <span className="text-size-badge text-muted-foreground">{t('budget.cost')}</span>
           </div>
           <div className="ml-auto flex flex-col items-end">
             <span
@@ -738,7 +740,7 @@ function BudgetTab() {
             >
               {usagePct.toFixed(1)}%
             </span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-size-badge text-muted-foreground">
               {tokenLimit > 0 ? `/ ${formatNumber(tokenLimit)}` : ''}
             </span>
           </div>
@@ -751,7 +753,7 @@ function BudgetTab() {
           )}
         />
         {costLimit > 0 && (
-          <div className="mt-1.5 text-[10px] text-muted-foreground">
+          <div className="mt-1.5 text-size-badge text-muted-foreground">
             {t('budget.cost')} ${cost.toFixed(2)} / ${costLimit.toFixed(2)}
           </div>
         )}
@@ -777,7 +779,7 @@ function BudgetTab() {
                       />
                     </Tooltip>
                   </div>
-                  <span className="text-[9px] text-muted-foreground">
+                  <span className="text-size-badge text-muted-foreground">
                     {p.date ? String(p.date).slice(5) : ''}
                   </span>
                 </div>
@@ -804,7 +806,9 @@ function BudgetTab() {
               const pct = limit > 0 ? (used / limit) * 100 : 0
               return (
                 <div key={p} className="flex items-center gap-2">
-                  <span className={cn('w-16 shrink-0 text-[10px]', pillarStyle(p).split(' ')[0])}>
+                  <span
+                    className={cn('w-16 shrink-0 text-size-badge', pillarStyle(p).split(' ')[0])}
+                  >
                     {p}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -816,7 +820,7 @@ function BudgetTab() {
                       )}
                     />
                   </div>
-                  <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                     {formatNumber(used)}
                     {limit > 0 ? ` / ${formatNumber(limit)}` : ''}
                   </span>
@@ -859,16 +863,16 @@ function BreakdownColumn({ title, entries }: { title: string; entries: Array<[st
   const max = Math.max(1, ...entries.map((e) => num(e[1])))
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="text-[10px] font-medium text-muted-foreground">{title}</div>
+      <div className="text-size-badge font-medium text-muted-foreground">{title}</div>
       {entries.length === 0 ? (
-        <span className="text-[10px] text-muted-foreground">-</span>
+        <span className="text-size-badge text-muted-foreground">-</span>
       ) : (
         entries.map(([k, v]) => {
           const val = num(v)
           const pct = (val / max) * 100
           return (
             <div key={k} className="flex flex-col gap-0.5">
-              <div className="flex items-center justify-between text-[10px]">
+              <div className="flex items-center justify-between text-size-badge">
                 <span className="truncate text-muted-foreground">{k}</span>
                 <span className="shrink-0 tabular-nums text-foreground">${val.toFixed(4)}</span>
               </div>
@@ -947,7 +951,7 @@ function TelemetryTab() {
                       {p.pillar ?? '-'}
                     </span>
                   </div>
-                  <div className={cn('mt-1 text-[10px]', hs.text)}>
+                  <div className={cn('mt-1 text-size-badge', hs.text)}>
                     {t(TELEMETRY_STATUS_KEY[status] ?? 'telemetry.unknown')}
                   </div>
                   {p.metrics && (
@@ -957,7 +961,7 @@ function TelemetryTab() {
                         .map(([mk, mv]) => (
                           <div
                             key={mk}
-                            className="flex justify-between text-[9px] text-muted-foreground"
+                            className="flex justify-between text-size-badge text-muted-foreground"
                           >
                             <span className="truncate">{mk}</span>
                             <span className="shrink-0 tabular-nums">{String(mv)}</span>
@@ -994,21 +998,24 @@ function TelemetryTab() {
                   <XCircle className="h-3 w-3 shrink-0 text-red-400" />
                 )}
                 <Tooltip content={id}>
-                  <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                     #{id.slice(0, 10)}
                   </span>
                 </Tooltip>
                 <span
-                  className={cn('rounded border px-1.5 py-0.5 text-[10px]', pillarStyle(tr.pillar))}
+                  className={cn(
+                    'rounded border px-1.5 py-0.5 text-size-badge',
+                    pillarStyle(tr.pillar),
+                  )}
                 >
                   {tr.pillar ?? '-'}
                 </span>
-                <span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                <span className="ml-auto shrink-0 text-size-badge tabular-nums text-muted-foreground">
                   {tr.duration_ms !== null && tr.duration_ms !== undefined
                     ? `${formatNumber(tr.duration_ms)}ms`
                     : ''}
                 </span>
-                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                   {relativeTime(tr.ts)}
                 </span>
               </div>
@@ -1052,7 +1059,7 @@ export function OrchestrationHubPanel() {
           <Activity className="h-3.5 w-3.5" />
         </div>
         <span className="text-body font-semibold">{t('title')}</span>
-        <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400">
+        <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-400">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           <span>{t('status.running')}</span>
         </span>

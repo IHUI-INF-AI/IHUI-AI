@@ -444,7 +444,7 @@ export default function RepoWikiPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium">{doc.title}</span>
-                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
+                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge uppercase text-muted-foreground">
                         {doc.kind === 'module' ? t('kindModule') : t('kindOverview')}
                       </span>
                     </div>

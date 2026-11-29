@@ -50,13 +50,13 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
               <div className="flex items-center gap-2">
                 <span
                   className={cn(
-                    'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                    'rounded px-1.5 py-0.5 text-size-badge font-bold',
                     PRIORITY_BADGE[task.priority] || PRIORITY_BADGE.P2,
                   )}
                 >
                   {task.priority}
                 </span>
-                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                   {task.estimated_complexity}
                 </span>
                 <span className="text-label font-medium text-foreground">{task.title}</span>

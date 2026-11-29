@@ -34,7 +34,7 @@
 
 .pza-page-title {
   font-size: var(--text-subtitle);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   flex: 1;
 }
@@ -121,7 +121,7 @@
 .pza-title {
   display: -webkit-box;
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   line-height: 1.4;
   margin-bottom: var(--spacing-sm);
@@ -233,7 +233,7 @@
 /* 强调行对齐 RN emptyTextStrong:字 20dp→40rpx / 700 / brandAccent */
 .pza-empty-main {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-brand-accent-deep);
   text-align: center;
 }
@@ -259,7 +259,7 @@
 .pza-empty-btn-text {
   font-size: var(--text-title);
   color: var(--color-primary-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* 加载更多对齐 RN loadingMoreText:center / py 16dp→32rpx / 字 14dp→28rpx / text.secondary */
@@ -292,7 +292,7 @@
   background: var(--color-brand);
   color: var(--color-primary-foreground);
   font-size: var(--text-display-xl);
-  font-weight: 300;
+  font-weight: var(--font-weight-light);
   line-height: 100rpx;
   text-align: center;
 }
@@ -329,7 +329,7 @@
 
 .pza-drawer-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 
@@ -367,7 +367,7 @@
 
 .pza-chip.active text {
   color: var(--color-primary-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* 卡片详情居中弹窗(小程序特有业务) */
@@ -393,7 +393,7 @@
 .pza-center-title {
   flex: 1;
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 
@@ -469,7 +469,7 @@
 
 .pza-sheet-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 

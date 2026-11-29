@@ -65,7 +65,7 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
     <div className="rounded-lg border bg-card p-4">
       <p className="text-label text-muted-foreground">{label}</p>
       <p className="mt-1 text-display font-medium tabular-nums">{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-0.5 text-size-caption text-muted-foreground">{hint}</p>}
     </div>
   )
 }

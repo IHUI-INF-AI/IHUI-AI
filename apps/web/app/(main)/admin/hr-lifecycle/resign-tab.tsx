@@ -84,8 +84,7 @@ export function ResignTab() {
           input.action === 'settle'
             ? JSON.stringify({
                 checklist:
-                  input.checklist ??
-                  Object.fromEntries(CHECKLIST_KEYS.map((k) => [k, true])),
+                  input.checklist ?? Object.fromEntries(CHECKLIST_KEYS.map((k) => [k, true])),
               })
             : undefined,
       }),
@@ -233,7 +232,7 @@ export function ResignTab() {
 
         {settleFor && (
           <div className="mt-3 space-y-2 pt-1">
-            <div className="text-[11px] text-muted-foreground">{t('settleHint')}</div>
+            <div className="text-size-caption text-muted-foreground">{t('settleHint')}</div>
             <div className="flex flex-wrap gap-3">
               {CHECKLIST_KEYS.map((k) => (
                 <label key={k} className="font-[weight:inherit] flex items-center gap-1 text-label">

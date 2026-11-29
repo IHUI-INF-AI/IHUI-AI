@@ -63,7 +63,9 @@ export default function WalletPage() {
           <CardTitle>{t('wallet.balance')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-[22px] font-semibold tabular-nums">¥ {fmt(balance.balance)}</div>
+          <div className="text-size-headline font-semibold tabular-nums">
+            ¥ {fmt(balance.balance)}
+          </div>
         </CardContent>
       </Card>
       <Card>
@@ -71,7 +73,7 @@ export default function WalletPage() {
           <CardTitle>{t('wallet.totalRecharge')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-[22px] font-semibold tabular-nums text-muted-foreground">
+          <div className="text-size-headline font-semibold tabular-nums text-muted-foreground">
             ¥ {fmt(balance.totalRecharge)}
           </div>
         </CardContent>

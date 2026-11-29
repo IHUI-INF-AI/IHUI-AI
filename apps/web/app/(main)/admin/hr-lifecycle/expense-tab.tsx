@@ -56,7 +56,10 @@ export function ExpenseTab() {
   })
   const pay = useMutation({
     mutationFn: (input: { id: string; method: string }) =>
-      api(`${EXP}/${input.id}/pay`, { method: 'POST', body: JSON.stringify({ method: input.method }) }),
+      api(`${EXP}/${input.id}/pay`, {
+        method: 'POST',
+        body: JSON.stringify({ method: input.method }),
+      }),
     onSuccess: () => {
       toast.success(t('done'))
       invalidate()
@@ -65,7 +68,10 @@ export function ExpenseTab() {
   })
   const link = useMutation({
     mutationFn: (id: string) =>
-      api<{ voucherNo?: string }>(`${EXP}/${id}/link-voucher`, { method: 'POST', body: JSON.stringify({}) }),
+      api<{ voucherNo?: string }>(`${EXP}/${id}/link-voucher`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }),
     onSuccess: (r: { voucherNo?: string }) => {
       toast.success(r?.voucherNo ?? t('done'))
       invalidate()
@@ -73,7 +79,8 @@ export function ExpenseTab() {
     onError: (e: Error) => toast.error(e.message),
   })
   const voidOne = useMutation({
-    mutationFn: (id: string) => api(`${EXP}/${id}/void`, { method: 'POST', body: JSON.stringify({}) }),
+    mutationFn: (id: string) =>
+      api(`${EXP}/${id}/void`, { method: 'POST', body: JSON.stringify({}) }),
     onSuccess: () => {
       toast.success(t('done'))
       invalidate()
@@ -103,7 +110,12 @@ export function ExpenseTab() {
         }
       >
         <div className="mb-2">
-          <input className={field} placeholder={t('gradeReason')} value={comment} onChange={(e) => setComment(e.target.value)} />
+          <input
+            className={field}
+            placeholder={t('gradeReason')}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
         </div>
         {rows.length === 0 ? (
           <Empty text={t('noData')} />
@@ -131,7 +143,10 @@ export function ExpenseTab() {
                     <tr className="border-t border-stroke-subtle">
                       <td className={td}>{String(r.employeeId).slice(0, 8)}</td>
                       <td className={td}>
-                        <button className={btnGhost} onClick={() => setExpanded(opened ? null : String(r.id))}>
+                        <button
+                          className={btnGhost}
+                          onClick={() => setExpanded(opened ? null : String(r.id))}
+                        >
                           <ClipboardList className="h-3 w-3" />
                           {String(r.title)}
                         </button>
@@ -141,17 +156,33 @@ export function ExpenseTab() {
                       <td className={td}>{r.status === 'submitted' ? cur.slice(0, 8) : '-'}</td>
                       <td className={td}>
                         <Badge status={String(r.status)} />
-                        {r.voucherNo ? <span className="ml-1 text-[10px] text-muted-foreground">{String(r.voucherNo)}</span> : null}
+                        {r.voucherNo ? (
+                          <span className="ml-1 text-size-badge text-muted-foreground">
+                            {String(r.voucherNo)}
+                          </span>
+                        ) : null}
                       </td>
                       <td className={td}>
                         <div className="flex flex-wrap gap-0.5">
                           {r.status === 'submitted' ? (
                             <>
-                              <button className={btnGhost} disabled={decide.isPending} onClick={() => decide.mutate({ id: String(r.id), action: 'approve' })}>
+                              <button
+                                className={btnGhost}
+                                disabled={decide.isPending}
+                                onClick={() =>
+                                  decide.mutate({ id: String(r.id), action: 'approve' })
+                                }
+                              >
                                 <Check className="h-3 w-3" />
                                 {t('expApprove')}
                               </button>
-                              <button className={btnGhost} disabled={decide.isPending} onClick={() => decide.mutate({ id: String(r.id), action: 'reject' })}>
+                              <button
+                                className={btnGhost}
+                                disabled={decide.isPending}
+                                onClick={() =>
+                                  decide.mutate({ id: String(r.id), action: 'reject' })
+                                }
+                              >
                                 <X className="h-3 w-3" />
                                 {t('expReject')}
                               </button>
@@ -159,18 +190,30 @@ export function ExpenseTab() {
                           ) : null}
                           {r.status === 'approved' ? (
                             <>
-                              <button className={btnGhost} disabled={pay.isPending} onClick={() => pay.mutate({ id: String(r.id), method: 'bank' })}>
+                              <button
+                                className={btnGhost}
+                                disabled={pay.isPending}
+                                onClick={() => pay.mutate({ id: String(r.id), method: 'bank' })}
+                              >
                                 <Banknote className="h-3 w-3" />
                                 {t('expPay')}
                               </button>
-                              <button className={btnGhost} disabled={voidOne.isPending} onClick={() => voidOne.mutate(String(r.id))}>
+                              <button
+                                className={btnGhost}
+                                disabled={voidOne.isPending}
+                                onClick={() => voidOne.mutate(String(r.id))}
+                              >
                                 <CircleSlash className="h-3 w-3" />
                                 {t('expVoid')}
                               </button>
                             </>
                           ) : null}
                           {r.status === 'paid' && r.ledgerId && !r.voucherId ? (
-                            <button className={btnGhost} disabled={link.isPending} onClick={() => link.mutate(String(r.id))}>
+                            <button
+                              className={btnGhost}
+                              disabled={link.isPending}
+                              onClick={() => link.mutate(String(r.id))}
+                            >
                               <Link2 className="h-3 w-3" />
                               {t('expLinkVoucher')}
                             </button>
@@ -181,8 +224,10 @@ export function ExpenseTab() {
                     {opened ? (
                       <tr>
                         <td colSpan={7} className={`${td} bg-muted/40`}>
-                          <p className="text-[11px]">{`${t('uploadHint')}: ${vouchers.map((v) => v.name ?? '').join(', ') || '-'}`}</p>
-                          <p className="text-[11px] text-muted-foreground">{String(r.note ?? '')}</p>
+                          <p className="text-size-caption">{`${t('uploadHint')}: ${vouchers.map((v) => v.name ?? '').join(', ') || '-'}`}</p>
+                          <p className="text-size-caption text-muted-foreground">
+                            {String(r.note ?? '')}
+                          </p>
                         </td>
                       </tr>
                     ) : null}

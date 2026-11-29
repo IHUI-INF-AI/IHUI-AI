@@ -545,7 +545,7 @@ function ModelUsageBadge({ category }: { category?: ModelUsageCategory }) {
   const cat = normalizeCategory(category)
   if (cat === 'chat') return null
   return (
-    <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
+    <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-size-badge font-medium text-sky-700 dark:text-sky-300">
       {t(MODEL_CATEGORY_META[cat].labelKey)}
     </span>
   )
@@ -746,7 +746,7 @@ function ModelCardGrid({
           {model.features.slice(0, model.relayPublic ? 3 : 4).map((f) => (
             <span
               key={f}
-              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
             >
               {f}
             </span>
@@ -911,7 +911,7 @@ function ModelCardList({
           {/* 配置状态 inline 徽章 */}
           {isConfigured && (
             <Tooltip content={t('quickKey.configured')}>
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
                 <CheckCircle2 className="h-2.5 w-2.5" />
                 {t('quickKey.configured')}
               </span>
@@ -922,7 +922,7 @@ function ModelCardList({
             <RelayBadge multiplier={model.relayPriceMultiplier} variant="tag" />
           )}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="inline-flex items-center gap-0.5">
             <Cpu className="h-3 w-3" />
             {formatContext(model.contextLength)}
@@ -961,7 +961,7 @@ function ModelCardList({
           {model.features.slice(0, 2).map((f) => (
             <span
               key={f}
-              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
             >
               {f}
             </span>
@@ -1095,7 +1095,7 @@ function ConfiguredBadge({
 
   if (isConfigured) {
     const baseCls =
-      'inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
+      'inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
     return (
       <Tooltip content={t('quickKey.configured')}>
         <span className={cn(baseCls, variant === 'absolute' && 'absolute left-3 top-3 z-10')}>
@@ -1108,7 +1108,7 @@ function ConfiguredBadge({
 
   if (canConfigure && onConfigure) {
     const baseCls =
-      'inline-flex h-5 items-center gap-0.5 rounded bg-amber-50 px-1.5 text-[10px] font-medium text-amber-700 transition-colors hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:hover:bg-amber-950/60'
+      'inline-flex h-5 items-center gap-0.5 rounded bg-amber-50 px-1.5 text-size-badge font-medium text-amber-700 transition-colors hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:hover:bg-amber-950/60'
     if (variant === 'absolute') {
       return (
         <Tooltip content={t('market.configureKey')}>
@@ -1180,7 +1180,7 @@ function RelayBadge({
   if (variant === 'tag') {
     return (
       <Tooltip content={tooltipText}>
-        <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-400">
+        <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 px-1.5 py-0.5 text-size-badge font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-400">
           <Cable className="h-2.5 w-2.5" />
           {t('market.relayAvailable')}
         </span>
@@ -1189,7 +1189,7 @@ function RelayBadge({
   }
   return (
     <Tooltip content={tooltipText}>
-      <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-400">
+      <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 px-1.5 py-0.5 text-size-badge font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-400">
         <Cable className="h-2.5 w-2.5" />
         {t('market.relayAvailable')}
       </span>
@@ -1262,19 +1262,19 @@ function RelayPriceCompare({ model }: { model: Model }) {
         <span className="inline-flex items-center gap-1.5 tabular-nums">
           <span>×{(model.relayPriceMultiplier ?? 1).toFixed(2)}</span>
           {isPeak && (
-            <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-400">
+            <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-size-badge font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-400">
               {t('relay.peak')} ×{peak.toFixed(2)}
             </span>
           )}
           {isOffPeak && (
-            <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+            <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
               {t('relay.offPeak')} ×{peak.toFixed(2)}
             </span>
           )}
         </span>
       </div>
       {(cacheRead > 0 || cacheWrite > 0) && (
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-between text-size-caption text-muted-foreground">
           <span>
             {t('relay.cacheRead')} / {t('relay.cacheWrite')}
           </span>
@@ -1284,7 +1284,7 @@ function RelayPriceCompare({ model }: { model: Model }) {
         </div>
       )}
       {plans.length > 0 && (
-        <div className="flex items-center justify-between text-[11px]">
+        <div className="flex items-center justify-between text-size-caption">
           <span className="text-muted-foreground">{t('relay.subscriptionOnly')}</span>
           <span className="truncate pl-2 text-sky-700 dark:text-sky-400">{plans.join(' · ')}</span>
         </div>
@@ -1331,7 +1331,7 @@ function RelayPeakWindowsBar({ windows }: { windows: RelayPeakWindow[] }) {
         <Clock className="h-3 w-3" aria-hidden />
         <span>{t('relay.timeRules')}</span>
       </p>
-      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-size-caption text-muted-foreground">
         {windows.map((w) => (
           <span key={w.ruleName} className="inline-flex flex-wrap items-center gap-1">
             <span className="font-medium text-foreground">{w.ruleName}</span>

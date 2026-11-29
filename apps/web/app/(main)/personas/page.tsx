@@ -93,13 +93,15 @@ function SchemaView({ schema }: { schema: JsonSchema }) {
           <li key={fieldName} className="rounded-lg border bg-card p-2.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <code className="font-mono text-label font-semibold text-primary">{fieldName}</code>
-              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
+              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-size-badge uppercase text-muted-foreground">
                 {describeType(prop)}
               </span>
               {requiredFields.includes(fieldName) ? (
-                <span className="text-[10px] font-medium text-destructive">{t('required')}</span>
+                <span className="text-size-badge font-medium text-destructive">
+                  {t('required')}
+                </span>
               ) : (
-                <span className="text-[10px] text-muted-foreground">{t('optional')}</span>
+                <span className="text-size-badge text-muted-foreground">{t('optional')}</span>
               )}
             </div>
             {prop.description && (
@@ -108,7 +110,7 @@ function SchemaView({ schema }: { schema: JsonSchema }) {
               </p>
             )}
             {prop.enum && prop.enum.length > 0 && (
-              <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              <p className="mt-1 font-mono text-size-badge text-muted-foreground">
                 {prop.enum.map((v) => JSON.stringify(v)).join(' | ')}
               </p>
             )}

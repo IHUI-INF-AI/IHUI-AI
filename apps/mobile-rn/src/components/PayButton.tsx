@@ -25,7 +25,7 @@ import {
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 
-import { rnRadiusFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
 export type PayButtonType = 'freeuse' | 'freetime' | 'hasbuy' | 'monthly'
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   // 下移到子 View 的盒子用这一档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
   face: { width: '100%' } as ViewStyle,
   button: {
-    height: 50,
+    height: rnControlHeight.touch,
     // 角色档 control(按钮)→ sm(4),与 web @ihui/ui-react Button 基座同档
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   typeButton: {
-    height: 50,
+    height: rnControlHeight.touch,
     // 角色档 control(购买形态按钮)→ sm(4)
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
@@ -156,12 +156,12 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 } as ViewStyle,
   text: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,
   typeText: {
     fontSize: rnType.body.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,
 })
 

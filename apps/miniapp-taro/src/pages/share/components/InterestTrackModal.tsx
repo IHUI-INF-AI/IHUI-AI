@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { taroType, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, taroType, rnRadius } from '@ihui/design-tokens'
 
 import { useTt, t } from '@/i18n'
 import { View, Text, ScrollView } from '@tarojs/components'
@@ -122,7 +122,7 @@ export default function InterestTrackModal({
           <Text
             style={{
               fontSize: taroType.titleLg.fontSize,
-              fontWeight: 'bold',
+              fontWeight: FONT_WEIGHTS.bold,
               color: 'var(--color-foreground)',
               display: 'block',
               textAlign: 'center',
@@ -169,7 +169,7 @@ export default function InterestTrackModal({
                   <Text
                     style={{
                       fontSize: taroType.body.fontSize,
-                      fontWeight: 500,
+                      fontWeight: FONT_WEIGHTS.medium,
                       color: isSelected ? 'var(--color-foreground)' : 'var(--color-foreground)',
                     }}
                   >
@@ -229,7 +229,7 @@ export default function InterestTrackModal({
               style={{
                 fontSize: taroType.body.fontSize,
                 color: 'var(--color-foreground)',
-                fontWeight: 500,
+                fontWeight: FONT_WEIGHTS.medium,
               }}
             >
               {tt('tail.20', '确认选择{count}', {

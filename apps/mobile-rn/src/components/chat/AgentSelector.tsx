@@ -8,7 +8,7 @@ import { t as tStatic } from '../../i18n'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnGeometry, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import AgentList, { type AgentListItem } from '../../components/AgentList'
 import { Tappable } from '@ihui/ui-native'
@@ -38,8 +38,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   listDialogTitle: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '600',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   listDialogClose: {
@@ -64,17 +64,17 @@ const styles = StyleSheet.create({
     gap: rpx(8),
   },
   personaLabel: {
-    fontSize: rnGeometry.textLabel,
-    fontWeight: '600',
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.deep,
   },
   personaName: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '600',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   personaDesc: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
   },
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
   },
   personaMetaText: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.brandAccent.deep,
   },
 })

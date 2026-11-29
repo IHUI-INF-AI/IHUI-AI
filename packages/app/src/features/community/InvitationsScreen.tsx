@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native'
 import { Clock, Gift, Users } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -237,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
     scroll: { paddingTop: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
@@ -250,13 +250,13 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    generateText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: '600' },
+    generateText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.danger.deepText },
     sectionTitle: {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing.sm,
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
     centerRow: {
@@ -284,7 +284,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     codeText: {
       fontSize: rnType.strong.size,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       color: tk.text.primary,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
@@ -337,7 +337,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       opacity: 0.5,
     },
-    copyBtnText: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: '500' },
+    copyBtnText: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     copyBtnTextDisabled: { fontSize: rnType.label.size, color: tk.text.medium },
     inviteeHeader: {
       flexDirection: 'row',
@@ -355,9 +355,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     inviteeHeadRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    inviteeHead: { fontSize: rnType.caption.size, color: tk.text.secondary, fontWeight: '600' },
+    inviteeHead: { fontSize: rnType.caption.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.semibold },
     inviteeRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
-    inviteeName: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: '500' },
+    inviteeName: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     emptyBlock: {
       alignItems: 'center',
       justifyContent: 'center',

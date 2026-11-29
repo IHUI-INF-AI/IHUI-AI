@@ -342,7 +342,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
                     content={`${d.date} · 调用 ${d.callCount} · 错误率 ${(d.errorRate * 100).toFixed(1)}%`}
                   >
                     <div className="flex flex-1 flex-col items-center justify-end gap-1">
-                      <span className="text-[10px] tabular-nums text-muted-foreground">
+                      <span className="text-size-badge tabular-nums text-muted-foreground">
                         {d.callCount > 0 ? numFmt.format(d.callCount) : ''}
                       </span>
                       <div
@@ -357,7 +357,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
                           }}
                         />
                       </div>
-                      <span className="text-[10px] tabular-nums text-muted-foreground">
+                      <span className="text-size-badge tabular-nums text-muted-foreground">
                         {d.date.slice(5)}
                       </span>
                     </div>

@@ -47,7 +47,7 @@
 .ai-card-section-title {
   margin-left: var(--spacing-xs);
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   line-height: 40rpx;
 }
@@ -199,7 +199,7 @@
 
 /* 路径 / URL / 命令用等宽体(与 web STREAM_SUBJECT_MONO 同判据) */
 .ai-card-tool-subject.mono {
-  font-family: Menlo, Consolas, 'Courier New', monospace;
+  font-family: var(--font-mono);
 }
 
 .ai-card-tool-subject-spacer {
@@ -271,7 +271,7 @@
 }
 .ai-card-tool-partial-diff-text {
   display: block;
-  font-family: Menlo, Consolas, 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-caption);
   line-height: 32rpx;
   color: var(--color-foreground);
@@ -306,13 +306,13 @@
   font-size: var(--text-label);
   color: var(--color-success);
   margin-right: var(--spacing-xs);
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 .ai-card-term-command {
   flex: 1;
   font-size: var(--text-label);
   color: var(--color-foreground);
-  font-family: monospace;
+  font-family: var(--font-mono);
   line-height: 1.5;
   word-break: break-all;
 }
@@ -350,7 +350,7 @@
   display: block;
   font-size: var(--text-caption);
   color: var(--color-foreground);
-  font-family: monospace;
+  font-family: var(--font-mono);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
@@ -478,7 +478,7 @@
 }
 .ai-card-subagent-role {
   font-size: var(--text-body-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .ai-card-subagent-status {

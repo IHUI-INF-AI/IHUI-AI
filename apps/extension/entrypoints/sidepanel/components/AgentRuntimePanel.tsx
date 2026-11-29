@@ -359,7 +359,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
               >
                 {t('agent.reject')}
               </button>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-size-badge text-muted-foreground">
                 {approvalState === 'submitting'
                   ? t('agent.approvalSubmitting')
                   : approvalState === 'sent'

@@ -13,7 +13,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamResultItem, ExamResultReviewItem, TFunction } from '../../types'
@@ -220,11 +220,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
     },
-    statsValue: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    statsValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     statsLabel: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.medium },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
@@ -238,7 +238,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
-    question: { flex: 1, fontSize: rnType.body.size, fontWeight: '500', color: tk.text.primary },
+    question: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     reviewRight: { fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
     reviewWrong: { fontSize: rnType.caption.size, color: tk.danger.deepText },
     yourAnswer: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
@@ -282,7 +282,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       borderColor: tk.border.light,
     },
-    actionPrimaryText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    actionPrimaryText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     actionGhostText: { fontSize: rnType.body.size, color: tk.text.primary },
   })
 }

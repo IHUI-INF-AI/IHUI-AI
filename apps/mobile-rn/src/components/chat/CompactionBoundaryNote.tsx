@@ -15,7 +15,7 @@
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnGeometry, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
 import { tokens } from '../../theme/active-tokens'
@@ -82,12 +82,12 @@ const styles = StyleSheet.create({
     gap: rpx(12),
   },
   title: {
-    fontSize: rnGeometry.textCaption,
-    fontWeight: '600',
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   toggle: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.brandAccent.deep,
   },
   body: {
@@ -95,24 +95,24 @@ const styles = StyleSheet.create({
     gap: rpx(10),
   },
   removed: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   anchorRow: {
     gap: rpx(4),
   },
   anchorMeta: {
-    fontSize: rnGeometry.textCaption,
-    fontWeight: '600',
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   excerpt: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     lineHeight: rpx(32),
     color: tokens.text.secondary,
   },
   empty: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.medium,
   },
 })

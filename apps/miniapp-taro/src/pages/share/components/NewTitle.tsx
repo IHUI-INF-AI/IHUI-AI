@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import { rpx } from '@/utils/rpx'
-import { taroType, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, taroType, rnRadius, taroSpacing } from '@ihui/design-tokens'
 
 /**
  * NewTitle 热门资讯列表组件
@@ -41,7 +41,7 @@ export default function NewTitle({ items, onItemClick }: NewTitleProps) {
       <Text
         style={{
           fontSize: taroType.strong.fontSize,
-          fontWeight: 'bold',
+          fontWeight: FONT_WEIGHTS.bold,
           color: 'var(--color-foreground)',
           marginBottom: rpx(16),
           display: 'block',

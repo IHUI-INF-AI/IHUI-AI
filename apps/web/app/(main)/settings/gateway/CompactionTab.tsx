@@ -163,19 +163,21 @@ export function CompactionTab() {
                 <MetricCard label={t('original')} value={String(result.original_tokens)} />
                 <MetricCard label={t('compressed')} value={String(result.compressed_tokens)} />
                 <div className="rounded-md border p-2">
-                  <p className="text-[11px] text-muted-foreground">{t('ratio')}</p>
+                  <p className="text-size-caption text-muted-foreground">{t('ratio')}</p>
                   <div className="flex items-center gap-1">
                     <p className="text-lg font-bold text-emerald-600 dark:text-emerald-500">
                       {ratioPct}%
                     </p>
-                    <Badge className={`text-[10px] ${ratioBadge.class}`}>{ratioBadge.label}</Badge>
+                    <Badge className={`text-size-badge ${ratioBadge.class}`}>
+                      {ratioBadge.label}
+                    </Badge>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-1">
                 <p className="text-label font-medium">{t('compressedPreview')}</p>
-                <pre className="max-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-[11px] leading-relaxed">
+                <pre className="max-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-size-caption leading-relaxed">
                   {expanded ? compressedText : compressedText.slice(0, PREVIEW_LIMIT)}
                   {!expanded && compressedText.length > PREVIEW_LIMIT && '…'}
                 </pre>
@@ -183,7 +185,7 @@ export function CompactionTab() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-size-caption"
                     onClick={() => setExpanded((v) => !v)}
                   >
                     {expanded ? 'Collapse' : 'Expand'}
@@ -191,7 +193,7 @@ export function CompactionTab() {
                 )}
               </div>
 
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-size-caption text-muted-foreground">
                 {t('rtkMapSize')}:{' '}
                 <span className="font-medium text-foreground">{result.rtk_map_size}</span>
               </p>
@@ -204,7 +206,7 @@ export function CompactionTab() {
                   {showDecompressed ? t('hideDecompressed') : t('showDecompressed')}
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <pre className="mt-2 max-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-[11px] leading-relaxed">
+                  <pre className="mt-2 max-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-size-caption leading-relaxed">
                     {decompressedText}
                   </pre>
                 </CollapsibleContent>
@@ -220,7 +222,7 @@ export function CompactionTab() {
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border p-2">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="text-size-caption text-muted-foreground">{label}</p>
       <p className="text-lg font-bold tabular-nums">{value}</p>
     </div>
   )

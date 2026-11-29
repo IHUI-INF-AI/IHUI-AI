@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check, KeyRound, Wand2, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    fabText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: '600' },
+    fabText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     body: { padding: rnSpacing.lg },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     list: { gap: rnSpacing.md },
@@ -333,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
     cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardName: { ...rnType.title, color: tk.text.primary },
     cardUrl: { fontSize: rnType.label.size, color: tk.text.medium },
-    badgeOn: { fontSize: rnType.label.size, color: tk.success.deepText, fontWeight: '600' },
+    badgeOn: { fontSize: rnType.label.size, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
     badgeOff: { fontSize: rnType.label.size, color: tk.text.medium },
     wizardContainer: { flex: 1, backgroundColor: tk.surface.bg, paddingTop: rnSpacing.xl },
     stepRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
@@ -348,13 +348,13 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: 44,
+      height: rnControlHeight.touch,
       backgroundColor: tk.surface.muted,
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
     linkBtn: { alignSelf: 'flex-end' },
-    linkText: { fontSize: rnType.label.size, color: tk.brand.cta, fontWeight: '600' },
+    linkText: { fontSize: rnType.label.size, color: tk.brand.cta, fontWeight: FONT_WEIGHTS.semibold },
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing.md,
@@ -373,7 +373,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.xs,
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
@@ -385,11 +385,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.xs,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    primaryBtnText: { ...rnType.body, color: tk.brand.ctaForeground, fontWeight: '600' },
+    primaryBtnText: { ...rnType.body, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     wizardFooter: { padding: rnSpacing.lg },
     btnDisabled: { opacity: 0.6 },
     btnPressed: { opacity: 0.8 },

@@ -309,8 +309,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
   })
 
   const unmatchStatementMut = useMutation({
-    mutationFn: (id: string) =>
-      api(`${FIN_RESOURCE}/statements/${id}/unmatch`, { method: 'POST' }),
+    mutationFn: (id: string) => api(`${FIN_RESOURCE}/statements/${id}/unmatch`, { method: 'POST' }),
     onSuccess: () => {
       toast.success(t('unmatchedDone'))
       qc.invalidateQueries({ queryKey: ['fin', 'statements', ledgerId, period] })
@@ -363,7 +362,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
           <Card
             title={t('invoicesTitle')}
             actions={
-              <span className="text-[11px] text-muted-foreground tabular-nums">
+              <span className="text-size-caption text-muted-foreground tabular-nums">
                 {t('invOutput')}{' '}
                 {money2(invSummaryQ.data ? Number(invSummaryQ.data.outputAmount) : invStats.output)}{' '}
                 · {t('invInput')}{' '}
@@ -406,7 +405,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                         <td className={`${td} space-x-2`}>
                           {r.status === 'unchecked' && (
                             <button
-                              className="text-[11px] underline"
+                              className="text-size-caption underline"
                               onClick={() =>
                                 setInvoiceStatus.mutate({ id: r.id, status: 'checked' })
                               }
@@ -416,7 +415,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                           )}
                           {r.status === 'checked' && r.direction === 'input' && (
                             <button
-                              className="text-[11px] underline"
+                              className="text-size-caption underline"
                               onClick={() =>
                                 setInvoiceStatus.mutate({ id: r.id, status: 'certified' })
                               }
@@ -426,7 +425,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                           )}
                           {r.status !== 'voided' && (
                             <button
-                              className="text-[11px] text-destructive underline"
+                              className="text-size-caption text-destructive underline"
                               onClick={() =>
                                 setInvoiceStatus.mutate({ id: r.id, status: 'voided' })
                               }
@@ -436,7 +435,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                           )}
                           {r.status !== 'voided' && (
                             <button
-                              className="inline-flex items-center gap-0.5 text-[11px] underline"
+                              className="inline-flex items-center gap-0.5 text-size-caption underline"
                               onClick={() => {
                                 setLinkTarget({ kind: 'invoice', id: r.id })
                                 setLinkVoucherId('')
@@ -447,7 +446,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                             </button>
                           )}
                           <button
-                            className="inline-flex items-center gap-0.5 text-[11px] text-destructive underline"
+                            className="inline-flex items-center gap-0.5 text-size-caption text-destructive underline"
                             onClick={() => deleteInvoiceMut.mutate(r.id)}
                           >
                             <Trash2 className="h-3 w-3" />
@@ -545,7 +544,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               <Empty text={t('noBankAccounts')} />
             ) : (
               <div className="mb-2 flex flex-wrap items-center gap-1">
-                <span className="text-[11px] text-muted-foreground">{t('pickAccount')}</span>
+                <span className="text-size-caption text-muted-foreground">{t('pickAccount')}</span>
                 <select
                   className={field}
                   value={accountId}
@@ -589,7 +588,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
             title={t('statementsTitle')}
             actions={
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-muted-foreground tabular-nums">
+                <span className="text-size-caption text-muted-foreground tabular-nums">
                   {t('matched')} {stStats.matched} · {t('unmatched')} {stStats.unmatched} ·{' '}
                   {t('ignored')} {stStats.ignored}
                 </span>
@@ -637,7 +636,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                         <td className={`${td} space-x-2 whitespace-nowrap`}>
                           {s.matchStatus === 'matched' ? (
                             <button
-                              className="text-[11px] underline"
+                              className="text-size-caption underline"
                               onClick={() => unmatchStatementMut.mutate(s.id)}
                             >
                               {t('unmatch')}
@@ -645,7 +644,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                           ) : s.matchStatus === 'ignored' ? null : (
                             <>
                               <button
-                                className="inline-flex items-center gap-0.5 text-[11px] underline"
+                                className="inline-flex items-center gap-0.5 text-size-caption underline"
                                 onClick={() => {
                                   setLinkTarget({ kind: 'statement', id: s.id })
                                   setLinkVoucherId('')
@@ -655,7 +654,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                                 {t('match')}
                               </button>
                               <button
-                                className="text-[11px] underline"
+                                className="text-size-caption underline"
                                 onClick={() => ignoreStatementMut.mutate(s.id)}
                               >
                                 {t('ignore')}

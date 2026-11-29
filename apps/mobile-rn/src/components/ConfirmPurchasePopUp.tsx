@@ -35,7 +35,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 export interface ConfirmPurchaseProduct {
@@ -92,17 +92,17 @@ const CARD_PADDING_VERTICAL = 20
 
 const ICON_BG_SIZE = 48
 
-const TITLE_FONT_SIZE = 18
-const PRODUCT_NAME_FONT_SIZE = 15
-const PRODUCT_PRICE_FONT_SIZE = 13
-const MESSAGE_FONT_SIZE = 13
+const TITLE_FONT_SIZE = rnType.subtitle.size
+const PRODUCT_NAME_FONT_SIZE = rnType.strong.size
+const PRODUCT_PRICE_FONT_SIZE = rnType.bodySm.size
+const MESSAGE_FONT_SIZE = rnType.bodySm.size
 
 const PRODUCT_ROW_PADDING = 12
 const PRODUCT_THUMB_SIZE = 48
 const PRODUCT_THUMB_EMOJI_SIZE = 24
 
 const BUTTON_HEIGHT = 40
-const BUTTON_FONT_SIZE = 14
+const BUTTON_FONT_SIZE = rnType.body.size
 
 const RADIO_SIZE = 18
 const CHECKBOX_SIZE = 16
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.lg,
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     textAlign: 'center',
   } as TextStyle,
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   productName: {
     fontSize: PRODUCT_NAME_FONT_SIZE,
     lineHeight: PRODUCT_NAME_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   productPriceRow: {
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
     fontSize: PRODUCT_PRICE_FONT_SIZE,
     lineHeight: PRODUCT_PRICE_FONT_SIZE + 4,
     color: tokens.success.deepText,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
   productPriceOriginal: {
     fontSize: rnType.caption.size,
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   benefitTextHighlight: {
     color: tokens.brandAccent.deep,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   paymentRow: {
     width: '100%',
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   paymentIconText: {
     fontSize: rnType.label.size,
     color: tokens.surface.light,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,
   paymentName: {
     flex: 1,
@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
     color: tokens.text.primary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
   confirmButton: {
     flex: 1,
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
     color: tokens.surface.light,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })
 

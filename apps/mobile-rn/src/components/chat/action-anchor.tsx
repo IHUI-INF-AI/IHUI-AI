@@ -8,7 +8,7 @@ import { type ReactNode } from 'react'
 import { StyleSheet, Text, TouchableOpacity, type StyleProp, type TextStyle } from 'react-native'
 import { MousePointerClick } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   anchorChipLabel: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.deep,
   },
   anchorChipLabelUser: {
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   },
   // 降级态:不挂语义,只是加粗正文(取色沿用调用方传入的正文样式,字号不另起一档)
   anchorFallbackText: {
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
 })
 

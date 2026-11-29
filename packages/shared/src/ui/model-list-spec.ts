@@ -1,3 +1,4 @@
+import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -105,7 +106,7 @@
  * list 变体此前写 `text-sm`(14px) —— 同一组件的两枚空态不该有两种字号,而 12 是两端已同的那一档
  * (规则 2 取紧凑档),现两变体一律经本常数,端内不再各留一份。
  */
-export const MODEL_LIST_EMPTY_FONT_PX = 12
+export const MODEL_LIST_EMPTY_FONT_PX = rnType.label.size
 
 /**
  * 模型名称字号(逻辑 px)。
@@ -114,7 +115,7 @@ export const MODEL_LIST_EMPTY_FONT_PX = 12
  * (text-sm),满足规则 4「字号必须落既有档」;折叠行的 13 属非档值,就近吸附到与本常数同档
  * (13 与 14 只差 1px,而折叠行与主行是同一元素、只靠背景与选中态区分,再留一档无设计意图)。
  */
-export const MODEL_LIST_NAME_FONT_PX = 14
+export const MODEL_LIST_NAME_FONT_PX = rnType.body.size
 
 /**
  * 分组头 / 折叠区标题字号(逻辑 px)。
@@ -124,7 +125,7 @@ export const MODEL_LIST_NAME_FONT_PX = 14
  * 注:本档收口后守门 128 会新报一枚"仅 RN 档 11" —— 那是 RN 独有的「免费/付费」文字徽章
  * (小程序侧同一位是位图徽章),属媒介差异,不是本常数漏收。
  */
-export const MODEL_LIST_SECTION_HEADER_FONT_PX = 12
+export const MODEL_LIST_SECTION_HEADER_FONT_PX = rnType.label.size
 
 /**
  * 空态容器纵向留白(逻辑 px)。
@@ -191,7 +192,7 @@ export const MODEL_LIST_CHECK_BOX_PX = 20
 export const MODEL_LIST_BADGE_PADDING_X_PX = 5
 export const MODEL_LIST_BADGE_PADDING_Y_PX = 1
 export const MODEL_LIST_BADGE_MARGIN_LEFT_PX = 6
-export const MODEL_LIST_BADGE_FONT_PX = 9
+export const MODEL_LIST_BADGE_FONT_PX = rnType.badge.size
 
 /**
  * 「免费 / 付费」文字徽章容器内衬(横向 8 / 纵向 2)与字号 11。
@@ -202,5 +203,5 @@ export const MODEL_LIST_BADGE_FONT_PX = 9
  */
 export const MODEL_LIST_PRICE_BADGE_PADDING_X_PX = 8
 export const MODEL_LIST_PRICE_BADGE_PADDING_Y_PX = 2
-export const MODEL_LIST_PRICE_BADGE_FONT_PX = 11
+export const MODEL_LIST_PRICE_BADGE_FONT_PX = rnType.caption.size
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

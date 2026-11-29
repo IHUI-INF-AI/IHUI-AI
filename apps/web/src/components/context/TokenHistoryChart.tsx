@@ -86,7 +86,7 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
               y={y + 3}
               textAnchor="end"
               className="fill-muted-foreground"
-              style={{ fontSize: 9 }}
+              style={{ fontSize: 'var(--text-badge)' }}
             >
               {Math.round(t).toLocaleString()}
             </text>
@@ -107,7 +107,7 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
               y={height - padB + 14}
               textAnchor="middle"
               className="fill-muted-foreground"
-              style={{ fontSize: 9 }}
+              style={{ fontSize: 'var(--text-badge)' }}
             >
               {fmtTime(p.ts)}
             </text>
@@ -163,7 +163,7 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
               x={lx + 18}
               y={padT + plotH + legendH + 7}
               className="fill-muted-foreground"
-              style={{ fontSize: 10 }}
+              style={{ fontSize: 'var(--text-badge)' }}
             >
               {TOKEN_LABELS[k]}
             </text>
@@ -177,7 +177,7 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
           y={height / 2}
           textAnchor="middle"
           className="fill-muted-foreground"
-          style={{ fontSize: 12 }}
+          style={{ fontSize: 'var(--text-label)' }}
         >
           暂无历史数据
         </text>

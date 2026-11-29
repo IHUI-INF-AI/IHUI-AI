@@ -39,7 +39,7 @@ import {
 import { ConsoleTableScreen, type ConsoleColumn, type ConsoleRowView } from '@ihui/rn-app'
 import { getTokens } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { AttendanceStatsPanel } from '../components/AttendanceStatsPanel'
 import {
@@ -391,7 +391,7 @@ function createScreenStyles(tk: ReturnType<typeof getTokens>) {
     batchBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     // 次级入口(非 CTA 实底):中性描边 + 面板底,避免与「整班点名」争唯一主按钮
     qrBtn: {

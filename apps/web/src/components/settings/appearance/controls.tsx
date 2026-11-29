@@ -101,7 +101,7 @@ export function OptionGrid<T extends string>({
           >
             <span className="whitespace-nowrap font-medium">{option.label}</span>
             {option.desc ? (
-              <span className="text-center text-[11px] leading-snug text-muted-foreground">
+              <span className="text-center text-size-caption leading-snug text-muted-foreground">
                 {option.desc}
               </span>
             ) : null}
@@ -150,7 +150,7 @@ export function RangeField({
         onChange={(event) => onChange(Number(event.target.value))}
         className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[var(--color-primary)]"
       />
-      {hint ? <p className="text-[11px] leading-snug text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="text-size-caption leading-snug text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
@@ -173,7 +173,7 @@ export function ToggleField({
       <div className="min-w-0 flex-1">
         <div className="text-body font-medium">{label}</div>
         {hint ? (
-          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{hint}</p>
+          <p className="mt-0.5 text-size-caption leading-snug text-muted-foreground">{hint}</p>
         ) : null}
       </div>
       <Switch checked={checked} onCheckedChange={onCheckedChange} className="shrink-0" />

@@ -1,3 +1,4 @@
+import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -62,14 +63,14 @@ export type GeometryUnit<U extends string | number> = (px: number) => U
  * 标题字号 16:RN 端现档;小程序端原 28rpx = 14、适配层原 14。规则 2 取可读更稳的一档,
  * 且与 NavBar 标题(16)同档,区段头与页头不再两级分叉。
  */
-export const SECTION_HEADER_TITLE_FONT_PX = 16
+export const SECTION_HEADER_TITLE_FONT_PX = rnType.title.size
 
 // 标题字重 700 与「行内居中 + 单行省略」的三件套由承载端自持(小程序适配层
 // SectionHeader.taro 的 textStyles.title / RN 同名文件同形)——2026-10-27 撤零消费出口
 // SECTION_HEADER_TITLE_FONT_WEIGHT 与 sectionHeaderTitleStyle。
 
 /** 副标题字号 12:两端现值已同(小程序 `text-[length:24rpx]` / RN 12)。 */
-export const SECTION_HEADER_SUBTITLE_FONT_PX = 12
+export const SECTION_HEADER_SUBTITLE_FONT_PX = rnType.label.size
 
 /** 副标题与标题间距 8:两端现值已同(小程序 `ml-2` / RN `marginLeft: 8`)。 */
 export const SECTION_HEADER_SUBTITLE_GAP_PX = 8
@@ -90,6 +91,6 @@ export const SECTION_HEADER_ARROW_MARGIN_LEFT_PX = 2
  * **箭头字形同档**:箭头与标签必须同比(MoreLink 头注:系统字号放大时两者一起长),
  * 故 RN `ICON_SIZE` 与小程序 LineIcon `size` 都从这一档取,不再各写 12 / 24rpx。
  */
-export const SECTION_HEADER_MORE_FONT_PX = 12
+export const SECTION_HEADER_MORE_FONT_PX = rnType.label.size
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

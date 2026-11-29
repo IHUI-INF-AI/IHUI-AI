@@ -96,15 +96,15 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
           <div className="space-y-4">
             <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="text-[10px] text-muted-foreground">总消耗</div>
+                <div className="text-size-badge text-muted-foreground">总消耗</div>
                 <div className="text-body font-bold">{formatToken(total)}</div>
               </div>
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="text-[10px] text-muted-foreground">平均</div>
+                <div className="text-size-badge text-muted-foreground">平均</div>
                 <div className="text-body font-bold">{formatToken(avg)}</div>
               </div>
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="text-[10px] text-muted-foreground">峰值</div>
+                <div className="text-size-badge text-muted-foreground">峰值</div>
                 <div className="text-body font-bold">{formatToken(totals.peak)}</div>
               </div>
             </div>
@@ -127,7 +127,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
                     />
                     <div className="w-full bg-primary" style={{ height: `${promptH}%` }} />
                     {hoverIdx === i && (
-                      <div className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-stroke-strong bg-popover px-2 py-1 text-[10px] shadow-elevation-md">
+                      <div className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-stroke-strong bg-popover px-2 py-1 text-size-badge shadow-elevation-md">
                         <div>{d.sessionLabel}</div>
                         <div className="text-primary">Prompt: {formatToken(d.prompt)}</div>
                         <div className="text-primary/60">
@@ -141,7 +141,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
               })}
             </div>
 
-            <div className="flex items-center gap-4 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-4 text-size-badge text-muted-foreground">
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-2 rounded-md bg-primary" />
                 Prompt

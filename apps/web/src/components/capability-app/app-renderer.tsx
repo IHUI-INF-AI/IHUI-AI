@@ -442,7 +442,7 @@ function StatBlock({ block, bindings }: BlockProps) {
           <div className="font-[weight:inherit] text-label text-muted-foreground">{item.label}</div>
           <div className="mt-0.5 text-heading font-semibold tabular-nums">{item.value}</div>
           {item.hint ? (
-            <div className="mt-0.5 text-[11px] text-muted-foreground">{item.hint}</div>
+            <div className="mt-0.5 text-size-caption text-muted-foreground">{item.hint}</div>
           ) : null}
         </div>
       ))}
@@ -543,7 +543,7 @@ function CodeBlock({ block }: BlockProps) {
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
       {block.language ? (
-        <div className="border-b border-border px-3 py-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+        <div className="border-b border-border px-3 py-1 text-size-caption uppercase tracking-wide text-muted-foreground">
           {block.language}
         </div>
       ) : null}

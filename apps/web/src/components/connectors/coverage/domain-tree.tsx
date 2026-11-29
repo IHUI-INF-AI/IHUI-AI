@@ -52,7 +52,7 @@ export function CoverageDomainTree({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-label font-semibold text-foreground">{domain.label}</span>
-            <span className="text-[11px] tabular-nums text-muted-foreground">
+            <span className="text-size-caption tabular-nums text-muted-foreground">
               {domain.count} 条
             </span>
           </div>

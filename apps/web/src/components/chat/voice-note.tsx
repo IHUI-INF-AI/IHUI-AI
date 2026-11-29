@@ -653,7 +653,7 @@ export function VoiceNote({
                       onClick={() => setGroupKey(facet.groupKey)}
                     >
                       {facet.groupKey}
-                      <span className="ml-1 inline-flex min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums">
+                      <span className="ml-1 inline-flex min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums">
                         {facet.count}
                       </span>
                     </Button>

@@ -130,7 +130,7 @@ export function CredentialGuide({ platformId, value, onChange, disabled }: Crede
           {FAQ_ITEMS.map((item) => (
             <div key={item.q} className="rounded-md bg-muted/50 p-2">
               <div className="text-label font-medium text-foreground">{item.q}</div>
-              <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              <div className="mt-0.5 text-size-caption leading-relaxed text-muted-foreground">
                 {item.a}
               </div>
             </div>

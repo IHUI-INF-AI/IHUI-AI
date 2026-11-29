@@ -98,7 +98,7 @@ export function QuotaOwnershipCard({
         </span>
         {discount?.labelKey ? (
           <span
-            className="text-[11px] tabular-nums text-amber-600 dark:text-amber-500"
+            className="text-size-caption tabular-nums text-amber-600 dark:text-amber-500"
             data-discount-phase={discount.phase}
             data-discount-remaining-ms={discount.remainingMs}
           >
@@ -113,7 +113,7 @@ export function QuotaOwnershipCard({
 
       {isInducementRisk({ kind: ownershipKind, freeTierAvailable }) ? (
         <p
-          className="text-[11px] text-emerald-600 dark:text-emerald-400"
+          className="text-size-caption text-emerald-600 dark:text-emerald-400"
           data-quota-degrade-hint={view.kind}
         >
           {/* D04③ 词包腿规模化载位:degradeHint 内嵌 <link> 锚点,走 chat 侧唯一渲染表
@@ -131,7 +131,7 @@ export function QuotaOwnershipCard({
               type="button"
               onClick={() => onAction(action)}
               data-action={action}
-              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               {actionLabel[action]}
             </button>

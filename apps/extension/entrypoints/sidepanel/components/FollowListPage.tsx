@@ -109,9 +109,11 @@ export function FollowListPage({ titleKey, emptyKey, icon, fetchList }: FollowLi
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate">{u.nickname || u.username}</div>
                 {u.bio ? (
-                  <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{u.bio}</div>
+                  <div className="text-size-caption text-muted-foreground mt-0.5 truncate">
+                    {u.bio}
+                  </div>
                 ) : (
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
+                  <div className="text-size-caption text-muted-foreground mt-0.5">
                     {t('page.follow.followedAt')} {fmtDate(u.followedAt)}
                   </div>
                 )}

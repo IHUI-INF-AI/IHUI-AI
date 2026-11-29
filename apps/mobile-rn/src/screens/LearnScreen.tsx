@@ -15,7 +15,7 @@
  * 低于成本与运行时风险 —— route name 是字符串,漏改一处即崩。
  * 改用本头注 + 台账 note 消除误读,行为零变化。
  */
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   },
   entryBtnText: {
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.foreground,
   },
 })

@@ -81,6 +81,11 @@ export async function findConfigByKey(key: string): Promise<SystemConfig | undef
   return rows[0]
 }
 
+/** 按 key 前缀读取配置；仅用于审计导出等内部管理路径，调用方必须自行限制前缀。 */
+export async function findConfigsByKeyPrefix(prefix: string): Promise<SystemConfig[]> {
+  return db.select().from(systemConfigs).where(ilike(systemConfigs.key, `${prefix}%`))
+}
+
 export async function findConfigById(id: string): Promise<SystemConfig | undefined> {
   const rows = await db.select().from(systemConfigs).where(eq(systemConfigs.id, id)).limit(1)
   return rows[0]
@@ -132,6 +137,43 @@ export async function updateConfig(
 export async function deleteConfig(id: string): Promise<SystemConfig | undefined> {
   const rows = await db.delete(systemConfigs).where(eq(systemConfigs.id, id)).returning()
   return rows[0]
+}
+
+/**
+ * 同一个 spec 的审计追加串行化。
+ *
+ * 两层锁：
+ * - 进程内 Promise 队列：避免同一 API 实例的并发请求在「读数组 → 插头 → 写回」
+ *   之间互相覆盖；
+ * - PostgreSQL advisory xact lock：多实例/多进程共用同一把库级锁。
+ *
+ * 注意：回调里目前仍走原有 system-queries 连接池；锁事务只负责持锁串行，
+ * 不把回调内的查询强行绑到同一事务。对 POC 的审计追加足够，且不改写既有
+ * configs 读写路径。
+ */
+const localSpecLocks = new Map<string, Promise<void>>()
+
+export async function withSpecLock<T>(specId: string, fn: () => Promise<T>): Promise<T> {
+  const previous = localSpecLocks.get(specId) ?? Promise.resolve()
+  let release!: () => void
+  const current = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const tail = previous.then(() => current)
+  localSpecLocks.set(specId, tail)
+
+  await previous.catch(() => undefined)
+  try {
+    return await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`gen_ui_spec:${specId}`}, 0))`,
+      )
+      return fn()
+    })
+  } finally {
+    release()
+    if (localSpecLocks.get(specId) === tail) localSpecLocks.delete(specId)
+  }
 }
 
 // =============================================================================

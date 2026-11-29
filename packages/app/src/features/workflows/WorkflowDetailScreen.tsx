@@ -14,7 +14,7 @@ import {
   Zap,
 } from 'lucide-react-native'
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -645,7 +645,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
@@ -665,7 +665,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.brandAccent.light,
     },
     headTexts: { flex: 1, gap: rnSpacing.xs },
-    wfTitle: { fontSize: rnType.title.size, fontWeight: '700', color: tk.text.primary },
+    wfTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     wfDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 17 },
     metaRow: {
       flexDirection: 'row',
@@ -676,7 +676,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: 3, borderRadius: rnRadius.md },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     badgeActive: { backgroundColor: tk.success.light },
     badgeTextActive: { color: tk.success.deepText },
     badgeInactive: { backgroundColor: tk.surface.muted },
@@ -693,7 +693,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
@@ -725,7 +725,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: 0,
       justifyContent: 'center',
     },
-    dangerBtnText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.danger.deepText },
+    dangerBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
     btnDisabled: { opacity: 0.6 },
     confirmBox: {
       gap: rnSpacing.sm,
@@ -757,7 +757,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     fieldLabel: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
       marginTop: rnSpacing.xs,
     },
@@ -775,7 +775,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     stepsInput: {
       minHeight: 160,
       textAlignVertical: 'top',
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.label.size,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
@@ -789,7 +789,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     tabRow: { flexDirection: 'row', gap: rnSpacing.sm },
     tab: {
       paddingHorizontal: rnSpacing['md-loose'],
@@ -801,7 +801,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     tabActive: { backgroundColor: tk.brandAccent.light, borderColor: tk.brandAccent.deep },
     tabText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.brandAccent.deep, fontWeight: '600' },
+    tabTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     instRow: {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
@@ -816,7 +816,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
-    linkBtnText: { fontSize: rnType.label.size, color: tk.brandAccent.deep, fontWeight: '600' },
+    linkBtnText: { fontSize: rnType.label.size, color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     pageRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -834,7 +834,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: '700', color: tk.text.primary },
+    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
     stepRow: {
       flexDirection: 'row',
@@ -845,7 +845,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     stepIndex: { fontSize: rnType.caption.size, color: tk.text.medium, width: 26 },
     stepBody: { flex: 1, gap: rnSpacing['2xs'] },
-    stepName: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    stepName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     stepInput: { fontSize: rnType.caption.size, color: tk.text.secondary, lineHeight: 15 },
   })
 }

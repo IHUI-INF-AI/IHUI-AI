@@ -9,7 +9,7 @@ import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { Platform, StyleSheet, Text, View } from 'react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnType, RN_FONT_FAMILIES, rnRadius } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 import {
@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     gap: rpx(4),
   },
   execRowText: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.medium,
   },
   // ── D113 工具调用行(流中 diff 预览的挂载点) ──
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(1),
   },
   toolRowText: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.medium,
     flexShrink: 1,
   },
@@ -59,19 +59,19 @@ const styles = StyleSheet.create({
     gap: rpx(8),
   },
   toolDiffLabel: {
-    fontSize: rpx(11),
+    fontSize: rnType.badge.size,
     color: tokens.text.medium,
   },
   toolDiffToggle: {
-    fontSize: rpx(11),
+    fontSize: rnType.badge.size,
     color: tokens.text.secondary,
   },
   // 等宽字体与 ChatMessageList.codeBlockContent 同一 Platform.select 口径
   toolDiffContent: {
-    fontSize: rpx(11),
+    fontSize: rnType.badge.size,
     lineHeight: rpx(16),
     color: tokens.text.secondary,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
   },
 })
 

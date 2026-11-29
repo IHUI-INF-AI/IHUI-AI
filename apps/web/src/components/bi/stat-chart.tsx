@@ -43,7 +43,14 @@ export interface StatChartProps {
 
 // ECharts canvas 渲染不支持 CSS var(),色板统一从 @ihui/design-tokens 的
 // chart-colors.ts 唯一真相源导入(对应 tokens.css --chart-1..8 / --chart-text / --chart-axis)。
-import { CHART_PALETTE, chartText, chartAxis, chartBg } from '@ihui/design-tokens'
+import {
+  CHART_PALETTE,
+  chartText,
+  chartAxis,
+  chartBg,
+  TYPE_STEPS,
+  FONT_WEIGHTS,
+} from '@ihui/design-tokens'
 
 export function StatChart({
   type,
@@ -69,7 +76,12 @@ export function StatChart({
         backgroundColor: 'transparent',
         textStyle: { color: textColor },
         title: title
-          ? { text: title, left: 'center', top: 4, textStyle: { fontSize: 13, fontWeight: 600 } }
+          ? {
+              text: title,
+              left: 'center',
+              top: 4,
+              textStyle: { fontSize: TYPE_STEPS.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+            }
           : undefined,
         tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
         legend: { bottom: 0, type: 'scroll' },
@@ -81,7 +93,7 @@ export function StatChart({
             center: ['50%', '50%'],
             avoidLabelOverlap: true,
             itemStyle: { borderColor: bgColor, borderWidth: 2 },
-            label: { formatter: '{b}\n{d}%', fontSize: 11 },
+            label: { formatter: '{b}\n{d}%', fontSize: TYPE_STEPS.caption.size },
             data: data.map((d, i) => ({
               name: d.label,
               value: d.value,
@@ -97,7 +109,12 @@ export function StatChart({
         backgroundColor: 'transparent',
         textStyle: { color: textColor },
         title: title
-          ? { text: title, left: 'center', top: 4, textStyle: { fontSize: 13, fontWeight: 600 } }
+          ? {
+              text: title,
+              left: 'center',
+              top: 4,
+              textStyle: { fontSize: TYPE_STEPS.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+            }
           : undefined,
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
         grid: { left: 40, right: 16, top: title ? 40 : 16, bottom: 30, containLabel: true },
@@ -129,7 +146,12 @@ export function StatChart({
       backgroundColor: 'transparent',
       textStyle: { color: textColor },
       title: title
-        ? { text: title, left: 'center', top: 4, textStyle: { fontSize: 13, fontWeight: 600 } }
+        ? {
+            text: title,
+            left: 'center',
+            top: 4,
+            textStyle: { fontSize: TYPE_STEPS.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+          }
         : undefined,
       tooltip: { trigger: 'axis' },
       grid: { left: 40, right: 16, top: title ? 40 : 16, bottom: 30, containLabel: true },

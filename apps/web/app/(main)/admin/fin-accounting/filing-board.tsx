@@ -78,7 +78,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
   const rowsOfSection = (rows: FilingTaskRow[]) => (
     <div className="space-y-1">
       {rows.map((r) => (
-        <div key={r.id} className="flex flex-wrap items-center gap-2 text-[11px]">
+        <div key={r.id} className="flex flex-wrap items-center gap-2 text-size-caption">
           <span className="font-medium">{nameOf.get(r.clientId) ?? r.clientId.slice(0, 8)}</span>
           <span className="font-mono">{r.taxType}</span>
           <span className="text-muted-foreground tabular-nums">{r.period}</span>
@@ -101,7 +101,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
             </option>
           ))}
         </select>
-        <span className="text-[11px] text-muted-foreground">{t('upcomingDays')}</span>
+        <span className="text-size-caption text-muted-foreground">{t('upcomingDays')}</span>
         <input
           className={`${field} w-16`}
           value={upcomingDays}
@@ -111,7 +111,9 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
 
       <Card
         title={t('filingBoardTitle')}
-        actions={s ? <span className="text-[11px] text-muted-foreground">{s.today}</span> : null}
+        actions={
+          s ? <span className="text-size-caption text-muted-foreground">{s.today}</span> : null
+        }
       >
         {!s ? (
           <Empty text={t('loading')} />
@@ -144,7 +146,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
               </span>
             </div>
             {s.dueThisMonthTypes.length > 0 && (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-size-caption text-muted-foreground">
                 {t('filingDueTypes')}:{' '}
                 <span className="font-mono">{s.dueThisMonthTypes.join(' / ')}</span>
               </div>
@@ -157,7 +159,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
         title={t('filingDeadlinesTitle')}
         actions={
           deadlinesQ.data ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-size-caption text-muted-foreground">
               {deadlinesQ.data.today} → {deadlinesQ.data.horizon}
             </span>
           ) : null
@@ -175,7 +177,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
               <>
                 {deadlinesQ.data.overdue.length > 0 && (
                   <div>
-                    <div className="flex items-center gap-1 text-[11px] font-semibold text-destructive">
+                    <div className="flex items-center gap-1 text-size-caption font-semibold text-destructive">
                       <AlarmClock className="h-3 w-3" />
                       {t('filingOverdueSection')}
                     </div>
@@ -184,7 +186,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
                 )}
                 {deadlinesQ.data.dueToday.length > 0 && (
                   <div>
-                    <div className="text-[11px] font-semibold text-warning">
+                    <div className="text-size-caption font-semibold text-warning">
                       {t('filingDueTodaySection')}
                     </div>
                     {rowsOfSection(deadlinesQ.data.dueToday)}
@@ -192,7 +194,7 @@ export function FilingBoard({ clients }: { clients: FinClient[] }) {
                 )}
                 {deadlinesQ.data.upcoming.length > 0 && (
                   <div>
-                    <div className="text-[11px] font-semibold text-muted-foreground">
+                    <div className="text-size-caption font-semibold text-muted-foreground">
                       {t('filingUpcomingSection')}
                     </div>
                     {rowsOfSection(deadlinesQ.data.upcoming)}

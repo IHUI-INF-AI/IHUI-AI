@@ -1061,7 +1061,7 @@ export default function SchedulingPage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 s.isAvailable ? 'bg-green-500' : 'bg-red-500',
                               )}
                             >
@@ -1163,7 +1163,7 @@ export default function SchedulingPage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 SCHEDULE_CHANGE_COLOR_MAP.get(c.status) ?? 'bg-gray-500',
                               )}
                             >

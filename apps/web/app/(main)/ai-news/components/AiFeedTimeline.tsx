@@ -289,7 +289,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                   type="button"
                   onClick={() => setTitleLang(lng.key)}
                   aria-label={t('feed.langSwitch', { lang: lng.label })}
-                  className={`inline-flex h-5 min-w-[24px] items-center justify-center rounded-md px-1.5 text-[11px] font-medium transition-colors ${
+                  className={`inline-flex h-5 min-w-[24px] items-center justify-center rounded-md px-1.5 text-size-caption font-medium transition-colors ${
                     isActive
                       ? 'bg-foreground text-background'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -332,7 +332,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                 key={tr.key || 'trend-all'}
                 type="button"
                 onClick={() => setActiveTrend(tr.key)}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-caption font-medium transition-colors ${
                   isActive
                     ? 'bg-foreground/10 text-foreground font-semibold'
                     : 'text-muted-foreground/60 hover:bg-accent/50 hover:text-foreground'
@@ -363,7 +363,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                   <span className="text-label font-semibold text-muted-foreground">
                     {formatDayLabel(firstDate, t, locale)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground/60">
+                  <span className="text-size-badge text-muted-foreground/60">
                     · {group.items.length} {t('feed.itemsUnit')}
                   </span>
                 </div>
@@ -389,11 +389,11 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                         <div className="flex flex-wrap items-center gap-1.5">
                           {source ? (
                             <span
-                              className="inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[10px] font-medium"
+                              className="inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-size-badge font-medium"
                               style={{ backgroundColor: `${srcColor}20`, color: srcColor }}
                             >
                               <span
-                                className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-md text-[8px] font-bold text-white"
+                                className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-md text-size-badge font-bold text-white"
                                 style={{ backgroundColor: srcColor }}
                                 aria-hidden
                               >
@@ -402,23 +402,23 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                               {source.sourceName}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
                               {it.sourceCode}
                             </span>
                           )}
                           {it.llmCategory ? (
-                            <span className="inline-flex items-center rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                            <span className="inline-flex items-center rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground">
                               {llmCategoryLabel(it.llmCategory, t)}
                             </span>
                           ) : null}
                           {isRising ? (
-                            <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400">
                               <TrendingUp className="h-2.5 w-2.5" />+
                               {it.trendGrowthPct !== null ? `${it.trendGrowthPct.toFixed(0)}%` : ''}
                             </span>
                           ) : null}
                           {isCooling ? (
-                            <span className="inline-flex items-center gap-0.5 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium text-rose-600 dark:text-rose-400">
+                            <span className="inline-flex items-center gap-0.5 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-size-badge font-medium text-rose-600 dark:text-rose-400">
                               <TrendingDown className="h-2.5 w-2.5" />
                               {it.trendGrowthPct !== null ? `${it.trendGrowthPct.toFixed(0)}%` : ''}
                             </span>
@@ -446,7 +446,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                           </p>
                         ) : null}
 
-                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground/70">
+                        <div className="flex items-center gap-2 text-size-badge text-muted-foreground/70">
                           {it.author ? (
                             <span className="min-w-0 max-w-[120px] truncate">{it.author}</span>
                           ) : null}

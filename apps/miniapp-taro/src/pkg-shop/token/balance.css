@@ -44,8 +44,8 @@
   display: block;
   /* 对齐 RN balanceValue marginTop 8 / fontSize 32 / fontWeight 700 (dp→rpx 1:2) */
   margin-top: var(--spacing-sm);
-  font-size: 64rpx;
-  font-weight: 700;
+  font-size: var(--text-display-lg);
+  font-weight: var(--font-weight-bold);
   color: var(--color-cta-foreground);
 }
 
@@ -80,7 +80,7 @@
 }
 .func-btn.active Text {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-cta-foreground);
 }
 
@@ -114,7 +114,7 @@
      按语义修正为 muted 底,保证明暗两态激活态可辨(报告已注明) */
   background: var(--color-muted);
   color: var(--color-foreground);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 /* ===== 记录列表(对齐 RN recordItem + ItemSeparator) ===== */
@@ -144,7 +144,7 @@
   display: block;
   /* 对齐 RN recordTitle fontSize 14 / fontWeight 600 (dp→rpx 1:2) */
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -159,7 +159,7 @@
   /* 对齐 RN amountRed(brandAccent)/ amount fontSize 16 / fontWeight 700 (dp→rpx 1:2) */
   font-size: var(--text-title);
   color: var(--color-brand-accent-deep);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .load-more {

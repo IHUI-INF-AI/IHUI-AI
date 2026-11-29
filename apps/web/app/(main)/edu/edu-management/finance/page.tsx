@@ -1667,7 +1667,7 @@ export default function FinancePage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 TUITION_STATUS_COLOR_MAP.get(t.status) ?? 'bg-gray-500',
                               )}
                             >
@@ -1889,7 +1889,7 @@ export default function FinancePage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 PAYMENT_STATUS_COLOR_MAP.get(p.status) ?? 'bg-gray-500',
                               )}
                             >
@@ -1962,7 +1962,7 @@ export default function FinancePage() {
                           <td className="px-4 py-3">
                             <Badge
                               variant="secondary"
-                              className="text-[10px] bg-gray-500 text-white"
+                              className="text-size-badge bg-gray-500 text-white"
                             >
                               遗留
                             </Badge>
@@ -2089,7 +2089,7 @@ export default function FinancePage() {
                             <Badge
                               variant="secondary"
                               className={cn(
-                                'text-[10px] text-white',
+                                'text-size-badge text-white',
                                 REFUND_STATUS_COLOR_MAP.get(r.status) ?? 'bg-gray-500',
                               )}
                             >
@@ -2278,7 +2278,7 @@ export default function FinancePage() {
               <Card>
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex flex-wrap items-center gap-2 text-label">
-                    <Badge variant="secondary" className="text-[10px] text-white bg-blue-500">
+                    <Badge variant="secondary" className="text-size-badge text-white bg-blue-500">
                       登记催缴 {reminderStats.total} 条
                     </Badge>
                     {DELIVERY_BUCKET_LABELS.map(([key, label]) => {
@@ -2289,7 +2289,7 @@ export default function FinancePage() {
                           key={key}
                           variant="secondary"
                           className={cn(
-                            'text-[10px] text-white',
+                            'text-size-badge text-white',
                             DELIVERY_BUCKET_COLOR_MAP.get(key) ?? 'bg-gray-500',
                           )}
                         >
@@ -2303,13 +2303,13 @@ export default function FinancePage() {
                         <Badge
                           key={k}
                           variant="secondary"
-                          className="text-[10px] text-white bg-gray-500"
+                          className="text-size-badge text-white bg-gray-500"
                         >
                           {k} {n}
                         </Badge>
                       ))}
                     {reminderStats.delivery.unknownReminders > 0 && (
-                      <Badge variant="secondary" className="text-[10px] text-white bg-gray-400">
+                      <Badge variant="secondary" className="text-size-badge text-white bg-gray-400">
                         无回执（历史行） {reminderStats.delivery.unknownReminders}
                       </Badge>
                     )}
@@ -2400,7 +2400,7 @@ export default function FinancePage() {
                               <Badge
                                 variant="secondary"
                                 className={cn(
-                                  'text-[10px] text-white',
+                                  'text-size-badge text-white',
                                   REMINDER_STATUS_COLOR_MAP.get(m.status) ?? 'bg-gray-500',
                                 )}
                               >

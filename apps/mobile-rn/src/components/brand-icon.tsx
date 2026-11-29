@@ -5,6 +5,7 @@
 import { Text, View } from 'react-native'
 
 import { tokens } from '../theme/active-tokens'
+import { FONT_WEIGHTS } from '@ihui/design-tokens'
 
 /**
  * BrandIcon(原生实现)
@@ -30,7 +31,7 @@ export function BrandIcon({ vendor, size = 16, color }: BrandIconProps): React.R
         style={{
           fontSize: Math.max(10, Math.round(size * 0.8)),
           color: color ?? tokens.text.secondary,
-          fontWeight: '600',
+          fontWeight: FONT_WEIGHTS.semibold,
         }}
       >
         {letter}

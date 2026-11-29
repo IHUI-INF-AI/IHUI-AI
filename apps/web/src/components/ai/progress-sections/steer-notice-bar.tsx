@@ -147,7 +147,7 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
         {notices.slice(0, 3).map((n, i) => (
           <span
             key={i}
-            className="flex items-baseline gap-1.5 text-[11px] leading-relaxed text-muted-foreground"
+            className="flex items-baseline gap-1.5 text-size-caption leading-relaxed text-muted-foreground"
             data-testid={`steer-notice-item-${i}`}
           >
             <span className="min-w-0 flex-1">
@@ -187,7 +187,7 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
               <button
                 type="button"
                 onClick={() => void handleWithdraw(n.queuedAt!, n.text)}
-                className="shrink-0 text-[10px] text-amber-600 hover:underline"
+                className="shrink-0 text-size-badge text-amber-600 hover:underline"
                 data-testid={`steer-notice-withdraw-${i}`}
               >
                 {tq('undo')}
@@ -196,7 +196,10 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
           </span>
         ))}
         {notices.length > 3 && (
-          <span className="text-[10px] text-muted-foreground/70" data-testid="steer-notice-more">
+          <span
+            className="text-size-badge text-muted-foreground/70"
+            data-testid="steer-notice-more"
+          >
             {t('steerNoticeBar.moreItems', { count: notices.length - 3 })}
           </span>
         )}

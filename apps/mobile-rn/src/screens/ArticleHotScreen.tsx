@@ -18,7 +18,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Eye, Flame, Newspaper } from 'lucide-react-native'
 import { listHotArticles, resolveFileUrl } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
-  retryText: { fontSize: rnType.label.size, fontWeight: '600', color: tokens.text.primary },
+  retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -237,10 +237,10 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   },
   rankTop: { backgroundColor: tokens.surface.chrome },
-  rankText: { fontSize: rnType.body.size, fontWeight: '700', color: tokens.text.medium },
+  rankText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.medium },
   rankTextTop: { color: tokens.brandAccent.deep },
   rowMain: { flex: 1, gap: 3 },
-  title: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+  title: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   summary: { fontSize: rnType.label.size, color: tokens.text.secondary },
   metaRow: {
     flexDirection: 'row',

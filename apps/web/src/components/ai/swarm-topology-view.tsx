@@ -50,6 +50,7 @@ import {
   CHART_ORANGE,
   CHART_BLUE,
   rnRadius,
+  TYPE_STEPS,
 } from '@ihui/design-tokens'
 import type {
   SwarmTopologyV2,
@@ -395,7 +396,7 @@ export function SwarmTopologyView({
                       y={midY - 4}
                       textAnchor="middle"
                       className="fill-muted-foreground"
-                      style={{ fontSize: '7px' }}
+                      style={{ fontSize: 'var(--text-badge)' }}
                     >
                       {edge.label.length > 12 ? edge.label.slice(0, 11) + '…' : edge.label}
                     </text>
@@ -475,8 +476,8 @@ export function SwarmTopologyView({
                     dominantBaseline="central"
                     className="fill-foreground"
                     style={{
-                      fontSize: node.isArbiter ? '13px' : '11px',
-                      fontWeight: 600,
+                      fontSize: node.isArbiter ? TYPE_STEPS.bodySm.size : TYPE_STEPS.caption.size,
+                      fontWeight: 'var(--font-weight-semibold)',
                     }}
                     opacity={isDimmed ? 0.4 : 1}
                   >
@@ -487,7 +488,7 @@ export function SwarmTopologyView({
                     y={nodeSize + 12}
                     textAnchor="middle"
                     className="fill-muted-foreground"
-                    style={{ fontSize: '7px' }}
+                    style={{ fontSize: 'var(--text-badge)' }}
                   >
                     {node.label.length > 8 ? node.label.slice(0, 7) + '…' : node.label}
                   </text>
@@ -498,7 +499,7 @@ export function SwarmTopologyView({
 
           {/* 图例(右上角,显示状态色 + 计数) */}
           {statusCounts.size > 0 && (
-            <div className="absolute right-1 top-1 flex flex-col gap-0.5 rounded-md border border-stroke-strong bg-popover/80 px-1.5 py-1 text-[9px] backdrop-blur-sm">
+            <div className="absolute right-1 top-1 flex flex-col gap-0.5 rounded-md border border-stroke-strong bg-popover/80 px-1.5 py-1 text-size-badge backdrop-blur-sm">
               {Array.from(statusCounts.entries()).map(([status, count]) => {
                 const s = DISPATCH_STATUS_STYLE[status]
                 return (
@@ -532,7 +533,7 @@ export function SwarmTopologyView({
             align="start"
             gap={4}
             role="tooltip"
-            className="pointer-events-none w-max max-w-[220px] rounded-xl border border-stroke-strong bg-popover px-2 py-1 text-[10px] shadow-elevation-md"
+            className="pointer-events-none w-max max-w-[220px] rounded-xl border border-stroke-strong bg-popover px-2 py-1 text-size-badge shadow-elevation-md"
           >
             <div className="font-medium text-foreground">
               {node.label}
@@ -557,17 +558,17 @@ export function SwarmTopologyView({
           align="start"
           gap={4}
           onClose={() => setSelectedNodeId(null)}
-          className="w-48 rounded-xl border border-stroke-strong bg-popover px-2.5 py-2 text-[10px] shadow-elevation-lg"
+          className="w-48 rounded-xl border border-stroke-strong bg-popover px-2.5 py-2 text-size-badge shadow-elevation-lg"
         >
           <div className="mb-1 flex items-center gap-1 font-medium text-foreground">
             <span>{selectedNode.label}</span>
             {selectedNode.isArbiter && (
-              <span className="rounded-md bg-purple-500/10 px-1 text-[9px] text-purple-600">
+              <span className="rounded-md bg-purple-500/10 px-1 text-size-badge text-purple-600">
                 {t('arbiterBadge')}
               </span>
             )}
             {selectedNode.isDagNode && (
-              <span className="rounded-md bg-cyan-500/10 px-1 text-[9px] text-cyan-600">
+              <span className="rounded-md bg-cyan-500/10 px-1 text-size-badge text-cyan-600">
                 {t('dagBadge')}
               </span>
             )}
@@ -605,13 +606,13 @@ export function SwarmTopologyView({
               </div>
             )}
           </div>
-          <div className="mt-1 text-[9px] text-muted-foreground/60">{t('clickToCancel')}</div>
+          <div className="mt-1 text-size-badge text-muted-foreground/60">{t('clickToCancel')}</div>
         </PortalPanel>
       )}
 
       {/* 选中状态提示 */}
       {selectedNodeId && !selectedNode && (
-        <div className="absolute bottom-1 left-2 text-[10px] text-muted-foreground">
+        <div className="absolute bottom-1 left-2 text-size-badge text-muted-foreground">
           {t('selectedNodeHint')}
         </div>
       )}
@@ -805,10 +806,10 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
   return (
     <div className={cn('space-y-2 rounded-lg border border-border bg-card p-2.5', className)}>
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-foreground">
+        <span className="text-size-caption font-medium text-foreground">
           {t('collaborationTitle', { count: record.messages.length })}
         </span>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-size-badge text-muted-foreground">
           {t('relationsCount', { count: record.relations.length })}
         </span>
       </div>
@@ -838,17 +839,17 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
               </div>
               {/* 消息内容 */}
               <div className="flex-1 pb-1.5">
-                <div className="flex items-center gap-1 text-[10px]">
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[9px]">
+                <div className="flex items-center gap-1 text-size-badge">
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
                     {msg.from}
                   </code>
                   <span className="text-muted-foreground">→</span>
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[9px]">
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
                     {msg.to}
                   </code>
                   <span
                     className={cn(
-                      'rounded-md px-1 py-0.5 text-[9px] font-medium',
+                      'rounded-md px-1 py-0.5 text-size-badge font-medium',
                       style.bg,
                       style.color,
                     )}
@@ -857,7 +858,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
                   </span>
                   <span className="text-muted-foreground/60">R{msg.round}</span>
                 </div>
-                <div className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">
+                <div className="mt-0.5 line-clamp-2 text-size-caption text-muted-foreground">
                   {msg.content}
                 </div>
               </div>
@@ -868,9 +869,11 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
       {/* 关系图摘要 */}
       {record.relations.length > 0 && (
         <div className="space-y-0.5 rounded-md border border-border bg-muted/30 px-2 py-1">
-          <div className="text-[10px] font-medium text-muted-foreground">{t('relationsTitle')}</div>
+          <div className="text-size-badge font-medium text-muted-foreground">
+            {t('relationsTitle')}
+          </div>
           {record.relations.map((rel, i) => (
-            <div key={i} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <div key={i} className="flex items-center gap-1 text-size-badge text-muted-foreground">
               <code className="font-mono">{rel.from}</code>
               <span>→</span>
               <code className="font-mono">{rel.to}</code>
@@ -887,7 +890,10 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
                     labelKey: 'collabType.result',
                   }
                   return (
-                    <span key={type} className={cn('rounded-md px-0.5 text-[8px]', s.bg, s.color)}>
+                    <span
+                      key={type}
+                      className={cn('rounded-md px-0.5 text-size-badge', s.bg, s.color)}
+                    >
                       {t(s.labelKey)}
                     </span>
                   )
@@ -961,14 +967,14 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
       <div className="flex items-center gap-2">
         <span
           className={cn(
-            'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+            'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
             modeStyle.bg,
             modeStyle.color,
           )}
         >
           {t(modeStyle.labelKey)}({plan.orchestration})
         </span>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-size-badge text-muted-foreground">
           {t('estimate', { duration: plan.estimatedDuration, cost: plan.estimatedCost })}
         </span>
       </div>
@@ -977,7 +983,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
       <div className="space-y-1.5">
         {layers.map((layer, layerIdx) => (
           <div key={layerIdx} className="flex items-center gap-2">
-            <span className="w-8 shrink-0 text-[9px] text-muted-foreground/60">
+            <span className="w-8 shrink-0 text-size-badge text-muted-foreground/60">
               L{layerIdx + 1}
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -987,14 +993,14 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
                   className="rounded-md border border-border bg-background px-2 py-1"
                 >
                   <div className="flex items-center gap-1">
-                    <code className="font-mono text-[10px] text-foreground">{agent.role}</code>
+                    <code className="font-mono text-size-badge text-foreground">{agent.role}</code>
                     {agent.depends_on.length > 0 && (
-                      <span className="text-[8px] text-muted-foreground/60">
+                      <span className="text-size-badge text-muted-foreground/60">
                         ← {agent.depends_on.join(',')}
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 line-clamp-1 text-[10px] text-muted-foreground">
+                  <div className="mt-0.5 line-clamp-1 text-size-badge text-muted-foreground">
                     {agent.task}
                   </div>
                 </div>
@@ -1006,7 +1012,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
       </div>
 
       {/* 推理 */}
-      <div className="rounded-md border border-border bg-muted/30 px-2 py-1 text-[11px] text-muted-foreground">
+      <div className="rounded-md border border-border bg-muted/30 px-2 py-1 text-size-caption text-muted-foreground">
         <span className="font-medium text-foreground">{t('reasoningLabel')}</span>
         {plan.reasoning}
       </div>
@@ -1017,7 +1023,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
           {plan.topologyStats.map((s, i) => (
             <span
               key={i}
-              className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground"
+              className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
             >
               {s.orchestration}: {Math.round(s.successRate * 100)}%({s.sampleSize})
             </span>
@@ -1099,13 +1105,13 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       )}
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-foreground">
+        <span className="text-size-caption font-medium text-foreground">
           {t('evolutionTitle', {
             role,
             count: history.versions.length,
           })}
         </span>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-size-badge text-muted-foreground">
           {t('recentTasksCount', { count: history.recentRecords.length })}
         </span>
       </div>
@@ -1117,14 +1123,14 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
             <div className="flex min-w-[100px] flex-col rounded-md border border-border bg-background px-1.5 py-1">
               <div className="flex items-center gap-1">
                 <span className="inline-block h-1.5 w-1.5 rounded-md bg-violet-500" />
-                <code className="font-mono text-[10px] font-medium text-foreground">
+                <code className="font-mono text-size-badge font-medium text-foreground">
                   {v.version}
                 </code>
               </div>
-              <div className="mt-0.5 text-[9px] text-muted-foreground/60">
+              <div className="mt-0.5 text-size-badge text-muted-foreground/60">
                 {formatDateOnly(v.createdAt)}
               </div>
-              <div className="mt-0.5 line-clamp-2 text-[9px] text-muted-foreground">
+              <div className="mt-0.5 line-clamp-2 text-size-badge text-muted-foreground">
                 {v.changes.length > 0
                   ? t('patchCount', { count: v.changes.length })
                   : t('initialVersion')}
@@ -1139,12 +1145,12 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
 
       {/* 当前 prompt */}
       <div className="rounded-md border border-border bg-muted/30 px-2 py-1">
-        <div className="text-[10px] font-medium text-muted-foreground">
+        <div className="text-size-badge font-medium text-muted-foreground">
           {t('currentPromptTitle', {
             version: history.versions[history.versions.length - 1]!.version,
           })}
         </div>
-        <div className="mt-0.5 line-clamp-3 text-[11px] text-muted-foreground">
+        <div className="mt-0.5 line-clamp-3 text-size-caption text-muted-foreground">
           {history.currentPrompt}
         </div>
       </div>
@@ -1152,11 +1158,13 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       {/* 最近任务记录 */}
       {history.recentRecords.length > 0 && (
         <div className="space-y-0.5">
-          <div className="text-[10px] font-medium text-muted-foreground">{t('recentTasks')}</div>
+          <div className="text-size-badge font-medium text-muted-foreground">
+            {t('recentTasks')}
+          </div>
           {history.recentRecords.slice(0, 5).map((r, i) => (
             <div
               key={i}
-              className="flex items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px]"
+              className="flex items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge"
             >
               <span className={r.success ? 'text-green-600' : 'text-red-500'}>
                 {r.success ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
@@ -1175,13 +1183,13 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       {history.versions.length > 0 &&
         history.versions[history.versions.length - 1]!.changes.length > 0 && (
           <div className="space-y-0.5 rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1">
-            <div className="text-[10px] font-medium text-amber-700 dark:text-amber-400">
+            <div className="text-size-badge font-medium text-amber-700 dark:text-amber-400">
               {t('latestPatches', {
                 version: history.versions[history.versions.length - 1]!.version,
               })}
             </div>
             {history.versions[history.versions.length - 1]!.changes.map((c, i) => (
-              <div key={i} className="text-[10px]">
+              <div key={i} className="text-size-badge">
                 <div className="text-red-500">- {c.originalText.slice(0, 50)}</div>
                 <div className="text-green-600">+ {c.suggestedReplacement.slice(0, 50)}</div>
               </div>

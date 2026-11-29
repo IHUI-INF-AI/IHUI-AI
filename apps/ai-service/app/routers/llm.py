@@ -1553,6 +1553,21 @@ _DELEGATE_ONLY_HINTS: dict[str, str] = {
 # 继承管理员权限),所以本地直调永远过不了角色闸;真实执行链 = 本集合成员在
 # tool loop 被调时**无论有无 workspace_context** 都发 tool-delegate 帧,web 执行器
 # 用用户本人会话调既有 admin 端点,tool-result 回传。
+# 与 _FS_DEPENDENT_TOOLS 的关系:成员同在该集合(工具已注册进 _TOOLS,委托分支
+# 先于本地 call_tool 命中),但委托条件不要求 workspace_context —— 这是对 fs 类
+# "必须有工作区会话"语义的刻意豁免,勿合并两集合(语义不同,守门 J1 的取材面也只认 _FS 集合)。
+# 端侧配套:apps/web 执行器 case + 意图携带表(@ihui/shared/chat/ops-content-intent);
+# 非委托端(RN/桌面 Tauri)不宣告这些名字 ⇒ 模型根本看不到,不会产生 60s 挂等。
+_ADMIN_DELEGATE_TOOLS = {
+    "announce_list", "announce_create", "announce_update",
+    "carousel_list", "carousel_create", "carousel_update",
+}
+
+# 运营内容委托集(G-17,2026-11-28):公告/轮播 CRUD 由浏览器端执行 —— admin 面
+# (requireAdmin)只认用户本人 JWT 且 includeInternalChannel:false(服务凭据不得
+# 继承管理员权限),所以本地直调永远过不了角色闸;真实执行链 = 本集合成员在
+# tool loop 被调时**无论有无 workspace_context** 都发 tool-delegate 帧,web 执行器
+# 用用户本人会话调既有 admin 端点,tool-result 回传。
 # 与 _FS_DEPENDENT_TOOLS 的关系:六个名字在两个集合里都列出(委托分支先于本地
 # call_tool 命中),但**只有本集合**享有"不要求 workspace_context"的豁免 —— 这正是
 # 对 fs 类"必须有工作区会话"语义的刻意例外。两集合不可合并成一个:合并会把

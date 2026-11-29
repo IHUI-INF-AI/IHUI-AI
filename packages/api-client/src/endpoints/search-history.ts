@@ -4,6 +4,7 @@
 
 /**
  * 搜索历史端点(Wave3 补 RN 承载,2026-10-26 后端契约现读):
+ *  - POST   /api/search/history → data { query }      (I-07:显式记录,端内本地搜索用)
  *  - GET    /api/search/history → data { list }      (apps/api/src/routes/search.ts:205/232)
  *  - DELETE /api/search/history → data { deletedCount } (apps/api/src/routes/search.ts:237)
  *  - DELETE /api/search/history/:id → data { id }    (apps/api/src/routes/search.ts:243)
@@ -26,6 +27,22 @@ export async function getSearchHistoryRows(
   query: { limit?: number } = {},
 ): Promise<ApiResult<{ list: SearchHistoryRow[] }>> {
   return fetchApi<{ list: SearchHistoryRow[] }>(`/api/search/history${buildQs(query)}`)
+}
+
+/**
+ * 显式记录一次搜索(I-07)。
+ * 与 GET /api/search 的隐式落库互补:端内本地筛选、语音/图片入口等不发全局搜索请求的场景,
+ * 统一走这里写同一张 search_history 表,换端后仍能看到。
+ */
+export async function recordSearchHistory(input: {
+  query: string
+  filters?: Record<string, unknown>
+  resultsCount?: number
+}): Promise<ApiResult<{ query: string }>> {
+  return fetchApi<{ query: string }>('/api/search/history', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
 }
 
 export async function deleteSearchHistoryRow(id: string): Promise<ApiResult<{ id: string }>> {

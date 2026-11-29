@@ -22,7 +22,7 @@ import { t as tStatic } from '../i18n'
 import * as React from 'react'
 import { AppState, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { ShieldCheck } from 'lucide-react-native'
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { Tappable } from '@ihui/ui-native'
 import {
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brandAccent.light,
   },
   titleWrap: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
-  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: '600' },
+  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { color: tokens.text.secondary, fontSize: rnType.label.size, lineHeight: 19 },
   warning: { color: tokens.brandAccent.deep, fontSize: rnType.label.size, lineHeight: 18 },
   footer: {
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   actionText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   modalRoot: {
     flex: 1,
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     color: tokens.text.primary,
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   modalItem: { minWidth: 0 },
   modalBody: { color: tokens.text.secondary, fontSize: rnType.bodySm.size, lineHeight: 20 },

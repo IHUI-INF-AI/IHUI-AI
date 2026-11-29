@@ -26,7 +26,15 @@ import {
   Zap,
 } from 'lucide-react-native'
 
-import { ELEVATION_STEPS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnCssLight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  FONT_WEIGHTS,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -265,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    title: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     heroCard: {
       marginHorizontal: rnSpacing.lg,
@@ -283,10 +291,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     heroBadgeText: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.warning.amberText,
     },
-    heroPrice: { fontSize: rnType.display.size, fontWeight: '700', color: tk.warning.amberText },
+    heroPrice: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.warning.amberText },
     heroDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -307,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
     statValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     statTrend: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
@@ -329,7 +337,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    sectionTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     sectionCount: { fontSize: rnType.caption.size, color: tk.text.medium },
     featureList: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing['sm-loose'] },
     featureGap: { height: 12 },
@@ -374,24 +382,24 @@ function createStyles(tk: AppThemeTokens) {
       shadowOffset: { width: 0, height: -4 },
     },
     footLeft: { flexDirection: 'row', alignItems: 'baseline' },
-    footSymbol: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    footSymbol: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     footPrice: {
       flexShrink: 0,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     footHint: { fontSize: rnType.caption.size, color: tk.text.medium },
     buyBtn: {
       paddingHorizontal: rnSpacing['xl'],
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md, // 角色档 control→sm(4px);原值 15 非档位
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
     buyBtnDone: { backgroundColor: tk.text.secondary },
-    buyBtnText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.surface.light },
+    buyBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

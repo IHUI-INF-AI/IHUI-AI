@@ -87,7 +87,7 @@ function LayerCard({ data }: { data: LayerData }) {
                   style={{ width: `${e.importance}%` }}
                 />
               </div>
-              <span className="shrink-0 text-[10px] text-muted-foreground">
+              <span className="shrink-0 text-size-badge text-muted-foreground">
                 {timeFmt.format(new Date(e.createdAt))}
               </span>
             </div>

@@ -91,7 +91,7 @@ export default function AskPage() {
                   <p className="truncate text-body font-semibold">{item.title}</p>
                   {item.status ? (
                     <span
-                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium ${
                         STATUS_STYLE[item.status] ?? STATUS_STYLE.draft
                       }`}
                     >

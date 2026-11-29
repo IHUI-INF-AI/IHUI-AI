@@ -18,7 +18,7 @@ import type { MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -434,12 +434,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     createText: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.brand.DEFAULT,
     },
     listContent: {
@@ -449,7 +449,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     searchInput: {
-      height: 36, // h-9
+      height: rnControlHeight.regular, // h-9
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -505,7 +505,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     categoryText: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     miniTag: {
@@ -579,7 +579,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sheetTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     cancelText: {
@@ -598,7 +598,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     categoryInput: {
       marginTop: rnSpacing.sm,
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -620,7 +620,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     saveBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.brand.ctaForeground,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

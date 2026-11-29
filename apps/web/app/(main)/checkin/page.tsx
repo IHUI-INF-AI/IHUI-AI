@@ -1730,7 +1730,7 @@ export default function CheckinPage() {
     const remainingMs = expMs - Date.now()
     if (remainingMs <= 0) {
       return (
-        <span className="inline-flex items-center rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive">
+        <span className="inline-flex items-center rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-size-badge font-medium text-destructive">
           {t('jwtExpired')}
         </span>
       )
@@ -1738,12 +1738,12 @@ export default function CheckinPage() {
     const days = Math.ceil(remainingMs / DAY_MS)
     if (days <= 7) {
       return (
-        <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600">
+        <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
           {t('jwtExpiresSoon', { days })}
         </span>
       )
     }
-    return <span className="text-[10px] text-muted-foreground">{jwtExp.slice(0, 10)}</span>
+    return <span className="text-size-badge text-muted-foreground">{jwtExp.slice(0, 10)}</span>
   }
 
   // 冷却徽章:cooldown_until 为未来时间时显示琥珀色到期时刻
@@ -1752,7 +1752,7 @@ export default function CheckinPage() {
     const untilMs = Date.parse(cooldownUntil)
     if (Number.isNaN(untilMs) || untilMs <= Date.now()) return null
     return (
-      <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600">
+      <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
         {t('cooldownUntil', { time: formatShortTime(cooldownUntil) })}
       </span>
     )
@@ -1850,7 +1850,7 @@ export default function CheckinPage() {
   // 平台徽章(品牌名不进 i18n):qoder 紫 / trae 橙 / workbuddy 绿,与分组徽章同形态
   const renderPlatformBadge = (platform: string | undefined) => (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium ${
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
           ? 'border-purple-500/40 bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
@@ -1876,7 +1876,7 @@ export default function CheckinPage() {
 
   const renderGroupBadge = (group: string) =>
     group ? (
-      <span className="inline-flex items-center rounded-md border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-600">
+      <span className="inline-flex items-center rounded-md border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-size-badge font-medium text-blue-600">
         {group}
       </span>
     ) : null
@@ -1893,7 +1893,7 @@ export default function CheckinPage() {
             <h1 className="text-display font-bold">{t('title')}</h1>
           </div>
           {scheduler && (
-            <div className="mt-1 flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
+            <div className="mt-1 flex items-center gap-1.5 text-size-caption font-normal text-muted-foreground">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   scheduler.enabled && scheduler.started ? 'bg-green-500/70' : 'bg-amber-500/70'
@@ -2224,13 +2224,13 @@ export default function CheckinPage() {
                             {renderJwtBadge(account.jwt_exp)}
                             {renderCooldownBadge(account.cooldown_until)}
                             {isCheckedInToday(account) && (
-                              <span className="inline-flex items-center rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600">
+                              <span className="inline-flex items-center rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600">
                                 {t('checkedInToday')}
                               </span>
                             )}
                           </div>
                           {/* Fallback slot for the last-checkin column: strictly complementary to that column's visibility, never duplicated nor lost. See globals.css .checkin-page block. */}
-                          <div className="checkin-name-last-checkin mt-1 text-[10px] text-muted-foreground">
+                          <div className="checkin-name-last-checkin mt-1 text-size-badge text-muted-foreground">
                             {account.last_record
                               ? `${renderResult(account.last_record.ok)} · ${formatTime(account.last_record.created_at)}`
                               : t('none')}
@@ -2253,7 +2253,7 @@ export default function CheckinPage() {
                               {account.last_record.ok === false && account.last_record.message && (
                                 <TruncatedText
                                   value={account.last_record.message}
-                                  className="mt-0.5 text-[10px] text-muted-foreground"
+                                  className="mt-0.5 text-size-badge text-muted-foreground"
                                 />
                               )}
                             </div>
@@ -3283,7 +3283,7 @@ export default function CheckinPage() {
                             : ''}
                         </span>
                         {item.encrypted && (
-                          <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600">
+                          <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
                             {t('captureWbEncrypted')}
                           </span>
                         )}

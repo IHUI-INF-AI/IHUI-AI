@@ -91,7 +91,7 @@ export default function AsksPage() {
               <CardTitle className="text-sm leading-snug line-clamp-2">{a.title}</CardTitle>
             </CardHeader>
             <CardContent className="px-3 pb-2 -mt-1">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+              <div className="flex items-center justify-between text-size-caption text-muted-foreground gap-2">
                 <span className="flex items-center gap-1.5 truncate">
                   {a.isResolved ? (
                     <Badge variant="secondary">{t('feedback.statusResolved')}</Badge>

@@ -15,7 +15,7 @@ import type {
   ModelEditSaleType,
 } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
     },
     backText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     headerSpacer: { width: 40 },
     body: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },
@@ -355,15 +355,15 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing.md,
     },
-    avatarText: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    avatarText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     baseMain: { flex: 1 },
-    baseName: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    baseName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     baseSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     loadingRow: { alignItems: 'center', paddingVertical: rnSpacing.md },
     loadingText: { fontSize: rnType.caption.size, color: tk.text.medium },
     label: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
       marginTop: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
@@ -377,7 +377,7 @@ function createStyles(tk: AppThemeTokens) {
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     chip: {
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -388,7 +388,7 @@ function createStyles(tk: AppThemeTokens) {
     chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     chipDisabled: { opacity: 0.55 },
     chipText: { fontSize: rnType.body.size, color: tk.text.medium },
-    chipTextActive: { color: tk.text.primary, fontWeight: '600' },
+    chipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     paidCard: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
@@ -406,7 +406,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     priceUnit: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
       marginRight: rnSpacing.sm,
     },
@@ -418,14 +418,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     btn: {
       marginTop: 28,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
     btnDisabled: { opacity: 0.6 },
-    btnText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.surface.light },
+    btnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

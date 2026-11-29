@@ -141,7 +141,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
               {t('detectedConflictsHint', { n: conflicts.length })}
             </p>
             <div className="space-y-1">
-              <label htmlFor="rule-arb-ctx" className="text-[10px] text-muted-foreground">
+              <label htmlFor="rule-arb-ctx" className="text-size-badge text-muted-foreground">
                 {t('arbitrationContextLabel')}
               </label>
               <textarea
@@ -161,7 +161,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
-                      'shrink-0 rounded-md px-2 py-1 text-[10px]',
+                      'shrink-0 rounded-md px-2 py-1 text-size-badge',
                       conflictBadgeClass(conflict.type),
                     )}
                   >
@@ -175,7 +175,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                       type="button"
                       onClick={() => handleArbitrate(idx, conflict.ruleIds)}
                       disabled={arbitrating !== null || !arbitrationContext.trim()}
-                      className="shrink-0 rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                      className="shrink-0 rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
                     >
                       {arbitrating === idx ? t('negotiating') : t('llmNegotiate')}
                     </button>
@@ -185,14 +185,14 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                   {conflict.ruleIds.map((rid) => (
                     <span
                       key={rid}
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                     >
                       {ruleNameMap.get(rid) ?? rid}
                     </span>
                   ))}
                 </div>
                 {arbitrationResults[idx] && (
-                  <div className="space-y-1 rounded-md bg-muted/50 p-2 text-[10px]">
+                  <div className="space-y-1 rounded-md bg-muted/50 p-2 text-size-badge">
                     <div className="flex items-center gap-1">
                       <Sparkles className="h-3 w-3 text-green-600" />
                       <span className="font-medium">

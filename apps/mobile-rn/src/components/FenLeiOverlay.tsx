@@ -21,7 +21,7 @@ import { CategoryInlineBar, type CategoryItem } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 
-import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
 /** 面板自身留白(与状态栏避让无关,单列以免和 `insets.top` 混成一个数) */
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   // 标题(对齐 uniapp tag-head:36rpx≈18sp 紫色 #865EFF 加粗居中)
   headTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.brandAccent.deep,
     textAlign: 'center',
     marginBottom: rnSpacing['sm-loose'],
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   },
   confirmText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
 })

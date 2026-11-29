@@ -341,7 +341,7 @@ function WorkbuddyAutomation() {
           </p>
         ) : view?.unjudged ? (
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-amber-500/15 px-1 text-[10px] font-semibold leading-none text-amber-600 tabular-nums">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-amber-500/15 px-1 text-size-badge font-semibold leading-none text-amber-600 tabular-nums">
               {t('wbUnjudged')}
             </span>
             <span className="text-muted-foreground text-label">{view.reason ?? ''}</span>
@@ -424,15 +424,15 @@ function WorkbuddyAutomation() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-muted-foreground">{kindLabel(lastRun.kind)}:</span>
               {lastRun.unjudged ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-amber-500/15 px-1 text-[10px] font-semibold leading-none text-amber-600 tabular-nums">
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-amber-500/15 px-1 text-size-badge font-semibold leading-none text-amber-600 tabular-nums">
                   {t('wbUnjudged')}
                 </span>
               ) : lastRun.ok ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-emerald-500/15 px-1 text-[10px] font-semibold leading-none text-emerald-600 tabular-nums">
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-emerald-500/15 px-1 text-size-badge font-semibold leading-none text-emerald-600 tabular-nums">
                   {t('wbRunOk')}
                 </span>
               ) : (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500/15 px-1 text-[10px] font-semibold leading-none text-red-600 tabular-nums">
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500/15 px-1 text-size-badge font-semibold leading-none text-red-600 tabular-nums">
                   {t('wbRunFailed')}
                 </span>
               )}

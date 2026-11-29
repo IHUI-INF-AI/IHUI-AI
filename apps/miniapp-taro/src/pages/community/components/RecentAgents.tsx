@@ -16,6 +16,9 @@ import { Image, ScrollView, Text, View } from '@tarojs/components'
 import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
 import { rpx } from '@/utils/rpx'
+import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens'
+,
+import { taroType } from '@ihui/design-tokens'
 import { rnRadius } from '@ihui/design-tokens'
 import { taroType } from '@ihui/design-tokens'
 import { resolveWebAssetUrl } from '@/utils/web-asset-url'
@@ -74,7 +77,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
             display: 'block',
             fontSize: taroType.heading.fontSize,
             lineHeight: taroType.heading.lineHeight,
-            fontWeight: 600,
+            fontWeight: FONT_WEIGHTS.semibold,
             color: 'var(--color-foreground)',
           }}
         >
@@ -157,7 +160,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
                     <Text
                       style={{
                         fontSize: taroType.body.fontSize,
-                        fontWeight: 600,
+                        fontWeight: FONT_WEIGHTS.semibold,
                         color: 'var(--color-foreground)',
                       }}
                     >
@@ -172,7 +175,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
                       display: 'block',
                       fontSize: taroType.body.fontSize,
                       lineHeight: taroType.body.lineHeight,
-                      fontWeight: 500,
+                      fontWeight: FONT_WEIGHTS.medium,
                       color: 'var(--color-foreground)',
                     }}
                   >

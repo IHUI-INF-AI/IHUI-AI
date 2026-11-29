@@ -371,10 +371,10 @@ export function ConnectorConfigDialog({
                 </SelectContent>
               </Select>
               {template?.description && (
-                <p className="text-[11px] text-muted-foreground">{template.description}</p>
+                <p className="text-size-caption text-muted-foreground">{template.description}</p>
               )}
               {type === 'custom' && (
-                <p className="text-[11px] text-muted-foreground">{t('customHint')}</p>
+                <p className="text-size-caption text-muted-foreground">{t('customHint')}</p>
               )}
             </div>
 
@@ -382,7 +382,7 @@ export function ConnectorConfigDialog({
               <div className="flex items-start justify-between gap-3 rounded-md border border-stroke-subtle bg-muted/20 p-3">
                 <div className="space-y-0.5">
                   <p className="text-label font-medium">{t('managedToggle')}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-size-caption text-muted-foreground">
                     {template.managed.available && managed
                       ? t('managedToggleHint')
                       : template.managed.available
@@ -527,7 +527,7 @@ export function ConnectorConfigDialog({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label className="text-label">{t('allowWrite')}</Label>
-                  <p className="text-[11px] text-muted-foreground">{t('allowWriteHint')}</p>
+                  <p className="text-size-caption text-muted-foreground">{t('allowWriteHint')}</p>
                 </div>
                 <Switch checked={allowWrite} onCheckedChange={setAllowWrite} />
               </div>
@@ -535,7 +535,9 @@ export function ConnectorConfigDialog({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <Label className="text-label">{t('allowPrivate')}</Label>
-                    <p className="text-[11px] text-muted-foreground">{t('allowPrivateHint')}</p>
+                    <p className="text-size-caption text-muted-foreground">
+                      {t('allowPrivateHint')}
+                    </p>
                   </div>
                   <Switch checked={allowPrivate} onCheckedChange={setAllowPrivate} />
                 </div>
@@ -588,7 +590,7 @@ export function ConnectorConfigDialog({
                         >
                           {op.name || op.id}
                         </button>
-                        <span className="shrink-0 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 text-size-badge text-muted-foreground">
                           {op.method} {op.path}
                         </span>
                         <button
@@ -707,7 +709,7 @@ export function ConnectorConfigDialog({
                   value={opQuery}
                   onChange={(e) => setOpQuery(e.target.value)}
                   spellCheck={false}
-                  className="h-20 w-full resize-y rounded-md border bg-background p-2 font-mono text-[11px] leading-relaxed outline-none focus:border-stroke-focus"
+                  className="h-20 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-stroke-focus"
                 />
               </div>
               <div className="space-y-1.5">
@@ -716,7 +718,7 @@ export function ConnectorConfigDialog({
                   value={opBody}
                   onChange={(e) => setOpBody(e.target.value)}
                   spellCheck={false}
-                  className="h-24 w-full resize-y rounded-md border bg-background p-2 font-mono text-[11px] leading-relaxed outline-none focus:border-stroke-focus"
+                  className="h-24 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-stroke-focus"
                 />
               </div>
             </div>
@@ -765,7 +767,7 @@ export function ConnectorConfigDialog({
               onChange={(e) => setOpenapiRaw(e.target.value)}
               placeholder={t('openapiPaste')}
               spellCheck={false}
-              className="h-56 w-full resize-y rounded-md border bg-background p-2 font-mono text-[11px] leading-relaxed outline-none focus:border-stroke-focus"
+              className="h-56 w-full resize-y rounded-md border bg-background p-2 font-mono text-size-caption leading-relaxed outline-none focus:border-stroke-focus"
             />
           </div>
           <DialogFooter>

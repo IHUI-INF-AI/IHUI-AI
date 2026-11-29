@@ -84,7 +84,7 @@ export function RepositoryFilesSection() {
                 key={item.id}
                 className="flex items-center gap-2 rounded-lg border bg-background p-2"
               >
-                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
                   {extLabelOf(item)}
                 </span>
                 <div className="min-w-0 flex-1">

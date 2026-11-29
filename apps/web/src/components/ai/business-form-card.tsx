@@ -210,7 +210,7 @@ export function BusinessFormCard({
             )}
             {errors?.[field.key] !== undefined ? (
               <span
-                className="text-[11px] text-destructive"
+                className="text-size-caption text-destructive"
                 data-form-error={field.key}
                 data-form-error-kind={errors[field.key]}
               >
@@ -229,7 +229,7 @@ export function BusinessFormCard({
           {visibleAttendees.map((addr) => (
             <span
               key={addr}
-              className="rounded-md bg-muted/60 px-1.5 py-0.5 text-[11px] text-muted-foreground"
+              className="rounded-md bg-muted/60 px-1.5 py-0.5 text-size-caption text-muted-foreground"
               data-form-attendee={addr}
             >
               {addr}
@@ -239,7 +239,7 @@ export function BusinessFormCard({
             attendeesExpanded ? (
               <button
                 type="button"
-                className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground/70 hover:text-foreground"
+                className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 hover:text-foreground"
                 data-attendees-collapse=""
                 onClick={() => setAttendeesExpanded(false)}
               >
@@ -248,7 +248,7 @@ export function BusinessFormCard({
             ) : (
               <button
                 type="button"
-                className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground/70 hover:text-foreground"
+                className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 hover:text-foreground"
                 data-attendees-expand=""
                 onClick={() => setAttendeesExpanded(true)}
               >
@@ -284,24 +284,24 @@ export function BusinessFormCard({
 
       {phase === 'approved' ? (
         <span
-          className="text-[11px] text-emerald-600 dark:text-emerald-500"
+          className="text-size-caption text-emerald-600 dark:text-emerald-500"
           data-form-status="approved"
         >
           {t('status.approved')}
         </span>
       ) : null}
       {phase === 'rejected' ? (
-        <span className="text-[11px] text-muted-foreground" data-form-status="rejected">
+        <span className="text-size-caption text-muted-foreground" data-form-status="rejected">
           {t('status.rejected')}
         </span>
       ) : null}
       {phase === 'submitting' ? (
-        <span className="text-[11px] text-muted-foreground" data-form-status="submitting">
+        <span className="text-size-caption text-muted-foreground" data-form-status="submitting">
           {t('status.submitting')}
         </span>
       ) : null}
       {phase === 'failed' ? (
-        <span className="text-[11px] text-destructive" data-form-status="failed">
+        <span className="text-size-caption text-destructive" data-form-status="failed">
           {t('status.failed')}
         </span>
       ) : null}

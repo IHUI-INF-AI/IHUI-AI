@@ -22,7 +22,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
@@ -570,7 +570,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     hint: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.label.lineHeight,
@@ -605,7 +605,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     sourceCardActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
-    sourceLabel: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.medium },
+    sourceLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
     sourceLabelActive: { color: tk.text.primary },
     sourceHint: { fontSize: rnType.badge.size, lineHeight: 14, color: tk.text.medium },
     pickButton: {
@@ -613,13 +613,13 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
     pickButtonText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     linkText: { fontSize: rnType.label.size, color: tk.success.deepText },
@@ -632,21 +632,21 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowCardActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    rowTitle: { flex: 1, fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    rowTitle: { flex: 1, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     rowMeta: { fontSize: rnType.caption.size, lineHeight: 15, color: tk.text.medium },
     commitButton: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
     commitButtonDisabled: { backgroundColor: tk.border.medium },
     commitButtonText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     warningBox: {
@@ -676,18 +676,18 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 30,
+      height: rnControlHeight.compact,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
     resultBtnText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     resultBtnOutline: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 30,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -695,13 +695,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     resultBtnOutlineText: { fontSize: rnType.label.size, color: tk.text.medium },
     historyMain: { flex: 1, gap: rnSpacing['2xs'] },
-    historyFile: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    historyFile: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     statusBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
       fontSize: rnType.badge.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       overflow: 'hidden',
     },
     statusSuccess: { color: tk.success.deepText, backgroundColor: tk.success.light },

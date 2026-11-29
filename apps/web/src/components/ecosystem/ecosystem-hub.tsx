@@ -66,7 +66,7 @@ export function EcosystemHub() {
                   {t(`bundles.${pack.titleKey}.desc`)}
                 </span>
                 <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-size-badge text-muted-foreground">
                     {t('packMembers', { count: pack.members.length })}
                   </span>
                   {pack.members.map((marketKey) => (
@@ -110,7 +110,7 @@ export function EcosystemHub() {
                       {item.description}
                     </span>
                   </span>
-                  <span className="text-[10px] text-muted-foreground tabular-nums">
+                  <span className="text-size-badge text-muted-foreground tabular-nums">
                     {t('skillInstalls', { count: item.installCount })}
                   </span>
                 </Link>
@@ -144,7 +144,7 @@ export function EcosystemHub() {
                       {tc(entry.configured ? 'configured' : 'notConfigured')}
                     </span>
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-size-badge text-muted-foreground">
                     {t('connectorAuthDetail')}
                   </span>
                 </Link>

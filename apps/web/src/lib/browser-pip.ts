@@ -1,3 +1,4 @@
+// @font-doc — 文档/导出保真字体,非界面字号;禁止在此加 UI 文本。
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -405,13 +406,16 @@ export async function openBrowserPipMonitor(
     progressText.textContent = labels.checkpointProgress(taskView.done, taskView.total)
     const requirementText = taskView.task.requirements.join(' · ')
     requirementsText.style.display = requirementText ? 'block' : 'none'
-    requirementsText.textContent = requirementText ? `${labels.requirements} · ${requirementText}` : ''
+    requirementsText.textContent = requirementText
+      ? `${labels.requirements} · ${requirementText}`
+      : ''
     requirementsText.title = requirementText
     const nodes = taskView.task.checkpoints.map((cp) => {
       const item = doc.createElement('span')
       item.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px'
       const icon = cp.status === 'done' ? '✓' : cp.status === 'active' ? '●' : '○'
-      const color = cp.status === 'done' ? '#86efac' : cp.status === 'active' ? '#fbbf24' : '#9aa3af'
+      const color =
+        cp.status === 'done' ? '#86efac' : cp.status === 'active' ? '#fbbf24' : '#9aa3af'
       const iconEl = doc.createElement('span')
       iconEl.textContent = icon
       iconEl.style.color = color

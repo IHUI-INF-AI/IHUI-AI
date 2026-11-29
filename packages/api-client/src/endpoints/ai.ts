@@ -456,6 +456,17 @@ export async function getAigcTasks(query: PageQuery = {}): Promise<ApiResult<Pag
   return fetchApi<PageData<AigcTask>>(`/api/ai/aigc/records${buildQs(query)}`)
 }
 
+/** 给已生成的 AIGC 作品写回封面（服务端只更新 output.coverUrl） */
+export async function setAigcCover(
+  taskId: string,
+  coverUrl: string,
+): Promise<ApiResult<AigcTask>> {
+  return fetchApi<AigcTask>(`/api/ai/aigc/records/${encodeURIComponent(taskId)}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverUrl }),
+  })
+}
+
 /** 取消 AIGC 任务 */
 // 后端缺失
 export async function cancelAigcTask(taskId: string): Promise<ApiResult<{ success: boolean }>> {

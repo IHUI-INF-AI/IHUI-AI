@@ -81,7 +81,7 @@ function SourceBadge({ source }: { source: Certificate['source'] }) {
     custom: t('custom'),
   }
   return (
-    <Badge variant="outline" className="font-mono text-[10px]">
+    <Badge variant="outline" className="font-mono text-size-badge">
       {labels[source]}
     </Badge>
   )

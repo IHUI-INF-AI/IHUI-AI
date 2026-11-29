@@ -408,20 +408,22 @@ export default function McpStorePageClient() {
                     </Badge>
                     {/* 控制帧 `mcp_clear_auth`:撤回本台 Server 的用户自授权凭据(逐台点名) */}
                     <Tooltip content={t('clearAuthHint')}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void handleClearAuth(srv)}
-                        disabled={actingName !== null}
-                        data-testid={`mcp-clear-auth-${srv.name}`}
-                      >
-                        {actingName === srv.name ? (
-                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <KeyRound className="mr-1.5 h-3.5 w-3.5" />
-                        )}
-                        {t('clearAuth')}
-                      </Button>
+                      <span className="inline-flex">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void handleClearAuth(srv)}
+                          disabled={actingName !== null}
+                          data-testid={`mcp-clear-auth-${srv.name}`}
+                        >
+                          {actingName === srv.name ? (
+                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <KeyRound className="mr-1.5 h-3.5 w-3.5" />
+                          )}
+                          {t('clearAuth')}
+                        </Button>
+                      </span>
                     </Tooltip>
                   </div>
                 </div>
@@ -604,7 +606,7 @@ function DirectoryCard({
             )}
             {entry.review_status && <ReviewBadge status={entry.review_status} />}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span className="inline-flex items-center gap-0.5">
               <Plug className="h-3 w-3" />
               {t('transport')}: {entry.transport}

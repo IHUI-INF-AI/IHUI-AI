@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 
 /** 徽章基底:方形圆角(禁胶囊),leading-none 让文字确定性垂直居中。 */
 export const BADGE_BASE =
-  'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium leading-none'
+  'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-size-caption font-medium leading-none'
 
 /** 四态 dataClass 配色:compute=天蓝 scoped-read=紫 scoped-write=琥珀 platform=玫红 */
 export const DATA_CLASS_CLASS: Record<CapabilityDataClass, string> = {
@@ -57,7 +57,7 @@ export function CountBadge({
   return (
     <span
       className={cn(
-        'inline-flex h-4 min-w-4 items-center justify-center rounded bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums text-muted-foreground',
+        'inline-flex h-4 min-w-4 items-center justify-center rounded bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground',
         className,
       )}
     >
@@ -99,7 +99,9 @@ export function DataClassBadge({
     <Tooltip
       side="top"
       content={
-        <span className="block max-w-64 leading-relaxed">{t(descKey, { defaultValue: descKey })}</span>
+        <span className="block max-w-64 leading-relaxed">
+          {t(descKey, { defaultValue: descKey })}
+        </span>
       }
     >
       <span className={cn(BADGE_BASE, DATA_CLASS_CLASS[dataClass], className)}>

@@ -36,7 +36,11 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
   const t = useTranslations('hrGap') as unknown as T
 
   if (rows.length === 0) {
-    return <p className="mt-2 text-sm text-muted-foreground">{t('expMyEmpty')}</p>
+    return (
+      <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
+        {t('expMyEmpty')}
+      </p>
+    )
   }
 
   return (
@@ -46,7 +50,7 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
         const approver = r.currentApproverName ?? (r.approverChain[r.currentStep] ?? '').slice(0, 8)
         return (
           <div key={r.id} className="rounded-lg border border-stroke-subtle p-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
               <b>{r.title}</b>
               <span className="text-muted-foreground">{categoryWord(t, r.category)}</span>
               <span className="tabular-nums">¥{r.amount}</span>
@@ -60,11 +64,13 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
               ) : null}
             </div>
             {reject?.comment ? (
-              <p className="mt-1 text-xs text-destructive">
+              <p className="font-[weight:inherit] mt-1 text-label text-destructive">
                 {t('expRejectReason')}:{reject.comment}
               </p>
             ) : null}
-            {r.note ? <p className="mt-1 text-[11px] text-muted-foreground">{r.note}</p> : null}
+            {r.note ? (
+              <p className="mt-1 text-size-caption text-muted-foreground">{r.note}</p>
+            ) : null}
           </div>
         )
       })}

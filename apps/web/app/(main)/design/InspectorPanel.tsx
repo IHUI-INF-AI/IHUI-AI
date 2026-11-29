@@ -72,8 +72,9 @@ export function InspectorPanel({
           style={{
             flex: 1,
             padding: '6px 8px',
-            fontSize: 12,
-            fontWeight: rightTab === 'css' ? 600 : 400,
+            fontSize: 'var(--text-label)',
+            fontWeight:
+              rightTab === 'css' ? 'var(--font-weight-semibold)' : 'var(--font-weight-regular)',
             border: '1px solid var(--border)',
             borderBottom: rightTab === 'css' ? 'none' : '1px solid var(--border)',
             borderTopLeftRadius: rnRadius.md,
@@ -92,8 +93,11 @@ export function InspectorPanel({
           style={{
             flex: 1,
             padding: '6px 8px',
-            fontSize: 12,
-            fontWeight: rightTab === 'comments' ? 600 : 400,
+            fontSize: 'var(--text-label)',
+            fontWeight:
+              rightTab === 'comments'
+                ? 'var(--font-weight-semibold)'
+                : 'var(--font-weight-regular)',
             border: '1px solid var(--border)',
             borderBottom: rightTab === 'comments' ? 'none' : '1px solid var(--border)',
             borderTopLeftRadius: rnRadius.md,
@@ -135,7 +139,7 @@ export function InspectorPanel({
                   gap: 8,
                 }}
               >
-                <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                <span style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
                   {selected.tagName}
                   {selected.elementId ? `#${selected.elementId}` : ''}
                 </span>
@@ -143,7 +147,7 @@ export function InspectorPanel({
                   type="button"
                   onClick={onResetStyles}
                   style={{
-                    fontSize: 11,
+                    fontSize: 'var(--text-caption)',
                     padding: '2px 8px',
                     border: '1px solid var(--border)',
                     borderRadius: rnRadius.md,
@@ -177,7 +181,7 @@ export function InspectorPanel({
                     value={commentText}
                     onChange={(e) => onCommentTextChange(e.target.value)}
                     placeholder={t('design.commentPlaceholder')}
-                    style={{ resize: 'none', fontSize: 12, minHeight: 60 }}
+                    style={{ resize: 'none', fontSize: 'var(--text-label)', minHeight: 60 }}
                   />
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button type="button" onClick={onSubmitComment} disabled={commentPosting}>
@@ -191,12 +195,14 @@ export function InspectorPanel({
               )}
             </>
           ) : (
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+            <span style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
               {t('design.clickElementHint')}
             </span>
           )}
           {commentMsg && (
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>{commentMsg}</p>
+            <p style={{ margin: 0, fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
+              {commentMsg}
+            </p>
           )}
         </div>
       ) : (
@@ -217,20 +223,22 @@ export function InspectorPanel({
           }}
         >
           {!currentPreviewId && (
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+            <span style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
               {t('design.comments.empty')}
             </span>
           )}
           {currentPreviewId && commentsLoading && (
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t('common.loading')}</span>
+            <span style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
+              {t('common.loading')}
+            </span>
           )}
           {currentPreviewId && commentsError && (
-            <span style={{ fontSize: 12, color: 'var(--danger, #dc2626)' }}>
+            <span style={{ fontSize: 'var(--text-label)', color: 'var(--danger, #dc2626)' }}>
               {t('design.comments.loadingFailed')}: {commentsError}
             </span>
           )}
           {currentPreviewId && !commentsLoading && !commentsError && comments.length === 0 && (
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+            <span style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
               {t('design.comments.noComments')}
             </span>
           )}
@@ -255,19 +263,31 @@ export function InspectorPanel({
                   gap: 8,
                 }}
               >
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text, inherit)' }}>
+                <span
+                  style={{
+                    fontSize: 'var(--text-caption)',
+                    fontWeight: 'var(--font-weight-semibold)',
+                    color: 'var(--text, inherit)',
+                  }}
+                >
                   {c.userName || `User ${c.userId}`}
                 </span>
-                <span style={{ fontSize: 10, color: 'var(--muted)' }}>
+                <span style={{ fontSize: 'var(--text-badge)', color: 'var(--muted)' }}>
                   {dateFormatter.format(new Date(c.createdAt))}
                 </span>
               </div>
               {c.elementId && (
-                <span style={{ fontSize: 10, color: 'var(--muted)', fontFamily: 'monospace' }}>
+                <span
+                  style={{
+                    fontSize: 'var(--text-badge)',
+                    color: 'var(--muted)',
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
                   #{c.elementId}
                 </span>
               )}
-              <span style={{ fontSize: 12 }}>{c.content}</span>
+              <span style={{ fontSize: 'var(--text-label)' }}>{c.content}</span>
             </div>
           ))}
         </div>

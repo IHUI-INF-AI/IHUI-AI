@@ -36,10 +36,10 @@ export function PlanStepsList({ steps }: { steps: PlanStep[] }) {
       className="mx-1.5 mt-1.5 rounded-md border border-stroke-subtle bg-muted/30 p-1"
       data-testid="agent-pane-plan-list"
     >
-      <div className="mb-0.5 flex items-center gap-1 px-1 text-[11px] font-medium text-muted-foreground">
+      <div className="mb-0.5 flex items-center gap-1 px-1 text-size-caption font-medium text-muted-foreground">
         <ListTodo className="h-3 w-3" aria-hidden />
         <span>{t('agentPane.plan')}</span>
-        <span className="ml-auto text-[10px] tabular-nums text-muted-foreground/60">
+        <span className="ml-auto text-size-badge tabular-nums text-muted-foreground/60">
           {steps.filter((s) => s.status === 'completed').length}/{steps.length}
         </span>
       </div>
@@ -49,7 +49,7 @@ export function PlanStepsList({ steps }: { steps: PlanStep[] }) {
           return (
             <div
               key={step.id}
-              className="flex items-start gap-1.5 px-1 py-0.5 text-[11px] leading-relaxed"
+              className="flex items-start gap-1.5 px-1 py-0.5 text-size-caption leading-relaxed"
               data-testid={`agent-pane-plan-step-${step.id}`}
             >
               <Icon
@@ -69,7 +69,7 @@ export function PlanStepsList({ steps }: { steps: PlanStep[] }) {
                 {idx + 1}. {step.step}
               </span>
               {step.durationMs !== undefined && step.status !== 'pending' && (
-                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/60">
+                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/60">
                   {formatDuration(step.durationMs)}
                 </span>
               )}

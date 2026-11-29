@@ -434,7 +434,7 @@ function RenewalNote({ cap }: { cap: RenewalCapabilityItem | undefined }) {
   if (!cap.adapterRegistered) {
     return (
       <Tooltip content="上游适配器未在册,续期能力位读不到">
-        <span className="whitespace-nowrap rounded-md bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-600 dark:text-red-400">
+        <span className="whitespace-nowrap rounded-md bg-red-500/10 px-1.5 py-0.5 text-size-badge text-red-600 dark:text-red-400">
           续期未判定
         </span>
       </Tooltip>
@@ -445,7 +445,7 @@ function RenewalNote({ cap }: { cap: RenewalCapabilityItem | undefined }) {
     <Tooltip
       content={`该平台没有 refreshToken 续期通道,共 ${cap.accounts} 个号;掉线后调度器无法自动续,只能重新采集凭证`}
     >
-      <span className="whitespace-nowrap rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-600 dark:text-amber-400">
+      <span className="whitespace-nowrap rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge text-amber-600 dark:text-amber-400">
         无自动续期
       </span>
     </Tooltip>
@@ -2070,7 +2070,7 @@ export default function AdminRelayAccountPoolPage() {
                         {/* 能力位读数没到手时明确说"未判定",不能让整列空白冒充"全平台都能续期" */}
                         {renewalCapabilityQuery.isError && (
                           <Tooltip content="续期能力位读数未到手,本列的平台标注不可用">
-                            <span className="whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                            <span className="whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-normal text-muted-foreground">
                               续期能力未判定
                             </span>
                           </Tooltip>
@@ -3097,7 +3097,7 @@ export default function AdminRelayAccountPoolPage() {
                   <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <div className="min-w-0">
                     <div className="text-body font-medium leading-none">账号代理</div>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-size-caption text-muted-foreground">
                       仅对该账号生效，不进入共享代理池
                     </p>
                   </div>
@@ -3105,8 +3105,8 @@ export default function AdminRelayAccountPoolPage() {
                 <span
                   className={
                     editing?.hasProxy
-                      ? 'shrink-0 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-600 dark:text-emerald-400'
-                      : 'shrink-0 rounded-md border border-border px-2 py-0.5 text-[11px] text-muted-foreground'
+                      ? 'shrink-0 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
+                      : 'shrink-0 rounded-md border border-border px-2 py-0.5 text-size-caption text-muted-foreground'
                   }
                 >
                   {editing?.hasProxy ? '已配置' : '直连'}
@@ -3178,11 +3178,11 @@ export default function AdminRelayAccountPoolPage() {
                       {proxyVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-size-caption text-muted-foreground">
                     支持 http(s):// 与 socks5://，保存后聊天、换票、巡检都走该出口。
                   </p>
                   {editing?.hasProxy ? (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-size-caption text-muted-foreground">
                       当前：{editing.proxyUrlMasked ?? '已配置（脱敏）'}
                     </p>
                   ) : null}
@@ -3205,7 +3205,7 @@ export default function AdminRelayAccountPoolPage() {
 
               {proxyMode === 'clear' ? (
                 <div className="space-y-2">
-                  <p className="rounded-md bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+                  <p className="rounded-md bg-amber-500/10 px-2 py-1.5 text-size-caption text-amber-600 dark:text-amber-400">
                     保存后将移除该账号的代理，回落到共享代理池或直连。
                   </p>
                   <div className="flex justify-end">
@@ -3458,7 +3458,7 @@ export default function AdminRelayAccountPoolPage() {
                 spellCheck={false}
                 required
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-size-caption text-muted-foreground">
                 号池命名规约 = 官方绑定手机号全号;全号前 3 后 2 需与该掩码名吻合,不吻合会被拒绝。
               </p>
             </div>
@@ -3611,7 +3611,7 @@ export default function AdminRelayAccountPoolPage() {
                         {m.name}
                       </span>
                       {m.idTruncated ? (
-                        <span className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                           ID 截断
                         </span>
                       ) : null}

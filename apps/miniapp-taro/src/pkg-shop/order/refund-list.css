@@ -40,7 +40,7 @@
 .refund-tab-active {
   color: var(--color-primary);
   border-color: var(--color-brand-accent-deep);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== 滚动区 ===== */
@@ -69,12 +69,12 @@
 }
 .refund-amount {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-danger);
 }
 .refund-status {
   font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 .refund-status-refunding {
   color: var(--color-warning);
@@ -91,7 +91,7 @@
 }
 .refund-title {
   font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-foreground);
 }
 .refund-reason {
@@ -229,7 +229,7 @@
   padding: var(--spacing-5xl) 0;
 }
 .refund-empty-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
 }
 .refund-empty-text {
   margin-top: var(--spacing-sm);

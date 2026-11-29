@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import LineIcon from '@/components/LineIcon'
 import Taro from '@tarojs/taro'
 import type { AppIcon } from '@ihui/types'
-import { rnRadius, TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import { glassBarSurface } from '@/constants/glass-bar-surface'
 import { useAppTheme } from '@/lib/theme'
 import {
@@ -390,7 +390,7 @@ export default function NavBar({
                         ? 'var(--color-primary)'
                         : 'var(--color-muted-foreground)',
                     fontSize: TITLE_FONT,
-                    fontWeight: activeTitleIndex === 0 ? '600' : ('normal' as const),
+                    fontWeight: activeTitleIndex === 0 ? FONT_WEIGHTS.semibold : FONT_WEIGHTS.regular,
                   }}
                 >
                   {tt('NavBar.text1', '每日资讯')}
@@ -408,7 +408,7 @@ export default function NavBar({
                         ? 'var(--color-primary)'
                         : 'var(--color-muted-foreground)',
                     fontSize: TITLE_FONT,
-                    fontWeight: activeTitleIndex === 1 ? '600' : ('normal' as const),
+                    fontWeight: activeTitleIndex === 1 ? FONT_WEIGHTS.semibold : FONT_WEIGHTS.regular,
                   }}
                 >
                   {tt('ranking.title', '排行榜')}

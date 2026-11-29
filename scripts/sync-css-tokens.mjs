@@ -15,17 +15,18 @@
  *
  *   族 / 源(唯一真源)                        数      可映射   落成的 CSS 变量                      依据
  *   ─────────────────────────────────────────────────────────────────────────────────────────────────────
- *   间距  spacing.ts    SPACING_STEPS          11 档   11/11   --spacing-<step>                      p-md/gap-md/m-md/size-md 全产出
- *   字号  typography.ts TYPE_STEPS.size        9 档    9/9     --text-<step>                         text-body 产出 font-size
- *   行高  typography.ts TYPE_STEPS.lineHeight  9 档    9/9     --text-<step>--line-height            text-body 一并产出 line-height
- *   字重  typography.ts TYPE_STEPS.weight      9 档    9/9     --text-<step>--font-weight            v4 认这个后缀,text-body 一并产出 font-weight
- *   字重表 typography.ts FONT_WEIGHTS          4 档    4/4     --font-weight-<name>                  font-regular / font-strong 产出
+ *   间距  spacing.ts    SPACING_STEPS          15 档   15/15   --spacing-<step>                      p-md/gap-md/m-md/size-md 全产出
+ *   字号  typography.ts TYPE_STEPS.size        18 档   18/18   --text-<step>                         text-body 产出 font-size
+ *   行高  typography.ts TYPE_STEPS.lineHeight  18 档   18/18   --text-<step>--line-height            text-body 一并产出 line-height
+ *   字重  typography.ts TYPE_STEPS.weight      18 档   18/18   --text-<step>--font-weight            v4 认这个后缀,text-body 一并产出 font-weight
+ *   字重表 typography.ts FONT_WEIGHTS          6 档    6/6     --font-weight-<name>                  font-regular / font-strong 产出
+ *   字形盒 typography.ts GLYPH_BOX_SIZES       11 档   11/11   --glyph-<step>                        glyph-md 只服务图标/emoji 盒
  *   阴影  elevation.ts  ELEVATION_CSS          5 档    5/5     --shadow-elevation-<step>             shadow-elevation-md 产出
  *   圆角  radius.js     RADIUS_STEPS           7 档    7/7     已由 tokens.css 手写 --radius-* 承载  见下方②,本脚本**不生产**
  *   动效  —(无 TS 生产者)                     0      0        —                                     动效只在 CSS 单源,方向相反
  *   字体  —(无 TS 生产者)                     0      0        —                                     字体栈 TS 侧零手写,不存在第二份
  *
- *   合计 47 个变量进受管块(11 + 9×3 + 4 + 5)。三条"不能/不该映射"的判定,逐条写清:
+ *   合计 91 个变量进受管块(15 + 18×3 + 6 + 11 + 5)。三条"不能/不该映射"的判定,逐条写清:
  *
  *   ① **角色表不映射**:SPACING_ROLES / RADIUS_ROLES 是「角色 → 档位」的第 2 层引用,不是值本身。
  *      生成成 --spacing-role-gap 之类只会凭空长出一套 web 零消费的变量,而 Tailwind 类名 `gap-gap`
@@ -96,6 +97,7 @@ export const MANAGED_END = '/* css-tokens:managed:end */'
 export const FAMILIES = [
   ['spacing', '间距档(源:spacing.ts 的 SPACING_STEPS)→ p-md / gap-md / m-md / size-md'],
   ['type', '字号三连档(源:typography.ts 的 TYPE_STEPS + FONT_WEIGHTS)→ text-body / font-medium'],
+  ['glyph', '字形盒档(源:typography.ts 的 GLYPH_BOX_SIZES)→ glyph-md / glyph-hero;非文字排版,页面正文禁用'],
   ['shadow', '阴影档(源:elevation.ts 的 ELEVATION_CSS)→ shadow-elevation-md'],
 ]
 
@@ -245,6 +247,11 @@ export function parseTokenTables({ spacing, typography, elevation }) {
     'FONT_WEIGHTS',
     TYPOGRAPHY_REL,
   )
+  const GLYPH_BOX_SIZES = assertNumberMap(
+    readTable(typography, 'GLYPH_BOX_SIZES', TYPOGRAPHY_REL),
+    'GLYPH_BOX_SIZES',
+    TYPOGRAPHY_REL,
+  )
   const ELEVATION_CSS = readTable(elevation, 'ELEVATION_CSS', ELEVATION_REL)
   if (Object.keys(ELEVATION_CSS).length === 0)
     throw new UndeterminedSource(`${ELEVATION_REL} 的 ELEVATION_CSS 是空表`)
@@ -253,7 +260,7 @@ export function parseTokenTables({ spacing, typography, elevation }) {
       throw new UndeterminedSource(
         `ELEVATION_CSS.${step} 不是非空字符串(实得 ${JSON.stringify(v)})`,
       )
-  return { SPACING_STEPS, TYPE_STEPS, FONT_WEIGHTS, ELEVATION_CSS }
+  return { SPACING_STEPS, TYPE_STEPS, FONT_WEIGHTS, GLYPH_BOX_SIZES, ELEVATION_CSS }
 }
 
 /** 档位名 → CSS 变量中段(displayLg → display-lg;2xl 原样)。 */
@@ -277,9 +284,15 @@ export function normalizeCssValue(value) {
 /**
  * 期望变量清单(顺序即写入顺序)。这是「该写什么」的**唯一**一张推导表,
  * 生成器渲染它、守门对账它 —— 两处不可能给出不同的期望值。
- * @returns {Array<{family:'spacing'|'type'|'shadow', name:string, value:string}>}
+ * @returns {Array<{family:'spacing'|'type'|'glyph'|'shadow', name:string, value:string}>}
  */
-export function buildEntries({ SPACING_STEPS, TYPE_STEPS, FONT_WEIGHTS, ELEVATION_CSS }) {
+export function buildEntries({
+  SPACING_STEPS,
+  TYPE_STEPS,
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  ELEVATION_CSS,
+}) {
   const entries = []
   for (const [step, px] of Object.entries(SPACING_STEPS))
     entries.push({ family: 'spacing', name: `--spacing-${cssStepName(step)}`, value: `${px}px` })
@@ -294,6 +307,12 @@ export function buildEntries({ SPACING_STEPS, TYPE_STEPS, FONT_WEIGHTS, ELEVATIO
       family: 'type',
       name: `--font-weight-${cssStepName(name)}`,
       value: String(weight),
+    })
+  for (const [step, px] of Object.entries(GLYPH_BOX_SIZES))
+    entries.push({
+      family: 'glyph',
+      name: `--glyph-${cssStepName(step)}`,
+      value: `${px}px`,
     })
   for (const [step, shadow] of Object.entries(ELEVATION_CSS))
     entries.push({
@@ -518,7 +537,8 @@ if (isDirectRun) {
 
   const byFamily = (f) => entries.filter((e) => e.family === f).length
   const summary =
-    `间距 ${byFamily('spacing')} + 字号/字重 ${byFamily('type')} + 阴影 ${byFamily('shadow')}` +
+    `间距 ${byFamily('spacing')} + 字号/字重 ${byFamily('type')}` +
+    ` + 字形盒 ${byFamily('glyph')} + 阴影 ${byFamily('shadow')}` +
     ` = ${entries.length} 个变量`
 
   if (!plan.changed) {

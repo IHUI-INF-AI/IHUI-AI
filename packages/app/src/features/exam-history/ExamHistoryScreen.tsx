@@ -7,7 +7,7 @@ import { FlatList, RefreshControl, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamHistoryItem, ExamHistoryScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import {
   EmptyState,
@@ -105,7 +105,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     card: {
@@ -124,7 +124,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     badge: {
@@ -138,19 +138,19 @@ function createStyles(tk: AppThemeTokens) {
     badgePassedText: {
       fontSize: rnType.caption.size,
       color: tk.success.deepText,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     badgeFailedText: {
       fontSize: rnType.caption.size,
       color: tk.danger.deepText,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     },
-    score: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.brand.DEFAULT },
+    score: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
     metaTime: { fontSize: rnType.caption.size, color: tk.text.medium },
   })
 }

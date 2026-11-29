@@ -66,7 +66,7 @@ export function AgentMessageList({ messages, isLoading }: AgentMessageListProps)
                   <ArrowRight className="h-3 w-3" />
                   <span className="font-medium text-foreground">{msg.toAgent}</span>
                   <span
-                    className={`ml-auto rounded px-1.5 py-0.5 text-[10px] font-medium ${MESSAGE_TYPE_BADGE[msg.messageType]}`}
+                    className={`ml-auto rounded px-1.5 py-0.5 text-size-badge font-medium ${MESSAGE_TYPE_BADGE[msg.messageType]}`}
                   >
                     {MESSAGE_TYPE_LABEL[msg.messageType]}
                   </span>

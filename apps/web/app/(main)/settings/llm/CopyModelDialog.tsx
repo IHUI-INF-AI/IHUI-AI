@@ -174,7 +174,7 @@ export function CopyModelDialog({
                       className="h-3 w-3"
                     />
                     <span className="flex-1 truncate">{p.name}</span>
-                    <code className="text-[10px] text-muted-foreground">{p.providerCode}</code>
+                    <code className="text-size-badge text-muted-foreground">{p.providerCode}</code>
                   </label>
                 ))}
               </div>

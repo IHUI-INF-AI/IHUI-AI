@@ -350,15 +350,15 @@ const PlanStepItem = React.memo(function PlanStepItem({
   const buildPreviewContent = React.useCallback(
     (data: PlanStepPreviewData) => (
       <div className="space-y-1">
-        <div className="text-[10px] text-muted-foreground/70">
+        <div className="text-size-badge text-muted-foreground/70">
           {t('previewStepNumberAndName', { n: data.index + 1, step: data.step.step })}
         </div>
         {data.step.explanation && (
-          <div className="text-[10px] leading-relaxed text-muted-foreground/80">
+          <div className="text-size-badge leading-relaxed text-muted-foreground/80">
             {data.step.explanation}
           </div>
         )}
-        <div className="flex flex-wrap gap-x-2 text-[10px] text-muted-foreground/60">
+        <div className="flex flex-wrap gap-x-2 text-size-badge text-muted-foreground/60">
           {data.step.durationMs !== undefined && (
             <span>{t('previewDuration', { duration: formatDuration(data.step.durationMs) })}</span>
           )}
@@ -370,7 +370,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
           )}
         </div>
         {data.linkedMessagePreview && (
-          <div className="pt-1 text-[10px] text-muted-foreground/60">
+          <div className="pt-1 text-size-badge text-muted-foreground/60">
             <span className="font-medium text-foreground/70">{t('previewRelatedMessage')}</span>{' '}
             {data.linkedMessagePreview}
           </div>
@@ -478,7 +478,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
         onFocus={hoverHandlers.onFocus}
         onBlur={hoverHandlers.onBlur}
         className={cn(
-          'flex cursor-pointer items-start gap-1.5 px-2 py-0.5 text-[11px] leading-relaxed transition-colors',
+          'flex cursor-pointer items-start gap-1.5 px-2 py-0.5 text-size-caption leading-relaxed transition-colors',
           step.status === 'in_progress' && 'bg-primary/10',
           isHighlighted && 'bg-primary/5 ring-1 ring-stroke-focus/30',
         )}
@@ -508,20 +508,20 @@ const PlanStepItem = React.memo(function PlanStepItem({
               {index + 1}. {step.step}
             </span>
             {step.durationMs !== undefined && step.status !== 'pending' && (
-              <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+              <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/70">
                 {formatDuration(step.durationMs)}
               </span>
             )}
             {step.tokenUsage !== undefined && step.tokenUsage > 0 && (
               <Tooltip content={`${step.tokenUsage} tokens`}>
-                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/60">
+                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/60">
                   {formatTokenCount(step.tokenUsage)}
                 </span>
               </Tooltip>
             )}
           </div>
           {step.status === 'in_progress' && step.explanation && (
-            <div className="mt-0.5 break-all text-[10px] text-muted-foreground/60">
+            <div className="mt-0.5 break-all text-size-badge text-muted-foreground/60">
               {step.explanation}
             </div>
           )}
@@ -530,7 +530,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
             <div className="mt-0.5">
               <Checklist items={checklistItems} dense data-testid={`plan-step-tools-${step.id}`} />
               {relatedTools.length > PREVIEW_TOOL_LIMIT && (
-                <div className="pl-3 text-[10px] text-muted-foreground/50">
+                <div className="pl-3 text-size-badge text-muted-foreground/50">
                   {t('moreItems', { n: relatedTools.length - PREVIEW_TOOL_LIMIT })}
                 </div>
               )}
@@ -628,7 +628,7 @@ function RuntimeStepRow({ step }: { step: AgentPlanStepEvent }) {
       : null
   return (
     <div
-      className="flex items-center gap-1.5 py-0.5 text-[11px]"
+      className="flex items-center gap-1.5 py-0.5 text-size-caption"
       role="listitem"
       data-testid={`runtime-step-${step.stepIndex}`}
       data-status={step.status}
@@ -719,7 +719,7 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
 
   return (
     <div
-      className="rounded-md border border-border bg-muted/30 px-2 py-1 text-[11px]"
+      className="rounded-md border border-border bg-muted/30 px-2 py-1 text-size-caption"
       data-testid="review-stats-bar"
     >
       <button
@@ -780,7 +780,7 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
                 >
                   <span
                     className={cn(
-                      'shrink-0 rounded-md px-1 text-[10px] font-medium',
+                      'shrink-0 rounded-md px-1 text-size-badge font-medium',
                       view.state === 'approved' &&
                         'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
                       view.state === 'rejected' && 'bg-red-500/10 text-red-600 dark:text-red-400',
@@ -1697,7 +1697,7 @@ export function AgentTaskProgressPane() {
           {elapsedLabel && (
             <Tooltip content={t('elapsedTitle', { time: elapsedLabel })}>
               <span
-                className="ml-0.5 inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 px-1 text-[10px] tabular-nums text-muted-foreground/70"
+                className="ml-0.5 inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 px-1 text-size-badge tabular-nums text-muted-foreground/70"
                 data-testid="pane-elapsed"
                 aria-label={t('elapsedTitle', { time: elapsedLabel })}
               >
@@ -1786,7 +1786,7 @@ export function AgentTaskProgressPane() {
         {/* v13: 完成态庆祝横幅(全部 plan steps completed 时显示 3s) */}
         {showCelebration && (
           <div
-            className="flex shrink-0 items-center gap-1.5 bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-700 dark:text-emerald-300"
+            className="flex shrink-0 items-center gap-1.5 bg-emerald-500/10 px-2 py-1 text-size-caption text-emerald-700 dark:text-emerald-300"
             role="status"
             aria-live="polite"
             data-testid="pane-celebration-banner"
@@ -1812,7 +1812,7 @@ export function AgentTaskProgressPane() {
           <button
             type="button"
             onClick={scrollToFirstFailure}
-            className="flex shrink-0 w-full items-center gap-1.5 bg-destructive/10 px-2 py-1 text-left text-[11px] text-destructive transition-colors hover:bg-destructive/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex shrink-0 w-full items-center gap-1.5 bg-destructive/10 px-2 py-1 text-left text-size-caption text-destructive transition-colors hover:bg-destructive/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             aria-live="polite"
             data-testid="pane-failure-banner"
           >
@@ -1825,7 +1825,7 @@ export function AgentTaskProgressPane() {
         {/* P1(2026-09-19):agent 瞬态状态横幅 — pause/cancel/resume 过渡提示 */}
         {runtimeAgentStatus && (
           <div
-            className="flex shrink-0 items-center gap-1.5 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-300"
+            className="flex shrink-0 items-center gap-1.5 bg-amber-500/10 px-2 py-1 text-size-caption text-amber-700 dark:text-amber-300"
             role="status"
             aria-live="polite"
             data-testid="pane-runtime-agent-status"
@@ -1851,7 +1851,7 @@ export function AgentTaskProgressPane() {
             data-testid="pane-help-panel"
           >
             <div className="mb-1.5 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+              <div className="flex items-center gap-1.5 text-size-caption font-medium text-foreground">
                 <Keyboard className="h-3 w-3 text-muted-foreground" aria-hidden />
                 {t('helpPanelTitle')}
               </div>
@@ -1873,17 +1873,17 @@ export function AgentTaskProgressPane() {
             >
               {SHORTCUT_GROUPS.map((group) => (
                 <div key={group.i18nKey} role="listitem" className="space-y-0.5">
-                  <div className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground/60">
+                  <div className="text-size-badge font-medium uppercase tracking-wider text-muted-foreground/60">
                     {t(group.i18nKey)}
                   </div>
                   <ul className="space-y-0.5">
                     {group.items.map((item) => (
                       <li
                         key={item.i18nKey}
-                        className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground/80"
+                        className="flex items-center justify-between gap-2 text-size-badge text-muted-foreground/80"
                       >
                         <span>{t(item.i18nKey)}</span>
-                        <kbd className="inline-flex h-4 shrink-0 items-center rounded-md border border-stroke-subtle bg-background px-1 font-mono text-[9px] font-medium text-foreground/80 shadow-elevation-sm">
+                        <kbd className="inline-flex h-4 shrink-0 items-center rounded-md border border-stroke-subtle bg-background px-1 font-mono text-size-badge font-medium text-foreground/80 shadow-elevation-sm">
                           {item.keys}
                         </kbd>
                       </li>
@@ -1943,18 +1943,18 @@ export function AgentTaskProgressPane() {
               />
               <div className="space-y-0.5">
                 <div
-                  className="text-[12px] font-medium text-foreground/80"
+                  className="text-size-label font-medium text-foreground/80"
                   data-testid="pane-empty-title"
                 >
                   {t('emptyTitle')}
                 </div>
-                <div className="text-[10px] leading-relaxed text-muted-foreground/60">
+                <div className="text-size-badge leading-relaxed text-muted-foreground/60">
                   {t('emptySubtitle')}
                 </div>
               </div>
               {/* v13: 3 个快速开始提示,引导用户理解 pane 用途 */}
               <ul
-                className="mt-1 w-full space-y-0.5 text-left text-[10px] text-muted-foreground/60"
+                className="mt-1 w-full space-y-0.5 text-left text-size-badge text-muted-foreground/60"
                 data-testid="pane-empty-hints"
                 aria-label={t('emptyHintsLabel')}
               >
@@ -1981,7 +1981,7 @@ export function AgentTaskProgressPane() {
             // - 无论 isStreaming 与否,只要有 threadId 且 planSteps 为空,就显示等待提示,
             //   避免点击 trigger 后 pane 完全空白(用户反馈"点 button 也没有显示任务计划列表")
             <div
-              className="flex items-center gap-1.5 px-2 py-1.5 text-[11px] text-muted-foreground/70"
+              className="flex items-center gap-1.5 px-2 py-1.5 text-size-caption text-muted-foreground/70"
               data-testid="pane-waiting-for-plan"
               aria-live="polite"
             >
@@ -2013,7 +2013,7 @@ export function AgentTaskProgressPane() {
                 })}
               </div>
               <div
-                className="mx-2 mt-1.5 flex items-center justify-between text-[10px] text-muted-foreground/60"
+                className="mx-2 mt-1.5 flex items-center justify-between text-size-badge text-muted-foreground/60"
                 aria-live="polite"
                 aria-atomic="true"
               >
@@ -2059,7 +2059,7 @@ export function AgentTaskProgressPane() {
               与 hook-failed 分工:这里报"钩子正常工作并给出裁决/改写/超时"。 */}
           {lastHookRun && (
             <div className="mx-2 mt-1.5" data-testid="pane-runtime-hook-runs">
-              <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <div className="flex items-center gap-1 text-size-badge text-muted-foreground">
                 <Webhook className="h-3 w-3 shrink-0" aria-hidden />
                 <span>{t('runtimeHookRunTitle')}</span>
                 <span className="min-w-0 truncate font-mono opacity-70">
@@ -2069,7 +2069,7 @@ export function AgentTaskProgressPane() {
                   })}
                 </span>
               </div>
-              <div className="mt-0.5 space-y-0.5 text-[10px] leading-4">
+              <div className="mt-0.5 space-y-0.5 text-size-badge leading-4">
                 {lastHookRun.hooks.map((hook, i) => (
                   <div
                     key={`${hook.name}-${i}`}
@@ -2107,7 +2107,7 @@ export function AgentTaskProgressPane() {
               trusted / 未配置都不显示 —— 后者是合法默认档,不该报警。 */}
           {hookConfigNotice && (
             <div
-              className="mx-2 mt-1 flex items-center gap-1 text-[10px] text-amber-600"
+              className="mx-2 mt-1 flex items-center gap-1 text-size-badge text-amber-600"
               data-testid="pane-runtime-hook-config"
             >
               <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden />
@@ -2125,7 +2125,7 @@ export function AgentTaskProgressPane() {
               TerminalSection 有自己的数据源(chat store),运行时增量输出单独成区。 */}
           {runtimePermissionMode && (
             <div
-              className="mx-2 mt-1.5 flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-[11px] text-foreground/80"
+              className="mx-2 mt-1.5 flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-size-caption text-foreground/80"
               data-testid="pane-runtime-permission-mode"
             >
               <ShieldCheck className="h-3 w-3 shrink-0 text-primary" aria-hidden />
@@ -2141,7 +2141,7 @@ export function AgentTaskProgressPane() {
 
           {runtimeLastMessageSend && (
             <div
-              className="mx-2 mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground"
+              className="mx-2 mt-1 flex items-center gap-1.5 text-size-caption text-muted-foreground"
               data-testid="pane-runtime-message-send"
             >
               <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
@@ -2156,14 +2156,14 @@ export function AgentTaskProgressPane() {
 
           {runtimeTerminalDeltas && runtimeTerminalDeltas.length > 0 && (
             <div className="mx-2 mt-1.5" data-testid="pane-runtime-terminal-deltas">
-              <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <div className="flex items-center gap-1 text-size-badge text-muted-foreground">
                 <TerminalSquare className="h-3 w-3 shrink-0" aria-hidden />
                 <span>{t('runtimeTerminalOutput')}</span>
                 <span className="min-w-0 truncate font-mono opacity-70">
                   {runtimeTerminalDeltas[runtimeTerminalDeltas.length - 1]?.command}
                 </span>
               </div>
-              <div className="mt-0.5 max-h-24 space-y-0.5 overflow-y-auto font-mono text-[10px] leading-4">
+              <div className="mt-0.5 max-h-24 space-y-0.5 overflow-y-auto font-mono text-size-badge leading-4">
                 {runtimeTerminalDeltas.map((delta) => (
                   <div
                     key={delta.id}
@@ -2182,7 +2182,7 @@ export function AgentTaskProgressPane() {
           {runtimeSessionEnd && (
             <div
               className={cn(
-                'mx-2 mt-1.5 flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px]',
+                'mx-2 mt-1.5 flex items-center gap-1.5 rounded-md px-2 py-1 text-size-caption',
                 runtimeSessionEnd.success
                   ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                   : 'bg-destructive/10 text-destructive',
@@ -2205,7 +2205,7 @@ export function AgentTaskProgressPane() {
                       duration: formatDuration(runtimeSessionEnd.totalDurationMs),
                     })}
               </span>
-              <span className="shrink-0 font-mono text-[10px] opacity-80">
+              <span className="shrink-0 font-mono text-size-badge opacity-80">
                 {runtimeSessionEnd.stopReason}
               </span>
             </div>
@@ -2252,7 +2252,7 @@ export function AgentTaskProgressPane() {
                   直接看到实时活动,无需额外 popover。 */}
                 {currentTask && currentTask.kind !== 'idle' && currentTask.label && (
                   <div
-                    className="mx-1.5 mt-1 flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-[11px] text-foreground/80"
+                    className="mx-1.5 mt-1 flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-size-caption text-foreground/80"
                     data-testid="pane-current-task-summary"
                     data-task-kind={currentTask.kind}
                   >
@@ -2282,7 +2282,7 @@ export function AgentTaskProgressPane() {
                     {/* 深化G:瓶颈提示 —— 运行中最久的子代理一眼可见,不重排列表只是加一行提示 */}
                     {subagentBatchStats.bottleneck && subagentBatchStats.status === 'running' && (
                       <div
-                        className="mx-1.5 mt-0.5 flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-600/90"
+                        className="mx-1.5 mt-0.5 flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge text-amber-600/90"
                         data-testid="subagent-batch-bottleneck"
                       >
                         <span className="inline-flex shrink-0 items-center gap-1">
@@ -2304,7 +2304,7 @@ export function AgentTaskProgressPane() {
                     {(subagentBatchStats.totalTokens > 0 ||
                       subagentBatchStats.avgDurationMs !== null) && (
                       <div
-                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground/70"
+                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md bg-muted/40 px-2 py-0.5 text-size-badge text-muted-foreground/70"
                         data-testid="subagent-batch-aggregate"
                       >
                         {subagentBatchStats.totalTokens > 0 && (
@@ -2332,7 +2332,7 @@ export function AgentTaskProgressPane() {
                         已展开态点徽章仅滚动定位(避免重复点击无反馈)。 */}
                     {Object.keys(subagentBatchStats.failureKindDist).length > 0 && (
                       <div
-                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-[10px] text-destructive/80"
+                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-size-badge text-destructive/80"
                         data-testid="subagent-batch-failure-dist"
                       >
                         <span className="shrink-0">失败模式:</span>
@@ -2368,7 +2368,7 @@ export function AgentTaskProgressPane() {
                         深化Y:可点击 —— 与深化W 对称,点徽章展开批次并滚动到首个该来源失败子代理。 */}
                     {Object.keys(subagentBatchStats.failureSourceDist).length > 0 && (
                       <div
-                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-[10px] text-destructive/80"
+                        className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-size-badge text-destructive/80"
                         data-testid="subagent-batch-failure-source-dist"
                       >
                         <span className="shrink-0">失败来源:</span>
@@ -2398,7 +2398,7 @@ export function AgentTaskProgressPane() {
                         深化R:批次折叠态点失败行自动展开批次(免去找折叠按钮的摩擦);已展开态行不可点。 */}
                     {failedSummaries.length > 0 && (
                       <div
-                        className="mx-1.5 mt-0.5 space-y-0.5 text-[10px] text-destructive/80"
+                        className="mx-1.5 mt-0.5 space-y-0.5 text-size-badge text-destructive/80"
                         data-testid="subagent-batch-failed-summary"
                       >
                         {failedSummaries.slice(0, FAILED_SUMMARY_MAX).map((f) => {
@@ -2480,7 +2480,7 @@ export function AgentTaskProgressPane() {
                 type="button"
                 onClick={jumpToLatest}
                 aria-label={t('followEvents')}
-                className="absolute bottom-2 left-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-0.5 rounded-md border border-stroke-strong bg-popover px-2 text-[10px] text-muted-foreground shadow-elevation-sm transition-all hover:bg-accent hover:text-accent-foreground"
+                className="absolute bottom-2 left-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-0.5 rounded-md border border-stroke-strong bg-popover px-2 text-size-badge text-muted-foreground shadow-elevation-sm transition-all hover:bg-accent hover:text-accent-foreground"
                 data-testid="pane-jump-latest"
               >
                 {/* 与对话列滚动按钮同字形族:跳到最新一律 ChevronDown,不用带竖杆的 ArrowDown */}

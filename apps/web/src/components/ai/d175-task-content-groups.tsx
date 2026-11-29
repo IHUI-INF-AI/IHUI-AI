@@ -41,13 +41,13 @@ function ContentRow({ item }: { item: TaskContentItem }): React.JSX.Element {
           href={item.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-w-0 break-all font-mono text-[11px] text-primary/90 hover:underline"
+          className="min-w-0 break-all font-mono text-size-caption text-primary/90 hover:underline"
         >
           {item.label}
           {countSuffix}
         </a>
       ) : (
-        <span className="min-w-0 break-all font-mono text-[11px] text-foreground/90">
+        <span className="min-w-0 break-all font-mono text-size-caption text-foreground/90">
           {item.label}
           {countSuffix}
         </span>
@@ -76,7 +76,7 @@ export function TaskContentGroupsView({ messages }: TaskContentGroupsViewProps):
       {totalCount === 0 && (
         <div data-testid="task-content-empty" className="pb-1.5">
           <p className="text-label font-medium text-foreground/80">{tm('empty')}</p>
-          <p className="pt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="pt-0.5 text-size-caption leading-relaxed text-muted-foreground">
             {tm('emptyDescription')}
           </p>
         </div>
@@ -85,14 +85,16 @@ export function TaskContentGroupsView({ messages }: TaskContentGroupsViewProps):
         const items = groups[key]
         return (
           <div key={key} data-testid={`task-content-group-${key}`}>
-            <p className="flex items-center gap-1.5 pt-1 text-[11px] font-medium text-foreground/80">
+            <p className="flex items-center gap-1.5 pt-1 text-size-caption font-medium text-foreground/80">
               <span>{tm(`group.${key}`)}</span>
-              <span className="text-[10px] font-normal text-muted-foreground">{items.length}</span>
+              <span className="text-size-badge font-normal text-muted-foreground">
+                {items.length}
+              </span>
             </p>
             {items.length === 0 ? (
               <p
                 data-testid={`task-content-group-empty-${key}`}
-                className="py-0.5 text-[11px] text-muted-foreground"
+                className="py-0.5 text-size-caption text-muted-foreground"
               >
                 {tm(`emptyGroup.${key}`)}
               </p>

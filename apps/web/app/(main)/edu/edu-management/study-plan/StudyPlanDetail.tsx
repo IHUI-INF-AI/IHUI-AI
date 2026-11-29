@@ -503,7 +503,7 @@ export function StudyPlanDetail({
                               {child.content}
                             </p>
                             {child.notes && (
-                              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                              <p className="mt-0.5 text-size-caption text-muted-foreground">
                                 {t('notesPrefix', { value: child.notes })}
                               </p>
                             )}
@@ -512,7 +512,7 @@ export function StudyPlanDetail({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-5 text-[10px]"
+                              className="h-5 text-size-badge"
                               onClick={() => onEditChildItem(child)}
                             >
                               {t('notes')}

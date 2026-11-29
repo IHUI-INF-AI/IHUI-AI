@@ -11,10 +11,15 @@
  */
 
 export type MainStackParamList = {
+  /** 智汇AI社区 —— 第三 tab（TabBar `home`） */
   HomeMain: undefined
-  CourseMain: undefined
+  /** 广场 —— 第二 tab（TabBar `plaza`），独立 tab 保状态，不再压 RootStack */
+  PlazaMain: undefined
+  /** AI 应用商店/助手 —— 第一 tab（TabBar `aiShop`） */
   AiMain: undefined
-  LiveMain: undefined
+  /** 动态 feed —— 第四 tab（TabBar `news`），独立 tab 保状态，不再压 RootStack */
+  NewsMain: undefined
+  /** 我的 —— 第五 tab（TabBar `mine`） */
   ProfileMain: undefined
   // 2026-11-29:MainTabs 实际已注册 PlazaMain(PlazaScreen)/NewsMain(NewsScreen),
   // 但类型表漏登记 → navigate('Main',{screen:'PlazaMain'}) TS2322、广场/动态 Tab 无法跳转。
@@ -39,8 +44,12 @@ import type { DrawerTab } from '../components/Drawer'
 export const DRAWER_TAB_TO_RN_TAB: Record<DrawerTab, MainTabKey> = {
   home: 'HomeMain',
   ai: 'AiMain',
+  square: 'PlazaMain',
+  share: 'NewsMain',
+  /*
   square: 'PlazaMain', // 2026-11-29:广场=MainTabs.PlazaMain(RootStack 无 Plaza)
   share: 'NewsMain', // 2026-11-29:动态=MainTabs.NewsMain(RootStack 无 Share)
+  */
   mine: 'ProfileMain',
 }
 
@@ -51,6 +60,9 @@ export function mainScreenForTab(tab: MainTabKey): MainTabKey {
 
 /**
  * Drawer 菜单点击 → 统一跳转入口(2026-09-05 立,对齐历史 Uniapp DrawerComponentall.vue)。
+ *
+ * 2026-11-27 P-02/P-03/P-04 收口:广场与动态已是真正的 MainTabs 子屏(PlazaMain/NewsMain),
+ * Drawer 与自定义 TabBar 都走 `Main/{tab}`,不再压 RootStack、不再另开栈外副本。
  * 2026-11-29 修正:广场/动态不是 RootStack 独立页,而是 MainTabs 的 PlazaMain/NewsMain。
  */
 type NavigateLike =

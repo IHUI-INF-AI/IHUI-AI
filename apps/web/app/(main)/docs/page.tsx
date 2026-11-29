@@ -225,8 +225,8 @@ export default function DocsIndexPage() {
               <Files className="h-5 w-5 text-primary" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold">文档中心</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <h1 className="text-heading font-semibold">文档中心</h1>
+              <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
                 不下载也能看:Markdown、PDF、Word / Excel / PPTX 版式、旧版 .doc/.ppt 转换预览、CSV、图片、音视频、3D、压缩包统一预览;打开文档即可让 AI 读取正文、生成摘要、提取要点或继续问答,也能一键把文件带入主 AI 对话继续处理,原文件下载与全屏阅读随取随用。
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -235,8 +235,8 @@ export default function DocsIndexPage() {
                     key={label}
                     className={
                       label.startsWith('AI')
-                        ? 'rounded-full border border-violet-300/70 bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300'
-                        : 'rounded-full border bg-background/70 px-2 py-0.5 text-xs text-muted-foreground'
+                        ? 'rounded-full border border-violet-300/70 bg-violet-50 px-2 py-0.5 text-label font-medium text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300'
+                        : 'rounded-full border bg-background/70 px-2 py-0.5 text-label text-muted-foreground'
                     }
                   >
                     {label}
@@ -247,7 +247,7 @@ export default function DocsIndexPage() {
           </div>
           <Link
             href="/feature-center/documents"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-background px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent"
+            className="font-[weight:inherit] inline-flex shrink-0 items-center gap-1 rounded-md border bg-background px-3 py-1.5 text-body text-foreground transition-colors hover:bg-accent"
           >
             浏览文档集市
             <ArrowRight className="h-4 w-4" />

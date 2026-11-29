@@ -65,7 +65,7 @@
 }
 
 .category-bar__item--active .category-bar__label {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-cta-foreground);
 }
 
@@ -86,7 +86,7 @@
 .category-bar__badge-text {
   font-size: var(--text-badge);
   line-height: 20rpx;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   color: var(--color-muted-foreground);
 }

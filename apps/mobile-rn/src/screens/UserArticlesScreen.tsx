@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
 import { listMyArticles } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -220,7 +220,7 @@ function makeStyles() {
       paddingVertical: rnSpacing['5xl'],
     },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     total: {
       fontSize: rnType.label.size,
@@ -244,7 +244,7 @@ function makeStyles() {
     },
     cardMain: { flex: 1, gap: rnSpacing.xs },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    title: { flex: 1, fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+    title: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     badge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 1,
@@ -252,7 +252,7 @@ function makeStyles() {
     },
     badgePublished: { backgroundColor: tokens.success.light },
     badgeDraft: { backgroundColor: tokens.surface.muted },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     badgeTextPublished: { color: tokens.success.deepText },
     badgeTextDraft: { color: tokens.text.secondary },
     summary: { fontSize: rnType.label.size, lineHeight: 17, color: tokens.text.secondary },
@@ -269,7 +269,7 @@ function makeStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      height: 34,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,

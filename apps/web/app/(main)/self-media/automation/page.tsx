@@ -365,7 +365,7 @@ export default function AutomationPage() {
                     <h4 className="text-body font-semibold leading-tight">{t(ex.nameKey)}</h4>
                   </div>
                   <p className="line-clamp-2 text-label text-muted-foreground">{t(ex.descKey)}</p>
-                  <div className="space-y-1 text-[11px] text-muted-foreground">
+                  <div className="space-y-1 text-size-caption text-muted-foreground">
                     <div className="flex items-center gap-1.5">
                       <Clock className="h-3 w-3 shrink-0" />
                       <span>{t(ex.scheduleKey)}</span>
@@ -676,12 +676,12 @@ export default function AutomationPage() {
                       </div>
                     </div>
                     {h.error && (
-                      <pre className="thin-scroll mt-1 max-h-20 overflow-auto rounded bg-rose-50 p-1.5 text-[10px] text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                      <pre className="thin-scroll mt-1 max-h-20 overflow-auto rounded bg-rose-50 p-1.5 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
                         {h.error}
                       </pre>
                     )}
                     {h.status === 'success' && h.extra && Object.keys(h.extra).length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] text-muted-foreground">
+                      <div className="mt-1 flex flex-wrap gap-1.5 text-size-badge text-muted-foreground">
                         {Object.entries(h.extra)
                           .slice(0, 5)
                           .map(([k, v]) => (

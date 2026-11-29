@@ -19,7 +19,7 @@
 
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 import { Image, Text, View } from 'react-native'
-import { rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { isErrorTurn } from '@ihui/shared/chat'
 import { thinkingTitleView } from '@ihui/shared/chat/element-pack'
 import type {
@@ -208,7 +208,7 @@ export function ChatMessageItemView({
               <I src={icons.reuse} className="fuyong-btn" resizeMode="cover" />
               <T
                 style={{
-                  fontSize: '20rpx',
+                  fontSize: taroType.badge.fontSize,
                   color: 'var(--color-link)',
                   marginTop: 'var(--spacing-2xs)',
                 }}
@@ -253,12 +253,12 @@ export function ChatMessageItemView({
                 marginBottom: '6rpx',
               }}
             >
-              <T style={{ fontSize: '20rpx', color: 'var(--color-foreground)', opacity: 0.7 }}>
+              <T style={{ fontSize: taroType.badge.fontSize, color: 'var(--color-foreground)', opacity: 0.7 }}>
                 {t('ai.chatMessageItem.me')}
               </T>
               {onEdit ? (
                 <V className="px-[8rpx] py-[4rpx]" hoverClass="opacity-60" onClick={handleEdit}>
-                  <T style={{ fontSize: '20rpx', color: 'var(--color-foreground)', opacity: 0.7 }}>
+                  <T style={{ fontSize: taroType.badge.fontSize, color: 'var(--color-foreground)', opacity: 0.7 }}>
                     {t('ai.chatMessageItem.edit')}
                   </T>
                 </V>
@@ -325,7 +325,7 @@ export function ChatMessageItemView({
                     <T
                       key={idx}
                       style={{
-                        fontWeight: 'bold',
+                        fontWeight: FONT_WEIGHTS.bold,
                         display: 'block',
                         marginBottom: 'var(--spacing-sm-loose)',
                       }}
@@ -367,17 +367,17 @@ export function ChatMessageItemView({
                       <T
                         style={{
                           marginLeft: 'var(--spacing-xs)',
-                          fontSize: '24rpx',
+                          fontSize: taroType.label.fontSize,
                           color: 'var(--color-muted-foreground)',
                         }}
                       >
                         code
                       </T>
                     </V>
-                    <T style={{ fontSize: '22rpx', color: 'var(--color-muted-foreground)' }}>
+                    <T style={{ fontSize: taroType.caption.fontSize, color: 'var(--color-muted-foreground)' }}>
                       {t('ai.chatMessageItem.collapse')}
                     </T>
-                    <T style={{ fontSize: '24rpx', color: 'var(--color-link)' }} onClick={copyCode}>
+                    <T style={{ fontSize: taroType.label.fontSize, color: 'var(--color-link)' }} onClick={copyCode}>
                       {codeCopied ? t('success.copied') : t('ai.chatMessageItem.copy')}
                     </T>
                   </V>
@@ -386,8 +386,8 @@ export function ChatMessageItemView({
                       style={{
                         display: 'block',
                         padding: 'var(--spacing-sm)',
-                        fontFamily: 'monospace',
-                        fontSize: '24rpx',
+                        fontFamily: RN_FONT_FAMILIES.mono,
+                        fontSize: taroType.label.fontSize,
                         color: 'var(--color-foreground)',
                         background: 'var(--color-muted)',
                         borderTopLeftRadius: 0,
@@ -425,11 +425,11 @@ export function ChatMessageItemView({
                     color: 'var(--color-muted-foreground)',
                     style: { marginRight: 'var(--spacing-xs-loose)' },
                   })}
-                  <T style={{ fontSize: '24rpx', marginRight: 'var(--spacing-xs-loose)' }}>
+                  <T style={{ fontSize: taroType.label.fontSize, marginRight: 'var(--spacing-xs-loose)' }}>
                     {t('ai.chatMessageItem.voiceMessage')}
                   </T>
                   {audioDuration ? (
-                    <T style={{ fontSize: '24rpx' }}>{`${audioDuration}''`}</T>
+                    <T style={{ fontSize: taroType.label.fontSize }}>{`${audioDuration}''`}</T>
                   ) : null}
                 </V>
               ) : null}
@@ -447,10 +447,10 @@ export function ChatMessageItemView({
                   onClick={onOpenDigitalHuman}
                   hoverClass="opacity-60"
                 >
-                  <T style={{ fontSize: '24rpx', display: 'block' }}>
+                  <T style={{ fontSize: taroType.label.fontSize, display: 'block' }}>
                     {t('ai.chatMessageItem.viewDigitalHuman')}
                   </T>
-                  <T style={{ fontSize: '20rpx', opacity: 0.9, display: 'block' }}>
+                  <T style={{ fontSize: taroType.badge.fontSize, opacity: 0.9, display: 'block' }}>
                     {t('ai.chatMessageItem.digitalHuman')}
                   </T>
                 </V>
@@ -462,7 +462,7 @@ export function ChatMessageItemView({
             </V>
           ) : (
             <V style={{ padding: 'var(--spacing-sm-loose)', textAlign: 'center' }}>
-              <T style={{ color: 'var(--color-muted-foreground)', fontSize: '24rpx' }}>···</T>
+              <T style={{ color: 'var(--color-muted-foreground)', fontSize: taroType.label.fontSize }}>···</T>
             </V>
           )}
 
@@ -493,7 +493,7 @@ export function ChatMessageItemView({
               style={{
                 opacity: answerHidden ? 0 : 1,
                 marginRight: '10rpx',
-                fontSize: '24rpx',
+                fontSize: taroType.label.fontSize,
                 color: 'var(--color-muted-foreground)',
                 lineHeight: '40rpx',
               }}
@@ -530,7 +530,7 @@ export function ChatMessageItemView({
                   <T
                     className="action-btn"
                     style={{
-                      fontSize: '24rpx',
+                      fontSize: taroType.label.fontSize,
                       color: 'var(--color-muted-foreground)',
                       lineHeight: '40rpx',
                     }}
@@ -662,7 +662,7 @@ export function ChatMessageItemView({
                   hoverClass="opacity-60"
                   onClick={() => onApproval(action.id)}
                 >
-                  <T style={{ fontSize: '24rpx', color: 'var(--color-muted-foreground)' }}>
+                  <T style={{ fontSize: taroType.label.fontSize, color: 'var(--color-muted-foreground)' }}>
                     {action.label}
                   </T>
                 </V>

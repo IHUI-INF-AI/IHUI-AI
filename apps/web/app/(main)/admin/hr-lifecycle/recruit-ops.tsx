@@ -74,7 +74,7 @@ export function RecruitOps() {
                 {t('candidatesTotal')}: <b>{s.candidates.total}</b>
               </span>
             </div>
-            <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap gap-3 text-size-caption text-muted-foreground">
               <span>
                 {t('byStatus')}:{' '}
                 <span className="font-mono">

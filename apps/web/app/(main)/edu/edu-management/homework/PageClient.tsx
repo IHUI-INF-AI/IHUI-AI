@@ -498,7 +498,7 @@ export default function HomeworkPage() {
                         <Badge
                           variant="secondary"
                           className={cn(
-                            'text-[10px] text-white',
+                            'text-size-badge text-white',
                             SUBMISSION_COLOR_MAP.get(s.status) ?? 'bg-gray-500',
                           )}
                         >

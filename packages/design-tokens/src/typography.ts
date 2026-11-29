@@ -82,26 +82,112 @@ export const TYPE_STEPS = {
   displayXl: { size: 28, lineHeight: 36, weight: 700 },
   /** 特大展示标题 */
   displayLg: { size: 30, lineHeight: 38, weight: 700 },
+  /**
+   * 36 / 营销与文档页超大标题(2026-11-28 全站收口):Web `text-4xl` 67 处、
+   * 文档/对比/关于页 hero 在用;行高按 size×1.22 取整 = 44,字重 700。
+   */
+  heroSm: { size: 36, lineHeight: 44, weight: 700 },
+  /** 48 / 营销 hero 标题:Web `text-5xl` 59 处;行高 size×1.17 = 56,字重 700。 */
+  hero: { size: 48, lineHeight: 56, weight: 700 },
+  /** 60 / 营销首屏最大标题:Web `text-6xl` 6 处;行高 size×1.13 = 68,字重 700。 */
+  heroLg: { size: 60, lineHeight: 68, weight: 700 },
 } as const satisfies Record<string, TypeStep>
 
 /**
- * 落档口径(2026-11-13 收口):以上 15 档在小程序端由 `app.css` 的 `@theme` 注册成 `text-*`
+ * 字形盒字号单一源(2026-11-28 边界收口):emoji / 图标 / 空态字形放在 `Text` 里撑盒时,
+ * 字号只决定**图形占位**,不是页面文字排版号阶,因此不塞进 `TYPE_STEPS`(强行套档会改图标视觉)。
+ *
+ * 消费方式:
+ *  - RN / 共享屏 → `GLYPH_BOX_SIZES.md` 数值,写 `fontSize: GLYPH_BOX_SIZES.md`;
+ *  - 小程序 CSS → `var(--glyph-md)`(由 `sync-css-tokens` 从本表生成 px,`sync-miniapp-tokens`
+ *    再按 1 逻辑 px = 2 rpx 同步到 `app.css`);
+ *  - Web 装饰性超大序号 → `--glyph-decor-sm|lg`。
+ *
+ * 纪律:页面正文/标题禁止引用本表;字形盒仍按 style key 或 `@font-glyph` 审计。
+ */
+export const GLYPH_BOX_SIZES = {
+  xs: 22,
+  sm: 26,
+  md: 32,
+  lg: 36,
+  xl: 40,
+  '2xl': 48,
+  '3xl': 56,
+  '4xl': 60,
+  hero: 64,
+  decorSm: 120,
+  decorLg: 160,
+} as const satisfies Record<string, number>
+
+/**
+ * 落档口径(2026-11-13 收口):以上 18 档在小程序端由 `app.css` 的 `@theme` 注册成 `text-*`
  * 工具类,Tailwind v4 会一并产出 font-size / line-height / font-weight 三连;源码里的
  * `text-[length:Nrpx]` 只剩图标字形盒(非文字排版,刻意不落档)。本表四枚 plan_a 档上方的
  * 处数是立项时快照、不是当前残留数,以 `git grep 'text-\\[length:'` 现读为准。
  * 唯一字重例外:`pages/study/ai-tutor/index.tsx` 的标题保留 `font-semibold`,把 headline
  * 档默认 700 显式覆盖回原稿 600(刻意零字重变化),勿按"冗余类"删除。
  */
-/** 字重单一真相源 */
+/** 字重单一真相源（覆盖项目实际用到的 300–800，禁止再写字面量） */
 export const FONT_WEIGHTS = {
+  light: 300,
   regular: 400,
   medium: 500,
   semibold: 600,
   bold: 700,
+  extrabold: 800,
 } as const
 
-/** RN / 共享包侧消费入口:Text style 里写 `{ ...rnType.body }` */
-export const rnType = TYPE_STEPS
+/** 字形单一真相源（正常 / 斜体） */
+export const FONT_STYLES = {
+  normal: 'normal',
+  italic: 'italic',
+} as const
+
+/**
+ * RN 字体家族单一真相源。
+ * `sans` 与 App.tsx 注入的全局默认字体逐字同源；`mono` 只用于代码/日志等等宽场景。
+ * iOS 没有 `monospace` 通用族，需 `Platform.select` 落到 Menlo —— 平台名字也收在这里，
+ * 屏里只许组合 `monoIos` / `mono`，不许再写 `'Menlo'` 字面量。
+ */
+export const RN_FONT_FAMILIES = {
+  sans: 'AlimamaFangYuanTiVF-Thin',
+  mono: 'monospace',
+  monoIos: 'Menlo',
+} as const
+
+/**
+ * RN / 共享包侧消费入口:Text style 里写 `{ ...rnType.body }`。
+ *
+ * ⚠️ 形状纪律(2026-11-28 H5 实拍补):`rnType` 必须直接产出 RN style 键
+ * `{ fontSize, lineHeight, fontWeight }` —— 不是内部表键 `{ size, lineHeight, weight }`。
+ * 旧实现 `rnType = TYPE_STEPS` 把 `size`/`weight` 原样 spread 进 Text style,H5 内联样式变成
+ * `size:14px`(非法 CSS),浏览器整条丢弃、全部文字退回根字号 20.8px ⇒ 字号层级全平。
+ * `.size` 仍被大量屏当只读取值用,故以**不可枚举 getter** 保留别名:可读、但不参与 spread。
+ */
+export type RnTypeStep = {
+  fontSize: number
+  lineHeight: number
+  fontWeight: (typeof FONT_WEIGHTS)[keyof typeof FONT_WEIGHTS]
+  readonly size: number
+}
+
+function toRnTypeStep(step: TypeStep): RnTypeStep {
+  const value = {
+    fontSize: step.size,
+    lineHeight: step.lineHeight,
+    fontWeight: step.weight as RnTypeStep['fontWeight'],
+  } as RnTypeStep
+  Object.defineProperty(value, 'size', {
+    get: () => step.size,
+    enumerable: false,
+    configurable: false,
+  })
+  return value
+}
+
+export const rnType = Object.fromEntries(
+  Object.entries(TYPE_STEPS).map(([step, value]) => [step, toRnTypeStep(value)]),
+) as Record<keyof typeof TYPE_STEPS, RnTypeStep>
 
 /** 小程序侧消费入口:rpx 字符串形式(字号 / 行高已折 2 倍) */
 export const taroType = Object.fromEntries(
@@ -142,8 +228,8 @@ export const TYPE_ROLES = {
 
 /** 角色 → 档值(RN 直接消费):与 TYPE_STEPS 逐档同值,不另立数字 */
 export const rnTypeFor = Object.fromEntries(
-  Object.entries(TYPE_ROLES).map(([role, step]) => [role, TYPE_STEPS[step]]),
-) as Record<keyof typeof TYPE_ROLES, TypeStep>
+  Object.entries(TYPE_ROLES).map(([role, step]) => [role, toRnTypeStep(TYPE_STEPS[step])]),
+) as Record<keyof typeof TYPE_ROLES, RnTypeStep>
 
 /** 角色 → rpx 字符串(小程序直接消费):2 倍换算只发生在 taroType 这一处,本表复用其结果 */
 export const taroTypeFor = Object.fromEntries(

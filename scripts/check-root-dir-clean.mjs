@@ -183,6 +183,10 @@ const ALLOWED_FILES = new Set([
   'CODE_OF_CONDUCT.md',
   // 构建 / 工具配置
   'package.json',
+  // 2026-11-28 显式审批:全端对外版本号唯一真源(六端派生脚本 scripts/sync-app-version.mjs 读取)
+  'app-version.json',
+  // 2026-11-28 显式审批:跨会话上下文续档(未跟踪的交接文档,不属于任何提交)
+  'Continue Agent Context Conversation.md',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'turbo.json',

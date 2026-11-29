@@ -34,7 +34,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { LayoutTemplate, Sparkles, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   header: { gap: rnSpacing['sm-loose'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   input: {
-    height: 42,
+    height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadius.md,
     borderWidth: 1,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   chipActive: { backgroundColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, fontWeight: '500', color: tokens.text.secondary },
+  chipText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.secondary },
   chipActiveText: { color: tokens.brand.ctaForeground },
   loading: { paddingVertical: rnSpacing['2xl'] },
   errorBox: {
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     flex: 1,
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   cardDesc: {
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   cardContent: {
     fontSize: rnType.label.size,
     lineHeight: rnType.bodySm.lineHeight,
-    fontFamily: 'monospace',
+    fontFamily: RN_FONT_FAMILIES.mono,
     color: tokens.text.secondary,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   sheetTitle: {
     flex: 1,
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   sheetLabel: { fontSize: rnType.label.size, color: tokens.text.medium },
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
   },
   notice: { fontSize: rnType.label.size, color: tokens.text.secondary },
   button: {
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   secondaryButton: {
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
 })

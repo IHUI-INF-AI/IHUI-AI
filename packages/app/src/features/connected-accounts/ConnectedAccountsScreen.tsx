@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native'
 import { Link2, Link2Off } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -216,7 +216,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
@@ -229,9 +229,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     refresh: { paddingVertical: rnSpacing['2xs'], paddingHorizontal: rnSpacing.xs },
-    link: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     hint: {
       fontSize: rnType.label.size,
@@ -251,10 +251,10 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
-    platformName: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    platformName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     meta: { fontSize: rnType.label.size, color: tk.text.medium },
     button: {
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -263,9 +263,9 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
     },
-    buttonText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    buttonText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     outlineButtonSmall: {
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -275,9 +275,9 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
     },
-    dangerLink: { fontSize: rnType.label.size, fontWeight: '600', color: tk.danger.deepText },
+    dangerLink: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
     outlineButton: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       borderWidth: 1,

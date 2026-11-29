@@ -15,7 +15,7 @@ import {
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryDropdown } from '../../components/category/CategoryDropdown'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
@@ -612,7 +612,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabItemActive: { backgroundColor: tk.brand.DEFAULT },
     tabText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    tabTextActive: { fontSize: rnType.title.size, fontWeight: '600', color: tk.surface.light },
+    tabTextActive: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
   })
 }
 
@@ -629,12 +629,12 @@ const formStyles = StyleSheet.create({
 function createFieldStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     wrap: { gap: rnSpacing['xs-loose'] },
-    label: { fontSize: rnType.body.size, fontWeight: '500', color: tk.text.primary },
+    label: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     input: {
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
-      height: 50,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       fontSize: rnType.title.size,
@@ -707,7 +707,7 @@ function createSubmitStyles(tk: AppThemeTokens) {
     // 下移到子 View 的发布盒用这一档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
     submitFace: { width: '100%' },
     submitBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.DEFAULT,
       alignItems: 'center',
@@ -715,7 +715,7 @@ function createSubmitStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     // 品牌实底之上的前景必须用配对档 brand.foreground(深色下 brand.DEFAULT 翻白,surface.light 会变成深灰)
-    submitText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.brand.foreground },
+    submitText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.foreground },
     pressed: { opacity: 0.85 },
   })
 }

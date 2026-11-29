@@ -45,7 +45,11 @@ export function Card({
 }
 
 export function Empty({ text }: { text: string }) {
-  return <p className="font-[weight:inherit] py-3 text-center text-label text-muted-foreground">{text}</p>
+  return (
+    <p className="font-[weight:inherit] py-3 text-center text-label text-muted-foreground">
+      {text}
+    </p>
+  )
 }
 
 export function StatusBadge({ status }: { status: string }) {
@@ -58,13 +62,13 @@ export function StatusBadge({ status }: { status: string }) {
           ? 'bg-destructive/10 text-destructive'
           : 'bg-warning/10 text-warning'
   return (
-    <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-medium ${tone}`}>
+    <span className={`inline-flex rounded-md px-1.5 py-0.5 text-size-caption font-medium ${tone}`}>
       {status}
     </span>
   )
 }
 
-export const th = 'px-2 py-1 text-left text-[11px] font-medium text-muted-foreground'
+export const th = 'px-2 py-1 text-left text-size-caption font-medium text-muted-foreground'
 export const td = 'px-2 py-1 text-xs'
 
 /** 客户 + 账套:新客户上线第一步(建客户 → 建账套自动带 63 科目模板) */
@@ -171,7 +175,7 @@ export function ClientsTab() {
                   </td>
                   <td className={td}>
                     <button
-                      className="text-[11px] text-brand-accent-deep underline disabled:opacity-50"
+                      className="text-size-caption text-brand-accent-deep underline disabled:opacity-50"
                       disabled={createLedgerMut.isPending}
                       onClick={() => createLedgerMut.mutate(c.id)}
                     >
@@ -291,20 +295,23 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
             ) : (
               <ul className="space-y-1">
                 {queue.map((v) => (
-                  <li key={v.id} className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
+                  <li
+                    key={v.id}
+                    className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label"
+                  >
                     <span className="font-mono">{v.voucherNo}</span>
                     <span>{v.summary ?? '-'}</span>
                     <span className="text-muted-foreground">
                       {t('debit')} {v.totalDebit} / {t('credit')} {v.totalCredit}
                     </span>
                     <button
-                      className="text-[11px] text-success underline"
+                      className="text-size-caption text-success underline"
                       onClick={() => act.mutate({ id: v.id, kind: 'approve' })}
                     >
                       {t('approve')}
                     </button>
                     <button
-                      className="text-[11px] text-destructive underline"
+                      className="text-size-caption text-destructive underline"
                       onClick={() => act.mutate({ id: v.id, kind: 'reject' })}
                     >
                       {t('reject')}
@@ -346,13 +353,13 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
                         {v.status === 'draft' && (
                           <>
                             <button
-                              className="text-[11px] underline"
+                              className="text-size-caption underline"
                               onClick={() => act.mutate({ id: v.id, kind: 'submit' })}
                             >
                               {t('submitReview')}
                             </button>
                             <button
-                              className="text-[11px] underline"
+                              className="text-size-caption underline"
                               onClick={() => act.mutate({ id: v.id, kind: 'post' })}
                             >
                               {t('post')}
@@ -360,7 +367,7 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
                           </>
                         )}
                         {v.status === 'posted' && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-success">
+                          <span className="inline-flex items-center gap-1 text-size-caption text-success">
                             <CheckCircle2 className="h-3 w-3" />
                             {t('posted')}
                           </span>
@@ -518,7 +525,7 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
               <div className="font-[weight:inherit] space-y-2 text-label">
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                   <div>
-                    <p className="mb-1 text-[11px] text-muted-foreground">{t('assets')}</p>
+                    <p className="mb-1 text-size-caption text-muted-foreground">{t('assets')}</p>
                     {(bsQ.data.assets ?? []).map((r) => (
                       <div key={r.label} className="flex justify-between gap-4">
                         <span>{r.label}</span>
@@ -531,7 +538,9 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
                     </div>
                   </div>
                   <div>
-                    <p className="mb-1 text-[11px] text-muted-foreground">{t('liabilities')}</p>
+                    <p className="mb-1 text-size-caption text-muted-foreground">
+                      {t('liabilities')}
+                    </p>
                     {(bsQ.data.liabilities ?? []).map((r) => (
                       <div key={r.label} className="flex justify-between gap-4">
                         <span>{r.label}</span>
@@ -542,7 +551,9 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
                       <span>{t('totalLiabilities')}</span>
                       <b>{bsQ.data.totalLiabilities}</b>
                     </div>
-                    <p className="mb-1 mt-3 text-[11px] text-muted-foreground">{t('equity')}</p>
+                    <p className="mb-1 mt-3 text-size-caption text-muted-foreground">
+                      {t('equity')}
+                    </p>
                     {(bsQ.data.equity ?? []).map((r) => (
                       <div key={r.label} className="flex justify-between gap-4">
                         <span>{r.label}</span>
@@ -683,7 +694,7 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
                   <td className={td}>
                     {nextStatus[task.status] && (
                       <button
-                        className="text-[11px] underline"
+                        className="text-size-caption underline"
                         onClick={() =>
                           advanceMut.mutate({ id: task.id, status: nextStatus[task.status]! })
                         }

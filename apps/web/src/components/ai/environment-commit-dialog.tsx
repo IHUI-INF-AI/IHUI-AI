@@ -162,7 +162,10 @@ export function EnvironmentCommitDialog() {
           data-testid="env-commit-textarea"
         />
         {hasRemote && (
-          <p className="text-[11px] text-muted-foreground/70" data-testid="env-commit-remote-hint">
+          <p
+            className="text-size-caption text-muted-foreground/70"
+            data-testid="env-commit-remote-hint"
+          >
             {t('commitPushRemoteHint')}
           </p>
         )}

@@ -69,10 +69,13 @@ if {f"{code}/" for code in RETIRED_PROVIDERS} != set(RETIRED_MODEL_PREFIXES):
         f"(providers={sorted(RETIRED_PROVIDERS)}, prefixes={sorted(RETIRED_MODEL_PREFIXES)})"
     )
 
-# 末位兜底链(2026-10-26 实测直连 200 的两家;与 COMBO_CHAINS.maximize-free 同族同序)
+# 末位兜底链(2026-11-27 实测可用;与 COMBO_CHAINS.maximize-free 同族同序)
+# 2026-11-27:移除 pollinations/openai-fast — 生成式 UI 真模型 E2E 实测返回
+# MODEL_NOT_CONFIGURED(422),主模型 429 时降级链会直接 502;改以实测可用的
+# agnes/agnes-2.5-flash 垫底(ai-service fallback_router 也把它当 agnes-3.0 第一备胎)。
 _LAST_RESORT_CHAIN: tuple[str, ...] = (
     "agnes/agnes-3.0-flash",
-    "pollinations/openai-fast",
+    "agnes/agnes-2.5-flash",
 )
 
 

@@ -223,7 +223,7 @@ export function ApiRelaysSection() {
               <button
                 type="button"
                 onClick={() => setActiveVendor(null)}
-                className={`rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+                className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                   activeVendor === null
                     ? 'bg-cta text-cta-foreground'
                     : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -236,7 +236,7 @@ export function ApiRelaysSection() {
                   key={v}
                   type="button"
                   onClick={() => setActiveVendor((cur) => (cur === v ? null : v))}
-                  className={`rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+                  className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                     activeVendor === v
                       ? 'bg-cta text-cta-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -248,13 +248,13 @@ export function ApiRelaysSection() {
             </div>
             {/* 计费模式筛选 */}
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[10px] text-muted-foreground/70">{t('billingLabel')}:</span>
+              <span className="text-size-badge text-muted-foreground/70">{t('billingLabel')}:</span>
               {BILLING_FILTERS.map((f) => (
                 <button
                   key={f.key}
                   type="button"
                   onClick={() => setActiveBilling((cur) => (cur === f.key ? 'all' : f.key))}
-                  className={`rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+                  className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                     activeBilling === f.key
                       ? 'bg-foreground text-background'
                       : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -271,11 +271,11 @@ export function ApiRelaysSection() {
             </div>
             {/* 排序 */}
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[10px] text-muted-foreground/70">{t('sortLabel')}:</span>
+              <span className="text-size-badge text-muted-foreground/70">{t('sortLabel')}:</span>
               <button
                 type="button"
                 onClick={() => toggleRelaySort('name')}
-                className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+                className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                   sortField === 'name'
                     ? 'bg-foreground text-background'
                     : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -293,7 +293,7 @@ export function ApiRelaysSection() {
               <button
                 type="button"
                 onClick={() => toggleRelaySort('billing')}
-                className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+                className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                   sortField === 'billing'
                     ? 'bg-foreground text-background'
                     : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -312,7 +312,7 @@ export function ApiRelaysSection() {
                 <button
                   type="button"
                   onClick={() => toggleRelaySort('speed')}
-                  className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+                  className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                     sortField === 'speed'
                       ? 'bg-foreground text-background'
                       : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -332,13 +332,13 @@ export function ApiRelaysSection() {
                 type="button"
                 onClick={handleSpeedTestAll}
                 disabled={testing || filtered.length === 0}
-                className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-cta/10 disabled:opacity-50"
+                className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge font-medium text-primary transition-colors hover:bg-cta/10 disabled:opacity-50"
               >
                 <Gauge className={`h-2.5 w-2.5 ${testing ? 'animate-spin' : ''}`} />
                 <span>{testing ? t('speedTesting') : t('speedTest')}</span>
               </button>
             </div>
-            <p className="text-[10px] text-muted-foreground/80">
+            <p className="text-size-badge text-muted-foreground/80">
               {t('resultCount', { count: filtered.length, total: COMPANY_RELAYS.length })}
             </p>
           </div>
@@ -367,30 +367,30 @@ export function ApiRelaysSection() {
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
-                    <p className="text-[10px] leading-relaxed text-muted-foreground">
+                    <p className="text-size-badge leading-relaxed text-muted-foreground">
                       {highlight(relay.features, query)}
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {relay.vendors.slice(0, 4).map((v) => (
                         <span
                           key={v}
-                          className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground"
+                          className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                         >
                           {highlight(v, query)}
                         </span>
                       ))}
                       {relay.vendors.length > 4 ? (
-                        <span className="text-[9px] text-muted-foreground">
+                        <span className="text-size-badge text-muted-foreground">
                           +{relay.vendors.length - 4}
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-[10px] text-muted-foreground/80">
+                    <p className="text-size-badge text-muted-foreground/80">
                       {highlight(relay.billing, query)}
                     </p>
                     {speedMap.has(relay.name) ? (
                       <span
-                        className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-medium tabular-nums ${latencyBadge(speedMap.get(relay.name)!).className}`}
+                        className={`inline-block rounded px-1.5 py-0.5 text-size-badge font-medium tabular-nums ${latencyBadge(speedMap.get(relay.name)!).className}`}
                       >
                         {latencyBadge(speedMap.get(relay.name)!).text}
                       </span>
@@ -399,7 +399,7 @@ export function ApiRelaysSection() {
                   <button
                     type="button"
                     onClick={() => handleRelayImport(relay.baseUrl, relay.name)}
-                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-2 py-1 text-[10px] font-medium text-primary transition-colors hover:bg-cta/20"
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
                   >
                     <Zap className="h-2.5 w-2.5" />
                     <span>{t('import')}</span>
@@ -421,10 +421,13 @@ export function ApiRelaysSection() {
               <div className="flex items-start gap-1.5">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />
                 <div className="space-y-1">
-                  <p className="text-[10px] font-medium text-amber-600">{t('riskTitle')}</p>
+                  <p className="text-size-badge font-medium text-amber-600">{t('riskTitle')}</p>
                   <ul className="space-y-0.5">
                     {PERSONAL_RELAY_NOTE.risks.map((risk) => (
-                      <li key={risk} className="text-[10px] leading-relaxed text-muted-foreground">
+                      <li
+                        key={risk}
+                        className="text-size-badge leading-relaxed text-muted-foreground"
+                      >
                         · {risk}
                       </li>
                     ))}
@@ -434,10 +437,13 @@ export function ApiRelaysSection() {
               <div className="flex items-start gap-1.5">
                 <Lightbulb className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
                 <div className="space-y-1">
-                  <p className="text-[10px] font-medium text-primary">{t('tipsTitle')}</p>
+                  <p className="text-size-badge font-medium text-primary">{t('tipsTitle')}</p>
                   <ul className="space-y-0.5">
                     {PERSONAL_RELAY_NOTE.tips.map((tip) => (
-                      <li key={tip} className="text-[10px] leading-relaxed text-muted-foreground">
+                      <li
+                        key={tip}
+                        className="text-size-badge leading-relaxed text-muted-foreground"
+                      >
                         · {tip}
                       </li>
                     ))}

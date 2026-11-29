@@ -228,40 +228,6 @@
     "reason": "端内页 2246 行：Taro.onUserCaptureScreen/offUserCaptureScreen 截屏监听（chat.tsx:678，命中即 toast ai.screenshotHint）+ Taro.request 流式会话；共享屏 ChatScreen 仅 314 行展示腿（messages/onSend/onStop），RN 壳 ChatScreen.tsx 4409 行另有独立流式实现 ⇒ 端内主路径是宿主截屏+SSE，不共享"
   },
   {
-    "route": "pages/circle/create",
-    "spec": "packages/app/src/features/circle-create/CircleCreateScreen.tsx",
-    "kind": "B_new_screen",
-    "taroApis": [
-      "Taro.chooseImage",
-      "Taro.eventCenter",
-      "Taro.getStorageSync",
-      "Taro.navigateBack",
-      "Taro.navigateTo",
-      "Taro.previewImage",
-      "Taro.removeStorageSync",
-      "Taro.setStorageSync",
-      "Taro.showToast"
-    ],
-    "hooks": ["useDidShow"],
-    "lines": 403,
-    "reason": "共享屏 135 行 vs 端内页 403 行（占 33%），端内页 15 个业务文案键在共享屏无对应（circleCreate.d1, circleCreate.d2, circleCreate.d3, circle.create.contentRequired …）；端内数据腿 [form, hotTopics, aigcWorks, aigcOpen, submitting] ⇒ 补全 CircleCreateScreen，props 需在现有腿之外补这些数据/回调；RN 同名壳已存在，补全后两端同时受益"
-  },
-  {
-    "route": "pages/circle/detail",
-    "spec": "packages/app/src/features/circle-detail/CircleDetailScreen.tsx",
-    "kind": "B_new_screen",
-    "taroApis": [
-      "Taro.getCurrentInstance",
-      "Taro.navigateTo",
-      "Taro.previewImage",
-      "Taro.setClipboardData",
-      "Taro.showToast"
-    ],
-    "hooks": ["useDidShow"],
-    "lines": 387,
-    "reason": "共享屏 171 行 vs 端内页 387 行（占 44%），端内页 12 个业务文案键在共享屏无对应（circle.detail.followed, circle.detail.unfollowed, circle.detail.shareHint, circle.detail.copied …）；端内数据腿 [data, comments, commentTotal, liked, favorited, following, id, commentText] ⇒ 补全 CircleDetailScreen，props 需在现有腿之外补这些数据/回调；RN 同名壳已存在，补全后两端同时受益"
-  },
-  {
     "route": "pkg-ai/ai/conversation-import",
     "spec": "packages/app/src/features/conversation-import/ConversationImportScreen.tsx",
     "kind": "A_thin",
@@ -594,21 +560,6 @@
     "hooks": [],
     "lines": 238,
     "reason": "共享屏 136 行已覆盖端内页 238 行内容面（端内多出业务键 2 个）；端内独有符号 [@/lib/ui-field-registry, useUiField] 全为取数/跳转/提示/常量/组件类，不含宿主独有能力，薄壳可直接承接 ⇒ 页面改为渲染 <PostCreateScreen/>（约 20 行），保留 index.config.ts 与分享/导航钩子；2 个端内文案键需补进词包"
-  },
-  {
-    "route": "pages/circle/detail",
-    "spec": "packages/app/src/features/post-detail/PostDetailScreen.tsx",
-    "kind": "D_undetermined",
-    "taroApis": [
-      "Taro.getCurrentInstance",
-      "Taro.navigateTo",
-      "Taro.previewImage",
-      "Taro.setClipboardData",
-      "Taro.showToast"
-    ],
-    "hooks": ["useDidShow"],
-    "lines": 387,
-    "reason": "账面 pair 不成立：页面正文只声明 circle-detail/CircleDetailScreen（circle/detail.tsx:5），post-detail 这条来自 pages/circle/detail.css 残留路径被 MARK_RE 命中；页面 387 行是圈子详情（circle.detail.* 12 键），非帖子详情 ⇒ 先删 css 残留再判"
   },
   {
     "route": "pkg-about/about/privacy",

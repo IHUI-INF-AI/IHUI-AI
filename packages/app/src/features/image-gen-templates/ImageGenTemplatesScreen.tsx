@@ -15,7 +15,7 @@ import {
   View,
 } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -288,7 +288,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.sm,
     },
-    title: { flex: 1, fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
     column: { gap: rnSpacing['sm-loose'] },
     listHeader: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
@@ -301,7 +301,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     chipActive: { backgroundColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, fontWeight: '500', color: tk.text.secondary },
+    chipText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.secondary },
     chipActiveText: { color: tk.brand.ctaForeground },
     errorBox: {
       paddingVertical: rnSpacing.lg,
@@ -332,7 +332,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { flex: 1, fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardDesc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -341,7 +341,7 @@ function createStyles(tk: AppThemeTokens) {
     cardPrompt: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       color: tk.text.secondary,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
@@ -373,7 +373,7 @@ function createStyles(tk: AppThemeTokens) {
       maxHeight: '80%',
     },
     sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
-    sheetTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    sheetTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     sheetDesc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -393,14 +393,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     notice: { fontSize: rnType.label.size, color: tk.text.secondary },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
     buttonDisabled: { opacity: 0.5 },
-    buttonText: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    buttonText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     secondaryButton: {
       backgroundColor: 'transparent',
       borderWidth: 1,
@@ -408,7 +408,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     secondaryButtonText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
   })

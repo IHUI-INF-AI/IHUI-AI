@@ -1,3 +1,4 @@
+import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -67,7 +68,7 @@ export const LOGIN_POPUP_AVATAR_BOX_PX = 70
 export const LOGIN_POPUP_AVATAR_HINT_GAP_PX = 6
 
 /** 「点击更换头像/更换头像」字号 12:两端现值已同(小程序 `text-xs` / RN 12)(规则1,收一处只为不再分叉)。 */
-export const LOGIN_POPUP_CHANGE_HINT_FONT_PX = 12
+export const LOGIN_POPUP_CHANGE_HINT_FONT_PX = rnType.label.size
 
 /**
  * 纵向分块间距 12(规则2):小程序现档 `mb-4` = 16 / `mb-3` = 12 vs RN ROW_MARGIN_BOTTOM = 12 → 取 12。
@@ -85,7 +86,7 @@ export const LOGIN_POPUP_ROW_HEIGHT_PX = 44
 export const LOGIN_POPUP_ROW_PADDING_X_PX = 12
 
 /** 正文/输入/角色/描述字号 14:两端现值已同(小程序 `text-sm` / RN BODY_FONT_SIZE、DESCRIPTION_FONT_SIZE)(规则1)。 */
-export const LOGIN_POPUP_BODY_FONT_PX = 14
+export const LOGIN_POPUP_BODY_FONT_PX = rnType.body.size
 
 /**
  * 小胶囊(立即升级/绑定)高度 24(规则3):RN UPGRADE_HEIGHT = 24 显式档;小程序胶囊无显式高
@@ -100,7 +101,7 @@ export const LOGIN_POPUP_PILL_PADDING_X_PX = 10
  * 小胶囊文字字号 12(规则4+2):RN 现值 11 非档 → 就近吸附 12;小程序 `text-sm` = 14 → 取两端较小档 12。
  * 「立即升级」「绑定/重绑」共用。
  */
-export const LOGIN_POPUP_PILL_FONT_PX = 12
+export const LOGIN_POPUP_PILL_FONT_PX = rnType.label.size
 
 /**
  * 整宽动作按钮高度 48(规则3+4):RN 主/次按钮现档 48,保存/登出 footer 46 非档 —— 就近档在 44/48 之间
@@ -113,7 +114,7 @@ export const LOGIN_POPUP_BUTTON_HEIGHT_PX = 48
  * 整宽按钮标签字号 14(规则4+2):RN 主/次按钮 15 非档 → 就近吸附 14(16 属标题档,不给按钮用);
  * 保存/登出 16 → 同族(弹窗按钮文字)按规则2 取 14;小程序现值已是 `text-sm` = 14。
  */
-export const LOGIN_POPUP_BUTTON_FONT_PX = 14
+export const LOGIN_POPUP_BUTTON_FONT_PX = rnType.body.size
 
 /** 弹窗卡左右内边距 16(规则2):小程序 `p-6` = 24 vs RN CARD_PADDING_HORIZONTAL = 16 → 取 16。 */
 export const LOGIN_POPUP_CARD_PADDING_X_PX = 16
@@ -146,7 +147,7 @@ export const LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX = 12
  * 授权卡标题字号 16:RN 独有(小程序弹窗无标题块)。16 是项目既有**标题档**
  * (section-header-spec 的 SECTION_HEADER_TITLE_FONT_PX 与 NavBar 标题同为 16),不属新增字号档。
  */
-export const LOGIN_POPUP_TITLE_FONT_PX = 16
+export const LOGIN_POPUP_TITLE_FONT_PX = rnType.title.size
 
 /** 授权卡标题底距 8:RN 独有。 */
 export const LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX = 8
@@ -161,7 +162,7 @@ export const LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX = 24
  * 协议文案字号 12(规则4):RN 现值 11 非档 → 就近吸附 12。
  * 未决登记:小程序端登录场景的协议勾选由微信授权面板承载,这行整块不存在 —— 属形态差异,是否补 UI 另计决策,本票不新增元素。
  */
-export const LOGIN_POPUP_AGREEMENT_FONT_PX = 12
+export const LOGIN_POPUP_AGREEMENT_FONT_PX = rnType.label.size
 
 /** 勾选框与协议文案间距 4:RN 独有。 */
 export const LOGIN_POPUP_AGREEMENT_GAP_PX = 4
@@ -176,7 +177,7 @@ export const LOGIN_POPUP_AGREEMENT_MARK_PX = 12
 export const LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX = 32
 
 /** × 字形字号 18:落在既有字号档(12/14/18/24)上,无吸附(规则1,单侧登记)。 */
-export const LOGIN_POPUP_CLOSE_ICON_FONT_PX = 18
+export const LOGIN_POPUP_CLOSE_ICON_FONT_PX = rnType.subtitle.size
 
 /** × 字形行高 22(现值 = 18+4 的行盒补偿,只为稳住基线,不另放档):RN 独有。 */
 export const LOGIN_POPUP_CLOSE_ICON_LINE_HEIGHT_PX = 22
@@ -198,13 +199,13 @@ export const LOGIN_POPUP_ICON_BADGE_MARGIN_RIGHT_PX = 10
  * 载体自 2026-09-29 起是 lucide 矢量(`User` / `BadgeCheck` / `Phone`),不再是"人 / 证 / 电"三个汉字
  * —— §4「UI 图标一律用矢量图标库」;该常量现在喂给图标的 `size`(像素),不是字号。
  */
-export const LOGIN_POPUP_ICON_GLYPH_FONT_PX = 12
+export const LOGIN_POPUP_ICON_GLYPH_FONT_PX = rnType.label.size
 
 /**
  * hint/error 行字号 12(规则4:现值 11 非档 → 就近吸附 12)。
  * 未决登记:小程序端校验失败走 Taro.showToast,没有行内提示块 —— 形态差异,本票不新增元素。
  */
-export const LOGIN_POPUP_NOTE_FONT_PX = 12
+export const LOGIN_POPUP_NOTE_FONT_PX = rnType.label.size
 
 /**
  * hint/error 行顶距 -6:出处为旧表达式 `marginTop: -ROW_MARGIN(12) + 6`,把提示行拉近上一行;

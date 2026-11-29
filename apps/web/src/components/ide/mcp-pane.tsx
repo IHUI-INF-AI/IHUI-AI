@@ -220,7 +220,7 @@ export function McpPane() {
               <button
                 type="button"
                 className={cn(
-                  'flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-[10px] transition-colors',
+                  'flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-size-badge transition-colors',
                   isActive
                     ? 'bg-accent text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
@@ -260,7 +260,7 @@ export function McpPane() {
             aria-label={t('mcpPane.searchPlaceholder')}
             wrapperClassName="min-w-0 flex-1"
           />
-          <span className="shrink-0 text-[10px] text-muted-foreground">
+          <span className="shrink-0 text-size-badge text-muted-foreground">
             {filtered.length}/{items.length}
           </span>
         </div>
@@ -297,7 +297,7 @@ export function McpPane() {
                 >
                   <span className="truncate font-medium">{it.name}</span>
                   {it.description && (
-                    <span className="truncate text-[10px] text-muted-foreground">
+                    <span className="truncate text-size-badge text-muted-foreground">
                       {it.description}
                     </span>
                   )}
@@ -336,7 +336,7 @@ export function McpPane() {
             {result && (
               <div className="flex max-h-48 min-h-0 flex-col overflow-hidden bg-muted/20">
                 <div className="flex items-center justify-between px-2 py-1">
-                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
                     {t('mcpPane.result')}
                   </span>
                   <Tooltip content={t('mcpPane.copy')}>
@@ -350,7 +350,7 @@ export function McpPane() {
                     </button>
                   </Tooltip>
                 </div>
-                <pre className="min-h-0 flex-1 overflow-auto px-2 pb-2 text-[11px] leading-relaxed">
+                <pre className="min-h-0 flex-1 overflow-auto px-2 pb-2 text-size-caption leading-relaxed">
                   <code className="font-mono">{result}</code>
                 </pre>
               </div>
@@ -494,10 +494,10 @@ function DetailPanel({
       {/* 资源:显示 URI */}
       {showResourceInfo && (
         <div className="flex flex-col gap-0.5">
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('mcpPane.resourceUri')}
           </span>
-          <code className="break-all rounded bg-muted/50 px-1.5 py-1 font-mono text-[11px]">
+          <code className="break-all rounded bg-muted/50 px-1.5 py-1 font-mono text-size-caption">
             {(item.raw as McpResource).uri}
           </code>
         </div>
@@ -506,7 +506,7 @@ function DetailPanel({
       {/* 工具/提示词:参数表单 */}
       {showForm && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('mcpPane.parameters')}
           </span>
           {schemaFields.length === 0 ? (
@@ -514,7 +514,7 @@ function DetailPanel({
           ) : (
             schemaFields.map((f) => (
               <label key={f.name} className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {f.name}
                   {f.required && <span className="text-destructive"> *</span>}
                   {f.type && <span className="ml-1 opacity-60">({f.type})</span>}
@@ -535,7 +535,7 @@ function DetailPanel({
       {/* Skill:显示 prompt_template */}
       {showSkillTemplate && (
         <div className="flex flex-col gap-0.5">
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('mcpPane.skillTemplate')}
           </span>
           {skillLoading ? (
@@ -544,7 +544,7 @@ function DetailPanel({
               <span>{t('mcpPane.loading')}</span>
             </div>
           ) : skillDetail?.prompt_template ? (
-            <pre className="max-h-40 overflow-auto rounded bg-muted/50 px-2 py-1.5 text-[11px] leading-relaxed">
+            <pre className="max-h-40 overflow-auto rounded bg-muted/50 px-2 py-1.5 text-size-caption leading-relaxed">
               <code className="font-mono whitespace-pre-wrap">{skillDetail.prompt_template}</code>
             </pre>
           ) : (
@@ -556,7 +556,7 @@ function DetailPanel({
       {/* Slash 命令:参数输入 */}
       {showSlashInput && (
         <div className="flex flex-col gap-0.5">
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('mcpPane.slashArgs')}
           </span>
           <input
