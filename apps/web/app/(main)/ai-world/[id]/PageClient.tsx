@@ -150,7 +150,7 @@ export default function AiWorldDetailPage() {
 
   const { data: catData } = useQuery({
     queryKey: ['ai-world', 'categories'],
-    queryFn: () => apiOrThrow<{ list: AiWorldCategory[] }>('/api/ai-world/categories'),
+    queryFn: () => apiOrThrow<AiWorldCategory[]>('/api/ai-world/categories'),
   })
 
   const metadataCategory = asText(((world?.metadata ?? {}) as Record<string, unknown>).category)
@@ -207,7 +207,7 @@ export default function AiWorldDetailPage() {
   const trending = world.trendingMetrics ?? {}
   const categorySlug = asText(metadata.category)
   const categoryName =
-    catData?.list.find((c) => c.id === world.categoryId)?.name ??
+    catData?.find((c) => c.id === world.categoryId)?.name ??
     CATEGORY_LABEL[categorySlug] ??
     '-'
   const summary = world.summary?.trim() ?? ''
