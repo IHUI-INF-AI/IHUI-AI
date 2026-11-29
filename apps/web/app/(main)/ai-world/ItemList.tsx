@@ -81,6 +81,20 @@ export function ItemList({
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const hasMore = offset + items.length < total
+  const latestAt = items.reduce((latest, item) => {
+    const value = item.trendingUpdatedAt ?? item.fetchedAt
+    if (!value) return latest
+    const time = new Date(value).getTime()
+    return Number.isFinite(time) && time > latest ? time : latest
+  }, 0)
+  const latestLabel = latestAt
+    ? new Intl.DateTimeFormat('zh-CN', {
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(latestAt))
+    : '-'
 
   return (
     <div className="space-y-3">
@@ -128,6 +142,14 @@ export function ItemList({
         </div>
       ) : (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+            <span>
+              共 {total} {kind === 'tool' ? '个工具' : '条'}
+            </span>
+            <span>
+              {kind === 'tool' ? 'GitHub Stars' : '数据'} 更新于 {latestLabel}
+            </span>
+          </div>
           <div
             className={
               layout === 'grid'
