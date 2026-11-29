@@ -802,11 +802,13 @@ export async function failWithdrawal(
 }
 
 export interface WithdrawalPaymentConflictInput {
-  /** 本次微信回调的商户提现单号 */
+  /** 冲突来源；不传按微信回单兼容旧调用 */
+  kind?: 'wechat_payment_no' | 'manual_payment_no' | 'return_reference'
+  /** 本次操作的商户提现单号 */
   outBillNo: string
-  /** 撞唯一索引的渠道回单号 */
+  /** 撞唯一约束的回单号/退回凭证号 */
   transferBillNo: string
-  /** 微信回调报文快照（不含签名头） */
+  /** 回调报文或后台操作快照（不含签名头） */
   payload: Record<string, unknown>
   /** 原始错误摘要，截到 1000 字 */
   errorMessage: string
@@ -822,15 +824,21 @@ export interface WithdrawalPaymentConflictInput {
 export async function recordWithdrawalPaymentConflict(
   input: WithdrawalPaymentConflictInput,
 ): Promise<void> {
+  const kind = input.kind ?? 'wechat_payment_no'
+  const ownerWhere =
+    kind === 'return_reference'
+      ? eq(withdrawalFlows.returnReference, input.transferBillNo)
+      : eq(withdrawalFlows.paymentNo, input.transferBillNo)
   const [owner] = await db
     .select({ id: withdrawalFlows.id, partnerTradeNo: withdrawalFlows.partnerTradeNo })
     .from(withdrawalFlows)
-    .where(eq(withdrawalFlows.paymentNo, input.transferBillNo))
+    .where(ownerWhere)
     .limit(1)
 
   await db
     .insert(withdrawalPaymentConflicts)
     .values({
+      kind,
       outBillNo: input.outBillNo,
       transferBillNo: input.transferBillNo,
       ownerFlowId: owner?.id ?? null,
@@ -846,6 +854,7 @@ export async function recordWithdrawalPaymentConflict(
         withdrawalPaymentConflicts.outBillNo,
       ],
       set: {
+        kind,
         ownerFlowId: owner?.id ?? null,
         ownerPartnerTradeNo: owner?.partnerTradeNo ?? null,
         status: 'open',
