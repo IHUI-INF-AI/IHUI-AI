@@ -799,6 +799,15 @@ async def _build_tool_search_tools(
             executor=_invoke,
         )
     )
+    tools.append(
+        _build_run_tool_plan_tool(
+            scope=scope,
+            by_name=by_name,
+            user_role=user_role,
+            user_id=user_id,
+            session_key=session_key,
+        )
+    )
     return tools
 
 
@@ -918,8 +927,229 @@ _META_TOOL_NAMES: frozenset[str] = frozenset(
         "invoke_tool",
         "get_tool_schema",
         "read_tool_output",
+        "run_tool_plan",
     }
 )
+
+
+def _build_run_tool_plan_tool(
+    *,
+    scope: set[str],
+    by_name: dict[str, Any],
+    user_role: int,
+    user_id: str,
+    session_key: str,
+) -> Any:
+    """构造程序化多工具执行器：一次模型调用内顺序/并行跑 2–8 个只读工具。
+
+    对标前沿 Programmatic Tool Calling 的最小安全版：不让模型写任意代码，只接受
+    结构化 steps；执行前逐枚校验工具可见性、高危名单与参数 schema；总预算
+    `TOOL_PLAN_TIMEOUT`（默认 45 秒）防止一轮工具吃掉整个 AgentLoop 超时。
+    高危工具与元工具一律拒绝，避免用计划器绕过审批或递归调用。
+    """
+    from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
+    from ..services.mcp_server import _ADMIN_ONLY_TOOLS, mcp_server
+
+    async def _run(args: dict[str, Any]) -> Any:
+        raw_steps = args.get("steps")
+        if not isinstance(raw_steps, list) or not raw_steps:
+            return {"ok": False, "errorCode": "INVALID_PLAN", "error": "steps 必须是非空数组"}
+        if len(raw_steps) > 8:
+            return {"ok": False, "errorCode": "INVALID_PLAN", "error": "steps 最多 8 步"}
+        parallel = bool(args.get("parallel", False))
+        fail_fast = bool(args.get("fail_fast", True))
+        try:
+            total_budget = max(1.0, min(float(os.environ.get("TOOL_PLAN_TIMEOUT", "45")), 90.0))
+        except (TypeError, ValueError):
+            total_budget = 45.0
+
+        prepared: list[dict[str, Any]] = []
+        for index, raw in enumerate(raw_steps):
+            if not isinstance(raw, dict):
+                return {
+                    "ok": False,
+                    "errorCode": "INVALID_PLAN",
+                    "error": f"step[{index}] 必须是对象",
+                }
+            name = str(raw.get("tool") or "").strip()
+            raw_args = raw.get("arguments") or {}
+            if not isinstance(raw_args, dict):
+                return {
+                    "ok": False,
+                    "errorCode": "INVALID_PLAN",
+                    "error": f"step[{index}].arguments 必须是对象",
+                }
+            if name not in scope:
+                return {
+                    "ok": False,
+                    "errorCode": "TOOL_NOT_VISIBLE",
+                    "error": f"step[{index}] 工具不在当前会话可见面: {name}",
+                    "step": index,
+                }
+            if name in _META_TOOL_NAMES or _matches_high_risk_name(name):
+                return {
+                    "ok": False,
+                    "errorCode": "TOOL_NOT_PLANNABLE",
+                    "error": f"step[{index}] 不允许经 run_tool_plan 调用: {name}",
+                    "step": index,
+                }
+            if user_role < 1 and name in _ADMIN_ONLY_TOOLS:
+                return {
+                    "ok": False,
+                    "errorCode": "TOOL_NOT_VISIBLE",
+                    "error": f"step[{index}] 工具不在当前角色可见面: {name}",
+                    "step": index,
+                }
+            invalid = _validate_tool_arguments(
+                getattr(by_name[name], "input_schema", None)
+                or getattr(by_name[name], "parameters", None),
+                raw_args,
+            )
+            if invalid is not None:
+                return {
+                    **invalid,
+                    "errorCode": "INVALID_PLAN_ARGUMENTS",
+                    "step": index,
+                    "tool": name,
+                }
+            prepared.append(
+                {
+                    "id": str(raw.get("id") or f"step-{index + 1}"),
+                    "tool": name,
+                    "arguments": raw_args,
+                }
+            )
+
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + total_budget
+
+        async def _run_one(item: dict[str, Any]) -> dict[str, Any]:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": False,
+                    "errorCode": "TOOL_PLAN_TIMEOUT",
+                    "error": "计划总预算耗尽，未执行",
+                }
+            started = loop.time()
+            try:
+                result = await asyncio.wait_for(
+                    mcp_server.call_tool(
+                        item["tool"],
+                        item["arguments"],
+                        user_role=user_role,
+                        user_id=user_id or None,
+                        session_id=session_key or None,
+                    ),
+                    timeout=remaining,
+                )
+                ok = not (isinstance(result, dict) and result.get("ok") is False)
+                error = result.get("error") if isinstance(result, dict) else None
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": ok,
+                    "result": result,
+                    "error": error,
+                    "duration_ms": round((loop.time() - started) * 1000, 2),
+                }
+            except asyncio.TimeoutError:
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": False,
+                    "errorCode": "TOOL_PLAN_TIMEOUT",
+                    "error": f"工具执行超过计划剩余预算({round(remaining, 2)}s)",
+                    "duration_ms": round((loop.time() - started) * 1000, 2),
+                }
+            except Exception as exc:  # noqa: BLE001 - 单步失败不吞掉其他步骤
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": False,
+                    "errorCode": "TOOL_PLAN_ERROR",
+                    "error": str(exc),
+                    "duration_ms": round((loop.time() - started) * 1000, 2),
+                }
+
+        if parallel:
+            results = await asyncio.gather(*(_run_one(item) for item in prepared))
+        else:
+            results = []
+            for index, item in enumerate(prepared):
+                result = await _run_one(item)
+                results.append(result)
+                if fail_fast and not result.get("ok"):
+                    for skipped in prepared[index + 1 :]:
+                        results.append(
+                            {
+                                "id": skipped["id"],
+                                "tool": skipped["tool"],
+                                "ok": False,
+                                "errorCode": "SKIPPED_AFTER_FAILURE",
+                                "error": "前序步骤失败，按 fail_fast 跳过",
+                            }
+                        )
+                    break
+
+        success_count = sum(1 for item in results if item.get("ok"))
+        return {
+            "ok": success_count == len(results),
+            "parallel": parallel,
+            "count": len(results),
+            "success_count": success_count,
+            "failed_count": len(results) - success_count,
+            "total_budget_s": total_budget,
+            "results": results,
+        }
+
+    return ToolDefinition(
+        name="run_tool_plan",
+        description=(
+            "程序化多工具执行：一次调用内按顺序或并行执行 2–8 个只读工具，"
+            "每个步骤先做参数 schema 校验；高危工具/元工具不可经本工具调用。"
+            "适合“列目录再读文件”“查 A 再查 B 再汇总”这类多步任务，减少模型往返。"
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "steps": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "步骤标识，默认 step-N"},
+                            "tool": {"type": "string", "description": "当前会话可见的工具名"},
+                            "arguments": {
+                                "type": "object",
+                                "description": "该工具的参数对象",
+                                "additionalProperties": True,
+                            },
+                        },
+                        "required": ["tool", "arguments"],
+                        "additionalProperties": False,
+                    },
+                },
+                "parallel": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "true=并行执行，false=按顺序执行",
+                },
+                "fail_fast": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "顺序模式下遇错是否跳过剩余步骤",
+                },
+            },
+            "required": ["steps"],
+            "additionalProperties": False,
+        },
+        executor=_run,
+    )
 
 
 def _compact_search_hit(hit: Any) -> dict[str, Any]:
@@ -1013,7 +1243,7 @@ async def _build_loop_v2_tools(
     """
     pool = await _build_supertool_pool(tool_names, user_id)
     if pool is not None:
-        return _filter_admin_only_tool_defs(
+        tool_defs = _filter_admin_only_tool_defs(
             _with_spill_reader(
                 _supertool_tools_from_pool(pool, tool_names, user_role, user_id),
                 user_role=user_role,
@@ -1022,6 +1252,20 @@ async def _build_loop_v2_tools(
             ),
             user_role,
         )
+        by_name = {getattr(tool, "name", ""): tool for tool in tool_defs}
+        scope = {
+            name for name in by_name if name and name not in _META_TOOL_NAMES
+        }
+        tool_defs.append(
+            _build_run_tool_plan_tool(
+                scope=scope,
+                by_name=by_name,
+                user_role=user_role,
+                user_id=user_id,
+                session_key=session_key,
+            )
+        )
+        return _filter_admin_only_tool_defs(tool_defs, user_role)
 
     # —— 现有路径(无外部 server / 开关关闭 / 聚合异常时逐字节等价) ——
     from ..services.agent_loop_v2 import ToolDefinition
@@ -1089,6 +1333,17 @@ async def _build_loop_v2_tools(
                     executor=_exec,
                 )
             )
+    by_name = {getattr(tool, "name", ""): tool for tool in tools}
+    scope = {name for name in by_name if name and name not in _META_TOOL_NAMES}
+    tools.append(
+        _build_run_tool_plan_tool(
+            scope=scope,
+            by_name=by_name,
+            user_role=user_role,
+            user_id=user_id,
+            session_key=session_key,
+        )
+    )
     return _filter_admin_only_tool_defs(
         _with_spill_reader(tools, user_role=user_role, session_key=session_key),
         user_role,
