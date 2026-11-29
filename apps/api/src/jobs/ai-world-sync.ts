@@ -444,7 +444,8 @@ async function fetchRssFeed(feed: {
     categorySlug: feed.categorySlug,
   }))
   if (!AI_ONLY_RSS_SOURCES.has(feed.source)) return items
-  return items.filter((item) => isAiRelated(`${item.title} ${item.summary ?? ''}`))
+  // 综合源只看标题:LLM 改写后的摘要常把任何科技新闻都往 AI 上靠,用摘要判断会漏放。
+  return items.filter((item) => isAiRelated(item.title))
 }
 
 /** 抓 arXiv 论文(多分类合并) */
@@ -1239,7 +1240,7 @@ export async function pruneAiWorldStaleData(): Promise<{
     )
 
   const offTopicIds = newsRows
-    .filter((row) => !isAiRelated(`${row.title} ${row.summary ?? ''}`))
+    .filter((row) => !isAiRelated(row.title))
     .map((row) => row.id)
 
   if (offTopicIds.length > 0) {
