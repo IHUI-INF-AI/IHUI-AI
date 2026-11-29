@@ -936,13 +936,21 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   const existing =
     item.kind === 'app' || item.kind === 'tool'
       ? await db
-          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .select({
+            id: aiWorldItems.id,
+            summary: aiWorldItems.summary,
+            content: aiWorldItems.content,
+          })
           .from(aiWorldItems)
           .where(identity)
           .orderBy(desc(aiWorldItems.fetchedAt))
           .limit(1)
       : await db
-          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .select({
+            id: aiWorldItems.id,
+            summary: aiWorldItems.summary,
+            content: aiWorldItems.content,
+          })
           .from(aiWorldItems)
           .where(identity)
           .limit(1)
@@ -954,7 +962,13 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   // 资讯/论文/项目仍复用已有摘要，仅新条目调用 LLM。
   const [summary, categoryId] = await Promise.all([
     item.kind === 'app' || item.kind === 'tool'
-      ? Promise.resolve(item.summary ?? existing[0]?.summary ?? null)
+      ? Promise.resolve(
+          item.summary && !item.summary.endsWith('官方产品')
+            ? item.summary
+            : existing[0]?.summary && !existing[0].summary.endsWith('官方产品')
+              ? existing[0].summary
+              : (item.summary ?? existing[0]?.summary ?? null),
+        )
       : existing.length > 0 && existing[0]!.summary
         ? Promise.resolve(existing[0]!.summary)
         : rewriteSummaryWithLLM(item),
@@ -966,7 +980,13 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
     slug: null,
     title: item.title.slice(0, 500),
     summary: summary?.slice(0, 1000),
-    content: item.content,
+    content:
+      (item.kind === 'app' || item.kind === 'tool') &&
+      (!item.content || item.content.trim().length < 80) &&
+      existing[0]?.content &&
+      existing[0].content.trim().length > 80
+        ? existing[0].content
+        : item.content,
     url: item.url,
     coverImage: item.coverImage,
     source: item.source,
