@@ -2,26 +2,30 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * 总管对话面板（2026-11-28 按本机 TRAE 宝实机重做）。
+ * 总管对话面板(2026-11-29 收口为共用聊天组件)。
  *
- * 实机是纯白聊天面：没有深色卡片、没有会话标题栏，进来先看到三句浅灰气泡
- * 欢迎语，输入框固定在底部。人格、三工具、审批边界仍在 ai-service 固定，
- * 前端只负责传话和展示真实结果。
+ * 输入框与流式展示区不再自建一套:
+ *  - 消息区 = 仓库共用 `MessageList`(与 AI 面板 / 新建任务面板同一件);
+ *  - 输入区 = 仓库共用 `MessageInput`(同一套工具栏、发送态、停止态、附件入口);
+ *  - 总管只额外提供三句开屏提示语(通过 MessageList 的空态附加槽),不复制气泡和输入框。
+ * 人格、三工具、审批边界仍在 ai-service 固定,前端只负责传话和展示真实结果。
  */
 'use client'
 
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowUp } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import type { ChatAttachmentInput } from '@ihui/types'
 
-interface ChatTurn {
-  role: 'user' | 'master'
-  text: string
-}
+import { MessageList } from '@/components/chat/message-list/MessageList'
+import { MessageInput } from '@/components/chat/message-input'
+import { ChatPaneProvider } from '@/stores/chat-pane-context'
+import type { ChatMessage } from '@/stores/chat'
 
 interface MasterReply {
   final_response?: string
   session_id?: string
   display_name?: string
+  model?: string
   trace?: unknown[]
 }
 
@@ -33,152 +37,185 @@ interface MasterChatPanelProps {
   onSessionIdChange?: (sessionId: string) => void
 }
 
+/** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
+const MASTER_CHAT_PANE_ID = 'master-chat-panel'
+
 export function MasterChatPanel({
   masterName = '总管',
   initialSessionId,
   onSessionIdChange,
 }: MasterChatPanelProps) {
-  const [input, setInput] = useState('')
+  const t = useTranslations('chat')
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
-  const [turns, setTurns] = useState<ChatTurn[]>([])
+  const [model, setModel] = useState('auto')
   const [sending, setSending] = useState(false)
-  const [error, setError] = useState('')
+  const sendingRef = useRef(false)
+  const abortRef = useRef<AbortController | null>(null)
+  const idRef = useRef(0)
 
-  async function send(event: FormEvent) {
-    event.preventDefault()
-    const message = input.trim()
-    if (!message || sending) return
-    setInput('')
-    setError('')
-    setTurns((prev) => [...prev, { role: 'user', text: message }])
-    setSending(true)
-    try {
-      const response = await fetch('/api/master/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message,
-          session_id: sessionId,
-          max_iterations: 6,
-          master_name: masterName,
-        }),
-      })
-      const payload = (await response.json().catch(() => ({}))) as {
-        code?: number
-        message?: string
-        errorCode?: string
-        data?: MasterReply
+  const nextMessageId = useCallback((role: ChatMessage['role']) => {
+    idRef.current += 1
+    return `master-${role}-${Date.now()}-${idRef.current}`
+  }, [])
+
+  useEffect(() => {
+    return () => abortRef.current?.abort()
+  }, [])
+
+  const stop = useCallback(() => {
+    abortRef.current?.abort()
+  }, [])
+
+  const sendMessage = useCallback(
+    (content: string, attachments?: ChatAttachmentInput[]) => {
+      const message = content.trim()
+      if (!message || sendingRef.current) return false
+
+      if (attachments && attachments.length > 0) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: nextMessageId('system'),
+            role: 'system',
+            content: '总管对话暂不支持附件，请直接用文字描述需求。',
+            createdAt: Date.now(),
+          },
+        ])
+        return false
       }
-      if (!response.ok || payload.code !== 0 || !payload.data) {
-        throw new Error(payload.errorCode || payload.message || `HTTP ${response.status}`)
-      }
-      if (payload.data.session_id) {
-        setSessionId(payload.data.session_id)
-        onSessionIdChange?.(payload.data.session_id)
-      }
-      setTurns((prev) => [
+
+      sendingRef.current = true
+      setSending(true)
+      setMessages((prev) => [
         ...prev,
         {
-          role: 'master',
-          text: payload.data?.final_response || `（${masterName}没有返回文本）`,
+          id: nextMessageId('user'),
+          role: 'user',
+          content: message,
+          createdAt: Date.now(),
         },
       ])
-    } catch (err) {
-      const text = err instanceof Error ? err.message : '发送失败'
-      setError(text)
-      setTurns((prev) => [...prev, { role: 'master', text: `调用失败：${text}` }])
-    } finally {
-      setSending(false)
-    }
-  }
 
-  return (
-    <section className="flex h-full min-h-0 flex-1 flex-col bg-white">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        <div className="mx-auto flex w-full flex-col items-start gap-3">
-          {turns.length === 0 ? (
-            <>
-              <Bubble>嗨，我是{masterName}！</Bubble>
-              <Bubble>
-                想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。你专心做你的，有进展或需要你拿主意的事，我会回来找你。
-              </Bubble>
-              <Bubble>
-                我现在叫{masterName}，你也可以给我换个别的名字，以后随时能改。
-              </Bubble>
-            </>
-          ) : (
-            turns.map((turn, index) =>
-              turn.role === 'user' ? (
-                <div
-                  key={`${turn.role}-${index}`}
-                  className="ml-auto max-w-[76%] whitespace-pre-wrap break-words rounded-2xl bg-[#e8f1e6] px-4 py-2.5 text-[16px] leading-7 text-[#26352a]"
-                >
-                  {turn.text}
-                </div>
-              ) : (
-                <div
-                  key={`${turn.role}-${index}`}
-                  className="mr-auto max-w-full whitespace-pre-wrap break-words rounded-2xl bg-[#f2f1ee] px-4 py-2.5 text-[16px] leading-7 text-[#29261f]"
-                >
-                  {turn.text}
-                </div>
-              ),
-            )
-          )}
-          {sending && (
-            <div className="flex items-center gap-2 rounded-2xl bg-[#f2f1ee] px-4 py-2.5 text-[13px] text-[#8a8378]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6e9f76]" />
-              {masterName}正在处理…
-            </div>
-          )}
-        </div>
-      </div>
+      const controller = new AbortController()
+      abortRef.current = controller
 
-      {error && (
-        <p className="mx-auto w-full px-4 text-[12px] leading-5 text-red-600">
-          {error}
-        </p>
-      )}
+      void (async () => {
+        try {
+          const response = await fetch('/api/master/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message,
+              session_id: sessionId,
+              max_iterations: 6,
+              master_name: masterName,
+              ...(model && model !== 'auto' ? { model } : {}),
+            }),
+            signal: controller.signal,
+          })
+          const payload = (await response.json().catch(() => ({}))) as {
+            code?: number
+            message?: string
+            errorCode?: string
+            data?: MasterReply
+          }
+          if (!response.ok || payload.code !== 0 || !payload.data) {
+            throw new Error(payload.errorCode || payload.message || `HTTP ${response.status}`)
+          }
+          if (payload.data.session_id) {
+            setSessionId(payload.data.session_id)
+            onSessionIdChange?.(payload.data.session_id)
+          }
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: nextMessageId('assistant'),
+              role: 'assistant',
+              content:
+                payload.data?.final_response || `（${masterName}没有返回文本）`,
+              createdAt: Date.now(),
+              model: payload.data?.model,
+            },
+          ])
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: nextMessageId('system'),
+                role: 'system',
+                content: '已停止本次回答。',
+                createdAt: Date.now(),
+              },
+            ])
+            return
+          }
+          const text = err instanceof Error ? err.message : '发送失败'
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: nextMessageId('assistant'),
+              role: 'assistant',
+              content: `调用失败：${text}`,
+              createdAt: Date.now(),
+              error: true,
+            },
+          ])
+        } finally {
+          sendingRef.current = false
+          setSending(false)
+          if (abortRef.current === controller) abortRef.current = null
+        }
+      })()
 
-      <div className="shrink-0 px-4 pb-4 pt-2">
-        <form
-          onSubmit={send}
-          className="mx-auto w-full rounded-md border border-[#e8e3da] bg-[#faf9f6] px-4 pb-2.5 pt-3 shadow-[0_1px_3px_rgba(34,28,18,0.03)] transition focus-within:border-[#cbc4b8]"
-        >
-          <textarea
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault()
-                event.currentTarget.form?.requestSubmit()
-              }
-            }}
-            placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
-            maxLength={8000}
-            rows={2}
-            className="block max-h-40 min-h-[46px] w-full resize-none bg-transparent text-[16px] leading-7 text-[#2b2821] outline-none placeholder:text-[#a8a198]"
-          />
-          <div className="flex items-center justify-end">
-            <button
-              type="submit"
-              aria-label="发送"
-              disabled={sending || !input.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-md bg-[#23211d] text-white transition hover:bg-[#3a372f] disabled:cursor-not-allowed disabled:opacity-20"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </button>
-          </div>
-        </form>
-      </div>
-    </section>
+      return true
+    },
+    [masterName, model, nextMessageId, onSessionIdChange, sessionId],
   )
-}
 
-function Bubble({ children }: { children: ReactNode }) {
-  return (
-    <div className="max-w-full whitespace-pre-wrap break-words rounded-2xl bg-[#f2f1ee] px-4 py-2.5 text-[16px] leading-7 text-[#29261f]">
-      {children}
+  const welcomePrompts = (
+    <div className="rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-left text-body leading-6 text-muted-foreground">
+      <p>
+        你专心做你的，有进展或需要你拿主意的事，我会回来找你。
+      </p>
+      <p className="mt-1.5">
+        我现在叫{masterName}，你也可以给我换个名字，以后随时能改。
+      </p>
     </div>
+  )
+
+  return (
+    <ChatPaneProvider paneId={MASTER_CHAT_PANE_ID}>
+      <section
+        className="flex h-full min-h-0 flex-1 flex-col bg-white"
+        data-testid="master-chat-panel"
+      >
+        <div className="min-h-0 flex-1">
+          <MessageList
+            messages={messages}
+            isStreaming={sending}
+            emptyTitle={`嗨，我是${masterName}！`}
+            emptyHint="想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。"
+            emptyExtra={welcomePrompts}
+            assistantLabel={masterName}
+            loadingLabel={t('loading')}
+          />
+        </div>
+
+        <MessageInput
+          onSend={sendMessage}
+          onStop={stop}
+          isStreaming={sending}
+          placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
+          sendLabel={t('send')}
+          stopLabel={t('stop')}
+          model={model}
+          onModelChange={setModel}
+          modelLabel={t('model')}
+          forceToolbarText
+        />
+      </section>
+    </ChatPaneProvider>
   )
 }

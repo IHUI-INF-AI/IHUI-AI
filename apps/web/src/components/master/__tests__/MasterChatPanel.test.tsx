@@ -1,8 +1,87 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { TooltipProvider } from '@radix-ui/react-tooltip'
+import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    prefetch: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}))
+
+// MessageInput 是整仓共用件,单测只替身其 DOM 外壳,验证总管发送契约与清稿行为;
+// 真实共用件的工具栏/附件/流式态由 E2E 验收,避免在单测里拉起整条聊天运行时。
+vi.mock('@/components/chat/message-input', async () => {
+  const React = await import('react')
+  return {
+    MessageInput: ({
+      onSend,
+      onStop,
+      isStreaming,
+      placeholder,
+      sendLabel,
+      stopLabel,
+    }: {
+      onSend: (content: string) => Promise<boolean> | boolean
+      onStop: () => void
+      isStreaming: boolean
+      placeholder: string
+      sendLabel: string
+      stopLabel: string
+    }) => {
+      const [value, setValue] = React.useState('')
+      return React.createElement(
+        'div',
+        null,
+        React.createElement('textarea', {
+          placeholder,
+          value,
+          onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+            setValue(event.target.value),
+        }),
+        isStreaming
+          ? React.createElement(
+              'button',
+              {
+                type: 'button',
+                'aria-label': stopLabel,
+                'data-testid': 'stop-button',
+                onClick: onStop,
+              },
+              stopLabel,
+            )
+          : React.createElement(
+              'button',
+              {
+                type: 'button',
+                'aria-label': sendLabel,
+                'data-testid': 'send-button',
+                onClick: async () => {
+                  const ok = await onSend(value)
+                  if (ok) setValue('')
+                },
+              },
+              sendLabel,
+            ),
+      )
+    },
+  }
+})
+
+const messages = JSON.parse(
+  readFileSync(join(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
 
 import { MasterChatPanel } from '../MasterChatPanel'
 
@@ -10,6 +89,21 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
+
+function renderPanel() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <MasterChatPanel />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  )
+}
 
 describe('MasterChatPanel', () => {
   it('发送后显示总管回复，并把 session_id 带回下一轮', async () => {
@@ -29,19 +123,23 @@ describe('MasterChatPanel', () => {
       }),
     )
 
-    render(<MasterChatPanel />)
+    renderPanel()
+    expect(screen.getByText('嗨，我是总管！')).toBeTruthy()
+    expect(screen.getByText(/你专心做你的，有进展或需要你拿主意的事/)).toBeTruthy()
     const input = screen.getByPlaceholderText(/说说你今天想完成什么/)
     fireEvent.change(input, { target: { value: '列一下我的智能体' } })
-    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    fireEvent.click(screen.getByTestId('send-button'))
 
     await screen.findByText('已列出 2 个智能体')
-    expect(calls[0]?.url).toBe('/api/master/chat')
-    expect(calls[0]?.body).toMatchObject({ message: '列一下我的智能体', max_iterations: 6 })
+    expect(calls.filter((call) => call.url === '/api/master/chat')[0]?.body).toMatchObject({
+      message: '列一下我的智能体',
+      max_iterations: 6,
+    })
 
     fireEvent.change(input, { target: { value: '看最近一次运行' } })
-    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    fireEvent.click(screen.getByTestId('send-button'))
     await waitFor(() => {
-      expect(calls[1]?.body).toMatchObject({
+      expect(calls.filter((call) => call.url === '/api/master/chat')[1]?.body).toMatchObject({
         message: '看最近一次运行',
         session_id: 'conv-master-1',
       })
@@ -56,12 +154,13 @@ describe('MasterChatPanel', () => {
       ),
     )
 
-    render(<MasterChatPanel />)
+    renderPanel()
     fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
       target: { value: '删除 writer' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    fireEvent.click(screen.getByTestId('send-button'))
 
-    await screen.findByText(/调用失败：HTTP 403/)
+    const failures = await screen.findAllByText(/调用失败：HTTP 403/)
+    expect(failures.length).toBeGreaterThan(0)
   })
 })

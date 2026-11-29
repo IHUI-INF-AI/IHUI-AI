@@ -4,6 +4,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('../MasterChatPanel', () => ({
+  MasterChatPanel: () => <div data-testid="master-chat-panel-stub" />,
+}))
+
 import { MasterAssistantPanel } from '../MasterAssistantPanel'
 
 beforeEach(() => {
