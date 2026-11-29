@@ -91,7 +91,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🔧 工程/其他:record post-example Agnes and selector follow results (7134f601f)
 - 🐞 修复:RN 失败/无会话提示改全角逗号，与小程序端逐字一致（303p 未裁 0，state=clean） (eeb9c9497)
 - 🐞 修复:清理 2026-11-29 并发合并残片，恢复 RN/App 可构建 (e52ca88c3)
-- 🔧 工程/其他:删除已无引用的 Coze 旧适配器，修复 typecheck 过期导出 (42c1016b3)
+- 🔧 工程/其他:删除已无引用的 旧平台适配器，修复 typecheck 过期导出 (42c1016b3)
 - 🔧 工程/其他:清零语言包与工具向量的旧平台字节残留 (fc9ec9914)
 
 **2026-11-28**
