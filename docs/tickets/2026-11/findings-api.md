@@ -3346,10 +3346,10 @@
 ### F-270 Coze access_token 全局单槽缓存不区分 userUuid，scope 被静默丢弃
 
 - **严重度**：P2
-- **文件与行号**：`apps/api/src/services/coze-auth-utils.ts:30-31,98-110,141-143`；`apps/api/src/services/coze-oauth-apps.ts:303-317`；`apps/api/src/routes/coze-oauth.ts:87-100,200-212,302-318`
+- **文件与行号**：`apps/api/src/services/agent-auth-utils.ts:30-31,98-110,141-143`；`apps/api/src/services/agent-oauth-apps.ts:303-317`；`apps/api/src/routes/agent-oauth.ts:87-100,200-212,302-318`
 - **触发路径**：管理员先以 `user_uuid=A` 获取 token 写入单槽缓存，随后以 `user_uuid=B` 请求命中缓存返回 A 的 token。
 - **根因**：模块级 `{token, expireTime}` 键不含 userUuid/scope/clientId；`scope` 未传入 `getCozeAccessToken`。
-- **证据**：`:30-31` 单槽；`:98-110` 命中即返回；`coze-oauth-apps.ts:303-317` 只传 userUuid。
+- **证据**：`:30-31` 单槽；`:98-110` 命中即返回；`agent-oauth-apps.ts:303-317` 只传 userUuid。
 - **影响面**：A 的主体 token 被当 B 返回；应用级全平台 token 被用户级请求复用，越权/身份错配；最小 scope 实际拿到全量。
 - **建议修法**：缓存键 `clientId|userUuid??'app'|scope??''`；`getCozeAccessToken` 加 scope；`expires_in` 用真实 TTL。
 - **是否当场可修**：是。
@@ -7709,7 +7709,7 @@
 
 ### 第二十一轮未判定（证据不足，不计入结论）
 
-1. **`coze-oauth-apps.ts:55-57`**：非 JWT 路径只判 `res.ok`，若 Coze 以 HTTP 200 返回 `{code,msg}` 错误体会把空 token 当成功；缺 Coze 错误响应样例。
+1. **`agent-oauth-apps.ts:55-57`**：非 JWT 路径只判 `res.ok`，若 Coze 以 HTTP 200 返回 `{code,msg}` 错误体会把空 token 当成功；缺 Coze 错误响应样例。
 2. **`relay-account-format.ts` 掩码手机号作 name**：同手机号多平台账号同名，是否撞库/去重取决于 `ai_relay_account_pool.name` 唯一性与导入 upsert 键，未取证。
 3. **`relay-account-pool-scheduler.ts` 10 分钟分布式锁 TTL**：是否覆盖单轮最坏耗时（50 号/并发 5 × 3 次重试），缺适配器单次超时预算实测。
 4. **`budget-alert-service.ts` 日界 `setHours(0,0,0,0)`** 依赖进程本地时区，与 channel-quota 的 Asia/Shanghai 口径是否一致，缺运行环境 TZ 证据（同既有“host 时区”缺口）。
@@ -7729,7 +7729,7 @@
 ### 第二十一轮覆盖（五路并行）
 
 - A 路 db 逐行：精读 37 个文件 —— `user-preferences-queries`、`system-queries`、`registry-queries`、`plugin-events-queries`、`message-queries`、`schedule-queries`、`setting-queries`、`rbac-queries`、`team-queries`、`usercenter-queries`、`my-member-queries`、`notification-queries`、`oauth-queries`、`site-categories-queries`、`skills-queries`、`sms-receive-queries`、`social-queries`、`video-task-queries`、`vip-queries`、`workspace-queries`、`chat-skills-queries`、`chat-sync-rev-queries`、`chat-group-queries`、`chat-conversation-access`、`comment-queries`、`admin-sys-queries`、`agreements-queries`、`authorizations-queries`、`certificate-queries`、`content-generation-queries`、`exchange-rate-queries`、`export-tasks-queries`、`learn-extended-queries`、`live-calendar-queries`、`member-extended-queries`、`news-queries`、`oss-queries`。
-- B 路 services：精读 28 个 —— `coupon-service`、`commission-settle-service`、`vip-expire-service`、`channel-quota-service`、`budget-alert-service`、`relay-account-format`、`relay-param-ops`、`relay-account-pool-scheduler`、`org-policy-service`、`permission-grants`、`runtime-import-plan`、`rules-service`、`security-service`、`siem-exporter`、`raw-retention-optout`、`audit-export-key-registry`、`coze-oauth-apps`、`langgraph-proxy`、`qoder-bridge-client`、`codebase-index-service`、`automation-repair-service`、`ai-feed-service`、`activity-status-service`、`algorithm-record-service`、`canary-service`、`news-status-proxy`、`mail-relay-notifier`、`log-sanitizer`。
+- B 路 services：精读 28 个 —— `coupon-service`、`commission-settle-service`、`vip-expire-service`、`channel-quota-service`、`budget-alert-service`、`relay-account-format`、`relay-param-ops`、`relay-account-pool-scheduler`、`org-policy-service`、`permission-grants`、`runtime-import-plan`、`rules-service`、`security-service`、`siem-exporter`、`raw-retention-optout`、`audit-export-key-registry`、`agent-oauth-apps`、`langgraph-proxy`、`qoder-bridge-client`、`codebase-index-service`、`automation-repair-service`、`ai-feed-service`、`activity-status-service`、`algorithm-record-service`、`canary-service`、`news-status-proxy`、`mail-relay-notifier`、`log-sanitizer`。
 - C 路 分叉复扫：全仓 `metadata->>`/`->>'`/`#>>`/`jsonb` 与 `costCents/cost_cents`、`apiKeyId/api_key_id`、`refunded`、`isDeleted/deletedAt`、`openId/open_id`、`tenantId/tenant_id`、`expiresAt` 读写点；对照 `schema/billing.ts`、`wallet.ts`、`llm-call-logs.ts`、`ai-cost.ts`、`vip.ts`、`redemption-codes.ts`。
 - D 路 类型契约：`node_modules/.pnpm/postgres@3.4.9` 的 OID parser、`drizzle-orm@0.45.2` 的 `aggregate.js`/`numeric.js`；`db/index.ts`/`packages/database/src/client.ts` 建池参数；`admin-monitoring-routes`、`admin/relay-logs`、`admin-saas-quota`、`admin-shop-routes`、`api-key-group-service`、`commission-queries`、`redemption-code-service`、`agents-queries` 及对应前端页面。
 - E 路 relay 对拍：`relay-upstream-forwarder`、`relay-account-forwarder`、`relay-channel-router`、`relay-param-ops`、`relay-plugins-service`、`relay-billing-service`；消费端点 `v1-public.ts`（chat/completions 流式与非流式）、`v1-multimodal.ts`（images 同步/异步）、`workers/image-task-worker.ts`。
@@ -8460,7 +8460,7 @@
 ### 第十轮覆盖（五路并行）
 - A 路 services/智能体与自动化：`agent-automation-scheduler.ts`、`context-engine-service.ts`、`subagent-dispatch-service.ts`（二次深挖）、`relay-enterprise-service.ts`、`super-agent-pump-service.ts`、`run-idempotency.ts`、`utils/ai-service-fetch.ts`。
 - B 路 services/文档·教育·上传：`xlsx-parser.ts`、`diff-service.ts`、`heat-stats-service.ts`、`edu-attendance-rule.ts`、`search-es-service.ts`、`workbook-service.ts`、`upload-merge-redis-semaphore.ts`、`self-healing.ts`、`workspace-ai-service.ts`。
-- C 路 services/账号·认证·审计·风控：`refresh-replay-policy.ts`、`purge-user-pii.ts`、`coze-auth-utils.ts`、`oauth-providers.ts`、`geoip.ts`、`audit-log-service.ts`、`db/audit-queries.ts`、`routes/auth-extended.ts`（token 旋转/重放段）。
+- C 路 services/账号·认证·审计·风控：`refresh-replay-policy.ts`、`purge-user-pii.ts`、`agent-auth-utils.ts`、`oauth-providers.ts`、`geoip.ts`、`audit-log-service.ts`、`db/audit-queries.ts`、`routes/auth-extended.ts`（token 旋转/重放段）。
 - D 路 routes 剩余与上游代理：`v1-multimodal.ts`、`tencent-hunyuan-3d.ts`、`v1-midjourney.ts`、`v1-rerank-moderations.ts`、`workspace-ai.ts`、`v1-public.ts`（批量/异步段）、`workspace.ts`、`live.ts`、`oss.ts`、`files.ts`。
 - E 路 utils 剩余：`logger.ts`、`redact-credential-text.ts`、`index.ts`、`ws-dedup.ts`、`ws-rate-limit.ts`、`ws-replay-buffer.ts`、`sse-state-store.ts`、`sse-stream-registry.ts`、`code-echo-guard.ts`、`csv-utils.ts`、`public-edge-cache.ts`、`sse-replay-buffer.ts`。
 

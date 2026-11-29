@@ -153,13 +153,13 @@ export type Database = ReturnType<typeof createDb>
 | `model-leaderboard.ts` | `model_leaderboard`(大模型排行榜) |
 | `llm-call-logs.ts` | `llm_call_logs` |
 
-### 2.4 聊天与对话(chat / coze-chat-history / message / message-templates / notifications / email-logs)
+### 2.4 聊天与对话(chat / agent-chat-history / message / message-templates / notifications / email-logs)
 
 | 文件 | 代表表 |
 |------|--------|
 | `chat.ts` | `chat_conversations` / `chat_messages` / `chat_favorites` |
 | `chat-form-responses.ts` | `chat_form_responses`(D77 对话流业务表单的用户应答;`request_id` 主键即幂等锚点,**无 user_id 列** —— 归属判定住在 ai-service 结算闸门之前,不在表上二次推断身份;`reject` 行 `values` 恒为 NULL) |
-| `coze-chat-history.ts` | `coze_chat_history` |
+| `agent-chat-history.ts` | `coze_chat_history` |
 | `message.ts` | `messages`(站内信) |
 | `message-templates.ts` | `message_templates` |
 | `notifications.ts` | `notifications` |

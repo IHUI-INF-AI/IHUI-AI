@@ -2684,7 +2684,7 @@
       "apps/mobile-rn/src/components/PurchaseNoticePopUp.tsx": [
         "default"
       ],
-      "apps/mobile-rn/src/api/coze.ts": [
+      "apps/mobile-rn/src/api/agent-platform.ts": [
         "CozeApiError",
         "createCozeClient"
       ],
@@ -3581,7 +3581,7 @@
       "apps/api/src/db/chat-skills-queries.ts": [
         "countChatSkills"
       ],
-      "apps/api/src/services/coze-oauth-apps.ts": [
+      "apps/api/src/services/agent-oauth-apps.ts": [
         "DEFAULT_TTL"
       ],
       "apps/api/src/services/workflow-todo.ts": [
@@ -4674,7 +4674,7 @@
       "apps/mobile-rn/src/components/BottomActionBar.tsx": [
         "ToggleButtonItem"
       ],
-      "apps/mobile-rn/src/api/coze.ts": [
+      "apps/mobile-rn/src/api/agent-platform.ts": [
         "ChatCreated",
         "ChatMessage",
         "ChatMessageItem",

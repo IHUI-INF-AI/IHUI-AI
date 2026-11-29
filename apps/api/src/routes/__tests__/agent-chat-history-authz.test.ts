@@ -9,14 +9,14 @@ vi.hoisted(() => {
   process.env.JWT_SECRET ??= 'test-jwt-secret-for-vitest-at-least-32-chars'
 })
 
-// F-54 回归:coze_chat_history 无归属列 ⇒ 端点已下线(member-routes 硬编码 404)。
+// F-54 回归:agent_chat_history 无归属列 ⇒ 端点已下线(member-routes 硬编码 404)。
 vi.mock('../../db/my-member-queries.js', () => ({
   findMyMember: vi.fn(async () => null),
 }))
 
 import memberRoutes from '../user/member-routes.js'
 
-describe('F-54 Coze 聊天历史越权', () => {
+describe('F-54 智能体聊天历史越权', () => {
   let app: FastifyInstance
 
   beforeAll(async () => {
@@ -35,7 +35,7 @@ describe('F-54 Coze 聊天历史越权', () => {
   it('任意用户请求他人 conversationId 均返回 404', async () => {
     const res = await app.inject({
       method: 'GET',
-      url: '/api/coze/chat/history/bot-1/conversation-of-user-b',
+      url: '/api/agent-platform/chat/history/bot-1/conversation-of-user-b',
     })
     expect(res.statusCode).toBe(404)
     expect(res.json().code).toBe(404)
@@ -44,7 +44,7 @@ describe('F-54 Coze 聊天历史越权', () => {
   it('端点下线后不返回任何会话内容', async () => {
     const res = await app.inject({
       method: 'GET',
-      url: '/api/coze/chat/history/bot-1/conversation-mine',
+      url: '/api/agent-platform/chat/history/bot-1/conversation-mine',
     })
     expect(res.statusCode).toBe(404)
     expect(res.body).not.toContain('他人会话机密内容')
