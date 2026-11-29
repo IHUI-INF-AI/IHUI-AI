@@ -211,3 +211,11 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py -
 ```
 
 当前状态：首条只读任务真实通过（2 iterations / 16.35s）；`file_search` 与发布类工具在真实服务里存在 60 秒内部超时/上游 180 秒超时，12 条全量 suite 尚未拿到可引用的 pass rate。脚手架先入库，等工具超时与隔离 fixture 修好后再跑全量，不把这条半成品读写成能力结论。
+
+## 程序化多工具执行（2026-11-29）
+
+`run_tool_plan` 是受控的多工具执行器，不是让模型自由写脚本：1–8 步、可顺序/并行、支持 `fail_fast`、总预算 45s；每步执行前校验工具可见性、高危名单、admin-only 与 JSON Schema 参数契约；拒绝元工具和高危工具；逐步返回 `ok/error/duration_ms` 与成功/失败计数。
+
+真实 E2E：目标“一次完成列 `C:\IHUI-AI` 根目录 + 读 `README.md` 前 20 行”。模型前两次误写 `ls`/`bash`，被 `TOOL_NOT_VISIBLE` 拒绝；随后 `tool_search` 命中 `list_files`，第四次 `run_tool_plan` 以 `list_files` + `read_file` 执行 2/2 成功，最终 `completed`、5 iterations、28.22s。拒绝是安全边界生效，但模型工具名归一化仍待收口。
+
+回归：`test_tool_search.py` + `test_capability_matrix.py` 当前树 38 passed；合并远端 `ee3e505bd` 后 38 passed in 7.62s。
