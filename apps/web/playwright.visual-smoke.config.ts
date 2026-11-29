@@ -19,6 +19,7 @@ export default defineConfig({
     'login-tabs-groove.spec.ts',
     'sidebar-height-verify.spec.ts',
     'tooltip-arrow.spec.ts',
+    'public-pages.spec.ts',
   ],
   reporter: process.env.CI ? [['github'], ['line']] : 'line',
 })
