@@ -53,12 +53,20 @@ def _content_dict(content: Any) -> dict[str, Any] | None:
     return None
 
 
-def _effective_tool(step: dict[str, Any]) -> tuple[str, bool]:
+def _effective_tools(step: dict[str, Any]) -> list[tuple[str, bool]]:
     name = str(step.get("tool_name") or "")
     content = _content_dict(step.get("content"))
     if name == "invoke_tool" and content:
-        return str(content.get("tool") or "invoke_tool"), bool(content.get("ok"))
-    return name, bool(content and content.get("ok"))
+        return [(str(content.get("tool") or "invoke_tool"), bool(content.get("ok")))]
+    if name == "run_tool_plan" and content:
+        results = content.get("results")
+        if isinstance(results, list):
+            return [
+                (str(item.get("tool") or "run_tool_plan"), bool(item.get("ok")))
+                for item in results
+                if isinstance(item, dict)
+            ]
+    return [(name, bool(content and content.get("ok")))]
 
 
 def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
@@ -105,12 +113,23 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
         data = {}
     out["status"] = data.get("status")
     out["iterations"] = data.get("iterations")
-    steps = [step for step in (data.get("steps") or []) if step.get("type") == "tool"]
+    out["error"] = data.get("error") or out.get("error")
+    out["transport_error"] = bool(
+        out["error"]
+        and any(
+            marker in str(out["error"])
+            for marker in ("RateLimitError", "LLM_ERROR", "Timeout", "Connection error")
+        )
+    )
+    steps_all = list(data.get("steps") or [])
+    out["step_count"] = len(steps_all)
+    out["step_types"] = [str(step.get("type") or "") for step in steps_all]
+    steps = [step for step in steps_all if step.get("type") == "tool"]
     successful: list[str] = []
     failed: list[str] = []
     for step in steps:
-        tool, ok = _effective_tool(step)
-        (successful if ok else failed).append(tool)
+        for tool, ok in _effective_tools(step):
+            (successful if ok else failed).append(tool)
     expected_counts = Counter(expected)
     success_counts = Counter(successful)
     missing = [
@@ -173,27 +192,37 @@ def main() -> None:
             )
             time.sleep(2)
     total = len(results)
-    passed = sum(1 for result in results if result["task_pass"])
+    valid_results = [result for result in results if not result.get("transport_error")]
+    valid_total = len(valid_results)
+    passed = sum(1 for result in valid_results if result["task_pass"])
+    raw_passed = sum(1 for result in results if result["task_pass"])
+    denominator = valid_total or total
     summary = {
         "suite": "task-suite",
         "total": total,
+        "valid": valid_total,
         "passed": passed,
-        "pass_rate": round(passed / total, 4) if total else 0.0,
+        "pass_rate": round(passed / denominator, 4) if denominator else 0.0,
+        "infra_failures": total - valid_total,
+        "raw_passed": raw_passed,
+        "raw_pass_rate": round(raw_passed / total, 4) if total else 0.0,
         "avg_iterations": round(
-            sum(result.get("iterations") or 0 for result in results) / total, 2
+            sum(result.get("iterations") or 0 for result in valid_results) / denominator, 2
         )
-        if total
+        if denominator
         else 0.0,
         "avg_elapsed_s": round(
-            sum(result.get("elapsed_s") or 0 for result in results) / total, 2
+            sum(result.get("elapsed_s") or 0 for result in valid_results) / denominator, 2
         )
-        if total
+        if denominator
         else 0.0,
         "by_domain": {},
         "results": results,
     }
     domains: dict[str, dict[str, int]] = {}
     for result in results:
+        if result.get("transport_error"):
+            continue
         domain = str(result.get("domain") or "unknown")
         stat = domains.setdefault(domain, {"total": 0, "passed": 0})
         stat["total"] += 1
