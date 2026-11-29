@@ -257,12 +257,20 @@ async def test_run_tool_plan_normalizes_readonly_aliases(monkeypatch) -> None:
             "steps": [
                 {"tool": "ls", "arguments": {"path": "."}},
                 {"tool": "cat", "arguments": {"path": "README.md"}},
+                {
+                    "tool": "invoke_tool:tool_search:list_files",
+                    "arguments": {"path": "."},
+                },
             ]
         }
     )
     assert result["ok"] is True
-    assert [item["tool"] for item in result["results"]] == ["list_files", "read_file"]
-    assert [name for name, _ in calls] == ["list_files", "read_file"]
+    assert [item["tool"] for item in result["results"]] == [
+        "list_files",
+        "read_file",
+        "list_files",
+    ]
+    assert [name for name, _ in calls] == ["list_files", "read_file", "list_files"]
 
 
 @pytest.mark.asyncio
