@@ -755,6 +755,81 @@ async def _build_tool_search_tools(
     return tools
 
 
+def _is_valid_tool_parameters(schema: Any) -> bool:
+    """保守校验工具 parameters 是否是可被 OpenAI function schema 接受的 JSON Schema。
+
+    2026-11-29 真实无工具限定 E2E 暴露：超级工具池里有一枚外部工具的
+    `body.properties.refreshToken` 被序列化成了字符串，而不是 schema 对象；
+    模型侧直接 400 "invalid 'parameters' schema"，整轮请求在工具执行前就失败。
+    这里只做结构校验，不擅自修复外部 schema；不合格的工具在装配出口丢弃，
+    与 admin-only 过滤同一层，保证任何来源的工具都不会污染整包请求。
+    """
+    if not isinstance(schema, dict):
+        return False
+
+    for key in ("properties", "patternProperties", "$defs", "definitions"):
+        container = schema.get(key)
+        if container is None:
+            continue
+        if not isinstance(container, dict):
+            return False
+        for sub in container.values():
+            if not isinstance(sub, (dict, bool)):
+                return False
+            if isinstance(sub, dict) and not _is_valid_tool_parameters(sub):
+                return False
+
+    for key in ("items", "additionalProperties", "contains", "propertyNames", "not"):
+        sub = schema.get(key)
+        if sub is None or isinstance(sub, bool):
+            continue
+        if not isinstance(sub, dict) or not _is_valid_tool_parameters(sub):
+            return False
+
+    for key in ("allOf", "anyOf", "oneOf", "prefixItems"):
+        arr = schema.get(key)
+        if arr is None:
+            continue
+        if not isinstance(arr, list):
+            return False
+        for sub in arr:
+            if not isinstance(sub, (dict, bool)):
+                return False
+            if isinstance(sub, dict) and not _is_valid_tool_parameters(sub):
+                return False
+
+    return True
+
+
+def _filter_admin_only_tool_defs(tools: list[Any], user_role: int) -> list[Any]:
+    """role=0 不暴露 admin-only 工具面，并丢弃结构非法的工具 schema。
+
+    这是 2026-11-29 真实 E2E 暴露的模型路由问题：未限定工具面时，普通用户请求
+    “列出当前目录文件”会被常驻 `run_command` 吸引；`call_tool` 虽然会 fail-closed
+    拒绝，但模型已经浪费一轮并让用户看到权限错误。角色 >=1 的工具面保持原样，
+    管理员能力不受影响。过滤器放在装配出口，`tool_search` 的索引同样从过滤后的
+    清单构建，避免检索层再把 admin 工具召回给 role=0。
+
+    结构非法的 schema 不再进入模型请求：这类坏 schema 会让 provider 直接 400，
+    连正常工具都无法被调用，属于整包污染，必须在装配层 fail-closed。
+    """
+    from ..services.mcp_server import _ADMIN_ONLY_TOOLS
+
+    filtered: list[Any] = []
+    for tool in tools:
+        name = getattr(tool, "name", None)
+        if user_role < 1 and name in _ADMIN_ONLY_TOOLS:
+            continue
+        parameters = getattr(tool, "parameters", None)
+        if parameters is None:
+            parameters = getattr(tool, "input_schema", None)
+        if not _is_valid_tool_parameters(parameters):
+            logger.warning("drop tool with invalid parameters schema: %s", name)
+            continue
+        filtered.append(tool)
+    return filtered
+
+
 async def _build_loop_v2_tools(
     tool_names: list[str] | None,
     user_role: int = 0,
@@ -788,18 +863,21 @@ async def _build_loop_v2_tools(
     """
     pool = await _build_supertool_pool(tool_names, user_id)
     if pool is not None:
-        return _with_spill_reader(
-            _supertool_tools_from_pool(pool, tool_names, user_role, user_id),
-            user_role=user_role,
-            session_key=session_key,
-            user_id=user_id,
+        return _filter_admin_only_tool_defs(
+            _with_spill_reader(
+                _supertool_tools_from_pool(pool, tool_names, user_role, user_id),
+                user_role=user_role,
+                session_key=session_key,
+                user_id=user_id,
+            ),
+            user_role,
         )
 
     # —— 现有路径(无外部 server / 开关关闭 / 聚合异常时逐字节等价) ——
     from ..services.agent_loop_v2 import ToolDefinition
     from ..services.mcp_server import mcp_server
 
-    all_tools = list(mcp_server.list_tools())
+    all_tools = _filter_admin_only_tool_defs(list(mcp_server.list_tools()), user_role)
     if _is_tool_search_enabled():
         return _with_spill_reader(
             await _build_tool_search_tools(
@@ -856,7 +934,10 @@ async def _build_loop_v2_tools(
                     executor=_exec,
                 )
             )
-    return _with_spill_reader(tools, user_role=user_role, session_key=session_key)
+    return _filter_admin_only_tool_defs(
+        _with_spill_reader(tools, user_role=user_role, session_key=session_key),
+        user_role,
+    )
 
 
 def _with_spill_reader(

@@ -363,7 +363,58 @@ async def test_feature_flag_shrinks_tool_face(monkeypatch) -> None:
     assert "tool_search" in names
     assert "plan_tools" in names
     assert "invoke_tool" in names
-    assert "write_file" in names  # 高危工具必须常驻
+    assert "write_file" not in names  # role=0 不暴露 admin-only
+    assert "read_file" in names
     assert "edu_list_arrears" not in names  # 长尾走检索
     assert len(tools) < 40
+
+
+@pytest.mark.asyncio
+async def test_role0_hides_admin_only_tools_admin_keeps_them(monkeypatch) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+
+    monkeypatch.setattr(agents, "_build_supertool_pool", AsyncMock(return_value=None))
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "on")
+
+    role0 = {tool.name for tool in await agents._build_loop_v2_tools(None, 0, "", "")}
+    role1 = {tool.name for tool in await agents._build_loop_v2_tools(None, 1, "", "")}
+
+    assert "run_command" not in role0
+    assert "write_file" not in role0
+    assert "run_command" in role1
+    assert "write_file" in role1
+    assert "read_file" in role0
+
+
+def test_filter_drops_invalid_parameters_schema() -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+    from app.services.agent_loop_v2 import ToolDefinition
+
+    good = ToolDefinition(
+        name="read_file",
+        description="读取文件",
+        parameters={"type": "object", "properties": {"path": {"type": "string"}}},
+        executor=AsyncMock(),
+    )
+    bad = ToolDefinition(
+        name="bad_api_tool",
+        description="坏 schema",
+        parameters={
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "object",
+                    "properties": {"refreshToken": "string"},
+                }
+            },
+        },
+        executor=AsyncMock(),
+    )
+
+    filtered = agents._filter_admin_only_tool_defs([good, bad], 0)
+    assert [tool.name for tool in filtered] == ["read_file"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
