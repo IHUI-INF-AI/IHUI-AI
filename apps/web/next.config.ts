@@ -419,6 +419,13 @@ const nextConfig: NextConfig = {
           source: '/remote-images/:path*',
           destination: 'http://127.0.0.1:80/remote-images/:path*',
         },
+        // 2026-11-29:非中文语言包与 remote-images 同一部署通道(cdn-server server-root),
+        // 但此前只代理了图片前缀,公网 /remote-locales/* 落到 Next 404,小程序按需语言包
+        // 永远拉不到。这里补同前缀转发,保证 CDN 载荷可达且换包免重启。
+        {
+          source: '/remote-locales/:path*',
+          destination: 'http://127.0.0.1:80/remote-locales/:path*',
+        },
         // 2026-10-21 补回 /uploads 代理(实测立项,不是推测):
         // @fastify/static 把 uploads/public 白名单挂在 api 进程 cwd 下(server.ts 的
         // fastifyStatic 注册段),同一枚探针文件在 127.0.0.1:8802 与 api.aizhs.top 两臂都
