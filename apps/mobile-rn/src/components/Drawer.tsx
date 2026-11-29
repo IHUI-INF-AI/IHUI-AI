@@ -685,6 +685,7 @@ export function Drawer(props: DrawerProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [renameTarget, setRenameTarget] = useState<DrawerConversationItem | null>(null)
   const [renameText, setRenameText] = useState('')
+  const [renameFocused, setRenameFocused] = useState(false)
   // 文件夹归属读 shared 服务端分组表(单一真相源,不再用端内本地元数据)
   const orgFolders = useOrgServerStore((s) => s.folders)
   const membership = useOrgServerStore((s) => s.membership)
@@ -1364,7 +1365,9 @@ export function Drawer(props: DrawerProps) {
                 value={renameText}
                 onChangeText={setRenameText}
                 autoFocus
-                style={styles.renameInput}
+                onFocus={() => setRenameFocused(true)}
+                onBlur={() => setRenameFocused(false)}
+                style={[styles.renameInput, renameFocused && styles.renameInputFocused]}
                 placeholderTextColor={tokens.text.medium}
               />
               <View className="mt-3 flex-row justify-end gap-3">
@@ -1468,6 +1471,9 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.light,
     color: tokens.text.primary,
     fontSize: rnGeometry.textBody,
+  },
+  renameInputFocused: {
+    borderColor: tokens.text.secondary,
   },
   drawer: {
     position: 'absolute',
