@@ -7352,7 +7352,8 @@
     "avgScoreStat": "平均分 {score}",
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考試",
-    "subtitle": "學生 {studentId} 的成績趨勢與薄弱環節"
+    "subtitle": "學生 {studentId} 的成績趨勢與薄弱環節",
+    "subtitleAnon": "學生成績趨勢與薄弱環節"
   },
   "eduTeacherStudyPlan": {
     "title": "學習計劃",

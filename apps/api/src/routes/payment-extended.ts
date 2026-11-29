@@ -43,28 +43,14 @@ import {
 import { isAlipayConfigured, buildSignedUrl } from '../services/alipay.js'
 import { config } from '../config/index.js'
 import { recordWithdrawalPaymentConflict } from '../db/commission-queries.js'
+import { isUniqueViolationOn } from '../utils/db-errors.js'
 
 /**
- * drizzle 0.45 会把底层 PostgresError 包进 DrizzleQueryError.cause，
- * 这里沿 cause 链取 SQLSTATE；只认 payment_no 相关的 23505，
- * 其他唯一冲突仍走通用 500，避免把别的问题误报成回单号占用。
+ * 只认 payment_no 相关的 23505；其他唯一冲突仍走通用 500，
+ * 避免把别的问题误报成回单号占用。
  */
 function isPaymentNoConflict(error: unknown): boolean {
-  let current: unknown = error
-  for (let depth = 0; depth < 5 && current && typeof current === 'object'; depth += 1) {
-    const candidate = current as {
-      code?: unknown
-      constraint_name?: unknown
-      constraint?: unknown
-      cause?: unknown
-    }
-    if (candidate.code === '23505') {
-      const constraint = String(candidate.constraint_name ?? candidate.constraint ?? '')
-      return constraint === '' || constraint.includes('payment_no')
-    }
-    current = candidate.cause
-  }
-  return false
+  return isUniqueViolationOn(error, 'payment_no')
 }
 
 // =============================================================================
