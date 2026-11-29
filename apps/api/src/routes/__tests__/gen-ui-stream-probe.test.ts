@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 流式首帧探针测试（POC 第十轮）
  * 覆盖：首帧 error（含 data-only）、首帧正文、心跳/切帧、done、空流、超时放行。
@@ -31,8 +34,7 @@ async function collect(body: ReadableStream<Uint8Array> | undefined): Promise<st
 
 const errorFrame = (message: string) =>
   `event: error\ndata: ${JSON.stringify({ type: 'error', message })}\n\n`
-const chunkFrame = (content: string) =>
-  `event: chunk\ndata: ${JSON.stringify({ content })}\n\n`
+const chunkFrame = (content: string) => `event: chunk\ndata: ${JSON.stringify({ content })}\n\n`
 const doneFrame = 'event: done\ndata: {}\n\n'
 
 describe('probeGenUiStream', () => {
@@ -51,8 +53,7 @@ describe('probeGenUiStream', () => {
   })
 
   it('首帧正文 → 放行；回放流内容与原始字节一致（含后续 done）', async () => {
-    const source =
-      chunkFrame('{"version":') + chunkFrame('"1.0"}') + doneFrame
+    const source = chunkFrame('{"version":') + chunkFrame('"1.0"}') + doneFrame
     const result = await probeGenUiStream(streamOf([source]))
 
     expect(result.ok).toBe(true)
@@ -63,7 +64,9 @@ describe('probeGenUiStream', () => {
   it('心跳注释与跨块切帧不影响识别', async () => {
     const source = `: ping\n\n${chunkFrame('ok')}${doneFrame}`
     const cut = source.indexOf('data: {"content"')
-    const result = await probeGenUiStream(streamOf([source.slice(0, cut + 7), source.slice(cut + 7)]))
+    const result = await probeGenUiStream(
+      streamOf([source.slice(0, cut + 7), source.slice(cut + 7)]),
+    )
 
     expect(result.ok).toBe(true)
     expect(result.firstType).toBe('content')
@@ -98,3 +101,4 @@ describe('probeGenUiStream', () => {
     expect(result.error).toContain('尾帧错误')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
