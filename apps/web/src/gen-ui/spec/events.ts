@@ -122,3 +122,70 @@ export interface SpecEventsExport {
 export async function exportAllSpecEvents(): Promise<SpecEventsExport> {
   return apiOrThrow<SpecEventsExport>('/api/gen-ui/spec-events/export')
 }
+
+export interface SpecEventExportVerifyResult {
+  valid: boolean
+  reason?: string
+  computedHash?: string
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * 离线校验导出包的结构、总数与事件链。
+ * 签名需要服务端密钥，前端只确认相邻事件的 prevHash/eventHash 连续。
+ */
+export async function verifySpecEventExportPackage(
+  pkg: unknown,
+): Promise<SpecEventExportVerifyResult> {
+  if (!isRecord(pkg)) return { valid: false, reason: '导出包不是对象' }
+  if (typeof pkg.exportedAt !== 'string' || Number.isNaN(Date.parse(pkg.exportedAt))) {
+    return { valid: false, reason: 'exportedAt 不是合法时间' }
+  }
+  if (typeof pkg.totalEvents !== 'number' || !Array.isArray(pkg.pages)) {
+    return { valid: false, reason: '缺少 totalEvents 或 pages' }
+  }
+
+  let counted = 0
+  for (const page of pkg.pages) {
+    if (!isRecord(page) || typeof page.specId !== 'string' || !Array.isArray(page.events)) {
+      return { valid: false, reason: '页面结构不合法' }
+    }
+    if (typeof page.total !== 'number' || page.total !== page.events.length) {
+      return { valid: false, reason: `页面 ${page.specId} 的 total 与事件数不一致` }
+    }
+    counted += page.events.length
+
+    for (let i = 0; i < page.events.length; i += 1) {
+      const event = page.events[i]
+      if (
+        !isRecord(event) ||
+        typeof event.version !== 'number' ||
+        typeof event.eventHash !== 'string'
+      ) {
+        return { valid: false, reason: `页面 ${page.specId} 第 ${i + 1} 条事件缺少 version/eventHash` }
+      }
+      if (i > 0) {
+        const newer = page.events[i - 1]
+        if (!isRecord(newer) || newer.prevHash !== event.eventHash) {
+          return { valid: false, reason: `页面 ${page.specId} 事件链在版本 ${event.version} 断开` }
+        }
+      }
+    }
+  }
+
+  if (counted !== pkg.totalEvents) {
+    return { valid: false, reason: 'totalEvents 与各页面事件总数不一致' }
+  }
+
+  return { valid: true, computedHash: await sha256Hex(JSON.stringify(pkg)) }
+}

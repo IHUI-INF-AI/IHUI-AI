@@ -42,16 +42,22 @@ import type { ParserInput, ParserResult } from './types.js'
 
 const require = createRequire(import.meta.url)
 
+// @types/sql.js 只声明 EmscriptenModule，但运行时仍接受 sql.js 的旧扩展函数开关。
+type SqlJsInitConfig = Parameters<typeof initSqlJs>[0] & {
+  useOldExtensionFunctions?: boolean
+}
+
 let sqlPromise: Promise<SqlJsStatic> | null = null
 
 async function getSqlJs(): Promise<SqlJsStatic> {
   if (!sqlPromise) {
     // sql.js wasm 路径:从 node_modules 解析
     const wasmPath = require.resolve('sql.js/dist/sql-wasm.wasm')
-    sqlPromise = initSqlJs({
+    const initConfig: SqlJsInitConfig = {
       locateFile: (_url: string, _scriptDirectory: string) => wasmPath,
       useOldExtensionFunctions: true,
-    })
+    }
+    sqlPromise = initSqlJs(initConfig)
   }
   return sqlPromise
 }

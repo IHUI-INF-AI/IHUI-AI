@@ -55,7 +55,8 @@ function modelsUrl(row: Row): string {
 }
 
 function extractModels(json: ModelList): string[] {
-  const raw = json.data ?? json.models ?? json.result ?? []
+  const raw: Array<{ id?: string; name?: string }> =
+    json.data ?? json.models ?? json.result ?? []
   const ids = raw
     .map((m) => m.id ?? m.name ?? '')
     .map((s) => String(s).trim())

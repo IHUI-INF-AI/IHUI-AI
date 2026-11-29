@@ -25,11 +25,17 @@ import { parseBySource, isAllowedConfigUpload } from '../cli-import/index.js'
 const require = createRequire(import.meta.url)
 const wasmPath = require.resolve('sql.js/dist/sql-wasm.wasm')
 
+// @types/sql.js 未声明 sql.js 运行时仍接受的旧扩展函数开关。
+type SqlJsInitConfig = Parameters<typeof initSqlJs>[0] & {
+  useOldExtensionFunctions?: boolean
+}
+
 async function makeCcSwitchDb(): Promise<Buffer> {
-  const SQL = await initSqlJs({
+  const initConfig: SqlJsInitConfig = {
     locateFile: (_url: string, _scriptDirectory: string) => wasmPath,
     useOldExtensionFunctions: true,
-  })
+  }
+  const SQL = await initSqlJs(initConfig)
   const db = new SQL.Database()
   try {
     db.run('PRAGMA user_version = 16')
