@@ -7626,7 +7626,7 @@
     "currentBundle": "Currently running: {{bundle}}",
     "bundleEmbedded": "Built-in bundle",
     "bundleOta": "Hot update",
-    "readyBody": "Update downloaded. Tap Update to apply it now.",
+    "readyBody": "Update downloaded. Restart the app to apply it.",
     "installingHint": "The app restarts automatically — usually within seconds.",
     "restartNow": "Restart now",
     "apkTitle": "New version {{version}} available",

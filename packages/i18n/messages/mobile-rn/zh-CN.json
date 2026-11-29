@@ -7635,7 +7635,7 @@
     "currentBundle": "当前运行:{{bundle}}",
     "bundleEmbedded": "内置包",
     "bundleOta": "热更",
-    "readyBody": "更新已下载完成，点「更新」立即生效",
+    "readyBody": "更新已下载完成，重启应用后生效",
     "installingHint": "应用会自动重启，通常只需几秒",
     "restartNow": "立即重启",
     "apkTitle": "发现新版本 {{version}}",

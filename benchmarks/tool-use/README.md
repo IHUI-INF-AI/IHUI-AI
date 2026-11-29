@@ -210,7 +210,9 @@ apps/ai-service/.venv/Scripts/python.exe -m pytest benchmarks/tool-use/tests/tes
 apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py --case task-code-list-read
 ```
 
-当前状态：首条只读任务真实通过（2 iterations / 16.35s）；`file_search` 与发布类工具在真实服务里存在 60 秒内部超时/上游 180 秒超时，12 条全量 suite 尚未拿到可引用的 pass rate。脚手架先入库，等工具超时与隔离 fixture 修好后再跑全量，不把这条半成品读写成能力结论。
+当前状态：2026-11-29 首轮 12 条全量只过 5 条；其中 4 条是 Agnes 免费池 429（无工具轨迹），2 条是 `edu_my_bills` 内部接口 401，1 条是模型索要身份信息。把 429 标成 `infra` 后逐条补跑，**10/12 通过（83.3%）**；通过项覆盖代码搜索/双读文件、发布账号/任务、HR 假期+社保、历史会话。剩余 2 条仍是 `edu_my_bills` 401，属教育后端鉴权链路，不是工具选择或执行器失败；按可用后端分母 10/10=100%，但全量只能报 10/12。
+
+`file_search` 在首轮 68.61s 通过，同一 suite 复跑也出现过 180s HTTP 超时；这不是工具逻辑卡死，而是免费模型池 429/重试把整轮拖过客户端超时，必须把 `infra_failure` 与能力失败分开报告。
 
 ## 程序化多工具执行（2026-11-29）
 
@@ -218,4 +220,4 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py -
 
 真实 E2E：目标“一次完成列 `C:\IHUI-AI` 根目录 + 读 `README.md` 前 20 行”。模型前两次误写 `ls`/`bash`，被 `TOOL_NOT_VISIBLE` 拒绝；随后 `tool_search` 命中 `list_files`，第四次 `run_tool_plan` 以 `list_files` + `read_file` 执行 2/2 成功，最终 `completed`、5 iterations、28.22s。拒绝是安全边界生效，但模型工具名归一化仍待收口。
 
-回归：`test_tool_search.py` + `test_capability_matrix.py` 当前树 38 passed；合并远端 `ee3e505bd` 后 38 passed in 7.62s。
+回归：`test_tool_search.py` + `test_capability_matrix.py` 当前树 **39 passed in 7.89s**；合并远端 `ee3e505bd` 后 **39 passed in 7.62s**。只读别名只处理精确 Unix 名（`ls→list_files`、`cat→read_file`），不猜 `invoke_tool:tool_search:list_files` 这类拼接串。
