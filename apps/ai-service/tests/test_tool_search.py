@@ -169,7 +169,13 @@ async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> 
     monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
     tools = await agents._build_tool_search_tools(_tools(), None, 0, "")
     names = {tool.name for tool in tools}
-    assert {"tool_search", "invoke_tool", "read_file", "run_command"}.issubset(names)
+    assert {
+        "tool_search",
+        "invoke_tool",
+        "run_tool_plan",
+        "read_file",
+        "run_command",
+    }.issubset(names)
 
     invoke = next(tool for tool in tools if tool.name == "invoke_tool")
     rejected = await invoke.executor({"tool_name": "run_command", "arguments": {"command": "echo x"}})
@@ -179,6 +185,100 @@ async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> 
     accepted = await invoke.executor({"tool_name": "read_file", "arguments": {"path": "a.txt"}})
     assert accepted["ok"] is True
     assert accepted["name"] == "read_file"
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_executes_sequential_and_rejects_high_risk(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append((name, args))
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-plan")
+    plan = next(tool for tool in tools if tool.name == "run_tool_plan")
+
+    blocked = await plan.executor(
+        {"steps": [{"tool": "run_command", "arguments": {"command": "echo x"}}]}
+    )
+    assert blocked["ok"] is False
+    assert blocked["errorCode"] == "TOOL_NOT_PLANNABLE"
+
+    unknown = await plan.executor(
+        {"steps": [{"tool": "not_in_scope", "arguments": {}}]}
+    )
+    assert unknown["errorCode"] == "TOOL_NOT_VISIBLE"
+    assert calls == []
+
+    result = await plan.executor(
+        {
+            "steps": [
+                {"id": "read-1", "tool": "read_file", "arguments": {"path": "a.txt"}},
+                {"id": "read-2", "tool": "read_file", "arguments": {"path": "b.txt"}},
+            ],
+            "parallel": False,
+        }
+    )
+    assert result["ok"] is True
+    assert result["count"] == 2
+    assert [item["id"] for item in result["results"]] == ["read-1", "read-2"]
+    assert [name for name, _ in calls] == ["read_file", "read_file"]
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_fail_fast_marks_remaining_skipped(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    async def fake_call_tool(name, args, **kwargs):
+        if args.get("path") == "bad.txt":
+            return {"ok": False, "error": "boom"}
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-plan")
+    plan = next(tool for tool in tools if tool.name == "run_tool_plan")
+
+    result = await plan.executor(
+        {
+            "steps": [
+                {"tool": "read_file", "arguments": {"path": "bad.txt"}},
+                {"tool": "read_file", "arguments": {"path": "good.txt"}},
+            ],
+            "fail_fast": True,
+        }
+    )
+    assert result["ok"] is False
+    assert result["success_count"] == 0
+    assert result["results"][1]["errorCode"] == "SKIPPED_AFTER_FAILURE"
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_parallel_runs_all_steps(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    async def fake_call_tool(name, args, **kwargs):
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-plan")
+    plan = next(tool for tool in tools if tool.name == "run_tool_plan")
+    result = await plan.executor(
+        {
+            "steps": [
+                {"tool": "read_file", "arguments": {"path": "a.txt"}},
+                {"tool": "read_file", "arguments": {"path": "b.txt"}},
+            ],
+            "parallel": True,
+        }
+    )
+    assert result["ok"] is True
+    assert result["success_count"] == 2
 
 
 @pytest.mark.asyncio
@@ -383,6 +483,7 @@ async def test_feature_flag_off_keeps_full_tool_face(monkeypatch) -> None:
     tools = await agents._build_loop_v2_tools(None, 0, "", "")
     names = {tool.name for tool in tools}
     assert "edu_list_arrears" in names
+    assert "run_tool_plan" in names
     assert len(tools) > 100
 
 
