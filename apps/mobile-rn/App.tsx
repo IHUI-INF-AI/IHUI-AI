@@ -3,12 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import './global.css'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   AppRegistry,
   ActivityIndicator,
   AppState,
-  Linking,
   LogBox,
   Platform,
   Text,
@@ -20,13 +19,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { setClientPlatform } from '@ihui/api-client'
 import { StatusBar, useFonts } from '@/platform/ui'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import {
-  NavigationContainer,
-  DarkTheme,
-  DefaultTheme,
-  getStateFromPath,
-  type NavigationState,
-} from '@react-navigation/native'
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native'
 import { AuthProvider, useAuth } from './src/context/AuthContext'
 import { ThemeProvider, useTheme } from './src/context/ThemeContext'
 import { I18nProvider } from './src/i18n'
@@ -226,50 +219,9 @@ if (__DEV__) {
   LogBox.ignoreAllLogs()
 }
 
-/**
- * 冷启动深链兜底：认证就绪后再读 initial URL。
- * NavigationContainer 的 linking 初始化早于 RootNavigator 认证门，未登录树里没有
- * Wallet/Edu 等目标屏时会把 URL 解析丢成首页；这里在容器 ready 后按同一份 linking 配置
- * 再解析一次，并用 reset 落到目标路由。
- */
-let pendingInitialDeepLinkState: NavigationState | null = null
-
-function initialDeepLinkPath(url: string): string | null {
-  for (const prefix of linking.prefixes ?? []) {
-    if (!url.startsWith(prefix)) continue
-    const path = url.slice(prefix.length)
-    if (!path || path === '/') return null
-    return path.startsWith('/') ? path : `/${path}`
-  }
-  return null
-}
-
 function ThemedNavigation() {
   const { resolvedTheme } = useTheme()
   const { ready } = useAuth()
-  const initialDeepLinkHandled = useRef(false)
-  useEffect(() => {
-    if (!ready || initialDeepLinkHandled.current) return
-    initialDeepLinkHandled.current = true
-    void Linking.getInitialURL()
-      .then((url) => {
-        if (!url) return
-        const path = initialDeepLinkPath(url)
-        if (!path) return
-        const state = getStateFromPath(path, linking.config)
-        if (!state) return
-        const targetState = {
-          ...state,
-          key: state.key ?? 'initial-deep-link',
-          stale: false,
-        } as unknown as NavigationState
-        if (navigationRef.isReady()) navigationRef.reset(targetState)
-        else pendingInitialDeepLinkState = targetState
-      })
-      .catch(() => {
-        /* 读不到 initial URL 不影响普通启动 */
-      })
-  }, [ready])
   // 退后台即结算当前屏停留:visit-tracker 的 page_time 原本只在换屏时结算,
   // 用户直接退后台/杀 app 时最后一屏的停留永远丢(2026-10-27 收口)。
   useEffect(() => {
@@ -287,10 +239,6 @@ function ThemedNavigation() {
         onReady={() => {
           reportScreenView(navigationRef.getCurrentRoute()?.name)
           flushPendingPushNavigation()
-          if (pendingInitialDeepLinkState) {
-            navigationRef.reset(pendingInitialDeepLinkState)
-            pendingInitialDeepLinkState = null
-          }
         }}
         onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
       >
