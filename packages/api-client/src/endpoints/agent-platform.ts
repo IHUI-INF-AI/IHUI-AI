@@ -111,9 +111,12 @@ function buildUrl(
   return s ? `${url}?${s}` : url
 }
 
+/** 旧命名兼容：Coze 页面与测试仍按 createCozeClient 调用，实际走 Agent 官方 API。 */
+export const createCozeClient = (config: AgentConfig): AgentClient => createAgentClient(config)
+export type CozeClient = AgentClient
+
 /** 创建 Agent 客户端(config.token 必填,其余字段缺省时使用默认值) */
-export function createAgentClient(config: AgentConfig): AgentClient {
-  const baseUrl = config.baseUrl || AGENT_DEFAULT_BASE_URL
+export function createAgentClient(config: AgentConfig): AgentClient {  const baseUrl = config.baseUrl || AGENT_DEFAULT_BASE_URL
   const timeout = config.timeout || AGENT_DEFAULT_TIMEOUT
 
   async function agentRequest<T>(

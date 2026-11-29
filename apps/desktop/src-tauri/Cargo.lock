@@ -2318,6 +2318,7 @@ dependencies = [
  "base64 0.23.0",
  "encoding_rs",
  "enigo",
+ "erased-serde",
  "fs2",
  "ihui-launcher",
  "image 0.24.9",
@@ -2362,7 +2363,6 @@ dependencies = [
  "fs2",
  "serde",
  "serde_json",
- "sha2",
  "windows-sys 0.52.0",
  "winres",
 ]

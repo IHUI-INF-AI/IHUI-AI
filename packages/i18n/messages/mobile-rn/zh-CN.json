@@ -1903,6 +1903,8 @@
     "loadFailed": "加载评论失败"
   },
   "courseDetail": {
+    "learning": "学习中",
+    "locked": "未解锁",
     "loadFailed": "加载课程详情失败",
     "studentCount": "{count} 人学过",
     "instructor": "讲师",
@@ -2566,6 +2568,7 @@
     }
   },
   "apiKeys": {
+    "copied": "已复制",
     "title": "API 密钥",
     "createTitle": "创建密钥",
     "nameLabel": "名称",
@@ -3856,6 +3859,13 @@
     "title": "活动"
   },
   "agentDetail": {
+    "capabilitiesTitle": "上游能力",
+    "capabilitiesPrologue": "开场白",
+    "capabilitiesSuggested": "建议问题",
+    "capabilitiesPlugins": "插件",
+    "capabilitiesWorkflows": "工作流",
+    "capabilitiesKnowledge": "知识库",
+    "capabilitiesShortcuts": "快捷指令",
     "creator": "创建者",
     "description": "简介",
     "free": "免费",

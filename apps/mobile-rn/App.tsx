@@ -3,12 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import './global.css'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AppRegistry,
   ActivityIndicator,
   AppState,
+  Linking,
   LogBox,
+  NativeModules,
   Platform,
   Text,
   TextInput,
@@ -19,7 +21,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { setClientPlatform } from '@ihui/api-client'
 import { StatusBar, useFonts } from '@/platform/ui'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native'
+import {
+  NavigationContainer,
+  DarkTheme,
+  DefaultTheme,
+  getStateFromPath,
+} from '@react-navigation/native'
 import { AuthProvider, useAuth } from './src/context/AuthContext'
 import { ThemeProvider, useTheme } from './src/context/ThemeContext'
 import { I18nProvider } from './src/i18n'
@@ -36,6 +43,7 @@ import { usePush } from './src/hooks/use-push'
 import { Notifications } from './src/platform/push'
 import {
   flushPendingPushNavigation,
+  handlePushData,
   handlePushNotificationResponse,
 } from './src/lib/push-navigation'
 import {
@@ -74,6 +82,8 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   // ChatTools)的顶色是各自定稿,翻默认会把它们推给白档。
   Home: (t) => t.surface.bg,
   HomeMain: (t) => t.surface.bg,
+  // OnDeviceModel 在屏内渲染 NavBar;注册名此前漏登记本表,状态栏 inset 带会与页面分档。
+  OnDeviceModel: (t) => t.surface.bg,
   // 2026-11-27 主 Tab 底栏改组后,PlazaMain / NewsMain 从 RootStack 下移为 MainTabs 屏;
   // 两屏仍渲染 NavBar,根部取 surface.bg,状态栏 inset 带必须同档(nav-chrome-route-parity 现读锁住)。
   PlazaMain: (t) => t.surface.bg,
@@ -219,8 +229,53 @@ if (__DEV__) {
   LogBox.ignoreAllLogs()
 }
 
+/**
+ * 冷启动深链兜底：认证就绪后再读 initial URL。
+ * NavigationContainer 的 linking 初始化早于 RootNavigator 认证门，未登录树里没有
+ * Wallet/Edu 等目标屏时会把 URL 解析丢成首页；这里在容器 ready 后按同一份 linking 配置
+ * 再解析一次，并用 reset 落到目标路由。
+ */
+let pendingInitialDeepLinkState: Parameters<typeof navigationRef.reset>[0] | null = null
+
+function initialDeepLinkPath(url: string): string | null {
+  for (const prefix of linking.prefixes ?? []) {
+    if (!url.startsWith(prefix)) continue
+    const path = url.slice(prefix.length)
+    if (!path || path === '/') return null
+    return path.startsWith('/') ? path : `/${path}`
+  }
+  return null
+}
+
 function ThemedNavigation() {
   const { resolvedTheme } = useTheme()
+  const { ready } = useAuth()
+  const initialDeepLinkHandled = useRef(false)
+  useEffect(() => {
+    if (!ready || initialDeepLinkHandled.current) return
+    initialDeepLinkHandled.current = true
+    void Linking.getInitialURL()
+      .then((url) => {
+        if (!url) return
+        const path = initialDeepLinkPath(url)
+        if (!path) return
+        const state = getStateFromPath(path, linking.config)
+        if (!state) return
+        const targetState = {
+          index: state.index ?? 0,
+          routes: state.routes.map((route) => ({
+            name: route.name,
+            params: route.params,
+            state: route.state,
+          })),
+        } as Parameters<typeof navigationRef.reset>[0]
+        if (navigationRef.isReady()) navigationRef.reset(targetState)
+        else pendingInitialDeepLinkState = targetState
+      })
+      .catch(() => {
+        /* 读不到 initial URL 不影响普通启动 */
+      })
+  }, [ready])
   // 退后台即结算当前屏停留:visit-tracker 的 page_time 原本只在换屏时结算,
   // 用户直接退后台/杀 app 时最后一屏的停留永远丢(2026-10-27 收口)。
   useEffect(() => {
@@ -229,7 +284,7 @@ function ThemedNavigation() {
     })
     return () => sub.remove()
   }, [])
-  return (
+  return ready ? (
     <NavigationContainer
       ref={navigationRef}
       linking={linking}
@@ -237,11 +292,22 @@ function ThemedNavigation() {
       onReady={() => {
         reportScreenView(navigationRef.getCurrentRoute()?.name)
         flushPendingPushNavigation()
+        if (pendingInitialDeepLinkState) {
+          navigationRef.reset(pendingInitialDeepLinkState)
+          pendingInitialDeepLinkState = null
+        }
       }}
       onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
     >
       <RootNavigator />
     </NavigationContainer>
+  ) : (
+    <View
+      className="flex-1 items-center justify-center"
+      style={{ backgroundColor: tokens.surface.bg }}
+    >
+      <ActivityIndicator color={tokens.brandAccent.deep} />
+    </View>
   )
 }
 
@@ -280,6 +346,39 @@ function PushClickBridge(): null {
         /* 旧原生模块/无通知权限时静默：不影响 App 启动 */
       })
     return () => sub.remove()
+  }, [])
+  // FCM notification 载荷在后台由系统直接落窗，点击 Intent 带业务 extras，但 Expo 的
+  // response 链路不解析；原生 PushClickModule 在 MainActivity onCreate/onNewIntent 暂存，
+  // 这里在冷启动/回前台时取走并走同一套落点。
+  useEffect(() => {
+    let mounted = true
+    const readNative = () => {
+      const mod = (NativeModules as Record<string, any>).PushClickModule
+      if (!mod?.getLastPushData) return
+      void mod
+        .getLastPushData()
+        .then((raw: string | null) => {
+          if (!mounted || !raw) return
+          mod.clear?.()
+          try {
+            const data = JSON.parse(raw) as Record<string, unknown>
+            handlePushData(data)
+          } catch {
+            /* 非 JSON：忽略，不影响 App */
+          }
+        })
+        .catch(() => {
+          /* 原生模块尚未注册：忽略 */
+        })
+    }
+    readNative()
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') readNative()
+    })
+    return () => {
+      mounted = false
+      sub.remove()
+    }
   }, [])
   return null
 }

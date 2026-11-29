@@ -1913,6 +1913,8 @@
     "loadFailed": "Failed to load comments"
   },
   "courseDetail": {
+    "learning": "In progress",
+    "locked": "Locked",
     "loadFailed": "Failed to load course details",
     "studentCount": "{count} learners",
     "instructor": "Instructor",
@@ -2576,6 +2578,7 @@
     }
   },
   "apiKeys": {
+    "copied": "Copied",
     "title": "API Keys",
     "createTitle": "Create key",
     "nameLabel": "Name",
@@ -3866,6 +3869,13 @@
     "title": "Activities"
   },
   "agentDetail": {
+    "capabilitiesTitle": "Upstream capabilities",
+    "capabilitiesPrologue": "Prologue",
+    "capabilitiesSuggested": "Suggested questions",
+    "capabilitiesPlugins": "Plugins",
+    "capabilitiesWorkflows": "Workflows",
+    "capabilitiesKnowledge": "Knowledge",
+    "capabilitiesShortcuts": "Shortcut commands",
     "creator": "Creator",
     "description": "Description",
     "free": "Free",

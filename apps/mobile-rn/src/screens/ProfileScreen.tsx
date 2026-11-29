@@ -421,7 +421,15 @@ export function ProfileScreen() {
   // ── Drawer 回调(对齐 Uniapp user/index.vue DrawerComponentall) ──
   const handleDrawerNavigate = (tab: DrawerTab) => {
     setDrawerVisible(false)
-    // square/share 实际是 MainTabs 的 PlazaMain/NewsMain；RootStack 无 Plaza/News。
+    // square/share 无对应 RN Tab,跳转独立 RootStack 页(对齐 Uniapp 广场页/资讯页)
+    if (tab === 'square') {
+      rootNav?.navigate('Main', { screen: 'PlazaMain' })
+      return
+    }
+    if (tab === 'share') {
+      rootNav?.navigate('Main', { screen: 'NewsMain' })
+      return
+    }
     navigateDrawerTab(rootNav, tab)
   }
   const handleDrawerNavigateCompany = () => {

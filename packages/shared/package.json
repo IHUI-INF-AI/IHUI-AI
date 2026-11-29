@@ -18,6 +18,11 @@
       "import": "./src/ui/index.ts",
       "default": "./src/ui/index.ts"
     },
+    "./gen-app": {
+      "types": "./src/gen-app/index.ts",
+      "import": "./src/gen-app/index.ts",
+      "default": "./src/gen-app/index.ts"
+    },
     "./ui/*": {
       "types": "./src/ui/*.ts",
       "import": "./src/ui/*.ts",

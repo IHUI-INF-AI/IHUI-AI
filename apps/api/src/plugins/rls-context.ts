@@ -81,9 +81,28 @@ const SCOPED_URL_PREFIXES = ['/api/', '/v1/'] as const
  */
 const HEALTH_PROBE_PATHS = ['/api/health'] as const
 
+/**
+ * 匿名/公开只读面豁免(2026-11-29 压测修复)。
+ *
+ * 公开分享页与应用资产下载只做「短码/签名 → 已发布快照」读取,不经过任何
+ * scoped 能力,也不读受数据闸保护的表;但它们命中 `/api/` 前缀,旧逻辑会为
+ * 每个请求 `reserve()` 一条独占连接并持有到响应结束。200 并发时 40 条池被租约
+ * 占满,handler 再要连接只能排队,实测 p50 14s、356 个请求超时。
+ *
+ * 这里按精确前缀豁免:仍然保留鉴权与租户校验(路由自身 preHandler),只是不再
+ * 占用上下文租约。新增公开读写端点时不要往这里加,写请求仍需完整上下文。
+ */
+const PUBLIC_READ_BYPASS_PREFIXES = [
+  '/api/public/gen-apps/',
+  '/api/public/gen-app-assets/',
+] as const
+
 export function isScopedContextUrl(url: string | undefined): boolean {
   const path = (url ?? '').split('?')[0] ?? ''
   if (HEALTH_PROBE_PATHS.some((probe) => path === probe || path.startsWith(`${probe}/`))) {
+    return false
+  }
+  if (PUBLIC_READ_BYPASS_PREFIXES.some((prefix) => path.startsWith(prefix))) {
     return false
   }
   return SCOPED_URL_PREFIXES.some((prefix) => path.startsWith(prefix))

@@ -1913,6 +1913,8 @@
     "loadFailed": "載入評論失敗"
   },
   "courseDetail": {
+    "learning": "學習中",
+    "locked": "未解鎖",
     "loadFailed": "載入課程詳情失敗",
     "studentCount": "{count} 人學過",
     "instructor": "講師",
@@ -2576,6 +2578,7 @@
     }
   },
   "apiKeys": {
+    "copied": "已複製",
     "title": "API 金鑰",
     "createTitle": "建立金鑰",
     "nameLabel": "名稱",
@@ -3866,6 +3869,13 @@
     "title": "活動"
   },
   "agentDetail": {
+    "capabilitiesTitle": "上游能力",
+    "capabilitiesPrologue": "開場白",
+    "capabilitiesSuggested": "建議問題",
+    "capabilitiesPlugins": "外掛",
+    "capabilitiesWorkflows": "工作流",
+    "capabilitiesKnowledge": "知識庫",
+    "capabilitiesShortcuts": "快捷指令",
     "creator": "建立者",
     "description": "簡介",
     "free": "免費",

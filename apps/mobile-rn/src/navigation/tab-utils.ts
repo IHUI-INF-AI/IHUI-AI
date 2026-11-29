@@ -21,6 +21,10 @@ export type MainStackParamList = {
   NewsMain: undefined
   /** 我的 —— 第五 tab（TabBar `mine`） */
   ProfileMain: undefined
+  // 2026-11-29:MainTabs 实际已注册 PlazaMain(PlazaScreen)/NewsMain(NewsScreen),
+  // 但类型表漏登记 → navigate('Main',{screen:'PlazaMain'}) TS2322、广场/动态 Tab 无法跳转。
+  PlazaMain: undefined
+  NewsMain: undefined
 }
 
 export type MainTabKey = keyof MainStackParamList

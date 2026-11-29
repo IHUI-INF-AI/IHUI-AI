@@ -89,9 +89,13 @@ export function usePush() {
           }
         }
       }
-      const t = await Notifications.getExpoPushTokenAsync()
-      const deviceToken = t.data
-      // 注册到后端,否则后端 edu_notification_device 表无此设备记录,推送链路断裂
+      // Android 直接拿 FCM 原生 token:服务端用 Firebase Admin 直发,
+      // 不依赖 Expo 项目上的 FCM server key(该 key 缺失时 Expo 会直接拒绝整个项目)。
+      // iOS 仍走 Expo token(APNs 由 Expo 托管),服务端按 token 形态分流。
+      const deviceToken =
+        Platform.OS === 'android'
+          ? (await Notifications.getDevicePushTokenAsync()).data
+          : (await Notifications.getExpoPushTokenAsync()).data
       const regRes = await fetchApi<{ registered: boolean }>('/push/devices/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -108,6 +112,7 @@ export function usePush() {
       }
       setState({ token: deviceToken, permission: finalStatus, error: null, registered: true })
     } catch (err) {
+      console.warn('[push] register failed', err)
       setState({
         token: null,
         permission: 'unknown',

@@ -18,7 +18,9 @@
 -- 2. importance_score 默认 0.5,影响检索 top_k 加权(active_forgetter 遗忘曲线依赖 last_accessed_at)。
 -- 3. 全程幂等(IF NOT EXISTS / 条件建索引),表已存在时不破坏既有数据。
 
-BEGIN;
+-- 2026-11-29 从零库演练修复:原文件只有 BEGIN; 没有 COMMIT;,在 drizzle-kit 的事务
+-- 包装内会提前结束外层事务,导致该迁移已执行却无法记账、后续迁移报
+-- "there is no transaction in progress"。迁移器本身已按条事务化,这里不再显式 BEGIN。
 
 --> statement-breakpoint
 -- 1. 表结构(列类型按 pgvector 可用性自适应)

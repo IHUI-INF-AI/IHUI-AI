@@ -1913,6 +1913,8 @@
     "loadFailed": "コメントの読み込みに失敗"
   },
   "courseDetail": {
+    "learning": "学習中",
+    "locked": "ロック中",
     "loadFailed": "コース詳細の読み込みに失敗しました",
     "studentCount": "{count} 人が学習",
     "instructor": "講師",
@@ -2576,6 +2578,7 @@
     }
   },
   "apiKeys": {
+    "copied": "コピーしました",
     "title": "API キー",
     "createTitle": "キーを作成",
     "nameLabel": "名前",
@@ -3866,6 +3869,13 @@
     "title": "アクティビティ"
   },
   "agentDetail": {
+    "capabilitiesTitle": "上流機能",
+    "capabilitiesPrologue": "開始メッセージ",
+    "capabilitiesSuggested": "候補質問",
+    "capabilitiesPlugins": "プラグイン",
+    "capabilitiesWorkflows": "ワークフロー",
+    "capabilitiesKnowledge": "ナレッジ",
+    "capabilitiesShortcuts": "ショートカット",
     "creator": "作成者",
     "description": "紹介",
     "free": "無料",

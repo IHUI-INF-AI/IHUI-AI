@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * spec → 视图模型（纯函数，零 DOM、零网络，node 可直接测）
  *
@@ -16,6 +19,13 @@ import type {
   SpecLabel,
   SpecOption,
 } from './schema'
+import {
+  fieldHint,
+  fieldPlaceholder,
+  localizeFieldLabel,
+  localizeOptionLabel,
+  localizeTitle,
+} from './labels'
 
 export type Translate = (key: string, fallback?: string) => string
 export type FormValue = string | number | boolean | null
@@ -51,6 +61,7 @@ export interface CompiledField {
   label: string
   kind: SpecFormField['kind']
   required: boolean
+  hint?: string
   placeholder?: string
   options: CompiledOption[]
   defaultValue: FormValue
@@ -105,26 +116,29 @@ export function resolveLabel(label: SpecLabel | undefined, t: Translate): string
 }
 
 function compileOptions(options: SpecOption[] | undefined, t: Translate): CompiledOption[] {
-  return (options ?? []).map((option) => ({
-    value: option.value,
-    label: resolveLabel(option.label, t) ?? option.value,
-  }))
+  return (options ?? []).map((option) => {
+    const resolved = resolveLabel(option.label, t)
+    return {
+      value: option.value,
+      label: localizeOptionLabel(option.value, resolved ?? option.value),
+    }
+  })
 }
 
 export function compileSpec(spec: CrudSpec, t: Translate): CompiledCrud {
   const columns: CompiledColumn[] = spec.columns.map((column) => ({
     key: column.key,
-    header: resolveLabel(column.label, t) ?? column.key,
+    header: localizeFieldLabel(column.key, resolveLabel(column.label, t)),
     format: column.format,
     align: column.align,
     width: column.width,
     sortable: column.sortable,
     valueLabels: column.valueLabels
       ? Object.fromEntries(
-          Object.entries(column.valueLabels).map(([value, label]) => [
-            value,
-            resolveLabel(label, t) ?? value,
-          ]),
+          Object.entries(column.valueLabels).map(([value, label]) => {
+            const resolved = resolveLabel(label, t) ?? value
+            return [value, localizeOptionLabel(value, resolved)]
+          }),
         )
       : undefined,
   }))
@@ -140,18 +154,23 @@ export function compileSpec(spec: CrudSpec, t: Translate): CompiledCrud {
     options: compileOptions(filter.options, t),
   }))
 
-  const fields: CompiledField[] = spec.form.fields.map((field) => ({
-    key: field.key,
-    label: resolveLabel(field.label, t) ?? field.key,
-    kind: field.kind,
-    required: field.required,
-    placeholder: resolveLabel(field.placeholder, t),
-    options: compileOptions(field.options, t),
-    defaultValue: field.defaultValue ?? (field.kind === 'boolean' ? false : ''),
-    mono: field.mono,
-    colSpan: field.colSpan,
-    maxLength: field.maxLength,
-  }))
+  const fields: CompiledField[] = spec.form.fields.map((field) => {
+    const rawLabel = resolveLabel(field.label, t)
+    const label = localizeFieldLabel(field.key, rawLabel)
+    return {
+      key: field.key,
+      label,
+      kind: field.kind,
+      required: field.required,
+      hint: fieldHint(field.key, label, field.kind),
+      placeholder: resolveLabel(field.placeholder, t) ?? fieldPlaceholder(field.key, label, field.kind),
+      options: compileOptions(field.options, t),
+      defaultValue: field.defaultValue ?? (field.kind === 'boolean' ? false : ''),
+      mono: field.mono,
+      colSpan: field.colSpan,
+      maxLength: field.maxLength,
+    }
+  })
 
   const actions: CompiledAction[] = spec.actions.map((action) => ({
     id: action.id,
@@ -162,7 +181,7 @@ export function compileSpec(spec: CrudSpec, t: Translate): CompiledCrud {
 
   return {
     id: spec.id,
-    title: resolveLabel(spec.title, t) ?? spec.id,
+    title: localizeTitle(spec.title?.fallback ?? spec.id, resolveLabel(spec.title, t)),
     subtitle: resolveLabel(spec.subtitle, t),
     permission: spec.permission,
     primaryKey: spec.primaryKey,
@@ -248,3 +267,4 @@ export function pickItems(payload: unknown, itemsPath?: string): Record<string, 
   }
   return []
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
