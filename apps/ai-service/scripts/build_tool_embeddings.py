@@ -94,10 +94,10 @@ def main() -> int:
         "model": args.model,
         "alpha": args.alpha,
         "dim": dim,
-        "dtype": "float16_base64",
+        "dtype": "float16_hex",
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "vectors": {
-            name: base64.b64encode(matrix[index].tobytes()).decode("ascii")
+            name: matrix[index].tobytes().hex()
             for index, name in enumerate(names)
         },
     }
