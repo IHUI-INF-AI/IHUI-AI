@@ -940,6 +940,8 @@ _META_TOOL_NAMES: frozenset[str] = frozenset(
 _PLAN_TOOL_ALIASES: dict[str, str] = {
     "ls": "list_files",
     "dir": "list_files",
+    "list_dir": "list_files",
+    "list_directory": "list_files",
     "cat": "read_file",
     "read": "read_file",
     "type": "read_file",
