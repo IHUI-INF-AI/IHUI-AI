@@ -59,6 +59,23 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
   const required = decision?.required === true
   const hasUpdate = decision !== null && decision.latestVersion !== null
 
+  // 2026-11-29:桌面端把「换 web bundle」这件事做成**自动**的,不再要人点。
+  // 判定落后 ⇒ 静默 location.reload() 一次(10 分钟节流,sessionStorage 记时,防渲染端
+  // 因服务端版本行领先部署而反复自刷)。壳侧 auto_refresh 的双段指纹是第一道;
+  // 这里只是兜底:指纹抓取被出口门/网络挡住时,闸门也能自己把用户带到新 bundle。
+  React.useEffect(() => {
+    if (!hasUpdate || required || !isTauri()) return
+    const KEY = 'ihui:desktop-bundle-autoreload'
+    try {
+      const last = Number(window.sessionStorage.getItem(KEY) ?? '0')
+      if (Number.isFinite(last) && Date.now() - last < 10 * 60 * 1000) return
+      window.sessionStorage.setItem(KEY, String(Date.now()))
+    } catch {
+      return
+    }
+    window.location.reload()
+  }, [hasUpdate, required])
+
   const handleUpdate = React.useCallback(() => {
     if (!decision) return
     const verdict = gateAllowsAction(state, decision, 'manual')

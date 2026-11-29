@@ -326,20 +326,47 @@ fn effective_main_window_url(app: &tauri::AppHandle) -> Option<(tauri::Url, &'st
 /// 从线上 HTML 提取构建指纹。
 /// 2026-09-17 修订:Next16 线上 chunk 为随机命名(如 chunks/0kfiffa3czsbc.css),
 /// 无 main-app- 前缀——改为取首个 `/_next/static/` 资源路径段(部署后必变,零误报)。
+/// 2026-11-29 修订(票:桌面端「应用更新 / 立即更新」卡片反复出现):
+/// 旧实现只取**首个** `/_next/static/` 段,线上那一段正好是 `chunks/<hash>.css` ——
+/// 而 Next 的 CSS chunk 名是**内容哈希**,只改 JS 的部署根本不会让它变 ⇒ 指纹不变 ⇒
+/// 常驻循环永不换页 ⇒ 渲染端一直跑旧 bundle,只能靠 web 那张手动卡片提示用户点。
+/// 改为「首段 + 首个 .js chunk 段」双段指纹:任何一次部署(含 JS-only)都会变。
 fn extract_frontend_fingerprint(html: &str) -> Option<String> {
+    let first = first_next_static_segment(html, None)?;
+    match first_next_static_segment(html, Some(".js")) {
+        Some(js) if js != first => Some(format!("{first}|{js}")),
+        _ => Some(first),
+    }
+}
+
+/// 在 HTML 里逐个扫 `/_next/static/` 段,返回第一个满足**段合法**且(给了后缀时)以后缀结尾的段。
+fn first_next_static_segment(html: &str, suffix: Option<&str>) -> Option<String> {
     let key = "/_next/static/";
-    let idx = html.find(key)?;
-    let rest = &html[idx + key.len()..];
-    let end = rest.find(|c: char| {
-        c == '"' || c == '\'' || c == ')' || c == ' ' || c == '\\' || c == '<'
-    })?;
-    let seg = &rest[..end];
-    let ok = !seg.is_empty()
-        && seg.len() <= 120
-        && seg
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
-    ok.then(|| seg.to_string())
+    let mut from = 0usize;
+    while let Some(rel) = html[from..].find(key) {
+        let start = from + rel + key.len();
+        from = start;
+        let rest = &html[start..];
+        let Some(end) = rest.find(|c: char| {
+            c == '"' || c == '\'' || c == ')' || c == ' ' || c == '\\' || c == '<'
+        }) else {
+            continue;
+        };
+        let seg = &rest[..end];
+        let ok = !seg.is_empty()
+            && seg.len() <= 120
+            && seg
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
+        if !ok {
+            continue;
+        }
+        if suffix.is_some_and(|s| !seg.ends_with(s)) {
+            continue;
+        }
+        return Some(seg.to_string());
+    }
+    None
 }
 
 /// 系统通知唯一出口(在线/离线/热刷新三条链共用一份版式)。
@@ -1772,6 +1799,23 @@ mod tests {
         // 超长路径段视为异常(可能命中非资源内容),不得采信为指纹
         let long = format!("/_next/static/{}", "a".repeat(200));
         assert!(extract_frontend_fingerprint(&long).is_none());
+    }
+
+    // 2026-11-29:双段指纹 —— CSS 名是内容哈希(JS-only 部署不会变),必须再带一枚 .js chunk,
+    // 否则"部署了新前端但窗口一直跑旧 bundle"这件事永远没人发现。
+    #[test]
+    fn fingerprint_includes_first_js_chunk_after_css() {
+        let html = r#"<link rel="stylesheet" href="/_next/static/chunks/294od1kfcf2hu.css"><script src="/_next/static/chunks/1xyaj8wvocyiz.js"></script>"#;
+        assert_eq!(
+            extract_frontend_fingerprint(html).as_deref(),
+            Some("chunks/294od1kfcf2hu.css|chunks/1xyaj8wvocyiz.js")
+        );
+        // 只有 CSS 时退化成单段(不得 panic、不得返回空)
+        let css_only = r#"<link rel="stylesheet" href="/_next/static/chunks/aaa.css">"#;
+        assert_eq!(
+            extract_frontend_fingerprint(css_only).as_deref(),
+            Some("chunks/aaa.css")
+        );
     }
 
     // ── G-698:更新检查世代互斥 —— 旧世代迟到回调必须按 checkId 作废 ──
