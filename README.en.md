@@ -99,6 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 📚 Docs:收口 README.ko.md 品牌文案 (764f7a368)
+- 📚 Docs:收口 README.ja.md 品牌文案 (6974833d7)
+- 📚 Docs:收口 README.en.md 品牌文案 (ebaf3cd30)
+- 📚 Docs:收口 README.md 品牌文案 (8d565e736)
+- 📚 Docs:收口 README 品牌文案 (8d5db2cd7)
+- 🐞 Fix:补全应用工具详情与 4 小时 star 刷新 (19a4afcf3)
 - 🔧 Chore/Other:收敛部署前工作树快照（RN 推送与生成文件） (5c90d0ef40)
 - 🐞 Fix:修复端口探测误报、部署环状态判定与告警预算文案；桌面大屏登录后重试 (a468c571c0)
 - 🚀 Feature/Improvement:数据大屏部署与启动进度面板 + 开机自检守护 (34180fa40e)

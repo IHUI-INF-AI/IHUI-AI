@@ -2227,6 +2227,12 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 📚 문서:收口 README.ko.md 品牌文案 (764f7a368)
+- 📚 문서:收口 README.ja.md 品牌文案 (6974833d7)
+- 📚 문서:收口 README.en.md 品牌文案 (ebaf3cd30)
+- 📚 문서:收口 README.md 品牌文案 (8d565e736)
+- 📚 문서:收口 README 品牌文案 (8d5db2cd7)
+- 🐞 수정:补全应用工具详情与 4 小时 star 刷新 (19a4afcf3)
 - 🔧 기타:收敛部署前工作树快照（RN 推送与生成文件） (5c90d0ef40)
 - 🐞 수정:修复端口探测误报、部署环状态判定与告警预算文案；桌面大屏登录后重试 (a468c571c0)
 - 🚀 기능/개선:数据大屏部署与启动进度面板 + 开机自检守护 (34180fa40e)
