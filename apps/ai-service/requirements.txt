@@ -43,6 +43,8 @@ litellm>=1.95.0
 # onnxruntime 必须锁 1.18.1:1.20/1.32 在本机处理 736×1056 输入时会静默退出进程。
 rapidocr-onnxruntime==1.4.4
 onnxruntime==1.18.1
+# opencv 锁 4.10.0.84:5.x 在本机回单尺寸上的解码/缩放行为未复验,不能靠传递依赖漂版本。
+opencv-python==4.10.0.84
 # MCP 依赖已删除(2026-08-02):代码库未使用 mcp 库,mcp_server.py 是完全自定义实现
 
 # --- 网络 / 序列化 / 重试 ---

@@ -113,7 +113,10 @@ dev = [
 # headless 版即可跑通（代码只用 cv2 的读图/缩放，不需要 GUI），比
 # opencv-python 少一堆系统图形库依赖。
 ocr = [
-    "rapidocr-onnxruntime>=1.4.0",
+    # 2026-11-29 回单 OCR 复现性:三件全部锁版本,不让传递依赖漂。
+    "rapidocr-onnxruntime==1.4.4",
+    "onnxruntime==1.18.1",
+    "opencv-python==4.10.0.84",
 ]
 
 [tool.ruff]

@@ -85,6 +85,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🔧 工程/其他:锁定回单 OCR 的 opencv 版本 (266b30a60)
+- 🐞 修复:代理 CDN 语言包前缀,修复小程序公网拉包 404 (136bf4832)
+- 🐞 修复:代理 /remote-locales 到 cdn-server 统一载荷通道 (3574e8593)
 - 🔧 工程/其他:record post-example Agnes and selector follow results (7134f601f)
 - 🐞 修复:RN 失败/无会话提示改全角逗号，与小程序端逐字一致（303p 未裁 0，state=clean） (eeb9c9497)
 - 🐞 修复:清理 2026-11-29 并发合并残片，恢复 RN/App 可构建 (e52ca88c3)
