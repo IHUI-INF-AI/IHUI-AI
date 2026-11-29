@@ -63,6 +63,8 @@ alpha=0.4 是隐藏集最优、金标同参数仍稳的折中点；alpha=0.5 隐
 
 模型选择层用 NVIDIA 免费池的 `nvidia/nemotron-3-ultra-550b-a55b` 在完整 62 条隐藏集上复验（混合检索 Top-5 候选，`alternatives` 也算正确，`max_tokens=2048`）：**59/62 = 95.2%**，仅 1 条无效；有效输出 59/61 = 96.7%。扣掉 2 条检索 Top-5 没给到正确工具的用例（`ai_bookkeeping`、`browser_navigate`），检索命中后的选择准确率是 **59/60 = 98.3%**。平均单次 4.46 秒、最慢 26.9 秒、777 tokens/case；这是离线评测，不是生产额外加一次模型调用。此前 MiniMax M3.1 Flash 的 20 条 pilot（BM25 有效 94.4%、混合有效 87.5%）已被这组完整读数取代。结论要改：**检索层解决“捞得到”，强模型选择层解决“选得对”；两者叠起来，单工具端到端已到 95.2%**。
 
+但 95.2% 不是生产读数。按当前生产配置实测：主档 `stepfun/step-router-v1` 返回 **402 配额耗尽**，第二档 `@cf/zai-org/glm-4.7-flash` 返回 **429**，实际落到末位 `agnes/agnes-3.0-flash`。同一 62 条、同混合 Top-5 候选：**45/62 = 72.6%**；有效输出 50/62 = 80.6%，有效准确率 **45/50 = 90.0%**；12 条 429 无效，另有 5 条有效但选错（多为近义工具混淆）。这才是生产链路的真实上限：检索层把正确工具放进 Top-5 的能力仍是 96.8%，但末位模型的选择和限流把端到端拉到 72.6%。**强模型选择必须作为可选升级项接入，不能把 95.2% 当成默认承诺。**
+
 ## 十一条命令
 
 ```bash
@@ -109,6 +111,11 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/hybrid_retrieval_ev
 # 11) 混合检索 Top-5 + 模型候选内选择（完整 62 条，需网络）
 apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/model_selector_eval.py \
   --provider nvidia --model nvidia/nemotron-3-ultra-550b-a55b \
+  --retrieval hybrid --alpha 0.4 --cases heldout --sleep 0.2 --max-tokens 2048
+
+# 12) 生产实际生效档同口径（StepFun 402 / Cloudflare 429 后落到 Agnes）
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/model_selector_eval.py \
+  --provider agnes --model agnes-3.0-flash \
   --retrieval hybrid --alpha 0.4 --cases heldout --sleep 0.2 --max-tokens 2048
 ```
 
