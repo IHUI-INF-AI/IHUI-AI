@@ -112,7 +112,7 @@ export default function AiWorldDetailPage() {
   } = useQuery({
     queryKey: ['ai-world', 'detail', params.id],
     queryFn: () =>
-      apiOrThrow<{ world: AiWorldItem }>(`/api/ai-world/items/${params.id}`).then((d) => d.world),
+      apiOrThrow<AiWorldItem>(`/api/ai-world/items/${params.id}`),
     enabled: !!params.id,
   })
 

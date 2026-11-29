@@ -99,6 +99,19 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 Fix:挂载部署进度端点并收敛推送与悬空导入扫描 (e9288dce7a)
+- 🐞 Fix:注册 withGradleMemory 插件 (38807bf0f8)
+- 🐞 Fix:prebuild 注入 4G Gradle 堆，消除 RN 新架构 OOM (f6098c6074)
+- 📚 Docs:更新1.28.1真机验收至A5闭环与A7代码级 (da4cffa454)
+- 🔧 Chore/Other:全仓 CI 收尾与双远端同源 (9fab863ee0)
+- 📚 Docs:record role0 unfiltered tool-face success and 32-test regression (3ce65c3777)
+- 🐞 Fix:hide admin-only tools from role0 and drop invalid schemas (3a5ee42c15)
+- 🐞 Fix:导出/分享对话走 prepareOutbound 手机号掩码 (cf47dcdd89)
+- 🐞 Fix:AI 退回回单优先专用退款流水号 (2a6f3a852e)
+- 📚 Docs:align real-e2e evidence with final closeout tree (79e201aa95)
+- 📚 Docs:record 8802 education rerun and heldout read-only probes (4eacf2dfb3)
+- 🐞 Fix:补齐回单冲突状态列词条 (f606a82b2e)
+- 🔧 Chore/Other:收敛 Agent 更名后的过期端点断言与超时余量 (7200902e37)
 - 📚 Docs:record 8802 education rerun and heldout read-only probes (4eacf2dfb)
 - 🔧 Chore/Other:收敛 Agent 更名后的过期端点断言与超时余量 (7200902e3)
 - 🐞 Fix:tailwind 配置改 .cjs，绕开 jiti v2 导出链导致的 Android 打包失败 (4b8f03a9f)

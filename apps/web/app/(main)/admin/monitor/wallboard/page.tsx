@@ -18,6 +18,7 @@ import { DATA_TZ, tzParts } from './data-time'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { DeployProgressCard } from './deploy-progress-card'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -1779,6 +1780,11 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               <div className="mt-1 text-size-badge text-muted-foreground">{k.sub}</div>
             </div>
           ))}
+        </section>
+
+        {/* ===== 部署与启动进度(2026-11-29):开机自检 + 当前/最近部署 + 自愈 ===== */}
+        <section className="px-4 pt-2.5">
+          <DeployProgressCard />
         </section>
 
         {/* ===== 主体网格 ===== */}

@@ -2227,6 +2227,19 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🐞 수정:挂载部署进度端点并收敛推送与悬空导入扫描 (e9288dce7a)
+- 🐞 수정:注册 withGradleMemory 插件 (38807bf0f8)
+- 🐞 수정:prebuild 注入 4G Gradle 堆，消除 RN 新架构 OOM (f6098c6074)
+- 📚 문서:更新1.28.1真机验收至A5闭环与A7代码级 (da4cffa454)
+- 🔧 기타:全仓 CI 收尾与双远端同源 (9fab863ee0)
+- 📚 문서:record role0 unfiltered tool-face success and 32-test regression (3ce65c3777)
+- 🐞 수정:hide admin-only tools from role0 and drop invalid schemas (3a5ee42c15)
+- 🐞 수정:导出/分享对话走 prepareOutbound 手机号掩码 (cf47dcdd89)
+- 🐞 수정:AI 退回回单优先专用退款流水号 (2a6f3a852e)
+- 📚 문서:align real-e2e evidence with final closeout tree (79e201aa95)
+- 📚 문서:record 8802 education rerun and heldout read-only probes (4eacf2dfb3)
+- 🐞 수정:补齐回单冲突状态列词条 (f606a82b2e)
+- 🔧 기타:收敛 Agent 更名后的过期端点断言与超时余量 (7200902e37)
 - 📚 문서:record 8802 education rerun and heldout read-only probes (4eacf2dfb)
 - 🔧 기타:收敛 Agent 更名后的过期端点断言与超时余量 (7200902e3)
 - 🐞 수정:tailwind 配置改 .cjs，绕开 jiti v2 导出链导致的 Android 打包失败 (4b8f03a9f)
