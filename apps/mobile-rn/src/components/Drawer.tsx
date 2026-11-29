@@ -1154,9 +1154,7 @@ export function Drawer(props: DrawerProps) {
                       className="mx-2.5 mt-2 rounded-md p-2"
                       style={{ backgroundColor: tokens.surface.muted }}
                     >
-                      <Text
-                        style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}
-                      >
+                      <Text style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}>
                         {t('drawer.selectedCount', { count: selectedIds.length })}
                       </Text>
                       <View className="mt-2 flex-row flex-wrap items-center gap-2">
@@ -1367,61 +1365,6 @@ export function Drawer(props: DrawerProps) {
           </View>
         </Animated.View>
 
-      {renameTarget ? (
-        <View style={styles.renameOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
-          <View style={styles.renameCard}>
-            <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
-            <TextInput
-              value={renameText}
-              onChangeText={setRenameText}
-              autoFocus
-              onFocus={() => setRenameFocused(true)}
-              onBlur={() => setRenameFocused(false)}
-              style={[styles.renameInput, renameFocused && styles.renameInputFocused]}
-              placeholderTextColor={tokens.text.medium}
-            />
-            <View className="mt-3 flex-row justify-end gap-3">
-              <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
-                <Text style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}>
-                  {t('drawer.cancel')}
-                </Text>
-              </Pressable>
-              <Pressable onPress={confirmRename} className="px-3 py-2">
-                <Text
-                  style={{
-                    color: tokens.brand.DEFAULT,
-                    fontSize: rnType.body.size,
-                    fontWeight: FONT_WEIGHTS.semibold,
-                  }}
-                >
-                  {t('common.confirm')}
-                </Text>
-              </Pressable>
-,
-      {renameTarget ? (
-        <View style={styles.renameOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
-          <View style={styles.renameCard}>
-            <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
-            <TextInput
-              value={renameText}
-              onChangeText={setRenameText}
-              autoFocus
-              style={styles.renameInput}
-              placeholderTextColor={tokens.text.medium}
-            />
-            <View className="mt-3 flex-row justify-end gap-3">
-              <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
-                <Text style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}>
-                  {t('drawer.cancel')}
-                </Text>
-              </Pressable>
-              <Pressable onPress={confirmRename} className="px-3 py-2">
-                <Text style={{ color: tokens.brand.DEFAULT, fontSize: rnGeometry.textBody, fontWeight: '600' }}>
-                  {t('common.confirm')}
-                </Text>
-              </Pressable>
         {renameTarget ? (
           <View style={styles.renameOverlay}>
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
@@ -1438,7 +1381,7 @@ export function Drawer(props: DrawerProps) {
               />
               <View className="mt-3 flex-row justify-end gap-3">
                 <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
-                  <Text style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}>
+                  <Text style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}>
                     {t('drawer.cancel')}
                   </Text>
                 </Pressable>
@@ -1446,8 +1389,8 @@ export function Drawer(props: DrawerProps) {
                   <Text
                     style={{
                       color: tokens.brand.DEFAULT,
-                      fontSize: rnGeometry.textBody,
-                      fontWeight: '600',
+                      fontSize: rnType.body.size,
+                      fontWeight: FONT_WEIGHTS.semibold,
                     }}
                   >
                     {t('common.confirm')}
@@ -1537,12 +1480,6 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.light,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
-  },
-  renameInputFocused: {
-    borderColor: tokens.border.medium,
-  },
-  renameInputFocused: {
-    borderColor: tokens.text.secondary,
   },
   renameInputFocused: {
     borderColor: tokens.brand.cta,
