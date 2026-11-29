@@ -75,7 +75,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       UserPublic: 'user/:userId',
       // 2026-11-27 第三批:交易/凭证/榜单/分销四条高频深链。
       Coupon: 'member/coupons',
-      OrderRefund: 'refund',
       Certificate: 'certificate',
       Ranking: 'ranking',
       Distribution: 'distribution',
@@ -153,7 +152,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       // web 端对应 /topics、/topics/[id])。TopicDetail 参数名与 route.params.id 一致。
       TopicList: 'topic/list',
       TopicDetail: 'topic/:id',
-      CircleIndex: 'circle',
       // 2026-11-27 第六批:Web /community 智汇AI 社区首页;RN 薄壳消费共享屏 CommunityHomeScreen。
       Community: 'community',
       // 隔离渲染两屏的 deep link 入口
@@ -163,6 +161,10 @@ export const linking: LinkingOptions<RootStackParamList> = {
       // 放在手写段之后覆盖同名项,保证手写路径永远不丢参数段;生成器门禁见
       // scripts/generate-rn-linking.mjs --check + gate 330。
       ...LINKING_SCREENS,
+      // 契约行 /plaza 的 RN 目标是 CircleIndexScreen，生成器因此产出 CircleIndex: 'plaza'，
+      // 与 Main 下的 PlazaMain: 'plaza' 重复，React Navigation 会判定整份 linking 冲突并白屏。
+      // /plaza 归底部广场 tab；CircleIndex 保持手写的 /circle，并把 /circles 并成 alias。
+      CircleIndex: { path: 'circle', alias: ['circles'] },
     },
   },
 }
