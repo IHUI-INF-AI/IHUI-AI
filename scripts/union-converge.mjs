@@ -1289,6 +1289,14 @@ export function buildUnion(
         continue
       }
       if (theirsBlob === null) {
+        // 显式声明 --take-ours 的路径,即便落在"对侧相对基底删除"格也保留本侧:
+        // 声明人已裁决"这文件必须活着",删除传播不能越过该裁决(否则声明形同虚设)。
+        if (takeOurs.has(p)) {
+          const keptMode = modeOf(ours, p, cwd)
+          if (oursBlob !== null) run(['update-index', '--add', '--cacheinfo', `${keptMode},${oursBlob},${p}`])
+          keptOurs.push(p)
+          continue
+        }
         /**
          * **影子 .js 的删除要传播**,这一条是对"对侧删除不随合并传播"那条通则的**刻意例外**。
          * 依据不是猜测而是内容寻址:本侧那份 `.js` 的 blob oid 与本侧同 stem `.ts` 的 oid **逐字相等**
