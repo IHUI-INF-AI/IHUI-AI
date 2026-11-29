@@ -4628,6 +4628,9 @@ class AgentLoopV2:
         # 69ce958a9b「全量同步工作区」曾把这段连同方法定义一起覆盖掉 ⇒ 按接线锁
         # test_deliverable_guidance::test_run_entry_calls_guidance_injection 恢复。
         self._inject_deliverable_guidance(messages)
+        # 2026-11-29:自助工具身份语义。模型看到“我的账单/我的年假”时容易反过来
+        # 向用户索要 user_id/员工ID;工具本身已绑定令牌主体，这层提示把语义说清。
+        self._inject_tool_self_service_guidance(messages)
         # 2026-11-24(对齐 DSH dsh-sandbox-policy):把当前文件策略只读呈现给模型。
         # 执行判定仍由 permission_mode/path_guard/patch_safety 各自负责,本段不参与。
         self._inject_sandbox_policy_context(messages)
@@ -5004,6 +5007,42 @@ class AgentLoopV2:
                 messages.insert(0, {"role": "system", "content": DELIVERABLE_FILE_REFERENCES})
         except Exception as e:
             logger.warning("deliverable_guidance 注入失败(降级跳过): %s", e)
+
+    _TOOL_SELF_SERVICE_GUIDANCE = (
+        "## 自助工具调用规则\n"
+        "任务涉及“我的/本人”数据时（如我的账单、我的年假、我的发布账号、我的会话），"
+        "优先调用工具提供的自助读取入口；这些入口已绑定当前登录用户，"
+        "不得向用户索要 user_id、员工 ID、账号 ID 或登录凭据。"
+        "只有业务参数（如期间、城市、金额、人数）确实缺失时才追问，"
+        "不要把身份信息当成缺失参数。"
+    )
+
+    def _inject_tool_self_service_guidance(self, messages: list[dict[str, Any]]) -> None:
+        """注入自助工具身份语义；幂等、静态、异常降级。"""
+        try:
+            marker = "自助工具调用规则"
+            for msg in messages:
+                if (
+                    isinstance(msg, dict)
+                    and msg.get("role") == "system"
+                    and marker in str(msg.get("content") or "")
+                ):
+                    return
+            if (
+                messages
+                and isinstance(messages[0], dict)
+                and messages[0].get("role") == "system"
+            ):
+                existing = messages[0].get("content", "")
+                messages[0]["content"] = (
+                    f"{existing}\n\n{self._TOOL_SELF_SERVICE_GUIDANCE}"
+                    if existing
+                    else self._TOOL_SELF_SERVICE_GUIDANCE
+                )
+            else:
+                messages.insert(0, {"role": "system", "content": self._TOOL_SELF_SERVICE_GUIDANCE})
+        except Exception as e:  # noqa: BLE001
+            logger.warning("tool_self_service_guidance 注入失败(降级跳过): %s", e)
 
     def _inject_sandbox_policy_context(self, messages: list[dict[str, Any]]) -> None:
         """入口:模型可见文件策略块(对齐 DSH `dsh-sandbox-policy`)。

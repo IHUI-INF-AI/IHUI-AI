@@ -230,6 +230,42 @@ async def test_run_tool_plan_executes_sequential_and_rejects_high_risk(monkeypat
 
 
 @pytest.mark.asyncio
+async def test_run_tool_plan_normalizes_readonly_aliases(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append((name, args))
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = [
+        *_tools(),
+        FakeTool(
+            name="list_files",
+            description="列出目录",
+            input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        ),
+    ]
+    built = await agents._build_tool_search_tools(tools, None, 0, "sess-alias")
+    plan = next(tool for tool in built if tool.name == "run_tool_plan")
+
+    result = await plan.executor(
+        {
+            "steps": [
+                {"tool": "ls", "arguments": {"path": "."}},
+                {"tool": "cat", "arguments": {"path": "README.md"}},
+            ]
+        }
+    )
+    assert result["ok"] is True
+    assert [item["tool"] for item in result["results"]] == ["list_files", "read_file"]
+    assert [name for name, _ in calls] == ["list_files", "read_file"]
+
+
+@pytest.mark.asyncio
 async def test_run_tool_plan_fail_fast_marks_remaining_skipped(monkeypatch) -> None:
     from app.routers import agents
     from app.services.mcp_server import mcp_server
