@@ -12,7 +12,7 @@
  */
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity,
   Ban,
@@ -22,10 +22,12 @@ import {
   GitBranch,
   Loader2,
   RefreshCw,
+  Settings2,
   XCircle,
 } from 'lucide-react'
 
 import { MasterRunControlPanel } from './MasterRunControlPanel'
+import { isTestDefinition, stripInternalIds } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 interface AgentRunView {
@@ -72,6 +74,8 @@ interface RunLogItem {
 interface ChildRunView {
   run: AgentRunView
   steps: RunStep[]
+  /** 明细接口失败时也给用户一个真实状态，不能一直转“正在读取”。 */
+  stepsError?: string
 }
 
 interface HierarchyView {
@@ -86,15 +90,15 @@ interface ApiBody<T> {
   data?: T
 }
 
-const ACTIVE_STATUSES = new Set(['queued', 'running', 'paused', 'blocked'])
-const COMPLETED_STATUSES = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
+const RUNNING_STATUSES = new Set(['queued', 'running', 'paused'])
+const BLOCKED_STATUS = 'blocked'
 
 const STATUS_LABELS: Record<string, string> = {
   queued: '排队中',
   running: '进行中',
   paused: '已暂停',
   blocked: '等确认',
-  succeeded: '已完成',
+  succeeded: '已成功',
   failed: '没跑成',
   canceled: '已取消',
   timeout: '超时',
@@ -145,6 +149,10 @@ function modeLabel(mode?: string): string {
   return MODE_LABELS[mode] ?? '任务'
 }
 
+function statusLabel(status?: string | null): string {
+  return STATUS_LABELS[status ?? ''] ?? '状态未知'
+}
+
 function agentLabel(name?: string | null): string {
   const raw = String(name ?? '').trim()
   if (!raw) return '执行者'
@@ -163,11 +171,12 @@ function taskIndexLabel(index: number): string {
 
 /** 账本里的“对话任务”是内部拆分名；给用户看的描述统一说“任务”。 */
 function humanGoal(goal: string): string {
-  return goal.replace(/对话任务/g, '任务')
+  return stripInternalIds(goal.replace(/对话任务/g, '任务'))
 }
 
 /** 从真实 task goal 推一个短任务名；不改写 goal 本身，卡片仍保留原始目标。 */
 function taskName(goal: string): string {
+  const cleanGoal = humanGoal(goal)
   const rules: Array<[RegExp, string]> = [
     [/产物接口|前端入口/, '产物接口与前端入口'],
     [/登录态|页面可达/, '登录态与页面可达'],
@@ -177,13 +186,16 @@ function taskName(goal: string): string {
     [/测试|验收/, '测试验收'],
   ]
   for (const [pattern, title] of rules) {
-    if (pattern.test(goal)) return title
+    if (pattern.test(cleanGoal)) return title
   }
-  const firstClause = goal
+  const firstClause = cleanGoal
     .split(/[：:；;。]/)
     .map((part) => part.trim())
     .filter(Boolean)[0]
-  return humanGoal((firstClause || goal).slice(0, 18))
+  const candidate = (firstClause || cleanGoal).replace(/^[\s:：;；,，.\-]+|[\s:：;；,，.\-]+$/g, '')
+  // goal 里没有中文时宁可用“一条任务”，也不把英文 slug/测试编号甩给用户。
+  if (!/[\u3400-\u9fff]/u.test(candidate)) return '一条任务'
+  return candidate.slice(0, 18)
 }
 
 function stringHash(value: string): number {
@@ -303,16 +315,18 @@ function latestHierarchyParent(runs: AgentRunView[]): AgentRunView | null {
   return parents[0]?.run ?? null
 }
 
-async function loadRunSteps(runId: string): Promise<RunStep[]> {
+async function loadRunSteps(runId: string): Promise<{ steps: RunStep[]; error?: string }> {
   try {
     const result = await api<{ items?: RunLogItem[] }>(
       `/api/agent-registry/runs/${runId}/logs`,
     )
-    return (result.items ?? [])
-      .filter((item) => item.type === 'step' && item.payload && typeof item.payload === 'object')
-      .map((item) => item.payload as RunStep)
+    return {
+      steps: (result.items ?? [])
+        .filter((item) => item.type === 'step' && item.payload && typeof item.payload === 'object')
+        .map((item) => item.payload as RunStep),
+    }
   } catch {
-    return []
+    return { steps: [], error: '执行明细读取失败' }
   }
 }
 
@@ -362,12 +376,17 @@ export function MasterMyTasksPanel({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+  const [controlRunId, setControlRunId] = useState('')
+  const [detailRun, setDetailRun] = useState<AgentRunView | null>(null)
+  const controlRef = useRef<HTMLDetailsElement>(null)
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
     try {
       const result = await api<{ items?: AgentRunView[] }>('/api/agent-registry/runs?limit=100')
-      const nextRuns = result.items ?? []
+      const nextRuns = (result.items ?? []).filter(
+        (run) => !isTestDefinition(run.definitionName) && !/\be2e[-_]/i.test(run.goal),
+      )
       setRuns(nextRuns)
       setError('')
 
@@ -384,7 +403,10 @@ export function MasterMyTasksPanel({
               a.createdAt.localeCompare(b.createdAt),
           )
         const childViews = await Promise.all(
-          children.map(async (run) => ({ run, steps: await loadRunSteps(run.id) })),
+          children.map(async (run) => {
+            const loaded = await loadRunSteps(run.id)
+            return { run, steps: loaded.steps, stepsError: loaded.error }
+          }),
         )
         setHierarchy({ parent, children: childViews })
       }
@@ -412,13 +434,34 @@ export function MasterMyTasksPanel({
   const hierarchyIds = hierarchy
     ? new Set([hierarchy.parent.id, ...hierarchy.children.map((child) => child.run.id)])
     : new Set<string>()
-  const active = runs.filter(
-    (run) => ACTIVE_STATUSES.has(run.status) && !hierarchyIds.has(run.id),
+  const nonHierarchyRuns = runs.filter((run) => !hierarchyIds.has(run.id))
+  const running = nonHierarchyRuns.filter((run) => RUNNING_STATUSES.has(run.status))
+  const blocked = nonHierarchyRuns.filter((run) => run.status === BLOCKED_STATUS)
+  const succeeded = nonHierarchyRuns.filter((run) => run.status === 'succeeded')
+  const failed = nonHierarchyRuns.filter((run) => run.status === 'failed')
+  const endedOther = nonHierarchyRuns.filter(
+    (run) => run.status === 'canceled' || run.status === 'timeout',
   )
-  const completed = runs.filter(
-    (run) => COMPLETED_STATUSES.has(run.status) && !hierarchyIds.has(run.id),
-  )
+
+  // 顶部统计覆盖全部 run（含任务分解），分组只列非分解任务，避免同一棵树被数两遍。
+  const countStatus = (status: string) => runs.filter((run) => run.status === status).length
+  const runningCount =
+    countStatus('queued') + countStatus('running') + countStatus('paused')
+  const blockedCount = countStatus(BLOCKED_STATUS)
+  const succeededCount = countStatus('succeeded')
+  const failedCount = countStatus('failed')
+  const endedOtherCount = countStatus('canceled') + countStatus('timeout')
   const hasRuns = runs.length > 0
+
+  function openControl(runId: string) {
+    setControlRunId(runId)
+    window.requestAnimationFrame(() => {
+      const element = controlRef.current
+      if (!element) return
+      element.open = true
+      element.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    })
+  }
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
@@ -429,11 +472,23 @@ export function MasterMyTasksPanel({
             {hasRuns && (
               <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#8d8579]">
                 <span className="rounded-md bg-[#f1ede6] px-2 py-0.5">
-                  进行中 <strong className="font-medium text-[#5d564b]">{active.length}</strong>
+                  进行中 <strong className="font-medium text-[#5d564b]">{runningCount}</strong>
                 </span>
-                <span className="rounded-md bg-[#f1ede6] px-2 py-0.5">
-                  已完成 <strong className="font-medium text-[#5d564b]">{completed.length}</strong>
+                <span className="rounded-md bg-[#fbefed] px-2 py-0.5">
+                  等你确认 <strong className="font-medium text-[#a2483b]">{blockedCount}</strong>
                 </span>
+                <span className="rounded-md bg-[#eef5ec] px-2 py-0.5">
+                  已成功 <strong className="font-medium text-[#3f7144]">{succeededCount}</strong>
+                </span>
+                <span className="rounded-md bg-[#fbefed] px-2 py-0.5">
+                  失败 <strong className="font-medium text-[#a2483b]">{failedCount}</strong>
+                </span>
+                {(endedOtherCount > 0 || endedOther.length > 0) && (
+                  <span className="rounded-md bg-[#f1ede6] px-2 py-0.5">
+                    已取消/超时{' '}
+                    <strong className="font-medium text-[#5d564b]">{endedOtherCount}</strong>
+                  </span>
+                )}
                 <span className="text-[#aaa298]">共 {runs.length} 条</span>
               </div>
             )}
@@ -478,19 +533,52 @@ export function MasterMyTasksPanel({
             {hierarchy && <HierarchySection hierarchy={hierarchy} />}
 
             <RunGroup
-              title="进行中"
-              hint="圆形旋转代表它还在干活"
-              runs={active}
-              emptyText="现在没有在跑的任务"
+              title="等你确认"
+              hint="总管停在这里，等你拍板"
+              runs={blocked}
+              emptyText="现在没有等确认的任务"
+              onControl={openControl}
+              onInspect={setDetailRun}
             />
             <RunGroup
-              title="已完成"
-              hint="跑完、没跑成、取消或超时的都归这里"
-              runs={completed}
-              emptyText="还没有完成的任务"
+              title="进行中"
+              hint="圆形旋转代表它还在干活"
+              runs={running}
+              emptyText="现在没有在跑的任务"
+              onControl={openControl}
+              onInspect={setDetailRun}
             />
+            <RunGroup
+              title="失败"
+              hint="没跑成；先看原因，再决定要不要重来"
+              runs={failed}
+              emptyText="没有失败的任务"
+              onControl={openControl}
+              onInspect={setDetailRun}
+            />
+            <RunGroup
+              title="已成功"
+              hint="真正跑完并且拿到结果"
+              runs={succeeded}
+              emptyText="还没有成功的任务"
+              onControl={openControl}
+              onInspect={setDetailRun}
+            />
+            {(endedOther.length > 0 || endedOtherCount > 0) && (
+              <RunGroup
+                title="已取消 / 超时"
+                hint="主动停掉，或者跑太久被收掉"
+                runs={endedOther}
+                emptyText="没有取消或超时的任务"
+                onControl={openControl}
+              onInspect={setDetailRun}
+              />
+            )}
 
-            <details className="group mt-5 rounded-xl border border-[#eee9e1] bg-[#fbfaf7]">
+            <details
+              ref={controlRef}
+              className="group mt-5 rounded-xl border border-[#eee9e1] bg-[#fbfaf7]"
+            >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[11px] text-[#6d665b] [&::-webkit-details-marker]:hidden">
                 <span className="inline-flex items-center gap-2">
                   <Activity className="h-3.5 w-3.5 text-[#8a6a2f]" />
@@ -499,7 +587,12 @@ export function MasterMyTasksPanel({
                 <ChevronDown className="h-3.5 w-3.5 text-[#a29a8e] transition group-open:rotate-180" />
               </summary>
               <div className="border-t border-[#f0ebe3] px-4 pb-4 pt-3">
-                <MasterRunControlPanel compact masterName={masterName} />
+                <MasterRunControlPanel
+                  key={controlRunId || 'manual-control'}
+                  compact
+                  masterName={masterName}
+                  initialRunId={controlRunId}
+                />
               </div>
             </details>
           </>
@@ -510,6 +603,13 @@ export function MasterMyTasksPanel({
           </p>
         )}
       </div>
+      {detailRun && (
+        <RunDetailDialog
+          run={detailRun}
+          onClose={() => setDetailRun(null)}
+          onControl={openControl}
+        />
+      )}
     </section>
   )
 }
@@ -554,7 +654,7 @@ function HierarchySection({ hierarchy }: { hierarchy: HierarchyView }) {
                     STATUS_STYLES[parent.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
                   }`}
                 >
-                  {STATUS_LABELS[parent.status] ?? parent.status}
+                  {statusLabel(parent.status)}
                 </span>
                 <span className="rounded bg-[#f1ede6] px-1.5 py-0.5 text-[9px] text-[#8d8271]">
                   两级编排
@@ -607,7 +707,7 @@ function ChildTaskCard({
   index: number
   expectedSubTasks: number
 }) {
-  const { run, steps } = child
+  const { run, steps, stepsError } = child
   const expected = Math.max(steps.length, expectedSubTasks)
   const lead = run.metadata?.leadAgent || run.definitionName
   const title = taskName(run.goal)
@@ -635,7 +735,7 @@ function ChildTaskCard({
                 STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
               }`}
             >
-              {STATUS_LABELS[run.status] ?? run.status}
+              {statusLabel(run.status)}
             </span>
             <span className="ml-auto text-[8px] text-[#aaa298]">{runTime(run)} 派出</span>
           </div>
@@ -654,7 +754,9 @@ function ChildTaskCard({
           <div className="mt-1 rounded border border-[#efe9de] bg-white px-1.5 py-1">
             <div className="flex flex-wrap gap-1">
               {steps.length === 0 ? (
-                <span className="text-[9px] text-[#a29a8e]">正在读取子智能体执行明细…</span>
+                <span className="text-[9px] text-[#a29a8e]">
+                  {stepsError ?? '暂无执行明细'}
+                </span>
               ) : (
                 steps.map((step, stepIndex) => (
                   <span
@@ -673,7 +775,11 @@ function ChildTaskCard({
                         step.status === 'succeeded' ? 'text-[#4d7447]' : 'text-[#8a6114]'
                       }
                     >
-                      {STATUS_LABELS[step.status ?? ''] ?? step.status ?? '执行中'}
+                      {step.status === 'succeeded'
+                        ? '已完成'
+                        : step.status === 'failed'
+                          ? '没跑成'
+                          : '执行中'}
                     </span>
                     {step.durationMs ? (
                       <span className="text-[#b0a696]">{durationText(step.durationMs)}</span>
@@ -693,11 +799,15 @@ function RunGroup({
   hint,
   runs,
   emptyText,
+  onControl,
+  onInspect,
 }: {
   title: string
   hint: string
   runs: AgentRunView[]
   emptyText: string
+  onControl: (runId: string) => void
+  onInspect: (run: AgentRunView) => void
 }) {
   return (
     <section className="pt-5 first:pt-4">
@@ -715,7 +825,7 @@ function RunGroup({
       ) : (
         <ul className="space-y-1.5">
           {runs.map((run) => (
-            <AgentRunRow key={run.id} run={run} />
+            <AgentRunRow key={run.id} run={run} onControl={onControl} onInspect={onInspect} />
           ))}
         </ul>
       )}
@@ -723,8 +833,188 @@ function RunGroup({
   )
 }
 
-function AgentRunRow({ run }: { run: AgentRunView }) {
-  const isActive = ACTIVE_STATUSES.has(run.status)
+function fullTime(value?: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleString('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/** 任务详情不跳走、不要复制粘贴；完整目标和执行明细都在这里。 */
+function RunDetailDialog({
+  run,
+  onClose,
+  onControl,
+}: {
+  run: AgentRunView
+  onClose: () => void
+  onControl: (runId: string) => void
+}) {
+  const [steps, setSteps] = useState<RunStep[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    setError('')
+    setSteps([])
+    void loadRunSteps(run.id).then((result) => {
+      if (!alive) return
+      setSteps(result.steps)
+      setError(result.error ?? '')
+      setLoading(false)
+    })
+    return () => {
+      alive = false
+    }
+  }, [run.id])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="run-detail-title"
+    >
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#e5ded2] bg-[#fffdf9] p-5 shadow-[0_18px_60px_rgba(40,32,20,0.25)]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] text-[#a29a8e]">任务详情</p>
+            <h2
+              id="run-detail-title"
+              className="mt-1 break-words text-[18px] font-semibold leading-7 text-[#2c2823]"
+            >
+              {taskName(run.goal)}
+            </h2>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#8d8579]">
+              <span className={`rounded px-1.5 py-0.5 text-[10px] ${STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'}`}>
+                {statusLabel(run.status)}
+              </span>
+              <span>{agentLabel(run.metadata?.leadAgent || run.definitionName)}</span>
+              <span>· {modeLabel(run.mode)}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1 text-[11px] text-[#6d665b] hover:bg-[#f7f4ef]"
+          >
+            关闭
+          </button>
+        </div>
+
+        <div className="mt-4 rounded-md border border-[#eee9e1] bg-[#faf8f4] px-3 py-2.5">
+          <p className="text-[11px] text-[#a29a8e]">完整目标</p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-[12px] leading-5 text-[#4f493f]">
+            {humanGoal(run.goal)}
+          </p>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-[#eee9e1] px-3 py-2.5 text-[11px]">
+          <span className="text-[#a29a8e]">创建时间</span>
+          <span className="text-right text-[#6d665b]">{fullTime(run.createdAt)}</span>
+          <span className="text-[#a29a8e]">结束时间</span>
+          <span className="text-right text-[#6d665b]">{fullTime(run.endedAt)}</span>
+          <span className="text-[#a29a8e]">产物</span>
+          <span className="text-right text-[#6d665b]">{run.artifactCount} 个</span>
+          <span className="text-[#a29a8e]">任务编号</span>
+          <span className="truncate text-right font-mono text-[10px] text-[#8d8579]" title={run.id}>
+            {run.id}
+          </span>
+        </div>
+
+        {run.errorMessage && (
+          <div className="mt-3 rounded-md border border-[#f0d8d3] bg-[#fbf4f2] px-3 py-2 text-[12px] leading-5 text-[#a2483b]">
+            {run.errorMessage}
+          </div>
+        )}
+
+        <div className="mt-4">
+          <p className="text-[12px] font-medium text-[#4f493f]">执行明细</p>
+          {loading ? (
+            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#a29a8e]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              正在读取…
+            </p>
+          ) : error ? (
+            <p className="mt-2 text-[11px] text-[#a2483b]">{error}</p>
+          ) : steps.length === 0 ? (
+            <p className="mt-2 text-[11px] text-[#a29a8e]">这条任务没有留下分步明细。</p>
+          ) : (
+            <ul className="mt-2 space-y-1">
+              {steps.map((step, index) => (
+                <li
+                  key={`${step.agent ?? 'step'}-${index}`}
+                  className="flex items-center gap-2 rounded border border-[#eee9e1] bg-white px-2 py-1 text-[11px]"
+                >
+                  <span className="min-w-0 flex-1 truncate text-[#5f574b]">
+                    {step.agent ? agentLabel(step.agent) : `步骤 ${index + 1}`}
+                  </span>
+                  <span className="text-[#8d8579]">
+                    {step.status === 'succeeded'
+                      ? '已完成'
+                      : step.status === 'failed'
+                        ? '没跑成'
+                        : '执行中'}
+                  </span>
+                  {step.durationMs ? (
+                    <span className="text-[#b0a696]">{durationText(step.durationMs)}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-7 rounded-md border border-[#ded8ce] bg-white px-3 text-[11px] text-[#6d665b] hover:bg-[#f7f4ef]"
+          >
+            先不处理
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onControl(run.id)
+              onClose()
+            }}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#8a6a2f] px-3 text-[11px] font-medium text-white hover:bg-[#755927]"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            控制这条任务
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function AgentRunRow({
+  run,
+  onControl,
+  onInspect,
+}: {
+  run: AgentRunView
+  onControl: (runId: string) => void
+  onInspect: (run: AgentRunView) => void
+}) {
+  const isActive = RUNNING_STATUSES.has(run.status)
   const title = taskName(run.goal)
   const showFullGoal = run.goal.trim() !== title
   return (
@@ -745,7 +1035,7 @@ function AgentRunRow({ run }: { run: AgentRunView }) {
                 STATUS_STYLES[run.status] ?? 'bg-[#f2eee7] text-[#7c7468]'
               }`}
             >
-              {STATUS_LABELS[run.status] ?? run.status}
+              {statusLabel(run.status)}
             </span>
           </div>
           {showFullGoal && (
@@ -766,6 +1056,23 @@ function AgentRunRow({ run }: { run: AgentRunView }) {
             {run.errorMessage && <span className="text-[#a2483b]">· {run.errorMessage}</span>}
             <span className="truncate text-[#b3aa9d]" title={run.id}>
               · 编号 {run.id.slice(0, 8)}
+            </span>
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onInspect(run)}
+                className="inline-flex items-center rounded border border-[#ded8ce] bg-white px-1.5 py-0.5 text-[9px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+              >
+                详情
+              </button>
+              <button
+                type="button"
+                onClick={() => onControl(run.id)}
+                className="inline-flex items-center gap-0.5 rounded border border-[#ded8ce] bg-white px-1.5 py-0.5 text-[9px] text-[#6d665b] transition hover:bg-[#f7f4ef]"
+              >
+                <Settings2 className="h-3 w-3" />
+                控制
+              </button>
             </span>
           </div>
         </div>

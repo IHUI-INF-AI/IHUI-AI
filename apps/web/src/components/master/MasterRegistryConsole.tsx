@@ -18,6 +18,7 @@ import {
   PackageOpen,
   PanelLeft,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
@@ -28,6 +29,8 @@ import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsP
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
+import { hasHan, isTestDefinition } from './master-utils'
+import { useAiPanelStore } from '@/stores/ai-panel'
 
 interface DefinitionView {
   id: string
@@ -50,10 +53,14 @@ interface ApprovalView {
   action?: string
   status: string
   definitionId?: string
-  requestedBy?: string
-  expiresAt?: string
-  impactHash?: string
   definitionName?: string
+  definitionVersion?: number
+  requestedAt?: string
+  expiresAt?: string
+  reason?: string | null
+  impactHash?: string
+  impactSnapshot?: Record<string, unknown>
+  errorMessage?: string | null
 }
 
 interface ApiBody<T> {
@@ -93,16 +100,71 @@ function statusText(status: string) {
   return status
 }
 
-/** e2e/临时验收记录只用于自动化，不能出现在用户任务或审批列表里。 */
-function isTestDefinition(name?: string) {
-  return Boolean(name && /^e2e[-_]/i.test(name))
-}
-
+/** 审批到期时间，用用户能直接对照的本地时间。 */
 function formatWhen(value?: string) {
   if (!value) return '尽快确认'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')} 前`
+}
+
+interface ImpactFinding {
+  domain?: string
+  count?: number
+  hint?: string
+}
+
+function findingsOf(value: unknown): ImpactFinding[] {
+  return Array.isArray(value) ? (value as ImpactFinding[]) : []
+}
+
+/** 审批列表只给一句人话，详细项留给弹窗。 */
+function impactSummary(snapshot?: Record<string, unknown>): string {
+  if (!snapshot) return '删除前会重新检查运行、任务和会话引用'
+  const blocking = findingsOf(snapshot.blocking)
+  const warnings = findingsOf(snapshot.warnings)
+  const unverified = findingsOf(snapshot.unverified)
+  const parts: string[] = []
+  if (blocking.length > 0) parts.push(`${blocking.length} 个阻断项`)
+  if (warnings.length > 0) parts.push(`${warnings.length} 个提醒`)
+  if (unverified.length > 0) parts.push(`${unverified.length} 个未验证`)
+  return parts.length > 0 ? `影响检查：${parts.join('、')}` : '影响检查：没有发现阻断项'
+}
+
+function impactDetails(snapshot?: Record<string, unknown>): string[] {
+  if (!snapshot) return []
+  const blocking = findingsOf(snapshot.blocking)
+  const warnings = findingsOf(snapshot.warnings)
+  const unverified = findingsOf(snapshot.unverified)
+  return [
+    ...blocking.map((item) => `阻断：${item.hint || item.domain || '有引用'}`),
+    ...warnings.map((item) => `提醒：${item.hint || item.domain || '有引用'}`),
+    ...unverified.map((item) => `未验证：${item.domain || '未知范围'}`),
+  ].slice(0, 5)
+}
+
+/** 内部标识自动生成，用户只需要起中文名。 */
+function agentSlug(displayName: string): string {
+  const ascii = displayName
+    .normalize('NFKD')
+    .replace(/[^\x00-\x7f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24)
+  const suffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`
+  return `agent-${ascii || 'custom'}-${suffix}`
+}
+
+/** 审批目标优先用中文展示名；找不到时明确说“已停用或已删除”，不甩英文 slug。 */
+function approvalDisplayName(
+  item: ApprovalView,
+  names: Record<string, string>,
+): string {
+  const mapped = item.definitionId ? names[item.definitionId] : ''
+  if (mapped) return mapped
+  if (item.definitionName && hasHan(item.definitionName)) return item.definitionName
+  return '一个已停用或已删除的智能体'
 }
 
 /**
@@ -113,60 +175,109 @@ function formatWhen(value?: string) {
 function ApprovalConfirmDialog({
   open,
   name,
-  loading,
+  approval,
+  deciding,
   onCancel,
   onConfirm,
+  onReject,
 }: {
   open: boolean
   name: string
-  loading: boolean
+  approval: ApprovalView | null
+  deciding: 'approve' | 'reject' | null
   onCancel: () => void
   onConfirm: () => void
+  onReject: () => void
 }) {
+  const busy = deciding !== null
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !loading) onCancel()
+      if (event.key === 'Escape' && !busy) onCancel()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open, loading, onCancel])
+  }, [busy, onCancel, open])
 
   if (!open) return null
+  const details = impactDetails(approval?.impactSnapshot)
+  const reason = approval?.reason?.trim()
 
   return (
     <div
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="确认删除"
+      aria-labelledby="approval-delete-title"
     >
-      <div className="w-full max-w-sm rounded-lg border border-border bg-background p-4 shadow-elevation-lg">
+      <div className="w-full max-w-md rounded-lg border border-border bg-background p-5 shadow-elevation-lg">
         <div className="flex items-start gap-2 pr-2">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold leading-none tracking-tight">确认删除</h2>
+            <h2
+              id="approval-delete-title"
+              className="text-lg font-semibold leading-none tracking-tight"
+            >
+              确认删除
+            </h2>
             <p className="mt-3 text-[13px] leading-6 text-muted-foreground">
               将删除「{name || '这个智能体'}」，删除后不能恢复。
             </p>
+            {approval?.requestedAt && (
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                发起于 {formatWhen(approval.requestedAt).replace(' 前', '')}
+                {approval.definitionVersion ? ` · 定义版本 v${approval.definitionVersion}` : ''}
+              </p>
+            )}
+            {reason && (
+              <p className="mt-1 break-words text-[11px] text-muted-foreground">
+                发起原因：{reason}
+              </p>
+            )}
           </div>
         </div>
-        <div className="mt-5 flex justify-end gap-2">
+
+        <div className="mt-4 rounded-md border border-border bg-foreground/[0.03] px-3 py-2.5">
+          <p className="text-[12px] font-medium text-foreground">
+            {impactSummary(approval?.impactSnapshot)}
+          </p>
+          {details.length > 0 ? (
+            <ul className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-muted-foreground">
+              {details.map((item, index) => (
+                <li key={`${index}-${item}`}>· {item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+              删除前会再检查一次，新的引用会挡住这次操作。
+            </p>
+          )}
+        </div>
+
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
-            disabled={loading}
+            disabled={busy}
             className="h-7 rounded-md border border-border bg-foreground/5 px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground disabled:opacity-50"
           >
-            取消
+            稍后处理
+          </button>
+          <button
+            type="button"
+            onClick={onReject}
+            disabled={busy}
+            className="h-7 rounded-md border border-border bg-background px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground disabled:opacity-50"
+          >
+            {deciding === 'reject' ? '正在拒绝…' : '拒绝删除'}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            disabled={loading}
+            disabled={busy}
             className="h-7 rounded-md bg-destructive px-3 text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
-            {loading ? '正在删除…' : '确认删除'}
+            {deciding === 'approve' ? '正在删除…' : '确认删除'}
           </button>
         </div>
       </div>
@@ -220,12 +331,15 @@ export function MasterRegistryConsole({
   const [selected, setSelected] = useState<DefinitionView | null>(null)
   const [versions, setVersions] = useState<Array<Record<string, unknown>>>([])
   const [approval, setApproval] = useState<ApprovalView | null>(null)
-  const [deciding, setDeciding] = useState(false)
+  const [deciding, setDeciding] = useState<'approve' | 'reject' | null>(null)
+  const [approvalLimit, setApprovalLimit] = useState(20)
+  const [approvalTotal, setApprovalTotal] = useState(0)
+  const [approvalApiCount, setApprovalApiCount] = useState(0)
+  const [expiredApprovalCount, setExpiredApprovalCount] = useState(0)
   const [showCreate, setShowCreate] = useState(false)
   const [view, setView] = useState<ConsoleView>(initialView)
   const [chatKey, setChatKey] = useState(0)
   const [form, setForm] = useState({
-    name: '',
     displayName: '',
     scope: 'personal',
     teamId: '',
@@ -233,41 +347,55 @@ export function MasterRegistryConsole({
     tools: '',
   })
 
-  const reload = useCallback(async () => {
-    setLoading(true)
+  const reload = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     setError('')
     try {
       const params = new URLSearchParams({ limit: '30' })
       if (query.trim()) params.set('q', query.trim())
       if (status) params.set('status', status)
-      const [defs, apps] = await Promise.all([
+      const allParams = new URLSearchParams({ limit: '100' })
+      const [defs, apps, allDefs] = await Promise.all([
         api<{ items: DefinitionView[]; total: number }>(
           `/api/agent-registry/definitions?${params}`,
         ),
-        api<{ items?: ApprovalView[] }>(
-          '/api/agent-registry/approvals?status=pending&limit=20',
-        ).catch(() => ({ items: [] as ApprovalView[] })),
+        api<{ items?: ApprovalView[]; total?: number }>(
+          `/api/agent-registry/approvals?status=pending&limit=${approvalLimit}`,
+        ).catch(() => ({ items: [] as ApprovalView[], total: 0 })),
+        api<{ items?: DefinitionView[]; total?: number }>(
+          `/api/agent-registry/definitions?${allParams}`,
+        ).catch(() => ({ items: [] as DefinitionView[], total: 0 })),
       ])
       setItems(defs.items)
       const names: Record<string, string> = {}
-      for (const item of defs.items) {
-        names[item.id] = item.displayName?.trim() || item.name
+      for (const item of [...defs.items, ...(allDefs.items ?? [])]) {
+        if (isTestDefinition(item.name)) continue
+        const label = item.displayName?.trim()
+        if (label) names[item.id] = label
       }
       setDefinitionNames(names)
+
+      const rawApprovals = apps.items ?? []
       const now = Date.now()
+      const expired = rawApprovals.filter(
+        (item) => item.expiresAt && new Date(item.expiresAt).getTime() <= now,
+      )
+      setExpiredApprovalCount(expired.length)
+      setApprovalApiCount(rawApprovals.length)
+      setApprovalTotal(apps.total ?? rawApprovals.length)
       setApprovals(
-        (apps.items ?? []).filter(
+        rawApprovals.filter(
           (item) =>
             !isTestDefinition(item.definitionName) &&
             (!item.expiresAt || new Date(item.expiresAt).getTime() > now),
         ),
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : '加载失败')
+      if (!silent) setError(err instanceof Error ? err.message : '加载失败')
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
-  }, [query, status])
+  }, [approvalLimit, query, status])
 
   useEffect(() => {
     // 当前对话产物由面板自己按 masterSessionId 读取,不拉注册表;
@@ -277,7 +405,19 @@ export function MasterRegistryConsole({
       return
     }
     void reload()
+    if (view === 'approvals') {
+      const timer = window.setInterval(() => void reload(true), 10_000)
+      return () => window.clearInterval(timer)
+    }
+    return undefined
   }, [embedded, reload, view])
+
+  useEffect(() => {
+    // 审批、智能体库和任务页优先让出整宽；聊天入口仍在左侧，需要时再打开。
+    if (embedded && (view === 'approvals' || view === 'registry' || view === 'tasks')) {
+      useAiPanelStore.getState().closePanel()
+    }
+  }, [embedded, view])
 
   useEffect(() => {
     let alive = true
@@ -379,6 +519,7 @@ export function MasterRegistryConsole({
       )
       const detail = await api<ApprovalView>(`/api/agent-registry/approvals/${created.approvalId}`)
       setApproval(detail)
+      setView('approvals')
       setNotice('删除确认已生成，请在「待你确认」中处理；未确认前不会删除。')
       await reload()
     } catch (err) {
@@ -388,7 +529,8 @@ export function MasterRegistryConsole({
 
   async function decide(approved: boolean) {
     if (!approval) return
-    setDeciding(true)
+    setDeciding(approved ? 'approve' : 'reject')
+    setError('')
     try {
       await api(`/api/agent-registry/approvals/${approval.id}/${approved ? 'approve' : 'reject'}`, {
         method: 'POST',
@@ -398,7 +540,7 @@ export function MasterRegistryConsole({
             : { reason: '控制台拒绝' },
         ),
       })
-      setNotice(approved ? '已批准并执行' : '已拒绝')
+      setNotice(approved ? '已批准并执行' : '已拒绝，未执行删除')
       setApproval(null)
       await reload()
     } catch (err) {
@@ -411,7 +553,7 @@ export function MasterRegistryConsole({
         setError(message)
       }
     } finally {
-      setDeciding(false)
+      setDeciding(null)
     }
   }
 
@@ -419,19 +561,24 @@ export function MasterRegistryConsole({
   useEffect(() => {
     if (view !== 'approvals') {
       setApproval(null)
-      setDeciding(false)
+      setDeciding(null)
     }
     if (view !== 'registry') setSelected(null)
   }, [view])
 
   async function create(event: FormEvent) {
     event.preventDefault()
+    const displayName = form.displayName.trim()
+    if (!displayName) {
+      setError('请先给智能体起个中文名')
+      return
+    }
     try {
       await api('/api/agent-registry/definitions', {
         method: 'POST',
         body: JSON.stringify({
-          name: form.name.trim(),
-          displayName: form.displayName.trim(),
+          name: agentSlug(displayName),
+          displayName,
           scope: form.scope,
           teamId: form.scope === 'team' ? form.teamId.trim() || null : null,
           systemPrompt: form.systemPrompt,
@@ -443,7 +590,6 @@ export function MasterRegistryConsole({
       })
       setShowCreate(false)
       setForm({
-        name: '',
         displayName: '',
         scope: 'personal',
         teamId: '',
@@ -476,10 +622,9 @@ export function MasterRegistryConsole({
     },
   ]
 
-  const cleanProjectItems = items.filter((item) => !isTestDefinition(item.name))
-  const projectItems = cleanProjectItems.slice(0, 4)
-  const approvalDisplayName = (item: ApprovalView) =>
-    (item.definitionId ? definitionNames[item.definitionId] : '') || '待删除的智能体'
+  const visibleItems = items.filter((item) => !isTestDefinition(item.name))
+  const projectItems = visibleItems.slice(0, 4)
+  const approvalName = (item: ApprovalView) => approvalDisplayName(item, definitionNames)
 
   return (
     <div
@@ -612,7 +757,9 @@ export function MasterRegistryConsole({
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-[#6d665b] transition hover:bg-[#ece8e1] hover:text-[#332f28]"
                 >
                   <FileText className="h-3.5 w-3.5 shrink-0 text-[#a49c90]" />
-                  <span className="min-w-0 flex-1 truncate">{item.displayName}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {item.displayName || '未命名智能体'}
+                  </span>
                   {item.status === 'active' && (
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4f8fd2]" />
                   )}
@@ -741,18 +888,14 @@ export function MasterRegistryConsole({
                   >
                     <input
                       required
-                      placeholder="英文标识（小写字母）"
-                      value={form.name}
-                      onChange={(event) => setForm({ ...form, name: event.target.value })}
-                      className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
-                    />
-                    <input
-                      required
-                      placeholder="智能体名称"
+                      placeholder="智能体名称（中文）"
                       value={form.displayName}
                       onChange={(event) => setForm({ ...form, displayName: event.target.value })}
                       className="rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[12px] text-[#3b352c] outline-none placeholder:text-[#b1a99d]"
                     />
+                    <div className="flex items-center rounded-md border border-[#e3ddd2] bg-[#faf9f6] px-3 py-2 text-[11px] text-[#8d8579]">
+                      内部标识由系统自动生成，不需要你起英文名。
+                    </div>
                     <select
                       value={form.scope}
                       onChange={(event) => setForm({ ...form, scope: event.target.value })}
@@ -821,13 +964,13 @@ export function MasterRegistryConsole({
                 <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6">
                   {loading ? (
                     <p className="py-14 text-center text-[12px] text-[#a29a8e]">加载中…</p>
-                  ) : items.length === 0 ? (
+                  ) : visibleItems.length === 0 ? (
                     <p className="rounded-lg border border-[#eee9e1] bg-[#faf9f6] py-14 text-center text-[12px] text-[#a29a8e]">
                       这里还没有智能体
                     </p>
                   ) : (
                     <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
-                      {items.map((item) => (
+                      {visibleItems.map((item) => (
                         <article
                           key={item.id}
                           className="group flex min-h-[154px] flex-col rounded-lg border border-[#eee9e1] bg-[#fbfaf7] p-4 transition hover:border-[#ddd5c8] hover:bg-white hover:shadow-[0_6px_20px_rgba(34,28,18,0.05)]"
@@ -838,9 +981,8 @@ export function MasterRegistryConsole({
                             </span>
                             <div className="min-w-0 flex-1">
                               <h3 className="line-clamp-2 text-[15px] font-semibold leading-6 text-[#2c2823]">
-                                {item.displayName}
+                                {item.displayName || '未命名智能体'}
                               </h3>
-                              <p className="mt-0.5 truncate text-[11px] text-[#aaa298]">{item.name}</p>
                             </div>
                           </div>
 
@@ -903,18 +1045,48 @@ export function MasterRegistryConsole({
 
             {view === 'approvals' && (
               <div className="flex min-h-0 flex-1 flex-col">
-                <div className="flex shrink-0 items-end justify-between gap-3 border-b border-[#f0ebe3] px-7 py-6">
+                <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b border-[#f0ebe3] px-7 py-6">
                   <div>
                     <h2 className="text-[22px] font-semibold leading-8 text-[#23211c]">待你确认</h2>
                     <p className="mt-1 text-[12px] text-[#8d8579]">
-                      删除前，需要你点一下头。
+                      删除前，需要你点一下头；也可以直接拒绝。
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => void reload()}
+                    disabled={loading}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-3 py-2 text-[12px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                    刷新
+                  </button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
+                  {(expiredApprovalCount > 0 || approvalApiCount < approvalTotal) && (
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#eee2cf] bg-[#fbf7ef] px-3 py-2 text-[11px] text-[#8a6114]">
+                      <span>
+                        {expiredApprovalCount > 0
+                          ? `已自动隐藏 ${expiredApprovalCount} 条过期审批。`
+                          : '还有更多待确认记录。'}
+                        {approvalApiCount < approvalTotal
+                          ? ` 当前显示 ${approvalApiCount}/${approvalTotal} 条。`
+                          : ''}
+                      </span>
+                      {approvalApiCount < approvalTotal && (
+                        <button
+                          type="button"
+                          onClick={() => setApprovalLimit((value) => value + 20)}
+                          className="rounded border border-[#e4d6bd] bg-white px-2 py-1 text-[11px] text-[#7d5a1f]"
+                        >
+                          加载更多
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {approvals.length === 0 ? (
                     <p className="rounded-lg border border-[#eee9e1] bg-[#faf9f6] py-14 text-center text-[12px] text-[#a29a8e]">
-                      没有待确认
+                      没有待确认。删除申请会出现在这里，过期后会自动收起。
                     </p>
                   ) : (
                     <ul className="space-y-2">
@@ -923,13 +1095,19 @@ export function MasterRegistryConsole({
                           key={item.id}
                           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#eee9e1] bg-[#fbfaf7] px-4 py-3.5"
                         >
-                          <div>
+                          <div className="min-w-0 flex-1">
                             <p className="text-[14px] font-medium text-[#3a352d]">
-                              删除「{approvalDisplayName(item)}」
+                              删除「{approvalName(item)}」
                             </p>
                             <p className="mt-0.5 text-[12px] text-[#a29a8e]">
-                              {formatWhen(item.expiresAt)}确认，确认后才会真正删除。
+                              {impactSummary(item.impactSnapshot)}
+                              {item.expiresAt ? ` · ${formatWhen(item.expiresAt)}确认` : ''}
                             </p>
+                            {item.reason && (
+                              <p className="mt-0.5 truncate text-[11px] text-[#b3aa9d]">
+                                原因：{item.reason}
+                              </p>
+                            )}
                           </div>
                           <button
                             type="button"
@@ -957,9 +1135,8 @@ export function MasterRegistryConsole({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[20px] font-semibold text-[#23211c]">
-                    {selected.displayName}
+                    {selected.displayName || '未命名智能体'}
                   </h2>
-                  <p className="mt-0.5 text-[10px] text-[#a29a8e]">{selected.name}</p>
                 </div>
                 <button
                   type="button"
@@ -1012,10 +1189,12 @@ export function MasterRegistryConsole({
 
       <ApprovalConfirmDialog
         open={view === 'approvals' && Boolean(approval)}
-        name={approval ? approvalDisplayName(approval) : ''}
-        loading={deciding}
+        name={approval ? approvalName(approval) : ''}
+        approval={approval}
+        deciding={deciding}
         onCancel={() => setApproval(null)}
         onConfirm={() => void decide(true)}
+        onReject={() => void decide(false)}
       />
 
       {(error || notice) && (

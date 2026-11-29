@@ -22,6 +22,8 @@ import {
   Trash2,
 } from 'lucide-react'
 
+import { isTestDefinition } from './master-utils'
+
 interface AgentDefinitionView {
   id: string
   name: string
@@ -90,7 +92,6 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [busyId, setBusyId] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<AgentDefinitionView | null>(null)
-  const [deleteConfirm, setDeleteConfirm] = useState('')
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState('')
 
@@ -138,14 +139,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
 
   function openDelete(item: AgentDefinitionView) {
     setDeleteTarget(item)
-    setDeleteConfirm('')
     setDeleteError('')
     setNotice('')
   }
 
   async function confirmDelete(event: FormEvent) {
     event.preventDefault()
-    if (!deleteTarget || deleteBusy || deleteConfirm.trim() !== deleteTarget.name) return
+    if (!deleteTarget || deleteBusy) return
     setDeleteBusy(true)
     setDeleteError('')
     try {
@@ -163,7 +163,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           }),
         },
       )
-      // 用户已经在弹窗里输入标识确认，这里的 typedName 只作为这次人工确认的落库回执；
+      // 用户已经在屏中确认过；typedName 由前端带上真实定义名，
       // 后端仍会重跑预检、消费审批，不存在“模型直接删库”。
       await api(`/api/agent-registry/approvals/${created.approvalId}/approve`, {
         method: 'POST',
@@ -171,7 +171,6 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       })
       setNotice(`已删除「${deleteTarget.displayName}」，30 天内可恢复。`)
       setDeleteTarget(null)
-      setDeleteConfirm('')
       await load(true)
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : '删除失败')
@@ -180,7 +179,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     }
   }
 
-  const hasDefinitions = definitions.length > 0
+  const visibleDefinitions = definitions.filter((item) => !isTestDefinition(item.name))
+  const hasDefinitions = visibleDefinitions.length > 0
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
@@ -239,14 +239,14 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 <div className="mb-3 flex flex-wrap items-baseline gap-2">
                   <h3 className="text-[15px] font-semibold text-[#2c2823]">我创建的智能体</h3>
                   <span className="rounded-md bg-[#f1ede6] px-2 py-0.5 text-[11px] text-[#8d8579]">
-                    {definitions.length}
+                    {visibleDefinitions.length}
                   </span>
                   <span className="text-[11px] text-[#aea69a]">
                     按创建者归属，不按某一次对话裁剪
                   </span>
                 </div>
                 <ul className="grid gap-2.5 md:grid-cols-2">
-                  {definitions.map((item) => (
+                  {visibleDefinitions.map((item) => (
                     <AgentDefinitionCard
                       key={item.id}
                       item={item}
@@ -290,7 +290,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               </span>
               <div className="min-w-0">
                 <h3 id="delete-agent-title" className="text-[16px] font-semibold text-[#2c2823]">
-                  删除「{deleteTarget.displayName}」？
+                  删除「{deleteTarget.displayName?.trim() || '未命名智能体'}」？
                 </h3>
                 <p className="mt-1 text-[12px] leading-5 text-[#756d61]">
                   删除后 30 天内可恢复；正在跑的任务、未收口的审批可能阻断删除。
@@ -298,15 +298,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               </div>
             </div>
 
-            <label className="mt-4 block text-[12px] text-[#756d61]">
-              输入标识 <code className="rounded bg-[#f4f0e8] px-1.5 py-0.5">{deleteTarget.name}</code> 确认
-              <input
-                value={deleteConfirm}
-                onChange={(event) => setDeleteConfirm(event.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#e3ddd2] bg-white px-3 py-2 text-[13px] text-[#3b352c] outline-none focus:border-[#b9ad9b]"
-                placeholder={deleteTarget.name}
-              />
-            </label>
+            <p className="mt-4 rounded-md border border-[#f0e3d8] bg-[#fbf7f1] px-3 py-2.5 text-[12px] leading-5 text-[#756d61]">
+              你只需要确认一次。删除前系统会自动检查这个智能体是否还被任务、会话或审批占用。
+            </p>
 
             {deleteError && (
               <p className="mt-2 rounded-md bg-[#fbf4f2] px-3 py-2 text-[12px] text-[#a2483b]">
@@ -325,11 +319,11 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               </button>
               <button
                 type="submit"
-                disabled={deleteBusy || deleteConfirm.trim() !== deleteTarget.name}
+                disabled={deleteBusy}
                 className="inline-flex items-center gap-1.5 rounded-md bg-[#a2483b] px-3.5 py-2 text-[12px] font-medium text-white transition hover:bg-[#8d3b30] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {deleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                确认删除
+                {deleteBusy ? '正在删除…' : '确认删除'}
               </button>
             </div>
           </form>
@@ -360,7 +354,7 @@ function AgentDefinitionCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="truncate text-[14px] font-semibold text-[#2c2823]">
-              {item.displayName}
+              {item.displayName?.trim() || '未命名智能体'}
             </h4>
             <span
               className={`rounded-md px-2 py-0.5 text-[11px] ${
@@ -370,7 +364,6 @@ function AgentDefinitionCard({
               {item.status === 'active' ? '可用' : item.status === 'disabled' ? '已停用' : item.status}
             </span>
           </div>
-          <p className="mt-0.5 truncate text-[11px] text-[#aaa298]">{item.name}</p>
           {item.description && (
             <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-[#756d61]">
               {item.description}

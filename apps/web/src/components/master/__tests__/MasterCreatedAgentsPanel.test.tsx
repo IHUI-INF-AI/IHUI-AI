@@ -103,19 +103,18 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getAllByRole('button', { name: /删除/ }).length).toBe(2)
   })
 
-  it('删除先输入标识确认，再预检、建审批、批准，最后从列表移除', async () => {
+  it('删除只需要屏中确认一次，不再要求用户输入英文标识', async () => {
     render(<MasterCreatedAgentsPanel />)
 
-    await waitFor(() => expect(screen.getByText('content-planner')).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     const cards = screen.getAllByRole('listitem')
-    const firstCard = cards.find((card) => card.textContent?.includes('content-planner'))
+    const firstCard = cards.find((card) => card.textContent?.includes('内容策划助手'))
     expect(firstCard).toBeTruthy()
     const deleteButton = within(firstCard!).getByRole('button', { name: /删除/ })
     fireEvent.click(deleteButton)
 
     const dialog = await screen.findByRole('dialog')
-    const input = within(dialog).getByPlaceholderText('content-planner')
-    fireEvent.change(input, { target: { value: 'content-planner' } })
+    expect(within(dialog).queryByRole('textbox')).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: '确认删除' }))
 
     await waitFor(() => {
@@ -133,6 +132,23 @@ describe('MasterCreatedAgentsPanel', () => {
       expect(precheck).toBeTruthy()
     })
 
-    await waitFor(() => expect(screen.queryByText('content-planner')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('内容策划助手')).toBeNull())
+  })
+
+  it('把 e2e 测试定义从“我的智能体”列表隐藏', async () => {
+    definitionItems = [
+      ...definitionItems,
+      {
+        ...activeDefinition,
+        id: 'd-e2e',
+        name: 'e2e-delete-ui-1795958520',
+        displayName: 'e2e-delete-ui-1795958520',
+      },
+    ]
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    expect(screen.queryByText('e2e-delete-ui-1795958520')).toBeNull()
+    expect(screen.getByText('我创建的智能体').parentElement?.textContent).not.toContain('e2e')
   })
 })

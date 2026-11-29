@@ -11,7 +11,7 @@
  */
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 interface RunControlResult {
   outcome?: string
@@ -46,6 +46,8 @@ interface MasterRunControlPanelProps {
   masterName?: string
   /** 嵌进「我的任务」时不再撑满整页，只画一块紧凑控制卡。 */
   compact?: boolean
+  /** 从任务卡片点「控制」时直接把编号带进来，用户不需要复制粘贴。 */
+  initialRunId?: string
 }
 
 function describeResult(result: RunControlResult) {
@@ -75,12 +77,20 @@ function describeResult(result: RunControlResult) {
 export function MasterRunControlPanel({
   masterName = '总管',
   compact = false,
+  initialRunId = '',
 }: MasterRunControlPanelProps) {
-  const [runId, setRunId] = useState('')
+  const [runId, setRunId] = useState(initialRunId)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState<Action | 'talk' | null>(null)
   const [result, setResult] = useState<RunControlResult | null>(null)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!initialRunId) return
+    setRunId(initialRunId)
+    setResult(null)
+    setError('')
+  }, [initialRunId])
 
   async function call(action: Action | 'talk', body?: Record<string, unknown>) {
     const id = runId.trim()

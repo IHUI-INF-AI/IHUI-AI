@@ -10,7 +10,7 @@
  * ③ 删除预检 → 创建审批（只返回 approvalId）→ 再取审批详情，右侧面板才拿得到 id；
  * ④ 删除动作带 `precheckToken`，批准带 `typedName`。
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterRegistryConsole } from '../MasterRegistryConsole'
@@ -72,7 +72,9 @@ describe('MasterRegistryConsole', () => {
     const input = screen.getByPlaceholderText('搜索智能体名称')
     fireEvent.change(input, { target: { value: 'writer' } })
     await waitFor(() => {
-      const last = calls.filter((call) => call.url.includes('/definitions?')).at(-1)
+      const last = calls
+        .filter((call) => call.url.includes('/definitions?') && !call.url.includes('limit=100'))
+        .at(-1)
       expect(last?.url).toContain('q=writer')
       expect(last?.url).not.toContain('search=writer')
     })
@@ -134,22 +136,52 @@ describe('MasterRegistryConsole', () => {
     await screen.findAllByText('写作助手')
     fireEvent.click(screen.getByRole('button', { name: '删除' }))
 
-    await screen.findByText('待确认删除')
-    const deleteCall = calls.find(
-      (call) => call.url.endsWith('/definitions/d-1') && call.init?.method === 'DELETE',
-    )
-    expect(JSON.parse(String(deleteCall?.init?.body))).toMatchObject({
-      precheckToken: 'pc_token_1234567890',
-    })
-
-    fireEvent.change(screen.getByPlaceholderText('输入智能体名'), {
-      target: { value: '写作助手' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: '批准删除' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(screen.getByText(/将删除「写作助手」/)).toBeTruthy()
+    expect(within(dialog).queryByRole('textbox')).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认删除' }))
 
     await waitFor(() => {
       const approve = calls.find((call) => call.url.endsWith('/approvals/a-1/approve'))
       expect(JSON.parse(String(approve?.init?.body))).toMatchObject({ typedName: '写作助手' })
+    })
+  })
+
+  it('审批可以拒绝，拒绝走 reject 接口且不执行删除', async () => {
+    const calls = installFetch((call) => {
+      if (call.url.endsWith('/approvals/a-1/reject')) {
+        return jsonResponse({ code: 0, data: { id: 'a-1', status: 'rejected' } })
+      }
+      if (call.url.includes('/approvals?status=pending')) {
+        return jsonResponse({
+          code: 0,
+          data: {
+            items: [
+              {
+                id: 'a-1',
+                status: 'pending',
+                definitionId: 'd-1',
+                definitionName: 'writer',
+                expiresAt: '2026-11-30T01:00:00.000Z',
+              },
+            ],
+            total: 1,
+          },
+        })
+      }
+      return jsonResponse({ code: 0, data: { items: [definition], total: 1 } })
+    })
+
+    render(<MasterRegistryConsole embedded initialView="approvals" />)
+    await waitFor(() => expect(screen.getByText('去确认')).toBeTruthy())
+    fireEvent.click(screen.getByText('去确认'))
+
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: '拒绝删除' }))
+
+    await waitFor(() => {
+      const reject = calls.find((call) => call.url.endsWith('/approvals/a-1/reject'))
+      expect(JSON.parse(String(reject?.init?.body))).toMatchObject({ reason: '控制台拒绝' })
     })
   })
 

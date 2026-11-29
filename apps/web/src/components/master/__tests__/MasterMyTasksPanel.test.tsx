@@ -73,7 +73,7 @@ describe('MasterMyTasksPanel', () => {
     expect(screen.getByText('子任务')).toBeTruthy()
     expect(screen.getByRole('heading', { name: '我的任务' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: '进行中' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: '已完成' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '已成功' })).toBeTruthy()
     expect(screen.getByLabelText('进行中')).toBeTruthy()
 
     const runsCall = calls.find((call) => call.url.includes('/runs?limit=100'))
@@ -88,6 +88,56 @@ describe('MasterMyTasksPanel', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: '精确控制某条任务' })).toBeTruthy())
     expect(screen.getByPlaceholderText('粘贴任务编号')).toBeTruthy()
+  })
+
+  it('把失败单独列出来，不混进已成功', async () => {
+    const failedRun = {
+      ...runningRun,
+      id: 'run-failed',
+      goal: '生成失败的一次任务',
+      status: 'failed',
+      errorMessage: '模型超时',
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.includes('/runs?limit=100')) {
+          return ok({ items: [failedRun], total: 1 })
+        }
+        return ok({ items: [] })
+      }),
+    )
+
+    render(<MasterMyTasksPanel />)
+    await waitFor(() => expect(screen.getByText(/模型超时/)).toBeTruthy())
+    expect(screen.getByRole('heading', { name: '失败' })).toBeTruthy()
+    expect(screen.getByText('没跑成')).toBeTruthy()
+    expect(screen.queryByText(/e2e-delete-ui/i)).toBeNull()
+  })
+
+  it('从任务卡片点控制时自动带入 runId，不用手工复制', async () => {
+    render(<MasterMyTasksPanel />)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: '控制' }).length).toBeGreaterThan(0))
+    const controlButton = screen.getAllByRole('button', { name: '控制' })[0]
+    if (!controlButton) throw new Error('control button not found')
+    fireEvent.click(controlButton)
+
+    await waitFor(() => {
+      expect((screen.getByLabelText('runId') as HTMLInputElement).value).toBe('run-1')
+    })
+  })
+
+  it('任务详情留在本页，能看到完整目标和任务编号', async () => {
+    render(<MasterMyTasksPanel />)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: '详情' }).length).toBeGreaterThan(0))
+    fireEvent.click(screen.getAllByRole('button', { name: '详情' })[0] as HTMLElement)
+
+    expect(screen.getByText('任务详情')).toBeTruthy()
+    expect(screen.getByText('完整目标')).toBeTruthy()
+    expect(screen.getByText('run-1')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }))
+    expect(screen.queryByText('任务详情')).toBeNull()
   })
 
   it('把 hierarchical 的父 run、3 个任务和每任务 2 个子智能体展示成树', async () => {
@@ -151,8 +201,10 @@ describe('MasterMyTasksPanel', () => {
         }
         const match = url.match(/\/runs\/(hier-child-[abc])\/logs/)
         if (match) {
+          const stepKey = match[1] as keyof typeof steps
+          const stepItems = steps[stepKey] ?? []
           return ok({
-            items: steps[match[1]].map((payload) => ({ type: 'step', payload })),
+            items: stepItems.map((payload) => ({ type: 'step', payload })),
           })
         }
         return ok({ items: [] })
