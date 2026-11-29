@@ -99,7 +99,7 @@ export default function ChatTemplatesPage() {
                   <div className="font-medium text-xs truncate flex-1 min-w-0">{tpl.title}</div>
                 </div>
                 {tpl.description ? (
-                  <p className="m-0 mt-1 text-[11px] text-muted-foreground line-clamp-2">
+                  <p className="m-0 mt-1 text-size-caption text-muted-foreground line-clamp-2">
                     {tpl.description}
                   </p>
                 ) : null}

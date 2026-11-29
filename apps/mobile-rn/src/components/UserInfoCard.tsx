@@ -47,7 +47,7 @@ import {
   userInfoCardAvatarStyle,
 } from '@ihui/shared/ui/user-info-card-spec'
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 
 /**
  * 头像盒子结构只在 spec 出口里摆一次(方档 + overflow + 居中),端内三个头像位
@@ -432,7 +432,7 @@ const newStyles = StyleSheet.create({
   loginBtnText: {
     // 字号唯一源 user-info-card-spec(与小程序端同档)
     fontSize: USER_INFO_CARD_LOGIN_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   card: {
@@ -485,8 +485,8 @@ const newStyles = StyleSheet.create({
     // ⇒ 单侧档,不进共同锚表(spec 文件末差异登记第 4 条)。
     // 此前同一角色在已删除的旧变体里还写着 28(端内一致性缺陷),随该死变体一并消失 ⇒ 本文件
     // 这一角色现在只有一个数,不再需要"留给组件源统一票裁"的注记。
-    fontSize: 32,
-    fontWeight: '700',
+    fontSize: GLYPH_BOX_SIZES.md,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.brandAccent.foreground,
   },
   infoWrap: {
@@ -501,7 +501,7 @@ const newStyles = StyleSheet.create({
   name: {
     flex: 1,
     fontSize: USER_INFO_CARD_NAME_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   editText: {
@@ -527,7 +527,7 @@ const newStyles = StyleSheet.create({
   },
   roleText: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.secondary,
   },
   roleTextVip: {
@@ -553,7 +553,7 @@ const newStyles = StyleSheet.create({
   },
   tokenValue: {
     fontSize: USER_INFO_CARD_TOKEN_FONT_PX,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.brandAccent.deep,
     marginLeft: rnSpacing.xs,
   },
@@ -572,7 +572,7 @@ const newStyles = StyleSheet.create({
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
     // 次按钮的文字档:此前取 brandAccent.foreground(实底上的反白字),改描边后取中性文字档
     color: tokens.text.medium,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   openVipBtn: {
     alignSelf: 'flex-end',
@@ -584,7 +584,7 @@ const newStyles = StyleSheet.create({
   },
   openVipBtnText: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
   unsubscribeBtn: {
@@ -623,7 +623,7 @@ const newStyles = StyleSheet.create({
   },
   growthValue: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.deep,
   },
   growthBarBg: {
@@ -656,7 +656,7 @@ const newStyles = StyleSheet.create({
   inviteCode: {
     flex: 1,
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     marginLeft: rnSpacing.xs,
   },
@@ -672,7 +672,7 @@ const newStyles = StyleSheet.create({
   copyBtnText: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
     color: tokens.brandAccent.foreground,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   // 等级弹窗
   modalOverlay: {
@@ -692,7 +692,7 @@ const newStyles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: rnType.subtitle.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rnSpacing.sm,
   },
@@ -728,7 +728,7 @@ const newStyles = StyleSheet.create({
   modalCloseBtnText: {
     fontSize: rnType.body.size,
     color: tokens.brandAccent.foreground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

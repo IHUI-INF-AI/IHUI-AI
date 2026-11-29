@@ -10,16 +10,17 @@ const CONFIG = fs.readFileSync(path.resolve(__dirname, '..', 'config', 'index.ts
 
 describe('H5 构建:字体复制目录必须存在才声明', () => {
   it('h5 字体 copy 条件含 existsSync 守卫,不再无条件指向缺失目录', () => {
-    const cond = CONFIG.match(/taroEnv === 'h5'[^\n]*/)?.[0] || ''
+    // 条件在 config/index.ts 里跨两行(prettier 拆行),不能按单行抓
+    const cond = CONFIG.match(/\.\.\.\(taroEnv === 'h5'[\s\S]*?h5-fonts[\s\S]*?:\s*\[\]\)/)?.[0] || ''
     expect(cond).toContain('fs.existsSync')
     expect(cond).toContain('h5-fonts')
     expect(CONFIG).toContain("import fs from 'fs'")
   })
   it('反向变异:去掉守卫后判据必须判红(证明测试不是空转)', () => {
-    const guard = CONFIG.match(/taroEnv === 'h5'[^\n]*/)?.[0] || ''
-    const mutated = guard.split(' && ')[0]
+    const guard = CONFIG.match(/\.\.\.\(taroEnv === 'h5'[\s\S]*?h5-fonts[\s\S]*?:\s*\[\]\)/)?.[0] || ''
+    const mutated = guard.replace(/fs\.existsSync\([\s\S]*?h5-fonts['"]?\)/, '')
     expect(mutated).not.toContain('fs.existsSync')
-    expect(mutated).toBe("taroEnv === 'h5'")
+    expect(mutated).toContain("taroEnv === 'h5'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

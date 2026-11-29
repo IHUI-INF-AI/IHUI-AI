@@ -20,7 +20,7 @@
  * 内容:
  * - margin/padding/width/height reset(html/body 100% height 用于 flex 布局)
  * - font-family(统一字体回退栈,优先 var(--font-sans),降级中文优先栈)
- * - font-size: 14px(仅 body/page,不含 html — web/extension 的 html font-size 不同,
+ * - font-size: var(--text-body)(仅 body/page,取字号令牌;未定义时回落 14px — web/extension 的 html font-size 不同,
  *   web 16px(browser default)/extension 14px(本地 override),统一 html font-size 会破坏 rem 单位)
  * - background-color / color(绑定 --color-background / --color-foreground)
  *
@@ -59,7 +59,85 @@ page {
 
 body,
 page {
-  font-size: 14px;
+  font-size: var(--text-body, 14px);
+}
+
+/**
+ * 字号档运行期变量 —— 必须落在真实选择器上,不能只写 `@theme static`。
+ *
+ * H5/微信实测:`@theme static` 经 Taro 产物后只是未知 at-rule,里面的自定义属性不会挂到根上,
+ * 页面 CSS 里的 `var(--text-body)` 全部取空、退回 Taro 根字号 20.8px。故这里再落一份真实变量:
+ *   - web / extension / H5 走 `:root`(值为逻辑 px,与 `TYPE_STEPS.<档>.size` 逐字同值)
+ *   - 小程序走 `page`;WXSS 的 pxtransform 按 designWidth 750 把 10px → 20rpx,
+ *     与 `taroType` 的 2 倍换算同一结果
+ * 值是 `TYPE_STEPS` 的派生态,不是第二套档位;`typography-css-vars.test.ts` 逐档对账,改档不跟随即红。
+ */
+:root,
+page {
+  --text-badge: 20rpx;
+  --text-badge--line-height: 24rpx;
+  --text-badge--font-weight: 600;
+  --text-caption: 22rpx;
+  --text-caption--line-height: 32rpx;
+  --text-caption--font-weight: 400;
+  --text-label: 24rpx;
+  --text-label--line-height: 32rpx;
+  --text-label--font-weight: 400;
+  --text-body-sm: 26rpx;
+  --text-body-sm--line-height: 36rpx;
+  --text-body-sm--font-weight: 400;
+  --text-body: 28rpx;
+  --text-body--line-height: 40rpx;
+  --text-body--font-weight: 400;
+  --text-strong: 30rpx;
+  --text-strong--line-height: 44rpx;
+  --text-strong--font-weight: 500;
+  --text-title: 32rpx;
+  --text-title--line-height: 48rpx;
+  --text-title--font-weight: 600;
+  --text-title-lg: 34rpx;
+  --text-title-lg--line-height: 48rpx;
+  --text-title-lg--font-weight: 600;
+  --text-subtitle: 36rpx;
+  --text-subtitle--line-height: 52rpx;
+  --text-subtitle--font-weight: 600;
+  --text-heading-sm: 38rpx;
+  --text-heading-sm--line-height: 56rpx;
+  --text-heading-sm--font-weight: 700;
+  --text-heading: 40rpx;
+  --text-heading--line-height: 56rpx;
+  --text-heading--font-weight: 700;
+  --text-headline: 44rpx;
+  --text-headline--line-height: 60rpx;
+  --text-headline--font-weight: 700;
+  --text-display: 48rpx;
+  --text-display--line-height: 64rpx;
+  --text-display--font-weight: 700;
+  --text-display-xl: 56rpx;
+  --text-display-xl--line-height: 72rpx;
+  --text-display-xl--font-weight: 700;
+  --text-display-lg: 60rpx;
+  --text-display-lg--line-height: 76rpx;
+  --text-display-lg--font-weight: 700;
+  --text-hero-sm: 72rpx;
+  --text-hero-sm--line-height: 88rpx;
+  --text-hero-sm--font-weight: 700;
+  --text-hero: 96rpx;
+  --text-hero--line-height: 112rpx;
+  --text-hero--font-weight: 700;
+  --text-hero-lg: 120rpx;
+  --text-hero-lg--line-height: 136rpx;
+  --text-hero-lg--font-weight: 700;
+  /* 字重档运行期变量:CSS 里的 font-weight 只许引用这一组,不许再写 300–800 字面量。 */
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  /* 品牌标题字族与等宽字族:页面 CSS 只许引用这两个名字,不许再写字体栈字面量。 */
+  --font-brand: 'AlimamaFangYuanTi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: Menlo, Consolas, 'Courier New', monospace;
 }
 
 /**
@@ -481,6 +559,31 @@ progress {
   --color-ai-input-glow-soft: rgba(139, 92, 246, 0.1);
   --color-ai-input-glow-strong: rgba(139, 92, 246, 0.18);
 
+  /* 以下 9 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --text-hero-sm: 72rpx;
+  --text-hero-sm--line-height: 88rpx;
+  --text-hero-sm--font-weight: 700;
+  --text-hero: 96rpx;
+  --text-hero--line-height: 112rpx;
+  --text-hero--font-weight: 700;
+  --text-hero-lg: 120rpx;
+  --text-hero-lg--line-height: 136rpx;
+  --text-hero-lg--font-weight: 700;
+
+  /* 以下 11 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --glyph-xs: 44rpx;
+  --glyph-sm: 52rpx;
+  --glyph-md: 64rpx;
+  --glyph-lg: 72rpx;
+  --glyph-xl: 80rpx;
+  --glyph-2xl: 96rpx;
+  --glyph-3xl: 112rpx;
+  --glyph-4xl: 120rpx;
+  --glyph-hero: 128rpx;
+  --glyph-decor-sm: 240rpx;
+  --glyph-decor-lg: 320rpx;
+,
+
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-ring: rgba(0, 0, 0, 0.24);
 }
@@ -501,6 +604,15 @@ progress {
   background-color: var(--color-background);
   color: var(--color-foreground);
   box-sizing: border-box;
+}
+
+/* 社区 banner 无图兜底:旧版是品牌灰蓝浅渐变,三条并排时像三块未加载的骨架。
+   2026-11-27 改为「深底 + 白字 + 同心圆纹理」;三档色值唯一源是
+   packages/shared/src/ui/community-banner-spec.ts,由 Carousel 的 inline
+   backgroundColor 注入(这里只负责摘掉通用 fallback 的浅色渐变)。 */
+.community-banner-fallback {
+  background-color: #312e81;
+  background-image: none !important;
 }
 
 /* ===== H5 轮播图渐变背景兜底(2026-09-03 亮色化)=====
@@ -1044,13 +1156,13 @@ iframe#webpack-dev-server-client-overlay {
 }
 
 .cs-float-icon {
-  font-size: 32rpx;
+  font-size: var(--text-title);
   line-height: 1;
   color: var(--color-cta-foreground);
 }
 
 .cs-float-label {
-  font-size: 20rpx;
+  font-size: var(--text-badge);
   color: var(--color-cta-foreground);
   margin-top: 4rpx;
   line-height: 1;
@@ -1392,7 +1504,7 @@ iframe#webpack-dev-server-client-overlay {
   line-height: 88rpx;
   text-align: center;
   border-radius: var(--radius-md);
-  font-size: 28rpx;
+  font-size: var(--text-body);
   transition: all 0.2s;
   position: relative;
   overflow: hidden;
@@ -1462,8 +1574,8 @@ image {
 }
 
 .login-label {
-  font-size: 28rpx;
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
   color: var(--color-foreground);
   margin-bottom: 8rpx;
 }
@@ -1477,7 +1589,7 @@ image {
   border: 1rpx solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 0 24rpx;
-  font-size: 28rpx;
+  font-size: var(--text-body);
   color: var(--color-foreground);
   background-color: transparent;
   box-sizing: border-box;

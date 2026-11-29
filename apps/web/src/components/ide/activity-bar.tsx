@@ -35,7 +35,7 @@ function Tooltip({ label, shortcut }: { label: string; shortcut: string }) {
     <div className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 translate-x-1 rounded-md border border-stroke-strong bg-popover px-2 py-1 text-label text-popover-foreground opacity-0 shadow-elevation-md transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100">
       <div className="flex items-center gap-1 whitespace-nowrap">
         <span>{label}</span>
-        <span className="text-[10px] text-muted-foreground">({shortcut})</span>
+        <span className="text-size-badge text-muted-foreground">({shortcut})</span>
       </div>
     </div>
   )
@@ -72,7 +72,7 @@ export function ActivityBar() {
                 )}
                 <item.icon className="h-5 w-5" />
                 {showBadge && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-md bg-cta px-1 text-[9px] font-semibold leading-none text-cta-foreground">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-md bg-cta px-1 text-size-badge font-semibold leading-none text-cta-foreground">
                     {badgeCount > 99 ? '99+' : badgeCount}
                   </span>
                 )}

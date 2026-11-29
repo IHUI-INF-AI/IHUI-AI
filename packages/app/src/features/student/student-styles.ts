@@ -12,7 +12,7 @@
  * - rejected rose   → 资源已驳回(status=3)
  * 品牌色(进度条/进行中数值/快捷入口图标底)一律走 tk.brand token,不硬编码。
  */
-import { rnDarkTokens, rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnDarkTokens, rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -37,7 +37,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     headerActions: {
       marginLeft: 'auto',
       flexDirection: 'row',
@@ -46,11 +46,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     sectionTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing['sm-loose'],
     },
@@ -82,13 +82,13 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     statHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     statLabel: { fontSize: rnType.label.size, color: tk.text.secondary },
-    statValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     statValueCompleted: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: STUDENT_PALETTE.completed.fg,
     },
-    statValueBrand: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.brand.DEFAULT },
+    statValueBrand: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
     // —— 快捷入口(报告页)——
     quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     quickItem: {
@@ -111,7 +111,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.brandAccent.light,
     },
-    quickText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary, flex: 1 },
+    quickText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary, flex: 1 },
     // —— 导出按钮行 ——
     exportRow: { flexDirection: 'row', gap: rnSpacing.sm, flexWrap: 'wrap' },
     exportBtn: {
@@ -124,7 +124,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
     },
-    exportBtnText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    exportBtnText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     // —— 徽章 ——
     badge: {
       alignSelf: 'flex-start',
@@ -132,7 +132,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       paddingVertical: 3,
       borderRadius: rnRadius.md,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     // —— 列表行 ——
     row: {
       flexDirection: 'row',
@@ -143,7 +143,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       borderBottomColor: tk.border.light,
     },
     rowMain: { flex: 1, gap: rnSpacing.xs },
-    rowTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    rowTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
     rowBody: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     rowMeta: {
@@ -184,7 +184,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     iconBtn: { padding: rnSpacing['xs-loose'], borderRadius: rnRadius.md },
     dangerText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: STUDENT_PALETTE.rejected.fg,
     },
     ctaBtn: {
@@ -197,7 +197,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    ctaBtnText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    ctaBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     ghostBtn: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -240,7 +240,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     emptyText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['2xl'] },
-    errorText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    errorText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     errorSub: { fontSize: rnType.label.size, color: tk.text.secondary },
     refreshBtn: {
       alignSelf: 'center',
@@ -251,7 +251,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    refreshText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    refreshText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     skeletonTitle: {
       height: 20,
       width: 160,

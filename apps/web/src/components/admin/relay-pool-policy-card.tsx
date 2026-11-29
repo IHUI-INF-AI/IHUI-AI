@@ -92,7 +92,7 @@ export function RelayPoolPolicyCard() {
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={
-                  'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-[10px] font-semibold leading-none tabular-nums ' +
+                  'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums ' +
                   (data.allDefault
                     ? 'bg-emerald-500/15 text-emerald-600'
                     : 'bg-amber-500/15 text-amber-600')
@@ -103,13 +103,13 @@ export function RelayPoolPolicyCard() {
                   : t('badgeDeviated', { n: data.deviatedKnobs })}
               </span>
               {data.invalidEnvKnobs > 0 && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center gap-1 rounded-md bg-red-500/15 px-1 text-[10px] font-semibold leading-none tabular-nums text-red-600">
+                <span className="inline-flex h-4 min-w-4 items-center justify-center gap-1 rounded-md bg-red-500/15 px-1 text-size-badge font-semibold leading-none tabular-nums text-red-600">
                   <AlertTriangle className="size-3" aria-hidden />
                   {t('badgeInvalid', { n: data.invalidEnvKnobs })}
                 </span>
               )}
               {!data.registryComplete && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500/15 px-1 text-[10px] font-semibold leading-none text-red-600">
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500/15 px-1 text-size-badge font-semibold leading-none text-red-600">
                   {t('badgeRegistryBroken')}
                 </span>
               )}

@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * PurchaseNoticePopUp 购买通知 / 赚取佣金弹窗组件 (mobile-rn 端)
@@ -29,11 +29,11 @@ export interface PurchaseNoticePopUpProps {
   onPrimary: () => void
 }
 
-const TITLE_FONT_SIZE = 18
-const SUBTITLE_FONT_SIZE = 13
-const BULLET_MARK_FONT_SIZE = 16
-const BULLET_TEXT_FONT_SIZE = 13
-const PRIMARY_FONT_SIZE = 15
+const TITLE_FONT_SIZE = rnType.subtitle.size
+const SUBTITLE_FONT_SIZE = rnType.bodySm.size
+const BULLET_MARK_FONT_SIZE = rnType.title.size
+const BULLET_TEXT_FONT_SIZE = rnType.bodySm.size
+const PRIMARY_FONT_SIZE = rnType.strong.size
 const PRIMARY_HEIGHT = 44
 const CONTENT_PADDING = 20
 const BULLET_GAP = 8
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   title: {
     fontSize: TITLE_FONT_SIZE,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     textAlign: 'center',
   } as ViewStyle,
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     lineHeight: BULLET_MARK_FONT_SIZE + 2,
     color: tokens.success.deepText,
     textAlign: 'center',
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as ViewStyle,
   bulletText: {
     flex: 1,
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   primaryLabel: {
     color: tokens.brandAccent.foreground,
     fontSize: PRIMARY_FONT_SIZE,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',
   } as ViewStyle,
 })

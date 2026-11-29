@@ -195,7 +195,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
                   {t('reject')}
                 </Button>
               </div>
-              <p className="text-center text-[10px] text-muted-foreground">
+              <p className="text-center text-size-badge text-muted-foreground">
                 state: {approvalState}
               </p>
             </div>

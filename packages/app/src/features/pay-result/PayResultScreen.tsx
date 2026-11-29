@@ -16,7 +16,7 @@ import { Check, Clock, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** 支付结果三态(对齐 miniapp PayStatus) */
@@ -177,7 +177,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       textAlign: 'center',
     },
@@ -198,13 +198,13 @@ function createStyles(tk: AppThemeTokens) {
     statusText: {
       marginTop: rnSpacing.lg, // rpx(32)
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     amountText: {
       marginTop: rnSpacing.sm, // rpx(16)
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
     checking: {
@@ -215,14 +215,14 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.lg, // rpx(32)
     },
     primaryBtn: {
-      height: 44, // rpx(88)
+      height: rnControlHeight.touch, // rpx(88)
       borderRadius: rnRadius.md, // rpx(8)
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
     secondaryBtn: {
-      height: 44, // rpx(88)
+      height: rnControlHeight.touch, // rpx(88)
       borderRadius: rnRadius.md, // rpx(8)
       backgroundColor: tk.surface.card,
       alignItems: 'center',
@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     },
     secondaryText: {

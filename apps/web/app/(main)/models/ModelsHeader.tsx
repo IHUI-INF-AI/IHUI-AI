@@ -106,7 +106,7 @@ export function ModelsHeader({ total, freeCount, providerCount, highlightCount }
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-lg font-bold leading-tight">{s.value}</div>
-                <div className="truncate text-[11px] text-muted-foreground">{s.label}</div>
+                <div className="truncate text-size-caption text-muted-foreground">{s.label}</div>
               </div>
             </div>
           )
@@ -158,7 +158,7 @@ function ProviderStatusSummary() {
               size="xs"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="px-2 text-[11px] text-muted-foreground"
+              className="px-2 text-size-caption text-muted-foreground"
             >
               {isFetching ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -173,7 +173,7 @@ function ProviderStatusSummary() {
           onClick={() => setOpen(true)}
           disabled={isLoading || isError || !data}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] transition-colors hover:bg-accent/50',
+            'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-size-caption transition-colors hover:bg-accent/50',
             summary.tone,
           )}
         >
@@ -255,7 +255,7 @@ function ProviderStatusDialog({
                   model_count={p.model_count}
                   provider_name={p.display_name || resolveVendorDisplayName(p.provider, tChat)}
                 />
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {resolveVendorDisplayName(p.provider, tChat)}
                 </span>
               </div>

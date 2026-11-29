@@ -59,7 +59,9 @@ function Tile({
   className?: string
 }) {
   const body = (
-    <div className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">{sub}</div>
+    <div className="mt-0.5 truncate text-size-caption leading-tight text-muted-foreground">
+      {sub}
+    </div>
   )
   return (
     <div
@@ -205,7 +207,7 @@ export function AiModelsTelemetry({
                   key={value}
                   variant={window === value ? 'default' : 'ghost'}
                   size="xs"
-                  className="h-6 px-1.5 text-[11px]"
+                  className="h-6 px-1.5 text-size-caption"
                   onClick={() => onWindowChange(value)}
                 >
                   {value}
@@ -361,7 +363,7 @@ export function AiModelsTelemetry({
                       </div>
                     ))}
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[10px] tabular-nums text-muted-foreground">
+                  <div className="mt-1 flex items-center justify-between text-size-badge tabular-nums text-muted-foreground">
                     <span>{series[0] ? formatSeriesTick(series[0].t, window, locale) : ''}</span>
                     <span>
                       {series[Math.floor(series.length / 2)]

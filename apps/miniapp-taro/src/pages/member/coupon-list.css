@@ -54,7 +54,7 @@
 }
 .c-amt {
   font-size: var(--text-display-lg);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 .c-unit {
   font-size: var(--text-body-sm);
@@ -76,7 +76,7 @@
   display: block;
   font-size: var(--text-strong);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .c-thres {
   display: block;

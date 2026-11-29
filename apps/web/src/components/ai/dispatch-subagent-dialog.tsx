@@ -427,7 +427,7 @@ function DispatchForm({
           </div>
           <div className="mt-1 text-muted-foreground">
             Dispatch ID:
-            <code className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <code className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               {successDispatchId}
             </code>
           </div>
@@ -493,7 +493,7 @@ function DispatchForm({
         </Field>
       </div>
       {orchestrationDescKey && (
-        <div className="rounded-md border border-border bg-muted/50 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+        <div className="rounded-md border border-border bg-muted/50 px-2.5 py-1.5 text-size-caption text-muted-foreground">
           {t(orchestrationDescKey)}
         </div>
       )}
@@ -505,7 +505,7 @@ function DispatchForm({
               type="button"
               onClick={() => setPriority(o.value)}
               className={
-                'flex-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ' +
+                'flex-1 rounded-md border px-2 py-1 text-size-caption font-medium transition-colors ' +
                 (priority === o.value
                   ? `border-foreground/20 ${o.color}`
                   : 'border-border bg-background text-muted-foreground hover:bg-muted')
@@ -573,11 +573,11 @@ function DispatchForm({
           <div className="space-y-2">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">{t('dagNodes')}</span>
+                <span className="text-size-caption text-muted-foreground">{t('dagNodes')}</span>
                 <button
                   type="button"
                   onClick={addDagNode}
-                  className="rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] text-foreground hover:bg-muted"
+                  className="rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
                 >
                   {t('dagAddNode')}
                 </button>
@@ -585,14 +585,14 @@ function DispatchForm({
               {dagNodes.map((node) => (
                 <div key={node.id} className="flex items-center gap-1.5">
                   <Tooltip content={node.id}>
-                    <code className="w-16 shrink-0 truncate rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
+                    <code className="w-16 shrink-0 truncate rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
                       {node.id.slice(0, 8)}
                     </code>
                   </Tooltip>
                   <select
                     value={node.agentRole}
                     onChange={(e) => updateDagNode(node.id, 'agentRole', e.target.value)}
-                    className="h-6 w-24 rounded-md border border-input bg-transparent px-1 text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 w-24 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   >
                     {ROLE_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -605,12 +605,12 @@ function DispatchForm({
                     value={node.task}
                     onChange={(e) => updateDagNode(node.id, 'task', e.target.value)}
                     placeholder={t('taskDescPlaceholder')}
-                    className="h-6 flex-1 rounded-md border border-input bg-transparent px-1.5 text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 flex-1 rounded-md border border-input bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   />
                   <button
                     type="button"
                     onClick={() => removeDagNode(node.id)}
-                    className="rounded-md border border-border bg-background px-1 py-0.5 text-[10px] text-red-500 hover:bg-red-500/10"
+                    className="rounded-md border border-border bg-background px-1 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
                     aria-label={t('dagRemoveNode')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -620,12 +620,14 @@ function DispatchForm({
             </div>
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">{t('dagEdgesOptional')}</span>
+                <span className="text-size-caption text-muted-foreground">
+                  {t('dagEdgesOptional')}
+                </span>
                 <button
                   type="button"
                   onClick={addDagEdge}
                   disabled={dagNodes.length < 2}
-                  className="rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] text-foreground hover:bg-muted disabled:opacity-40"
+                  className="rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted disabled:opacity-40"
                 >
                   {t('dagAddEdge')}
                 </button>
@@ -635,7 +637,7 @@ function DispatchForm({
                   <select
                     value={edge.from}
                     onChange={(e) => updateDagEdge(idx, 'from', e.target.value)}
-                    className="h-6 w-20 rounded-md border border-input bg-transparent px-1 text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 w-20 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   >
                     {dagNodes.map((n) => (
                       <option key={n.id} value={n.id}>
@@ -643,11 +645,11 @@ function DispatchForm({
                       </option>
                     ))}
                   </select>
-                  <span className="text-[10px] text-muted-foreground">→</span>
+                  <span className="text-size-badge text-muted-foreground">→</span>
                   <select
                     value={edge.to}
                     onChange={(e) => updateDagEdge(idx, 'to', e.target.value)}
-                    className="h-6 w-20 rounded-md border border-input bg-transparent px-1 text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 w-20 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   >
                     {dagNodes.map((n) => (
                       <option key={n.id} value={n.id}>
@@ -660,12 +662,12 @@ function DispatchForm({
                     value={edge.condition}
                     onChange={(e) => updateDagEdge(idx, 'condition', e.target.value)}
                     placeholder={t('conditionPlaceholder')}
-                    className="h-6 flex-1 rounded-md border border-input bg-transparent px-1.5 font-mono text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-6 flex-1 rounded-md border border-input bg-transparent px-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   />
                   <button
                     type="button"
                     onClick={() => removeDagEdge(idx)}
-                    className="rounded-md border border-border bg-background px-1 py-0.5 text-[10px] text-red-500 hover:bg-red-500/10"
+                    className="rounded-md border border-border bg-background px-1 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
                     aria-label={t('dagRemoveEdge')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -681,7 +683,9 @@ function DispatchForm({
         <span className="text-label font-medium text-foreground">{t('retrySection')}</span>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1">
-            <span className="text-[11px] text-muted-foreground">{t('fields.retryCount')}</span>
+            <span className="text-size-caption text-muted-foreground">
+              {t('fields.retryCount')}
+            </span>
             <div className="flex gap-0.5">
               {[1, 2, 3].map((n) => (
                 <button
@@ -689,7 +693,7 @@ function DispatchForm({
                   type="button"
                   onClick={() => setMaxAttempts(n)}
                   className={
-                    'h-6 w-6 rounded-md border text-[11px] font-medium transition-colors ' +
+                    'h-6 w-6 rounded-md border text-size-caption font-medium transition-colors ' +
                     (maxAttempts === n
                       ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                       : 'border-border bg-background text-muted-foreground hover:bg-muted')
@@ -702,16 +706,16 @@ function DispatchForm({
           </div>
           {maxAttempts > 1 && (
             <div className="flex items-center gap-1">
-              <span className="text-[11px] text-muted-foreground">{t('interval')}</span>
+              <span className="text-size-caption text-muted-foreground">{t('interval')}</span>
               <input
                 type="number"
                 min={0}
                 step={100}
                 value={delayMs}
                 onChange={(e) => setDelayMs(Math.max(0, parseInt(e.target.value || '0', 10)))}
-                className="h-6 w-16 rounded-md border border-input bg-transparent px-1.5 text-[11px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 w-16 rounded-md border border-input bg-transparent px-1.5 text-size-caption focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
-              <span className="text-[11px] text-muted-foreground">ms</span>
+              <span className="text-size-caption text-muted-foreground">ms</span>
             </div>
           )}
         </div>
@@ -730,29 +734,29 @@ function DispatchForm({
         {enableQuotas && (
           <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-3">
             <div>
-              <div className="text-[10px] text-muted-foreground">{t('fields.timeoutMs')}</div>
+              <div className="text-size-badge text-muted-foreground">{t('fields.timeoutMs')}</div>
               <input
                 type="number"
                 min={1000}
                 step={1000}
                 value={timeoutMs}
                 onChange={(e) => setTimeoutMs(Math.max(1000, parseInt(e.target.value || '0', 10)))}
-                className="h-6 w-full rounded-md border border-input bg-transparent px-1.5 text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 w-full rounded-md border border-input bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
             </div>
             <div>
-              <div className="text-[10px] text-muted-foreground">{t('fields.tokenQuota')}</div>
+              <div className="text-size-badge text-muted-foreground">{t('fields.tokenQuota')}</div>
               <input
                 type="number"
                 min={1000}
                 step={1000}
                 value={tokenQuota}
                 onChange={(e) => setTokenQuota(Math.max(1000, parseInt(e.target.value || '0', 10)))}
-                className="h-6 w-full rounded-md border border-input bg-transparent px-1.5 text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 w-full rounded-md border border-input bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
             </div>
             <div>
-              <div className="text-[10px] text-muted-foreground">{t('fields.maxRetries')}</div>
+              <div className="text-size-badge text-muted-foreground">{t('fields.maxRetries')}</div>
               <input
                 type="number"
                 min={0}
@@ -761,7 +765,7 @@ function DispatchForm({
                 onChange={(e) =>
                   setQuotaRetries(Math.min(3, Math.max(0, parseInt(e.target.value || '0', 10))))
                 }
-                className="h-6 w-full rounded-md border border-input bg-transparent px-1.5 text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 w-full rounded-md border border-input bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
             </div>
           </div>
@@ -840,14 +844,14 @@ function AutoPlanPanel() {
       </Field>
       <Field label={t('fields.constraintsOptional')}>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">{t('maxAgentsLabel')}</span>
+          <span className="text-size-caption text-muted-foreground">{t('maxAgentsLabel')}</span>
           <input
             type="number"
             min={1}
             max={20}
             value={maxAgents}
             onChange={(e) => setMaxAgents(e.target.value ? parseInt(e.target.value, 10) : '')}
-            className="h-6 w-16 rounded-md border border-input bg-transparent px-1.5 text-[11px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="h-6 w-16 rounded-md border border-input bg-transparent px-1.5 text-size-caption focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
         </div>
       </Field>
@@ -862,10 +866,10 @@ function AutoPlanPanel() {
       {result && (
         <div className="space-y-2 rounded-lg border border-border bg-card px-2.5 py-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-medium text-violet-700 dark:text-violet-400">
+            <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium text-violet-700 dark:text-violet-400">
               {result.orchestration}
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-size-caption text-muted-foreground">
               {t('estimateSummary', {
                 duration: result.estimatedDuration,
                 cost: result.estimatedCost,
@@ -873,32 +877,34 @@ function AutoPlanPanel() {
             </span>
           </div>
           <div className="space-y-1">
-            <div className="text-[11px] font-medium text-foreground">{t('recommendedAgents')}</div>
+            <div className="text-size-caption font-medium text-foreground">
+              {t('recommendedAgents')}
+            </div>
             {result.agents.map((agent, i) => (
-              <div key={i} className="flex items-start gap-1.5 text-[11px]">
-                <code className="shrink-0 rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
+              <div key={i} className="flex items-start gap-1.5 text-size-caption">
+                <code className="shrink-0 rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
                   {agent.role}
                 </code>
                 <span className="flex-1 min-w-0 text-muted-foreground">{agent.task}</span>
                 {agent.depends_on.length > 0 && (
-                  <span className="shrink-0 text-[10px] text-muted-foreground/60">
+                  <span className="shrink-0 text-size-badge text-muted-foreground/60">
                     ← {agent.depends_on.join(', ')}
                   </span>
                 )}
               </div>
             ))}
           </div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-size-caption text-muted-foreground">
             <span className="font-medium text-foreground">{t('reasoningLabel')}</span>
             {result.reasoning}
           </div>
           {result.topologyStats.length > 0 && (
             <div className="space-y-0.5">
-              <div className="text-[10px] font-medium text-muted-foreground">
+              <div className="text-size-badge font-medium text-muted-foreground">
                 {t('topologyStatsTitle')}
               </div>
               {result.topologyStats.map((s, i) => (
-                <div key={i} className="text-[10px] text-muted-foreground">
+                <div key={i} className="text-size-badge text-muted-foreground">
                   {t('topologyStatLine', {
                     orchestration: s.orchestration,
                     rate: Math.round(s.successRate * 100),
@@ -1043,7 +1049,7 @@ function CustomRolesPanel() {
     <div className="max-h-[55vh] space-y-3 overflow-y-auto py-2 pr-1 text-label">
       {/* 自动生成 */}
       <div className="space-y-1.5 rounded-md border border-violet-500/30 bg-violet-500/5 px-2.5 py-2">
-        <div className="text-[11px] font-medium text-violet-700 dark:text-violet-400">
+        <div className="text-size-caption font-medium text-violet-700 dark:text-violet-400">
           {t('autoGenTitle')}
         </div>
         <textarea
@@ -1051,7 +1057,7 @@ function CustomRolesPanel() {
           onChange={(e) => setAutoGenTask(e.target.value)}
           rows={2}
           placeholder={t('roleDescPlaceholder')}
-          className="w-full resize-none rounded-md border border-input bg-transparent px-2 py-1.5 text-[11px] placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-none rounded-md border border-input bg-transparent px-2 py-1.5 text-size-caption placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
         <Button
           size="sm"
@@ -1064,7 +1070,7 @@ function CustomRolesPanel() {
       </div>
       {/* 角色列表 */}
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-foreground">
+        <span className="text-size-caption font-medium text-foreground">
           {t('customRolesCount', { n: roles.length })}
         </span>
         <button
@@ -1073,17 +1079,19 @@ function CustomRolesPanel() {
             setEditingRole(null)
             setShowForm(true)
           }}
-          className="rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] text-foreground hover:bg-muted"
+          className="rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
         >
           {t('manualCreate')}
         </button>
       </div>
       {loading ? (
-        <div className="py-4 text-center text-[11px] text-muted-foreground">
+        <div className="py-4 text-center text-size-caption text-muted-foreground">
           {t('evolutionLoading')}
         </div>
       ) : roles.length === 0 ? (
-        <div className="py-4 text-center text-[11px] text-muted-foreground">{t('rolesEmpty')}</div>
+        <div className="py-4 text-center text-size-caption text-muted-foreground">
+          {t('rolesEmpty')}
+        </div>
       ) : (
         <div className="space-y-1.5">
           {roles.map((role) => (
@@ -1091,7 +1099,7 @@ function CustomRolesPanel() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="font-medium text-foreground">{role.displayName}</span>
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px] text-muted-foreground">
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge text-muted-foreground">
                     {role.role}
                   </code>
                 </div>
@@ -1102,20 +1110,20 @@ function CustomRolesPanel() {
                       setEditingRole(role)
                       setShowForm(true)
                     }}
-                    className="rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] text-foreground hover:bg-muted"
+                    className="rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
                   >
                     {t('edit')}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(role.id)}
-                    className="rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] text-red-500 hover:bg-red-500/10"
+                    className="rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
                   >
                     {tcommon('delete')}
                   </button>
                 </div>
               </div>
-              <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+              <div className="mt-1 line-clamp-2 text-size-caption text-muted-foreground">
                 {role.systemPrompt}
               </div>
               {role.skills.length > 0 && (
@@ -1123,7 +1131,7 @@ function CustomRolesPanel() {
                   {role.skills.map((s) => (
                     <span
                       key={s}
-                      className="rounded-md bg-muted px-1 py-0.5 text-[10px] text-muted-foreground"
+                      className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground"
                     >
                       {s}
                     </span>
@@ -1191,7 +1199,7 @@ function CustomRoleForm({
 
   return (
     <div className="max-h-[55vh] space-y-3 overflow-y-auto py-2 pr-1 text-label">
-      <div className="text-[11px] font-medium text-foreground">
+      <div className="text-size-caption font-medium text-foreground">
         {existing ? t('editRole') : t('createRole')}
       </div>
       <Field label={t('fields.roleKey')} required>
@@ -1357,14 +1365,14 @@ function EvolutionPanel() {
       </Field>
 
       {loading ? (
-        <div className="py-4 text-center text-[11px] text-muted-foreground">
+        <div className="py-4 text-center text-size-caption text-muted-foreground">
           {t('evolutionLoading')}
         </div>
       ) : history ? (
         <>
           {/* 当前 prompt */}
           <div className="rounded-lg border border-border bg-card px-2.5 py-2">
-            <div className="text-[11px] font-medium text-foreground">
+            <div className="text-size-caption font-medium text-foreground">
               {t('evolutionCurrentPrompt', {
                 version:
                   history.versions.length > 0
@@ -1372,7 +1380,7 @@ function EvolutionPanel() {
                     : t('evolutionInitialVersion'),
               })}
             </div>
-            <div className="mt-1 line-clamp-3 text-[11px] text-muted-foreground">
+            <div className="mt-1 line-clamp-3 text-size-caption text-muted-foreground">
               {history.currentPrompt}
             </div>
           </div>
@@ -1380,7 +1388,7 @@ function EvolutionPanel() {
           {/* 版本历史 */}
           {history.versions.length > 0 && (
             <div className="space-y-1">
-              <div className="text-[11px] font-medium text-foreground">
+              <div className="text-size-caption font-medium text-foreground">
                 {t('evolutionVersions', { n: history.versions.length })}
               </div>
               {history.versions.map((v) => (
@@ -1389,20 +1397,20 @@ function EvolutionPanel() {
                   className="rounded-lg border border-border bg-card px-2.5 py-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
+                    <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
                       {v.version}
                     </code>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-size-badge text-muted-foreground">
                       {formatDate(v.createdAt)}
                     </span>
                   </div>
-                  <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                  <div className="mt-1 line-clamp-2 text-size-caption text-muted-foreground">
                     {v.prompt}
                   </div>
                   {v.changes.length > 0 && (
                     <div className="mt-1 space-y-0.5">
                       {v.changes.map((c, i) => (
-                        <div key={i} className="text-[10px] text-muted-foreground">
+                        <div key={i} className="text-size-badge text-muted-foreground">
                           <span className="text-red-500">- {c.originalText.slice(0, 40)}</span>
                           {' → '}
                           <span className="text-green-600">
@@ -1420,13 +1428,13 @@ function EvolutionPanel() {
           {/* 最近任务记录 */}
           {history.recentRecords.length > 0 && (
             <div className="space-y-1">
-              <div className="text-[11px] font-medium text-foreground">
+              <div className="text-size-caption font-medium text-foreground">
                 {t('evolutionRecentRecords', { n: history.recentRecords.length })}
               </div>
               {history.recentRecords.slice(0, 5).map((r, i) => (
                 <div
                   key={i}
-                  className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-[10px]"
+                  className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-size-badge"
                 >
                   <span className={r.success ? 'text-green-600' : 'text-red-500'}>
                     {r.success ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
@@ -1457,17 +1465,17 @@ function EvolutionPanel() {
 
           {analysis && (
             <div className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-2">
-              <div className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+              <div className="text-size-caption font-medium text-amber-700 dark:text-amber-400">
                 {analysis.needsEvolution
                   ? t('evolutionSuggestEvolve', { n: analysis.patches.length })
                   : t('evolutionNoEvolve')}
               </div>
-              <div className="text-[11px] text-muted-foreground">{analysis.summary}</div>
+              <div className="text-size-caption text-muted-foreground">{analysis.summary}</div>
               {analysis.patches.map((p, i) => (
                 <div key={i} className="rounded-lg border border-border bg-card px-2 py-1">
-                  <div className="text-[10px] text-red-500">- {p.originalText}</div>
-                  <div className="text-[10px] text-green-600">+ {p.suggestedReplacement}</div>
-                  <div className="mt-0.5 text-[10px] text-muted-foreground">
+                  <div className="text-size-badge text-red-500">- {p.originalText}</div>
+                  <div className="text-size-badge text-green-600">+ {p.suggestedReplacement}</div>
+                  <div className="mt-0.5 text-size-badge text-muted-foreground">
                     {t('evolutionReason')} {p.reason}
                   </div>
                 </div>
@@ -1486,7 +1494,7 @@ function EvolutionPanel() {
           )}
         </>
       ) : (
-        <div className="py-4 text-center text-[11px] text-muted-foreground">
+        <div className="py-4 text-center text-size-caption text-muted-foreground">
           {t('evolutionEmpty')}
         </div>
       )}

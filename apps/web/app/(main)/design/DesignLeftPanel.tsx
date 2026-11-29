@@ -56,17 +56,29 @@ export function DesignLeftPanel({
           flexShrink: 0,
         }}
       >
-        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{t('design.previewList')}</h3>
+        <h3
+          style={{
+            margin: 0,
+            fontSize: 'var(--text-body-sm)',
+            fontWeight: 'var(--font-weight-semibold)',
+          }}
+        >
+          {t('design.previewList')}
+        </h3>
         {previewsLoading && (
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t('common.loading')}</span>
+          <span style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
+            {t('common.loading')}
+          </span>
         )}
         {previewsError && (
-          <span style={{ fontSize: 12, color: 'var(--danger, #dc2626)' }}>
+          <span style={{ fontSize: 'var(--text-label)', color: 'var(--danger, #dc2626)' }}>
             {t('design.loadFailed')}: {previewsError}
           </span>
         )}
         {!previewsLoading && !previewsError && previews.length === 0 && (
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t('design.noPreviews')}</span>
+          <span style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
+            {t('design.noPreviews')}
+          </span>
         )}
         {previews.map((p) => (
           <Tooltip key={p.id} content={t('design.loadPreview')}>
@@ -88,8 +100,12 @@ export function DesignLeftPanel({
                 cursor: 'pointer',
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 500 }}>{p.name}</span>
-              <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+              <span
+                style={{ fontSize: 'var(--text-label)', fontWeight: 'var(--font-weight-medium)' }}
+              >
+                {p.name}
+              </span>
+              <span style={{ fontSize: 'var(--text-caption)', color: 'var(--muted)' }}>
                 {dateFormatter.format(new Date(p.createdAt))}
               </span>
             </button>
@@ -108,11 +124,17 @@ export function DesignLeftPanel({
           minHeight: 0,
         }}
       >
-        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>
+        <h3
+          style={{
+            margin: 0,
+            fontSize: 'var(--text-body-sm)',
+            fontWeight: 'var(--font-weight-semibold)',
+          }}
+        >
           {t('design.componentTree.title')}
         </h3>
         {tree.children.length === 0 ? (
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+          <span style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
             {t('design.componentTree.empty')}
           </span>
         ) : (

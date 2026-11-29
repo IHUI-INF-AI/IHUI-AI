@@ -10,6 +10,50 @@
     }
   },
   "taskStatus": {
+    "toolApplyPatchSet": "パッチセットを適用",
+    "toolApplyPatchSetActivity": "{state, select, running {一括書き込み中} completed {一括書き込み完了} other {複数ファイル一括書き込み}}",
+    "toolAutoRebuildCodebase": "コードベースを自動再構築",
+    "toolAutoRebuildCodebaseActivity": "{state, select, running {索引を再構築中} completed {索引の再構築完了} other {コード索引の自動再構築}}",
+    "toolCreatePublishDraft": "公開ドラフトを作成",
+    "toolCreatePublishDraftActivity": "{state, select, running {下書きを作成中} completed {下書きの作成完了} other {公開下書きを作成}}",
+    "toolFinanceLedgerOps": "財務台帳の操作",
+    "toolFinanceLedgerOpsActivity": "{state, select, running {帳簿を処理中} completed {帳簿処理完了} other {会計帳簿の操作}}",
+    "toolFinanceTaxOps": "税務の操作",
+    "toolFinanceTaxOpsActivity": "{state, select, running {税務処理中} completed {税務処理完了} other {税務・請求書の操作}}",
+    "toolFindImportEdges": "インポート依存を検索",
+    "toolFindImportEdgesActivity": "{state, select, running {関係を検索中} completed {関係の検索完了} other {インポート関係を検索}}",
+    "toolGenerateContent": "コンテンツを生成",
+    "toolGenerateContentActivity": "{state, select, running {初稿を生成中} completed {初稿の生成完了} other {コンテンツ初稿を生成}}",
+    "toolGetPublishAcceptance": "公開受け入れ状況を取得",
+    "toolGetPublishAcceptanceActivity": "{state, select, running {公開可否を検証中} completed {公開可否の検証完了} other {公開可否の検証}}",
+    "toolGetPublishStats": "公開統計を取得",
+    "toolGetPublishStatsActivity": "{state, select, running {実績を集計中} completed {実績の集計完了} other {公開実績の集計}}",
+    "toolGetPublishTask": "公開タスクを取得",
+    "toolGetPublishTaskActivity": "{state, select, running {タスクを照会中} completed {タスクの照会完了} other {公開タスクを照会}}",
+    "toolHrGapOps": "人事ギャップの対応",
+    "toolHrGapOpsActivity": "{state, select, running {手続きを補完中} completed {手続きの補完完了} other {人事手続きの補完}}",
+    "toolHrLifecycleOps": "従業員ライフサイクルの操作",
+    "toolHrLifecycleOpsActivity": "{state, select, running {ライフサイクルを処理中} completed {ライフサイクル処理完了} other {従業員ライフサイクル}}",
+    "toolHrPayoutOps": "給与支払の操作",
+    "toolHrPayoutOpsActivity": "{state, select, running {支払いを実行中} completed {支払いの実行完了} other {給与支払いの実行}}",
+    "toolListProjectRules": "プロジェクトルールを一覧表示",
+    "toolListProjectRulesActivity": "{state, select, running {ルールを読み込み中} completed {ルールの読み込み完了} other {プロジェクトルール一覧}}",
+    "toolListPublishAccounts": "公開アカウントを一覧表示",
+    "toolListPublishAccountsActivity": "{state, select, running {アカウントを照会中} completed {アカウントの照会完了} other {公開アカウント一覧}}",
+    "toolListPublishTasks": "公開タスクを一覧表示",
+    "toolListPublishTasksActivity": "{state, select, running {タスクを読み込み中} completed {タスクの読み込み完了} other {公開タスク一覧}}",
+    "toolListSymbolDefinitions": "シンボル定義を一覧表示",
+    "toolListSymbolDefinitionsActivity": "{state, select, running {定義を検索中} completed {定義の検索完了} other {シンボル定義の検索}}",
+    "toolPrecheckContent": "コンテンツを事前チェック",
+    "toolPrecheckContentActivity": "{state, select, running {コンテンツをチェック中} completed {チェック完了} other {投稿前チェック}}",
+    "toolPreparePublishDraft": "公開ドラフトを準備",
+    "toolPreparePublishDraftActivity": "{state, select, running {下書きを作成中} completed {下書きの作成完了} other {下書きの一括作成}}",
+    "toolPublishPreflight": "公開プリフライト",
+    "toolPublishPreflightActivity": "{state, select, running {プリフライトを実行中} completed {プリフライト完了} other {公開前プリフライト}}",
+    "toolReadProjectRule": "プロジェクトルールを読む",
+    "toolReadProjectRuleActivity": "{state, select, running {ルールを読み込み中} completed {ルールの読み込み完了} other {プロジェクトルールを読む}}",
+    "toolUpdatePublishDraft": "公開ドラフトを更新",
+    "toolUpdatePublishDraftActivity": "{state, select, running {下書きを更新中} completed {下書きの更新完了} other {公開下書きを更新}}",
     "toolGenericActivity": "{state, select, running {{name}を実行中} completed {{name}を実行しました} other {{name}を実行}}",
     "toolReadFileActivity": "{state, select, running {ファイル内容を読み取り中} completed {ファイル内容を読み取りました} other {ファイル内容を読み取る}}",
     "toolEditFileActivity": "{state, select, running {ファイルを編集中} completed {ファイルを編集しました} other {ファイルを編集}}",
@@ -321,51 +365,7 @@
     "toolHrMyPayrollPeriodsCard": "給与対象月一覧",
     "toolHrPayrollCalcCard": "月次給与計算",
     "toolSocialInsuranceCalc": "社会保険計算",
-    "toolSpecialDeductionCalc": "特別控除計算",
-    "toolApplyPatchSet": "パッチセットを適用",
-    "toolApplyPatchSetActivity": "{state, select, running {一括書き込み中} completed {一括書き込み完了} other {複数ファイル一括書き込み}}",
-    "toolAutoRebuildCodebase": "コードベースを自動再構築",
-    "toolAutoRebuildCodebaseActivity": "{state, select, running {索引を再構築中} completed {索引の再構築完了} other {コード索引の自動再構築}}",
-    "toolCreatePublishDraft": "公開下書きを作成",
-    "toolCreatePublishDraftActivity": "{state, select, running {下書きを作成中} completed {下書きの作成完了} other {公開下書きを作成}}",
-    "toolFinanceLedgerOps": "財務元帳操作",
-    "toolFinanceLedgerOpsActivity": "{state, select, running {帳簿を処理中} completed {帳簿処理完了} other {会計帳簿の操作}}",
-    "toolFinanceTaxOps": "財務税務操作",
-    "toolFinanceTaxOpsActivity": "{state, select, running {税務処理中} completed {税務処理完了} other {税務・請求書の操作}}",
-    "toolFindImportEdges": "インポート依存辺を検索",
-    "toolFindImportEdgesActivity": "{state, select, running {関係を検索中} completed {関係の検索完了} other {インポート関係を検索}}",
-    "toolGenerateContent": "コンテンツを生成",
-    "toolGenerateContentActivity": "{state, select, running {初稿を生成中} completed {初稿の生成完了} other {コンテンツ初稿を生成}}",
-    "toolGetPublishAcceptance": "公開受け入れ結果を取得",
-    "toolGetPublishAcceptanceActivity": "{state, select, running {公開可否を検証中} completed {公開可否の検証完了} other {公開可否の検証}}",
-    "toolGetPublishStats": "公開統計を取得",
-    "toolGetPublishStatsActivity": "{state, select, running {実績を集計中} completed {実績の集計完了} other {公開実績の集計}}",
-    "toolGetPublishTask": "公開タスクを取得",
-    "toolGetPublishTaskActivity": "{state, select, running {タスクを照会中} completed {タスクの照会完了} other {公開タスクを照会}}",
-    "toolHrGapOps": "人事ギャップ対応",
-    "toolHrGapOpsActivity": "{state, select, running {手続きを補完中} completed {手続きの補完完了} other {人事手続きの補完}}",
-    "toolHrLifecycleOps": "従業員ライフサイクル操作",
-    "toolHrLifecycleOpsActivity": "{state, select, running {ライフサイクルを処理中} completed {ライフサイクル処理完了} other {従業員ライフサイクル}}",
-    "toolHrPayoutOps": "人事支払い操作",
-    "toolHrPayoutOpsActivity": "{state, select, running {支払いを実行中} completed {支払いの実行完了} other {給与支払いの実行}}",
-    "toolListProjectRules": "プロジェクトルール一覧",
-    "toolListProjectRulesActivity": "{state, select, running {ルールを読み込み中} completed {ルールの読み込み完了} other {プロジェクトルール一覧}}",
-    "toolListPublishAccounts": "公開アカウント一覧",
-    "toolListPublishAccountsActivity": "{state, select, running {アカウントを照会中} completed {アカウントの照会完了} other {公開アカウント一覧}}",
-    "toolListPublishTasks": "公開タスク一覧",
-    "toolListPublishTasksActivity": "{state, select, running {タスクを読み込み中} completed {タスクの読み込み完了} other {公開タスク一覧}}",
-    "toolListSymbolDefinitions": "シンボル定義一覧",
-    "toolListSymbolDefinitionsActivity": "{state, select, running {定義を検索中} completed {定義の検索完了} other {シンボル定義の検索}}",
-    "toolPrecheckContent": "コンテンツ事前チェック",
-    "toolPrecheckContentActivity": "{state, select, running {コンテンツをチェック中} completed {チェック完了} other {投稿前チェック}}",
-    "toolPreparePublishDraft": "公開下書きを準備",
-    "toolPreparePublishDraftActivity": "{state, select, running {下書きを作成中} completed {下書きの作成完了} other {下書きの一括作成}}",
-    "toolPublishPreflight": "公開事前チェック",
-    "toolPublishPreflightActivity": "{state, select, running {プリフライトを実行中} completed {プリフライト完了} other {公開前プリフライト}}",
-    "toolReadProjectRule": "プロジェクトルールを読む",
-    "toolReadProjectRuleActivity": "{state, select, running {ルールを読み込み中} completed {ルールの読み込み完了} other {プロジェクトルールを読む}}",
-    "toolUpdatePublishDraft": "公開下書きを更新",
-    "toolUpdatePublishDraftActivity": "{state, select, running {下書きを更新中} completed {下書きの更新完了} other {公開下書きを更新}}"
+    "toolSpecialDeductionCalc": "特別控除計算"
   },
   "a11y": {
     "addAttachment": "添付ファイルを追加（画像/動画/ファイル）",
@@ -1403,7 +1403,7 @@
       "executorUnpaired": "この PC はまだ接続されていません。「ワンクリック有効化」で許可してください(ペアリングコード不要)。",
       "executorNeedLogin": "ログイン状態が失効しました。再ログインしてから有効化してください。",
       "executorChangeWorkspace": "ワークスペースを変更",
-      "executorUnsupported": "ローカル実行機は Windows デスクトップ版のみ対応しています。",
+      "executorUnsupported": "ローカル実行機は Windows / macOS デスクトップ版のみ対応しています。",
       "executorTaskRegistered": "ログイン時の自動起動を登録済み",
       "approvalTitle": "実行計画",
       "approvalClose": "閉じる",
@@ -1412,7 +1412,21 @@
       "approvalEmpty": "実行側は計画本文を残していません",
       "noOnlineHint": "現在オンラインのデバイスはありません。送信したタスクは、いずれかのデバイスがオンラインになるまで待機します。そのデバイスがご自身のパソコンなら、デスクトップ版の「設定 → デバイス管理」で「ワンクリックで有効化」を押してください。",
       "offlineHint": "このデバイスはオフラインです。送信したタスクは待機し、オンラインになった時点で自動実行されます。",
-      "delegateOfflineHint": "現在オフラインのため、タスクはオンラインになった時点で自動的に開始されます。"
+      "delegateOfflineHint": "現在オフラインのため、タスクはオンラインになった時点で自動的に開始されます。",
+      "reviewDiffToggle": "変更を事前確認(実行後にファイル単位で確認)",
+      "reviewDiffHint": "有効にすると、実行後にファイル単位の diff がここに届きます。チェックを外した変更は実行前に戻せます",
+      "diffTitle": "変更レビュー",
+      "diffHint": "残すファイルにチェック。未チェックの戻せるファイルは実行前の状態に戻します",
+      "diffReviewOpen": "変更を確認",
+      "diffAcceptSelected": "選択した{count}件を残す",
+      "diffRejectAll": "すべて戻す",
+      "diffShowPatch": "diff を見る",
+      "diffHidePatch": "diff を閉じる",
+      "diffNotRevertable": "戻せません(実行前に未コミットの変更あり)",
+      "diffTruncated": "ファイルが多いため先頭 80 件のみ表示",
+      "diffStatus_modified": "変更",
+      "diffStatus_added": "追加",
+      "diffStatus_deleted": "削除"
     },
     "rumEnabled": "RUM有効",
     "ip": {
@@ -3025,7 +3039,7 @@
         "cardCallbackCompliance": "コールバックとコンプライアンス",
         "callbackToken": "コールバックトークン",
         "callbackIpAllowlist": "コールバックIPホワイトリスト",
-        "unsubscribeFailClosed": "配信停止失敗時クローズ",
+        "unsubscribeFailClosed": "退订失敗時クローズ",
         "marketingSwitch": "マーケティングスイッチ",
         "callbackPath": "コールバックパス",
         "marketingWindow": "マーケティング期間",
@@ -3141,13 +3155,13 @@
       "hookAskRequireApproval": "フックにより人工の確認が必要",
       "bypassSkipApproval": "承認をスキップ",
       "mcpRequiresApproval": "MCP 注釈が承認を要求",
+      "itcpContractRequiresApproval": "ITCP 契約により手動承認が必要です",
       "taintEgressGate": "セッション汚染:外部通信に承認が必要",
       "policyRequiresApproval": "ポリシーが承認を要求",
       "approvalPolicyDeny": "ポリシーが実行を拒否",
       "policySkipsApproval": "ポリシーにより承認省略",
       "guardianReviewSuggested": "レビューがより安全な手順を提案",
-      "guardianReviewAlternativeApplied": "レビュー提案の手順を採用",
-      "itcpContractRequiresApproval": "ツール契約が承認を要求"
+      "guardianReviewAlternativeApplied": "レビュー提案の手順を採用"
     },
     "perm": {
       "allow": "許可しました",
@@ -5391,115 +5405,115 @@
   "sourceMiniApp": "ミニ",
   "personalHub": {
     "title": "マイページ",
-    "subtitle": "アカウント、お気に入り、学習、サブスクリプション",
+    "subtitle": "アカウント・お気に入り・学習・サブスクリプション",
     "sections": {
-      "assets": "マイ資産",
-      "points": "特典とポイント",
-      "study": "マイ学習",
-      "content": "マイコンテンツ",
-      "account": "アカウントとセキュリティ",
-      "service": "サービスとサポート"
+      "assets": "我的资产",
+      "points": "权益与积分",
+      "study": "我的学习",
+      "content": "我的内容",
+      "account": "账号与安全",
+      "service": "服务与支持"
     },
     "entries": {
       "order": {
-        "label": "注文履歴",
-        "desc": "関連する注文を表示"
+        "label": "我的订单",
+        "desc": "查看相关订单"
       },
       "wallet": {
-        "label": "マイウォレット",
-        "desc": "残高とチャージを確認"
+        "label": "我的钱包",
+        "desc": "查看余额与充值"
       },
       "company": {
-        "label": "所属企業",
-        "desc": "従業員と実績を確認"
+        "label": "我的公司",
+        "desc": "查看员工与业绩"
       },
       "token": {
-        "label": "マイZhihuiクレジット",
-        "desc": "Zhihuiの利用情報"
+        "label": "我的智汇值",
+        "desc": "智汇消耗信息"
       },
       "points": {
-        "label": "マイポイント"
+        "label": "我的积分"
       },
       "vip": {
-        "label": "マイメンバーシップ"
+        "label": "我的会员"
       },
       "myLessons": {
-        "label": "マイコース"
+        "label": "我的课程"
       },
       "studyRecord": {
-        "label": "学習記録"
+        "label": "学习记录"
       },
       "favorites": {
-        "label": "お気に入り"
+        "label": "我的收藏"
       },
       "follow": {
-        "label": "フォロー中"
+        "label": "我的关注"
       },
       "fans": {
-        "label": "フォロワー"
+        "label": "我的粉丝"
       },
       "subscriptions": {
-        "label": "サブスクリプション"
+        "label": "我的订阅"
       },
       "webFollow": {
-        "label": "私をフォローしている人"
+        "label": "关注我的"
       },
       "userArticles": {
-        "label": "マイ記事"
+        "label": "我的文章"
       },
       "myComments": {
-        "label": "マイコメント"
+        "label": "我的评论"
       },
       "myResources": {
-        "label": "マイリソース"
+        "label": "我的资源"
       },
       "examHistory": {
-        "label": "受験履歴"
+        "label": "我的考试"
       },
       "signUp": {
-        "label": "申込履歴"
+        "label": "我的报名"
       },
       "myAsk": {
-        "label": "マイ質問"
+        "label": "我的提问"
       },
       "myCircle": {
-        "label": "マイサークル"
+        "label": "我的圈子"
       },
       "sharePlanet": {
-        "label": "プラネットをシェア"
+        "label": "分享星球"
       },
       "profileEdit": {
-        "label": "プロフィール"
+        "label": "个人资料"
       },
       "realNameAuth": {
-        "label": "本人確認"
+        "label": "实名认证"
       },
       "messageCenter": {
-        "label": "メッセージセンター"
+        "label": "消息中心"
       },
       "notificationSettings": {
-        "label": "通知設定"
+        "label": "通知设置"
       },
       "securitySettings": {
-        "label": "セキュリティ設定"
+        "label": "安全设置"
       },
       "mySubscription": {
-        "label": "サブスクリプション管理"
+        "label": "订阅管理"
       },
       "settings": {
-        "label": "設定"
+        "label": "设置"
       },
       "help": {
-        "label": "ヘルプセンター"
+        "label": "帮助中心"
       },
       "feedback": {
-        "label": "フィードバック"
+        "label": "意见反馈"
       },
       "about": {
-        "label": "会社概要"
+        "label": "关于我们"
       },
       "student": {
-        "label": "学生センター"
+        "label": "学生中心"
       }
     }
   }

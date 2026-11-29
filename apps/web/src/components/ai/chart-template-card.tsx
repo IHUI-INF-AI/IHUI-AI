@@ -594,10 +594,10 @@ export function ChartTemplateCard({ payload }: { payload: ChartTemplatePayload }
       data-chart-template={payload.template}
     >
       <div className="flex items-center justify-between bg-muted/30 px-2 py-1">
-        <span className="text-[10px] font-medium text-muted-foreground/80">
+        <span className="text-size-badge font-medium text-muted-foreground/80">
           {payload.title ?? meta?.label ?? payload.template}
         </span>
-        <span className="text-[10px] text-muted-foreground/50">{payload.data.length}</span>
+        <span className="text-size-badge text-muted-foreground/50">{payload.data.length}</span>
       </div>
       <div className="p-1">
         {Render !== undefined ? (

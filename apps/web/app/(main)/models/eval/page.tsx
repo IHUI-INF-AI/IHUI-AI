@@ -379,7 +379,7 @@ export default function EvalPage() {
                             <td className="px-4 py-2.5 text-muted-foreground">{run.prompt_name}</td>
                             <td className="px-4 py-2.5">
                               <span
-                                className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-medium ${scoreCls(run.avg_score)}`}
+                                className={`inline-flex items-center rounded-md px-2 py-0.5 text-size-badge font-medium ${scoreCls(run.avg_score)}`}
                               >
                                 {(run.avg_score * 100).toFixed(0)}%
                               </span>
@@ -641,7 +641,7 @@ function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDatasetDia
               {items.map((item, i) => (
                 <div key={i} className="space-y-1.5 rounded-lg border border-stroke-subtle p-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-medium text-muted-foreground">
+                    <span className="text-size-badge font-medium text-muted-foreground">
                       {t('eval.datasets.detail.item', { index: i + 1 })}
                     </span>
                     {items.length > 1 && (
@@ -782,7 +782,7 @@ function CreateRunDialog({ open, onOpenChange, onSuccess, datasets }: CreateRunD
               className="h-9"
             />
             {datasets.length > 0 && (
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-size-badge text-muted-foreground">
                 {t('eval.runs.form.datasetName')}: {datasets.join(', ')}
               </p>
             )}
@@ -900,7 +900,7 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
               </h4>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-size-badge text-muted-foreground">
                     {t('eval.runs.detail.avgScore')}
                   </p>
                   <p className="mt-0.5 text-lg font-bold">
@@ -912,7 +912,7 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-size-badge text-muted-foreground">
                     {t('eval.runs.detail.totalDuration')}
                   </p>
                   <p className="mt-0.5 flex items-center gap-1 text-lg font-bold">
@@ -921,11 +921,13 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-muted-foreground">{t('eval.runs.table.model')}</p>
+                  <p className="text-size-badge text-muted-foreground">
+                    {t('eval.runs.table.model')}
+                  </p>
                   <p className="mt-0.5 text-body font-medium">{detail.model}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-size-badge text-muted-foreground">
                     {t('eval.runs.table.dataset')}
                   </p>
                   <p className="mt-0.5 text-body font-medium">{detail.dataset_name}</p>
@@ -952,11 +954,11 @@ function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                         </span>
                         <div className="flex items-center gap-2">
                           <span
-                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-medium ${scoreCls(result.score)}`}
+                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-size-badge font-medium ${scoreCls(result.score)}`}
                           >
                             {(result.score * 100).toFixed(0)}%
                           </span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-size-badge text-muted-foreground">
                             {durationFmt(result.duration_ms)}
                           </span>
                         </div>

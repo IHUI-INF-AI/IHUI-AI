@@ -34,7 +34,7 @@ import { MoreLink, scaleText } from '@ihui/rn-app'
 import { formatRelativeTime } from '@ihui/shared'
 import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
 
@@ -79,9 +79,9 @@ const CARD_PADDING = HOME_CARD_PADDING_PX
 const COVER_WIDTH = 100
 const COVER_HEIGHT = 80
 
-const TITLE_FONT_SIZE = 15
-const SUMMARY_FONT_SIZE = 12
-const META_FONT_SIZE = 11
+const TITLE_FONT_SIZE = rnType.strong.size
+const SUMMARY_FONT_SIZE = rnType.label.size
+const META_FONT_SIZE = rnType.caption.size
 
 const AUTHOR_BADGE_PADDING_H = rnSpacing.sm
 const AUTHOR_BADGE_PADDING_V = rnSpacing['2xs']
@@ -93,7 +93,7 @@ const STAT_ICON_SIZE = 12
 const STAT_GAP = rnSpacing.xs
 const STAT_TEXT_SIZE = 11
 
-const EMPTY_FONT_SIZE = 14
+const EMPTY_FONT_SIZE = rnType.body.size
 
 /** 星球 Tab(对齐原项目 popular-courses-tab:官方资讯 / 星球社区) */
 const PLANET_TAB_KEYS: ReadonlyArray<string> = [
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   headerTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
   // ── Tab 切换(对齐原项目 popular-courses-tab-box) ──
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   tabTextActive: {
     color: tokens.brand.DEFAULT,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,
   tabTextNormal: {
     color: tokens.text.secondary,
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   metaRow: {
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     fontSize: META_FONT_SIZE,
     lineHeight: META_FONT_SIZE + 2,
     color: tokens.text.primary,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   timeText: {
     fontSize: META_FONT_SIZE,
@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
     fontSize: META_FONT_SIZE,
     lineHeight: META_FONT_SIZE + 2,
     color: tokens.surface.light,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   emptyWrap: {
     alignItems: 'center',

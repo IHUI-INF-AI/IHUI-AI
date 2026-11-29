@@ -66,7 +66,7 @@ export function ContextSelectorPopover({
         <Hash className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="truncate text-label text-muted-foreground">{t('title')}</span>
         {query && (
-          <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+          <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
             {query}
           </span>
         )}
@@ -156,7 +156,7 @@ export function ContextSelectorChips({ rows, onRemove }: ContextSelectorChipsPro
             data-testid={`mention-chip-${selection.id}`}
           >
             <Icon className={cn('h-3 w-3 shrink-0', view.colorClass)} />
-            <span className="truncate font-mono text-[11px]">{selection.insertText}</span>
+            <span className="truncate font-mono text-size-caption">{selection.insertText}</span>
             {name && <span className="truncate">{name}</span>}
             <button
               type="button"

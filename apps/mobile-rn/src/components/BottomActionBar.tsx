@@ -59,7 +59,15 @@ import {
   X,
 } from 'lucide-react-native'
 
-import { rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  rnGeometry,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  FONT_WEIGHTS,
+} from '@ihui/design-tokens'
 import {
   BOTTOM_ACTION_BAR_CHIP_FONT_PX,
   BOTTOM_ACTION_BAR_MODEL_BAR_FONT_PX,
@@ -860,7 +868,7 @@ const styles = StyleSheet.create({
   primaryButtonLabel: {
     fontSize: ACTION_BUTTON_FONT_SIZE,
     lineHeight: ACTION_BUTTON_FONT_SIZE + 4,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     letterSpacing: LABEL_LETTER_SPACING,
     color: tokens.brand.ctaForeground,
     textAlign: 'center',
@@ -881,7 +889,7 @@ const styles = StyleSheet.create({
   secondaryButtonLabel: {
     fontSize: ACTION_BUTTON_FONT_SIZE,
     lineHeight: ACTION_BUTTON_FONT_SIZE + 4,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     letterSpacing: LABEL_LETTER_SPACING,
     color: tokens.text.primary,
     textAlign: 'center',
@@ -932,8 +940,8 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   } as TextStyle,
   configBtn: {
-    width: 28,
-    height: 28,
+    width: rnControlHeight.compact,
+    height: rnControlHeight.compact,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
@@ -973,7 +981,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: 14,
     color: tokens.surface.light,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 
   // ── 新模式:输入行 ──
@@ -1028,7 +1036,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   recordingDuration: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     fontVariant: ['tabular-nums'],
   } as TextStyle,

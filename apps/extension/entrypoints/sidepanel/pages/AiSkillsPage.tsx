@@ -120,7 +120,7 @@ export default function AiSkillsPage() {
                   <CardTitle className="text-sm leading-snug flex-1 min-w-0 truncate">
                     {s.name}
                   </CardTitle>
-                  <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md shrink-0">
+                  <span className="text-size-badge text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md shrink-0">
                     {CATEGORY_LABEL[s.category] || s.category}
                   </span>
                 </div>
@@ -134,7 +134,7 @@ export default function AiSkillsPage() {
                     {s.tags.slice(0, 3).map((tag) => (
                       <span
                         key={tag}
-                        className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md"
+                        className="text-size-badge text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md"
                       >
                         {tag}
                       </span>

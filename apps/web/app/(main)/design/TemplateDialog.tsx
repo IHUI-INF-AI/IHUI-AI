@@ -51,7 +51,13 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+          <h3
+            style={{
+              margin: 0,
+              fontSize: 'var(--text-title)',
+              fontWeight: 'var(--font-weight-semibold)',
+            }}
+          >
             {t('design.templates.title')}
           </h3>
           <button
@@ -61,7 +67,7 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
               border: 'none',
               background: 'transparent',
               cursor: 'pointer',
-              fontSize: 18,
+              fontSize: 'var(--text-subtitle)',
               color: 'var(--muted)',
               lineHeight: 1,
             }}
@@ -103,9 +109,15 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
                 e.currentTarget.style.borderColor = 'var(--border)'
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 600 }}>{t(tpl.nameKey)}</span>
-              <span style={{ fontSize: 11, color: 'var(--muted)' }}>{t(tpl.descriptionKey)}</span>
-              <span style={{ fontSize: 10, color: 'var(--muted)', marginTop: 2 }}>
+              <span
+                style={{ fontSize: 'var(--text-label)', fontWeight: 'var(--font-weight-semibold)' }}
+              >
+                {t(tpl.nameKey)}
+              </span>
+              <span style={{ fontSize: 'var(--text-caption)', color: 'var(--muted)' }}>
+                {t(tpl.descriptionKey)}
+              </span>
+              <span style={{ fontSize: 'var(--text-badge)', color: 'var(--muted)', marginTop: 2 }}>
                 {t(TEMPLATE_CATEGORY_KEY[tpl.category] ?? 'design.templates.categories.unknown')}
               </span>
             </button>

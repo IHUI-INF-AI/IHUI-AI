@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Clock, History, Search, Trash2 } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -131,7 +131,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     titleBox: { flex: 1 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     subtitle: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.label.size,
@@ -147,7 +147,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.medium,
     },
-    clearText: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: '500' },
+    clearText: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
     centerBlock: {
       flexDirection: 'column',
@@ -174,7 +174,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
-    rowQuery: { fontSize: rnType.body.size, fontWeight: '500', color: tk.text.primary },
+    rowQuery: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     rowMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
     deleteBtn: { padding: rnSpacing.xs },
   })

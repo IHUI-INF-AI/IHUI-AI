@@ -111,11 +111,11 @@ export function AgentResultFooter({
           data-testid="agent-pane-result"
           data-tone={tone}
         >
-          <div className="mb-0.5 flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
+          <div className="mb-0.5 flex items-center gap-1 text-size-badge font-medium text-muted-foreground">
             <ToneIcon className={cn('h-3 w-3', TONE_CLASS[tone])} aria-hidden />
             <span>{t('agentPane.result')}</span>
           </div>
-          <pre className="max-h-24 overflow-y-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-foreground/80">
+          <pre className="max-h-24 overflow-y-auto whitespace-pre-wrap break-all font-mono text-size-caption leading-relaxed text-foreground/80">
             {result}
           </pre>
         </div>
@@ -123,7 +123,7 @@ export function AgentResultFooter({
       <div className="flex items-center gap-1.5">
         {(isRunning || isPaused) && (
           <span
-            className="inline-flex h-6 items-center rounded-md bg-muted px-2 text-[10px] font-medium text-muted-foreground"
+            className="inline-flex h-6 items-center rounded-md bg-muted px-2 text-size-badge font-medium text-muted-foreground"
             data-testid="agent-pane-phase"
             data-phase={isPaused ? 'paused' : 'running'}
           >
@@ -178,7 +178,7 @@ export function AgentResultFooter({
         </button>
         {taskId && (
           <Tooltip content={taskId}>
-            <span className="ml-auto truncate text-[10px] text-muted-foreground/60">
+            <span className="ml-auto truncate text-size-badge text-muted-foreground/60">
               {t('agentPane.taskId')}: {taskId.slice(0, 8)}
             </span>
           </Tooltip>

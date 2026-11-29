@@ -88,7 +88,7 @@ export default function PointsPage() {
           <Card>
             <CardContent className="p-4 flex flex-col items-center gap-1 text-center">
               <div className="text-xs text-muted-foreground">{t('page.points.balance')}</div>
-              <div className="text-[26px] font-semibold tabular-nums">
+              <div className="text-size-display-xl font-semibold tabular-nums">
                 <Star className="h-6 w-6 inline-block -mt-1 text-amber-500" aria-hidden />{' '}
                 {fmt(data.balance)}
               </div>

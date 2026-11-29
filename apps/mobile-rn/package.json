@@ -1,6 +1,6 @@
 {
   "name": "@ihui/mobile-rn",
-  "version": "0.0.12",
+  "version": "1.28.1",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -49,6 +49,7 @@
     "expo-status-bar": "~57.0.0",
     "expo-updates": "~57.0.26",
     "expo-web-browser": "~57.0.0",
+    "llama.rn": "0.13.0-rc.12",
     "lucide-react-native": "^1.37.0",
     "nativewind": "^4.2.7",
     "react": "19.2.8",
@@ -123,6 +124,7 @@
   },
   "expo": {
     "autolinking": {
+      "android": {},
       "searchPaths": [
         "../..",
         "../../node_modules/react-native-worklets",

@@ -255,7 +255,7 @@ export function TurnChangesCard({ message, conversationId }: TurnChangesCardProp
                   不允许这条说明常驻 —— 常驻等于把原因说给了没事发生的用户。 */}
               {expiryVerdict === 'expired' && (
                 <p
-                  className="mt-1 text-[11px] leading-snug text-muted-foreground"
+                  className="mt-1 text-size-caption leading-snug text-muted-foreground"
                   data-testid={`turn-expired-note-${message.id}`}
                 >
                   {t('turnChanges.expiredNote', { hours: retentionHours() })}

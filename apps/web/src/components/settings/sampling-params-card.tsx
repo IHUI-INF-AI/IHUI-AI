@@ -121,7 +121,7 @@ function NumberField({
           />
         </div>
       </div>
-      <p className="text-[11px] leading-snug text-muted-foreground">{hint}</p>
+      <p className="text-size-caption leading-snug text-muted-foreground">{hint}</p>
     </div>
   )
 }
@@ -204,7 +204,7 @@ export function SamplingParamsCard() {
             <Label htmlFor="settings-knowledge-context" className="text-label font-medium">
               {t('knowledgeContext')}
             </Label>
-            <p className="text-[11px] leading-snug text-muted-foreground">
+            <p className="text-size-caption leading-snug text-muted-foreground">
               {t('knowledgeContextHint')}
             </p>
           </div>
@@ -221,7 +221,7 @@ export function SamplingParamsCard() {
             <Label htmlFor="sampling-system-prompt" className="text-label font-medium">
               {t('systemPrompt')}
             </Label>
-            <span className="text-[11px] tabular-nums text-muted-foreground">
+            <span className="text-size-caption tabular-nums text-muted-foreground">
               {systemPrompt.length}/{SAMPLING_LIMITS.systemPromptMax}
             </span>
           </div>
@@ -235,7 +235,9 @@ export function SamplingParamsCard() {
             rows={3}
             className="font-[weight:inherit] w-full resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-label leading-relaxed placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
-          <p className="text-[11px] leading-snug text-muted-foreground">{t('systemPromptHint')}</p>
+          <p className="text-size-caption leading-snug text-muted-foreground">
+            {t('systemPromptHint')}
+          </p>
         </div>
 
         <div className="flex justify-end">

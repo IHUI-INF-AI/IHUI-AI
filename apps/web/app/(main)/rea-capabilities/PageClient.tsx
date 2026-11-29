@@ -92,7 +92,9 @@ export default function ReaCapabilitiesPageClient() {
         </div>
         <p className="text-label text-muted-foreground">
           每条能力均锚定 REA 取证实测函数名,不写臆测。证据目录:
-          <code className="font-[weight:inherit] text-label">.ihui-agent/evidence/rea-reverse/</code>
+          <code className="font-[weight:inherit] text-label">
+            .ihui-agent/evidence/rea-reverse/
+          </code>
         </p>
       </header>
 
@@ -163,7 +165,9 @@ export default function ReaCapabilitiesPageClient() {
                   </div>
 
                   {/* 摘要 */}
-                  <p className="font-[weight:inherit] text-body text-muted-foreground">{c.summary}</p>
+                  <p className="font-[weight:inherit] text-body text-muted-foreground">
+                    {c.summary}
+                  </p>
 
                   {/* 证据(REA 现场取证:版本 + sha8 + 实测要点)+ 落位 */}
                   <div className="font-[weight:inherit] space-y-1 text-label text-muted-foreground">
@@ -175,7 +179,7 @@ export default function ReaCapabilitiesPageClient() {
                         {c.evidence.sha8 !== '—' ? ` @${c.evidence.sha8}` : ''}
                       </Badge>
                     </div>
-                    <div className="text-[11px] leading-relaxed">{c.evidence.measured}</div>
+                    <div className="text-size-caption leading-relaxed">{c.evidence.measured}</div>
                     <div className="flex items-center gap-1.5">
                       <Code className="h-3 w-3 shrink-0" />
                       <code className="font-[weight:inherit] rounded-md bg-muted px-1.5 py-0.5 font-mono text-label">

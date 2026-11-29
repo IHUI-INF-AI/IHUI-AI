@@ -25,7 +25,9 @@ function CssPropRow({
   t: TranslationFn
 }) {
   const labelEl = (
-    <label style={{ flex: '0 0 92px', fontSize: 12, color: 'var(--muted)' }}>{t(prop.label)}</label>
+    <label style={{ flex: '0 0 92px', fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
+      {t(prop.label)}
+    </label>
   )
   let inputEl: ReactNode
   if (prop.type === 'select' && prop.options) {
@@ -33,7 +35,7 @@ function CssPropRow({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        style={{ flex: 1, fontSize: 12, minWidth: 0 }}
+        style={{ flex: 1, fontSize: 'var(--text-label)', minWidth: 0 }}
       >
         <option value="">—</option>
         {prop.options.map((opt) => (
@@ -64,7 +66,7 @@ function CssPropRow({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={t('design.css.placeholder')}
-          style={{ flex: 1, fontSize: 12, minWidth: 0 }}
+          style={{ flex: 1, fontSize: 'var(--text-label)', minWidth: 0 }}
         />
       </div>
     )
@@ -75,7 +77,7 @@ function CssPropRow({
         value={extractNumber(value)}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('design.css.placeholder')}
-        style={{ flex: 1, fontSize: 12, minWidth: 0 }}
+        style={{ flex: 1, fontSize: 'var(--text-label)', minWidth: 0 }}
       />
     )
   } else {
@@ -84,7 +86,7 @@ function CssPropRow({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('design.css.placeholder')}
-        style={{ flex: 1, fontSize: 12, minWidth: 0 }}
+        style={{ flex: 1, fontSize: 'var(--text-label)', minWidth: 0 }}
       />
     )
   }
@@ -124,13 +126,13 @@ export function CssGroupSection({
           background: 'transparent',
           borderRadius: rnRadius.md,
           textAlign: 'left',
-          fontSize: 12,
-          fontWeight: 600,
+          fontSize: 'var(--text-label)',
+          fontWeight: 'var(--font-weight-semibold)',
           cursor: 'pointer',
           color: 'var(--text, inherit)',
         }}
       >
-        <span style={{ width: 10, fontSize: 10, color: 'var(--muted)' }}>
+        <span style={{ width: 10, fontSize: 'var(--text-badge)', color: 'var(--muted)' }}>
           {collapsed ? <ChevronRight size={10} /> : <ChevronDown size={10} />}
         </span>
         <span>{t(group.label)}</span>

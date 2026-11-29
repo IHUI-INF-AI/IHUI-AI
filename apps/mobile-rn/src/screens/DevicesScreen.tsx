@@ -49,7 +49,8 @@ import {
   type DeviceRow,
   type DeviceTaskRow,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -114,6 +115,16 @@ export default function DevicesScreen() {
   // G2:委派指令(留空 = 服务端取该会话最后一条 user 消息)
   const [delegatePrompt, setDelegatePrompt] = useState('')
   const [promptFocused, setPromptFocused] = useState(false)
+  // G4:改动先审(执行端跑完把文件级 diff 推上来,逐文件收下/回退)
+  const [reviewDiff, setReviewDiff] = useState(false)
+  /** 正在审阅的改动(taskId + 文件表 + 勾选集合 + 展开的 patch) */
+  const [review, setReview] = useState<{
+    taskId: string
+    files: DeviceTaskFileDiff[]
+    truncated: boolean
+    selected: Record<string, boolean>
+    expanded: string | null
+  } | null>(null)
   // XUI-069:同一屏的三条异步链路共用一个请求序号,后到的旧响应一律丢弃。
   const reqSeqRef = useRef(0)
 
@@ -226,11 +237,14 @@ export default function DevicesScreen() {
   const onDelegate = async (conversationId: string, deviceId: string, deviceName: string) => {
     setDelegating(conversationId)
     try {
-      const res = await delegateSession(
-        conversationId,
-        deviceId,
-        delegatePrompt.trim() ? { prompt: delegatePrompt.trim(), mode: 'execute' } : undefined,
-      )
+      // 载荷永远显式:mode 决定执行端是"只出方案"还是"真改文件";
+      // reviewDiff 只对 execute 生效(plan 的审批位留给批方案)。
+      const payload: Partial<DeviceTaskExecutionPayload> = {
+        mode: 'execute',
+        ...(delegatePrompt.trim() ? { prompt: delegatePrompt.trim() } : {}),
+        ...(reviewDiff ? { reviewDiff: true } : {}),
+      }
+      const res = await delegateSession(conversationId, deviceId, payload)
       if (!res.success) {
         appAlert(t('common.error'), res.error || t('devices.delegateFailed'))
         return
@@ -267,28 +281,51 @@ export default function DevicesScreen() {
   }
 
   /**
-   * G3:plan 档审批。不传 decision = 只看计划(正文从会话消息现读,取不到退回摘要);
-   * 传 decision = 真的批准/拒绝 —— 先看后批,按钮与正文分开两个动作,避免误触。
+   * 审批(G3 plan / G4 diff)。
+   * 不传 decision = 先看:plan 弹正文;diff 展开文件表(默认全勾)。
+   * 传 decision = 真的收下/退回;diff 的「收下选中」把勾选清单一起交服务端,
+   * 未勾选且可回退的文件由执行端回退。
    */
-  const onApproval = async (task: DeviceTaskRow, decision?: 'approved' | 'rejected') => {
+  const onApproval = async (
+    task: DeviceTaskRow,
+    decision?: 'approved' | 'rejected',
+    acceptedPaths?: string[],
+  ) => {
     const deviceId = tasksFor
     if (!deviceId) return
     setTaskBusy(task.id)
     try {
       if (!decision) {
         const res = await getDeviceTaskApproval(task.id)
-        const plan =
-          (res.success ? res.data?.plan : null) ??
-          task.approvalRequest?.preview ??
-          t('devices.approvalEmpty')
+        if (!res.success) {
+          appAlert(t('common.error'), res.error || t('devices.tasksFailed'))
+          return
+        }
+        const request = res.data?.request
+        if (request?.kind === 'diff' && request.diff) {
+          const files = request.diff.files
+          setReview({
+            taskId: task.id,
+            files,
+            truncated: request.diff.truncated,
+            selected: Object.fromEntries(files.map((f) => [f.path, true])) as Record<
+              string,
+              boolean
+            >,
+            expanded: null,
+          })
+          return
+        }
+        const plan = res.data?.plan ?? task.approvalRequest?.preview ?? t('devices.approvalEmpty')
         appAlert(t('devices.approvalTitle'), plan)
         return
       }
-      const res = await decideDeviceTaskApproval(task.id, decision)
+      const res = await decideDeviceTaskApproval(task.id, decision, acceptedPaths)
       if (!res.success) {
         appAlert(t('common.error'), res.error || t('devices.tasksFailed'))
         return
       }
+      setReview(null)
       const refreshed = await getDeviceTasks(deviceId)
       if (refreshed.success) setTasks(refreshed.data ?? [])
     } catch {
@@ -460,6 +497,22 @@ export default function DevicesScreen() {
                         autoCapitalize="none"
                         autoCorrect={false}
                       />
+                      {/* G4:改动先审 —— 执行端跑完把文件级 diff 推上来,人逐文件收下/回退 */}
+                      <TouchableOpacity
+                        style={styles.checkRow}
+                        activeOpacity={0.7}
+                        onPress={() => setReviewDiff((v) => !v)}
+                      >
+                        <View style={[styles.checkBox, reviewDiff ? styles.checkBoxOn : null]}>
+                          {reviewDiff ? (
+                            <Check size={12} color={tokens.brand.ctaForeground} />
+                          ) : null}
+                        </View>
+                        <View style={styles.checkTextWrap}>
+                          <Text style={styles.checkLabel}>{t('devices.reviewDiffToggle')}</Text>
+                          <Text style={styles.meta}>{t('devices.reviewDiffHint')}</Text>
+                        </View>
+                      </TouchableOpacity>
                       {convLoading ? (
                         <Text style={styles.muted}>{t('devices.delegateLoading')}</Text>
                       ) : conversations.length === 0 ? (
@@ -525,35 +578,171 @@ export default function DevicesScreen() {
                             {task.error ? <Text style={styles.error}>{task.error}</Text> : null}
                             {taskBusy === task.id ? null : task.progress?.stage ===
                               'awaiting_approval' ? (
-                              <View style={styles.actionRow}>
-                                <TouchableOpacity
-                                  onPress={() => void onApproval(task)}
-                                  activeOpacity={0.7}
-                                >
-                                  <View style={styles.actionRow}>
-                                    <ClipboardList size={13} color={tokens.text.primary} />
-                                    <Text style={styles.link}>{t('devices.approvalView')}</Text>
+                              task.approvalRequest?.kind === 'diff' ? (
+                                review && review.taskId === task.id ? (
+                                  <View style={styles.reviewPanel}>
+                                    <Text style={styles.panelTitle}>{t('devices.diffTitle')}</Text>
+                                    <Text style={styles.muted}>{t('devices.diffHint')}</Text>
+                                    {review.truncated ? (
+                                      <Text style={styles.muted}>{t('devices.diffTruncated')}</Text>
+                                    ) : null}
+                                    {review.files.map((file) => {
+                                      const checked = review.selected[file.path] === true
+                                      const open = review.expanded === file.path
+                                      return (
+                                        <View key={file.path} style={styles.diffFile}>
+                                          <TouchableOpacity
+                                            style={styles.diffFileHead}
+                                            activeOpacity={0.7}
+                                            onPress={() =>
+                                              setReview((prev) =>
+                                                prev && prev.taskId === task.id
+                                                  ? {
+                                                      ...prev,
+                                                      selected: {
+                                                        ...prev.selected,
+                                                        [file.path]: !checked,
+                                                      },
+                                                    }
+                                                  : prev,
+                                              )
+                                            }
+                                          >
+                                            <View
+                                              style={[
+                                                styles.checkBox,
+                                                checked ? styles.checkBoxOn : null,
+                                              ]}
+                                            >
+                                              {checked ? (
+                                                <Check
+                                                  size={12}
+                                                  color={tokens.brand.ctaForeground}
+                                                />
+                                              ) : null}
+                                            </View>
+                                            <View style={styles.diffFileMeta}>
+                                              <Text style={styles.diffPath} numberOfLines={1}>
+                                                {file.path}
+                                              </Text>
+                                              <Text style={styles.meta}>
+                                                {t(`devices.diffStatus_${file.status}`)} · +
+                                                {file.additions} −{file.deletions}
+                                                {file.revertable
+                                                  ? ''
+                                                  : ` · ${t('devices.diffNotRevertable')}`}
+                                              </Text>
+                                            </View>
+                                          </TouchableOpacity>
+                                          {file.patch ? (
+                                            <TouchableOpacity
+                                              activeOpacity={0.7}
+                                              onPress={() =>
+                                                setReview((prev) =>
+                                                  prev && prev.taskId === task.id
+                                                    ? {
+                                                        ...prev,
+                                                        expanded: open ? null : file.path,
+                                                      }
+                                                    : prev,
+                                                )
+                                              }
+                                            >
+                                              <Text style={styles.link}>
+                                                {open
+                                                  ? t('devices.diffHidePatch')
+                                                  : t('devices.diffShowPatch')}
+                                              </Text>
+                                            </TouchableOpacity>
+                                          ) : null}
+                                          {open && file.patch ? (
+                                            <ScrollView horizontal style={styles.patchScroll}>
+                                              <Text style={styles.patchText} selectable>
+                                                {file.patch}
+                                              </Text>
+                                            </ScrollView>
+                                          ) : null}
+                                        </View>
+                                      )
+                                    })}
+                                    <View style={styles.actions}>
+                                      <TouchableOpacity
+                                        activeOpacity={0.7}
+                                        onPress={() => {
+                                          const paths = review.files
+                                            .filter((f) => review.selected[f.path])
+                                            .map((f) => f.path)
+                                          void onApproval(task, 'approved', paths)
+                                        }}
+                                      >
+                                        <View style={styles.actionRow}>
+                                          <Check size={13} color={tokens.text.primary} />
+                                          <Text style={styles.link}>
+                                            {t('devices.diffAcceptSelected', {
+                                              count: review.files.filter(
+                                                (f) => review.selected[f.path],
+                                              ).length,
+                                            })}
+                                          </Text>
+                                        </View>
+                                      </TouchableOpacity>
+                                      <TouchableOpacity
+                                        activeOpacity={0.7}
+                                        onPress={() => void onApproval(task, 'rejected')}
+                                      >
+                                        <View style={styles.actionRow}>
+                                          <XCircle size={13} color={tokens.danger.deepText} />
+                                          <Text style={styles.dangerLink}>
+                                            {t('devices.diffRejectAll')}
+                                          </Text>
+                                        </View>
+                                      </TouchableOpacity>
+                                    </View>
                                   </View>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                  onPress={() => void onApproval(task, 'approved')}
-                                  activeOpacity={0.7}
-                                >
-                                  <View style={styles.actionRow}>
-                                    <Check size={13} color={tokens.text.primary} />
-                                    <Text style={styles.link}>{t('devices.approvalApprove')}</Text>
-                                  </View>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                  onPress={() => void onApproval(task, 'rejected')}
-                                  activeOpacity={0.7}
-                                >
-                                  <View style={styles.actionRow}>
-                                    <XCircle size={13} color={tokens.text.primary} />
-                                    <Text style={styles.link}>{t('devices.approvalReject')}</Text>
-                                  </View>
-                                </TouchableOpacity>
-                              </View>
+                                ) : (
+                                  <TouchableOpacity
+                                    onPress={() => void onApproval(task)}
+                                    activeOpacity={0.7}
+                                  >
+                                    <View style={styles.actionRow}>
+                                      <ClipboardList size={13} color={tokens.text.primary} />
+                                      <Text style={styles.link}>{t('devices.diffReviewOpen')}</Text>
+                                    </View>
+                                  </TouchableOpacity>
+                                )
+                              ) : (
+                                <View style={styles.actionRow}>
+                                  <TouchableOpacity
+                                    onPress={() => void onApproval(task)}
+                                    activeOpacity={0.7}
+                                  >
+                                    <View style={styles.actionRow}>
+                                      <ClipboardList size={13} color={tokens.text.primary} />
+                                      <Text style={styles.link}>{t('devices.approvalView')}</Text>
+                                    </View>
+                                  </TouchableOpacity>
+                                  <TouchableOpacity
+                                    onPress={() => void onApproval(task, 'approved')}
+                                    activeOpacity={0.7}
+                                  >
+                                    <View style={styles.actionRow}>
+                                      <Check size={13} color={tokens.text.primary} />
+                                      <Text style={styles.link}>
+                                        {t('devices.approvalApprove')}
+                                      </Text>
+                                    </View>
+                                  </TouchableOpacity>
+                                  <TouchableOpacity
+                                    onPress={() => void onApproval(task, 'rejected')}
+                                    activeOpacity={0.7}
+                                  >
+                                    <View style={styles.actionRow}>
+                                      <XCircle size={13} color={tokens.text.primary} />
+                                      <Text style={styles.link}>{t('devices.approvalReject')}</Text>
+                                    </View>
+                                  </TouchableOpacity>
+                                </View>
+                              )
                             ) : task.status === 'queued' ||
                               task.status === 'claimed' ||
                               task.status === 'running' ? (
@@ -605,14 +794,14 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+    emptyTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',
@@ -622,11 +811,11 @@ function makeStyles() {
     disabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     outlineButton: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -638,7 +827,7 @@ function makeStyles() {
     pairBox: { alignItems: 'center', gap: rnSpacing.xs, paddingVertical: rnSpacing.sm },
     pairCode: {
       fontSize: rnType.displayLg.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       letterSpacing: 8,
       color: tokens.brand.cta,
       fontVariant: ['tabular-nums'],
@@ -655,7 +844,7 @@ function makeStyles() {
     deviceName: {
       flex: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     badge: {
@@ -667,7 +856,7 @@ function makeStyles() {
     },
     badgeOn: { borderColor: tokens.success.deep },
     badgeOff: { borderColor: tokens.border.medium },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: '600', color: tokens.text.secondary },
+    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.secondary },
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     actions: {
       flexDirection: 'row',
@@ -676,8 +865,8 @@ function makeStyles() {
       marginTop: rnSpacing['2xs'],
     },
     actionRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    link: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
-    dangerLink: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.danger.deepText },
+    link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    dangerLink: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
     panel: {
       marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
@@ -689,11 +878,11 @@ function makeStyles() {
     },
     panelTitle: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     input: {
-      height: 36,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tokens.border.medium,
@@ -713,9 +902,64 @@ function makeStyles() {
     taskRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['xs-loose'] },
     taskSession: {
       flex: 1,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.caption.size,
       color: tokens.text.secondary,
+    },
+    // —— G4 改动审查 ——
+    reviewPanel: {
+      marginTop: rnSpacing['2xs'],
+      padding: rnSpacing['sm-loose'],
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tokens.border.light,
+      gap: rnSpacing.xs,
+    },
+    checkRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+    },
+    checkTextWrap: { flex: 1, gap: 1 },
+    checkLabel: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    checkBox: {
+      width: 18,
+      height: 18,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: tokens.border.medium,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 2,
+    },
+    checkBoxOn: {
+      backgroundColor: tokens.brand.cta,
+      borderColor: tokens.brand.cta,
+    },
+    diffFile: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['2xs'] },
+    diffFileHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    diffFileMeta: { flex: 1, gap: 1 },
+    diffPath: {
+      fontSize: rnType.label.size,
+      color: tokens.text.primary,
+      fontFamily: RN_FONT_FAMILIES.mono,
+    },
+    patchScroll: {
+      maxHeight: 220,
+      marginTop: rnSpacing['2xs'],
+      backgroundColor: tokens.surface.bg,
+      borderRadius: rnRadius.md,
+    },
+    patchText: {
+      fontFamily: RN_FONT_FAMILIES.mono,
+      fontSize: rnType.caption.size,
+      color: tokens.text.primary,
+      padding: rnSpacing.xs,
     },
   })
 }

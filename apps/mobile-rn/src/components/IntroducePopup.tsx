@@ -31,7 +31,7 @@ import {
 } from 'react-native'
 import { tokens } from '../theme/active-tokens'
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 
 // 装饰图(拷贝自原 uniapp static/images,require 内联避免类型声明问题)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -136,13 +136,13 @@ const SHEET_MAX_HEIGHT_PERCENT = '80%'
 const SHEET_PADDING_HORIZONTAL = rnSpacing.lg
 const SHEET_PADDING_VERTICAL = 20
 
-const TITLE_FONT_SIZE = 18
-const SUBTITLE_FONT_SIZE = 13
-const LEVEL_BADGE_FONT_SIZE = 12
-const LEVEL_TEXT_FONT_SIZE = 12
-const BENEFIT_FONT_SIZE = 13
-const MORE_FONT_SIZE = 12
-const COPYRIGHT_FONT_SIZE = 10
+const TITLE_FONT_SIZE = rnType.subtitle.size
+const SUBTITLE_FONT_SIZE = rnType.bodySm.size
+const LEVEL_BADGE_FONT_SIZE = rnType.label.size
+const LEVEL_TEXT_FONT_SIZE = rnType.label.size
+const BENEFIT_FONT_SIZE = rnType.bodySm.size
+const MORE_FONT_SIZE = rnType.label.size
+const COPYRIGHT_FONT_SIZE = rnType.badge.size
 
 // 对齐 Uniapp padding 8rpx(≈4px)
 const BENEFIT_ITEM_PADDING = 4
@@ -150,7 +150,7 @@ const BENEFIT_GAP = 8
 
 const BUTTON_HEIGHT = 40
 const BUTTON_RADIUS = rnRadius.xl
-const BUTTON_FONT_SIZE = 15
+const BUTTON_FONT_SIZE = rnType.strong.size
 
 // 头像圆与叠加徽标共用的边长;徽标是叠在头像上的装饰,高度不得越出头像行
 const AVATAR_SIZE = 88
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.md,
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 6,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     textAlign: 'center',
   } as TextStyle,
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     padding: BENEFIT_ITEM_PADDING,
   } as ViewStyle,
   benefitNumber: {
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     fontSize: BENEFIT_FONT_SIZE,
     lineHeight: BENEFIT_FONT_SIZE + 6,
     color: tokens.text.primary,
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     fontSize: LEVEL_BADGE_FONT_SIZE,
     lineHeight: LEVEL_BADGE_FONT_SIZE + 2,
     color: tokens.brandAccent.deep,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   buttonRow: {
     flexDirection: 'row',
@@ -543,13 +543,13 @@ const styles = StyleSheet.create({
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   secondaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
     color: tokens.surface.light,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })
 

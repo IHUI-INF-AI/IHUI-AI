@@ -179,7 +179,7 @@ const CSS_GROUPS: CssGroup[] = [
 
 const ALL_CSS_KEYS = CSS_GROUPS.flatMap((g) => g.props.map((p) => p.key))
 
-const DEFAULT_HTML = `<div style="padding:24px;font-family:sans-serif">
+const DEFAULT_HTML = `<div style="padding:24px;font-family:var(--font-brand, sans-serif)">
   <h1>Hello Design</h1>
   <button id="cta">Click me</button>
   <p>点我选中元素</p>

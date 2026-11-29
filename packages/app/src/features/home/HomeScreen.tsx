@@ -17,7 +17,7 @@ import { useFontMultiplier } from '../../components/MoreLink'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX, HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
@@ -329,7 +329,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerLeft: { flex: 1 },
     headerRight: { flexDirection: 'row', alignItems: 'center' },
-    greeting: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    greeting: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     welcome: {
       marginTop: rnSpacing['xs-loose'],
       fontSize: rnType.bodySm.size,
@@ -351,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: '700', color: '#FFFFFF' },
+    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: '#FFFFFF' },
     errorWrap: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.DEFAULT,
     },
-    errorRetryText: { fontSize: rnType.label.size, fontWeight: '600', color: '#FFFFFF' },
+    errorRetryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: '#FFFFFF' },
     section: { paddingHorizontal: HOME_PAGE_GUTTER_X_PX, marginTop: rnSpacing['2xl'] },
     // 「发现」是入口区里唯一没有卡片底的板块，和下方 AI 卡/进度卡读成两层底；
     // 这里给它同款 surface.card 白底与圆角，标题和 3×3 宫格一起收进卡内。
@@ -390,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
     sectionTitle: {
       marginBottom: rnSpacing['sm-loose'],
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     card: {
@@ -407,7 +407,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    cardTitle: { flex: 1, fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     tag: {
       marginLeft: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
@@ -416,7 +416,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagLive: { backgroundColor: tk.danger.DEFAULT },
     tagUpcoming: { backgroundColor: tk.warning.DEFAULT },
-    tagText: { fontSize: rnType.label.size, fontWeight: '600', color: '#FFFFFF' },
+    tagText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: '#FFFFFF' },
     // 直播标签红底(#dc2626)压白字;预告标签黄底(#f59e0b)上白字对比不足,
     // 用专为 amber 底校准的 onAmber(#5c230e,明暗同值,对比≥4.5),不再硬编码近黑。
     tagUpcomingText: { color: tk.warning.onAmber },
@@ -425,7 +425,7 @@ function createStyles(tk: AppThemeTokens) {
     priceText: {
       marginLeft: rnSpacing.sm,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
     progressBar: {
@@ -445,7 +445,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['xs-loose'],
       gap: rnSpacing.sm,
     },
-    menuIcon: { fontSize: 22, lineHeight: rnType.subtitle.lineHeight },
+    menuIcon: { fontSize: GLYPH_BOX_SIZES.xs, lineHeight: rnType.subtitle.lineHeight },
     menuLabel: { fontSize: rnType.bodySm.size, color: tk.text.secondary, textAlign: 'center' },
   })
 }

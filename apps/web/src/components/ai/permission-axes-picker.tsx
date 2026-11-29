@@ -84,7 +84,7 @@ function AxisChip({
       onClick={onClick}
       data-testid={testId}
       className={cn(
-        'inline-flex h-6 items-center rounded-md px-1.5 text-[10px] font-medium transition-colors',
+        'inline-flex h-6 items-center rounded-md px-1.5 text-size-badge font-medium transition-colors',
         'disabled:cursor-not-allowed disabled:opacity-60',
         selected
           ? tone === 'danger'
@@ -123,14 +123,14 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
     >
       <div className="flex items-center gap-1.5">
         <Layers className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="text-[11px] font-medium text-foreground">{t('axesTitle')}</span>
+        <span className="text-size-caption font-medium text-foreground">{t('axesTitle')}</span>
         <button
           type="button"
           onClick={() => setAxes(null)}
           disabled={disabled || explicit === null}
           data-testid="permission-axes-follow"
           className={cn(
-            'ml-auto inline-flex h-5 items-center rounded-md px-1.5 text-[10px] transition-colors',
+            'ml-auto inline-flex h-5 items-center rounded-md px-1.5 text-size-badge transition-colors',
             'disabled:cursor-not-allowed disabled:opacity-50',
             explicit === null
               ? 'bg-primary/10 text-foreground'
@@ -140,12 +140,12 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
           {t('axesFollowMode')}
         </button>
       </div>
-      <p className="text-[10px] leading-snug text-muted-foreground">{t('axesHint')}</p>
+      <p className="text-size-badge leading-snug text-muted-foreground">{t('axesHint')}</p>
       {/* 79 号票(2026-10-25):显式选择落在本机(localStorage),刷新后自动恢复,
           免去每次冷启动重选。用户看到"会记住"才敢把档位定在低风险档。 */}
       <p
         data-testid="permission-axes-persist-hint"
-        className="text-[10px] leading-snug text-muted-foreground/80"
+        className="text-size-badge leading-snug text-muted-foreground/80"
       >
         {t('axesPersistHint')}
       </p>
@@ -166,7 +166,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
               aria-pressed={selected}
               data-testid={`permission-axes-preset-${preset}`}
               className={cn(
-                'inline-flex h-6 items-center rounded-md border px-1.5 text-[10px] font-medium transition-colors',
+                'inline-flex h-6 items-center rounded-md border px-1.5 text-size-badge font-medium transition-colors',
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 selected
                   ? 'border-stroke-selected bg-primary/5 text-foreground'
@@ -181,7 +181,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
 
       <div className="space-y-1">
         <div className="flex items-center gap-1.5">
-          <span className="w-8 shrink-0 text-[10px] text-muted-foreground">
+          <span className="w-8 shrink-0 text-size-badge text-muted-foreground">
             {t('axesSandboxLabel')}
           </span>
           <div
@@ -203,7 +203,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-8 shrink-0 text-[10px] text-muted-foreground">
+          <span className="w-8 shrink-0 text-size-badge text-muted-foreground">
             {t('axesApprovalLabel')}
           </span>
           <div
@@ -229,7 +229,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
       {/* 状态行:显式覆盖 / 跟随单轴的映射结果 / 无等价档(绝不静默) */}
       <p
         data-testid="permission-axes-status"
-        className="text-[10px] leading-snug text-muted-foreground"
+        className="text-size-badge leading-snug text-muted-foreground"
       >
         {explicit !== null
           ? t('axesOverride')

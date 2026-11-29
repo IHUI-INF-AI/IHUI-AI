@@ -17,7 +17,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -477,7 +477,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
       flexShrink: 1,
       marginHorizontal: rnSpacing.sm,
@@ -524,7 +524,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     searchInput: {
-      height: 36,
+      height: rnControlHeight.regular,
       flex: 1,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -608,7 +608,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     entryTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     entrySummary: {
@@ -653,12 +653,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     rankTextTop3: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.warning.amberText,
     },
     rankTextNormal: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
     rankBody: {
@@ -667,7 +667,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rankModel: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     rankProvider: {
@@ -681,7 +681,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rankScore: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.warning.amberText,
     },
     rankVotes: {

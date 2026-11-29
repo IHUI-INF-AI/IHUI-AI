@@ -54,7 +54,7 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
   const canPage = archive?.storage === 'database'
 
   return (
-    <div className="space-y-2 rounded-xl border border-stroke-field p-3">
+    <div className="space-y-2 rounded-md border border-stroke-field p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-body font-medium">朋友圈归档</p>
@@ -104,57 +104,67 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
             const previewLines = commentView.lines.slice(0, 2)
             const likes = dedupeMomentLikeUsers(moment.likeUsers)
             return (
-              <div key={moment.id} className="font-[weight:inherit] rounded-md bg-muted/40 p-2 text-body">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">
-                  {moment.authorName.trim() || '未命名'}
-                  {moment.authorResolved ? null : (
-                    <span className="font-[weight:inherit] ml-1 text-label text-muted-foreground">（未映射身份）</span>
-                  )}
-                </span>
-                <span className="font-[weight:inherit] shrink-0 text-label text-muted-foreground">
-                  {formatArchiveTime(moment.lastSeenAt || moment.firstSeenAt)}
-                </span>
-              </div>
-              <p className="mt-1 whitespace-pre-wrap break-words">
-                {moment.content.trim() || '（无正文）'}
-              </p>
-              <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                被抓到 {moment.seenCount} 次
-                {moment.mediaUrls.length > 0
-                  ? ` · ${moment.mediaCount ?? moment.mediaUrls.length} 个媒体`
-                  : ''}
-                {moment.mediaAvailableCount !== undefined
-                  ? ` · 本地可读 ${moment.mediaAvailableCount}/${moment.mediaCount ?? moment.mediaUrls.length}`
-                  : ''}
-                {likes.length > 0
-                  ? ` · 点赞 ${likes.length} 人：${likes.slice(0, 6).join('、')}${likes.length > 6 ? ` 等 ${likes.length} 人` : ''}`
-                  : ''}
-                {commentView.total > 0
-                  ? ` · 评论 ${commentView.total} 条（显示前 ${Math.min(commentView.total, previewLines.length)} 条）`
-                  : ''}
-              </p>
-              {commentView.total > 0 ? (
-                <div className="font-[weight:inherit] mt-0.5 space-y-0.5 text-label text-muted-foreground">
-                  {previewLines.map((line, index) => (
-                    <p key={index} className="whitespace-pre-wrap break-words">{line}</p>
-                  ))}
+              <div
+                key={moment.id}
+                className="font-[weight:inherit] rounded-md bg-muted/40 p-2 text-body"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    {moment.authorName.trim() || '未命名'}
+                    {moment.authorResolved ? null : (
+                      <span className="font-[weight:inherit] ml-1 text-label text-muted-foreground">
+                        （未映射身份）
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-[weight:inherit] shrink-0 text-label text-muted-foreground">
+                    {formatArchiveTime(moment.lastSeenAt || moment.firstSeenAt)}
+                  </span>
                 </div>
-              ) : null}
-              {moment.mediaMissingCount && moment.mediaMissingCount > 0 ? (
-                <p className="font-[weight:inherit] mt-1 text-label text-amber-700 dark:text-amber-400">
-                  {moment.mediaMissingCount}{' '}
-                  个媒体原件已过期，微信服务器不再提供；未使用占位图或伪造图片。
+                <p className="mt-1 whitespace-pre-wrap break-words">
+                  {moment.content.trim() || '（无正文）'}
                 </p>
-              ) : null}
-              {moment.mediaLocalDir ? (
-                <p className="font-[weight:inherit] mt-1 break-all text-label text-muted-foreground">
-                  本地媒体：{moment.mediaLocalDir}
+                <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+                  被抓到 {moment.seenCount} 次
+                  {moment.mediaUrls.length > 0
+                    ? ` · ${moment.mediaCount ?? moment.mediaUrls.length} 个媒体`
+                    : ''}
+                  {moment.mediaAvailableCount !== undefined
+                    ? ` · 本地可读 ${moment.mediaAvailableCount}/${moment.mediaCount ?? moment.mediaUrls.length}`
+                    : ''}
+                  {likes.length > 0
+                    ? ` · 点赞 ${likes.length} 人：${likes.slice(0, 6).join('、')}${likes.length > 6 ? ` 等 ${likes.length} 人` : ''}`
+                    : ''}
+                  {commentView.total > 0
+                    ? ` · 评论 ${commentView.total} 条（显示前 ${Math.min(commentView.total, previewLines.length)} 条）`
+                    : ''}
                 </p>
-              ) : null}
-              {moment.mediaLocalDir ? (
-                <MomentLocalMedia accountId={accountId} momentId={moment.momentKey ?? moment.id} />
-              ) : null}
+                {commentView.total > 0 ? (
+                  <div className="font-[weight:inherit] mt-0.5 space-y-0.5 text-label text-muted-foreground">
+                    {previewLines.map((line, index) => (
+                      <p key={index} className="whitespace-pre-wrap break-words">
+                        {line}
+                      </p>
+                    ))}
+                  </div>
+                ) : null}
+                {moment.mediaMissingCount && moment.mediaMissingCount > 0 ? (
+                  <p className="font-[weight:inherit] mt-1 text-label text-amber-700 dark:text-amber-400">
+                    {moment.mediaMissingCount}{' '}
+                    个媒体原件已过期，微信服务器不再提供；未使用占位图或伪造图片。
+                  </p>
+                ) : null}
+                {moment.mediaLocalDir ? (
+                  <p className="font-[weight:inherit] mt-1 break-all text-label text-muted-foreground">
+                    本地媒体：{moment.mediaLocalDir}
+                  </p>
+                ) : null}
+                {moment.mediaLocalDir ? (
+                  <MomentLocalMedia
+                    accountId={accountId}
+                    momentId={moment.momentKey ?? moment.id}
+                  />
+                ) : null}
               </div>
             )
           })}

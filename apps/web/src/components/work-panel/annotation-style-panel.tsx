@@ -133,11 +133,11 @@ export function AnnotationStylePanel({
       data-testid="annotation-style-panel"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold">{t('panelTitle')}</span>
+        <span className="text-size-caption font-semibold">{t('panelTitle')}</span>
         <button
           type="button"
           onClick={onDismiss}
-          className="shrink-0 text-[10px] text-muted-foreground hover:text-foreground"
+          className="shrink-0 text-size-badge text-muted-foreground hover:text-foreground"
           aria-label={t('close')}
           data-action="dismiss"
         >
@@ -147,7 +147,7 @@ export function AnnotationStylePanel({
 
       {stale && (
         <div
-          className="rounded-md bg-amber-500/10 px-2 py-1 text-[11px] text-amber-600 dark:text-amber-400"
+          className="rounded-md bg-amber-500/10 px-2 py-1 text-size-caption text-amber-600 dark:text-amber-400"
           data-testid="stale-warning"
           role="status"
         >
@@ -155,9 +155,14 @@ export function AnnotationStylePanel({
         </div>
       )}
 
-      <div className="truncate font-mono text-[10px] text-muted-foreground">{element.selector}</div>
+      <div className="truncate font-mono text-size-badge text-muted-foreground">
+        {element.selector}
+      </div>
       {element.textExcerpt ? (
-        <div className="truncate text-[11px] text-foreground" data-testid="picked-element-text">
+        <div
+          className="truncate text-size-caption text-foreground"
+          data-testid="picked-element-text"
+        >
           {element.textExcerpt}
         </div>
       ) : null}
@@ -167,13 +172,13 @@ export function AnnotationStylePanel({
           const value = styles[field] ?? ''
           return (
             <label key={field} className="flex flex-col gap-0.5">
-              <span className="text-[10px] text-muted-foreground">{t(field)}</span>
+              <span className="text-size-badge text-muted-foreground">{t(field)}</span>
               <input
                 value={value}
                 onChange={(e) => setStyles((prev) => ({ ...prev, [field]: e.target.value }))}
                 disabled={typeof styles[field] !== 'string'}
                 data-testid={`style-${field}`}
-                className="h-6 rounded-md border border-input bg-background px-1.5 text-[11px] text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:opacity-40"
+                className="h-6 rounded-md border border-input bg-background px-1.5 text-size-caption text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:opacity-40"
               />
             </label>
           )
@@ -185,7 +190,7 @@ export function AnnotationStylePanel({
         onChange={(e) => setNote(e.target.value)}
         placeholder={t('annotationPlaceholder')}
         rows={2}
-        className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-[11px] text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-caption text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         data-testid="annotation-note"
       />
 
@@ -193,7 +198,7 @@ export function AnnotationStylePanel({
         type="button"
         onClick={handleAdd}
         disabled={note.trim().length === 0}
-        className="self-start rounded-md bg-cta px-2 py-0.5 text-[10px] font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="self-start rounded-md bg-cta px-2 py-0.5 text-size-badge font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
         data-testid="add-to-conversation"
       >
         {t('addToConversation')}

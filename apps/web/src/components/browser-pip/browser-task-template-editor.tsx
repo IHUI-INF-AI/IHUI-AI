@@ -246,7 +246,7 @@ export function BrowserTaskTemplateEditor({
         <div className="grid min-h-[520px] grid-cols-[300px_1fr] overflow-hidden">
           <aside className="flex min-h-0 flex-col border-r bg-muted/20">
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm font-medium">{t('pictureInPicture.templateCatalog')}</span>
+              <span className="text-body font-medium">{t('pictureInPicture.templateCatalog')}</span>
               <Button
                 type="button"
                 size="sm"
@@ -259,11 +259,11 @@ export function BrowserTaskTemplateEditor({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
               {loading ? (
-                <p className="px-2 py-6 text-sm text-muted-foreground">
+                <p className="font-[weight:inherit] px-2 py-6 text-body text-muted-foreground">
                   {t('pictureInPicture.templateLoading')}
                 </p>
               ) : loadError ? (
-                <div className="px-2 py-6 text-sm text-destructive">
+                <div className="font-[weight:inherit] px-2 py-6 text-body text-destructive">
                   {loadError}
                   <Button
                     type="button"
@@ -280,7 +280,7 @@ export function BrowserTaskTemplateEditor({
                   {templates.map((template) => (
                     <div
                       key={template.id}
-                      className="rounded-md border bg-background p-3 text-sm shadow-elevation-sm"
+                      className="font-[weight:inherit] rounded-md border bg-background p-3 text-body shadow-sm"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -289,11 +289,11 @@ export function BrowserTaskTemplateEditor({
                               ? template.name
                               : builtinLabel(t, template.id)}
                           </p>
-                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                          <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label text-muted-foreground">
                             {template.goal}
                           </p>
                         </div>
-                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                           {template.source === 'custom'
                             ? t('pictureInPicture.templateCustomBadge')
                             : t('pictureInPicture.templateBuiltinBadge')}
@@ -362,7 +362,7 @@ export function BrowserTaskTemplateEditor({
                       </Label>
                       <select
                         id="pip-template-timeout"
-                        className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                        className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-3 text-body"
                         value={draft.checkpoint_timeout_seconds}
                         onChange={(e) =>
                           updateDraft({ checkpoint_timeout_seconds: Number(e.target.value) })
@@ -381,7 +381,7 @@ export function BrowserTaskTemplateEditor({
                     <Label htmlFor="pip-template-goal">{t('pictureInPicture.templateGoal')}</Label>
                     <textarea
                       id="pip-template-goal"
-                      className="min-h-[72px] w-full resize-y rounded-md border bg-background px-3 py-2 text-sm"
+                      className="font-[weight:inherit] min-h-[72px] w-full resize-y rounded-md border bg-background px-3 py-2 text-body"
                       value={draft.goal}
                       maxLength={160}
                       placeholder={t('pictureInPicture.templateGoalPlaceholder')}
@@ -492,7 +492,7 @@ export function BrowserTaskTemplateEditor({
                         </Button>
                       </div>
                     ))}
-                    <p className="text-xs text-muted-foreground">
+                    <p className="font-[weight:inherit] text-label text-muted-foreground">
                       {t('pictureInPicture.templateCheckpointHint')}
                     </p>
                   </div>
@@ -509,7 +509,7 @@ export function BrowserTaskTemplateEditor({
               </>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-                <p className="text-sm text-muted-foreground">
+                <p className="font-[weight:inherit] text-body text-muted-foreground">
                   {t('pictureInPicture.templateEmptyEditor')}
                 </p>
                 <Button type="button" onClick={() => setDraft(emptyDraft())}>

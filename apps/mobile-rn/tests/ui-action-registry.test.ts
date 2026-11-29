@@ -311,10 +311,10 @@ describe('executeRnUiAction — invoke', () => {
 
   it('tab 命令一律走 Main 嵌套参数,且目标在生成清单里确实是 tab 主屏', async () => {
     const expectedScreens: Record<string, string> = {
-      'tab:home': 'HomeMain',
-      'tab:course': 'CourseMain',
       'tab:ai': 'AiMain',
-      'tab:live': 'LiveMain',
+      'tab:plaza': 'PlazaMain',
+      'tab:home': 'HomeMain',
+      'tab:news': 'NewsMain',
       'tab:profile': 'ProfileMain',
     }
     for (const [id, screen] of Object.entries(expectedScreens)) {
@@ -371,10 +371,11 @@ describe('executeRnUiAction — invoke', () => {
       'locale:ko',
       'locale:zh-CN',
       'locale:zh-TW',
+      'route:community',
       'tab:ai',
-      'tab:course',
       'tab:home',
-      'tab:live',
+      'tab:news',
+      'tab:plaza',
       'tab:profile',
       'theme:dark',
       'theme:light',

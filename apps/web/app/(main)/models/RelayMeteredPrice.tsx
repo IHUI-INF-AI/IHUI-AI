@@ -195,7 +195,7 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
   const plans = model.relaySubscriptionPlans ?? []
 
   return (
-    <div className="space-y-1 rounded-xl border border-sky-500/25 bg-sky-500/5 px-2 py-1.5 text-label">
+    <div className="space-y-1 rounded-md border border-sky-500/25 bg-sky-500/5 px-2 py-1.5 text-label">
       <PanelRow label={t('relay.billingMode')} value={modeLabel(mode, model.relayVideoUnit, t)} />
       <PanelRow
         label={mode === 'dynamic_cost' ? t('relay.minCharge') : t('relay.unitPrice')}
@@ -217,7 +217,7 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
       )}
       <PanelRow label={t('relay.multiplier')} value={multiplierText(model)} muted />
       {plans.length > 0 && (
-        <div className="flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center justify-between gap-2 text-size-caption">
           <span className="text-muted-foreground">{t('relay.subscriptionOnly')}</span>
           <span className="truncate pl-2 text-sky-700 dark:text-sky-400">{plans.join(' · ')}</span>
         </div>

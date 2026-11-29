@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, FlatList, StyleSheet, RefreshControl } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { N8nModelItem, N8nModelScreenProps, N8nModelTab } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -224,17 +224,17 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     createBtn: {
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    createText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    createText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'] },
     searchInput: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
@@ -260,7 +260,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabItemActive: { backgroundColor: tk.surface.bg },
     tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.text.primary, fontWeight: '600' },
+    tabTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     errorBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -275,7 +275,7 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { flex: 1, fontSize: rnType.body.size, color: tk.danger.deepText },
     retryText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
       marginLeft: rnSpacing.sm,
     },
@@ -298,10 +298,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     dotRun: { backgroundColor: tk.success.DEFAULT },
     dotStop: { backgroundColor: tk.text.secondary },
-    cardName: { flex: 1, fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardName: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     badge: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
       borderRadius: rnRadius.md,
@@ -320,14 +320,14 @@ function createStyles(tk: AppThemeTokens) {
     cardActions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], marginTop: rnSpacing.md },
     actionBtn: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 34,
+      height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
     },
     actionStart: { backgroundColor: tk.success.DEFAULT },
     actionStop: { backgroundColor: tk.brandAccent.DEFAULT },
-    actionText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.surface.light },
+    actionText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
     // 浅灰蓝底上白字不可读,停止按钮文字改用 brandAccent.foreground(2026-09-14 灰蓝定稿)
     actionStopText: { color: tk.brandAccent.foreground },
     actionEdit: {

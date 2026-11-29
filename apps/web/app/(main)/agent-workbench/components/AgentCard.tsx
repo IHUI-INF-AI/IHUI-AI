@@ -205,7 +205,7 @@ export function AgentDetailCard({ agent }: DetailProps) {
             {agent.tools.map((tool) => (
               <span
                 key={tool}
-                className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+                className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground"
               >
                 {tool}
               </span>

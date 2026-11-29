@@ -254,7 +254,7 @@ function NewPublishPage() {
           />
           <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
             <div className="min-w-0">
-              <Label htmlFor="publish-use-pool" className="text-sm font-medium">
+              <Label htmlFor="publish-use-pool" className="text-body font-medium">
                 {t('new.usePool')}
               </Label>
               <p className="text-label text-muted-foreground">{t('new.usePoolHint')}</p>

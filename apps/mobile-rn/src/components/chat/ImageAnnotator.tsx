@@ -29,7 +29,7 @@ import { captureRef } from 'react-native-view-shot'
 import { Check, PenLine, Trash2, Type, Undo2, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
-import { rnCssLight, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnCssLight, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { Tappable } from '@ihui/ui-native'
 
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     // 本屏根底恒为 surface.dark(深画布,见 root),标题与关闭图标必须用固定亮档:
     // 若用会随主题翻面的 text.primary,亮色主题下是 #0A0A0A 压 #262626 —— 1.31 对比度,近乎不可见。
     color: rnCssLight.white95,
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   canvasText: {
     position: 'absolute',
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     maxWidth: '80%',
   },
   pendingDot: {
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   },
   footerBtnText: {
     fontSize: rnType.title.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   footerBtnPrimaryText: {

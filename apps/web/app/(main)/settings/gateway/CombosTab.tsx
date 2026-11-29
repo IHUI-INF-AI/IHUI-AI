@@ -114,18 +114,18 @@ export function CombosTab() {
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {c.chain.map((m) => (
-                          <Badge key={m} variant="secondary" className="text-[11px]">
+                          <Badge key={m} variant="secondary" className="text-size-caption">
                             {m}
                           </Badge>
                         ))}
                       </div>
                       {c.strategy === 'fusion' && c.judge && (
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-size-caption text-muted-foreground">
                           judge: <span className="text-foreground">{c.judge}</span>
                         </p>
                       )}
                       {c.description && (
-                        <p className="text-[11px] text-muted-foreground">{c.description}</p>
+                        <p className="text-size-caption text-muted-foreground">{c.description}</p>
                       )}
                     </div>
                     <Button

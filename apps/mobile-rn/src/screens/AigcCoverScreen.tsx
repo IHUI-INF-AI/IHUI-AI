@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import {} from 'react-native'
 import { appAlert } from '../components/BottomPops'
-import { getAigcTasks, type AigcTask } from '@ihui/api-client'
+import { getAigcTasks, setAigcCover, type AigcTask } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -56,6 +56,7 @@ export default function AigcCoverScreen() {
   const route = useRoute<Route>()
   const { t } = useI18n()
   const workTitle = (route.params?.title as string) ?? t('aigcCover.workTitleDefault')
+  const workId = route.params?.id
   const [covers, setCovers] = useState<AigcCoverOption[]>([])
   const [selectedId, setSelectedId] = useState<string>('')
   const [filter, setFilter] = useState<AigcCoverFilter>('all')
@@ -89,10 +90,24 @@ export default function AigcCoverScreen() {
     }
   }, [t, reloadKey])
 
-  // 后端没有任何「写回作品封面」的端点(aigc works 无 UPDATE/PATCH 路由)——
-  // 此前弹「封面已应用」是假成功,现如实提示暂未开放,不做任何保存、不假装返回。
-  const onConfirm = (_selected: AigcCoverOption) => {
-    appAlert(t('aigcCover.title'), t('aigcCover.aiGen.message'))
+  // 选中封面后写回作品任务；失败如实提示，不弹假「已应用」。
+  const onConfirm = async (selected: AigcCoverOption) => {
+    if (!workId) {
+      appAlert(t('aigcCover.title'), t('aigcCover.saveFailed'))
+      return
+    }
+    try {
+      const res = await setAigcCover(workId, selected.url)
+      if (!res.success) {
+        appAlert(t('aigcCover.title'), apiFailureToText(res, t('aigcCover.saveFailed')))
+        return
+      }
+      appAlert(t('aigcCover.title'), t('aigcCover.saved'), [
+        { text: t('common.ok'), onPress: () => navigation.goBack() },
+      ])
+    } catch {
+      appAlert(t('aigcCover.title'), t('aigcCover.saveFailed'))
+    }
   }
 
   const onGenerateAi = () => {

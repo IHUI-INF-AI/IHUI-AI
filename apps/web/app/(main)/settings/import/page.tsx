@@ -302,11 +302,11 @@ function CliImportSection() {
                     <div className="flex-1 min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{p.name}</span>
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                           {p.providerCode}
                         </span>
                         {p.isCurrent && (
-                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-600 dark:text-emerald-400">
+                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-600 dark:text-emerald-400">
                             current
                           </span>
                         )}
@@ -334,7 +334,7 @@ function CliImportSection() {
                       key={s}
                       type="button"
                       onClick={() => setStrategy(s)}
-                      className={`rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors ${
+                      className={`rounded-md border px-2 py-1.5 text-left text-size-caption transition-colors ${
                         active
                           ? 'outline outline-1 outline-border bg-primary/5'
                           : 'border-border hover:bg-accent'
@@ -391,7 +391,7 @@ function CliImportSection() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{t(sourceLabelKey(h.source) as never)}</span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] ${
+                        className={`rounded px-1.5 py-0.5 text-size-badge ${
                           h.status === 'success'
                             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                             : h.status === 'partial'
@@ -404,7 +404,7 @@ function CliImportSection() {
                     </div>
                     <p className="truncate text-muted-foreground">{h.sourcePath}</p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 text-[11px] text-muted-foreground">
+                  <div className="flex shrink-0 items-center gap-3 text-size-caption text-muted-foreground">
                     <span>
                       {t('historyImported')}: {h.importedCount}
                     </span>

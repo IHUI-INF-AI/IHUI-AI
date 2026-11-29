@@ -23,7 +23,7 @@ import {
   Settings,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
   ChatScreenModel,
   MessageInputAgentVariable,
@@ -604,7 +604,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.onBrand,
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
     },
     toggleRow: {
       flexDirection: 'row',
@@ -630,7 +630,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    toggleTextActive: { color: tk.text.primary, fontWeight: '600' },
+    toggleTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     modelRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -718,14 +718,14 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     sendBtnDisabled: { backgroundColor: tk.text.secondary },
     sendBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     errorText: {
       marginBottom: rnSpacing.xs,
@@ -763,6 +763,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    pickerItemTextActive: { color: tk.text.primary, fontWeight: '600' },
+    pickerItemTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
   })
 }

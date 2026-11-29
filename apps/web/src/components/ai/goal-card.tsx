@@ -261,7 +261,7 @@ export function GoalCard() {
         <span
           data-testid="goal-status-badge"
           className={cn(
-            'shrink-0 rounded-md px-2 py-0.5 text-[10px] font-medium',
+            'shrink-0 rounded-md px-2 py-0.5 text-size-badge font-medium',
             STATUS_BADGE[goal.status],
           )}
         >

@@ -27,6 +27,8 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
+  rnControlHeight,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 
 // ── 类型定义(强类型,禁用 any;内联定义对齐 MessageChatScreen 模式) ──
@@ -406,7 +408,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       textAlign: 'center',
     },
@@ -529,7 +531,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm, // rpx(16)
     },
     searchInput: {
-      height: 32, // rpx(64)
+      height: rnControlHeight.compact, // rpx(64)
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md, // rpx(24)
@@ -555,7 +557,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     roomName: {
       fontSize: rnType.strong.size, // rpx(30)
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       maxWidth: 150, // rpx(300)
     },

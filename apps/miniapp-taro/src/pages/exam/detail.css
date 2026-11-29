@@ -40,7 +40,7 @@
 .exam-detail-title {
   display: block;
   font-size: var(--text-subtitle);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   line-height: 1.4;
 }
@@ -74,7 +74,7 @@
 
 .exam-detail-stat-value {
   font-size: var(--text-title-lg);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
 }
 
@@ -96,7 +96,7 @@
 .exam-detail-card-title {
   display: block;
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-sm-loose);
 }
@@ -115,7 +115,7 @@
 
 .exam-detail-participant-num {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 
@@ -175,7 +175,7 @@
 
 .exam-detail-history-status {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   padding: var(--spacing-xs) var(--spacing-xs-loose);
   border-radius: var(--radius-md);
 }
@@ -197,7 +197,7 @@
 
 .exam-detail-history-score {
   font-size: var(--text-subtitle);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
 }
 
@@ -248,7 +248,7 @@
   color: var(--color-cta-foreground);
   border-radius: var(--radius-md);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border: none;
 }
 

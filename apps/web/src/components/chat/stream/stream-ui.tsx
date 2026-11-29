@@ -664,7 +664,7 @@ export function StreamDetail({
 
 /** 明细内的小标签(入参/结果/错误) */
 export function StreamLabel({ children }: { children: React.ReactNode }) {
-  return <p className="text-[11px] font-medium text-muted-foreground/70">{children}</p>
+  return <p className="text-size-caption font-medium text-muted-foreground/70">{children}</p>
 }
 
 /** 明细里的等宽输出块:限高 200px 后滚动;`autoScrollToBottom` 时新内容追加即贴底。
@@ -742,7 +742,7 @@ export function StreamTag({
   ariaLabel?: string
 }) {
   const tagClass = cn(
-    'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md px-1 text-[10px] leading-none tabular-nums',
+    'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md px-1 text-size-badge leading-none tabular-nums',
     strong && 'font-semibold',
     tone === 'danger' && 'bg-red-500/10 text-red-600 dark:text-red-400',
     tone === 'success' && 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',

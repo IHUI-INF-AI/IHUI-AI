@@ -105,7 +105,9 @@ export function WechatHubSection() {
                   <Workflow className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-label font-medium">{a.label}</p>
-                    <p className="break-words text-[11px] text-muted-foreground">{a.backend}</p>
+                    <p className="break-words text-size-caption text-muted-foreground">
+                      {a.backend}
+                    </p>
                   </div>
                   <Badge variant={STATUS_VARIANT[a.status] ?? 'default'}>{a.status}</Badge>
                 </li>
@@ -116,7 +118,7 @@ export function WechatHubSection() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke-subtle pt-2">
-        <p className="text-[11px] text-muted-foreground">{t('wechatHubNote')}</p>
+        <p className="text-size-caption text-muted-foreground">{t('wechatHubNote')}</p>
         <Button variant="outline" size="sm" asChild>
           <Link href="/admin/wechat-hub">
             <ExternalLink className="mr-1.5 h-3.5 w-3.5" />

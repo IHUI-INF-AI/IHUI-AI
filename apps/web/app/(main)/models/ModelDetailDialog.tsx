@@ -128,21 +128,21 @@ export function ModelDetailDialog({
               <DialogTitle className="flex flex-wrap items-center gap-2 text-lg leading-tight [&>span]:translate-y-[var(--text-vcenter-offset)]">
                 <span>{model.name.startsWith('model.') ? t(model.name) : model.name}</span>
                 {model.highlight && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400">
                     <Sparkles className="h-2.5 w-2.5" />
                     {t('detail.highlight')}
                   </span>
                 )}
                 {/* 配置状态徽章(详情) */}
                 {isConfigured && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-100 px-1.5 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
                     <CheckCircle2 className="h-2.5 w-2.5" />
                     {t('quickKey.configured')}
                   </span>
                 )}
                 {/* P0-5g 中转站可用徽章 */}
                 {model.relayPublic && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-400">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 px-1.5 py-0.5 text-size-badge font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-400">
                     <Cable className="h-2.5 w-2.5" />
                     {t('market.relayAvailable')}
                   </span>
@@ -152,7 +152,9 @@ export function ModelDetailDialog({
                 <Building2 className="h-3 w-3" />
                 <span>{vendorLabel}</span>
                 <span className="text-muted-foreground/60">·</span>
-                <code className="font-mono text-[11px] text-muted-foreground">{model.id}</code>
+                <code className="font-mono text-size-caption text-muted-foreground">
+                  {model.id}
+                </code>
               </DialogDescription>
             </div>
           </div>
@@ -161,14 +163,14 @@ export function ModelDetailDialog({
         <div className="space-y-4 px-5 pb-4">
           {/* 未配置提示条(可配置时) */}
           {canConfigure && !isConfigured && (
-            <div className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+            <div className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-size-caption text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
               <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span className="flex-1">{t('market.configureKeyHint')}</span>
               {onConfigure && (
                 <button
                   type="button"
                   onClick={handleConfigure}
-                  className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-800 transition-colors hover:bg-amber-500/30 dark:bg-amber-500/30 dark:text-amber-200"
+                  className="rounded-md bg-amber-500/20 px-2 py-0.5 text-size-caption font-medium text-amber-800 transition-colors hover:bg-amber-500/30 dark:bg-amber-500/30 dark:text-amber-200"
                 >
                   {t('market.configureKey')}
                 </button>
@@ -178,13 +180,13 @@ export function ModelDetailDialog({
 
           {/* P0-5g 中转站可用提示条 */}
           {model.relayPublic && (
-            <div className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-[11px] text-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
+            <div className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-size-caption text-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
               <Cable className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span className="flex-1">{t('market.relayAvailableHint')}</span>
               <button
                 type="button"
                 onClick={handleRelayKeys}
-                className="rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-medium text-sky-800 transition-colors hover:bg-sky-500/30 dark:bg-sky-500/30 dark:text-sky-200"
+                className="rounded-md bg-sky-500/20 px-2 py-0.5 text-size-caption font-medium text-sky-800 transition-colors hover:bg-sky-500/30 dark:bg-sky-500/30 dark:text-sky-200"
               >
                 {t('market.getRelayKey')}
               </button>
@@ -236,14 +238,14 @@ export function ModelDetailDialog({
             !isMetered &&
             (typeof relayInputPrice === 'number' || typeof relayOutputPrice === 'number') && (
               <div className="rounded-md border border-sky-200 bg-sky-50/60 px-3 py-2.5 dark:border-sky-900 dark:bg-sky-950/20">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-sky-800 dark:text-sky-300 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+                <div className="flex items-center gap-1.5 text-size-caption font-medium text-sky-800 dark:text-sky-300 [&>span]:translate-y-[var(--text-vcenter-offset)]">
                   <Cable className="h-3 w-3" />
                   <span>{t('market.relayPricingTitle')}</span>
-                  <span className="ml-auto rounded bg-sky-200/60 px-1.5 py-0.5 text-[10px] text-sky-800 dark:bg-sky-900 dark:text-sky-300">
+                  <span className="ml-auto rounded bg-sky-200/60 px-1.5 py-0.5 text-size-badge text-sky-800 dark:bg-sky-900 dark:text-sky-300">
                     ×{relayMultiplier.toFixed(2)}
                   </span>
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="mt-2 grid grid-cols-2 gap-2 text-size-caption">
                   <div>
                     <div className="text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
                       <span>{t('market.relayInputPrice')}</span>
@@ -282,7 +284,7 @@ export function ModelDetailDialog({
                 {model.features.map((f) => (
                   <span
                     key={f}
-                    className="rounded-md bg-primary/8 px-2 py-1 text-[11px] font-medium text-primary"
+                    className="rounded-md bg-primary/8 px-2 py-1 text-size-caption font-medium text-primary"
                   >
                     {f}
                   </span>
@@ -338,12 +340,14 @@ function DetailStat({
 }) {
   return (
     <div className="rounded-md bg-muted/50 px-2.5 py-2">
-      <div className="flex items-center gap-1 text-[11px] text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+      <div className="flex items-center gap-1 text-size-caption text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
         {icon}
         <span>{label}</span>
       </div>
       <div className="mt-1 truncate text-body font-semibold text-foreground">{value}</div>
-      {hint && <div className="mt-0.5 truncate text-[10px] text-muted-foreground/70">{hint}</div>}
+      {hint && (
+        <div className="mt-0.5 truncate text-size-badge text-muted-foreground/70">{hint}</div>
+      )}
     </div>
   )
 }

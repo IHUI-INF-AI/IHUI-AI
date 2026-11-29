@@ -12,7 +12,7 @@
 import { StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle, ImageStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
-import { rnRadius, withAlpha, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, withAlpha, rnSpacing } from '@ihui/design-tokens'
 import { GLASS_BAR_CLIP, GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
 import {
   TAB_BAR_FONT_SIZE_ACTIVE_PX,
@@ -197,7 +197,7 @@ export const tabBarStyles = {
    */
   labelActive: {
     color: tk.brandAccent.deep,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     fontSize: TAB_BAR_FONT_SIZE_ACTIVE,
     lineHeight: TAB_BAR_FONT_SIZE_ACTIVE + 2,
   } satisfies TextStyle,

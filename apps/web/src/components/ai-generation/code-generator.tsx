@@ -46,7 +46,7 @@ function CodeBlockImpl({
         language={language}
         style={syntaxStyle}
         PreTag="div"
-        customStyle={{ margin: 0, borderRadius: rnRadius.md, fontSize: '0.8rem' }}
+        customStyle={{ margin: 0, borderRadius: rnRadius.md, fontSize: 'var(--text-body-sm)' }}
       >
         {code}
       </SyntaxHighlighter>

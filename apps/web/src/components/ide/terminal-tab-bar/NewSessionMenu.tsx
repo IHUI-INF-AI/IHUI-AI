@@ -121,7 +121,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         className="w-64 overflow-hidden rounded-xl border border-stroke-strong bg-popover shadow-elevation-md"
       >
         {/* 连接类型单选 */}
-        <div className="bg-muted/40 px-2.5 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+        <div className="bg-muted/40 px-2.5 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
           {t('terminalTabBar.connectType')}
         </div>
         <div className="flex gap-1 px-2 py-1.5">
@@ -156,7 +156,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         {/* 本地:Shell 类型选择 */}
         {connectKind === 'local' && (
           <>
-            <div className="bg-muted/40 px-2.5 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+            <div className="bg-muted/40 px-2.5 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
               {t('terminalTabBar.shellType')}
             </div>
             <div className="py-0.5">
@@ -183,7 +183,9 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         {connectKind === 'ssh' && (
           <div className="flex flex-col gap-1.5 px-2 py-1.5">
             <label className="flex flex-col gap-0.5">
-              <span className="text-[10px] text-muted-foreground">{t('terminalTabBar.host')}</span>
+              <span className="text-size-badge text-muted-foreground">
+                {t('terminalTabBar.host')}
+              </span>
               <input
                 type="text"
                 value={sshForm.host}
@@ -193,7 +195,9 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span className="text-[10px] text-muted-foreground">{t('terminalTabBar.port')}</span>
+              <span className="text-size-badge text-muted-foreground">
+                {t('terminalTabBar.port')}
+              </span>
               <input
                 type="number"
                 min={1}
@@ -204,7 +208,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               />
             </label>
             <label className="flex flex-col gap-0.5">
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-size-badge text-muted-foreground">
                 {t('terminalTabBar.username')}
               </span>
               <input
@@ -220,7 +224,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               <button
                 type="button"
                 className={cn(
-                  'flex flex-1 items-center justify-center rounded-md px-2 py-0.5 text-[10px] transition-colors',
+                  'flex flex-1 items-center justify-center rounded-md px-2 py-0.5 text-size-badge transition-colors',
                   sshForm.authMethod === 'password'
                     ? 'bg-accent text-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -232,7 +236,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               <button
                 type="button"
                 className={cn(
-                  'flex flex-1 items-center justify-center rounded-md px-2 py-0.5 text-[10px] transition-colors',
+                  'flex flex-1 items-center justify-center rounded-md px-2 py-0.5 text-size-badge transition-colors',
                   sshForm.authMethod === 'privateKey'
                     ? 'bg-accent text-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -244,7 +248,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
             </div>
             {sshForm.authMethod === 'password' ? (
               <label className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('terminalTabBar.password')}
                 </span>
                 <input
@@ -256,7 +260,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               </label>
             ) : (
               <label className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('terminalTabBar.privateKeyPem')}
                 </span>
                 <textarea
@@ -264,11 +268,11 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                   onChange={(e) => setSshField({ privateKey: e.target.value })}
                   placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;..."
                   rows={3}
-                  className="rounded-md border border-border bg-background p-1.5 font-mono text-[10px] focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                  className="rounded-md border border-border bg-background p-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                 />
                 <button
                   type="button"
-                  className="flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   onClick={() => privateKeyFileRef.current?.click()}
                 >
                   <FileText className="h-3 w-3" />
@@ -282,7 +286,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                   className="hidden"
                 />
                 <label className="flex flex-col gap-0.5">
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-size-badge text-muted-foreground">
                     {t('terminalTabBar.privateKeyPassphrase')}
                   </span>
                   <input
@@ -295,7 +299,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               </label>
             )}
             {sshError && (
-              <div className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] text-destructive">
+              <div className="rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive">
                 {sshError}
               </div>
             )}

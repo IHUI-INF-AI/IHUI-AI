@@ -72,6 +72,8 @@ export { PointHistoryScreen } from './features/point-history/PointHistoryScreen'
 export { NoteListScreen } from './features/note-list/NoteListScreen'
 export { NoteDetailScreen } from './features/note-detail/NoteDetailScreen'
 export { ArticleListScreen } from './features/article-list/ArticleListScreen'
+export { CircleIndexScreen } from './features/circle-index/CircleIndexScreen'
+export type { CircleListItem, CircleListScreenProps } from './features/circle-index/CircleIndexScreen'
 export { AnnouncementScreen } from './features/announcement/AnnouncementScreen'
 export { LivePlaybackListScreen } from './features/live-playback/LivePlaybackListScreen'
 export { RefundHistoryScreen } from './features/refund-history/RefundHistoryScreen'
@@ -354,7 +356,6 @@ export { CourseCommentScreen } from './features/course-comment/CourseCommentScre
 export { CircleChatScreen } from './features/circle-chat/CircleChatScreen'
 export { CircleCreateScreen } from './features/circle-create/CircleCreateScreen'
 export { CircleDetailScreen } from './features/circle-detail/CircleDetailScreen'
-export { CircleIndexScreen } from './features/circle-index/CircleIndexScreen'
 export { CircleMemberScreen } from './features/circle-member/CircleMemberScreen'
 /** 批次 26-28(2026-07-29):分销/考试/财务/首页/实名/推广/招募/推荐/团队/视频/权益(12 屏迁移自 mobile-rn) */
 export { DistributionScreen } from './features/distribution/DistributionScreen'
@@ -860,11 +861,9 @@ export type {
   /** 批次 24(2026-07-29):Circle 系(圈子)4 屏 */
   CircleMemberItem,
   CircleMemberScreenProps,
-  CircleListItem,
-  CircleListScreenProps,
+  CirclePostItem,
   CircleDetailItem,
   CircleDetailScreenProps,
-  CirclePostItem,
   CircleCreateScreenProps,
   CircleChatMessage,
   CircleChatScreenProps,
@@ -1465,3 +1464,5 @@ export type {
   GroupFormValues,
   GroupConfirmOptions,
 } from './features/groups/GroupsScreen'
+
+

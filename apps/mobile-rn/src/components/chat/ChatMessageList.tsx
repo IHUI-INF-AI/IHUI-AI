@@ -22,7 +22,7 @@ import {
   ThumbsUp,
 } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnRadius, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import { RN_FONT_FAMILIES, FONT_WEIGHTS, rnRadius, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { VoiceBubble } from '../../components/VoiceBubble'
 import { VideoPlayer } from '../VideoPlayer'
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   msgErrorTitle: {
     fontSize: rnType.label.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.error.text,
   },
   msgErrorBody: {
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   codeBlockLang: {
     fontSize: rnType.caption.size,
     color: tokens.gray['200'],
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     flexShrink: 1,
     marginRight: rnSpacing.sm,
   },
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: 17,
     color: tokens.gray['200'],
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
   },
   // ── 消息富内容:思考过程(推理 reasoning,对齐 ai_index2 thinking-process) ──
   thinkingBlock: {
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   },
   thinkingTitle: {
     fontSize: rnType.label.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     flexShrink: 1,
   },
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     gap: rpx(4),
   },
   execRowText: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.medium,
   },
 })

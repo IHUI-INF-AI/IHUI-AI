@@ -409,7 +409,7 @@ export function PDFViewer({
                 onClick={() => void runAiReview()}
                 disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
                 aria-label="AI 预审本页"
-                className="flex items-center gap-1 rounded-md bg-violet-600 px-2 py-1 text-[11px] font-medium text-white transition-colors hover:bg-violet-700 disabled:opacity-60"
+                className="flex items-center gap-1 rounded-md bg-violet-600 px-2 py-1 text-size-caption font-medium text-white transition-colors hover:bg-violet-700 disabled:opacity-60"
               >
                 {aiReviewBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -427,7 +427,7 @@ export function PDFViewer({
                 onClick={() => void runFullAiReview()}
                 disabled={aiReviewBusy || aiFullReviewBusy}
                 aria-label="AI 全文预审"
-                className="flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {aiFullReviewBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -508,7 +508,7 @@ export function PDFViewer({
                     data-annotation-status={pin.status}
                     data-annotation-focused={focusedAnnotationId === pin.id ? 'true' : undefined}
                     className={cn(
-                      'pointer-events-auto flex h-7 min-w-7 items-center justify-center gap-1 rounded-full px-1.5 text-[10px] font-semibold text-white shadow-elevation-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
+                      'pointer-events-auto flex h-7 min-w-7 items-center justify-center gap-1 rounded-full px-1.5 text-size-badge font-semibold text-white shadow-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
                       pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
                       focusedAnnotationId === pin.id && 'ring-4 ring-violet-300',
                     )}

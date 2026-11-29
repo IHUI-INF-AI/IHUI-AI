@@ -22,7 +22,7 @@ import type {
   TokenValueScreenProps,
 } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -220,7 +220,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     balanceCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
@@ -230,7 +230,7 @@ function createStyles(tk: AppThemeTokens) {
     balanceValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.displayLg.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
     balanceMeta: { flexDirection: 'row', marginTop: rnSpacing.md, gap: rnSpacing['2xl'] },
@@ -239,14 +239,14 @@ function createStyles(tk: AppThemeTokens) {
     metaValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     sectionTitle: {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing.md,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     pkgScroll: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.xs },
@@ -266,11 +266,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    popularText: { fontSize: rnType.badge.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    popularText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     pkgTokens: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     pkgUnit: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
@@ -278,7 +278,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
       color: tk.brandAccent.deep,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     pkgPriceBox: {
       marginTop: rnSpacing.sm,
@@ -289,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    pkgPrice: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    pkgPrice: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     tabRow: { flexDirection: 'row', gap: rnSpacing.sm, marginBottom: rnSpacing.md },
     errorText: { color: tk.brandAccent.deep, fontSize: rnType.body.size },
     footerText: {
@@ -317,11 +317,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     recordIconGreen: { backgroundColor: tk.success.light },
     recordIconGray: { backgroundColor: tk.surface.muted },
-    recordIconText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.secondary },
+    recordIconText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     recordMain: { flex: 1 },
-    recordTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    recordTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     recordTime: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
-    recordAmount: { fontSize: rnType.title.size, fontWeight: '700' },
+    recordAmount: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
     amountGreen: { color: tk.success.deepText },
     amountRed: { color: tk.brandAccent.deep },
   })

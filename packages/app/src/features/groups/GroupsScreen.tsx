@@ -34,7 +34,7 @@ import {
   Users,
   UsersRound,
 } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
@@ -472,10 +472,10 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardSubtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     input: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -485,7 +485,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
@@ -494,9 +494,9 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     buttonDisabled: { opacity: 0.5 },
-    buttonText: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    buttonText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     secondaryButton: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -519,7 +519,7 @@ function createStyles(tk: AppThemeTokens) {
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing.md,
-      height: 30,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -528,7 +528,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    chipOnText: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     cell: { width: '100%' },
     cellTwo: { flexGrow: 1, flexBasis: '46%', width: undefined },
@@ -542,13 +542,13 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: rnType.title.size, fontWeight: '700', color: tk.text.secondary },
+    avatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.secondary },
     itemMain: { flex: 1, gap: rnSpacing['2xs'] },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemName: {
       flexShrink: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     badge: {
@@ -579,7 +579,7 @@ function createStyles(tk: AppThemeTokens) {
     memberRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
     memberInput: {
       flex: 1,
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -589,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     smallButton: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -607,7 +607,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

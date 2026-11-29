@@ -221,7 +221,7 @@ export default function ConnectorsPageClient() {
               </Button>
             </div>
             {actions.docDialog.truncated && (
-              <p className="mb-2 text-[11px] text-muted-foreground">
+              <p className="mb-2 text-size-caption text-muted-foreground">
                 {t('truncatedHint', { chars: actions.docDialog.content.length })}
               </p>
             )}

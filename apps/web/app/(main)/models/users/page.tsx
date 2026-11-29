@@ -98,10 +98,10 @@ export default async function UsersPage() {
                       <span
                         className={
                           u.role === 'admin'
-                            ? 'inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary'
+                            ? 'inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-size-badge font-medium text-primary'
                             : u.role === 'vip'
-                              ? 'inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400'
-                              : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground'
+                              ? 'inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400'
+                              : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-size-badge font-medium text-muted-foreground'
                         }
                       >
                         {t(ROLE_LABEL_KEY[u.role ?? 'unknown'] ?? 'users.roleLabels.unknown')}
@@ -115,8 +115,8 @@ export default async function UsersPage() {
                       <span
                         className={
                           u.status === 'active'
-                            ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'
-                            : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground'
+                            ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400'
+                            : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-size-badge font-medium text-muted-foreground'
                         }
                       >
                         {t(

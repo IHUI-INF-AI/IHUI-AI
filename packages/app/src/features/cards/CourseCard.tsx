@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnHue, rnHueTintOnly, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnHue, rnHueTintOnly, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
@@ -171,7 +171,7 @@ function createStyles(tk: AppThemeTokens) {
     pressed: { opacity: 0.85 },
     cover: { width: '100%', height: 128, backgroundColor: tk.surface.card },
     body: { padding: rnSpacingFor.cardPad, gap: rnSpacing.sm },
-    title: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     description: { fontSize: rnType.body.size, color: tk.text.secondary },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexWrap: 'wrap' },
     lecturer: { fontSize: rnType.body.size, color: tk.text.secondary },
@@ -181,8 +181,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    levelText: { fontSize: rnType.caption.size, fontWeight: '600', color: tk.brandAccent.deep },
-    ratingText: { fontSize: rnType.caption.size, color: tk.warning.amberText, fontWeight: '600' },
+    levelText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brandAccent.deep },
+    ratingText: { fontSize: rnType.caption.size, color: tk.warning.amberText, fontWeight: FONT_WEIGHTS.semibold },
     tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     tag: {
       backgroundColor: tk.surface.card,
@@ -192,14 +192,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    price: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.danger.deepText },
+    price: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.danger.deepText },
     freeTag: {
       backgroundColor: FREE_TINT,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    freeTagText: { fontSize: rnType.body.size, fontWeight: '700', color: tk.success.deepText },
+    freeTagText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
     enroll: { fontSize: rnType.caption.size, color: tk.text.medium },
     footer: { marginTop: rnSpacing.sm },
   })

@@ -275,7 +275,7 @@ export const TimelineTab = React.memo(function TimelineTab({
             <p className="text-label text-muted-foreground">
               {emptyText || safeT(t, 'timelineEmptyTitle', '暂无事件')}
             </p>
-            <p className="text-[10px] text-muted-foreground/60">
+            <p className="text-size-badge text-muted-foreground/60">
               {safeT(t, 'timelineEmptyHint', '发送消息后,Timeline 将显示 AI 执行事件')}
             </p>
           </div>
@@ -310,7 +310,7 @@ export const TimelineTab = React.memo(function TimelineTab({
               aria-controls={`tab-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors',
+                'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge font-medium transition-colors',
                 active
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground/70 hover:bg-accent/40 hover:text-foreground',
@@ -324,7 +324,7 @@ export const TimelineTab = React.memo(function TimelineTab({
         })}
         {events.length > 0 && (
           <span
-            className="ml-auto shrink-0 rounded-md bg-muted px-1 text-[10px] tabular-nums text-muted-foreground/80"
+            className="ml-auto shrink-0 rounded-md bg-muted px-1 text-size-badge tabular-nums text-muted-foreground/80"
             data-testid="timeline-total-count"
           >
             {events.length}
@@ -348,7 +348,7 @@ export const TimelineTab = React.memo(function TimelineTab({
                 aria-pressed={active}
                 onClick={() => setFilterType(f.id)}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[10px] tabular-nums transition-colors',
+                  'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-size-badge tabular-nums transition-colors',
                   active
                     ? 'border-border bg-accent/30 text-foreground'
                     : 'border-transparent text-muted-foreground/70 hover:border-stroke-subtle hover:bg-accent/20 hover:text-foreground',
@@ -359,7 +359,7 @@ export const TimelineTab = React.memo(function TimelineTab({
                 <span>{safeT(t, f.key, f.fallback)}</span>
                 <span
                   className={cn(
-                    'shrink-0 rounded-md px-0.5 text-[9px]',
+                    'shrink-0 rounded-md px-0.5 text-size-badge',
                     active
                       ? 'bg-accent/40 text-foreground/80'
                       : 'bg-muted text-muted-foreground/70',
@@ -372,7 +372,7 @@ export const TimelineTab = React.memo(function TimelineTab({
           })}
           {/* 状态计数 chip(右侧,count>0 才显示) */}
           <div
-            className="ml-auto flex shrink-0 items-center gap-1.5 text-[10px] tabular-nums"
+            className="ml-auto flex shrink-0 items-center gap-1.5 text-size-badge tabular-nums"
             data-testid="timeline-status-counts"
           >
             {statusCounts.done > 0 && (
@@ -458,7 +458,7 @@ export const TimelineTab = React.memo(function TimelineTab({
       >
         {activeTab === 'inline' ? (
           <div
-            className="px-2 py-2 text-[10px] text-muted-foreground/60"
+            className="px-2 py-2 text-size-badge text-muted-foreground/60"
             data-testid="timeline-inline-hint"
           >
             {safeT(t, 'timelineInlineHint', '对话流内联展示(在主消息列表中显示)')}
@@ -475,7 +475,7 @@ export const TimelineTab = React.memo(function TimelineTab({
               <p className="text-label text-muted-foreground">
                 {emptyText || safeT(t, 'timelineEmptyTitle', '暂无事件')}
               </p>
-              <p className="text-[10px] text-muted-foreground/60">
+              <p className="text-size-badge text-muted-foreground/60">
                 {safeT(t, 'timelineEmptyHint', '发送消息后,Timeline 将显示 AI 执行事件')}
               </p>
             </div>
@@ -495,7 +495,7 @@ export const TimelineTab = React.memo(function TimelineTab({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="text-[10px] text-primary transition-colors hover:underline"
+                className="text-size-badge text-primary transition-colors hover:underline"
                 data-testid="timeline-clear-filters"
               >
                 {safeT(t, 'timelineClearFilters', 'Clear filters')}

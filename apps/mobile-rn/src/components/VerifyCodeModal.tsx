@@ -23,7 +23,7 @@ import {
   VERIFY_CODE_PHONE_FONT_PX,
   VERIFY_CODE_TITLE_FONT_PX,
 } from '@ihui/shared/ui/verify-code-modal-spec'
-import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 验证码模态框(mobile-rn 端,受控纯 UI —— 与小程序端共用 @ihui/shared/ui/verify-code-modal-spec 单一源)
@@ -260,11 +260,11 @@ const styles = StyleSheet.create({
     lineHeight: VERIFY_CODE_CLOSE_ICON_FONT_PX + 4,
     color: tokens.text.secondary,
     textAlign: 'center',
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   title: {
     fontSize: VERIFY_CODE_TITLE_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     textAlign: 'center',
     marginTop: rnSpacing.sm,
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   },
   boxText: {
     fontSize: VERIFY_CODE_BOX_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     textAlign: 'center',
     lineHeight: VERIFY_CODE_BOX_FONT_PX + 8,
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
     fontSize: VERIFY_CODE_BUTTON_FONT_PX,
     textAlign: 'center',
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

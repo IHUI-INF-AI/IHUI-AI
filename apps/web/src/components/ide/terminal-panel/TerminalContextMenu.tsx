@@ -46,7 +46,7 @@ export function TerminalContextMenu({
       >
         <Copy className="h-3 w-3" />
         <span>{t('terminalPanel.copySelection')}</span>
-        <span className="ml-auto text-[10px] opacity-50">Ctrl+Shift+C</span>
+        <span className="ml-auto text-size-badge opacity-50">Ctrl+Shift+C</span>
       </button>
       <button
         type="button"
@@ -55,7 +55,7 @@ export function TerminalContextMenu({
       >
         <ClipboardPaste className="h-3 w-3" />
         <span>{t('terminalPanel.paste')}</span>
-        <span className="ml-auto text-[10px] opacity-50">Ctrl+Shift+V</span>
+        <span className="ml-auto text-size-badge opacity-50">Ctrl+Shift+V</span>
       </button>
       <button
         type="button"
@@ -64,7 +64,7 @@ export function TerminalContextMenu({
       >
         <SearchIcon className="h-3 w-3" />
         <span>{t('terminalPanel.search')}</span>
-        <span className="ml-auto text-[10px] opacity-50">Ctrl+F</span>
+        <span className="ml-auto text-size-badge opacity-50">Ctrl+F</span>
       </button>
       <button
         type="button"
@@ -73,7 +73,7 @@ export function TerminalContextMenu({
       >
         <Columns2 className="h-3 w-3" />
         <span>{t('terminalPanel.splitVertical')}</span>
-        <span className="ml-auto text-[10px] opacity-50">Ctrl+Shift+D</span>
+        <span className="ml-auto text-size-badge opacity-50">Ctrl+Shift+D</span>
       </button>
       <button
         type="button"
@@ -82,7 +82,7 @@ export function TerminalContextMenu({
       >
         <Rows2 className="h-3 w-3" />
         <span>{t('terminalPanel.splitHorizontal')}</span>
-        <span className="ml-auto text-[10px] opacity-50">Ctrl+Shift+H</span>
+        <span className="ml-auto text-size-badge opacity-50">Ctrl+Shift+H</span>
       </button>
       <button
         type="button"

@@ -79,9 +79,9 @@ export function BoardTab() {
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {cards.map((c) => (
           <div key={c.key} className="rounded-lg border border-stroke-subtle bg-card p-3">
-            <p className="text-[11px] text-muted-foreground">{c.label}</p>
+            <p className="text-size-caption text-muted-foreground">{c.label}</p>
             <p className="mt-1 text-heading font-semibold tabular-nums">{c.value}</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{c.hint}</p>
+            <p className="mt-0.5 text-size-caption text-muted-foreground">{c.hint}</p>
           </div>
         ))}
       </div>
@@ -213,7 +213,7 @@ export function ContractsTab() {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          <span className="text-[11px] text-muted-foreground">{t('renewHint')}</span>
+          <span className="text-size-caption text-muted-foreground">{t('renewHint')}</span>
           <input
             type="date"
             className={field}
@@ -255,7 +255,7 @@ export function ContractsTab() {
                   <td className={td}>
                     <Badge status={c.status} />
                     {c.expiryState && c.expiryState !== 'active' ? (
-                      <span className="ml-1 text-[10px] text-muted-foreground">
+                      <span className="ml-1 text-size-badge text-muted-foreground">
                         {c.expiryState}
                       </span>
                     ) : null}
@@ -308,7 +308,9 @@ export function ContractsTab() {
       <Card
         title={t('probationDueTitle')}
         actions={
-          <span className="text-[11px] text-muted-foreground">{t('probationExtendHint')}</span>
+          <span className="text-size-caption text-muted-foreground">
+            {t('probationExtendHint')}
+          </span>
         }
       >
         <div className="mb-2">
@@ -585,7 +587,7 @@ export function RecruitTab() {
                   <td className={td}>
                     <div className="flex flex-wrap items-center gap-1">
                       <select
-                        className={`${field} !py-0.5 text-[11px]`}
+                        className={`${field} !py-0.5 text-size-caption`}
                         value={c.stage}
                         onChange={(e) => advance.mutate({ id: c.id, stage: e.target.value })}
                         disabled={advance.isPending || c.stage === 'hired'}
@@ -614,7 +616,7 @@ export function RecruitTab() {
                           onChange={(e) => setHireNo(e.target.value)}
                         />
                         <select
-                          className={`${field} text-[11px]`}
+                          className={`${field} text-size-caption`}
                           value={hireDept}
                           onChange={(e) => setHireDept(e.target.value)}
                         >

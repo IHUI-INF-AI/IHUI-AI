@@ -203,7 +203,7 @@ function setPersona(user: FakeUser | null, hiddenTiers: NavAdvancedTier[]) {
   useNavVisibilityStore.setState({ hydrated: true, hiddenTiers })
 }
 
-// ── ⑥ 专用:五语言词表现读(唯一真相 = packages/i18n/messages/web/<locale>.json) ──
+// ── ⑥ 专用:五语言词表现读(运行时真相 = mergeMessages(shared ⊕ web),见 src/providers/i18n-provider.tsx) ──
 const WEB_LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
 /** 域入口页命名空间的同族键形(2026-10-19 那三域 eduHub/contentHub/tradeHub 即此形) */
 const HUB_TEXT_KEYS = ['subtitle', 'title'] as const
@@ -227,8 +227,33 @@ const MESSAGES_DIR = join(
   'web',
 )
 
+const SHARED_MESSAGES_DIR = join(MESSAGES_DIR, '..', 'shared')
+
+function deepMerge(
+  base: Record<string, unknown>,
+  over: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base }
+  for (const [key, value] of Object.entries(over)) {
+    const prev = out[key]
+    out[key] =
+      prev && typeof prev === 'object' && value && typeof value === 'object'
+        ? deepMerge(prev as Record<string, unknown>, value as Record<string, unknown>)
+        : value
+  }
+  return out
+}
+
+/** 与运行时同序:shared 打底、web 覆盖。personalHub 只登记在 shared(端包重复登记即第二份真相源)。 */
 function readWebMessages(locale: string): MessageBag {
-  return JSON.parse(readFileSync(join(MESSAGES_DIR, `${locale}.json`), 'utf8')) as MessageBag
+  const shared = JSON.parse(
+    readFileSync(join(SHARED_MESSAGES_DIR, `${locale}.json`), 'utf8'),
+  ) as Record<string, unknown>
+  const web = JSON.parse(readFileSync(join(MESSAGES_DIR, `${locale}.json`), 'utf8')) as Record<
+    string,
+    unknown
+  >
+  return deepMerge(shared, web) as MessageBag
 }
 
 const WEB_MESSAGES = WEB_LOCALES.map((locale) => ({ locale, bag: readWebMessages(locale) }))
@@ -464,9 +489,13 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // c) 五语言同批:两枚命名空间的键集与既有三域逐字同族,值非空、副标题不是标题的复读
     for (const { locale, bag } of WEB_MESSAGES) {
       for (const ns of ['aiHub', 'personalHub'] as const) {
-        expect(Object.keys(bag[ns] ?? {}).sort(), `${locale}/${ns} 键集须与 eduHub 同族`).toEqual(
-          [...HUB_TEXT_KEYS].sort(),
-        )
+        // personalHub 在 shared 里还承载全量菜单文案(sections/entries);入口页只取 title/subtitle,
+        // 故判「文本键形」时把这两个子树视为已登记的结构,不算入口页文案键。
+        const structuralKeys = ns === 'personalHub' ? ['entries', 'sections'] : []
+        const textKeys = Object.keys(bag[ns] ?? {})
+          .filter((key) => !structuralKeys.includes(key))
+          .sort()
+        expect(textKeys, `${locale}/${ns} 键集须与 eduHub 同族`).toEqual([...HUB_TEXT_KEYS].sort())
         for (const key of HUB_TEXT_KEYS) {
           const value = bag[ns]?.[key]
           expect(typeof value, `${locale}/${ns}.${key} 必须是字符串`).toBe('string')

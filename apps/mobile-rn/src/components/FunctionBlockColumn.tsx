@@ -29,7 +29,7 @@ import { tokens as tk } from '../theme/active-tokens'
 import { Star } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
 
-import { rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 
 export interface FunctionBlock {
@@ -49,10 +49,10 @@ export interface FunctionBlockColumnProps {
 const CARD_PADDING = HOME_CARD_PADDING_PX
 const BLOCK_GAP = rnSpacing['sm-loose']
 const ICON_SIZE = 44
-const ICON_FONT_SIZE = 22
+const ICON_FONT_SIZE = rnType.headline.size
 const ICON_MARGIN_RIGHT = rnSpacing.md
-const TITLE_FONT_SIZE = 15
-const DESC_FONT_SIZE = 12
+const TITLE_FONT_SIZE = rnType.strong.size
+const DESC_FONT_SIZE = rnType.label.size
 
 const DEFAULT_ICON = Star
 
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   title: {
     fontSize: TITLE_FONT_SIZE,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tk.text.primary,
   } as TextStyle,
   description: {

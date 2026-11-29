@@ -202,7 +202,7 @@ function WorldBranchCard({
 
       <div className="flex items-center gap-2">
         {branch.latencyMs !== undefined && (
-          <span className="text-[10px] tabular-nums text-muted-foreground/60">
+          <span className="text-size-badge tabular-nums text-muted-foreground/60">
             {(branch.latencyMs / 1000).toFixed(1)}s
           </span>
         )}

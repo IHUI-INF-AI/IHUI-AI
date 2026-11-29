@@ -31,6 +31,8 @@ export function WithdrawalFailDialog(props: Props) {
     failForm,
     failReason,
     setFailReason,
+    failReference,
+    setFailReference,
     failErr,
     submitFail,
     failMut,
@@ -72,6 +74,21 @@ export function WithdrawalFailDialog(props: Props) {
                   placeholder={t('withdrawals.detail.fail.reasonPlaceholder')}
                   maxLength={200}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="withdrawal-fail-reference">
+                  {t('withdrawals.detail.fail.returnReference')}
+                </Label>
+                <Input
+                  id="withdrawal-fail-reference"
+                  value={failReference}
+                  onChange={(e) => setFailReference(e.target.value)}
+                  placeholder={t('withdrawals.detail.fail.returnReferencePlaceholder')}
+                  maxLength={64}
+                />
+                <p className="text-label text-muted-foreground">
+                  {t('withdrawals.detail.fail.returnReferenceHint')}
+                </p>
               </div>
               <p className="text-label text-muted-foreground">
                 {t('withdrawals.detail.fail.warning')}

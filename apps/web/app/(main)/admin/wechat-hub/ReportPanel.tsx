@@ -158,7 +158,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                     key={item.label}
                     className="rounded-md border border-stroke-subtle bg-muted/20 px-3 py-2"
                   >
-                    <p className="text-[11px] text-muted-foreground">{item.label}</p>
+                    <p className="text-size-caption text-muted-foreground">{item.label}</p>
                     <p className="text-body font-semibold">{item.value}</p>
                   </div>
                 ))}
@@ -194,7 +194,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                 </Button>
               </div>
 
-              <pre className="max-h-[420px] overflow-auto rounded-md border border-stroke-subtle bg-muted/10 p-3 text-[12px] leading-relaxed whitespace-pre-wrap">
+              <pre className="max-h-[420px] overflow-auto rounded-md border border-stroke-subtle bg-muted/10 p-3 text-size-label leading-relaxed whitespace-pre-wrap">
                 {report.markdown}
               </pre>
             </div>

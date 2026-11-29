@@ -234,7 +234,7 @@ function PartialDiffPreview({ text }: { text: string }) {
     <pre
       ref={ref}
       data-testid="tool-call-partial-diff"
-      className="m-0 mt-1 max-h-[200px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-background/70 p-1.5 font-mono text-[11px] leading-4"
+      className="m-0 mt-1 max-h-[200px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-background/70 p-1.5 font-mono text-size-caption leading-4"
     >
       {text}
       <span
@@ -346,7 +346,7 @@ const METRIC_UNIT_KEY: Record<ToolMetricKind, string> = {
  * tabular-nums 保证多位数字等宽不抖。
  */
 const BADGE_CLASS =
-  'inline-flex h-4 shrink-0 items-center justify-center rounded-md px-1 text-[10px] font-semibold leading-none tabular-nums'
+  'inline-flex h-4 shrink-0 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums'
 
 /** 工具状态图标:running 转圈 / success 对勾 / error 叉 / 其余(取消、待执行)虚线圆 */
 function toolStatusIcon(block: ToolRenderBlock): ComponentType<{ className?: string }> {
@@ -445,7 +445,7 @@ export const SUBAGENT_ROLE_KEY: Readonly<Record<string, string>> = {
 function ReasoningBlockView({ block, t }: { block: ReasoningRenderBlock; t: Translate }) {
   return (
     <div className="px-2 py-1.5 rounded-md border border-dashed border-border bg-muted/40 text-xs">
-      <div className="text-[10px] text-muted-foreground mb-1">{t('chat.reasoning')}</div>
+      <div className="text-size-badge text-muted-foreground mb-1">{t('chat.reasoning')}</div>
       <div className="whitespace-pre-wrap break-words text-muted-foreground leading-relaxed">
         {block.text}
       </div>
@@ -561,16 +561,16 @@ function ToolBlockView({
       ) : null}
       {argsText || resultText ? (
         <details className="mt-1">
-          <summary className="cursor-pointer text-[10px] text-muted-foreground">
+          <summary className="cursor-pointer text-size-badge text-muted-foreground">
             {t('chat.toolDetail')}
           </summary>
           {argsText ? (
-            <pre className="m-0 mt-1 p-1.5 rounded bg-background/70 overflow-x-auto font-mono text-[10px] whitespace-pre-wrap break-all">
+            <pre className="m-0 mt-1 p-1.5 rounded bg-background/70 overflow-x-auto font-mono text-size-badge whitespace-pre-wrap break-all">
               {argsText}
             </pre>
           ) : null}
           {resultText ? (
-            <pre className="m-0 mt-1 p-1.5 rounded bg-background/70 overflow-x-auto font-mono text-[10px] whitespace-pre-wrap break-all">
+            <pre className="m-0 mt-1 p-1.5 rounded bg-background/70 overflow-x-auto font-mono text-size-badge whitespace-pre-wrap break-all">
               {resultText}
             </pre>
           ) : null}
@@ -610,7 +610,7 @@ function TerminalBlockView({
     >
       <div className="flex items-center gap-1.5 flex-wrap">
         <Terminal className={`h-3.5 w-3.5 shrink-0 text-muted-foreground`} aria-hidden />
-        <span className="shrink-0 text-[10px] text-muted-foreground">
+        <span className="shrink-0 text-size-badge text-muted-foreground">
           {t('chat.terminal.title')}
         </span>
         <code className="font-mono min-w-0 flex-1 break-all">{block.command}</code>
@@ -629,19 +629,22 @@ function TerminalBlockView({
         ) : null}
       </div>
       {isolation ? (
-        <div className="mt-1 text-[10px] text-muted-foreground" data-testid="terminal-isolation">
+        <div
+          className="mt-1 text-size-badge text-muted-foreground"
+          data-testid="terminal-isolation"
+        >
           {isolation}
         </div>
       ) : null}
       {block.output ? (
-        <pre className="m-0 mt-1 whitespace-pre-wrap break-words font-mono text-[10px] text-muted-foreground">
+        <pre className="m-0 mt-1 whitespace-pre-wrap break-words font-mono text-size-badge text-muted-foreground">
           {block.output}
         </pre>
       ) : null}
       {/* 后端只下发截断后的文本:不交代总长就等于让用户把截断当完整(回放时没有 live 缓冲可比对) */}
       {block.truncated ? (
         <div
-          className="mt-0.5 font-mono text-[10px] text-muted-foreground"
+          className="mt-0.5 font-mono text-size-badge text-muted-foreground"
           data-testid={`terminal-truncated-${block.id}`}
         >
           {t('chat.terminalTruncated', {
@@ -678,7 +681,7 @@ function SubagentBlockView({
         {/* name 是用户/后端配置的可读标识(不是枚举),按原值显示;type 是角色码名,必须本地化 */}
         <span className="min-w-0 shrink-0 max-w-[45%] truncate font-medium">{block.name}</span>
         <span
-          className={`shrink-0 text-[10px] text-muted-foreground ${
+          className={`shrink-0 text-size-badge text-muted-foreground ${
             SUBAGENT_ROLE_KEY[block.type] ? '' : 'font-mono'
           }`}
         >
@@ -688,7 +691,7 @@ function SubagentBlockView({
           {subagentStatusLabel(block.status, tTool)}
         </span>
         {typeof block.toolCallsCount === 'number' ? (
-          <span className="shrink-0 tabular-nums text-[10px] text-muted-foreground">
+          <span className="shrink-0 tabular-nums text-size-badge text-muted-foreground">
             · {t('chat.subagentTools', { count: block.toolCallsCount })}
           </span>
         ) : null}
@@ -699,7 +702,7 @@ function SubagentBlockView({
         </div>
       ) : null}
       {block.outputPreview ? (
-        <pre className="m-0 mt-1 whitespace-pre-wrap break-words font-mono text-[10px] text-muted-foreground">
+        <pre className="m-0 mt-1 whitespace-pre-wrap break-words font-mono text-size-badge text-muted-foreground">
           {block.outputPreview}
         </pre>
       ) : null}
@@ -724,7 +727,9 @@ export function PlanStepsView({ steps, explanation }: PlanStepsViewProps) {
   if (steps.length === 0) return null
   return (
     <div className="flex flex-col gap-1">
-      {explanation ? <div className="text-[10px] text-muted-foreground">{explanation}</div> : null}
+      {explanation ? (
+        <div className="text-size-badge text-muted-foreground">{explanation}</div>
+      ) : null}
       <ol className="m-0 p-0 list-none flex flex-col gap-1">
         {steps.map((step) => (
           <li key={step.id} className="flex items-start gap-1.5">
@@ -735,7 +740,7 @@ export function PlanStepsView({ steps, explanation }: PlanStepsViewProps) {
               {humanizeToolText(step.step, tTool)}
             </span>
             {typeof step.durationMs === 'number' ? (
-              <span className="shrink-0 tabular-nums text-[10px] text-muted-foreground">
+              <span className="shrink-0 tabular-nums text-size-badge text-muted-foreground">
                 {formatDurationMs(step.durationMs)}
               </span>
             ) : null}
@@ -805,13 +810,13 @@ function TerminalInputRow({
       }}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-1 text-[10px] leading-none text-muted-foreground">
+        <span className="flex items-center gap-1 text-size-badge leading-none text-muted-foreground">
           <Keyboard className="h-3 w-3 shrink-0" aria-hidden />
           {t('chat.terminal.waitingInput')}
         </span>
         {promptTail ? (
           <span
-            className="truncate font-mono text-[10px] leading-none text-muted-foreground"
+            className="truncate font-mono text-size-badge leading-none text-muted-foreground"
             data-testid={`terminal-interaction-prompt-${terminalId}`}
           >
             {t('chat.terminal.promptLabel', { prompt: promptTail })}
@@ -820,7 +825,7 @@ function TerminalInputRow({
         {failed ? (
           // 只在点过发送之后出现:没有提交就挂「失败」是给没发生的事下结论
           <span
-            className="text-[10px] leading-none text-destructive"
+            className="text-size-badge leading-none text-destructive"
             data-testid={`terminal-interaction-failed-${terminalId}`}
           >
             {t('feedback.failed')}
@@ -880,7 +885,10 @@ export function MessageContent({
   return (
     <div className="flex flex-col gap-1.5" data-testid="message-content">
       {stampedTier !== null && (
-        <div className="text-[11px] text-muted-foreground" data-testid="message-permission-tier">
+        <div
+          className="text-size-caption text-muted-foreground"
+          data-testid="message-permission-tier"
+        >
           {`${t('permissionTier.label')}: ${t(permissionTierWordKeys(stampedTier).title)} · ${t(
             permissionTierWordKeys(stampedTier).desc,
           )}`}
@@ -927,7 +935,7 @@ export function MessageContent({
         <span className="text-muted-foreground">...</span>
       ) : null}
       {model.usage && message.role === 'assistant' ? (
-        <div className="text-[10px] text-muted-foreground">
+        <div className="text-size-badge text-muted-foreground">
           {t('chat.usage')}: {formatTokenCount(model.usage.promptTokens)} /{' '}
           {formatTokenCount(model.usage.completionTokens)} /{' '}
           {formatTokenCount(model.usage.totalTokens)}
@@ -943,14 +951,14 @@ export function MessageContent({
       {/* #11 引用溯源(第 52 轮):该端此前对 citations 帧 0 命中(只有注释提到它) */}
       {message.role === 'assistant' && message.citations?.length ? (
         <div data-testid="citation-list" className="mt-1">
-          <div className="text-[11px] text-muted-foreground">{t('chat.citationTitle')}</div>
+          <div className="text-size-caption text-muted-foreground">{t('chat.citationTitle')}</div>
           <div className="mt-0.5 flex flex-wrap gap-1">
             {message.citations.map((c, i) => (
               <span
                 key={`${c.source}_${i}`}
-                className="inline-flex max-w-full items-center gap-1 rounded-md border border-stroke-default bg-muted/30 px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                className="inline-flex max-w-full items-center gap-1 rounded-md border border-stroke-default bg-muted/30 px-1.5 py-0.5 text-size-caption text-muted-foreground"
               >
-                <span className="rounded-md bg-muted px-1 py-px text-[9px] font-medium">
+                <span className="rounded-md bg-muted px-1 py-px text-size-badge font-medium">
                   {c.source}
                 </span>
                 <span className="truncate">{c.label}</span>
@@ -964,7 +972,7 @@ export function MessageContent({
       {message.role === 'assistant' && message.retryNotice ? (
         <div
           data-testid="retry-notice"
-          className="mt-1 rounded-md border border-border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground"
+          className="mt-1 rounded-md border border-border bg-muted/40 px-2 py-1 text-size-caption text-muted-foreground"
         >
           {message.retryNotice.retryInMs > 0
             ? t('chat.retryScheduled', {
@@ -983,7 +991,7 @@ export function MessageContent({
       {message.role === 'assistant' && message.steerNotices?.length ? (
         <div
           data-testid="steer-notice"
-          className="mt-1 rounded-md border border-border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground"
+          className="mt-1 rounded-md border border-border bg-muted/40 px-2 py-1 text-size-caption text-muted-foreground"
         >
           <div className="font-medium">
             {t('chat.steerNoticeTitle', { count: message.steerNotices.length })}

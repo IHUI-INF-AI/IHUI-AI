@@ -99,7 +99,7 @@ export default async function KeysPage() {
                       <td className="px-4 py-3 font-medium">{k.name}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-size-caption text-muted-foreground">
                             {k.key.slice(0, 12)}••••{k.key.slice(-4)}
                           </code>
                           <button
@@ -135,8 +135,8 @@ export default async function KeysPage() {
                         <span
                           className={
                             isExpired
-                              ? 'inline-flex items-center rounded bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-600 dark:text-rose-400'
-                              : 'inline-flex items-center rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'
+                              ? 'inline-flex items-center rounded bg-rose-500/10 px-2 py-0.5 text-size-badge font-medium text-rose-600 dark:text-rose-400'
+                              : 'inline-flex items-center rounded bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400'
                           }
                         >
                           {t(KEYS_STATUS_KEY[k.status] ?? 'keys.statusLabels.unknown')}

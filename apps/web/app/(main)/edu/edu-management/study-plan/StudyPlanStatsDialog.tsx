@@ -96,12 +96,12 @@ export function StudyPlanStatsDialog({
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{plan.planTitle}</p>
                           <div className="flex items-center gap-2 text-label text-muted-foreground">
-                            <Badge variant="outline" className="text-[10px]">
+                            <Badge variant="outline" className="text-size-badge">
                               {plan.planType === 'monthly'
                                 ? t('planTypeMonthly')
                                 : t('planTypeWeekly')}
                             </Badge>
-                            <Badge variant="outline" className="text-[10px]">
+                            <Badge variant="outline" className="text-size-badge">
                               {statusLabel(plan.status)}
                             </Badge>
                           </div>

@@ -156,12 +156,12 @@ function HistoryList({ entries, now }: HistoryListProps) {
                       档位的中文名,也不再回显后端英文拼写(G-166) */}
                   {permissionTierText(entry.mode, tTier).title}
                 </span>
-                <span className="ml-auto inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                <span className="ml-auto inline-flex items-center gap-1 text-size-badge text-muted-foreground">
                   <span aria-hidden="true">·</span>
                   <span>{t(sourceKey)}</span>
                 </span>
               </div>
-              <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <div className="mt-0.5 flex items-center gap-1.5 text-size-badge text-muted-foreground">
                 <span suppressHydrationWarning>
                   {formatRelativeTime(entry.timestamp, now ?? entry.timestamp)}
                 </span>
@@ -191,7 +191,7 @@ function StatsFooter() {
   const stats = [...PERMISSION_MODE_WIRE_VALUES] as WorkspacePermissionMode[]
   return (
     <div className="pt-1.5">
-      <div className="mb-1 px-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="mb-1 px-1 text-size-badge font-medium uppercase tracking-wide text-muted-foreground">
         {t('historyStatsTitle')}
       </div>
       <div className="space-y-0.5">
@@ -201,7 +201,7 @@ function StatsFooter() {
           return (
             <div
               key={mode}
-              className="flex items-center justify-between gap-2 px-1 text-[10px] text-muted-foreground"
+              className="flex items-center justify-between gap-2 px-1 text-size-badge text-muted-foreground"
             >
               <span>{permissionTierText(mode, tTier).title}</span>
               <span className="font-mono tabular-nums text-foreground/80">{formatted}</span>
@@ -350,7 +350,7 @@ export function PermissionHistoryPanel({
             onClick={handleClear}
             aria-label={t('historyClearConfirm')}
             className={cn(
-              'inline-flex items-center gap-0.5 text-[10px] font-medium',
+              'inline-flex items-center gap-0.5 text-size-badge font-medium',
               'text-muted-foreground transition-colors hover:text-destructive',
             )}
           >
@@ -374,7 +374,7 @@ export function PermissionHistoryPanel({
             aria-label={t('resetSuppressedButton')}
             data-testid="reset-full-access-suppressed"
             className={cn(
-              'inline-flex items-center gap-0.5 text-[10px] font-medium',
+              'inline-flex items-center gap-0.5 text-size-badge font-medium',
               'text-muted-foreground transition-colors hover:text-amber-600',
             )}
           >

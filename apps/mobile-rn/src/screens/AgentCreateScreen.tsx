@@ -37,10 +37,7 @@ export function AgentCreateScreen() {
       method: 'POST',
       body: JSON.stringify({
         name: name.trim(),
-        description: description.trim(),
         systemPrompt: systemPrompt.trim(),
-        category: category.trim() || 'general',
-        isPublic,
       }),
     })
     setSaving(false)
@@ -54,6 +51,7 @@ export function AgentCreateScreen() {
   return (
     <SharedAgentCreateScreen
       t={t}
+      variant="runtime"
       name={name}
       description={description}
       systemPrompt={systemPrompt}

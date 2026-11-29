@@ -18,7 +18,7 @@ import * as React from 'react'
 import { ActivityIndicator, Animated, AppState, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { appAlert } from './BottomPops'
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brandAccent.light,
   },
   titleWrap: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing['2xs'] },
-  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: '600' },
+  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { color: tokens.text.secondary, fontSize: rnType.label.size },
   // 关闭钮:独立圆角块(原来只有一枚 18px 的 X,可点面太小也不成块)
   closeBtn: {
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   actionText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   // 重启遮罩:盖满窗口,中途不再出现"无内容的灰屏"
   applyingOverlay: {
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     // 投影:重启遮罩上的提示卡 → 档位 lg
     ...ELEVATION_STEPS.lg,
   },
-  applyingText: { color: tokens.text.primary, fontSize: rnType.body.size, fontWeight: '500' },
+  applyingText: { color: tokens.text.primary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
   // 强制更新全屏阻塞(服务端 mandatory 开关驱动):盖满窗口、无关闭钮、[更新] 是唯一出口
   mandatoryOverlay: {
     position: 'absolute',
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
   mandatoryTitle: {
     color: tokens.text.primary,
     fontSize: rnType.strong.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     textAlign: 'center',
   },
   mandatoryBody: {

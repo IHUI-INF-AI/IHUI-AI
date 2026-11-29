@@ -236,6 +236,14 @@ export function WithdrawalDetailTable(props: Props) {
                         {w.notes}
                       </p>
                     )}
+                    {w.returnReference && (
+                      <p
+                        className="mt-1 max-w-[180px] truncate text-label text-muted-foreground"
+                        title={w.returnReference}
+                      >
+                        {t('withdrawals.detail.fail.returnReference')}: {w.returnReference}
+                      </p>
+                    )}
                   </td>
                   <td className="px-4 py-2.5">
                     {w.reviewer ?? '-'}

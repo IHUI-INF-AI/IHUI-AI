@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -195,10 +195,10 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginTop: rnSpacing.lg,
     },
@@ -206,7 +206,7 @@ function createStyles(tk: AppThemeTokens) {
     section: { marginTop: rnSpacing.md },
     label: {
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
     },
@@ -229,7 +229,7 @@ function createStyles(tk: AppThemeTokens) {
     chipActiveText: {
       fontSize: rnType.body.size,
       color: tk.brand.ctaForeground,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
     },
     input: {
       paddingHorizontal: rnSpacing.md,
@@ -290,7 +290,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    submitText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: '600' },
+    submitText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     cancelBtn: {
       paddingHorizontal: rnSpacing.xl,
       paddingVertical: rnSpacing.sm,

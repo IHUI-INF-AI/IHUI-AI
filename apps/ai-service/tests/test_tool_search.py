@@ -1,0 +1,179 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""tool_search 生产内核的最小回归：检索命中、条数上限、开关默认 off。"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import pytest
+
+from app.services.tool_search import (
+    ToolSearchIndex,
+    expand_query,
+    is_tool_search_embedding_enabled,
+    is_tool_search_enabled,
+)
+
+
+@dataclass
+class FakeTool:
+    name: str
+    description: str
+    input_schema: dict
+
+
+def _tools() -> list[FakeTool]:
+    return [
+        FakeTool(
+            name="edu_list_arrears",
+            description="查询学员欠费名单，按班级/关键词筛选",
+            input_schema={"type": "object", "properties": {"keyword": {"type": "string"}}},
+        ),
+        FakeTool(
+            name="edu_send_fee_reminder",
+            description="给单个家长发送缴费提醒",
+            input_schema={"type": "object", "properties": {"student_id": {"type": "string"}}},
+        ),
+        FakeTool(
+            name="edu_payment_summary",
+            description="按班级汇总缴费与欠费金额",
+            input_schema={"type": "object", "properties": {"class_id": {"type": "string"}}},
+        ),
+        FakeTool(
+            name="read_file",
+            description="读取文件内容",
+            input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        ),
+        FakeTool(
+            name="run_command",
+            description="执行命令",
+            input_schema={"type": "object", "properties": {"command": {"type": "string"}}},
+        ),
+    ]
+
+
+def test_search_prefers_arrears_for_colloquial_query() -> None:
+    index = ToolSearchIndex(_tools())
+    hits = index.search("谁没交钱", 5)
+    assert hits[0].name == "edu_list_arrears"
+    assert hits[0].input_schema["properties"]["keyword"]["type"] == "string"
+
+
+def test_search_respects_limit() -> None:
+    index = ToolSearchIndex(_tools())
+    hits = index.search("缴费", 2)
+    assert len(hits) == 2
+
+
+def test_expand_query_maps_variant_to_canonical() -> None:
+    synonyms = [{"canonical": "欠费", "variants": ["没交钱", "未缴"]}]
+    expanded = expand_query("谁没交钱", synonyms)
+    assert "欠费" in expanded
+
+
+def test_tool_search_default_off(monkeypatch) -> None:
+    monkeypatch.delenv("TOOL_SEARCH_ENABLED", raising=False)
+    assert is_tool_search_enabled() is False
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "on")
+    assert is_tool_search_enabled() is True
+
+
+@pytest.mark.asyncio
+async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    async def fake_call_tool(name, args, **kwargs):
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "")
+    names = {tool.name for tool in tools}
+    assert {"tool_search", "invoke_tool", "read_file", "run_command"}.issubset(names)
+
+    invoke = next(tool for tool in tools if tool.name == "invoke_tool")
+    rejected = await invoke.executor({"tool_name": "run_command", "arguments": {"command": "echo x"}})
+    assert rejected["ok"] is False
+    assert "高危工具" in rejected["error"]
+
+    accepted = await invoke.executor({"tool_name": "read_file", "arguments": {"path": "a.txt"}})
+    assert accepted["ok"] is True
+    assert accepted["name"] == "read_file"
+
+
+def test_embedding_default_off(monkeypatch) -> None:
+    monkeypatch.delenv("TOOL_SEARCH_EMBEDDING", raising=False)
+    assert is_tool_search_embedding_enabled() is False
+
+
+def test_hybrid_uses_vectors_when_query_vector_available() -> None:
+    tools = _tools()
+    embeddings = {tool.name: [0.0, 1.0] for tool in tools}
+    embeddings["edu_list_arrears"] = [1.0, 0.0]
+    index = ToolSearchIndex(tools, embeddings=embeddings, embed_query=lambda _: [1.0, 0.0])
+    hits = index.search("zzzz", 1)
+    assert hits[0].name == "edu_list_arrears"
+
+
+def test_hybrid_falls_back_to_bm25_when_query_vector_missing() -> None:
+    tools = _tools()
+    embeddings = {tool.name: [1.0, 0.0] for tool in tools}
+    index = ToolSearchIndex(tools, embeddings=embeddings, embed_query=lambda _: None)
+    hits = index.search("欠费", 1)
+    assert hits[0].name == "edu_list_arrears"
+
+
+@pytest.mark.asyncio
+async def test_plan_tools_splits_multi_intent(monkeypatch) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+
+    monkeypatch.setattr(agents, "_build_supertool_pool", AsyncMock(return_value=None))
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "on")
+    tools = await agents._build_loop_v2_tools(None, 0, "", "")
+    plan = next(tool for tool in tools if tool.name == "plan_tools")
+    result = await plan.executor(
+        {"query": "查三年级二班还有哪些学员欠费，然后给欠费家长发催缴通知", "per_query": 3}
+    )
+    assert result["ok"] is True
+    assert len(result["subqueries"]) >= 2
+    names = {item["name"] for item in result["tools"]}
+    assert "edu_list_arrears" in names
+    assert "edu_send_fee_reminder_batch" in names
+
+
+@pytest.mark.asyncio
+async def test_feature_flag_off_keeps_full_tool_face(monkeypatch) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+
+    monkeypatch.setattr(agents, "_build_supertool_pool", AsyncMock(return_value=None))
+    monkeypatch.delenv("TOOL_SEARCH_ENABLED", raising=False)
+    tools = await agents._build_loop_v2_tools(None, 0, "", "")
+    names = {tool.name for tool in tools}
+    assert "edu_list_arrears" in names
+    assert len(tools) > 100
+
+
+@pytest.mark.asyncio
+async def test_feature_flag_shrinks_tool_face(monkeypatch) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+
+    monkeypatch.setattr(agents, "_build_supertool_pool", AsyncMock(return_value=None))
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "on")
+    tools = await agents._build_loop_v2_tools(None, 0, "", "")
+    names = {tool.name for tool in tools}
+    assert "tool_search" in names
+    assert "plan_tools" in names
+    assert "invoke_tool" in names
+    assert "write_file" in names  # 高危工具必须常驻
+    assert "edu_list_arrears" not in names  # 长尾走检索
+    assert len(tools) < 40
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

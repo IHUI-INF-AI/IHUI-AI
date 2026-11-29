@@ -106,7 +106,12 @@ export function WecomRobotSection() {
           aria-label={t('wecomRobotPasteLabel')}
           className="min-w-0 flex-1"
         />
-        <Button variant="outline" size="sm" onClick={() => void submit()} disabled={busy || !config.trim()}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void submit()}
+          disabled={busy || !config.trim()}
+        >
           {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
           {t('wecomRobotSubmit')}
         </Button>
@@ -117,9 +122,9 @@ export function WecomRobotSection() {
         ) : null}
       </div>
 
-      {error ? <p className="text-[11px] text-destructive">{error}</p> : null}
+      {error ? <p className="text-size-caption text-destructive">{error}</p> : null}
       {tools.length ? (
-        <p className="text-[11px] text-muted-foreground">{tools.join(' · ')}</p>
+        <p className="text-size-caption text-muted-foreground">{tools.join(' · ')}</p>
       ) : null}
     </section>
   )

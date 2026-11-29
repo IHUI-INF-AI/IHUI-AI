@@ -59,7 +59,7 @@ export function ChatNoticeLog({
         return (
           <div key={n.id} className="flex items-start gap-1.5" data-notice-kind={n.kind}>
             <Icon className={`mt-0.5 h-3 w-3 shrink-0 ${COLORS[n.kind]}`} aria-hidden />
-            <span className="shrink-0 text-[11px] leading-4 text-muted-foreground/70 tabular-nums">
+            <span className="shrink-0 text-size-caption leading-4 text-muted-foreground/70 tabular-nums">
               {fmtTime(n.ts)}
             </span>
             <span className="font-[weight:inherit] min-w-0 flex-1 select-text text-label leading-4 text-muted-foreground">

@@ -116,11 +116,11 @@ export function ConnectorGroupSection({
               direction={group.direction}
               testId="connector-group-label"
             />
-            <span className="shrink-0 tabular-nums text-[10px] text-muted-foreground/60">
+            <span className="shrink-0 tabular-nums text-size-badge text-muted-foreground/60">
               ×{group.items.length}
             </span>
           </div>
-          <div className="space-y-0.5 text-[11px]">
+          <div className="space-y-0.5 text-size-caption">
             {group.items.map((item) => {
               const key = toolDisplayKey(item.label)
               return (

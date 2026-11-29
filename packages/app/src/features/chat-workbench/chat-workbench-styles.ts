@@ -16,7 +16,7 @@
  * - 选中行 border-l-brand-accent-deep → rowActive.borderLeftColor
  *   (强调描边取 brandAccent,不取墨档 = §4 描边铁律)
  */
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -33,7 +33,7 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       ...rnType.title,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       flexShrink: 1,
     },

@@ -247,7 +247,7 @@ export function ArtifactTurnBadge({ turn, messageId, className }: ArtifactTurnBa
         aria-label={t('jumpToOrigin')}
         onClick={() => jumpToMessageOrigin(messageId)}
         className={cn(
-          'inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+          'inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
           className,
         )}
       >
@@ -273,7 +273,7 @@ export function ArtifactKindBadge({ nameOrPath, className }: ArtifactKindBadgePr
       data-testid="artifact-kind-badge"
       data-kind={kind}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-md bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground',
+        'inline-flex shrink-0 items-center gap-1 rounded-md bg-muted/40 px-1.5 py-0.5 text-size-badge text-muted-foreground',
         className,
       )}
     >
@@ -340,7 +340,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
       </button>
       <span
         data-testid="artifact-turn-position"
-        className="min-w-8 text-center text-[10px] tabular-nums text-muted-foreground"
+        className="min-w-8 text-center text-size-badge tabular-nums text-muted-foreground"
       >
         {Math.min(activeIndex + 1, Math.max(count, 0))}/{count}
       </span>

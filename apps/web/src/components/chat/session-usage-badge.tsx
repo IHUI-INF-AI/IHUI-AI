@@ -266,7 +266,7 @@ export function SessionUsageBadge({
                       }}
                     />
                   </div>
-                  <span className="tabular-nums text-[10px]">
+                  <span className="tabular-nums text-size-badge">
                     {t('quotaUsedPercent', { percent: Math.round(quotaUsedRatio * 100) })}
                   </span>
                 </div>
@@ -317,7 +317,7 @@ export function SessionUsageBadge({
           {/* D56④ 企业用量四分账视图(hover 展开,每账一行用量条) */}
           {enterpriseSlices.length > 0 && (
             <div data-testid="session-usage-enterprise" className="mt-1 flex w-44 flex-col gap-1">
-              <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1 text-size-badge text-muted-foreground">
                 <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{enterpriseTitle}</span>
               </span>
@@ -331,7 +331,7 @@ export function SessionUsageBadge({
                     data-testid={`session-usage-enterprise-${slice.key}`}
                     className="flex flex-col gap-0.5"
                   >
-                    <span className="flex items-center justify-between gap-2 tabular-nums text-[10px]">
+                    <span className="flex items-center justify-between gap-2 tabular-nums text-size-badge">
                       <span>{enterpriseSliceLabel(slice.key)}</span>
                       <span>
                         {formatNumber(slice.used)}
@@ -348,7 +348,7 @@ export function SessionUsageBadge({
                         </span>
                         <span
                           data-testid={`session-usage-enterprise-percent-${slice.key}`}
-                          className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/10 px-1 text-[10px] font-semibold leading-none tabular-nums text-foreground"
+                          className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/10 px-1 text-size-badge font-semibold leading-none tabular-nums text-foreground"
                         >
                           <span>{percent}%</span>
                         </span>
@@ -371,7 +371,7 @@ export function SessionUsageBadge({
       <span
         data-testid="session-usage-badge"
         aria-label={t('ariaLabel')}
-        className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-muted px-2 text-[10px] font-medium leading-none tabular-nums text-muted-foreground"
+        className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-muted px-2 text-size-badge font-medium leading-none tabular-nums text-muted-foreground"
       >
         {loading ? (
           <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
@@ -400,7 +400,7 @@ export function SessionUsageBadge({
         {isExpressLane && (
           <span
             data-testid="session-usage-express"
-            className="inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md bg-amber-500/15 px-1 text-[10px] font-semibold leading-none tabular-nums text-amber-600 dark:text-amber-400"
+            className="inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md bg-amber-500/15 px-1 text-size-badge font-semibold leading-none tabular-nums text-amber-600 dark:text-amber-400"
           >
             <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{expressLabel}</span>
@@ -410,7 +410,7 @@ export function SessionUsageBadge({
         {billingMode !== undefined && (
           <span
             data-testid="session-usage-billing-mode"
-            className="inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md bg-background px-1 text-[10px] font-medium leading-none tabular-nums text-muted-foreground"
+            className="inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md bg-background px-1 text-size-badge font-medium leading-none tabular-nums text-muted-foreground"
           >
             <Receipt className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>
@@ -427,7 +427,7 @@ export function SessionUsageBadge({
         {enterpriseSlices.length > 0 && (
           <span
             data-testid="session-usage-enterprise-summary"
-            className="inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md bg-background px-1 text-[10px] font-medium leading-none tabular-nums text-muted-foreground"
+            className="inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md bg-background px-1 text-size-badge font-medium leading-none tabular-nums text-muted-foreground"
           >
             <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{enterpriseTitle}</span>

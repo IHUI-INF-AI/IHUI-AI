@@ -40,7 +40,7 @@
 .topic-detail-name {
   display: block;
   font-size: var(--text-title-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   line-height: 1.4;
 }
@@ -64,7 +64,7 @@
   margin: 0;
   padding: var(--spacing-xs-loose) var(--spacing-lg);
   font-size: var(--text-body-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.4;
   color: var(--color-cta-foreground);
   background: var(--color-cta);
@@ -112,7 +112,7 @@
 .topic-detail-publish-btn {
   flex-shrink: 0;
   font-size: var(--text-body-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
 }
 
@@ -157,7 +157,7 @@
 .topic-detail-author {
   font-size: var(--text-body-sm);
   color: var(--color-foreground);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .topic-detail-time {
@@ -170,7 +170,7 @@
   display: block;
   font-size: var(--text-strong);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.4;
   margin-bottom: var(--spacing-xs-loose);
 }
@@ -211,7 +211,7 @@
   border-radius: var(--radius-md);
   color: var(--color-muted-foreground);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* 帖子底部统计(RN postFooter: gap32;stat: gap8;数字 tertiary) */

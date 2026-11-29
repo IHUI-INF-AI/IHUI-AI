@@ -87,7 +87,7 @@ export default function ModelsPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-muted-foreground truncate">{m.provider}</span>
                   {m.type ? (
-                    <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md shrink-0">
+                    <span className="text-size-badge text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md shrink-0">
                       {m.type}
                     </span>
                   ) : null}

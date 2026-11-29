@@ -107,7 +107,9 @@ export function HostGitSection() {
   return (
     <div className="shrink-0 space-y-1.5 bg-card px-2 py-1.5" data-testid="host-git-section">
       <div className="flex items-center gap-1.5">
-        <span className="text-[10px] font-medium text-muted-foreground">{t('hostGit.title')}</span>
+        <span className="text-size-badge font-medium text-muted-foreground">
+          {t('hostGit.title')}
+        </span>
         <button
           type="button"
           onClick={() => void authorize(root)}
@@ -173,7 +175,10 @@ export function HostGitSection() {
               <span>{t('hostGit.dirty', { count: facts.total })}</span>
             </span>
           </StateLine>
-          <ul className="max-h-40 overflow-y-auto text-[11px]" data-testid="host-git-entry-list">
+          <ul
+            className="max-h-40 overflow-y-auto text-size-caption"
+            data-testid="host-git-entry-list"
+          >
             {facts.entries.map((entry) => (
               <li key={`${entry.kind}:${entry.path}`} className="rounded-md hover:bg-accent">
                 <Tooltip content={t('hostGit.diffTitle', { path: entry.path })}>
@@ -184,10 +189,10 @@ export function HostGitSection() {
                     className="flex w-full cursor-pointer items-center gap-1.5 text-left text-muted-foreground hover:text-foreground"
                     onClick={() => void getDiff(entry.path)}
                   >
-                    <span className="w-16 shrink-0 font-mono text-[10px]">{entry.kind}</span>
+                    <span className="w-16 shrink-0 font-mono text-size-badge">{entry.kind}</span>
                     <span className="flex-1 truncate">{entry.path}</span>
                     {entry.old_path && (
-                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground/70">
+                      <span className="shrink-0 font-mono text-size-badge text-muted-foreground/70">
                         {entry.old_path}
                       </span>
                     )}
@@ -207,7 +212,7 @@ export function HostGitSection() {
           data-testid="host-git-diff-block"
         >
           <div className="flex items-center gap-1.5">
-            <span className="flex-1 truncate text-[10px] font-medium text-muted-foreground">
+            <span className="flex-1 truncate text-size-badge font-medium text-muted-foreground">
               {t('hostGit.diffTitle', { path: diff.scope || '-' })}
             </span>
             <button
@@ -222,7 +227,7 @@ export function HostGitSection() {
           </div>
           {diff.state === 'facts' && diff.verdict === 'dirty' && (
             <pre
-              className="max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-[10px] text-muted-foreground"
+              className="max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-size-badge text-muted-foreground"
               data-testid="host-git-diff-panel"
               data-state="facts"
             >
@@ -268,7 +273,7 @@ export function HostGitSection() {
               })
             : t('hostGit.indexFirst', { total: index.total })}
           {(index.symlink_dirs_skipped > 0 || index.non_utf8_skipped > 0) && (
-            <span className="ml-1 text-[10px] text-muted-foreground/70">
+            <span className="ml-1 text-size-badge text-muted-foreground/70">
               {t('hostGit.indexSkipped', {
                 symlink: index.symlink_dirs_skipped,
                 nonUtf8: index.non_utf8_skipped,
@@ -296,7 +301,7 @@ export function HostGitSection() {
       )}
 
       {info && (
-        <div className="text-[10px] text-muted-foreground/70" data-testid="host-git-binary">
+        <div className="text-size-badge text-muted-foreground/70" data-testid="host-git-binary">
           {info.gitBinary
             ? t('hostGit.binary', { path: info.gitBinary })
             : t('hostGit.binaryMissing')}

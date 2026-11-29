@@ -205,7 +205,7 @@ export function ProvidersHealthTab() {
       </div>
       {/* H4 Phase B:最后检测时间(checked_at) */}
       {data?.checked_at && (
-        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
           <Clock className="h-3 w-3" />
           <span>最后检测:{timeFmt.format(new Date(data.checked_at))}</span>
         </div>
@@ -244,7 +244,7 @@ export function ProvidersHealthTab() {
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-body font-medium">{tm('title')}</p>
-              <p className="truncate text-[11px] text-muted-foreground">
+              <p className="truncate text-size-caption text-muted-foreground">
                 {syncStatus?.last_sync_at ? (
                   <>
                     {tm('lastSync')}: {timeFmt.format(new Date(syncStatus.last_sync_at))} ·{' '}
@@ -299,7 +299,7 @@ export function ProvidersHealthTab() {
           {/* F4.9 同步进度条(同步中展示,indeterminate pulse;后端 results 非逐 provider 实时更新,故不显示假百分比) */}
           {syncStatus?.is_syncing && (
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <div className="flex items-center justify-between text-size-caption text-muted-foreground">
                 <span>{tm('syncing')}</span>
                 <span>
                   {syncStatus.total_providers} {tm('providers')}
@@ -311,7 +311,7 @@ export function ProvidersHealthTab() {
             </div>
           )}
           {(syncMutation.isError || dryRunMutation.isError) && (
-            <p className="text-[11px] text-red-600 dark:text-red-500">
+            <p className="text-size-caption text-red-600 dark:text-red-500">
               {syncMutation.isError
                 ? `${tm('syncFailed')}: ${syncMutation.error instanceof Error ? syncMutation.error.message : tm('unknownError')}`
                 : `${tm('previewFailed')}: ${dryRunMutation.error instanceof Error ? dryRunMutation.error.message : tm('unknownError')}`}
@@ -408,7 +408,7 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full flex-wrap items-center gap-2 rounded-md px-1 py-0.5 text-left text-[11px] transition-colors hover:bg-accent/50"
+        className="flex w-full flex-wrap items-center gap-2 rounded-md px-1 py-0.5 text-left text-size-caption transition-colors hover:bg-accent/50"
         aria-expanded={open}
       >
         <ChevronRight
@@ -417,23 +417,23 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
         <span className="font-medium">{result.provider_code}</span>
         {result.success ? (
           <>
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-size-badge">
               {result.total_models} {tm('totalModels')}
             </Badge>
             {result.new_models > 0 && (
-              <Badge className="border-transparent bg-emerald-500/15 text-[10px] text-emerald-600 dark:text-emerald-500">
+              <Badge className="border-transparent bg-emerald-500/15 text-size-badge text-emerald-600 dark:text-emerald-500">
                 +{result.new_models} {tm('newModels')}
               </Badge>
             )}
             {result.removed_models > 0 && (
-              <Badge className="border-transparent bg-red-500/15 text-[10px] text-red-600 dark:text-red-500">
+              <Badge className="border-transparent bg-red-500/15 text-size-badge text-red-600 dark:text-red-500">
                 -{result.removed_models} {tm('removedModels')}
               </Badge>
             )}
             <span className="text-muted-foreground">{result.latency_ms}ms</span>
           </>
         ) : (
-          <Badge className="border-transparent bg-red-500/15 text-[10px] text-red-600 dark:text-red-500">
+          <Badge className="border-transparent bg-red-500/15 text-size-badge text-red-600 dark:text-red-500">
             {tm('failed')}: {result.error}
           </Badge>
         )}
@@ -444,13 +444,13 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
             <>
               {newIds.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-500">
+                  <span className="text-size-badge text-emerald-600 dark:text-emerald-500">
                     {tm('newModels')}:
                   </span>
                   {newIds.map((id) => (
                     <Badge
                       key={`new-${id}`}
-                      className="border-transparent bg-emerald-500/15 font-mono text-[10px] text-emerald-600 dark:text-emerald-500"
+                      className="border-transparent bg-emerald-500/15 font-mono text-size-badge text-emerald-600 dark:text-emerald-500"
                     >
                       {id}
                     </Badge>
@@ -459,13 +459,13 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
               )}
               {removedIds.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="text-[10px] text-red-600 dark:text-red-500">
+                  <span className="text-size-badge text-red-600 dark:text-red-500">
                     {tm('removedModels')}:
                   </span>
                   {removedIds.map((id) => (
                     <Badge
                       key={`rm-${id}`}
-                      className="border-transparent bg-red-500/15 font-mono text-[10px] text-red-600 dark:text-red-500"
+                      className="border-transparent bg-red-500/15 font-mono text-size-badge text-red-600 dark:text-red-500"
                     >
                       {id}
                     </Badge>
@@ -474,7 +474,7 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
               )}
             </>
           ) : (
-            <p className="text-[10px] text-muted-foreground">{tm('noDiff')}</p>
+            <p className="text-size-badge text-muted-foreground">{tm('noDiff')}</p>
           )}
         </div>
       )}
@@ -503,7 +503,7 @@ function ProviderRow({
       <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-2 p-3">
         <div className="min-w-[140px] flex-1">
           <p className="text-body font-medium">{provider.display_name || provider.provider}</p>
-          <p className="text-[11px] text-muted-foreground">{provider.provider}</p>
+          <p className="text-size-caption text-muted-foreground">{provider.provider}</p>
         </div>
         {/* H4 Phase B:ProviderStatusBadge(圆点 + 状态文字 + tooltip 延迟/模型数) */}
         <ProviderStatusBadge
@@ -513,23 +513,23 @@ function ProviderRow({
           compact
         />
         {typeof provider.latency_ms === 'number' && (
-          <span className="text-[11px] text-muted-foreground">{provider.latency_ms}ms</span>
+          <span className="text-size-caption text-muted-foreground">{provider.latency_ms}ms</span>
         )}
         {typeof provider.model_count === 'number' && (
-          <Badge variant="secondary" className="text-[11px]">
+          <Badge variant="secondary" className="text-size-caption">
             {provider.model_count} {t('models')}
           </Badge>
         )}
         {provider.category && (
-          <Badge variant="outline" className="text-[11px]">
+          <Badge variant="outline" className="text-size-caption">
             {provider.category}
           </Badge>
         )}
         {provider.free_quota && (
-          <span className="text-[11px] text-muted-foreground">{provider.free_quota}</span>
+          <span className="text-size-caption text-muted-foreground">{provider.free_quota}</span>
         )}
         {provider.is_in_cooldown && (
-          <Badge className="border-transparent bg-red-500/15 text-[11px] text-red-600 dark:text-red-500">
+          <Badge className="border-transparent bg-red-500/15 text-size-caption text-red-600 dark:text-red-500">
             {t('cooldown')} · {provider.consecutive_failures ?? 0} {t('failures')}
           </Badge>
         )}
@@ -552,7 +552,9 @@ function ProviderRow({
           </span>
         </Tooltip>
         {syncError && (
-          <p className="w-full text-[10px] text-red-600 dark:text-red-500">{syncError.message}</p>
+          <p className="w-full text-size-badge text-red-600 dark:text-red-500">
+            {syncError.message}
+          </p>
         )}
       </CardContent>
     </Card>
@@ -621,19 +623,19 @@ function SyncDiffCard({ preview }: { preview: DryRunPreview }) {
           items.map((it) => (
             <div
               key={`${it.type}-${it.provider}-${it.id}`}
-              className="flex items-center gap-2 text-[11px]"
+              className="flex items-center gap-2 text-size-caption"
             >
               <Badge
                 className={
                   it.type === 'new'
-                    ? 'border-transparent bg-emerald-500/15 text-[10px] text-emerald-600 dark:text-emerald-500'
-                    : 'border-transparent bg-red-500/15 text-[10px] text-red-600 dark:text-red-500'
+                    ? 'border-transparent bg-emerald-500/15 text-size-badge text-emerald-600 dark:text-emerald-500'
+                    : 'border-transparent bg-red-500/15 text-size-badge text-red-600 dark:text-red-500'
                 }
               >
                 {it.type === 'new' ? tm('newModels') : tm('removedModels')}
               </Badge>
               <span className="font-mono">{it.id}</span>
-              <Badge variant="outline" className="ml-auto text-[10px]">
+              <Badge variant="outline" className="ml-auto text-size-badge">
                 {it.provider}
               </Badge>
             </div>
@@ -732,19 +734,19 @@ function SyncHealthPanel() {
       <CardContent className="min-[640px]:p-3 space-y-2 p-3">
         <div className="flex items-center justify-between">
           <p className="text-body font-medium">{tm('health')}</p>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-size-caption text-muted-foreground">
             {tm('threshold')}: {threshold}
           </span>
         </div>
         {entries.length === 0 && disabledExtra.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">{tm('noProvidersDisabled')}</p>
+          <p className="text-size-caption text-muted-foreground">{tm('noProvidersDisabled')}</p>
         ) : (
           <div className="space-y-1">
             {entries.map(([code, count]) => {
               const isDisabled = data.permanently_disabled.includes(code)
               const danger = count >= threshold || isDisabled
               return (
-                <div key={code} className="flex items-center gap-2 text-[11px]">
+                <div key={code} className="flex items-center gap-2 text-size-caption">
                   <span className="shrink-0 font-medium">{code}</span>
                   <span
                     className={`min-w-0 flex-1 truncate ${danger ? 'text-red-600 dark:text-red-500' : 'text-muted-foreground'}`}
@@ -753,7 +755,7 @@ function SyncHealthPanel() {
                   </span>
                   <div className="ml-auto flex shrink-0 items-center gap-1">
                     {isDisabled && (
-                      <Badge className="border-transparent bg-muted text-[10px] text-muted-foreground">
+                      <Badge className="border-transparent bg-muted text-size-badge text-muted-foreground">
                         {tm('disabled')}
                       </Badge>
                     )}
@@ -763,10 +765,10 @@ function SyncHealthPanel() {
               )
             })}
             {disabledExtra.map((code) => (
-              <div key={`d-${code}`} className="flex items-center gap-2 text-[11px]">
+              <div key={`d-${code}`} className="flex items-center gap-2 text-size-caption">
                 <span className="font-medium">{code}</span>
                 <div className="ml-auto flex items-center gap-1">
-                  <Badge className="border-transparent bg-muted text-[10px] text-muted-foreground">
+                  <Badge className="border-transparent bg-muted text-size-badge text-muted-foreground">
                     {tm('disabled')}
                   </Badge>
                   <ResetProviderButton provider={code} disabled={isSyncing} />
@@ -857,21 +859,21 @@ function SyncHistoryItem({
         aria-hidden
         className="absolute -left-4 top-1.5 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-border"
       />
-      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+      <div className="flex flex-wrap items-center gap-2 text-size-caption">
         <span className="tabular-nums text-muted-foreground">
           {startedAt ? timeFmt.format(startedAt) : '—'}
         </span>
         <span className="font-medium">{rec.provider_code}</span>
         {rec.success ? (
-          <Badge className="border-transparent bg-emerald-500/15 text-[10px] text-emerald-600 dark:text-emerald-500">
+          <Badge className="border-transparent bg-emerald-500/15 text-size-badge text-emerald-600 dark:text-emerald-500">
             {tm('success')}
           </Badge>
         ) : (
-          <Badge className="border-transparent bg-red-500/15 text-[10px] text-red-600 dark:text-red-500">
+          <Badge className="border-transparent bg-red-500/15 text-size-badge text-red-600 dark:text-red-500">
             {tm('failed')}
           </Badge>
         )}
-        <Badge variant="outline" className="text-[10px]">
+        <Badge variant="outline" className="text-size-badge">
           {rec.sync_type}
         </Badge>
         {rec.new_models > 0 && (
@@ -883,7 +885,7 @@ function SyncHistoryItem({
         <span className="text-muted-foreground">{rec.latency_ms}ms</span>
       </div>
       {!rec.success && rec.error && (
-        <p className="mt-0.5 text-[10px] text-red-600 dark:text-red-500">{rec.error}</p>
+        <p className="mt-0.5 text-size-badge text-red-600 dark:text-red-500">{rec.error}</p>
       )}
     </div>
   )
@@ -911,7 +913,7 @@ function SummaryCard({
   return (
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
+        <p className="text-size-caption text-muted-foreground">{label}</p>
         <p className={`text-heading font-bold tabular-nums ${toneClass}`}>{value}</p>
       </CardContent>
     </Card>
@@ -944,7 +946,7 @@ function ResetProviderButton({ provider, disabled }: { provider: string; disable
             variant="ghost"
             onClick={() => setOpen(true)}
             disabled={disabled}
-            className="h-6 px-2 text-[10px]"
+            className="h-6 px-2 text-size-badge"
           >
             <RotateCcw className="mr-1 h-3 w-3" />
             {tm('resetProvider')}
@@ -1021,7 +1023,7 @@ function SyncConfigPanel() {
         <p className="text-body font-medium">{tm('config')}</p>
         <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
           <div className="space-y-1">
-            <label className="text-[11px] text-muted-foreground">{tm('interval')}</label>
+            <label className="text-size-caption text-muted-foreground">{tm('interval')}</label>
             <Input
               type="number"
               value={intervalInput}
@@ -1031,10 +1033,10 @@ function SyncConfigPanel() {
               className="h-7 text-label"
               disabled={configMutation.isPending}
             />
-            <p className="text-[10px] text-muted-foreground">{tm('intervalHint')}</p>
+            <p className="text-size-badge text-muted-foreground">{tm('intervalHint')}</p>
           </div>
           <div className="space-y-1">
-            <label className="text-[11px] text-muted-foreground">{tm('concurrency')}</label>
+            <label className="text-size-caption text-muted-foreground">{tm('concurrency')}</label>
             <Input
               type="number"
               value={concurrencyInput}
@@ -1044,11 +1046,11 @@ function SyncConfigPanel() {
               className="h-7 text-label"
               disabled={configMutation.isPending}
             />
-            <p className="text-[10px] text-muted-foreground">{tm('concurrencyHint')}</p>
+            <p className="text-size-badge text-muted-foreground">{tm('concurrencyHint')}</p>
           </div>
         </div>
         {validationError && (
-          <p className="text-[11px] text-red-600 dark:text-red-500">{validationError}</p>
+          <p className="text-size-caption text-red-600 dark:text-red-500">{validationError}</p>
         )}
         <div className="flex justify-end">
           <Button
@@ -1112,7 +1114,7 @@ function SyncStatsCard() {
                 size="sm"
                 variant={days === opt.value ? 'default' : 'outline'}
                 onClick={() => setDays(opt.value)}
-                className="h-6 px-2 text-[10px]"
+                className="h-6 px-2 text-size-badge"
               >
                 {opt.label}
               </Button>
@@ -1167,7 +1169,7 @@ function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl
       <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded bg-muted/40 p-2">
-            <p className="text-[10px] text-muted-foreground">{s.label}</p>
+            <p className="text-size-badge text-muted-foreground">{s.label}</p>
             <p
               className={`text-body font-semibold tabular-nums ${
                 s.tone === 'emerald'
@@ -1187,7 +1189,7 @@ function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl
       {data.by_provider.length > 0 && (
         <div className="overflow-x-auto rounded bg-muted/30 p-2">
           <div className="min-w-0 min-[768px]:min-w-[400px] space-y-0.5">
-            <div className="grid grid-cols-2 gap-2 pb-1 text-[10px] text-muted-foreground min-[640px]:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 pb-1 text-size-badge text-muted-foreground min-[640px]:grid-cols-5">
               <span>{tm('provider')}</span>
               <span>{tm('totalSyncs')}</span>
               <span>{tm('successRate')}</span>
@@ -1204,7 +1206,7 @@ function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl
               return (
                 <div
                   key={p.provider_code}
-                  className="grid grid-cols-2 gap-2 text-[11px] min-[640px]:grid-cols-5"
+                  className="grid grid-cols-2 gap-2 text-size-caption min-[640px]:grid-cols-5"
                 >
                   <span className="truncate font-medium">{p.provider_code}</span>
                   <span className="tabular-nums">{p.total}</span>
@@ -1255,7 +1257,7 @@ function CleanupHistoryButton() {
           size="sm"
           variant="ghost"
           onClick={() => setOpen(true)}
-          className="h-6 px-2 text-[10px] text-muted-foreground"
+          className="h-6 px-2 text-size-badge text-muted-foreground"
         >
           <Trash2 className="mr-1 h-3 w-3" />
           {tm('cleanup')}
@@ -1268,7 +1270,7 @@ function CleanupHistoryButton() {
           </DialogHeader>
           <div className="space-y-2">
             <div className="space-y-1">
-              <label className="text-[11px] text-muted-foreground">{tm('cleanupDays')}</label>
+              <label className="text-size-caption text-muted-foreground">{tm('cleanupDays')}</label>
               <Input
                 type="number"
                 value={days}

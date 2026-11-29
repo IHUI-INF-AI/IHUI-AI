@@ -77,12 +77,12 @@ export default function FavoritesPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate">{f.title ?? ''}</div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">
+                <div className="text-size-caption text-muted-foreground mt-0.5">
                   {fmtDate(f.createdAt)}
                 </div>
               </div>
               {f.resourceType ? (
-                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md shrink-0">
+                <span className="text-size-badge text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md shrink-0">
                   {f.resourceType}
                 </span>
               ) : null}

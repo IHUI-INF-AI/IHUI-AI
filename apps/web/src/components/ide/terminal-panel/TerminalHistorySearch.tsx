@@ -76,7 +76,7 @@ export function TerminalHistorySearch({
           aria-label={t('terminalPanel.historySearchAria')}
           wrapperClassName="min-w-0 flex-1"
         />
-        <span className="shrink-0 text-[10px] text-muted-foreground">
+        <span className="shrink-0 text-size-badge text-muted-foreground">
           {entries.length > 0 ? `${index + 1}/${entries.length}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
@@ -111,17 +111,17 @@ export function TerminalHistorySearch({
             >
               <code className="flex-1 truncate font-mono">{entry.command}</code>
               {entry.exitCode !== 0 && (
-                <span className="shrink-0 text-[10px] text-red-500">
+                <span className="shrink-0 text-size-badge text-red-500">
                   {t('terminalPanel.exitCode', { code: entry.exitCode })}
                 </span>
               )}
               {entry.frequency > 1 && (
-                <span className="shrink-0 text-[10px] text-muted-foreground">
+                <span className="shrink-0 text-size-badge text-muted-foreground">
                   ×{entry.frequency}
                 </span>
               )}
               {entry.gitBranch && (
-                <span className="shrink-0 text-[10px] text-muted-foreground">
+                <span className="shrink-0 text-size-badge text-muted-foreground">
                   {entry.gitBranch}
                 </span>
               )}

@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { ExamReviewListProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
@@ -87,10 +87,10 @@ export function ReviewList({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { gap: rnSpacing.md },
-    title: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     wrongRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     wrongLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
-    wrongCount: { fontSize: rnType.body.size, fontWeight: '700', color: tk.danger.deepText },
+    wrongCount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.danger.deepText },
     empty: {
       paddingVertical: rnSpacing['2xl'],
       alignItems: 'center',
@@ -108,9 +108,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     index: { fontSize: rnType.label.size, color: tk.text.medium },
-    status: { fontSize: rnType.label.size, fontWeight: '600' },
+    status: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
     score: { marginLeft: 'auto', fontSize: rnType.label.size, color: tk.text.secondary },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     line: { fontSize: rnType.label.size, lineHeight: 18 },
   })
 }

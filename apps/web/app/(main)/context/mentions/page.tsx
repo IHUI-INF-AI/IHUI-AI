@@ -163,7 +163,7 @@ function DetailPanel({
       <div>
         <span
           className={cn(
-            'inline-block rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+            'inline-block rounded-md px-1.5 py-0.5 text-size-badge font-medium',
             'bg-muted text-muted-foreground',
           )}
         >

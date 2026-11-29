@@ -146,7 +146,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
-          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
             {(Object.keys(STATUS_COLOR) as TaskStatus[]).map((s) => (
               <span key={s} className="flex items-center gap-1">
                 <span className={cn('h-2 w-2 rounded-md', STATUS_COLOR[s])} />
@@ -156,7 +156,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground">
+        <div className="grid grid-cols-7 gap-1 text-center text-size-badge text-muted-foreground">
           {WEEKDAYS.map((w) => (
             <div key={w} className="py-1">
               {w}
@@ -195,7 +195,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                   !isSelected && !isToday && 'border-stroke-subtle hover:border-border',
                 )}
               >
-                <div className="text-right text-[10px]">{date.getDate()}</div>
+                <div className="text-right text-size-badge">{date.getDate()}</div>
                 <div className="mt-0.5 space-y-0.5">
                   {dayTasks.slice(0, 3).map((task) => (
                     <div
@@ -203,7 +203,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                       draggable
                       onDragStart={() => setDraggedId(task.id)}
                       className={cn(
-                        'flex items-center gap-1 truncate rounded-md bg-muted/40 px-1 py-0.5 text-[9px]',
+                        'flex items-center gap-1 truncate rounded-md bg-muted/40 px-1 py-0.5 text-size-badge',
                         STATUS_BADGE[task.status],
                       )}
                     >
@@ -214,7 +214,9 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                     </div>
                   ))}
                   {dayTasks.length > 3 && (
-                    <div className="text-[9px] text-muted-foreground">+{dayTasks.length - 3}</div>
+                    <div className="text-size-badge text-muted-foreground">
+                      +{dayTasks.length - 3}
+                    </div>
                   )}
                 </div>
               </div>
@@ -232,7 +234,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-6 px-2 text-[10px]"
+                className="h-6 px-2 text-size-badge"
                 onClick={() => onCreateTask(new Date(selectedDate))}
               >
                 <Plus className="mr-1 h-3 w-3" />
@@ -240,7 +242,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
               </Button>
             </div>
             {selectedTasks.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground">{t('calendar.noTasks')}</p>
+              <p className="text-size-caption text-muted-foreground">{t('calendar.noTasks')}</p>
             ) : (
               <div className="space-y-1">
                 {selectedTasks.map((task) => (
@@ -254,9 +256,9 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                     />
                     <span className="flex-1 truncate">{task.title}</span>
                     {task.platform && (
-                      <span className="text-[10px] text-muted-foreground">{task.platform}</span>
+                      <span className="text-size-badge text-muted-foreground">{task.platform}</span>
                     )}
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-size-badge text-muted-foreground">
                       {new Date(task.scheduledAt).toLocaleTimeString(locale, {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -268,7 +270,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
             )}
           </div>
         )}
-        <p className="mt-2 text-[10px] text-muted-foreground">{t('calendar.dragHint')}</p>
+        <p className="mt-2 text-size-badge text-muted-foreground">{t('calendar.dragHint')}</p>
       </CardContent>
     </Card>
   )

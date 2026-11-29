@@ -9,7 +9,8 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { db } from '../../db/index.js'
 import { success, error } from '../../utils/response.js'
-import { encryptJSON, decryptJSON, isEncryptedPayload } from '../../utils/crypto.js'
+import { encryptJSON } from '../../utils/crypto.js'
+import { isSpecEventConfigKey } from '../../utils/spec-audit.js'
 import { RELAY_PROVIDERS } from '../../services/relay-account-format.js'
 import {
   roles,
@@ -42,7 +43,7 @@ import { eq, ilike, desc, sql, and, gte, lte, lt, notInArray, exists, notExists 
 import { paginationSchema, idParamSchema, registerCrud, fields } from './_shared.js'
 
 import { requireAdmin } from '../../plugins/require-permission.js'
-import { aiServiceFetch } from '../../utils/ai-service-fetch.js'
+import { testLlmConnectivity } from '../../services/llm-connectivity-test.js'
 import { isUuidString } from '../../utils/uuid.js'
 import { bizDayKey, BIZ_TIMEZONE as BIZ_TZ } from '../../utils/biz-day.js'
 // DB-35:phone/email 列存密文;角色用户列表的 phone 筛选降级为 lookup 精确匹配,列表读出后解密
@@ -332,72 +333,60 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
     const [row] = await db.select().from(aiModelConfig).where(eq(aiModelConfig.id, id))
     if (!row) return reply.status(404).send(error(404, '记录不存在'))
 
+    // 2026-11-27: 测试必须锁定到「当前配置行」自己的 Key/BaseUrl/模型。
+    // 旧实现只把 model 传给 ai-service,网关按 provider_code 取第一行配置,
+    // 会把 A 配置的结果写进 B 配置的 lastTestStatus。这里改为本地直连探测。
+    const [firstModel] = await db
+      .select({ modelId: aiModelConfigModels.modelId })
+      .from(aiModelConfigModels)
+      .where(
+        and(eq(aiModelConfigModels.configId, id), eq(aiModelConfigModels.enabled, true)),
+      )
+      .orderBy(desc(aiModelConfigModels.isDefault), aiModelConfigModels.sortOrder)
+      .limit(1)
+
     const startTime = Date.now()
-    try {
-      let apiKey = ''
-      if (row.apiKeyEnc) {
-        try {
-          const payload = JSON.parse(row.apiKeyEnc) as unknown
-          apiKey = isEncryptedPayload(payload) ? String(decryptJSON(payload)) : row.apiKeyEnc
-        } catch {
-          apiKey = row.apiKeyEnc
-        }
-      }
-      if (!apiKey) throw new Error('API Key 未配置或解密失败')
+    const result = await testLlmConnectivity({
+      baseUrl: row.baseUrl ?? '',
+      apiKeyEnc: row.apiKeyEnc ?? null,
+      providerCode: row.providerCode,
+      apiFormat: row.apiFormat ?? null,
+      modelId: row.modelIdForTest || row.defaultModelId || null,
+      fallbackModelId: firstModel?.modelId ?? null,
+    })
+    const elapsed = result.responseMs ?? Date.now() - startTime
+    const status = result.ok ? 'success' : 'failed'
+    const testError = result.ok ? null : result.error ?? '连通测试失败'
 
-      const model = row.modelIdForTest || `${row.providerCode}/test`
-      const response = await aiServiceFetch(request, '/api/llm/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [
-            { role: 'user', content: 'Hello, this is a connectivity test. Reply with "OK".' },
-          ],
-          model,
-        }),
-        signal: AbortSignal.timeout(60_000),
+    await db
+      .update(aiModelConfig)
+      .set({
+        lastTestStatus: status,
+        lastTestResponseMs: elapsed,
+        lastTestedAt: new Date().toISOString(),
+        lastTestError: testError,
+        updatedAt: new Date(),
       })
-      const elapsed = Date.now() - startTime
-      const result = (await response.json().catch(() => ({}))) as Record<string, unknown>
+      .where(eq(aiModelConfig.id, id))
 
-      if (!response.ok || result.error) {
-        throw new Error(String(result.error_message || result.message || `HTTP ${response.status}`))
-      }
-
-      await db
-        .update(aiModelConfig)
-        .set({
-          lastTestStatus: 'success',
-          lastTestResponseMs: elapsed,
-          lastTestedAt: new Date().toISOString(),
-          lastTestError: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(aiModelConfig.id, id))
-
+    if (!result.ok) {
       return reply.send(
         success({
-          status: 'success',
+          status,
           responseMs: elapsed,
-          model: result.model,
-          content: typeof result.content === 'string' ? result.content.slice(0, 200) : '',
+          error: testError,
+          code: result.code ?? null,
         }),
       )
-    } catch (e) {
-      const elapsed = Date.now() - startTime
-      const errMsg = e instanceof Error ? e.message : String(e)
-      await db
-        .update(aiModelConfig)
-        .set({
-          lastTestStatus: 'failed',
-          lastTestResponseMs: elapsed,
-          lastTestedAt: new Date().toISOString(),
-          lastTestError: errMsg,
-          updatedAt: new Date(),
-        })
-        .where(eq(aiModelConfig.id, id))
-      return reply.send(success({ status: 'failed', responseMs: elapsed, error: errMsg }))
     }
+    return reply.send(
+      success({
+        status,
+        responseMs: elapsed,
+        model: result.modelEcho ?? null,
+        message: `连通成功 (${elapsed}ms)${result.modelEcho ? ` · ${result.modelEcho}` : ''}`,
+      }),
+    )
   })
 
   // ===========================================================================
@@ -469,6 +458,11 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
   server.put('/configs', async (request, reply) => {
     const b = configUpsertSchema.safeParse(request.body)
     if (!b.success) return reply.status(400).send(error(400, '参数错误'))
+    if (isSpecEventConfigKey(b.data.key)) {
+      return reply
+        .status(403)
+        .send(error(403, '审计事件 key 为保留 key，只能由 gen-ui 审计路由追加，不能通过 configs 写入'))
+    }
     try {
       const [existing] = await db
         .select()

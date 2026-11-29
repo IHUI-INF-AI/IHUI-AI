@@ -287,13 +287,13 @@ function InlineHtmlPreview({ code }: { code: string }) {
   return (
     <div className="relative my-2 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
       <div className="flex items-center justify-between gap-2 bg-zinc-100 px-2 py-1 dark:bg-zinc-900">
-        <span className="text-[10px] font-medium text-muted-foreground">
+        <span className="text-size-badge font-medium text-muted-foreground">
           {t('artifactPreview')}
         </span>
         <button
           type="button"
           onClick={() => openCanvas(code)}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <Maximize2 className="h-3 w-3" />
           {t('canvasOpenInCanvas')}
@@ -324,7 +324,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
     result.exitCode !== null ? (
       <span
         className={cn(
-          'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums',
+          'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium tabular-nums',
           isSuccess
             ? 'bg-green-500/15 text-green-600 dark:text-green-400'
             : 'bg-red-500/15 text-red-600 dark:text-red-400',
@@ -338,7 +338,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
   return (
     <div data-testid="code-run-output" className="mt-1.5 overflow-hidden pl-1">
       <div className="flex items-center justify-between gap-2 px-2 py-1">
-        <span className="truncate text-[10px] font-medium text-muted-foreground">
+        <span className="truncate text-size-badge font-medium text-muted-foreground">
           {t('codeRun.title')}
         </span>
         <button
@@ -352,10 +352,10 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
         </button>
       </div>
       <div className="max-h-[240px] overflow-auto p-2">
-        <code className="block break-all font-mono text-[11px] text-muted-foreground">
+        <code className="block break-all font-mono text-size-caption text-muted-foreground">
           {result.command}
         </code>
-        <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-[12px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+        <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-size-label leading-relaxed text-zinc-800 dark:text-zinc-200">
           {isRunning ? (
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -658,13 +658,13 @@ const CodeBlockImpl = function CodeBlock({
 
   // 流式中的代码块不再整块压暗(2026-10-28 档④:此前 opacity-60 "草稿灰"+完成瞬间翻亮,
   // 观感断档;在写信号已交给硬闪光标与流式指示条,代码本体保持正常色=所见即终稿)。
-  // 2026-08-02:对话文字整体放大,代码块 14px → 15px(text-[15px])
+  // 2026-08-02:对话文字整体放大,代码块 14px → 15px(text-size-strong)
   // 2026-08-17 P3:dark 模式代码块曾用 zinc-950;2026-11-15 起统一走 --color-muted-soft 实色档
   // 2026-11-16:头行独立于正文面板(与思考/过程叙述同一种头行),底色只画在正文面板上
   // D197:开启自动换行时横滚让位于 pre-wrap(白空格继承到内层 code),否则维持横滚原状
   // 2026-11-15:代码底色统一取 --color-muted-soft(与气泡/header 同一实色档,不再用 zinc 色阶)
   const preClassName = cn(
-    'relative my-0 p-3 text-[15px]',
+    'relative my-0 p-3 text-size-strong',
     wrap ? 'whitespace-pre-wrap break-words' : 'overflow-x-auto',
     'bg-transparent text-foreground',
   )
@@ -724,7 +724,8 @@ const CodeBlockImpl = function CodeBlock({
                   ref={preRef}
                   className={preClassName}
                   style={{
-                    fontSize: 'var(--message-code-font-size, var(--chat-code-font-size, 15px))',
+                    fontSize:
+                      'var(--message-code-font-size, var(--chat-code-font-size, var(--text-strong)))',
                   }}
                 >
                   <code className="font-mono">{hlSource}</code>
@@ -745,7 +746,10 @@ const CodeBlockImpl = function CodeBlock({
         <pre
           ref={preRef}
           className={preClassName}
-          style={{ fontSize: 'var(--message-code-font-size, var(--chat-code-font-size, 15px))' }}
+          style={{
+            fontSize:
+              'var(--message-code-font-size, var(--chat-code-font-size, var(--text-strong)))',
+          }}
         >
           <code className={cn('font-mono', language && `language-${language}`)}>{hlSource}</code>
         </pre>
@@ -775,7 +779,8 @@ const CodeBlockImpl = function CodeBlock({
                       margin: 0,
                       padding: 0,
                       background: 'transparent',
-                      fontSize: 'var(--message-code-font-size, var(--chat-code-font-size, 15px))',
+                      fontSize:
+                        'var(--message-code-font-size, var(--chat-code-font-size, var(--text-strong)))',
                     }}
                   >
                     {hlSource}
@@ -1062,7 +1067,7 @@ function MarkdownLink({
       >
         <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="truncate">{fileName}</span>
-        <span className="ml-auto shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
+        <span className="ml-auto shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge uppercase text-muted-foreground">
           {ext}
         </span>
         <Download className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -1829,7 +1834,7 @@ export function MarkdownStream({
   )
 
   return (
-    // 2026-08-02:AI 对话正文 14px → 15px(text-[15px]),用户反馈"太大了 小点"
+    // 2026-08-02:AI 对话正文 14px → 15px(text-size-strong),用户反馈"太大了 小点"
     // 2026-10-28 观感档⑤:流式光标改 CSS ::after 内联尾随(stream-caret-host,定义在
     // animations.css)——旧 DOM span 挂在容器末尾,块级输出断行让它悬在下一行行首;
     // 现光标作为最后一个块元素的行内子盒,真·跟在末字符后。DOM 不再渲染 caret 节点。
@@ -1838,9 +1843,10 @@ export function MarkdownStream({
     // 各块自身已有 my-0 兜底,不需要这层强制归零。
     <div
       ref={containerRef}
-      className={cn('!m-0 !p-0 text-[15px]', isStreaming && 'stream-caret-host')}
+      className={cn('!m-0 !p-0 text-size-strong', isStreaming && 'stream-caret-host')}
       style={{
-        fontSize: 'calc(15px * var(--chat-font-scale, 1) * var(--message-font-multiplier, 1))',
+        fontSize:
+          'calc(var(--text-strong) * var(--chat-font-scale, 1) * var(--message-font-multiplier, 1))',
         lineHeight: 'var(--message-line-height, var(--chat-line-height, 1.65))',
         letterSpacing: 'var(--message-letter-spacing, var(--chat-letter-spacing, normal))',
         fontFamily: 'var(--message-font-family, inherit)',

@@ -790,7 +790,7 @@ export function ToolApprovalDialog() {
                 </div>
                 <span
                   data-testid="tool-approval-state"
-                  className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                  className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary"
                 >
                   {t(DECISION_STATE_LABEL_KEYS[approvalState])}
                 </span>

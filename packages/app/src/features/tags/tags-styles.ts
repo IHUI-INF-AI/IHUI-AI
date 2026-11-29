@@ -12,6 +12,8 @@ import {
   rnRadius,
   rnType,
   rnSpacing,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -78,10 +80,10 @@ export function createTagsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
-    heroTitle: { fontSize: rnType.display.size, fontWeight: '700', color: tk.text.primary },
+    heroTitle: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
       backgroundColor: tk.surface.light,
@@ -91,7 +93,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cloudRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -99,7 +101,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       columnGap: rnSpacing.md,
       rowGap: rnSpacing.sm,
     },
-    tagLink: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, fontWeight: '500' },
+    tagLink: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, fontWeight: FONT_WEIGHTS.medium },
     popularRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     popularChip: {
       flexDirection: 'row',
@@ -109,7 +111,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       paddingVertical: 5,
       borderRadius: rnRadius.md,
     },
-    popularChipText: { fontSize: rnType.body.size, fontWeight: '600' },
+    popularChipText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     popularChipCount: { fontSize: rnType.caption.size, opacity: 0.75 },
     emptyBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['3xl'] },
     emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -121,7 +123,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       marginTop: rnSpacing.xs,
     },
-    groupLabel: { fontSize: rnType.caption.size, fontWeight: '600', color: tk.text.medium },
+    groupLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
     groupCount: { fontSize: rnType.caption.size, color: tk.text.medium },
     resourceList: { gap: rnSpacing['2xs'] },
     resourceRow: {
@@ -136,11 +138,11 @@ export function createTagsStyles(tk: AppThemeTokens) {
       flex: 1,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
     },
     resourceDate: { fontSize: rnType.caption.size, color: tk.text.medium },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['2xl'] },
-    errorText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    errorText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     refreshBtn: {
       alignSelf: 'center',
       alignItems: 'center',
@@ -150,7 +152,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    refreshText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    refreshText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     skeletonTitle: {
       height: 20,
       width: 160,

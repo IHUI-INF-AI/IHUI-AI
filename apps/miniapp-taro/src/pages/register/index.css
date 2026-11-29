@@ -41,7 +41,7 @@
 
 .reg-title {
   font-size: var(--text-headline);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 
@@ -56,7 +56,7 @@
 .reg-label {
   display: block;
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-muted-foreground);
   margin-top: var(--spacing-md);
   margin-bottom: var(--spacing-sm);
@@ -116,7 +116,7 @@
 .reg-codebtn-text {
   color: var(--color-primary);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 
@@ -189,7 +189,7 @@
   border-radius: var(--radius-xl);
   background-color: var(--color-brand-accent);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   /* accent 底配 foreground 文字(浅灰蓝上白字对比不足) */
   color: var(--color-brand-accent-foreground);
 }

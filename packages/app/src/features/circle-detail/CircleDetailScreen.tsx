@@ -15,7 +15,7 @@ import { MessageSquare } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '../../types'
 
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -166,7 +166,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -178,7 +178,7 @@ function createStyles(tk: AppThemeTokens) {
     statBadge: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.light,
@@ -197,14 +197,14 @@ function createStyles(tk: AppThemeTokens) {
     actionBtn: {
       flex: 1,
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
+      borderRadius: rnRadius.md,
       alignItems: 'center',
     },
     actionBtnPrimary: { backgroundColor: tk.brand.cta },
     actionBtnPrimaryText: {
       color: tk.surface.light,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     actionBtnSecondary: {
       borderWidth: 1,
@@ -214,7 +214,7 @@ function createStyles(tk: AppThemeTokens) {
     actionBtnSecondaryText: {
       color: tk.brand.DEFAULT,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     actionBtnOutline: {
       borderWidth: 1,
@@ -224,7 +224,7 @@ function createStyles(tk: AppThemeTokens) {
     actionBtnOutlineText: {
       color: tk.text.secondary,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     postsSection: {
       marginTop: rnSpacing['2xl'],
@@ -232,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     postsTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     postsState: {
@@ -259,14 +259,14 @@ function createStyles(tk: AppThemeTokens) {
     postCard: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      borderRadius: rnRadiusFor.card,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
     postTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     postContent: {

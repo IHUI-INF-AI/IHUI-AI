@@ -33,6 +33,7 @@
  */
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -46,6 +47,7 @@ const CARRIER_LEDGER_REL = 'scripts/data/web-mp-route-carrier-ledger.jsonl'
 const CONTRACT_REL = 'scripts/data/cross-end-route-contract.jsonl'
 const SUMMARY_REL = 'scripts/data/cross-end-route-contract-summary.json'
 const RN_ONLY_REVIEW_REL = 'scripts/data/cross-end-route-contract-rn-only-review.json'
+const RN_ONLY_VERDICTS_REL = 'scripts/data/cross-end-rn-only-verdicts.jsonl'
 const MIRROR_VERDICTS_REL = 'scripts/data/miniapp-mirror-verdicts.jsonl'
 const MINI_OWN_MANUAL_REL = 'scripts/data/cross-end-mini-own-manual.json'
 const MINI_WEBVIEW = 'pages/webview/index'
@@ -149,6 +151,32 @@ function main() {
       manualOwnByWeb.set(entry.web, entry)
     }
   }
+  // rn-only 的逐屏平台差裁决。与镜像台账分开：这里裁决的是「RN 屏无小程序同对象页」，
+  // 不是共享屏对小程序 not-applicable；两件事混在一张表会让 302 的 mirrored 计数漂移。
+  const rnOnlyVerdictByRn = new Map()
+  if (existsSync(join(ROOT, RN_ONLY_VERDICTS_REL))) {
+    for (const line of readFileSync(join(ROOT, RN_ONLY_VERDICTS_REL), 'utf8').split('\n')) {
+      if (!line.trim()) continue
+      const row = JSON.parse(line)
+      if (!row.rn || !row.rn.startsWith('apps/mobile-rn/src/screens/')) {
+        fail(`${RN_ONLY_VERDICTS_REL} 的 rn 不是 RN 屏路径：${row.rn ?? '(空)'}`)
+      }
+      if (row.verdict !== 'not-applicable') {
+        fail(`${RN_ONLY_VERDICTS_REL} 的 verdict 只接受 not-applicable：${row.rn} → ${row.verdict}`)
+      }
+      if (rnOnlyVerdictByRn.has(row.rn)) fail(`${RN_ONLY_VERDICTS_REL} 重复登记：${row.rn}`)
+      rnOnlyVerdictByRn.set(row.rn, row)
+    }
+  }
+  const mirrorNotApplicableByBase = new Set()
+  if (existsSync(join(ROOT, MIRROR_VERDICTS_REL))) {
+    for (const line of readFileSync(join(ROOT, MIRROR_VERDICTS_REL), 'utf8').split('\n')) {
+      if (!line.trim()) continue
+      const verdict = JSON.parse(line)
+      const base = basename(verdict.shared ?? '', '.tsx')
+      if (base && verdict.verdict === 'not-applicable') mirrorNotApplicableByBase.add(base)
+    }
+  }
   const byRn = new Map()
   const byShared = new Map()
   for (const entry of registryEntries) {
@@ -249,6 +277,9 @@ function main() {
           })
           continue
         }
+        const platformDecision = rnOnlyVerdictByRn.get(aligned.rn)
+        const priorMirrorDecision = mirrorNotApplicableByBase.has(basename(aligned.rn, '.tsx'))
+        const decided = platformDecision || priorMirrorDecision
         add({
           web,
           webPath,
@@ -256,7 +287,11 @@ function main() {
           rn: aligned.rn,
           shared: null,
           mini: [],
-          reason: 'Web↔RN 已对齐，但 RN 屏未登记共享屏/小程序镜像；按平台差异候选处理',
+          resolution: decided ? 'platform-difference' : 'needs-review',
+          resolutionRef: platformDecision ? RN_ONLY_VERDICTS_REL : null,
+          reason: decided
+            ? 'Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差'
+            : 'Web↔RN 已对齐，但 RN 屏未登记共享屏/小程序镜像，且尚无平台差裁决',
         })
         continue
       }
@@ -436,23 +471,35 @@ function main() {
   const rnOnlyScreens = [...rnOnlyGroups.entries()]
     .map(([rn, webs]) => {
       const priorVerdicts = verdictByBase.get(basename(rn, '.tsx')) ?? []
+      const platformDecision = rnOnlyVerdictByRn.get(rn)
+      const decided =
+        platformDecision?.verdict === 'not-applicable' ||
+        priorVerdicts.some((verdict) => verdict.verdict === 'not-applicable')
       return {
         rn,
         routes: [...new Set(webs)].sort(),
         priorVerdicts,
-        disposition: priorVerdicts.some((verdict) => verdict.verdict === 'not-applicable')
-          ? 'decided-not-applicable'
-          : 'needs-review',
+        decision: platformDecision
+          ? {
+              verdict: platformDecision.verdict,
+              evidence: platformDecision.evidence,
+              at: platformDecision.at,
+              source: platformDecision.source,
+            }
+          : null,
+        disposition: decided ? 'decided-not-applicable' : 'needs-review',
       }
     })
     .sort((a, b) => a.rn.localeCompare(b.rn))
   const rnOnlyDecided = rnOnlyScreens.filter((screen) => screen.disposition === 'decided-not-applicable').length
   const rnOnlyNeedsReview = rnOnlyScreens.length - rnOnlyDecided
+  const rnOnlyPlatformDifference = rnOnlyScreens.filter((screen) => screen.decision).length
   const rnOnlyReview = {
-    note: 'rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。已有 not-applicable 裁决的屏不重复派单，其余才需产品/端侧裁决补页或接受平台差。',
+    note: 'rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。',
     totalRoutes: rnOnlyRows.length,
     totalScreens: rnOnlyScreens.length,
     decidedNotApplicable: rnOnlyDecided,
+    decidedPlatformDifference: rnOnlyPlatformDifference,
     needsReview: rnOnlyNeedsReview,
     screens: rnOnlyScreens,
   }
@@ -478,11 +525,13 @@ function main() {
       rnOnlyScreens: rnOnlyScreens.length,
       rnOnlyDecided: rnOnlyDecided,
       rnOnlyNeedsReview: rnOnlyNeedsReview,
+      rnOnlyPlatformDifference: rnOnlyPlatformDifference,
+      rnOnlyVerdicts: RN_ONLY_VERDICTS_REL,
       rnOnlyReview: RN_ONLY_REVIEW_REL,
       rnPending: categories['rn-pending'] ?? 0,
       miniNativeOwn: categories['mini-native-own'] ?? 0,
       miniNativeDirect: categories['mini-native-direct'] ?? 0,
-      note: `rn-only 是 RN 有屏但既无共享屏登记、也无小程序直接 shell 承载的按平台差候选；其中已有 not-applicable 裁决的 ${rnOnlyDecided} 屏不重复派单，其余 ${rnOnlyNeedsReview} 屏待产品/端侧复核；rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头显式声明对齐 RN 屏的小程序手写页。四者都不冒充共享屏全量承载`,
+      note: `rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 ${rnOnlyDecided}/${rnOnlyScreens.length} 屏已完成逐屏裁决（${rnOnlyPlatformDifference} 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载`,
     },
     contractHash,
     contractRows: rows.length,
@@ -491,6 +540,7 @@ function main() {
       CARRIER_LEDGER_REL,
       'scripts/data/web-rn-screen-map.jsonl',
       MIRROR_VERDICTS_REL,
+      RN_ONLY_VERDICTS_REL,
       MINI_OWN_MANUAL_REL,
       'apps/miniapp-taro/src/app.config.ts',
     ],
@@ -527,6 +577,21 @@ function main() {
     }
   }
 
+  // I-04(2026-11-27):契约内 300 条 RN 承运路由必须有可加载的 deep link 入口。
+  // 生成器 --check 同时校验 linking.screens.generated.ts 未漂移；任何一条未解析
+  // 到 RootStack 屏都在这里判红，避免"契约说有 RN 承载，实际外部链接打不开"。
+  if (existsSync(join(here, 'generate-rn-linking.mjs'))) {
+    const linking = spawnSync(process.execPath, [join(here, 'generate-rn-linking.mjs'), '--check'], {
+      encoding: 'utf8',
+    })
+    if (linking.status !== 0) {
+      console.error('[route-contract] RN deep link 覆盖不全：')
+      console.error((linking.stdout || '').trim())
+      console.error((linking.stderr || '').trim())
+      return 1
+    }
+  }
+
   if (jsonMode) {
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`)
   } else {
@@ -543,15 +608,25 @@ function main() {
     console.log(
       `  真缺口 ${totalGaps}（未分类 ${gaps.unclassified.length} / 承载缺账 ${gaps.carrierGap.length} / 小程序路由不存在的 ${gaps.miniRouteMissing.length} / 门户页缺失 ${gaps.portalPageMissing.length}）`,
     )
+    console.log(
+      `  rn-only 复核 ${rnOnlyDecided}/${rnOnlyScreens.length} 屏已裁决，${rnOnlyNeedsReview} 屏待审`,
+    )
     if (totalGaps > 0) {
       for (const [kind, items] of Object.entries(gaps)) {
         if (items.length) console.log(`  · ${kind}: ${items.slice(0, 20).join(', ')}${items.length > 20 ? ' …' : ''}`)
       }
     }
-    console.log(totalGaps === 0 ? '[route-contract] PASS' : '[route-contract] FAIL')
+    if (rnOnlyNeedsReview > 0) {
+      console.log(`  · rn-only 待审: ${rnOnlyScreens.filter((screen) => screen.disposition === 'needs-review').map((screen) => basename(screen.rn, '.tsx')).join(', ')}`)
+    }
+    console.log(
+      totalGaps === 0 && rnOnlyNeedsReview === 0
+        ? '[route-contract] PASS'
+        : '[route-contract] FAIL',
+    )
   }
 
-  return totalGaps === 0 ? 0 : 1
+  return totalGaps === 0 && rnOnlyNeedsReview === 0 ? 0 : 1
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href

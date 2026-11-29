@@ -42,7 +42,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Loading } from '@ihui/ui-native'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
   sectionHeaderText: {
     // 分组头字号唯一源在 spec(与小程序折叠区/分组标题同档,规则 4:非档值就近吸附到 12)
     fontSize: MODEL_LIST_SECTION_HEADER_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     textTransform: 'uppercase',
     // 0.5 是西文大写字距(typography tracking),不是布局档;小程序端分组头是中文、
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
     // 首字母颜色与 lucide 分支(item.icon 组件)同 token:主题自适应,
     // 否则暗色模式下继承默认黑字落在 muted 深底上不可读(2026-10-15 用户报)
     color: tokens.text.secondary,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   body: {
     flex: 1,
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
   name: {
     // 模型名称字号唯一源在 spec(规则 2 取紧凑档:此前本端 16 vs 小程序 14)
     fontSize: MODEL_LIST_NAME_FONT_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     flexShrink: 1,
   },
@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
     // 小程序同一位原为 rankone.png / mian_label.png 位图,已按"择优=矢量优先 + 徽章禁位图"
     // (AGENTS §4)换成与本端同形的文字徽章 —— 这不再是单侧媒介差,而是同一元素的同一组档。
     fontSize: MODEL_LIST_BADGE_FONT_PX,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: RANK_GOLD_TEXT,
     lineHeight: rnType.badge.lineHeight,
   },
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   },
   newBadgeText: {
     fontSize: MODEL_LIST_BADGE_FONT_PX,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.surface.light,
     lineHeight: rnType.badge.lineHeight,
   },
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   checkText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.label.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     lineHeight: 14,
   },
   empty: {

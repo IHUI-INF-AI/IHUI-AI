@@ -86,7 +86,7 @@ function QuestRow({
         <span
           data-testid={`my-quests-status-${quest.goalId}`}
           className={cn(
-            'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+            'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
             statusTone(quest.status),
           )}
         >
@@ -197,7 +197,7 @@ export function MyQuestsBoard({
                 key={status}
                 data-testid={`my-quests-count-${status}`}
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                  'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                   statusTone(status),
                 )}
               >
@@ -207,7 +207,7 @@ export function MyQuestsBoard({
           </div>
           {groups.map((group) => (
             <div key={group.workspaceId} className="space-y-1">
-              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              <p className="text-size-badge uppercase tracking-wide text-muted-foreground">
                 {group.workspaceId || t('currentWorkspace')}
               </p>
               {group.quests.map((quest) => (

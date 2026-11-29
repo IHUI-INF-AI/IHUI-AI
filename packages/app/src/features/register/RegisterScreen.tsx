@@ -7,7 +7,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RegisterScreenProps } from '../../types'
 
-import { rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       marginBottom: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     card: {
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.light,
@@ -293,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     label: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
       marginTop: rnSpacing.md,
@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       backgroundColor: tk.surface.muted,
       fontSize: rnType.title.size,
       color: tk.text.primary,
@@ -324,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     codeInput: { flex: 1 },
     codeBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing['md-loose'],
       justifyContent: 'center',
       borderRadius: rnRadius.md,
@@ -333,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     codeBtnDisabled: { opacity: 0.5 },
-    codeBtnText: { color: tk.brand.DEFAULT, fontSize: rnType.body.size, fontWeight: '600' },
+    codeBtnText: { color: tk.brand.DEFAULT, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.md },
     // ===== 协议同意行(对齐 LoginScreen AgreementRow 样式) =====
     agreementRow: { marginTop: rnSpacing.lg },
@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     checkboxError: { borderColor: tk.danger.DEFAULT },
-    checkmark: { fontSize: rnType.caption.size, fontWeight: '700', lineHeight: 14 },
+    checkmark: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 14 },
     agreementText: {
       flex: 1,
       fontSize: rnType.body.size,
@@ -371,7 +371,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtn: {
       marginTop: rnSpacing.lg,
-      height: 50,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       backgroundColor: tk.brandAccent.DEFAULT,
@@ -381,7 +381,7 @@ function createStyles(tk: AppThemeTokens) {
     submitText: {
       color: tk.brandAccent.foreground,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
   })
 }

@@ -129,7 +129,7 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
           <div className="flex items-center gap-1.5 pt-0.5">
             <span
               className={cn(
-                'inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none',
+                'inline-flex items-center rounded-md px-1.5 py-0.5 text-size-badge font-medium leading-none',
                 unrecognized ? UNRECOGNIZED_BADGE_CLASS : STATUS_BADGE_CLASS[task.status],
               )}
               data-testid={unrecognized ? 'kanban-status-unrecognized' : undefined}
@@ -146,7 +146,7 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
               <Tooltip content={t(terminationLabelSegment(task.termination))}>
                 <span
                   data-testid={`kanban-termination-${task.termination}`}
-                  className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground"
+                  className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium leading-none text-muted-foreground"
                 >
                   {t(terminationLabelSegment(task.termination))}
                 </span>
@@ -155,13 +155,13 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
             {/* 2-2 工作区锁徽标:任务持锁(进入 in_progress 抢到工作区锁)时显示 */}
             {task.lockedBy && (
               <Tooltip content={`${t('locked')}: ${task.lockedBy}`}>
-                <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-orange-600 dark:text-orange-400">
+                <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-500/15 px-1.5 py-0.5 text-size-badge font-medium leading-none text-orange-600 dark:text-orange-400">
                   <Lock className="h-2.5 w-2.5" aria-hidden />
                   {t('locked')}
                 </span>
               </Tooltip>
             )}
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-size-badge text-muted-foreground">
               {t('created')} {formatRelativeTime(task.createdAt, locale)}
             </span>
           </div>

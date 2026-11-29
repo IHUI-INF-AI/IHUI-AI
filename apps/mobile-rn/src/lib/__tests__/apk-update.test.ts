@@ -15,8 +15,17 @@
  *   ⑥ 用户关掉的一次性提示,在新一轮查到更新时必须复位。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { version as PKG_VERSION } from '../../../package.json'
 // 只作类型锚点(import() 类型注解被 eslint consistent-type-imports 禁止,且会被 hoist 抹掉)
 import type * as RangedDownloadModule from '../ranged-download'
+
+/** 服务端"更新"版本:必须永远高于当前包版本,否则夹具会静默落到 up-to-date(1.28 统一后踩到)。 */
+const LATEST_VERSION = (() => {
+  const parts = PKG_VERSION.split('.').map((n) => Number.parseInt(n, 10) || 0)
+  while (parts.length < 3) parts.push(0)
+  parts[2] = (parts[2] ?? 0) + 1
+  return parts.join('.')
+})()
 
 const h = vi.hoisted(() => ({
   checkAppVersion: vi.fn(),
@@ -146,7 +155,7 @@ function updateResponse(overrides: Record<string, unknown> = {}) {
     success: true,
     data: {
       hasUpdate: true,
-      latestVersion: '1.0.0',
+      latestVersion: LATEST_VERSION,
       downloadUrl: 'https://example.test/ihui-ai-latest.apk',
       releaseNotes: null,
       forceUpdate: false,
@@ -261,7 +270,7 @@ describe('检查:环境判定与状态落库', () => {
     const mod = await freshModule()
     await expect(mod.checkApkUpdate()).resolves.toBe('available')
     const snap = mod.apkSnapshot()
-    expect(snap.latestVersion).toBe('1.0.0')
+    expect(snap.latestVersion).toBe(LATEST_VERSION)
     expect(snap.downloadUrl).toBe('https://example.test/ihui-ai-latest.apk')
     expect(snap.releaseNotes).toBe('修复若干问题')
     expect(snap.dismissed).toBe(false)
@@ -326,7 +335,7 @@ describe('下载 + 安装', () => {
 
   it('有原生模块 ⇒ 下载到缓存 → content:// → 系统安装器(APK mime)', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
-    h.downloadAsync.mockResolvedValue({ uri: 'file:///cache/ihui-ai-1.0.0.apk' })
+    h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
     h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
@@ -340,11 +349,11 @@ describe('下载 + 安装', () => {
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
     expect(h.createDownloadResumable).toHaveBeenCalledWith(
       'https://example.test/ihui-ai-latest.apk',
-      'file:///cache/ihui-ai-1.0.0.apk',
+      `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
       expect.anything(),
       expect.any(Function),
     )
-    expect(h.getContentUriAsync).toHaveBeenCalledWith('file:///cache/ihui-ai-1.0.0.apk')
+    expect(h.getContentUriAsync).toHaveBeenCalledWith(`file:///cache/ihui-ai-${LATEST_VERSION}.apk`)
     expect(h.startActivity).toHaveBeenCalledWith('android.intent.action.VIEW', {
       data: 'content://zh.ai.sq.FileSystemFileProvider/apk',
       flags: 1,
@@ -359,7 +368,7 @@ describe('下载 + 安装', () => {
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
     parts.impl = async () => ({
-      uri: 'file:///cache/ihui-ai-1.0.0.apk',
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
       bytes: 83310445,
       connections: 8,
     })
@@ -373,12 +382,12 @@ describe('下载 + 安装', () => {
     expect(h.createDownloadResumable).not.toHaveBeenCalled()
     // 探针被绕开:resolveApkDownloadUrl 在 apk-download-legs.test 里单独钉,这里用"下载腿记 cn"旁证。
     expect(mod.apkSnapshot().downloadLeg).toBe('cn')
-    expect(h.getContentUriAsync).toHaveBeenCalledWith('file:///cache/ihui-ai-1.0.0.apk')
+    expect(h.getContentUriAsync).toHaveBeenCalledWith(`file:///cache/ihui-ai-${LATEST_VERSION}.apk`)
   })
 
   it('多分片腿不可用 ⇒ 回退单文件腿(不许直接把用户堵死)', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
-    h.downloadAsync.mockResolvedValue({ uri: 'file:///cache/ihui-ai-1.0.0.apk' })
+    h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
     h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
@@ -399,7 +408,7 @@ describe('下载 + 安装', () => {
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
     ranged.impl = async () => ({
-      uri: 'file:///cache/ihui-ai-1.0.0.apk',
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
       bytes: 84915649,
       connections: 4,
     })
@@ -410,7 +419,7 @@ describe('下载 + 安装', () => {
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
     expect(h.createDownloadResumable).not.toHaveBeenCalled()
-    expect(h.getContentUriAsync).toHaveBeenCalledWith('file:///cache/ihui-ai-1.0.0.apk')
+    expect(h.getContentUriAsync).toHaveBeenCalledWith(`file:///cache/ihui-ai-${LATEST_VERSION}.apk`)
     expect(h.startActivity).toHaveBeenCalledWith('android.intent.action.VIEW', {
       data: 'content://zh.ai.sq.FileSystemFileProvider/apk',
       flags: 1,
@@ -426,7 +435,7 @@ describe('下载 + 安装', () => {
     ['落盘不完整', '下载不完整:期望 84915649 字节'],
   ])('分片腿 %s ⇒ 立刻退回原生单流,绝不把 0%% 伪装成下载中', async (_label, message) => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
-    h.downloadAsync.mockResolvedValue({ uri: 'file:///cache/ihui-ai-1.0.0.apk' })
+    h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
     h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
@@ -440,7 +449,7 @@ describe('下载 + 安装', () => {
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
-    expect(h.getContentUriAsync).toHaveBeenCalledWith('file:///cache/ihui-ai-1.0.0.apk')
+    expect(h.getContentUriAsync).toHaveBeenCalledWith(`file:///cache/ihui-ai-${LATEST_VERSION}.apk`)
     expect(mod.apkSnapshot().installMode).toBe('in-app')
   })
 
@@ -450,7 +459,7 @@ describe('下载 + 安装', () => {
 
     async function arrange() {
       h.checkAppVersion.mockResolvedValue(updateResponse())
-      h.downloadAsync.mockResolvedValue({ uri: 'file:///cache/ihui-ai-1.0.0.apk' })
+      h.downloadAsync.mockResolvedValue({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
       h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
       h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
       h.startActivity.mockResolvedValue(undefined)
@@ -466,7 +475,7 @@ describe('下载 + 安装', () => {
       await expect(mod.applyApkUpdate()).resolves.toBe('installing')
       expect(h.createDownloadResumable).toHaveBeenCalledWith(
         CN,
-        'file:///cache/ihui-ai-1.0.0.apk',
+        `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
         expect.anything(),
         expect.any(Function),
       )
@@ -479,7 +488,7 @@ describe('下载 + 安装', () => {
       await expect(mod.applyApkUpdate()).resolves.toBe('installing')
       expect(h.createDownloadResumable).toHaveBeenCalledWith(
         'https://example.test/ihui-ai-latest.apk',
-        'file:///cache/ihui-ai-1.0.0.apk',
+        `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
         expect.anything(),
         expect.any(Function),
       )

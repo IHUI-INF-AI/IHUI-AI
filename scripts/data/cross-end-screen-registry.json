@@ -297,6 +297,11 @@
       "miniapp": "pkg-user/circle-chat/index"
     },
     {
+      "shared": "packages/app/src/features/circle-index/CircleIndexScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/CircleIndexScreen.tsx",
+      "miniapp": "pkg-user/circle-index/index"
+    },
+    {
       "shared": "packages/app/src/features/circle-create/CircleCreateScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/CircleCreateScreen.tsx",
       "miniapp": "pkg-user/circle-create/index"
@@ -305,11 +310,6 @@
       "shared": "packages/app/src/features/circle-detail/CircleDetailScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/CircleDetailScreen.tsx",
       "miniapp": "pkg-user/circle-detail/index"
-    },
-    {
-      "shared": "packages/app/src/features/circle-index/CircleIndexScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/CircleIndexScreen.tsx",
-      "miniapp": "pkg-user/circle-index/index"
     },
     {
       "shared": "packages/app/src/features/circle-member/CircleMemberScreen.tsx",

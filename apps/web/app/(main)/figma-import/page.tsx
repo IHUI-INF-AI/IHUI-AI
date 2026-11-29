@@ -136,7 +136,7 @@ export default function FigmaImportPage() {
             )}
             {running ? t('running') : t('run')}
           </Button>
-          <p className="text-[11px] text-muted-foreground">{t('tokenHint')}</p>
+          <p className="text-size-caption text-muted-foreground">{t('tokenHint')}</p>
         </div>
       </section>
 
@@ -158,7 +158,7 @@ export default function FigmaImportPage() {
                     {Math.round(summary.width)}×{Math.round(summary.height)}
                   </span>
                 )}
-                <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">
+                <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-size-badge uppercase text-muted-foreground">
                   {result.language}
                 </span>
               </h2>
@@ -177,7 +177,7 @@ export default function FigmaImportPage() {
           )}
 
           {result.warnings && result.warnings.length > 0 && (
-            <ul className="space-y-1 rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+            <ul className="space-y-1 rounded-md bg-muted/40 px-3 py-2 text-size-caption text-muted-foreground">
               {result.warnings.map((w, i) => (
                 <li key={i}>· {w}</li>
               ))}
@@ -185,7 +185,7 @@ export default function FigmaImportPage() {
           )}
 
           {summary && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-size-caption text-muted-foreground">
               {t('metaNodes', {
                 nodes: summary.nodeCount ?? 0,
                 texts: summary.textCount ?? 0,

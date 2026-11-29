@@ -41,7 +41,7 @@ function CountBadge({ value, tone }: { value: number; tone: string }) {
   return (
     <span
       className={cn(
-        'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-[10px] font-semibold leading-none tabular-nums text-white',
+        'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums text-white',
         tone,
       )}
     >

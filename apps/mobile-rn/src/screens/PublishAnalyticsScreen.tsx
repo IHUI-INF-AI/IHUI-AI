@@ -28,7 +28,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BarChart3 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -288,7 +288,7 @@ function makeStyles() {
     chipRow: { flexDirection: 'row', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing.md,
-      height: 30,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
@@ -297,7 +297,7 @@ function makeStyles() {
     },
     chipOn: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
     chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    chipOnText: { color: tokens.brand.ctaForeground, fontWeight: '600' },
+    chipOnText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -311,7 +311,7 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     // 2026-11-25(C9):statGrid 卡片间距统一 cardGap 12(rnSpacing.md),原 8 与其它统计栅格不同档
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     statCard: {
@@ -324,7 +324,7 @@ function makeStyles() {
       borderColor: 'transparent',
       gap: rnSpacing.xs,
     },
-    statValue: { fontSize: rnType.heading.size, fontWeight: '700', color: tokens.text.primary },
+    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.primary },
     statLabel: { fontSize: rnType.caption.size, color: tokens.text.medium },
     card: {
       padding: rnSpacing.md,
@@ -334,7 +334,7 @@ function makeStyles() {
       backgroundColor: tokens.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     barLabel: { width: 64, fontSize: rnType.caption.size, color: tokens.text.secondary },
     track: {
@@ -370,10 +370,10 @@ function makeStyles() {
       paddingVertical: rnSpacing.xs,
     },
     accountMain: { flex: 1, gap: rnSpacing['2xs'] },
-    accountName: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    accountName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
     accountRight: { alignItems: 'flex-end', gap: rnSpacing['2xs'] },
-    rate: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    rate: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     risk: { fontSize: rnType.badge.size },
     riskSafe: { color: tokens.success.deepText },
     riskWarn: { color: tokens.danger.deepText },

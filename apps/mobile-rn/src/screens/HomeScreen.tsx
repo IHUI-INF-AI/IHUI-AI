@@ -155,7 +155,7 @@ import { inferVendor } from '../lib/vendor-infer'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarDockSpacer } from '../components/TabBar.styles'
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
@@ -1807,8 +1807,8 @@ export function HomeScreen() {
                   break
               }
             }}
-            onNavigateCourses={() => rootNav?.navigate('Main', { screen: 'CourseMain' })}
-            onNavigateLives={() => rootNav?.navigate('Main', { screen: 'LiveMain' })}
+            onNavigateCourses={() => rootNav?.navigate('Course')}
+            onNavigateLives={() => rootNav?.navigate('Live')}
             colorScheme={resolvedTheme}
           />
           {/* KnowledgePlanet 知识星球卡片列表(对齐 Uniapp 首页知识星球入口) */}
@@ -2440,7 +2440,7 @@ const shellStyles = {
     fontSize: rnType.title.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.medium,
-    fontWeight: '400',
+    fontWeight: FONT_WEIGHTS.regular,
     marginLeft: rpx(taroSpacing['xs-loose']),
     paddingHorizontal: rpx(taroSpacing['2xs']),
   } as const,
@@ -2468,7 +2468,7 @@ const shellStyles = {
     fontSize: rnType.headline.size,
     lineHeight: rnType.title.lineHeight,
     color: tokens.text.medium,
-    fontWeight: '300',
+    fontWeight: FONT_WEIGHTS.light,
     paddingHorizontal: rpx(taroSpacing.xs),
   } as const,
   // ── 素材详情弹窗(参照 ChatScreen listDialog 居中对话框风格) ──
@@ -2499,14 +2499,14 @@ const shellStyles = {
     flex: 1,
     marginRight: rpx(taroSpacing.sm),
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as const,
   detailDialogClose: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.title.lineHeight,
     color: tokens.text.medium,
-    fontWeight: '300',
+    fontWeight: FONT_WEIGHTS.light,
     paddingHorizontal: rpx(taroSpacing.xs),
   } as const,
   detailDialogBody: {
@@ -2554,7 +2554,7 @@ const shellStyles = {
   detailDialogRetryText: {
     fontSize: rnType.bodySm.size,
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as const,
   // ── ModelList Modal 弹窗(对齐 BottomPopup sheet 风格) ──
   modelModalBackdrop: {
@@ -2584,14 +2584,14 @@ const shellStyles = {
   modelModalTitle: {
     flex: 1,
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as const,
   modelModalClose: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.title.lineHeight,
     color: tokens.text.medium,
-    fontWeight: '300',
+    fontWeight: FONT_WEIGHTS.light,
     paddingHorizontal: rpx(taroSpacing.xs),
   } as const,
   // ── 弹窗深化(2026-10-15):把手 + 副标题计数 + 分类 tab + 发丝线 + 搜索 ──
@@ -2658,7 +2658,7 @@ const shellStyles = {
     // 键名必须是 modelModalTabActive + Text 的兄弟形(与 modelModalTabActive 成 R4 兄弟对),
     // 否则判据认不出配对、R3 只能靠无配对实底兜账 —— 命名改对才让 R4/R9 直接可判。
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as const,
   modelModalHairline: {
     height: StyleSheet.hairlineWidth,
@@ -2723,7 +2723,7 @@ const shellStyles = {
   qrTitle: {
     marginTop: rpx(20),
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     textAlign: 'center',
   } as const,
@@ -2737,7 +2737,7 @@ const shellStyles = {
     fontSize: rnType.display.size,
     lineHeight: rnType.subtitle.lineHeight,
     color: tokens.text.medium,
-    fontWeight: '300',
+    fontWeight: FONT_WEIGHTS.light,
   } as const,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

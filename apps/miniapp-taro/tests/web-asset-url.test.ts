@@ -60,7 +60,7 @@ describe('resolveAvatarUrl (miniapp)', () => {
     expect(resolveAvatarUrl('/pkg-ai/assets/default-agent.png')).toBe(
       '/pkg-ai/assets/default-agent.png',
     )
-    expect(resolveAvatarUrl('/static/logo.png')).toBe('/static/logo.png')
+    expect(resolveAvatarUrl('/static/default-agent.png')).toBe('/static/default-agent.png')
   })
 
   it('可传自定义 fallback', () => {

@@ -292,7 +292,7 @@ export default function AccountsPage() {
             >
               <QrCode className="h-3.5 w-3.5" />
               <span>{t('accounts.batchScanBtn')}</span>
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-white/20 px-1 text-[10px] font-semibold leading-none tabular-nums">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-white/20 px-1 text-size-badge font-semibold leading-none tabular-nums">
                 {pendingPlatforms.length}
               </span>
             </button>
@@ -399,7 +399,7 @@ export default function AccountsPage() {
                                   <TooltipTrigger asChild>
                                     <span
                                       className={cn(
-                                        'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                                        'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                                         statusStyle,
                                       )}
                                     >
@@ -416,7 +416,7 @@ export default function AccountsPage() {
                             })()}
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <span className="inline-flex shrink-0 cursor-default items-center gap-1 rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400">
+                                <span className="inline-flex shrink-0 cursor-default items-center gap-1 rounded-md bg-sky-500/10 px-1.5 py-0.5 text-size-badge font-medium text-sky-600 dark:text-sky-400">
                                   <CloudUpload className="h-2.5 w-2.5" aria-hidden="true" />
                                   {t('accounts.cloudCred')}
                                 </span>
@@ -433,7 +433,7 @@ export default function AccountsPage() {
                                 size="sm"
                               />
                             ) : (
-                              <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
                                 {t('riskNotEvaluated')}
                               </span>
                             )}

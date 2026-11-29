@@ -142,14 +142,14 @@ export const BatchHeader = React.memo(function BatchHeader({
               aria-hidden
             />
           )}
-          <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+          <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/70">
             批次 {batchIndex}
             {totalBatches !== undefined && totalBatches > 1 && `/${totalBatches}`}
           </span>
-          <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-foreground/90">
+          <span className="min-w-0 flex-1 truncate text-size-caption font-medium text-foreground/90">
             {title}
           </span>
-          <span className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1 py-0.5 text-[10px] text-muted-foreground/80">
+          <span className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground/80">
             <Users className="h-2.5 w-2.5" aria-hidden />
             {completedCount}/{agentCount}
             {runningCount > 0 && status === 'running' && (
@@ -157,10 +157,12 @@ export const BatchHeader = React.memo(function BatchHeader({
             )}
             {failedCount > 0 && <span className="text-destructive">·{failedCount} 失败</span>}
           </span>
-          {meta && <span className="shrink-0 text-[10px] text-muted-foreground/60">{meta}</span>}
+          {meta && (
+            <span className="shrink-0 text-size-badge text-muted-foreground/60">{meta}</span>
+          )}
         </button>
         {subtitle && !collapsed && (
-          <div className="px-2 py-1 text-[10px] text-muted-foreground/60">
+          <div className="px-2 py-1 text-size-badge text-muted-foreground/60">
             <Bot className="mr-0.5 inline h-2.5 w-2.5" aria-hidden />
             {subtitle}
           </div>

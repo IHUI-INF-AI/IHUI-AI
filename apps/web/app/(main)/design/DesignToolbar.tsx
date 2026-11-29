@@ -96,7 +96,15 @@ export function DesignToolbar({
         flexWrap: 'wrap',
       }}
     >
-      <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{t('design.title')}</h2>
+      <h2
+        style={{
+          margin: 0,
+          fontSize: 'var(--text-heading)',
+          fontWeight: 'var(--font-weight-semibold)',
+        }}
+      >
+        {t('design.title')}
+      </h2>
       <div
         style={{
           display: 'flex',
@@ -141,7 +149,7 @@ export function DesignToolbar({
           }}
           placeholder={t('design.aiGenerate.placeholder')}
           disabled={aiGenerating}
-          style={{ width: 240, fontSize: 12 }}
+          style={{ width: 240, fontSize: 'var(--text-label)' }}
           aria-label={t('design.aiGenerate.button')}
         />
         <button type="button" onClick={onAiGenerate} disabled={aiGenerating || !aiPrompt.trim()}>
@@ -151,7 +159,7 @@ export function DesignToolbar({
           value={previewName}
           onChange={(e) => onPreviewNameChange(e.target.value)}
           placeholder={t('design.previewNamePlaceholder')}
-          style={{ width: 140, fontSize: 12 }}
+          style={{ width: 140, fontSize: 'var(--text-label)' }}
           aria-label={t('design.previewName')}
         />
         <button type="button" onClick={onSavePreview} disabled={saving}>
@@ -207,7 +215,7 @@ export function DesignToolbar({
                   border: 'none',
                   background: 'transparent',
                   textAlign: 'left',
-                  fontSize: 12,
+                  fontSize: 'var(--text-label)',
                   cursor: 'pointer',
                   color: 'var(--text, inherit)',
                 }}
@@ -224,7 +232,7 @@ export function DesignToolbar({
                   border: 'none',
                   background: 'transparent',
                   textAlign: 'left',
-                  fontSize: 12,
+                  fontSize: 'var(--text-label)',
                   cursor: 'pointer',
                   color: 'var(--text, inherit)',
                 }}
@@ -241,7 +249,7 @@ export function DesignToolbar({
                   border: 'none',
                   background: 'transparent',
                   textAlign: 'left',
-                  fontSize: 12,
+                  fontSize: 'var(--text-label)',
                   cursor: 'pointer',
                   color: 'var(--text, inherit)',
                 }}
@@ -303,14 +311,14 @@ export function DesignToolbar({
                 min={200}
                 max={3840}
                 placeholder={t('design.responsive.customWidth')}
-                style={{ width: 80, fontSize: 12 }}
+                style={{ width: 80, fontSize: 'var(--text-label)' }}
                 aria-label={t('design.responsive.customWidth')}
               />
               <button
                 type="button"
                 onClick={onApplyCustomWidth}
                 style={{
-                  fontSize: 11,
+                  fontSize: 'var(--text-caption)',
                   padding: '2px 8px',
                   border: '1px solid var(--border)',
                   borderRadius: rnRadius.md,
@@ -340,7 +348,7 @@ export function DesignToolbar({
                 background: showDeviceFrame
                   ? 'var(--accent-soft, rgba(0,0,0,0.06))'
                   : 'transparent',
-                fontSize: 11,
+                fontSize: 'var(--text-caption)',
                 cursor: 'pointer',
                 color: 'var(--text, inherit)',
               }}

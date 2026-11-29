@@ -7,7 +7,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RankingDetailScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 /** RankingDetailScreen props re-export(单一来源 @ihui/types) */
 export type { RankingDetailScreenProps }
@@ -96,9 +96,9 @@ function createStyles(tk: AppThemeTokens) {
     row1: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     logo: { width: 64, height: 64, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },
     logoFallback: { alignItems: 'center', justifyContent: 'center' },
-    logoText: { fontSize: rnType.display.size, fontWeight: '700', color: tk.text.primary },
+    logoText: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     titleDesc: { flex: 1, gap: rnSpacing['xs-loose'] },
-    title: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     desc: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
@@ -114,7 +114,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     metricLabel: { fontSize: rnType.caption.size },
-    metricValue: { fontSize: rnType.body.size, fontWeight: '600' },
+    metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     contextBox: {
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.lg,

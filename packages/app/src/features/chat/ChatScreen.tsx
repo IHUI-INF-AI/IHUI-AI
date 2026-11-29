@@ -20,7 +20,7 @@ import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { JUMP_FAR_THRESHOLD, type JumpVisibility, type ScrollJumpReading } from '@ihui/shared/chat'
 
-import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -322,7 +322,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     navRow: { flexDirection: 'row', gap: rnSpacing.md },
     navText: { fontSize: rnType.body.size, color: tk.text.secondary },
     modelBar: {
@@ -363,10 +363,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
     },
-    pickerTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    pickerTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     pickerItem: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.md },
     pickerItemName: { fontSize: rnType.body.size, color: tk.text.medium },
-    pickerItemNameActive: { color: tk.text.primary, fontWeight: '500' },
+    pickerItemNameActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     pickerItemProvider: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.label.size,

@@ -154,7 +154,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
         <pre
           key={`code-${i}`}
           data-testid="user-message-code"
-          className="overflow-x-auto rounded-lg bg-muted p-3 text-[13px] leading-relaxed"
+          className="overflow-x-auto rounded-lg bg-muted p-3 text-size-body-sm leading-relaxed"
         >
           <code>{reveal ? code : (maskedCodeBlocks[i] ?? code)}</code>
         </pre>
@@ -176,7 +176,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
         <p
           key={`rejected-${i}`}
           data-testid="user-message-rejected"
-          className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-muted-foreground"
+          className="whitespace-pre-wrap break-words text-size-strong leading-relaxed text-muted-foreground"
         >
           {reveal ? line : (maskedRejectedLines[i] ?? line)}
         </p>

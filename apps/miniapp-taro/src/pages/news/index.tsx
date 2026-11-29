@@ -1,225 +1,255 @@
-// 镜像 packages/app/src/features/square/SquareScreen.tsx（端内原生实现，声明与承载同一屏）
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// 镜像 packages/app/src/features/article-list/ArticleListScreen.tsx（直接渲染共享屏；RN 由 NewsScreen 承载同一屏）
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Taro, { usePullDownRefresh } from '@tarojs/taro'
+import { BASE_URL } from '@/utils/api-config'
+import ThemeRoot from '@/components/ThemeRoot'
+import { ArticleListScreen } from '@ihui/rn-app/features/article-list/ArticleListScreen'
+import type { ArticleListItem } from '@ihui/types'
+import { t, useTt } from '@/i18n'
+import type { ArticleRow, Envelope } from './types'
+import { PAGE_SIZE, authHeader, goBack, goDetail } from './helpers'
+
+/** 「全部」伪分类：与 RN NewsScreen 同口径 —— 端内合成，请求时不带 categoryId */
+const ALL_CATEGORY = 'all'
 
 /**
  * 2026-11-24:承接底部第 4 个 tab「动态」。
- * 载体 = 端内原生实现(自 pkg-user/square 整体迁入主包,tabBar 页必须留主包),
- * 依据 existing 第 10 行结论「不套 RN 壳 —— 该壳在本端渲染为空」:数据走统一 api-client,
- * UI 用 Taro 原生组件,与 web 广场页 / RN NewsScreen 同源同业务(已发布资讯分页流)。
- * 与「分享星球」页刻意解耦:share 是 35KB 完整业务页,保留原样退为普通页,入口移到「我的」页。
+ * 载体 = 端内原生页(自 pkg-user/square 整体迁入主包,tabBar 页必须留主包)。
+ * 2026-11-26:UI/交互整屏改为直接渲染共享 ArticleListScreen —— 搜索/分类/置顶/已读/
+ * 刷新/空态/错误态/分页页脚与 RN 同一份源码；本页只保留资讯域取数、分类接口、
+ * 已读存储与导航。
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, Image } from '@tarojs/components'
-import { useReachBottom } from '@tarojs/taro'
-import { getNewsFeed } from '@ihui/api-client'
-import ThemeRoot from '@/components/ThemeRoot'
-import { rnRadius } from '@ihui/design-tokens'
-import { useTt } from '@/i18n'
-import type { ArticleRow, Envelope } from './types'
-import { PAGE_SIZE, fmtDate, goDetail } from './helpers'
-
 export default function SquarePage() {
   const tt = useTt()
   const [rows, setRows] = useState<ArticleRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** 输入框值（未提交）与已提交搜索词分离，避免每敲一个字都重拉 */
+  const [keyword, setKeyword] = useState('')
+  const [searchKeyword, setSearchKeyword] = useState('')
+  /** 分类 chips：`news_categories` 实回；取不到就只留「全部」，不拿端内硬编码顶上 */
+  const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([])
+  const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORY)
+  /** 已读 id：与 RN NewsScreen 同 key(`news_read_ids`)、同语义，进页读一次、点击乐观写入 */
+  const [readIds, setReadIds] = useState<string[]>([])
   const pageRef = useRef(1)
   const totalRef = useRef(0)
   const busyRef = useRef(false)
+  const listRef = useRef<unknown>(null)
 
-  const load = useCallback(async (reset: boolean) => {
-    if (busyRef.current) return
-    busyRef.current = true
-    const nextPage = reset ? 1 : pageRef.current
-    if (reset) {
-      setLoading(true)
-    } else {
-      setLoadingMore(true)
-    }
-    setError(null)
-    try {
-      const body = (await getNewsFeed(nextPage, PAGE_SIZE)) as Envelope
-      if (!body || body.success === false) {
-        throw new Error(body?.message || '加载失败，请稍后重试')
+  /** 原生导航栏标题对齐 RN `news.title`（tabBar 文案仍是「动态」） */
+  useEffect(() => {
+    void Taro.setNavigationBarTitle({ title: tt('news.title', 'AI资讯') })
+  }, [tt])
+
+  const load = useCallback(
+    async (reset: boolean) => {
+      if (busyRef.current) return
+      busyRef.current = true
+      const nextPage = reset ? 1 : pageRef.current
+      if (reset) {
+        setLoading(true)
+        pageRef.current = 1
+      } else {
+        setLoadingMore(true)
       }
-      const list = body.data?.list ?? []
-      totalRef.current = body.data?.total ?? list.length
-      pageRef.current = nextPage + 1
-      setRows((prev) => (reset ? list : [...prev, ...list]))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '网络异常，请稍后重试')
-      if (reset) setRows([])
-    } finally {
-      busyRef.current = false
-      setLoading(false)
-      setLoadingMore(false)
-    }
-  }, [])
+      setError(null)
+      try {
+        const res = await Taro.request({
+          url: `${BASE_URL}/news/articles`,
+          method: 'GET',
+          data: {
+            page: nextPage,
+            pageSize: PAGE_SIZE,
+            ...(selectedCategory === ALL_CATEGORY ? {} : { categoryId: selectedCategory }),
+            ...(searchKeyword ? { keyword: searchKeyword } : {}),
+          },
+          header: authHeader(),
+        })
+        const body = res.data as Envelope
+        if (!body || body.success === false) {
+          throw new Error(body?.message || t('common.loadFailed'))
+        }
+        const list = body.data?.list ?? []
+        totalRef.current = body.data?.total ?? list.length
+        pageRef.current = nextPage + 1
+        setRows((prev) => (reset ? list : [...prev, ...list]))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : t('common.loadFailed'))
+        if (reset) setRows([])
+      } finally {
+        busyRef.current = false
+        setLoading(false)
+        setLoadingMore(false)
+      }
+    },
+    [selectedCategory, searchKeyword],
+  )
 
   useEffect(() => {
     void load(true)
   }, [load])
 
-  useReachBottom(() => {
-    if (!loadingMore && rows.length < totalRef.current) void load(false)
-  })
+  /** 分类 chips 取源头（`GET /news/categories`，与 RN NewsScreen 同一端点） */
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await Taro.request({
+          url: `${BASE_URL}/news/categories`,
+          method: 'GET',
+          header: authHeader(),
+        })
+        const body = res.data as {
+          data?: { list?: Array<{ id?: string | number; name?: string }> | null } | null
+        } | null
+        const list = body?.data?.list ?? []
+        setCategories(
+          list
+            .filter(
+              (c) =>
+                c &&
+                c.id !== undefined &&
+                c.id !== null &&
+                typeof c.name === 'string' &&
+                c.name !== '',
+            )
+            .map((c) => ({ id: String(c.id), name: String(c.name) })),
+        )
+      } catch {
+        // 分类非关键路径：取不到只留「全部」，不阻塞列表
+      }
+    })()
+  }, [])
+
+  /** 已读表：与 RN 同存储 key，脏数据忽略、读取失败不阻塞 */
+  useEffect(() => {
+    try {
+      const raw = Taro.getStorageSync('news_read_ids')
+      if (typeof raw === 'string' && raw) {
+        const arr: unknown = JSON.parse(raw)
+        if (Array.isArray(arr)) setReadIds(arr.map(String))
+      }
+    } catch {
+      // 已读集合非关键路径
+    }
+  }, [])
 
   const hasMore = rows.length < totalRef.current
 
-  return (
-    <ThemeRoot>
-      <View style={{ minHeight: '100vh', backgroundColor: 'var(--color-background)' }}>
-        <View
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '24rpx 32rpx',
-            backgroundColor: 'var(--color-card)',
-            borderBottom: '1rpx solid var(--color-border)',
-          }}
-        >
-          <View>
-            <Text style={{ fontSize: '32rpx', fontWeight: 600, color: 'var(--color-foreground)' }}>
-              动态
-            </Text>
-            <Text
-              style={{
-                display: 'block',
-                fontSize: '22rpx',
-                color: 'var(--color-muted-foreground)',
-                marginTop: '6rpx',
-              }}
-            >
-              AI 与行业最新资讯
-            </Text>
-          </View>
-        </View>
+  /** 平台行 → 共享屏 ArticleListItem（日期由共享屏统一转 `YYYY/MM/DD`） */
+  const toItem = useCallback(
+    (r: ArticleRow): ArticleListItem => ({
+      id: r.id,
+      title: r.title,
+      author: r.authorName || r.categoryName || tt('news.anonAuthor', '佚名'),
+      views: r.viewCount ?? 0,
+      publishedAt: r.publishedAt ?? r.createdAt ?? '',
+      cover: r.coverImage,
+      summary: r.summary,
+      category: r.categoryName,
+      pinned: Boolean(r.isPinned || r.isTop),
+    }),
+    [tt],
+  )
 
-        {loading ? (
-          <View style={{ padding: '80rpx 32rpx', alignItems: 'center' }}>
-            <Text style={{ fontSize: '26rpx', color: 'var(--color-muted-foreground)' }}>
-              加载中…
-            </Text>
-          </View>
-        ) : error ? (
-          <View style={{ padding: '80rpx 32rpx', alignItems: 'center' }}>
-            <Text style={{ fontSize: '26rpx', color: 'var(--color-destructive)' }}>{error}</Text>
-            <View
-              onClick={() => void load(true)}
-              style={{
-                marginTop: '24rpx',
-                padding: '12rpx 32rpx',
-                borderRadius: rnRadius.md,
-                backgroundColor: 'var(--color-muted)',
-              }}
-            >
-              <Text style={{ fontSize: '24rpx', color: 'var(--color-foreground)' }}>重试</Text>
-            </View>
-          </View>
-        ) : rows.length === 0 ? (
-          <View style={{ padding: '120rpx 32rpx', alignItems: 'center' }}>
-            <Text style={{ fontSize: '26rpx', color: 'var(--color-muted-foreground)' }}>
-              暂无内容
-            </Text>
-            <View
-              onClick={() => void load(true)}
-              style={{
-                marginTop: '24rpx',
-                padding: '12rpx 32rpx',
-                borderRadius: rnRadius.md,
-                backgroundColor: 'var(--color-muted)',
-              }}
-            >
-              <Text style={{ fontSize: '24rpx', color: 'var(--color-foreground)' }}>刷新</Text>
-            </View>
-          </View>
-        ) : (
-          <View>
-            <View
-              style={{
-                margin: '24rpx 24rpx 0',
-                borderRadius: 'var(--radius-xl)',
-                overflow: 'hidden',
-                backgroundColor: 'var(--color-card)',
-              }}
-            >
-              {rows.map((item, idx) => (
-                <View
-                  key={item.id}
-                  onClick={() => goDetail(item.id)}
-                  style={{
-                    display: 'flex',
-                    padding: '26rpx 28rpx',
-                    borderTop: idx === 0 ? 'none' : '1rpx solid var(--color-border)',
-                  }}
-                >
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text
-                      style={{
-                        fontSize: '28rpx',
-                        color: 'var(--color-foreground)',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {item.title}
-                    </Text>
-                    {item.summary ? (
-                      <Text
-                        style={{
-                          display: 'block',
-                          fontSize: '24rpx',
-                          color: 'var(--color-muted-foreground)',
-                          marginTop: '8rpx',
-                        }}
-                      >
-                        {item.summary}
-                      </Text>
-                    ) : null}
-                    <Text
-                      style={{
-                        display: 'block',
-                        fontSize: '22rpx',
-                        color: 'var(--color-muted-foreground)',
-                        marginTop: '10rpx',
-                      }}
-                    >
-                      {item.authorName || item.categoryName || '官方'}
-                      {typeof item.viewCount === 'number'
-                        ? ` · ${tt('articleList.views', '{{count}} 次阅读', { count: item.viewCount })}`
-                        : ''}
-                      {item.publishedAt || item.createdAt
-                        ? ` · ${fmtDate(item.publishedAt ?? item.createdAt)}`
-                        : ''}
-                    </Text>
-                  </View>
-                  {item.coverImage ? (
-                    <Image
-                      src={item.coverImage}
-                      mode="aspectFill"
-                      style={{
-                        width: '160rpx',
-                        height: '112rpx',
-                        marginLeft: '20rpx',
-                        borderRadius: 'var(--radius-md)',
-                      }}
-                    />
-                  ) : null}
-                </View>
-              ))}
-            </View>
-            <View style={{ padding: '24rpx 0', alignItems: 'center' }}>
-              <Text style={{ fontSize: '22rpx', color: 'var(--color-muted-foreground)' }}>
-                {loadingMore ? '加载中…' : hasMore ? '上拉加载更多' : '没有更多了'}
-              </Text>
-            </View>
-          </View>
-        )}
-      </View>
+  /** 置顶条目：优先 `isPinned` / `isTop` 实回，否则「全部」分类下取首条（与 RN 同口径） */
+  const pinned = useMemo(() => {
+    const hit = rows.find((r) => r.isPinned || r.isTop)
+    if (hit) return hit
+    return selectedCategory === ALL_CATEGORY ? (rows[0] ?? null) : null
+  }, [rows, selectedCategory])
+
+  const items = useMemo(() => rows.map(toItem), [rows, toItem])
+
+  const categoryItems = useMemo(
+    () => [
+      { id: ALL_CATEGORY, label: tt('news.cat.all', '全部') },
+      ...categories.map((c) => ({ id: c.id, label: c.name })),
+    ],
+    [categories, tt],
+  )
+
+  const openDetail = useCallback((id: string) => {
+    setReadIds((prev) => {
+      if (prev.includes(id)) return prev
+      const next = [...prev, id]
+      try {
+        Taro.setStorageSync('news_read_ids', JSON.stringify(next))
+      } catch {
+        // 已读集合非关键路径
+      }
+      return next
+    })
+    goDetail(id)
+  }, [])
+
+  const handleSearch = useCallback(() => {
+    setSearchKeyword(keyword.trim())
+  }, [keyword])
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true)
+    try {
+      await load(true)
+    } finally {
+      setRefreshing(false)
+      void Taro.stopPullDownRefresh()
+    }
+  }, [load])
+
+  usePullDownRefresh(() => {
+    void refresh()
+  })
+
+  const backToTop = useCallback(() => {
+    const ref = listRef.current as {
+      scrollToOffset?: (opts: { offset: number; animated?: boolean }) => void
+    } | null
+    ref?.scrollToOffset?.({ offset: 0, animated: true })
+  }, [])
+
+  return (
+    <ThemeRoot className="min-h-screen bg-background flex flex-col">
+      <ArticleListScreen
+        t={t}
+        items={items}
+        loading={loading}
+        refreshing={refreshing}
+        error={error ?? ''}
+        onRefresh={() => void refresh()}
+        onRetry={() => void load(true)}
+        onPressItem={(item) => openDetail(item.id)}
+        onBack={goBack}
+        onEndReached={() => {
+          if (!loadingMore && hasMore) void load(false)
+        }}
+        loadingMore={loadingMore}
+        onToast={(msg) => {
+          void Taro.showToast({ title: msg, icon: 'none' })
+        }}
+        keyword={keyword}
+        searchPlaceholder={tt('news.search', '搜索资讯')}
+        onKeywordChange={setKeyword}
+        onSearch={handleSearch}
+        categories={categoryItems}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        pinnedItem={pinned ? toItem(pinned) : null}
+        readIds={readIds}
+        hideHeader
+        showBackTop
+        onListRef={(ref) => {
+          listRef.current = ref
+        }}
+        onBackToTop={backToTop}
+        contentBottomPadding={64}
+        noMore={!hasMore}
+      />
     </ThemeRoot>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

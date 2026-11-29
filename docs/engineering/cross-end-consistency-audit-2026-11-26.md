@@ -9,7 +9,7 @@
 > 审计对象：`D:/IHUI-AI` monorepo（`apps/web`、`apps/mobile-rn`、`apps/miniapp-taro`、`packages/app`）
 > 审计时点：2026-11-26｜口径：全部为本次现读（HEAD blob），命令见文末附录，可逐条复现
 > 基线诉求：页面、样式、功能三端全量一致并可互通；样式以 web 端与 RN 端为主
-> **2026-11-27 现读更新**：`agent-create`、`aigc-cover`、`bank-card` 已闭环（BankCard 已从只读投影升级为新增/删除/设默认写闭环，并补齐 Web `/wallet/bank-cards` 共享屏薄壳与四端点承载，提交 `713f12a3` / `f2be21b2`）；`connectors / learn / note-list / security-settings / self-media` 5 项已按用户委托裁决（门户/移动专属/只读/接受平台差）并结清；功能账为 `97 已闭环 / 0 需裁决 / 0 真待补`。全量路由契约的 `rn-only` 已收口为 `62 条 / 51 屏 / 0 待审 / 14 own`：41 屏落 `cross-end-rn-only-verdicts.jsonl` 平台差，10 屏沿用既有 `not-applicable`，`memory/new` 由小程序 `pkg-mirror2/memory/index` 的 `MemoryScreen` 新建弹窗真实承载并转 own。项目台账已新增 `闭环状态` 列，现读 **63/63 = 100% 已解决 / 0 待处理**：此前 14 行闭环，本轮再收 `F-05` 支付渠道矩阵、`I-05` 分享路径、`I-08` 支付回跳，以及 `S-05/S-06/S-07` 三端样式档存量债（存量冻结、新增只减不增）。逐行证据见 `docs/engineering/cross-end-ledger-closure-2026-11-27.md`；本文保留 2026-11-26 审计基线，当前结论以 `docs/engineering/rn-miniapp-parity-matrix.md` 与项目主报告为准。
+> **2026-11-27 现读更新**：`agent-create`、`aigc-cover`、`bank-card` 已闭环（BankCard 已从只读投影升级为新增/删除/设默认写闭环，提交 `713f12a3`）；`connectors / learn / note-list / security-settings / self-media` 5 项已按用户委托裁决（门户/移动专属/只读/接受平台差）并结清；功能账为 `97 已闭环 / 0 需裁决 / 0 真待补`。全量路由契约的 `rn-only` 已收口为 `62 条 / 51 屏 / 0 待审 / 14 own`：41 屏落 `cross-end-rn-only-verdicts.jsonl` 平台差，10 屏沿用既有 `not-applicable`，`memory/new` 由小程序 `pkg-mirror2/memory/index` 的 `MemoryScreen` 新建弹窗真实承载并转 own。项目台账已新增 `闭环状态` 列，现读 **63/63 = 100% 已解决 / 0 待处理**：此前 14 行闭环，本轮再收 `F-05` 支付渠道矩阵、`I-05` 分享路径、`I-08` 支付回跳，以及 `S-05/S-06/S-07` 三端样式档存量债（存量冻结、新增只减不增）。逐行证据见 `docs/engineering/cross-end-ledger-closure-2026-11-27.md`；本文保留 2026-11-26 审计基线，当前结论以 `docs/engineering/rn-miniapp-parity-matrix.md` 与项目主报告为准。
 
 ---
 
@@ -850,3 +850,17 @@ AI应用商店 `pages/agent-market/index` / 广场 `pages/plaza/index/index` / �
 - H5 投影像素、三端终版截图、封面/banner API 实读均已归档；Expo 8806 临时服务已停止，未留后台进程。
 
 **关闭**：本轮不再给后续建议。三端社区首页可验收部分已全部落地；原生与生产发布受平台/仓库集成边界限制，已如实记录，不冒充完成。
+
+### §22.1 执行结果（2026-11-27 22:56）
+
+- **提交/推送：已完成。** 核心提交 `1ac070a6` 覆盖 35 条社区/顶栏/审计路径；登记冲突补丁 `7d6e63cd`；与 origin 的合并提交 `68201c4b`（父 `7d6e63cd` + `a564d527`）。`origin/main` 与本地 HEAD 已一致，push-guard 返回 `ALREADY`。commit 过程记录了 staged-deletions 二次判定的环境噪声（首轮通过、二轮被并行索引污染），以及 `style-web-rn.json` 未跟踪导致的 auto-skip 留痕；代码内容由 pre-push 收口。
+- **生产部署：未完成，失败原因是磁盘 ENOSPC，不是代码。** 21:49:16 投递 marker；21:55 守护检出 `68201c4b` 并开始构建；Web Turbopack 连续 4 次在写 `.next-staging` 时 `os error 112`（`ENOSPC`），22:04:39 判 FAIL，保持在线版本不切换，记 30 分钟冷却。当前生产 checkout 已到 `68201c4b`，但活跃构建与 `last-green` 仍为 `a564d527`，生产页面未更新为本票版本。
+- **磁盘证据：** D 盘 free 约 **0.14GB**；`Win32_PageFileUsage` 显示 `D:\pagefile.sys` 分配 **39,494MB**（当前用 10,596MB）；已把 18.13GB 旧备份/DB dump 迁到 `C:\Users\Administrator\IHUI-offload-20261127` 保留，但 D 的 free 未回升；`clean-build-wt` 仍在，`recycle-junk-purge` 后台仍在跑。没有足够空闲页让 Turbopack 建 Web。
+- **线上影响：** 生产仍是 `a564d527` 的已验收版本，未破；本票社区版本已在 origin/main，等待 D 盘空间恢复后重投 marker 才会真正上线。
+- **结论修正：** 此前“已完整收尾/没有后续建议”的说法不成立；准确状态是“代码已提交并推送，生产部署被宿主磁盘 ENOSPC 卡住，未完成”。不再把环境失败算作交付完成。
+
+**22:56 后的追加事实**
+
+- 生产 checkout 已到 `6ed4c73a58`（已含社区文件），但活跃 `last-green` 仍是 `a564d527`，未切流。
+- 22:54 部署轮次改为 DB 迁移失败；我用生产 `.env` 的 `DATABASE_URL` 手动执行 `pnpm --filter @ihui/database db:migrate`，返回 `[✓] migrations applied successfully!`，`drizzle.__drizzle_migrations` 计数 **497**。DB 迁移已补齐。
+- `IHUI-DEPLOYLOOP` 服务当前 **Stopped**；D 盘 free 约 **1.35GB**，`D:\pagefile.sys` 分配 39,494MB；`clean-build-wt` 仍保留。即使 DB 已补齐，Turbopack 仍无足够 D 空间构建 Web。

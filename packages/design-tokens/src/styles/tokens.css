@@ -500,10 +500,33 @@
   --text-display-lg: 30px;
   --text-display-lg--line-height: 38px;
   --text-display-lg--font-weight: 700;
+  --text-hero-sm: 36px;
+  --text-hero-sm--line-height: 44px;
+  --text-hero-sm--font-weight: 700;
+  --text-hero: 48px;
+  --text-hero--line-height: 56px;
+  --text-hero--font-weight: 700;
+  --text-hero-lg: 60px;
+  --text-hero-lg--line-height: 68px;
+  --text-hero-lg--font-weight: 700;
+  --font-weight-light: 300;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  /* 字形盒档(源:typography.ts 的 GLYPH_BOX_SIZES)→ glyph-md / glyph-hero;非文字排版,页面正文禁用 */
+  --glyph-xs: 22px;
+  --glyph-sm: 26px;
+  --glyph-md: 32px;
+  --glyph-lg: 36px;
+  --glyph-xl: 40px;
+  --glyph-2xl: 48px;
+  --glyph-3xl: 56px;
+  --glyph-4xl: 60px;
+  --glyph-hero: 64px;
+  --glyph-decor-sm: 120px;
+  --glyph-decor-lg: 160px;
   /* 阴影档(源:elevation.ts 的 ELEVATION_CSS)→ shadow-elevation-md */
   --shadow-elevation-none: none;
   --shadow-elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -1005,8 +1028,8 @@ select:-webkit-autofill:focus {
   --header-dropdown-shadow: none;
   --header-dropdown-z-index: var(--z-max);
   --header-dropdown-item-padding: 6px 16px;
-  --header-dropdown-item-font-size: 14px;
-  --header-dropdown-item-font-weight: 500;
+  --header-dropdown-item-font-size: var(--text-body);
+  --header-dropdown-item-font-weight: var(--font-weight-medium);
   --header-dropdown-item-border-radius: var(--global-border-radius);
   --header-dropdown-item-color: var(--el-text-color-primary);
   --header-dropdown-item-bg: transparent;

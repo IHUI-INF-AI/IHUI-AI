@@ -705,7 +705,7 @@
 | 267G | F-267 | apps/api/src/services/self-healing.ts:252-276 | P2 | 入册 |
 | 268G | F-268 | apps/api/src/services/refresh-replay-policy.ts:56-70 | P1 | 入册 |
 | 269G | F-269 | apps/api/src/services/purge-user-pii.ts:62-102 | P1 | 入册 |
-| 270G | F-270 | apps/api/src/services/coze-auth-utils.ts:30-31 | P2 | 入册 |
+| 270G | F-270 | apps/api/src/services/agent-auth-utils.ts:30-31 | P2 | 入册 |
 | 271G | F-271 | apps/api/src/services/oauth-providers.ts:406-422 | P2 | 入册 |
 | 272G | F-272 | apps/api/src/routes/auth-extended.ts:3703-3709 | P2 | 入册 |
 | 273G | F-273 | apps/api/src/services/geoip.ts:234-246 | P2 | 入册 |

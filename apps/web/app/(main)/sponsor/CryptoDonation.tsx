@@ -147,7 +147,7 @@ export function CryptoDonation(): React.JSX.Element {
                   <div className="flex items-center gap-2">
                     <h3 className="text-body font-semibold">{t(`${w.id}.name`)}</h3>
                     {w.recommended && (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
                         {t('usdtTrc20.recommended').split(':')[0]}
                       </span>
                     )}
@@ -166,7 +166,7 @@ export function CryptoDonation(): React.JSX.Element {
                     aria-label={t('qrCode')}
                   >
                     <QrCode className="h-6 w-6" />
-                    <span className="mt-1 text-[10px]">{t('qrCode')}</span>
+                    <span className="mt-1 text-size-badge">{t('qrCode')}</span>
                   </a>
                 </Tooltip>
                 <div className="flex min-w-0 flex-1 flex-col justify-between">

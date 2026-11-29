@@ -115,7 +115,7 @@ const CHAT_CARRY = Object.freeze({
       '并生成 handoff.md 交接单。当前 2.37.16 的「数据导入与同步」实测是扫描本机已安装应用,不是选文件,' +
       '所以不承诺「原生导入、零点击」;写回后在窗口点名路径 —— ' +
       '要马上接着聊,用 handoff.md 在新号新建会话粘贴(文本最近若干轮,不重生成);' +
-      '或显式跑 --replay 文本回放(耗新号额度、会重生成,不推荐)。' +
+      '或显式跑 --replay 文本回放(耗新号额度、会重生成;大会话自动分块续发进同一会话,不截断)。' +
       '导出失败窗口会点名原因,可在旧号登录态手动跑 node scripts/doubao-carry.mjs --export --apply --profile-name active',
   },
 })

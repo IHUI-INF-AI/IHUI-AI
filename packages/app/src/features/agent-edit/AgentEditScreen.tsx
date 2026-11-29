@@ -17,7 +17,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentEditScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 
@@ -300,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.error.text },
@@ -348,10 +348,10 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     toggleLabel: { fontSize: rnType.title.size, color: tk.text.primary },
-    toggleValue: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.DEFAULT },
+    toggleValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
     submitBtn: {
       marginTop: rnSpacing.xl,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -361,7 +361,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     modalAvoid: { flex: 1, justifyContent: 'flex-end' },
     modalScrim: {
@@ -379,7 +379,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalItemActive: { backgroundColor: tk.surface.muted },
     modalItemText: { fontSize: rnType.body.size, color: tk.text.primary },
-    modalItemTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
+    modalItemTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     modalCancel: {
       marginTop: rnSpacing.md,
       paddingVertical: rnSpacing.md,

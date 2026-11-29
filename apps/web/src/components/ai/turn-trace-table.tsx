@@ -48,7 +48,7 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
     >
       <div className="flex flex-wrap items-center justify-between gap-1 border-b border-stroke-default bg-muted/30 px-3 py-2">
         <span className="text-label font-medium">{t('traceTurnTable')}</span>
-        <span className="text-[11px] tabular-nums text-muted-foreground">
+        <span className="text-size-caption tabular-nums text-muted-foreground">
           {t('traceTurnTotal', {
             count: summary.totals.turns,
             tokens: formatNumber(summary.totals.usage.totalTokens),
@@ -56,7 +56,7 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
         </span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] text-[11px]">
+        <table className="w-full min-w-[520px] text-size-caption">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="px-3 py-1.5 font-medium">{t('traceTurn')}</th>

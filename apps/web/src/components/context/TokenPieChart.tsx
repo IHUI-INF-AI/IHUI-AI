@@ -103,7 +103,7 @@ export function TokenPieChart({ distribution, size = 220 }: TokenPieChartProps) 
           y={cy - 6}
           textAnchor="middle"
           className="fill-foreground"
-          style={{ fontSize: 16, fontWeight: 700 }}
+          style={{ fontSize: 'var(--text-title)', fontWeight: 'var(--font-weight-bold)' }}
         >
           {total.toLocaleString()}
         </text>
@@ -112,7 +112,7 @@ export function TokenPieChart({ distribution, size = 220 }: TokenPieChartProps) 
           y={cy + 12}
           textAnchor="middle"
           className="fill-muted-foreground"
-          style={{ fontSize: 10 }}
+          style={{ fontSize: 'var(--text-badge)' }}
         >
           total tokens
         </text>

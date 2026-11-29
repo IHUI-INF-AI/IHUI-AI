@@ -25,7 +25,7 @@ import RSSParser from 'rss-parser'
 import * as cheerio from 'cheerio'
 import { parquetReadObjects } from 'hyparquet'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
-import { and, eq, gte, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, notInArray, sql } from 'drizzle-orm'
 import {
   aiWorldCategories,
   aiWorldItems,
@@ -40,6 +40,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { logger } from '../utils/logger.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { getSystemAccessToken } from '../utils/system-access-token.js'
+import { AI_APPS, AI_REPOS_GITHUB, AI_TOOLS, type AiWorldCatalogEntry } from './ai-world-catalog.js'
 import {
   fetchWithinDeadline,
   mergedSignal,
@@ -204,7 +205,7 @@ const RSS_FEEDS_CHINA: Array<{ source: string; url: string; kind: ItemKind }> = 
   { source: '36kr-ai', url: rsshub('/36kr/information/AI'), kind: 'news' }, // 旧 motif/452080 上游 404,information/AI 为 36氪 AI 频道(实测有文章)
   { source: 'leiphone-ai', url: rsshub('/leiphone/category/ai'), kind: 'news' }, // 旧 /leiphone/ai 改为 /category/ai
   { source: 'thepaper-ai', url: rsshub('/thepaper/channel/119908'), kind: 'news' }, // 259 非法频道 id;119908=科技;上游路由 ofetch 返回值 bug 已在本地 RSSHub 修复
-  { source: 'huxiu', url: rsshub('/huxiu/article'), kind: 'news' }, // 虎嗅(科技综合,含 AI);上游反爬有间歇性空列表,失败自动跳过
+  // 虎嗅为综合科技/商业源,2026-11-29 移出:实测混入关税、青旅、商学院等非 AI 新闻。
   // 以下源已确认无法恢复,不再配置(2026-09-05 审计):
   // - jiqizhixin:站点为反爬壳页,官方 /rss 302 至数据服务页,/graphql 与 /api/* 全部 404
   // - infoq:/topic/:id 的 alias 参数已被上游 API 移除(-2005 ID不能为空),无可用数字 id
@@ -213,6 +214,29 @@ const RSS_FEEDS_CHINA: Array<{ source: string; url: string; kind: ItemKind }> = 
 ]
 
 const RSS_FEEDS = [...RSS_FEEDS_OFFICIAL, ...RSS_FEEDS_MEDIA, ...RSS_FEEDS_CHINA]
+
+/**
+ * 综合媒体源的 AI 相关性过滤名单(2026-11-29)。
+ * 官方博客和垂类 AI 媒体不进此名单;综合科技/商业源必须命中 AI 关键词才入库,
+ * 否则会像虎嗅一样把关税、青旅、商学院等非 AI 内容带进资讯流。
+ */
+const AI_ONLY_RSS_SOURCES = new Set([
+  'mit-tech-review',
+  'ars-technica',
+  'stratechery',
+  'qbitai',
+  '36kr-ai',
+  'leiphone-ai',
+  'thepaper-ai',
+  'huxiu',
+])
+
+const AI_RELEVANCE_RE =
+  /(?:\bAI\b|AIGC|LLM|大模型|人工智能|生成式|智能体|机器学习|深度学习|多模态|具身智能|算力|提示工程|微调|模型训练|推理模型|OpenAI|Anthropic|Claude|ChatGPT|GPT-\d|Gemini|DeepSeek|Kimi|Qwen|通义|文心|豆包|混元|智谱|Moonshot|Mistral|Llama|Hugging\s*Face|英伟达|NVIDIA|GPU|AGI|RAG|MCP|Agentic)/i
+
+function isAiRelated(text: string): boolean {
+  return AI_RELEVANCE_RE.test(text)
+}
 
 /** arXiv 分类(cs.AI+CL+LG+CV+NE+stat.ML) */
 const ARXIV_CATEGORIES = ['cs.AI', 'cs.CL', 'cs.LG', 'cs.CV', 'cs.NE', 'stat.ML']
@@ -237,227 +261,6 @@ const GITHUB_TOPICS = [
   'neural-network',
 ]
 const GITHUB_MAX_RESULTS = 60
-
-/** AI APP 元数据(35+ 国内外,按 category 分组) */
-const AI_APPS: Array<{ source: string; name: string; url: string; category: string }> = [
-  // 对话助手(15)
-  { source: 'chatgpt', name: 'ChatGPT', url: 'https://chat.openai.com', category: 'chat' },
-  { source: 'claude', name: 'Claude', url: 'https://claude.ai', category: 'chat' },
-  { source: 'gemini', name: 'Gemini', url: 'https://gemini.google.com', category: 'chat' },
-  { source: 'deepseek', name: 'DeepSeek', url: 'https://chat.deepseek.com', category: 'chat' },
-  { source: 'kimi', name: 'Kimi', url: 'https://kimi.moonshot.cn', category: 'chat' },
-  { source: 'doubao', name: 'Doubao', url: 'https://www.doubao.com', category: 'chat' },
-  { source: 'tongyi', name: 'Qwen', url: 'https://tongyi.aliyun.com', category: 'chat' },
-  { source: 'wenxin', name: 'Wenxin', url: 'https://yiyan.baidu.com', category: 'chat' },
-  { source: 'zhipu', name: 'Zhipu', url: 'https://chatglm.cn', category: 'chat' },
-  { source: 'minimax', name: 'MiniMax', url: 'https://www.minimaxi.com', category: 'chat' },
-  { source: 'baichuan', name: 'Baichuan', url: 'https://www.baichuan-ai.com', category: 'chat' },
-  // yi(01.ai) 已删除(2026-09-05):全同步实测 111/112 唯一失败源——直连/代理/真浏览器
-  // (Playwright)均 ERR_CONNECTION_CLOSED,站点 TCP 级不可达,确认死亡。
-  { source: 'spark', name: 'Spark', url: 'https://xinghuo.xfyun.cn', category: 'chat' },
-  { source: 'hunyuan', name: 'Hunyuan', url: 'https://hunyuan.tencent.com', category: 'chat' },
-  { source: 'skywork', name: 'Skywork', url: 'https://chat.tiangong.cn', category: 'chat' },
-  // 图像生成(6)
-  {
-    source: 'midjourney',
-    name: 'Midjourney',
-    url: 'https://www.midjourney.com',
-    category: 'image',
-  },
-  { source: 'dalle', name: 'DALL·E', url: 'https://openai.com/dall-e-3', category: 'image' },
-  { source: 'leonardo', name: 'Leonardo', url: 'https://leonardo.ai', category: 'image' },
-  { source: 'ideogram', name: 'Ideogram', url: 'https://ideogram.ai', category: 'image' },
-  {
-    source: 'firefly',
-    name: 'Adobe Firefly',
-    url: 'https://www.adobe.com/products/firefly.html',
-    category: 'image',
-  },
-  { source: 'civitai', name: 'Civitai', url: 'https://civitai.com', category: 'image' },
-  // 视频生成(5)
-  { source: 'sora', name: 'Sora', url: 'https://sora.com', category: 'video' },
-  { source: 'runway', name: 'Runway', url: 'https://runwayml.com', category: 'video' },
-  { source: 'pika', name: 'Pika', url: 'https://pika.art', category: 'video' },
-  { source: 'heygen', name: 'HeyGen', url: 'https://www.heygen.com', category: 'video' },
-  { source: 'synthesia', name: 'Synthesia', url: 'https://www.synthesia.io', category: 'video' },
-  // 音频语音(4)
-  { source: 'suno', name: 'Suno', url: 'https://suno.com', category: 'audio' },
-  { source: 'elevenlabs-app', name: 'ElevenLabs', url: 'https://elevenlabs.io', category: 'audio' },
-  { source: 'mubert', name: 'Mubert', url: 'https://mubert.com', category: 'audio' },
-  { source: 'descript', name: 'Descript', url: 'https://www.descript.com', category: 'audio' },
-  // 编程开发(4)
-  { source: 'cursor', name: 'Cursor', url: 'https://cursor.com', category: 'code' },
-  {
-    source: 'copilot',
-    name: 'GitHub Copilot',
-    url: 'https://github.com/features/copilot',
-    category: 'code',
-  },
-  { source: 'windsurf', name: 'Windsurf', url: 'https://codeium.com/windsurf', category: 'code' },
-  { source: 'codeium', name: 'Codeium', url: 'https://codeium.com', category: 'code' },
-  // 搜索问答(2)
-  {
-    source: 'perplexity-app',
-    name: 'Perplexity',
-    url: 'https://www.perplexity.ai',
-    category: 'search',
-  },
-  { source: 'you-com', name: 'You.com', url: 'https://you.com', category: 'search' },
-]
-
-/** AI 工具元数据(35+ 国内外,按 category 分组) */
-const AI_TOOLS: Array<{ source: string; name: string; url: string; category: string }> = [
-  // 图像工具(5)
-  {
-    source: 'stable-diffusion',
-    name: 'Stable Diffusion',
-    url: 'https://stability.ai',
-    category: 'image',
-  },
-  { source: 'flux', name: 'FLUX', url: 'https://blackforestlabs.ai', category: 'image' },
-  {
-    source: 'comfyui',
-    name: 'ComfyUI',
-    url: 'https://github.com/comfyanonymous/ComfyUI',
-    category: 'image',
-  },
-  {
-    source: 'automatic1111',
-    name: 'AUTOMATIC1111',
-    url: 'https://github.com/AUTOMATIC1111/stable-diffusion-webui',
-    category: 'image',
-  },
-  {
-    source: 'midjourney-tool',
-    name: 'Midjourney',
-    url: 'https://www.midjourney.com',
-    category: 'image',
-  },
-  // 视频工具(2)
-  { source: 'runway-tool', name: 'Runway', url: 'https://runwayml.com', category: 'video' },
-  {
-    source: 'hunyuan-video',
-    name: 'Hunyuan Video',
-    url: 'https://hunyuan.tencent.com',
-    category: 'video',
-  },
-  // 音频工具(2)
-  { source: 'elevenlabs', name: 'ElevenLabs', url: 'https://elevenlabs.io', category: 'audio' },
-  { source: 'suno-tool', name: 'Suno', url: 'https://suno.com', category: 'audio' },
-  // 开发平台(13)
-  {
-    source: 'huggingface',
-    name: 'Hugging Face',
-    url: 'https://huggingface.co',
-    category: 'platform',
-  },
-  { source: 'replicate', name: 'Replicate', url: 'https://replicate.com', category: 'platform' },
-  { source: 'together', name: 'Together AI', url: 'https://www.together.ai', category: 'platform' },
-  { source: 'anyscale', name: 'Anyscale', url: 'https://www.anyscale.com', category: 'platform' },
-  { source: 'fireworks', name: 'Fireworks AI', url: 'https://fireworks.ai', category: 'platform' },
-  { source: 'openrouter', name: 'OpenRouter', url: 'https://openrouter.ai', category: 'platform' },
-  { source: 'groq', name: 'Groq', url: 'https://groq.com', category: 'platform' },
-  {
-    source: 'mistral-platform',
-    name: 'Mistral Platform',
-    url: 'https://console.mistral.ai',
-    category: 'platform',
-  },
-  {
-    source: 'cohere-platform',
-    name: 'Cohere Platform',
-    url: 'https://dashboard.cohere.com',
-    category: 'platform',
-  },
-  {
-    source: 'bailian',
-    name: '阿里百炼',
-    url: 'https://bailian.console.aliyun.com',
-    category: 'platform',
-  },
-  {
-    source: 'volcengine-ark',
-    name: '火山方舟',
-    url: 'https://www.volcengine.com/product/ark',
-    category: 'platform',
-  },
-  {
-    source: 'qianfan',
-    name: '百度千帆',
-    url: 'https://qianfan.cloud.baidu.com',
-    category: 'platform',
-  },
-  {
-    source: 'zhipu-open',
-    name: '智谱开放平台',
-    url: 'https://open.bigmodel.cn',
-    category: 'platform',
-  },
-  // 框架库(6)
-  {
-    source: 'langchain',
-    name: 'LangChain',
-    url: 'https://www.langchain.com',
-    category: 'framework',
-  },
-  {
-    source: 'llamaindex',
-    name: 'LlamaIndex',
-    url: 'https://www.llamaindex.ai',
-    category: 'framework',
-  },
-  { source: 'crewai', name: 'CrewAI', url: 'https://www.crewai.com', category: 'framework' },
-  {
-    source: 'autogen',
-    name: 'AutoGen',
-    url: 'https://github.com/microsoft/autogen',
-    category: 'framework',
-  },
-  {
-    source: 'dspy',
-    name: 'DSPy',
-    url: 'https://github.com/stanfordnlp/dspy',
-    category: 'framework',
-  },
-  {
-    source: 'semantic-kernel',
-    name: 'Semantic Kernel',
-    url: 'https://github.com/microsoft/semantic-kernel',
-    category: 'framework',
-  },
-  // 本地部署/推理(7)
-  {
-    source: 'vllm',
-    name: 'vLLM',
-    url: 'https://github.com/vllm-project/vllm',
-    category: 'framework',
-  },
-  { source: 'ollama', name: 'Ollama', url: 'https://ollama.com', category: 'framework' },
-  { source: 'lmstudio', name: 'LM Studio', url: 'https://lmstudio.ai', category: 'framework' },
-  { source: 'localai', name: 'LocalAI', url: 'https://localai.io', category: 'framework' },
-  {
-    source: 'litellm',
-    name: 'LiteLLM',
-    url: 'https://github.com/BerriAI/litellm',
-    category: 'framework',
-  },
-  { source: 'jan', name: 'Jan', url: 'https://jan.ai', category: 'framework' },
-  { source: 'gpt4all', name: 'GPT4All', url: 'https://gpt4all.io', category: 'framework' },
-]
-
-// ===== AI 仓库 GitHub 映射(为有 GitHub 仓库的工具/APP 抓 stars/forks,2026-07-22 新增) =====
-// 从 AI_TOOLS + AI_APPS 中筛选 url 含 'github.com' 的项,提取 owner/repo
-const AI_REPOS_GITHUB: Array<{ source: string; kind: ItemKind; owner: string; repo: string }> = [
-  { source: 'comfyui', kind: 'tool', owner: 'comfyanonymous', repo: 'ComfyUI' },
-  { source: 'automatic1111', kind: 'tool', owner: 'AUTOMATIC1111', repo: 'stable-diffusion-webui' },
-  { source: 'autogen', kind: 'tool', owner: 'microsoft', repo: 'autogen' },
-  { source: 'dspy', kind: 'tool', owner: 'stanfordnlp', repo: 'dspy' },
-  { source: 'semantic-kernel', kind: 'tool', owner: 'microsoft', repo: 'semantic-kernel' },
-  { source: 'vllm', kind: 'tool', owner: 'vllm-project', repo: 'vllm' },
-  { source: 'litellm', kind: 'tool', owner: 'BerriAI', repo: 'litellm' },
-  // copilot-docs 为 GitHub 官方文档仓库,可反映 Copilot 受关注度(可选)
-  { source: 'copilot', kind: 'app', owner: 'github', repo: 'copilot-docs' },
-]
 
 // AI World 自定义分类(借鉴 ai-bot.cn 结构但重命名,不抄 slug)
 export const AI_WORLD_CATEGORIES: Array<{
@@ -627,7 +430,7 @@ async function fetchRssFeed(feed: {
   if (!res.ok) throw new Error(`RSS ${feed.source} HTTP ${res.status}`)
   const xml = await res.text()
   const parsed = await rssParser.parseString(xml)
-  return (parsed.items ?? []).slice(0, 30).map((item) => ({
+  const items = (parsed.items ?? []).slice(0, 30).map((item) => ({
     kind: feed.kind,
     source: feed.source,
     sourceUrl: item.link ?? item.guid ?? feed.url,
@@ -640,6 +443,8 @@ async function fetchRssFeed(feed: {
     metadata: { author: item.creator, categories: item.categories },
     categorySlug: feed.categorySlug,
   }))
+  if (!AI_ONLY_RSS_SOURCES.has(feed.source)) return items
+  return items.filter((item) => isAiRelated(`${item.title} ${item.summary ?? ''}`))
 }
 
 /** 抓 arXiv 论文(多分类合并) */
@@ -774,11 +579,7 @@ const BROWSER_FALLBACK_HOST_RE =
   /(?:^|\.)(?:openai\.com|claude\.ai|midjourney\.com|leonardo\.ai|ideogram\.ai|sora\.com|perplexity\.ai|theinformation\.com|01\.ai|codeium\.com|console\.mistral\.ai)$/i
 
 /** 解析官网 HTML 元数据(title + meta description + og:image),fetchSiteMeta 与浏览器兜底共用 */
-function parseSiteMetaHtml(
-  html: string,
-  entry: { source: string; name: string; url: string; category: string },
-  kind: ItemKind,
-): FetchedItem {
+function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
   const $ = cheerio.load(html)
   const title = $('title').first().text().trim() || entry.name
   const description =
@@ -793,15 +594,21 @@ function parseSiteMetaHtml(
     title: entry.name,
     summary: description.slice(0, 1000) || `${entry.name} 官方网站`,
     url: entry.url,
-    coverImage: ogImage,
-    metadata: { category: entry.category, siteTitle: title },
+    // 应用/工具统一使用本地官方图标:catalog 里声明 logo 后不再依赖第三方 og:image
+    coverImage: entry.logo ?? ogImage,
+    metadata: {
+      category: entry.category,
+      siteTitle: title,
+      logo: entry.logo,
+      pinned: entry.pinned ? 1 : 0,
+    },
     categorySlug: entry.category,
   }
 }
 
 /** 浏览器渲染兜底:调 ai-service /api/browser/render(Playwright),失败返回 null 由调用方降级 */
 async function fetchSiteMetaViaBrowser(
-  entry: { source: string; name: string; url: string; category: string },
+  entry: AiWorldCatalogEntry,
   kind: ItemKind,
   signal?: AbortSignal,
 ): Promise<FetchedItem | null> {
@@ -844,8 +651,27 @@ async function fetchSiteMetaViaBrowser(
  * 2026-09-05:Cloudflare 挑战类域名(chatgpt/claude/midjourney/leonardo/ideogram/sora/perplexity 等)
  * 直接 fetch 必 403 → 失败时自动走 ai-service Playwright 渲染兜底。
  */
+function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
+  return {
+    kind,
+    source: entry.source,
+    sourceUrl: entry.url,
+    title: entry.name,
+    summary: `${entry.name} 官方产品`,
+    url: entry.url,
+    coverImage: entry.logo,
+    metadata: {
+      category: entry.category,
+      logo: entry.logo,
+      pinned: entry.pinned ? 1 : 0,
+      catalogFallback: true,
+    },
+    categorySlug: entry.category,
+  }
+}
+
 async function fetchSiteMeta(
-  entry: { source: string; name: string; url: string; category: string },
+  entry: AiWorldCatalogEntry,
   kind: ItemKind,
   signal?: AbortSignal,
 ): Promise<FetchedItem> {
@@ -1130,6 +956,26 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   return 'inserted'
 }
 
+/**
+ * 快速落目录(不发外部请求):把 catalog 里的 48 个应用 + 31 个工具直接 upsert 入库,
+ * 用于部署后立即让公网看到新应用集/工具榜;随后全量 sync 再补简介和 stars。
+ */
+export async function seedAiWorldCatalog(): Promise<{
+  apps: number
+  tools: number
+  pruned: { retiredApps: number; retiredTools: number; hiddenNews: number }
+}> {
+  await ensureCategories()
+  for (const entry of AI_APPS) {
+    await upsertItem(catalogFallbackItem(entry, 'app'))
+  }
+  for (const entry of AI_TOOLS) {
+    await upsertItem(catalogFallbackItem(entry, 'tool'))
+  }
+  const pruned = await pruneAiWorldStaleData()
+  return { apps: AI_APPS.length, tools: AI_TOOLS.length, pruned }
+}
+
 /** 写同步日志 */
 async function writeSyncLog(result: SyncSourceResult): Promise<void> {
   await db.insert(aiWorldSyncLog).values({
@@ -1276,21 +1122,23 @@ async function runSyncAllSources(signal: AbortSignal): Promise<SyncSourceResult[
     const batchResults = await Promise.all(
       batch.map((entry) =>
         syncOneSourceWithRetry(entry.source, 'app', async () => [
-          await fetchSiteMeta(entry, 'app', signal),
+          await fetchSiteMeta(entry, 'app', signal).catch(() => catalogFallbackItem(entry, 'app')),
         ]),
       ),
     )
     results.push(...batchResults)
   }
 
-  // 6. AI 工具元数据(35+,分批并行)
+  // 6. AI 工具元数据(31 个开源工具,分批并行)
   const TOOL_BATCH = 8
   for (let i = 0; i < AI_TOOLS.length; i += TOOL_BATCH) {
     const batch = AI_TOOLS.slice(i, i + TOOL_BATCH)
     const batchResults = await Promise.all(
       batch.map((entry) =>
         syncOneSourceWithRetry(entry.source, 'tool', async () => [
-          await fetchSiteMeta(entry, 'tool', signal),
+          await fetchSiteMeta(entry, 'tool', signal).catch(() =>
+            catalogFallbackItem(entry, 'tool'),
+          ),
         ]),
       ),
     )
@@ -1301,8 +1149,94 @@ async function runSyncAllSources(signal: AbortSignal): Promise<SyncSourceResult[
   results.push(...(await syncRankings()))
   // 8. 热度更新(GitHub stars/forks + LLM 综合分,2026-07-22 新增)
   results.push(...(await syncTrendingMetrics()))
+  // 9. 退役不在当前目录的旧应用/工具，并隐藏综合媒体里的非 AI 存量资讯
+  await pruneAiWorldStaleData()
 
   return results
+}
+
+/**
+ * 存量治理(2026-11-29):
+ * - 应用集/工具榜已换成新目录，旧 source 的条目置 status=0，避免 Codeium/Windsurf 等僵尸条目继续露出；
+ * - 综合媒体源里已入库的非 AI 新闻置 status=0，避免虎嗅关税/青旅类内容继续占首屏。
+ * 只隐藏不物理删除，保留历史与收藏关联。
+ */
+export async function pruneAiWorldStaleData(): Promise<{
+  retiredApps: number
+  retiredTools: number
+  hiddenNews: number
+}> {
+  const now = new Date()
+  const appSources = AI_APPS.map((entry) => entry.source)
+  const toolSources = AI_TOOLS.map((entry) => entry.source)
+
+  const retiredApps = appSources.length
+    ? (
+        await db
+          .update(aiWorldItems)
+          .set({ status: 0, updatedAt: now })
+          .where(
+            and(
+              eq(aiWorldItems.kind, 'app'),
+              eq(aiWorldItems.status, 1),
+              notInArray(aiWorldItems.source, appSources),
+            ),
+          )
+          .returning({ id: aiWorldItems.id })
+      ).length
+    : 0
+
+  const retiredTools = toolSources.length
+    ? (
+        await db
+          .update(aiWorldItems)
+          .set({ status: 0, updatedAt: now })
+          .where(
+            and(
+              eq(aiWorldItems.kind, 'tool'),
+              eq(aiWorldItems.status, 1),
+              notInArray(aiWorldItems.source, toolSources),
+            ),
+          )
+          .returning({ id: aiWorldItems.id })
+      ).length
+    : 0
+
+  const newsRows = await db
+    .select({
+      id: aiWorldItems.id,
+      title: aiWorldItems.title,
+      summary: aiWorldItems.summary,
+    })
+    .from(aiWorldItems)
+    .where(
+      and(
+        eq(aiWorldItems.kind, 'news'),
+        eq(aiWorldItems.status, 1),
+        inArray(aiWorldItems.source, Array.from(AI_ONLY_RSS_SOURCES)),
+      ),
+    )
+
+  const offTopicIds = newsRows
+    .filter((row) => !isAiRelated(`${row.title} ${row.summary ?? ''}`))
+    .map((row) => row.id)
+
+  if (offTopicIds.length > 0) {
+    await db
+      .update(aiWorldItems)
+      .set({ status: 0, updatedAt: now })
+      .where(inArray(aiWorldItems.id, offTopicIds))
+  }
+
+  const summary = {
+    retiredApps,
+    retiredTools,
+    hiddenNews: offTopicIds.length,
+  }
+  if (retiredApps || retiredTools || offTopicIds.length) {
+    logger.info('[ai-world-sync] prune stale catalog/news:', summary)
+  }
+  return summary
 }
 
 /** 统计信源数量(供 /sync/logs 接口展示,2026-07-22 扩充 rankings + trending) */

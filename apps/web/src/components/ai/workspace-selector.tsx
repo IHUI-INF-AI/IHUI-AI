@@ -334,7 +334,7 @@ export function WorkspaceSelector() {
                       <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                       <div className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate font-medium">{ws.name}</span>
-                        <span className="truncate font-mono text-[10px] text-muted-foreground">
+                        <span className="truncate font-mono text-size-badge text-muted-foreground">
                           {ws.path}
                         </span>
                       </div>

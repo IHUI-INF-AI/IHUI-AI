@@ -7,7 +7,7 @@ import { Text, TouchableOpacity, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
@@ -191,7 +191,7 @@ export function WithdrawScreen({
                 : (tx.submit ?? t('withdraw.submit'))}
             </Text>
           </TouchableOpacity>
-          <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint')}</Text>
+          <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
           {seg.showRecords ? (
             <TouchableOpacity onPress={onRecords} style={styles.recordsRow}>
               <Text style={styles.recordsText}>{recordsLabel}</Text>
@@ -257,7 +257,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     bankCardItem: {
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
+      // 控件高度唯一源:chip 档 regular=36;36 也是项目可点元素的下限,不再用 8*2 padding 撑到 38。
+      height: rnControlHeight.regular,
+      justifyContent: 'center',
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -268,10 +270,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     bankCardText: { ...rnType.caption, color: tk.text.secondary },
-    bankCardTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
+    bankCardTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     methodItem: {
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
+      // 与银行卡 chip 同档,避免两个按钮容器一个 38 一个 36。
+      height: rnControlHeight.regular,
+      justifyContent: 'center',
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -279,12 +283,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     methodItemActive: { borderColor: tk.brandAccent.deep },
     methodText: { ...rnType.body, color: tk.text.secondary },
-    methodTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
+    methodTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
-      // 高度 50 是移动端触控目标(iOS HIG ≥44);web 输入框 36-40 属桌面指针形态,平台差异保留
-      height: 50,
+      // 控件高度唯一源:touch=44(无障碍最小边);不再写 50 的第二份真相。
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -296,8 +300,8 @@ function createStyles(tk: AppThemeTokens) {
     successText: { ...rnType.body, color: tk.success.deepText, marginTop: rnSpacing.xs },
     submitBtn: {
       marginTop: rnSpacing.xl,
-      // 高度 50 是移动端触控目标;web Button 档 lg=40 属桌面形态,平台差异保留
-      height: 50,
+      // 主按钮统一走 touch=44;50 的旧值已收格。
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

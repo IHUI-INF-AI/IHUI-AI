@@ -22,6 +22,7 @@ import { useDebugStore } from '@/stores/debug'
 import { EditIntentBar } from './edit-intent-bar'
 import { useEditorEditIntent } from './use-edit-intent'
 import { buildAttributionDecorations } from './attribution-decorations'
+import { TYPE_STEPS } from '@ihui/design-tokens'
 import type { AttributionSource } from '@ihui/shared/attribution'
 
 // 2026-07-31 self-host Monaco Editor(对齐 主流 IDE,避免 CDN/CSP/网络问题)
@@ -524,7 +525,7 @@ export function CodeEditor({
   onChange,
   onSelectionChange,
   onMount,
-  fontSize = 14,
+  fontSize = TYPE_STEPS.body.size,
   className,
   readOnly = false,
   placeholder,

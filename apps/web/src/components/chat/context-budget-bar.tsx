@@ -94,7 +94,7 @@ export function ContextBudgetBar() {
         {/* 百分比徽章:§4 数字计数徽章确定性居中模板(inline-flex + leading-none + tabular-nums) */}
         <span
           className={cn(
-            'ml-auto inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-1 text-[10px] font-semibold leading-none tabular-nums',
+            'ml-auto inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-1 text-size-badge font-semibold leading-none tabular-nums',
             critical
               ? 'bg-red-500/20 text-red-700 dark:text-red-300'
               : 'bg-amber-500/20 text-amber-700 dark:text-amber-300',

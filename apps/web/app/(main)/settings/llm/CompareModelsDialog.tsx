@@ -178,13 +178,13 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                         <p className="truncate font-mono text-body">
                           {model.displayName || model.modelId}
                         </p>
-                        <p className="truncate text-[10px] font-normal text-muted-foreground">
+                        <p className="truncate text-size-badge font-normal text-muted-foreground">
                           {provider.name}
                         </p>
                         <button
                           type="button"
                           onClick={() => toggle(model.id)}
-                          className="text-[10px] text-muted-foreground hover:text-destructive"
+                          className="text-size-badge text-muted-foreground hover:text-destructive"
                         >
                           <X className="inline h-2.5 w-2.5" /> {t('remove')}
                         </button>
@@ -202,7 +202,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                 <Row label={t('rowFormat')}>
                   {compared.map((c) => (
                     <Cell key={c.model.id}>
-                      <code className="rounded bg-muted px-1 text-[10px]">
+                      <code className="rounded bg-muted px-1 text-size-badge">
                         {c.provider.apiFormat}
                       </code>
                     </Cell>
@@ -234,7 +234,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                     <Cell key={c.model.id}>
                       <Badge
                         variant="outline"
-                        className={`text-[10px] ${
+                        className={`text-size-badge ${
                           c.provider.healthStatus === 'healthy'
                             ? 'text-emerald-600'
                             : c.provider.healthStatus === 'down'
@@ -312,7 +312,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <tr>
-      <td className="px-3 py-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <td className="px-3 py-2 text-size-badge font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </td>
       {children}
@@ -351,7 +351,7 @@ function ParamsSummary({
   if (items.length === 0) return <span className="text-muted-foreground">{t('noParams')}</span>
   const extra = Object.keys(params).length - items.length
   return (
-    <span className="font-mono text-[10px]">
+    <span className="font-mono text-size-badge">
       {items.join(' · ')}
       {extra > 0 ? ` +${extra}` : ''}
     </span>

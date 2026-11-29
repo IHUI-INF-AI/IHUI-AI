@@ -78,7 +78,7 @@ function FoldBar({ fold, testId }: { fold: FoldInfo; testId: string }): React.JS
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="w-full bg-muted/40 px-2 py-0.5 text-left text-[10px] text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+          className="w-full bg-muted/40 px-2 py-0.5 text-left text-size-badge text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
           data-testid={`${testId}-collapse`}
         >
           <span>{t('diffViewer.collapseContext')}</span>
@@ -90,7 +90,7 @@ function FoldBar({ fold, testId }: { fold: FoldInfo; testId: string }): React.JS
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="w-full bg-muted/40 px-2 py-0.5 text-left text-[10px] text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+      className="w-full bg-muted/40 px-2 py-0.5 text-left text-size-badge text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
       data-testid={testId}
     >
       <span>{t('diffViewer.foldedLines', { count: fold.skipped })}</span>
@@ -282,14 +282,14 @@ export function SplitDiffBody({
     rendered.push(
       <div
         key="label-left"
-        className="bg-muted/50 px-2 py-0.5 text-center text-[10px] text-muted-foreground"
+        className="bg-muted/50 px-2 py-0.5 text-center text-size-badge text-muted-foreground"
         data-testid="diff-split-label-left"
       >
         <span>{columnLabels.left}</span>
       </div>,
       <div
         key="label-right"
-        className="bg-muted/50 px-2 py-0.5 text-center text-[10px] text-muted-foreground"
+        className="bg-muted/50 px-2 py-0.5 text-center text-size-badge text-muted-foreground"
         data-testid="diff-split-label-right"
       >
         <span>{columnLabels.right}</span>
@@ -525,7 +525,7 @@ function ConflictPanel({
       data-testid="diff-3way-conflict"
       data-block={block.id}
     >
-      <div className="mb-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+      <div className="mb-1 flex items-center gap-2 text-size-badge text-muted-foreground">
         <span className="tabular-nums" data-testid={`diff-3way-index-${block.id}`}>
           {index + 1}/{total}
         </span>
@@ -535,13 +535,13 @@ function ConflictPanel({
       </div>
       <div className="flex flex-col gap-1">
         {sections.map((sec) => (
-          <div key={sec.key} className={cn('rounded-md px-2 py-1 text-[11px]', sec.cls)}>
-            <div className="mb-0.5 text-[10px] text-muted-foreground">
+          <div key={sec.key} className={cn('rounded-md px-2 py-1 text-size-caption', sec.cls)}>
+            <div className="mb-0.5 text-size-badge text-muted-foreground">
               <span>{sec.label}</span>
             </div>
             {sec.lines.length === 0 ? (
               <div
-                className="text-[11px] text-muted-foreground/60"
+                className="text-size-caption text-muted-foreground/60"
                 data-testid={`diff-3way-${sec.key}-empty-${block.id}`}
               >
                 <span>{labels.empty}</span>
@@ -568,7 +568,7 @@ function ConflictPanel({
             onClick={() => onChoose(block.id, c)}
             aria-pressed={choice === c}
             className={cn(
-              'rounded-md px-1.5 py-0.5 text-[10px] transition-colors',
+              'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
               choice === c
                 ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -595,12 +595,12 @@ function AutoBlock({
     block.kind === 'ours' ? labels.ours : block.kind === 'theirs' ? labels.theirs : labels.bothSame
   return (
     <div className="px-2 py-0.5" data-testid={`diff-3way-auto-${block.id}`}>
-      <div className="mb-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+      <div className="mb-0.5 flex items-center gap-1.5 text-size-badge text-muted-foreground">
         <span>{labels.taken}</span>
         <span className="text-foreground">{side}</span>
       </div>
       {sideText(block.ours).map((line, i) => (
-        <div key={i} className={cn('whitespace-pre text-[11px]', ADD_BG)}>
+        <div key={i} className={cn('whitespace-pre text-size-caption', ADD_BG)}>
           {line}
         </div>
       ))}
@@ -699,7 +699,7 @@ export function ThreeWayMergeView({
 
   return (
     <div className="flex flex-col gap-1 p-2 font-mono text-label" data-testid="diff-3way-view">
-      <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 text-size-badge text-muted-foreground">
         <span data-testid="diff-3way-conflict-count">
           {t('diffViewer.conflictCount', { count: conflictTotal })}
         </span>
@@ -735,7 +735,7 @@ export function ThreeWayMergeView({
           return (
             <div key={block.id} data-testid={`diff-3way-stable-${block.id}`}>
               {sideText(block.base).map((line, i) => (
-                <div key={i} className="whitespace-pre text-[11px] text-muted-foreground">
+                <div key={i} className="whitespace-pre text-size-caption text-muted-foreground">
                   {line}
                 </div>
               ))}
@@ -759,7 +759,7 @@ export function ThreeWayMergeView({
       })}
       {merged === null ? (
         <div
-          className="bg-amber-500/10 px-2 py-1 text-[10px] text-amber-700 dark:text-amber-400"
+          className="bg-amber-500/10 px-2 py-1 text-size-badge text-amber-700 dark:text-amber-400"
           data-testid="diff-3way-unresolved"
         >
           <span>{t('diffViewer.unresolvedConflicts', { count: unresolvedCount })}</span>
@@ -767,20 +767,22 @@ export function ThreeWayMergeView({
       ) : (
         <div className="rounded-md bg-muted/20 p-2" data-testid="diff-3way-result">
           <div className="mb-0.5 flex items-center gap-2">
-            <span className="flex-1 text-[10px] text-muted-foreground">
+            <span className="flex-1 text-size-badge text-muted-foreground">
               {t('diffViewer.mergedResult')}
             </span>
             <button
               type="button"
               onClick={handleCopyMerged}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-copy"
             >
               <Copy className="h-3 w-3" aria-hidden />
               <span>{t('diffViewer.copyMerged')}</span>
             </button>
           </div>
-          <pre className="overflow-x-auto whitespace-pre text-[11px] text-foreground">{merged}</pre>
+          <pre className="overflow-x-auto whitespace-pre text-size-caption text-foreground">
+            {merged}
+          </pre>
         </div>
       )}
     </div>

@@ -52,7 +52,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateAfterVipPay } from '../navigation/vip-pay-exit'
 import { rpx } from '../utils/rpx'
 
-import { rnRadius, taroSpacing, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing, rnSpacing } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -795,39 +795,39 @@ export function VipScreen() {
 
 // ── 样式常量(圆角守门:仅 2/4/6/8/12/16,无 rounded-full) ──
 const ENTRY_BUTTON_PADDING_V = 10
-const ENTRY_TITLE_FONT_SIZE = 13
-const ENTRY_BUTTON_FONT_SIZE = 13
+const ENTRY_TITLE_FONT_SIZE = rnType.bodySm.size
+const ENTRY_BUTTON_FONT_SIZE = rnType.bodySm.size
 
 // 对齐 Uniapp 20rpx(≈10px)价格卡片圆角
 const PLAN_ITEM_RADIUS = rnRadius.lg
 // 对齐 Uniapp 30rpx(≈15px)价格卡片内边距
 const PLAN_ITEM_PADDING = 15
 const PLAN_ITEM_GAP = 10
-const PLAN_CYCLE_FONT_SIZE = 15
-const PLAN_DETAIL_FONT_SIZE = 12
-const PLAN_AMOUNT_FONT_SIZE = 22
-const PLAN_DEF_AMOUNT_FONT_SIZE = 12
-const PLAN_DURATION_FONT_SIZE = 12
-const TAG_FONT_SIZE = 10
+const PLAN_CYCLE_FONT_SIZE = rnType.strong.size
+const PLAN_DETAIL_FONT_SIZE = rnType.label.size
+const PLAN_AMOUNT_FONT_SIZE = rnType.headline.size
+const PLAN_DEF_AMOUNT_FONT_SIZE = rnType.label.size
+const PLAN_DURATION_FONT_SIZE = rnType.label.size
+const TAG_FONT_SIZE = rnType.badge.size
 const TAG_PADDING_H = rnSpacing['xs-loose']
 const TAG_PADDING_V = 2
-const AGREEMENT_FONT_SIZE = 10
+const AGREEMENT_FONT_SIZE = rnType.badge.size
 
-const DIAMOND_FONT_SIZE = 24
-const LEVEL_BANNER_TITLE_FONT_SIZE = 13
-const LEVEL_BANNER_HINT_FONT_SIZE = 11
+const DIAMOND_FONT_SIZE = rnType.display.size
+const LEVEL_BANNER_TITLE_FONT_SIZE = rnType.bodySm.size
+const LEVEL_BANNER_HINT_FONT_SIZE = rnType.caption.size
 
-const SERVICE_TITLE_FONT_SIZE = 15
-const SERVICE_HINT_FONT_SIZE = 12
+const SERVICE_TITLE_FONT_SIZE = rnType.strong.size
+const SERVICE_HINT_FONT_SIZE = rnType.label.size
 
 const SUBSCRIBE_BUTTON_HEIGHT = 36
-const SUBSCRIBE_BUTTON_FONT_SIZE = 13
+const SUBSCRIBE_BUTTON_FONT_SIZE = rnType.bodySm.size
 
-const TRADER_TITLE_FONT_SIZE = 15
-const TRADER_SUBTITLE_FONT_SIZE = 12
+const TRADER_TITLE_FONT_SIZE = rnType.strong.size
+const TRADER_SUBTITLE_FONT_SIZE = rnType.label.size
 
 const QR_CLOSE_BUTTON_HEIGHT = 40
-const QR_CLOSE_FONT_SIZE = 13
+const QR_CLOSE_FONT_SIZE = rnType.bodySm.size
 
 // 主题色 #5088fa:对齐 BottomPopup.tsx 同款 Uniapp 主题色常量(仅作底色;前景文字用 foreground)
 const ACCENT_COLOR = tokens.brandAccent.DEFAULT
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
     fontSize: ENTRY_BUTTON_FONT_SIZE,
     lineHeight: ENTRY_BUTTON_FONT_SIZE + 2,
     color: tokens.text.primary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
   // ── 价格卡片 Tab ──
   planCard: {
@@ -909,7 +909,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: PLAN_CYCLE_FONT_SIZE,
     lineHeight: PLAN_CYCLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   planTags: {
@@ -926,7 +926,7 @@ const styles = StyleSheet.create({
     fontSize: TAG_FONT_SIZE,
     lineHeight: TAG_FONT_SIZE + 2,
     color: tokens.danger.deepText,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   trialTag: {
     backgroundColor: tokens.brandAccent.light,
@@ -938,7 +938,7 @@ const styles = StyleSheet.create({
     fontSize: TAG_FONT_SIZE,
     lineHeight: TAG_FONT_SIZE + 2,
     color: tokens.brandAccent.deep,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   planDetail: {
     marginTop: rpx(8),
@@ -955,7 +955,7 @@ const styles = StyleSheet.create({
   planAmount: {
     fontSize: PLAN_AMOUNT_FONT_SIZE,
     lineHeight: PLAN_AMOUNT_FONT_SIZE + 2,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.brandAccent.deep,
   } as TextStyle,
   planDefAmount: {
@@ -987,7 +987,7 @@ const styles = StyleSheet.create({
     fontSize: SUBSCRIBE_BUTTON_FONT_SIZE,
     lineHeight: SUBSCRIBE_BUTTON_FONT_SIZE + 2,
     color: tokens.brandAccent.foreground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   agreementText: {
     marginTop: rpx(16),
@@ -1023,7 +1023,7 @@ const styles = StyleSheet.create({
   levelBannerTitle: {
     fontSize: LEVEL_BANNER_TITLE_FONT_SIZE,
     lineHeight: LEVEL_BANNER_TITLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   levelBannerHint: {
@@ -1051,7 +1051,7 @@ const styles = StyleSheet.create({
   traderBannerTitle: {
     fontSize: TRADER_TITLE_FONT_SIZE,
     lineHeight: TRADER_TITLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.foreground,
   } as TextStyle,
   traderBannerSubtitle: {
@@ -1072,7 +1072,7 @@ const styles = StyleSheet.create({
   serviceCardTitle: {
     fontSize: SERVICE_TITLE_FONT_SIZE,
     lineHeight: SERVICE_TITLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   serviceCardDesc: {
@@ -1095,7 +1095,7 @@ const styles = StyleSheet.create({
     marginTop: rpx(24),
     fontSize: SERVICE_TITLE_FONT_SIZE,
     lineHeight: SERVICE_TITLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     textAlign: 'center',
   } as TextStyle,
@@ -1126,7 +1126,7 @@ const styles = StyleSheet.create({
     fontSize: QR_CLOSE_FONT_SIZE,
     lineHeight: QR_CLOSE_FONT_SIZE + 2,
     color: tokens.brandAccent.foreground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',
   } as TextStyle,
 })

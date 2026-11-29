@@ -24,7 +24,7 @@ import { Animated, Image, StyleSheet, Text, View, type ViewStyle } from 'react-n
 import { ChevronsLeft, ChevronsRight } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 export interface GlobalFloatBoxProps {
@@ -51,7 +51,7 @@ const ARROW_WIDTH = 36 // 2026-09-04:双箭头 30dp + gap + 竖线 3dp,原 20 �
 const ARROW_HEIGHT = 50 // 100rpx
 const BORDER_RADIUS = rnRadius['2xl'] // 原 30rpx(15),吸附 16dp 档位
 const ICON_SIZE = 36 // 72rpx
-const LABEL_FONT_SIZE = 14 // 28rpx
+const LABEL_FONT_SIZE = rnType.body.size // 28rpx
 const ITEM_MARGIN = 2 // 5rpx
 const CONTENT_PADDING = 7 // 14rpx
 const RIGHT = 10 // 20rpx
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: LABEL_FONT_SIZE,
-    fontWeight: 'bold',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     letterSpacing: 1,
   },

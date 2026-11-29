@@ -1,0 +1,48 @@
+{
+  "_note": "I-04 深链生成的人工覆盖：仅覆盖自动 basename 会指错屏/参数名不一致/嵌套 tab 的行。每行必须写 reason，gate 会校验键必须存在于契约。",
+  "/exam/[id]": {
+    "screen": "ExamIntro",
+    "reason": "Web /exam/[id] 是考试介绍页（RootStack ExamIntro 参数 id）；契约 basename 误指 ExamQuestion（参数 examId，直接开考）。"
+  },
+  "/edu-ai/aigc-tools": { "screen": "EduAi", "reason": "教育 AI 四页共用一个入口屏，basename 为 EduAiHubScreen 但 RootStack 路由名是 EduAi。" },
+  "/edu-ai/certification": { "screen": "EduAi", "reason": "同上：教育 AI 入口屏。" },
+  "/edu-ai/courses": { "screen": "EduAi", "reason": "同上：教育 AI 入口屏。" },
+  "/edu-ai/policy": { "screen": "EduAi", "reason": "同上：教育 AI 入口屏。" },
+  "/finance-ai": { "screen": "FinanceAi", "reason": "basename FinanceAiHubScreen，RootStack 路由名 FinanceAi。" },
+  "/student": { "screen": "Student", "reason": "basename StudentCenterScreen，RootStack 路由名 Student。" },
+  "/news": { "screen": "__NESTED_MAIN_NEWS__", "reason": "NewsScreen 现为 MainTabs 的 NewsMain 子路由（动态 tab），深链必须写在 linking Main.screens 下，不能作为顶层屏。" },
+  "/edu/courses/[id]/learn": {
+    "screen": "CourseChapter",
+    "paramMap": { "id": "courseId" },
+    "reason": "CourseChapter 参数键是 courseId，不是 id；URL 段改名不影响 Web 路径形状。"
+  },
+  "/learn/[id]/rate": {
+    "screen": "CourseComment",
+    "paramMap": { "id": "courseId" },
+    "reason": "CourseComment 参数键是 courseId。"
+  },
+  "/user/[id]": {
+    "screen": "UserPublic",
+    "paramMap": { "id": "userId" },
+    "reason": "UserPublic 参数键是 userId。"
+  },
+  "/teams/[id]": {
+    "screen": "TeamWorkspace",
+    "paramMap": { "id": "teamId" },
+    "reason": "TeamWorkspace 参数键是 teamId。"
+  },
+  "/skills-market/[id]": {
+    "screen": "SkillMarketDetail",
+    "paramMap": { "id": "name" },
+    "reason": "SkillMarketDetail 参数键是 name。"
+  },
+  "/knowledge-rag/[id]": {
+    "screen": "KnowledgeDoc",
+    "reason": "KnowledgeDoc 还要求 title，路径无法提供；打开后由屏内取详情补标题，深链只保证 id 到达。"
+  },
+  "/knowledge-rag/[id]/chunks": {
+    "screen": "KnowledgeDoc",
+    "aliasOf": "/knowledge-rag/[id]",
+    "reason": "同一屏的分块视图，作为上一条 alias。"
+  }
+}

@@ -34,7 +34,7 @@ export function TerminalStatusIndicators({
   const t = useTranslations('ide')
   return (
     // 底栏本身 pointer-events-none,避免遮挡 xterm 底部交互;按钮单独恢复 pointer-events
-    <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 flex h-6 items-center gap-2 bg-float-indicator-bg px-2 text-[11px] text-muted-foreground">
+    <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 flex h-6 items-center gap-2 bg-float-indicator-bg px-2 text-size-caption text-muted-foreground">
       {/* 连接状态点 + 文案 */}
       <span className="flex shrink-0 items-center gap-1.5">
         <span
@@ -68,7 +68,7 @@ export function TerminalStatusIndicators({
           <button
             type="button"
             onClick={onReconnect}
-            className="pointer-events-auto shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-foreground hover:bg-accent"
+            className="pointer-events-auto shrink-0 rounded-md px-1.5 py-0.5 text-size-caption text-foreground hover:bg-accent"
           >
             {t('terminalPanel.reconnect')}
           </button>

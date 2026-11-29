@@ -757,6 +757,7 @@ export async function failWithdrawal(
   id: string,
   reason: string,
   operatorId: string | null,
+  returnReference?: string | null,
 ): Promise<WithdrawalFlow | undefined> {
   return db.transaction(async (tx) => {
     const rows = await tx
@@ -769,6 +770,7 @@ export async function failWithdrawal(
             failureKind: 'payout_failed',
             failedAt: new Date(),
             failedBy: operatorId,
+            returnReference: returnReference ?? null,
             processedAt: new Date(),
             updatedAt: new Date(),
           },

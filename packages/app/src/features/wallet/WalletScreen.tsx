@@ -17,7 +17,7 @@ import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -287,7 +287,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -308,7 +308,7 @@ function createStyles(tk: AppThemeTokens) {
     cardValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     cardValueMuted: { color: tk.text.secondary },
@@ -348,7 +348,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rechargeBtn: {
       flex: 1,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -356,11 +356,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     rechargeBtnText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     withdrawBtn: {
       flex: 1,
+      height: rnControlHeight.touch,
+      height: 44,
       height: 50,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -369,9 +371,9 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    withdrawBtnText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    withdrawBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     flowsSection: { marginTop: rnSpacing['2xl'], gap: rnSpacing.sm },
-    flowsTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    flowsTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     flowRow: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -381,8 +383,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
     },
     flowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    flowType: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
-    flowAmount: { fontSize: rnType.body.size, fontWeight: '700' },
+    flowType: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    flowAmount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
     flowIn: { color: tk.success.deepText },
     flowOut: { color: tk.danger.deepText },
     flowNeutral: { color: tk.text.secondary },
@@ -390,9 +392,9 @@ function createStyles(tk: AppThemeTokens) {
     flowState: { alignItems: 'center', paddingVertical: rnSpacing.lg, gap: rnSpacing.sm },
     flowErrorText: { fontSize: rnType.label.size, color: tk.danger.deepText, textAlign: 'center' },
     retryBtn: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
-    retryText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     loginBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['2xl'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -401,11 +403,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     loginBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     moreBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,

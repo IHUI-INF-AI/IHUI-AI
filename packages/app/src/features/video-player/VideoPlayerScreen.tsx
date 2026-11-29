@@ -8,7 +8,7 @@ import { Check, Heart, Share2, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VideoPlayerProgress, VideoPlayerScreenProps } from '../../types'
 
-import { rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 // G-815966:百分比裁剪走具名唯一出口,不在屏内手搓钳位
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
@@ -429,7 +429,7 @@ function createStyles(tk: AppThemeTokens) {
     infoTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     infoShareBtn: { marginLeft: rnSpacing.sm, padding: rnSpacing.xs },
@@ -487,7 +487,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabItem: { flex: 1, alignItems: 'center', paddingVertical: rnSpacing.md },
     tabLabel: { fontSize: rnType.body.size, color: tk.text.tertiary },
-    tabLabelActive: { color: tk.text.primary, fontWeight: '600' },
+    tabLabelActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     tabBody: { padding: rnSpacing.sm },
     sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: tk.overlay.modal },
     /**
@@ -501,7 +501,7 @@ function createStyles(tk: AppThemeTokens) {
       borderTopRightRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,
     },
-    sheetTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    sheetTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     sheetDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -515,8 +515,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    sheetPayText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: '600' },
-    progressTitle: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    sheetPayText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    progressTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     progressWrap: { marginTop: rnSpacing.sm },
     progressTrack: {
       height: 8,
@@ -535,14 +535,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     completedText: { fontSize: rnType.title.size, color: tk.success.deepText },
     completeBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.success.DEFAULT,
       alignItems: 'center',
       justifyContent: 'center',
     },
     completeBtnDisabled: { backgroundColor: tk.text.secondary },
-    completeBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: '600' },
+    completeBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

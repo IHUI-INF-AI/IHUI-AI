@@ -24,7 +24,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import type { TextStyle, ViewStyle } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { Link2 } from 'lucide-react-native'
-import { OAUTH_BRAND_COLORS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, OAUTH_BRAND_COLORS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { shareWebPageToSession, shareWebPageToTimeline } from '../lib/wechat'
 import { tokens } from '../theme/active-tokens'
 import { WechatFriendIcon, WechatMomentsIcon } from './WechatBrandIcons'
@@ -33,8 +33,8 @@ import { WechatFriendIcon, WechatMomentsIcon } from './WechatBrandIcons'
 const ICON_TILE = 56
 /** 取消按钮高度(对齐 house 按钮体系 40) */
 const CANCEL_HEIGHT = 40
-const LABEL_FONT_SIZE = 12
-const TITLE_FONT_SIZE = 15
+const LABEL_FONT_SIZE = rnType.label.size
+const TITLE_FONT_SIZE = rnType.strong.size
 
 export interface ShareSheetProps {
   /** 显隐(受控) */
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     textAlign: 'center',
     marginBottom: rnSpacing.lg,
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   cancelText: {
     fontSize: rnType.strong.size,
     lineHeight: rnType.body.lineHeight,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   } as TextStyle,
 })

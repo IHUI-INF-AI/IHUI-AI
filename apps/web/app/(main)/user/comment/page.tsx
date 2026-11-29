@@ -96,7 +96,7 @@ export default function CommentPage() {
                   ) : null}
                   {item.targetType ? (
                     <span
-                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium ${
                         TYPE_BADGE[item.targetType] ?? 'bg-muted text-muted-foreground'
                       }`}
                     >

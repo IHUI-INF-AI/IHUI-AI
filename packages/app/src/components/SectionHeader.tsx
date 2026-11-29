@@ -19,6 +19,7 @@ import {
 import { MoreLink } from './MoreLink'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 import type { ReactNode } from 'react'
+import { FONT_WEIGHTS } from '@ihui/design-tokens'
 
 /**
  * 区段头(标题 + 可选副标题 + 可选「更多」)的 RN 唯一渲染腿。
@@ -113,7 +114,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   title: {
     fontSize: SECTION_HEADER_TITLE_FONT_PX,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,
   subtitle: {
     marginLeft: SECTION_HEADER_SUBTITLE_GAP_PX,

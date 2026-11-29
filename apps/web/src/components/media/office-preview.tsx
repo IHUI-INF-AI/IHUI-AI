@@ -1,3 +1,4 @@
+// @font-doc — 文档/导出保真字体,非界面字号;禁止在此加 UI 文本。
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -802,7 +803,7 @@ function XlsxGrid({
               setState((prev) => ({ ...prev, active: name }))
             }}
             className={cn(
-              'rounded-md px-1.5 py-0.5 text-[10px] transition-colors',
+              'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
               name === state.active
                 ? 'bg-primary/10 font-medium text-foreground'
                 : 'text-muted-foreground hover:bg-muted',
@@ -811,7 +812,7 @@ function XlsxGrid({
             {name}
           </button>
         ))}
-        <span className="ml-auto flex items-center gap-2 text-[10px] text-muted-foreground">
+        <span className="ml-auto flex items-center gap-2 text-size-badge text-muted-foreground">
           {selectedRef && (
             <span data-testid="xlsx-selection">
               {t('officeSelectedCell', { cell: selectedRef })}
@@ -828,7 +829,7 @@ function XlsxGrid({
       </div>
       {selectedRef ? (
         <div
-          className="flex items-center gap-2 border-b bg-background px-2 py-1 text-[10px]"
+          className="flex items-center gap-2 border-b bg-background px-2 py-1 text-size-badge"
           data-testid="xlsx-formula"
         >
           <span className="w-14 shrink-0 rounded bg-muted px-1 py-0.5 text-center tabular-nums">
@@ -1145,7 +1146,7 @@ export function OfficePreview({
       data-artifact-preview-kind={kind}
     >
       <div className="flex items-center justify-between gap-2 bg-muted/40 px-2 py-1">
-        <span className="truncate text-[10px] font-medium text-muted-foreground">
+        <span className="truncate text-size-badge font-medium text-muted-foreground">
           {kind.toUpperCase()}
         </span>
         <span className="flex shrink-0 items-center gap-2">
@@ -1177,7 +1178,7 @@ export function OfficePreview({
             target="_blank"
             rel="noopener noreferrer"
             data-testid="office-download"
-            className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
           >
             <ExternalLink className="h-3 w-3" />
             <span>{t('officeDownload')}</span>

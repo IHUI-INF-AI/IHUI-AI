@@ -815,6 +815,8 @@ export interface AgentSettingScreenProps {
 /** AgentCreateScreen props */
 export interface AgentCreateScreenProps {
   t: TFunction
+  /** 产品形态：runtime=移动端运行时智能体（只收名称+系统提示词）；market=Web 市场智能体表单 */
+  variant?: 'runtime' | 'market'
   name: string
   description: string
   systemPrompt: string

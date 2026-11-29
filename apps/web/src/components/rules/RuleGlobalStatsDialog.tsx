@@ -33,7 +33,7 @@ function TopRulesChart({
         const w = barW(r.matchCount)
         return (
           <g key={r.id}>
-            <text x="0" y={y + 9} className="fill-muted-foreground text-[7px]">
+            <text x="0" y={y + 9} className="fill-muted-foreground text-size-badge">
               {r.name.slice(0, 8)}
             </text>
             <rect
@@ -44,7 +44,7 @@ function TopRulesChart({
               rx={rnRadius.xs}
               className="fill-foreground/20"
             />
-            <text x={54 + w} y={y + 9} className="fill-muted-foreground text-[7px]">
+            <text x={54 + w} y={y + 9} className="fill-muted-foreground text-size-badge">
               {r.matchCount}
             </text>
           </g>
@@ -114,17 +114,17 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-size-badge text-muted-foreground">
                 {t('topRulesTitle', { n: stats.topRules.length })}
               </p>
               <TopRulesChart topRules={stats.topRules} />
             </div>
 
             <div className="space-y-1">
-              <p className="text-[10px] text-muted-foreground">{t('ruleList')}</p>
+              <p className="text-size-badge text-muted-foreground">{t('ruleList')}</p>
               <div className="thin-scroll max-h-48 space-y-1 overflow-y-auto">
                 {stats.topRules.length === 0 ? (
-                  <p className="py-2 text-center text-[10px] text-muted-foreground">
+                  <p className="py-2 text-center text-size-badge text-muted-foreground">
                     {t('noHitRecords')}
                   </p>
                 ) : (
@@ -133,13 +133,13 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
                       key={r.id}
                       className="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1"
                     >
-                      <span className="w-4 text-right text-[10px] text-muted-foreground">
+                      <span className="w-4 text-right text-size-badge text-muted-foreground">
                         {idx + 1}
                       </span>
                       <span className="font-[weight:inherit] min-w-0 flex-1 truncate text-label">
                         {r.name}
                       </span>
-                      <span className="shrink-0 rounded-md bg-blue-500/10 px-1 text-[10px] text-blue-600">
+                      <span className="shrink-0 rounded-md bg-blue-500/10 px-1 text-size-badge text-blue-600">
                         {t('timesCount', { n: r.matchCount })}
                       </span>
                     </div>

@@ -34,7 +34,7 @@ import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'reac
 import type { TextStyle, ViewStyle } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Gift, Sparkles, UserPlus, X } from 'lucide-react-native'
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 
@@ -53,11 +53,11 @@ const COIN_SIZE = 88
 const BADGE_SIZE = 64
 /** 主/次按钮高度(对齐 IntroducePopup BUTTON_HEIGHT) */
 const BUTTON_HEIGHT = 40
-const BUTTON_FONT_SIZE = 15
-const TITLE_FONT_SIZE = 18
-const REWARD_FONT_SIZE = 28
-const BENEFIT_FONT_SIZE = 13
-const FOOTNOTE_FONT_SIZE = 11
+const BUTTON_FONT_SIZE = rnType.strong.size
+const TITLE_FONT_SIZE = rnType.subtitle.size
+const REWARD_FONT_SIZE = rnType.displayXl.size
+const BENEFIT_FONT_SIZE = rnType.bodySm.size
+const FOOTNOTE_FONT_SIZE = rnType.caption.size
 
 export interface ShareRewardDialogProps {
   /** 显隐(受控) */
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   rewardNum: {
     fontSize: REWARD_FONT_SIZE,
     lineHeight: REWARD_FONT_SIZE + 8,
-    fontWeight: '800',
+    fontWeight: FONT_WEIGHTS.extrabold,
     color: tokens.text.primary,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
@@ -352,13 +352,13 @@ const styles = StyleSheet.create({
   rewardUnit: {
     fontSize: rnType.body.size,
     lineHeight: REWARD_FONT_SIZE + 8,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.secondary,
   } as TextStyle,
   title: {
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 6,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     textAlign: 'center',
     marginTop: rnSpacing['2xs'],
@@ -428,13 +428,13 @@ const styles = StyleSheet.create({
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   secondaryButtonText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
   /** 徽章右上角星芒(金,呼应奖励语义) */
   sparkTopRight: {

@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { rnRadius, rnSpacing, taroSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, rnSpacing, taroSpacing } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { rpx } from '../utils/rpx'
 
@@ -344,25 +344,25 @@ const styles = StyleSheet.create({
     resizeMode: 'cover',
   },
   iconFallback: {
-    fontSize: rpx(32),
-    fontWeight: '600',
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.DEFAULT,
   },
   titleWrap: {
     flex: 1,
   },
   title: {
-    fontSize: rpx(32),
-    fontWeight: '500',
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.DEFAULT,
     marginBottom: rpx(8),
   },
   subname: {
-    fontSize: rpx(24),
+    fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   mumber: {
-    fontSize: rpx(20),
+    fontSize: rnType.badge.size,
     color: tokens.text.secondary,
     marginLeft: rpx(taroSpacing.sm),
   },
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
   },
   tagText: {
-    fontSize: rpx(22),
+    fontSize: rnType.caption.size,
     color: tokens.brand.DEFAULT,
   },
   badge: {
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
   },
   badgeText: {
-    fontSize: rpx(22),
+    fontSize: rnType.caption.size,
     color: tokens.warning.amberText,
   },
   // 徽章推到行尾(与 tags 同行时右对齐)
@@ -426,12 +426,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   groupLogoText: {
-    fontSize: rpx(24),
-    fontWeight: '600',
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   groupFooterText: {
-    fontSize: rpx(24),
+    fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   groupFooterRight: {
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
     marginLeft: rpx(taroSpacing.md),
   },
   payDetailText: {
-    fontSize: rpx(24),
+    fontSize: rnType.label.size,
     color: tokens.brand.DEFAULT,
     borderBottomWidth: 1,
     // 下划线取墨档(brand.DEFAULT 亮=纯黑)同样属"纯黑描边"这一型(R8 的 border\w* 就是为
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     borderBottomColor: tokens.brandAccent.deep,
   },
   payDetailArrow: {
-    fontSize: rpx(24),
+    fontSize: rnType.label.size,
     color: tokens.brand.DEFAULT,
     marginLeft: rpx(taroSpacing['2xs']),
   },
@@ -468,9 +468,9 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
   },
   buyBtnText: {
-    fontSize: rpx(24),
+    fontSize: rnType.label.size,
     color: tokens.brand.ctaForeground,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   modelFooter: {
     flexDirection: 'row',
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
   },
   settingBtnText: {
-    fontSize: rpx(28),
+    fontSize: rnType.body.size,
     color: tokens.brand.DEFAULT,
   },
   detailPanel: {
@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
     paddingTop: rpx(20),
   },
   detailText: {
-    fontSize: rpx(24),
+    fontSize: rnType.label.size,
     color: tokens.text.medium,
     marginBottom: rpx(12),
   },
@@ -506,8 +506,8 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
   },
   detailMoney: {
-    fontSize: rpx(32),
-    fontWeight: '600',
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.DEFAULT,
   },
 })

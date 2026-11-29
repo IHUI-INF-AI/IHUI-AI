@@ -63,7 +63,7 @@ export function BrowserAuthHelper({
         body: (
           <>
             登录后停留在该平台页面,按键盘{' '}
-            <kbd className="rounded bg-muted px-1 py-0.5 text-[10px] font-mono">F12</kbd>{' '}
+            <kbd className="rounded bg-muted px-1 py-0.5 text-size-badge font-mono">F12</kbd>{' '}
             打开开发者工具, 切换到 <span className="font-medium">Application</span>
             (中文版叫"应用程序")→ 左侧 <span className="font-medium">Cookies</span> → 选中平台域名。
           </>
@@ -75,13 +75,14 @@ export function BrowserAuthHelper({
         body: (
           <>
             在 Cookie 列表中查找以下名称,双击 <span className="font-medium">Value</span> 列 → 全选(
-            <kbd className="rounded bg-muted px-1 py-0.5 text-[10px] font-mono">Ctrl+A</kbd>)→ 复制(
-            <kbd className="rounded bg-muted px-1 py-0.5 text-[10px] font-mono">Ctrl+C</kbd>):
+            <kbd className="rounded bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+A</kbd>)→
+            复制(
+            <kbd className="rounded bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+C</kbd>):
             <ul className="mt-1.5 space-y-1">
               {cookieFields.map((f) => (
                 <li key={f.name} className="flex items-center gap-1.5">
                   <Cookie className="h-3 w-3 text-orange-500" />
-                  <code className="rounded bg-orange-500/10 px-1 py-0.5 text-[11px] font-mono text-orange-600 dark:text-orange-400">
+                  <code className="rounded bg-orange-500/10 px-1 py-0.5 text-size-caption font-mono text-orange-600 dark:text-orange-400">
                     {f.name}
                   </code>
                   <span className="text-muted-foreground">— {f.label}</span>
@@ -97,8 +98,8 @@ export function BrowserAuthHelper({
         body: (
           <>
             点击下方每个字段右侧的「粘贴」按钮,或手动{' '}
-            <kbd className="rounded bg-muted px-1 py-0.5 text-[10px] font-mono">Ctrl+V</kbd> 粘贴
-            Cookie 值,完成后点击「保存凭据」。
+            <kbd className="rounded bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+V</kbd>{' '}
+            粘贴 Cookie 值,完成后点击「保存凭据」。
           </>
         ),
       },
@@ -117,7 +118,7 @@ export function BrowserAuthHelper({
           const Icon = step.icon
           return (
             <li key={idx} className="flex gap-2">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-orange-500/10 text-[11px] font-semibold text-orange-600 dark:text-orange-400">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-orange-500/10 text-size-caption font-semibold text-orange-600 dark:text-orange-400">
                 {idx + 1}
               </div>
               <div className="min-w-0 flex-1 space-y-0.5 pt-0.5">
@@ -133,7 +134,7 @@ export function BrowserAuthHelper({
           )
         })}
       </ol>
-      <div className="flex items-start gap-1.5 rounded bg-orange-500/10 p-2 text-[11px] leading-relaxed text-orange-700 dark:text-orange-300">
+      <div className="flex items-start gap-1.5 rounded bg-orange-500/10 p-2 text-size-caption leading-relaxed text-orange-700 dark:text-orange-300">
         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
         <span>
           Cookie 有效期约 <span className="font-medium">7-30 天</span>,过期后需重新登录并复制新

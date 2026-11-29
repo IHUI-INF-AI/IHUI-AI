@@ -82,7 +82,7 @@ export function PromptTemplates({
           <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" />
           <div className="min-w-0 flex-1">
             <p className="break-words text-label font-medium">{tpl.name}</p>
-            <p className="mt-0.5 line-clamp-2 break-words text-[11px] text-muted-foreground">
+            <p className="mt-0.5 line-clamp-2 break-words text-size-caption text-muted-foreground">
               {tpl.content}
             </p>
           </div>

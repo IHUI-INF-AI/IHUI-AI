@@ -189,17 +189,17 @@ function rankBg(idx: number): string {
 
 /** 排名变化箭头 */
 function RankDelta({ delta }: { delta: number | null }) {
-  if (delta === null) return <span className="text-[10px] text-muted-foreground/40">NEW</span>
+  if (delta === null) return <span className="text-size-badge text-muted-foreground/40">NEW</span>
   if (delta > 0)
     return (
-      <span className="inline-flex items-center text-[10px] font-medium text-emerald-600">
+      <span className="inline-flex items-center text-size-badge font-medium text-emerald-600">
         <TrendingUp className="h-2.5 w-2.5" />
         {delta}
       </span>
     )
   if (delta < 0)
     return (
-      <span className="inline-flex items-center text-[10px] font-medium text-rose-600">
+      <span className="inline-flex items-center text-size-badge font-medium text-rose-600">
         <TrendingDown className="h-2.5 w-2.5" />
         {Math.abs(delta)}
       </span>
@@ -460,7 +460,7 @@ export function Leaderboard({ entries }: Props) {
       <div className="flex items-center gap-2 bg-cta/5 px-5 py-3">
         <Trophy className="h-4 w-4 text-primary" />
         <h2 className="text-body font-semibold">{t('leaderboard.title')}</h2>
-        <span className="ml-auto text-[10px] text-muted-foreground">
+        <span className="ml-auto text-size-badge text-muted-foreground">
           {t('leaderboard.subtitle')}
         </span>
       </div>
@@ -487,7 +487,7 @@ export function Leaderboard({ entries }: Props) {
       {/* LLM 子分类 Tab */}
       {activeCategory === 'llm' ? (
         <div className="flex items-center gap-1 bg-muted/10 px-3 py-1.5">
-          <span className="mr-1 text-[10px] text-muted-foreground">
+          <span className="mr-1 text-size-badge text-muted-foreground">
             {t('leaderboard.llmSubcatLabel')}
           </span>
           {LLM_SUBCATS.map((sub) => (
@@ -495,7 +495,7 @@ export function Leaderboard({ entries }: Props) {
               key={sub.key}
               type="button"
               onClick={() => setActiveSubcat(sub.key)}
-              className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+              className={`rounded-md px-2 py-0.5 text-size-caption font-medium transition-colors ${
                 activeSubcat === sub.key
                   ? 'bg-foreground text-background'
                   : 'text-muted-foreground hover:bg-accent'
@@ -523,7 +523,7 @@ export function Leaderboard({ entries }: Props) {
             <button
               type="button"
               onClick={() => setActiveVendor(null)}
-              className={`rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+              className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                 activeVendor === null
                   ? 'bg-cta text-cta-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -536,7 +536,7 @@ export function Leaderboard({ entries }: Props) {
                 key={v}
                 type="button"
                 onClick={() => setActiveVendor((cur) => (cur === v ? null : v))}
-                className={`rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+                className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                   activeVendor === v
                     ? 'bg-cta text-cta-foreground'
                     : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -555,7 +555,7 @@ export function Leaderboard({ entries }: Props) {
             <button
               type="button"
               onClick={() => setFavOnly(false)}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors ${
                 !favOnly
                   ? 'bg-foreground/10 text-foreground font-semibold'
                   : 'text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground'
@@ -567,7 +567,7 @@ export function Leaderboard({ entries }: Props) {
               type="button"
               onClick={() => setFavOnly(true)}
               disabled={favIds.size === 0}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors ${
                 favOnly
                   ? 'bg-amber-500/15 text-amber-700 font-semibold dark:text-amber-400'
                   : 'text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground'
@@ -584,7 +584,7 @@ export function Leaderboard({ entries }: Props) {
             <button
               type="button"
               onClick={() => setShowColMenu((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] text-muted-foreground/70 transition-colors hover:bg-accent/60 hover:text-foreground"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-accent/60 hover:text-foreground"
               aria-label={t('leaderboard.colVisibility')}
             >
               <Settings2 className="h-2.5 w-2.5" />
@@ -596,7 +596,7 @@ export function Leaderboard({ entries }: Props) {
                 {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 下拉菜单遮罩点击外部关闭;键盘用户通过 Escape/菜单项提供等价交互 */}
                 <div className="fixed inset-0 z-overlay" onClick={() => setShowColMenu(false)} />
                 <div className="absolute right-0 top-full z-popover mt-1 w-40 rounded-md border border-stroke-strong bg-popover p-1 shadow-elevation-md">
-                  <p className="px-2 py-1 text-[9px] uppercase tracking-wide text-muted-foreground">
+                  <p className="px-2 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
                     {t('leaderboard.colVisibilityHint')}
                   </p>
                   {HIDABLE_COLS.map((field) => {
@@ -616,7 +616,7 @@ export function Leaderboard({ entries }: Props) {
                         key={field}
                         type="button"
                         onClick={() => toggleCol(field)}
-                        className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] transition-colors hover:bg-accent"
+                        className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-size-caption transition-colors hover:bg-accent"
                       >
                         <span
                           className={`inline-flex h-3 w-3 items-center justify-center rounded-md border ${
@@ -642,7 +642,7 @@ export function Leaderboard({ entries }: Props) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[920px] border-collapse text-body">
           <thead>
-            <tr className="bg-muted/30 text-[10px] uppercase tracking-wide text-muted-foreground">
+            <tr className="bg-muted/30 text-size-badge uppercase tracking-wide text-muted-foreground">
               <th className="w-8 px-2 py-2 text-center">
                 <GitCompare className="inline h-3 w-3 text-muted-foreground" />
               </th>
@@ -677,7 +677,7 @@ export function Leaderboard({ entries }: Props) {
                           setSearchQuery('')
                           setActiveVendor(null)
                         }}
-                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[10px] font-medium text-primary transition-colors hover:bg-cta/20"
+                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
                       >
                         {t('leaderboard.clearFilter')}
                       </button>
@@ -731,7 +731,7 @@ export function Leaderboard({ entries }: Props) {
                     {/* 排名 */}
                     <td className="px-3 py-2.5">
                       <span
-                        className={`inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold tabular-nums ${rankBg(idx)}`}
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded text-size-caption font-bold tabular-nums ${rankBg(idx)}`}
                       >
                         {rank}
                       </span>
@@ -755,7 +755,7 @@ export function Leaderboard({ entries }: Props) {
                               {entry.arenaScore}
                             </span>
                             {entry.scoreCi ? (
-                              <span className="text-[9px] text-muted-foreground">
+                              <span className="text-size-badge text-muted-foreground">
                                 ±{entry.scoreCi}
                               </span>
                             ) : null}
@@ -773,7 +773,7 @@ export function Leaderboard({ entries }: Props) {
                     ) : null}
                     {/* 投票数 */}
                     {colVisible('voteCount') ? (
-                      <td className="px-3 py-2.5 text-right text-[10px] tabular-nums text-muted-foreground">
+                      <td className="px-3 py-2.5 text-right text-size-badge tabular-nums text-muted-foreground">
                         {formatVotes(entry.voteCount) || '-'}
                       </td>
                     ) : null}
@@ -809,7 +809,7 @@ export function Leaderboard({ entries }: Props) {
                     </td>
                     {/* 发布时间 */}
                     {colVisible('releaseDate') ? (
-                      <td className="px-3 py-2.5 text-[10px] tabular-nums text-muted-foreground">
+                      <td className="px-3 py-2.5 text-size-badge tabular-nums text-muted-foreground">
                         {entry.releaseDate ?? '-'}
                       </td>
                     ) : null}
@@ -826,7 +826,7 @@ export function Leaderboard({ entries }: Props) {
       </div>
 
       {/* 底部说明 */}
-      <div className="flex items-center gap-2 bg-muted/10 px-4 py-2 text-[10px] text-muted-foreground">
+      <div className="flex items-center gap-2 bg-muted/10 px-4 py-2 text-size-badge text-muted-foreground">
         <span>{t('leaderboard.footerDataRef')}</span>
         <span className="ml-auto">
           {t('leaderboard.sortHint')} · {t('leaderboard.footerClickHint')}

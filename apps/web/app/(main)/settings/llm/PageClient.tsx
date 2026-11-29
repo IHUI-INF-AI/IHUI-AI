@@ -473,25 +473,27 @@ export default function UserLlmConfigsPage() {
                 <Card>
                   <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
                     <p className="text-label font-medium">Cloudflare Workers AI</p>
-                    <p className="text-[11px] text-muted-foreground">{tV2('byok.cfDesc')}</p>
+                    <p className="text-size-caption text-muted-foreground">{tV2('byok.cfDesc')}</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
                     <p className="text-label font-medium">GitHub Models</p>
-                    <p className="text-[11px] text-muted-foreground">{tV2('byok.githubDesc')}</p>
+                    <p className="text-size-caption text-muted-foreground">
+                      {tV2('byok.githubDesc')}
+                    </p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
                     <p className="text-label font-medium">HuggingFace</p>
-                    <p className="text-[11px] text-muted-foreground">{tV2('byok.hfDesc')}</p>
+                    <p className="text-size-caption text-muted-foreground">{tV2('byok.hfDesc')}</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
                     <p className="text-label font-medium">Pollinations</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-size-caption text-muted-foreground">
                       {tV2('byok.pollinationsDesc')}
                     </p>
                   </CardContent>
@@ -499,11 +501,13 @@ export default function UserLlmConfigsPage() {
                 <Card className="min-[640px]:col-span-2">
                   <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
                     <p className="text-label font-medium">LLM7</p>
-                    <p className="text-[11px] text-muted-foreground">{tV2('byok.llm7Desc')}</p>
+                    <p className="text-size-caption text-muted-foreground">
+                      {tV2('byok.llm7Desc')}
+                    </p>
                   </CardContent>
                 </Card>
               </div>
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-500">
+              <p className="text-size-caption text-emerald-600 dark:text-emerald-500">
                 {tV2('byok.freeNote')}
               </p>
             </section>

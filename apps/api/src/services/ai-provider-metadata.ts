@@ -36,11 +36,16 @@ const DISPLAY_NAMES: Record<string, string> = {
   custom: '自定义',
 }
 
-export function providerRuntimeMode(providerCode: string | null | undefined): ProviderRuntimeMode {
+export function providerRuntimeMode(
+  providerCode: string | null | undefined,
+  opts?: { hasApiKey?: boolean },
+): ProviderRuntimeMode {
   const code = String(providerCode ?? '').toLowerCase()
   if (LOCAL_BRIDGE_PROVIDERS.has(code)) return 'local_bridge'
   if (MOCK_PROVIDERS.has(code)) return 'mock'
-  if (isRelayProviderCode(code)) return 'account_pool'
+  // 账号池平台与直连平台共用 provider_code(doubao/minimax 等既可能是官方直连,
+  // 也可能导入账号池)。配置行带独立 API Key 时按 HTTP 直连处理,否则才是账号池。
+  if (isRelayProviderCode(code)) return opts?.hasApiKey ? 'http' : 'account_pool'
   return 'http'
 }
 

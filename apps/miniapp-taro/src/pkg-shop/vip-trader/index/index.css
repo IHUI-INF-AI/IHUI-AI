@@ -51,7 +51,7 @@
 }
 .trader-name {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-white-98);
 }
 .trader-badge {
@@ -64,7 +64,7 @@
 .trader-badge-text {
   font-size: var(--text-caption);
   color: var(--color-warning);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .trader-title-text {
   margin-top: var(--spacing-xs);
@@ -80,12 +80,12 @@
 .trader-price-symbol {
   /* 对齐 RN heroPrice:24dp→48rpx / 700 / warning.amber */
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-warning);
 }
 .trader-price {
   font-size: var(--text-display);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-warning);
   margin-left: var(--spacing-2xs);
   line-height: 1;
@@ -108,7 +108,7 @@
 .section-title {
   /* 对齐 RN sectionTitle:16dp→32rpx / 600 */
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   display: block;
   margin-bottom: var(--spacing-sm-loose);
@@ -169,7 +169,7 @@
 .trader-metric-value {
   /* 对齐 RN statValue:18dp→36rpx / 700 */
   font-size: var(--text-subtitle);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   display: block;
 }
 .trader-metric-up {
@@ -274,7 +274,7 @@
 }
 .trader-package-name {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .trader-package-tag {
@@ -286,7 +286,7 @@
 .trader-package-tag-text {
   font-size: var(--text-badge);
   color: var(--color-warning-amber-text);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .trader-package-period {
   margin-top: var(--spacing-xs);
@@ -301,12 +301,12 @@
 }
 .trader-package-symbol {
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-warning);
 }
 .trader-package-price {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-warning);
   margin-left: var(--spacing-2xs);
 }
@@ -358,7 +358,7 @@
 }
 .trader-review-name {
   font-size: var(--text-body-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .trader-review-stars {
@@ -393,7 +393,7 @@
   line-height: 88rpx;
   padding: 0;
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-md);
   border: none;
 }
