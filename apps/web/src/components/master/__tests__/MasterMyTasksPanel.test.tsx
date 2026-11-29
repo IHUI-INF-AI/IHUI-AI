@@ -140,6 +140,16 @@ describe('MasterMyTasksPanel', () => {
     expect(screen.queryByText('任务详情')).toBeNull()
   })
 
+  it('按任务名搜索时只列匹配结果', async () => {
+    render(<MasterMyTasksPanel />)
+    await waitFor(() => expect(screen.getByText('拆三个今天的选题')).toBeTruthy())
+    fireEvent.change(screen.getByPlaceholderText('搜索任务'), { target: { value: '复盘' } })
+
+    expect(screen.getByRole('heading', { name: '搜索结果' })).toBeTruthy()
+    expect(screen.getByText('复盘上周发布数据')).toBeTruthy()
+    expect(screen.queryByText('拆三个今天的选题')).toBeNull()
+  })
+
   it('把 hierarchical 的父 run、3 个任务和每任务 2 个子智能体展示成树', async () => {
     const parent = {
       id: 'hier-parent-1',

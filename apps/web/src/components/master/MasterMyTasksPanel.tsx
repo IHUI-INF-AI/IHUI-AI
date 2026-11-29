@@ -22,6 +22,7 @@ import {
   GitBranch,
   Loader2,
   RefreshCw,
+  Search,
   Settings2,
   XCircle,
 } from 'lucide-react'
@@ -378,6 +379,7 @@ export function MasterMyTasksPanel({
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [controlRunId, setControlRunId] = useState('')
   const [detailRun, setDetailRun] = useState<AgentRunView | null>(null)
+  const [taskQuery, setTaskQuery] = useState('')
   const controlRef = useRef<HTMLDetailsElement>(null)
 
   const load = useCallback(async (silent = false) => {
@@ -452,6 +454,22 @@ export function MasterMyTasksPanel({
   const failedCount = countStatus('failed')
   const endedOtherCount = countStatus('canceled') + countStatus('timeout')
   const hasRuns = runs.length > 0
+  const searchQuery = taskQuery.trim().toLowerCase()
+  const searchRuns = searchQuery
+    ? runs.filter((run) => {
+        const haystack = [
+          humanGoal(run.goal),
+          taskName(run.goal),
+          run.goal,
+          run.id,
+          run.definitionName,
+          agentLabel(run.metadata?.leadAgent || run.definitionName),
+        ]
+          .join(' ')
+          .toLowerCase()
+        return haystack.includes(searchQuery)
+      })
+    : []
 
   function openControl(runId: string) {
     setControlRunId(runId)
@@ -493,15 +511,27 @@ export function MasterMyTasksPanel({
               </div>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => void load(false)}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            刷新
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative">
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#a29a8e]" />
+              <input
+                value={taskQuery}
+                onChange={(event) => setTaskQuery(event.target.value)}
+                placeholder="搜索任务"
+                aria-label="搜索任务"
+                className="h-8 w-[170px] rounded-md border border-[#ded8ce] bg-white pl-7 pr-2 text-[11px] text-[#4f493f] outline-none placeholder:text-[#b0a89d] focus:border-[#bdb5a8]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void load(false)}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#ded8ce] bg-white px-2.5 py-1.5 text-[11px] text-[#6d665b] transition hover:bg-[#f7f4ef] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              刷新
+            </button>
+          </div>
         </div>
       </header>
 
@@ -530,49 +560,62 @@ export function MasterMyTasksPanel({
           />
         ) : (
           <>
-            {hierarchy && <HierarchySection hierarchy={hierarchy} />}
-
-            <RunGroup
-              title="等你确认"
-              hint="总管停在这里，等你拍板"
-              runs={blocked}
-              emptyText="现在没有等确认的任务"
-              onControl={openControl}
-              onInspect={setDetailRun}
-            />
-            <RunGroup
-              title="进行中"
-              hint="圆形旋转代表它还在干活"
-              runs={running}
-              emptyText="现在没有在跑的任务"
-              onControl={openControl}
-              onInspect={setDetailRun}
-            />
-            <RunGroup
-              title="失败"
-              hint="没跑成；先看原因，再决定要不要重来"
-              runs={failed}
-              emptyText="没有失败的任务"
-              onControl={openControl}
-              onInspect={setDetailRun}
-            />
-            <RunGroup
-              title="已成功"
-              hint="真正跑完并且拿到结果"
-              runs={succeeded}
-              emptyText="还没有成功的任务"
-              onControl={openControl}
-              onInspect={setDetailRun}
-            />
-            {(endedOther.length > 0 || endedOtherCount > 0) && (
+            {searchQuery ? (
               <RunGroup
-                title="已取消 / 超时"
-                hint="主动停掉，或者跑太久被收掉"
-                runs={endedOther}
-                emptyText="没有取消或超时的任务"
+                title="搜索结果"
+                hint={`匹配到 ${searchRuns.length} 条任务`}
+                runs={searchRuns}
+                emptyText="没有匹配的任务"
                 onControl={openControl}
-              onInspect={setDetailRun}
+                onInspect={setDetailRun}
               />
+            ) : (
+              <>
+                {hierarchy && <HierarchySection hierarchy={hierarchy} />}
+
+                <RunGroup
+                  title="等你确认"
+                  hint="总管停在这里，等你拍板"
+                  runs={blocked}
+                  emptyText="现在没有等确认的任务"
+                  onControl={openControl}
+                  onInspect={setDetailRun}
+                />
+                <RunGroup
+                  title="进行中"
+                  hint="圆形旋转代表它还在干活"
+                  runs={running}
+                  emptyText="现在没有在跑的任务"
+                  onControl={openControl}
+                  onInspect={setDetailRun}
+                />
+                <RunGroup
+                  title="失败"
+                  hint="没跑成；先看原因，再决定要不要重来"
+                  runs={failed}
+                  emptyText="没有失败的任务"
+                  onControl={openControl}
+                  onInspect={setDetailRun}
+                />
+                <RunGroup
+                  title="已成功"
+                  hint="真正跑完并且拿到结果"
+                  runs={succeeded}
+                  emptyText="还没有成功的任务"
+                  onControl={openControl}
+                  onInspect={setDetailRun}
+                />
+                {(endedOther.length > 0 || endedOtherCount > 0) && (
+                  <RunGroup
+                    title="已取消 / 超时"
+                    hint="主动停掉，或者跑太久被收掉"
+                    runs={endedOther}
+                    emptyText="没有取消或超时的任务"
+                    onControl={openControl}
+                    onInspect={setDetailRun}
+                  />
+                )}
+              </>
             )}
 
             <details
