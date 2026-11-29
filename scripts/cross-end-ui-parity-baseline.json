@@ -645,6 +645,14 @@
     }
   },
   "webWaivers": {
+    "BusinessFormCard": {
+      "reason": "2026-11-30 复核:小程序 `.bfc-attendee` / `.bfc-fold-btn` 的 `font-size: var(--text-label)` 与 Web `text-size-caption` 同为 11px;门只在小程序侧读到 11、Web 侧 class 词表未解值,onlyMiniapp=[11] 是取词不对称而非视觉分叉。六枚 bfc 具名圆角同属 CSS class 侧,Web 走 Tailwind 具名档,归同一条豁免。",
+      "until": "2027-03-27"
+    },
+    "CategoryBar": {
+      "reason": "2026-11-30 复核:小程序 badge 字号 20rpx=10、item 字号 26rpx=13;Web badge `text-size-badge`=10、item `text-size-caption`=13,逐值同;门只在小程序侧读到 10/13、Web 侧 class 词表未解值,onlyMiniapp=[10,13] 是取词不对称而非视觉分叉。",
+      "until": "2027-03-27"
+    },
     "AgentRuntimePanel": {
       "reason": "web 面板本体刻意无壳:卡片圆角由消费页外包,现读 `git grep -n \"rounded-lg\" HEAD:\"apps/web/app/(main)/agents/[id]/PageClient.tsx\"` 命中 :375(=8,与小程序根容器 :28 ui-card rounded-lg 同档),而组件文件自身 rounded 计数 小程序 1 / web 0 ⇒ 差的是档值住在哪个文件,不是取值分叉。禁止为凑集合给 web 组件根补圆角(会和消费页壳叠两层)。",
       "until": "2027-03-30"
