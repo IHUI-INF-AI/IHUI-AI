@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // 本包用例会 spawn 真实 CLI 子进程；全仓 turbo 并行时冷启动/调度抖动会超过默认 5s。
+    testTimeout: 15_000,
     // 挡掉 .ihui-agent/tmp 里他人留下的整仓副本（与 packages/types 同一纪律）。
     exclude: ['**/.ihui-agent/**'],
   },

@@ -70,7 +70,8 @@ describe('接线锁 —— 本轮加固的每一道闸都必须在位', () => {
     const s = src('routes/agent-oauth.ts')
     expect(s).toContain("server.addHook('preHandler', requireAdmin)")
     expect(s).toContain('baseUrlField')
-    expect(s).toContain('AGENT_BASE_URL_HOSTS')
+    expect(s).toContain('UPSTREAM_ALLOWED_HOSTS')
+    expect(s).toContain("u.protocol === 'https:'")
   })
 
   it('/crew/models 需登录且走脱敏视图', () => {

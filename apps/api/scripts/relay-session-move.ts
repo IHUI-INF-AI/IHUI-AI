@@ -1084,6 +1084,8 @@ export function detectClientProcesses(imageNames?: string[]): string[] {
           stdio: ['ignore', 'pipe', 'ignore'],
           windowsHide: true,
           encoding: 'utf8',
+          // 进程表探测不能无限挂住；2s 无样本按“未探测到”处理。
+          timeout: 2_000,
         },
       )
       return out
@@ -1099,6 +1101,7 @@ export function detectClientProcesses(imageNames?: string[]): string[] {
       stdio: ['ignore', 'pipe', 'ignore'],
       windowsHide: true,
       encoding: 'utf8',
+      timeout: 2_000,
     })
     return parseTasklistImages(out, names)
   } catch {

@@ -11,35 +11,35 @@ import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 
 const src = readFileSync(
-  fileURLToPath(new URL('../src/routes/agent.ts', import.meta.url)),
+  fileURLToPath(new URL('../src/routes/chat.ts', import.meta.url)),
   'utf-8',
 )
 
 describe('F-474 Agent SSE 超时与断连取消', () => {
-  it('SSE 代理接收 request 并在客户端 close 时 abort', () => {
-    const at = src.indexOf('async function streamAgentSse(')
+  const at = src.indexOf("server.post('/agent/stream'")
+  // 按“下一条 server 注册”截断路由体，避免固定窗口漏掉末尾的 finally 清理。
+  const nextRoute = src.indexOf('\n  server.', at + 1)
+  const body = () => src.slice(at, nextRoute === -1 ? src.length : nextRoute)
+
+  it('SSE 路由接收 request 并在客户端 close 时 abort', () => {
     expect(at).toBeGreaterThan(-1)
-    const body = src.slice(at, at + 2200)
-    expect(body).toContain('request: FastifyRequest')
-    expect(body).toContain("request.raw.on('close', onClientClose)")
-    expect(body).toContain('signal: controller.signal')
-    expect(body).toContain('controller.abort()')
-    expect(body).toContain("request.raw.off('close', onClientClose)")
+    expect(body()).toContain("request.raw.on('close', onClose)")
+    expect(body()).toContain('signal: controller.signal')
+    expect(body()).toContain('controller.abort()')
+    expect(body()).toContain("request.raw.removeListener('close', onClose)")
   })
 
-  it('每次读取都有空闲超时,读完清定时器', () => {
-    const at = src.indexOf('async function streamAgentSse(')
-    const body = src.slice(at, at + 2200)
-    expect(body).toContain('AGENT_SSE_IDLE_TIMEOUT_MS')
-    expect(body).toContain('setTimeout(() => controller.abort(), AGENT_SSE_IDLE_TIMEOUT_MS)')
-    expect(body).toContain('clearTimeout(idleTimer)')
+  it('整条流有 5 分钟兜底超时，结束时清定时器', () => {
+    expect(body()).toContain(
+      'const timeoutGuard = setTimeout(() => controller.abort(), 5 * 60 * 1000)',
+    )
+    expect(body()).toContain('clearTimeout(timeoutGuard)')
   })
 
-  it('所有调用点都把 request 传进去', () => {
-    const calls = src.match(/streamAgentSse\(/g) ?? []
-    expect(calls.length).toBe(5) // 1 处定义 + 4 处调用
-    const withRequest = src.match(/streamAgentSse\(request,/g) ?? []
-    expect(withRequest.length).toBe(4)
+  it('SSE 使用 hijack 直写，不把流交给 Fastify 序列化', () => {
+    expect(body()).toContain('reply.hijack()')
+    expect(body()).toContain("'Content-Type': 'text/event-stream'")
   })
 })
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

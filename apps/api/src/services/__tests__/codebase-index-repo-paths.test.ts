@@ -19,9 +19,18 @@ import { describe, expect, it } from 'vitest'
 import { judgeRebuildCandidates } from '../codebase-index-service.js'
 
 const REPO_ROOT = path.resolve(__dirname, '../../../../..')
-const SCHEMA = fs.readFileSync(path.join(REPO_ROOT, 'packages/database/src/schema/codebase-index.ts'), 'utf8')
-const SERVICE = fs.readFileSync(path.join(REPO_ROOT, 'apps/api/src/services/codebase-index-service.ts'), 'utf8')
-const ROUTE = fs.readFileSync(path.join(REPO_ROOT, 'apps/api/src/routes/v1-codebase-search.ts'), 'utf8')
+const SCHEMA = fs.readFileSync(
+  path.join(REPO_ROOT, 'packages/database/src/schema/codebase-index.ts'),
+  'utf8',
+)
+const SERVICE = fs.readFileSync(
+  path.join(REPO_ROOT, 'apps/api/src/services/codebase-index-service.ts'),
+  'utf8',
+)
+const ROUTE = fs.readFileSync(
+  path.join(REPO_ROOT, 'apps/api/src/routes/v1-codebase-search.ts'),
+  'utf8',
+)
 const JOURNAL = JSON.parse(
   fs.readFileSync(path.join(REPO_ROOT, 'packages/database/drizzle/meta/_journal.json'), 'utf8'),
 ) as { entries: { idx: number; tag: string }[] }
@@ -29,7 +38,9 @@ const JOURNAL = JSON.parse(
 describe('P0-8l 仓库路径登记面', () => {
   it('schema:codebase_repos 表 + (owner, repo) 唯一索引,ownerUuid NOT NULL', () => {
     expect(SCHEMA).toMatch(/pgTable\(\s*\n?\s*'codebase_repos'/)
-    expect(SCHEMA).toMatch(/uniqueIndex\('ux_codebase_repos_owner_repo'\)\.on\(t\.ownerUuid, t\.repoId\)/)
+    expect(SCHEMA).toMatch(
+      /uniqueIndex\('ux_codebase_repos_owner_repo'\)\.on\(t\.ownerUuid, t\.repoId\)/,
+    )
     expect(SCHEMA).toMatch(/ownerUuid: uuid\('owner_uuid'\)\.notNull\(\)/)
     expect(SCHEMA).toMatch(/localPath: text\('local_path'\)\.notNull\(\)/)
   })
@@ -45,25 +56,22 @@ describe('P0-8l 仓库路径登记面', () => {
   })
 
   it('journal 登记本票迁移且 idx 正确', () => {
-    // 末条会随后续迁移推进(20261123220000_tenant_platform_apps 已接在 453 之后),
-    // 因此按 tag 定点查本票迁移,不把“末条”当成本票身份。
-    const own = JOURNAL.entries.find((e) => e.tag === '20261123210000_codebase_repos')
-    expect(own?.idx).toBe(453)
+    // idx 是 journal 的 0-based 数组位置;按 tag 定点查,再用同一数组位置校验,
+    // 避免后续迁移推进后硬编码 453 变成“每加一条迁移就红一次”的恒红断言。
+    const ownIndex = JOURNAL.entries.findIndex((e) => e.tag === '20261123210000_codebase_repos')
+    expect(ownIndex).toBeGreaterThanOrEqual(0)
+    expect(JOURNAL.entries[ownIndex]?.idx).toBe(ownIndex)
   })
 
   it('服务:登记归属缺失即抛错,upsert 走 onConflictDoUpdate', () => {
-    expect(SERVICE).toMatch(
-      /registerRepoPath 缺少 ownerUuid:拒绝登记无归属的仓库路径/,
-    )
+    expect(SERVICE).toMatch(/registerRepoPath 缺少 ownerUuid:拒绝登记无归属的仓库路径/)
     expect(SERVICE).toMatch(
       /codebaseRepos[\s\S]{0,420}onConflictDoUpdate\(\{[\s\S]{0,220}target: \[codebaseRepos\.ownerUuid, codebaseRepos\.repoId\]/,
     )
   })
 
   it('服务:listRepoPaths 归属缺失零 DB(先 return 空 Map)', () => {
-    expect(SERVICE).toMatch(
-      /async listRepoPaths\([\s\S]{0,240}if \(!ownerUuid\) return out/,
-    )
+    expect(SERVICE).toMatch(/async listRepoPaths\([\s\S]{0,240}if \(!ownerUuid\) return out/)
   })
 
   it('服务:清单拼上 localPath,未登记为 null', () => {
@@ -72,12 +80,7 @@ describe('P0-8l 仓库路径登记面', () => {
   })
 
   it('纯判据不读 DB:judgeRebuildCandidates 仍只产四态与时刻', () => {
-    const out = judgeRebuildCandidates(
-      [{ repoId: 'r1', state: null }],
-      'fp',
-      Date.now(),
-      0,
-    )
+    const out = judgeRebuildCandidates([{ repoId: 'r1', state: null }], 'fp', Date.now(), 0)
     expect(out).toHaveLength(1)
     expect(out[0]?.localPath).toBeUndefined()
   })
@@ -89,7 +92,9 @@ describe('P0-8l 仓库路径登记面', () => {
     expect(ROUTE).toMatch(/无法确定调用者身份:仓库登记按归属隔离/)
     expect(ROUTE).toMatch(/拒绝登记无归属的仓库路径/)
     expect(ROUTE).toMatch(/缺少 repoId/)
-    expect(ROUTE).toMatch(/codebaseIndexService\.registerRepoPath\(\{[\s\S]{0,180}ownerUuid: req\.userId/)
+    expect(ROUTE).toMatch(
+      /codebaseIndexService\.registerRepoPath\(\{[\s\S]{0,180}ownerUuid: req\.userId/,
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -24,7 +24,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -37,7 +37,7 @@ import memberRoutes from '../src/routes/user/member-routes.js'
 import { error } from '../src/utils/response.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const HISTORY_URL = '/api/agent-platform/chat/history/bot-1'
+const HISTORY_URL = '/api/agent/chat/history/bot-1'
 
 describe('F-54 Agent 聊天历史归属校验', () => {
   let app: FastifyInstance
@@ -102,8 +102,13 @@ describe('F-54 Agent 聊天历史归属校验', () => {
     expect(memberQueries.findMyMember).not.toHaveBeenCalled()
   })
 
-  it('无归属谓词的查询层 agent-chat-queries.ts 不得回归', () => {
-    expect(existsSync(resolve(HERE, '..', 'src', 'db', 'agent-chat-queries.ts'))).toBe(false)
+  it('旧 agent_chat_history 的无归属读取层不得回归', () => {
+    const queryPath = resolve(HERE, '..', 'src', 'db', 'agent-chat-queries.ts')
+    // 同名文件已被本地会话写路径复用；这里锁的是旧表读取语义，不是禁止文件名本身。
+    if (existsSync(queryPath)) {
+      const querySrc = readFileSync(queryPath, 'utf8')
+      expect(querySrc).not.toContain('agentChatHistory')
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
