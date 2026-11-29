@@ -25,7 +25,7 @@
 }
 .cal-title {
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .cal-nav-btn {
@@ -56,7 +56,7 @@
   color: var(--color-muted-foreground);
 }
 .cal-stat-num {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
   margin: 0 6rpx;
 }
@@ -105,7 +105,7 @@
 }
 .cal-cell-active .cal-cell-num {
   color: var(--color-primary);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 .cal-dot {
   width: 10rpx;
@@ -119,7 +119,7 @@
 .cal-section-title {
   margin: var(--spacing-md) 0 var(--spacing-sm);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .cal-card {
@@ -144,7 +144,7 @@
 .cal-card-title {
   flex: 1;
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .cal-badge {

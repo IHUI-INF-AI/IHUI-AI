@@ -29,7 +29,7 @@
 .favorites-stats-num {
   margin: 0 var(--spacing-xs);
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
 }
 .favorites-stats-suffix {
@@ -88,7 +88,7 @@
 .favorites-tab-active {
   color: var(--color-primary);
   border-color: var(--color-brand-accent-deep);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== 批量操作栏 ===== */
@@ -182,7 +182,7 @@
 }
 .favorites-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -218,7 +218,7 @@
   align-items: center;
 }
 .favorites-empty-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
 }
 .favorites-empty-text {
   margin-top: var(--spacing-sm-loose);

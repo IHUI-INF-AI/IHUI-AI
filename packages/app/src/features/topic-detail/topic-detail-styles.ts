@@ -9,7 +9,7 @@
  * 本屏零描边,不涉及守门 83 R8。
  */
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createTopicDetailStyles(tk: AppThemeTokens) {
@@ -22,7 +22,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
     },
-    navTitle: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    navTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -31,7 +31,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     headerInfo: { flex: 1, gap: rnSpacing.xs },
-    topicName: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    topicName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     topicDesc: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -47,7 +47,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     followBtnActive: { backgroundColor: tk.surface.muted },
     followBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     followBtnTextActive: { color: tk.text.secondary },
@@ -60,7 +60,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     publishText: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.medium },
-    publishBtn: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.brand.DEFAULT },
+    publishBtn: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
     listContent: { padding: rnSpacing.md, paddingBottom: rnSpacing.xl, gap: rnSpacing.sm },
     post: {
       gap: rnSpacing['xs-loose'],
@@ -77,9 +77,9 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     userInfo: { flex: 1, gap: rnSpacing['2xs'] },
-    author: { fontSize: rnType.bodySm.size, fontWeight: '500', color: tk.text.primary },
+    author: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     time: { fontSize: rnType.caption.size, color: tk.text.medium },
-    postTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    postTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     postContent: { fontSize: rnType.bodySm.size, lineHeight: 19, color: tk.text.secondary },
     imgRow: { flexDirection: 'row', gap: rnSpacing['xs-loose'] },
     postImg: {
@@ -89,7 +89,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     imgMore: { alignItems: 'center', justifyContent: 'center' },
-    imgMoreText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.secondary },
+    imgMoreText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     postFooter: { flexDirection: 'row', gap: rnSpacing.lg },
     stat: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     statNum: { fontSize: rnType.label.size, color: tk.text.medium },

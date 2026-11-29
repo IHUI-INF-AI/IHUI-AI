@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../../theme/tokens'
 
@@ -18,7 +18,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.xs,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     tabStrip: {
       flexDirection: 'row',
       paddingHorizontal: rnSpacing.md,
@@ -37,7 +37,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     tabActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    tabText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.secondary },
+    tabText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     tabActiveText: { color: tk.brand.ctaForeground },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     desc: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -78,9 +78,9 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     },
     chipActive: { backgroundColor: tk.brandAccent.light, borderColor: tk.brandAccent.DEFAULT },
     chipText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    chipTextActive: { color: tk.brandAccent.deep, fontWeight: '600' },
+    chipTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     field: { gap: rnSpacing['xs-loose'] },
-    fieldLabel: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    fieldLabel: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     input: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
@@ -111,7 +111,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     },
     posCellActive: { backgroundColor: tk.brandAccent.light, borderColor: tk.brandAccent.DEFAULT },
     posText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    posTextActive: { color: tk.brandAccent.deep, fontWeight: '600' },
+    posTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     previewBox: {
       height: 160,
       borderRadius: rnRadius.lg,
@@ -131,7 +131,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     submitBtnDisabled: { opacity: 0.5 },
-    submitText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    submitText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     rowHint: { fontSize: rnType.caption.size, color: tk.text.medium },
     progressTrack: {
       height: 8,
@@ -152,7 +152,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
     },
     noticeMain: { flex: 1, gap: rnSpacing.xs },
-    noticeTitle: { fontSize: rnType.bodySm.size, fontWeight: '700', color: tk.warning.amberText },
+    noticeTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.bold, color: tk.warning.amberText },
     noticeText: { fontSize: rnType.label.size, color: tk.warning.amberText },
     resultBox: {
       backgroundColor: tk.surface.light,
@@ -164,7 +164,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     },
     resultHint: { fontSize: rnType.label.size, color: tk.text.secondary },
     downloadRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    downloadText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.DEFAULT },
+    downloadText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

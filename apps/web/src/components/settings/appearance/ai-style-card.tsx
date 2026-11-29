@@ -161,7 +161,9 @@ export function AiStyleCard() {
           data-testid="appearance-custom-style"
           className={TEXTAREA_CLASS}
         />
-        <p className="text-[11px] leading-snug text-muted-foreground">{t('customStyleHint')}</p>
+        <p className="text-size-caption leading-snug text-muted-foreground">
+          {t('customStyleHint')}
+        </p>
       </div>
 
       <div className="space-y-3 border-t pt-3">
@@ -205,7 +207,7 @@ export function AiStyleCard() {
           data-testid="appearance-glossary"
           className={TEXTAREA_CLASS}
         />
-        <p className="text-[11px] leading-snug text-muted-foreground">{t('glossaryHint')}</p>
+        <p className="text-size-caption leading-snug text-muted-foreground">{t('glossaryHint')}</p>
       </div>
 
       <div className="space-y-1.5">
@@ -225,7 +227,9 @@ export function AiStyleCard() {
           data-testid="appearance-banned-words"
           className={TEXTAREA_CLASS}
         />
-        <p className="text-[11px] leading-snug text-muted-foreground">{t('bannedWordsHint')}</p>
+        <p className="text-size-caption leading-snug text-muted-foreground">
+          {t('bannedWordsHint')}
+        </p>
       </div>
 
       <div className="space-y-1.5">
@@ -248,7 +252,7 @@ export function AiStyleCard() {
           </Button>
         </div>
         <pre
-          className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 font-mono text-[12px] leading-relaxed text-muted-foreground"
+          className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 font-mono text-size-label leading-relaxed text-muted-foreground"
           data-testid="appearance-directive-preview"
         >
           {directive || t('directiveEmpty')}

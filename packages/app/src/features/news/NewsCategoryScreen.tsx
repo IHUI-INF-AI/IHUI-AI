@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Eye, Newspaper, Pin } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { NewsCategoryArticle, NewsCategoryScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     headerSpacer: {
@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flexShrink: 1,
       fontSize: rnType.body.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     summary: {

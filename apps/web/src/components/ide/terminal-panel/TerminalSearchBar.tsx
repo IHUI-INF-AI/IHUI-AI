@@ -80,7 +80,7 @@ export function TerminalSearchBar({
           wrapperClassName="min-w-0 flex-1"
           aria-label={t('terminalPanel.searchAria')}
         />
-        <span className="shrink-0 text-[10px] text-muted-foreground">
+        <span className="shrink-0 text-size-badge text-muted-foreground">
           {matchTotal > 0 ? `${matchIndex}/${matchTotal}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.prevMatchTitle')}>
@@ -122,7 +122,7 @@ export function TerminalSearchBar({
           <button
             type="button"
             className={cn(
-              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[10px] transition-colors',
+              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
               searchOpts.regex
                 ? 'bg-accent text-foreground'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -137,7 +137,7 @@ export function TerminalSearchBar({
           <button
             type="button"
             className={cn(
-              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[10px] transition-colors',
+              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
               searchOpts.wholeWord
                 ? 'bg-accent text-foreground'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -152,7 +152,7 @@ export function TerminalSearchBar({
           <button
             type="button"
             className={cn(
-              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[10px] transition-colors',
+              'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
               searchOpts.caseSensitive
                 ? 'bg-accent text-foreground'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -164,7 +164,7 @@ export function TerminalSearchBar({
           </button>
         </Tooltip>
         {searchOpts.regex && (
-          <span className="text-[10px] text-amber-600 dark:text-amber-400">
+          <span className="text-size-badge text-amber-600 dark:text-amber-400">
             {t('terminalPanel.regexModeHint')}
           </span>
         )}

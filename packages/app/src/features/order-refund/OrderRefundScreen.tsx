@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import type { OnToast } from '@ihui/types'
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -230,7 +230,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
@@ -263,13 +263,13 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     cardAmount: {
       marginLeft: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
     cardMetaRow: {
@@ -284,7 +284,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       backgroundColor: tk.surface.muted,
     },
-    formLabel: { fontSize: rnType.body.size, fontWeight: '500', color: tk.text.primary },
+    formLabel: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     reasonRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -301,7 +301,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     reasonChipActive: { borderColor: tk.brandAccent.deep },
     reasonText: { fontSize: rnType.body.size, color: tk.text.medium },
-    reasonTextActive: { color: tk.brand.DEFAULT, fontWeight: '600' },
+    reasonTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     formInput: {
       marginTop: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
@@ -317,16 +317,16 @@ function createStyles(tk: AppThemeTokens) {
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     formBtn: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    formPrimaryBtn: { backgroundColor: tk.brand.cta, height: 50 },
+    formPrimaryBtn: { backgroundColor: tk.brand.cta, height: rnControlHeight.touch },
     formPrimaryBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     formOutlineBtn: {
       borderWidth: 1,

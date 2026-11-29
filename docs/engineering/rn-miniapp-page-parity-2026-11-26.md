@@ -408,3 +408,13 @@
 - `apps/miniapp-taro/src/pkg-about/about/web-portal/index.tsx`（`navigateToWebView` 改从 `@/utils/webview-nav` 导入，消除构建 4 条缺失导出警告）
 - `apps/miniapp-taro/src/constants/ui-routes.generated.ts`、`apps/mobile-rn/src/constants/ui-routes.generated.ts`、`apps/miniapp-taro/types/rn-shells.generated.d.ts`（生成物）
 
+
+## 第六轮（P-17/S-11 结构等价登记，2026-11-27）
+
+手写页从初版 10 降到 7：`pkg-hr/hr-attendance`、`pkg-learn/course/list`、`pages/news/index` 三页已改共享壳承载（见第三轮）。剩余 7 个 hand 页与 3 个 section 不再以“布局自绘”长期挂账，逐页登记到 `scripts/data/miniapp-hand-page-equivalence.json`：
+
+- 7 个 hand 页（agent-detail / agent / course-detail / order-refund / share / vip-details / member）键面还原度均 100%，判 `structure-equivalent`，保留端内导航/表单/分享通道布局；
+- 3 个 section（avatar / language / theme）是端专属原子设置项，不按整屏共享；
+- 账本基线：`pairs=264 / hosted=254 / hand=7 / section=3 / avg=100.0% / missing=0`。
+
+登记口径：新增手写页必须在同表补条目与理由，且还原度 100%，否则 P-17/S-11 不得记闭环。

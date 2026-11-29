@@ -33,7 +33,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Sparkles, Tag, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -329,7 +329,7 @@ function makeStyles() {
     },
     iconImage: { width: 40, height: 40 },
     cardMain: { flex: 1, gap: rnSpacing.xs },
-    itemName: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.text.primary },
+    itemName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexWrap: 'wrap' },
     paidBadge: {
       flexDirection: 'row',
@@ -340,7 +340,7 @@ function makeStyles() {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.warning.amberLight,
     },
-    paidText: { fontSize: rnType.badge.size, fontWeight: '600', color: tokens.warning.amberText },
+    paidText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.warning.amberText },
     desc: { fontSize: rnType.label.size, color: tokens.text.secondary, lineHeight: 17 },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
@@ -350,7 +350,7 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -378,7 +378,7 @@ function makeStyles() {
     sheetTitle: {
       flex: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     sheetBody: { gap: rnSpacing.sm, paddingBottom: rnSpacing.lg },
@@ -395,7 +395,7 @@ function makeStyles() {
       justifyContent: 'space-between',
       marginTop: rnSpacing['xs-loose'],
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     agentsEmpty: {
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
@@ -417,8 +417,8 @@ function makeStyles() {
       overflow: 'hidden',
     },
     agentMain: { flex: 1, gap: rnSpacing['2xs'] },
-    agentName: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
-    price: { fontSize: rnType.label.size, fontWeight: '600', color: tokens.text.primary },
+    agentName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    price: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     free: { color: tokens.success.deepText },
   })
 }

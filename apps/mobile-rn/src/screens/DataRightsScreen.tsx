@@ -21,7 +21,7 @@ import {
   type GdprExportData as ExportData,
   type GdprPortabilityData as PortabilityData,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -355,21 +355,21 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tokens.text.primary },
-    dangerTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.danger.deepText },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    dangerTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
     subTitle: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
       marginTop: rnSpacing.xs,
     },
-    label: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    label: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     value: { fontSize: rnType.body.size, color: tokens.text.primary },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',
@@ -378,21 +378,21 @@ function makeStyles() {
     },
     buttonText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     disabled: { opacity: 0.5 },
     outlineButton: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tokens.border.medium,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    outlineText: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.text.primary },
+    outlineText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     dangerButton: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.danger.DEFAULT,
       alignItems: 'center',
@@ -407,7 +407,7 @@ function makeStyles() {
       justifyContent: 'center',
       marginTop: rnSpacing.xs,
     },
-    dangerText: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.danger.deepText },
+    dangerText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
     dangerBox: {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
@@ -419,7 +419,7 @@ function makeStyles() {
     buttonRow: { flexDirection: 'row', gap: rnSpacing.sm },
     flex1: { flex: 1 },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -441,7 +441,7 @@ function makeStyles() {
       paddingVertical: rnSpacing.xs,
     },
     receiptName: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
-    receiptStatus: { fontSize: rnType.label.size, fontWeight: '600' },
+    receiptStatus: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -249,7 +249,9 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
         <>
           <Card
             title={t('accountsTitle')}
-            actions={<span className="text-[11px] text-muted-foreground">{accounts.length}</span>}
+            actions={
+              <span className="text-size-caption text-muted-foreground">{accounts.length}</span>
+            }
           >
             {accounts.length === 0 ? (
               <Empty text={t('noAccounts')} />
@@ -419,7 +421,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
 
           <Card title={t('quickVoucher')}>
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[11px] text-muted-foreground">{period}</span>
+              <span className="text-size-caption text-muted-foreground">{period}</span>
               <input
                 className={`${field} w-32`}
                 value={vDate}
@@ -434,7 +436,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
             </div>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <p className="text-[11px] font-medium">{t('debit')}</p>
+                <p className="text-size-caption font-medium">{t('debit')}</p>
                 <div className="flex gap-1">
                   <select
                     className={`${field} w-52`}
@@ -455,7 +457,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </div>
               </div>
               <div className="space-y-1">
-                <p className="text-[11px] font-medium">{t('credit')}</p>
+                <p className="text-size-caption font-medium">{t('credit')}</p>
                 <div className="flex gap-1">
                   <select
                     className={`${field} w-52`}
@@ -477,7 +479,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               </div>
             </div>
             <div className="mt-2 flex items-center gap-2">
-              <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <label className="flex items-center gap-1 text-size-caption text-muted-foreground">
                 <input
                   type="checkbox"
                   checked={postNow}
@@ -497,9 +499,9 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
           </Card>
 
           <Card title={t('importTitle')}>
-            <p className="mb-2 text-[11px] text-muted-foreground">{t('importHint')}</p>
+            <p className="mb-2 text-size-caption text-muted-foreground">{t('importHint')}</p>
             <textarea
-              className={`${field} w-full font-mono text-[11px]`}
+              className={`${field} w-full font-mono text-size-caption`}
               rows={6}
               value={rawJson}
               onChange={(e) => setRawJson(e.target.value)}
@@ -514,7 +516,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                 {t('importRun')}
               </Button>
               {importedCount > 0 && (
-                <span className="text-[11px] text-success">
+                <span className="text-size-caption text-success">
                   {t('importOk')} {importedCount}
                 </span>
               )}

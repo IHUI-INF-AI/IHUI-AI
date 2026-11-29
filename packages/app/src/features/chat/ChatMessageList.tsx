@@ -101,7 +101,7 @@ export interface ChatMessageListProps {
    * 浮动箭头的盒子与定位属宿主壳层职责(RN 侧 HomeScreen/AgentScreen 的
    * ScrollJumpButton 就画在屏层),在本层包一层 absolute 容器会撬动既有布局。
    *
-   * visibility 为 null 表示**本端取不到完整几何**(小程序 Taro ScrollView 不供给视口高)
+   * visibility 为 null 表示**本端取不到完整几何**(小程序 ScrollView 不供给视口高)
    * ⇒ 宿主必须降级为"只用滚动位置 + 用户上滚意图"这条可靠事实,不得按 0 距离判定。
    * 事件形状折算唯一收口在 `readScrollJumpGeometry`,判据唯一真相源在 `computeJumpVisibility`。
    */

@@ -45,13 +45,13 @@ interface PublicRelayModelItem {
   providerCode: string
   /** 上下文长度 */
   contextLength: number
-  /** 计费基础输入价(分/千 token;token 模式与 calculateCost 同源,取 ai_pricing 最新 token 行,缺失回退配置表) */
+  /** 基础输入价(分/千 token,来自 aiModelConfigModels.inputPricePer1k) */
   inputPricePer1k: number
-  /** 计费基础输出价(分/千 token) */
+  /** 基础输出价(分/千 token) */
   outputPricePer1k: number
-  /** 官方/标准参考输入价(分/千 token;token 模式等于计费基础价,非 token 模式保留配置锚点) */
+  /** 官方/上游参考输入价(分/千 token,与 inputPricePer1k 同值,语义化为对比锚点) */
   officialInputPricePer1k: number
-  /** 官方/标准参考输出价(分/千 token) */
+  /** 官方/上游参考输出价(分/千 token) */
   officialOutputPricePer1k: number
   /** 中转站定价倍率(1.0=原价,1.2=加价 20%) */
   relayPriceMultiplier: number
@@ -79,8 +79,8 @@ interface PublicRelayModelItem {
   longContextThresholdTokens: number | null
   /** 推理输出倍率(仅 completionTokens 分量);null = 未配置(= 同价) */
   reasoningOutputMultiplier: number | null
-  /** 计费模式(2026-09-13):token(默认)| per_call(按次三档)| per_image(按张)| per_video(按次/按秒)| dynamic_cost(按实际成本) */
-  billingMode: 'token' | 'per_call' | 'per_image' | 'per_video' | 'dynamic_cost'
+  /** 计费模式(2026-09-13):token(默认)| per_call(按次三档)| per_image(按张)| per_video(按次/按秒) */
+  billingMode: 'token' | 'per_call' | 'per_image' | 'per_video'
   /** 单位售价(分):per_image=分/张;per_video=分/次或分/秒(videoUnit);其余 0 */
   relayPerUnitPriceCents: number
   /** per_video 计价单位:'call'(按次)|'second'(按秒);非 per_video 为 null */
@@ -157,9 +157,6 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           perUnitPrice: aiPricing.perUnitPrice,
           tieredCallPrices: aiPricing.tieredCallPrices,
           videoUnit: aiPricing.videoUnit,
-          // token 模式的计费基础价(calculateCost 实际使用的价格)
-          inputTokenPrice: aiPricing.inputTokenPrice,
-          outputTokenPrice: aiPricing.outputTokenPrice,
           // 长上下文加价 + 推理输出倍率(G,2026-09-16):公示用,未配置为 null(不加价)
           longContextMultiplier: aiPricing.longContextMultiplier,
           longContextThresholdTokens: aiPricing.longContextThresholdTokens,
@@ -174,19 +171,9 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         )
         .orderBy(desc(aiPricing.effectiveAt))
       const pricingMap = new Map<string, (typeof pricingRows)[number]>()
-      // token 模式单独取最新 token 行:同一模型可能同时有更新的图片/视频行,
-      // 不能拿媒体行的 inputTokenPrice(=0)去覆盖 token 公示价。
-      const tokenPricingMap = new Map<string, (typeof pricingRows)[number]>()
       for (const p of pricingRows) {
         const k = normalizeModelId(p.modelId)
-        // 计费侧 queryPricingRows 用 eq(aiPricing.modelId, normalizeModelId(model)),
-        // 是大小写敏感精确匹配;这里必须同样只认 model_id === 归一名的行。
-        // 否则 CohereLabs/... 与 coherelabs/... 两套大小写存量会取错价。
-        if (p.modelId !== k) continue
         if (!pricingMap.has(k)) pricingMap.set(k, p)
-        if ((p.billingMode ?? 'token') === 'token' && !tokenPricingMap.has(k)) {
-          tokenPricingMap.set(k, p)
-        }
       }
 
       // 订阅专享映射(2026-09-16 立):套餐 modelWhitelist 非空时,白名单内模型
@@ -218,20 +205,12 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         if (seenModelIds.has(key)) continue
         seenModelIds.add(key)
         const multiplier = Math.max(0, toNumber(r.relayPriceMultiplier, 1))
-        // 官方/标准参考价必须与计费基础价同源,否则 UI 上“官价 × 倍率”≠ 实付价。
-        // token 模式用 ai_pricing 最新 token 行;无精确行时回退配置价,两边同值。
-        const configInput = Math.max(0, toNumber(r.inputPricePer1k, 0))
-        const configOutput = Math.max(0, toNumber(r.outputPricePer1k, 0))
+        // OpenRouter 动态路由模型用 -100000 作为「按实际成本」哨兵价,
+        // 直接透出会让客户端看到负价格;公开目录按 0 展示,billingMode 仍标 dynamic_cost。
+        const inputBase = Math.max(0, toNumber(r.inputPricePer1k, 0))
+        const outputBase = Math.max(0, toNumber(r.outputPricePer1k, 0))
         const p = pricingMap.get(key)
         const billingMode = (p?.billingMode as PublicRelayModelItem['billingMode']) ?? 'token'
-        // 2026-11-27:token 公示价必须与 calculateCost 同源(ai_pricing 最新 token 行)。
-        // 此前用配置表基础价,13 个模型的公示价与实际结算价相差 2~8 倍。
-        const tokenRow = tokenPricingMap.get(key)
-        const tokenPriceIn = tokenRow ? Math.max(0, toNumber(tokenRow.inputTokenPrice, 0)) : 0
-        const tokenPriceOut = tokenRow ? Math.max(0, toNumber(tokenRow.outputTokenPrice, 0)) : 0
-        const inputBase = billingMode === 'token' && tokenPriceIn > 0 ? tokenPriceIn : configInput
-        const outputBase =
-          billingMode === 'token' && tokenPriceOut > 0 ? tokenPriceOut : configOutput
         const perUnit = toNumber(p?.perUnitPrice, 0)
         const tiered = p?.tieredCallPrices as {
           le256k?: unknown
@@ -252,7 +231,6 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           contextLength: toNumber(r.contextLength, 0),
           inputPricePer1k: inputBase,
           outputPricePer1k: outputBase,
-          // 2026-11-27:官方/标准参考价与计费基础价同值,保证“标准价 × 倍率 = 实付价”。
           officialInputPricePer1k: inputBase,
           officialOutputPricePer1k: outputBase,
           relayPriceMultiplier: multiplier,

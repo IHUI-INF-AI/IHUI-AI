@@ -35,7 +35,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
@@ -827,7 +827,7 @@ function createStyles(tk: AppThemeTokens) {
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     toolbar: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     primaryBtn: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -838,11 +838,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -862,13 +862,13 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
-    label: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    label: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -888,7 +888,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.brandAccent.light },
     chipText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    chipTextOn: { color: tk.brandAccent.foreground, fontWeight: '600' },
+    chipTextOn: { color: tk.brandAccent.foreground, fontWeight: FONT_WEIGHTS.semibold },
     formActions: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -896,7 +896,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     rowHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
-    taskName: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    taskName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     statusBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 1,
@@ -905,7 +905,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusOn: { borderColor: tk.success.DEFAULT },
     statusOff: { borderColor: tk.border.medium },
-    statusText: { fontSize: rnType.badge.size, fontWeight: '600', color: tk.text.secondary },
+    statusText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     statusTextOn: { color: tk.success.deepText },
     resultRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
     resultSummary: {
@@ -914,7 +914,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     inlineLink: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-    linkText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    linkText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     actions: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -923,7 +923,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-    actionText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    actionText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     dangerText: { color: tk.danger.deepText },
     historyBox: {
       marginTop: rnSpacing.sm,

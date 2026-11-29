@@ -89,7 +89,7 @@ export default function StartClient() {
         <p className="text-caption font-medium tracking-wider text-muted-foreground">
           智汇AI · 一个入口
         </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="mt-2 text-display font-semibold tracking-tight sm:text-3xl">
           说一句话，剩下的交给 AI
         </h1>
         <p className="mt-3 text-body leading-relaxed text-muted-foreground">
@@ -130,7 +130,7 @@ export default function StartClient() {
                 <Card className="transition-colors hover:bg-muted/40">
                   <CardContent className="p-4">
                     <div className="text-caption text-muted-foreground">{item.label}</div>
-                    <div className="mt-1 text-2xl font-semibold tabular-nums">{item.value}</div>
+                    <div className="mt-1 text-display font-semibold tabular-nums">{item.value}</div>
                   </CardContent>
                 </Card>
               </Link>

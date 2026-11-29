@@ -40,11 +40,11 @@ export interface LlmPointsRates {
   outputPointsPer1k: number
   /** 命中的 ai_pricing.model_id，便于审计 */
   pricingModelId: string
-  /** 上游成本价（分/千 token），仅用于日志/审计；retail 回退时为零售价 */
+  /** 上游成本价（分/千 token），仅用于日志/审计 */
   inputCostPer1k: number
   outputCostPer1k: number
-  /** 成本来源:config=成本列;retail=ai_pricing 零售价回退(真实成本未知) */
-  costBasis: 'config' | 'retail'
+  /** 成本口径：config=按后台配置采购价；points_3x=无配置成本，结算侧按积分 1/3 估算 */
+  costBasis: 'config' | 'points_3x'
   /** 展示用单值：取输入/输出较高的一侧 */
   displayMultiplier: number
 }
@@ -193,7 +193,7 @@ export async function getLlmPointsRates(modelId: string): Promise<LlmPointsRates
     pricingModelId: costRow?.modelId ?? tokenPriceRow?.modelId ?? '',
     inputCostPer1k: configUsable ? inputCost : listInput,
     outputCostPer1k: configUsable ? outputCost : listOutput,
-    costBasis: configUsable ? 'config' : 'retail',
+    costBasis: configUsable ? 'config' : 'points_3x',
     displayMultiplier: Math.max(inputPointsPer1k, outputPointsPer1k),
   }
   cache.set(cacheKey, { value: rates, expiresAt: Date.now() + CACHE_TTL_MS })

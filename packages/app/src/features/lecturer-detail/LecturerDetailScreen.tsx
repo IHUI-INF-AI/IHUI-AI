@@ -25,7 +25,7 @@ import type {
   LecturerDetailScreenProps,
 } from '../../types'
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
@@ -410,7 +410,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       textAlign: 'center',
     },
@@ -435,7 +435,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarFallbackText: {
       fontSize: rnType.display.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
     headerBody: {
@@ -449,7 +449,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     name: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       flexShrink: 1,
     },
@@ -461,7 +461,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     goldBadgeText: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.gray.black,
     },
     title: {
@@ -479,12 +479,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     followBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     },
     followBtnTextActive: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
     /* 统计行 */
@@ -501,7 +501,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statValue: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     statLabel: {
@@ -514,7 +514,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     introText: {
@@ -547,7 +547,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     courseTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     courseMetaRow: {
@@ -557,12 +557,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     coursePrice: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     courseFree: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
     courseStudents: {
@@ -594,7 +594,7 @@ function createStyles(tk: AppThemeTokens) {
     reviewNickname: {
       flex: 1,
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     starRow: {
@@ -625,7 +625,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     footerBtnText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     },
     /* 「查看全部课程 + 联系讲师」双按钮排(仅宿主传 onViewCourses 时出现;单按钮路径保持原档) */
@@ -647,7 +647,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ghostBtnText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brandAccent.deep,
     },
   } satisfies Record<string, ViewStyle | TextStyle | ImageStyle>)

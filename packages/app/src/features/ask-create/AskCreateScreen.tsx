@@ -15,7 +15,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskCreateScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -302,7 +302,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     submitDisabled: { backgroundColor: tk.text.secondary },
-    submitText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: '600' },
+    submitText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     counter: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -320,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.light },
     chipText: { fontSize: rnType.body.size, color: tk.text.primary },
-    chipTextActive: { color: tk.brandAccent.deep, fontWeight: '600' },
+    chipTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     chipReward: { minWidth: 56, alignItems: 'center' },
     switchRow: {
       flexDirection: 'row',

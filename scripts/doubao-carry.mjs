@@ -248,7 +248,8 @@ async function main(argv = process.argv.slice(2)) {
       limit: limit.value ? Number(limit.value) : 0,
       onProgress: (p) => {
         if (p.phase === 'done') {
-          console.info(`  [${p.done}/${p.total}] ${p.conv.name || p.conv.conversationId} → 新会话 ${p.newConversationId}`)
+          const chunksNote = p.chunks && p.chunks > 1 ? `(${p.chunks} 块续发)` : ''
+          console.info(`  [${p.done}/${p.total}] ${p.conv.name || p.conv.conversationId} → 新会话 ${p.newConversationId}${chunksNote}`)
         } else if (p.phase === 'skipped') {
           console.info(`  跳过 ${p.conv.name || p.conv.conversationId}(已回放过 → ${p.newConversationId})`)
         } else if (p.phase === 'failed') {

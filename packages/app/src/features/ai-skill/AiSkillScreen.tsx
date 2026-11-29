@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import {
@@ -201,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size, // text-base
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.text.primary,
       maxWidth: '60%',
     },
@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerActionText: {
       fontSize: rnType.body.size, // text-sm
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.text.primary,
     },
     headerActionDisabled: {
@@ -247,7 +247,7 @@ function createStyles(tk: AppThemeTokens) {
     cardName: {
       flex: 1,
       fontSize: rnType.title.size, // text-base
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.text.primary,
     },
     categoryBadge: {

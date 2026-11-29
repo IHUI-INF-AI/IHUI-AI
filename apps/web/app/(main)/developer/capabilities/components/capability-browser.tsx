@@ -58,14 +58,14 @@ function CapabilityRow({ entry }: { entry: CapabilityEntry }): React.JSX.Element
         {entry.routes.map((route) => (
           <code
             key={route}
-            className="rounded bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+            className="rounded bg-background px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground"
           >
             {route}
           </code>
         ))}
       </div>
       {entry.tools?.length ? (
-        <p className="mt-1.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+        <p className="mt-1.5 flex items-center gap-1 text-size-caption text-muted-foreground">
           <span>{t('toolsLabel')}</span>
           <CountBadge count={entry.tools.length} />
         </p>

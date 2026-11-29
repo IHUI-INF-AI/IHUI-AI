@@ -78,7 +78,7 @@ export function ImportSourceBanner({
       data-testid="import-source-banner"
       data-source={provenance.source}
       className={cn(
-        'flex flex-col gap-1 rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-300',
+        'flex flex-col gap-1 rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-2 text-size-caption leading-relaxed text-amber-800 dark:text-amber-300',
         className,
       )}
     >
@@ -172,7 +172,7 @@ export function ImportProvenanceSlot({
             type="button"
             size="xs"
             variant="outline"
-            className="text-[11px]"
+            className="text-size-caption"
             data-testid="import-analysis-open"
             onClick={onOpenAnalysis}
           >

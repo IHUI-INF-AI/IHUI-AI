@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { TYPE_STEPS } from '@ihui/design-tokens'
 import { useTranslations } from 'next-intl'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { fetchAiTrendChart, type TrendChartData } from '@/lib/ai-news-api'
@@ -111,7 +112,7 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
         <div className="flex items-start gap-2 bg-muted/30 px-5 py-4">
           <div className="min-w-0 flex-1 space-y-1">
             <h3 className="line-clamp-2 text-body font-semibold leading-tight">{title}</h3>
-            <p className="text-[10px] text-muted-foreground">{t('trendChart.subtitle')}</p>
+            <p className="text-size-badge text-muted-foreground">{t('trendChart.subtitle')}</p>
           </div>
           <CloseButton aria-label={t('close')} onClick={onClose} />
         </div>
@@ -144,7 +145,9 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
             <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
               <Minus className="h-6 w-6 text-muted-foreground/50" />
               <p className="text-body text-muted-foreground">{t('trendChart.noData')}</p>
-              <p className="text-[10px] text-muted-foreground/60">{t('trendChart.noDataHint')}</p>
+              <p className="text-size-badge text-muted-foreground/60">
+                {t('trendChart.noDataHint')}
+              </p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -167,7 +170,7 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
                     </span>
                   )}
                   {signal.rankDelta !== null ? (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-size-badge text-muted-foreground">
                       {t('trendChart.rankDelta')}: {signal.rankDelta > 0 ? '+' : ''}
                       {signal.rankDelta}
                     </span>
@@ -219,7 +222,7 @@ function SimpleLineChart({
 
   return (
     <div className="space-y-1">
-      <div className="text-[10px] font-medium text-muted-foreground">
+      <div className="text-size-badge font-medium text-muted-foreground">
         {t('trendChart.hotValue')}
       </div>
       <svg
@@ -249,14 +252,20 @@ function SimpleLineChart({
               y={H - PAD + 12}
               textAnchor="middle"
               className="fill-muted-foreground max-[374px]:hidden"
-              fontSize={7}
+              fontSize={TYPE_STEPS.badge.size}
             >
               {c.date.slice(5)}
             </text>
           </g>
         ))}
         {/* Y 轴标签 */}
-        <text x={PAD - 5} y={PAD} textAnchor="end" className="fill-muted-foreground" fontSize={7}>
+        <text
+          x={PAD - 5}
+          y={PAD}
+          textAnchor="end"
+          className="fill-muted-foreground"
+          fontSize={TYPE_STEPS.badge.size}
+        >
           {formatCompact(maxVal, locale) || maxVal}
         </text>
         <text
@@ -264,7 +273,7 @@ function SimpleLineChart({
           y={H - PAD}
           textAnchor="end"
           className="fill-muted-foreground"
-          fontSize={7}
+          fontSize={TYPE_STEPS.badge.size}
         >
           {formatCompact(minVal, locale) || minVal}
         </text>

@@ -298,7 +298,7 @@ export async function apiOrThrow<T>(
   const { fallbackError, ...init } = options
   const r = await fetchApi<T>(url, init)
   if (!r.success) {
-    const err = new Error(r.error || fallbackError) as ApiFailure
+    const err = new Error(r.error || fallbackError || '请求失败') as ApiFailure
     err.status = r.status
     throw err
   }

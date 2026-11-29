@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { User } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { Tappable } from '@ihui/ui-native'
@@ -133,7 +133,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       textAlign: 'center',
       marginBottom: rnSpacing.sm,
@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     userName: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     userSub: {
@@ -188,7 +188,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     itemTextActive: {
       color: tk.brandAccent.deep,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
     footer: {
       marginTop: rnSpacing.sm,
@@ -197,7 +197,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     footerTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     footerText: {

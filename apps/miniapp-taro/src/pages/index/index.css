@@ -206,7 +206,7 @@
 
 .ai-model-type-label.active {
   color: var(--color-cta-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== 输入区底部安全区(对齐原项目 env(safe-area-inset-bottom))===== */
@@ -287,7 +287,7 @@
 
 .material-tab-active .material-tab-text {
   color: var(--color-link);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
 }
 
 .material-tab-active::after {
@@ -335,7 +335,7 @@
 
 .material-item-title {
   font-size: var(--text-body-sm);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--color-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -421,7 +421,7 @@
 
 .material-card-title {
   font-size: var(--text-body-sm);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -479,7 +479,7 @@
 .announcement-text {
   font-size: var(--text-label);
   color: var(--color-foreground);
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 @keyframes announcement-marquee {

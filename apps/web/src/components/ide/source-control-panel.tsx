@@ -414,7 +414,7 @@ export function SourceControlPanel() {
                 <span className="truncate">{c.author}</span>
                 <span>·</span>
                 <span>{c.time}</span>
-                <span className="ml-auto font-mono text-[10px]">{c.id.slice(0, 7)}</span>
+                <span className="ml-auto font-mono text-size-badge">{c.id.slice(0, 7)}</span>
               </div>
             </div>
           ))}

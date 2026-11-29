@@ -26,7 +26,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { rnCssColor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
 import { BackChevron } from '@ihui/rn-app'
@@ -288,7 +288,7 @@ export function NavBar({
                         activeTitleIndex === item.index
                           ? tokens.brand.DEFAULT
                           : tokens.text.secondary,
-                      fontWeight: activeTitleIndex === item.index ? '600' : '400',
+                      fontWeight: activeTitleIndex === item.index ? FONT_WEIGHTS.semibold : FONT_WEIGHTS.regular,
                     },
                   ]}
                 >
@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
     fontSize: NAVBAR_TITLE_FONT_PX,
     // 截断上限唯一源 navbar-spec:小程序 ai-home 标题就是这一档(原 rpx(300) = 150px)
     maxWidth: NAVBAR_TITLE_MAX_WIDTH_PX,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     // 2026-11-24:玻璃整条已由 NavChrome 绘制,标题不再单独套胶囊底片,只保留居中与截断。
     overflow: 'hidden',
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   joinButtonText: {
     fontSize: NAVBAR_ACTION_LABEL_FONT_PX,
     color: tokens.brand.DEFAULT,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   },
   rightTextBtn: {
     ...navbarActionBoxStyle((px: number) => px),

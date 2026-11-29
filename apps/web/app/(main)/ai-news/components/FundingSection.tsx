@@ -105,13 +105,15 @@ export function FundingSection({ items }: Props) {
           placeholder={t('funding.searchPlaceholder')}
         />
         <div className="flex flex-wrap items-center gap-1">
-          <span className="text-[10px] text-muted-foreground/70">{t('funding.sortLabel')}:</span>
+          <span className="text-size-badge text-muted-foreground/70">
+            {t('funding.sortLabel')}:
+          </span>
           {(['date', 'amount'] as const).map((field) => (
             <button
               key={field}
               type="button"
               onClick={() => toggleSort(field)}
-              className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] transition-colors ${
+              className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                 sortField === field
                   ? 'bg-foreground text-background'
                   : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -127,7 +129,7 @@ export function FundingSection({ items }: Props) {
               ) : null}
             </button>
           ))}
-          <span className="ml-auto text-[10px] text-muted-foreground/80">
+          <span className="ml-auto text-size-badge text-muted-foreground/80">
             {t('funding.resultCount', { count: filtered.length, total: items.length })}
           </span>
         </div>

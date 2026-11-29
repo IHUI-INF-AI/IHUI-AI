@@ -80,7 +80,7 @@ export function LinkedIssueBadge({ binding }: { binding: IssueBinding }) {
     <span
       data-testid="conversation-linked-issue"
       aria-label={`${t('issueBinding')}: ${binding.title}`}
-      className="inline-flex min-w-0 max-w-[96px] shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-[9px] leading-4 text-primary"
+      className="inline-flex min-w-0 max-w-[96px] shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-size-badge leading-4 text-primary"
     >
       <Link2 className="h-2.5 w-2.5 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{binding.title}</span>
@@ -336,12 +336,12 @@ export function IssueBindDialog({
               data-testid={`issue-search-item-${item.id}`}
               className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-label transition-colors hover:bg-muted"
             >
-              <span className="shrink-0 rounded-md bg-muted px-1 text-[10px] uppercase leading-4 text-muted-foreground">
+              <span className="shrink-0 rounded-md bg-muted px-1 text-size-badge uppercase leading-4 text-muted-foreground">
                 {item.provider}
               </span>
               <span className="min-w-0 flex-1 truncate">{item.title}</span>
               {item.id && (
-                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                   {item.id}
                 </span>
               )}

@@ -6,7 +6,7 @@ import { aizhsUrl } from '@/constants/icon-urls'
 import { useTt, type TtFn } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import { navigateTo } from '@tarojs/taro'
-import { cn, rnRadius, rnRadiusFor, taroGeometry, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, cn, rnRadius, rnRadiusFor, taroGeometry, taroSpacing } from '@ihui/design-tokens'
 import { DEFAULT_CONVERSATION_TITLE, drawerActionKey, plainTitleText } from '@ihui/shared'
 import { listConversations } from '@ihui/api-client'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -464,7 +464,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                                 color: isActive
                                   ? 'var(--color-primary)'
                                   : 'var(--color-foreground)',
-                                fontWeight: isActive ? 'bold' : 'normal',
+                                fontWeight: isActive ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
                               }}
                             >
                               {plainTitleText(chat.title) ?? DEFAULT_CONVERSATION_TITLE}

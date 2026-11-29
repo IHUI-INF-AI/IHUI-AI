@@ -36,8 +36,8 @@ function ContrastBadge({ ratio, threshold }: { ratio: number; threshold: number 
     <span
       className={
         pass
-          ? 'rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400'
-          : 'rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400'
+          ? 'rounded-full bg-emerald-500/10 px-2 py-0.5 text-size-caption font-medium text-emerald-600 dark:text-emerald-400'
+          : 'rounded-full bg-amber-500/10 px-2 py-0.5 text-size-caption font-medium text-amber-600 dark:text-amber-400'
       }
     >
       {ratio.toFixed(2)}:1
@@ -117,7 +117,7 @@ export function CustomThemeCard() {
                       data-testid={`appearance-custom-${mode}-${key}`}
                       className="h-7 w-9 cursor-pointer rounded-md border bg-transparent p-0.5"
                     />
-                    <span className="w-16 font-mono text-[11px] uppercase text-muted-foreground">
+                    <span className="w-16 font-mono text-size-caption uppercase text-muted-foreground">
                       {palette[key]}
                     </span>
                   </span>
@@ -149,7 +149,7 @@ export function CustomThemeCard() {
               <span className="text-label opacity-70">{t('themePreviewText')}</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-size-caption text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 {t('contrastPrimary')}
                 <ContrastBadge ratio={contrastRatio(primaryFg, palette.primary)} threshold={3} />
@@ -174,7 +174,7 @@ export function CustomThemeCard() {
       })}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <p className="text-[11px] leading-snug text-muted-foreground">
+        <p className="text-size-caption leading-snug text-muted-foreground">
           {t('autoContrastHint', { threshold: 4.5 })}
         </p>
         <div className="flex flex-wrap justify-end gap-2">

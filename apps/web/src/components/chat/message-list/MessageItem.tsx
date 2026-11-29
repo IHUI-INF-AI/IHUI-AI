@@ -1241,7 +1241,7 @@ const MessageItem = React.memo(function MessageItem({
         {richAnchorsPresent ? (
           <RichAnchorText
             text={m.content}
-            className="whitespace-pre-wrap break-words px-3 py-2 text-[15px] leading-relaxed"
+            className="whitespace-pre-wrap break-words px-3 py-2 text-size-strong leading-relaxed"
             data-testid={`message-rich-anchors-${m.id}`}
           />
         ) : (
@@ -1277,7 +1277,7 @@ const MessageItem = React.memo(function MessageItem({
           answerCollapsed
             ? {
                 maxHeight: `calc(${collapseLines} * var(--chat-line-height, 1.65) * 1em)`,
-                fontSize: 'calc(15px * var(--chat-font-scale, 1))',
+                fontSize: 'calc(var(--text-strong) * var(--chat-font-scale, 1))',
                 overflow: 'hidden',
                 // mask-fade-exempt: 折叠渐隐仅为增强,同组件下方已有「展开全文」按钮(aria-expanded)显式出口,非以遮罩替代显式 UI;2026-11-28 机主拍板保留
                 maskImage: 'linear-gradient(to bottom, #000 78%, transparent 100%)',
@@ -1500,7 +1500,7 @@ const MessageItem = React.memo(function MessageItem({
                     (`@ihui/shared/utils/view-failure-taxonomy`,与 MCP 面板同一张表,不另起)。 */}
                 {errorCodeText && (
                   <div
-                    className="break-all px-3 pb-1 font-mono text-[11px] text-muted-foreground tabular-nums"
+                    className="break-all px-3 pb-1 font-mono text-size-caption text-muted-foreground tabular-nums"
                     data-testid={`message-error-code-${m.id}`}
                   >
                     {tFailure(VIEW_FAILURE_ERROR_CODE_KEY, { errorCode: errorCodeText })}

@@ -7,6 +7,7 @@
 'use client'
 
 import * as React from 'react'
+import { TYPE_STEPS } from '@ihui/design-tokens'
 import { Loader2, Network, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { getMemoryGraph } from '@ihui/api-client'
@@ -268,7 +269,7 @@ export function MemoryGraphPanel() {
                     y={(a.y + b.y) / 2 - 2}
                     textAnchor="middle"
                     className="fill-muted-foreground"
-                    fontSize={6}
+                    fontSize={TYPE_STEPS.badge.size}
                   >
                     {e.relation}
                   </text>
@@ -297,7 +298,7 @@ export function MemoryGraphPanel() {
                     x={p.x}
                     y={p.y - (n.hit ? 15 : 12)}
                     textAnchor="middle"
-                    fontSize={7}
+                    fontSize={TYPE_STEPS.badge.size}
                     className={n.hit ? 'fill-foreground' : 'fill-muted-foreground'}
                   >
                     {clip(n.content, 24)}
@@ -321,7 +322,7 @@ export function MemoryGraphPanel() {
 
       {/* 图例 */}
       {nodes && nodes.length > 0 && (
-        <p className="text-[10px] text-muted-foreground/60">
+        <p className="text-size-badge text-muted-foreground/60">
           {t('legend', { hits: nodes.filter((n) => n.hit).length, total: nodes.length })}
         </p>
       )}

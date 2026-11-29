@@ -344,7 +344,7 @@ export function SubAgentActivityFeed({
                       )}
                     </div>
                     {members.length === 0 ? (
-                      <p className="text-[11px] text-muted-foreground/45">{t('laneEmpty')}</p>
+                      <p className="text-size-caption text-muted-foreground/45">{t('laneEmpty')}</p>
                     ) : (
                       <div className="space-y-0.5">
                         {members.map((agent, i) => (

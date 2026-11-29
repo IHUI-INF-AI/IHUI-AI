@@ -244,7 +244,7 @@ function StatChip({
   return (
     <Tooltip content={label}>
       <span
-        className="inline-flex h-4 min-w-4 shrink-0 items-center gap-1 rounded-md bg-muted/50 px-1 text-[11px] leading-none tabular-nums text-foreground"
+        className="inline-flex h-4 min-w-4 shrink-0 items-center gap-1 rounded-md bg-muted/50 px-1 text-size-caption leading-none tabular-nums text-foreground"
         aria-label={label}
         data-testid={testId}
       >
@@ -359,7 +359,7 @@ function CategoryCard({ run, t, tStatus, toolDisplayKeyFn }: CategoryCardProps) 
       defaultOpen={initialOpen}
       data-testid={`tool-call-category-${run.categoryKey}`}
     >
-      <div className="space-y-0.5 rounded-md bg-muted/15 px-2 py-0.5 text-[11px]">
+      <div className="space-y-0.5 rounded-md bg-muted/15 px-2 py-0.5 text-size-caption">
         {run.tools.map((tool, i) => {
           const dk = toolDisplayKeyFn(tool.toolName)
           return (
@@ -448,7 +448,7 @@ export const ToolCallSummaryCard = React.memo(function ToolCallSummaryCard({
           data-testid={testId ?? 'tool-call-summary-card'}
           data-state="streaming"
         >
-          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/60">
+          <span className="inline-flex items-center gap-1 text-size-caption text-muted-foreground/60">
             {/* 2026-11-21 定档:进行中只由文字扫光表达,图标颜色恒定(不再 opacity 呼吸) */}
             <Clock className="h-2.5 w-2.5" aria-hidden />
             <span className="text-sweep">{t('toolSummaryStreaming')}</span>
@@ -577,7 +577,7 @@ export const ToolCallSummaryCard = React.memo(function ToolCallSummaryCard({
             effectiveSummary.totalDurationMs > 0 && (
               <Tooltip content={t('toolSummaryDuration')}>
                 <span
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 px-1 py-0.5 text-[11px] tabular-nums text-foreground"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 px-1 py-0.5 text-size-caption tabular-nums text-foreground"
                   aria-label={t('toolSummaryDuration')}
                   data-testid="tool-call-summary-chip-duration"
                 >
@@ -623,7 +623,7 @@ export const ToolCallSummaryCard = React.memo(function ToolCallSummaryCard({
 
         {/* 总览(展开态显示) */}
         <div
-          className="flex items-center gap-3 text-[11px] text-muted-foreground/60"
+          className="flex items-center gap-3 text-size-caption text-muted-foreground/60"
           data-testid="tool-call-summary-overview"
         >
           <span>

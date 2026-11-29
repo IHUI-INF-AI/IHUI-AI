@@ -95,17 +95,17 @@ export default function InvitationsPage() {
               )}
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate">{u.nickname}</div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">
+                <div className="text-size-caption text-muted-foreground mt-0.5">
                   {t('page.invitations.joinedAt')} {fmtDate(u.joinedAt)}
                 </div>
                 {u.totalCommission ? (
-                  <div className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
+                  <div className="text-size-caption text-muted-foreground mt-0.5 tabular-nums">
                     {t('page.invitations.commission')} {u.totalCommission}
                   </div>
                 ) : null}
               </div>
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ${
+                className={`text-size-badge px-1.5 py-0.5 rounded-md shrink-0 ${
                   isActive(u.status)
                     ? 'bg-primary/10 text-primary'
                     : 'bg-muted text-muted-foreground'

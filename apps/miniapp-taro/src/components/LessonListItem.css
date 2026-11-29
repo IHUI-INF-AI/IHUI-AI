@@ -45,7 +45,7 @@
 .lli-vip-text {
   font-size: var(--text-badge); /* 对齐原项目 20rpx */
   color: var(--color-warning); /* 金色,对齐原项目 #e99d42 */
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.4;
 }
 
@@ -62,7 +62,7 @@
 
 .lli-pill-text {
   font-size: var(--text-badge);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.4;
 }
 
@@ -115,7 +115,7 @@
   background-color: var(--color-destructive);
   color: var(--color-foreground);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 1.4;
 }
 

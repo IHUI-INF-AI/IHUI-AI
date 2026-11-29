@@ -129,7 +129,7 @@ export default function LettersPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <p className="truncate text-body font-medium">{m.counterpartName}</p>
-                            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                            <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
                               {formatLetterTime(m.letter.createdAt)}
                             </span>
                           </div>

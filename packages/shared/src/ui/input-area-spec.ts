@@ -128,7 +128,7 @@
 //     归元素名,全程复用门内既有提取,不需要第二套读数面。）
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-import { GEOMETRY_PX } from '@ihui/design-tokens'
+import { rnType, GEOMETRY_PX } from '@ihui/design-tokens'
 
 export type GeometryUnit<U extends string | number> = (px: number) => U
 
@@ -162,7 +162,7 @@ export const INPUT_AREA_VOICE_BTN_GAP_PX = 10
 export const INPUT_AREA_INPUT_PADDING_TOP_PX = 10
 
 /** 附件文件名跑马字级 10:RN 现值;小程序端同名条字级在 CSS 类臂,不具名。 */
-export const INPUT_AREA_DOC_NAME_FONT_PX = 10
+export const INPUT_AREA_DOC_NAME_FONT_PX = rnType.badge.size
 
 /** 附件删除角标内 X 墨迹 10:RN 现值;小程序端删除件走端内图片资产,无墨迹数字。 */
 export const INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX = 10
@@ -182,7 +182,7 @@ export const INPUT_AREA_DOC_NAME_STRIP_PX = 16
  * 拉到 14(18 这一档两端共享:RN 框外发送钮字形/删除角标盒也是 18,拆开小程序侧会把 18
  * 变成"仅 RN 档",见头注"刻意不入表"清单同一机制)。
  */
-export const INPUT_AREA_INPUT_FONT_PX = 14
+export const INPUT_AREA_INPUT_FONT_PX = rnType.body.size
 
 /**
  * 【A 两端同值·裁决】容器横向留白 10:RN `container.paddingHorizontal: 12` vs 小程序
@@ -246,7 +246,7 @@ export const INPUT_AREA_EXPAND_BTN_BOX_PX = 20
  * 计数浮层字号:RN 收编前写 11 —— **11 不在 design-tokens 字号档上**,按裁决规则 4
  * 就近吸附到 12。小程序端这些文字在 CSS 类臂,不具名。
  */
-export const INPUT_AREA_SECONDARY_FONT_PX = 12
+export const INPUT_AREA_SECONDARY_FONT_PX = rnType.label.size
 
 /**
  * 【B 单端档·RN】大图标墨迹 26(折叠态 FAB 里的加号)。
@@ -386,7 +386,7 @@ export const INPUT_AREA_LEGACY_GLYPH_LINE_PX = 12
  * 依据:裁决规则 4 —— 收编前端内写 `rpx(18)` = 9,不在 design-tokens 任何字号档上,
  * 就近吸到最低档 12(取小会小到读不清,故不往 10 走)。RN 端这一位置是 <Play> 矢量角标,无文字。
  */
-export const INPUT_AREA_ATTACHMENT_BADGE_FONT_PX = 12
+export const INPUT_AREA_ATTACHMENT_BADGE_FONT_PX = rnType.label.size
 
 /** 【B 单端档·小程序】附件类型角标行盒 16。取 16 与上面那枚文件名条同档,不再第三个"压字条"高。 */
 export const INPUT_AREA_ATTACHMENT_BADGE_LINE_PX = 16

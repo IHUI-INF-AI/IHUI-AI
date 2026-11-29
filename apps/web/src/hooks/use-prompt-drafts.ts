@@ -18,6 +18,7 @@
 // - 所有 await 之后都重新核对 draftKey:解密期间用户可能已切会话,回填到错的桶比不回填更糟。
 
 import * as React from 'react'
+import { clearChatDraft, getChatDraft, saveChatDraft } from '@ihui/api-client'
 import {
   PROMPT_DRAFT_PREFIX,
   PROMPT_DRAFT_WRITE_DEBOUNCE_MS,
@@ -25,6 +26,24 @@ import {
 } from '@ihui/shared/chat/prompt-drafts'
 import { touchAndEvictBuckets } from '@/lib/prompt-bucket-quota'
 import { getChatDraftStorage } from '@/lib/chat-draft-storage'
+
+const SERVER_DRAFT_DEBOUNCE_MS = 900
+
+/** 本端桶键 → 跨端接口 key:会话桶传 conversationId,其余自定桶传 draftKey。 */
+function serverDraftKey(draftKey: string): { conversationId?: string; draftKey?: string } {
+  if (draftKey === PROMPT_DRAFT_PREFIX || draftKey === `${PROMPT_DRAFT_PREFIX}:`) {
+    return { draftKey: 'new' }
+  }
+  if (draftKey.startsWith(`${PROMPT_DRAFT_PREFIX}:`)) {
+    const suffix = draftKey.slice(PROMPT_DRAFT_PREFIX.length + 1)
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      suffix,
+    )
+      ? { conversationId: suffix }
+      : { draftKey: suffix.slice(0, 100) }
+  }
+  return { draftKey: draftKey.slice(0, 100) }
+}
 
 export interface UsePromptDraftsParams {
   /** 当前草稿桶 key(随 conversationId 变化;与 useMessageSend 的 draftKey 同源) */
@@ -48,6 +67,8 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
   const valueRef = React.useRef(value)
   const draftKeyRef = React.useRef(draftKey)
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const serverTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hydratedRef = React.useRef(false)
   React.useEffect(() => {
     valueRef.current = value
   }, [value])
@@ -71,9 +92,20 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
     void getChatDraftStorage()
       .write(key, truncatePromptDraft(current))
       .then(() => touchAndEvictBuckets(PROMPT_DRAFT_PREFIX, key))
+    if (!hydratedRef.current) return
+    const serverKey = serverDraftKey(key)
+    if (current.trim()) {
+      void saveChatDraft({
+        ...serverKey,
+        text: truncatePromptDraft(current),
+        source: 'web',
+      }).catch(() => undefined)
+    } else {
+      void clearChatDraft(serverKey).catch(() => undefined)
+    }
   }, [])
 
-  // 输入变化:防抖写入当前桶。draftKey 入依赖——切换会话时旧计时器先被清理,
+  // 输入变化:防抖写入当前桶(本端)与跨端草稿接口。draftKey 入依赖——切换会话时旧计时器先被清理,
   // 旧内容不会误写进新桶;旧桶内容由下方切换 effect 显式同步回写。
   React.useEffect(() => {
     timerRef.current = setTimeout(() => {
@@ -87,6 +119,35 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
       if (timerRef.current) {
         clearTimeout(timerRef.current)
         timerRef.current = null
+      }
+    }
+  }, [value, draftKey])
+
+  // 跨端草稿:只有完成首轮水合后才允许写服务端,否则会把"本端还没解密完的空串"
+  // 当成用户清空,反向删掉另一台设备刚保存的草稿。
+  React.useEffect(() => {
+    if (serverTimerRef.current) {
+      clearTimeout(serverTimerRef.current)
+      serverTimerRef.current = null
+    }
+    if (!hydratedRef.current) return
+    const serverKey = serverDraftKey(draftKey)
+    serverTimerRef.current = setTimeout(() => {
+      serverTimerRef.current = null
+      if (value.trim()) {
+        void saveChatDraft({
+          ...serverKey,
+          text: truncatePromptDraft(value),
+          source: 'web',
+        }).catch(() => undefined)
+      } else {
+        void clearChatDraft(serverKey).catch(() => undefined)
+      }
+    }, SERVER_DRAFT_DEBOUNCE_MS)
+    return () => {
+      if (serverTimerRef.current) {
+        clearTimeout(serverTimerRef.current)
+        serverTimerRef.current = null
       }
     }
   }, [value, draftKey])
@@ -138,12 +199,35 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
     const target = draftKey
     const firstRun = prevKey === null
     let cancelled = false
+    hydratedRef.current = false
     void getChatDraftStorage()
       .read(target)
-      .then((text) => {
+      .then(async (text) => {
         if (cancelled) return
         setValue(text)
         if (!firstRun) onRestored?.()
+        const serverKey = serverDraftKey(target)
+        try {
+          const res = await getChatDraft(serverKey)
+          if (cancelled) return
+          const remote = res.success ? (res.data?.draft.text ?? '') : ''
+          if (!text.trim() && remote.trim()) {
+            // 本端无草稿、另一台设备有:恢复远端草稿(首次挂载不触发 resize 回调)
+            setValue(remote)
+            if (!firstRun) onRestored?.()
+          } else if (text.trim() && remote.trim() !== text.trim()) {
+            // 本端有草稿、远端为空或更旧:以当前设备输入为准推上去,避免换端看到空。
+            void saveChatDraft({
+              ...serverKey,
+              text: truncatePromptDraft(text),
+              source: 'web',
+            }).catch(() => undefined)
+          }
+        } catch {
+          // 离线/未登录:本端草稿仍可用,不阻断输入
+        } finally {
+          if (!cancelled) hydratedRef.current = true
+        }
       })
     return () => {
       cancelled = true

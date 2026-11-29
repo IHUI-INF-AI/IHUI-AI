@@ -210,7 +210,7 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
         </div>
 
         {item.status === 'failed' && item.last_error && (
-          <pre className="thin-scroll mt-2 max-h-28 overflow-auto rounded bg-rose-50 p-2 text-[10px] text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+          <pre className="thin-scroll mt-2 max-h-28 overflow-auto rounded bg-rose-50 p-2 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
             {item.last_error}
           </pre>
         )}

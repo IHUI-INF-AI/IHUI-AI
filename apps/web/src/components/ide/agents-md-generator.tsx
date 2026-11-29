@@ -101,7 +101,9 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
   return (
     <div className="w-full rounded-lg border border-border bg-background/70 p-3 text-left">
       <p className="text-label font-medium text-foreground">{t('agentsMd.title')}</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t('agentsMd.hint')}</p>
+      <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
+        {t('agentsMd.hint')}
+      </p>
 
       {!draft && (
         <button
@@ -126,7 +128,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
         <div className="mt-2 flex flex-col gap-2">
           <label
             htmlFor="agents-md-draft"
-            className="text-[11px] font-medium text-muted-foreground"
+            className="text-size-caption font-medium text-muted-foreground"
           >
             {t('agentsMd.draftTitle')}
           </label>
@@ -136,7 +138,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             spellCheck={false}
-            className="h-40 w-full resize-y rounded-md border border-border bg-background p-2 font-mono text-[11px] text-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="h-40 w-full resize-y rounded-md border border-border bg-background p-2 font-mono text-size-caption text-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
           <div className="flex gap-2">
             <button
@@ -164,12 +166,12 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
       )}
 
       {error && (
-        <p role="alert" className="mt-2 text-[11px] leading-relaxed text-destructive">
+        <p role="alert" className="mt-2 text-size-caption leading-relaxed text-destructive">
           {error}
         </p>
       )}
       {notice && !error && (
-        <p role="status" className="mt-2 text-[11px] text-muted-foreground">
+        <p role="status" className="mt-2 text-size-caption text-muted-foreground">
           {notice}
         </p>
       )}

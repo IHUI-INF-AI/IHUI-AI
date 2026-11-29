@@ -844,13 +844,13 @@ export function CdpBrowserView({
       {/* 2026-08-17:交互受限提示条 —— 诚实告知这是自动化截图视图,扫码用手机、完整操作走外部浏览器 */}
       {!hintDismissed && !error && (
         <div className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-2 rounded-md border border-border bg-background/95 px-2.5 py-1.5 shadow-elevation-sm">
-          <span className="flex-1 text-[10px] leading-relaxed text-muted-foreground">
+          <span className="flex-1 text-size-badge leading-relaxed text-muted-foreground">
             {t('interactionHint')}
           </span>
           <button
             type="button"
             onClick={() => setHintDismissed(true)}
-            className="shrink-0 text-[10px] text-muted-foreground hover:text-foreground"
+            className="shrink-0 text-size-badge text-muted-foreground hover:text-foreground"
             aria-label={ta('closeAlert')}
           >
             {t('gotIt')}
@@ -861,7 +861,7 @@ export function CdpBrowserView({
       <button
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
-        className="absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-border bg-background/90 px-2 py-1 text-[10px] text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
+        className="absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-border bg-background/90 px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
         aria-label={t('devTools')}
       >
         <span className="font-mono font-semibold">{'</>'}</span>
@@ -873,7 +873,7 @@ export function CdpBrowserView({
         onClick={() => setPickMode((o) => !o)}
         aria-pressed={pickMode}
         data-testid="pick-element-toggle"
-        className={`absolute right-2 top-9 z-20 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] shadow-elevation-sm transition-colors ${
+        className={`absolute right-2 top-9 z-20 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
           pickMode
             ? 'border-stroke-selected bg-cta text-cta-foreground'
             : 'border-border bg-background/90 text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -890,7 +890,7 @@ export function CdpBrowserView({
           aria-pressed={pipOn}
           aria-label={pipOn ? t('pipMonitorActive') : t('pipMonitor')}
           data-testid="cdp-pip-toggle"
-          className={`absolute right-2 top-[68px] z-20 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] shadow-elevation-sm transition-colors ${
+          className={`absolute right-2 top-[68px] z-20 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
             pipOn
               ? 'border-stroke-selected bg-cta text-cta-foreground'
               : 'border-border bg-background/90 text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -911,48 +911,51 @@ export function CdpBrowserView({
       {devToolsOpen && (
         <div className="absolute inset-x-2 bottom-2 top-10 z-20 flex flex-col overflow-hidden rounded-md border border-border bg-background/95 shadow-elevation-lg">
           <div className="flex items-center justify-between px-2 py-1">
-            <span className="text-[10px] font-semibold">{t('devTools')}</span>
+            <span className="text-size-badge font-semibold">{t('devTools')}</span>
             <button
               type="button"
               onClick={() => setDevToolsOpen(false)}
-              className="text-[10px] text-muted-foreground hover:text-foreground"
+              className="text-size-badge text-muted-foreground hover:text-foreground"
             >
               {ta('close')}
             </button>
           </div>
           <div className="flex-1 overflow-auto p-1.5">
-            <div className="mb-1.5 text-[10px] font-medium text-muted-foreground">
+            <div className="mb-1.5 text-size-badge font-medium text-muted-foreground">
               {t('consoleLogs')}
             </div>
-            <pre className="thin-scroll max-h-32 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-[9px] leading-relaxed text-muted-foreground">
+            <pre className="thin-scroll max-h-32 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-size-badge leading-relaxed text-muted-foreground">
               {consoleLogs.length === 0 ? t('noLogsHint') : consoleLogs.join('\n')}
             </pre>
             {droppedLogs > 0 ? (
               // G-641:溢出丢弃必须可见 —— 残缺的控制台日志不得伪装成完整
-              <div data-testid="cdp-console-dropped" className="text-[9px] text-muted-foreground">
+              <div
+                data-testid="cdp-console-dropped"
+                className="text-size-badge text-muted-foreground"
+              >
                 {droppedNotice(droppedLogs)}
               </div>
             ) : null}
-            <div className="mb-1 mt-2 text-[10px] font-medium text-muted-foreground">
+            <div className="mb-1 mt-2 text-size-badge font-medium text-muted-foreground">
               {t('runJs')}
             </div>
             <textarea
               value={jsCode}
               onChange={(e) => setJsCode(e.target.value)}
               placeholder={t('runJsPlaceholder')}
-              className="h-14 w-full resize-none rounded-md border border-input bg-background p-1.5 font-mono text-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="h-14 w-full resize-none rounded-md border border-input bg-background p-1.5 font-mono text-size-badge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               spellCheck={false}
             />
             <button
               type="button"
               onClick={runJs}
               disabled={!jsCode.trim()}
-              className="mt-1 rounded-md bg-cta px-2 py-1 text-[10px] font-medium text-cta-foreground disabled:opacity-50"
+              className="mt-1 rounded-md bg-cta px-2 py-1 text-size-badge font-medium text-cta-foreground disabled:opacity-50"
             >
               {t('run')}
             </button>
             {jsResult && (
-              <pre className="thin-scroll mt-1.5 max-h-24 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-[9px] leading-relaxed text-foreground">
+              <pre className="thin-scroll mt-1.5 max-h-24 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-size-badge leading-relaxed text-foreground">
                 {jsResult}
               </pre>
             )}

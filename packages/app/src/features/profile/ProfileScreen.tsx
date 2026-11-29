@@ -11,7 +11,7 @@ import { useFontMultiplier } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
@@ -344,7 +344,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarText: {
       fontSize: rnType.displayXl.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brandAccent.foreground,
     },
     userMeta: { flex: 1, gap: rnSpacing.xs },
@@ -356,12 +356,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    identityTagText: { fontSize: rnType.label.size, fontWeight: '600' },
+    identityTagText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
     nicknameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     nickname: {
       flexShrink: 1,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     realnameRow: {
@@ -376,7 +376,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    realnameBadgeText: { fontSize: rnType.label.size, fontWeight: '600' },
+    realnameBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
     subTextRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     subText: {
       flexShrink: 1,
@@ -406,7 +406,7 @@ function createStyles(tk: AppThemeTokens) {
     childrenSlot: { width: '100%', gap: rnSpacing.md },
     statsValue: {
       fontSize: rnType.titleLg.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       fontVariant: ['tabular-nums'],
       color: tk.text.primary,
     },
@@ -416,7 +416,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     menuSection: { gap: rnSpacing.sm },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.medium },
+    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
     menuCard: {
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
       backgroundColor: tk.surface.light,
@@ -450,7 +450,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     logoutText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
   })

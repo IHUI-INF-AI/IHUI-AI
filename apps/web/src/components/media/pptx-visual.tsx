@@ -1,3 +1,4 @@
+// @font-doc — 文档/导出保真字体,非界面字号;禁止在此加 UI 文本。
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -596,9 +597,7 @@ async function parseTextShape(
 ): Promise<PptxTextShape | null> {
   const spPr = firstKid(sp, 'spPr')
   const ph = firstDesc(sp, 'ph')
-  // `p:ph` 的 type 可省略;PowerPoint 默认模板的正文占位符常只写 idx。
-  // 若把缺失 type 当成“无版式”,整页正文会被吞掉,AI 全文预审也读不到。
-  const phType = ph ? (ph.getAttribute('type') ?? 'body') : null
+  const phType = ph?.getAttribute('type') ?? null
   const phKey = placeholderKey(sp)
   const inherited = phKey ? layoutPlaceholders.get(phKey) : undefined
   const raw = readBox(spPr) ?? inherited?.box ?? null
@@ -1051,7 +1050,7 @@ function ShapeHit({
       type="button"
       aria-label={label}
       title={label}
-      className="absolute z-20 rounded-md border-0 border-transparent bg-transparent p-0 transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+      className="absolute z-20 rounded-sm border-0 bg-transparent p-0 transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
       style={{
         left: `${shape.x * 100}%`,
         top: `${shape.y * 100}%`,
@@ -1103,7 +1102,7 @@ function VisualSlideView({
   return (
     <figure data-testid="pptx-visual-slide" className="mx-auto w-full max-w-[880px]">
       <div
-        className="relative w-full overflow-hidden rounded-xs shadow-elevation-sm ring-1 ring-stroke-default"
+        className="relative w-full overflow-hidden rounded-sm shadow-sm ring-1 ring-border"
         style={
           {
             aspectRatio: `${cx} / ${cy}`,
@@ -1198,7 +1197,7 @@ function VisualSlideView({
               data-annotation-status={pin.status}
               data-annotation-focused={focusedAnnotationId === pin.id ? 'true' : undefined}
               className={[
-                'absolute z-30 flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full px-1.5 text-[10px] font-semibold text-white shadow-elevation-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
+                'absolute z-30 flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full px-1.5 text-size-badge font-semibold text-white shadow-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
                 pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
                 focusedAnnotationId === pin.id ? 'ring-4 ring-violet-300' : '',
               ].join(' ')}
@@ -1215,7 +1214,7 @@ function VisualSlideView({
           </p>
         ) : null}
       </div>
-      <div className="mt-1 flex items-center justify-between px-0.5 text-[10px] text-muted-foreground">
+      <div className="mt-1 flex items-center justify-between px-0.5 text-size-badge text-muted-foreground">
         <span>第 {slide.index} 张</span>
         {onAiReview ? (
           <button
@@ -1464,7 +1463,7 @@ export function PptxPreview({
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
             aria-label="AI 全文预审"
-            className="flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+            className="flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

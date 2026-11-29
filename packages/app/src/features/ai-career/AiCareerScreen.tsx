@@ -8,7 +8,7 @@ import type { AiCareerReportFormat } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiCareerScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 
@@ -195,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
     content: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
     backBtn: { paddingBottom: rnSpacing.xs },
     header: { paddingTop: rnSpacing.xs, paddingBottom: rnSpacing.lg },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     headerSub: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -213,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
     personalityCard: { backgroundColor: tk.surface.muted },
     questionTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       lineHeight: rnType.title.lineHeight,
       marginBottom: rnSpacing['md-loose'],
@@ -254,9 +254,9 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    scoreText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.medium },
+    scoreText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
     inputField: {
-      height: 44,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
@@ -287,7 +287,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtn: {
       width: '100%',
-      height: 48,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -295,7 +295,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtnText: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
     reportCard: {
@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.md,
     },
-    reportTitle: { fontSize: rnType.title.size, fontWeight: '700', color: tk.text.primary },
+    reportTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     exportBtn: {
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.md,
@@ -320,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     exportBtnDisabled: { opacity: 0.5 },
-    exportBtnText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    exportBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     exportBtnTextDisabled: { color: tk.text.inverse },
     formatRow: {
       flexDirection: 'row',
@@ -338,7 +338,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     formatChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
     formatText: { fontSize: rnType.body.size, color: tk.text.medium },
-    formatTextActive: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    formatTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     reportBody: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,

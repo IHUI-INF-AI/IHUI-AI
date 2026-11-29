@@ -394,7 +394,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
               {skill.available ? td('statusAvailable') : td('statusComingSoon')}
             </Badge>
           </div>
-          <div className="text-[11px] uppercase tracking-wide text-muted-foreground/70">
+          <div className="text-size-caption uppercase tracking-wide text-muted-foreground/70">
             {t(CATEGORY_LABEL_KEY[skill.category] as 'categoryCode')}
           </div>
         </div>
@@ -407,7 +407,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
             })}
           >
             <span
-              className="inline-flex shrink-0 flex-col items-end text-[10px] tabular-nums text-muted-foreground"
+              className="inline-flex shrink-0 flex-col items-end text-size-badge tabular-nums text-muted-foreground"
               data-testid={`skill-hot-${skill.id}`}
             >
               <span className="inline-flex items-center gap-0.5 font-medium text-foreground/80">
@@ -429,7 +429,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
           {skill.tags.slice(0, 3).map((tag) => (
             <span
               key={tag}
-              className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+              className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
             >
               {tag}
             </span>
@@ -437,7 +437,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-0.5 text-[11px]">
+      <div className="flex items-center justify-between pt-0.5 text-size-caption">
         <span className="text-muted-foreground/70">{skill.id}</span>
         {skill.available ? (
           <span className="inline-flex items-center gap-0.5 font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
@@ -487,7 +487,7 @@ function RecommendSection() {
           </div>
           <Link
             href="/ai-skills"
-            className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-0.5 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
           >
             {t('recommendHint')}
             <ChevronRight className="h-3 w-3" />
@@ -515,7 +515,7 @@ function RecommendSection() {
         </div>
         <Link
           href="/ai-skills"
-          className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-0.5 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('recommendHint')}
           <ChevronRight className="h-3 w-3" />
@@ -538,7 +538,7 @@ function RecommendSection() {
                   <span className="text-body font-semibold leading-tight text-foreground">
                     {skill.name}
                   </span>
-                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground/70">
+                  <div className="text-size-badge uppercase tracking-wide text-muted-foreground/70">
                     {t(
                       CATEGORY_LABEL_KEY[
                         skill.category as keyof typeof CATEGORY_LABEL_KEY
@@ -555,7 +555,7 @@ function RecommendSection() {
                   {skill.tags.slice(0, 2).map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                     >
                       {tag}
                     </span>
@@ -564,7 +564,7 @@ function RecommendSection() {
               )}
               {/* 推荐理由 */}
               {skill.reason && (
-                <p className="text-[10px] leading-relaxed text-muted-foreground/60 italic">
+                <p className="text-size-badge leading-relaxed text-muted-foreground/60 italic">
                   {skill.reason}
                 </p>
               )}

@@ -137,13 +137,13 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
         {/* toolName 与 dangerLevel 都是技术标识:审批要让用户看清「到底放行的是哪一个」,
             折成中文功能名或等级词都会削弱这一层的可比对性,故按原值等宽显示 */}
         <span className="max-w-full min-w-0 truncate font-mono">{event.toolName}</span>
-        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+        <span className="shrink-0 font-mono text-size-badge text-muted-foreground">
           {event.dangerLevel}
         </span>
       </div>
       {/* 参数预览:后端已截断 200 字符,再超长靠 CSS 截(line-clamp + break-all)。
           禁止用 title 属性补全文 —— 原生提示窗样式不受控(AGENTS §4 禁用原生提示窗) */}
-      <pre className="m-0 mt-1 line-clamp-4 break-all rounded-md bg-background/70 p-1.5 font-mono text-[10px] leading-4 whitespace-pre-wrap">
+      <pre className="m-0 mt-1 line-clamp-4 break-all rounded-md bg-background/70 p-1.5 font-mono text-size-badge leading-4 whitespace-pre-wrap">
         {event.argsPreview}
       </pre>
       <div className="mt-2 flex items-center gap-1.5">

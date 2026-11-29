@@ -516,7 +516,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
         </button>
         {threeWayOpen && threeWayContents && (
           <span
-            className="shrink-0 text-[10px] text-muted-foreground"
+            className="shrink-0 text-size-badge text-muted-foreground"
             data-testid="diff-3way-source"
           >
             {threeWayContents.conflicted
@@ -764,7 +764,7 @@ function ChangeSummary({ file }: { file: DiffFile }) {
         </span>
       </div>
       {preview && (
-        <div className="flex flex-wrap items-center gap-0.5 font-mono text-[11px]">
+        <div className="flex flex-wrap items-center gap-0.5 font-mono text-size-caption">
           <span className="text-muted-foreground">{t('diffViewer.wordLevel')}</span>
           {preview.map((tok, i) => (
             <span

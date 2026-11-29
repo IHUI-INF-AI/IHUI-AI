@@ -98,7 +98,7 @@ export function SelfAttendanceTable({
                     <Badge
                       variant="secondary"
                       className={cn(
-                        'text-[10px] text-white',
+                        'text-size-badge text-white',
                         STATUS_COLORS[r.status] ?? 'bg-gray-500',
                       )}
                     >

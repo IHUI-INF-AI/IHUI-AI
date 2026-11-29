@@ -135,7 +135,7 @@ export function MarkdownTableBlock({ children }: { children: React.ReactNode }) 
       {/* G-827:宽表横向溢出要有方向阴影线索(未溢出/到边不提示;禁 mask/渐变,用 inset 实体边) */}
       <OverflowShadow>
         {/* 2026-08-02:表格字号同步放大 14px → 15px */}
-        <table ref={tableRef} className="my-0 w-full border-collapse text-[15px]">
+        <table ref={tableRef} className="my-0 w-full border-collapse text-size-strong">
           {children}
         </table>
       </OverflowShadow>
@@ -255,7 +255,7 @@ export function MarkdownTableToolbar({ tableRef }: MarkdownTableToolbarProps) {
         <span
           role="status"
           data-testid="markdown-table-notice"
-          className="mr-1 text-[10px] text-muted-foreground"
+          className="mr-1 text-size-badge text-muted-foreground"
         >
           {noticeText}
         </span>

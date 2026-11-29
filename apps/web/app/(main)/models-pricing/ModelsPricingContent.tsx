@@ -243,7 +243,7 @@ export function ModelsPricingContent(): React.JSX.Element {
                             </>
                           ) : (
                             <TableCell colSpan={2} className="text-right tabular-nums">
-                              <span className="mr-1.5 inline-block rounded bg-muted px-1.5 py-0.5 align-middle text-[10px] font-normal text-muted-foreground">
+                              <span className="mr-1.5 inline-block rounded bg-muted px-1.5 py-0.5 align-middle text-size-badge font-normal text-muted-foreground">
                                 {BILLING_MODE_LABEL[mode] ?? mode}
                               </span>
                               {formatMultimodalPrice(p)}

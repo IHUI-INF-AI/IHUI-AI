@@ -80,7 +80,12 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
               className="text-muted-foreground"
             />
             <circle cx="20" cy="40" r="4" className="fill-foreground" />
-            <text x="20" y="60" textAnchor="middle" className="fill-muted-foreground text-[10px]">
+            <text
+              x="20"
+              y="60"
+              textAnchor="middle"
+              className="fill-muted-foreground text-size-badge"
+            >
               main
             </text>
             {p.branchesResult.branches.map((b, idx) => {
@@ -111,7 +116,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                     x={x}
                     y="8"
                     textAnchor="middle"
-                    className="fill-muted-foreground text-[9px]"
+                    className="fill-muted-foreground text-size-badge"
                   >
                     {b.name.slice(0, 8)}
                   </text>
@@ -132,18 +137,18 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                 <span className="text-label font-medium text-foreground">{b.name}</span>
                 <span
                   className={cn(
-                    'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                    'rounded px-1.5 py-0.5 text-size-badge font-bold',
                     BRANCH_STATUS_BADGE[b.status] || BRANCH_STATUS_BADGE.active,
                   )}
                 >
                   {t(BRANCH_STATUS_LABEL[b.status] ?? b.status)}
                 </span>
                 <Tooltip content={b.specId}>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     spec: {b.specId.slice(0, 8)}
                   </span>
                 </Tooltip>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   base: {b.baseVersion === 'latest' ? '最新' : b.baseVersion.slice(0, 8)}
                 </span>
                 <div className="ml-auto flex items-center gap-1">
@@ -152,7 +157,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                       type="button"
                       onClick={() => void p.handleMergeBranch(b.name)}
                       disabled={p.branchLoading || b.status !== 'active'}
-                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-[10px] text-foreground hover:bg-muted/60 disabled:opacity-60"
+                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
                     >
                       <GitMerge className="h-3 w-3" />
                       <span>合并</span>
@@ -163,7 +168,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                       type="button"
                       onClick={() => void p.handleDiffBranch(b.name)}
                       disabled={p.branchLoading}
-                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-[10px] text-foreground hover:bg-muted/60 disabled:opacity-60"
+                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
                     >
                       <GitCompare className="h-3 w-3" />
                       <span>对比</span>
@@ -174,7 +179,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                       type="button"
                       onClick={() => void p.handleAbandonBranch(b.name)}
                       disabled={p.branchLoading || b.status !== 'active'}
-                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-[10px] text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+                      className="flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-border bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
                     >
                       <Square className="h-3 w-3" />
                       <span>废弃</span>
@@ -199,7 +204,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           </p>
           <ul className="mt-1 space-y-0.5">
             {p.mergeConflicts.slice(0, 10).map((c, i) => (
-              <li key={i} className="text-[10px] text-amber-700 dark:text-amber-400">
+              <li key={i} className="text-size-badge text-amber-700 dark:text-amber-400">
                 {c}
               </li>
             ))}
@@ -214,12 +219,12 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
             <span className="text-label font-medium text-foreground">
               {p.branchDiffTarget} vs main
             </span>
-            <span className="text-[10px] text-green-600">+{p.branchDiffResult.addedLines}</span>
-            <span className="text-[10px] text-red-600">-{p.branchDiffResult.removedLines}</span>
+            <span className="text-size-badge text-green-600">+{p.branchDiffResult.addedLines}</span>
+            <span className="text-size-badge text-red-600">-{p.branchDiffResult.removedLines}</span>
           </div>
           <DiffView
             diff={p.branchDiffResult.diff}
-            className="mt-1 max-h-40 overflow-auto text-[10px] leading-4"
+            className="mt-1 max-h-40 overflow-auto text-size-badge leading-4"
             simple
           />
         </div>

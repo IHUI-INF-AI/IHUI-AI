@@ -165,14 +165,14 @@ export function AgentSessionList({ agentId }: Props) {
                     </span>
                     <span
                       className={cn(
-                        'inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                        'inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                         badge.className,
                       )}
                     >
                       {badge.label}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                  <div className="mt-1 flex items-center justify-between text-size-caption text-muted-foreground">
                     <span>{dateFmt.format(new Date(s.startedAt))}</span>
                     <span className="flex items-center gap-1">
                       <MessageSquare className="h-3 w-3" />
@@ -208,7 +208,7 @@ export function AgentSessionList({ agentId }: Props) {
               <div className="space-y-3">
                 {messages.map((m, i) => (
                   <div key={i} className="space-y-1">
-                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-2 text-size-caption text-muted-foreground">
                       <span className="font-medium uppercase">{m.role}</span>
                       <span>{timeFmt.format(new Date(m.ts))}</span>
                     </div>

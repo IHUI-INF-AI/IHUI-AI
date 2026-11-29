@@ -37,6 +37,7 @@ import {
   rnType,
   rnSpacing,
   taroSpacing,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { CategoryInlineBar, EmptyState, TextField } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
@@ -320,7 +321,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     coverHash: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     cardBody: {
@@ -331,7 +332,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     name: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     desc: {

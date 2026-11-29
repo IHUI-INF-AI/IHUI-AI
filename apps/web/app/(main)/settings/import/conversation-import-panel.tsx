@@ -515,7 +515,7 @@ export function ConversationImportPanel() {
                     <span className="flex-1 truncate">{t(s.labelKey)}</span>
                     {active && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />}
                   </span>
-                  <span className="line-clamp-2 text-[10px] leading-tight">{t(s.hintKey)}</span>
+                  <span className="line-clamp-2 text-size-badge leading-tight">{t(s.hintKey)}</span>
                 </button>
               )
             })}
@@ -635,7 +635,7 @@ export function ConversationImportPanel() {
                           </span>
                           {wechatInfo && (
                             <span
-                              className="block text-[11px] text-muted-foreground"
+                              className="block text-size-caption text-muted-foreground"
                               data-testid="import-preview-wechat-info"
                             >
                               {t('previewSpeakers', {
@@ -686,7 +686,7 @@ export function ConversationImportPanel() {
             </p>
             {/* 知识库这一层的成本/噪声权衡要**明示**给用户,而不是藏进 tooltip:
                 「加入知识库」不自动执行正是这个理由,让用户知道自己在权衡什么。 */}
-            <p className="text-[11px] leading-tight text-muted-foreground">
+            <p className="text-size-caption leading-tight text-muted-foreground">
               {t('toKnowledgeHint')}
             </p>
             <div className="space-y-2" data-testid="import-result-list">
@@ -739,7 +739,7 @@ export function ConversationImportPanel() {
                       </Button>
                     ) : c.knowledge?.state === 'done' || c.knowledge?.state === 'deduped' ? (
                       <span
-                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground"
+                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-size-caption text-muted-foreground"
                         data-testid="import-result-knowledge-done"
                       >
                         <BookOpen className="h-3 w-3" />
@@ -800,12 +800,12 @@ export function ConversationImportPanel() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{h.fileName || '—'}</span>
                         {sourceLabelKey && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                             {t(sourceLabelKey)}
                           </span>
                         )}
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] ${
+                          className={`rounded px-1.5 py-0.5 text-size-badge ${
                             h.status === 'success'
                               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                               : h.status === 'failed'
@@ -833,7 +833,7 @@ export function ConversationImportPanel() {
                           {t('resultOpen')}
                         </Button>
                       )}
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {new Date(h.importedAt).toLocaleString()}
                       </span>
                     </div>

@@ -111,7 +111,7 @@ export function ChoiceRow<T extends string>(props: {
         })}
       </div>
       {disabledValue === undefined ? null : disabledHint ? (
-        <p className="line-clamp-2 text-[11px] text-muted-foreground">{disabledHint}</p>
+        <p className="line-clamp-2 text-size-caption text-muted-foreground">{disabledHint}</p>
       ) : null}
     </div>
   )

@@ -60,6 +60,9 @@ import {
   rnSpacing,
   rnType,
   taroSpacing,
+  rnControlHeight,
+  GLYPH_BOX_SIZES,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { isSessionLoggedOut } from '../lib/token'
@@ -1453,13 +1456,13 @@ const styles = StyleSheet.create({
   },
   devFillText: {
     fontSize: rnType.caption.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.foreground,
   },
   // ===== 运营商一键登录按钮(布局;颜色在组件内按主题取 AppThemeTokens) =====
   // 规格对齐主登录按钮 loginBtn(高 40),作为 phone tab 置顶首选 CTA;圆角按角色表 control→sm(4)
   carrierOneKeyBtn: {
-    height: 40,
+    height: rnControlHeight.medium,
     borderRadius: rnRadius.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1468,7 +1471,7 @@ const styles = StyleSheet.create({
   },
   carrierOneKeyText: {
     fontSize: rnType.strong.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     textAlign: 'center',
   },
   // ===== WebView/H5 一键登录弹层 =====
@@ -1487,10 +1490,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
   },
   carrierWebClose: {
+    fontSize: GLYPH_BOX_SIZES.sm,
+    fontSize: 26,
     // 2026-11-28:fontSize 26 不在 rnType 档(display 24 / displayXl 28),取就近上档 displayXl
     fontSize: rnType.displayXl.size,
     lineHeight: rnType.headline.lineHeight,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     textAlign: 'center',
   },
   carrierWeb: {
@@ -1518,8 +1523,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing['md-loose']),
   },
   agreementModalTitle: {
-    fontSize: rpx(36),
-    fontWeight: 'bold',
+    fontSize: rnType.subtitle.size,
+    fontWeight: FONT_WEIGHTS.bold,
     // 卡底是 surface.card(暗色 #1A1A1A):恒定黑字在暗色主题下只有 1.21 对比度 ⇒ 用随主题翻面的主文字档。
     color: tokens.text.primary,
     textAlign: 'center',
@@ -1529,7 +1534,7 @@ const styles = StyleSheet.create({
     paddingBottom: rpx(30),
   },
   agreementModalText: {
-    fontSize: rpx(28),
+    fontSize: rnType.body.size,
     lineHeight: rpx(50), // 对齐历史 line-height 1.8
     color: tokens.text.primary,
     textAlign: 'center',
@@ -1541,12 +1546,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   agreementModalLink: {
-    fontSize: rpx(28),
+    fontSize: rnType.body.size,
     color: tokens.text.primary,
     textDecorationLine: 'underline',
   },
   agreementModalLinkSeparator: {
-    fontSize: rpx(28),
+    fontSize: rnType.body.size,
     color: tokens.text.primary,
     marginHorizontal: rpx(taroSpacing.xs),
   },
@@ -1566,7 +1571,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
   },
   agreementModalCancelText: {
-    fontSize: rpx(32),
+    fontSize: rnType.title.size,
     color: tokens.text.primary,
   },
   agreementModalConfirmBtn: {
@@ -1578,7 +1583,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
   },
   agreementModalConfirmText: {
-    fontSize: rpx(32),
+    fontSize: rnType.title.size,
     color: tokens.brand.ctaForeground,
   },
   // ===== 2FA 登录面板输入框(复用协议弹窗的卡/按钮样式,仅补输入框与错误行) =====
@@ -1588,13 +1593,13 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.light,
     borderRadius: rnRadius.md,
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
-    fontSize: rpx(30),
+    fontSize: rnType.strong.size,
     color: tokens.text.primary,
     backgroundColor: tokens.surface.inputBg,
   },
   twoFactorErr: {
     marginTop: rpx(12),
-    fontSize: rpx(24),
+    fontSize: rnType.label.size,
     color: tokens.danger.deepText,
   },
 })

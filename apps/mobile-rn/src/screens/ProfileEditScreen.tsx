@@ -22,8 +22,9 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-/** 对齐 Uniapp components/loginPopUp/index.vue 昵称校验:最长 8 字符 */
-const NICKNAME_MAX_LENGTH = 8
+/** 三端 canonical 昵称规则：trim 后 2–20 字符（与 Web profileSchema、小程序昵称页一致） */
+const NICKNAME_MIN_LENGTH = 2
+const NICKNAME_MAX_LENGTH = 20
 
 /**
  * 对齐说明:Uniapp 历史项目无独立资料编辑页(仅 loginPopUp 昵称输入 + UserInfoCardOld「修改资料」入口),
@@ -48,8 +49,9 @@ const UNIAPP_TEXT: Record<string, string> = {
   'user.avatar.uploading': '上传中…',
   'user.avatar.formatHint': '支持 JPG / PNG',
   'user.avatar.sizeHint': '建议 200x200',
-  // 对齐 Uniapp loginPopUp:「昵称过长 不能超过8个字符」
-  'profileEdit.nicknameTooLong': '昵称过长 不能超过8个字符',
+  // 对齐三端 canonical 昵称规则：2–20 字符
+  'profileEdit.nicknameTooShort': '昵称不能少于2个字符',
+  'profileEdit.nicknameTooLong': '昵称过长 不能超过20个字符',
 }
 
 export function ProfileEditScreen() {
@@ -101,6 +103,10 @@ export function ProfileEditScreen() {
     // 对齐 Uniapp loginPopUp 校验顺序:空昵称 → 超长
     if (!nickname.trim()) {
       appAlert(uniappT('profileEdit.nicknameRequired'))
+      return
+    }
+    if (nickname.trim().length < NICKNAME_MIN_LENGTH) {
+      appAlert(uniappT('profileEdit.nicknameTooShort'))
       return
     }
     if (nickname.trim().length > NICKNAME_MAX_LENGTH) {

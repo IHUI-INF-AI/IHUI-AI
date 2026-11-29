@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { scaleText } from '@ihui/rn-app'
 
 /**
@@ -45,22 +45,22 @@ const ACCENT_COLOR = tokens.brandAccent.DEFAULT
 const SHEET_PADDING = 20
 const SHEET_MAX_HEIGHT_PERCENT = '70%'
 
-const TITLE_FONT_SIZE = 18
-const SUBTITLE_FONT_SIZE = 13
+const TITLE_FONT_SIZE = rnType.subtitle.size
+const SUBTITLE_FONT_SIZE = rnType.bodySm.size
 
 const CLOSE_BUTTON_SIZE = 32
-const CLOSE_ICON_FONT_SIZE = 22
+const CLOSE_ICON_FONT_SIZE = rnType.headline.size
 
 const LEVEL_ITEM_PADDING = 14
 const LEVEL_ITEM_GAP = 10
-const LEVEL_NAME_FONT_SIZE = 15
-const LEVEL_META_FONT_SIZE = 12
-const LEVEL_PRICE_FONT_SIZE = 18
+const LEVEL_NAME_FONT_SIZE = rnType.strong.size
+const LEVEL_META_FONT_SIZE = rnType.label.size
+const LEVEL_PRICE_FONT_SIZE = rnType.subtitle.size
 
 const BUTTON_HEIGHT = 46
-const BUTTON_FONT_SIZE = 15
+const BUTTON_FONT_SIZE = rnType.strong.size
 
-const EMPTY_TEXT_FONT_SIZE = 13
+const EMPTY_TEXT_FONT_SIZE = rnType.bodySm.size
 
 export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopupProps) {
   const { t } = useI18n()
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 4,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
   closeButton: {
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     fontSize: CLOSE_ICON_FONT_SIZE,
     lineHeight: CLOSE_ICON_FONT_SIZE + 2,
     color: tokens.text.medium,
-    fontWeight: '300',
+    fontWeight: FONT_WEIGHTS.light,
     textAlign: 'center',
   } as TextStyle,
   subtitle: {
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   levelName: {
     fontSize: LEVEL_NAME_FONT_SIZE,
     lineHeight: LEVEL_NAME_FONT_SIZE + 4,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
   levelMeta: {
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   levelPrice: {
     fontSize: LEVEL_PRICE_FONT_SIZE,
     lineHeight: LEVEL_PRICE_FONT_SIZE + 2,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.brandAccent.deep,
   } as TextStyle,
   confirmButtonFace: { width: '100%' } as ViewStyle,
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
     color: tokens.brandAccent.foreground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })
 

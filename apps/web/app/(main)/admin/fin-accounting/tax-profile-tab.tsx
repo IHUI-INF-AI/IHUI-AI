@@ -233,7 +233,9 @@ export function TaxProfileTab({
         <>
           <Card
             title={t('taxProfilesTitle')}
-            actions={<span className="text-[11px] text-muted-foreground">{profiles.length}</span>}
+            actions={
+              <span className="text-size-caption text-muted-foreground">{profiles.length}</span>
+            }
           >
             {profiles.length === 0 ? (
               <Empty text={t('noTaxProfiles')} />
@@ -273,7 +275,7 @@ export function TaxProfileTab({
                           {p.status === 'active' && (
                             <>
                               <button
-                                className="text-[11px] underline"
+                                className="text-size-caption underline"
                                 onClick={() =>
                                   setEditing({
                                     id: p.id,
@@ -288,7 +290,7 @@ export function TaxProfileTab({
                                 {t('edit')}
                               </button>
                               <button
-                                className="text-[11px] text-destructive underline"
+                                className="text-size-caption text-destructive underline"
                                 onClick={() => deactivate.mutate(p.id)}
                               >
                                 {t('deactivate')}
@@ -365,7 +367,9 @@ export function TaxProfileTab({
 
             {editing && (
               <div className="mt-2 flex flex-wrap items-center gap-1 pt-1">
-                <span className="text-[11px] text-muted-foreground">{t('editProfileHint')}</span>
+                <span className="text-size-caption text-muted-foreground">
+                  {t('editProfileHint')}
+                </span>
                 <select
                   className={field}
                   value={editing.cycle}
@@ -418,13 +422,13 @@ export function TaxProfileTab({
 
           <Card title={t('filingCalendarTitle')}>
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[11px] text-muted-foreground">{t('fromMonth')}</span>
+              <span className="text-size-caption text-muted-foreground">{t('fromMonth')}</span>
               <input
                 className={`${field} w-28`}
                 value={fromMonth}
                 onChange={(e) => setFromMonth(e.target.value)}
               />
-              <span className="text-[11px] text-muted-foreground">{t('toMonth')}</span>
+              <span className="text-size-caption text-muted-foreground">{t('toMonth')}</span>
               <input
                 className={`${field} w-28`}
                 value={toMonth}
@@ -449,7 +453,7 @@ export function TaxProfileTab({
               </Button>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-1 pt-1">
-              <span className="text-[11px] text-muted-foreground">{t('bindLedgerHint')}</span>
+              <span className="text-size-caption text-muted-foreground">{t('bindLedgerHint')}</span>
               <select
                 className={field}
                 value={ledgerToBind}

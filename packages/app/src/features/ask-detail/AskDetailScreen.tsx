@@ -8,7 +8,7 @@ import { ChevronLeft, Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskDetailScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -109,7 +109,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     metaRow: {
@@ -118,7 +118,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       marginBottom: rnSpacing.md,
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: '500' },
+    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.medium },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     content: {
       fontSize: rnType.title.size,
@@ -128,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
@@ -142,7 +142,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     accepted: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
     answerHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    acceptedTag: { fontSize: rnType.caption.size, color: tk.success.deepText, fontWeight: '600' },
+    acceptedTag: { fontSize: rnType.caption.size, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
     answerContent: {
       marginTop: rnSpacing['xs-loose'],
       fontSize: rnType.body.size,

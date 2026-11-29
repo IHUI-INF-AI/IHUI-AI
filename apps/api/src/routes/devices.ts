@@ -10,6 +10,12 @@ import { success, error } from '../utils/response.js'
 import { db } from '../db/index.js'
 import { deviceTokens, type Device, type DeviceTask } from '@ihui/database'
 import { deviceTaskEvent, isDeviceTaskStage, isDeviceTaskStatus } from '@ihui/types'
+/*
+import type { DeviceTaskDiffSummary, DeviceTaskProgress } from '@ihui/types'
+,
+import type { DeviceTaskProgress } from '@ihui/types'
+import type { DeviceTaskDiffSummary, DeviceTaskProgress, TerminalTask, ToolCall } from '@ihui/types'
+*/
 import type { DeviceTaskDiffSummary, DeviceTaskProgress, PlanStep, TerminalTask, ToolCall } from '@ihui/types'
 import { readChatSyncRev } from '../db/chat-sync-rev-queries.js'
 import { AppError } from '../errors/AppError.js'

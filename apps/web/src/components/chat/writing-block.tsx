@@ -62,7 +62,7 @@ export interface WritingBlockCardProps {
 }
 
 const actionButtonClass =
-  'rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40'
+  'rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40'
 
 export function WritingBlockCard({
   state,
@@ -139,7 +139,15 @@ export function WritingBlockCard({
       }
       onAction?.(action, blockId)
     },
-    [actionLabel.accept, actionLabel.acceptAll, actionLabel.revert, blocks, onAction, pushVersion, state],
+    [
+      actionLabel.accept,
+      actionLabel.acceptAll,
+      actionLabel.revert,
+      blocks,
+      onAction,
+      pushVersion,
+      state,
+    ],
   )
 
   const handleOpenInChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -175,7 +183,7 @@ export function WritingBlockCard({
       </div>
 
       {blocks.length === 0 ? (
-        <div className="text-[11px] text-muted-foreground" data-writing-block-empty="">
+        <div className="text-size-caption text-muted-foreground" data-writing-block-empty="">
           {t('empty')}
         </div>
       ) : (
@@ -190,13 +198,13 @@ export function WritingBlockCard({
             >
               <div className="flex items-center gap-1.5">
                 <span
-                  className="text-[11px] text-muted-foreground"
+                  className="text-size-caption text-muted-foreground"
                   data-block-status-label={block.status}
                 >
                   {statusLabel[block.status]}
                 </span>
                 {block.status === 'failed' ? (
-                  <span className="text-[11px] text-destructive" data-block-error="failed">
+                  <span className="text-size-caption text-destructive" data-block-error="failed">
                     {statusLabel.failed}
                   </span>
                 ) : null}
@@ -209,7 +217,7 @@ export function WritingBlockCard({
                 spellCheck={false}
                 aria-label={statusLabel[block.status]}
                 data-block-draft={block.id}
-                className="min-h-[48px] w-full resize-none rounded-md bg-muted/40 p-1.5 text-[11px] leading-4 outline-none"
+                className="min-h-[48px] w-full resize-none rounded-md bg-muted/40 p-1.5 text-size-caption leading-4 outline-none"
               />
 
               {onAction ? (
@@ -247,7 +255,7 @@ export function WritingBlockCard({
         return (
           <span
             key={action}
-            className="text-[11px] text-muted-foreground"
+            className="text-size-caption text-muted-foreground"
             data-action-phase={`${action}:${phase}`}
           >
             {phaseLabel[action][phase]}
@@ -256,7 +264,7 @@ export function WritingBlockCard({
       })}
 
       <div className="flex items-center gap-1.5">
-        <span className="text-[11px] text-muted-foreground" data-open-in-label="">
+        <span className="text-size-caption text-muted-foreground" data-open-in-label="">
           {t('openIn.label')}
         </span>
         <select
@@ -264,7 +272,7 @@ export function WritingBlockCard({
           onChange={handleOpenInChange}
           aria-label={t('openIn.label')}
           data-open-in-select=""
-          className="rounded-md bg-muted/40 px-1 py-0.5 text-[11px] text-foreground outline-none"
+          className="rounded-md bg-muted/40 px-1 py-0.5 text-size-caption text-foreground outline-none"
         >
           {openInApps.map((app) => (
             <option key={app} value={app} data-open-in={app}>

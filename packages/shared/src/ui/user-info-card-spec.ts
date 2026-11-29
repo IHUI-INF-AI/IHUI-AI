@@ -1,3 +1,4 @@
+import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -55,7 +56,7 @@ export const USER_INFO_CARD_AVATAR_PX = 48
 
 /** 昵称字号 14:取与小程序/web 一致的正文档(规则 2 可读下限 12 之上,§4 compact);
  *  RN 端新变体原 18、**旧变体另写 16** 收口到 14。 */
-export const USER_INFO_CARD_NAME_FONT_PX = 14
+export const USER_INFO_CARD_NAME_FONT_PX = rnType.body.size
 
 /**
  * 小字档 12(角色/等级徽章、成长值标注、操作按钮文字,以及**单侧结构里的小字**:
@@ -63,7 +64,7 @@ export const USER_INFO_CARD_NAME_FONT_PX = 14
  * RN 侧原先有 8 处写死 `fontSize: 12`、2 处写死 `fontSize: 11` —— 11 那一档既不在表里也低于下限,
  * 属"该端没改成引用"(不是另有属性),现一律引用本常量。
  */
-export const USER_INFO_CARD_SMALL_FONT_PX = 12
+export const USER_INFO_CARD_SMALL_FONT_PX = rnType.label.size
 
 /** 徽章左右内边距 8:取两端较大者(小程序 `px-1.5` = 6 vs RN 8)。
  *  小程序侧此前有**两枚**徽章各写各的档:等级徽章已引本常量,操盘手标识却写 `px-1`(= 4),
@@ -74,7 +75,7 @@ export const USER_INFO_CARD_BADGE_PADDING_X_PX = 8
 export const USER_INFO_CARD_BADGE_PADDING_Y_PX = 2
 
 /** 智汇值字号 12:两端现值已同(小程序 `text-xs` / RN 12)。 */
-export const USER_INFO_CARD_TOKEN_FONT_PX = 12
+export const USER_INFO_CARD_TOKEN_FONT_PX = rnType.label.size
 
 /**
  * 行与上一行的间距 8:取两端较大者(小程序 `mt-2` = 8 vs RN `marginTop: 6` 的等级行,统一 8)。
@@ -91,7 +92,7 @@ export const USER_INFO_CARD_ACTION_PADDING_X_PX = 12
 export const USER_INFO_CARD_ACTION_PADDING_Y_PX = 4
 
 /** 未登录态「一键登录」文字 16:取两端较大者(RN 16 vs 小程序 `text-sm` = 14)。 */
-export const USER_INFO_CARD_LOGIN_FONT_PX = 16
+export const USER_INFO_CARD_LOGIN_FONT_PX = rnType.title.size
 
 /**
  * 未登录按钮上下内边距 14:规则 1 无候选 —— web 端 `apps/web/src/components/user/UserInfoCard.tsx`

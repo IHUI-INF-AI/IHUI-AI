@@ -25,19 +25,23 @@ export default function ContextCompactionPage() {
 
   return (
     <div className="px-4 py-4" style={{ margin: '0 auto', maxWidth: 720, padding: 16 }}>
-      <h1 style={{ fontSize: 18, fontWeight: 700 }}>{t('title')}</h1>
+      <h1 style={{ fontSize: 'var(--text-subtitle)', fontWeight: 'var(--font-weight-bold)' }}>
+        {t('title')}
+      </h1>
       <p
         style={{
           marginTop: 4,
           marginBottom: 12,
-          fontSize: 13,
+          fontSize: 'var(--text-body-sm)',
           color: 'var(--color-muted-foreground)',
         }}
       >
         {t('desc')}
       </p>
       {!sessionId && (
-        <p style={{ marginBottom: 12, fontSize: 13, color: '#999' }}>{t('noSession')}</p>
+        <p style={{ marginBottom: 12, fontSize: 'var(--text-body-sm)', color: '#999' }}>
+          {t('noSession')}
+        </p>
       )}
       <ContextCompactionPanel sessionId={sessionId} />
     </div>

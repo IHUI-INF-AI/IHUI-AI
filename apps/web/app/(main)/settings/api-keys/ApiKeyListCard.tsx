@@ -143,7 +143,7 @@ export function ApiKeyListCard({
                       <Badge
                         variant="outline"
                         className={cn(
-                          'rounded-md px-1.5 py-0 text-[10px]',
+                          'rounded-md px-1.5 py-0 text-size-badge',
                           k.status === 'active'
                             ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                             : 'border-border bg-muted text-muted-foreground',
@@ -161,7 +161,7 @@ export function ApiKeyListCard({
                       {k.permissions.map((p) => (
                         <span
                           key={p}
-                          className="inline-flex rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary"
+                          className="inline-flex rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-primary"
                         >
                           {t(PERM_LABELS[p] ?? p)}
                         </span>

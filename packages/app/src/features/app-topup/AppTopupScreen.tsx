@@ -16,7 +16,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppTopupScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
@@ -204,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     scroll: { flex: 1 },
     userCard: {
       flexDirection: 'row',
@@ -225,13 +225,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     userAvatarText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     userInfo: { flex: 1, gap: rnSpacing.xs },
     userName: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     userSub: {
@@ -252,7 +252,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     balanceValue: {
       fontSize: rnType.displayLg.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
     section: {
@@ -261,7 +261,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rateItemActive: {
       color: tk.brand.DEFAULT,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     amountGrid: {
       flexDirection: 'row',
@@ -308,7 +308,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     amountText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     amountTextActive: {
@@ -320,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 50,
+      height: rnControlHeight.touch,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
@@ -346,17 +346,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     payLabelActive: {
       color: tk.brand.DEFAULT,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     payCheck: {
       fontSize: rnType.subtitle.size,
       color: tk.brand.DEFAULT,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
     },
     submitBtn: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -367,7 +367,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtnText: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     },
     modalOverlay: {
@@ -386,7 +386,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalTitle: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       textAlign: 'center',
     },
@@ -405,7 +405,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalCloseText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     },
   })

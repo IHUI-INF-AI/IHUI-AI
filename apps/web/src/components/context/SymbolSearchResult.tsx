@@ -44,7 +44,7 @@ export function SymbolSearchResult({ symbol, selected, onSelect }: SymbolSearchR
     >
       <span
         className={cn(
-          'mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+          'mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-semibold uppercase',
           KIND_BADGE[symbol.kind],
         )}
       >

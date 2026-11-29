@@ -75,7 +75,7 @@ export function EnvironmentInfoFullDialog() {
             type="button"
             onClick={() => void fetchStatus(workspacePath)}
             disabled={loading || !workspacePath}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-full-refresh"
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
@@ -87,7 +87,7 @@ export function EnvironmentInfoFullDialog() {
               {t('loading')}
             </span>
           )}
-          {error && <span className="text-[11px] text-destructive">{error}</span>}
+          {error && <span className="text-size-caption text-destructive">{error}</span>}
         </div>
 
         {/* 主体内容 */}
@@ -141,7 +141,7 @@ function FullBody({
       {/* 工作区路径 */}
       <Section title={t('workspace')} icon={<FolderGit2 className="h-3.5 w-3.5" aria-hidden />}>
         <div
-          className="break-all rounded-md bg-muted/40 px-2 py-1.5 font-mono text-[11px] text-foreground/80"
+          className="break-all rounded-md bg-muted/40 px-2 py-1.5 font-mono text-size-caption text-foreground/80"
           data-testid="env-full-localpath"
         >
           {workspacePath}
@@ -159,11 +159,11 @@ function FullBody({
                 data-testid="env-full-remote"
               >
                 <span className="shrink-0 font-medium text-foreground/80">{r.name}</span>
-                <span className="truncate font-mono text-[11px] text-muted-foreground/80">
+                <span className="truncate font-mono text-size-caption text-muted-foreground/80">
                   {r.url}
                 </span>
                 {r.type && (
-                  <span className="ml-auto shrink-0 text-[10px] text-muted-foreground/60">
+                  <span className="ml-auto shrink-0 text-size-badge text-muted-foreground/60">
                     {r.type}
                   </span>
                 )}
@@ -208,10 +208,12 @@ function FullBody({
         {snapshot.lastCommit ? (
           <div className="rounded-md bg-muted/40 px-2 py-1.5" data-testid="env-full-lastcommit">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] text-primary">{snapshot.lastCommit.hash}</span>
+              <span className="font-mono text-size-caption text-primary">
+                {snapshot.lastCommit.hash}
+              </span>
               <span className="truncate text-foreground/80">{snapshot.lastCommit.message}</span>
             </div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground/60">
+            <div className="mt-0.5 text-size-caption text-muted-foreground/60">
               {snapshot.lastCommit.author} · {snapshot.lastCommit.date}
             </div>
           </div>
@@ -237,7 +239,7 @@ function FullBody({
           />
           <InfoCard label={t('total')} value={String(totalChanges)} />
         </div>
-        <div className="mt-2 grid grid-cols-3 gap-2 text-[10px] text-muted-foreground/60">
+        <div className="mt-2 grid grid-cols-3 gap-2 text-size-badge text-muted-foreground/60">
           <span>
             {t('modified')}: {counts.modified}
           </span>
@@ -298,7 +300,7 @@ function Section({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-size-caption font-medium text-muted-foreground">
         {icon}
         <span>{title}</span>
       </div>
@@ -320,7 +322,7 @@ function InfoCard({
 }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-lg bg-muted/40 px-2 py-1.5" data-testid={testId}>
-      <span className="text-[10px] text-muted-foreground/60">{label}</span>
+      <span className="text-size-badge text-muted-foreground/60">{label}</span>
       <span className={cn('truncate font-medium text-foreground/85', accent)}>{value}</span>
     </div>
   )
@@ -336,7 +338,7 @@ function DiffGlyph() {
 
 function PlusMinusGlyph() {
   return (
-    <span className="flex items-center text-[10px] font-bold leading-none">
+    <span className="flex items-center text-size-badge font-bold leading-none">
       <span className="text-emerald-600 dark:text-emerald-400">+</span>
       <span className="-ml-px text-red-500 dark:text-red-400">-</span>
     </span>

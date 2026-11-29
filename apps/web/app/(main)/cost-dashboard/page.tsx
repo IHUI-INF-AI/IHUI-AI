@@ -315,7 +315,7 @@ export default function CostDashboardPage() {
           <h2 className="mb-3 flex items-center gap-2 text-body font-semibold">
             <AlertTriangle className="h-4 w-4" /> {t('budgetEvents')}
             <Tooltip content={t('budgetEventsHint')}>
-              <span className="cursor-help rounded-md border px-1.5 text-[10px] font-normal leading-4 text-muted-foreground">
+              <span className="cursor-help rounded-md border px-1.5 text-size-badge font-normal leading-4 text-muted-foreground">
                 ?
               </span>
             </Tooltip>

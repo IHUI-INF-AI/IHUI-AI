@@ -13,7 +13,7 @@ import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 /**
  * 产物预览屏(html_report / slides 的 html 导出体)—— 对齐 web 的「在线看产物」
  * 语义。渲染直接用导出端点的自包含 HTML 体(出口前有 sha256 复验),不走
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     flexShrink: 1,
   },

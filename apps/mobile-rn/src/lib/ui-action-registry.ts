@@ -210,10 +210,10 @@ function requireNavigationReady(): void {
  * 不给模型一个会失败的"可调用面"。幂等(切到当前 tab 是空操作)、可逆、零网络副作用。
  */
 const TAB_COMMAND_SPECS: readonly { id: string; label: string; screen: string }[] = [
-  { id: 'tab:home', label: '回到首页 tab', screen: 'HomeMain' },
-  { id: 'tab:course', label: '切到「课程」tab', screen: 'CourseMain' },
-  { id: 'tab:ai', label: '切到「AI 助手」tab', screen: 'AiMain' },
-  { id: 'tab:live', label: '切到「直播」tab', screen: 'LiveMain' },
+  { id: 'tab:ai', label: '切到「AI 应用商店」tab', screen: 'AiMain' },
+  { id: 'tab:plaza', label: '切到「广场」tab', screen: 'PlazaMain' },
+  { id: 'tab:home', label: '回到「智汇AI」tab', screen: 'HomeMain' },
+  { id: 'tab:news', label: '切到「动态」tab', screen: 'NewsMain' },
   { id: 'tab:profile', label: '切到「我的」tab', screen: 'ProfileMain' },
 ]
 
@@ -288,9 +288,22 @@ const LOCALE_COMMANDS: readonly RnInvokeCommand[] = (
   },
 }))
 
+/** 社区是 Web / 小程序第三主入口;RN 保留对话 tab 的同时,给语音/智能体动作一个可达命令。 */
+const COMMUNITY_COMMAND: RnInvokeCommand = {
+  id: 'route:community',
+  label: '打开社区',
+  group: 'navigation',
+  run: () => {
+    requireNavigationReady()
+    navigateFn('Community')
+    return { navigatedTo: 'Community' }
+  },
+}
+
 const SAFE_COMMANDS: readonly RnInvokeCommand[] = [
   ...THEME_COMMANDS,
   ...TAB_COMMANDS,
+  COMMUNITY_COMMAND,
   ...LOCALE_COMMANDS,
 ]
 

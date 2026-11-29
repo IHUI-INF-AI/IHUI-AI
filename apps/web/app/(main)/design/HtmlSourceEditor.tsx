@@ -29,12 +29,20 @@ export function HtmlSourceEditor({
   const t = useTranslations()
   return (
     <section style={{ flex: '0 0 280px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <label style={{ fontSize: 12, color: 'var(--muted)' }}>{t('design.htmlLabel')}</label>
+      <label style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
+        {t('design.htmlLabel')}
+      </label>
       <textarea
         value={html}
         onChange={(e) => onHtmlChange(e.target.value)}
         spellCheck={false}
-        style={{ flex: 1, resize: 'none', fontFamily: 'monospace', fontSize: 12, minHeight: 0 }}
+        style={{
+          flex: 1,
+          resize: 'none',
+          fontFamily: 'var(--font-mono)',
+          fontSize: 'var(--text-label)',
+          minHeight: 0,
+        }}
       />
       <div style={{ display: 'flex', gap: 8 }}>
         <Tooltip content={t('design.undo')}>

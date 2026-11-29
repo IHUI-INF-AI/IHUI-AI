@@ -339,6 +339,18 @@ export function setBrowserWsToken(token: string): void {
 }
 
 export function buildBrowserWsUrl(sessionId: string): string {
+  // 2026-11-26 线上实测:wss://www.aizhs.top 被边缘回 404,wss://api.aizhs.top 可正常 upgrade。
+  // 画中画页仍在 web origin,因此只换 WS 目标:显式配 NEXT_PUBLIC_BROWSER_WS_ORIGIN 时固定指向它。
+  // 契约见 tests/browser-ws-origin-override.test.ts(尾斜杠归一,未配置时保持原同源/回环行为)。
+  const originOverride = (process.env.NEXT_PUBLIC_BROWSER_WS_ORIGIN ?? '')
+    .trim()
+    .replace(/\/+$/, '')
+  const base = originOverride
+    ? `${originOverride}/api/browser/ws/${sessionId}`
+    : typeof window === 'undefined'
+,
+  const base =
+    typeof window === 'undefined'
   // 生产 web 与 API 不同源时(例:www.aizhs.top 的 EdgeOne 边缘不转发
   // /api/browser/ws,实测 404,而 api.aizhs.top 可正常升级),用显式 origin
   // 指向真正承载 WS 的 ai-service;未配置时保持原同源行为,不影响 dev/自建。

@@ -193,7 +193,7 @@ export function TypographyCard() {
           className="rounded-md border bg-muted/30 p-3"
           data-testid="appearance-preview"
           style={{
-            fontSize: 'calc(15px * var(--chat-font-scale, 1))',
+            fontSize: 'calc(var(--text-strong) * var(--chat-font-scale, 1))',
             lineHeight: 'var(--chat-line-height, 1.65)',
             letterSpacing: 'var(--chat-letter-spacing, normal)',
           }}
@@ -201,7 +201,7 @@ export function TypographyCard() {
           <p className="m-0">{t('previewText')}</p>
           <pre
             className="mt-2 overflow-x-auto rounded-xs bg-background/60 p-2"
-            style={{ fontSize: 'var(--chat-code-font-size, 15px)', lineHeight: 1.5 }}
+            style={{ fontSize: 'var(--chat-code-font-size, var(--text-strong))', lineHeight: 1.5 }}
           >
             <code className="font-mono">{'const total = items.length * 2'}</code>
           </pre>

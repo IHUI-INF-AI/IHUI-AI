@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Gift } from 'lucide-react-native'
 import type { PointsMallItem, PointsMallScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -120,7 +120,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
-    title: { fontSize: rnType.display.size, fontWeight: '700', color: tk.text.primary },
+    title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     balanceCard: {
       marginHorizontal: rnSpacing['sm-loose'],
@@ -134,7 +134,7 @@ function createStyles(tk: AppThemeTokens) {
     balanceValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.displayLg.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
     errorBar: {
@@ -164,11 +164,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    coverEmoji: { fontSize: 32 },
+    coverEmoji: { fontSize: GLYPH_BOX_SIZES.md },
     productName: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       minHeight: 36,
     },
@@ -180,7 +180,7 @@ function createStyles(tk: AppThemeTokens) {
     pointsCost: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
     stockText: { fontSize: rnType.badge.size, color: tk.text.medium, marginTop: rnSpacing.sm },

@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Building2, Coins, RefreshCw, Users } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -178,11 +178,11 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     windowHint: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     statRow: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing['xs-loose'] },
     statCell: { flex: 1, gap: rnSpacing['2xs'] },
-    statValue: { fontSize: rnType.display.size, fontWeight: '700', color: tokens.brand.DEFAULT },
+    statValue: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.brand.DEFAULT },
     statLabel: { fontSize: rnType.label.size, color: tokens.text.medium },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     row: {
@@ -192,7 +192,7 @@ function makeStyles() {
       paddingVertical: rnSpacing['sm-loose'],
     },
     rowText: { flex: 1, fontSize: rnType.body.size, color: tokens.text.primary },
-    rowCount: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, fontWeight: '600' },
+    rowCount: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, fontWeight: FONT_WEIGHTS.semibold },
     linkRow: {
       paddingVertical: rnSpacing['md-loose'],
       paddingHorizontal: rnSpacing.lg,

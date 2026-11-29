@@ -137,7 +137,9 @@ export function AgentTasksPanel() {
                 <Badge className={cn('border-transparent', statusClass(task.status))}>
                   {task.status}
                 </Badge>
-                <span className="font-mono text-[10px] text-muted-foreground">{task.taskId}</span>
+                <span className="font-mono text-size-badge text-muted-foreground">
+                  {task.taskId}
+                </span>
                 <span className="text-label text-muted-foreground">
                   {t('iterations', { count: task.iterations })}
                 </span>

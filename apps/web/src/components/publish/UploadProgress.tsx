@@ -77,9 +77,11 @@ export function UploadProgress({ progress, fileName, status, fileSize }: UploadP
           {fileName ?? t(labelKey)}
         </span>
         {typeof fileSize === 'number' && fileSize > 0 && (
-          <span className="shrink-0 text-[10px] text-muted-foreground">{fmtSize(fileSize)}</span>
+          <span className="shrink-0 text-size-badge text-muted-foreground">
+            {fmtSize(fileSize)}
+          </span>
         )}
-        <span className={cn('shrink-0 text-[10px] font-mono', STATUS_TEXT_CLASS[status])}>
+        <span className={cn('shrink-0 text-size-badge font-mono', STATUS_TEXT_CLASS[status])}>
           {clamped.toFixed(0)}%
         </span>
       </div>

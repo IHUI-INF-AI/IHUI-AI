@@ -345,6 +345,7 @@ import { VideoPlayerScreen } from '../screens/VideoPlayerScreen'
 import { LiveDetailScreen } from '../screens/LiveDetailScreen'
 import { OrderScreen } from '../screens/OrderScreen'
 import SettingsScreen from '../screens/SettingsScreen'
+import OnDeviceModelScreen from '../screens/OnDeviceModelScreen'
 import { FavoritesScreen } from '../screens/FavoritesScreen'
 import { FavoriteScreen } from '../screens/FavoriteScreen'
 import { FollowScreen } from '../screens/FollowScreen'
@@ -456,6 +457,7 @@ export type RootStackParamList = {
   Order: undefined
   Wallet: undefined
   Settings: undefined
+  OnDeviceModel: undefined
   Favorites: undefined
   // Following(2026-09-04 收敛):功能为 Follow 子集,路由删除,菜单入口并入 Follow
   Subscriptions: undefined
@@ -1450,6 +1452,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Order" component={OrderScreen} />
             <RootStack.Screen name="Wallet" component={WalletScreen} />
             <RootStack.Screen name="Settings" component={SettingsScreen} />
+            <RootStack.Screen name="OnDeviceModel" component={OnDeviceModelScreen} />
             <RootStack.Screen name="Favorites" component={FavoritesScreen} />
             <RootStack.Screen name="Favorite" component={FavoriteScreen} />
             <RootStack.Screen name="Follow" component={FollowScreen} />

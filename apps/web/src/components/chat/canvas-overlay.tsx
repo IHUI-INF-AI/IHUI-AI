@@ -71,7 +71,7 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
         gap={4}
         className="max-h-48 w-64 overflow-y-auto rounded-xl border border-stroke-strong bg-popover p-1 shadow-elevation-lg"
       >
-        <p className="px-2 py-1 text-[10px] font-medium text-muted-foreground">
+        <p className="px-2 py-1 text-size-badge font-medium text-muted-foreground">
           {t('canvasVersions')}
         </p>
         {versions.map((v, i) => (
@@ -85,10 +85,10 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
             aria-label={t('canvasRevert')}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted/60"
           >
-            <span className="w-20 shrink-0 text-[10px] text-muted-foreground">
+            <span className="w-20 shrink-0 text-size-badge text-muted-foreground">
               {i === 0 ? t('canvasEdited') : formatRelativeTime(v.savedAt, locale)}
             </span>
-            <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-muted-foreground/70">
+            <span className="min-w-0 flex-1 truncate font-mono text-size-badge text-muted-foreground/70">
               {v.content.slice(0, 60) || '—'}
             </span>
             <Check className="h-3 w-3 shrink-0 text-transparent" aria-hidden />
@@ -182,7 +182,7 @@ export function CanvasOverlay() {
             onClick={() => setTab('preview')}
             aria-pressed={tab === 'preview'}
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px]',
+              'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption',
               tab === 'preview'
                 ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:bg-muted/60',
@@ -196,7 +196,7 @@ export function CanvasOverlay() {
             onClick={() => setTab('code')}
             aria-pressed={tab === 'code'}
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px]',
+              'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption',
               tab === 'code'
                 ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:bg-muted/60',
@@ -211,7 +211,7 @@ export function CanvasOverlay() {
               type="button"
               onClick={applyEdit}
               disabled={!dirty}
-              className="rounded-md bg-cta px-2 py-1 text-[11px] text-cta-foreground disabled:opacity-40"
+              className="rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground disabled:opacity-40"
             >
               {t('canvasApplyRefresh')}
             </button>

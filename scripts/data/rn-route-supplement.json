@@ -12,6 +12,12 @@
       "rn": "apps/mobile-rn/src/screens/DevEnterScreen.tsx",
       "miniapp": "pkg-ai/developer/index",
       "why": "我的智能体列表页(一级状态 tab + 搜索 + 卡片列表 + 分页,调 getZntList)。小程序页 pkg-ai/developer/index.tsx 头注已写明「它的 RN 同物是端内屏 apps/mobile-rn/src/screens/DevEnterScreen.tsx,共享层还没有这一族屏」,故登记表按口径不收它;而 pkg-ai/dev-space/index(开发者空间)四入口里的「我的智能体」在壳化后走 RN 的 navigation.navigate('DevEnter'),缺这一条即该入口失效(mobile-rn/src/screens/DeveloperScreen.tsx:141)。"
+    },
+    {
+      "route": "CircleIndex",
+      "rn": "apps/mobile-rn/src/screens/CircleIndexScreen.tsx",
+      "miniapp": "pkg-user/circle-index/index",
+      "why": "圈子广场 group 列表(web /circles 同物)。登记表已收 shared↔rn↔miniapp 三元组,但生成器只读 HEAD 登记表;本批未提交时 route-map 看不到它。补进第三桶让小程序端所有 navigate('CircleIndex') 立即有落点,提交后登记表命中即自动跳过本补充条(map.has 去重)。"
     }
   ]
 }

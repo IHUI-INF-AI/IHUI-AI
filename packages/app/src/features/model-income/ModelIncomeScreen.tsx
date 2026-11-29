@@ -15,7 +15,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -291,7 +291,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     summaryCard: {
       marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing.md,
@@ -300,14 +300,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     sumTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     sumLabel: { fontSize: rnType.body.size, color: tk.text.medium },
-    sumAmount: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    sumAmount: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     withdrawBtn: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    withdrawBtnText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.surface.light },
+    withdrawBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
     withdrawBtnDisabled: { opacity: 0.5 },
     sumRow: { flexDirection: 'row', marginTop: rnSpacing.lg },
     sumCol: { flex: 1 },
@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
     sumSubAmount: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     sumFooter: {
@@ -330,7 +330,7 @@ function createStyles(tk: AppThemeTokens) {
     sumFooterVal: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     tip: {
@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabItemActive: { backgroundColor: tk.surface.light },
     tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.text.primary, fontWeight: '600' },
+    tabTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -366,7 +366,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardOrder: { flex: 1, fontSize: rnType.body.size, color: tk.text.secondary },
-    cardStatus: { fontSize: rnType.caption.size, fontWeight: '600' },
+    cardStatus: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     statusSettled: { color: tk.brand.DEFAULT },
     statusPending: { color: tk.brandAccent.deep },
     cardTime: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
@@ -380,11 +380,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing['sm-loose'],
     },
-    cardAvatarText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardAvatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardInfo: { flex: 1 },
-    cardName: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
-    cardAmount: { fontSize: rnType.title.size, fontWeight: '700', color: tk.brandAccent.deep },
+    cardAmount: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brandAccent.deep },
     footer: {
       paddingVertical: rnSpacing.md,
       textAlign: 'center',
@@ -399,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.xl,
     },
     modalHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    modalTitle: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tk.text.primary },
+    modalTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     modalClose: { fontSize: rnType.body.size, color: tk.text.secondary },
     modalSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
     payOption: {
@@ -419,7 +419,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing.md,
     },
-    payIconText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.surface.light },
+    payIconText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
     payName: { fontSize: rnType.title.size, color: tk.text.primary },
     payRadio: {
       width: 18,
@@ -438,7 +438,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    modalBtnText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.surface.light },
+    modalBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

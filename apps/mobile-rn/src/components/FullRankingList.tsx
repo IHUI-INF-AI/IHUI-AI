@@ -26,7 +26,7 @@ import { tokens } from '../theme/active-tokens'
 import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { ListRenderItem } from 'react-native'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
 export interface FullRankingItem {
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   },
   rankText: {
     fontSize: rnType.body.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
   },
   rankChange: {
     flexDirection: 'row',
@@ -272,12 +272,12 @@ const styles = StyleSheet.create({
   },
   rankChangeArrow: {
     fontSize: rnType.caption.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     lineHeight: rnType.badge.lineHeight,
   },
   rankChangeNum: {
     fontSize: rnType.caption.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     lineHeight: rnType.badge.lineHeight,
     marginLeft: rnSpacing['2xs'],
   },
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   detailCol: {
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   company: {
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   },
   attentionValue: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   attentionLabel: {
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   },
   valueText: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   },
   valueLabel: {

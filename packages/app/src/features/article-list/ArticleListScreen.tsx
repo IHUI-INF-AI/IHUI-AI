@@ -16,7 +16,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleListItem, ArticleListScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
@@ -317,7 +317,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     listBody: { padding: rnSpacing['sm-loose'] },
     separator: { height: 12 },
     searchWrap: {
@@ -340,8 +340,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       marginBottom: rnSpacing.sm,
     },
-    pinnedBadgeText: { fontSize: rnType.caption.size, color: tk.brand.DEFAULT, fontWeight: '600' },
-    pinnedTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    pinnedBadgeText: { fontSize: rnType.caption.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
+    pinnedTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     cardRead: { opacity: 0.55 },
     cardTitleRead: { color: tk.text.secondary },
@@ -363,7 +363,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

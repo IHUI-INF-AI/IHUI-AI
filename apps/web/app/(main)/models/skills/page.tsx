@@ -191,7 +191,7 @@ export default async function SkillsPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="truncate text-body font-semibold">{s.name}</h3>
-                      <span className="rounded bg-cta/8 px-2 py-0.5 text-[10px] font-medium text-primary">
+                      <span className="rounded bg-cta/8 px-2 py-0.5 text-size-badge font-medium text-primary">
                         {t('skills.featured')}
                       </span>
                     </div>
@@ -200,12 +200,12 @@ export default async function SkillsPage() {
                       {t(s.desc)}
                     </p>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-size-badge text-muted-foreground">
                         {t('skills.installs', { count: s.installs })}
                       </span>
                       <button
                         type="button"
-                        className="rounded-md border border-border bg-background px-2 py-0.5 text-[10px] font-medium transition-colors hover:bg-cta hover:text-cta-foreground"
+                        className="rounded-md border border-border bg-background px-2 py-0.5 text-size-badge font-medium transition-colors hover:bg-cta hover:text-cta-foreground"
                       >
                         {t('skills.install')}
                       </button>
@@ -228,13 +228,13 @@ export default async function SkillsPage() {
                   <s.icon className="h-4 w-4" />
                 </div>
                 <h3 className="w-full truncate text-body font-semibold">{s.name}</h3>
-                <p className="text-[10px] text-muted-foreground">@{s.author}</p>
-                <p className="line-clamp-2 text-[11px] text-muted-foreground">{t(s.desc)}</p>
+                <p className="text-size-badge text-muted-foreground">@{s.author}</p>
+                <p className="line-clamp-2 text-size-caption text-muted-foreground">{t(s.desc)}</p>
                 <div className="mt-auto flex w-full items-center justify-between pt-1">
-                  <span className="text-[10px] text-muted-foreground">{s.installs}</span>
+                  <span className="text-size-badge text-muted-foreground">{s.installs}</span>
                   <button
                     type="button"
-                    className="rounded-md border border-border bg-background px-2 py-0.5 text-[10px] font-medium transition-colors hover:bg-cta hover:text-cta-foreground"
+                    className="rounded-md border border-border bg-background px-2 py-0.5 text-size-badge font-medium transition-colors hover:bg-cta hover:text-cta-foreground"
                   >
                     {t('skills.install')}
                   </button>

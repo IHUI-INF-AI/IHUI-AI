@@ -41,7 +41,7 @@
 .section-title {
   display: block;
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-sm);
 }

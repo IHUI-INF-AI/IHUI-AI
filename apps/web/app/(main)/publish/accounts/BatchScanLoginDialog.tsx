@@ -803,7 +803,9 @@ export function BatchScanLoginDialog({
                     it.status === 'active' && 'ring-1 ring-stroke-selected/40',
                   )}
                 >
-                  <span className="w-8 shrink-0 text-right text-[10px] opacity-70">{idx + 1}.</span>
+                  <span className="w-8 shrink-0 text-right text-size-badge opacity-70">
+                    {idx + 1}.
+                  </span>
                   {it.status === 'active' ? (
                     <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
                   ) : it.status === 'success' ? (
@@ -818,7 +820,7 @@ export function BatchScanLoginDialog({
                     <QrCode className="h-3 w-3 shrink-0" />
                   )}
                   <span className="min-w-0 flex-1 truncate font-medium">{it.name}</span>
-                  {it.msg && <span className="shrink-0 text-[10px] opacity-80">{it.msg}</span>}
+                  {it.msg && <span className="shrink-0 text-size-badge opacity-80">{it.msg}</span>}
                 </div>
               ))}
             </div>

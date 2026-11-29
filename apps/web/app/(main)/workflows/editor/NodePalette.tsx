@@ -82,7 +82,7 @@ export function NodePalette({ onDragStart }: Props) {
                 <div className="font-medium">
                   {t(`editor.types.${item.type}`, { defaultValue: item.type })}
                 </div>
-                <div className="truncate text-[10px] text-muted-foreground">{item.desc}</div>
+                <div className="truncate text-size-badge text-muted-foreground">{item.desc}</div>
               </div>
             </div>
           )

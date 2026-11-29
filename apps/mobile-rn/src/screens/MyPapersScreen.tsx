@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -278,7 +278,7 @@ function makeStyles() {
     },
     label: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     input: {
-      height: 44,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -288,7 +288,7 @@ function makeStyles() {
       backgroundColor: tokens.surface.bg,
     },
     submit: {
-      height: 44,
+      height: rnControlHeight.touch,
       marginTop: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
@@ -298,7 +298,7 @@ function makeStyles() {
     submitDisabled: { opacity: 0.5 },
     submitText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     listBody: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
@@ -314,7 +314,7 @@ function makeStyles() {
     cardTitle: {
       flex: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     badge: {
@@ -322,7 +322,7 @@ function makeStyles() {
       paddingVertical: 3,
       borderRadius: rnRadius.md,
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     badgeOk: {
       backgroundColor: tokens.success.light ?? tokens.surface.muted,
@@ -333,7 +333,7 @@ function makeStyles() {
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     reason: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: rnSpacing.xs },
-    dangerText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.danger.deepText },
+    dangerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'], gap: rnSpacing.md },
     centerText: {
       textAlign: 'center',

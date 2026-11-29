@@ -26,6 +26,8 @@ if (typeof g.process === 'undefined') {
   g.process = {
     env: { NODE_ENV: 'production', TARO_ENV: 'h5' },
     browser: true,
+    // H5 宿主没有 NodeJS.Platform 的 browser 档:垫片只供依赖 process.platform
+    // 判断「非 Node 环境」的库使用,类型按本文件的最小面收窄为 string。
     platform: 'browser',
     argv: [],
     nextTick: (cb, ...args) => {

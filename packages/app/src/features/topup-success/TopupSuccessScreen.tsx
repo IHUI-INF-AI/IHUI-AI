@@ -8,7 +8,7 @@ import { CheckCircle2, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupSuccessScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -156,10 +156,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     body: { flex: 1, alignItems: 'center', padding: rnSpacing['2xl'], gap: rnSpacing.md },
-    icon: { fontSize: 64, marginTop: rnSpacing.md },
-    titleText: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.success.deep },
+    icon: { fontSize: GLYPH_BOX_SIZES.hero, marginTop: rnSpacing.md },
+    titleText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deep },
     subtitle: { fontSize: rnType.body.size, color: tk.text.secondary, textAlign: 'center' },
     notice: {
       width: '100%',
@@ -182,7 +182,7 @@ function createStyles(tk: AppThemeTokens) {
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
     secondaryBtn: {
       borderRadius: rnRadius.md,
-      height: 44,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.card,
@@ -190,12 +190,12 @@ function createStyles(tk: AppThemeTokens) {
     secondaryText: { fontSize: rnType.title.size, color: tk.text.primary },
     primaryBtn: {
       borderRadius: rnRadius.md,
-      height: 50,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.brand.cta,
     },
-    primaryText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.surface.light },
+    primaryText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
     faqLink: { paddingVertical: rnSpacing['xs-loose'], alignSelf: 'center' },
     faqText: { fontSize: rnType.body.size, color: tk.text.secondary },
     footer: {
@@ -208,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     footerMain: { flex: 1, gap: rnSpacing['xs-loose'] },
-    footerTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    footerTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     footerDesc: { fontSize: rnType.body.size, color: tk.text.secondary },
   })
 }

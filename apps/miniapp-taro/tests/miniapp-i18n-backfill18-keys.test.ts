@@ -4,7 +4,7 @@
 
 // 小程序「tt(key,'中文兜底') 未进包」键集结构锁 —— 本批 18 枚补齐后的守门(形态照 packages/i18n/tests/miniapp-edu-attendance-keys.test.ts)。
 //
-// 立因:下列六枚页面里有一批 `tt(key,'中文兜底')` 取值**从未进过任何一份语言包**。
+// 立因:下列五枚页面里有一批 `tt(key,'中文兜底')` 取值**从未进过任何一份语言包**。
 // loader 取不到键时回落到调用点第二参,于是中文正常、其余四语在屏上直接读出中文兜底。
 // 2026-11-06 把这 18 枚补进五语包,本锁把这格钉住:防止被摘掉、防止只补四语、防止同族造第二套说法。
 //
@@ -45,13 +45,14 @@ const SHARED_ROOT = 'packages/i18n/messages/shared'
 const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW'] as const
 type Locale = (typeof LOCALES)[number]
 
-/** 被钉页面(键清单逐枚从源码现读 ⇒ 不写死键表,新增引用自动进射程) */
+/** 被钉页面(键清单逐枚从源码现读 ⇒ 不写死键表,新增引用自动进射程)
+ *  2026-11-26:pages/index/index.tsx 已改为「主包入口 → pkg-mirror2/home」重定向壳,
+ *  不再有任何 tt(key, 兜底) 取词;从射程移除,避免空锁。 */
 const PAGE_SOURCES = [
   'apps/miniapp-taro/src/components/BottomActionBar.tsx',
   'apps/miniapp-taro/src/components/LevelBadge.tsx',
   'apps/miniapp-taro/src/components/LoginPopUp.tsx',
   'apps/miniapp-taro/src/components/TagInput.tsx',
-  'apps/miniapp-taro/src/pages/index/index.tsx',
   'apps/miniapp-taro/src/pkg-shop/pay/index.tsx',
 ] as const
 
@@ -62,14 +63,12 @@ const TICKET_NAMESPACES = [
   'TagInput',
   'login',
   'user',
-  'index.toast',
   'pay',
 ] as const
 
 /** L3 的族按「命名空间 + 键名前缀」声明,成员从词包现读,不抄键名表 */
 const DISTINCT_FAMILIES: { ns: string; prefix: string }[] = [
   { ns: 'level', prefix: '' }, // 八个段位
-  { ns: 'index.toast', prefix: 'compact' }, // 四条压缩提示
   { ns: 'BottomActionBar', prefix: 'compact' }, // 按钮态 vs 进行中态
 ]
 
@@ -178,7 +177,7 @@ function familyValues(
 describe('miniapp tt 兜底键五语补齐结构锁(本批 18 枚)', () => {
   const refs = consumedRefs()
 
-  it('L0 射程非空:六枚页面各自都贡献了带兜底的取词引用(0 候选不许当"已覆盖")', () => {
+  it('L0 射程非空:五枚页面各自都贡献了带兜底的取词引用(0 候选不许当"已覆盖")', () => {
     expect(refs.length, '带兜底的静态取词引用总数').toBeGreaterThan(0)
     for (const rel of PAGE_SOURCES) {
       expect(

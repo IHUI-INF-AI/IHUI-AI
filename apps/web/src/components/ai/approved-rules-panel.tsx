@@ -178,7 +178,7 @@ export function ApprovedRulesPanel() {
                         <code className="block truncate font-mono text-label font-medium">
                           {grant.prefix}
                         </code>
-                        <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] text-muted-foreground">
+                        <div className="mt-0.5 flex flex-wrap gap-x-3 text-size-badge text-muted-foreground">
                           <span>
                             {t('createdAtHeader')}: {formatDateTime(grant.createdAt)}
                           </span>

@@ -64,6 +64,7 @@ import {
   CHART_GREEN,
   CHART_RED,
   CHART_VIOLET,
+  TYPE_STEPS,
   chartAxis,
   chartBg,
   chartText,
@@ -445,7 +446,7 @@ function LiveClock() {
     return () => clearInterval(timer)
   }, [])
   return (
-    <div className="wb-num text-[13px] leading-tight font-semibold tabular-nums text-foreground">
+    <div className="wb-num text-size-body-sm leading-tight font-semibold tabular-nums text-foreground">
       {fmtClockDigits(now)}
     </div>
   )
@@ -545,7 +546,7 @@ function Panel({
         {/* 豁免类别:大屏面板标题色条的状态灯效果光(取 --color-info 同色 8px 扩散,非层级投影) */}
         <span className="h-3 w-[3px] rounded-full bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
         {icon ? <span className="text-info-text/70">{icon}</span> : null}
-        <h2 className="wb-display text-[13px] font-semibold tracking-[0.18em] text-foreground uppercase">
+        <h2 className="wb-display text-size-body-sm font-semibold tracking-[0.18em] text-foreground uppercase">
           {title}
         </h2>
         <div className="ml-auto flex items-center gap-2">{right}</div>
@@ -609,10 +610,10 @@ function StatCell({
 }) {
   return (
     <div className="rounded-lg border border-border bg-muted/60 px-2.5 py-2">
-      <div className="text-[10px] tracking-[0.12em] text-muted-foreground">{label}</div>
+      <div className="text-size-badge tracking-[0.12em] text-muted-foreground">{label}</div>
       <div
         className={cn(
-          'wb-num whitespace-nowrap mt-0.5 text-[18px] leading-tight font-semibold',
+          'wb-num whitespace-nowrap mt-0.5 text-size-subtitle leading-tight font-semibold',
           tone === 'bad'
             ? 'text-danger-text'
             : tone === 'warn'
@@ -625,10 +626,12 @@ function StatCell({
         )}
       >
         {value}
-        {unit ? <span className="ml-0.5 text-[11px] text-muted-foreground">{unit}</span> : null}
+        {unit ? (
+          <span className="ml-0.5 text-size-caption text-muted-foreground">{unit}</span>
+        ) : null}
       </div>
       {hint ? (
-        <div className="mt-0.5 text-[10px] leading-tight text-muted-foreground">{hint}</div>
+        <div className="mt-0.5 text-size-badge leading-tight text-muted-foreground">{hint}</div>
       ) : null}
     </div>
   )
@@ -653,11 +656,11 @@ function MeterRow({
 }) {
   return (
     <div className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1">
-      <span className="min-w-0 truncate text-[10px] text-foreground">{label}</span>
-      {note ? <span className="shrink-0 text-[9px] text-muted-foreground">{note}</span> : null}
+      <span className="min-w-0 truncate text-size-badge text-foreground">{label}</span>
+      {note ? <span className="shrink-0 text-size-badge text-muted-foreground">{note}</span> : null}
       <span
         className={cn(
-          'wb-num ml-auto shrink-0 text-[10px]',
+          'wb-num ml-auto shrink-0 text-size-badge',
           tone === 'bad'
             ? 'text-danger-text'
             : tone === 'warn'
@@ -687,7 +690,7 @@ function platformPrefixOf(url: string): { prefix: string | null; rest: string; t
 function ChartEmpty({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rounded-md border border-border bg-card/80 px-2.5 py-1 text-[10px] text-muted-foreground">
+      <span className="rounded-md border border-border bg-card/80 px-2.5 py-1 text-size-badge text-muted-foreground">
         {text}
       </span>
     </div>
@@ -699,7 +702,7 @@ function SourceGap({ text, className }: { text: string; className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 text-[10px] text-muted-foreground',
+        'inline-flex items-center gap-1.5 text-size-badge text-muted-foreground',
         className,
       )}
     >
@@ -726,7 +729,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 
 const AXIS = (isDark: boolean) => ({
   axisLine: { lineStyle: { color: chartAxis(isDark) } },
-  axisLabel: { color: chartText(isDark), fontSize: 10 },
+  axisLabel: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size },
   splitLine: { lineStyle: { color: withAlpha(chartAxis(isDark), isDark ? 0.5 : 0.9) } },
 })
 
@@ -950,7 +953,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
       grid: { left: 42, right: 46, top: 26, bottom: 22 },
       legend: {
         data: [t('legendQps'), t('legendErrRate'), t('legendP95')],
-        textStyle: { color: chartText(isDark), fontSize: 10 },
+        textStyle: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size },
         top: 0,
         itemWidth: 14,
       },
@@ -958,7 +961,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: { type: 'category', data: labels, ...AXIS(isDark), boundaryGap: false },
       yAxis: [
@@ -1061,12 +1064,17 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
           axisLabel: { show: false },
           pointer: { show: false },
           anchor: { show: false },
-          title: { offsetCenter: [0, '34%'], color: chartText(isDark), fontSize: 11 },
+          title: {
+            offsetCenter: [0, '34%'],
+            color: chartText(isDark),
+            fontSize: TYPE_STEPS.caption.size,
+          },
           detail: {
             valueAnimation: true,
             offsetCenter: [0, '2%'],
             color: cpuValue === null ? chartText(isDark) : fg(isDark),
-            fontSize: 22,
+            fontSize: TYPE_STEPS.headline.size,
+            // @font-display — 大屏 KPI 数字专用显示字族,非正文
             fontFamily: 'Bahnschrift, DIN Alternate, sans-serif',
             formatter: cpuValue === null ? () => '—' : '{value}%',
           },
@@ -1091,12 +1099,17 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
           axisLabel: { show: false },
           pointer: { show: false },
           anchor: { show: false },
-          title: { offsetCenter: [0, '34%'], color: chartText(isDark), fontSize: 11 },
+          title: {
+            offsetCenter: [0, '34%'],
+            color: chartText(isDark),
+            fontSize: TYPE_STEPS.caption.size,
+          },
           detail: {
             valueAnimation: true,
             offsetCenter: [0, '2%'],
             color: memValue === null ? chartText(isDark) : fg(isDark),
-            fontSize: 22,
+            fontSize: TYPE_STEPS.headline.size,
+            // @font-display — 大屏 KPI 数字专用显示字族,非正文
             fontFamily: 'Bahnschrift, DIN Alternate, sans-serif',
             formatter: memValue === null ? () => '—' : '{value}%',
           },
@@ -1131,7 +1144,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         axisPointer: { type: 'shadow' },
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
         valueFormatter: (v) => `${v}%`,
       },
       xAxis: {
@@ -1139,7 +1152,11 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         min: 0,
         max: 100,
         ...AXIS(isDark),
-        axisLabel: { color: chartText(isDark), fontSize: 9, formatter: '{value}%' },
+        axisLabel: {
+          color: chartText(isDark),
+          fontSize: TYPE_STEPS.badge.size,
+          formatter: '{value}%',
+        },
       },
       yAxis: {
         type: 'category',
@@ -1158,7 +1175,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             show: true,
             position: 'right',
             color: chartText(isDark),
-            fontSize: 10,
+            fontSize: TYPE_STEPS.badge.size,
             formatter: '{c}%',
           },
         },
@@ -1179,7 +1196,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
       grid: { left: 34, right: 34, top: 22, bottom: 18 },
       legend: {
         data: [t('cpuLegend'), t('memLegend')],
-        textStyle: { color: chartText(isDark), fontSize: 10 },
+        textStyle: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size },
         top: 0,
         itemWidth: 12,
       },
@@ -1187,7 +1204,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: {
         type: 'category',
@@ -1202,7 +1219,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         max: 100,
         splitNumber: 2,
         ...AXIS(isDark),
-        axisLabel: { color: chartText(isDark), fontSize: 9 },
+        axisLabel: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size },
         splitLine: { show: false },
       },
       series: [
@@ -1247,7 +1264,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: { type: 'category', data: hours, ...AXIS(isDark) },
       yAxis: { type: 'value', ...AXIS(isDark) },
@@ -1293,14 +1310,14 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       legend: {
         top: 0,
         right: 0,
         itemWidth: 8,
         itemHeight: 8,
-        textStyle: { color: chartText(isDark), fontSize: 10 },
+        textStyle: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size },
         data: [t('visitHourlyPv'), t('visitHourlyUv')],
       },
       xAxis: { type: 'category', data: rows.map((r) => r.hour), ...AXIS(isDark) },
@@ -1334,7 +1351,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
       tooltip: {
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: {
         type: 'value',
@@ -1348,7 +1365,12 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         ...AXIS(isDark),
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: chartText(isDark), fontSize: 10, width: 120, overflow: 'truncate' },
+        axisLabel: {
+          color: chartText(isDark),
+          fontSize: TYPE_STEPS.badge.size,
+          width: 120,
+          overflow: 'truncate',
+        },
       },
       series: [
         {
@@ -1356,7 +1378,12 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
           data: models.map((m) => m.calls),
           barWidth: 12,
           tooltip: { valueFormatter: (v) => `${Number(v).toLocaleString(locale)} ${t('unitPv')}` },
-          label: { show: true, position: 'right', color: chartText(isDark), fontSize: 10 },
+          label: {
+            show: true,
+            position: 'right',
+            color: chartText(isDark),
+            fontSize: TYPE_STEPS.badge.size,
+          },
           itemStyle: {
             borderRadius: [0, 6, 6, 0],
             color: {
@@ -1385,13 +1412,13 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: {
         type: 'category',
         data: rows.map((r) => r.date.slice(5)),
         ...AXIS(isDark),
-        axisLabel: { color: chartText(isDark), fontSize: 9 },
+        axisLabel: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size },
       },
       yAxis: {
         type: 'value',
@@ -1408,7 +1435,12 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             valueFormatter: (v) => `${Number(v).toLocaleString(locale)} ${t('unitUser')}`,
           },
           itemStyle: { borderRadius: [3, 3, 0, 0], color: withAlpha(CHART_GREEN, 0.85) },
-          label: { show: true, position: 'top', color: chartText(isDark), fontSize: 9 },
+          label: {
+            show: true,
+            position: 'top',
+            color: chartText(isDark),
+            fontSize: TYPE_STEPS.badge.size,
+          },
         },
       ],
     }
@@ -1423,13 +1455,13 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: {
         type: 'category',
         data: rows.map((r) => r.date.slice(5)),
         ...AXIS(isDark),
-        axisLabel: { color: chartText(isDark), fontSize: 9, interval: 2 },
+        axisLabel: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size, interval: 2 },
       },
       yAxis: { type: 'value', ...AXIS(isDark) },
       series: [
@@ -1459,7 +1491,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         trigger: 'axis',
         backgroundColor: chartBg(isDark),
         borderColor: chartAxis(isDark),
-        textStyle: { color: fg(isDark), fontSize: 11 },
+        textStyle: { color: fg(isDark), fontSize: TYPE_STEPS.caption.size },
       },
       xAxis: { type: 'category', data: labels, ...AXIS(isDark), boundaryGap: false },
       yAxis: {
@@ -1468,7 +1500,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         nameTextStyle: { color: chartText(isDark) },
         ...AXIS(isDark),
         splitNumber: 3,
-        axisLabel: { color: chartText(isDark), fontSize: 9 },
+        axisLabel: { color: chartText(isDark), fontSize: TYPE_STEPS.badge.size },
       },
       series: [
         {
@@ -1495,7 +1527,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
     // 空序列 ≠ 「窗口内没有 5xx」:查询无数据时不能凭 0 条样本发好消息(§0.3)。
     trend.errRate.length > 0 &&
     trend.errRate.every(([, v]) => v === 0) ? (
-      <span className="flex items-center gap-1 rounded-md border border-success/30 bg-success/10 px-1.5 py-0.5 text-[10px] text-success-text">
+      <span className="flex items-center gap-1 rounded-md border border-success/30 bg-success/10 px-1.5 py-0.5 text-size-badge text-success-text">
         <Dot tone="ok" />
         {t('no5xxWindow', { minutes: trend.minutes })}
       </span>
@@ -1524,7 +1556,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
 
         {/* overview/trend 整体失败(网络/500):顶部横幅 + 一键重试,避免整屏「—」或旧快照无解释 */}
         {ovError || trendError ? (
-          <div className="mx-4 mt-3 flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/[0.08] px-3 py-2 text-[11px] text-danger-text">
+          <div className="mx-4 mt-3 flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/[0.08] px-3 py-2 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>{t('loadFailed')}</span>
             <button
@@ -1533,7 +1565,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 void refetchOv()
                 void refetchTrend()
               }}
-              className="ml-auto shrink-0 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[10px] text-danger-text transition-colors hover:bg-destructive/20"
+              className="ml-auto shrink-0 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text transition-colors hover:bg-destructive/20"
             >
               {t('retry')}
             </button>
@@ -1549,10 +1581,10 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               <Gauge className="h-4 w-4 text-info-text" />
             </div>
             <div className="min-w-0">
-              <h1 className="wb-display truncate text-[15px] leading-tight font-bold tracking-[0.16em] text-foreground">
+              <h1 className="wb-display truncate text-size-strong leading-tight font-bold tracking-[0.16em] text-foreground">
                 {t('title')}
               </h1>
-              <p className="truncate text-[9px] tracking-[0.24em] text-muted-foreground uppercase">
+              <p className="truncate text-size-badge tracking-[0.24em] text-muted-foreground uppercase">
                 {t('subtitle')}
               </p>
             </div>
@@ -1571,7 +1603,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 <span
                   role="img"
                   aria-label={name}
-                  className="flex items-center gap-1.5 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] text-foreground"
+                  className="flex items-center gap-1.5 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground"
                 >
                   <Dot tone={sourceTone(state)} />
                   <span className="wb-src-name">{name}</span>
@@ -1583,7 +1615,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
           <div className="wb-hdr-status ml-auto flex shrink-0 items-center gap-2">
             <span
               className={cn(
-                'flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px]',
+                'flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-size-badge',
                 overallTone === 'ok'
                   ? 'border-success/40 bg-success/10 text-success-text'
                   : overallTone === 'warn'
@@ -1600,7 +1632,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             </span>
             <span
               className={cn(
-                'flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px]',
+                'flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-size-badge',
                 alertCount === null
                   ? 'border-border bg-muted/60 text-muted-foreground'
                   : alertCount > 0
@@ -1617,7 +1649,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               <LiveClock />
               <div
                 className={cn(
-                  'text-[9px] tracking-[0.2em]',
+                  'text-size-badge tracking-[0.2em]',
                   dataStale ? 'text-warning-text/90' : 'text-muted-foreground',
                 )}
               >
@@ -1637,7 +1669,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 onClick={() => void toggleDutyMode()}
                 aria-pressed={dutyMode}
                 aria-label={dutyMode ? t('exitDutyMode') : t('dutyMode')}
-                className="flex items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] text-foreground transition-colors hover:bg-muted"
+                className="flex items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-muted"
               >
                 {dutyMode ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
                 <span className="wb-src-name">{dutyMode ? t('exitDutyMode') : t('dutyMode')}</span>
@@ -1719,13 +1751,13 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               key={k.label}
               className="ui-lift wb-panel wb-rise relative overflow-hidden rounded-xl border border-border bg-card/80 px-3 py-2"
             >
-              <div className="flex items-center gap-2 text-[10px] tracking-[0.16em] text-muted-foreground">
+              <div className="flex items-center gap-2 text-size-badge tracking-[0.16em] text-muted-foreground">
                 <span className="text-info-text/70">{k.icon}</span>
                 {k.label}
               </div>
               <div
                 className={cn(
-                  'wb-num whitespace-nowrap mt-1 text-[26px] leading-none font-bold',
+                  'wb-num whitespace-nowrap mt-1 text-size-display-xl leading-none font-bold',
                   k.tone === 'bad'
                     ? 'text-danger-text'
                     : k.tone === 'warn'
@@ -1741,10 +1773,10 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               >
                 {k.value}
                 {k.unit ? (
-                  <span className="ml-1 text-[12px] text-muted-foreground">{k.unit}</span>
+                  <span className="ml-1 text-size-label text-muted-foreground">{k.unit}</span>
                 ) : null}
               </div>
-              <div className="mt-1 text-[10px] text-muted-foreground">{k.sub}</div>
+              <div className="mt-1 text-size-badge text-muted-foreground">{k.sub}</div>
             </div>
           ))}
         </section>
@@ -1757,7 +1789,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             icon={<Cpu className="h-3.5 w-3.5" />}
             className="wb-c3"
             right={
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-size-badge text-muted-foreground">
                 {t('hostUptime', {
                   duration: fmtDuration(
                     isNum(host?.bootTimeEpochSec)
@@ -1788,7 +1820,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               />
             </div>
             <div className="mt-2.5">
-              <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('cpuMemTrendTitle')}
               </div>
               <div className="relative">
@@ -1804,12 +1836,12 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <div className="mt-2.5 space-y-2">
-              <div className="flex items-center gap-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="flex items-center gap-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 <HardDrive className="h-3 w-3" /> {t('diskVolumes')}
               </div>
               {(host?.disks ?? []).map((d) => (
                 <div key={d.volume}>
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-size-caption">
                     <span className="wb-num text-foreground">{d.volume}</span>
                     <span className="text-muted-foreground">
                       {fmtBytes(d.sizeBytes - d.freeBytes)} / {fmtBytes(d.sizeBytes)}
@@ -1833,7 +1865,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 </div>
               ))}
               {host !== null && ov !== undefined && (host.disks ?? []).length === 0 ? (
-                <div className="py-1 text-[10px] text-muted-foreground">{t('noDiskData')}</div>
+                <div className="py-1 text-size-badge text-muted-foreground">{t('noDiskData')}</div>
               ) : null}
             </div>
           </Panel>
@@ -1845,7 +1877,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             className="wb-c3"
             right={
               services ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('svcRunning', {
                     running: services.windowsRunning,
                     total: services.windowsExpectedTotal,
@@ -1868,7 +1900,9 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   key={s.name}
                   className="flex items-center justify-between rounded-md border border-transparent bg-muted/50 px-2 py-[5px] transition-colors hover:bg-muted"
                 >
-                  <span className="wb-num truncate text-[11px] text-foreground">{s.name}</span>
+                  <span className="wb-num truncate text-size-caption text-foreground">
+                    {s.name}
+                  </span>
                   <span className="flex shrink-0 items-center gap-1.5">
                     <Dot
                       tone={
@@ -1883,7 +1917,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     />
                     <span
                       className={cn(
-                        'text-[10px]',
+                        'text-size-badge',
                         s.retired
                           ? 'text-muted-foreground'
                           : s.state === 'running'
@@ -1906,7 +1940,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               ))}
             </div>
             <div className="mt-auto pt-4">
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('scrapeTargets', {
                   up: services ? String(services.targetsUp) : '—',
                   total: services ? String(services.targetsTotal) : '—',
@@ -1917,7 +1951,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   <Tooltip key={`${target.job}-${target.instance}`} content={target.instance}>
                     <span
                       className={cn(
-                        'flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px]',
+                        'flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-size-badge',
                         target.up === 1
                           ? 'border-success/25 bg-success/10 text-success-text/90'
                           : 'border-destructive/30 bg-destructive/10 text-danger-text',
@@ -1929,7 +1963,9 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   </Tooltip>
                 ))}
                 {(services?.targets ?? []).length === 0 && services !== null ? (
-                  <span className="text-[10px] text-muted-foreground">{t('noScrapeTargets')}</span>
+                  <span className="text-size-badge text-muted-foreground">
+                    {t('noScrapeTargets')}
+                  </span>
                 ) : null}
               </div>
             </div>
@@ -1943,9 +1979,9 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             right={
               <span className="flex items-center gap-2">
                 {no5xxBadge}
-                <span className="text-[10px] text-muted-foreground">{t('trendWindow')}</span>
+                <span className="text-size-badge text-muted-foreground">{t('trendWindow')}</span>
                 {trendStale ? (
-                  <span className="flex items-center gap-1 text-[10px] text-warning-text/90">
+                  <span className="flex items-center gap-1 text-size-badge text-warning-text/90">
                     <Dot tone="warn" />
                     {t('staleData')}
                   </span>
@@ -2003,7 +2039,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 />
               ) : null}
             </div>
-            <div className="mt-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+            <div className="mt-1 text-size-badge tracking-[0.14em] text-muted-foreground">
               {t('hourlyTitle')}
             </div>
             <div className="relative">
@@ -2028,7 +2064,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             icon={<AlertTriangle className="h-3.5 w-3.5" />}
             className="wb-c6 wb-c3-md order-1"
             right={
-              <span className="flex items-center gap-2 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-2 text-size-badge text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <Dot
                     tone={
@@ -2062,7 +2098,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             bodyClassName="wb-split overflow-y-auto"
           >
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('activeAlerts')}
               </div>
               <div className="space-y-1.5">
@@ -2073,13 +2109,13 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   >
                     <div className="flex items-center gap-1.5">
                       <Dot tone={a.severity === 'critical' ? 'bad' : 'warn'} />
-                      <span className="truncate text-[11px] font-medium text-danger-text">
+                      <span className="truncate text-size-caption font-medium text-danger-text">
                         {a.name}
                       </span>
                       {/* severity 不能只靠圆点颜色区分(色盲不可辨),补文字徽章;复用最近告警那三档文案。 */}
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border px-1 text-[9px]',
+                          'shrink-0 rounded-md border px-1 text-size-badge',
                           a.severity === 'critical'
                             ? 'border-destructive/40 bg-destructive/10 text-danger-text'
                             : a.severity === 'info'
@@ -2095,7 +2131,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       </span>
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border px-1 text-[9px]',
+                          'shrink-0 rounded-md border px-1 text-size-badge',
                           a.state === 'active'
                             ? 'border-destructive/30 bg-destructive/10 text-danger-text'
                             : 'border-warning/30 bg-warning/10 text-warning-text',
@@ -2107,13 +2143,13 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                             ? t('alertStateUnprocessed')
                             : t('alertStateActive')}
                       </span>
-                      <span className="ml-auto shrink-0 text-[9px] text-muted-foreground">
+                      <span className="ml-auto shrink-0 text-size-badge text-muted-foreground">
                         {fmtAgo(a.since)}
                       </span>
                     </div>
                     {a.summary ? (
                       <Tooltip content={a.summary}>
-                        <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                        <div className="mt-0.5 truncate text-size-badge text-muted-foreground">
                           {a.summary}
                         </div>
                       </Tooltip>
@@ -2121,24 +2157,24 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   </div>
                 ))}
                 {(alerts?.promActiveCount ?? alerts?.promActive?.length ?? 0) > 5 ? (
-                  <div className="px-2 py-1 text-center text-[10px] text-muted-foreground">
+                  <div className="px-2 py-1 text-center text-size-badge text-muted-foreground">
                     {t('moreActiveAlerts', {
                       count: (alerts?.promActiveCount ?? alerts?.promActive?.length ?? 0) - 5,
                     })}
                   </div>
                 ) : null}
                 {alerts?.promActiveCount === 0 ? (
-                  <div className="rounded-md border border-success/20 bg-success/[0.06] px-2 py-3 text-center text-[11px] text-success-text/90">
+                  <div className="rounded-md border border-success/20 bg-success/[0.06] px-2 py-3 text-center text-size-caption text-success-text/90">
                     {t('noActiveAlerts')}
                   </div>
                 ) : null}
                 {alerts?.promActive === null || alerts?.promActive === undefined ? (
-                  <div className="rounded-md border border-warning/20 bg-warning/[0.06] px-2 py-3 text-center text-[11px] text-warning-text/90">
+                  <div className="rounded-md border border-warning/20 bg-warning/[0.06] px-2 py-3 text-center text-size-caption text-warning-text/90">
                     {t('alertmanagerDown')}
                   </div>
                 ) : null}
               </div>
-              <div className="mt-2 mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mt-2 mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('recentAlerts')}
               </div>
               <div className="space-y-1">
@@ -2147,11 +2183,11 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     key={`${a.name}-${i}`}
                     className="rounded-md border border-transparent bg-muted/50 px-2 py-1 transition-colors hover:bg-muted"
                   >
-                    <div className="flex items-center gap-1.5 text-[10px]">
+                    <div className="flex items-center gap-1.5 text-size-badge">
                       <Dot tone={a.status === 'firing' ? 'bad' : 'ok'} />
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border px-1 text-[9px]',
+                          'shrink-0 rounded-md border px-1 text-size-badge',
                           a.severity === 'critical'
                             ? 'border-destructive/30 bg-destructive/10 text-danger-text'
                             : a.severity === 'info'
@@ -2170,7 +2206,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                         {fmtAgo(a.firedAt)}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[9px] text-muted-foreground">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-size-badge text-muted-foreground">
                       <span className="shrink-0 text-info-text/70">{a.source}</span>
                       {a.resolvedAt ? (
                         <span className="truncate text-success-text/80">
@@ -2185,7 +2221,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   </div>
                 ))}
                 {(alerts?.recent.length ?? 0) > 4 ? (
-                  <div className="px-2 py-1 text-center text-[10px] text-muted-foreground">
+                  <div className="px-2 py-1 text-center text-size-badge text-muted-foreground">
                     {t('moreRecentAlerts', { count: (alerts?.recent.length ?? 0) - 4 })}
                   </div>
                 ) : null}
@@ -2194,14 +2230,14 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     <SourceGap text={t('sourceUnreachable')} />
                   </div>
                 ) : alerts.recent.length === 0 ? (
-                  <div className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-3 text-center text-size-caption text-muted-foreground">
                     {t('noRecentAlerts')}
                   </div>
                 ) : null}
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('eventsTitle')}
               </div>
               <div className="space-y-1">
@@ -2220,15 +2256,15 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                               : 'ok'
                         }
                       />
-                      <span className="shrink-0 text-[9px] tracking-[0.12em] text-info-text/80 uppercase">
+                      <span className="shrink-0 text-size-badge tracking-[0.12em] text-info-text/80 uppercase">
                         {e.type}
                       </span>
-                      <span className="ml-auto shrink-0 text-[9px] text-muted-foreground">
+                      <span className="ml-auto shrink-0 text-size-badge text-muted-foreground">
                         {fmtStamp(e.createdAt)}
                       </span>
                     </div>
                     <Tooltip content={e.message}>
-                      <div className="mt-0.5 line-clamp-2 text-[10px] text-muted-foreground">
+                      <div className="mt-0.5 line-clamp-2 text-size-badge text-muted-foreground">
                         {e.message}
                       </div>
                     </Tooltip>
@@ -2239,7 +2275,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     <SourceGap text={t('sourceUnreachable')} />
                   </div>
                 ) : events.length === 0 ? (
-                  <div className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-3 text-center text-size-caption text-muted-foreground">
                     {t('noEvents')}
                   </div>
                 ) : null}
@@ -2255,7 +2291,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             bodyClassName="flex flex-col gap-2"
           >
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1 flex items-center justify-between text-size-badge tracking-[0.14em] text-muted-foreground">
                 <span>{t('pgLabel')}</span>
                 {pg === null && ov !== undefined ? (
                   <SourceGap text={t('sourceUnreachable')} />
@@ -2278,7 +2314,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1 flex items-center justify-between text-size-badge tracking-[0.14em] text-muted-foreground">
                 <span>{t('redisLabel')}</span>
                 {redis === null && ov !== undefined ? (
                   <SourceGap text={t('sourceUnreachable')} />
@@ -2306,7 +2342,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1 flex items-center justify-between text-size-badge tracking-[0.14em] text-muted-foreground">
                 <span>{t('llmBridge')}</span>
                 {biz === null && ov !== undefined ? (
                   <SourceGap text={t('sourceUnreachable')} />
@@ -2353,7 +2389,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             bodyClassName="wb-split overflow-y-auto"
           >
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('topEndpoints')}
               </div>
               <div className="space-y-1">
@@ -2362,14 +2398,16 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     key={`${e.method}-${e.path}-${i}`}
                     className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1"
                   >
-                    <span className="wb-num w-4 text-[10px] text-muted-foreground">{i + 1}</span>
-                    <span className="shrink-0 rounded-md border border-info/25 px-1 text-[9px] text-info-text/90">
+                    <span className="wb-num w-4 text-size-badge text-muted-foreground">
+                      {i + 1}
+                    </span>
+                    <span className="shrink-0 rounded-md border border-info/25 px-1 text-size-badge text-info-text/90">
                       {e.method}
                     </span>
                     <Tooltip content={e.path}>
-                      <span className="truncate text-[10px] text-foreground">{e.path}</span>
+                      <span className="truncate text-size-badge text-foreground">{e.path}</span>
                     </Tooltip>
-                    <span className="wb-num ml-auto shrink-0 text-[10px] text-info-text">
+                    <span className="wb-num ml-auto shrink-0 text-size-badge text-info-text">
                       {fmtCompact(e.calls)}
                     </span>
                   </div>
@@ -2379,7 +2417,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     <SourceGap text={t('sourceUnreachable')} />
                   </div>
                 ) : biz.topEndpoints.length === 0 ? (
-                  <div className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-3 text-center text-size-caption text-muted-foreground">
                     {t('noCallsToday')}
                   </div>
                 ) : null}
@@ -2405,7 +2443,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 </div>
               </div>
               <div className="mt-2">
-                <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+                <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                   {t('levelDistTitle')}
                 </div>
                 <div className="space-y-1">
@@ -2419,7 +2457,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 </div>
               </div>
               <div className="relative mt-2">
-                <div className="mb-0.5 text-[9px] tracking-[0.12em] text-muted-foreground">
+                <div className="mb-0.5 text-size-badge tracking-[0.12em] text-muted-foreground">
                   {t('userGrowth14d')}
                 </div>
                 <EChart
@@ -2434,7 +2472,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
               {/* 签到:数据来自 sign_in_records(与积分体系同源);取不到 ⇒ 各格渲染"—",不写 0 */}
               <div className="mt-2">
-                <div className="mb-1.5 flex items-center gap-2 text-[10px] tracking-[0.14em] text-muted-foreground">
+                <div className="mb-1.5 flex items-center gap-2 text-size-badge tracking-[0.14em] text-muted-foreground">
                   <span>{t('signInTitle')}</span>
                   {biz && !biz.signIn ? <SourceGap text={t('sourceUnreachable')} /> : null}
                 </div>
@@ -2464,7 +2502,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   />
                 </div>
                 <div className="relative mt-1.5">
-                  <div className="mb-0.5 text-[9px] tracking-[0.12em] text-muted-foreground">
+                  <div className="mb-0.5 text-size-badge tracking-[0.12em] text-muted-foreground">
                     {t('signIn7d')}
                   </div>
                   <EChart option={signInOption} height={62} merge ariaLabel={t('signIn7d')} />
@@ -2475,7 +2513,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('topModels')}
               </div>
               <div className="relative">
@@ -2521,7 +2559,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             className="wb-c6 wb-c3-md order-1"
             right={
               edge ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('edgeUpdatedAgo', { ago: fmtAgo(edge.at) })}
                 </span>
               ) : (
@@ -2540,12 +2578,12 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               <>
                 <div className="wb-cells grid gap-2">
                   <div className="rounded-lg border border-border bg-muted/60 px-2.5 py-2">
-                    <div className="text-[10px] tracking-[0.12em] text-muted-foreground">
+                    <div className="text-size-badge tracking-[0.12em] text-muted-foreground">
                       {t('edgeHeadlineMs')}
                     </div>
                     <div
                       className={cn(
-                        'wb-num whitespace-nowrap mt-0.5 text-[26px] leading-none font-bold',
+                        'wb-num whitespace-nowrap mt-0.5 text-size-display-xl leading-none font-bold',
                         edgeLastTone === 'bad'
                           ? 'text-danger-text'
                           : edgeLastTone === 'warn'
@@ -2557,19 +2595,19 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     >
                       {isNum(edge.stats.lastMs) ? fmtInt(edge.stats.lastMs) : '—'}
                       {isNum(edge.stats.lastMs) ? (
-                        <span className="ml-1 text-[12px] text-muted-foreground">
+                        <span className="ml-1 text-size-label text-muted-foreground">
                           {t('unitMs')}
                         </span>
                       ) : null}
                     </div>
                   </div>
                   <div className="rounded-lg border border-border bg-muted/60 px-2.5 py-2">
-                    <div className="text-[10px] tracking-[0.12em] text-muted-foreground">
+                    <div className="text-size-badge tracking-[0.12em] text-muted-foreground">
                       {t('edgeHeadlineHit')}
                     </div>
                     <div
                       className={cn(
-                        'wb-num whitespace-nowrap mt-0.5 text-[26px] leading-none font-bold',
+                        'wb-num whitespace-nowrap mt-0.5 text-size-display-xl leading-none font-bold',
                         edgeHitTone === 'bad'
                           ? 'text-danger-text'
                           : edgeHitTone === 'warn'
@@ -2604,12 +2642,12 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 </div>
                 <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/60 px-2.5 py-2">
                   <Dot tone={edge.legs.originViaCf.ok ? 'ok' : 'bad'} />
-                  <span className="text-[10px] tracking-[0.12em] text-muted-foreground">
+                  <span className="text-size-badge tracking-[0.12em] text-muted-foreground">
                     {t('edgeControlLeg')}
                   </span>
                   <span
                     className={cn(
-                      'wb-num ml-auto text-[14px] font-semibold',
+                      'wb-num ml-auto text-size-body font-semibold',
                       isNum(edge.legs.originViaCf.totalMs)
                         ? 'text-foreground'
                         : 'text-muted-foreground',
@@ -2618,7 +2656,9 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     {isNum(edge.legs.originViaCf.totalMs)
                       ? fmtInt(edge.legs.originViaCf.totalMs)
                       : '—'}
-                    <span className="ml-0.5 text-[11px] text-muted-foreground">{t('unitMs')}</span>
+                    <span className="ml-0.5 text-size-caption text-muted-foreground">
+                      {t('unitMs')}
+                    </span>
                   </span>
                 </div>
                 <div className="mt-2 space-y-1">
@@ -2635,17 +2675,17 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     >
                       <div className="flex items-center gap-2 rounded-md border border-border bg-muted/60 px-2.5 py-1.5">
                         <Dot tone={leg.ok ? 'ok' : 'bad'} />
-                        <span className="text-[10px] tracking-[0.12em] text-muted-foreground">
+                        <span className="text-size-badge tracking-[0.12em] text-muted-foreground">
                           {t(EDGE_LEG_LABEL[legKey])}
                         </span>
                         <span
                           className={cn(
-                            'wb-num ml-auto text-[13px] font-semibold',
+                            'wb-num ml-auto text-size-body-sm font-semibold',
                             isNum(leg.totalMs) ? 'text-foreground' : 'text-muted-foreground',
                           )}
                         >
                           {isNum(leg.totalMs) ? fmtInt(leg.totalMs) : '—'}
-                          <span className="ml-0.5 text-[10px] text-muted-foreground">
+                          <span className="ml-0.5 text-size-badge text-muted-foreground">
                             {t('unitMs')}
                           </span>
                         </span>
@@ -2654,7 +2694,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   ))}
                 </div>
                 <div className="min-h-0 flex-1">
-                  <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+                  <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                     {t('edgeSparkTitle')}
                   </div>
                   <div className="relative">
@@ -2675,7 +2715,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               traffic === null ? (
                 <SourceGap text={t('sourceUnreachable')} />
               ) : isNum(traffic.aggregationAgeSec) ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('trafficAggAge', { ago: fmtDuration(traffic.aggregationAgeSec) })}
                 </span>
               ) : null
@@ -2721,11 +2761,13 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 />
               </div>
               {traffic?.truncated ? (
-                <div className="mt-1.5 text-[10px] text-warning-text">{t('trafficTruncated')}</div>
+                <div className="mt-1.5 text-size-badge text-warning-text">
+                  {t('trafficTruncated')}
+                </div>
               ) : null}
             </div>
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('familyBreakdown')}
               </div>
               <div className="space-y-1">
@@ -2734,14 +2776,14 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     key={f.family}
                     className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1"
                   >
-                    <span className="truncate text-[10px] text-foreground">{f.family}</span>
-                    <span className="wb-num ml-auto shrink-0 text-[10px] text-info-text">
+                    <span className="truncate text-size-badge text-foreground">{f.family}</span>
+                    <span className="wb-num ml-auto shrink-0 text-size-badge text-info-text">
                       {fmtCompact(f.pv)}
                     </span>
                   </div>
                 ))}
                 {(traffic?.families.length ?? 0) > 6 ? (
-                  <div className="px-2 py-1 text-center text-[10px] text-muted-foreground">
+                  <div className="px-2 py-1 text-center text-size-badge text-muted-foreground">
                     {t('moreFamilies', { count: (traffic?.families.length ?? 0) - 6 })}
                   </div>
                 ) : null}
@@ -2750,7 +2792,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     <SourceGap text={t('sourceUnreachable')} />
                   </div>
                 ) : traffic.families.length === 0 ? (
-                  <div className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-3 text-center text-size-caption text-muted-foreground">
                     {t('noTrafficData')}
                   </div>
                 ) : null}
@@ -2769,7 +2811,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               traffic === null ? (
                 <SourceGap text={t('sourceUnreachable')} />
               ) : isNum(traffic.online5m) ? (
-                <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <span className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
                   <Dot tone="ok" />
                   {t('onlineNow', { count: fmtInt(traffic.online5m) })}
                   {isNum(traffic.pv5m) ? ` · ${t('pv5mNow', { count: fmtInt(traffic.pv5m) })}` : ''}
@@ -2779,7 +2821,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             bodyClassName="wb-split overflow-y-auto"
           >
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('pageUsageScope')}
               </div>
               <div className="space-y-1">
@@ -2814,7 +2856,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('pageUsageTop')}
               </div>
               <div className="space-y-1">
@@ -2833,12 +2875,14 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     >
                       <div className="flex items-center gap-1.5">
                         {prefix ? (
-                          <span className={cn('shrink-0 text-[10px] font-semibold', tone)}>
+                          <span className={cn('shrink-0 text-size-badge font-semibold', tone)}>
                             {prefix}
                           </span>
                         ) : null}
-                        <span className="min-w-0 truncate text-[10px] text-foreground">{rest}</span>
-                        <span className="wb-num ml-auto shrink-0 text-[10px] text-info-text">
+                        <span className="min-w-0 truncate text-size-badge text-foreground">
+                          {rest}
+                        </span>
+                        <span className="wb-num ml-auto shrink-0 text-size-badge text-info-text">
                           {fmtInt(row.pv)} / {fmtInt(row.uv)}
                         </span>
                       </div>
@@ -2855,7 +2899,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                             </div>
                           )}
                           {dwellSec === null ? null : (
-                            <span className="shrink-0 text-[9px] text-muted-foreground">
+                            <span className="shrink-0 text-size-badge text-muted-foreground">
                               {t('avgDwellSec', { s: dwellSec })}
                             </span>
                           )}
@@ -2868,7 +2912,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 traffic.pageTop !== null &&
                 traffic.pageTop !== undefined &&
                 traffic.pageTop.length === 0 ? (
-                  <div className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-3 text-center text-size-caption text-muted-foreground">
                     {t('pageUsageNoData')}
                   </div>
                 ) : null}
@@ -2882,7 +2926,9 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             icon={<LineChart className="h-3.5 w-3.5" />}
             className="wb-c6 wb-c3-md order-1"
             right={
-              <span className="text-[10px] text-muted-foreground">{t('hourlyVisitWindow')}</span>
+              <span className="text-size-badge text-muted-foreground">
+                {t('hourlyVisitWindow')}
+              </span>
             }
             bodyClassName="flex flex-col gap-1"
           >
@@ -2910,7 +2956,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             bodyClassName="overflow-y-auto"
           >
             {(traffic?.platformSplit ?? []).length === 0 ? (
-              <div className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+              <div className="px-2 py-3 text-center text-size-caption text-muted-foreground">
                 {t('platformNoData')}
               </div>
             ) : (
@@ -2950,7 +2996,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               audience === null ? (
                 <SourceGap text={t('sourceUnreachable')} />
               ) : isNum(audience.activeUv) ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('audienceTotal', { count: fmtInt(audience.activeUv) })}
                 </span>
               ) : null
@@ -2978,7 +3024,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             className="wb-c6 wb-c3-md order-1"
             right={
               isNum(traffic?.sessionQuality?.sessions) ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('sessionQualitySessions', {
                     count: fmtInt(traffic?.sessionQuality?.sessions),
                   })}
@@ -3016,7 +3062,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               />
             </div>
             <div>
-              <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('sessionQualityDepth')}
               </div>
               <div className="space-y-1">
@@ -3036,7 +3082,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   />
                 ))}
                 {traffic?.sessionQuality === null && traffic !== null ? (
-                  <div className="px-2 py-2 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-2 text-center text-size-caption text-muted-foreground">
                     {t('sessionQualityNoData')}
                   </div>
                 ) : null}
@@ -3044,7 +3090,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             </div>
             <div className="wb-split">
               <div>
-                <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+                <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                   {t('sessionQualityEntryTop')}
                 </div>
                 <div className="space-y-1">
@@ -3058,7 +3104,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 </div>
               </div>
               <div>
-                <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+                <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                   {t('sessionQualityExitTop')}
                 </div>
                 <div className="space-y-1">
@@ -3081,7 +3127,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             className="wb-c3"
             right={
               isNum(engagement?.avgPageTimeSec) ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('engagementAvgStay')} {fmtDuration(engagement?.avgPageTimeSec)}
                 </span>
               ) : null
@@ -3089,7 +3135,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             bodyClassName="flex flex-col gap-2 overflow-y-auto"
           >
             <div>
-              <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('engagementEvents')}
               </div>
               <div className="space-y-1">
@@ -3099,7 +3145,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <div>
-              <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('engagementClicks')}
               </div>
               <div className="space-y-1">
@@ -3107,7 +3153,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   <MeterRow key={c.label} label={c.label} value={fmtInt(c.n)} />
                 ))}
                 {engagement !== null && (engagement.events ?? []).length === 0 ? (
-                  <div className="px-2 py-2 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-2 text-center text-size-caption text-muted-foreground">
                     {t('engagementNoData')}
                   </div>
                 ) : null}
@@ -3122,7 +3168,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             className="wb-c3"
             right={
               isNum(traffic?.visitSource?.totalPv) ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('visitSourceTotal', { count: fmtInt(traffic?.visitSource?.totalPv) })}
                 </span>
               ) : null
@@ -3136,7 +3182,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             ) : (
               <>
                 <div>
-                  <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+                  <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                     {t('visitSourceBuckets')}
                   </div>
                   <div className="space-y-1">
@@ -3158,7 +3204,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   </div>
                 </div>
                 <div>
-                  <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+                  <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                     {t('visitSourceHosts')}
                   </div>
                   <div className="space-y-1">
@@ -3166,7 +3212,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       <MeterRow key={h.host} label={h.host} value={fmtInt(h.pv)} />
                     ))}
                     {traffic.visitSource.buckets.length === 0 ? (
-                      <div className="px-2 py-2 text-center text-[11px] text-muted-foreground">
+                      <div className="px-2 py-2 text-center text-size-caption text-muted-foreground">
                         {t('visitSourceNoData')}
                       </div>
                     ) : null}
@@ -3183,7 +3229,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             className="wb-c6 wb-c3-md order-1"
             right={
               isNum(traffic?.visitTransition?.totalMoves) ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('visitTransitionMoves', {
                     count: fmtInt(traffic?.visitTransition?.totalMoves),
                   })}
@@ -3198,7 +3244,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             ) : (
               <div>
-                <div className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground">
+                <div className="mb-1 text-size-badge tracking-[0.14em] text-muted-foreground">
                   {t('visitTransitionTop')}
                 </div>
                 <div className="space-y-1">
@@ -3207,20 +3253,20 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       key={`${t2.fromUrl}>${t2.toUrl}`}
                       className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1"
                     >
-                      <span className="min-w-0 truncate text-[10px] text-foreground">
+                      <span className="min-w-0 truncate text-size-badge text-foreground">
                         {t2.fromUrl}
                       </span>
                       <ArrowRight className="h-2.5 w-2.5 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 truncate text-[10px] text-foreground">
+                      <span className="min-w-0 truncate text-size-badge text-foreground">
                         {t2.toUrl}
                       </span>
-                      <span className="wb-num ml-auto shrink-0 text-[10px] text-info-text">
+                      <span className="wb-num ml-auto shrink-0 text-size-badge text-info-text">
                         {fmtInt(t2.n)}
                       </span>
                     </div>
                   ))}
                   {(traffic.visitTransition.top ?? []).length === 0 ? (
-                    <div className="px-2 py-2 text-center text-[11px] text-muted-foreground">
+                    <div className="px-2 py-2 text-center text-size-caption text-muted-foreground">
                       {t('visitTransitionNoData')}
                     </div>
                   ) : null}
@@ -3242,7 +3288,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               relayPool === null ? (
                 <SourceGap text={t('sourceUnreachable')} />
               ) : isNum(relayPool.staleAgeSec) ? (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-size-badge text-muted-foreground">
                   {t('poolStale')} {fmtDuration(relayPool.staleAgeSec)}
                 </span>
               ) : null
@@ -3250,7 +3296,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
             bodyClassName="wb-split wb-split-c3"
           >
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('poolKey')}
               </div>
               <div className="wb-cells wb-cells-c4 grid gap-1.5">
@@ -3323,7 +3369,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 ).map(([state, label]) => (
                   <span
                     key={state}
-                    className="wb-num rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                    className="wb-num rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                   >
                     {label}{' '}
                     <span
@@ -3342,7 +3388,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('poolAccount')}
               </div>
               <div className="wb-cells wb-cells-c4 grid gap-1.5">
@@ -3432,7 +3478,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('poolProviderKeyTitle')}
               </div>
               <div className="space-y-1">
@@ -3447,14 +3493,14 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   />
                 ))}
                 {relayPool !== null && (relayPool.keyByProvider ?? []).length === 0 ? (
-                  <div className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-3 text-center text-size-caption text-muted-foreground">
                     {t('noPoolRows')}
                   </div>
                 ) : null}
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-[10px] tracking-[0.14em] text-muted-foreground">
+              <div className="mb-1.5 text-size-badge tracking-[0.14em] text-muted-foreground">
                 {t('poolProviderAccountTitle')}
               </div>
               <div className="space-y-1">
@@ -3466,7 +3512,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   />
                 ))}
                 {relayPool !== null && (relayPool.accountByProvider ?? []).length === 0 ? (
-                  <div className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+                  <div className="px-2 py-3 text-center text-size-caption text-muted-foreground">
                     {t('noPoolRows')}
                   </div>
                 ) : null}
@@ -3493,8 +3539,10 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     key={u.job}
                     className="flex items-center justify-between rounded-md bg-muted/50 px-2 py-1"
                   >
-                    <span className="wb-num truncate text-[11px] text-foreground">{u.job}</span>
-                    <span className="wb-num ml-auto shrink-0 text-[11px] text-info-text">
+                    <span className="wb-num truncate text-size-caption text-foreground">
+                      {u.job}
+                    </span>
+                    <span className="wb-num ml-auto shrink-0 text-size-caption text-info-text">
                       {fmtDuration(u.seconds)}
                     </span>
                   </div>
@@ -3504,7 +3552,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
           </Panel>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 pt-1 pb-2 text-[10px] text-muted-foreground">
+        <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 pt-1 pb-2 text-size-badge text-muted-foreground">
           <span>{t('footerSources', { url: ov?.prometheusUrl ?? '—' })}</span>
           <span className={cn('wb-num', dataStale && 'text-warning-text/90')}>
             {t('footerDataAge', {

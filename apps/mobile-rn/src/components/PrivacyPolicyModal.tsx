@@ -32,7 +32,7 @@ import { Shield, Lock, CornerDownLeft } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
 
-import { ELEVATION_STEPS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n, t as tStatic } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
@@ -54,17 +54,17 @@ const CARD_PADDING_VERTICAL = 16
 const SHIELD_SIZE = 44
 const SHIELD_BG = 'rgba(0,0,0,0.08)'
 const SHIELD_RING = 'rgba(0,0,0,0.12)'
-const TITLE_FONT_SIZE = 17
-const SUBTITLE_FONT_SIZE = 12
+const TITLE_FONT_SIZE = rnType.titleLg.size
+const SUBTITLE_FONT_SIZE = rnType.label.size
 const SAFE_BAR_BG = 'rgba(0,0,0,0.04)'
-const SAFE_BAR_FONT_SIZE = 11
-const PARAGRAPH_FONT_SIZE = 13
+const SAFE_BAR_FONT_SIZE = rnType.caption.size
+const PARAGRAPH_FONT_SIZE = rnType.bodySm.size
 const PARAGRAPH_LINE_HEIGHT = 20
 const PARAGRAPH_MARGIN_BOTTOM = 8
-const HEADING_FONT_SIZE = 14
+const HEADING_FONT_SIZE = rnType.body.size
 const HEADING_MARGIN_TOP = 4
 const BUTTON_HEIGHT = 44
-const BUTTON_FONT_SIZE = 15
+const BUTTON_FONT_SIZE = rnType.strong.size
 const BUTTON_GAP = 8
 
 export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps) {
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   title: {
     fontSize: TITLE_FONT_SIZE,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     textAlign: 'center',
     marginTop: rnSpacing['sm-loose'],
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontSize: HEADING_FONT_SIZE,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     lineHeight: PARAGRAPH_LINE_HEIGHT,
     color: tokens.text.primary,
     marginTop: HEADING_MARGIN_TOP,
@@ -262,13 +262,13 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   disagreeText: {
     fontSize: BUTTON_FONT_SIZE,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.medium,
     textAlign: 'center',
   },
   agreeText: {
     fontSize: BUTTON_FONT_SIZE,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.surface.light,
     textAlign: 'center',
   },

@@ -111,7 +111,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                 <div />
                 {times.map((t) => (
                   <Tooltip content={t} key={t}>
-                    <div className="truncate text-center text-[10px] text-muted-foreground">
+                    <div className="truncate text-center text-size-badge text-muted-foreground">
                       {t}
                     </div>
                   </Tooltip>
@@ -119,7 +119,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                 {tools.map((tool) => (
                   <React.Fragment key={tool}>
                     <Tooltip content={tool}>
-                      <div className="flex items-center truncate pr-2 text-[10px] text-muted-foreground">
+                      <div className="flex items-center truncate pr-2 text-size-badge text-muted-foreground">
                         {tool}
                       </div>
                     </Tooltip>
@@ -134,7 +134,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                           onMouseLeave={() => setHover(null)}
                         >
                           {count > 0 && (
-                            <span className="flex h-full items-center justify-center text-[10px] font-medium">
+                            <span className="flex h-full items-center justify-center text-size-badge font-medium">
                               {count}
                             </span>
                           )}
@@ -146,7 +146,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-3 text-size-badge text-muted-foreground">
               <span>错误密度:</span>
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-3 rounded-md bg-red-500/25" />

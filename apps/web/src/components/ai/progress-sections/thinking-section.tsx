@@ -64,7 +64,7 @@ const ReasoningSectionView = React.memo(function ReasoningSectionView({
     <div className={index > 0 ? 'mt-2' : ''} data-testid={`thinking-section-${index}`}>
       {section.title && (
         <div
-          className="mb-0.5 text-[11px] font-medium text-foreground/85"
+          className="mb-0.5 text-size-caption font-medium text-foreground/85"
           data-testid={`thinking-section-title-${index}`}
         >
           {section.title}

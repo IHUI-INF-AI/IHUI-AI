@@ -114,7 +114,7 @@ export function ConversationAttentionBadges({
       {waiting && (
         <span
           data-testid="attention-badge-waiting"
-          className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1 py-px text-[10px] font-medium leading-4 text-amber-700 dark:text-amber-400"
+          className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1 py-px text-size-badge font-medium leading-4 text-amber-700 dark:text-amber-400"
         >
           <Hourglass className="h-3 w-3" />
           <span>{t('attentionWaiting')}</span>
@@ -128,7 +128,7 @@ export function ConversationAttentionBadges({
             data-testid="attention-badge-unread"
             role="status"
             aria-label={t('attentionUnread', { count: unreadCount })}
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-primary/10 px-1 text-[10px] font-semibold leading-none tabular-nums text-primary"
+            className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-primary/10 px-1 text-size-badge font-semibold leading-none tabular-nums text-primary"
           >
             <Bell className="mr-0.5 h-3 w-3" />
             {formatUnreadCount(unreadCount)}

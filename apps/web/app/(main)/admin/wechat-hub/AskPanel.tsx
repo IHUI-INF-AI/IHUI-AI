@@ -239,28 +239,34 @@ export default function AskPanel({ accountId }: { accountId: string }) {
             <div className="space-y-2">
               <div className="rounded-md border border-stroke-subtle bg-muted/10 p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-size-caption text-muted-foreground">
                     {sqlResult.rowCount > 0 ? `查询返回 ${sqlResult.rowCount} 行` : '查询无结果'}
                   </span>
                 </div>
                 <p className="text-body whitespace-pre-wrap">{sqlResult.answer}</p>
               </div>
-              {sqlResult.note ? <Alert variant="warning" title="这次没走查询" description={sqlResult.note} /> : null}
+              {sqlResult.note ? (
+                <Alert variant="warning" title="这次没走查询" description={sqlResult.note} />
+              ) : null}
               {sqlResult.sql ? (
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-size-caption text-muted-foreground">
                       模型写的查询（已由服务端加上本账号隔离与行数上限后执行）
                     </p>
-                    <Button variant="ghost" size="sm" onClick={() => runCopy(sqlResult.sql ?? '', 'sql')}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => runCopy(sqlResult.sql ?? '', 'sql')}
+                    >
                       {copiedKey === 'sql' ? '已复制' : '复制 SQL'}
                     </Button>
                   </div>
-                  <p className="rounded-md border border-stroke-subtle p-2 text-[12px] text-muted-foreground whitespace-pre-wrap break-words">
+                  <p className="rounded-md border border-stroke-subtle p-2 text-size-label text-muted-foreground whitespace-pre-wrap break-words">
                     {sqlResult.sql}
                   </p>
                   {copyError?.key === 'sql' ? (
-                    <p className="text-[11px] text-muted-foreground">{copyError.message}</p>
+                    <p className="text-size-caption text-muted-foreground">{copyError.message}</p>
                   ) : null}
                 </div>
               ) : null}
@@ -280,14 +286,18 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                           {copiedKey === 'csv' ? '已复制' : '复制结果 CSV'}
                         </Button>
                         {copyError?.key === 'csv' ? (
-                          <p className="text-[11px] text-muted-foreground">{copyError.message}</p>
+                          <p className="text-size-caption text-muted-foreground">
+                            {copyError.message}
+                          </p>
                         ) : null}
                       </div>
                       {sqlResult.rowCount >= 50 ? (
-                        <p className="text-[11px] text-muted-foreground">已达 50 行上限，结果已截断</p>
+                        <p className="text-size-caption text-muted-foreground">
+                          已达 50 行上限，结果已截断
+                        </p>
                       ) : null}
                       <div className="overflow-x-auto rounded-md border border-stroke-subtle">
-                        <table className="w-full text-[12px]">
+                        <table className="w-full text-size-label">
                           <thead>
                             <tr className="border-b border-stroke-subtle text-left text-muted-foreground">
                               {sqlColumns.map((column) => (
@@ -302,7 +312,10 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                           </thead>
                           <tbody>
                             {sqlRows.slice(0, 10).map((row, rowIndex) => (
-                              <tr key={rowIndex} className="border-b border-stroke-subtle last:border-b-0">
+                              <tr
+                                key={rowIndex}
+                                className="border-b border-stroke-subtle last:border-b-0"
+                              >
                                 {sqlColumns.map((column) => (
                                   <td
                                     key={column}
@@ -317,13 +330,15 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                         </table>
                       </div>
                       {sqlRows.length > 10 ? (
-                        <p className="text-[11px] text-muted-foreground">表格仅展示前 10 行</p>
+                        <p className="text-size-caption text-muted-foreground">
+                          表格仅展示前 10 行
+                        </p>
                       ) : null}
                     </div>
                   ) : null}
                 </div>
               ) : rowsAvailable && sqlRows.length === 0 && sqlResult.sql ? (
-                <p className="text-[12px] text-muted-foreground">查询没有返回行</p>
+                <p className="text-size-label text-muted-foreground">查询没有返回行</p>
               ) : null}
             </div>
           ) : null}
@@ -332,16 +347,16 @@ export default function AskPanel({ accountId }: { accountId: string }) {
             <div className="space-y-3">
               <div className="rounded-md border border-stroke-subtle bg-muted/10 p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-size-caption text-muted-foreground">
                     {result.generatedBy === 'llm' ? '模型归纳' : '本地检索（模型不可用）'}
                   </span>
                   {result.plan.keywords.length > 0 ? (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-size-caption text-muted-foreground">
                       关键词：{result.plan.keywords.join('、')}
                     </span>
                   ) : null}
                   {result.plan.senderName ? (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-size-caption text-muted-foreground">
                       发送人：{result.plan.senderName}
                     </span>
                   ) : null}
@@ -351,12 +366,15 @@ export default function AskPanel({ accountId }: { accountId: string }) {
 
               {result.citations.length > 0 ? (
                 <div className="space-y-1">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-size-caption text-muted-foreground">
                     参考了 {result.citations.length} 条消息
                   </p>
                   <ul className="max-h-[280px] space-y-1 overflow-auto rounded-md border border-stroke-subtle p-2">
                     {result.citations.slice(0, 20).map((citation) => (
-                      <li key={citation.messageId} className="text-[12px] text-muted-foreground">
+                      <li
+                        key={citation.messageId}
+                        className="text-size-label text-muted-foreground"
+                      >
                         <span className="text-foreground">{citation.senderName ?? '对方'}</span>
                         {' · '}
                         {new Date(citation.sentAt).toLocaleString()}

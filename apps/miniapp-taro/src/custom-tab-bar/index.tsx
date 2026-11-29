@@ -20,7 +20,7 @@
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
-import { rnRadius, withAlpha } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, withAlpha } from '@ihui/design-tokens'
 import { glassBarSurface } from '@/constants/glass-bar-surface'
 import { useAppTheme } from '@/lib/theme'
 import LineIcon, { type IconName } from '@/components/LineIcon'
@@ -127,6 +127,9 @@ export default function CustomTabBar() {
           justifyContent: 'space-around',
           height: `${TAB_BAR_HEIGHT}px`,
           ...barSurface,
+          // blur 在开发者工具/部分真机上不稳定,0.6 玻璃底会把下方卡片透出来、标签对比度掉档。
+          // 底部悬浮栏改为 bgSecondary 实底(亮 #fff / 暗 #1a1a1a),顶栏的 0.6 玻璃不变。
+          backgroundColor: COLORS.bgSecondary[resolved],
         }}
       >
         {TABS.map((item) => {
@@ -169,7 +172,7 @@ export default function CustomTabBar() {
                   marginTop: 2,
                   fontSize: `${active ? TAB_BAR_FONT_SIZE_ACTIVE : TAB_BAR_FONT_SIZE}px`,
                   lineHeight: `${(active ? TAB_BAR_FONT_SIZE_ACTIVE : TAB_BAR_FONT_SIZE) + 2}px`,
-                  fontWeight: active ? '600' : '400',
+                  fontWeight: active ? FONT_WEIGHTS.semibold : FONT_WEIGHTS.regular,
                   color: active ? ink : muted,
                 }}
               >

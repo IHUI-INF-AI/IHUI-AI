@@ -20,7 +20,7 @@
 .phone-intro-title {
   display: block;
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-sm);
 }
@@ -93,7 +93,7 @@
 .phone-notice-title {
   display: block;
   font-size: var(--text-body-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
   margin-bottom: var(--spacing-xs-loose);
 }

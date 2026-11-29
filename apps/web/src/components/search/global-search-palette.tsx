@@ -201,7 +201,7 @@ export function GlobalSearchPalette() {
             aria-label={t('globalSearchPlaceholder')}
             className={INPUT_CLASS}
           />
-          <kbd className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+          <kbd className="shrink-0 rounded border border-border px-1.5 py-0.5 text-size-badge text-muted-foreground">
             ESC
           </kbd>
         </div>
@@ -253,20 +253,20 @@ export function GlobalSearchPalette() {
                   <span className="truncate text-body font-medium text-foreground">
                     {item.title || item.path}
                   </span>
-                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
+                  <span className="ml-auto shrink-0 text-size-caption text-muted-foreground">
                     {item.bm25.toFixed(2)}
                   </span>
                 </div>
                 <p className="font-[weight:inherit] line-clamp-2 text-label leading-relaxed text-muted-foreground">
                   <Highlighted text={item.snippet} spans={item.highlights} />
                 </p>
-                <p className="truncate text-[11px] text-muted-foreground">{item.path}</p>
+                <p className="truncate text-size-caption text-muted-foreground">{item.path}</p>
               </button>
             ))
           )}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-size-caption text-muted-foreground">
           <span>{t('globalSearchHint')}</span>
           <span className="ml-auto">{t('modelCalls')}: 0</span>
         </div>

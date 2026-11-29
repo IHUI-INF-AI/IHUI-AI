@@ -17,7 +17,7 @@
 }
 .page-title {
   font-size: var(--text-subtitle);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .page-content {
@@ -43,7 +43,7 @@
   padding: 160rpx 0;
 }
 .empty-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
 }
 /* 重试按钮(RN retryBtn:白卡底 + 灰字 + 32rpx 圆角) */
 .btn {
@@ -126,7 +126,7 @@
 }
 .cart-item-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   line-height: 1.4;
   display: -webkit-box;
@@ -136,7 +136,7 @@
 }
 .cart-item-price {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-success);
 }
 
@@ -202,7 +202,7 @@
 .total-price {
   font-size: var(--text-subtitle);
   color: var(--color-danger);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 /* 去结算(共享屏 checkoutBtn:品牌 CTA 成对 --color-cta/--color-cta-foreground,高 72rpx;
    圆角按角色档 control→sm,项目不允许胶囊) */
@@ -215,6 +215,6 @@
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   border-radius: var(--radius-md);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

@@ -138,7 +138,7 @@ export default function TaskReceiverPageClient() {
               key={task.id}
               className="flex flex-col gap-1.5 rounded-lg border border-amber-500/50 bg-card p-3"
             >
-              <code className="break-all text-[13px]">{task.command}</code>
+              <code className="break-all text-size-body-sm">{task.command}</code>
               <div className="flex flex-wrap gap-x-3 text-label text-muted-foreground">
                 <span>
                   {t('approval.origin')}: {task.fromDevice}
@@ -186,7 +186,7 @@ export default function TaskReceiverPageClient() {
                 className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <code className="break-all text-[13px]">{task.command}</code>
+                  <code className="break-all text-size-body-sm">{task.command}</code>
                   <span className={`flex shrink-0 items-center gap-1 text-label ${st.className}`}>
                     {st.dot && (
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-current" />

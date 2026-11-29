@@ -19,7 +19,7 @@ import {
 } from 'react-native'
 import { Check, ChevronDown } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
 import { Tappable } from '@ihui/ui-native'
 
@@ -335,7 +335,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     countText: {
       fontSize: rnType.badge.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       lineHeight: 10,
       textAlign: 'center',
       fontVariant: ['tabular-nums'],
@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing['xs-loose'],
       paddingBottom: rnSpacing.xs,
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
     emptyBox: {
@@ -389,11 +389,11 @@ function createStyles(tk: AppThemeTokens) {
     optionText: {
       flex: 1,
       fontSize: rnType.body.size,
-      fontWeight: '400',
+      fontWeight: FONT_WEIGHTS.regular,
       color: tk.text.primary,
     },
     optionTextActive: {
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     optionImage: {
       width: 16,

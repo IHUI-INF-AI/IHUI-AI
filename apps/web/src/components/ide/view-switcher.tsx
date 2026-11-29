@@ -125,7 +125,7 @@ export function ViewSwitcher() {
         ) : (
           filteredGroups.map((group) => (
             <div key={group.titleKey} className="px-1 pb-1 pt-1">
-              <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="px-2 py-1 text-size-badge font-medium uppercase tracking-wide text-muted-foreground">
                 {t(group.titleKey)}
               </div>
               {group.items.map((opt) => (
@@ -145,7 +145,7 @@ export function ViewSwitcher() {
                   <opt.icon className="h-3.5 w-3.5 shrink-0" />
                   <span className="flex-1 min-w-0 text-left">{itemLabel(opt)}</span>
                   {opt.shortcut ? (
-                    <span className="text-[10px] text-muted-foreground/80">{opt.shortcut}</span>
+                    <span className="text-size-badge text-muted-foreground/80">{opt.shortcut}</span>
                   ) : null}
                 </button>
               ))}

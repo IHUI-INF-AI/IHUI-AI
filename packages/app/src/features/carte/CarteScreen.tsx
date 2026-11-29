@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { Users } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -100,7 +100,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingBottom: rnSpacing.md,
     },
-    title: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     card: {
       backgroundColor: tk.surface.light,
       borderRadius: rnRadius.lg,
@@ -119,7 +119,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     heroAvatar: { width: 64, height: 64, borderRadius: rnRadius.xl },
     heroTexts: { flex: 1 },
-    heroLead: { fontSize: rnType.title.size, fontWeight: '700', color: tk.brandAccent.foreground },
+    heroLead: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brandAccent.foreground },
     heroSub: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.body.size,
@@ -128,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
     invite: { marginTop: rnSpacing.lg, paddingHorizontal: rnSpacing.md },
     inviteText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       textAlign: 'center',
       color: tk.text.primary,
     },

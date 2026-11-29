@@ -32,7 +32,7 @@
   display: block;
   margin-bottom: var(--spacing-sm);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .rn-intro-line {
@@ -59,14 +59,14 @@
 .rn-status-text {
   display: block;
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-danger);
 }
 .rn-status-reason {
   display: block;
   margin-top: var(--spacing-sm);
   font-size: var(--text-body);
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
   color: var(--color-danger);
 }
 /* ===== 表单卡片(RN label + input) ===== */
@@ -164,7 +164,7 @@
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-xl);
   padding: 0;
 }
@@ -201,7 +201,7 @@
 .rn-result-title {
   margin-top: var(--spacing-md);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .rn-result-name {

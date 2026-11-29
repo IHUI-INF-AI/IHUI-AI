@@ -88,7 +88,7 @@ export function PdfEmbed({ src, className }: { src: string; className?: string }
       data-artifact-preview-kind="pdf"
     >
       <div className="flex items-center justify-between gap-2 bg-muted/40 px-2 py-1">
-        <span className="truncate text-[10px] font-medium text-muted-foreground">
+        <span className="truncate text-size-badge font-medium text-muted-foreground">
           {total !== null ? t('pdfPageIndicator', { page, total }) : t('pdfPageOnly', { page })}
         </span>
         <span className="flex shrink-0 items-center gap-2">
@@ -112,13 +112,13 @@ export function PdfEmbed({ src, className }: { src: string; className?: string }
               }}
               aria-label={t('pdfPageJumpLabel')}
               data-testid="pdf-page-input"
-              className="h-5 w-12 rounded-md border border-border bg-background px-1 text-[10px] tabular-nums outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+              className="h-5 w-12 rounded-md border border-border bg-background px-1 text-size-badge tabular-nums outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
             />
             <button
               type="button"
               onClick={applyJump}
               data-testid="pdf-page-jump"
-              className="text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+              className="text-size-badge text-muted-foreground transition-colors hover:text-foreground"
             >
               {t('pdfPageJump')}
             </button>
@@ -127,7 +127,7 @@ export function PdfEmbed({ src, className }: { src: string; className?: string }
             href={src}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
             data-testid="pdf-open-external"
           >
             <ExternalLink className="h-3 w-3" />
@@ -211,7 +211,7 @@ export function CsvPreview({ src }: { src: string }) {
       data-artifact-preview-kind="csv"
     >
       <div className="flex items-center justify-between gap-2 bg-muted/40 px-2 py-1">
-        <span className="truncate text-[10px] font-medium text-muted-foreground">
+        <span className="truncate text-size-badge font-medium text-muted-foreground">
           {t('csvPreviewMeta', { rows: view.total, cols: header.length })}
         </span>
         <span className="flex shrink-0 items-center gap-2">
@@ -220,7 +220,7 @@ export function CsvPreview({ src }: { src: string }) {
             <button
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
               data-testid="csv-expand-toggle"
             >
               {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}

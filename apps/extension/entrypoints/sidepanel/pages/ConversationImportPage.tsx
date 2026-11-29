@@ -269,7 +269,7 @@ export default function ConversationImportPage() {
         <button
           type="button"
           onClick={() => navigate('/chat/history')}
-          className="px-2 py-1 text-[11px] rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('conversationImport.backToHistory')}
         </button>
@@ -302,7 +302,7 @@ export default function ConversationImportPage() {
                   }`}
                 >
                   <span className="w-full text-xs font-medium truncate">{t(s.labelKey)}</span>
-                  <span className="line-clamp-2 text-[10px] leading-tight">{t(s.hintKey)}</span>
+                  <span className="line-clamp-2 text-size-badge leading-tight">{t(s.hintKey)}</span>
                 </button>
               )
             })}
@@ -327,7 +327,7 @@ export default function ConversationImportPage() {
                 data-testid="import-file-input"
                 accept={activeSource?.accept}
                 onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
-                className="text-[11px] max-w-full"
+                className="text-size-caption max-w-full"
               />
             </label>
             {file && (
@@ -546,7 +546,7 @@ export default function ConversationImportPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium truncate">{h.fileName || '—'}</span>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">
+                      <span className="shrink-0 text-size-badge text-muted-foreground">
                         {statusKey ? t(statusKey) : h.status}
                       </span>
                     </div>

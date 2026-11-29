@@ -30,7 +30,7 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
           </span>
           <span
             className={cn(
-              'rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+              'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
               typeOpt?.color ?? 'bg-muted text-muted-foreground',
             )}
           >
@@ -64,7 +64,7 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
 
       <p className="line-clamp-3 text-label leading-relaxed text-muted-foreground">{entry.text}</p>
 
-      <div className="flex items-center justify-between pt-0.5 text-[11px] text-muted-foreground/70">
+      <div className="flex items-center justify-between pt-0.5 text-size-caption text-muted-foreground/70">
         <span>
           {scopeOpt?.label ?? entry.scope} · {entry.source}
         </span>

@@ -14,7 +14,7 @@
  *   绝对 URL 会被服务端 400 拒,见 toWebSsoRedirectUri 注释)
  * - 未登录 / 取码失败: 降级直开,由 web 端自行引导登录
  */
-// 平台特有:依赖 Taro @tarojs/components + 本端 pages/webview 承载页,不适合共享。
+// 平台特有:依赖 Taro @tarojs/components + 本端 webview 跳转出口(主包/分包共用 utils 版),不适合共享。
 // 条目清单的唯一真相源在 packages/shared/src/constants/web-portal.ts(经 @/constants/web-portal 绑底座),
 // 端内不得再抄第二份清单。
 import { useI18n } from '@/i18n'
@@ -27,7 +27,7 @@ import { SSO_CLIENT_IDS } from '@ihui/shared/constants'
 import ThemeRoot from '@/components/ThemeRoot'
 import LineIcon from '@/components/LineIcon'
 import { getToken } from '@/utils/auth'
-import { navigateToWebView } from '@/pages/webview/index'
+import { navigateToWebView } from '@/utils/webview-nav'
 import {
   WEB_PORTAL_SECTIONS,
   buildWebUrl,

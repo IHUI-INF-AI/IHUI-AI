@@ -521,11 +521,11 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
           data-timeline-type={event.type}
           aria-hidden
         />
-        <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-foreground/90">
+        <span className="min-w-0 flex-1 truncate text-size-caption font-medium text-foreground/90">
           {event.title}
         </span>
         {description && !isExpanded && (
-          <span className="hidden truncate text-[10px] text-muted-foreground/60 min-[1024px]:inline">
+          <span className="hidden truncate text-size-badge text-muted-foreground/60 min-[1024px]:inline">
             {description.slice(0, 60)}
             {description.length > 60 ? '…' : ''}
           </span>
@@ -538,14 +538,14 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
           )}
           aria-hidden
         />
-        <span className="shrink-0 text-[9px] tabular-nums text-muted-foreground/50">
+        <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/50">
           {formatRelativeTime(event.timestamp, nowMs)}
         </span>
       </button>
       {isExpandable && isExpanded && (
         <div className="px-2 py-1">
           {description && (
-            <div className="mb-1.5 text-[10px] text-muted-foreground/70">{description}</div>
+            <div className="mb-1.5 text-size-badge text-muted-foreground/70">{description}</div>
           )}
           {actionEntries.length > 0 && (
             <div className="mb-1.5">
@@ -577,7 +577,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
             >
               {(evidence!.decision !== undefined || evidence!.reason !== undefined) && (
                 <div
-                  className="text-[10px] text-muted-foreground/70"
+                  className="text-size-badge text-muted-foreground/70"
                   data-testid="timeline-evidence-decision"
                 >
                   {decisionView && (
@@ -600,10 +600,10 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                   className="overflow-hidden rounded-md border border-stroke-subtle"
                   data-testid="timeline-evidence-diff"
                 >
-                  <div className="truncate bg-muted/30 px-1.5 py-0.5 text-[9px] text-muted-foreground/60">
+                  <div className="truncate bg-muted/30 px-1.5 py-0.5 text-size-badge text-muted-foreground/60">
                     {evidence!.diff.path}
                   </div>
-                  <div className="grid grid-cols-2 font-mono text-[10px] leading-snug">
+                  <div className="grid grid-cols-2 font-mono text-size-badge leading-snug">
                     <pre className="m-0 break-all whitespace-pre-wrap bg-destructive/5 p-1 text-destructive/90">
                       {evidence!.diff.before}
                     </pre>
@@ -615,7 +615,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
               )}
               {evidence!.test && (
                 <div
-                  className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground/70"
+                  className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground/70"
                   data-testid="timeline-evidence-test"
                 >
                   <span className="truncate font-mono">{evidence!.test.command}</span>
@@ -642,10 +642,10 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                 </div>
               )}
               {evidence!.rollback && (
-                <div className="flex items-center gap-1.5 text-[10px]">
+                <div className="flex items-center gap-1.5 text-size-badge">
                   {rollbackState === 'done' ? (
                     <span
-                      className="text-[10px] text-emerald-600 dark:text-emerald-400"
+                      className="text-size-badge text-emerald-600 dark:text-emerald-400"
                       data-testid="timeline-evidence-rollback"
                     >
                       已回滚
@@ -656,7 +656,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       onClick={handleRollback}
                       disabled={!evidence!.rollback.available || rollbackState === 'rolling'}
                       data-testid="timeline-evidence-rollback"
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
                     >
                       {rollbackState === 'rolling' ? (
                         <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden />
@@ -667,13 +667,13 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                     </button>
                   )}
                   {rollbackState === 'failed' && (
-                    <span className="text-[10px] text-destructive">回滚失败</span>
+                    <span className="text-size-badge text-destructive">回滚失败</span>
                   )}
                 </div>
               )}
               {evidence!.conflict && (
                 <div
-                  className="rounded-md border border-destructive/30 bg-destructive/5 px-1.5 py-1 text-[10px]"
+                  className="rounded-md border border-destructive/30 bg-destructive/5 px-1.5 py-1 text-size-badge"
                   data-testid="timeline-evidence-conflict"
                 >
                   <div className="font-medium text-destructive">

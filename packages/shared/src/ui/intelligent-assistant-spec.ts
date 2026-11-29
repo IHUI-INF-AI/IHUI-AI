@@ -1,3 +1,4 @@
+import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -97,16 +98,16 @@ export const IA_MARGIN_PX = 8
 export const IA_PADDING_PX = 12
 
 /** 问候语字号(逻辑 px)。取值依据:规则 2 字号 ≥12 取较大端 —— max(14, 19)=19。 */
-export const IA_GREETING_FONT_PX = 19
+export const IA_GREETING_FONT_PX = rnType.headingSm.size
 
 /** 副标题字号(逻辑 px)。两端收编前已同值(12),且恰等于规则 2 的字号下限。 */
-export const IA_SUBTITLE_FONT_PX = 12
+export const IA_SUBTITLE_FONT_PX = rnType.label.size
 
 /** 智汇值行("剩余智汇值: N")字号(逻辑 px)。取值依据:max(12, 13)=13。 */
-export const IA_TOKEN_FONT_PX = 13
+export const IA_TOKEN_FONT_PX = rnType.bodySm.size
 
 /** 充值按钮文字字号(逻辑 px)。两端收编前已同值(12)。 */
-export const IA_RECHARGE_FONT_PX = 12
+export const IA_RECHARGE_FONT_PX = rnType.label.size
 
 /**
  * 卡内文字的统一字重。字符串形态是刻意的:RN `TextStyle.fontWeight` 只接字面量联合,

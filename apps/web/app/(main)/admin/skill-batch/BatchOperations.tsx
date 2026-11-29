@@ -418,7 +418,7 @@ export function BatchOperations() {
                         <div className="flex items-center gap-2">
                           <span className="truncate max-w-[160px]">{name}</span>
                           {tab === 'market' && isInstalled && (
-                            <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                            <Badge variant="outline" className="text-size-badge px-1.5 py-0">
                               {t('installed')}
                             </Badge>
                           )}

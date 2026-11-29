@@ -16,7 +16,7 @@
 }
 .page-title {
   font-size: var(--text-subtitle);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .subscribe-entry {
@@ -33,7 +33,7 @@
 }
 .subscribe-entry-title {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   display: block;
 }
@@ -69,7 +69,7 @@
 }
 .status-tab.active {
   background: var(--color-card);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* 子 tab */
@@ -85,7 +85,7 @@
 }
 .sub-tab.active {
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* 智能体滚动列表 */
@@ -117,7 +117,7 @@
 .agent-name {
   font-size: var(--text-strong);
   color: var(--color-foreground);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   display: block;
   margin-bottom: var(--spacing-xs);
   overflow: hidden;

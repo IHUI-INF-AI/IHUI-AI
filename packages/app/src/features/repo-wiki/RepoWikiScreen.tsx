@@ -25,7 +25,7 @@ import {
   View,
 } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
@@ -347,7 +347,7 @@ function createStyles(tk: AppThemeTokens) {
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
       flex: 1,
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -357,7 +357,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     primaryBtn: {
-      height: 38,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -368,11 +368,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
-      height: 38,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     disabled: { opacity: 0.5 },
-    listTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    listTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -402,7 +402,7 @@ function createStyles(tk: AppThemeTokens) {
     docTitle: {
       flexShrink: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     badge: {
@@ -434,7 +434,7 @@ function createStyles(tk: AppThemeTokens) {
     detailTitle: {
       flexShrink: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     detailBody: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 21 },

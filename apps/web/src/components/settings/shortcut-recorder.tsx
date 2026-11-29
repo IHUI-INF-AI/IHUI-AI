@@ -73,7 +73,7 @@ export function ShortcutRecorder({ labels, onCommit, onCancel }: ShortcutRecorde
       aria-live="polite"
       data-testid="shortcut-recorder"
       style={{
-        fontSize: 12,
+        fontSize: 'var(--text-label)',
         color: error ? 'var(--color-danger, #d33)' : 'var(--color-primary, #0a7)',
       }}
     >

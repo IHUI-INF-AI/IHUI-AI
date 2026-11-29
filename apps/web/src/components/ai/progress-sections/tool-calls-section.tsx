@@ -260,7 +260,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
         {/* v15: 类别徽章(对齐 AI 工作台)— read/search/write/exec 紧凑色标 */}
         <span
           className={cn(
-            'shrink-0 rounded-md px-1 text-[10px] font-medium uppercase tracking-wider',
+            'shrink-0 rounded-md px-1 text-size-badge font-medium uppercase tracking-wider',
             CATEGORY_BADGE_CLS[cat],
           )}
           data-testid={`tool-cat-${tool.id}`}
@@ -270,7 +270,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
           {shellRefinement === 'explore' ? ` · ${t(SHELL_REFINE_TKEY.explore)}` : ''}
         </span>
         <code
-          className="shrink-0 font-mono text-[11px] text-muted-foreground"
+          className="shrink-0 font-mono text-size-caption text-muted-foreground"
           data-tool-name={tool.toolName}
         >
           {toolDisplayName}
@@ -279,7 +279,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
         {stepLabel && (
           <Tooltip content={stepLabel}>
             <span
-              className="max-w-28 shrink-0 truncate rounded-md bg-primary/5 px-1 text-[10px] text-primary/80"
+              className="max-w-28 shrink-0 truncate rounded-md bg-primary/5 px-1 text-size-badge text-primary/80"
               data-testid={`tool-step-${tool.id}`}
             >
               {stepLabel}
@@ -288,7 +288,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
         )}
         {argPreview && (
           <Tooltip content={argPreview}>
-            <span className="flex-1 truncate font-mono text-[11px] text-muted-foreground/70">
+            <span className="flex-1 truncate font-mono text-size-caption text-muted-foreground/70">
               {argPreview}
             </span>
           </Tooltip>
@@ -296,14 +296,14 @@ export const ToolCallItem = React.memo(function ToolCallItem({
         {/* #23 撤回未执行工具卡(2026-09-13 立):cancelled 状态显示撤回徽章 */}
         {tool.status === 'cancelled' && (
           <span
-            className="shrink-0 rounded-md bg-muted px-1 text-[10px] text-muted-foreground"
+            className="shrink-0 rounded-md bg-muted px-1 text-size-badge text-muted-foreground"
             data-testid={`tool-revoked-${tool.id}`}
           >
             {t('tools.revoked')}
           </span>
         )}
         {tool.durationMs !== undefined && tool.status !== 'running' && (
-          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/70">
+          <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground/70">
             {formatDuration(tool.durationMs)}
           </span>
         )}
@@ -315,7 +315,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
           style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
         >
           <div className="overflow-hidden">
-            <div className="space-y-1 px-3 pb-1 pt-0.5 text-[11px] leading-relaxed">
+            <div className="space-y-1 px-3 pb-1 pt-0.5 text-size-caption leading-relaxed">
               {Object.keys(tool.args).length > 0 && (
                 <div>
                   <div className="flex items-center gap-1">
@@ -326,7 +326,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
                       data-testid={`tool-copy-args-${tool.id}`}
                     />
                   </div>
-                  <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-1 font-mono text-[11px] text-muted-foreground/90">
+                  <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-1 font-mono text-size-caption text-muted-foreground/90">
                     {truncateForDisplay(formatArgsJson(tool.args))}
                   </pre>
                 </div>
@@ -345,7 +345,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
                   </div>
                   <pre
                     className={cn(
-                      'mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md p-1 font-mono text-[11px]',
+                      'mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md p-1 font-mono text-size-caption',
                       tool.status === 'error'
                         ? 'bg-red-500/10 text-red-500/90'
                         : 'bg-muted/60 text-muted-foreground/90',
@@ -365,7 +365,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
                       data-testid={`tool-copy-error-${tool.id}`}
                     />
                   </div>
-                  <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-red-500/10 p-1 font-mono text-[11px] text-red-500/90">
+                  <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-red-500/10 p-1 font-mono text-size-caption text-red-500/90">
                     {tool.error}
                   </pre>
                 </div>
@@ -509,7 +509,7 @@ export const ToolCallsSection = React.memo(function ToolCallsSection({
       summary={summary || undefined}
     >
       <div className="space-y-0.5 text-label leading-relaxed">
-        {summary && <div className="text-[11px] text-muted-foreground/60">{summary}</div>}
+        {summary && <div className="text-size-caption text-muted-foreground/60">{summary}</div>}
         {/* v11: 状态过滤 chips(有失败/运行中时显示) */}
         {showStatusFilter && (
           <div className="flex items-center gap-0.5" data-testid="tool-status-filter">
@@ -523,7 +523,7 @@ export const ToolCallsSection = React.memo(function ToolCallsSection({
                   onClick={() => setStatusFilter(f)}
                   aria-pressed={statusFilter === f}
                   className={cn(
-                    'rounded-md px-1 py-0.5 text-[11px] transition-colors',
+                    'rounded-md px-1 py-0.5 text-size-caption transition-colors',
                     statusFilter === f
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground/60 hover:bg-accent/40 hover:text-foreground',
@@ -551,12 +551,12 @@ export const ToolCallsSection = React.memo(function ToolCallsSection({
           <ToolCallItem key={tool.id} tool={tool} stepLabel={stepLabelByToolId.get(tool.id)} />
         ))}
         {omittedToolCount > 0 && (
-          <div className="text-[11px] text-muted-foreground/60">
+          <div className="text-size-caption text-muted-foreground/60">
             {t('tools.moreItems', { n: omittedToolCount })}
           </div>
         )}
         {searchQuery && filteredTools.length === 0 && (
-          <div className="text-[11px] text-muted-foreground/60">{t('tools.noMatch')}</div>
+          <div className="text-size-caption text-muted-foreground/60">{t('tools.noMatch')}</div>
         )}
       </div>
     </FoldableSection>

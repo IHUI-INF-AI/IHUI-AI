@@ -95,7 +95,7 @@ function AssemblyInjectionRow({ injection }: { injection: ContextAssemblyInjecti
         <span className="min-w-0 flex-1 truncate">{label}</span>
       </button>
       {open && injection.fullText ? (
-        <pre className="mx-1 mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 font-mono text-[11px] leading-relaxed text-muted-foreground">
+        <pre className="mx-1 mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 font-mono text-size-caption leading-relaxed text-muted-foreground">
           {injection.fullText}
         </pre>
       ) : null}
@@ -146,7 +146,7 @@ export function ContextAssemblyBar({
           {t('injectionAssemblyBadge', { count: injections.length })}
         </span>
         <span
-          className="shrink-0 rounded-md bg-muted px-1.5 py-px text-[10px] leading-4 text-muted-foreground"
+          className="shrink-0 rounded-md bg-muted px-1.5 py-px text-size-badge leading-4 text-muted-foreground"
           data-testid="context-assembly-count"
         >
           {injections.length}
@@ -166,7 +166,7 @@ export function ContextAssemblyBar({
           ))}
           {hasSources ? (
             <div className="mt-1 pt-1" data-testid="context-assembly-sources">
-              <div className="px-1 pb-0.5 text-[11px] text-muted-foreground/80">
+              <div className="px-1 pb-0.5 text-size-caption text-muted-foreground/80">
                 {t('injectionAssemblySourcesTitle')}
               </div>
               {citations && citations.length > 0 ? (

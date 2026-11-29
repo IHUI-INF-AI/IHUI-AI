@@ -29,7 +29,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { Check, Paperclip, Send, Upload } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -447,7 +447,7 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     notice: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -456,7 +456,7 @@ function makeStyles() {
       backgroundColor: tokens.warning.orangeLight,
       gap: rnSpacing.xs,
     },
-    noticeText: { fontSize: rnType.label.size, fontWeight: '600', color: tokens.warning.amberText },
+    noticeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.warning.amberText },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -465,9 +465,9 @@ function makeStyles() {
       backgroundColor: tokens.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     input: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -491,7 +491,7 @@ function makeStyles() {
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     chip: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 28,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
@@ -499,10 +499,10 @@ function makeStyles() {
     },
     chipOn: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
     chipText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
-    chipOnText: { color: tokens.brand.ctaForeground, fontWeight: '600' },
+    chipOnText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     fileBox: { gap: rnSpacing.sm },
     outlineBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -512,7 +512,7 @@ function makeStyles() {
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    outlineBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     fileRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     fileName: { flex: 1, fontSize: rnType.label.size, color: tokens.text.secondary },
     removeFile: { fontSize: rnType.caption.size, color: tokens.danger.deepText },
@@ -542,13 +542,13 @@ function makeStyles() {
       color: tokens.brand.ctaForeground,
     },
     accountMain: { flex: 1, gap: rnSpacing['2xs'] },
-    accountName: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    accountName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
     quickRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md, flexWrap: 'wrap' },
     scheduleValue: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    quickText: { fontSize: rnType.caption.size, fontWeight: '600', color: tokens.text.primary },
+    quickText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     primaryBtn: {
-      height: 46,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       flexDirection: 'row',
@@ -558,7 +558,7 @@ function makeStyles() {
     },
     primaryBtnText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     disabled: { opacity: 0.5 },

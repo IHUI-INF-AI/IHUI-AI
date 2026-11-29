@@ -74,7 +74,7 @@ export function TurnStatusBadge({
       data-turn-waits-user={view.waitsUser ? 'true' : 'false'}
       data-turn-off-turn={view.offTurn ? 'true' : 'false'}
     >
-      <span className="text-[11px] text-muted-foreground" data-turn-title>
+      <span className="text-size-caption text-muted-foreground" data-turn-title>
         {t('title')}
       </span>
       <span
@@ -85,7 +85,7 @@ export function TurnStatusBadge({
       </span>
 
       {view.hintKey ? (
-        <span className="text-[11px] text-muted-foreground/80" data-turn-hint={view.hintKey}>
+        <span className="text-size-caption text-muted-foreground/80" data-turn-hint={view.hintKey}>
           {t(view.hintKey)}
         </span>
       ) : null}
@@ -95,9 +95,13 @@ export function TurnStatusBadge({
           type="button"
           onClick={() => onAction(action)}
           data-action={action}
-          className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          {action === 'stop' ? t('action.stop') : action === 'retry' ? t('action.retry') : t('action.resume')}
+          {action === 'stop'
+            ? t('action.stop')
+            : action === 'retry'
+              ? t('action.retry')
+              : t('action.resume')}
         </button>
       ) : null}
     </div>

@@ -55,9 +55,9 @@ const Z_INDEX = 9999
 /** 圆角 8 对齐 web toastOptions borderRadius 8px(rounded-lg) */
 const BAR_PADDING_H = rnSpacing.md
 const BAR_PADDING_V = 10
-const FONT_SIZE = 13
+const FONT_SIZE = rnType.bodySm.size
 const LINE_HEIGHT = 18
-const STACK_FONT_SIZE = 11
+const STACK_FONT_SIZE = rnType.caption.size
 const STACK_MAX_HEIGHT = 220
 const ICON_SIZE = 16
 const BADGE_SIZE = 18

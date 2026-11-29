@@ -87,7 +87,7 @@ export function ConnectorCard({
               </Badge>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span className="inline-flex items-center gap-0.5">
               <Clock className="h-3 w-3" />
               {entry.last_sync_at ? `${t('lastSyncAt')}: ${entry.last_sync_at}` : t('neverSynced')}
@@ -104,7 +104,7 @@ export function ConnectorCard({
               {caps.map(([cap]) => (
                 <span
                   key={cap}
-                  className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                  className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {t(CAPABILITY_LABEL_KEY[cap])}
                 </span>
@@ -165,7 +165,7 @@ export function ConnectorCard({
 
       {items.length > 0 && (
         <div className="space-y-1.5 pt-2">
-          <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-size-caption font-medium text-muted-foreground">
             <FileText className="h-3 w-3" />
             {t('docList')}
           </p>
@@ -179,7 +179,7 @@ export function ConnectorCard({
                 <Button
                   variant="ghost"
                   size="xs"
-                  className="shrink-0 px-2 text-[11px]"
+                  className="shrink-0 px-2 text-size-caption"
                   onClick={() => onRead(item)}
                   disabled={reading === item.doc_id}
                 >

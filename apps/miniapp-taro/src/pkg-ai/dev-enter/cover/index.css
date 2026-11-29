@@ -40,7 +40,7 @@
 /* RN userName: 17dp=34rpx 600 text.primary,mb rpx(16) */
 .dc-nickname {
   font-size: var(--text-title-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-sm);
   text-align: center;
@@ -54,7 +54,7 @@
 }
 .dc-waitting-text {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
 }
 .dc-waitting-sub {
@@ -70,7 +70,7 @@
   border-radius: var(--radius-md);
   color: var(--color-cta-foreground);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-align: center;
 }
 .dc-become-btn:active {
@@ -129,7 +129,7 @@
 /* RN infoTitle: 15dp=30rpx 600 text.primary,mb rpx(12) */
 .dc-account-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-xs-loose);
 }
@@ -176,7 +176,7 @@
   padding: 0 var(--spacing-xs);
   font-size: var(--text-label);
   color: var(--color-danger-bright);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .dc-renew-btn:active {
   opacity: 0.7;
@@ -202,7 +202,7 @@
   border-radius: var(--radius-md);
   color: var(--color-cta-foreground);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-align: center;
 }
 .dc-plaza-btn:active {
@@ -219,7 +219,7 @@
 /* RN unTitle: 15dp=30rpx 600 text.primary,mb rpx(8) */
 .dc-faq-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-xs);
 }
@@ -244,7 +244,7 @@
 /* RN problemTitle: 15dp=30rpx 600,mb rpx(8) */
 .dc-faq-item-title {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-xs);
 }
@@ -264,7 +264,7 @@
   border-radius: var(--radius-md);
   color: var(--color-cta-foreground);
   font-size: var(--text-body-sm); /* 13dp */
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 /* ===== 加载态 ===== */

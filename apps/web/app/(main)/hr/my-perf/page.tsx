@@ -87,7 +87,7 @@ export default function MyPerfPage() {
 
   if (ready === null) {
     return (
-      <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
+      <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -98,22 +98,28 @@ export default function MyPerfPage() {
   return (
     <FeaturePageShell title={t('myPerfTitle')}>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('noData')}</p>
+        <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noData')}</p>
       ) : (
         <div className="space-y-2">
           {rows.map((r) => (
             <div key={r.id} className="rounded-lg border border-stroke-subtle p-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
                 <b>{r.id.slice(0, 8)}</b>
                 <span className="text-muted-foreground">{r.status}</span>
-                <span className="tabular-nums">{t('perfSelfScore')}: {r.selfScore ?? '-'}</span>
-                <span className="tabular-nums">{t('perfGrade')}: {r.grade ?? '-'}</span>
-                <span className="tabular-nums">{t('perfRoundsLabel')}: {r.rounds}</span>
+                <span className="tabular-nums">
+                  {t('perfSelfScore')}: {r.selfScore ?? '-'}
+                </span>
+                <span className="tabular-nums">
+                  {t('perfGrade')}: {r.grade ?? '-'}
+                </span>
+                <span className="tabular-nums">
+                  {t('perfRoundsLabel')}: {r.rounds}
+                </span>
               </div>
               {r.status === 'pending' ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <input
-                    className="h-8 w-20 rounded-md border border-stroke-field bg-background px-2 text-xs"
+                    className="font-[weight:inherit] h-8 w-20 rounded-md border border-stroke-field bg-background px-2 text-label"
                     type="number"
                     min="0"
                     max="100"
@@ -122,7 +128,7 @@ export default function MyPerfPage() {
                     onChange={(e) => setScore(e.target.value)}
                   />
                   <input
-                    className="h-8 min-w-40 flex-1 rounded-md border border-stroke-field bg-background px-2 text-xs"
+                    className="font-[weight:inherit] h-8 min-w-40 flex-1 rounded-md border border-stroke-field bg-background px-2 text-label"
                     placeholder={t('selfSubmit')}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
@@ -138,7 +144,11 @@ export default function MyPerfPage() {
               ) : null}
               {r.status === 'reviewed' ? (
                 <div className="mt-2 flex gap-1">
-                  <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, action: 'confirm' })}>
+                  <Button
+                    size="sm"
+                    disabled={decide.isPending}
+                    onClick={() => decide.mutate({ id: r.id, action: 'confirm' })}
+                  >
                     {t('perfConfirm')}
                   </Button>
                   <Button
@@ -152,7 +162,7 @@ export default function MyPerfPage() {
                 </div>
               ) : null}
               {r.status === 'self_done' ? (
-                <p className="mt-1 text-[11px] text-muted-foreground">{t('reviewWaiting')}</p>
+                <p className="mt-1 text-size-caption text-muted-foreground">{t('reviewWaiting')}</p>
               ) : null}
             </div>
           ))}

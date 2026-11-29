@@ -32,7 +32,7 @@
 /* 高亮权益(对齐原项目 .benefit-item.highlight:红色加粗) */
 .pp-benefit-item--highlight {
   color: var(--color-destructive);
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
 }
 
 /* ===== 支付按钮基础(对齐原项目 .pay-button:全宽圆角按钮) ===== */

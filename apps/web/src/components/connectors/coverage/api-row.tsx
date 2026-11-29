@@ -56,7 +56,7 @@ export function CoverageApiRow({ api, override }: ApiRowProps) {
 
   return (
     <li className="flex items-center gap-2.5 rounded-md border border-stroke-subtle bg-card px-3 py-2">
-      <Badge variant={methodVariant(api.method)} className="shrink-0 font-mono text-[10px]">
+      <Badge variant={methodVariant(api.method)} className="shrink-0 font-mono text-size-badge">
         {api.method.toUpperCase()}
       </Badge>
 
@@ -67,11 +67,11 @@ export function CoverageApiRow({ api, override }: ApiRowProps) {
           {api.event && <Badge variant="default">事件</Badge>}
         </div>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+          <code className="min-w-0 truncate font-mono text-size-caption text-muted-foreground">
             {api.path}
           </code>
           {api.scope ? (
-            <span className="hidden min-w-0 truncate text-[10px] text-muted-foreground min-[720px]:inline">
+            <span className="hidden min-w-0 truncate text-size-badge text-muted-foreground min-[720px]:inline">
               权限点:{api.scope}
             </span>
           ) : null}

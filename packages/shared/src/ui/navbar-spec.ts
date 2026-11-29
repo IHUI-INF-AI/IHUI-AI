@@ -17,7 +17,7 @@
  *  2. 否则取触控与可读更稳的一档(字号 ≥12、间距取两端较大者);
  *  3. 平台机制不同的数值对齐、通道各端保留 —— 见文件末「单腿档清单」。
  */
-import { GEOMETRY_PX } from '@ihui/design-tokens'
+import { rnType, GEOMETRY_PX } from '@ihui/design-tokens'
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
 export type GeometryUnit<U extends string | number> = (px: number) => U
@@ -56,13 +56,13 @@ export const NAVBAR_ACTION_HEIGHT_PX = 32
 export const NAVBAR_ACTION_GLYPH_PX = GEOMETRY_PX.glyphMd
 
 /** 侧按钮文字 14:取两端较大者(小程序 rightText 14px vs RN actionLabel 12),规则 2 可读更稳。 */
-export const NAVBAR_ACTION_LABEL_FONT_PX = 14
+export const NAVBAR_ACTION_LABEL_FONT_PX = rnType.body.size
 
 /**
  * 标题字号 16:web 顶栏标题档 + RN 端 2026-09-23 P1 修复定格(18→16,防"智汇AI"截断);
  * 小程序 ai-home 15px / 默认 16px 统一收口到 16。
  */
-export const NAVBAR_TITLE_FONT_PX = 16
+export const NAVBAR_TITLE_FONT_PX = rnType.title.size
 
 /**
  * 副标题字号 12:**两端共用档**(2026-11-04 小程序 NavBar 补 subtitle 一支后与 RN 真同值,fe50a4123d)。
@@ -70,7 +70,7 @@ export const NAVBAR_TITLE_FONT_PX = 16
  * `packages/app/src/components/NavBar.tsx` 那份 DOM 副本(不在守门 128 的配对腿上)。现在两条腿都
  * 经本文件同一档取值,旧注作废。
  */
-export const NAVBAR_SUBTITLE_FONT_PX = 12
+export const NAVBAR_SUBTITLE_FONT_PX = rnType.label.size
 
 /** 副标题与主标题间距 2:**两端共用档**(小程序 2026-11-04 起有"主标题下方再一行"的结构,与 RN 同表同值)。 */
 export const NAVBAR_SUBTITLE_MARGIN_TOP_PX = 2

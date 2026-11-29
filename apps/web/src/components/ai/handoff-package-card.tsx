@@ -85,7 +85,7 @@ export function HandoffPackageCard({
     const key = EMPTY_KEY[section]
     if (!key) return null
     return (
-      <p className="text-[11px] text-muted-foreground/70" data-handoff-empty={section}>
+      <p className="text-size-caption text-muted-foreground/70" data-handoff-empty={section}>
         {t(key)}
       </p>
     )
@@ -114,7 +114,7 @@ export function HandoffPackageCard({
             onClick={onCopyClick}
             aria-label={t('copy')}
             data-handoff-copy="true"
-            className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             {t('copy')}
           </button>
@@ -123,7 +123,7 @@ export function HandoffPackageCard({
 
       {pkg.degradedNote ? (
         <p
-          className="text-[11px] text-amber-600 dark:text-amber-500"
+          className="text-size-caption text-amber-600 dark:text-amber-500"
           data-handoff-degraded-note="true"
         >
           {t('degraded')}
@@ -132,19 +132,19 @@ export function HandoffPackageCard({
 
       {HANDOFF_SECTIONS.map((section) => (
         <section key={section} className="flex flex-col gap-1" data-handoff-section={section}>
-          <span className="text-[11px] font-medium" data-handoff-section-title={section}>
+          <span className="text-size-caption font-medium" data-handoff-section-title={section}>
             {t(HANDOFF_SECTION_TITLE_KEYS[section])}
           </span>
 
           {section === 'diagnosis' ? (
             <>
-              <p className="text-[11px]" data-handoff-method="true">
+              <p className="text-size-caption" data-handoff-method="true">
                 {pkg.diagnosis.method}
               </p>
               {pkg.diagnosis.lines.map((line, index) => (
                 <p
                   key={`${line.source}-${index}`}
-                  className="text-[11px] text-muted-foreground"
+                  className="text-size-caption text-muted-foreground"
                   data-handoff-line={index}
                   data-handoff-line-source={line.source}
                 >
@@ -152,47 +152,48 @@ export function HandoffPackageCard({
                 </p>
               ))}
               {pkg.diagnosis.caveat ? (
-                <p className="text-[11px] text-muted-foreground/70" data-handoff-caveat="true">
+                <p
+                  className="text-size-caption text-muted-foreground/70"
+                  data-handoff-caveat="true"
+                >
                   {t('externalCaveat')}
                 </p>
               ) : null}
             </>
           ) : null}
 
-          {section === 'fixSteps' ? (
-            pkg.fixSteps.empty ? (
-              renderEmpty('fixSteps')
-            ) : (
-              pkg.fixSteps.lines.map((line, index) => (
-                <p
-                  key={index}
-                  className="text-[11px] text-muted-foreground"
-                  data-handoff-fix-step={index}
-                >
-                  {line}
-                </p>
-              ))
-            )
-          ) : null}
+          {section === 'fixSteps'
+            ? pkg.fixSteps.empty
+              ? renderEmpty('fixSteps')
+              : pkg.fixSteps.lines.map((line, index) => (
+                  <p
+                    key={index}
+                    className="text-size-caption text-muted-foreground"
+                    data-handoff-fix-step={index}
+                  >
+                    {line}
+                  </p>
+                ))
+            : null}
 
-          {section === 'evidence' ? (
-            pkg.evidence.empty ? (
-              renderEmpty('evidence')
-            ) : (
-              pkg.evidence.lines.map((line, index) => (
-                <p
-                  key={index}
-                  className="whitespace-pre-wrap break-all text-[11px] text-muted-foreground"
-                  data-handoff-evidence={index}
-                  data-handoff-evidence-label={line.label}
-                  data-handoff-evidence-truncated={line.truncatedChars}
-                >
-                  {`${line.label}：${line.text}`}
-                  {line.truncatedChars > 0 ? ` (${t('truncated', { count: line.truncatedChars })})` : ''}
-                </p>
-              ))
-            )
-          ) : null}
+          {section === 'evidence'
+            ? pkg.evidence.empty
+              ? renderEmpty('evidence')
+              : pkg.evidence.lines.map((line, index) => (
+                  <p
+                    key={index}
+                    className="whitespace-pre-wrap break-all text-size-caption text-muted-foreground"
+                    data-handoff-evidence={index}
+                    data-handoff-evidence-label={line.label}
+                    data-handoff-evidence-truncated={line.truncatedChars}
+                  >
+                    {`${line.label}：${line.text}`}
+                    {line.truncatedChars > 0
+                      ? ` (${t('truncated', { count: line.truncatedChars })})`
+                      : ''}
+                  </p>
+                ))
+            : null}
 
           {section === 'productSurface' ? (
             <>
@@ -201,14 +202,14 @@ export function HandoffPackageCard({
                 : pkg.productSurface.lines.map((line, index) => (
                     <p
                       key={index}
-                      className="text-[11px] text-muted-foreground"
+                      className="text-size-caption text-muted-foreground"
                       data-handoff-surface={index}
                     >
                       {line}
                     </p>
                   ))}
               <p
-                className="text-[11px] text-muted-foreground"
+                className="text-size-caption text-muted-foreground"
                 data-handoff-incident-line="true"
                 data-handoff-incidents-empty={pkg.productSurface.incidentsEmpty}
               >
@@ -219,7 +220,7 @@ export function HandoffPackageCard({
         </section>
       ))}
 
-      <p className="text-[11px] text-muted-foreground/70" data-handoff-redacted="true">
+      <p className="text-size-caption text-muted-foreground/70" data-handoff-redacted="true">
         {t('redacted')}
       </p>
     </div>

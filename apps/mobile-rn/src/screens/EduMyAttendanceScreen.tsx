@@ -24,7 +24,7 @@ import {
   type ConsoleRowView,
 } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { SelfCheckOutAction } from '../components/SelfCheckOutAction'
 import { useAuth } from '../context/AuthContext'
@@ -213,7 +213,7 @@ function createScreenStyles(tk: ReturnType<typeof getTokens>) {
     ctaBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     ctaHint: {
       marginHorizontal: rnSpacing.lg,

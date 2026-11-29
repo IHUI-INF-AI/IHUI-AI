@@ -153,7 +153,7 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
             className={cn(
               // 圆角/内距与 StreamTag 同档(rounded-md + px-1 py-px + 11px + leading-none)
               'inline-flex max-w-full items-center gap-1 rounded-md border border-stroke-subtle px-1 py-px',
-              'text-[11px] leading-none transition-colors hover:bg-muted/60',
+              'text-size-caption leading-none transition-colors hover:bg-muted/60',
             )}
           >
             <Icon className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />

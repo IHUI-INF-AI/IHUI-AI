@@ -73,7 +73,7 @@ export function StreamAlertBar() {
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="shrink-0 font-medium">{t(`streamAlert.${kind}.title`)}</span>
           <span className="min-w-0 flex-1 break-words opacity-90">{alert.message}</span>
-          <span className="shrink-0 rounded bg-black/5 px-1 py-0.5 text-[10px] font-semibold leading-none dark:bg-white/10">
+          <span className="shrink-0 rounded bg-black/5 px-1 py-0.5 text-size-badge font-semibold leading-none dark:bg-white/10">
             {t(`streamAlert.severity.${alert.severity}`)}
           </span>
           <button

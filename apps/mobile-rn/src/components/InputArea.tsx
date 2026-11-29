@@ -81,7 +81,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandIcon } from './brand-icon'
 import { inferVendor } from '../lib/vendor-infer'
 
-import { rnRadiusFor, rnSpacing, rnType, rnCssLight, rnGeometry } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnCssLight, rnGeometry } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 // 放大钮内缩 / 命中外扩 / 计数浮层距底 / 语音钮间距 —— 唯一源在
 // @ihui/shared/ui/input-area-spec(与小程序端同档;上一轮只搬小程序侧的 6 造成台账 23→24,
@@ -1096,7 +1096,7 @@ const styles = StyleSheet.create({
     fontSize: INPUT_AREA_SECONDARY_FONT_PX,
     // 2026-10-16 黑白定档:时长文字随主题取墨档,不用红色
     color: tokens.text.primary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   // 录音/转写态外壳:中性灰底 + 中性描边(亮 #EBEBEB / 暗 #262626,主题自适应)。
   // 2026-10-16 用户定档「简约黑白大气」:原 danger.light 红晕全部移除。
@@ -1139,7 +1139,7 @@ const styles = StyleSheet.create({
   catChipText: {
     // web 触发钮 text-sm(14) 同源档,取输入字号表;font-medium → 500
     fontSize: INPUT_AREA_INPUT_FONT_PX,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
     flexShrink: 1,
   },

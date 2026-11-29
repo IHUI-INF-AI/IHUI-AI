@@ -29,7 +29,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -396,7 +396,7 @@ function makeStyles() {
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     group: { gap: rnSpacing.sm },
-    groupTitle: { fontSize: rnType.bodySm.size, fontWeight: '700', color: tokens.text.primary },
+    groupTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.primary },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -409,7 +409,7 @@ function makeStyles() {
     itemName: {
       flex: 1,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
@@ -423,8 +423,8 @@ function makeStyles() {
     pillSuccess: { backgroundColor: tokens.success.light },
     pillFailed: { backgroundColor: tokens.danger.light },
     pillText: { fontSize: rnType.badge.size, color: tokens.text.secondary },
-    pillTextSuccess: { color: tokens.success.deepText, fontWeight: '600' },
-    pillTextFailed: { color: tokens.danger.deepText, fontWeight: '600' },
+    pillTextSuccess: { color: tokens.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
+    pillTextFailed: { color: tokens.danger.deepText, fontWeight: FONT_WEIGHTS.semibold },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -438,7 +438,7 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     overlay: { flex: 1, justifyContent: 'flex-end' },
     mask: {
       position: 'absolute',
@@ -460,13 +460,13 @@ function makeStyles() {
     sheetTitle: {
       flex: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     rescheduleBox: { gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     input: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -478,7 +478,7 @@ function makeStyles() {
     quickRow: { flexDirection: 'row', gap: rnSpacing.sm },
     quickChip: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: 28,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
@@ -486,7 +486,7 @@ function makeStyles() {
     },
     quickText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
     primaryBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',
@@ -494,7 +494,7 @@ function makeStyles() {
     },
     primaryBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     disabled: { opacity: 0.5 },

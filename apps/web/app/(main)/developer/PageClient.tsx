@@ -263,7 +263,7 @@ export default function DeveloperHomePageClient() {
         <CardContent className="min-[640px]:p-3 p-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-label text-muted-foreground">{tDash('dashboard.todayCost')}</p>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 text-size-caption font-medium text-emerald-600 dark:text-emerald-400">
               <Check className="h-3 w-3 shrink-0" aria-hidden />
               {tDash('dashboard.actualCost')}
             </span>
@@ -310,7 +310,7 @@ export default function DeveloperHomePageClient() {
                         style={{ width: `${isUnlimited ? 100 : pct}%` }}
                       />
                     </div>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-size-caption text-muted-foreground">
                       {tDash('dashboard.resetsIn', { time: formatCountdown(w.resetsInSeconds) })}
                     </p>
                   </div>

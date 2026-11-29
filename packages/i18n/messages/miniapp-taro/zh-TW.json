@@ -449,7 +449,16 @@
     "totalRecharge": "累計儲值",
     "totalWithdraw": "累計提現",
     "withdraw": "提現",
-    "points": "智匯值"
+    "points": "智匯值",
+    "flowRecharge": "充值",
+    "flowDeduct": "扣減",
+    "flowExpire": "過期",
+    "flowRefund": "退款扣回",
+    "flowRelayRecharge": "轉帳至 API Key",
+    "flowAdminAdjust": "管理員調整",
+    "flowQuota": "配額類變動",
+    "flowPointsExchange": "兌換 AI 積分",
+    "flowOther": "其他變動"
   },
   "community": {
     "posts": "貼文",
@@ -472,7 +481,7 @@
     "pay18": "支付參數異常",
     "m1": "A I 應用商店",
     "m2": "A I 應用商店",
-    "m3": "請輸入查找的智慧體名稱",
+    "m3": "搜尋智慧體",
     "y1": "{p1}時長",
     "y2": "購買智慧體:{p1}",
     "follow": "關注",
@@ -3680,7 +3689,18 @@
     },
     "questionNoSession": "無法定位會話，此題無法作答",
     "questionFailed": "提交失敗，請重試",
-    "hookFailureTitle": "Hook 執行失敗:{name}"
+    "hookFailureTitle": "Hook 執行失敗:{name}",
+    "modeAsk": "問答",
+    "modeAskDesc": "AI 只回答問題,不執行任何工具",
+    "modeBuild": "構建",
+    "modeBuildDesc": "AI 將正常執行,全工具開放",
+    "modePlan": "計劃",
+    "modePlanDesc": "AI 將只制定計劃,不執行工具",
+    "modeReview": "審查",
+    "modeReviewDesc": "AI 將只讀審查代碼",
+    "modeSpec": "規格",
+    "modeSpecDesc": "AI 將從代碼反向生成 spec 文檔",
+    "modeSwitcherLabel": "切換 AI 模式"
   },
   "tabBar": {
     "community": "智匯社群",
@@ -4450,6 +4470,9 @@
     "loadFailed": "載入失敗"
   },
   "webViewPortal": {
+    "agentCreate": "建立智慧體",
+    "learnHome": "學習中心",
+    "publishAccountPool": "發布帳號池",
     "publishAccountPool": "發布帳號池",
     "publishAiDraft": "AI 出稿",
     "hrMyPerf": "我的績效",
@@ -4631,7 +4654,8 @@
     "hrLeave": "我的請假",
     "hrPayroll": "薪資單",
     "settingsAppearance": "外觀與排版",
-    "appsStudio": "AI 應用臺"
+    "appsStudio": "AI 應用臺",
+    "publishAiDraft": "AI 出稿"
   },
   "accountPool": {
     "title": "個人號池",
@@ -4993,6 +5017,8 @@
     "confirmBtn": "確定",
     "empty": "暫無封面",
     "loadFailed": "載入失敗",
+    "saved": "封面已更新",
+    "saveFailed": "封面更新失敗",
     "subtitle": "選擇或生成封面",
     "title": "封面",
     "workTitleDefault": "未命名作品"
@@ -7532,9 +7558,67 @@
     "delegateOfflineHint": "它現在不在線，任務會在它上線後自動開始。"
   },
   "uiText": {
-    "nicknameLengthHint": "2-16 個字元"
+    "nicknameLengthHint": "2-20 個字元"
   },
   "commission": {
     "myLabel": "我的佣金"
+  },
+  "addresses": {
+    "title": "收貨地址"
+  },
+  "invoices": {
+    "title": "發票管理"
+  },
+  "dataRights": {
+    "title": "資料權利"
+  },
+  "subagents": {
+    "title": "子智能體"
+  },
+  "myPapersPage": {
+    "title": "我的試卷"
+  },
+  "deepResearch": {
+    "title": "深度研究"
+  },
+  "modelsPrompts": {
+    "title": "提示詞庫"
+  },
+  "purchase": {
+    "title": "購買"
+  },
+  "slashCmd": {
+    "paletteTitle": "斜線命令",
+    "paletteEmpty": "無相符命令",
+    "new": "新會話",
+    "newDesc": "開始一個新的會話",
+    "clear": "清除目前",
+    "clearDesc": "清除目前輸入與上下文",
+    "model": "切換模型",
+    "modelDesc": "開啟模型列表切換模型",
+    "compact": "壓縮上下文",
+    "compactDesc": "壓縮目前會話歷史以節省上下文",
+    "status": "會話狀態",
+    "statusDesc": "檢視目前模型、訊息數與生成狀態",
+    "help": "說明",
+    "helpDesc": "檢視可用斜線命令與用法",
+    "summary": "總結",
+    "summaryDesc": "總結歸納指定內容",
+    "translate": "翻譯",
+    "translateDesc": "將內容翻譯為英文",
+    "explain": "解釋",
+    "explainDesc": "解釋說明指定內容",
+    "code": "程式碼",
+    "codeDesc": "撰寫實現需求的程式碼",
+    "polish": "潤色",
+    "polishDesc": "潤色優化指定文字",
+    "wechatArticle": "公眾號文章",
+    "wechatArticleDesc": "據此撰寫公眾號文章",
+    "kouboScript": "口播稿",
+    "kouboScriptDesc": "據此撰寫口播稿",
+    "helpPrefix": "可用命令:{list}",
+    "statusToast": "模型 {model} · 訊息 {count} 筆 · {state}",
+    "stateIdle": "空閒",
+    "stateStreaming": "生成中"
   }
 }

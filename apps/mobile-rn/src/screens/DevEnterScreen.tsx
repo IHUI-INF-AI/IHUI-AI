@@ -49,7 +49,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
-import { rnRadius, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   headTabTextActive: {
     fontSize: rnType.body.size,
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   searchRow: {
     flexDirection: 'row',
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   searchBtn: {
-    height: 38,
+    height: rnControlHeight.regular,
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.cta,
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   searchBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,
   subTabBar: {
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
   subTabTextActive: {
     fontSize: rnType.bodySm.size,
     color: tokens.brand.DEFAULT,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   listContent: {
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   avatarFallbackText: {
     fontSize: rnType.display.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   } as TextStyle,
   cardContent: {
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   setBtnText: {
     fontSize: rnType.label.size,
     color: tokens.brand.ctaForeground,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
   statusText: {
     fontSize: rnType.bodySm.size,
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
   offlineBtn: {
     fontSize: rnType.body.size,
     color: tokens.brandAccent.deep,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     textDecorationLine: 'underline',
   } as TextStyle,
   publishedMeta: {
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   promptContent: {
     fontSize: rnType.bodySm.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     // 强调文字取 brandAccent.deep(rn-tokens 注:deep=浅底上的文字/图标变体;同族先例 BottomPopup 提示文字)
     color: tokens.brandAccent.deep,
     letterSpacing: 1,

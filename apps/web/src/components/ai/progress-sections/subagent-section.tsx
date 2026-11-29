@@ -109,7 +109,7 @@ const SubagentItem = React.memo(function SubagentItem({ sa }: { sa: Subagent }) 
         />
         <span
           className={cn(
-            'shrink-0 font-medium font-mono text-[10px]',
+            'shrink-0 font-medium font-mono text-size-badge',
             SUBAGENT_COLOR_CLASS[sa.color],
           )}
         >
@@ -117,25 +117,27 @@ const SubagentItem = React.memo(function SubagentItem({ sa }: { sa: Subagent }) 
         </span>
         {sa.failureReason && (sa.status === 'failed' || sa.status === 'dead') ? (
           <Tooltip content={sa.failureReason}>
-            <span className="flex-1 break-all text-[10px] text-red-500/80">{sa.failureReason}</span>
+            <span className="flex-1 break-all text-size-badge text-red-500/80">
+              {sa.failureReason}
+            </span>
           </Tooltip>
         ) : sa.currentTask ? (
           <span className="flex-1 break-all text-muted-foreground/70">{sa.currentTask}</span>
         ) : null}
         {sa.durationMs !== undefined && sa.status !== 'running' && sa.status !== 'spawned' && (
-          <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+          <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/70">
             {formatDuration(sa.durationMs)}
           </span>
         )}
         {sa.toolCalls !== undefined && sa.toolCalls > 0 && (
           <Tooltip content={t('subagent.toolCallsTitle', { n: sa.toolCalls })}>
-            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/60">
+            <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/60">
               {t('subagent.toolCallsCount', { n: sa.toolCalls })}
             </span>
           </Tooltip>
         )}
         {sa.tokenUsage !== undefined && sa.tokenUsage > 0 && (
-          <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+          <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/70">
             {Math.round(sa.tokenUsage / 1000)}k
           </span>
         )}
@@ -147,7 +149,7 @@ const SubagentItem = React.memo(function SubagentItem({ sa }: { sa: Subagent }) 
           style={{ gridTemplateRows: expanded ? '1fr' : '0fr' }}
         >
           <div className="overflow-hidden">
-            <div className="space-y-1 px-3 pb-1 pt-0.5 text-[10px] leading-relaxed">
+            <div className="space-y-1 px-3 pb-1 pt-0.5 text-size-badge leading-relaxed">
               {/* 元信息行 */}
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground/70">
                 <span>
@@ -257,8 +259,8 @@ export const SubagentSection = React.memo(function SubagentSection({
       icon={streamKindIcon('subagent')}
       data-testid="subagent-section"
     >
-      <div className="space-y-0.5 text-[11px] leading-relaxed">
-        {summary && <div className="text-[10px] text-muted-foreground/60">{summary}</div>}
+      <div className="space-y-0.5 text-size-caption leading-relaxed">
+        {summary && <div className="text-size-badge text-muted-foreground/60">{summary}</div>}
         {subagents.map((sa) => (
           <SubagentItem key={sa.id} sa={sa} />
         ))}

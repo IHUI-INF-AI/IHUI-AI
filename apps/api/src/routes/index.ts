@@ -25,6 +25,8 @@ import { billingRoutes } from './billing.js'
 import { searchRoutes } from './search.js'
 import { auditRoutes } from './audit.js'
 import { chatRoutes } from './chat.js'
+// 2026-11-27 I-03:会话输入草稿跨端共享(零迁移 user_preferences group=chat_draft)
+import { chatDraftRoutes } from './chat-drafts.js'
 import { chatModelRoutes } from './chat-models.js'
 // D179(2026-09-30 用户拍板立项):会话 Issue 绑定/解绑 + Issue 搜索转发
 import { chatIssueBindingRoutes } from './chat-issue-binding.js'
@@ -125,6 +127,9 @@ import { abTestingRoutes } from './ab-testing.js'
 import { aiGradingRoutes } from './ai-grading.js'
 import { certificateSerialsRoutes } from './certificate-serials.js'
 import { genTableRoutes } from './gen-table.js'
+import { genDataRoutes } from './gen-data.js'
+import { genUiGenerateRoutes } from './gen-ui.js'
+import { genUiSpecEventsRoutes } from './gen-ui-spec-events.js'
 import { liveGiftsRoutes } from './live-gifts.js'
 import { tboxPointsRoutes } from './tbox-points.js'
 import stockRoutes from './stock.js'
@@ -645,6 +650,8 @@ export function registerRoutes(server: FastifyInstance) {
   // 独立前缀与人类工作区团队隔离,避免 /api/teams/:id 的既有语义被覆盖
   server.register(agentTeamRoutes, { prefix: '/api' })
   server.register(chatRoutes, { prefix: '/api/chat' })
+  // 草稿独立子树:GET/PUT/DELETE /api/chat/drafts + /presence
+  server.register(chatDraftRoutes, { prefix: '/api/chat/drafts' })
   // D179(2026-09-30 用户拍板立项):POST/DELETE /api/chat/conversations/:id/issue + POST /api/chat/issues/search
   server.register(chatIssueBindingRoutes, { prefix: '/api/chat' })
   // D125:协作会话(邀请/评论)挂同一 /api/chat 前缀,与会话归属判定同域
@@ -869,6 +876,12 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(certificateSerialsRoutes, { prefix: '/api' })
   // 代码生成器：/api/gen-table/*
   server.register(genTableRoutes, { prefix: '/api/gen-table' })
+  // 通用数据接口（仅已导入 gen_table 的表）：/api/gen-data/*
+  server.register(genDataRoutes, { prefix: '/api/gen-data' })
+  // 生成式 UI 的模型出口（仅管理员）：/api/gen-ui/generate-spec
+  server.register(genUiGenerateRoutes, { prefix: '/api/gen-ui' })
+  // 生成式 UI 发布事件（仅管理员，追加式）：/api/gen-ui/spec-events
+  server.register(genUiSpecEventsRoutes, { prefix: '/api/gen-ui' })
   // 直播打赏：/api/live-gifts/*
   server.register(liveGiftsRoutes, { prefix: '/api' })
   // TBox 积分：/api/tbox-points/*
@@ -1083,7 +1096,7 @@ export function registerRoutes(server: FastifyInstance) {
 
   // 旧版 Office / OpenDocument → PDF 预览转换(单端点:POST /api/office/preview)
   server.register(officePreviewRoutes, { prefix: '/api/office' })
-  // AI 文档解读(单端点:POST /api/office/analyze + 流式 /stream)
+  // AI 文档解读(单端点:POST /api/office/analyze)
   server.register(officeAiRoutes, { prefix: '/api/office' })
 
   // 插件市场后端路由(2026-07-22 立,4端点:GET /installed + POST/DELETE /:id/install + PATCH /:id/preferences)

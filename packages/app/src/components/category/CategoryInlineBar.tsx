@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   CategoryItemContent,
   categoryItemA11yLabel,
@@ -215,12 +215,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     itemText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '400',
+      fontWeight: FONT_WEIGHTS.regular,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
     itemTextActive: {
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     itemImage: {
@@ -237,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeText: {
       fontSize: rnType.badge.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       lineHeight: 10,
       textAlign: 'center',
       fontVariant: ['tabular-nums'],

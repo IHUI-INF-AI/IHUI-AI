@@ -9,7 +9,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 
@@ -189,7 +189,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       textAlign: 'center',
     },
@@ -219,7 +219,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     hintAction: {
       fontSize: rnType.label.size, // text-xs
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brandAccent.deep,
     },
     /* 滚动区 */
@@ -244,7 +244,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tplName: {
       fontSize: rnType.body.size, // text-sm
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.text.primary, // dark:text-neutral-100
     },
     idBadge: {
