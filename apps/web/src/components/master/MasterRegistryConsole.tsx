@@ -93,6 +93,11 @@ function statusText(status: string) {
   return status
 }
 
+/** e2e/临时验收记录只用于自动化，不能出现在用户任务或审批列表里。 */
+function isTestDefinition(name?: string) {
+  return Boolean(name && /^e2e[-_]/i.test(name))
+}
+
 function formatWhen(value?: string) {
   if (!value) return '尽快确认'
   const date = new Date(value)
@@ -204,6 +209,7 @@ export function MasterRegistryConsole({
 } = {}) {
   const [items, setItems] = useState<DefinitionView[]>([])
   const [approvals, setApprovals] = useState<ApprovalView[]>([])
+  const [definitionNames, setDefinitionNames] = useState<Record<string, string>>({})
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('active')
   const [loading, setLoading] = useState(true)
@@ -243,10 +249,17 @@ export function MasterRegistryConsole({
         ).catch(() => ({ items: [] as ApprovalView[] })),
       ])
       setItems(defs.items)
+      const names: Record<string, string> = {}
+      for (const item of defs.items) {
+        names[item.id] = item.displayName?.trim() || item.name
+      }
+      setDefinitionNames(names)
       const now = Date.now()
       setApprovals(
         (apps.items ?? []).filter(
-          (item) => !item.expiresAt || new Date(item.expiresAt).getTime() > now,
+          (item) =>
+            !isTestDefinition(item.definitionName) &&
+            (!item.expiresAt || new Date(item.expiresAt).getTime() > now),
         ),
       )
     } catch (err) {
@@ -463,8 +476,10 @@ export function MasterRegistryConsole({
     },
   ]
 
-  const cleanProjectItems = items.filter((item) => !item.name.startsWith('e2e-'))
-  const projectItems = (cleanProjectItems.length > 0 ? cleanProjectItems : items).slice(0, 4)
+  const cleanProjectItems = items.filter((item) => !isTestDefinition(item.name))
+  const projectItems = cleanProjectItems.slice(0, 4)
+  const approvalDisplayName = (item: ApprovalView) =>
+    (item.definitionId ? definitionNames[item.definitionId] : '') || '待删除的智能体'
 
   return (
     <div
@@ -910,7 +925,7 @@ export function MasterRegistryConsole({
                         >
                           <div>
                             <p className="text-[14px] font-medium text-[#3a352d]">
-                              删除「{item.definitionName ?? '一个智能体'}」
+                              删除「{approvalDisplayName(item)}」
                             </p>
                             <p className="mt-0.5 text-[12px] text-[#a29a8e]">
                               {formatWhen(item.expiresAt)}确认，确认后才会真正删除。
@@ -997,7 +1012,7 @@ export function MasterRegistryConsole({
 
       <ApprovalConfirmDialog
         open={view === 'approvals' && Boolean(approval)}
-        name={approval?.definitionName ?? ''}
+        name={approval ? approvalDisplayName(approval) : ''}
         loading={deciding}
         onCancel={() => setApproval(null)}
         onConfirm={() => void decide(true)}
