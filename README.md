@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🔧 工程/其他:收敛部署前工作树快照（RN 推送与生成文件） (5c90d0ef40)
 - 🐞 修复:修复端口探测误报、部署环状态判定与告警预算文案；桌面大屏登录后重试 (a468c571c0)
 - 🚀 新功能/改进:数据大屏部署与启动进度面板 + 开机自检守护 (34180fa40e)
 - 🚀 新功能/改进:run_tool_plan 程序化多工具执行器 (4e9e6d15b1)

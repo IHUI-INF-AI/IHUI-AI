@@ -225,6 +225,12 @@ $apiHealth = "http://127.0.0.1:$apiPort/api/health"
 $apiOk = Test-HttpOk $apiHealth 4
 $action = ''
 if (-not $apiOk) {
+    # 首次探测失败不能直接重启:API 启动/重启期有数十秒抖动(2026-11-29 实测:
+    # 一次 4s 超时把正在恢复的 API 再次重启,反而把生产打停)。先给宽限窗口重试,
+    # 仍不可用才进入自愈。
+    $apiOk = Wait-Http $apiHealth $(if ($Mode -eq 'boot') { 45 } else { 12 })
+}
+if (-not $apiOk) {
     if (Restart-ServiceSafe $apiSvc "API 健康检查失败($apiHealth)" -Key 'api') { $action = "重启 $apiSvc" }
     if ($Mode -eq 'boot') { $apiOk = Wait-Http $apiHealth 120 } else { $apiOk = Wait-Http $apiHealth 25 }
 }
@@ -241,6 +247,10 @@ $webSvc = if ($webPort -eq 8852) { 'IHUI-WEB-GREEN' } else { 'IHUI-WEB-BLUE' }
 $webUrl = "http://127.0.0.1:$webPort/"
 $webOk = Test-HttpOk $webUrl 4
 $action = ''
+if (-not $webOk) {
+    # 同 API:先给宽限窗口,避免启动期一次超时误判后重启正在恢复的 WEB。
+    $webOk = Wait-Http $webUrl $(if ($Mode -eq 'boot') { 30 } else { 10 })
+}
 if (-not $webOk) {
     if (Restart-ServiceSafe $webSvc "WEB 首页不可达($webUrl)" -Key 'web') { $action = "重启 $webSvc" }
     if ($Mode -eq 'boot') { $webOk = Wait-Http $webUrl 90 } else { $webOk = Wait-Http $webUrl 25 }
