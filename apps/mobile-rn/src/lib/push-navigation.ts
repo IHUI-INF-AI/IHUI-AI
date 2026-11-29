@@ -34,7 +34,10 @@ export function readPushData(response: NotificationResponse | null | undefined):
 /** 纯函数：由 data 决定跳哪一页。返回 null 表示没有可识别的落点。 */
 export function resolvePushNavigationTarget(
   data: PushData | null,
-): { screen: 'Chat' | 'PendingDecisions' | 'NotificationList'; params?: { conversationId: string } } | null {
+): {
+  screen: 'Chat' | 'PendingDecisions' | 'NotificationList'
+  params?: { conversationId: string }
+} | null {
   if (!data) return null
   const kind = str(data.kind)
   const event = str(data.event)
@@ -87,11 +90,9 @@ function navigate(target: {
   navigationRef.navigate('NotificationList')
 }
 
-/** 处理一次系统通知点击；导航未就绪时只保留最后一次目标。 */
-export function handlePushNotificationResponse(
-  response: NotificationResponse | null | undefined,
-): void {
-  const target = resolvePushNavigationTarget(readPushData(response))
+/** 处理一次已解析的业务 data；原生 FCM 点击与 Expo response 共用同一落点逻辑。 */
+export function handlePushData(data: PushData | null | undefined): void {
+  const target = resolvePushNavigationTarget(data ?? null)
   if (!target) return
   const go = () => navigate(target)
   if (navigationRef.isReady()) {
@@ -100,6 +101,13 @@ export function handlePushNotificationResponse(
     return
   }
   pendingNavigation = go
+}
+
+/** 处理一次系统通知点击；导航未就绪时只保留最后一次目标。 */
+export function handlePushNotificationResponse(
+  response: NotificationResponse | null | undefined,
+): void {
+  handlePushData(readPushData(response))
 }
 
 /** NavigationContainer onReady 后补跳冷启动点击。 */

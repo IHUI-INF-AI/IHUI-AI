@@ -1,0 +1,141 @@
+{
+  "url": "https://editor.csdn.net/md/",
+  "masks": [
+    {
+      "cls": "toc__mask",
+      "style": "",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "parent": "toc",
+      "html": "<div class=\"toc__mask\" style=\"top: 10px;\"></div>"
+    },
+    {
+      "cls": "beginnerGuide-box-mask",
+      "style": "",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "parent": "beginnerGuide-box",
+      "html": "<div class=\"beginnerGuide-box-mask\"></div>"
+    },
+    {
+      "cls": "updata-mask",
+      "style": "",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "parent": "updata-prompt",
+      "html": "<div class=\"updata-mask\"></div>"
+    },
+    {
+      "cls": "cfw-modal-mask",
+      "style": "",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "parent": "cfw-root",
+      "html": "<div data-v-a4de66de=\"\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"cfwFeedbackTitle\" class=\"cfw-modal-mask\" aria-hidden=\"true\" style=\"display: none;\"><form data-v-a4de66de=\"\" class=\"cfw-modal\"><div data-v-a4de66de=\"\" class=\"cfw-modal-head\"><div data-v-a4de66de=\"\" aria-hidden=\"true\" class=\"cfw-"
+    },
+    {
+      "cls": "mask transpatent",
+      "style": "",
+      "rect": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "parent": "app app--light",
+      "html": "<div class=\"mask transpatent\" aria-hidden=\"true\" style=\"display: none;\"></div>"
+    }
+  ],
+  "dialogs": [],
+  "buttons": [
+    {
+      "text": "Markdown",
+      "cls": "nav-tab-btn"
+    },
+    {
+      "text": "\u6bd4\u5bf9",
+      "cls": "nav-tab-btn nav-tab-btn--active"
+    },
+    {
+      "text": "\u9884\u89c8",
+      "cls": "nav-tab-btn"
+    },
+    {
+      "text": "\u4f7f\u7528\u5bcc\u6587\u672c\u7f16\u8f91\u5668",
+      "cls": "nav-tab-btn nav-tab-btn--switch"
+    },
+    {
+      "text": "\u5217\u8868",
+      "cls": "navigation-bar__button button navigation_bar_list_trigger"
+    },
+    {
+      "text": "\u4ee3\u7801\u5757",
+      "cls": "navigation-bar__button button navigation_bar_code_trigger"
+    },
+    {
+      "text": "\u683c\u5f0f",
+      "cls": "navigation-bar__button button navigation_bar_more_trigger"
+    },
+    {
+      "text": "\u63d2\u5165",
+      "cls": "navigation-bar__button button navigation_bar_more_inserts_trigger"
+    },
+    {
+      "text": "\u5386\u53f2",
+      "cls": "navigation-bar__button button navigation_bar_history_trigger"
+    },
+    {
+      "text": "\u66f4\u591a",
+      "cls": "navigation-bar__button button navigation_bar_more_actions_trigger"
+    },
+    {
+      "text": "\u4fdd\u5b58\u8349\u7a3f",
+      "cls": "btn btn-save el-popover__reference"
+    },
+    {
+      "text": "\u53d1\u5e03\u6587\u7ae0",
+      "cls": "btn btn-publish"
+    },
+    {
+      "text": "\u6536\u8d77",
+      "cls": "menu-bar__toggle menu-bar__toggle--on"
+    },
+    {
+      "text": "AI",
+      "cls": "menu-bar__item menu-bar__item--active"
+    },
+    {
+      "text": "\u76ee\u5f55",
+      "cls": "menu-bar__item"
+    },
+    {
+      "text": "\u8bed\u6cd5",
+      "cls": "menu-bar__item"
+    },
+    {
+      "text": "\u8425\u9500\u7ec4\u4ef6",
+      "cls": "menu-bar__item"
+    },
+    {
+      "text": "\u53cd\u9988",
+      "cls": "cfw-side-tab"
+    }
+  ],
+  "body": "\u8fd4\u56de\nAI\u70ed\u70b9\u65e5\u62a5\uff1aGPT-5\u8bed\u97f3\u5b9e\u6d4b\n16/100\nMarkdown\n\u6bd4\u5bf9\n\u9884\u89c8\n\u4f7f\u7528\u5bcc\u6587\u672c\u7f16\u8f91\u5668\n\u5217\u8868\n\u4ee3\u7801\u5757\n\u683c\u5f0f\n\u63d2\u5165\n\u5386\u53f2\n\u66f4\u591a\n\u80cc\u666f\n\n\n\u8fd9\u662f\u4e00\u7bc7\u7528\u4e8e CSDN \u53d1\u5e03\u906e\u7f69\u94fe\u8def\u9a8c\u8bc1\u7684\u77ed\u6587\u3002\n\n\n\u5982\u679c\u8fd9\u6761\u94fe\u8def\u6b63\u5e38\uff0c\u6587\u7ae0\u5e94\u5728\u516c\u5f00\u9875\u53ef\u8bbf\u95ee\u3002\n\n\n\u80cc\u666f\n\n\u8fd9\u662f\u4e00\u7bc7\u7528\u4e8e CSDN \u53d1\u5e03\u906e\u7f69\u94fe\u8def\u9a8c\u8bc1\u7684\u77ed\u6587\u3002\n\n\u5982\u679c\u8fd9\u6761\u94fe\u8def\u6b63\u5e38\uff0c\u6587\u7ae0\u5e94\u5728\u516c\u5f00\u9875\u53ef\u8bbf\u95ee\u3002\n\nMarkdown 44 \u5b57\u6570 6 \u884c\u6570 \u5f53\u524d\u884c 1, \u5f53\u524d\u5217 0\nHTML 44 \u5b57\u6570 3 \u6bb5\u843d\ni\n\u4eca\u65e5\u53d1\u6587\u989d\u5ea6\u8fd8\u6709\n3\n\u7bc7\uff0c\n\u53ef\u53bb\u8fd9\u91cc\u63d0\u5347\u989d\u5ea6\n\u53cc12 \u00b7 \u9650\u65f6\u793c\u9047\n\u58a8\u884d\n\u9886\u5238\u5f00\u4f1a\u5458\n\u4fdd\u5b58\u8349\u7a3f \n\u53d1\u5e03\u6587\u7ae0\n\u6536\u8d77\nAI\n\u76ee\u5f55\n\u8bed\u6cd5\n\u8425\u9500\u7ec4\u4ef6\n\u53cd\u9988\n\u53cd\u9988\u5df2\u63d0\u4ea4\uff0c\u611f\u8c22\u4f60\u7684\u5e2e\u52a9\u3002"
+}
