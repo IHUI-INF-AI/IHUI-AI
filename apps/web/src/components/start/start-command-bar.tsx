@@ -365,7 +365,10 @@ export function StartCommandBar() {
             )}
             {phase.plan.automation.scheduledAt && (
               <p className="mt-1 text-[11px] text-muted-foreground">
-                执行时间：{phase.plan.automation.scheduledAt}
+                执行时间：
+                {new Date(phase.plan.automation.scheduledAt).toLocaleString('zh-CN', {
+                  timeZone: 'Asia/Shanghai',
+                })}
               </p>
             )}
             <p className="mt-2 line-clamp-3 text-caption leading-relaxed text-muted-foreground">
@@ -375,6 +378,11 @@ export function StartCommandBar() {
           <p className="mt-2 text-[11px] text-muted-foreground">
             创建只会登记计划，不会立刻发布任何内容；到点后由 AI 按任务说明执行。
           </p>
+          {phase.plan.automation.scheduleType === 'recurring' && (
+            <p className="mt-1 text-[11px] text-amber-600">
+              这是循环任务，会按计划持续执行并消耗 AI 额度；可随时在自动化中心暂停。
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={() => void runPlan(phase.plan)}>
               确认创建

@@ -57,6 +57,41 @@ describe('parseStartAutomation', () => {
     })
   })
 
+  it('每个工作日 → WEEKLY + MO..FR', () => {
+    const result = parseStartAutomation('每个工作日9点半检查账号池', NOW)
+    expect(result.draft).toMatchObject({
+      scheduleType: 'recurring',
+      rrule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=30',
+      scheduleLabel: '每个工作日 09:30',
+    })
+  })
+
+  it('每月 15 号 → MONTHLY', () => {
+    const result = parseStartAutomation('每月15号上午10点提醒我报税', NOW)
+    expect(result.draft).toMatchObject({
+      scheduleType: 'recurring',
+      rrule: 'FREQ=MONTHLY;BYMONTHDAY=15;BYHOUR=10;BYMINUTE=0',
+      scheduleLabel: '每月15号 10:00',
+    })
+    expect(result.draft?.name).toBe('提醒我报税')
+  })
+
+  it('每月最后一天 → BYMONTHDAY=-1', () => {
+    const result = parseStartAutomation('每月最后一天晚上8点复盘支出', NOW)
+    expect(result.draft?.rrule).toBe('FREQ=MONTHLY;BYMONTHDAY=-1;BYHOUR=20;BYMINUTE=0')
+  })
+
+  it('自定义间隔天/周 → 明确拒绝', () => {
+    const result = parseStartAutomation('每2天检查一次', NOW)
+    expect(result.blockedReason).toContain('暂不支持自定义间隔')
+  })
+
+  it('每月没写几号 → 提示补日期', () => {
+    const result = parseStartAutomation('每月自动整理账单', NOW)
+    expect(result.draft).toBeUndefined()
+    expect(result.blockedReason).toContain('没看到几号')
+  })
+
   it('有时间意图但缺具体时间 → 不默认排期', () => {
     const result = parseStartAutomation('每天自动整理AI新闻', NOW)
     expect(result.draft).toBeUndefined()
@@ -65,7 +100,7 @@ describe('parseStartAutomation', () => {
 
   it('自定义间隔小时 → 明确拒绝，不假装支持', () => {
     const result = parseStartAutomation('每隔2小时检查一次', NOW)
-    expect(result.blockedReason).toContain('暂不支持自定义间隔小时')
+    expect(result.blockedReason).toContain('暂不支持自定义间隔')
   })
 })
 

@@ -93,7 +93,7 @@ export default function StartClient() {
           说一句话，剩下的交给 AI
         </h1>
         <p className="mt-3 text-body leading-relaxed text-muted-foreground">
-          内容、发布、数据、账号，一条链路从头做到尾。不想说，就从下面挑一件。
+          内容、发布、数据、账号，甚至定时自动化，一条链路从头做到尾。不想说，就从下面挑一件。
         </p>
         <StartCommandBar />
       </section>
