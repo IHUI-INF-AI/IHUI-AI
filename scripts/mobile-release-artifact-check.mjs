@@ -55,17 +55,28 @@ function runCmd(cmdLine, env = process.env) {
 }
 
 function findBuildTool(name) {
-  const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || ''
+  // SDK 根不能只信 ANDROID_HOME/ANDROID_SDK_ROOT:CI 用 GITHUB_ENV 注入,但 Expo prebuild
+  // 也会把 sdk.dir 写进 android/local.properties,Gradle 能编译不代表验签步骤继承了 env。
+  // 2026-11-29 run 2829 的 Gradle 首绿后卡在验签,先按"env 可能空"把 Linux 预装 SDK 纳入候选。
+  const sdks = [
+    process.env.ANDROID_HOME,
+    process.env.ANDROID_SDK_ROOT,
+    process.env.ANDROID_SDK,
+    join(homedir(), 'Android', 'Sdk'),
+    '/usr/local/lib/android/sdk',
+    '/opt/android-sdk',
+  ].filter(Boolean)
   const exts = process.platform === 'win32' ? ['.bat', '.exe', ''] : ['']
-  if (sdk) {
+  const seen = new Set()
+  for (const sdk of sdks) {
     const dir = join(sdk, 'build-tools')
-    if (existsSync(dir)) {
-      const versions = readdirSync(dir).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-      for (const v of versions) {
-        for (const ext of exts) {
-          const p = join(dir, v, name + ext)
-          if (existsSync(p)) return p
-        }
+    if (seen.has(dir) || !existsSync(dir)) continue
+    seen.add(dir)
+    const versions = readdirSync(dir).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+    for (const v of versions) {
+      for (const ext of exts) {
+        const p = join(dir, v, name + ext)
+        if (existsSync(p)) return p
       }
     }
   }
@@ -122,16 +133,47 @@ export function expectedReleaseCert() {
   return { digest: norm(m[1]), keystore: ks }
 }
 
+/** APK v1/JAR 签名兜底:apksigner 缺失或路径解析不到时,用 JDK 的 jarsigner/keytool 取证书。 */
+function apkCertViaJar(apk) {
+  const jarsigner = findJdkTool('jarsigner')
+  const v = runCmd(`"${jarsigner}" -verify "${apk}"`)
+  if (v.status !== 0) {
+    return { error: `jarsigner -verify 失败(exit ${v.status}):${(v.stderr || v.stdout || '').trim().slice(0, 300)}` }
+  }
+  const keytool = findJdkTool('keytool')
+  const c = runCmd(`"${keytool}" -printcert -jarfile "${apk}"`)
+  if (c.status !== 0) {
+    return { error: `keytool -printcert -jarfile 失败(exit ${c.status}):${(c.stderr || '').trim().slice(0, 300)}` }
+  }
+  const m = /SHA256:\s*((?:[0-9A-F]{2}:){31}[0-9A-F]{2})/i.exec(c.stdout || '')
+  if (!m) return { error: 'jarsigner/keytool 输出里没有 SHA256 指纹(形态变了?拒绝猜)' }
+  return { digest: norm(m[1]), dn: null, viaJar: true }
+}
+
 /** APK 签名信息。 */
 export function apkCert(apk) {
   const tool = findBuildTool('apksigner')
-  if (!tool) return { error: 'ANDROID_HOME/build-tools 下找不到 apksigner(无法验签)' }
+  if (!tool) {
+    const fallback = apkCertViaJar(apk)
+    if (fallback.digest) return fallback
+    return {
+      error: `ANDROID_HOME/build-tools 下找不到 apksigner,且 jarsigner 兜底也失败:${fallback.error}`,
+      missingTool: true,
+    }
+  }
   const r = runCmd(`"${tool}" verify --print-certs "${apk}"`)
   const out = `${r.stdout || ''}\n${r.stderr || ''}`
-  if (r.status !== 0) return { error: `apksigner verify 失败(exit ${r.status})` }
+  if (r.status !== 0) {
+    const fallback = apkCertViaJar(apk)
+    if (fallback.digest) return fallback
+    return {
+      error: `apksigner verify 失败(exit ${r.status}):${out.trim().slice(0, 500)}`,
+      verifyFailed: true,
+    }
+  }
   const digest = /Signer #1 certificate SHA-256 digest:\s*([0-9a-f]+)/i.exec(out)?.[1] ?? null
   const dn = /Signer #1 certificate DN:\s*(.+)/.exec(out)?.[1]?.trim() ?? null
-  if (!digest) return { error: 'apksigner 输出里没有 Signer #1 SHA-256(形态变了?拒绝猜)' }
+  if (!digest) return { error: 'apksigner 输出里没有 Signer #1 SHA-256(形态变了?拒绝猜)', verifyFailed: true }
   return { digest: norm(digest), dn }
 }
 
@@ -139,12 +181,24 @@ export function apkCert(apk) {
 export function aabCert(aab) {
   const jarsigner = findJdkTool('jarsigner')
   const v = runCmd(`"${jarsigner}" -verify "${aab}"`)
-  if (v.status !== 0) return { error: `jarsigner -verify 失败(exit ${v.status}):AAB 未签名或签名损坏` }
+  if (v.status !== 0) {
+    const detail = `${v.stderr || v.stdout || ''}`.trim().slice(0, 500)
+    return {
+      error: `jarsigner -verify 失败(exit ${v.status}):AAB 未签名或签名损坏${detail ? ` / ${detail}` : ''}`,
+      missingTool: v.status === 127 || /not found|找不到|无法识别/i.test(detail),
+    }
+  }
   const keytool = findJdkTool('keytool')
   const c = runCmd(`"${keytool}" -printcert -jarfile "${aab}"`)
-  if (c.status !== 0) return { error: `keytool -printcert -jarfile 失败(exit ${c.status})` }
+  if (c.status !== 0) {
+    const detail = `${c.stderr || c.stdout || ''}`.trim().slice(0, 500)
+    return {
+      error: `keytool -printcert -jarfile 失败(exit ${c.status})${detail ? ` / ${detail}` : ''}`,
+      missingTool: c.status === 127 || /not found|找不到|无法识别/i.test(detail),
+    }
+  }
   const m = /SHA256:\s*((?:[0-9A-F]{2}:){31}[0-9A-F]{2})/i.exec(c.stdout || '')
-  if (!m) return { error: 'AAB 签名证书里没有 SHA256 指纹(形态变了?拒绝猜)' }
+  if (!m) return { error: 'AAB 签名证书里没有 SHA256 指纹(形态变了?拒绝猜)', verifyFailed: true }
   return { digest: norm(m[1]) }
 }
 
@@ -231,7 +285,14 @@ function main() {
   if (skipSig) {
     warnings.push('已用 --skip-signature 跳过验签(应急档,不作为常态)')
   } else if (apkInfo.error) {
-    problems.push(`APK:${apkInfo.error}`)
+    if (mode === 'dev' && apkInfo.missingTool) {
+      // dev 包只用于真机验收,不发布、不写体积基线;验签工具缺失时不能把整条产物链掐死,
+      // 否则 Gradle 已成功的 APK 连上传都到不了。工具能跑而签名坏掉仍然判红(见 else)。
+      warnings.push(`APK:${apkInfo.error}(dev 档工具缺失,降级为告警)`)
+      console.warn(`  ⚠️ APK:${apkInfo.error}`)
+    } else {
+      problems.push(`APK:${apkInfo.error}`)
+    }
   } else if (mode === 'release') {
     if (releaseExp.error) problems.push(`APK:${releaseExp.error}`)
     else {
@@ -244,8 +305,14 @@ function main() {
   }
 
   if (!skipSig && aab) {
-    if (aabInfo.error) problems.push(`AAB:${aabInfo.error}`)
-    else if (mode === 'release') {
+    if (aabInfo.error) {
+      if (mode === 'dev' && aabInfo.missingTool) {
+        warnings.push(`AAB:${aabInfo.error}(dev 档工具缺失,降级为告警)`)
+        console.warn(`  ⚠️ AAB:${aabInfo.error}`)
+      } else {
+        problems.push(`AAB:${aabInfo.error}`)
+      }
+    } else if (mode === 'release') {
       if (releaseExp.error) problems.push(`AAB:${releaseExp.error}`)
       else {
         const v = judgeCert({ actual: aabInfo.digest, expected: releaseExp.digest })

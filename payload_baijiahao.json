@@ -1,0 +1,8 @@
+{
+  "platform": "baijiahao",
+  "account_id": 17,
+  "title": "百家号发布能力验证",
+  "text": "这是一次百家号真实发布链路验证。\n\n验证目标：确认账号网页登录态有效，编辑器可正常打开，标题与正文可提交，并能在平台侧核验文章。\n\n内容聚焦 AI 工具与模型更新，保持与账号定位一致。",
+  "image": "D:\\DevEnv\\ihui-prod\\xhs_card.jpg",
+  "config": {}
+}

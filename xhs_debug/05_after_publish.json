@@ -1,0 +1,22 @@
+{
+  "url": "https://creator.xiaohongshu.com/publish/success?source&bind_status=not_bind&__debugger__=&proxy=",
+  "body": "\u521b\u4f5c\u670d\u52a1\u5e73\u53f0\nAI\u4e28\u667a\u6c47\u793e\u533aAGI\n\u53d1\u5e03\u7b14\u8bb0\n\u9996\u9875\n\u7b14\u8bb0\u7ba1\u7406\nBuilder hub\n\u5c0f\u5de5\u5177\nRed Skill\n\u6570\u636e\u770b\u677f\n\u6d3b\u52a8\u4e2d\u5fc3\n\u7b14\u8bb0\u7075\u611f\n\u521b\u4f5c\u5b66\u9662\n\u521b\u4f5c\u767e\u79d1\n\u6536\u8d77\u4fa7\u8fb9\u680f\n\n\u53d1\u5e03\u6210\u529f\n\n0 \u79d2\u540e\u5c06\u8fd4\u56de\u53d1\u5e03\u9875\n\n\u7acb\u5373\u8fd4\u56de",
+  "buttons": [
+    {
+      "text": "\u53d1\u5e03\u7b14\u8bb0",
+      "cls": "btn-wrapper",
+      "tag": "DIV"
+    },
+    {
+      "text": "\u53d1\u5e03\u7b14\u8bb0",
+      "cls": "btn-inner",
+      "tag": "DIV"
+    },
+    {
+      "text": "\u7acb\u5373\u8fd4\u56de",
+      "cls": "d-button d-button-default d-button-with-content --color-static bold --color-bg-f",
+      "tag": "BUTTON"
+    }
+  ],
+  "inputs": []
+}
