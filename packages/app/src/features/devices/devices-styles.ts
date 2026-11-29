@@ -9,7 +9,14 @@
 // 视觉上 RN 与小程序必须是同一张脸(AGENTS.md §4 跨端样式同步)。
 
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createStyles(tokens: AppThemeTokens) {
@@ -22,7 +29,11 @@ export function createStyles(tokens: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
     },
-    headerTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    headerTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
       padding: rnSpacing.lg,
@@ -33,7 +44,11 @@ export function createStyles(tokens: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     /** 离线/未启用提示:比正文弱一档、比辅助文字强一档,读得出来但不抢戏 */
@@ -48,7 +63,11 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    emptyTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     button: {
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
@@ -106,7 +125,11 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     badgeOn: { borderColor: tokens.success.deep },
     badgeOff: { borderColor: tokens.border.medium },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.secondary },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.secondary,
+    },
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     actions: {
       flexDirection: 'row',
@@ -115,8 +138,16 @@ export function createStyles(tokens: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
     },
     actionRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
-    dangerLink: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
+    link: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    dangerLink: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.danger.deepText,
+    },
     panel: {
       marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
@@ -209,63 +240,6 @@ export function createStyles(tokens: AppThemeTokens) {
       fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.caption.size,
       color: tokens.text.primary,
-      padding: rnSpacing.xs,
-    },
-    checkRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
-    },
-    checkBox: {
-      width: 18,
-      height: 18,
-      borderRadius: rnRadius.xs,
-      borderWidth: 1,
-      borderColor: tokens.border.medium,
-      backgroundColor: tokens.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkBoxOn: {
-      backgroundColor: tokens.brand.cta,
-      borderColor: tokens.brand.cta,
-      color: tokens.brand.ctaForeground,
-    },
-    checkTextWrap: { flex: 1, gap: rnSpacing['2xs'] },
-    checkLabel: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
-    reviewPanel: {
-      marginTop: rnSpacing.xs,
-      padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tokens.surface.card,
-      borderWidth: 1,
-      borderColor: tokens.border.medium,
-      gap: rnSpacing.xs,
-    },
-    diffFile: {
-      gap: rnSpacing['2xs'],
-      borderTopWidth: 1,
-      borderTopColor: tokens.border.light,
-      paddingTop: rnSpacing.xs,
-    },
-    diffFileHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-    },
-    diffFileMeta: { flex: 1, gap: rnSpacing['2xs'] },
-    diffPath: { fontSize: rnType.caption.size, color: tokens.text.primary },
-    patchScroll: {
-      maxHeight: 260,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.light,
-    },
-    patchText: {
-      fontFamily: 'monospace',
-      fontSize: rnType.caption.size,
-      color: tokens.text.secondary,
       padding: rnSpacing.xs,
     },
   })

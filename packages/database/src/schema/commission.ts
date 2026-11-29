@@ -92,6 +92,10 @@ export const withdrawalFlows = pgTable(
     paymentNoUq: uniqueIndex('withdrawal_flows_payment_no_uq')
       .on(t.paymentNo)
       .where(sql`payment_no IS NOT NULL`),
+    // 渠道退回凭证号唯一：同一笔退回流水不能用来登记两笔提现失败，否则可能重复退款。
+    returnReferenceUq: uniqueIndex('withdrawal_flows_return_reference_uq')
+      .on(t.returnReference)
+      .where(sql`return_reference IS NOT NULL`),
   }),
 )
 
@@ -107,9 +111,11 @@ export const withdrawalPaymentConflicts = pgTable(
   'withdrawal_payment_conflicts',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    /** 冲突来源：wechat_payment_no=微信回单；manual_payment_no=手工完成回单；return_reference=退回凭证 */
+    kind: varchar('kind', { length: 24 }).default('wechat_payment_no').notNull(),
     /** 本次回调的商户提现单号（withdrawal_flows.partner_trade_no） */
     outBillNo: varchar('out_bill_no', { length: 64 }).notNull(),
-    /** 微信回单号（withdrawal_flows.payment_no） */
+    /** 冲突的回单号：微信 transfer_bill_no、手工 payment_no 或退回凭证号 */
     transferBillNo: varchar('transfer_bill_no', { length: 64 }).notNull(),
     /** 已占用该回单号的提现单；对账时可直接回查 */
     ownerFlowId: uuid('owner_flow_id').references(() => withdrawalFlows.id, {
@@ -124,7 +130,7 @@ export const withdrawalPaymentConflicts = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
     /** 最近一次冲突的原始错误摘要，便于定位约束/数据库问题 */
     lastError: varchar('last_error', { length: 1000 }),
-    /** 微信回调报文快照（失败原因、状态等），不含签名头 */
+    /** 微信回调报文/后台操作快照，不含签名头 */
     payload: jsonb('payload'),
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),
     resolvedBy: uuid('resolved_by').references(() => users.id, { onDelete: 'set null' }),

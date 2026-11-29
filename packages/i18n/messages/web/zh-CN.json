@@ -5576,7 +5576,7 @@
           "fail": {
             "returnReference": "退回凭证号",
             "returnReferencePlaceholder": "选填，如银行退回流水号/渠道退款单号",
-            "returnReferenceHint": "只填渠道实际返回的凭证号；没有可留空。",
+            "returnReferenceHint": "同一凭证号只能登记一次；只填渠道实际返回的凭证号，没有可留空。",
             "returnReferenceInvalid": "退回凭证号需为 4-64 位，没有可留空",
             "action": "登记打款失败",
             "title": "登记出款失败",
@@ -5728,11 +5728,15 @@
         "tabConflict": "回单异常",
         "conflict": {
           "title": "回单号冲突",
-          "subtitle": "同一微信回单号被两张提现单占用时，回调会返回 409；这里保留冲突记录，人工核对后标记已处理。",
+          "subtitle": "同一提现回单号或退回凭证被两张提现单占用时，操作会返回 409；这里保留冲突记录，人工核对后标记已处理。",
           "statusOpen": "待核对",
           "statusResolved": "已核对",
           "statusAll": "全部",
+          "kindWechat": "微信回单",
+          "kindManualComplete": "手工完成",
+          "kindReturnReference": "退回凭证",
           "columns": {
+            "kind": "类型",
             "outBillNo": "商户提现单号",
             "transferBillNo": "微信回单号",
             "ownerPartnerTradeNo": "已占用单号",

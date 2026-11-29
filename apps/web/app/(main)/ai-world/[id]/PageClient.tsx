@@ -1,15 +1,29 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍‌​‌‌​‌‌‍⁠
 
 'use client'
 
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { Loader2, ArrowLeft, Eye, Calendar, Tag, Sparkles, Star } from 'lucide-react'
-import Image from 'next/image'
+import {
+  Loader2,
+  ArrowLeft,
+  Eye,
+  Calendar,
+  Tag,
+  Sparkles,
+  Star,
+  ExternalLink,
+  GitFork,
+  Code2,
+  Clock3,
+  BookOpen,
+  Globe,
+} from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { addFavorite, checkFavorite, deleteFavorite } from '@ihui/api-client'
@@ -18,23 +32,71 @@ import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent } from '@ihui/ui-react'
 import type { AiWorldCategory } from '@ihui/types'
 
+type ItemKind = 'news' | 'paper' | 'project' | 'tool' | 'app'
+
 interface AiWorldItem {
   id: string
+  kind: ItemKind
   categoryId: string | null
   title: string
+  summary: string | null
   content: string | null
   coverImage: string | null
-  authorId: string | null
-  viewCount: number
-  status: number
+  url: string | null
+  source: string
+  sourceUrl: string | null
+  publishedAt: string | null
+  fetchedAt: string | null
   createdAt: string
   updatedAt: string
+  metadata: Record<string, unknown> | null
+  viewCount: number
+  likeCount: number
+  trendingScore: number | null
+  trendingMetrics: Record<string, unknown> | null
+  trendingUpdatedAt: string | null
 }
 
-interface AiWorldHotApp {
-  id: string
-  name: string
-  href: string
+interface RelatedList {
+  items: AiWorldItem[]
+  total: number
+}
+
+const KIND_LABEL: Record<ItemKind, string> = {
+  app: '应用',
+  tool: '工具',
+  news: '资讯',
+  paper: '论文',
+  project: '项目',
+}
+
+const CATEGORY_LABEL: Record<string, string> = {
+  chat: '对话助手',
+  search: '搜索问答',
+  code: '编程开发',
+  image: '图像生成',
+  video: '视频生成',
+  audio: '音频语音',
+  framework: '框架库',
+  platform: '开发平台',
+}
+
+function asNumber(value: unknown): number {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 0 ? n : 0
+}
+
+function asText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function asStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+}
+
+function compact(n: number): string {
+  return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 }
 
 export default function AiWorldDetailPage() {
@@ -50,11 +112,10 @@ export default function AiWorldDetailPage() {
   } = useQuery({
     queryKey: ['ai-world', 'detail', params.id],
     queryFn: () =>
-      apiOrThrow<{ world: AiWorldItem }>(`/api/ai-world/${params.id}`).then((d) => d.world),
+      apiOrThrow<{ world: AiWorldItem }>(`/api/ai-world/items/${params.id}`).then((d) => d.world),
     enabled: !!params.id,
   })
 
-  // 收藏状态(2026-08-06 立,ai-world 收藏闭环:仅登录态查询)
   const { data: favData } = useQuery({
     queryKey: ['ai-world', 'favorite', params.id],
     queryFn: () =>
@@ -65,7 +126,6 @@ export default function AiWorldDetailPage() {
     enabled: !!params.id && isAuthed,
   })
 
-  // 收藏/取消收藏切换(写入口,失败回滚提示)
   const favMutation = useMutation({
     mutationFn: async (favorited: boolean) => {
       if (favorited) {
@@ -90,15 +150,18 @@ export default function AiWorldDetailPage() {
 
   const { data: catData } = useQuery({
     queryKey: ['ai-world', 'categories'],
-    queryFn: () => apiOrThrow<{ list: AiWorldCategory[] }>('/api/ai-world/categories'), // method: GET
+    queryFn: () => apiOrThrow<AiWorldCategory[]>('/api/ai-world/categories'),
   })
 
-  const { data: worldListData } = useQuery({
-    queryKey: ['ai-world'],
+  const metadataCategory = asText(((world?.metadata ?? {}) as Record<string, unknown>).category)
+
+  const { data: relatedData } = useQuery({
+    queryKey: ['ai-world', 'related', metadataCategory, world?.id],
     queryFn: () =>
-      apiOrThrow<{ hotApps: AiWorldHotApp[] } | unknown>('/api/ai-world').then(
-        (d) => (d as { hotApps?: AiWorldHotApp[] }).hotApps ?? [],
+      apiOrThrow<RelatedList>(
+        `/api/ai-world/apps?limit=8${metadataCategory ? `&category=${metadataCategory}` : ''}`,
       ),
+    enabled: !!world?.id,
   })
 
   const dateFmt = new Intl.DateTimeFormat(locale, {
@@ -108,16 +171,11 @@ export default function AiWorldDetailPage() {
     hour: '2-digit',
     minute: '2-digit',
   })
-  const fmt = (v: string) => {
+  const fmt = (v: string | null | undefined) => {
+    if (!v) return '-'
     const d = new Date(v)
     return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
   }
-
-  const categoryName = world?.categoryId
-    ? (catData?.list.find((c) => c.id === world.categoryId)?.name ?? '-')
-    : '-'
-
-  const relatedApps = (worldListData ?? []).filter((a) => a.id !== params.id).slice(0, 4)
 
   if (isLoading) {
     return (
@@ -145,6 +203,30 @@ export default function AiWorldDetailPage() {
     )
   }
 
+  const metadata = world.metadata ?? {}
+  const trending = world.trendingMetrics ?? {}
+  const categorySlug = asText(metadata.category)
+  const categoryName =
+    catData?.find((c) => c.id === world.categoryId)?.name ??
+    CATEGORY_LABEL[categorySlug] ??
+    '-'
+  const summary = world.summary?.trim() ?? ''
+  const body = world.content?.trim() ?? ''
+  const kindLabel = KIND_LABEL[world.kind] ?? '条目'
+  const stars = asNumber(trending.githubStars ?? metadata.githubStars ?? metadata.stars)
+  const forks = asNumber(trending.githubForks ?? metadata.githubForks ?? metadata.forks)
+  const issues = asNumber(trending.githubOpenIssues ?? metadata.githubOpenIssues)
+  const language = asText(metadata.language)
+  const license = asText(metadata.license)
+  const topics = asStringArray(metadata.topics).slice(0, 8)
+  const homepage = asText(metadata.homepage)
+  const websiteUrl = homepage || (world.kind === 'tool' ? '' : world.url || '')
+  const repoUrl = world.kind === 'tool' ? world.sourceUrl || world.url || '' : ''
+  const updatedAt = world.trendingUpdatedAt ?? world.fetchedAt ?? world.updatedAt
+  const related = (relatedData?.items ?? [])
+    .filter((item) => item.id !== world.id)
+    .slice(0, 4)
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
       <Link
@@ -156,19 +238,35 @@ export default function AiWorldDetailPage() {
       </Link>
 
       <Card className="overflow-hidden">
-        {world.coverImage ? (
-          <div className="relative h-48 w-full">
-            <Image src={world.coverImage} alt={world.title} fill className="object-cover" />
-          </div>
-        ) : (
-          <div className="flex h-48 items-center justify-center bg-muted">
+        <div className="relative flex h-48 w-full items-center justify-center bg-white p-8">
+          {world.coverImage ? (
+            <div className="relative h-24 w-24">
+              <Image
+                src={world.coverImage}
+                alt={world.title}
+                fill
+                className="object-contain"
+                sizes="96px"
+                priority
+              />
+            </div>
+          ) : (
             <Sparkles className="h-10 w-10 text-muted-foreground/40" />
-          </div>
-        )}
-        <CardContent className="min-[640px]:p-3 space-y-4 p-3">
+          )}
+          <span className="absolute left-3 top-3 rounded-md bg-background/90 px-2 py-0.5 text-xs font-semibold text-foreground shadow-sm">
+            {kindLabel}
+          </span>
+        </div>
+
+        <CardContent className="space-y-5 p-4 min-[640px]:p-5">
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-display font-bold tracking-tight">{world.title}</h1>
+              <div className="min-w-0">
+                <h1 className="text-display font-bold tracking-tight">{world.title}</h1>
+                {summary && summary !== body && (
+                  <p className="mt-1 text-body text-muted-foreground">{summary}</p>
+                )}
+              </div>
               {isAuthed && (
                 <button
                   type="button"
@@ -191,52 +289,166 @@ export default function AiWorldDetailPage() {
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
-              {world.categoryId && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5">
-                  <Tag className="h-3 w-3" />
-                  {categoryName}
-                </span>
-              )}
+
+            <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+              <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5">
+                <Tag className="h-3 w-3" />
+                {categoryName}
+              </span>
+              {world.source && <span className="rounded-md bg-muted px-2 py-0.5">@{world.source}</span>}
               <span className="inline-flex items-center gap-1">
                 <Eye className="h-3 w-3" />
                 {world.viewCount} 次浏览
               </span>
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
-                {fmt(world.createdAt)}
+                收录 {fmt(world.publishedAt ?? world.createdAt)}
               </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {websiteUrl && (
+                <a
+                  href={websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  访问官网
+                </a>
+              )}
+              {repoUrl && (
+                <a
+                  href={repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent/50"
+                >
+                  <Code2 className="h-3.5 w-3.5" />
+                  GitHub 仓库
+                  <ExternalLink className="h-3 w-3 text-muted-foreground" />
+                </a>
+              )}
             </div>
           </div>
 
-          {world.content ? (
-            <article className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap text-body leading-relaxed text-foreground/90">
-              {world.content}
-            </article>
-          ) : (
-            <p className="text-body text-muted-foreground">暂无内容</p>
+          {world.kind === 'tool' && (stars > 0 || forks > 0 || issues > 0) && (
+            <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center gap-1 text-label text-muted-foreground">
+                  <Star className="h-3 w-3" />
+                  GitHub Stars
+                </div>
+                <div className="mt-1 text-body font-semibold">{compact(stars)}</div>
+              </div>
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center gap-1 text-label text-muted-foreground">
+                  <GitFork className="h-3 w-3" />
+                  Forks
+                </div>
+                <div className="mt-1 text-body font-semibold">{compact(forks)}</div>
+              </div>
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center gap-1 text-label text-muted-foreground">
+                  <Code2 className="h-3 w-3" />
+                  主语言
+                </div>
+                <div className="mt-1 truncate text-body font-semibold">{language || '-'}</div>
+              </div>
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center gap-1 text-label text-muted-foreground">
+                  <BookOpen className="h-3 w-3" />
+                  Open Issues
+                </div>
+                <div className="mt-1 text-body font-semibold">{compact(issues)}</div>
+              </div>
+            </div>
           )}
 
-          <div className="mt-3 pt-3 text-label text-muted-foreground">
-            更新时间：{fmt(world.updatedAt)}
+          <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 text-label min-[640px]:grid-cols-2">
+            <div>
+              <span className="text-muted-foreground">数据更新时间</span>
+              <div className="mt-0.5 text-foreground">{fmt(updatedAt)}</div>
+            </div>
+            <div>
+              <span className="text-muted-foreground">数据来源</span>
+              <div className="mt-0.5 text-foreground">
+                {world.kind === 'tool' ? 'GitHub API · 每 12 小时同步' : '官方产品信息 · 每 12 小时同步'}
+              </div>
+            </div>
+            {license && (
+              <div>
+                <span className="text-muted-foreground">开源许可证</span>
+                <div className="mt-0.5 text-foreground">{license}</div>
+              </div>
+            )}
+            {world.publishedAt && (
+              <div>
+                <span className="text-muted-foreground">发布时间</span>
+                <div className="mt-0.5 text-foreground">{fmt(world.publishedAt)}</div>
+              </div>
+            )}
+          </div>
+
+          {topics.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {topics.map((topic) => (
+                <span key={topic} className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                  #{topic}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <h2 className="flex items-center gap-1.5 text-body font-semibold">
+              <Clock3 className="h-4 w-4 text-muted-foreground" />
+              详细介绍
+            </h2>
+            {body ? (
+              <article className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap text-body leading-relaxed text-foreground/90">
+                {body}
+              </article>
+            ) : (
+              <p className="text-body text-muted-foreground">暂无详细介绍</p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between border-t pt-3 text-label text-muted-foreground">
+            <span>最后更新：{fmt(updatedAt)}</span>
+            <span>{fmt(world.createdAt)} 收录</span>
           </div>
         </CardContent>
       </Card>
 
-      {relatedApps.length > 0 && (
+      {related.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-body font-semibold">相关推荐</h2>
+          <h2 className="text-body font-semibold">同类推荐</h2>
           <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
-            {relatedApps.map((app) => (
+            {related.map((item) => (
               <Link
-                key={app.id}
-                href={`/ai-world/${app.id}`}
+                key={item.id}
+                href={`/ai-world/${item.id}`}
                 className="rounded-lg border p-3 transition-colors hover:bg-accent/40"
               >
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="line-clamp-2 text-body font-medium">{app.name}</span>
+                <div className="mb-2 flex h-12 items-center justify-center rounded-md bg-white p-1">
+                  {item.coverImage ? (
+                    <Image
+                      src={item.coverImage}
+                      alt={item.title}
+                      width={36}
+                      height={36}
+                      className="h-9 w-9 object-contain"
+                    />
+                  ) : (
+                    <Sparkles className="h-4 w-4 text-primary" />
+                  )}
                 </div>
+                <span className="line-clamp-2 text-body font-medium">{item.title}</span>
+                {item.summary && (
+                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{item.summary}</p>
+                )}
               </Link>
             ))}
           </div>
@@ -245,4 +457,4 @@ export default function AiWorldDetailPage() {
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌‌​‌‍‍​‌​​​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​​​‌​‍‍​‌​​‌‌‌‌‍‍⁠

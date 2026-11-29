@@ -19,11 +19,22 @@ export interface AiWorldCatalogEntry {
   category: string
   logo: string
   repo?: { owner: string; repo: string }
+  /** 目录内置的中文简介，首次落库与详情页使用 */
+  description?: string
+  language?: string | null
+  license?: string | null
+  topics?: string[]
+  homepage?: string | null
+  /** 生成目录时的 GitHub Stars 基线；运行时以 syncTrendingMetrics 抓取值为准 */
+  stars?: number
   /** 应用集默认排序置顶(目前仅智汇AI) */
   pinned?: boolean
 }
 
-/** 消费级 AI 应用 + 商业平台(36 + 12) */
+import { AI_TOOLS_EXTRA } from './ai-world-tools-extra.js'
+import { AI_APPS_EXTRA } from './ai-world-apps-extra.js'
+
+/** 消费级 AI 应用 + 商业平台(48 + 12) */
 export const AI_APPS: AiWorldCatalogEntry[] = [
   // 对话助手 / Agent / 生产力(15)
   {
@@ -368,9 +379,10 @@ export const AI_APPS: AiWorldCatalogEntry[] = [
     category: 'platform',
     logo: '/brands/ai-world/apps/zhipu-open.svg',
   },
+  ...AI_APPS_EXTRA,
 ]
 
-/** 开源 AI 工具榜(31 条，全部有 GitHub 仓库，按 stars 排序) */
+/** 开源 AI 工具榜(31 条精选 + 31 条 GitHub 高星工具，全部有 GitHub 仓库，按 stars 排序) */
 export const AI_TOOLS: AiWorldCatalogEntry[] = [
   // 图像(4)
   {
@@ -626,6 +638,7 @@ export const AI_TOOLS: AiWorldCatalogEntry[] = [
     logo: '/brands/ai-world/tools/anythingllm.png',
     repo: { owner: 'Mintplex-Labs', repo: 'anything-llm' },
   },
+  ...AI_TOOLS_EXTRA,
 ]
 
 export const AI_REPOS_GITHUB: Array<{
