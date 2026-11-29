@@ -469,6 +469,7 @@ async def _build_tool_search_tools(
     tool_names: list[str] | None,
     user_role: int = 0,
     session_key: str = "",
+    user_id: str = "",
 ) -> list[Any]:
     """工具检索路由：核心/高危常驻，长尾经 tool_search + invoke_tool。
 
@@ -476,14 +477,29 @@ async def _build_tool_search_tools(
     （write_file / run_command / browser_click_element / computer_* / 动账类）必须
     以真实工具名直接调用，才能进 AgentLoopV2 的审批门；否则模型可用 invoke_tool
     包一层绕过审批。这条是硬约束，不随 tool_names 白名单放宽。
+
+    身份边界（2026-11-29 真实 E2E 暴露）：`invoke_tool` 与常驻工具都是经
+    `mcp_server.call_tool` 内层执行，必须把 JWT 解析出的 `user_id` 一并透传。
+    此前只传 role/session，`edu_*` 等依赖 `__user_id` 的工具拿不到主体，真实
+    调用稳定返回 INTERNAL_AUTH_UNAVAILABLE；真实 `/api/agents/execute` 里
+    表现为“检索选对了、工具永远执行不了”。
     """
     from ..services import tool_selector
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
     from ..services.mcp_server import mcp_server
-    from ..services.tool_search import DEFAULT_CORE_TOOLS, build_index, split_subqueries
+    from ..services.tool_search import (
+        DEFAULT_CORE_TOOLS,
+        build_index,
+        is_tool_search_two_stage_enabled,
+        split_subqueries,
+    )
 
     allowed = {getattr(tool, "name", "") for tool in all_tools}
     scope = allowed & set(tool_names) if tool_names else set(allowed)
+    if tool_names and is_tool_search_two_stage_enabled() and "get_tool_schema" in allowed:
+        # 两阶段装载下，调用方白名单常只列 tool_search/invoke_tool/目标工具；
+        # get_tool_schema 是装载契约的入口，必须强制可见，否则候选永远无法展开。
+        scope.add("get_tool_schema")
     by_name = {getattr(tool, "name", ""): tool for tool in all_tools}
     core = [name for name in DEFAULT_CORE_TOOLS if name in scope]
     high_risk = [name for name in scope if _matches_high_risk_name(name)]
@@ -499,7 +515,9 @@ async def _build_tool_search_tools(
         except (TypeError, ValueError):
             limit = 5
         hits = await asyncio.to_thread(index.search, query, 8)
-        visible = [hit for hit in hits if hit.name in scope][:limit]
+        visible = [
+            hit for hit in hits if hit.name in scope and hit.name not in _META_TOOL_NAMES
+        ][:limit]
         force_select = bool(args.get("select"))
         selection: dict[str, Any] | None = None
         if (
@@ -515,13 +533,22 @@ async def _build_tool_search_tools(
                     visible,
                     key=lambda hit: 0 if hit.name == selected else 1,
                 )
+        two_stage = is_tool_search_two_stage_enabled()
         payload: dict[str, Any] = {
             "ok": True,
             "query": query,
             "count": len(visible),
-            "tools": [hit.as_dict() for hit in visible],
-            "hint": "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。",
+            "tools": _search_tool_cards(visible, two_stage),
+            "hint": (
+                "Top-1 候选已带完整 input_schema，可直接 invoke_tool；其余候选是轻量卡，"
+                "选中后先 get_tool_schema 取完整参数再调用。高危工具必须直接调用，"
+                "不能经 invoke_tool。"
+                if two_stage
+                else "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。"
+            ),
         }
+        if two_stage:
+            payload["stage"] = "search"
         if selection is not None:
             payload["selector"] = {
                 "provider": selection.get("provider"),
@@ -532,7 +559,12 @@ async def _build_tool_search_tools(
                 payload["selected"] = selection["name"]
                 payload["hint"] = (
                     "优先调用 selected 指向的工具；若与请求明显不符，再用其他候选。"
-                    "高危工具必须直接调用。"
+                    + (
+                        "Top-1 候选已带完整 schema；若改用其他候选，先 get_tool_schema。"
+                        if two_stage
+                        else ""
+                    )
+                    + "高危工具必须直接调用。"
                 )
             elif selection.get("error"):
                 payload["selector_error"] = str(selection["error"])[:200]
@@ -549,14 +581,24 @@ async def _build_tool_search_tools(
             per_query, limit = 8, 20
         subqueries = split_subqueries(query)[:4]
         hits = await asyncio.to_thread(index.search_plan, query, per_query, 4, limit)
-        visible = [hit for hit in hits if hit.name in scope][:limit]
+        visible = [
+            hit for hit in hits if hit.name in scope and hit.name not in _META_TOOL_NAMES
+        ][:limit]
+        two_stage = is_tool_search_two_stage_enabled()
         return {
             "ok": True,
             "query": query,
             "subqueries": subqueries,
             "count": len(visible),
-            "tools": [hit.as_dict() for hit in visible],
-            "hint": "多工具请求按子意图分别挑选候选，再逐个用 invoke_tool 调用；高危工具必须直接调用。",
+            "tools": _search_tool_cards(visible, two_stage),
+            "hint": (
+                "多工具请求按子意图分别挑选候选；Top-1 已带完整 schema 可直接调用，"
+                "其余候选先用 get_tool_schema 展开，再逐个 invoke_tool；"
+                "高危工具必须直接调用。"
+                if two_stage
+                else "多工具请求按子意图分别挑选候选，再逐个用 invoke_tool 调用；高危工具必须直接调用。"
+            ),
+            **({"stage": "search"} if two_stage else {}),
         }
 
     invoke_seq = 0
@@ -578,6 +620,11 @@ async def _build_tool_search_tools(
                 "ok": False,
                 "error": f"{name} 是高危工具，必须直接调用以进入审批门",
             }
+        invalid = _validate_tool_arguments(
+            getattr(by_name[name], "input_schema", None), raw_args
+        )
+        if invalid is not None:
+            return invalid
         # 可观测性(2026-11-29):invoke_tool 的内层调用不经过 AgentLoopV2 的工具批，
         # 不会产生外层 tool.after；这里补一条同形事件，让低风险内层调用在 SSE
         # 与运行日志里也有独立记录。emit 失败只降级，绝不影响工具返回。
@@ -587,7 +634,11 @@ async def _build_tool_search_tools(
         error_type: str | None = None
         try:
             result = await mcp_server.call_tool(
-                name, raw_args, user_role=user_role, session_id=session_key or None
+                name,
+                raw_args,
+                user_role=user_role,
+                user_id=user_id or None,
+                session_id=session_key or None,
             )
             if isinstance(result, dict) and result.get("ok") is False:
                 error_text = str(result.get("error") or f"{name} 调用失败")
@@ -637,9 +688,20 @@ async def _build_tool_search_tools(
     for name in selected:
         meta = by_name[name]
 
-        async def _exec(args: dict[str, Any], _name: str = name) -> Any:
+        async def _exec(
+            args: dict[str, Any], _name: str = name, _meta: Any = meta
+        ) -> Any:
+            invalid = _validate_tool_arguments(
+                getattr(_meta, "input_schema", None), args
+            )
+            if invalid is not None:
+                return invalid
             return await mcp_server.call_tool(
-                _name, args, user_role=user_role, session_id=session_key or None
+                _name,
+                args,
+                user_role=user_role,
+                user_id=user_id or None,
+                session_id=session_key or None,
             )
 
         tools.append(
@@ -737,7 +799,460 @@ async def _build_tool_search_tools(
             executor=_invoke,
         )
     )
+    tools.append(
+        _build_run_tool_plan_tool(
+            scope=scope,
+            by_name=by_name,
+            user_role=user_role,
+            user_id=user_id,
+            session_key=session_key,
+        )
+    )
     return tools
+
+
+def _is_valid_tool_parameters(schema: Any) -> bool:
+    """保守校验工具 parameters 是否是可被 OpenAI function schema 接受的 JSON Schema。
+
+    2026-11-29 真实无工具限定 E2E 暴露：超级工具池里有一枚外部工具的
+    `body.properties.refreshToken` 被序列化成了字符串，而不是 schema 对象；
+    模型侧直接 400 "invalid 'parameters' schema"，整轮请求在工具执行前就失败。
+    这里只做结构校验，不擅自修复外部 schema；不合格的工具在装配出口丢弃，
+    与 admin-only 过滤同一层，保证任何来源的工具都不会污染整包请求。
+    """
+    if not isinstance(schema, dict):
+        return False
+
+    for key in ("properties", "patternProperties", "$defs", "definitions"):
+        container = schema.get(key)
+        if container is None:
+            continue
+        if not isinstance(container, dict):
+            return False
+        for sub in container.values():
+            if not isinstance(sub, (dict, bool)):
+                return False
+            if isinstance(sub, dict) and not _is_valid_tool_parameters(sub):
+                return False
+
+    for key in ("items", "additionalProperties", "contains", "propertyNames", "not"):
+        sub = schema.get(key)
+        if sub is None or isinstance(sub, bool):
+            continue
+        if not isinstance(sub, dict) or not _is_valid_tool_parameters(sub):
+            return False
+
+    for key in ("allOf", "anyOf", "oneOf", "prefixItems"):
+        arr = schema.get(key)
+        if arr is None:
+            continue
+        if not isinstance(arr, list):
+            return False
+        for sub in arr:
+            if not isinstance(sub, (dict, bool)):
+                return False
+            if isinstance(sub, dict) and not _is_valid_tool_parameters(sub):
+                return False
+
+    return True
+
+
+def _validate_tool_arguments(schema: Any, arguments: dict[str, Any]) -> dict[str, Any] | None:
+    """执行前做 JSON Schema 2020-12 参数校验，返回可重试的结构化错误。
+
+    这不是“替模型改参数”，而是把参数错误从 handler 的 missing_argument /
+    invalid_argument 提前到统一入口：模型能拿到 path/expected/got，下一轮可以
+    自己修正。schema 本身不合法时跳过，不把工具挡在门外；schema 已由装配出口
+    的 `_filter_admin_only_tool_defs` 做过结构校验。
+    """
+    if os.environ.get("TOOL_ARG_VALIDATION", "on").strip().lower() in (
+        "off",
+        "0",
+        "false",
+        "no",
+    ):
+        return None
+    if not isinstance(schema, dict):
+        return None
+    try:
+        from jsonschema import Draft202012Validator
+        from jsonschema.exceptions import ValidationError
+
+        validator = Draft202012Validator(schema)
+        errors = sorted(
+            validator.iter_errors(arguments),
+            key=lambda err: (list(err.absolute_path), err.message),
+        )
+    except Exception:  # noqa: BLE001 - 坏 schema 已在上层丢弃，这里只降级
+        return None
+    if not errors:
+        return None
+    first: ValidationError = errors[0]
+    path = "$" + "".join(
+        f"[{part}]" if isinstance(part, int) else f".{part}"
+        for part in first.absolute_path
+    )
+    got: Any = arguments
+    for part in first.absolute_path:
+        if isinstance(got, dict):
+            got = got.get(part)
+        elif isinstance(got, list) and isinstance(part, int) and 0 <= part < len(got):
+            got = got[part]
+        else:
+            got = None
+            break
+    return {
+        "ok": False,
+        "errorCode": "INVALID_ARGUMENTS",
+        "error": f"参数校验失败: {path}: {first.message}",
+        "path": path,
+        "expected": str(first.validator),
+        "got": got,
+        "retryable": True,
+    }
+
+
+_DEPRECATED_TOOL_ALIASES: dict[str, str] = {
+    # 2026-11-29 工具面审计：search_web 与 web_search 描述/参数/行为几乎相同。
+    # 模型面只保留 web_search；search_web handler 继续存在，兼容旧 API 直调。
+    "search_web": "web_search",
+}
+
+# 元工具不是业务候选：检索时不应把 tool_search/plan_tools/invoke_tool 自己
+# 召回给模型，否则会诱导递归调用或浪费候选位。
+_META_TOOL_NAMES: frozenset[str] = frozenset(
+    {
+        "tool_search",
+        "plan_tools",
+        "invoke_tool",
+        "get_tool_schema",
+        "read_tool_output",
+        "run_tool_plan",
+    }
+)
+
+# 模型常把 Unix 习惯名写进计划步骤；只做只读、无损的别名归一，且必须目标在
+# 当前会话可见面内才替换。bash/sh 等不映射，避免把高危意图洗成安全工具。
+_PLAN_TOOL_ALIASES: dict[str, str] = {
+    "ls": "list_files",
+    "dir": "list_files",
+    "cat": "read_file",
+    "read": "read_file",
+    "type": "read_file",
+    "head": "read_file",
+    "grep": "file_search",
+    "find": "file_search",
+}
+
+
+def _canonical_plan_tool_name(name: str, scope: set[str]) -> str:
+    """把模型常见的只读工具写法收口成真实工具名。
+
+    只处理两类：精确别名（ls→list_files）和「元工具:...:只读工具」拼接名。
+    拼接名只接受只读前缀，避免把 `tool_search:delete_*` 洗成可执行写操作。
+    """
+    if name in scope:
+        return name
+    alias = _PLAN_TOOL_ALIASES.get(name.lower())
+    if alias and alias in scope:
+        return alias
+    if ":" in name:
+        tail = name.rsplit(":", 1)[-1].strip()
+        if tail in scope and tail.startswith(
+            (
+                "list_",
+                "read_",
+                "get_",
+                "search_",
+                "file_search",
+                "session_search",
+                "hr_my_",
+                "edu_my_",
+                "social_insurance_calc",
+            )
+        ):
+            return tail
+    return name
+
+
+def _build_run_tool_plan_tool(
+    *,
+    scope: set[str],
+    by_name: dict[str, Any],
+    user_role: int,
+    user_id: str,
+    session_key: str,
+) -> Any:
+    """构造程序化多工具执行器：一次模型调用内顺序/并行跑 2–8 个只读工具。
+
+    对标前沿 Programmatic Tool Calling 的最小安全版：不让模型写任意代码，只接受
+    结构化 steps；执行前逐枚校验工具可见性、高危名单与参数 schema；总预算
+    `TOOL_PLAN_TIMEOUT`（默认 45 秒）防止一轮工具吃掉整个 AgentLoop 超时。
+    高危工具与元工具一律拒绝，避免用计划器绕过审批或递归调用。
+    """
+    from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
+    from ..services.mcp_server import _ADMIN_ONLY_TOOLS, mcp_server
+
+    async def _run(args: dict[str, Any]) -> Any:
+        raw_steps = args.get("steps")
+        if not isinstance(raw_steps, list) or not raw_steps:
+            return {"ok": False, "errorCode": "INVALID_PLAN", "error": "steps 必须是非空数组"}
+        if len(raw_steps) > 8:
+            return {"ok": False, "errorCode": "INVALID_PLAN", "error": "steps 最多 8 步"}
+        parallel = bool(args.get("parallel", False))
+        fail_fast = bool(args.get("fail_fast", True))
+        try:
+            total_budget = max(1.0, min(float(os.environ.get("TOOL_PLAN_TIMEOUT", "45")), 90.0))
+        except (TypeError, ValueError):
+            total_budget = 45.0
+
+        prepared: list[dict[str, Any]] = []
+        for index, raw in enumerate(raw_steps):
+            if not isinstance(raw, dict):
+                return {
+                    "ok": False,
+                    "errorCode": "INVALID_PLAN",
+                    "error": f"step[{index}] 必须是对象",
+                }
+            name = _canonical_plan_tool_name(
+                str(raw.get("tool") or "").strip(), scope
+            )
+            raw_args = raw.get("arguments") or {}
+            if not isinstance(raw_args, dict):
+                return {
+                    "ok": False,
+                    "errorCode": "INVALID_PLAN",
+                    "error": f"step[{index}].arguments 必须是对象",
+                }
+            if name not in scope:
+                return {
+                    "ok": False,
+                    "errorCode": "TOOL_NOT_VISIBLE",
+                    "error": f"step[{index}] 工具不在当前会话可见面: {name}",
+                    "step": index,
+                }
+            if name in _META_TOOL_NAMES or _matches_high_risk_name(name):
+                return {
+                    "ok": False,
+                    "errorCode": "TOOL_NOT_PLANNABLE",
+                    "error": f"step[{index}] 不允许经 run_tool_plan 调用: {name}",
+                    "step": index,
+                }
+            if user_role < 1 and name in _ADMIN_ONLY_TOOLS:
+                return {
+                    "ok": False,
+                    "errorCode": "TOOL_NOT_VISIBLE",
+                    "error": f"step[{index}] 工具不在当前角色可见面: {name}",
+                    "step": index,
+                }
+            invalid = _validate_tool_arguments(
+                getattr(by_name[name], "input_schema", None)
+                or getattr(by_name[name], "parameters", None),
+                raw_args,
+            )
+            if invalid is not None:
+                return {
+                    **invalid,
+                    "errorCode": "INVALID_PLAN_ARGUMENTS",
+                    "step": index,
+                    "tool": name,
+                }
+            prepared.append(
+                {
+                    "id": str(raw.get("id") or f"step-{index + 1}"),
+                    "tool": name,
+                    "arguments": raw_args,
+                }
+            )
+
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + total_budget
+
+        async def _run_one(item: dict[str, Any]) -> dict[str, Any]:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": False,
+                    "errorCode": "TOOL_PLAN_TIMEOUT",
+                    "error": "计划总预算耗尽，未执行",
+                }
+            started = loop.time()
+            try:
+                result = await asyncio.wait_for(
+                    mcp_server.call_tool(
+                        item["tool"],
+                        item["arguments"],
+                        user_role=user_role,
+                        user_id=user_id or None,
+                        session_id=session_key or None,
+                    ),
+                    timeout=remaining,
+                )
+                ok = not (isinstance(result, dict) and result.get("ok") is False)
+                error = result.get("error") if isinstance(result, dict) else None
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": ok,
+                    "result": result,
+                    "error": error,
+                    "duration_ms": round((loop.time() - started) * 1000, 2),
+                }
+            except asyncio.TimeoutError:
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": False,
+                    "errorCode": "TOOL_PLAN_TIMEOUT",
+                    "error": f"工具执行超过计划剩余预算({round(remaining, 2)}s)",
+                    "duration_ms": round((loop.time() - started) * 1000, 2),
+                }
+            except Exception as exc:  # noqa: BLE001 - 单步失败不吞掉其他步骤
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": False,
+                    "errorCode": "TOOL_PLAN_ERROR",
+                    "error": str(exc),
+                    "duration_ms": round((loop.time() - started) * 1000, 2),
+                }
+
+        if parallel:
+            results = await asyncio.gather(*(_run_one(item) for item in prepared))
+        else:
+            results = []
+            for index, item in enumerate(prepared):
+                result = await _run_one(item)
+                results.append(result)
+                if fail_fast and not result.get("ok"):
+                    for skipped in prepared[index + 1 :]:
+                        results.append(
+                            {
+                                "id": skipped["id"],
+                                "tool": skipped["tool"],
+                                "ok": False,
+                                "errorCode": "SKIPPED_AFTER_FAILURE",
+                                "error": "前序步骤失败，按 fail_fast 跳过",
+                            }
+                        )
+                    break
+
+        success_count = sum(1 for item in results if item.get("ok"))
+        return {
+            "ok": success_count == len(results),
+            "parallel": parallel,
+            "count": len(results),
+            "success_count": success_count,
+            "failed_count": len(results) - success_count,
+            "total_budget_s": total_budget,
+            "results": results,
+        }
+
+    return ToolDefinition(
+        name="run_tool_plan",
+        description=(
+            "程序化多工具执行：一次调用内按顺序或并行执行 2–8 个只读工具，"
+            "每个步骤先做参数 schema 校验；高危工具/元工具不可经本工具调用。"
+            "适合“列目录再读文件”“查 A 再查 B 再汇总”这类多步任务，减少模型往返。"
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "steps": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "步骤标识，默认 step-N"},
+                            "tool": {"type": "string", "description": "当前会话可见的工具名"},
+                            "arguments": {
+                                "type": "object",
+                                "description": "该工具的参数对象",
+                                "additionalProperties": True,
+                            },
+                        },
+                        "required": ["tool", "arguments"],
+                        "additionalProperties": False,
+                    },
+                },
+                "parallel": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "true=并行执行，false=按顺序执行",
+                },
+                "fail_fast": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "顺序模式下遇错是否跳过剩余步骤",
+                },
+            },
+            "required": ["steps"],
+            "additionalProperties": False,
+        },
+        executor=_run,
+    )
+
+
+def _compact_search_hit(hit: Any) -> dict[str, Any]:
+    """两阶段装载的轻量候选卡：不带 input_schema，只留选择所需信息。"""
+    return {
+        "name": getattr(hit, "name", ""),
+        "description": (getattr(hit, "description", "") or "")[:600],
+        "score": round(float(getattr(hit, "score", 0.0)), 4),
+        "schema_loaded": False,
+    }
+
+
+def _search_tool_cards(hits: list[Any], two_stage: bool) -> list[dict[str, Any]]:
+    """渐进装载：两阶段下只给 Top-1 预装 schema，其余候选留轻量卡。
+
+    纯两阶段（全部候选都不带 schema）会让模型多走一轮 get_tool_schema，
+    实测把 `list_files` 从 4 轮拉到 5 轮。Top-1 预装是更好的折中：检索第一名
+    通常就是目标，模型可以直接 invoke_tool；只有 Top-1 不对时才需要为后续候选
+    拉 schema。相对旧版“5 条候选全带 schema”，仍砍掉 4 份完整契约。
+    """
+    if not two_stage:
+        return [hit.as_dict() for hit in hits]
+    cards = [_compact_search_hit(hit) for hit in hits]
+    if cards:
+        cards[0]["input_schema"] = dict(getattr(hits[0], "input_schema", None) or {})
+        cards[0]["schema_loaded"] = True
+    return cards
+
+
+def _filter_admin_only_tool_defs(tools: list[Any], user_role: int) -> list[Any]:
+    """role=0 不暴露 admin-only 工具面，并丢弃结构非法的工具 schema。
+
+    这是 2026-11-29 真实 E2E 暴露的模型路由问题：未限定工具面时，普通用户请求
+    “列出当前目录文件”会被常驻 `run_command` 吸引；`call_tool` 虽然会 fail-closed
+    拒绝，但模型已经浪费一轮并让用户看到权限错误。角色 >=1 的工具面保持原样，
+    管理员能力不受影响。过滤器放在装配出口，`tool_search` 的索引同样从过滤后的
+    清单构建，避免检索层再把 admin 工具召回给 role=0。
+
+    结构非法的 schema 不再进入模型请求：这类坏 schema 会让 provider 直接 400，
+    连正常工具都无法被调用，属于整包污染，必须在装配层 fail-closed。
+    """
+    from ..services.mcp_server import _ADMIN_ONLY_TOOLS
+
+    filtered: list[Any] = []
+    for tool in tools:
+        name = getattr(tool, "name", None)
+        if name in _DEPRECATED_TOOL_ALIASES:
+            continue
+        if user_role < 1 and name in _ADMIN_ONLY_TOOLS:
+            continue
+        parameters = getattr(tool, "parameters", None)
+        if parameters is None:
+            parameters = getattr(tool, "input_schema", None)
+        if not _is_valid_tool_parameters(parameters):
+            logger.warning("drop tool with invalid parameters schema: %s", name)
+            continue
+        filtered.append(tool)
+    return filtered
 
 
 async def _build_loop_v2_tools(
@@ -773,22 +1288,47 @@ async def _build_loop_v2_tools(
     """
     pool = await _build_supertool_pool(tool_names, user_id)
     if pool is not None:
-        return _with_spill_reader(
-            _supertool_tools_from_pool(pool, tool_names, user_role, user_id),
-            user_role=user_role,
-            session_key=session_key,
+        tool_defs = _filter_admin_only_tool_defs(
+            _with_spill_reader(
+                _supertool_tools_from_pool(pool, tool_names, user_role, user_id),
+                user_role=user_role,
+                session_key=session_key,
+                user_id=user_id,
+            ),
+            user_role,
         )
+        by_name = {getattr(tool, "name", ""): tool for tool in tool_defs}
+        scope = {
+            name for name in by_name if name and name not in _META_TOOL_NAMES
+        }
+        tool_defs.append(
+            _build_run_tool_plan_tool(
+                scope=scope,
+                by_name=by_name,
+                user_role=user_role,
+                user_id=user_id,
+                session_key=session_key,
+            )
+        )
+        return _filter_admin_only_tool_defs(tool_defs, user_role)
 
     # —— 现有路径(无外部 server / 开关关闭 / 聚合异常时逐字节等价) ——
     from ..services.agent_loop_v2 import ToolDefinition
     from ..services.mcp_server import mcp_server
 
-    all_tools = list(mcp_server.list_tools())
+    all_tools = _filter_admin_only_tool_defs(list(mcp_server.list_tools()), user_role)
     if _is_tool_search_enabled():
         return _with_spill_reader(
-            await _build_tool_search_tools(all_tools, tool_names, user_role, session_key),
+            await _build_tool_search_tools(
+                all_tools,
+                tool_names,
+                user_role,
+                session_key,
+                user_id,
+            ),
             user_role=user_role,
             session_key=session_key,
+            user_id=user_id,
         )
 
     defer = _is_tool_deferral_enabled()
@@ -800,13 +1340,24 @@ async def _build_loop_v2_tools(
         if tool_names and mt.name not in tool_names and mt.name not in forced:
             continue
 
-        async def _exec(args: dict[str, Any], _name: str = mt.name) -> Any:
+        async def _exec(args: dict[str, Any], _name: str = mt.name, _mt: Any = mt) -> Any:
+            invalid = _validate_tool_arguments(
+                getattr(_mt, "input_schema", None), args
+            )
+            if invalid is not None:
+                return invalid
             # 角色是宿主事实,随工具定义一起固化(与聚合支路 _invoke 同一形态)
             # D201(2026-10-02):session_key 一并过桥 —— mcp_server.call_tool 用它
             # 注入该会话的附加目录覆盖层(多根工作区);缺省 None = 无会话覆盖层,
             # 行为与历史逐字节一致(fail-closed 不受影响)。
+            # 2026-11-29:user_id 同桥 —— 否则 edu_* 等工具在真实执行面拿不到
+            # JWT 主体,只能返回 INTERNAL_AUTH_UNAVAILABLE。
             return await mcp_server.call_tool(
-                _name, args, user_role=user_role, session_id=session_key or None
+                _name,
+                args,
+                user_role=user_role,
+                user_id=user_id or None,
+                session_id=session_key or None,
             )
 
         if defer and mt.name != "get_tool_schema":
@@ -827,11 +1378,25 @@ async def _build_loop_v2_tools(
                     executor=_exec,
                 )
             )
-    return _with_spill_reader(tools, user_role=user_role, session_key=session_key)
+    by_name = {getattr(tool, "name", ""): tool for tool in tools}
+    scope = {name for name in by_name if name and name not in _META_TOOL_NAMES}
+    tools.append(
+        _build_run_tool_plan_tool(
+            scope=scope,
+            by_name=by_name,
+            user_role=user_role,
+            user_id=user_id,
+            session_key=session_key,
+        )
+    )
+    return _filter_admin_only_tool_defs(
+        _with_spill_reader(tools, user_role=user_role, session_key=session_key),
+        user_role,
+    )
 
 
 def _with_spill_reader(
-    tools: list[Any], *, user_role: int, session_key: str
+    tools: list[Any], *, user_role: int, session_key: str, user_id: str = ""
 ) -> list[Any]:
     """批次 2:确保 `read_tool_output` 始终随清单暴露(只读,零副作用)。
 
@@ -854,7 +1419,11 @@ def _with_spill_reader(
 
     async def _exec(args: dict[str, Any]) -> Any:
         return await mcp_server.call_tool(
-            "read_tool_output", args, user_role=user_role, session_id=session_key or None
+            "read_tool_output",
+            args,
+            user_role=user_role,
+            user_id=user_id or None,
+            session_id=session_key or None,
         )
 
     return [

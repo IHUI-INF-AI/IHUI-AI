@@ -41,6 +41,7 @@ import { logger } from '../utils/logger.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { getSystemAccessToken } from '../utils/system-access-token.js'
 import { AI_APPS, AI_REPOS_GITHUB, AI_TOOLS, type AiWorldCatalogEntry } from './ai-world-catalog.js'
+import { AI_WORLD_EXTRA_CONTENT } from './ai-world-content-extra.js'
 import {
   fetchWithinDeadline,
   mergedSignal,
@@ -586,6 +587,11 @@ function catalogOrderOf(entry: AiWorldCatalogEntry, kind: ItemKind): number | un
   return index >= 0 ? index + 1 : undefined
 }
 
+/** 目录补充详情:优先用详情文案表,其次用目录单行简介,保证详情页不出现「暂无内容」。 */
+function catalogContentOf(entry: AiWorldCatalogEntry): string | undefined {
+  return AI_WORLD_EXTRA_CONTENT[entry.source] ?? entry.description
+}
+
 /** 解析官网 HTML 元数据(title + meta description + og:image),fetchSiteMeta 与浏览器兜底共用 */
 function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
   const $ = cheerio.load(html)
@@ -600,7 +606,9 @@ function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemK
     source: entry.source,
     sourceUrl: entry.url,
     title: entry.name,
-    summary: description.slice(0, 1000) || `${entry.name} 官方网站`,
+    summary:
+      entry.description?.slice(0, 1000) || description.slice(0, 1000) || `${entry.name} 官方产品`,
+    content: catalogContentOf(entry) || description || undefined,
     url: entry.url,
     // 应用/工具统一使用本地官方图标:catalog 里声明 logo 后不再依赖第三方 og:image
     coverImage: entry.logo ?? ogImage,
@@ -610,6 +618,11 @@ function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemK
       logo: entry.logo,
       pinned: entry.pinned ? 1 : 0,
       catalogOrder: catalogOrderOf(entry, kind),
+      language: entry.language,
+      license: entry.license,
+      topics: entry.topics,
+      homepage: entry.homepage,
+      githubStars: entry.stars,
     },
     categorySlug: entry.category,
   }
@@ -666,7 +679,8 @@ function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): Fetche
     source: entry.source,
     sourceUrl: entry.url,
     title: entry.name,
-    summary: `${entry.name} 官方产品`,
+    summary: entry.description?.slice(0, 1000) || `${entry.name} 官方产品`,
+    content: catalogContentOf(entry),
     url: entry.url,
     coverImage: entry.logo,
     metadata: {
@@ -675,6 +689,11 @@ function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): Fetche
       pinned: entry.pinned ? 1 : 0,
       catalogFallback: true,
       catalogOrder: catalogOrderOf(entry, kind),
+      language: entry.language,
+      license: entry.license,
+      topics: entry.topics,
+      homepage: entry.homepage,
+      githubStars: entry.stars,
     },
     categorySlug: entry.category,
   }
@@ -917,13 +936,21 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   const existing =
     item.kind === 'app' || item.kind === 'tool'
       ? await db
-          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .select({
+            id: aiWorldItems.id,
+            summary: aiWorldItems.summary,
+            content: aiWorldItems.content,
+          })
           .from(aiWorldItems)
           .where(identity)
           .orderBy(desc(aiWorldItems.fetchedAt))
           .limit(1)
       : await db
-          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .select({
+            id: aiWorldItems.id,
+            summary: aiWorldItems.summary,
+            content: aiWorldItems.content,
+          })
           .from(aiWorldItems)
           .where(identity)
           .limit(1)
@@ -931,12 +958,20 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   if (dedupKey && seenTitlesInRound.has(dedupKey) && existing.length === 0) return 'skipped'
   if (dedupKey) seenTitlesInRound.add(dedupKey)
 
-  // 2026-09-04 优化:仅新条目或无摘要的旧条目才调 LLM 改写;已有摘要的旧条目复用原摘要。
-  // 否则每轮对全部已入库条目重复调用 LLM(条目串行处理,~25s/条),一轮 cron 会拖到数小时。
+  // 应用/工具使用目录内置中文简介，不再让 LLM 改写(避免“官方产品”或英文站点描述覆盖)；
+  // 资讯/论文/项目仍复用已有摘要，仅新条目调用 LLM。
   const [summary, categoryId] = await Promise.all([
-    existing.length > 0 && existing[0]!.summary && item.kind !== 'app' && item.kind !== 'tool'
-      ? Promise.resolve(existing[0]!.summary)
-      : rewriteSummaryWithLLM(item),
+    item.kind === 'app' || item.kind === 'tool'
+      ? Promise.resolve(
+          item.summary && !item.summary.endsWith('官方产品')
+            ? item.summary
+            : existing[0]?.summary && !existing[0].summary.endsWith('官方产品')
+              ? existing[0].summary
+              : (item.summary ?? existing[0]?.summary ?? null),
+        )
+      : existing.length > 0 && existing[0]!.summary
+        ? Promise.resolve(existing[0]!.summary)
+        : rewriteSummaryWithLLM(item),
     item.categorySlug ? getCategoryIdBySlug(item.categorySlug) : Promise.resolve(null),
   ])
   const payload: NewAiWorldItem = {
@@ -945,7 +980,13 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
     slug: null,
     title: item.title.slice(0, 500),
     summary: summary?.slice(0, 1000),
-    content: item.content,
+    content:
+      (item.kind === 'app' || item.kind === 'tool') &&
+      (!item.content || item.content.trim().length < 80) &&
+      existing[0]?.content &&
+      existing[0].content.trim().length > 80
+        ? existing[0].content
+        : item.content,
     url: item.url,
     coverImage: item.coverImage,
     source: item.source,
@@ -1201,7 +1242,11 @@ export async function pruneAiWorldStaleData(): Promise<{
   ): Promise<number> {
     const canonical = new Map(entries.map((entry) => [entry.source, normalizeUrl(entry.url)]))
     const rows = await db
-      .select({ id: aiWorldItems.id, source: aiWorldItems.source, sourceUrl: aiWorldItems.sourceUrl })
+      .select({
+        id: aiWorldItems.id,
+        source: aiWorldItems.source,
+        sourceUrl: aiWorldItems.sourceUrl,
+      })
       .from(aiWorldItems)
       .where(and(eq(aiWorldItems.kind, kind), eq(aiWorldItems.status, 1)))
 
@@ -1239,9 +1284,7 @@ export async function pruneAiWorldStaleData(): Promise<{
       ),
     )
 
-  const offTopicIds = newsRows
-    .filter((row) => !isAiRelated(row.title))
-    .map((row) => row.id)
+  const offTopicIds = newsRows.filter((row) => !isAiRelated(row.title)).map((row) => row.id)
 
   if (offTopicIds.length > 0) {
     await db
@@ -1325,6 +1368,8 @@ export function startAiWorldSyncScheduler(): void {
     },
   )
   logger.info('[ai-world-sync] scheduler started (cron: 0 0,12 * * * Asia/Shanghai)')
+  // 工具榜 Stars 每 4 小时刷新一次；避开 0/12 点全量同步，减少重复请求。
+  startTrendingScheduler()
 }
 
 /** 停止定时任务 */
@@ -1333,6 +1378,7 @@ export function stopAiWorldSyncScheduler(): void {
     scheduledTask.stop()
     scheduledTask = null
   }
+  stopTrendingScheduler()
 }
 
 // ===== 模型排行榜抓取器(2026-07-22 新增,5 大权威榜单) =====
@@ -2270,6 +2316,11 @@ async function fetchGithubRepoMetrics(
   watchers: number
   subscribers: number
   openIssues: number
+  language: string | null
+  license: string | null
+  topics: string[]
+  homepage: string | null
+  description: string | null
 } | null> {
   try {
     const headers: Record<string, string> = {
@@ -2299,7 +2350,7 @@ async function fetchGithubRepoMetrics(
       } else {
         logger.warn(`[ai-world-sync] github repo ${owner}/${repo} HTTP ${res.status}, skip`)
       }
-      return null
+      return fetchUnghRepoMetrics(owner, repo)
     }
     const data = (await res.json()) as {
       stargazers_count?: number
@@ -2307,6 +2358,11 @@ async function fetchGithubRepoMetrics(
       watchers_count?: number
       subscribers_count?: number
       open_issues_count?: number
+      language?: string | null
+      license?: { spdx_id?: string | null } | null
+      topics?: string[]
+      homepage?: string | null
+      description?: string | null
     }
     return {
       stars: data.stargazers_count ?? 0,
@@ -2314,11 +2370,65 @@ async function fetchGithubRepoMetrics(
       watchers: data.watchers_count ?? 0,
       subscribers: data.subscribers_count ?? 0,
       openIssues: data.open_issues_count ?? 0,
+      language: data.language ?? null,
+      license:
+        data.license?.spdx_id && data.license.spdx_id !== 'NOASSERTION'
+          ? data.license.spdx_id
+          : null,
+      topics: Array.isArray(data.topics) ? data.topics.slice(0, 10) : [],
+      homepage: data.homepage || null,
+      description: data.description || null,
     }
   } catch (err) {
     logger.warn(`[ai-world-sync] github repo ${owner}/${repo} error:`, {
       error: err instanceof Error ? err.message : err,
     })
+    return fetchUnghRepoMetrics(owner, repo)
+  }
+}
+
+/** GitHub API 限额耗尽时的公开镜像回退，只取 stars/forks/watchers，不依赖 token */
+async function fetchUnghRepoMetrics(
+  owner: string,
+  repo: string,
+): Promise<{
+  stars: number
+  forks: number
+  watchers: number
+  subscribers: number
+  openIssues: number
+  language: string | null
+  license: string | null
+  topics: string[]
+  homepage: string | null
+  description: string | null
+} | null> {
+  try {
+    const res = await fetchWithTimeout(`https://ungh.cc/repos/${owner}/${repo}`, {}, 15000)
+    if (!res.ok) return null
+    const data = (await res.json()) as {
+      repo?: {
+        stars?: number
+        forks?: number
+        watchers?: number
+        description?: string | null
+      }
+    }
+    const r = data.repo
+    if (!r) return null
+    return {
+      stars: r.stars ?? 0,
+      forks: r.forks ?? 0,
+      watchers: r.watchers ?? 0,
+      subscribers: 0,
+      openIssues: 0,
+      language: null,
+      license: null,
+      topics: [],
+      homepage: null,
+      description: r.description || null,
+    }
+  } catch {
     return null
   }
 }
@@ -2360,7 +2470,12 @@ export async function syncTrendingMetrics(): Promise<SyncSourceResult[]> {
         try {
           // 通过 source + kind 匹配 aiWorldItems,拿 viewCount 用于 LLM 综合分
           const existing = await db
-            .select({ id: aiWorldItems.id, viewCount: aiWorldItems.viewCount })
+            .select({
+              id: aiWorldItems.id,
+              viewCount: aiWorldItems.viewCount,
+              metadata: aiWorldItems.metadata,
+              content: aiWorldItems.content,
+            })
             .from(aiWorldItems)
             .where(
               and(eq(aiWorldItems.source, repoInfo.source), eq(aiWorldItems.kind, repoInfo.kind)),
@@ -2404,12 +2519,27 @@ export async function syncTrendingMetrics(): Promise<SyncSourceResult[]> {
             .update(aiWorldItems)
             .set({
               trendingScore,
+              content: existing[0]!.content ?? metrics.description ?? undefined,
+              metadata: {
+                ...(existing[0]!.metadata ?? {}),
+                language: metrics.language ?? undefined,
+                license: metrics.license ?? undefined,
+                topics: metrics.topics.length > 0 ? metrics.topics : undefined,
+                homepage: metrics.homepage ?? undefined,
+                description: metrics.description ?? undefined,
+                githubStars: metrics.stars,
+                githubForks: metrics.forks,
+              },
               trendingMetrics: {
                 githubStars: metrics.stars,
                 githubForks: metrics.forks,
                 githubWatchers: metrics.watchers,
                 githubSubscribers: metrics.subscribers,
                 githubOpenIssues: metrics.openIssues,
+                language: metrics.language ?? undefined,
+                license: metrics.license ?? undefined,
+                topics: metrics.topics.length > 0 ? metrics.topics : undefined,
+                homepage: metrics.homepage ?? undefined,
               },
               trendingUpdatedAt: now,
               updatedAt: now,
@@ -2482,11 +2612,11 @@ export function stopRankingScheduler(): void {
   }
 }
 
-/** 启动热度更新定时任务(每 4 小时) */
+/** 启动热度更新定时任务(避开 0/12 点全量同步，每 4 小时刷新 GitHub Stars) */
 export function startTrendingScheduler(): void {
   if (trendingScheduledTask) return
   trendingScheduledTask = cron.schedule(
-    '0 */4 * * *',
+    '0 4,8,16,20 * * *',
     async () => {
       try {
         const results = await syncTrendingMetrics()
@@ -2502,7 +2632,7 @@ export function startTrendingScheduler(): void {
       timezone: 'Asia/Shanghai',
     },
   )
-  logger.info('[ai-world-sync] trending scheduler started (cron: 0 */4 * * * Asia/Shanghai)')
+  logger.info('[ai-world-sync] trending scheduler started (cron: 0 4,8,16,20 * * * Asia/Shanghai)')
 }
 
 /** 停止热度更新定时任务 */

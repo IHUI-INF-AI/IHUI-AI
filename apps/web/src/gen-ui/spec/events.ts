@@ -89,9 +89,7 @@ export async function recordSpecEvent(input: SpecEventInput): Promise<SpecEventE
 }
 
 export async function getSpecEventAudit(specId: string): Promise<SpecEventAudit> {
-  return apiOrThrow<SpecEventAudit>(
-    `/api/gen-ui/spec-events?specId=${encodeURIComponent(specId)}`,
-  )
+  return apiOrThrow<SpecEventAudit>(`/api/gen-ui/spec-events?specId=${encodeURIComponent(specId)}`)
 }
 
 /** 只在 missing/stale 时可用：人工确认当前生产内容后补一条 reconcile 事件 */
@@ -165,7 +163,10 @@ export async function verifySpecEventExportPackage(
     }
   }
   if (count !== input.totalEvents) {
-    return { valid: false, reason: `事件数不一致:totalEvents=${String(input.totalEvents)},实际=${count}` }
+    return {
+      valid: false,
+      reason: `事件数不一致:totalEvents=${String(input.totalEvents)},实际=${count}`,
+    }
   }
 
   const bytes = new TextEncoder().encode(JSON.stringify(input))

@@ -35,6 +35,7 @@ EMBEDDING_FILE = DATA_DIR / "tool-embeddings-nvidia-nemotron-3.5-embed-1b.json"
 # 高危工具（write_file / run_command / browser_click_element / computer_* 等）不在这里，
 # 由 agents.py 按高危名单强制展开，避免 invoke_tool 绕过审批门。
 DEFAULT_CORE_TOOLS: tuple[str, ...] = (
+    "get_tool_schema",
     "read_file",
     "write_file",
     "file_edit",
@@ -67,6 +68,23 @@ def is_tool_search_embedding_enabled() -> bool:
         "1",
         "true",
         "yes",
+    )
+
+
+def is_tool_search_two_stage_enabled() -> bool:
+    """两阶段装载：默认 on（工具检索只回轻量卡，选中后再取完整 schema）。
+
+    背景：156 枚工具全量 schema 约 5 万 tokens；tool_search 已把工具面降到 37 枚、
+    7.8k tokens，但候选里仍随身携带完整 `input_schema`，一次 5 条候选仍可能多花
+    数千 tokens。两阶段把“检索”和“契约装载”拆开：search 只回 name/description/
+    score，模型确定目标后调用 `get_tool_schema` 取完整 schema，再 `invoke_tool`。
+    设 `TOOL_SEARCH_TWO_STAGE=off` 可回退旧的一步式候选。
+    """
+    return os.environ.get("TOOL_SEARCH_TWO_STAGE", "on").strip().lower() not in (
+        "off",
+        "0",
+        "false",
+        "no",
     )
 
 
@@ -125,6 +143,7 @@ def _document(
     tool: Any,
     aliases: list[str] | None = None,
     lexicon: list[dict[str, Any]] | None = None,
+    examples: list[str] | None = None,
 ) -> list[str]:
     schema = getattr(tool, "input_schema", None) or {}
     props = schema.get("properties") or {}
@@ -136,6 +155,7 @@ def _document(
         if isinstance(value, dict):
             tokens.extend(tokenize(expand_terms(value.get("description") or "", lexicon)))
     tokens.extend(tokenize(" ".join(aliases or [])) * 2)
+    tokens.extend(tokenize(" ".join(examples or [])) * 2)
     return tokens
 
 
@@ -202,17 +222,19 @@ def split_subqueries(query: str) -> list[str]:
 
 
 def _load_embeddings() -> tuple[dict[str, Any], float] | None:
-    """加载离线工具向量（float16 base64 JSON）；文件缺失/维度不一致时返回 None。"""
+    """加载离线工具向量（float16 base64/hex JSON）；文件缺失/维度不一致时返回 None。"""
     if not EMBEDDING_FILE.exists():
         return None
     try:
         import numpy as np
 
         payload = json.loads(EMBEDDING_FILE.read_text(encoding="utf-8"))
+        dtype = str(payload.get("dtype") or "float16_base64")
         dim = int(payload.get("dim") or 0)
         vectors: dict[str, Any] = {}
         for name, encoded in (payload.get("vectors") or {}).items():
-            array = np.frombuffer(base64.b64decode(encoded), dtype=np.float16).astype("float32")
+            raw = bytes.fromhex(encoded) if dtype == "float16_hex" else base64.b64decode(encoded)
+            array = np.frombuffer(raw, dtype=np.float16).astype("float32")
             if dim and len(array) != dim:
                 return None
             vectors[str(name)] = array
@@ -292,9 +314,15 @@ class ToolSearchIndex:
         self.aliases = _load_json("tool-aliases.json")
         self.synonyms = _load_json("query-synonyms.json")
         self.lexicon = _load_json("bilingual-lexicon.json")
+        self.examples = _load_json("tool-examples.json")
         self.bm25 = _BM25(
             {
-                name: _document(tool, self.aliases.get(name) if isinstance(self.aliases, dict) else None, self.lexicon)
+                name: _document(
+                    tool,
+                    self.aliases.get(name) if isinstance(self.aliases, dict) else None,
+                    self.lexicon,
+                    self.examples.get(name) if isinstance(self.examples, dict) else None,
+                )
                 for name, tool in self.tools.items()
             }
         )

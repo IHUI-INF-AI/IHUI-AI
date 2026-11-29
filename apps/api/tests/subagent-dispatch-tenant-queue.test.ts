@@ -66,6 +66,14 @@ vi.mock('@ihui/database', () => ({
       (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
   }),
   agentTasks: { id: 'agent_tasks_id' },
+  userPreferences: {
+    id: 'id',
+    userId: 'userId',
+    group: 'group',
+    key: 'key',
+    value: 'value',
+    updatedAt: 'updatedAt',
+  },
 }))
 
 vi.mock('../src/services/workspace-lock-heartbeat.js', () => ({
@@ -303,7 +311,10 @@ describe('F2 租户化槽位 + 真排队', () => {
     })
     expect(statusOf(eighth.dispatch?.id)).toBe('queued')
     const queueBefore = await service.getQueue()
-    expect(queueBefore.map((q) => q.dispatchId)).toEqual([eighth.dispatch!.id, seventh.dispatch!.id])
+    expect(queueBefore.map((q) => q.dispatchId)).toEqual([
+      eighth.dispatch!.id,
+      seventh.dispatch!.id,
+    ])
     expect(service.listActive()).toHaveLength(6)
 
     // 释放 a1 ⇒ 按 zset 顺序补位的高优单先上,第 7 条仍等槽

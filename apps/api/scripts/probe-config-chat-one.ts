@@ -14,7 +14,10 @@
 import 'dotenv/config'
 import postgres from 'postgres'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
-import { buildConnectivityProbe, getDecryptedApiKey } from '../src/services/llm-connectivity-test.js'
+import {
+  buildConnectivityProbe,
+  getDecryptedApiKey,
+} from '../src/services/llm-connectivity-test.js'
 
 interface Row {
   id: number

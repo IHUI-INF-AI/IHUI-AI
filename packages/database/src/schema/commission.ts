@@ -68,7 +68,7 @@ export const withdrawalFlows = pgTable(
     rejectReason: varchar('reject_reason', { length: 500 }),
     /** 终态细分:rejected=审核驳回;payout_failed=已审批后渠道打款失败。旧数据可能为空。 */
     failureKind: varchar('failure_kind', { length: 20 }),
-    /** 渠道失败原因原文(与 rejectReason 分开：前者是支付渠道/银行返回，后者是人工审核意见)。 */
+    /** 审批后渠道打款失败的原因;审核驳回原因仍存 reject_reason,旧数据可能为空 */
     failureReason: varchar('failure_reason', { length: 500 }),
     failedAt: timestamp('failed_at', { withTimezone: true }),
     failedBy: uuid('failed_by').references(() => users.id, { onDelete: 'set null' }),
@@ -92,6 +92,57 @@ export const withdrawalFlows = pgTable(
     paymentNoUq: uniqueIndex('withdrawal_flows_payment_no_uq')
       .on(t.paymentNo)
       .where(sql`payment_no IS NOT NULL`),
+    // 渠道退回凭证号唯一：同一笔退回流水不能用来登记两笔提现失败，否则可能重复退款。
+    returnReferenceUq: uniqueIndex('withdrawal_flows_return_reference_uq')
+      .on(t.returnReference)
+      .where(sql`return_reference IS NOT NULL`),
+  }),
+)
+
+/**
+ * 提现回单号跨单冲突审计表。
+ *
+ * 微信 SUCCESS 回调把 transfer_bill_no 写入 withdrawal_flows.payment_no，
+ * 该列有跨单唯一索引。撞索引说明同一渠道回单号被两张提现单占用：
+ * 回调必须 409 fail-closed，但事务已回滚，所以在事务外单独落一条冲突记录，
+ * 让后台能看到 out_bill_no / 渠道回单号 / 已占用单，人工核对后再标记 resolved。
+ */
+export const withdrawalPaymentConflicts = pgTable(
+  'withdrawal_payment_conflicts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    /** 冲突来源：wechat_payment_no=微信回单；manual_payment_no=手工完成回单；return_reference=退回凭证 */
+    kind: varchar('kind', { length: 24 }).default('wechat_payment_no').notNull(),
+    /** 本次回调的商户提现单号（withdrawal_flows.partner_trade_no） */
+    outBillNo: varchar('out_bill_no', { length: 64 }).notNull(),
+    /** 冲突的回单号：微信 transfer_bill_no、手工 payment_no 或退回凭证号 */
+    transferBillNo: varchar('transfer_bill_no', { length: 64 }).notNull(),
+    /** 已占用该回单号的提现单；对账时可直接回查 */
+    ownerFlowId: uuid('owner_flow_id').references(() => withdrawalFlows.id, {
+      onDelete: 'set null',
+    }),
+    ownerPartnerTradeNo: varchar('owner_partner_trade_no', { length: 64 }),
+    /** open=待核对 resolved=已核对 */
+    status: varchar('status', { length: 16 }).default('open').notNull(),
+    /** 同一对 outBillNo + transferBillNo 重投的次数 */
+    attemptCount: integer('attempt_count').default(1).notNull(),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    /** 最近一次冲突的原始错误摘要，便于定位约束/数据库问题 */
+    lastError: varchar('last_error', { length: 1000 }),
+    /** 微信回调报文/后台操作快照，不含签名头 */
+    payload: jsonb('payload'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id, { onDelete: 'set null' }),
+    resolutionNote: varchar('resolution_note', { length: 200 }),
+  },
+  (t) => ({
+    pairUq: uniqueIndex('withdrawal_payment_conflicts_pair_uq').on(
+      t.transferBillNo,
+      t.outBillNo,
+    ),
+    statusIdx: index('withdrawal_payment_conflicts_status_idx').on(t.status, t.lastSeenAt),
+    ownerIdx: index('withdrawal_payment_conflicts_owner_idx').on(t.ownerFlowId),
   }),
 )
 

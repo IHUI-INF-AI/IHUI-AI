@@ -511,6 +511,7 @@ async function executeTask(
       )
     }
 
+    // 合并去重:origin 并行分支曾把整段 G4 审阅块重复拼入,此处保留单份。
     // G4(2026-11-28):execute 档跑完先把文件级改动交上来,人逐文件收下/回退。
     // 不可回退的文件(执行前就脏)只展示、不参与回退 —— 见 workspace-diff.ts 的判据。
     let reviewInfo: Record<string, unknown> | undefined
@@ -614,7 +615,6 @@ async function executeTask(
         }
       }
     }
-
 
     // 2026-11-28 生产实跑:某些上游按非流式回包(或只给 reasoning),onDelta 一帧不吐,
     // 于是 AgentCore 有 assistantText、会话消息却是空 content。收尾前用最终正文兜底一次,

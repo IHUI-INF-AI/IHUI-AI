@@ -461,8 +461,8 @@ export function AddMenuPopover(props: {
                     写操作执行前弹审批,用户批准才真正执行。授权管理仍在 /connectors 页。 */}
                 <button
                   type="button"
-                  role="menuitem"
-                  aria-pressed={connectorsMounted}
+                  role="menuitemcheckbox"
+                  aria-checked={connectorsMounted}
                   disabled={isStreaming}
                   onClick={() => {
                     onToggleConnectors()
@@ -471,9 +471,7 @@ export function AddMenuPopover(props: {
                 >
                   <Cable className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{tNav('connectors')}</span>
-                  {connectorsMounted && (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  )}
+                  {connectorsMounted && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
                 </button>
                 {/* 深度研究入口(2026-09-07 工作线 B):跳转 /deep-research 页面发起多轮深挖研究 */}
                 <button

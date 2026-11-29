@@ -37,6 +37,7 @@ describe('Realized Routes API (8 端点真实化 - 401 without auth)', () => {
       method: 'GET' | 'POST' | 'PUT'
       url: string
       payload?: Record<string, unknown>
+      expectedStatus?: number
     }> = [
       // 1. POST /study/records
       {
@@ -52,8 +53,8 @@ describe('Realized Routes API (8 端点真实化 - 401 without auth)', () => {
       },
       // 3. GET /members/me
       { method: 'GET', url: '/api/members/me' },
-      // 4. GET /agent/chat/history/:botId/:conversationId
-      { method: 'GET', url: '/api/agent-platform/chat/history/bot-001/conv-001' },
+      // 4. GET /agent/chat/history/:botId/:conversationId(端点已下线;未登录先被鉴权闸拦 401)
+      { method: 'GET', url: '/api/agent/chat/history/bot-001/conv-001' },
       // 6. GET /ai/careers
       { method: 'GET', url: '/api/ai/careers' },
       // 7. GET /ai/chat-types
@@ -62,10 +63,10 @@ describe('Realized Routes API (8 端点真实化 - 401 without auth)', () => {
       { method: 'GET', url: '/api/ai/community' },
     ]
 
-    for (const { method, url, payload } of endpoints) {
-      it(`${method} ${url} 无 auth 返回 401`, async () => {
+    for (const { method, url, payload, expectedStatus = 401 } of endpoints) {
+      it(`${method} ${url} 无 auth 返回 ${expectedStatus}`, async () => {
         const res = await app.inject({ method, url, payload })
-        expect(res.statusCode).toBe(401)
+        expect(res.statusCode).toBe(expectedStatus)
       })
     }
   })
@@ -87,10 +88,10 @@ describe('Realized Routes API (8 端点真实化 - 401 without auth)', () => {
       expect(body).toHaveProperty('message')
     })
 
-    it('GET /api/agent-platform/chat/history/... 返回标准 { code, message } 格式', async () => {
+    it('GET /api/agent/chat/history/... 返回标准 { code, message } 格式', async () => {
       const res = await app.inject({
         method: 'GET',
-        url: '/api/agent-platform/chat/history/bot-001/conv-001',
+        url: '/api/agent/chat/history/bot-001/conv-001',
       })
       expect(res.statusCode).toBe(401)
       const body = res.json()

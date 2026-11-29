@@ -186,7 +186,9 @@ async function main() {
 
     const targets = configs
       .filter((c) => !only || only.has(c.id))
-      .filter((c) => providerRuntimeMode(c.providerCode, { hasApiKey: Boolean(c.apiKeyEnc) }) === 'http')
+      .filter(
+        (c) => providerRuntimeMode(c.providerCode, { hasApiKey: Boolean(c.apiKeyEnc) }) === 'http',
+      )
       .filter((c) => Boolean(c.apiKeyEnc))
       .filter((c) => buildCandidates(c, modelsByConfig.get(c.id) ?? []).length > 0)
 
@@ -248,7 +250,7 @@ async function main() {
              set last_test_status = ${final.status},
                  last_test_response_ms = ${final.responseMs ?? null},
                  last_tested_at = ${testedAt},
-                 last_test_error = ${final.ok ? null : final.error ?? '连通测试失败'},
+                 last_test_error = ${final.ok ? null : (final.error ?? '连通测试失败')},
                  updated_at = now()
            where id = ${config.id}
         `
@@ -262,7 +264,7 @@ async function main() {
         ok: final.ok,
         modelId: final.modelId,
         responseMs: final.responseMs ?? null,
-        error: final.ok ? null : final.error ?? '连通测试失败',
+        error: final.ok ? null : (final.error ?? '连通测试失败'),
         code: final.code ?? null,
         attempts: attempts.map((a) => ({
           modelId: a.modelId,

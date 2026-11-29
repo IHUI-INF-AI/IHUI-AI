@@ -614,7 +614,7 @@ async fn stage_offer(
         return Err(("network".into(), format!("HTTP {}", response.status())));
     }
     if let Some(len) = response.content_length() {
-        if len != payload.size {
+        if payload.size > 0 && len != payload.size {
             return Err((
                 "size".into(),
                 format!("Content-Length {len} != feed size {}", payload.size),
@@ -632,32 +632,40 @@ async fn stage_offer(
         .map_err(|e| ("network".into(), e.to_string()))?
     {
         total = total.saturating_add(chunk.len() as u64);
-        if total > payload.size || total > MAX_ZIP_BYTES {
+        if (payload.size > 0 && total > payload.size) || total > MAX_ZIP_BYTES {
             return Err(("size".into(), format!("下载超过预期大小 {total}")));
         }
         file.write_all(&chunk)
             .map_err(|e| ("disk".into(), e.to_string()))?;
         hasher.update(&chunk);
-        let pct = ((total * 100) / payload.size.max(1)) as u8;
-        if pct >= last_pct.saturating_add(5) || pct == 100 {
-            last_pct = pct;
-            emit(
-                app,
-                UpdateEvent {
-                    phase: "download".into(),
-                    version: Some(target.clone()),
-                    percent: Some(pct),
-                    message: None,
-                    code: None,
-                },
-            );
+        // 进度只在 feed 给了 size 时才有意义(legacy 载荷无 size ⇒ 不发百分比,
+        // 前端据此不画进度条,而不是画一条永远 0% 的假进度)。
+        let pct: Option<u8> = if payload.size > 0 {
+            Some((((total.saturating_mul(100)) / payload.size).min(100)) as u8)
+        } else {
+            None
+        };
+        if let Some(pct) = pct {
+            if pct >= last_pct.saturating_add(5) || pct == 100 {
+                last_pct = pct;
+                emit(
+                    app,
+                    UpdateEvent {
+                        phase: "download".into(),
+                        version: Some(target.clone()),
+                        percent: Some(pct),
+                        message: None,
+                        code: None,
+                    },
+                );
+            }
         }
     }
     file.sync_all()
         .map_err(|e| ("disk".into(), e.to_string()))?;
     drop(file);
 
-    if total != payload.size {
+    if payload.size > 0 && total != payload.size {
         let _ = fs::remove_file(&part);
         return Err((
             "size".into(),
@@ -665,7 +673,7 @@ async fn stage_offer(
         ));
     }
     let digest = hex_digest(&hasher.finalize());
-    if digest != payload.sha256.to_lowercase() {
+    if !payload.sha256.is_empty() && digest != payload.sha256.to_lowercase() {
         let _ = fs::remove_file(&part);
         return Err(("sha256".into(), "下载包 sha256 与 feed 不一致".into()));
     }

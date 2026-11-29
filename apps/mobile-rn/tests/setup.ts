@@ -23,6 +23,21 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { resetAsyncStorageMock } from './__mocks__/async-storage'
 
+// 原生推送模块在 jsdom 下没有 Expo runtime;全局替身只提供 hooks 实际用到的 API 面。
+vi.mock('expo-notifications', () => ({
+  AndroidImportance: { MIN: 1, LOW: 2, DEFAULT: 3, HIGH: 4, MAX: 5 },
+  setNotificationHandler: vi.fn(),
+  getPermissionsAsync: vi.fn(async () => ({ status: 'granted' })),
+  requestPermissionsAsync: vi.fn(async () => ({ status: 'granted' })),
+  getExpoPushTokenAsync: vi.fn(async () => ({ data: 'ExponentPushToken[test-token]' })),
+  getDevicePushTokenAsync: vi.fn(async () => ({ data: 'test-device-token' })),
+  setNotificationChannelAsync: vi.fn(async () => null),
+  addNotificationReceivedListener: vi.fn(() => ({ remove: vi.fn() })),
+  addNotificationResponseReceivedListener: vi.fn(() => ({ remove: vi.fn() })),
+  getLastNotificationResponseAsync: vi.fn(async () => null),
+  clearLastNotificationResponseAsync: vi.fn(async () => undefined),
+}));
+
 configure({ asyncUtilTimeout: 4000 })
 
 // expo 包(expo/src/async-require/setup.ts)在模块求值期读裸全局 __DEV__,

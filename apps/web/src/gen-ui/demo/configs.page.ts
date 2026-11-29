@@ -48,7 +48,13 @@ export const configsSpec = {
   },
 
   columns: [
-    { key: 'key', label: { key: 'admin.configs.colKey' }, format: 'code', sortable: true, width: '28%' },
+    {
+      key: 'key',
+      label: { key: 'admin.configs.colKey' },
+      format: 'code',
+      sortable: true,
+      width: '28%',
+    },
     { key: 'value', label: { key: 'admin.configs.colValue' }, format: 'truncate' },
     { key: 'type', label: { key: 'admin.configs.colType' }, format: 'badge' },
     {
@@ -84,7 +90,10 @@ export const configsSpec = {
       allLabel: { key: 'admin.configs.allCategories' },
       options: CATEGORIES.map((category) => ({
         value: category,
-        label: { key: `admin.configs.categories.${category}`, fallback: CATEGORY_FALLBACK[category] },
+        label: {
+          key: `admin.configs.categories.${category}`,
+          fallback: CATEGORY_FALLBACK[category],
+        },
       })),
     },
   ],
@@ -129,7 +138,10 @@ export const configsSpec = {
         colSpan: 1,
         options: CATEGORIES.map((category) => ({
           value: category,
-          label: { key: `admin.configs.categories.${category}`, fallback: CATEGORY_FALLBACK[category] },
+          label: {
+            key: `admin.configs.categories.${category}`,
+            fallback: CATEGORY_FALLBACK[category],
+          },
         })),
         defaultValue: 'general',
       },

@@ -7362,7 +7362,8 @@
     "avgScoreStat": "Avg {score}",
     "scoreRateStat": "Score rate {percentage}%",
     "examCountStat": "{count} exams",
-    "subtitle": "Score trend and weak areas for student {studentId}"
+    "subtitle": "Score trend and weak areas for student {studentId}",
+    "subtitleAnon": "Student score trend and weak areas"
   },
   "eduTeacherStudyPlan": {
     "title": "Study Plans",
@@ -7635,7 +7636,7 @@
     "currentBundle": "Currently running: {{bundle}}",
     "bundleEmbedded": "Built-in bundle",
     "bundleOta": "Hot update",
-    "readyBody": "Update downloaded. Tap Update to apply it now.",
+    "readyBody": "Update downloaded. Restart the app to apply it.",
     "installingHint": "The app restarts automatically — usually within seconds.",
     "restartNow": "Restart now",
     "apkTitle": "New version {{version}} available",

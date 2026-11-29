@@ -64,7 +64,6 @@ function resolveAuthDefaultDenyMode(): AuthDefaultDenyMode {
   return raw === 'off' || raw === 'enforce' ? raw : 'observe'
 }
 
-
 /**
  * "凭据校验在 handler 内完成"的路由面(2026-11-01 立)—— 兜底闸不得抢在这些路由自己的
  * 校验之前决定成败。
@@ -94,6 +93,11 @@ const SELF_AUTHENTICATED_PREFIXES: readonly string[] = [
   '/api/memory/',
   '/api/agent-control/',
   '/api/chat/ws/',
+  // 2026-11-29:教育「我的账单」是家长/学员自助读面,凭据校验在 handler 内
+  // (routes/edu-ai-management.ts:5885 的 checkAuthOrInternalService;JWT 优先,
+  // ai-service 的 edu_my_bills 工具用 mcp-edu 短期票调用)。本闸只认 Authorization/cookie,
+  // 不豁免就会把内部票调用挡在 handler 之前,实测响应是 401 Authentication required。
+  '/api/edu-ai-management/my-bills',
   // RP-40 超工 webhook 回调落账(RP-40 票):routes/super-agent-webhook.ts 回调腿对原始
   // payload 做 HMAC-SHA256 验签(X-Webhook-Signature,经 internal-service-token 的
   // secretsEqual 常量时间出口);匿名请求穿过闸后仍被该验签拒掉,变的只是"谁在拒"。

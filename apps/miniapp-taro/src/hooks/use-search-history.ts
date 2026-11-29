@@ -10,11 +10,7 @@
  * 因此提交时显式走 POST /api/search/history。
  */
 import * as React from 'react'
-import {
-  clearSearchHistoryAll,
-  getSearchHistoryRows,
-  recordSearchHistory,
-} from '@ihui/api-client'
+import { clearSearchHistoryAll, getSearchHistoryRows, recordSearchHistory } from '@ihui/api-client'
 import { createHistoryStorage } from '@ihui/shared/utils/storage'
 import { createUseHistoryStorage } from '@ihui/shared/hooks/use-storage'
 import type { UseSearchHistoryResult } from '@ihui/types'

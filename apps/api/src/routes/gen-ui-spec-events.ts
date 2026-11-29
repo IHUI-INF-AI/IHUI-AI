@@ -28,12 +28,15 @@ import type { FastifyPluginAsync } from 'fastify'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { requireAdmin } from '../plugins/require-permission.js'
-import { findConfigByKey, createConfig, updateConfig, findConfigsByKeyPrefix, withSpecLock } from '../db/system-queries.js'
-import { findUserById } from '../db/queries.js'
 import {
-  SPEC_AUDIT_ANCHOR_KEY_PREFIX,
-  SPEC_EVENT_KEY_PREFIX,
-} from '../utils/spec-audit.js'
+  findConfigByKey,
+  createConfig,
+  updateConfig,
+  findConfigsByKeyPrefix,
+  withSpecLock,
+} from '../db/system-queries.js'
+import { findUserById } from '../db/queries.js'
+import { SPEC_AUDIT_ANCHOR_KEY_PREFIX, SPEC_EVENT_KEY_PREFIX } from '../utils/spec-audit.js'
 import { success, error } from '../utils/response.js'
 
 const EVENT_LIMIT = 50
@@ -199,7 +202,10 @@ function signEventHash(eventHash: string): string | null {
 
 type SignatureCheck = 'valid' | 'invalid' | 'unsigned' | 'unverifiable'
 
-function verifyEventSignature(eventHash: string, signature: string | null | undefined): SignatureCheck {
+function verifyEventSignature(
+  eventHash: string,
+  signature: string | null | undefined,
+): SignatureCheck {
   if (!signature) return 'unsigned'
   const secret = getAuditSecret()
   if (!secret) return 'unverifiable'
@@ -515,9 +521,7 @@ export function computeSpecEventIntegrity(
       ? `；${chain.signedEvents} 条已签名${chain.unsignedEvents > 0 ? `，${chain.unsignedEvents} 条为升级前未签名事件` : ''}`
       : '；未配置签名密钥，仅哈希链校验'
   const legacyNote =
-    chain.legacyEvents > 0
-      ? `；其中 ${chain.legacyEvents} 条为升级前老事件，按兼容哈希纳链`
-      : ''
+    chain.legacyEvents > 0 ? `；其中 ${chain.legacyEvents} 条为升级前老事件，按兼容哈希纳链` : ''
 
   return {
     ...base,
@@ -674,13 +678,7 @@ export const genUiSpecEventsRoutes: FastifyPluginAsync = async (server) => {
       event.signature = signEventHash(eventHash)
 
       const next = [event, ...list].slice(0, EVENT_LIMIT)
-      const { anchorError } = await persistSpecEvent(
-        input.specId,
-        next,
-        event,
-        existing,
-        actorId,
-      )
+      const { anchorError } = await persistSpecEvent(input.specId, next, event, existing, actorId)
 
       return { kind: 'ok' as const, event, total: next.length, anchorError }
     })
@@ -715,11 +713,7 @@ export const genUiSpecEventsRoutes: FastifyPluginAsync = async (server) => {
       if (!production) return { kind: 'missing' as const }
 
       const list = parseEvents(existing?.value).slice(0, EVENT_LIMIT)
-      const integrity = computeSpecEventIntegrity(
-        list,
-        production.value,
-        anchorRow?.value ?? null,
-      )
+      const integrity = computeSpecEventIntegrity(list, production.value, anchorRow?.value ?? null)
       if (integrity.status !== 'missing' && integrity.status !== 'stale') {
         return { kind: 'not_needed' as const, status: integrity.status }
       }
@@ -755,9 +749,7 @@ export const genUiSpecEventsRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(409).send(error(409, `生产版不存在，不能补记审计：${specId}`))
     }
     if (result.kind === 'not_needed') {
-      return reply
-        .status(409)
-        .send(error(409, `当前审计状态为 ${result.status}，不需要补记`))
+      return reply.status(409).send(error(409, `当前审计状态为 ${result.status}，不需要补记`))
     }
     return reply
       .status(201)

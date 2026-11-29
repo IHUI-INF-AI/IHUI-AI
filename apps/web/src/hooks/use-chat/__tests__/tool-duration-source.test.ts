@@ -32,7 +32,7 @@ vi.mock('@/stores/work-panel', () => ({
 }))
 vi.mock('@/stores/agent-hooks', () => ({ emitAgentHook: vi.fn() }))
 vi.mock('@ihui/api-client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@ihui/api-client')>()
+  const actual = (await importOriginal()) as Record<string, unknown>
   return { ...actual, PROVIDER_QUOTA_EXHAUSTED: 'PROVIDER_QUOTA_EXHAUSTED' }
 })
 

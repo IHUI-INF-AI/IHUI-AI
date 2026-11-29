@@ -8,8 +8,24 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { api, PAGE_SIZE, EMPTY_DETAIL, type ListData, type WithdrawalItem } from './types'
+import {
+  api,
+  PAGE_SIZE,
+  EMPTY_DETAIL,
+  type ListData,
+  type WithdrawalItem,
+  type WithdrawalReceiptAiResult,
+} from './types'
 import { useConfirm } from '@/hooks/use-confirm'
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(new Error('读取图片失败，请重试'))
+    reader.readAsDataURL(file)
+  })
+}
 
 export function useWithdrawalDetail(
   enabled: boolean,
@@ -43,6 +59,9 @@ export function useWithdrawalDetail(
   const [failReason, setFailReason] = React.useState('')
   const [failReference, setFailReference] = React.useState('')
   const [failErr, setFailErr] = React.useState<string | null>(null)
+  const [failAiLoading, setFailAiLoading] = React.useState(false)
+  const [failAiResult, setFailAiResult] = React.useState<WithdrawalReceiptAiResult | null>(null)
+  const [failAiErr, setFailAiErr] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     const timer = setTimeout(() => setDDebounced(dSearch), 400)
@@ -231,19 +250,62 @@ export function useWithdrawalDetail(
     }
     completeMut.mutate({ id: completeForm.id, paymentNo })
   }
+  async function analyzeFailReceipt(file: File) {
+    if (!failForm || failAiLoading) return
+    setFailAiErr(null)
+    setFailAiResult(null)
+    if (file.size > 8 * 1024 * 1024) {
+      setFailAiErr(t('withdrawals.detail.fail.aiFileTooLarge'))
+      return
+    }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setFailAiErr(t('withdrawals.detail.fail.aiFileType'))
+      return
+    }
+    setFailAiLoading(true)
+    try {
+      const dataUrl = await fileToDataUrl(file)
+      const result = await api<WithdrawalReceiptAiResult>(
+        `/api/admin/shop/withdrawals/${failForm.id}/ai-return-receipt`,
+        { method: 'POST', body: JSON.stringify({ image: dataUrl }) },
+      )
+      setFailAiResult(result)
+      if (result.extraction.returnReference) {
+        setFailReference(result.extraction.returnReference)
+      }
+      if (!failReason.trim()) {
+        const extractedReason = result.extraction.failureReason?.trim()
+        setFailReason(
+          extractedReason && extractedReason.length >= 4
+            ? extractedReason.slice(0, 200)
+            : t('withdrawals.detail.fail.aiReasonFallback'),
+        )
+      }
+    } catch (e) {
+      setFailAiErr((e as Error).message)
+    } finally {
+      setFailAiLoading(false)
+    }
+  }
+
   function openFail(w: WithdrawalItem) {
     setFailForm(w)
     setFailReason('')
+    setFailReference('')
     setFailErr(null)
+    setFailAiResult(null)
+    setFailAiErr(null)
     setFailOpen(true)
   }
   function closeFail() {
-    if (failMut.isPending) return
+    if (failMut.isPending || failAiLoading) return
     setFailOpen(false)
     setFailForm(null)
     setFailReason('')
     setFailReference('')
     setFailErr(null)
+    setFailAiResult(null)
+    setFailAiErr(null)
   }
   function submitFail(e: React.FormEvent) {
     e.preventDefault()
@@ -257,6 +319,14 @@ export function useWithdrawalDetail(
     const returnReference = failReference.trim()
     if (returnReference && (returnReference.length < 4 || returnReference.length > 64)) {
       setFailErr(t('withdrawals.detail.fail.returnReferenceInvalid'))
+      return
+    }
+    if (
+      returnReference &&
+      failAiResult?.checks.duplicate &&
+      failAiResult.extraction.returnReference === returnReference
+    ) {
+      setFailErr(t('withdrawals.detail.fail.aiDuplicateBlock'))
       return
     }
     failMut.mutate({
@@ -318,6 +388,10 @@ export function useWithdrawalDetail(
     failReference,
     setFailReference,
     failErr,
+    failAiLoading,
+    failAiResult,
+    failAiErr,
+    analyzeFailReceipt,
     dSaveMut,
     dDeleteMut,
     auditMut,

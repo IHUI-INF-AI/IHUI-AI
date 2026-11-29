@@ -165,12 +165,12 @@ const PLATFORM_REGISTRY: readonly PlatformRegistryEntry[] = [
   {
     platformId: 'weibo',
     platformName: '微博',
-    status: 'implemented',
-    supportedFormats: ['md', 'image'],
-    // 2026-09-27 键名对账:微博适配器(weibo.py)走开放平台 access_token/uid,不读 cookie。
-    requiresCredentials: ['access_token', 'uid'],
-    needsBrowser: false,
-    setupHint: '微博开放平台 access_token/uid,参考 docs/PUBLISH_SETUP.md#weibo',
+    status: 'needs_browser',
+    supportedFormats: ['md', 'html', 'image', 'video'],
+    // 2026-11-28 对账:微博适配器已切到网页版 Cookie + Playwright,不再读 access_token/uid。
+    requiresCredentials: [],
+    needsBrowser: true,
+    setupHint: '微博网页版 Cookie + Playwright 浏览器内核,参考 docs/PUBLISH_SETUP.md#weibo',
   },
   {
     platformId: 'zhihu',
@@ -565,7 +565,10 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
           taskId,
           statusCode: result.statusCode,
         }).catch((err) => {
-          request.log.warn({ err, apiKeyId: request.apiKey?.id, taskId }, 'publish usage ledger write failed')
+          request.log.warn(
+            { err, apiKeyId: request.apiKey?.id, taskId },
+            'publish usage ledger write failed',
+          )
         })
       }
     }

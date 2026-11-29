@@ -203,16 +203,18 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
     await conn.waitFor((frames) => frames.some((f) => f.includes('"event":"ready"')))
     conn.ws.send(JSON.stringify({ type: 'chat.message', content: 'hi', user_id: 'victim-user' }))
     const deadline = Date.now() + 2_000
-    while (fetchMock.mock.calls.length === 0 && Date.now() < deadline) {
+    while (streamBodies.length === 0 && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 20))
     }
     conn.ws.close()
 
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    const call = fetchMock.mock.calls[0] as unknown as [unknown, { body?: string }]
-    const init = call[1]
-    const body = JSON.parse(init.body!) as Record<string, unknown>
-    expect(body.user_id).toBe(USER_A)
-    expect(body.user_id).not.toBe('victim-user')
+    // 2026-11-28 起 /ws/agent/chat 走本地 LLM,身份只由连接态注入 metadata;
+    // 客户端传来的 user_id 既不进 body,也不进 metadata。
+    expect(aiServiceFetchStream).toHaveBeenCalledTimes(1)
+    const body = streamBodies[0]!
+    expect(body).not.toHaveProperty('user_id')
+    const metadata = body.metadata as Record<string, unknown>
+    expect(metadata.userId).toBe(USER_A)
+    expect(metadata.userId).not.toBe('victim-user')
   })
 })

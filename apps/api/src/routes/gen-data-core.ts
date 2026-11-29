@@ -92,10 +92,7 @@ export function shouldSkipInsert(column: ColumnMeta, raw: unknown): boolean {
   return blank && column.hasDefault === true
 }
 
-export function buildWhere(
-  context: TableContext,
-  query: Record<string, unknown>,
-): SQL | null {
+export function buildWhere(context: TableContext, query: Record<string, unknown>): SQL | null {
   const conditions: SQL[] = []
   for (const [key, raw] of Object.entries(query)) {
     if (key === 'page' || key === 'pageSize') continue
@@ -103,8 +100,7 @@ export function buildWhere(
     const column = context.columns.find((item) => item.name === key && item.queryable)
     if (!column) continue
     const value = String(raw)
-    const fuzzy =
-      column.queryType === 'LIKE' || /char|text/.test(column.type.toLowerCase())
+    const fuzzy = column.queryType === 'LIKE' || /char|text/.test(column.type.toLowerCase())
     conditions.push(
       fuzzy
         ? sql`${quoteIdent(column.name)}::text ILIKE ${`%${value}%`}`

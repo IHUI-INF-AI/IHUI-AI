@@ -120,7 +120,8 @@ describe('pipeLlmStreamToGenUiSse', () => {
 
   it('帧在任意位置被切断也不丢内容', async () => {
     const { chunks, sink } = collect()
-    const raw = 'event: chunk\ndata: {"content":"0123456789"}\n\nevent: done\ndata: {"model":"m"}\n\n'
+    const raw =
+      'event: chunk\ndata: {"content":"0123456789"}\n\nevent: done\ndata: {"model":"m"}\n\n'
     const parts = [raw.slice(0, 11), raw.slice(11, 30), raw.slice(30, 45), raw.slice(45)]
 
     const result = await pipeLlmStreamToGenUiSse(streamOf(parts), sink)

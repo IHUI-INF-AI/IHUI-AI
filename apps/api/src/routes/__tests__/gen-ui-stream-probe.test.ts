@@ -34,8 +34,7 @@ async function collect(body: ReadableStream<Uint8Array> | undefined): Promise<st
 
 const errorFrame = (message: string) =>
   `event: error\ndata: ${JSON.stringify({ type: 'error', message })}\n\n`
-const chunkFrame = (content: string) =>
-  `event: chunk\ndata: ${JSON.stringify({ content })}\n\n`
+const chunkFrame = (content: string) => `event: chunk\ndata: ${JSON.stringify({ content })}\n\n`
 const doneFrame = 'event: done\ndata: {}\n\n'
 
 describe('probeGenUiStream', () => {
@@ -54,8 +53,7 @@ describe('probeGenUiStream', () => {
   })
 
   it('首帧正文 → 放行；回放流内容与原始字节一致（含后续 done）', async () => {
-    const source =
-      chunkFrame('{"version":') + chunkFrame('"1.0"}') + doneFrame
+    const source = chunkFrame('{"version":') + chunkFrame('"1.0"}') + doneFrame
     const result = await probeGenUiStream(streamOf([source]))
 
     expect(result.ok).toBe(true)
@@ -66,7 +64,9 @@ describe('probeGenUiStream', () => {
   it('心跳注释与跨块切帧不影响识别', async () => {
     const source = `: ping\n\n${chunkFrame('ok')}${doneFrame}`
     const cut = source.indexOf('data: {"content"')
-    const result = await probeGenUiStream(streamOf([source.slice(0, cut + 7), source.slice(cut + 7)]))
+    const result = await probeGenUiStream(
+      streamOf([source.slice(0, cut + 7), source.slice(cut + 7)]),
+    )
 
     expect(result.ok).toBe(true)
     expect(result.firstType).toBe('content')

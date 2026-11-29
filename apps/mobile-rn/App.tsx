@@ -10,7 +10,6 @@ import {
   AppState,
   Linking,
   LogBox,
-  NativeModules,
   Platform,
   Text,
   TextInput,
@@ -43,7 +42,6 @@ import { usePush } from './src/hooks/use-push'
 import { Notifications } from './src/platform/push'
 import {
   flushPendingPushNavigation,
-  handlePushData,
   handlePushNotificationResponse,
 } from './src/lib/push-navigation'
 import {
@@ -284,30 +282,32 @@ function ThemedNavigation() {
     })
     return () => sub.remove()
   }, [])
-  return ready ? (
-    <NavigationContainer
-      ref={navigationRef}
-      linking={linking}
-      theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-      onReady={() => {
-        reportScreenView(navigationRef.getCurrentRoute()?.name)
-        flushPendingPushNavigation()
-        if (pendingInitialDeepLinkState) {
-          navigationRef.reset(pendingInitialDeepLinkState)
-          pendingInitialDeepLinkState = null
-        }
-      }}
-      onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-    >
-      <RootNavigator />
-    </NavigationContainer>
-  ) : (
-    <View
-      className="flex-1 items-center justify-center"
-      style={{ backgroundColor: tokens.surface.bg }}
-    >
-      <ActivityIndicator color={tokens.brandAccent.deep} />
-    </View>
+  return (
+    ready ? (
+      <NavigationContainer
+        ref={navigationRef}
+        linking={linking}
+        theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+        onReady={() => {
+          reportScreenView(navigationRef.getCurrentRoute()?.name)
+          flushPendingPushNavigation()
+          if (pendingInitialDeepLinkState) {
+            navigationRef.reset(pendingInitialDeepLinkState)
+            pendingInitialDeepLinkState = null
+          }
+        }}
+        onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+      >
+        <RootNavigator />
+      </NavigationContainer>
+    ) : (
+      <View
+        className="flex-1 items-center justify-center"
+        style={{ backgroundColor: tokens.surface.bg }}
+      >
+        <ActivityIndicator color={tokens.brandAccent.deep} />
+      </View>
+    )
   )
 }
 
@@ -346,39 +346,6 @@ function PushClickBridge(): null {
         /* 旧原生模块/无通知权限时静默：不影响 App 启动 */
       })
     return () => sub.remove()
-  }, [])
-  // FCM notification 载荷在后台由系统直接落窗，点击 Intent 带业务 extras，但 Expo 的
-  // response 链路不解析；原生 PushClickModule 在 MainActivity onCreate/onNewIntent 暂存，
-  // 这里在冷启动/回前台时取走并走同一套落点。
-  useEffect(() => {
-    let mounted = true
-    const readNative = () => {
-      const mod = (NativeModules as Record<string, any>).PushClickModule
-      if (!mod?.getLastPushData) return
-      void mod
-        .getLastPushData()
-        .then((raw: string | null) => {
-          if (!mounted || !raw) return
-          mod.clear?.()
-          try {
-            const data = JSON.parse(raw) as Record<string, unknown>
-            handlePushData(data)
-          } catch {
-            /* 非 JSON：忽略，不影响 App */
-          }
-        })
-        .catch(() => {
-          /* 原生模块尚未注册：忽略 */
-        })
-    }
-    readNative()
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') readNative()
-    })
-    return () => {
-      mounted = false
-      sub.remove()
-    }
   }, [])
   return null
 }

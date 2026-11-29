@@ -52,6 +52,7 @@ describe('提现回单号冲突审计落库', () => {
 
     expect(mockValues).toHaveBeenCalledWith(
       expect.objectContaining({
+        kind: 'wechat_payment_no',
         outBillNo: 'BILL-INCOMING',
         transferBillNo: 'WX-BILL-001',
         ownerFlowId: 'owner-flow',
@@ -91,6 +92,27 @@ describe('提现回单号冲突审计落库', () => {
         ownerFlowId: null,
         ownerPartnerTradeNo: null,
         status: 'open',
+      }),
+    )
+  })
+
+  it('退回凭证冲突按 return_reference 记录来源', async () => {
+    mockLimit.mockResolvedValueOnce([{ id: 'owner-flow', partnerTradeNo: 'OWNER-REF' }])
+
+    await recordWithdrawalPaymentConflict({
+      kind: 'return_reference',
+      outBillNo: 'BILL-RETURN',
+      transferBillNo: 'RET-20261129-001',
+      payload: { source: 'admin_fail', returnReference: 'RET-20261129-001' },
+      errorMessage: 'duplicate return_reference',
+    })
+
+    expect(mockValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'return_reference',
+        transferBillNo: 'RET-20261129-001',
+        ownerFlowId: 'owner-flow',
+        ownerPartnerTradeNo: 'OWNER-REF',
       }),
     )
   })

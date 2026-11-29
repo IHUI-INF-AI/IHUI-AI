@@ -52,13 +52,16 @@ export async function genUiGenerateRoutes(server: FastifyInstance) {
   server.post('/generate-spec', { preHandler: requireAdmin }, async (request, reply) => {
     const parsed = bodySchema.safeParse(request.body)
     if (!parsed.success) {
-      return reply.code(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
+      return reply
+        .code(400)
+        .send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
     }
 
     const startedAt = Date.now()
     const plan = defaultGenUiModelPlan(parsed.data.model)
     const attempts: GenUiModelAttempt[] = []
-    let stubFallback: { content: string; modelUsed: string; stub: boolean; usage: unknown } | undefined
+    let stubFallback:
+      { content: string; modelUsed: string; stub: boolean; usage: unknown } | undefined
     let lastError = '未知错误'
 
     for (const model of plan) {
@@ -73,18 +76,36 @@ export async function genUiGenerateRoutes(server: FastifyInstance) {
         // stub = 上游没有可用模型，返回的是占位文本；继续试下一档，真模型都挂时才回退到它
         if (result.stub) {
           stubFallback ??= result
-          attempts.push({ model, usedModel: result.modelUsed, ok: false, stub: true, error: '模型未配置（stub）' })
+          attempts.push({
+            model,
+            usedModel: result.modelUsed,
+            ok: false,
+            stub: true,
+            error: '模型未配置（stub）',
+          })
           lastError = '模型未配置（stub）'
           continue
         }
 
         if (!result.content.trim()) {
-          attempts.push({ model, usedModel: result.modelUsed, ok: false, chars: 0, error: '模型返回空内容' })
+          attempts.push({
+            model,
+            usedModel: result.modelUsed,
+            ok: false,
+            chars: 0,
+            error: '模型返回空内容',
+          })
           lastError = '模型返回空内容'
           continue
         }
 
-        attempts.push({ model, usedModel: result.modelUsed, ok: true, stub: false, chars: result.content.length })
+        attempts.push({
+          model,
+          usedModel: result.modelUsed,
+          ok: true,
+          stub: false,
+          chars: result.content.length,
+        })
         request.log.info(
           {
             model: result.modelUsed,
@@ -143,7 +164,9 @@ export async function genUiGenerateRoutes(server: FastifyInstance) {
   server.post('/generate-spec/stream', { preHandler: requireAdmin }, async (request, reply) => {
     const parsed = bodySchema.safeParse(request.body)
     if (!parsed.success) {
-      return reply.code(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
+      return reply
+        .code(400)
+        .send(error(400, parsed.error.issues[0]?.message ?? '参数错误', 'VALIDATION_FAILED'))
     }
 
     const plan = defaultGenUiModelPlan(parsed.data.model)
@@ -178,9 +201,7 @@ export async function genUiGenerateRoutes(server: FastifyInstance) {
       request.log.warn({ attempts }, '[gen-ui] 流式生成建连失败（全模型）')
       return reply
         .code(502)
-        .send(
-          error(502, `生成失败（已尝试 ${plan.length} 个模型）：${opened.error.slice(0, 300)}`),
-        )
+        .send(error(502, `生成失败（已尝试 ${plan.length} 个模型）：${opened.error.slice(0, 300)}`))
     }
 
     const pickedModel = opened.model
@@ -226,7 +247,9 @@ export async function genUiGenerateRoutes(server: FastifyInstance) {
         const message = err instanceof Error ? err.message : String(err)
         request.log.warn({ err }, '[gen-ui] 流式生成中断')
         if (!reply.raw.writableEnded && !reply.raw.destroyed) {
-          reply.raw.write(`data: ${JSON.stringify({ type: 'error', message: message.slice(0, 300) })}\n\n`)
+          reply.raw.write(
+            `data: ${JSON.stringify({ type: 'error', message: message.slice(0, 300) })}\n\n`,
+          )
         }
       }
     } finally {

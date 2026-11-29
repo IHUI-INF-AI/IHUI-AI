@@ -86,7 +86,7 @@ export function ItemCard({ item, layout = 'grid', rank }: Props) {
     stars > 0
       ? Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(stars)
       : ''
-  const detailHref = `/ai-world/items/${item.id}`
+  const detailHref = `/ai-world/${item.id}`
   const externalHref = item.url ?? item.sourceUrl ?? '#'
   const isExternal = item.kind === 'project' || item.kind === 'news' || item.kind === 'paper'
 

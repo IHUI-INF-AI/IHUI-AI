@@ -111,9 +111,7 @@ export function tableMetaFromGenTable(
     tableName,
     comment: payload.table.tableComment ?? null,
     columns: payload.columns.map((column) => {
-      const dict = normalizeDictionary(
-        column.dictType ? dictionaries[column.dictType] : undefined,
-      )
+      const dict = normalizeDictionary(column.dictType ? dictionaries[column.dictType] : undefined)
       return {
         name: column.columnName,
         dataType: column.columnType,
@@ -172,9 +170,7 @@ export function tableHintFromGenTable(
       .filter(Boolean)
       .join(', ')
     const comment = oneLine(column.columnComment)
-    const dict = normalizeDictionary(
-      column.dictType ? dictionaries[column.dictType] : undefined,
-    )
+    const dict = normalizeDictionary(column.dictType ? dictionaries[column.dictType] : undefined)
     const dictHint =
       dict.values.length > 0
         ? ` {${dict.values
@@ -202,8 +198,7 @@ export function requirementFromGenTable(
   if (!tableName) throw new Error('gen-table 记录缺少 tableName')
 
   const tableComment = oneLine(payload.table.tableComment) || tableName
-  const primaryKey =
-    payload.columns.find((column) => column.isPk === '1')?.columnName ?? 'id'
+  const primaryKey = payload.columns.find((column) => column.isPk === '1')?.columnName ?? 'id'
 
   const shown = payload.columns
     .filter((column) => column.isPk !== '1' && column.isList !== '0')
@@ -215,16 +210,12 @@ export function requirementFromGenTable(
   const editable = payload.columns
     .filter(
       (column) =>
-        column.isPk !== '1' &&
-        column.isEdit !== '0' &&
-        !AUDIT_COLUMNS.has(column.columnName),
+        column.isPk !== '1' && column.isEdit !== '0' && !AUDIT_COLUMNS.has(column.columnName),
     )
     .map((column) => {
       const comment = oneLine(column.columnComment)
       const required = column.isRequired === '1' ? '必填' : ''
-      const dict = normalizeDictionary(
-        column.dictType ? dictionaries[column.dictType] : undefined,
-      )
+      const dict = normalizeDictionary(column.dictType ? dictionaries[column.dictType] : undefined)
       const dictNote =
         dict.values.length > 0
           ? `可选值：${dict.values
@@ -246,12 +237,14 @@ export function requirementFromGenTable(
     .join('\n')
 }
 
-
 export function generateFromGenTable(
   payload: GenTablePayload,
   options: GenerateFromGenTableOptions = {},
 ): GeneratedPage {
-  const dictionaries: DictionaryMap = { ...(payload.dictionaries ?? {}), ...(options.dictionaries ?? {}) }
+  const dictionaries: DictionaryMap = {
+    ...(payload.dictionaries ?? {}),
+    ...(options.dictionaries ?? {}),
+  }
   const { generic, ...generateOptions } = options
   const meta = tableMetaFromGenTable(payload, dictionaries)
 
@@ -268,7 +261,9 @@ export function generateFromGenTable(
 
   const generated = generateCrudSpec(meta, specOptions)
   if (generic) {
-    generated.notes.push('通用能力模式：接口指向 /api/gen-data/<table>，表未导入 gen_table 时返回 404')
+    generated.notes.push(
+      '通用能力模式：接口指向 /api/gen-data/<table>，表未导入 gen_table 时返回 404',
+    )
   }
 
   const unresolvedDicts = Array.from(
@@ -283,9 +278,7 @@ export function generateFromGenTable(
     '输入来自 gen_table/gen_table_column：isRequired→必填，is_list/is_edit→列与表单，is_query→筛选',
   )
   if (unresolvedDicts.length > 0) {
-    generated.notes.push(
-      `以下字典未提供取值，相关列按普通文本处理：${unresolvedDicts.join('、')}`,
-    )
+    generated.notes.push(`以下字典未提供取值，相关列按普通文本处理：${unresolvedDicts.join('、')}`)
   }
   if (payload.columns.some((column) => column.dictType && dictionaries[column.dictType])) {
     generated.notes.push('dict_type 已映射为枚举：列表渲染 badge，同时生成 tabs 与下拉')

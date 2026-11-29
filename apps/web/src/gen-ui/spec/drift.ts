@@ -46,7 +46,11 @@ export function sourceTableFromSpec(spec: Pick<CrudSpec, 'list'>): string | null
 function typeFamily(sqlType: string): string {
   const type = sqlType.toLowerCase()
   if (/^(bool|boolean)$/.test(type)) return 'boolean'
-  if (/^(int|int2|int4|int8|integer|bigint|smallint|serial|bigserial|numeric|decimal|real|float|double)/.test(type)) {
+  if (
+    /^(int|int2|int4|int8|integer|bigint|smallint|serial|bigserial|numeric|decimal|real|float|double)/.test(
+      type,
+    )
+  ) {
     return 'number'
   }
   if (/^(date)$/.test(type)) return 'date'
@@ -123,10 +127,7 @@ function finish(
   }
 }
 
-export function checkSpecDrift(
-  spec: CrudSpec,
-  payload: GenTablePayload | null,
-): SpecDriftReport {
+export function checkSpecDrift(spec: CrudSpec, payload: GenTablePayload | null): SpecDriftReport {
   const table = sourceTableFromSpec(spec)
   if (!table) {
     return finish('', false, [], spec.columns.length, 0)

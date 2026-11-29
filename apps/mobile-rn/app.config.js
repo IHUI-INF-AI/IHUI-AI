@@ -184,6 +184,11 @@ module.exports = ({ config }) => {
       // 旧 prebuild 产物曾在求值面缺 url 时写出 ENABLED=false,端侧静默回退内嵌包,
       // 使 OTA 对任何装机用户永久不可达(发了更新没人收得到)。显式 true 让配置异常
       // 走 fail loud,而不是又一次静默失效。
+      // 2026-11-29: 不在原生启动阶段自动检查/下载。checkOnLaunch=ALWAYS 会在 JS 起来之前
+      // 就把更新拉到本地,用户的读条卡还没挂载、下载已经结束;慢网时更会出现「原生在后台
+      // 默默下、界面毫无反馈」。改由 lib/ota-update.ts 在首屏后 3 秒统一检查并下载,
+      // 读条卡才能从 0% 一路画到 100%。
+      checkOnLaunch: 'NEVER',
       enabled: true,
       requestHeaders: {
         ...((config.updates && config.updates.requestHeaders) ?? {}),
@@ -207,6 +212,8 @@ module.exports = ({ config }) => {
       // expo-notifications 排除在原生包外，usePush 的 getExpoPushTokenAsync 必然失败，
       // 设备 token 永远为 0。现在恢复原生链接，并由本插件注入 Android 通知权限/渠道默认。
       'expo-notifications',
+      // Gradle 内存:android/ 不入仓,1G 默认堆在 CI 两档 ABI 构建后会 OOM(2026-11-29 实测)。
+      './plugins/withGradleMemory.cjs',
       ...(config.plugins || []),
       ['./plugins/withWechat.cjs', { appId, universalLink, androidPackage }],
       // 运营商一键登录骨架(可选;未配置时 UI 隐藏该入口,走免费自动回填降级)

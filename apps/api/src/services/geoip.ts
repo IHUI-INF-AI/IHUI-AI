@@ -100,7 +100,7 @@ class GeoIpServiceImpl implements GeoIpService {
       // 动态 import:maxmind 为可选依赖,用变量名避免 TypeScript 要求模块存在;
       // 未安装时 catch 后降级到"IP 前两段"判断
       const moduleName = 'maxmind'
-      const maxmind = (await import(moduleName)) as MaxMindModule
+      const maxmind = (await import(/* @vite-ignore */ moduleName)) as MaxMindModule
       const reader = await maxmind.open(dbPath)
       logger.info('geoip: MaxMind database loaded', { path: dbPath })
       return reader

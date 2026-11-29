@@ -83,7 +83,9 @@ export async function pipeLlmStreamToGenUiSse(
       result.model = typeof payload.model === 'string' ? payload.model : undefined
       result.stub = typeof payload.stub === 'boolean' ? payload.stub : undefined
       result.usage = payload.usage
-      sink.write(sseFrame({ type: 'done', model: result.model, stub: result.stub, usage: result.usage }))
+      sink.write(
+        sseFrame({ type: 'done', model: result.model, stub: result.stub, usage: result.usage }),
+      )
       return
     }
 

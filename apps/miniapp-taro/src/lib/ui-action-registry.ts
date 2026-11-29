@@ -189,12 +189,11 @@ const THEME_COMMANDS: readonly TaroInvokeCommand[] = [
  *
  * 为什么"navigate 已经能到 tab 页"还要单独登记一份:用户说的是"切到 AI agent 那个 tab",
  * 模型得先 describe 拿 routes、自己判 tab、自己保证不带 query —— 每一步都可能错。
- * 这里把"五个常驻 tab"钉成五个语义命令,幂等(switchTab 到当前 tab 是空操作)、可逆、零副作用。
+ * 这里把"三个常驻 tab"钉成三个语义命令,幂等(switchTab 到当前 tab 是空操作)、可逆、零副作用。
  * path 必须回查 app.config.ts 生成的白名单:页面哪天不再是 tab,命令自动从清单里消失,
  * 不给模型一个会失败的"可调用面"。
  */
 const TAB_COMMAND_SPECS: readonly { id: string; label: string; path: string }[] = [
-  { id: 'tab:home', label: '切到「智汇社区」首页 tab', path: '/pages/index/index' },
   { id: 'tab:agent', label: '切到「AI agent」tab', path: '/pages/community/index' },
   { id: 'tab:square', label: '切到「广场」tab', path: '/pages/plaza/index/index' },
   { id: 'tab:mine', label: '切到「我的」tab', path: '/pages/user/index' },

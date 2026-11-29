@@ -92,6 +92,16 @@ const STATIC_EXCLUDED_ROUTE_FILES = [
    * 静态面沿用既有"构建期移出、finally 恢复"机制,不新增机制。
    */
   'app/dl/desktop/route.ts',
+  /**
+   * `app/seed-image/route.ts`:种子图(picsum)同源代理,2026-11-27 引入,`force-dynamic` +
+   * 读 `request.url` 的 `?url=` 参数。静态面没有请求期 ⇒ Next 在 Collecting page data
+   * 阶段硬报错:`export const dynamic = "force-dynamic" on page "/seed-image" cannot be
+   * used with "output: export"`,GitHub Pages 自 2026-11-27 起连续失败、整站不再发版。
+   *
+   * 静态产物里该代理结构上不成立(没有 Node 运行时可转发);权威站 aizhs.top 走
+   * next build + next start,那边照常生效。沿用既有"构建期移出、finally 恢复"机制。
+   */
+  'app/seed-image/route.ts',
 ]
 /**
  * proxy.ts 的**反向依赖闭包**(直接/间接 import 它的源码,相对 apps/web/),静态导出期与 proxy 同批移出。

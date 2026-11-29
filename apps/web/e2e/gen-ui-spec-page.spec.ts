@@ -434,7 +434,10 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
       }
       await page.getByTestId('gen-ui-history-confirm-panel').scrollIntoViewIfNeeded()
       await page.waitForTimeout(300)
-      await page.screenshot({ path: '.gen-ui-preview/spec-history-diff-round24.png', fullPage: false })
+      await page.screenshot({
+        path: '.gen-ui-preview/spec-history-diff-round24.png',
+        fullPage: false,
+      })
     }
 
     await page.getByTestId('gen-ui-history-confirm').click()
@@ -497,9 +500,9 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     // 第二十轮：在当前通过校验的 spec 上做一次 AI 增量修改。指令只改标题 fallback，
     // 模型必须把它当基线、输出完整 spec；发布后页面标题就是修订后的文案。
     await expect(page.getByTestId('gen-ui-ai-revision-panel')).toBeVisible()
-    await page.locator('#gen-ui-ai-revision').fill(
-      '只把 title.fallback 改成「E2E 修订版页面」，不要改其他任何字段，输出完整 JSON。',
-    )
+    await page
+      .locator('#gen-ui-ai-revision')
+      .fill('只把 title.fallback 改成「E2E 修订版页面」，不要改其他任何字段，输出完整 JSON。')
     await page.getByTestId('gen-ui-ai-revise').click()
     await expect(page.getByText(/修订完成/)).toBeVisible({ timeout: 180_000 })
     await expect(page.getByText(/校验通过（错误 /)).toBeVisible()
@@ -536,7 +539,10 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     // 第二十二轮：从管理台选中页面点「AI 修改」，深链到 AI 页并自动加载已发布 spec，
     // 不再需要手输 id 或先进入 AI 页再粘贴。
     await page.goto('/admin/gen-ui', { waitUntil: 'domcontentloaded' })
-    const specRow = page.locator('button').filter({ hasText: `ai.${TABLE}` }).first()
+    const specRow = page
+      .locator('button')
+      .filter({ hasText: `ai.${TABLE}` })
+      .first()
     await expect(specRow).toBeVisible({ timeout: 30_000 })
     await specRow.click()
     const aiEditButton = page.getByTestId('gen-ui-ai-edit-link')
@@ -563,12 +569,15 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
     if (process.env.E2E_GEN_UI_SHOT) {
       await page.getByTestId('gen-ui-ai-load-status').scrollIntoViewIfNeeded()
       await page.waitForTimeout(300)
-      await page.screenshot({ path: '.gen-ui-preview/ai-deeplink-loaded-round22.png', fullPage: false })
+      await page.screenshot({
+        path: '.gen-ui-preview/ai-deeplink-loaded-round22.png',
+        fullPage: false,
+      })
     }
 
-    await page.locator('#gen-ui-ai-revision').fill(
-      '只把 title.fallback 改成「E2E 已加载修订版」，不要改其他任何字段，输出完整 JSON。',
-    )
+    await page
+      .locator('#gen-ui-ai-revision')
+      .fill('只把 title.fallback 改成「E2E 已加载修订版」，不要改其他任何字段，输出完整 JSON。')
     await page.getByTestId('gen-ui-ai-revise').click()
     await expect(page.getByText(/修订完成/)).toBeVisible({ timeout: 180_000 })
     await expect(page.getByText(/校验通过（错误 /)).toBeVisible()
@@ -595,7 +604,10 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
 
     // 第二十四轮：AI 页的发布来源必须真正落到管理台当前生产版。
     await page.goto('/admin/gen-ui', { waitUntil: 'domcontentloaded' })
-    const aiSpecRow = page.locator('button').filter({ hasText: `ai.${TABLE}` }).first()
+    const aiSpecRow = page
+      .locator('button')
+      .filter({ hasText: `ai.${TABLE}` })
+      .first()
     await expect(aiSpecRow).toBeVisible({ timeout: 30_000 })
     await aiSpecRow.click()
     const currentMeta = page.getByTestId('gen-ui-current-meta')

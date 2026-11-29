@@ -15,7 +15,8 @@ function arg(name: string): string | null {
 }
 
 // 这些 ID 不是文本模型,不能用 chat/completions 判活;它们是否可用由上游 /models 目录保证。
-const NON_TEXT = /(image|tts|audio|live|lyria|transcribe|video|robotics|computer-use|omni|nano-banana)/i
+const NON_TEXT =
+  /(image|tts|audio|live|lyria|transcribe|video|robotics|computer-use|omni|nano-banana)/i
 
 async function main() {
   const id = Number(arg('id') ?? 5)
@@ -68,7 +69,16 @@ async function main() {
       results,
     }
     if (out) await writeFile(out, JSON.stringify(payload, null, 2), 'utf8')
-    console.log(JSON.stringify({ summary: true, totalPublic: payload.totalPublic, textPublic: payload.textPublic, nonTextSkipped: payload.nonTextSkipped, success: payload.success, failed: payload.failed }))
+    console.log(
+      JSON.stringify({
+        summary: true,
+        totalPublic: payload.totalPublic,
+        textPublic: payload.textPublic,
+        nonTextSkipped: payload.nonTextSkipped,
+        success: payload.success,
+        failed: payload.failed,
+      }),
+    )
   } finally {
     await sql.end({ timeout: 5 })
   }

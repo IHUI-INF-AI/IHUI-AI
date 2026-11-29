@@ -9,6 +9,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { generateKeyPairSync } from 'node:crypto'
 
+// 旧平台集成总开关已于 2026-11-28 永久关闭；本用例只验证分槽缓存实现，
+// 因此显式把编译期开关桩成 true，不改产品默认值。
+vi.mock('../src/lib/agent-platform.js', () => ({
+  AGENT_PLATFORM_INTEGRATION_ENABLED: true,
+}))
+
 vi.mock('jose', () => ({
   SignJWT: class {
     private payload: Record<string, unknown>
@@ -22,6 +28,12 @@ vi.mock('jose', () => ({
       return `jwt-${String(this.payload.session_name ?? 'app')}`
     }
   },
+}))
+
+// 旧平台集成总开关已于 2026-11-28 永久关闭;本用例只验证 F-270 的分槽缓存实现,
+// 因此显式把编译期开关桩成 true,不改产品默认值。
+vi.mock('../src/lib/agent-platform.js', () => ({
+  AGENT_PLATFORM_INTEGRATION_ENABLED: true,
 }))
 
 const fetchMock = vi.hoisted(() =>

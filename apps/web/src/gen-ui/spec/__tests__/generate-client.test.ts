@@ -46,7 +46,10 @@ describe('consumeGenUiSse', () => {
   it('error 帧 → 抛出该消息', async () => {
     await expect(
       consumeGenUiSse(
-        streamOf([deltaFrame('半'), `data: ${JSON.stringify({ type: 'error', message: '上游超时' })}\n\n`]),
+        streamOf([
+          deltaFrame('半'),
+          `data: ${JSON.stringify({ type: 'error', message: '上游超时' })}\n\n`,
+        ]),
       ),
     ).rejects.toThrow('上游超时')
   })
@@ -57,7 +60,8 @@ describe('consumeGenUiSse', () => {
   })
 
   it('跨块切断帧也能拼回来（含 \\r\\n 归一）', async () => {
-    const full = deltaFrame('0123456789') + `data: ${JSON.stringify({ type: 'done', model: 'm' })}\n\n`
+    const full =
+      deltaFrame('0123456789') + `data: ${JSON.stringify({ type: 'done', model: 'm' })}\n\n`
     const crlf = full.replaceAll('\n', '\r\n')
     const parts = [crlf.slice(0, 9), crlf.slice(9, 40), crlf.slice(40)]
 
@@ -75,7 +79,8 @@ describe('consumeGenUiSse', () => {
           sent = true
           controller.enqueue(
             new TextEncoder().encode(
-              deltaFrame('{"version":"1.0"}') + `data: ${JSON.stringify({ type: 'done', model: 'm' })}\n`,
+              deltaFrame('{"version":"1.0"}') +
+                `data: ${JSON.stringify({ type: 'done', model: 'm' })}\n`,
             ),
           )
           return
@@ -171,7 +176,8 @@ describe('createRemoteStreamingCompletion', () => {
   it('零字截断 → 自动整请求重试一次，并成功返回', async () => {
     const mock = mockFetch([
       () => new Response(streamOf([]), { status: 200 }),
-      () => new Response(streamOf([deltaFrame('重试成功'), doneFrame('mock/backup')]), { status: 200 }),
+      () =>
+        new Response(streamOf([deltaFrame('重试成功'), doneFrame('mock/backup')]), { status: 200 }),
     ])
     const received: string[] = []
     const completion = createRemoteStreamingCompletion((delta) => received.push(delta))
@@ -184,9 +190,7 @@ describe('createRemoteStreamingCompletion', () => {
   })
 
   it('已经收到正文但没收到 done → 不整请求重试，保留正文交给合同层', async () => {
-    const mock = mockFetch([
-      () => new Response(streamOf([deltaFrame('半截')]), { status: 200 }),
-    ])
+    const mock = mockFetch([() => new Response(streamOf([deltaFrame('半截')]), { status: 200 })])
     const completion = createRemoteStreamingCompletion(() => undefined)
 
     const result = await completion('prompt')
@@ -198,7 +202,10 @@ describe('createRemoteStreamingCompletion', () => {
     const mock = mockFetch([
       () =>
         new Response(
-          streamOf([deltaFrame('半'), `data: ${JSON.stringify({ type: 'error', message: '上游超时' })}\n\n`]),
+          streamOf([
+            deltaFrame('半'),
+            `data: ${JSON.stringify({ type: 'error', message: '上游超时' })}\n\n`,
+          ]),
           { status: 200 },
         ),
     ])
@@ -209,9 +216,7 @@ describe('createRemoteStreamingCompletion', () => {
   })
 
   it('HTTP 错误（全部模型失败）→ 不重试', async () => {
-    const mock = mockFetch([
-      () => new Response('{"message":"已尝试 3 个模型"}', { status: 502 }),
-    ])
+    const mock = mockFetch([() => new Response('{"message":"已尝试 3 个模型"}', { status: 502 })])
     const completion = createRemoteStreamingCompletion(() => undefined)
 
     await expect(completion('prompt')).rejects.toThrow('HTTP 502')

@@ -129,14 +129,12 @@ describe('POST /api/gen-ui/generate-spec', () => {
   })
 
   it('第一档失败、第二档成功 → 自动降级，attempts 留痕', async () => {
-    callRealLlmMock
-      .mockRejectedValueOnce(new Error('primary 502'))
-      .mockResolvedValueOnce({
-        content: '{"version":"1.0"}',
-        modelUsed: 'mock-model-2',
-        usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
-        stub: false,
-      })
+    callRealLlmMock.mockRejectedValueOnce(new Error('primary 502')).mockResolvedValueOnce({
+      content: '{"version":"1.0"}',
+      modelUsed: 'mock-model-2',
+      usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+      stub: false,
+    })
 
     const res = await app.inject({
       method: 'POST',
@@ -166,7 +164,9 @@ describe('POST /api/gen-ui/generate-spec', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect((callRealLlmMock.mock.calls[0]![0] as { modelId?: string }).modelId).toBe('mock/explicit')
+    expect((callRealLlmMock.mock.calls[0]![0] as { modelId?: string }).modelId).toBe(
+      'mock/explicit',
+    )
     expect(res.json().data.attempts[0]).toMatchObject({ model: 'mock/explicit', ok: true })
   })
 
@@ -277,7 +277,10 @@ describe('POST /api/gen-ui/generate-spec/stream', () => {
     aiServiceFetchStreamMock
       .mockResolvedValueOnce(new Response('busy', { status: 503 }))
       .mockResolvedValueOnce(
-        new Response(upstreamSse(), { status: 200, headers: { 'Content-Type': 'text/event-stream' } }),
+        new Response(upstreamSse(), {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        }),
       )
 
     const res = await app.inject({
@@ -306,7 +309,10 @@ describe('POST /api/gen-ui/generate-spec/stream', () => {
         new Response(errorSse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }),
       )
       .mockResolvedValueOnce(
-        new Response(upstreamSse(), { status: 200, headers: { 'Content-Type': 'text/event-stream' } }),
+        new Response(upstreamSse(), {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        }),
       )
 
     const res = await app.inject({

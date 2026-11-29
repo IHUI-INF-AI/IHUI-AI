@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const hoisted = vi.hoisted(() => ({
   select: vi.fn(),
+  selectWrite: vi.fn(),
   updateSet: vi.fn(),
   broadcast: vi.fn(),
   report: vi.fn(),
@@ -23,7 +24,7 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock('../../db/index.js', () => ({
   dbRead: { select: hoisted.select },
-  db: { update: () => ({ set: hoisted.updateSet }) },
+  db: { select: hoisted.selectWrite, update: () => ({ set: hoisted.updateSet }) },
 }))
 vi.mock('../wechat-hub/guards.js', () => ({
   assertAccountForUser: async () => ({ id: 'acc-1', label: '测试号' }),
@@ -73,6 +74,8 @@ function chain(result: unknown) {
 
 beforeEach(() => {
   hoisted.select.mockReset()
+  hoisted.selectWrite.mockReset()
+  hoisted.selectWrite.mockReturnValue(chain([{ metadata: { jobs: [] } }]))
   hoisted.updateSet.mockReset()
   hoisted.broadcast.mockReset()
   hoisted.report.mockReset()

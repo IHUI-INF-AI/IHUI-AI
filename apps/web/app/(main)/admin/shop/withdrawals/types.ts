@@ -11,8 +11,38 @@ export { api, selectClass, textareaClass }
 export type { WithdrawalItem, WithdrawalFlowItem }
 export type { AdminListData as ListData } from '@ihui/types'
 
+export type WithdrawalConflictKind = 'wechat_payment_no' | 'manual_payment_no' | 'return_reference'
+
+export interface WithdrawalReceiptAiExtraction {
+  isReturnReceipt: boolean
+  returnReference: string | null
+  rawReturnReference: string | null
+  amount: number | null
+  refundedAt: string | null
+  channel: string | null
+  payerName: string | null
+  payeeName: string | null
+  failureReason: string | null
+  confidence: number
+  model: string
+}
+
+export interface WithdrawalReceiptAiResult {
+  extraction: WithdrawalReceiptAiExtraction
+  checks: {
+    expectedAmountCents: number
+    amountMatches: boolean | null
+    duplicate: boolean
+    duplicateFlowId: string | null
+    duplicateOutBillNo: string | null
+    confidenceLow: boolean
+  }
+  outBillNo: string | null
+}
+
 export interface WithdrawalConflictItem {
   id: string
+  kind: WithdrawalConflictKind
   outBillNo: string
   transferBillNo: string
   ownerFlowId: string | null

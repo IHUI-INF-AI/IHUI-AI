@@ -71,10 +71,7 @@ export function capabilityIds(): string[] {
  */
 const GENERATED_CAPABILITY = /^gen\.([a-z][a-z0-9_]{0,62})\.(list|create|update|delete)$/
 
-const GENERATED_OPS: Record<
-  string,
-  { method: CapabilityMethod; suffix: string; label: string }
-> = {
+const GENERATED_OPS: Record<string, { method: CapabilityMethod; suffix: string; label: string }> = {
   list: { method: 'GET', suffix: '', label: '列表' },
   create: { method: 'POST', suffix: '', label: '新建' },
   update: { method: 'PATCH', suffix: '/:id', label: '更新' },

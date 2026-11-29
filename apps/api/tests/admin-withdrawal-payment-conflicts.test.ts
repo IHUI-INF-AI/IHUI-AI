@@ -102,6 +102,7 @@ describe('后台回单号冲突列表与核对', () => {
     H.rows = [
       {
         id: '33333333-3333-4333-8333-333333333333',
+        kind: 'wechat_payment_no',
         outBillNo: 'BILL-IN',
         transferBillNo: 'WX-OUT',
         ownerFlowId: '44444444-4444-4444-8444-444444444444',
@@ -129,6 +130,7 @@ describe('后台回单号冲突列表与核对', () => {
     const body = res.json()
     expect(body.data.total).toBe(1)
     expect(body.data.list[0]).toMatchObject({
+      kind: 'wechat_payment_no',
       outBillNo: 'BILL-IN',
       transferBillNo: 'WX-OUT',
       ownerPartnerTradeNo: 'BILL-OWNER',

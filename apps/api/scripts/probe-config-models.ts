@@ -58,7 +58,10 @@ function extractModels(json: ModelList): string[] {
   const raw: Array<{ id?: string; name?: string }> =
     json.data ?? json.models ?? json.result ?? []
   const ids = raw
-    .map((m) => m.id ?? m.name ?? '')
+    .map((m) => {
+      const item = m as { id?: string; name?: string }
+      return item.id ?? item.name ?? ''
+    })
     .map((s) => String(s).trim())
     .filter(Boolean)
   return [...new Set(ids)]

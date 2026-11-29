@@ -266,7 +266,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       }
     })
 
-    it('requiresCredentials 非空数组(每个平台至少 1 个凭据字段)', () => {
+    it('非浏览器平台至少 1 个凭据字段;浏览器平台由 Cookie 捕获提供', () => {
       const allIds = [
         'wordpress',
         'medium',
@@ -285,7 +285,11 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       ]
       for (const id of allIds) {
         const entry = findPlatformEntry(id) as PlatformRegistryEntry
-        expect(entry.requiresCredentials.length, `${id} 应至少 1 个凭据`).toBeGreaterThan(0)
+        if (entry.status === 'needs_browser') {
+          expect(entry.needsBrowser, `${id} 浏览器平台必须走 Cookie 捕获`).toBe(true)
+        } else {
+          expect(entry.requiresCredentials.length, `${id} 应至少 1 个凭据`).toBeGreaterThan(0)
+        }
       }
     })
   })
@@ -357,10 +361,10 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
           payload.data.summary.needsOauth +
           payload.data.summary.needsSdk,
       ).toBe(14)
-      // 验证 implemented > 0(至少有 wordpress/medium/bilibili/wechat/toutiao/douyin/kuaishou/weibo)
-      expect(payload.data.summary.implemented).toBeGreaterThanOrEqual(8)
-      // 验证 needsBrowser >= 5(zhihu/csdn/juejin/xiaohongshu/shipinhao)
-      expect(payload.data.summary.needsBrowser).toBeGreaterThanOrEqual(5)
+      // 验证 implemented >= 7(至少有 wordpress/medium/bilibili/wechat/toutiao/douyin/kuaishou)
+      expect(payload.data.summary.implemented).toBeGreaterThanOrEqual(7)
+      // 验证 needsBrowser >= 6(weibo/zhihu/csdn/juejin/xiaohongshu/shipinhao)
+      expect(payload.data.summary.needsBrowser).toBeGreaterThanOrEqual(6)
       // 验证 needsOauth >= 1(youtube)
       expect(payload.data.summary.needsOauth).toBeGreaterThanOrEqual(1)
 

@@ -7362,7 +7362,8 @@
     "avgScoreStat": "平均点 {score}",
     "scoreRateStat": "得点率 {percentage}%",
     "examCountStat": "{count} 回の試験",
-    "subtitle": "学生 {studentId} の成績推移と弱点"
+    "subtitle": "学生 {studentId} の成績推移と弱点",
+    "subtitleAnon": "生徒の成績推移と弱点"
   },
   "eduTeacherStudyPlan": {
     "title": "学習プラン",
@@ -7635,7 +7636,7 @@
     "currentBundle": "現在実行中:{{bundle}}",
     "bundleEmbedded": "内蔵パッケージ",
     "bundleOta": "ホットアップデート",
-    "readyBody": "更新のダウンロードが完了しました。「更新」をタップするとすぐに反映されます。",
+    "readyBody": "更新のダウンロードが完了しました。アプリを再起動すると反映されます。",
     "installingHint": "アプリは自動的に再起動します（通常は数秒）。",
     "restartNow": "今すぐ再起動",
     "apkTitle": "新しいバージョン {{version}} があります",

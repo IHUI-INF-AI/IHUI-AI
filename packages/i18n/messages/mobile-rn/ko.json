@@ -7362,7 +7362,8 @@
     "avgScoreStat": "평균 {score}",
     "scoreRateStat": "득점률 {percentage}%",
     "examCountStat": "{count}회 시험",
-    "subtitle": "학생 {studentId}의 성적 추이와 취약점"
+    "subtitle": "학생 {studentId}의 성적 추이와 취약점",
+    "subtitleAnon": "학생 성적 추이와 취약점"
   },
   "eduTeacherStudyPlan": {
     "title": "학습 계획",
@@ -7635,7 +7636,7 @@
     "currentBundle": "현재 실행 중: {{bundle}}",
     "bundleEmbedded": "내장 패키지",
     "bundleOta": "핫 업데이트",
-    "readyBody": "업데이트 다운로드가 완료되었습니다. 「업데이트」를 누르면 바로 적용됩니다.",
+    "readyBody": "업데이트 다운로드가 완료되었습니다. 앱을 다시 시작하면 적용됩니다.",
     "installingHint": "앱이 자동으로 다시 시작되며 보통 몇 초면 됩니다.",
     "restartNow": "지금 다시 시작",
     "apkTitle": "새 버전 {{version}} 사용 가능",

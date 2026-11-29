@@ -68,6 +68,19 @@ def test_search_respects_limit() -> None:
     assert len(hits) == 2
 
 
+def test_examples_expand_search_document() -> None:
+    from app.services.tool_search import _document
+
+    tool = FakeTool(
+        name="browser_navigate",
+        description="浏览器导航到指定 URL",
+        input_schema={"type": "object", "properties": {}},
+    )
+    tokens = _document(tool, examples=["打开后台页面"])
+    assert "后台" in tokens
+    assert "打开" in tokens
+
+
 def test_expand_query_maps_variant_to_canonical() -> None:
     synonyms = [{"canonical": "欠费", "variants": ["没交钱", "未缴"]}]
     expanded = expand_query("谁没交钱", synonyms)
@@ -156,7 +169,13 @@ async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> 
     monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
     tools = await agents._build_tool_search_tools(_tools(), None, 0, "")
     names = {tool.name for tool in tools}
-    assert {"tool_search", "invoke_tool", "read_file", "run_command"}.issubset(names)
+    assert {
+        "tool_search",
+        "invoke_tool",
+        "run_tool_plan",
+        "read_file",
+        "run_command",
+    }.issubset(names)
 
     invoke = next(tool for tool in tools if tool.name == "invoke_tool")
     rejected = await invoke.executor({"tool_name": "run_command", "arguments": {"command": "echo x"}})
@@ -166,6 +185,144 @@ async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> 
     accepted = await invoke.executor({"tool_name": "read_file", "arguments": {"path": "a.txt"}})
     assert accepted["ok"] is True
     assert accepted["name"] == "read_file"
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_executes_sequential_and_rejects_high_risk(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append((name, args))
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-plan")
+    plan = next(tool for tool in tools if tool.name == "run_tool_plan")
+
+    blocked = await plan.executor(
+        {"steps": [{"tool": "run_command", "arguments": {"command": "echo x"}}]}
+    )
+    assert blocked["ok"] is False
+    assert blocked["errorCode"] == "TOOL_NOT_PLANNABLE"
+
+    unknown = await plan.executor(
+        {"steps": [{"tool": "not_in_scope", "arguments": {}}]}
+    )
+    assert unknown["errorCode"] == "TOOL_NOT_VISIBLE"
+    assert calls == []
+
+    result = await plan.executor(
+        {
+            "steps": [
+                {"id": "read-1", "tool": "read_file", "arguments": {"path": "a.txt"}},
+                {"id": "read-2", "tool": "read_file", "arguments": {"path": "b.txt"}},
+            ],
+            "parallel": False,
+        }
+    )
+    assert result["ok"] is True
+    assert result["count"] == 2
+    assert [item["id"] for item in result["results"]] == ["read-1", "read-2"]
+    assert [name for name, _ in calls] == ["read_file", "read_file"]
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_normalizes_readonly_aliases(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append((name, args))
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = [
+        *_tools(),
+        FakeTool(
+            name="list_files",
+            description="列出目录",
+            input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        ),
+    ]
+    built = await agents._build_tool_search_tools(tools, None, 0, "sess-alias")
+    plan = next(tool for tool in built if tool.name == "run_tool_plan")
+
+    result = await plan.executor(
+        {
+            "steps": [
+                {"tool": "ls", "arguments": {"path": "."}},
+                {"tool": "cat", "arguments": {"path": "README.md"}},
+                {
+                    "tool": "invoke_tool:tool_search:list_files",
+                    "arguments": {"path": "."},
+                },
+            ]
+        }
+    )
+    assert result["ok"] is True
+    assert [item["tool"] for item in result["results"]] == [
+        "list_files",
+        "read_file",
+        "list_files",
+    ]
+    assert [name for name, _ in calls] == ["list_files", "read_file", "list_files"]
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_fail_fast_marks_remaining_skipped(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    async def fake_call_tool(name, args, **kwargs):
+        if args.get("path") == "bad.txt":
+            return {"ok": False, "error": "boom"}
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-plan")
+    plan = next(tool for tool in tools if tool.name == "run_tool_plan")
+
+    result = await plan.executor(
+        {
+            "steps": [
+                {"tool": "read_file", "arguments": {"path": "bad.txt"}},
+                {"tool": "read_file", "arguments": {"path": "good.txt"}},
+            ],
+            "fail_fast": True,
+        }
+    )
+    assert result["ok"] is False
+    assert result["success_count"] == 0
+    assert result["results"][1]["errorCode"] == "SKIPPED_AFTER_FAILURE"
+
+
+@pytest.mark.asyncio
+async def test_run_tool_plan_parallel_runs_all_steps(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    async def fake_call_tool(name, args, **kwargs):
+        return {"ok": True, "name": name, "args": args}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-plan")
+    plan = next(tool for tool in tools if tool.name == "run_tool_plan")
+    result = await plan.executor(
+        {
+            "steps": [
+                {"tool": "read_file", "arguments": {"path": "a.txt"}},
+                {"tool": "read_file", "arguments": {"path": "b.txt"}},
+            ],
+            "parallel": True,
+        }
+    )
+    assert result["ok"] is True
+    assert result["success_count"] == 2
 
 
 @pytest.mark.asyncio
@@ -226,9 +383,100 @@ async def test_invoke_tool_event_marks_failure(monkeypatch) -> None:
     assert payload["tool_results"][0]["error_type"] == "BOOM"
 
 
+@pytest.mark.asyncio
+async def test_invoke_tool_forwards_jwt_user_id_to_mcp(monkeypatch) -> None:
+    """2026-11-29 真实 E2E 回归：invoke_tool 内层必须带 JWT 主体。
+
+    edu_* 与 api-tools 都是靠 mcp_server.call_tool(user_id=...) 注入
+    __user_id 再签内部票；丢掉它就会在真实 `/api/agents/execute` 里
+    稳定报 INTERNAL_AUTH_UNAVAILABLE，检索选对了也执行不了。
+    """
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append({"name": name, **kwargs})
+        return {"ok": True, "name": name}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(
+        _tools(), None, 0, "sess-e2e", "96c148d0-763d-4100-b35f-8157491a2cbb"
+    )
+    invoke = next(tool for tool in tools if tool.name == "invoke_tool")
+
+    result = await invoke.executor(
+        {"tool_name": "read_file", "arguments": {"path": "a.txt"}}
+    )
+    assert result["ok"] is True
+    assert calls[-1]["name"] == "read_file"
+    assert calls[-1]["user_id"] == "96c148d0-763d-4100-b35f-8157491a2cbb"
+    assert calls[-1]["session_id"] == "sess-e2e"
+
+
+@pytest.mark.asyncio
+async def test_resident_tool_forwards_jwt_user_id_to_mcp(monkeypatch) -> None:
+    """常驻高危工具直调同样必须带主体（审批门之外的 handler 也依赖它）。"""
+    from app.routers import agents
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+
+    async def fake_call_tool(name, args, **kwargs):
+        calls.append({"name": name, **kwargs})
+        return {"ok": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    tools = await agents._build_tool_search_tools(
+        _tools(), None, 0, "sess-e2e", "96c148d0-763d-4100-b35f-8157491a2cbb"
+    )
+    resident = next(tool for tool in tools if tool.name == "run_command")
+    result = await resident.executor({"command": "echo x"})
+    assert result["ok"] is True
+    assert calls[-1]["name"] == "run_command"
+    assert calls[-1]["user_id"] == "96c148d0-763d-4100-b35f-8157491a2cbb"
+
+
 def test_embedding_default_off(monkeypatch) -> None:
     monkeypatch.delenv("TOOL_SEARCH_EMBEDDING", raising=False)
     assert is_tool_search_embedding_enabled() is False
+
+
+def test_two_stage_default_on_and_compact_card(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services.tool_search import (
+        ToolSearchHit,
+        is_tool_search_two_stage_enabled,
+    )
+
+    monkeypatch.delenv("TOOL_SEARCH_TWO_STAGE", raising=False)
+    assert is_tool_search_two_stage_enabled() is True
+    monkeypatch.setenv("TOOL_SEARCH_TWO_STAGE", "off")
+    assert is_tool_search_two_stage_enabled() is False
+
+    hit = ToolSearchHit(
+        name="read_file",
+        description="读取文件",
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        score=0.91,
+    )
+    compact = agents._compact_search_hit(hit)
+    assert compact["name"] == "read_file"
+    assert compact["schema_loaded"] is False
+    assert "input_schema" not in compact
+
+    second = ToolSearchHit(
+        name="write_file",
+        description="写文件",
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        score=0.72,
+    )
+    cards = agents._search_tool_cards([hit, second], True)
+    assert cards[0]["schema_loaded"] is True
+    assert cards[0]["input_schema"]["type"] == "object"
+    assert cards[1]["schema_loaded"] is False
+    assert "input_schema" not in cards[1]
 
 
 def test_hybrid_uses_vectors_when_query_vector_available() -> None:
@@ -279,6 +527,7 @@ async def test_feature_flag_off_keeps_full_tool_face(monkeypatch) -> None:
     tools = await agents._build_loop_v2_tools(None, 0, "", "")
     names = {tool.name for tool in tools}
     assert "edu_list_arrears" in names
+    assert "run_tool_plan" in names
     assert len(tools) > 100
 
 
@@ -295,7 +544,109 @@ async def test_feature_flag_shrinks_tool_face(monkeypatch) -> None:
     assert "tool_search" in names
     assert "plan_tools" in names
     assert "invoke_tool" in names
-    assert "write_file" in names  # 高危工具必须常驻
+    assert "write_file" not in names  # role=0 不暴露 admin-only
+    assert "read_file" in names
     assert "edu_list_arrears" not in names  # 长尾走检索
     assert len(tools) < 40
+
+
+@pytest.mark.asyncio
+async def test_role0_hides_admin_only_tools_admin_keeps_them(monkeypatch) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+
+    monkeypatch.setattr(agents, "_build_supertool_pool", AsyncMock(return_value=None))
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "on")
+
+    role0 = {tool.name for tool in await agents._build_loop_v2_tools(None, 0, "", "")}
+    role1 = {tool.name for tool in await agents._build_loop_v2_tools(None, 1, "", "")}
+
+    assert "run_command" not in role0
+    assert "write_file" not in role0
+    assert "run_command" in role1
+    assert "write_file" in role1
+    assert "read_file" in role0
+
+
+def test_filter_drops_invalid_parameters_schema() -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+    from app.services.agent_loop_v2 import ToolDefinition
+
+    good = ToolDefinition(
+        name="read_file",
+        description="读取文件",
+        parameters={"type": "object", "properties": {"path": {"type": "string"}}},
+        executor=AsyncMock(),
+    )
+    bad = ToolDefinition(
+        name="bad_api_tool",
+        description="坏 schema",
+        parameters={
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "object",
+                    "properties": {"refreshToken": "string"},
+                }
+            },
+        },
+        executor=AsyncMock(),
+    )
+
+    filtered = agents._filter_admin_only_tool_defs([good, bad], 0)
+    assert [tool.name for tool in filtered] == ["read_file"]
+
+
+def test_validate_tool_arguments_returns_retryable_structured_error() -> None:
+    from app.routers import agents
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string"},
+            "start_line": {"type": "integer"},
+        },
+        "required": ["path"],
+        "additionalProperties": False,
+    }
+
+    assert agents._validate_tool_arguments(schema, {"path": "README.md"}) is None
+    missing = agents._validate_tool_arguments(schema, {"start_line": 1})
+    assert missing is not None
+    assert missing["errorCode"] == "INVALID_ARGUMENTS"
+    assert missing["retryable"] is True
+    assert missing["path"] == "$"
+    assert "path" in missing["error"]
+    wrong_type = agents._validate_tool_arguments(
+        schema, {"path": "README.md", "start_line": "one"}
+    )
+    assert wrong_type is not None
+    assert wrong_type["path"] == "$.start_line"
+    assert wrong_type["got"] == "one"
+
+
+def test_filter_hides_deprecated_search_web_alias() -> None:
+    from unittest.mock import AsyncMock
+
+    from app.routers import agents
+    from app.services.agent_loop_v2 import ToolDefinition
+
+    web_search = ToolDefinition(
+        name="web_search",
+        description="网页搜索",
+        parameters={"type": "object", "properties": {"query": {"type": "string"}}},
+        executor=AsyncMock(),
+    )
+    search_web = ToolDefinition(
+        name="search_web",
+        description="旧版网页搜索",
+        parameters={"type": "object", "properties": {"query": {"type": "string"}}},
+        executor=AsyncMock(),
+    )
+
+    filtered = agents._filter_admin_only_tool_defs([web_search, search_web], 0)
+    assert [tool.name for tool in filtered] == ["web_search"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -68,9 +68,9 @@ function isReadOnly(options: string | null): boolean {
     const parsed: unknown = JSON.parse(options)
     return Boolean(
       parsed &&
-        typeof parsed === 'object' &&
-        !Array.isArray(parsed) &&
-        (parsed as Record<string, unknown>).readOnly === true,
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      (parsed as Record<string, unknown>).readOnly === true,
     )
   } catch {
     return false
@@ -224,7 +224,8 @@ const genDataRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
     const context = await loadTable(table)
     if (!context) return reply.status(404).send(error(404, `表 ${table} 未导入或不存在`))
     if (rejectReadOnly(context, reply)) return
-    if (!context.pk) return reply.status(400).send(error(400, `表 ${table} 没有主键，无法按 id 更新`))
+    if (!context.pk)
+      return reply.status(400).send(error(400, `表 ${table} 没有主键，无法按 id 更新`))
 
     const body = (request.body ?? {}) as Record<string, unknown>
     const editColumns = context.columns.filter((column) => column.editable && !column.isPk)
@@ -262,7 +263,8 @@ const genDataRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
     const context = await loadTable(table)
     if (!context) return reply.status(404).send(error(404, `表 ${table} 未导入或不存在`))
     if (rejectReadOnly(context, reply)) return
-    if (!context.pk) return reply.status(400).send(error(400, `表 ${table} 没有主键，无法按 id 删除`))
+    if (!context.pk)
+      return reply.status(400).send(error(400, `表 ${table} 没有主键，无法按 id 删除`))
 
     try {
       const pkValue = coerceValue(context.pk, id)

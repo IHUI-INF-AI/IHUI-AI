@@ -176,6 +176,8 @@ async def generate_content(arguments: dict[str, Any]) -> dict[str, Any]:
         rules.append(f"标题字数：{title_chars}")
     if hashtag_count:
         rules.append(f"话题词个数：{hashtag_count}")
+    if min_chars >= 400:
+        rules.append("正文分 5 个自然段，每段约 90-100 字，段间空行，不要编号、不要小标题")
     user_prompt = "\n".join(rules)
     messages = [
         {"role": "system", "content": system_prompt},
@@ -221,7 +223,95 @@ async def generate_content(arguments: dict[str, Any]) -> dict[str, Any]:
 
     count = _char_count(content)
     title_length = len(title)
-    within_range = (min_chars == 0 or count >= min_chars) and count <= max_chars
+    logger.info("[content] draft count=%s min=%s title_len=%s", count, min_chars, title_length)
+
+    # 2026-11-29 立：agnes 这类轻量模型“写到差不多就停”，首稿常见 230-400 字，
+    # 到 pipeline 合规闸门才被拦下。改写整篇它还是会写短，所以改成“末尾续写”：
+    # 只让它补差额（最多两轮），已有内容一字不动，凑够下限再走预检。
+    if min_chars > 0 and count < min_chars:
+        for _ in range(3):
+            room = max_chars - count if max_chars > 0 else min_chars - count
+            need = min_chars - count
+            if room <= 0:
+                break
+            repair_system = (
+                "你是中文内容编辑。只输出新增的正文段落，不要标题、不要话题词、"
+                "不要解释、不要重复已有内容。保留原有事实，不新增具体数据、人物、案例。"
+            )
+            repair_user = (
+                f"当前正文 {count} 字，距下限还差 {need} 字。"
+                f"紧接最后一句往下写，这次新增 {min(need + 20, room)} 字以内、{need} 字以上。"
+                f"\n已有正文：\n{content}"
+            )
+            try:
+                repaired = await llm_gateway.complete(
+                    [
+                        {"role": "system", "content": repair_system},
+                        {"role": "user", "content": repair_user},
+                    ],
+                    model="auto",
+                    owner_uuid=user_id or None,
+                    billing_user_id=user_id or None,
+                    conversation_id=session_id or None,
+                )
+            except Exception:  # noqa: BLE001
+                logger.warning("[content] 续写补字数失败，保留首稿", exc_info=True)
+                break
+            raw_repair = _strip_fence(str(repaired.get("content") or ""))
+            if not raw_repair or repaired.get("stub"):
+                break
+            # 有的模型仍会套 JSON，取出 content；拿不到就按纯文本追加。
+            if raw_repair.startswith("{"):
+                _, extra, _ = _parse_payload(raw_repair)
+            else:
+                extra = raw_repair
+            extra = extra.strip().strip('"“”').strip()
+            if not extra:
+                break
+            content = f"{content.rstrip()}\n\n{extra}"
+            count = _char_count(content)
+            logger.info("[content] appended +%s -> %s", len(extra), count)
+            if count >= min_chars:
+                break
+
+    # 超出上限时按句号/换行回退，避免把半句话留在正文里。
+    if max_chars > 0 and count > max_chars:
+        cut = content[:max_chars]
+        for sep in ("。", "！", "？", "；", "\n"):
+            pos = cut.rfind(sep)
+            if pos >= max_chars * 0.6:
+                cut = cut[: pos + 1]
+                break
+        content = cut.strip()
+        count = _char_count(content)
+
+    # 标题必须严格等于请求字数；单独让它只改标题，比“整篇重写”更容易听话。
+    if title_chars > 0 and len(title) != title_chars:
+        title_system = (
+            f"你是中文标题编辑。把给定标题改成恰好 {title_chars} 个字符，"
+            "保留原意，只输出标题本身，不要引号、不要解释。"
+        )
+        title_user = f"原标题：{title}\n目标字数：{title_chars}"
+        try:
+            fixed = await llm_gateway.complete(
+                [
+                    {"role": "system", "content": title_system},
+                    {"role": "user", "content": title_user},
+                ],
+                model="auto",
+                owner_uuid=user_id or None,
+                billing_user_id=user_id or None,
+                conversation_id=session_id or None,
+            )
+            raw_title = _strip_fence(str(fixed.get("content") or ""))
+            candidate = raw_title.splitlines()[0].strip().strip('"“”') if raw_title else ""
+            if len(candidate) == title_chars:
+                title = candidate
+        except Exception:  # noqa: BLE001
+            logger.warning("[content] 标题字数校正失败，保留原标题", exc_info=True)
+
+    title_length = len(title)
+    within_range = (min_chars == 0 or count >= min_chars) and (max_chars == 0 or count <= max_chars)
     return {
         "tool": _TOOL_NAME,
         "ok": True,

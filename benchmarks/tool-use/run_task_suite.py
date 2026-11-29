@@ -1,0 +1,239 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""任务级工具执行评测：真实 /api/agents/execute，不只看检索命中。
+
+判据是 trajectory_task_success：一次任务里每个 expected_tool 至少成功执行一次，
+且最终 run status=completed；这与“候选内选择”是两种口径，不能混用。
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+import uuid
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent
+CASES = ROOT / "cases" / "task-suite.jsonl"
+REPORTS = ROOT / "reports"
+DEFAULT_BASE = os.environ.get("IHUI_E2E_BASE", "http://127.0.0.1:8010")
+DEFAULT_TOKEN_FILE = os.environ.get(
+    "IHUI_E2E_TOKEN_FILE", r"C:\IHUI-AI\tmp_e2e_stub\token.txt"
+)
+
+
+def _token() -> str:
+    token = os.environ.get("IHUI_E2E_TOKEN", "").strip()
+    if token:
+        return token
+    return Path(DEFAULT_TOKEN_FILE).read_text(encoding="utf-8").strip()
+
+
+def _content_dict(content: Any) -> dict[str, Any] | None:
+    if isinstance(content, dict):
+        return content
+    if isinstance(content, str):
+        try:
+            parsed = ast.literal_eval(content)
+        except (SyntaxError, ValueError):
+            try:
+                parsed = json.loads(content)
+            except json.JSONDecodeError:
+                return None
+        return parsed if isinstance(parsed, dict) else None
+    return None
+
+
+def _effective_tools(step: dict[str, Any]) -> list[tuple[str, bool]]:
+    name = str(step.get("tool_name") or "")
+    content = _content_dict(step.get("content"))
+    if name == "invoke_tool" and content:
+        return [(str(content.get("tool") or "invoke_tool"), bool(content.get("ok")))]
+    if name == "run_tool_plan" and content:
+        results = content.get("results")
+        if isinstance(results, list):
+            return [
+                (str(item.get("tool") or "run_tool_plan"), bool(item.get("ok")))
+                for item in results
+                if isinstance(item, dict)
+            ]
+    return [(name, bool(content and content.get("ok")))]
+
+
+def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
+    expected = row["expected_tools"]
+    body = {
+        "goal": row["goal"],
+        "session_id": "task-suite-" + uuid.uuid4().hex[:8],
+        "model": os.environ.get("IHUI_E2E_MODEL", "agnes/agnes-3.0-flash"),
+        "max_iterations": 8,
+        "tools": list(
+            dict.fromkeys(["tool_search", "plan_tools", "invoke_tool", *expected])
+        ),
+    }
+    req = urllib.request.Request(
+        base.rstrip("/") + "/api/agents/execute",
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    out: dict[str, Any] = {
+        "id": row["id"],
+        "domain": row.get("domain"),
+        "goal": row["goal"],
+        "expected_tools": expected,
+    }
+    started = time.time()
+    text = ""
+    try:
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            text = resp.read().decode("utf-8")
+            out["http_status"] = resp.status
+    except Exception as exc:  # noqa: BLE001
+        out["error"] = f"{type(exc).__name__}: {exc}"
+        if isinstance(exc, urllib.error.HTTPError):
+            text = exc.read().decode("utf-8", errors="replace")
+            out["http_status"] = exc.code
+    out["elapsed_s"] = round(time.time() - started, 2)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = {}
+    out["status"] = data.get("status")
+    out["iterations"] = data.get("iterations")
+    out["error"] = data.get("error") or out.get("error")
+    out["transport_error"] = bool(
+        out["error"]
+        and any(
+            marker in str(out["error"])
+            for marker in ("RateLimitError", "LLM_ERROR", "Timeout", "Connection error")
+        )
+    )
+    steps_all = list(data.get("steps") or [])
+    out["step_count"] = len(steps_all)
+    out["step_types"] = [str(step.get("type") or "") for step in steps_all]
+    steps = [step for step in steps_all if step.get("type") == "tool"]
+    successful: list[str] = []
+    failed: list[str] = []
+    for step in steps:
+        for tool, ok in _effective_tools(step):
+            (successful if ok else failed).append(tool)
+    expected_counts = Counter(expected)
+    success_counts = Counter(successful)
+    missing = [
+        name for name, need in expected_counts.items() if success_counts[name] < need
+    ]
+    forbidden_hit = [
+        name for name in (row.get("forbidden_tools") or []) if name in set(successful)
+    ]
+    out["tool_steps"] = [
+        {
+            "iteration": step.get("iteration"),
+            "tool_name": step.get("tool_name"),
+            "status": step.get("status"),
+            "content_preview": str(step.get("content"))[:180],
+        }
+        for step in steps
+    ]
+    out["successful_tools"] = successful
+    out["missing"] = missing
+    out["forbidden_hit"] = forbidden_hit
+    out["task_pass"] = (
+        out["status"] == "completed" and not missing and not forbidden_hit
+    )
+    out["answer_preview"] = str(data.get("result") or "")[:220]
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--case", default="")
+    args = parser.parse_args()
+    rows = [
+        json.loads(line)
+        for line in CASES.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    if args.case:
+        rows = [row for row in rows if row["id"] == args.case]
+    if args.limit:
+        rows = rows[: args.limit]
+    token = _token()
+    base = DEFAULT_BASE
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    jsonl_path = REPORTS / f"task-suite-{stamp}.jsonl"
+    summary_path = REPORTS / f"task-suite-{stamp}-summary.json"
+    results: list[dict[str, Any]] = []
+    with jsonl_path.open("w", encoding="utf-8") as fh:
+        for index, row in enumerate(rows, 1):
+            result = _run_case(row, base, token)
+            results.append(result)
+            fh.write(json.dumps(result, ensure_ascii=False) + "\n")
+            print(
+                f"[{index}/{len(rows)}] {row['id']}: "
+                f"pass={result['task_pass']} status={result['status']} "
+                f"iters={result['iterations']} elapsed={result['elapsed_s']}s "
+                f"missing={result['missing']}",
+                flush=True,
+            )
+            time.sleep(2)
+    total = len(results)
+    valid_results = [result for result in results if not result.get("transport_error")]
+    valid_total = len(valid_results)
+    passed = sum(1 for result in valid_results if result["task_pass"])
+    raw_passed = sum(1 for result in results if result["task_pass"])
+    denominator = valid_total or total
+    summary = {
+        "suite": "task-suite",
+        "total": total,
+        "valid": valid_total,
+        "passed": passed,
+        "pass_rate": round(passed / denominator, 4) if denominator else 0.0,
+        "infra_failures": total - valid_total,
+        "raw_passed": raw_passed,
+        "raw_pass_rate": round(raw_passed / total, 4) if total else 0.0,
+        "avg_iterations": round(
+            sum(result.get("iterations") or 0 for result in valid_results) / denominator, 2
+        )
+        if denominator
+        else 0.0,
+        "avg_elapsed_s": round(
+            sum(result.get("elapsed_s") or 0 for result in valid_results) / denominator, 2
+        )
+        if denominator
+        else 0.0,
+        "by_domain": {},
+        "results": results,
+    }
+    domains: dict[str, dict[str, int]] = {}
+    for result in results:
+        if result.get("transport_error"):
+            continue
+        domain = str(result.get("domain") or "unknown")
+        stat = domains.setdefault(domain, {"total": 0, "passed": 0})
+        stat["total"] += 1
+        stat["passed"] += int(bool(result["task_pass"]))
+    summary["by_domain"] = domains
+    summary_path.write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(json.dumps({key: summary[key] for key in summary if key != "results"}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

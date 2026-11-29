@@ -24,6 +24,13 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { formatDate } from '@/lib/date-utils'
 
 import type { useWithdrawalConflicts } from './useWithdrawalConflicts'
+import type { WithdrawalConflictKind } from './types'
+
+const KIND_LABEL: Record<WithdrawalConflictKind, string> = {
+  wechat_payment_no: 'withdrawals.conflict.kindWechat',
+  manual_payment_no: 'withdrawals.conflict.kindManualComplete',
+  return_reference: 'withdrawals.conflict.kindReturnReference',
+}
 
 type Props = ReturnType<typeof useWithdrawalConflicts>
 
@@ -91,6 +98,9 @@ export function WithdrawalConflictTable(props: Props) {
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">
+                {t('withdrawals.conflict.columns.kind')}
+              </th>
+              <th className="px-4 py-2.5 font-medium">
                 {t('withdrawals.conflict.columns.transferBillNo')}
               </th>
               <th className="px-4 py-2.5 font-medium">
@@ -116,7 +126,7 @@ export function WithdrawalConflictTable(props: Props) {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 </td>
               </tr>
@@ -128,13 +138,16 @@ export function WithdrawalConflictTable(props: Props) {
               </tr>
             ) : list.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
                   {t('withdrawals.conflict.empty')}
                 </td>
               </tr>
             ) : (
               list.map((c) => (
                 <tr key={c.id} className="hover:bg-muted/30">
+                  <td className="px-4 py-2.5 text-label text-muted-foreground">
+                    {t(KIND_LABEL[c.kind] ?? 'withdrawals.conflict.kindWechat')}
+                  </td>
                   <td className="px-4 py-2.5 font-mono text-label">{c.transferBillNo}</td>
                   <td className="px-4 py-2.5 font-mono text-label">{c.outBillNo}</td>
                   <td className="px-4 py-2.5 font-mono text-label">

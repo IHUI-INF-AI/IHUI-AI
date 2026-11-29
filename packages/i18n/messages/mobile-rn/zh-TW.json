@@ -7362,7 +7362,8 @@
     "avgScoreStat": "平均分 {score}",
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考試",
-    "subtitle": "學生 {studentId} 的成績趨勢與薄弱環節"
+    "subtitle": "學生 {studentId} 的成績趨勢與薄弱環節",
+    "subtitleAnon": "學生成績趨勢與薄弱環節"
   },
   "eduTeacherStudyPlan": {
     "title": "學習計劃",
@@ -7635,7 +7636,7 @@
     "currentBundle": "目前執行:{{bundle}}",
     "bundleEmbedded": "內建套件",
     "bundleOta": "熱更新",
-    "readyBody": "更新已下載完成，點「更新」立即生效",
+    "readyBody": "更新已下載完成，重新啟動後生效",
     "installingHint": "應用程式會自動重新啟動，通常只需幾秒",
     "restartNow": "立即重新啟動",
     "apkTitle": "發現新版本 {{version}}",
