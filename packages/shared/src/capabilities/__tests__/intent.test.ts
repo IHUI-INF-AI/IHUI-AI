@@ -40,6 +40,7 @@ describe('resolveCapabilityIntent 命中', () => {
     ['支持哪些平台', 'publish.platforms'],
     ['把资料入库', 'knowledge.ingest'],
     ['把这篇同步到三个平台', 'publish.dispatch'],
+    ['有哪些待确认的草稿', 'publish.queue'],
   ]
 
   it.each(cases)('%s → %s', (query, expectedId) => {

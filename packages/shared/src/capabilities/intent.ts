@@ -130,7 +130,10 @@ export const CAPABILITY_INTENT_RULES: readonly CapabilityIntentRule[] = [
   },
   {
     capabilityId: 'publish.queue',
-    keywords: ['队列', '任务队列', '排队', '待发布'],
+    keywords: ['队列', '任务队列', '排队', '待发布', '待确认', '草稿箱', '有哪些草稿'],
+    // “待确认的草稿”同时命中 publish.draft 的“草稿”；给队列 2 分权重，
+    // 让“有哪些待确认的草稿”落到读队列，而不是新建/保存草稿。
+    weight: 2,
   },
   {
     capabilityId: 'publish.platforms',
