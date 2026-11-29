@@ -81,7 +81,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandIcon } from './brand-icon'
 import { inferVendor } from '../lib/vendor-infer'
 
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnCssLight, rnGeometry } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+  rnGeometry,
+} from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 // 放大钮内缩 / 命中外扩 / 计数浮层距底 / 语音钮间距 —— 唯一源在
 // @ihui/shared/ui/input-area-spec(与小程序端同档;上一轮只搬小程序侧的 6 造成台账 23→24,
@@ -125,24 +132,7 @@ import {
   INPUT_AREA_LEGACY_GLYPH_LINE_PX,
 } from '@ihui/shared/ui/input-area-spec'
 import { Tappable } from '@ihui/ui-native'
-
-/** AI 输入卡聚焦紫辉光:与 web .ai-input-shell 同档(近 8px/10%,远 22px -2px/18%);亮暗同值 */
-const AI_INPUT_GLOW_SHADOW = [
-  {
-    offsetX: 0,
-    offsetY: 0,
-    blurRadius: 8,
-    spreadDistance: 0,
-    color: tokens.aiInputGlow.soft,
-  },
-  {
-    offsetX: 0,
-    offsetY: 0,
-    blurRadius: 22,
-    spreadDistance: -2,
-    color: tokens.aiInputGlow.strong,
-  },
-] as const
+import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 
 /** 图片/视频/文档列表项。对应原 uniapp imgs_list 项(imgUrl / fileType / filename / video_url) */
 export interface InputImageItem {
