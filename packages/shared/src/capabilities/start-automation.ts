@@ -169,12 +169,20 @@ function cleanAutomationName(text: string): string {
   // 先整段去掉“每周一/周三”这类星期词，避免只吃掉“每周”留下一个“一”。
   name = name.replace(/每(?:周|星期|礼拜)[一二三四五六日天]/g, ' ')
   name = name.replace(/周[一二三四五六日天]/g, ' ')
-  name = name.replace(/每(?:周|星期|礼拜|天|日|早|晚|小时)/g, ' ')
+  name = name.replace(
+    /每(?:周|星期|礼拜|[一二三四五六七八九十\d]+号|月(?:最后一天|月末|月底))/g,
+    ' ',
+  )
+  name = name.replace(/每(?:周|星期|礼拜|天|日|早|晚|小时|个工作日|周末|月)/g, ' ')
+  name = name.replace(/工作日|周末/g, ' ')
   name = name.replace(
     /(每天|每日|每早|每晚|每周|每小时|明天|后天|今晚|今天|明晚|早上|上午|中午|下午|傍晚|晚上|凌晨|夜间)/gu,
     ' ',
   )
   name = name.replace(/\d{1,2}[:：]\d{1,2}|\d{1,2}点(?:半|\d{1,2}分?)?/gu, ' ')
+  name = name.replace(/每月?\s*\d{1,2}\s*[号日]/gu, ' ')
+  name = name.replace(/\d{1,2}\s*[号日]/gu, ' ')
+  name = name.replace(/最后一天|月末|月底/gu, ' ')
   name = name.replace(/(自动化|定时任务|定时|任务|工作流|机器人|自动执行|自动跑|执行|到点)+/gu, ' ')
   name = name.replace(/[，。！？、,.!?;；:：\s]+/gu, ' ').trim()
   if (!name) return 'AI 自动化任务'
@@ -224,6 +232,63 @@ function scheduleFromWeekly(text: string): StartAutomationParseResult {
   }
 }
 
+function scheduleFromWeekdays(text: string): StartAutomationParseResult {
+  const clock = parseClock(text) ?? { hour: 9, minute: 0 }
+  const adjusted = adjustPeriodHour(clock, text)
+  return {
+    draft: {
+      name: cleanAutomationName(text),
+      prompt: text.trim(),
+      scheduleType: 'recurring',
+      rrule: `FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=${adjusted.hour};BYMINUTE=${adjusted.minute}`,
+      timezone: DEFAULT_TIMEZONE,
+      scheduleLabel: `每个工作日 ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+    },
+  }
+}
+
+function scheduleFromWeekend(text: string): StartAutomationParseResult {
+  const clock = parseClock(text) ?? { hour: 9, minute: 0 }
+  const adjusted = adjustPeriodHour(clock, text)
+  return {
+    draft: {
+      name: cleanAutomationName(text),
+      prompt: text.trim(),
+      scheduleType: 'recurring',
+      rrule: `FREQ=WEEKLY;BYDAY=SA,SU;BYHOUR=${adjusted.hour};BYMINUTE=${adjusted.minute}`,
+      timezone: DEFAULT_TIMEZONE,
+      scheduleLabel: `每周末 ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+    },
+  }
+}
+
+function scheduleFromMonthly(text: string): StartAutomationParseResult {
+  const lastDay = /每月\s*(最后一天|月末|月底)/.test(text)
+  const dayMatch = text.match(/每月\s*(\d{1,2})\s*[号日]/)
+  if (!lastDay && !dayMatch) {
+    return {
+      needsSchedule: true,
+      blockedReason: '识别到“每月”，但没看到几号。补一句“每月15号9点”或“每月最后一天9点”再创建。',
+    }
+  }
+  const day = lastDay ? -1 : Number(dayMatch?.[1])
+  if (!lastDay && (!Number.isInteger(day) || day < 1 || day > 31)) {
+    return { blockedReason: '每月日期要在 1 到 31 之间；月末请说“每月最后一天”。' }
+  }
+  const clock = parseClock(text) ?? { hour: 9, minute: 0 }
+  const adjusted = adjustPeriodHour(clock, text)
+  return {
+    draft: {
+      name: cleanAutomationName(text),
+      prompt: text.trim(),
+      scheduleType: 'recurring',
+      rrule: `FREQ=MONTHLY;BYMONTHDAY=${day};BYHOUR=${adjusted.hour};BYMINUTE=${adjusted.minute}`,
+      timezone: DEFAULT_TIMEZONE,
+      scheduleLabel: `每月${lastDay ? '最后一天' : `${day}号`} ${pad(adjusted.hour)}:${pad(adjusted.minute)}`,
+    },
+  }
+}
+
 function scheduleFromOnce(text: string, now: Date): StartAutomationParseResult {
   const clock = parseClock(text)
   if (!clock) {
@@ -264,8 +329,11 @@ function scheduleFromOnce(text: string, now: Date): StartAutomationParseResult {
 /**
  * 解析一句话里的自动化计划。支持：
  *  - 每小时
- *  - 每天/每日/每晚 + 时间（默认 09:00）
+ *  - 每天/每日/每晚 + 时间
+ *  - 每个工作日 / 周一到周五 + 时间（默认 09:00）
+ *  - 每周末 + 时间（默认 09:00）
  *  - 每周一/周三 + 时间（默认 09:00）
+ *  - 每月 N 号 / 每月最后一天 + 时间（默认 09:00）
  *  - 今天/今晚/明天/明晚/后天 + 时间
  * 没有时间计划时返回 needsSchedule。
  */
@@ -276,9 +344,14 @@ export function parseStartAutomation(
   const input = text.trim()
   if (!input) return { needsSchedule: true }
 
-  if (/每隔\s*\d+\s*小时|隔\s*\d+\s*小时/.test(input)) {
-    return { blockedReason: '目前只支持“每小时”，暂不支持自定义间隔小时。' }
+  if (/每隔\s*\d+\s*(小时|天|周|月)|每\s*\d+\s*(天|周|月)/.test(input)) {
+    return { blockedReason: '目前支持每小时、每天、每周、每月，暂不支持自定义间隔。' }
   }
+  if (/每(?:个)?工作日|周[一二三四五]\s*(?:至|到|-)\s*(?:周|星期|礼拜)?[一二三四五]/.test(input)) {
+    return scheduleFromWeekdays(input)
+  }
+  if (/每(?:个)?周末/.test(input)) return scheduleFromWeekend(input)
+  if (/每月/.test(input)) return scheduleFromMonthly(input)
   if (/每小时|每个小时|整点/.test(input)) {
     return {
       draft: {
@@ -318,7 +391,7 @@ export function looksLikeStartAutomation(text: string, now: Date = new Date()): 
   }
   if (!AUTOMATION_TASK_VERB.test(input)) return false
   const scheduleIntent =
-    /每小时|每个小时|每天|每日|每早|每晚|每周|每星期|每隔|隔\s*\d+\s*小时|今天|明天|后天|今晚|明晚|整点/.test(
+    /每小时|每个小时|每天|每日|每早|每晚|每周|每星期|每月|每(?:个)?工作日|每(?:个)?周末|每隔|隔\s*\d+\s*(小时|天|周|月)|今天|明天|后天|今晚|明晚|整点/.test(
       input,
     )
   if (!scheduleIntent) return false
