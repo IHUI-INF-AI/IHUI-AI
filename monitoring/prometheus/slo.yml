@@ -1,0 +1,159 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+# SLO 记账与燃烧率告警 — 2026-11-30 Q1-D1
+#
+# 这组规则只做两件事:
+#   1. 把「错误率 / 延迟」按 SLO 预算换算成燃烧率(burn rate),让告警回答的是
+#      「这个月还剩多少预算」,而不是「这一分钟抖没抖」;
+#   2. 多窗口同时超阈值才响(fast: 5m + 1h;slow: 30m + 6h),避免单点毛刺把预算
+#      一次性烧光后才发现。
+#
+# 口径:
+#   - API 成功率 SLO 99.9%/30d ⇒ 错误预算 0.1%;燃烧率 = 错误率 / 0.001。
+#   - API 延迟 SLO 99%/30d ≤ 1000ms ⇒ 慢请求预算 1%;燃烧率 = 慢请求占比 / 0.01。
+#   - API 可用性 SLO 99.9%/30d(router 视角;双工作色由 ApiDown 单独判)。
+#   - AI 服务可用性 SLO 99.5%/30d。
+#
+# 与既有告警的边界(不重复寄信):
+#   - ApiDown / AiServiceDown 管「现在是否完全不可用」,本组管「预算是否在被烧」;
+#   - ApiHighErrorRate / ApiSlowResponse 管单窗口红线,本组管多窗口燃烧率;
+#   - 本组不新增任何通知通道,仍走 Alertmanager → alert-bridge → 品牌邮件。
+#
+# 指标来源:
+#   - http_requests_by_status{status} / http_response_time_ms_bucket{le} / _count
+#     (apps/api/src/plugins/metrics.ts, 由 api job 抓取)
+#   - up{job="api",role="router"} / up{job="ai-service"}
+
+groups:
+  - name: ihui-slo-recording
+    interval: 30s
+    rules:
+      # ── API 成功率:5m / 1h / 6h 三条燃烧率 ─────────────────────────────
+      - record: ihui:slo_api_error_ratio:rate5m
+        expr: |
+          sum(rate(http_requests_by_status{job="api",status=~"5.."}[5m]))
+          /
+          (sum(rate(http_requests_by_status{job="api"}[5m])) > 0)
+      - record: ihui:slo_api_error_ratio:rate1h
+        expr: |
+          sum(rate(http_requests_by_status{job="api",status=~"5.."}[1h]))
+          /
+          (sum(rate(http_requests_by_status{job="api"}[1h])) > 0)
+      - record: ihui:slo_api_error_ratio:rate6h
+        expr: |
+          sum(rate(http_requests_by_status{job="api",status=~"5.."}[6h]))
+          /
+          (sum(rate(http_requests_by_status{job="api"}[6h])) > 0)
+      - record: ihui:slo_api_error_budget_burn:rate5m
+        expr: ihui:slo_api_error_ratio:rate5m / 0.001
+      - record: ihui:slo_api_error_budget_burn:rate1h
+        expr: ihui:slo_api_error_ratio:rate1h / 0.001
+      - record: ihui:slo_api_error_budget_burn:rate6h
+        expr: ihui:slo_api_error_ratio:rate6h / 0.001
+
+      # ── API 延迟:≤1000ms 的请求占比,再换算慢请求预算燃烧率 ────────────
+      # 注意 le 必须写 "1000.0":端点原样输出 "1000",但 Prometheus 把 bucket 边界
+      # 解析成 float 后统一重写成 "1000.0";写 "1000" 会静默匹配不到任何序列。
+      - record: ihui:slo_api_latency_good_ratio:rate5m
+        expr: |
+          sum(rate(http_response_time_ms_bucket{job="api",le="1000.0"}[5m]))
+          /
+          (sum(rate(http_response_time_ms_count{job="api"}[5m])) > 0)
+      - record: ihui:slo_api_latency_good_ratio:rate1h
+        expr: |
+          sum(rate(http_response_time_ms_bucket{job="api",le="1000.0"}[1h]))
+          /
+          (sum(rate(http_response_time_ms_count{job="api"}[1h])) > 0)
+      - record: ihui:slo_api_latency_good_ratio:rate6h
+        expr: |
+          sum(rate(http_response_time_ms_bucket{job="api",le="1000.0"}[6h]))
+          /
+          (sum(rate(http_response_time_ms_count{job="api"}[6h])) > 0)
+      - record: ihui:slo_api_latency_budget_burn:rate5m
+        expr: (1 - ihui:slo_api_latency_good_ratio:rate5m) / 0.01
+      - record: ihui:slo_api_latency_budget_burn:rate1h
+        expr: (1 - ihui:slo_api_latency_good_ratio:rate1h) / 0.01
+      - record: ihui:slo_api_latency_budget_burn:rate6h
+        expr: (1 - ihui:slo_api_latency_good_ratio:rate6h) / 0.01
+
+  - name: ihui-slo-alerts
+    rules:
+      # 成功率预算:5m 与 1h 同时 > 14.4 倍燃烧 ⇒ 按当前速度约 2 天烧光月预算。
+      - alert: SloApiErrorBudgetFastBurn
+        expr: |
+          (ihui:slo_api_error_budget_burn:rate5m > 14.4)
+          and
+          (ihui:slo_api_error_budget_burn:rate1h > 14.4)
+        for: 5m
+        labels:
+          severity: critical
+          slo: api-success-rate
+        annotations:
+          summary: 'API 成功率 SLO 预算快速燃烧'
+          description: '5m 与 1h 错误率均超过 0.1% 预算的 14.4 倍 ⇒ 按此速度约 2 天耗尽 30 天预算。先看 /api/admin/ops-wallboard/overview 的错误率与 5xx 路由,再查最近发布/上游。'
+
+      # 成功率预算:1h 与 6h 同时 > 6 倍 ⇒ 慢性失血,不等它烧穿。
+      - alert: SloApiErrorBudgetSlowBurn
+        expr: |
+          (ihui:slo_api_error_budget_burn:rate1h > 6)
+          and
+          (ihui:slo_api_error_budget_burn:rate6h > 6)
+        for: 30m
+        labels:
+          severity: warning
+          slo: api-success-rate
+        annotations:
+          summary: 'API 成功率 SLO 预算持续失血'
+          description: '1h 与 6h 错误率均超过 0.1% 预算的 6 倍并持续 30 分钟 ⇒ 不是毛刺,是持续性错误。按此速度约 5 天耗尽月预算。'
+
+      # 延迟预算:5m 与 1h 同时 > 10 倍 ⇒ 1% 的慢请求预算被快速烧穿。
+      - alert: SloApiLatencyBudgetFastBurn
+        expr: |
+          (ihui:slo_api_latency_budget_burn:rate5m > 10)
+          and
+          (ihui:slo_api_latency_budget_burn:rate1h > 10)
+        for: 5m
+        labels:
+          severity: critical
+          slo: api-latency
+        annotations:
+          summary: 'API 延迟 SLO 预算快速燃烧'
+          description: '5m 与 1h 的 >1000ms 请求占比均超过 1% 预算的 10 倍。先看 Api p95 与慢路由,再查 DB/Redis/上游 AI。'
+
+      # 延迟预算:1h 与 6h 同时 > 6 倍 ⇒ 慢性变慢。
+      - alert: SloApiLatencyBudgetSlowBurn
+        expr: |
+          (ihui:slo_api_latency_budget_burn:rate1h > 6)
+          and
+          (ihui:slo_api_latency_budget_burn:rate6h > 6)
+        for: 30m
+        labels:
+          severity: warning
+          slo: api-latency
+        annotations:
+          summary: 'API 延迟 SLO 预算持续失血'
+          description: '1h 与 6h 的 >1000ms 请求占比均超过 1% 预算的 6 倍并持续 30 分钟;按此速度约 5 天耗尽月预算。'
+
+      # 可用性预算:router 30 天可用率低于 99.9% ⇒ 月预算已穿。
+      # 即时宕机仍由 ApiDown(1m)负责;本条只报「累计可用性已不达标」。
+      - alert: SloApiAvailabilityBudgetLow
+        expr: avg_over_time(up{job="api",role="router"}[30d]) < 0.999
+        for: 1h
+        labels:
+          severity: warning
+          slo: api-availability
+        annotations:
+          summary: 'API 30 天可用性低于 99.9%'
+          description: 'router 视角 30 天可用率已低于 SLO;即时故障看 ApiDown,本条表示月预算已经穿。'
+
+      # AI 服务可用性预算:30 天低于 99.5% ⇒ 月预算已穿。
+      - alert: SloAiServiceAvailabilityBudgetLow
+        expr: avg_over_time(up{job="ai-service"}[30d]) < 0.995
+        for: 1h
+        labels:
+          severity: warning
+          slo: ai-availability
+        annotations:
+          summary: 'AI 服务 30 天可用性低于 99.5%'
+          description: '即时宕机看 AiServiceDown;本条表示 30 天可用性预算已经穿。'
