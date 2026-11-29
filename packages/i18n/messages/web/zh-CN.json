@@ -5605,6 +5605,7 @@
           },
         "export": {
             "returnReference": "退回凭证号",
+            "failureReason": "失败原因",
             "paymentNo": "回单号",
             "account": "账号",
           "amount": "金额",
@@ -5724,6 +5725,31 @@
         "subtitle": "管理用户提现申请与流水",
         "tabDetail": "提现明细",
         "tabFlow": "提现流水",
+        "tabConflict": "回单异常",
+        "conflict": {
+          "title": "回单号冲突",
+          "subtitle": "同一微信回单号被两张提现单占用时，回调会返回 409；这里保留冲突记录，人工核对后标记已处理。",
+          "statusOpen": "待核对",
+          "statusResolved": "已核对",
+          "statusAll": "全部",
+          "columns": {
+            "outBillNo": "商户提现单号",
+            "transferBillNo": "微信回单号",
+            "ownerPartnerTradeNo": "已占用单号",
+            "attempts": "重投次数",
+            "lastSeenAt": "最近发生",
+            "status": "状态",
+            "actions": "操作"
+          },
+          "resolve": "标记已核对",
+          "resolving": "处理中…",
+          "resolvedToast": "已标记为核对完成",
+          "confirmTitle": "确认已核对这条回单冲突？",
+          "confirmDesc": "请先在微信侧核对两笔提现的实际出款/退回状态，再标记完成。",
+          "empty": "暂无回单号冲突",
+          "loadFailed": "加载失败",
+          "resolvedBy": "处理人"
+        },
         "title": "提现管理",
         "total": "共 {total} 条 · 第 {page}/{totalPages} 页"
       }

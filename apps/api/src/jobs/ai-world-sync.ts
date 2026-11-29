@@ -25,7 +25,7 @@ import RSSParser from 'rss-parser'
 import * as cheerio from 'cheerio'
 import { parquetReadObjects } from 'hyparquet'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
-import { and, eq, gte, inArray, notInArray, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import {
   aiWorldCategories,
   aiWorldItems,
@@ -232,7 +232,7 @@ const AI_ONLY_RSS_SOURCES = new Set([
 ])
 
 const AI_RELEVANCE_RE =
-  /(?:\bAI\b|AIGC|LLM|大模型|人工智能|生成式|智能体|机器学习|深度学习|多模态|具身智能|算力|提示工程|微调|模型训练|推理模型|OpenAI|Anthropic|Claude|ChatGPT|GPT-\d|Gemini|DeepSeek|Kimi|Qwen|通义|文心|豆包|混元|智谱|Moonshot|Mistral|Llama|Hugging\s*Face|英伟达|NVIDIA|GPU|AGI|RAG|MCP|Agentic)/i
+  /(?:\bAI\b|\bAIGC\b|\bLLMs?\b|大模型|人工智能|生成式|智能体|机器学习|深度学习|多模态|具身智能|算力|提示工程|微调|模型训练|推理模型|OpenAI|Anthropic|Claude|ChatGPT|GPT-\d|Gemini|DeepSeek|Kimi|Qwen|通义|文心|豆包|混元|智谱|Moonshot|Mistral|Llama|Hugging\s*Face|英伟达|NVIDIA|\bGPUs?\b|\bAGI\b|\bRAGs?\b|\bMCP\b|Agentic)/i
 
 function isAiRelated(text: string): boolean {
   return AI_RELEVANCE_RE.test(text)
@@ -444,7 +444,8 @@ async function fetchRssFeed(feed: {
     categorySlug: feed.categorySlug,
   }))
   if (!AI_ONLY_RSS_SOURCES.has(feed.source)) return items
-  return items.filter((item) => isAiRelated(`${item.title} ${item.summary ?? ''}`))
+  // 综合源只看标题:LLM 改写后的摘要常把任何科技新闻都往 AI 上靠,用摘要判断会漏放。
+  return items.filter((item) => isAiRelated(item.title))
 }
 
 /** 抓 arXiv 论文(多分类合并) */
@@ -578,6 +579,13 @@ async function fetchGithubTrending(): Promise<FetchedItem[]> {
 const BROWSER_FALLBACK_HOST_RE =
   /(?:^|\.)(?:openai\.com|claude\.ai|midjourney\.com|leonardo\.ai|ideogram\.ai|sora\.com|perplexity\.ai|theinformation\.com|01\.ai|codeium\.com|console\.mistral\.ai)$/i
 
+/** 应用/工具在目录中的固定位次:应用集首页按它排序,避免平台类应用把旗舰应用挤下去 */
+function catalogOrderOf(entry: AiWorldCatalogEntry, kind: ItemKind): number | undefined {
+  const list = kind === 'app' ? AI_APPS : kind === 'tool' ? AI_TOOLS : []
+  const index = list.findIndex((item) => item.source === entry.source)
+  return index >= 0 ? index + 1 : undefined
+}
+
 /** 解析官网 HTML 元数据(title + meta description + og:image),fetchSiteMeta 与浏览器兜底共用 */
 function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
   const $ = cheerio.load(html)
@@ -601,6 +609,7 @@ function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemK
       siteTitle: title,
       logo: entry.logo,
       pinned: entry.pinned ? 1 : 0,
+      catalogOrder: catalogOrderOf(entry, kind),
     },
     categorySlug: entry.category,
   }
@@ -665,6 +674,7 @@ function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): Fetche
       logo: entry.logo,
       pinned: entry.pinned ? 1 : 0,
       catalogFallback: true,
+      catalogOrder: catalogOrderOf(entry, kind),
     },
     categorySlug: entry.category,
   }
@@ -898,13 +908,25 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
 
   const dedupKey = dedupKeyOf(item.kind, item.title)
 
-  // 先按唯一键(kind + sourceUrl)查已存在条目:命中则走更新(保持信息新鲜);
-  // 未命中且标题已在本轮/近期出现过,则视为跨源转载,去重跳过。
-  const existing = await db
-    .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
-    .from(aiWorldItems)
-    .where(and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.sourceUrl, item.sourceUrl)))
-    .limit(1)
+  // 应用/工具以 source 为目录身份(旧库同 source 可能绑定过官网 URL,改绑 GitHub 后
+  // 不能因为 sourceUrl 变化再插一条);资讯/论文/项目仍按 kind + sourceUrl 去重。
+  const identity =
+    item.kind === 'app' || item.kind === 'tool'
+      ? and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.source, item.source))
+      : and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.sourceUrl, item.sourceUrl))
+  const existing =
+    item.kind === 'app' || item.kind === 'tool'
+      ? await db
+          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .from(aiWorldItems)
+          .where(identity)
+          .orderBy(desc(aiWorldItems.fetchedAt))
+          .limit(1)
+      : await db
+          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .from(aiWorldItems)
+          .where(identity)
+          .limit(1)
 
   if (dedupKey && seenTitlesInRound.has(dedupKey) && existing.length === 0) return 'skipped'
   if (dedupKey) seenTitlesInRound.add(dedupKey)
@@ -912,7 +934,7 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   // 2026-09-04 优化:仅新条目或无摘要的旧条目才调 LLM 改写;已有摘要的旧条目复用原摘要。
   // 否则每轮对全部已入库条目重复调用 LLM(条目串行处理,~25s/条),一轮 cron 会拖到数小时。
   const [summary, categoryId] = await Promise.all([
-    existing.length > 0 && existing[0]!.summary
+    existing.length > 0 && existing[0]!.summary && item.kind !== 'app' && item.kind !== 'tool'
       ? Promise.resolve(existing[0]!.summary)
       : rewriteSummaryWithLLM(item),
     item.categorySlug ? getCategoryIdBySlug(item.categorySlug) : Promise.resolve(null),
@@ -942,6 +964,8 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
         summary: payload.summary,
         content: payload.content,
         url: payload.url,
+        source: payload.source,
+        sourceUrl: payload.sourceUrl,
         coverImage: payload.coverImage,
         categoryId: payload.categoryId,
         publishedAt: payload.publishedAt,
@@ -1167,40 +1191,38 @@ export async function pruneAiWorldStaleData(): Promise<{
   hiddenNews: number
 }> {
   const now = new Date()
-  const appSources = AI_APPS.map((entry) => entry.source)
-  const toolSources = AI_TOOLS.map((entry) => entry.source)
+  const normalizeUrl = (value: string): string => value.trim().replace(/\/+$/, '').toLowerCase()
 
-  const retiredApps = appSources.length
-    ? (
-        await db
-          .update(aiWorldItems)
-          .set({ status: 0, updatedAt: now })
-          .where(
-            and(
-              eq(aiWorldItems.kind, 'app'),
-              eq(aiWorldItems.status, 1),
-              notInArray(aiWorldItems.source, appSources),
-            ),
-          )
-          .returning({ id: aiWorldItems.id })
-      ).length
-    : 0
+  // 目录身份是 source:同 source 的旧官网行与新 GitHub 行不能同时在线。
+  // 只按 source 是否在目录里清理,会漏掉「source 相同、URL 已换代」的重复行。
+  async function retireStaleCatalogRows(
+    kind: 'app' | 'tool',
+    entries: readonly AiWorldCatalogEntry[],
+  ): Promise<number> {
+    const canonical = new Map(entries.map((entry) => [entry.source, normalizeUrl(entry.url)]))
+    const rows = await db
+      .select({ id: aiWorldItems.id, source: aiWorldItems.source, sourceUrl: aiWorldItems.sourceUrl })
+      .from(aiWorldItems)
+      .where(and(eq(aiWorldItems.kind, kind), eq(aiWorldItems.status, 1)))
 
-  const retiredTools = toolSources.length
-    ? (
-        await db
-          .update(aiWorldItems)
-          .set({ status: 0, updatedAt: now })
-          .where(
-            and(
-              eq(aiWorldItems.kind, 'tool'),
-              eq(aiWorldItems.status, 1),
-              notInArray(aiWorldItems.source, toolSources),
-            ),
-          )
-          .returning({ id: aiWorldItems.id })
-      ).length
-    : 0
+    const staleIds = rows
+      .filter((row) => {
+        const expected = canonical.get(row.source)
+        return !expected || normalizeUrl(row.sourceUrl ?? '') !== expected
+      })
+      .map((row) => row.id)
+
+    if (staleIds.length > 0) {
+      await db
+        .update(aiWorldItems)
+        .set({ status: 0, updatedAt: now })
+        .where(inArray(aiWorldItems.id, staleIds))
+    }
+    return staleIds.length
+  }
+
+  const retiredApps = await retireStaleCatalogRows('app', AI_APPS)
+  const retiredTools = await retireStaleCatalogRows('tool', AI_TOOLS)
 
   const newsRows = await db
     .select({
@@ -1218,7 +1240,7 @@ export async function pruneAiWorldStaleData(): Promise<{
     )
 
   const offTopicIds = newsRows
-    .filter((row) => !isAiRelated(`${row.title} ${row.summary ?? ''}`))
+    .filter((row) => !isAiRelated(row.title))
     .map((row) => row.id)
 
   if (offTopicIds.length > 0) {

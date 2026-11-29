@@ -5331,6 +5331,7 @@
           },
         "export": {
             "returnReference": "Return reference",
+            "failureReason": "Failure reason",
             "paymentNo": "Receipt no.",
             "account": "Account",
           "amount": "Amount",
@@ -5450,6 +5451,31 @@
         "subtitle": "Manage user withdrawal requests and flows",
         "tabDetail": "Withdrawal Details",
         "tabFlow": "Withdrawal Flows",
+        "tabConflict": "Receipt Conflicts",
+        "conflict": {
+          "title": "Receipt Number Conflicts",
+          "subtitle": "When one WeChat Pay receipt number is claimed by two withdrawals, the callback returns 409. Conflicts are kept here for manual review and closure.",
+          "statusOpen": "Open",
+          "statusResolved": "Resolved",
+          "statusAll": "All",
+          "columns": {
+            "outBillNo": "Merchant withdrawal no.",
+            "transferBillNo": "WeChat receipt no.",
+            "ownerPartnerTradeNo": "Claiming withdrawal no.",
+            "attempts": "Retries",
+            "lastSeenAt": "Last seen",
+            "status": "Status",
+            "actions": "Actions"
+          },
+          "resolve": "Mark reviewed",
+          "resolving": "Processing…",
+          "resolvedToast": "Marked as reviewed",
+          "confirmTitle": "Mark this receipt conflict as reviewed?",
+          "confirmDesc": "Verify the actual payout/return status of both withdrawals in WeChat Pay before confirming.",
+          "empty": "No receipt conflicts",
+          "loadFailed": "Failed to load",
+          "resolvedBy": "Reviewed by"
+        },
         "title": "Withdrawal Management",
         "total": "Total {total} · Page {page}/{totalPages}"
       }

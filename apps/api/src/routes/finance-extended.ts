@@ -620,6 +620,7 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
             .set({
               status: 3,
               rejectReason: remark,
+              failureReason: null,
               failureKind: 'rejected',
               failedAt: new Date(),
               failedBy: request.userId ?? null,

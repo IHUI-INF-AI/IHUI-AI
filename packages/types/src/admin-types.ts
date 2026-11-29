@@ -505,6 +505,8 @@ export interface WithdrawalItem {
   notes?: string
   /** 终态细分:rejected=审核驳回;payout_failed=已审批后打款失败;旧数据可能为空 */
   failureKind?: 'rejected' | 'payout_failed'
+  /** 审批后渠道打款失败原因;审核驳回原因仍在 notes */
+  failureReason?: string
   /** 失败登记时间(毫秒时间戳) */
   failedAt?: number
   /** 失败登记操作人 userId;渠道回调失败时为空 */

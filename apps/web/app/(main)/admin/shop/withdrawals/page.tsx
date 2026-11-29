@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 
 import { useWithdrawalDetail } from './useWithdrawalDetail'
 import { useWithdrawalFlow } from './useWithdrawalFlow'
+import { useWithdrawalConflicts } from './useWithdrawalConflicts'
 import { WithdrawalDetailTable } from './WithdrawalDetailTable'
 import { WithdrawalDetailDialog } from './WithdrawalDetailDialog'
 import { WithdrawalReviewDialog } from './WithdrawalReviewDialog'
@@ -19,13 +20,15 @@ import { WithdrawalCompleteDialog } from './WithdrawalCompleteDialog'
 import { WithdrawalFailDialog } from './WithdrawalFailDialog'
 import { WithdrawalFlowTable } from './WithdrawalFlowTable'
 import { WithdrawalFlowDialog } from './WithdrawalFlowDialog'
+import { WithdrawalConflictTable } from './WithdrawalConflictTable'
 import { BackButton } from '@/components/common'
 
 export default function AdminShopWithdrawalsPage() {
   const t = useTranslations('admin.shop')
-  const [tab, setTab] = React.useState<'detail' | 'flow'>('detail')
+  const [tab, setTab] = React.useState<'detail' | 'flow' | 'conflict'>('detail')
   const detail = useWithdrawalDetail(tab === 'detail', t)
   const flow = useWithdrawalFlow(tab === 'flow', t)
+  const conflict = useWithdrawalConflicts(tab === 'conflict', t)
 
   const tabCls = (active: boolean) =>
     cn(
@@ -53,6 +56,9 @@ export default function AdminShopWithdrawalsPage() {
         <button onClick={() => setTab('flow')} className={tabCls(tab === 'flow')}>
           {t('withdrawals.tabFlow')}
         </button>
+        <button onClick={() => setTab('conflict')} className={tabCls(tab === 'conflict')}>
+          {t('withdrawals.tabConflict')}
+        </button>
       </div>
 
       {tab === 'detail' && (
@@ -72,8 +78,11 @@ export default function AdminShopWithdrawalsPage() {
         </>
       )}
 
+      {tab === 'conflict' && <WithdrawalConflictTable {...conflict} />}
+
       <detail.ConfirmDialogRenderer />
       <flow.ConfirmDialogRenderer />
+      <conflict.ConfirmDialogRenderer />
     </div>
   )
 }

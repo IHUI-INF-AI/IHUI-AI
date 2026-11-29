@@ -287,7 +287,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -348,7 +352,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     rechargeBtn: {
       flex: 1,
-      height: rnControlHeight.touch,
+      // 验收硬要求: 充值/提现并排同一视觉高度 50dp(44 的通用触控档会与提现按钮错位)
+      height: 50,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -361,8 +366,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     withdrawBtn: {
       flex: 1,
-      height: rnControlHeight.touch,
-      height: 44,
       height: 50,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -371,9 +374,17 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    withdrawBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    withdrawBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     flowsSection: { marginTop: rnSpacing['2xl'], gap: rnSpacing.sm },
-    flowsTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    flowsTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     flowRow: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -383,7 +394,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
     },
     flowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    flowType: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    flowType: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     flowAmount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
     flowIn: { color: tk.success.deepText },
     flowOut: { color: tk.danger.deepText },
@@ -392,7 +407,11 @@ function createStyles(tk: AppThemeTokens) {
     flowState: { alignItems: 'center', paddingVertical: rnSpacing.lg, gap: rnSpacing.sm },
     flowErrorText: { fontSize: rnType.label.size, color: tk.danger.deepText, textAlign: 'center' },
     retryBtn: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
-    retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    retryText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     loginBtn: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['2xl'],

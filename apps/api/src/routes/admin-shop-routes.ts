@@ -26,6 +26,7 @@ import {
   tokenFlows,
   zhsProduct,
   withdrawalFlows,
+  withdrawalPaymentConflicts,
   developerApiKeys,
   users,
   type ZhsProduct,
@@ -129,8 +130,12 @@ function mapWithdrawal(r: WithdrawalSelectRow) {
     reviewerTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
     outBillNo: r.w.partnerTradeNo ?? undefined,
     paymentNo: r.w.paymentNo ?? undefined,
-    notes: r.w.rejectReason ?? undefined,
+    notes:
+      r.w.failureKind === 'payout_failed'
+        ? (r.w.failureReason ?? r.w.rejectReason ?? undefined)
+        : (r.w.rejectReason ?? undefined),
     failureKind: r.w.failureKind ?? undefined,
+    failureReason: r.w.failureReason ?? undefined,
     failedAt: r.w.failedAt ? r.w.failedAt.getTime() : undefined,
     failedBy: r.w.failedBy ?? undefined,
     returnReference: r.w.returnReference ?? undefined,
@@ -369,6 +374,13 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
     reason: z.string().trim().min(4).max(200),
     returnReference: z.string().trim().min(4).max(64).optional(),
   })
+  // 回单号跨单冲突审计：列表只按 open/resolved 过滤，关键字命中商户单号/渠道回单号/被占用单号。
+  const withdrawalConflictQuerySchema = paginationSchema.extend({
+    status: z.enum(['open', 'resolved', 'all']).default('open'),
+  })
+  const withdrawalConflictResolveSchema = z.strictObject({
+    note: z.string().trim().max(200).optional(),
+  })
 
   server.get('/shop/withdrawals', async (request: FastifyRequest, reply: FastifyReply) => {
     const q = withdrawalQuerySchema.safeParse(request.query)
@@ -450,6 +462,111 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
     const list = listRows.map(mapWithdrawal)
     return reply.send(success({ list, total }))
   })
+
+  // 微信 SUCCESS 回调撞 payment_no 唯一索引后，事务回滚、回调 409；
+  // 冲突记录单独落库，在这里给财务/运营一个可检索、可标记已核对的入口。
+  server.get(
+    '/shop/withdrawals/payment-conflicts',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const q = withdrawalConflictQuerySchema.safeParse(request.query)
+      if (!q.success) return reply.status(400).send(error(400, '参数错误'))
+      const { page, pageSize, status, search } = q.data
+      const conds: SQL[] = []
+      if (status !== 'all') conds.push(eq(withdrawalPaymentConflicts.status, status))
+      if (search) {
+        conds.push(
+          or(
+            ilike(withdrawalPaymentConflicts.outBillNo, `%${search}%`),
+            ilike(withdrawalPaymentConflicts.transferBillNo, `%${search}%`),
+            ilike(withdrawalPaymentConflicts.ownerPartnerTradeNo, `%${search}%`),
+          ) as SQL,
+        )
+      }
+      const where = conds.length ? and(...conds) : undefined
+      const rows = await db
+        .select()
+        .from(withdrawalPaymentConflicts)
+        .where(where)
+        .orderBy(desc(withdrawalPaymentConflicts.lastSeenAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize)
+      const total =
+        (
+          await db
+            .select({ c: sql<number>`count(*)::int` })
+            .from(withdrawalPaymentConflicts)
+            .where(where)
+        )[0]?.c ?? 0
+      const list = rows.map((r) => ({
+        id: r.id,
+        outBillNo: r.outBillNo,
+        transferBillNo: r.transferBillNo,
+        ownerFlowId: r.ownerFlowId,
+        ownerPartnerTradeNo: r.ownerPartnerTradeNo,
+        status: r.status,
+        attemptCount: r.attemptCount,
+        firstSeenAt: r.firstSeenAt.toISOString(),
+        lastSeenAt: r.lastSeenAt.toISOString(),
+        lastError: r.lastError,
+        payload: r.payload,
+        resolvedAt: r.resolvedAt?.toISOString() ?? null,
+        resolvedBy: r.resolvedBy,
+        resolutionNote: r.resolutionNote,
+      }))
+      return reply.send(success({ list, total }))
+    },
+  )
+
+  server.post(
+    '/shop/withdrawals/payment-conflicts/:id/resolve',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const p = idParamSchema.safeParse(request.params)
+      if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+      if (!isUuidString(p.data.id)) return reply.status(404).send(error(404, '记录不存在'))
+      const b = withdrawalConflictResolveSchema.safeParse(request.body ?? {})
+      if (!b.success) return reply.status(400).send(error(400, '参数错误'))
+      const [existing] = await db
+        .select({
+          id: withdrawalPaymentConflicts.id,
+          status: withdrawalPaymentConflicts.status,
+        })
+        .from(withdrawalPaymentConflicts)
+        .where(eq(withdrawalPaymentConflicts.id, p.data.id))
+        .limit(1)
+      if (!existing) return reply.status(404).send(error(404, '记录不存在'))
+      if (existing.status === 'resolved') {
+        return reply.send(success({ id: existing.id, status: 'resolved', idempotent: true }))
+      }
+      const updated = await db
+        .update(withdrawalPaymentConflicts)
+        .set({
+          status: 'resolved',
+          resolvedAt: new Date(),
+          resolvedBy: request.userId ?? null,
+          resolutionNote: b.data.note || null,
+        })
+        .where(
+          and(
+            eq(withdrawalPaymentConflicts.id, p.data.id),
+            eq(withdrawalPaymentConflicts.status, 'open'),
+          ),
+        )
+        .returning({ id: withdrawalPaymentConflicts.id })
+      if (!updated[0]) {
+        // 并发下另一个人刚标记完：按幂等成功返回，不把已核对单报成失败。
+        const [again] = await db
+          .select({ status: withdrawalPaymentConflicts.status })
+          .from(withdrawalPaymentConflicts)
+          .where(eq(withdrawalPaymentConflicts.id, p.data.id))
+          .limit(1)
+        if (again?.status === 'resolved') {
+          return reply.send(success({ id: p.data.id, status: 'resolved', idempotent: true }))
+        }
+        return reply.status(409).send(error(409, '记录状态已变化，请刷新重试'))
+      }
+      return reply.send(success({ id: updated[0].id, status: 'resolved' }))
+    },
+  )
 
   server.get('/shop/withdrawals/:id', async (request: FastifyRequest, reply: FastifyReply) => {
     const p = idParamSchema.safeParse(request.params)
@@ -786,6 +903,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
             id: row.id,
             status: 'failed',
             reason: b.data.reason,
+            failureReason: row.failureReason ?? null,
             returnReference: row.returnReference ?? null,
             idempotent: false,
           }),
@@ -797,6 +915,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           id: withdrawalFlows.id,
           status: withdrawalFlows.status,
           rejectReason: withdrawalFlows.rejectReason,
+          failureReason: withdrawalFlows.failureReason,
           returnReference: withdrawalFlows.returnReference,
         })
         .from(withdrawalFlows)
@@ -806,12 +925,16 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       if (current.status === WITHDRAWAL_INT.completed)
         return reply.status(409).send(error(409, '该提现已完成打款，不能登记失败'))
       // 已用同一失败原因登记过：幂等返回，避免网络重试再报错；不会再退一次款。
-      if (current.status === WITHDRAWAL_INT.rejected && current.rejectReason === b.data.reason) {
+      if (
+        current.status === WITHDRAWAL_INT.rejected &&
+        (current.failureReason ?? current.rejectReason) === b.data.reason
+      ) {
         return reply.send(
           success({
             id: current.id,
             status: 'failed',
             reason: b.data.reason,
+            failureReason: current.failureReason ?? current.rejectReason ?? null,
             returnReference: current.returnReference ?? null,
             idempotent: true,
           }),
@@ -839,6 +962,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .set({
             status: WITHDRAWAL_INT.rejected,
             rejectReason: b.data.notes ?? null,
+            failureReason: null,
             failureKind: 'rejected',
             failedAt: new Date(),
             failedBy: request.userId ?? null,

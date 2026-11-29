@@ -4,10 +4,6 @@
 
 import { rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { vipBenefitLabel } from '@ihui/shared/constants'
-,
-import { rnSpacing, rnType } from '@ihui/design-tokens'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
-import { vipBenefitLabel } from '@ihui/shared/constants'
 
 import { useMemo } from 'react'
 import { ScrollView, Text, TouchableOpacity, View, StyleSheet } from 'react-native'

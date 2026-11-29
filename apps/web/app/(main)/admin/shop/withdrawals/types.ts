@@ -11,6 +11,23 @@ export { api, selectClass, textareaClass }
 export type { WithdrawalItem, WithdrawalFlowItem }
 export type { AdminListData as ListData } from '@ihui/types'
 
+export interface WithdrawalConflictItem {
+  id: string
+  outBillNo: string
+  transferBillNo: string
+  ownerFlowId: string | null
+  ownerPartnerTradeNo: string | null
+  status: 'open' | 'resolved'
+  attemptCount: number
+  firstSeenAt: string
+  lastSeenAt: string
+  lastError: string | null
+  payload: Record<string, unknown> | null
+  resolvedAt: string | null
+  resolvedBy: string | null
+  resolutionNote: string | null
+}
+
 export const PAGE_SIZE = 10 // admin 列表专用,小于全局 DEFAULT_PAGE_SIZE=20
 
 // 注:本地 inputSm 值与 @/lib/form-styles.ts 不同(此处等于 selectClass 完整串),
@@ -74,6 +91,7 @@ export function getDetailExport(t: (key: string) => string) {
     { key: 'account', title: t('withdrawals.detail.export.account') },
     { key: 'paymentNo', title: t('withdrawals.detail.export.paymentNo') },
     { key: 'returnReference', title: t('withdrawals.detail.export.returnReference') },
+    { key: 'failureReason', title: t('withdrawals.detail.export.failureReason') },
     { key: 'status', title: t('withdrawals.detail.export.status') },
     { key: 'reviewer', title: t('withdrawals.detail.export.reviewer') },
     { key: 'createdAt', title: t('withdrawals.detail.export.createdAt') },

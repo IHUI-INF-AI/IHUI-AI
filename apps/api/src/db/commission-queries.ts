@@ -10,6 +10,7 @@ import {
   tokenFlows,
   commissionFlows,
   withdrawalFlows,
+  withdrawalPaymentConflicts,
   identityProportions,
   users,
   orders,
@@ -707,6 +708,7 @@ export async function rejectWithdrawal(
           {
             status: 3,
             rejectReason: reason,
+            failureReason: null,
             failureKind: 'rejected',
             failedAt: new Date(),
             failedBy: operatorId,
@@ -766,7 +768,8 @@ export async function failWithdrawal(
         withAudit(
           {
             status: 3,
-            rejectReason: reason,
+            rejectReason: null,
+            failureReason: reason,
             failureKind: 'payout_failed',
             failedAt: new Date(),
             failedBy: operatorId,
@@ -796,6 +799,65 @@ export async function failWithdrawal(
       throw Object.assign(new Error('作者账户不存在，无法退回资金，需人工对账'), { statusCode: 409 })
     return flow
   })
+}
+
+export interface WithdrawalPaymentConflictInput {
+  /** 本次微信回调的商户提现单号 */
+  outBillNo: string
+  /** 撞唯一索引的渠道回单号 */
+  transferBillNo: string
+  /** 微信回调报文快照（不含签名头） */
+  payload: Record<string, unknown>
+  /** 原始错误摘要，截到 1000 字 */
+  errorMessage: string
+}
+
+/**
+ * 落一条提现回单号跨单冲突记录。
+ *
+ * 这一步必须放在 409 catch 之后、原业务事务已回滚的位置：
+ * 如果写进原事务，撞唯一索引会让整笔事务回滚，冲突记录也跟着消失。
+ * 同一 outBillNo + transferBillNo 的重投只累加次数并重新打开，不产生重复行。
+ */
+export async function recordWithdrawalPaymentConflict(
+  input: WithdrawalPaymentConflictInput,
+): Promise<void> {
+  const [owner] = await db
+    .select({ id: withdrawalFlows.id, partnerTradeNo: withdrawalFlows.partnerTradeNo })
+    .from(withdrawalFlows)
+    .where(eq(withdrawalFlows.paymentNo, input.transferBillNo))
+    .limit(1)
+
+  await db
+    .insert(withdrawalPaymentConflicts)
+    .values({
+      outBillNo: input.outBillNo,
+      transferBillNo: input.transferBillNo,
+      ownerFlowId: owner?.id ?? null,
+      ownerPartnerTradeNo: owner?.partnerTradeNo ?? null,
+      status: 'open',
+      attemptCount: 1,
+      lastError: input.errorMessage.slice(0, 1000),
+      payload: input.payload,
+    })
+    .onConflictDoUpdate({
+      target: [
+        withdrawalPaymentConflicts.transferBillNo,
+        withdrawalPaymentConflicts.outBillNo,
+      ],
+      set: {
+        ownerFlowId: owner?.id ?? null,
+        ownerPartnerTradeNo: owner?.partnerTradeNo ?? null,
+        status: 'open',
+        attemptCount: sql`${withdrawalPaymentConflicts.attemptCount} + 1`,
+        lastSeenAt: new Date(),
+        lastError: input.errorMessage.slice(0, 1000),
+        payload: input.payload,
+        resolvedAt: null,
+        resolvedBy: null,
+        resolutionNote: null,
+      },
+    })
 }
 
 export async function withdrawalSummary(userId: string) {
