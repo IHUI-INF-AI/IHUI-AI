@@ -112,8 +112,8 @@ function useHostNavigate(): OnNavigate {
             ? (navigationRef.getRootState()?.routeNames ?? [])
             : []
           if (rootRouteNames.includes(target)) {
-            if (params === undefined) navigationRef.navigate(target as never)
-            else navigationRef.navigate(target as never, params as never)
+            if (params === undefined) (navigationRef.navigate as (name: string) => void)(target)
+            else (navigationRef.navigate as (name: string, p: object) => void)(target, params)
             return
           }
         }
