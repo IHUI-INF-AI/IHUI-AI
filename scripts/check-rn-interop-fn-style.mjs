@@ -77,7 +77,7 @@ const STAGED_TRIGGER_HINT = 'apps/mobile-rn/ 与 packages/app/'
 /**
  * 内置兜底清单 —— **不是判据来源**(判据用现读的注册表),只用于"包没装 / 干净检出"时仍能报数。
  * 内容 = 2026-09-26 从本机 `node_modules/.pnpm/react-native-css-interop@0.x/…/runtime/components.js`
- * 现读导出的 13 个组件,逐字独立实现。两个反直觉事实值得留在案:
+ * 现读导出的 13 个组件,逐字照抄。两个反直觉事实值得留在案:
  *  - `Modal` **不在**注册表里 ⇒ 函数形态 style 落在 Modal 上不被 interop 吃掉,不算这一型;
  *  - `StatusBar` 在注册表里(它不画 UI,但确实被注册了)。
  * 清单里出现一个现读注册表没有的名字 ⇒ 本门判"清单腐烂"红 —— 与 §4 对 `RN_ONLY_BRAND_KEYS`

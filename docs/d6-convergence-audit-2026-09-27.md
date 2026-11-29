@@ -28,7 +28,7 @@
 | `app/routers/orchestration.py`(504 行) | ai-service 中枢的 HTTP 面(事件/预算/遥测 21 端点) | 头注 5-36;emit 处接收敛开关 guard(263) |
 | `app/routers/team_orchestration.py`(122 行) | swarm 的 HTTP 面,委托 `services/agent_teams.py` | round 端点 guard(84);`agent_teams.py:37,301` 的默认 fan-out runner = `agent_orchestrator.invoke_parallel` → **团队/swarm 骑在上面第二套旧循环上** |
 | `app/services/agent_teams.py` | 聚合器(纯函数)+ 派发编排,**无自己的 LLM 循环** | 聚合 `ResultAggregator.aggregate`(182);派发全权委托 invoke_parallel(289-301) |
-| `app/core/agents_md.py` / `agents_md_state.py` | **不属四套栈**:AGENTS.md 项目指令发现/模型可见状态渲染(Codex 移植),是引擎的提示装配层 | agents_md.py 头注 6-22;agents_md_state.py 头注「独立纯函数模块…仅对齐 Codex 渲染与状态机」 |
+| `app/core/agents_md.py` / `agents_md_state.py` | **不属四套栈**:AGENTS.md 项目指令发现/模型可见状态渲染(Codex 移植),是引擎的提示装配层 | agents_md.py 头注 6-22;agents_md_state.py 头注「独立纯函数模块…仅对标 Codex 渲染与状态机」 |
 | (连带)`app/services/dag_scheduler.py` + `task_executors.py` | "tasks" 在 ai-service 侧的第三执行面:WorkerPool 循环 + 6 类 task_type 注册表 | dag_scheduler `_default_executor`(536-551)→ `task_executors.execute_for_kanban`;task_executors 亦不 import agent_loop_v2/orchestrator(grep 0 命中) |
 
 **收敛开关的实况(D6① 已入库部分)**:`app/core/executor_switch.py` 头注 5-31 白纸黑字 ——「本模块只做**判定**,不做**切换**;所有现网路径默认档 = legacy」,且命中 `loop_v2` 时 `guard_loop_v2_pilot`(124-135)**显式抛 `AGENT_LOOP_V2_PILOT_NOT_WIRED`**(52,61-65:「向 agent_loop_v2 收敛的适配层尚未承载执行」)。即:**把四套栈"接到" v2 的那个执行器从未存在**,开关只是把"未来往哪收"钉成一处可读事实。

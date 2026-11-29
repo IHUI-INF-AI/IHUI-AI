@@ -102,7 +102,7 @@
 | 支持的客户端版本 | 公开矩阵：3.9.12.x、4.1.6+（pywechat 对应 3.9，pyweixin 对应 4.1+）；4.2.0.13 未列入 | 官方 README 与 PyPI 描述 |
 | 4.2.0.13 兼容判定 | 未能证实。版本矩阵只到 4.1.6+，无 4.2.0.13 的实测记录 | 缺口：需官方 issue 中 4.2.x 实测反馈或作者确认 |
 | 最后更新时间 | 包 1.9.8：2026-06-11；仓库索引更新：2026-11-05 | PyPI release history；GitHub 主题索引 |
-| 是否依赖 DLL 注入/内存读取 | 否。官方说明为基于 pywinauto 的纯 UI Automation（pure uiautomation），「不涉及能力分析 Hook 操作」；输入模拟走剪贴板 + 快捷键路线 | 官方 README；第三方 OpenClaw Skill 索引同述「无 Hook / 无内存读取」 |
+| 是否依赖 DLL 注入/内存读取 | 否。官方说明为基于 pywinauto 的纯 UI Automation（pure uiautomation），「不涉及逆向 Hook 操作」；输入模拟走剪贴板 + 快捷键路线 | 官方 README；第三方 OpenClaw Skill 索引同述「无 Hook / 无内存读取」 |
 | 朋友圈能否取 | 4.1+ 的 `Moments` 模块提供朋友圈内容获取：`dump_recent_posts`、`dump_friend_posts`，支持内容与媒体导出；另有发布朋友圈方法 | 官方 README pyweixin 模块说明与示例 |
 | 图片能否取 | 朋友圈图片/视频可随帖子导出保存；聊天文件导出由 `Files` 模块承担 | 官方 README |
 | 点赞/评论能否取 | 部分可证：`Moments.like_friend_posts` 支持点赞，并带评论回调（按内容返回评论文案）；评论读取的完整字段未能证实 | 官方示例；缺口：评论列表结构化读取需查源码/手册 |

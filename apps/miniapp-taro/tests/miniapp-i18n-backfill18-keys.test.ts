@@ -28,7 +28,7 @@
 //   B2 不判「zh-CN 取值必须逐字等于调用点兜底」:实测本批 18 枚满足,但同六页里有 4 枚早于本批
 //      就不满足(pay.wechat/pay.alipay/pay.balance 的兜底是单字「微/支/余」,词包是「微信支付/支付宝/
 //      余额」;pay.configNotReady 兜底「支付宝支付配置未就绪」,词包「支付配置未就绪,请联系管理员」)。
-//      独立实现成绝对判据即恒红锁(§12e),该族另票清偿。
+//      照抄成绝对判据即恒红锁(§12e),该族另票清偿。
 //   B3 不判「同义异键必须同值」:实测 index.toast.loginRequired ↔ ai.aiAssistant.pleaseLogin
 //      的 zh 同值而 en/ko 异值,同样早于本批存在 ⇒ 不写进本锁的判据。
 

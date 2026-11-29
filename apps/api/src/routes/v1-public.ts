@@ -593,7 +593,7 @@ async function fetchModels(
         owned_by: 'byok',
         available: true,
       }))
-      // 2026-11-17:对齐对照站「未开通条目不过滤,附原因原文」——
+      // 2026-11-17:对标对照站「未开通条目不过滤,附原因原文」——
       // 只在显式请求 ?include_unavailable=1 时追加,默认清单形状一个字不变(老客户端零感知)。
       // 原因只给**归一后的一句中文**(不把 lastTestError 原文发到公开端点)。
       const unavailableList: V1ModelsResponse['data'] = []
@@ -1133,7 +1133,7 @@ async function streamChatCompletion(
         deferStreamSuccess: true,
       }
       let fwd = await forwardToChannel(fwdRequest)
-      // 信封层重试(2026-11-17,对齐对照站「双层瞬时故障重试」的信封层):
+      // 信封层重试(2026-11-17,对标对照站「双层瞬时故障重试」的信封层):
       // 上游已回 200、流已开着,但首帧信封投的是可重试瞬时档(418/429/5xx)且
       // 尚未向客户端写出任何字节 ⇒ 整条重开上游,≤2 次(1s/2s 退避)。
       // 与连接层重试的区别:这时拿到的已经是 Response,只能整条重来;

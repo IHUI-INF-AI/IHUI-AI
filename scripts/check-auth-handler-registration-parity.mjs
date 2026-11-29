@@ -36,7 +36,7 @@
 //      "无法判定"(exit 2)—— 静默把坏清单当空清单是本仓记过多次的失败型。
 //
 // 用法:node scripts/check-auth-handler-registration-parity.mjs [--staged|--worktree|--json|--self-test|--today YYYY-MM-DD]
-// 已接提交链:调用方 scripts/guardian-runner.mjs(编号以 runner 现值为准,勿独立实现文档)
+// 已接提交链:调用方 scripts/guardian-runner.mjs(编号以 runner 现值为准,勿照抄文档)
 // 紧急跳过:HUSKY_SKIP_AUTH_HANDLER_PARITY=1
 
 import { dirname, resolve } from 'node:path'

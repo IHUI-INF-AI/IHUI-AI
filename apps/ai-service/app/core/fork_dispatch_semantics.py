@@ -3,7 +3,7 @@
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 
-"""Fork 派发语义（对齐 Codex 26.1111 warm_fork 派发模式 + fork_turns 上下文传播）。
+"""Fork 派发语义（对标 Codex 26.1111 warm_fork 派发模式 + fork_turns 上下文传播）。
 
 设计依据（2026-11-16，下潜 外部程序 364.8MB 主引擎，strings 定向抽取）。
 对照物 codex-core / app-server 的 fork 请求处理（`app-server/src/request_processors/
@@ -81,7 +81,7 @@ class ForkVerdict(StrEnum):
 
 @dataclass(frozen=True)
 class ForkRequest:
-    """fork 请求字段（对齐 thread_fork_goal.rs 的入参）。"""
+    """fork 请求字段（对标 thread_fork_goal.rs 的入参）。"""
 
     has_prompt: bool = False
     has_images: bool = False
@@ -95,7 +95,7 @@ class ForkRequest:
     # override 尝试（full-history fork 下违规）
     model_override: str | None = None
     reasoning_effort_override: str | None = None
-    # in-process fallback 开关（对齐 disable_in_process_fallback）
+    # in-process fallback 开关（对标 disable_in_process_fallback）
     disable_in_process_fallback: bool = False
 
 
@@ -144,7 +144,7 @@ def normalize_fork_turns(fork_turns: str | int | None) -> str | int:
 def decide_fork(req: ForkRequest) -> ForkDecision:
     """给定 fork 请求，判定准入 + 派发模式 + 上下文传播。
 
-    判定优先级（对齐 thread_fork_goal.rs fallthrough 顺序，一次报全部拒绝）：
+    判定优先级（对标 thread_fork_goal.rs fallthrough 顺序，一次报全部拒绝）：
       1. worktree + developer_instructions 不一致 → REJECT（逐字锚）。
       2. worktree + 无 explicit session_id → REJECT（逐字锚）。
       3. images + 无 prompt → REJECT（逐字锚）。

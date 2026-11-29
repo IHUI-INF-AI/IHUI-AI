@@ -129,7 +129,7 @@ export type SessionStatus = 'running' | 'completed' | 'failed' | 'cancelled'
  * **与 `SessionStatus` 的分工(不另建第二套枚举)**:
  *   · `SessionStatus` 是**会话级**四态(粗粒度,用于会话列表/生命周期);
  *   · 本枚举是**实例级**七态(细粒度),含会话级**完全没有**的三个终态 ——
- *     `pendingInit`(已受理、尚未就绪)、`shutdown`(已关闭)、`notFound`(找不到;同类产品有而我方此前无处表达)。
+ *     `pendingInit`(已受理、尚未就绪)、`shutdown`(已关闭)、`notFound`(找不到;竞品有而我方此前无处表达)。
  *   · 两者经 `sessionStatusFromInstance()` **单向下映射**;禁止两套各自演化后再互相比较。
  *
  * 现状取证(2026-09-23):运行时只产出 `subagentStart` / `subagentStop` 两个事件,故本枚举是**新增能力**,

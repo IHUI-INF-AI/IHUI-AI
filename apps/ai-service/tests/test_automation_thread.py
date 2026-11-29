@@ -22,15 +22,15 @@ async def test_injects_context_from_recent_messages():
         return "ok"
 
     recent = [
-        {"role": "user", "content": "帮我盯一下同类产品 A 的定价"},
-        {"role": "assistant", "content": "已记录,同类产品 A 当前 ¥99/月"},
+        {"role": "user", "content": "帮我盯一下竞品 A 的定价"},
+        {"role": "assistant", "content": "已记录,竞品 A 当前 ¥99/月"},
     ]
 
     async def get_recent(cid, uid, limit):
         return recent
 
     out = await at.run_automation_thread(
-        prompt="再对比一下同类产品 B",
+        prompt="再对比一下竞品 B",
         conversation_id="conv-1",
         user_uuid="u-1",
         get_recent_messages=get_recent,
@@ -38,8 +38,8 @@ async def test_injects_context_from_recent_messages():
     )
     assert out == "ok"
     # 上下文头部包含历史,且原 prompt 仍出现
-    assert "同类产品 A 当前 ¥99/月" in captured["prompt"]
-    assert "再对比一下同类产品 B" in captured["prompt"]
+    assert "竞品 A 当前 ¥99/月" in captured["prompt"]
+    assert "再对比一下竞品 B" in captured["prompt"]
     assert captured["session"] == "conv-1"
 
 

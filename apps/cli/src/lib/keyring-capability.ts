@@ -5,7 +5,7 @@
 /**
  * 跨平台系统密钥环能力探测(2026-11-24)。
  *
- * 背景:本机四款同类产品把凭据下沉到原生件 —— Qoder keytar(Windows Credential Manager)、
+ * 背景:本机四款竞品把凭据下沉到原生件 —— Qoder keytar(Windows Credential Manager)、
  * ZCode @napi-rs/keyring、Codex/Credential Manager。IHUI 现有的
  * (Windows DPAPI + AES-GCM 信封)与
  * 已可用,本模块**不替换、不重写**它们,只补一层统一的能力探测与默认拒绝语义:

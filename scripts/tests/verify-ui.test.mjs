@@ -11,7 +11,7 @@
  *
  * 事故形态:`--spec --staged` 旧写法把 `--staged` 当成正则喂给 `pnpm playwright test --grep`
  * ⇒ 0 条测试匹配 ⇒ Playwright 报通过 ⇒ 本脚本 exit 0,即 AGENTS §17 的"假验收"。
- * 口径独立实现枚 380431ffc / 636c28f58 / 8832e73a4,不另发明。
+ * 口径照抄枚 380431ffc / 636c28f58 / 8832e73a4,不另发明。
  *
  * 夹具唯一落点:scripts/lib/scratch-dir.mjs(§26)—— 不落 os.tmpdir()、不写进真仓工作树。
  * 本测试**不真跑 Playwright**(它要 dev server + 浏览器):合法值那一臂用 --check-server 早退档,

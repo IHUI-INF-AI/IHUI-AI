@@ -49,7 +49,7 @@
 `dashboard.admin.projectStatus`、`agentsMyPage.statusFilters`、`agent.kanban`、`follows.empty`、
 `subscriptions.tabs`、`payment/checkout` 的 `plans.unknown.name`)兜底是真可达,故补键而非删兜底。
 
-**恢复时顺手修掉的 13 处历史脏值**(`4b28879f01^` 里就坏着,独立实现会把坏值带回来):
+**恢复时顺手修掉的 13 处历史脏值**(`4b28879f01^` 里就坏着,照抄会把坏值带回来):
 ja 截断残片 `み/れ/せるみ/その/しい` 9 处 → 用全库既有写法(`その他`/`提出済み`/`採点済み`/`期限切れ`/`使用済み`/`承認済み`)替;
 ja 直接躺着简体字的 2 处(`teams.roles.owner`="拥有者"、`teams.status.pending`="待接受")→ `所有者`/`承認待ち`;
 ko 拼写 `관리게`→`관리자`;`announcements.types.update` ja="しい"→`更新`。

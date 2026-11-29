@@ -12,7 +12,7 @@
  * 本层改判**真实挂载图**:前缀沿 `server.register(fn, { prefix })` 的边逐层累加,只在图里走得到的
  * (文件, 插件函数, 前缀) 节点上产出路径。
  *
- * 但**只换判据不换提取式会造出全仓最大的恒红门**:挂载图初版(复用守门 127 的
+ * 但**只换判据不换提取式会造出全仓最大的恒红门**:挂载图初版(照搬守门 127 的
  * `buildFastifyRegistrations`)让 2,675 处前端调用里 2,092 处"消失",因为它只认
  * `server.get('/x')` 与 `.route({url})` 两形态,读不到本仓大量存在的 **helper 工厂注册**
  * (`apps/api/src/routes/admin/_shared.ts` 的 `registerCrud(server, '/courses', lessons, {...})`,

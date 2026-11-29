@@ -303,8 +303,8 @@ apps/web/src/lib/update-manifest-verify.ts
 apps/web/tests/edu-attendance-check-in-contract.test.ts
 apps/web/tests/edu-attendance-contract.test.ts
 docs/WORKBUDDY_TASKS.md
-docs/engineering/capability-baseline
-docs/engineering/capability-baseline
+docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T12-mtree-native-and-hook-host.md
+docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/README.md
 docs/engineering/miniapp-shell-backlog.md
 docs/engineering/miniapp-shell-content-merged-paths.txt
 docs/engineering/rn-miniapp-parity-matrix.md

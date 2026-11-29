@@ -347,7 +347,7 @@ function hits(rule: RelayAlertRule, value: number): boolean {
 }
 
 /**
- * 判断某规则当前是否被静默(2026-09-16 立,对齐同类产品 /alert-silences)。
+ * 判断某规则当前是否被静默(2026-09-16 立,对齐竞品 /alert-silences)。
  * 命中条件:存在 scope=all 的生效静默,或 scope=rule 且 ruleId 匹配的生效静默。
  * 异常时按"不静默"处理(保证告警不因查询失败被吞)。
  */

@@ -169,7 +169,7 @@ const queue = []
 let seq = 0
 
 // ───────────────────── 上游模型清单缓存(2026-11-24 立) ─────────────────────
-// Qoder 上游**没有** models HTTP 端点(取证 本仓对应适配层实测口径);
+// Qoder 上游**没有** models HTTP 端点(取证 docs/RELAY_QODER_LISTMODELS_EVIDENCE.md);
 // 唯一客户端同源事实是 SDK 在每次 query 时主动推的 `available_models_update` 系统帧
 // (本机 2026-11-24 实弹:14 个模型,含 isNew 的 Qwen4-Max/DeepSeek-V4-Pro/GLM-5.4 等)。
 // 此前桥把该帧当"只用于观测"丢弃 ⇒ 上游上新永远进不了号池模型表。这里把它缓存下来,

@@ -4,12 +4,12 @@
 
 """客户端 RPC 方法清单封闭集（ClientRequest，187 struct variant） —— 统一工程规范 R59（协议面封闭集轴型）。
 
-取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element`` 结构比对，
-见 R58 ``families.out`` / 本轮 ``本仓能力基线/R59-*.md``）：逐字 variant 名与元素数表由
+取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element`` 机器反推，
+见 R58 ``families.out`` / 本轮 ``docs/engineering/round11-reverse/R59-*.md``）：逐字 variant 名与元素数表由
 机器从二进制抽取，模块内表与单测双重钉死。本仓归属过滤：该族名在本仓 app/core 零命中（或仅为异层别名，
 见下），是干净的协议面空白——与 R56-R58 的语义 enum 不同，本轴登记的是**RPC 方法/事件载荷名清单**。
 
-一轴超越：对照把 187 个客户端 RPC 方法散在协议分发 match 里，只有方法名没有方法族维度。本模块钉死 187 方法逐字表（元素数一律 2，结构比对）+ 42 首 token→方法族归类，并提供前缀归类 ``classify_client_request_by_prefix`` 与显式归类双重交叉校验——两路判据对全部 187 方法必须一致，这是 R56-R58 单分类模块没有的第二维可执行守门。
+一轴超越：对照把 187 个客户端 RPC 方法散在协议分发 match 里，只有方法名没有方法族维度。本模块钉死 187 方法逐字表（元素数一律 2，机器反推）+ 42 首 token→方法族归类，并提供前缀归类 ``classify_client_request_by_prefix`` 与显式归类双重交叉校验——两路判据对全部 187 方法必须一致，这是 R56-R58 单分类模块没有的第二维可执行守门。
 
 诚实边界：187 方法名与元素数逐字确证；serde tag/rename 未确证（按 Rust variant 名逐字登记）。42 首 token→方法族是**本仓语义归类**，非对照原生判据；``by_prefix`` 与 ``DOMAIN`` 本就是同一规则的两处实现（交叉校验防漂移），不是两个独立真相源。方法运行时语义未确证。
 """

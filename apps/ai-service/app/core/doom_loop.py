@@ -29,7 +29,7 @@ from collections import deque
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-# B1-03(2026-11-23,对齐 DSH 3/5/8 分级提醒):只改措辞强度,不新增否决点。
+# B1-03(2026-11-23,对标 DSH 3/5/8 分级提醒):只改措辞强度,不新增否决点。
 # 阈值单源由 pytest 钉住(ADVISORY_NOTICE_REPEATS == DOOM_LOOP_REPEAT_THRESHOLD)。
 from .repeat_call_reminder import build_repeat_reminder
 

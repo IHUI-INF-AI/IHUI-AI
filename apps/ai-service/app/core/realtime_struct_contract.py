@@ -5,7 +5,7 @@
 """结构元数契约（RealtimeStructContract，10 struct / 3 角色域） —— 统一工程规范 R62（结构元数契约·serde with-N-elements）。
 
 取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element``
-结构比对，见 R58 ``families.out`` / 本轮 ``本仓能力基线 R61 记录``）：逐字 struct 名与
+机器反推，见 R58 ``families.out`` / 本轮 ``docs/engineering/round11-reverse/R61-*.md``）：逐字 struct 名与
 元素数表由机器从二进制抽取，模块内表与单测双重钉死。本仓归属过滤：该族在本仓 app/core 零命中或仅异层别名。
 
 一轴超越：10 个 codex struct 的逐字元素数（serde `with N elements` 硬断言）+ 3 类结构角色域（Params/Response/Notification/Toml/…）+ 可执行反查。元素数取自身 serde 生成元信息，非人工推断；角色域由结构名后缀确定性归类，与元素数正交。本仓归属过滤：本域结构名在 app/core 零命中；22 个多元素数冲突结构已排除。

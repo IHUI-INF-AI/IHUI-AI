@@ -443,7 +443,7 @@ test('扩面·单源锁:__test__ 出口形状与 STRAY_FORMS 登记表(缺任一
 })
 
 test('Z38 实测形态钉死: 那三枚 tmp-*.ts 今天能被这把尺认出来', () => {
-  // 形态名独立实现 Z38 席现场(已同盘移到 .ihui-agent/tmp/rea-goal-b49/strays-api/,
+  // 形态名照抄 Z38 席现场(已同盘移到 .ihui-agent/tmp/rea-goal-b49/strays-api/,
   // 台账 Z38-move-ledger.json);这里只复现"落回 apps/api/scripts/ 时该被抓到"。
   const names = ['tmp-mcode-guard.ts', 'tmp-mcode-identity.ts', 'tmp-queue-state.ts']
   for (const n of names) {

@@ -409,7 +409,7 @@ test('⑱ I4:另一进程持锁时本轮孤儿腿跳过,不误报失败且零动
 })
 
 
-// ---------- 孤儿腿清理租约 owner/heldForMs 诊断(对齐 Cursor WorktreeCleanupMainService) ----------
+// ---------- 孤儿腿清理租约 owner/heldForMs 诊断(对标 Cursor WorktreeCleanupMainService) ----------
 test('⑲ 抢锁成功后写入 JSON 租约(lease id / owner pid+ppid+cmd / sinceMs / reason)', () => {
   const sandbox = mkdtempSync(join(tmpdir(), 'ihui-lease-write-'))
   try {

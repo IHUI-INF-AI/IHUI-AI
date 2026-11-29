@@ -58,7 +58,7 @@
 ### 2.1 申请(一次性,审批周期通常数周)
 
 1. 打开 <https://signpath.io/> → 找到 "Open Source" / SignPath Foundation 入口(表单页 <https://signpath.org/>)。
-2. 表单必填项按下面这份准备(本项目 2026-10-20 已提交,可独立实现口径):
+2. 表单必填项按下面这份准备(本项目 2026-10-20 已提交,可照抄口径):
    - 公开仓库地址:`https://github.com/IHUI-INF-AI/IHUI-AI`
    - 许可证:Apache-2.0(仓库根 `LICENSE`)
    - 项目说明:桌面端 Tauri(NSIS)安装包 `*-setup.exe` + CLI 的 `ihui.exe` 需要 Authenticode 签名

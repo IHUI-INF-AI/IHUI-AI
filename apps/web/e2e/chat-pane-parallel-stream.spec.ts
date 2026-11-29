@@ -32,7 +32,7 @@ import { expect, test } from './fixtures'
  * ③ 一格按"停止"只 abort 自己那一枚 AbortController(abort 域按 store 实例隔离,
  *    取证 use-chat/stream-runtime.ts:33 + use-chat.ts:43 `getStreamRuntime(chatStore).abortRef`)。
  *
- * ── 会话侧的既有事实(独立实现 G-934 的实机结论,不重新推导)──
+ * ── 会话侧的既有事实(照抄 G-934 的实机结论,不重新推导)──
  * 拆分入口(2026-11-04 信息架构重构后)= 面板头部「⋯」溢出菜单里的 menuitem
  * (aria-label「向右拆分」);重构前它是头部可见 IconButton ⇒ 取法从 button 改为 menuitem
  * (见 splitRight helper);窗格 DOM 钩子

@@ -33,7 +33,7 @@
  * 故一律先过 scripts/lib/code-mask.mjs 的 maskCommentsStringsAndRegex(遮罩唯一实现，
  * 禁止在本文件再写一份 —— §0.6)。
  *
- * 口径(独立实现本仓 70/77/83/98/101/103/118/135)：全量档判 **HEAD blob**、`--staged` 判**索引 blob**、
+ * 口径(照抄本仓 70/77/83/98/101/103/118/135)：全量档判 **HEAD blob**、`--staged` 判**索引 blob**、
  * `--worktree` 仅人工逃生舱；两面旗同给 ⇒ exit 2；取不到被审面 ⇒ 「无法判定」且不回落另一个面。
  *
  * 档位：blocking。升 blocking 的前置 = 存量归零(§12e)—— 立门当刻四道闸都在位，

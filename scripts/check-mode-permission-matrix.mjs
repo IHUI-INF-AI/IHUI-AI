@@ -6,7 +6,7 @@
 // 模式 × 权限档笛卡尔矩阵跨语言对账(V3 #53,2026-09-27 立)。
 //
 // 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
-// 勿独立实现本行数字):blocking + skipEnv:HUSKY_SKIP_MODE_PERMISSION_MATRIX,带 stagedTriggers。
+// 勿照抄本行数字):blocking + skipEnv:HUSKY_SKIP_MODE_PERMISSION_MATRIX,带 stagedTriggers。
 // —— 本段原写"尚未进提交链/只有本文件与镜像测试/由主会话统一落",并说明"刻意不声称已挂进
 // 提交链是为守门 89 的 R1 不判红";该顾虑已消解(五处权威点里的 runner 现值确凿命中),
 // 立论保留,接线事实按上条现读改写。

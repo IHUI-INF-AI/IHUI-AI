@@ -242,9 +242,9 @@
    → `HEAD:PROJECT_PLAN.md:2960: - [x] ✅(2026-09-24) **D110 WorkBuddy 一手证据已打通 → 对话流 9 条新差距…** …**对账改判(2026-09-24,HEAD 取证)**:PROJECT_PLAN HEAD 内 G-150…G-158 九枚编号全部在册,登记类交付已完成。`
 3. 差距不是纸面条目,已反向驱动守门与代码(G-150/152/153/154 各有实现+用例):
    `git -c safe.directory=* grep -n -I -E "G-15[0-8]" HEAD -- apps packages scripts | head` →
-   → `apps/ai-service/app/routers/llm.py:758: G-150(WorkBuddy 一手对齐):过去只在 compressed=True 时发帧…`
+   → `apps/ai-service/app/routers/llm.py:758: G-150(WorkBuddy 一手对标):过去只在 compressed=True 时发帧…`
    → `packages/shared/src/utils/sse-parse.ts:77: /** G-150:incompressible = 压缩已撞到上限…`
-   → `apps/cli/src/commands/task-status-line.ts:448: * G-153(WorkBuddy 一手对齐):权限档必须交代**后果**…`
+   → `apps/cli/src/commands/task-status-line.ts:448: * G-153(WorkBuddy 一手对标):权限档必须交代**后果**…`
    → `scripts/data/chat-flow-elements.json:502/549: "render": "…(G-153)/(G-150)"`(守门 57 元素已登记)
 
 已落件 / 还欠件:判 C,不列欠件。**须如实区分的是**:票面"9 条差距"本身是 D110 的交付物;而**逐条差距的实现**属后续票(登记里 G-151/155/156/157/158 在 HEAD 代码面 0 命中 = 尚未开工,那是 D111 及后续措辞/能力票的范围,不得回头算进 D110 未完成)。

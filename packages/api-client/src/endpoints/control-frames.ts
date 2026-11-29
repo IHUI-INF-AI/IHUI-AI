@@ -5,11 +5,11 @@
 /**
  * 控制帧端点出口(2026-10-28 立)—— D141 正本 §1.6/§1.7 三帧的客户端出口。
  *
- * 同类产品的控制帧是宿主显式调用的一层线(`request({type:"<frame>"})`),判据是
+ * 竞品的控制帧是宿主显式调用的一层线(`request({type:"<frame>"})`),判据是
  * 「宿主显式调用 + **必须回报结果**」。这三个出口对应我方三帧:
  *
  *   - `reload_plugins`  → reloadPlugins()   插件面重扫 + **回灌最新命令列表**
- *     (同类产品原句 `replaceLatestCommands(e.commands)`;我方插件面 = 技能贡献的命令集)
+ *     (竞品原句 `replaceLatestCommands(e.commands)`;我方插件面 = 技能贡献的命令集)
  *   - `refresh_memory`  → refreshMemory()   强制重扫持久化记忆源 + 回报差额
  *     (读失败 ≠ 空:失败必须带 error 载荷,不许把「读不到」报成「没有记忆」)
  *   - `mcp_clear_auth`  → clearMcpAuth()    撤回**用户自授权**给某台 MCP Server 的
@@ -45,7 +45,7 @@ import {
 export interface ReloadPluginsResult {
   /** 是否真的重扫成功;false 时 `error` 载明原因(失败必须给可见原因) */
   reloaded: boolean
-  /** **重载后的最新命令列表** —— 同类产品 `replaceLatestCommands(e.commands)` 的等价物 */
+  /** **重载后的最新命令列表** —— 竞品 `replaceLatestCommands(e.commands)` 的等价物 */
   commands: Array<{ name: string; description: string }>
   /** 命令条数(= commands.length,冗余一份便于端内直接展示) */
   commandCount: number

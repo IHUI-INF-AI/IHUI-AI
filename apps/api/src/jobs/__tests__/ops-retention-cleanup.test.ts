@@ -96,7 +96,7 @@ describe('runOpsRetentionCleanup — 四族都真被调到', () => {
   })
 })
 
-describe('调度器 — 一枚计时器 + 成对 start/stop(形态独立实现 pii-retention-cleanup)', () => {
+describe('调度器 — 一枚计时器 + 成对 start/stop(形态照抄 pii-retention-cleanup)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })

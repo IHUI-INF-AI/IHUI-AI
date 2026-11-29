@@ -6,7 +6,7 @@
  * B4-01 反向守护拓扑 —— 独立 daemon supervisor + IPC 请求-应答握手状态机。
  *
  * 对照 WorkBuddy 5.11.3 的 daemon-supervisor（取证见
- * docs/engineering/capability-baseline §B4-01）：
+ * docs/benchmark-evidence/2026-11/deep-native-2026-11-23/block4-workbuddy.md §B4-01）：
  * supervisor 以 detached + 隐藏窗口 + unref 拉起 daemon，**绝不加入 worker 的 Job**；
  * 经独立 IPC 通道按请求 id 配对握手（发 start → 等 started 且 id 一致才算成功）；
  * 超时或通道断开 = 显式失败，绝不冒成功；名下无存活 worker 且父通道断开即自退

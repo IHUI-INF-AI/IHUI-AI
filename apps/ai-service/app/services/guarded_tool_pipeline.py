@@ -77,7 +77,7 @@ ERROR_TOOL_ERROR = "tool_error"
 ERROR_RECORD_FAILED = "record_failed"
 ERROR_COST_FAILED = "cost_failed"
 ERROR_RELEASE_FAILED = "release_failed"
-# 能力分析判据聚合(round8/9 那族判据的**生产接线**):阻断码刻意独立,不与 scan/injection 并桶,
+# 逆向判据聚合(round8/9 那族判据的**生产接线**):阻断码刻意独立,不与 scan/injection 并桶,
 # 便于调用方分辨「是静态准入判据拦的,还是注入扫描拦的」。
 ERROR_GATE_BLOCKED = "gate_suite_blocked"
 
@@ -102,7 +102,7 @@ _GATE_SUITE_FN: Callable[..., dict[str, Any]] | None = None
 def _resolve_gate_suite() -> Callable[..., dict[str, Any]]:
     global _GATE_SUITE_FN
     if _GATE_SUITE_FN is None:
-        from .capability_parity_gates import evaluate_gate_suite as _fn
+        from .reverse_engineered_gates import evaluate_gate_suite as _fn
 
         _GATE_SUITE_FN = _fn
     return _GATE_SUITE_FN

@@ -66,7 +66,7 @@ def test_sse_events_contains_dialog_drift_events() -> None:
     """#25 补录的 3 个对话流漂移事件在契约内。"""
     assert {"plan_updated", "terminal_start", "terminal_end"} <= SSE_EVENTS
     # D34(2026-09-22):运行环境交代两帧必须同时出现在两份契约里
-    # (事件名为我方协议自定,字段形状才是同类产品实证部分;TS 侧见
+    # (事件名为我方协议自定,字段形状才是竞品实证部分;TS 侧见
     #  packages/shared/src/sse/__tests__/contract.test.ts 的同名用例)
     assert {"injection_applied", "retry_scheduled"} <= SSE_EVENTS
 

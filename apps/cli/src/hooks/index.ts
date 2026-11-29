@@ -270,7 +270,7 @@ export interface HookResult {
   modifiedInput?: Record<string, unknown>;
 }
 
-/** PermissionRequest 钩子的应答形状(上游 tool/executor hook-flow 的四形状,值域独立实现)。 */
+/** PermissionRequest 钩子的应答形状(上游 tool/executor hook-flow 的四形状,值域照抄)。 */
 type PermissionHookDecision = 'deny' | 'allow' | 'ask' | 'modify';
 
 // ============================================================================
@@ -285,7 +285,7 @@ type PermissionHookDecision = 'deny' | 'allow' | 'ask' | 'modify';
  *  - skipped    被信任门跳过(根本没执行)
  *  - timed-out  超时被杀,进程没写完退出码
  *  - no-result  没跑到 / 拿不到结果(spawn 失败、条目无载体、响应解析不出来)
- *  - cancelled  被父级取消信号打断(G-424,2026-10-07 拍板"对齐上游")—— 取消与
+ *  - cancelled  被父级取消信号打断(G-424,2026-10-07 拍板"抄上游")—— 取消与
  *               超时/失败不再同形;精确档落在下方事件层的 'Cancelled'
  */
 export type HookExecOutcome = 'ran' | 'skipped' | 'timed-out' | 'no-result' | 'cancelled';
@@ -389,7 +389,7 @@ function worseTerminal(a: HookTerminalState, b: HookTerminalState): HookTerminal
 }
 
 // ============================================================================
-// 钩子运行事件层(G-424,2026-10-07 拍板"对齐上游")
+// 钩子运行事件层(G-424,2026-10-07 拍板"抄上游")
 // 上游 hooks/runner-helpers.ts:78 分 TimedOut/Cancelled/Failed/Blocked,
 // runner.ts:186-232 每个钩子必发 started + 一个终态事件,runner.ts:334-379
 // 用 linkAbortSignal 把父 signal 接进超时。我方对应物(本段一处实现):
@@ -1306,7 +1306,7 @@ async function runHookEntry(
  * 事件循环,取消与超时经 killHookProcess 真正打断 mid-run —— 旧 spawnSync 面上
  * "mid-run 打断是物理限制"的注释随本次改造作废。
  * 分类判据与 spawnSync 时代的观察面逐格对齐:
- *  - 自然退出(close + code 非 null)⇒ ran,退出码独立实现;
+ *  - 自然退出(close + code 非 null)⇒ ran,退出码照抄;
  *  - 被杀且没写下退出码(code === null):盖了 'cancel' 档 ⇒ cancelled(事件层精确档),
  *    否则 ⇒ timed-out(取消优先于超时,与旧面的收尾边界口径一致);
  *  - spawn 层面没起来(error)⇒ no-result;盖了 'cancel' 档 ⇒ cancelled。

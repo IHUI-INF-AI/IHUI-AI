@@ -4,7 +4,7 @@
 
 /**
  * /api/admin/relay/capacity 容量与趋势看板端点(2026-09-16 立,补强 X,对齐
- * 同类产品 /capacity-summary + /api-keys-trend)。
+ * 竞品 /capacity-summary + /api-keys-trend)。
  *
  * 端点(requireAdmin,注册主会话接线):
  * 1. GET /relay/capacity/summary  — Key 池容量汇总(总数/活跃/吊销/无限额度/低余额

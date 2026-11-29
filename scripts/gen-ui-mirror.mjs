@@ -452,7 +452,7 @@ export function applyPair(rnSrc, mpSrc, opts = {}) {
   const waived = opts.waivedNames || []
 
   // 1) spec import:整条替换(名字顺序/换行随 RN,防止两端 import 面漂移)。
-  //    本对有具名豁免时**不动 import** —— 独立实现 RN 的导入会把免掉的名称写成端内未消费导入(lint 红)。
+  //    本对有具名豁免时**不动 import** —— 照抄 RN 的导入会把免掉的名称写成端内未消费导入(lint 红)。
   if (!waived.length) {
     const mpImport = importsOf(text).find((stmt) => stmt.source === cmp.rnImport.source)
     if (mpImport)
@@ -780,7 +780,7 @@ function selfTest() {
     {
       pair: 'switch',
       names: missingAll,
-      reason: '本端承载不允许独立实现这一消费形,理由写在台账里',
+      reason: '本端承载不允许照抄这一消费形,理由写在台账里',
       reviewBy: '2099-01-01',
     },
   ]

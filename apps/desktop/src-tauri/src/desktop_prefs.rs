@@ -162,7 +162,7 @@ pub struct DesktopPrefs {
 }
 
 /// 手写 Default:见上面那段 —— bool 的派生 Default 是 false,会把两个默认「开」的开关
-/// 静默关掉(独立实现 lib.rs :594-600 的教训,不是审美)。
+/// 静默关掉(照抄 lib.rs :594-600 的教训,不是审美)。
 impl Default for DesktopPrefs {
     fn default() -> Self {
         Self {

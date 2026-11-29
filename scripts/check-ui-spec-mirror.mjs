@@ -278,7 +278,7 @@ export function selfTest() {
     {
       pair: 'demo',
       names: ['A_PX', 'B_TIER'],
-      reason: '本端承载不允许独立实现这一消费形,理由已在台账里写清',
+      reason: '本端承载不允许照抄这一消费形,理由已在台账里写清',
       reviewBy: '2099-01-01',
     },
   ]

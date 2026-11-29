@@ -14,7 +14,7 @@
 // 本文件钉三件事:
 //   ① 文案取自真实 web 词包(packages/i18n/messages/web/*.json),不写死中文;
 //   ② 有涟漪 ⇒ 用带 {turns} 的键,且轮次数与消息面实际消失的 assistant 轮次一致;
-//   ③ 无涟漪(单轮)⇒ 走单轮键,**不得**虚报轮数(复用同业多轮文案会说谎)。
+//   ③ 无涟漪(单轮)⇒ 走单轮键,**不得**虚报轮数(照搬竞品多轮文案会说谎)。
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'

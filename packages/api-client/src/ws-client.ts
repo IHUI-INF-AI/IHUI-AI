@@ -96,7 +96,7 @@ export interface WebSocketClientOptions<TMessage> {
 }
 
 /**
- * 活性看门狗判死时的结构化诊断(对齐 Cursor RendererPing `stacks=true`:判死必留证据)。
+ * 活性看门狗判死时的结构化诊断(对标 Cursor RendererPing `stacks=true`:判死必留证据)。
  *
  * **绝不携带 URL / token**:通知端点 URL 含 WS ticket 或 access token,写进日志即凭据泄漏
  * (与 G-21③ 脱敏口径一致)。只给"哪一代连接、多久没 pong、阈值多少、什么 readyState",

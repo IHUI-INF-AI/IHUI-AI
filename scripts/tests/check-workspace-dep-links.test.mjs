@@ -53,7 +53,7 @@ test('第五型(shim 在而入口文件没了)**双向**:删入口必判红、�
       JSON.stringify({ name: 'mytool', bin: { mytool: './bin/tool.js' } }),
     )
     writeFileSync(join(pkg, 'bin', 'tool.js'), '//\n')
-    // 逐字独立实现 pnpm 的 .CMD 骨架:第一个候选是 "%~dp0\node.exe"(存在性分支头),
+    // 逐字照抄 pnpm 的 .CMD 骨架:第一个候选是 "%~dp0\node.exe"(存在性分支头),
     // 判据若按"第一个命中"取值就会在**完好仓库**上恒红 —— 本行钉住这个反向对照。
     writeFileSync(
       join(root, 'node_modules', '.bin', 'mytool.CMD'),

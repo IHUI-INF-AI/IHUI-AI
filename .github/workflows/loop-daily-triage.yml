@@ -238,7 +238,7 @@ jobs:
           ts=$(TZ=Asia/Shanghai date -u +%Y-%m-%dT%H:%M:%S%z)
           trigger="${{ github.event_name }}"
 
-          # 三态判定器(独立实现 scripts/check-service-inventory.mjs 的 ok/degraded/unjudged 绝不并桶):
+          # 三态判定器(照抄 scripts/check-service-inventory.mjs 的 ok/degraded/unjudged 绝不并桶):
           # 任一维度 unjudged ⇒ status=unjudged,作业绝不自称健康;读数取不到 ⇒ 点名是哪个采集器。
           cat > .loop-tmp/verdict.mjs <<'VJS'
           import fs from 'node:fs'

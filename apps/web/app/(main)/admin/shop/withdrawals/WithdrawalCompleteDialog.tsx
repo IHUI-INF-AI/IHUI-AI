@@ -39,10 +39,7 @@ export function WithdrawalCompleteDialog(props: Props) {
   const t = useTranslations('admin.shop')
 
   return (
-    <Dialog
-      open={completeOpen}
-      onOpenChange={(o) => (o ? setCompleteOpen(true) : closeComplete())}
-    >
+    <Dialog open={completeOpen} onOpenChange={(o) => (o ? setCompleteOpen(true) : closeComplete())}>
       <DialogContent>
         <form onSubmit={submitComplete}>
           <DialogHeader>
@@ -72,12 +69,9 @@ export function WithdrawalCompleteDialog(props: Props) {
                 <Input
                   id="withdrawal-payment-no"
                   value={completeForm.paymentNo ?? ''}
-                  onChange={(e) =>
-                    setCompleteForm({ ...completeForm, paymentNo: e.target.value })
-                  }
+                  onChange={(e) => setCompleteForm({ ...completeForm, paymentNo: e.target.value })}
                   placeholder={t('withdrawals.detail.complete.receiptPlaceholder')}
                   maxLength={64}
-                  autoFocus
                 />
               </div>
               <p className="text-label text-muted-foreground">
@@ -91,9 +85,7 @@ export function WithdrawalCompleteDialog(props: Props) {
             </Button>
             <Button type="submit" disabled={completeMut.isPending} className="shrink-0">
               {completeMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span className="whitespace-nowrap">
-                {t('withdrawals.detail.complete.confirm')}
-              </span>
+              <span className="whitespace-nowrap">{t('withdrawals.detail.complete.confirm')}</span>
             </Button>
           </DialogFooter>
         </form>

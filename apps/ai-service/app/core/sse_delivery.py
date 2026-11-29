@@ -48,7 +48,7 @@ class ChunkedMessageSender {
 ## 显式不做
 
 - 不做分块（chunking）：对侧 `ChunkedSender` 解决的是 Electron IPC 单消息大小上限，
-  SSE 无此限制，复用会引入无谓复杂度。
+  SSE 无此限制，照搬会引入无谓复杂度。
 - 不接管重连：断线重连靠 `Last-Event-ID` + 帧水位 gap 判定，已在既有链路
   （`packages/api-client/src/frame-watermark.ts` 的 `isFrameGap`）实现，本模块不重写。
 - 不做实际 IO：`DeliveryQueue` 只判「该不该投」，写入由调用方的 emitter 执行。

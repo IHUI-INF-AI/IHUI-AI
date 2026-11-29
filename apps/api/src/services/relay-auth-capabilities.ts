@@ -5,7 +5,7 @@
 /**
  * 号池自助授权的**能力声明表**（唯一真相源，AGENTS §0.6）。
  *
- * 2026-11-17 立。对齐程序：同类网关（同类网关 为代表），
+ * 2026-11-17 立。对标程序：qoder2api 系开源网关（shuishuipingan/qoder2api-hub 为代表），
  * 它们的「+ 添加账号 (OAuth)」是一枚硬编码在 UI 后面的单边实现；本表把这件事拆成三层，
  * 目的是**超越**而不是复刻：
  *   ① provider × kind 的支持面是**数据**，不是 if-else —— 新接一家只改这张表；
@@ -67,7 +67,7 @@ export const BUILTIN_AUTH_CAPABILITIES: readonly AuthCapability[] = [
     kind: 'device_flow',
     mapper: 'oauth_token_pair',
     verified: false,
-    note: 'Qoder 设备授权端点本机零取证（现有票全部来自 auth.v1.dat 提取）；要开这一格先按 AGENTS §0.12 能力实测补实证，不得凭空拨端点',
+    note: 'Qoder 设备授权端点本机零取证（现有票全部来自 auth.v1.dat 提取）；要开这一格先按 AGENTS §0.12 逆向-取证补实证，不得凭空拨端点',
   },
 ]
 

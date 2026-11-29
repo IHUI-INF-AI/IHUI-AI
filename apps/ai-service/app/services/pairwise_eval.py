@@ -4,7 +4,7 @@
 
 """私有成对评测器 —— 把现成的 LLM 评审核编排成「保密 + 逐版本胜率 + 骤降哨兵」这把外部尺子。
 
-复现来源(能力对齐-独立实现-超越,AGENTS.md §0.13):
+复现来源(逆向-复现-超越,AGENTS.md §0.13):
     Hugging Face《PyBot: Scaling Swarms to Thousands of Agents》的 SmolTalkBench ——
     从对话集抽固定题、用一个评判模型判「本版回答是否优于参考」,按提交逐个统计胜率,
     靠胜率曲线的骤降在没有人工介入时就暴露坏合并(原文第 2000 次提交处 import 崩溃即此型)。

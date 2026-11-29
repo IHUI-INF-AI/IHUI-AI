@@ -51,6 +51,14 @@ vi.mock('@ihui/database', () => ({
       (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
   }),
   agentTasks: { id: 'agent_tasks_id' },
+  userPreferences: {
+    id: 'id',
+    userId: 'userId',
+    group: 'group',
+    key: 'key',
+    value: 'value',
+    updatedAt: 'updatedAt',
+  },
 }))
 
 vi.mock('../src/services/workspace-lock-heartbeat.js', () => ({
@@ -173,7 +181,11 @@ describe('P0-1 ① 跨租户:urgent 不得抢占他人任务', () => {
     seedDispatch('b-high', { owner: 'tenant-b', status: 'running', priority: 'high' })
     seedDispatch('b-normal-3', { owner: 'tenant-b', status: 'running', priority: 'normal' })
 
-    const result = await service.dispatch({ ...baseInput, priority: 'urgent', ownerUserId: 'tenant-a' })
+    const result = await service.dispatch({
+      ...baseInput,
+      priority: 'urgent',
+      ownerUserId: 'tenant-a',
+    })
 
     // F2:满额不再拒绝(不返回 concurrent_limit/429),新派单落 queued 等槽位
     expect(result.outcome).toBe('ok')
@@ -202,7 +214,11 @@ describe('P0-1 ② 同租户:urgent 仍能抢占自己的低优先级任务', ()
     seedDispatch('b-high', { owner: 'tenant-b', status: 'running', priority: 'high' })
     seedDispatch('b-normal-3', { owner: 'tenant-b', status: 'running', priority: 'normal' })
 
-    const result = await service.dispatch({ ...baseInput, priority: 'urgent', ownerUserId: 'tenant-a' })
+    const result = await service.dispatch({
+      ...baseInput,
+      priority: 'urgent',
+      ownerUserId: 'tenant-a',
+    })
     expect(result.outcome).toBe('ok')
 
     const target = runtime('a-low')!
@@ -226,7 +242,11 @@ describe('P0-1 ③ 无归属旧记录(未标注)', () => {
     seedDispatch('b-4', { owner: 'tenant-b', status: 'running', priority: 'normal' })
     seedDispatch('b-5', { owner: 'tenant-b', status: 'running', priority: 'normal' })
 
-    const result = await service.dispatch({ ...baseInput, priority: 'urgent', ownerUserId: 'tenant-a' })
+    const result = await service.dispatch({
+      ...baseInput,
+      priority: 'urgent',
+      ownerUserId: 'tenant-a',
+    })
     expect(result.outcome).toBe('ok')
     expect(runtime(result.dispatch!.id)!.dispatch.status).toBe('queued')
 

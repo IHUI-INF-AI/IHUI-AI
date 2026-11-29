@@ -13,7 +13,7 @@
 - budget on + 软降级(degrade_to_model)→ 仅提示,不中断,循环正常完成
 
 mock 全局单例 llm_budget_governor 的方法,隔离真实预算状态;fixture 风格
-独立实现 test_agent_loop_v2.py(无外部依赖,可独立运行)。
+照抄 test_agent_loop_v2.py(无外部依赖,可独立运行)。
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from app.services.llm_budget_governor import (
 )
 
 # =============================================================================
-# 辅助:工具定义与消息(独立实现 test_agent_loop_v2.py)
+# 辅助:工具定义与消息(照抄 test_agent_loop_v2.py)
 # =============================================================================
 
 

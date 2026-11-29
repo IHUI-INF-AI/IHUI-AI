@@ -4,7 +4,7 @@
 
 //! P3-01 ALPC 通道抽象层 —— 边界 trait + 外部 SD 入参契约 + fail-closed 构造纪律。
 //!
-//! 对照 Trae `aiep_ipc.dll`（取证见 `docs/engineering/capability-baseline`
+//! 对照 Trae `aiep_ipc.dll`（取证见 `docs/benchmark-evidence/2026-11/native-functions-2026-11-24.md`
 //! P3-01）：四个导出名、12 条 ALPC 导入、两套对象布局尺寸、空参返回 0、建段失败/缓冲失败走
 //! 错误分支、错误码 `0xc000000d`（STATUS_INVALID_PARAMETER）属**观察**；ALPC 收发帧格式、
 //! SDDL/ACL 主体、端口名、SD 在调用方何处构造仍属**未知**。

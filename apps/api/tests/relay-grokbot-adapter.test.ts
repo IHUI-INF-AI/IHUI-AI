@@ -53,7 +53,7 @@ const extractGrokbotAccounts = extractMod.extractGrokbotAccounts
 const mockFetch = vi.fn()
 global.fetch = mockFetch as unknown as typeof fetch
 
-/** 键形独立实现 2026-10-27 本机实证(只抄形状,值用占位串) */
+/** 键形照抄 2026-10-27 本机实证(只抄形状,值用占位串) */
 const SEALED_CRED = { sandSealedFile: 1, data: 'c2FuZFNlYWxlZC1jcmVkLXBsYWNlaG9sZGVy' }
 const SEALED_CONN = { sandSealedFile: 1, data: 'c2FuZFNlYWxlZC1jb25uLXBsYWNlaG9sZGVy' }
 const SETTINGS = {

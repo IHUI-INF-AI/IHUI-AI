@@ -5,7 +5,7 @@
 
 """受限策略表达式求值器 —— 遵循统一工程规范。
 
-## 能力依据（2026-11-15，Round 10 补做，二进制静态分析实跑）
+## 取证依据（2026-11-15，Round 10 补做，craft-anything `--deep` 实跑）
 
 对 `codex-command-runner.exe` 与 `codex-code-mode-host.exe` 跑
 `native-rust-binary-show`，两者均检出：

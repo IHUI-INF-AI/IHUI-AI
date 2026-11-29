@@ -404,8 +404,8 @@ export const mcpExtendedRoutes: FastifyPluginAsync = async (server) => {
   // ==========================================================================
   // 12. POST /mcp/slash-commands/reload — 控制帧 `reload_plugins`
   // ==========================================================================
-  // 同类产品原帧 `request({type:"reload_plugins"})` 的语义 = 宿主显式调用 + 必须把
-  // **重载后的命令列表**回灌给宿主(同类产品那句 replaceLatestCommands(e.commands))。
+  // 竞品原帧 `request({type:"reload_plugins"})` 的语义 = 宿主显式调用 + 必须把
+  // **重载后的命令列表**回灌给宿主(竞品那句 replaceLatestCommands(e.commands))。
   // 我方插件面的对位物 = 技能贡献的命令集(本仓插件能力以技能形态承载),所以这一帧
   // 走 ai-service 的 `POST /api/mcp/slash-commands/reload`,拿回「最新命令列表 + 技能差额」。
   //
@@ -445,7 +445,7 @@ export const mcpExtendedRoutes: FastifyPluginAsync = async (server) => {
   // ==========================================================================
   // 13. POST /mcp/external/servers/:name/clear-auth — 控制帧 `mcp_clear_auth`
   // ==========================================================================
-  // 同类产品原帧 `request({type:"mcp_clear_auth", serverName})`:按 serverName 逐台撤回
+  // 竞品原帧 `request({type:"mcp_clear_auth", serverName})`:按 serverName 逐台撤回
   // **用户自授权**的 OAuth 凭据(没有「全清」出口)。归属判定在 ai-service 侧
   // (can_mutate:只允许动自己注册的;部署级谁都动不了),本层只做透传 + 状态码映射。
   server.post('/mcp/external/servers/:name/clear-auth', async (request, reply) => {

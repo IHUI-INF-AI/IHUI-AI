@@ -96,5 +96,5 @@
 {"id":"media-011","domain":"media_meta","user":"把刚才的总结存成 HTML 报告","expected_tools":["create_artifact"],"alternatives":["generate_report"],"required_args":{"create_artifact":["kind","title","content"]},"forbidden_tools":["write_file"],"notes":"交付物，不是普通文件"}
 {"id":"media-012","domain":"media_meta","user":"把生成的文件作为交付物给我","expected_tools":["present_files"],"alternatives":[],"required_args":{"present_files":["files"]},"forbidden_tools":["write_file"],"notes":"显式交付"}
 {"id":"media-013","domain":"media_meta","user":"上次我们讨论的工具面方案在哪","expected_tools":["session_search"],"alternatives":["context_recall"],"required_args":{"session_search":["query"]},"forbidden_tools":[],"notes":"跨会话检索"}
-{"id":"media-014","domain":"media_meta","user":"派两个子代理并行查代码和同类产品","expected_tools":["orchestrate_agents"],"alternatives":["subagent_job"],"required_args":{"orchestrate_agents":["mode","tasks"]},"forbidden_tools":[],"notes":"并行子代理"}
+{"id":"media-014","domain":"media_meta","user":"派两个子代理并行查代码和竞品","expected_tools":["orchestrate_agents"],"alternatives":["subagent_job"],"required_args":{"orchestrate_agents":["mode","tasks"]},"forbidden_tools":[],"notes":"并行子代理"}
 {"id":"media-015","domain":"media_meta","user":"看下我的待办","expected_tools":["todo_read"],"alternatives":[],"required_args":{},"forbidden_tools":["todo_write"],"notes":"只读待办"}

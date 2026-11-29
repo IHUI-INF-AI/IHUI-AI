@@ -42,7 +42,7 @@ function actual(files) {
 }
 
 test('R0 清单与实读逐文件一致 ⇒ ok', () => {
-  const a = actual({ 'archify/SKILL.md': 'hello', 'capability-surpass/SKILL.md': 'world' })
+  const a = actual({ 'archify/SKILL.md': 'hello', 'rea-surpass/SKILL.md': 'world' })
   const r = judge({ entries: a.entries }, a, LIMITS)
   assert.equal(r.verdict, 'ok')
   assert.deepEqual(r.counts, {

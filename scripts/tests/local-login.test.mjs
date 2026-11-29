@@ -1598,7 +1598,7 @@ test('doubao:逐键原生元数据 —— 会话票必须 has_expires + 远期�
   assert.equal(guard.expires_utc - nowUs, 365n * 86_400_000_000n)
   assert.equal(mst.expires_utc - nowUs, 7n * 86_400_000_000n)
   assert.equal(s.is_secure, 1)
-  assert.equal(mst.is_httponly, 0, 'msToken 非 httpOnly,不可沿用会话票元数据')
+  assert.equal(mst.is_httponly, 0, 'msToken 非 httpOnly,不可照搬会话票元数据')
   // msToken 是无魔数二进制票,不能套豆包 32 字节头
   assert.equal(L.doubaoNeedsAppPrefix('msToken'), false)
   assert.equal(L.doubaoNeedsAppPrefix('sessionid'), true)

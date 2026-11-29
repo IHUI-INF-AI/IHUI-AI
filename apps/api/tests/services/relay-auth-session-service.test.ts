@@ -536,7 +536,7 @@ describe('撤销与列表', () => {
   })
 })
 
-// ── 调度腿：无人开页面时也要清扫/轮询（对齐对照程序用进程内 Map 切流即丢的那一格）──────
+// ── 调度腿：无人开页面时也要清扫/轮询（对标对照程序用进程内 Map 切流即丢的那一格）──────
 describe('调度腿：sweep / poll sweep', () => {
   it('过期清扫把到寿命的非终局行判 expired 并销毁把手', async () => {
     await seedPendingDeviceFlow()

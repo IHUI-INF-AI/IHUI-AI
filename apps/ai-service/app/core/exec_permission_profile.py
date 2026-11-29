@@ -5,7 +5,7 @@
 """执行权限档位封闭集（ExecPermissionProfile，2 struct variant） —— 统一工程规范 R61（协议面封闭集·N≤3 族扫尾）。
 
 取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element``
-结构比对，见 R58 ``families.out`` / 本轮 ``本仓能力基线 R61 记录``）：逐字 variant 名与
+机器反推，见 R58 ``families.out`` / 本轮 ``docs/engineering/round11-reverse/R61-*.md``）：逐字 variant 名与
 元素数表由机器从二进制抽取，模块内表与单测双重钉死。本仓归属过滤：该族在本仓 app/core 零命中或仅异层别名。
 
 一轴超越：2 个执行权限档逐字表（元素数 1/2）+ 两类策略域（external/managed）+ 可执行反查。同构族 ``TaggedPermissionProfile``（variant 表逐字同构）按纪律只落一族。``Managed`` 双元素 vs ``External`` 单元素，差异化元素数让守门有区分力。

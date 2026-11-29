@@ -7,7 +7,7 @@ import { dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 
 /**
- * 运营洞察引擎(2026-09-17 立,补强 62,差异化能力:同类产品无 AI/自动化运营分析)。
+ * 运营洞察引擎(2026-09-17 立,补强 62,差异化能力:竞品无 AI/自动化运营分析)。
  *
  * 基于库内真实数据(llm_call_logs / developer_api_keys / ai_relay_key_pool /
  * relay_alert_events)自动产出诊断与建议,每条洞察:

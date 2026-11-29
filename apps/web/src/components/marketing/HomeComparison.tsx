@@ -10,7 +10,7 @@ import { Check, X } from 'lucide-react'
 import { RevealOnView } from '@/components/common'
 
 /**
- * 第 5 页:智汇 AI vs Claude Code vs Cursor vs ChatGPT 8 行同类产品对比表
+ * 第 5 页:智汇 AI vs Claude Code vs Cursor vs ChatGPT 8 行竞品对比表
  *
  * 2026-07-29 杂志风改版:
  * - 编辑式章节标题(大号 ghost 数字 05)

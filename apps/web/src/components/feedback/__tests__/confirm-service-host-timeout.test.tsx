@@ -5,7 +5,7 @@
 'use client'
 
 /**
- * confirmDialog 宿主接管超时兜底测试(能力对齐 Cursor quit-confirm WINDOW_SHOWN_MS)。
+ * confirmDialog 宿主接管超时兜底测试(竞品对标 Cursor quit-confirm WINDOW_SHOWN_MS)。
  *
  * 缺口:<ConfirmServiceHost /> 未挂载/渲染失败时,confirmDialog 返回的 Promise 永不结算,
  * 调用方 .then(delete) 永不执行 —— 与 Cursor 退出问询无应答悬挂同型。

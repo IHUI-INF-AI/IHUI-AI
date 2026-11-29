@@ -8,7 +8,7 @@
  * 立因:对侧 外部文档渲染实现 `resources/extensions/catalog.v1.json` 的 contributes 键集现读 8 档,
  * 我方词表只有 3 档,且注册表遍历贡献名时**硬编码**了那 3 档 —— 词表扩了而遍历没跟上,
  * 新档的贡献名就绕过冲突登记(注册表说"没占用"、其实被占着),那是比不注册更糟的失效形态。
- * 取证锚点:docs/engineering/capability-baseline
+ * 取证锚点:docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/
  * Q1-qoder-cn-main-bundle.md §3 #8 与 §4「插件贡献/权限词表 + 激活事件(#8)」行。
  *
  * 超越轴钉在这里:对侧只有声明、无运行期数据类切分;我方 permissions → dataClass
@@ -32,7 +32,7 @@ import {
 import type { ApiKeyPermission } from '../src/api-key.js'
 
 /**
- * 对侧基准词表(取证时逐字独立实现、顺序独立实现;刻意与我方词表分开放,才能量出"少一档 / 改了名 / 换了序")。
+ * 对侧基准词表(取证时逐字照抄、顺序照抄;刻意与我方词表分开放,才能量出"少一档 / 改了名 / 换了序")。
  * 它不是第二份实现,是被对照的**外部事实** —— 我方词表若漂,本常量把差异暴露成断言失败。
  */
 const BENCHMARK_KINDS = [
@@ -74,7 +74,7 @@ afterEach(() => {
 })
 
 describe('贡献词表与对侧同名同序', () => {
-  it('前 8 档逐字等于对侧 catalog 的 contributes 键集(名字、顺序都独立实现)', () => {
+  it('前 8 档逐字等于对侧 catalog 的 contributes 键集(名字、顺序都照抄)', () => {
     expect([...EXTENSION_CONTRIBUTION_KINDS].slice(0, BENCHMARK_KINDS.length)).toEqual([
       ...BENCHMARK_KINDS,
     ])

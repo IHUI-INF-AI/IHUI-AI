@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { and, eq, inArray } from 'drizzle-orm'
 // D153(2026-09-29 立):会话元数据变更的 per-user 下行广播。
 // 事件形态与构造的唯一出口在 @ihui/types(三个消费面共用一份描述),
-// 路由内不得手拼 `{event,data}` 字面量,也不得把"哪些字段真的变了"独立实现请求体键名。
+// 路由内不得手拼 `{event,data}` 字面量,也不得把"哪些字段真的变了"照抄请求体键名。
 import {
   conversationCreatedEvent,
   conversationUpdatedEvent,
@@ -23,6 +23,13 @@ import {
 } from '@ihui/context-compaction'
 import { authenticate } from '../plugins/auth.js'
 import { db } from '../db/index.js'
+import {
+  backflowMiniappPatch,
+  backflowMiniappPatchMany,
+  backflowMiniappRemove,
+  collectMiniappRefs,
+  removeMiniappHistoryRows,
+} from './conversation-miniapp-backflow.js'
 import { dedupeIds, batchWriteOutcome } from '../utils/batch-outcome.js'
 // 批量操作的"哪些 id 根本没被写"对账需要直接按 (userId, ids) 查一次归属(见 POST /conversations/batch)
 import { chatConversations, agentChatHistory } from '@ihui/database'
@@ -182,6 +189,8 @@ const createConversationSchema = z.object({
   model: z.string().max(64).optional(),
   systemPrompt: z.string().optional(),
   metadata: z.unknown().optional(),
+  // 小程序历史行的 uuid;source 由 x-client-platform 头决定,不允许客户端自报来源端。
+  sourceRef: z.string().max(64).optional(),
 })
 
 const updateConversationSchema = z.object({
@@ -306,7 +315,7 @@ const regenerateSchema = z.object({
   messageId: z.uuid('messageId 必须是有效的 UUID'),
 })
 
-// 编辑重跑(2026-09-12 立,四同类产品对齐 P0-1):目标用户消息 id + 新内容
+// 编辑重跑(2026-09-12 立,四竞品对齐 P0-1):目标用户消息 id + 新内容
 // 2026-09-15 补回:65ecb9dd9「gitdir 灾难后完整重建」在旧基线上覆盖提交,误删本路由,
 // 而 packages/api-client 的 editAndRerunConversation 仍在调用它(前端 404)。
 const editRerunSchema = z.object({
@@ -350,6 +359,8 @@ function serializeConversation(c: {
   archivedAt: Date | null
   compressedAt: Date | null
   compressedContext: string | null
+  source?: string | null
+  sourceRef?: string | null
   pinned?: boolean
   pinnedAt?: Date | null
   messageCount?: number
@@ -368,6 +379,8 @@ function serializeConversation(c: {
     archivedAt: c.archivedAt,
     compressedAt: c.compressedAt,
     compressedContext: c.compressedContext,
+    ...(c.source !== undefined && { source: c.source }),
+    ...(c.sourceRef !== undefined && { sourceRef: c.sourceRef }),
     ...(c.pinned !== undefined && { pinned: c.pinned }),
     ...(c.pinnedAt !== undefined && { pinnedAt: c.pinnedAt }),
     ...(c.messageCount !== undefined && { messageCount: c.messageCount }),
@@ -521,8 +534,8 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
    * 三条不可漂的写法:
    *  ① **只在写库成功之后调用**(票第 3 栏)。写在 await 之前 = 推一个库里没有的状态,
    *     另一端按它渲染就成了新的分叉源,比不推更糟。
-   *  ② `fields` 一律按**落库结果与写前那份行的差集**算,不得独立实现请求体键名 ——
-   *     请求带 `title:"新对话"` 而库里本来就是这句时,独立实现键名会推一帧"标题变了",
+   *  ② `fields` 一律按**落库结果与写前那份行的差集**算,不得照抄请求体键名 ——
+   *     请求带 `title:"新对话"` 而库里本来就是这句时,照抄键名会推一帧"标题变了",
    *     消费端就会给自己刚写的字段弹一条"其他设备改过"的假提示。
    *  ③ 广播失败**不得**改响应:这一帧丢了,另一端退化为"下次打开才同步"(既有拉取制),
    *     而把 200 变成 500 是把"下行没到"伪装成"写库失败"—— 症状与病因都会被判错。
@@ -775,6 +788,11 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
               additionalProperties: true,
               description: '元数据(任意键值)',
             },
+            sourceRef: {
+              type: 'string',
+              maxLength: 64,
+              description: '小程序历史行 uuid,仅镜像会话使用',
+            },
           },
         },
         response: {
@@ -812,12 +830,18 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
       }
 
       try {
+        // 来源端只认白名单头:rn / miniapp;其余一律 web,避免客户端伪造 source 污染收编口径。
+        const platformHeader = request.headers['x-client-platform']
+        const source =
+          platformHeader === 'rn' || platformHeader === 'miniapp' ? platformHeader : 'web'
         const conversation = await createConversation({
           userId,
           title: parsed.data.title,
           model: parsed.data.model,
           systemPrompt: parsed.data.systemPrompt,
           metadata: parsed.data.metadata,
+          source,
+          ...(parsed.data.sourceRef !== undefined && { sourceRef: parsed.data.sourceRef }),
         })
 
         // 新会话跨端即时可见(2026-11-25):此前另一端的侧栏要等 staleTime 到期或切窗 refetch,
@@ -928,6 +952,14 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     if (!owned.conversation) return
 
     const updated = await updateConversation(id, parsed.data)
+    // 小程序镜像行的状态必须回写自己的历史表;失败只 warn,不让 web 的 PATCH 变 500。
+    const backflowedPatch = await backflowMiniappPatch(userId, owned.conversation, {
+      ...(parsed.data.title !== undefined && { title: updated.title }),
+      ...(parsed.data.pinned !== undefined && { pinned: updated.pinned ?? parsed.data.pinned }),
+    })
+    if (backflowedPatch < 0) {
+      request.log.warn({ userId, conversationId: id }, '会话 PATCH 回写小程序历史失败')
+    }
     // 用户手动改名 → 打标 manual(2026-11-13):后续多轮标题重估只碰 auto,绝不吞用户命名
     if (parsed.data.title !== undefined && updated.title !== owned.conversation.title) {
       // 创建时标题留档(2026-11-16 立,与 auto-title 同一口径):首次改名时,若此前没有
@@ -961,7 +993,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ conversation: serializeConversation(updated) }))
   })
 
-  // POST /conversations/:id/auto-title - 会话标题自动生成(2026-09-15 立,四同类产品对齐 V2 #15)
+  // POST /conversations/:id/auto-title - 会话标题自动生成(2026-09-15 立,四竞品对齐 V2 #15)
   // 首轮回复后由前端 fire-and-forget 调用;2026-11-13 扩为双策略:
   //  - first-turn:按首条用户消息生成(默认,行为与旧版一致);
   //  - conversation:服务端读最近 20 条消息重估(第 3 轮回复后由前端触发一次)。
@@ -1088,6 +1120,12 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     // deleted 由库侧 RETURNING 派生,不是代码常量(2026-09-27):上面的归属预查与这次
     // 删除之间若有并发,行已不在 ⇒ 这里必须如实报 false,而不是照旧回 true。
     const removed = await deleteConversation(id)
+    if (removed.length > 0) {
+      const backflowed = await backflowMiniappRemove(userId, owned.conversation)
+      if (backflowed < 0) {
+        request.log.warn({ userId, conversationId: id }, '会话删除后回写小程序历史失败')
+      }
+    }
     return reply.send(success({ deleted: removed.length > 0 }))
   })
 
@@ -1123,6 +1161,14 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
         uniqueIds,
         ownedRows.map((r) => r.id),
       )
+      // 批量删除必须在统一表删掉之前收集 source_ref;删后再查恒得空集。
+      const miniappRefsToRemove =
+        action === 'delete'
+          ? await collectMiniappRefs(
+              userId,
+              ownedRows.map((r) => r.id),
+            )
+          : []
 
       let affected = 0
       switch (action) {
@@ -1141,6 +1187,24 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
         case 'unarchive':
           affected = await setConversationsArchivedBatch(userId, ids, false)
           break
+      }
+      if (action === 'delete') {
+        const backflowed = await removeMiniappHistoryRows(userId, miniappRefsToRemove)
+        if (backflowed < 0) {
+          request.log.warn({ userId }, '批量删除后回写小程序历史失败')
+        }
+      }
+      if (action === 'archive' || action === 'unarchive') {
+        const backflowed = await backflowMiniappPatchMany(
+          userId,
+          ownedRows.map((r) => r.id),
+          {
+            archivedAt: action === 'archive' ? new Date() : null,
+          },
+        )
+        if (backflowed < 0) {
+          request.log.warn({ userId, action }, '批量归档回写小程序历史失败')
+        }
       }
       // D153(2026-09-29):归档是"另一台设备最看不出来"的一类变更 —— 侧栏少一行没有报错,
       // 只有沉默分叉。所以只对**库里真的被这次写命中**的那些 id 发帧:上面的归属预查询
@@ -1358,7 +1422,10 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
           ? { planSteps: snap.metadata.planSteps as ChatSyncMessageSnapshot['planSteps'] }
           : {}),
         ...(Array.isArray(snap.metadata?.terminalTasks)
-          ? { terminalTasks: snap.metadata.terminalTasks as ChatSyncMessageSnapshot['terminalTasks'] }
+          ? {
+              terminalTasks: snap.metadata
+                .terminalTasks as ChatSyncMessageSnapshot['terminalTasks'],
+            }
           : {}),
       }
       return reply.send(success(data))
@@ -1808,7 +1875,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // POST /conversations/:id/edit-rerun - 编辑重跑(2026-09-12 立,四同类产品对齐 P0-1)
+  // POST /conversations/:id/edit-rerun - 编辑重跑(2026-09-12 立,四竞品对齐 P0-1)
   // 遵循统一工程规范),并删除其后的所有消息;
   // 前端随后以新内容复用 sendMessage(regenerate 模式)重新流式生成回复。
   // 2026-09-15 补回:被 65ecb9dd9 误删,而 api-client 的 editAndRerunConversation 仍在调用。
@@ -2539,8 +2606,11 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     }
 
     let fullAnswer = ''
-    let usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | null =
-      null
+    let usage: {
+      prompt_tokens?: number
+      completion_tokens?: number
+      total_tokens?: number
+    } | null = null
     try {
       // 传 null 让 aiServiceFetchStream 注入内部系统票据：本路由的鉴权主体是普通用户，
       // 若透传用户 JWT，ai-service 会按"该模型仅系统管理员可用"拒绝 403（WS 链路同样走系统票据）。
@@ -2600,7 +2670,11 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
             )
           } else if (ev.type === 'done') {
             if (typeof ev.usage === 'object' && ev.usage !== null) {
-              usage = ev.usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+              usage = ev.usage as {
+                prompt_tokens?: number
+                completion_tokens?: number
+                total_tokens?: number
+              }
             }
           } else if (ev.type === 'error') {
             reply.raw.write(
@@ -2618,7 +2692,12 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
       try {
         await db.insert(agentChatHistory).values([
           { botId, conversationId: localConvId, role: 'user', content: query },
-          { botId, conversationId: localConvId, role: 'assistant', content: fullAnswer || '(empty)' },
+          {
+            botId,
+            conversationId: localConvId,
+            role: 'assistant',
+            content: fullAnswer || '(empty)',
+          },
         ])
       } catch {
         /* 历史落库失败不影响本轮输出 */
@@ -2627,8 +2706,10 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
         userId: targetUserId,
         modelId: localModel,
         promptTokens:
-          Number(usage?.prompt_tokens ?? 0) || Math.max(1, estimateTokens(messages.map((m) => m.content).join('\n'))),
-        completionTokens: Number(usage?.completion_tokens ?? 0) || Math.max(1, estimateTokens(fullAnswer)),
+          Number(usage?.prompt_tokens ?? 0) ||
+          Math.max(1, estimateTokens(messages.map((m) => m.content).join('\n'))),
+        completionTokens:
+          Number(usage?.completion_tokens ?? 0) || Math.max(1, estimateTokens(fullAnswer)),
         source: 'llm_chat',
         description: `HTTP agent-local ${localModel}`,
         referenceId: billingReference,

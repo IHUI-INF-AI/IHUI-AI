@@ -6,7 +6,7 @@
  * HR-3 员工请假端到端联调契约锁(2026-11-12 立,**全程不连库**)。
  *
  * 把联调脚本 scripts/hr-e2e-leave.ts 的 10 步真库场景,转成 vitest 契约回归测试。
- * 形状独立实现同族 tests/hr-approval-contract.test.ts(vi.hoisted 账本 + 脚本化假库 select/insert/update 链
+ * 形状照抄同族 tests/hr-approval-contract.test.ts(vi.hoisted 账本 + 脚本化假库 select/insert/update 链
  * + 写链记账 + 表身份按对象引用分流 `t === hrApprovalInstance`),不自造第二套夹具。
  *
  * 锁定契约(对应脚本 ①~⑥,压缩成 describe/it):

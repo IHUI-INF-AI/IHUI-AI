@@ -194,7 +194,7 @@ function resolveRelative(dir: string, spec: string): string | null {
     path.join(base, 'index.tsx'),
   ]
   // api-client 全族走 NodeNext 风格的 `from './x.js'`(真实文件是 .ts)——
-  // 范本(shared-auth 锁)的说明符都无扩展名,独立实现会让这里的递归九成落空:
+  // 范本(shared-auth 锁)的说明符都无扩展名,照抄会让这里的递归九成落空:
   // 每个 export * 都指向 …​.js,解析不到 ⇒ 端点名整批"消失",A2/A4 会拿空集当基准。
   if (/\.js$/.test(base)) {
     candidates.unshift(base.replace(/\.js$/, '.ts'), base.replace(/\.js$/, '.tsx'))

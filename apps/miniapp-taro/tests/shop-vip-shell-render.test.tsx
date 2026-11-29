@@ -28,7 +28,7 @@ vi.mock('@ihui/rn-app/features/vip-benefit/VipBenefitScreen', () => {
   return { VipBenefitScreen: Stub }
 })
 
-vi.mock('@ihui/rn-app/features/vip/VipScreen', () => {
+vi.mock('../../mobile-rn/src/screens/VipScreen', () => {
   const Stub = (props: Record<string, unknown>) => {
     state.index = props
     return createElement('div', { 'data-shell': 'vip-index' })
@@ -90,8 +90,14 @@ vi.mock('@/components/ThemeRoot', () => {
   return { default: Stub }
 })
 
+vi.mock('@/components/AuthReadyGate', () => {
+  const Stub = (props: { children?: ReactNode }) =>
+    createElement('div', { 'data-auth-gate': '' }, props.children)
+  Stub.displayName = 'AuthReadyGateStub'
+  return { default: Stub }
+})
+
 import PrivilegePage from '../src/pkg-shop/vip/privilege'
-import VipIndexPage from '../src/pkg-shop/vip/index'
 import {
   resolveVipBenefitEntries,
   resolveVipBenefitMatrix,
@@ -241,32 +247,11 @@ describe('特权页壳', () => {
 })
 
 describe('首页壳', () => {
-  const html = renderToStaticMarkup(createElement(VipIndexPage))
-
-  it('共享屏真被渲染且主题根在外层', () => {
-    expect(INDEX_SOURCE).toContain("from '@ihui/rn-app/features/vip/VipScreen'")
-    const theme = html.indexOf('data-theme-root')
-    const shell = html.indexOf('data-shell="vip-index"')
-    expect(theme).toBeGreaterThanOrEqual(0)
-    expect(shell).toBeGreaterThan(theme)
-  })
-
-  it('props 逐个到达(features / plans / buyBar / introduce / viewBenefits)', () => {
-    const p = state.index
-    expect(p).not.toBeNull()
-    expect(INDEX_SOURCE).toContain('features={buildVipIndexFeatures(tt)}')
-    expect((p?.features as unknown[]).length).toBe(6)
-    expect((p?.plans as Record<string, unknown>).title).toBe('vip.plans')
-    expect((p?.plans as Record<string, unknown>).options).toEqual([
-      { id: 'monthly', name: '月度会员', price: 30, period: '30天' },
-      { id: 'quarterly', name: '季度会员', price: 88, period: '90天' },
-      { id: 'yearly', name: '年度会员', price: 299, period: '365天' },
-    ])
-    expect((p?.plans as Record<string, unknown>).memberDescTitle).toBe('vip.memberDesc')
-    expect((p?.buyBar as Record<string, unknown>).price).toBe(30)
-    expect((p?.introduce as Record<string, unknown>).label).toBe('vip.index.introduce')
-    expect((p?.viewBenefits as Record<string, unknown>).label).toBe('vip.viewAllBenefits')
-    expect(p?.overlay).toBeNull()
+  it('整屏只承载 @rn-shells/VipScreen,不再端内自绘 features/plans/buyBar', () => {
+    expect(INDEX_SOURCE).toContain("from '@rn-shells/VipScreen'")
+    expect(INDEX_SOURCE).toContain('VipScreenShell')
+    expect(INDEX_SOURCE).not.toContain('buildVipIndexFeatures')
+    expect(INDEX_SOURCE).not.toContain('plans={')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

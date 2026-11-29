@@ -399,7 +399,7 @@ export default function ChatPage() {
    * 小程序特有的一步:新会话发出首条消息后,服务端 meta 会把 sessionId 写进 state
    * ⇒ `conversationId` 由 '' 变成真实 id,作用域键随之从 draft 键跳到会话键。
    *
-   * RN 端没有这一步(那边新会话整场 conversationId 恒为 null,作用域一直是 draft),所以独立实现
+   * RN 端没有这一步(那边新会话整场 conversationId 恒为 null,作用域一直是 draft),所以照抄
    * RN 流程在这里会漏:readyKey 停在 draft 键、scopeKey 已是会话键 ⇒ 写盘判断永不通过,
    * 首条消息之后产生的留痕全都不落盘,用户重开就丢 —— 恰是本功能要解决的场景。
    *

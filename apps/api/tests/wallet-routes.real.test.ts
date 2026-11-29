@@ -13,11 +13,8 @@ import {
   setMockUnauthorized,
   resetMockAuth,
 } from './helpers/mock-auth.js'
-import {
-  addStoredBankCard,
-  listStoredBankCards,
-  BankCardStoreError,
-} from '../src/services/bank-card-store.js'
+import { addStoredBankCard, listStoredBankCards } from '../src/services/bank-card-store.js'
+import type { BankCardStoreError } from '../src/services/bank-card-store.js'
 
 vi.mock('../src/plugins/auth.js', () => ({
   authenticate: (...args: unknown[]) => mockAuthenticate(...args),

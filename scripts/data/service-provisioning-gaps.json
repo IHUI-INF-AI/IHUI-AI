@@ -52,7 +52,7 @@
       "kind": "infra-host-only-named-in-roster-only",
       "hostScope": "数据/基建承载机(非本机)",
       "reason": "同上型：名册在册、本机未装、扫描面零动词命中。IHUI-GIT-GUARD 与 IHUI-PG-BACKUP 的 nssm 配置在 AGENTS §5b/§5e 里被当成本机事实反复引用，但建服动作不在仓内任何脚本里 ⇒ 这一格和上面三枚在册服务是**同一个病**(装了/该装但没人建)，只是它们连本机都没装所以不报红只报数。",
-      "exitRoute": "同 kind=installed-without-repo-provisioning-source 那条：补建服脚本或显式声明手工直装；换机后由 --snapshot 重算，不得独立实现本条读数。",
+      "exitRoute": "同 kind=installed-without-repo-provisioning-source 那条：补建服脚本或显式声明手工直装；换机后由 --snapshot 重算，不得照抄本条读数。",
       "reviewBy": "2027-01-31"
     },
     {

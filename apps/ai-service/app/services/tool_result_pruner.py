@@ -33,7 +33,7 @@
 3. ``prune_content``: 头/中/尾确定性裁剪 + 单次 marker 插入 + 裁后校验;
 4. ``prune_blocks_over_budget``: 对一批 tool result 逐个裁, 汇总省下的码点。
 
-DSH 对齐(2026-11-24, 依据 docs/engineering/capability-baseline §E3-3)
+DSH 对齐(2026-11-24, 依据 docs/benchmark-evidence/2026-11/qoder-dsh-deep-2026-11-24.md §E3-3)
 ----------------------------------------------------------------------------------------------
 - ``ContentBlock`` 扩展 image 形态:图片不可切——整张保留或整张省略,禁止二分;
 - 计价函数按参数注入(``price(block)``, 复刻 retention.ts 同签名),默认桩 text 按码点、

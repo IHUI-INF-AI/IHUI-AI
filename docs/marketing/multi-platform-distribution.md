@@ -23,7 +23,7 @@
 | 官网 / Demo | https://aizhs.top |
 | 定位 | 9 端全栈 AI 操作系统,Apache 2.0 开源 |
 | 亮点 | 9 端同源 / 101 模型 / LangGraph+MCP+A2A / P3 深度层 |
-| 对齐 | Dify / Agent / FastGPT / n8n / ChatGPT Team / Claude Code |
+| 对标 | Dify / Agent / FastGPT / n8n / ChatGPT Team / Claude Code |
 | 定价 | Free / Pro ¥49/月 / Team ¥199/人/月 / Enterprise ¥2999/月起 |
 | 技术栈 | Next.js 16 + Fastify 5 + FastAPI + LangGraph + LiteLLM + MCP + Taro 4 |
 | 数据 | 340 表 / 144 迁移 / 1300+ API / 5346 测试 / 101 模型 |
@@ -45,7 +45,7 @@
 
 #### 标题模板(三选一)
 1. 《花了 X 个月,我把 40+ 商业 AI 产品整合进了 1 个开源仓库》
-2. 《9 端同源 + 101 模型 + LangGraph+MCP+A2A:这个开源 AI 平台把 Dify/Agent/Cursor 都对齐了》
+2. 《9 端同源 + 101 模型 + LangGraph+MCP+A2A:这个开源 AI 平台把 Dify/Agent/Cursor 都对标了》
 3. 《340 张表 · 1300+ API · 5346 测试:一个 Apache 2.0 开源 AI 商业平台是怎么炼成的》
 
 #### 正文模板(直接复制)
@@ -73,9 +73,9 @@ IHUI-AI 是一个开源 AI 商业级一体化超级平台,9 端同源(web/api/ai
 
 一年多时间,从 0 做到了 9 端同源(web/api/ai-service/cli/desktop/extension/mobile/mobile-cap/miniapp)+ 101 大模型统一调度 + LangGraph+MCP+A2A 三栈 + 340 张表 + 1300+ API + 5346 测试 + 32 个 pre-commit 守门脚本。
 
-## 6 大类能力对齐
+## 6 大类能力对标
 
-| 类别 | 对齐产品 | IHUI-AI 优势 |
+| 类别 | 对标产品 | IHUI-AI 优势 |
 | --- | --- | --- |
 | AI 编程 CLI | Claude Code / Cursor / Aider | 9 端同源 + 101 模型 |
 | AI 应用平台 | Dify / Agent / FastGPT | Apache 2.0 + 自部署 |
@@ -170,7 +170,7 @@ Apache 2.0,商业可用,可二次销售。
 - **最佳发帖时间**:工作日 9:00-11:00、20:00-23:00
 
 #### 标题模板(三选一)
-1. 《如何评价 IHUI-AI 这个 9 端同源的开源 AI 平台?对齐 Dify/Agent 有优势吗?》
+1. 《如何评价 IHUI-AI 这个 9 端同源的开源 AI 平台?对标 Dify/Agent 有优势吗?》
 2. 《2026 年了,为什么我选择 Apache 2.0 开源一个全栈 AI 操作系统而不是 SaaS?》
 3. 《340 张表 + 1300+ API + 5346 测试:商业级 AI 平台的工程实践》
 
@@ -443,7 +443,7 @@ GitHub:https://github.com/IHUI-INF-AI/IHUI-AI
 
 ## 二、为什么选择 IHUI-AI
 
-### 2.1 对齐 ChatGPT Team,省 70%
+### 2.1 对标 ChatGPT Team,省 70%
 
 | 方案 | 月费 | 等价 IHUI-AI |
 | --- | --- | --- |
@@ -451,7 +451,7 @@ GitHub:https://github.com/IHUI-INF-AI/IHUI-AI
 | Claude Pro | $20 ≈ ¥145 | Pro ¥49(省 65%) |
 | Cursor Pro | $20 ≈ ¥145 | Free 自部署 |
 
-### 2.2 对齐 Dify / Agent / FastGPT
+### 2.2 对标 Dify / Agent / FastGPT
 
 | 平台 | 闭源 | 9 端 | 商业化 | 自部署 |
 | --- | --- | --- | --- | --- |

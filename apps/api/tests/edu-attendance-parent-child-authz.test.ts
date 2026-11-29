@@ -580,7 +580,7 @@ describe('两枚登记形态对同一枚 pending 绑定必须同判', () => {
 //    confirmed 归属判据只落一份,不得再退回两枚独立处理器各抄一份
 // =============================================================================
 
-/** 静态取证面:独立实现同族 tests/edu-attendance-write-and-parent-list-contract.test.ts 的内容锚点法。 */
+/** 静态取证面:照抄同族 tests/edu-attendance-write-and-parent-list-contract.test.ts 的内容锚点法。 */
 const ROUTE_SRC = readFileSync(
   fileURLToPath(new URL('../src/routes/edu-ai-management.ts', import.meta.url)),
   'utf8',

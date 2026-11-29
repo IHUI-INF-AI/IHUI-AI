@@ -5,8 +5,8 @@
 // 分层同本仓既有纪律(判据纯函数 + 执行层 + 薄 Tauri 胶水):`decide_actions` 是零依赖纯函数,
 // 不碰真实屏幕,可独立单测;执行层 `run_action` / `capture_screen` / `capture_decide_act` 才碰 enigo/screenshots。
 // 这是新增独立模块,不改 lib.rs 任何既有导出/函数语义。
-// 2026-11-01 补(E 席,按运行时行为规格 sidecar 后对齐+超越,能力基线
-// docs/engineering/capability-baseline §A):
+// 2026-11-01 补(E 席,按运行时行为规格 sidecar 后对齐+超越,取证册
+// docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T8-sidecar-native-surface.md §A):
 // ① 动作面补 `Drag`(对侧 drag{from_x,from_y,to_x,to_y})与 `PressKey`(对侧 press_key 的
 //    X-style 组合键 `Control_L+a` 形)—— 本仓原有 click/type_text/scroll 三档,缺这两档。
 // ② 超越轴:输入类动作加**人工审批门**(对侧原生件内 0 命中审批符号)+ **永不自动重试**
@@ -73,14 +73,14 @@ pub struct OperatorIntent {
     pub click_count: Option<u32>,
     /// 要按的键:单字符(`"a"`)、X-style 键名(`"Return"`/`"Tab"`/`"Up"`)或组合键串
     /// (`"Control_L+a"`,修饰键以 `+` 分隔)。缺省 = 不产生按键动作。
-    /// 对齐对侧 `press_key`(能力基线 §1.1:`press_key` 才用于组合键,`type_text` 走字面文本)。
+    /// 对齐对侧 `press_key`(取证册 §1.1:`press_key` 才用于组合键,`type_text` 走字面文本)。
     #[serde(default)]
     pub key: Option<String>,
     /// `key` 的修饰键序列(与串内 `+` 前缀取并集;两者都给则先串后列,不重复)。
     #[serde(default)]
     pub modifiers: Option<Vec<String>>,
     /// 拖拽终点元素 label;与 `target_label`(起点)配对,两端都在界面状态里命中才产 `Drag`。
-    /// 对齐对侧 `drag`(能力基线 §1.1:`from_x/from_y/to_x/to_y`)。
+    /// 对齐对侧 `drag`(取证册 §1.1:`from_x/from_y/to_x/to_y`)。
     #[serde(default)]
     pub drag_to_label: Option<String>,
     /// 拖拽时按住哪个鼠标键,缺省 left(与 `button` 分开,互不牵连)。
@@ -198,7 +198,7 @@ pub fn decide_actions(state: &ScreenState, intent: &OperatorIntent) -> OperatorP
 
 // ============ 输入类动作的两道门(纯判据,零 IO,可独立单测)============
 //
-// 能力基线 §1.2 末「没找到的东西」段:对侧原生件 `QoderComputerUse.exe` 的 `.rdata` 里
+// 取证册 §1.2 末「没找到的东西」段:对侧原生件 `QoderComputerUse.exe` 的 `.rdata` 里
 // `approval`/`approve`/`consent`/`confirm_dialog`/`hitl`/`human_in_the_loop` **0 命中**——
 // 这条「0 命中」是 [观察],由它推「人工批准门住在宿主/IDE 侧、不在原生件里」是 [推断]。
 // 所以本仓这一道的准确说法是「**原生执行层内置审批门**」,不是「对方产品没有审批门」。
@@ -248,7 +248,7 @@ pub fn plan_requires_approval(actions: &[OperatorAction]) -> bool {
     actions.iter().any(is_input_action)
 }
 
-/// 计划指纹:审批门绑定的凭据主体。对侧「revision 陈旧即拒」的形状(能力基线 §1.2 第 1 条)
+/// 计划指纹:审批门绑定的凭据主体。对侧「revision 陈旧即拒」的形状(取证册 §1.2 第 1 条)
 /// 在这里落到「**批准**陈旧即拒」—— 批准只对**这一份**动作序列有效,计划变了旧批准即失效。
 ///
 /// 算不出(序列化失败)⇒ `Err`:调用方必须按「未判定 ⇒ 拒」处理,不得当成"没有指纹所以不用比"。
@@ -326,7 +326,7 @@ fn blocked_kinds(actions: &[OperatorAction]) -> Vec<String> {
 /// **门 1:人工审批门**。输入类动作必须先拿到绑定本计划的显式批准。
 ///
 /// 拒绝的唯一出口是 `Denied` —— **不降级**:既不放行"只跑被动那半",也不跳过输入类继续跑,
-/// 也不把"没有审批通道"当成"没人反对"。这与能力基线 §1.2 第 2 条对侧
+/// 也不把"没有审批通道"当成"没人反对"。这与取证册 §1.2 第 2 条对侧
 /// `blocked_before_pointer_input`(目标不在前台就拦下指针输入,而不是盲发 SendInput)同形,
 /// 只是本仓拦的是"没批过的输入"。
 pub fn check_approval(actions: &[OperatorAction], input: ApprovalInput<'_>) -> ApprovalOutcome {
@@ -1406,7 +1406,7 @@ mod tests {
 
     #[test]
     fn parses_x_style_combos() {
-        // 对侧自述举例(能力基线 §1.1):`Return`、`Tab`、`Control_L+a`
+        // 对侧自述举例(取证册 §1.1):`Return`、`Tab`、`Control_L+a`
         let (main, mods) = parse_key_combo("Control_L+a").expect("该串必然可解析");
         assert_eq!(main, Key::Unicode('a'));
         assert_eq!(mods, vec![Key::Control]);

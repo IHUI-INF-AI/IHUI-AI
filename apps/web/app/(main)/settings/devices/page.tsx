@@ -609,7 +609,11 @@ export default function DevicesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="mb-3 text-label text-muted-foreground">{t('devices.pairHint')}</p>
+          <p className="mb-3 text-label text-muted-foreground">
+            {t.rich('devices.pairHint', {
+              code: (chunks) => <code className="rounded bg-muted px-1 py-0.5">{chunks}</code>,
+            })}
+          </p>
           {pairError === 'rate' && (
             <Alert
               variant="warning"

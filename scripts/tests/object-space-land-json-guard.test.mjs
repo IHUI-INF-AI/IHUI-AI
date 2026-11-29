@@ -16,7 +16,7 @@
  *
  * 夹具是合成的(临时仓 + 临时文件),不依赖真仓当前状态;每枚用例自建两枚提交的历史
  * (祖先 A → 基线 B=HEAD),把要落的内容写到工作树再问守卫,与真仓里那次
- * `config/capability-absorption.json` 报「消失 9 / 复活 1」的形状同源。
+ * `config/zcode-absorption.json` 报「消失 9 / 复活 1」的形状同源。
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -184,7 +184,7 @@ const B_MD = ['# 笔记', 'settings: 设置', ''].join('\n')
 const SAME_MD = ['# 笔记', 'quitChecking: 正在检查更新', 'settings: 设置', 'newest_key: 真新增加的一行', ''].join('\n')
 
 test('P0 档位分派:只有 .json/.jsonl 后缀进键路径档,.md 等活文档一律原行级判据', () => {
-  assert.equal(__test__.jsonGuardKindFor('config/capability-absorption.json'), 'json')
+  assert.equal(__test__.jsonGuardKindFor('config/zcode-absorption.json'), 'json')
   assert.equal(__test__.jsonGuardKindFor('LEDGER.JSONL'), 'jsonl')
   assert.equal(__test__.jsonGuardKindFor('docs/台账.jsonl'), 'jsonl')
   assert.equal(__test__.jsonGuardKindFor('PROJECT_PLAN.md'), null)
@@ -286,19 +286,19 @@ test('P4 纯函数面·退休(.json 数组台账):条目进 retired[] ⇒ 覆盖
 
 test('甲(端到端成对·绿臂):同一内容重放 ⇒ 消失/复活 0、守卫放行、HEAD 前进', (t) => {
   const dir = makeRepo(t)
-  const ancestor9 = commitFile(dir, 'config/capability-absorption.json', A_JSON, 'A: 祖先形态')
-  commitFile(dir, 'config/capability-absorption.json', B_JSON, 'B: 别人合法推进(删 legacy、加 G-002、自增)')
+  const ancestor9 = commitFile(dir, 'config/zcode-absorption.json', A_JSON, 'A: 祖先形态')
+  commitFile(dir, 'config/zcode-absorption.json', B_JSON, 'B: 别人合法推进(删 legacy、加 G-002、自增)')
   const before = runGit(dir, ['rev-parse', 'HEAD']).trim()
-  writeFileSync(join(dir, 'config', 'capability-absorption.json'), SAME_JSON)
+  writeFileSync(join(dir, 'config', 'zcode-absorption.json'), SAME_JSON)
 
-  const g = __test__.detectStaleLanding({ root: dir, paths: ['config/capability-absorption.json'] })
+  const g = __test__.detectStaleLanding({ root: dir, paths: ['config/zcode-absorption.json'] })
   assert.equal(g.ok, true, `键路径口径下这份内容必须放行:${JSON.stringify(g.offenders, null, 2)}`)
   assert.equal(g.offenders.length, 0)
   const note = g.notes.find((n) => n.kind === 'json-keypath-mode')
   assert.ok(note, '键路径档生效必须大声报名,不得静默')
   assert.match(note.why, /消失 0 \/ 重现 3 \/ 复活 0/, `三个数照登:${note.why}`)
 
-  const r = runLand(dir, { paths: 'config/capability-absorption.json', msg: 'chore: 同一内容重放(值+追加+重排)' })
+  const r = runLand(dir, { paths: 'config/zcode-absorption.json', msg: 'chore: 同一内容重放(值+追加+重排)' })
   const out = r.stdout + r.stderr
   assert.equal(r.status, 0, `必须能落,实得 ${r.status}:\n${out}`)
   assert.doesNotMatch(out, /LAND_ALLOW_STALE/, '正常回填不得再被逼走显式放行 —— 这正是本票要拔的刺')
@@ -309,12 +309,12 @@ test('甲(端到端成对·绿臂):同一内容重放 ⇒ 消失/复活 0、守�
 
 test('乙(端到端成对·红臂):真把别人已入库的键删掉 ⇒ 必须判红,点名键路径', (t) => {
   const dir = makeRepo(t)
-  const ancestor9 = commitFile(dir, 'config/capability-absorption.json', A_JSON, 'A: 祖先形态')
-  commitFile(dir, 'config/capability-absorption.json', B_JSON, 'B: 别人合法推进')
-  writeFileSync(join(dir, 'config', 'capability-absorption.json'), DROP_KEY_JSON)
+  const ancestor9 = commitFile(dir, 'config/zcode-absorption.json', A_JSON, 'A: 祖先形态')
+  commitFile(dir, 'config/zcode-absorption.json', B_JSON, 'B: 别人合法推进')
+  writeFileSync(join(dir, 'config', 'zcode-absorption.json'), DROP_KEY_JSON)
   const before = runGit(dir, ['rev-parse', 'HEAD']).trim()
 
-  const g = __test__.detectStaleLanding({ root: dir, paths: ['config/capability-absorption.json'] })
+  const g = __test__.detectStaleLanding({ root: dir, paths: ['config/zcode-absorption.json'] })
   assert.equal(g.ok, false, '真丢键必须判红 —— 证明键路径档有牙')
   assert.equal(g.offenders.length, 1)
   const [o] = g.offenders
@@ -324,7 +324,7 @@ test('乙(端到端成对·红臂):真把别人已入库的键删掉 ⇒ 必须�
   assert.equal(o.lineStatus, 'judged')
   assert.ok(o.vanishedSample.some((s) => s.includes('G-002')), `要能点名丢的是哪个键:${JSON.stringify(o.vanishedSample)}`)
 
-  const r = runLand(dir, { paths: 'config/capability-absorption.json', msg: 'chore: 试着删掉别人已入库的键' })
+  const r = runLand(dir, { paths: 'config/zcode-absorption.json', msg: 'chore: 试着删掉别人已入库的键' })
   const out = r.stdout + r.stderr
   assert.equal(r.status, 1, `必须拒落,实得 ${r.status}:\n${out}`)
   assert.match(out, /陈旧落地守卫/)
@@ -332,29 +332,29 @@ test('乙(端到端成对·红臂):真把别人已入库的键删掉 ⇒ 必须�
   assert.equal(runGit(dir, ['rev-parse', 'HEAD']).trim(), before, '拒绝路径上 HEAD 一步没动')
 
   // 红臂的第二格:整份写回祖先(纯回写)⇒ 整 blob 那一支也要照咬,且消失计数是键路径口径。
-  writeFileSync(join(dir, 'config', 'capability-absorption.json'), A_JSON)
-  const g2 = __test__.detectStaleLanding({ root: dir, paths: ['config/capability-absorption.json'] })
+  writeFileSync(join(dir, 'config', 'zcode-absorption.json'), A_JSON)
+  const g2 = __test__.detectStaleLanding({ root: dir, paths: ['config/zcode-absorption.json'] })
   assert.equal(g2.ok, false)
   assert.equal(g2.offenders[0].commit, ancestor9, `必须点名写回的是哪枚祖先:${JSON.stringify(g2.offenders[0])}`)
   assert.equal(g2.offenders[0].vanished, 2, '键路径口径下,B 里的 G-002 两条键路径会被这份写回抹掉')
-  const r2 = runLand(dir, { paths: 'config/capability-absorption.json', msg: 'chore: 整份写回祖先' })
+  const r2 = runLand(dir, { paths: 'config/zcode-absorption.json', msg: 'chore: 整份写回祖先' })
   assert.equal(r2.status, 1)
 })
 
 test('丙:搬回基线已删的同值键(键路径复活真阳性)⇒ 判红并点名祖先;LAND_JSON_STRUCTURE 不得豁免它', (t) => {
   const dir = makeRepo(t)
-  const ancestor9 = commitFile(dir, 'config/capability-absorption.json', A_JSON, 'A: 祖先形态')
-  commitFile(dir, 'config/capability-absorption.json', B_JSON, 'B: 别人合法删掉 legacy')
-  writeFileSync(join(dir, 'config', 'capability-absorption.json'), REVIVE_JSON)
+  const ancestor9 = commitFile(dir, 'config/zcode-absorption.json', A_JSON, 'A: 祖先形态')
+  commitFile(dir, 'config/zcode-absorption.json', B_JSON, 'B: 别人合法删掉 legacy')
+  writeFileSync(join(dir, 'config', 'zcode-absorption.json'), REVIVE_JSON)
 
-  const g = __test__.detectStaleLanding({ root: dir, paths: ['config/capability-absorption.json'] })
+  const g = __test__.detectStaleLanding({ root: dir, paths: ['config/zcode-absorption.json'] })
   assert.equal(g.ok, false, '同一键路径在祖先里取过同值 ⇒ 复活成立,必须拦')
   assert.equal(g.offenders[0].resurrected, 2, '$.legacy 与 $.legacy.v 各计一条')
   assert.ok(g.offenders[0].resurrectedBy.includes(ancestor9), `必须点名凭据出自哪枚祖先:${JSON.stringify(g.offenders[0])}`)
   assert.ok(g.offenders[0].resurrectedSample.some((s) => s.includes('$.legacy')))
   assert.equal(g.offenders[0].vanished, 0, '没丢任何键 ⇒ 拒绝凭的是复活那颗牙,消失必须是 0')
 
-  const r = runLand(dir, { paths: 'config/capability-absorption.json', msg: 'chore: 搬回别人删掉的键' })
+  const r = runLand(dir, { paths: 'config/zcode-absorption.json', msg: 'chore: 搬回别人删掉的键' })
   const out = r.stdout + r.stderr
   assert.equal(r.status, 1, `必须拒落,实得 ${r.status}:\n${out}`)
   assert.match(out, /复活 2 行\(键路径口径/)

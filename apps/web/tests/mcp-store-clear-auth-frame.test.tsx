@@ -10,7 +10,7 @@
  * 「一键抹掉平台级/系统级凭据」被禁;但**用户撤回自己对某个第三方的授权**(RFC 7009
  * revocation 的同族语义)并不在禁令里。本票把那一格拆细后落地。
  *
- * 同类产品原帧是 `async mcpClearAuth(e){await this.request({type:"mcp_clear_auth",
+ * 竞品原帧是 `async mcpClearAuth(e){await this.request({type:"mcp_clear_auth",
  * serverName:e})}` —— **按 serverName 逐台点名**,没有「全清」出口。
  *
  * 本档钉三条纪律:

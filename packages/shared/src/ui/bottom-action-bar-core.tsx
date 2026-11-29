@@ -4,7 +4,7 @@
 
 /**
  * BottomActionBar(底部操作栏)的**平台无关组件核心** —— O02 票④(2026-10-25),
- * 形态独立实现 `back-chevron-core.tsx`:「一份与平台无关的组件源 + 每端注入 primitive adapter」
+ * 形态照抄 `back-chevron-core.tsx`:「一份与平台无关的组件源 + 每端注入 primitive adapter」
  * (AGENTS §4;2026-09-22 的单向适配器已因「同名 ≠ 同契约」删掉 4,662 行,不要再试第二条路)。
  *
  * 本核心拥有(改一处、两端自动生效的那一层):

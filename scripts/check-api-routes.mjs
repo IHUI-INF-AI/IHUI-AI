@@ -413,7 +413,7 @@ function normalizeCallPath(rawPath) {
  * `/api/subagents/all:param` —— 而运行期真实 URL 是 `/api/subagents/all`(suffix 是查询串)
  * 或 `/api/subagents/all?status=x`。**`:param` 那个段谁都没发过**,于是凭空一条死调用。
  *
- * ## 判据(严格独立实现 normalizeCallPath 的执行次序,不是"结果串长这样")
+ * ## 判据(严格照抄 normalizeCallPath 的执行次序,不是"结果串长这样")
  * 步骤1 `${expr}` → 查询串构造器 ? '' : ':param';步骤2 丢 `?.*`。
  * 于是 `${user?.id}` 里的 `?` 在步骤1 就被整段替换掉了,不会误落进步骤2。
  * 判「`?` 之前的路径部分里,有没有**字面量与 `:param` 粘连在同一段**」——
@@ -2891,7 +2891,7 @@ const edgeRewriteDerived = GRAPH_AVAILABLE
   : []
 
 /**
- * 带值旗标的取值(2026-09-28 修 `--dump-* --staged` 这一型;口径独立实现枚 `380431ffc`,不另发明):
+ * 带值旗标的取值(2026-09-28 修 `--dump-* --staged` 这一型;口径照抄枚 `380431ffc`,不另发明):
  * **紧邻的下一个 token 必须存在且不以 `-` 开头**才算该旗标的值,否则视为"没带值"。
  * `scripts/guardian-runner.mjs` 会给每道门追加 `--staged`,而旧写法是**无条件**的
  * `process.argv[idx + 1]`,于是 `--dump-missing --staged` 把 `--staged` 当输出路径,

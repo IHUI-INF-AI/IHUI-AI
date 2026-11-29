@@ -77,7 +77,7 @@ interface CapabilityBody {
   appUiActions?: string[]
   taroUiActions?: string[]
   /** 第五族 ext_ui(2026-09-21 立)。㉒/㉓/㉔ 都在传这个字段,此前接口漏声明 ——
-   *  apps/api/tsconfig.json 的 exclude 含 `tests`,所以它从不显形,补回以免新用例独立实现错形态 */
+   *  apps/api/tsconfig.json 的 exclude 含 `tests`,所以它从不显形,补回以免新用例照抄错形态 */
   extUiActions?: string[]
   version?: string
   /** reportCapability 已在 payload 里兜底填了这个字段;个别用例显式覆盖,故声明为可选 */

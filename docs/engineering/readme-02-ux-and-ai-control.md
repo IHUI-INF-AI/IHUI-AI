@@ -39,7 +39,7 @@
 - unit test:`pnpm vitest run tests/agent-task-progress-pane.test.tsx` → 107/107
 - i18n parity:`node scripts/check-i18n-keys.mjs --staged` → 5 语言 OK
 
-### inline 深度接入(2026-07-31 立,对齐 Codex)
+### inline 深度接入(2026-07-31 立,对标 Codex)
 
 > 触发:用户反馈"AI 对话过程中各种工具调用 / 思考过程 / 进度 / 时间线 / 命令使用 / 插件使用 / 交互 / subagent 工作内容实时更新刷新做得都太差了,有的甚至都没有"。
 > 实现位置:`apps/web/src/components/chat/message-list.tsx` + `apps/web/src/components/ai/tool-call-card.tsx` + `apps/web/src/components/ai/progress-sections/tool-call-summary-card.tsx`(新建)+ `apps/api` / `apps/ai-service` SSE 事件增强 + `packages/types` / `packages/api-client` 类型契约扩展
@@ -289,7 +289,7 @@ route A 以 `x-internal-service-token` + `x-user-id` 代调，而 `apps/api` 只
 - 8 方向 resize 区域(边 9999 / 角 10000)+ 拖拽 + 双击最大化(250ms 状态机,与 sidebar.tsx 复用)
 - 窗口控制按钮(Min/Max/Close,zh-10001),最大化时隐藏 resize 区域
 - 模态遮罩等效压暗:任意模态遮罩打开时三按钮随遮罩同幅度压暗(`data-window-controls` 容器 + `data-window-controls-dim` 等效压暗层;压暗色由 DOM 实测遮罩色得出,故浅色 Sheet 下表现为"变亮"而非写死黑罩)
-- 窗口失焦非活动态:窗口失去系统焦点时按钮降亮,对齐 Windows caption(容器挂 `data-window-inactive`,弱化规则写在 `app/globals.css` 的 `[data-window-controls][data-window-inactive='true'] > button` —— 刻意不用组件内 Tailwind 任意变体,生产构建曾出现"JS 已更新而新 class 未进 CSS")
+- 窗口失焦非活动态:窗口失去系统焦点时按钮降亮,对标 Windows caption(容器挂 `data-window-inactive`,弱化规则写在 `app/globals.css` 的 `[data-window-controls][data-window-inactive='true'] > button` —— 刻意不用组件内 Tailwind 任意变体,生产构建曾出现"JS 已更新而新 class 未进 CSS")
 - 走 `tauri-bridge` 单一桥接层(`minimizeWindow` / `toggleMaximizeWindow` / `closeWindow` / `startWindowDrag` / `startResize` / `onMaximizeChange`)
 - 应用更新推送:Tauri 2 updater 插件 + Rust `restart_app` 命令,三阶段自动更新策略:
   - **打开程序**:启动 5s 后静默检查,发现更新自动下载安装(下拉窗显示进度),完成后提示重启
@@ -333,7 +333,7 @@ route A 以 `x-internal-service-token` + `x-user-id` 代调，而 `apps/api` 只
 2. **Multi-model LLM Gateway(多模型 LLM 网关)** — LiteLLM 统一 176 模型,智能路由 + 60% 缓存 + 成本管控,替代单一厂商锁定的 LLM Gateway
 3. **AI Agent Marketplace(AI Agent 市场)** — LangGraph + MCP + A2A 三栈协同,Agent 编排/发布/交易,构建垂直行业 Agent 生态
 4. **Knowledge Base Q&A(知识库问答)** — pgvector + RAG + 知识图谱 + 用户长期记忆,企业文档/代码/FAQ 智能问答
-5. **Code Generation Platform(代码生成平台)** — 自研 CLI 50 命令 + 36 工具 + ACP Server,对齐 Claude Code / Cursor 的开源替代
+5. **Code Generation Platform(代码生成平台)** — 自研 CLI 50 命令 + 36 工具 + ACP Server,对标 Claude Code / Cursor 的开源替代
 6. **Customer Service Bot(客服机器人)** — 多渠道 IM 接入 + 工作流编排 + 人工接管,7×24 自动应答
 7. **Education Tutor(教育辅导)** — AI 教育全栈(课程/题库/考试/直播/证书),开源版 Khan Academy
 8. **Developer Productivity(开发者生产力)** — 8 端开发模板 + 12 共享包 + 33+ 守门,Fork 即用,5 分钟启动全栈 AI SaaS
@@ -345,7 +345,7 @@ route A 以 `x-internal-service-token` + `x-user-id` 代调，而 `apps/api` 只
 
 > 以下为重写前 `README.md` 第 6432–6455 行(main 收编后新增批次),原样搬入。
 
-## AI 对话决策面与运行时事实(2026-09-29 一批落地,对齐 Codex / Trae / Qoder / WorkBuddy)
+## AI 对话决策面与运行时事实(2026-09-29 一批落地,对标 Codex / Trae / Qoder / WorkBuddy)
 
 这一批把"用户在对话里点下允许/拒绝时,他到底知道什么"补齐成可核对的事实:
 

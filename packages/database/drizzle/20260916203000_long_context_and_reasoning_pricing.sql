@@ -4,7 +4,7 @@
 
 -- 长上下文加价 + 推理输出倍率(2026-09-16 立,第二批深度对齐补强 G)。
 --
--- 背景:同类产品(Sub2API 型中转站)支持 maxReasoningMultiplier 与长上下文加价,
+-- 背景:竞品(Sub2API 型中转站)支持 maxReasoningMultiplier 与长上下文加价,
 -- 本项目 calculateCost 的倍率链此前只有 中转倍率×分组×阶梯×分时,缺少:
 --   1. 长上下文加价:promptTokens 超过阈值时额外乘 long_context_multiplier
 --      (上游对超长上下文的成本上浮转嫁);

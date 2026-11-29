@@ -70,7 +70,7 @@ import { stripClientCapabilityFields } from '@ihui/types'
 // 指向 src),判据 9 据此把本包钉成坏包。值出口搬到包内逐字移植(error-serialize.ts,类型仍从
 // @ihui/types 锚定,零重写),同 nullDeviceFingerprintCollector 的既有收口形态。
 import { serializeError } from './error-serialize.js'
-// 2026-11-05 立:OpenAI 兼容流式工具调用解析（能力对齐-独立实现-超越 Qoder/Trae 的 tool-call args 流式修复）。
+// 2026-11-05 立:OpenAI 兼容流式工具调用解析（逆向-复现-超越 Qoder/Trae 的 tool-call args 流式修复）。
 // 仅在 opts.openAiCompat === true 时启用,默认走既有 Vercel AI SDK 协议解析,零行为变化。
 import {
   parseOpenAiStreamLine,
@@ -1935,7 +1935,7 @@ import {
 // progress-section 的 slice(-10)),既没有"少列了多少"的计数,也没有 truncated 位
 // —— 数字偏小且自洽,typecheck 全绿,现有守门(几何/字节预算/数据库写计数)全盲。
 //
-// 判据三条(照对齐上游,落我方词汇):
+// 判据三条(照抄上游,落我方词汇):
 //   (a) 渲染裁尾必须**同时**产出被裁掉的条数(omittedCount),并渲染成「N more」;
 //   (b) 界与"为什么是这个数"只住在本处常量,注释区分**展示预算** vs **生产契约**;
 //   (c) 生产端要截尾必须在载荷里带 truncated 位;消费端不得自行加界 ——
@@ -2544,7 +2544,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
   // D130(2026-09-30 立):推理强度档位。仅字段存在时写入(与 permissionMode 同形):
   // undefined 不进 body ⇒ 后端走默认档,旧客户端零行为变化。
   if (opts.reasoningEffort !== undefined) body.reasoningEffort = opts.reasoningEffort
-  // 差距①(2026-10-30 立):准入配对齐识上行。仅字段存在时写入(与 permissionMode 同形):
+  // 差距①(2026-10-30 立):准入配对标识上行。仅字段存在时写入(与 permissionMode 同形):
   // undefined 不进 body ⇒ 旧服务端零行为变化。服务端在 admission 帧里逐字回显它。
   if (opts.inputId !== undefined) body.inputId = opts.inputId
   if (opts.extraBody) Object.assign(body, opts.extraBody)
@@ -4585,7 +4585,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
  * 默认 http://localhost:8803。非 Vite 环境(无 import.meta.env)走默认值。
  */
 /**
- * ai-service base URL 解析(2026-09-25 抽出;原文参照 postToolResult,行为逐字不变)。
+ * ai-service base URL 解析(2026-09-25 抽出;原文抄自 postToolResult,行为逐字不变)。
  *
  * 注意:webpack 只对 `process.env.NEXT_PUBLIC_X` **直接点号访问**做构建期内联,
  * 把 process.env 赋给变量再取属性不会被替换;import.meta.env 保留给 Vite 系构建(Taro/extension)。
@@ -5012,7 +5012,7 @@ export async function postSessionGoal(
  * POST /llm/sessions/{session_id}/goal/resume
  *
  * 与 `postSessionGoal(action:'resume')` 的差别 = **入口是帧名**而不是猜 action 串:
- * 同业原帧即 `request({type:"resume_goal"})`,判据是「宿主显式调用 + 必须回报结果」。
+ * 竞品原帧即 `request({type:"resume_goal"})`,判据是「宿主显式调用 + 必须回报结果」。
  * 服务端那一侧两条路共用同一份实现(`services/goal_resume.py`),不存在两处漂移。
  *
  * 失败必抛(同 `postSessionGoal` 的教训):静默吞掉 = 用户点了「恢复」而服务端一个字

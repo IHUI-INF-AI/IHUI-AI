@@ -281,7 +281,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           3. 桌面深色兜底:Tauri 且无显式 theme 偏好时首屏加 dark,避免闪白。
              2026-11-24 修订:AI 面板宽度命中原本 `return` 提前退出 IIFE,会跳过第 3 项
              主题初始化(存过面板宽度的 Tauri 用户首屏闪白)。改用 panelWidthRestored 标志位,
-             保证所有 boot 偏好一次性完整落地。启动偏好对齐:preload.cjs:1127
+             保证所有 boot 偏好一次性完整落地。竞品对标 Cursor preload.cjs:1127
              moltenBootPrefs/moltenBootThemes 一次性快照范式。
           与 next-themes 的 suppressHydrationWarning 同模式:只设 CSS 变量,无 hydration mismatch。
         */}

@@ -10,7 +10,7 @@
  * 两处各抄一份"什么算受保护面 / 什么算合法声明"必漂移（AGENTS §22c），所以判据只住这里，
  * 两边都 `import`（测试从 `__test__` 取的就是本文件的函数）。
  *
- * 设计方向（票面原文，独立实现一次防走样）：
+ * 设计方向（票面原文，照抄一次防走样）：
  *   护栏**不禁止**改判据面，而是让每次改动都必须**显式声明理由**
  *   （§0.10：失效方向 = 多要一次定向说明，绝不是多放一次跳门）。
  * ⇒ 本层只做四件事：
@@ -109,7 +109,7 @@ export const CODE_LABEL = Object.freeze({
   'detached-paths-mismatch':
     '判红：分离签名台账里这一枚的 paths 与该枚实际路径全集不逐条精确相等（多一条 / 少一条 / 改写一条都算）',
   'detached-sig-invalid':
-    '判红：分离签名台账里这一枚的 sig 验不过（内容被改 / 参照别处 / 不是那把追认钥签的）',
+    '判红：分离签名台账里这一枚的 sig 验不过（内容被改 / 抄自别处 / 不是那把追认钥签的）',
   'detached-duplicate':
     '判红：分离签名台账里同一 sha 出现两条及以上（不许重复签发、也不取"最后一行覆盖"）',
   'detached-key-unavailable':
@@ -1030,7 +1030,7 @@ export function lookupAck({
         state: 'invalid',
         code: 'ack-sig-invalid',
         row,
-        why: '追认签名验不过（内容被改 / 参照别处）',
+        why: '追认签名验不过（内容被改 / 抄自别处）',
         ...extra,
       }
     }
@@ -1076,7 +1076,7 @@ export function lookupAck({
       state: 'invalid',
       code: 'ack-sig-invalid',
       row,
-      why: '追认签名验不过（内容被改 / 参照别处 / 换了署名）',
+      why: '追认签名验不过（内容被改 / 抄自别处 / 换了署名）',
       ...extra,
     }
   }
@@ -1340,7 +1340,7 @@ export function lookupAttestation({
       state: 'invalid',
       code: 'attest-sig-invalid',
       row,
-      why: '追认签名验不过（内容被改 / 参照别处 / 路径集不符 / 不是这把追认钥签的）',
+      why: '追认签名验不过（内容被改 / 抄自别处 / 路径集不符 / 不是这把追认钥签的）',
     }
   return { state: 'valid', code: 'attest-verified', row, why: '' }
 }
@@ -1547,7 +1547,7 @@ export function lookupDetached({ rows, sha, paths = [], ackKey = null }) {
       state: 'invalid',
       code: 'detached-sig-invalid',
       row,
-      why: '分离签名验不过（内容被改 / 参照别处 / 路径集不符 / 不是那把追认钥签的）',
+      why: '分离签名验不过（内容被改 / 抄自别处 / 路径集不符 / 不是那把追认钥签的）',
     }
   return { state: 'valid', code: 'detached-verified', row, why: '' }
 }

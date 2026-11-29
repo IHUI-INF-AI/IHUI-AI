@@ -11,7 +11,7 @@
  * 语义:把一个会话的逐会话转写渲染成两份自包含产物 ——
  *   <conversationId>.json  { conversationId, title, messages: [{role, content, textContent, timestamp}] }
  *   <conversationId>.html  内联样式、零外链、零脚本(标题与每条消息逐字 HTML 转义)
- * 字段形状对齐官方「会话报告」导出(本仓对应适配层实测口径 §4)。
+ * 字段形状对齐官方「会话报告」导出(docs/RELAY_SESSION_MIGRATION_EVIDENCE.md §4)。
  *
  * 红线(同族 relay-session-backup / relay-session-move):
  * - 源库只读:只 stat/read,绝不写/删/改名会话库任何路径;

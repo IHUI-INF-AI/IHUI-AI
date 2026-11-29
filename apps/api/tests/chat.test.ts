@@ -119,8 +119,8 @@ describe('agent/stream 越权校验', () => {
       url: '/api/chat/agent/stream',
       body: { botId: 'bot-1', userId: 'user-a', query: 'hi' },
     })
-    // /agent/stream 已本地化，不再要求 AGENT_API_KEY；mock 环境没有 agent/DB 夹具，
-    // 进入业务层后以 500 退出，关键是否定 401/403 鉴权失败。
+    // 2026-11-28 起 /agent/stream 已本地化,不再要求 AGENT_API_KEY;本用例的 mock 环境
+    // 没有 agent/DB 夹具,因此进入业务层后以 500 退出——关键是否定 401/403 鉴权失败。
     expect(res.statusCode).toBe(500)
   })
 })

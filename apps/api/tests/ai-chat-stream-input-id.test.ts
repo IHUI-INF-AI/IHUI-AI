@@ -13,7 +13,7 @@
  *    的事件名**不在**网关命名帧配对白名单(usage|steer|fallback)里,走通用逐行透传路径;
  *    本文件证明它不被吞、不被改名(首帧只被有意注入 openTiming,additive 字段)。
  *
- * Mock 策略独立实现 ai-chat-stream-tools.test.ts(同一网关路由、同一 global.fetch 捕获面)。
+ * Mock 策略照抄 ai-chat-stream-tools.test.ts(同一网关路由、同一 global.fetch 捕获面)。
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import Fastify from 'fastify'

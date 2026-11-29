@@ -54,7 +54,7 @@
  *   1 = 判出 ≥1 枚 silent-degrade(J2)或 ≥1 枚 stage-gap(J5,缺陷档)
  *   2 = 用法错 / 被审面取不到 / 任一维度 unjudged(不冒绿)
  *
- * 人读输出末行带机器可解析协议(形态适配自对方自检器,内容自定):
+ * 人读输出末行带机器可解析协议(形态搬自对方自检器,内容自定):
  *   [WARNING] silent_degrade exits=<n> names=<a,b>
  */
 
@@ -73,7 +73,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
 const SELF_FILE = path.join(HERE, 'check-retrieval-quality.mjs')
 const EVIDENCE_DOC =
-  'docs/engineering/capability-baseline'
+  'docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T9-qoder-search-engine.md'
 
 /** J2 显式降级键(命中即"出声")。增删键必须同时补镜像测试的正反成对夹具(变异锁依赖它)。 */
 const DEGRADE_KEY_SET = [
@@ -986,7 +986,7 @@ function readRepoRrfConfig({ ragFace, rerankerFace, env = process.env }) {
   return out
 }
 
-/** 对方读数:默认取本仓能力基线(标注二手);`--counterpart-live` 时直读活引擎字节。 */
+/** 对方读数:默认取本仓取证册(标注二手);`--counterpart-live` 时直读活引擎字节。 */
 function readCounterpartParams({ docFace, livePath = null }) {
   const out = {
     rrfK: null,
@@ -1024,7 +1024,7 @@ function readCounterpartParams({ docFace, livePath = null }) {
     return out
   }
   if (!docFace?.ok) {
-    out.literal = `能力基线取不到: ${docFace?.reason ?? '未知原因'}`
+    out.literal = `取证册取不到: ${docFace?.reason ?? '未知原因'}`
     return out
   }
   const g = (re) => {
@@ -1725,7 +1725,7 @@ async def _tool_demo(arguments):
     rmScratch(scratch, { bestEffort: true })
   }
 
-  // 6. 对照侧:能力基线读数解析 + 缺册时未判定(不许把数字硬编进判据)
+  // 6. 对照侧:取证册读数解析 + 缺册时未判定(不许把数字硬编进判据)
   const cpDoc = readCounterpartParams({ docFace: readFileFace(EVIDENCE_DOC, { repoRoot }) })
   ok(
     'J4 对方读数 rrfK=60 / textWeight=2 / vectorWeight=1',
@@ -1733,7 +1733,7 @@ async def _tool_demo(arguments):
     cpDoc.literal,
   )
   ok(
-    'J4 缺能力基线 ⇒ face=undetermined(不硬编)',
+    'J4 缺取证册 ⇒ face=undetermined(不硬编)',
     readCounterpartParams({ docFace: { ok: false, reason: 'no doc' } }).face === 'undetermined',
   )
   const cmpRows = compareParams(

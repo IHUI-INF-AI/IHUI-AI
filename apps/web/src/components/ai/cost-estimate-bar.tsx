@@ -14,7 +14,7 @@ import { formatUsd } from '@/lib/display-currency'
  * CostEstimateBar — 成本预检/对比条(P3 #43 v1,2026-09-16 立)。
  *
  * 发送前:显示预检估算(tokens + 费用;priced=false 时标注兜底价仅供参考);
- * 流结束后:实际 tokens vs 预估对比。同类产品全部只有事后账单——这里是**事前知情**。
+ * 流结束后:实际 tokens vs 预估对比。竞品全部只有事后账单——这里是**事前知情**。
  * 阻塞式协商(超预算弹确认)为阶段2。
  */
 export function CostEstimateBar() {

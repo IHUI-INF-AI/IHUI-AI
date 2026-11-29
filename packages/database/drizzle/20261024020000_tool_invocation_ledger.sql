@@ -22,7 +22,7 @@
 --   input_digest        存 86B digestToolArgsStructure 输出(args-sha256-v1-<64hex>,定长 79);
 --   output_digest       存结果文本 SHA-256 hex(64),NULL = 未观测到产出。
 --
--- 保留策略代裁(题面前置,独立实现仓内 O5 先例不自造第二套):
+-- 保留策略代裁(题面前置,照抄仓内 O5 先例不自造第二套):
 --   raw_retention_days / raw_retained / raw_purged_at 三列形状与语义逐字沿用
 --   llm_call_logs(迁移 20260921130000):NULL = 全局默认,0 = 不留存原文;
 --   全局默认环境变量 TOOL_LEDGER_RAW_RETENTION_DAYS,默认 30 天 —— 与

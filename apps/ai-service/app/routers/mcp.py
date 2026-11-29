@@ -282,21 +282,21 @@ class ReloadPluginsRequest(BaseModel):
 async def reload_slash_commands(req: ReloadPluginsRequest | None = None) -> dict[str, Any]:
     """控制帧 `reload_plugins`:重扫插件面,并把**最新命令列表**回灌给宿主。
 
-    外部实现语义(2026-09 取证,docs/engineering/capability-baseline
+    竞品原帧语义(2026-09 取证,docs/benchmark-evidence/2026-09/qoder-control-frames.md
     第 27 行):`let e=await this.request({type:"reload_plugins"});
     return this.replaceLatestCommands(e.commands),e`
     —— 即**宿主显式调用 + 必须把重载后的命令集合回灌给宿主**,不是「后台自己会重载」。
-    判据:调用方拿得到重载后的命令集合(同类产品那句 `replaceLatestCommands` 就是回灌动作)。
+    判据:调用方拿得到重载后的命令集合(竞品那句 `replaceLatestCommands` 就是回灌动作)。
 
     ## 我方「插件面」的对位物是什么
 
-    同类产品的插件以「贡献命令」的方式接入宿主。本仓没有"插件代码加载面"
+    竞品的插件以「贡献命令」的方式接入宿主。本仓没有"插件代码加载面"
     (中继插件是声明式 + DB 驱动,插件市场目录是端内静态数据,两者都没有可重扫的
     运行时源)——**插件能力在本仓以「技能(SKILL.md)」形态承载**:技能被重扫后
     贡献出来的命令集就变了。故本帧落点是 `slash_command_registry.reload()`:
       ① 先让技能面真正重扫(复用 `reload_skills` 帧的同一份 `skill_registry.reload`,
          不新造第二套扫描逻辑);
-      ② 回灌**重载后的完整命令列表**(= 同类产品 `replaceLatestCommands(e.commands)` 的
+      ② 回灌**重载后的完整命令列表**(= 竞品 `replaceLatestCommands(e.commands)` 的
          等价物);
       ③ 同时带上技能差额(added/removed/changed),让「插件变了什么」可见 ——
          只回一句「已重载」等于把一次静默失败包装成成功态。
@@ -688,7 +688,7 @@ async def clear_external_server_auth(
 ) -> dict[str, Any] | JSONResponse:
     """控制帧 `mcp_clear_auth`:撤回**用户自授权**给某个 MCP Server 的 OAuth 凭据。
 
-    外部实现语义(2026-09 取证,docs/engineering/capability-baseline
+    竞品原帧语义(2026-09 取证,docs/benchmark-evidence/2026-09/qoder-control-frames.md
     第 19 行):`async mcpClearAuth(e){await this.request({type:"mcp_clear_auth",
     serverName:e})}` —— **按 serverName 逐个点名**清除,没有"全清"出口。
 
@@ -826,7 +826,7 @@ async def list_external_resources(
     """列出该主体**看得见**的外部 MCP 资源与资源模板(判据同 `/external/tools`)。
 
     2026-11-23 立:此前外部 server 只有工具面接进 agent,resources / prompts 两条
-    协议一等公民完全不可达(dsh-mcp-resources 能力依据)。可见集共用
+    协议一等公民完全不可达(dsh-mcp-resources 对照取证)。可见集共用
     `MCPClientManager.is_visible` —— 资源 URI/名称本身就是那台 server 的配置内容,
     清单收窄而内容不收窄等于没收窄。
     """

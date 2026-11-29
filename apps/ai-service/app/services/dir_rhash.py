@@ -4,7 +4,7 @@
 """目录级递归前像(rhash)—— 索引快照的第二维:整枝比对与整枝搬家识别。
 
 背景(2026-11-01,缺口表 #1,工程化落地铁律 §0.12):
-    能力基线 `docs/engineering/capability-baseline`
+    取证册 `docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T12-mtree-and-hook-host.md`
     §5 表首行观察到对侧 `MerkleNode{hash, rhash}` 与 `snapshot{rootHash, rootRhash}`:
     `rhash` 由 children 自底向上聚合 ⇒ **目录级前像可以整枝比对**。本仓 `_merkle_root`
     只有扁平根(`sha256(sorted("path:hash"))`),能 O(1) 判"整仓变没变",但答不了

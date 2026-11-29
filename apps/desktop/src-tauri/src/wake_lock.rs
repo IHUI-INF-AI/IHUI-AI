@@ -6,7 +6,7 @@
 //!
 //! 病灶:AI 长命令/长流式生成/视频生成期间,用户锁屏或系统休眠会切断 WS/SSE 与
 //! 容器/SSH 通道,上一轮已修"唤醒后假连接态"的**事后恢复**,这里补**事前防线**
-//! (对齐同类产品 powerSaveBlocker.start/stop/isStarted + startWakelockForOwner 语义)。
+//! (对齐竞品 powerSaveBlocker.start/stop/isStarted + startWakelockForOwner 语义)。
 //!
 //! 判据三条:
 //! - 能力三态:`supported` / `unsupported` / `failed`,取不到如实报,绝不冒充已持锁;

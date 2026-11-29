@@ -32,7 +32,7 @@ export const TRACE_STATUS: Record<ToolCall['status'], StreamStatus> = {
 
 /**
  * TraceReplay — 执行轨迹回放(P3 #39 执行轨迹即文档,2026-09-16 立,遵循统一工程规范
- * session JSONL 的产品化回放——同类产品只有原始日志,无时序重演)。
+ * session JSONL 的产品化回放——竞品只有原始日志,无时序重演)。
  *
  * 数据源:assistant 消息的 toolCalls(id/toolName/args/result/status/durationMs
  * 天然齐全,零后端改动)。与静态工具卡片列表的差异化价值 = **时序重演**:

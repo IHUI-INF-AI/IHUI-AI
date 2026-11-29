@@ -23,14 +23,14 @@
  *   /messages/send(收紧前) = 100.0%(60/60)。
  *   收紧后(会话行 FOR UPDATE)②③ 复跑均为 0 撞号且 {1,2} 连续。
  *
- * 隔离纪律(AGENTS §5;机制独立实现 apps/api/tests/o13-bg-rls-live.test.ts):
+ * 隔离纪律(AGENTS §5;机制照抄 apps/api/tests/o13-bg-rls-live.test.ts):
  *  - 一律不碰开发库 `ihui` 的数据面:只从 apps/api/.env 读它的**连接凭据**推导
  *    host/role,连的是维护库 `postgres` 并 CREATE DATABASE 当日演练库
  *    `ihui_turnord_test_<YYYYMMDD>`,收尾 DROP;起跑前也先 DROP(崩溃残留自愈)。
  *  - 演练库只建测量所需的最小表集(users 桩 + chat_conversations + chat_messages,
  *    列名/类型/默认值逐列对齐 packages/database/src/schema/chat.ts;RLS 不在竞态
  *    变量之列,故不复刻,已在注释声明)。
- *  - skip 口径独立实现 o13:环境探针放在 describe 之前,探不到可连的 PG 服务端口 ⇒
+ *  - skip 口径照抄 o13:环境探针放在 describe 之前,探不到可连的 PG 服务端口 ⇒
  *    整个文件显式 skip 并喊"未判定",绝不冒充跑过。探针复用
  *    packages/database/scripts/tenant-rls-live-check.mjs 的 probePortBusy 唯一实现。
  *  - 生产出口(db / chat-queries / routes/message)在 process.env.DATABASE_URL 指向
@@ -69,7 +69,7 @@ interface LiveCheckModule {
   ) => Promise<{ busy: boolean; detail: string }>
 }
 
-// 路由整模块 mock 鉴权出口(独立实现 study-routes.real.test.ts 的机制,数据层不 mock)。
+// 路由整模块 mock 鉴权出口(照抄 study-routes.real.test.ts 的机制,数据层不 mock)。
 vi.mock('../src/plugins/auth.js', () => ({
   checkAuth: (...args: unknown[]) => mockCheckAuth(...args),
   authenticate: (...args: unknown[]) => mockAuthenticate(...args),

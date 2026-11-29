@@ -16,7 +16,7 @@
 --      (docs.slug / help_articles.slug,feature-center 就是 eq(docs.slug, dbSlug)
 --      这样查的)。用 uuid 列会把整个 doc 那一档挡在门外。128 覆盖
 --      docs.slug varchar(128) 与 _shared.ts 的 idParamSchema .max(128) 上限。
---      同表结构独立实现 resource_likes 的既有形态(resource_id 也是 varchar)。
+--      同表结构照抄 resource_likes 的既有形态(resource_id 也是 varchar)。
 --   ② target_type varchar(50) 不建 pg enum:与 resource_likes.resource_type 同理,
 --      避免加枚举值要改类型 + 全表重写。
 --   ③ 复合唯一 (user_id, target_id, target_type) ⇒ 同一用户对同一目标只留一行,

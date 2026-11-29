@@ -891,7 +891,7 @@ select:-webkit-autofill:focus {
   --color-info-text: #30aee8;
   --color-success-text: #2dd269;
   --color-warning-text: #eea62b;
-  /* danger 这一支暗档不能独立实现 --color-danger(#ef4444):它在**同色淡底**上量不到 AA
+  /* danger 这一支暗档不能照抄 --color-danger(#ef4444):它在**同色淡底**上量不到 AA
    * (bg-danger/10 实测 4.35、/25 3.74,是四支里唯一失败的)。取 #f87171 —— 数值上等于
    * **亮档**的 --color-danger-bright(暗档那一档恰是 #ef4444,不能引它为据);卡面 6.29、
    * /10 5.91、/15 5.64、/25 5.09 全过。 */

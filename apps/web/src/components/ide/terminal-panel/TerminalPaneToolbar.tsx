@@ -38,7 +38,7 @@ export function TerminalPaneToolbar({
     <div className="pointer-events-none absolute right-2 top-2 z-10 flex items-center gap-1">
       <div className="pointer-events-auto flex items-center gap-0.5 rounded bg-background/80 p-0.5 backdrop-blur-sm">
         {/* D199 深浅切换钮:aria 描述的是**点击后将切到的目标档**(亮色面板 → switchToDark),
-            与同类产品串同一口径;档位本身由 TerminalViewport 的 resolveTerminalTheme 承载 */}
+            与竞品串同一口径;档位本身由 TerminalViewport 的 resolveTerminalTheme 承载 */}
         {onToggleTheme && (
           <Tooltip
             content={t(terminalDark ? 'terminalPanel.switchToLight' : 'terminalPanel.switchToDark')}

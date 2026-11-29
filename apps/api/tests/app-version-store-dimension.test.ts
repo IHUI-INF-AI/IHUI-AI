@@ -86,7 +86,7 @@ function queryOf(w: unknown): { sql: string; params: unknown[] } {
   return { sql: q.sql, params: [...q.params] }
 }
 
-/** 加列前的 /latest 谓词(逐字独立实现改动前的实现),用作回归基线。 */
+/** 加列前的 /latest 谓词(逐字照抄改动前的实现),用作回归基线。 */
 function baselineLatestWhere(platform?: string) {
   const conditions = [eq(appVersions.status, 'latest')]
   if (platform) conditions.push(eq(appVersions.platform, platform))

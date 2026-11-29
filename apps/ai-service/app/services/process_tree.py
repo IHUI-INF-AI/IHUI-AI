@@ -8,7 +8,7 @@
 - **不引入新运行时依赖**(禁 psutil 一类);进程树用**系统自带工具**取:
   Windows = `taskkill /PID <pid> /T /F`,POSIX = 进程组 `os.killpg`(退化 `os.kill`)。
 - **禁窗形态按语言分**:Python 侧是 `CREATE_NO_WINDOW`(asyncio/Popen 的
-  `creationflags`),Node 侧才是 `windowsHide` —— 两者不可互抄,独立实现必 TypeError。
+  `creationflags`),Node 侧才是 `windowsHide` —— 两者不可互抄,照抄必 TypeError。
 
 语义约定:
 - `kill_process_tree` 是**清理兜底路径**,幂等安全:目标已死 / 无权限 / 工具

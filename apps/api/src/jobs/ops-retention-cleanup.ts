@@ -11,7 +11,7 @@
  * - ai_relay_channel_daily_usage    USAGE_RETENTION_DAYS 天前的渠道日用量(services/channel-quota-service.ts)
  * - storage/cache                   带 .ttl sidecar 的过期文件缓存(services/storage-service.ts)
  *
- * 形态逐字独立实现 jobs/pii-retention-cleanup.ts:node-cron + start/stop 成对导出,启动侧挂
+ * 形态逐字照抄 jobs/pii-retention-cleanup.ts:node-cron + start/stop 成对导出,启动侧挂
  * index.ts 的 startBackgroundSchedulers(蓝绿活跃色独占那一支),关闭侧挂 shutdown 相位清单。
  * 四族合进**一枚**计时器:每天 05:30 (Asia/Shanghai) 跑一轮,错开既有 03:30 PII / 04:15
  * llm-purge / 04:30 archive / 04:45 审计证据与代码索引 / 05:00 vip-expire / 06:00 佣金结算。

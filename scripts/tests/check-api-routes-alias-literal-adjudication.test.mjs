@@ -63,7 +63,7 @@ const BASELINE = JSON.stringify({ version: 1, perFileCount: {} })
  * 改写档的**唯一事实源**是 transport 的 `normalizeUrl` 函数体(门内不得有第二张前缀表)。
  * 临时根里必须铺这个文件,否则 `readUrlAliasRules` 读不出前缀集合,这一格会走成
  * 「改写档本身读不出」的第三态 —— 那样测的就不是分类,而是"前提缺失"(实测踩过:T1 5 条全红在
- * `未判定 …… 改写档本身读不出`,不是红在分类上)。写法独立实现生产 client.ts:458-464 的形态。
+ * `未判定 …… 改写档本身读不出`,不是红在分类上)。写法照抄生产 client.ts:458-464 的形态。
  */
 function seedAliasSource(dir) {
   put(
@@ -114,7 +114,7 @@ function aliasEntries(out) {
 }
 
 // ─── T1 三型各自归类,且逐条都被点名 ───
-// 复刻本仓 HEAD 面三处真实现场(形态独立实现,路径改成夹具值):
+// 复刻本仓 HEAD 面三处真实现场(形态照抄,路径改成夹具值):
 //   ① apps/web/src/config/backend-paths.ts:10  `const AGENT = '/agentZhsApi'`  ⇒ 前缀常量声明
 //   ② apps/web/src/hooks/use-ai-websocket.ts:15 `qwen: '/agentZhsApi/ws/…'`   ⇒ 片段/表项(无传输口)
 //   ③ packages/api-client/src/endpoints/agent.ts:97 `fetchApi('/agentZhsApi/cache/…')` ⇒ 真调用点

@@ -4,7 +4,7 @@
 
 // 服务端可下发的 CLI 最低版本闸门 — api 侧离线回归（2026-09-27，G-243）。
 //
-// 不连库：db 走链式 mock（独立实现 tests/admin-batch-missed-ids.test.ts 那份出口），
+// 不连库：db 走链式 mock（照抄 tests/admin-batch-missed-ids.test.ts 那份出口），
 // 三条验收判据都问「响应面」而不是问数据库。
 //
 // 覆盖三格：

@@ -1128,7 +1128,7 @@ export interface SkillsPromptGateOptions {
  * `findUnknownFrontmatterKeys`,两处各写一遍必然漂,而漂的方向一定是"合法技能被静默降权"。
  * 旗缺席(undefined)按可加载处理:降权必须由未知键量出来,不能由"构造方没写过这个字段"推出来。
  *
- * G-427 广告门控(拍板 2026-10-07"对齐上游"):调用方传入 `toolTable` 且其中没有
+ * G-427 广告门控(拍板 2026-10-07"抄上游"):调用方传入 `toolTable` 且其中没有
  * `Skill` 工具时,技能段整块不出(走 recordInjectionSkipped 留下可见记过,不静默)——
  * 广告的能力必须按真实工具表门控。不传 toolTable = 改动前行为逐字不变。
  */

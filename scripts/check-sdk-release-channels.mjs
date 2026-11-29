@@ -391,7 +391,7 @@ async function main() {
   // G-322(本站):`--manifest` 顶值 ⇒ 读一个不存在的台账,由下面的 catch 冒成"台账不可读"的**判红**
   // (红记在本次提交头上,真因是调用方少打了一个值);缺省档不变。
   // 注意本文件顶层是 `main().catch(...)`(main 为 async,**丢弃返回码**),所以这里必须 process.exit(2)
-  // —— 独立实现别处的 `return 2` 会得到一个"点了名却 rc=0"的门(同型先例:check-staged-deletions)。
+  // —— 照抄别处的 `return 2` 会得到一个"点了名却 rc=0"的门(同型先例:check-staged-deletions)。
   const manifestFlag = requireFlagValue(args, '--manifest', { noun: '文件路径' })
   if (manifestFlag.error) {
     console.error(`❌ ${manifestFlag.error}`)

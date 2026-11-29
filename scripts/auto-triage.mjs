@@ -2120,7 +2120,7 @@ const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process
 // 而是当场落进真分诊轮** —— 每次净往 .ihui-agent/state/auto-triage-ledger.jsonl 追写观测行
 // (夹具仓实测 0 → 1 行),真跑那一步还会 spawn live-doc-edit 去登记 PROJECT_PLAN.md。
 // 失效方向必须是「多要一次定向说明」,绝不能是「多跑一次真轮」(AGENTS.md §0.10/§0.8)。
-// 形态独立实现同族 `scripts/triage-discovery.mjs` 的 parseArgs(KNOWN_FLAGS 闭集 + errors 收集 +
+// 形态照抄同族 `scripts/triage-discovery.mjs` 的 parseArgs(KNOWN_FLAGS 闭集 + errors 收集 +
 // 用法 + exit 2),不另发明第二套参数解析。
 const KNOWN_FLAGS = new Set([
   '--once',

@@ -66,7 +66,7 @@ import {
 import { renderErrorCard, renderBannerGradient } from './ui-banners.js';
 import { t } from '../i18n/index.js';
 import type { PermissionRules, PermissionMode } from '../tools/permissions.js';
-// 能力对齐线收尾票之二:REPL 内 `/lease` 的第二档授予来源(grantor:'repl-command')。
+// ZCode 吸收线收尾票之二:REPL 内 `/lease` 的第二档授予来源(grantor:'repl-command')。
 // 只复用既有唯一构造/撤销出口(grantPermissionLease / revokePermissionLease),并借 cli-flag 档
 // 同一份"解析+封顶"出口(parseLeaseTools / resolveLeaseTtlMinutes / resolveLeaseTurns)——
 // 不在 repl 里拼 lease 对象、不开第四条放宽通道、不碰 bypassPermissions。

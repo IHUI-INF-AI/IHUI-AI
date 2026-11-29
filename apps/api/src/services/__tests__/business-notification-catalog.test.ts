@@ -104,7 +104,7 @@ describe('business-notification-catalog', () => {
 
     const failed = buildSubagentTaskNotification('failed', {
       taskId: 'sub-1',
-      name: '同类产品价格核对',
+      name: '竞品价格核对',
       error: '目标网页无法访问',
     })
     expect(failed.title).toBe('子任务执行失败')

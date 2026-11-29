@@ -24,7 +24,7 @@
  * `scripts/tests/check-plan-sha-resolvable.test.mjs` 反向核对"真台账里出现的每个 form 标签都在本表
  * 内、且本表每种形态在真面上都至少命中一次"。
  *
- * 口径（独立实现本仓既有门）：全量判 **HEAD blob**、`--staged` 判**索引 blob**、`--worktree` 仅人工逃生舱、
+ * 口径（照抄本仓既有门）：全量判 **HEAD blob**、`--staged` 判**索引 blob**、`--worktree` 仅人工逃生舱、
  * 两面旗同给 exit 2、取不到判"无法判定"**不记绿**、枚举到 0 条判死。正文一律走
  * `scripts/lib/face-reader.mjs` 的 `catBatch` / `readWorktreeFile`（守门 118 把"import 了层却自己
  * git show / 读磁盘"判成半接线红）。对象存在性探测走同层 `catBatchStates` / `catBatchEcho` 出口 —— 它**不产生 blob 正文**，

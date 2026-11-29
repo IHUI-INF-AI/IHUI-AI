@@ -1640,7 +1640,7 @@ class TestLottery:
         assert out["ok"] is True and out["unjudged"] is False
 
     async def test_draws_all_chances_up_to_limit(self):
-        """对齐同类产品「有次数自动抽完」:chances=3、上限 5 ⇒ 抽 3 次。"""
+        """对齐竞品「有次数自动抽完」:chances=3、上限 5 ⇒ 抽 3 次。"""
         rec = Recorder(
             {
                 PATH_GROWTH_LOTTERY_SUMMARY: ok_envelope({"chances": 3}),

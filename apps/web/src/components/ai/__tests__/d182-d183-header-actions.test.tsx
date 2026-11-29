@@ -4,7 +4,7 @@
 
 // @vitest-environment jsdom
 // D182「AI 面板头部 a11y 组名+工作面全屏+门槛态」/ D183「会话头部一键创建 Draft PR」
-// 合围证明(2026-09-29 立,对齐同类产品 chatSession.headerActions)。
+// 合围证明(2026-09-29 立,对齐竞品 chatSession.headerActions)。
 // AISidePanel 体量为仓内之最,仓内惯例(d73-side-panel-pane-mount.test.tsx)不整体挂载,
 // 本文件三层合围:
 //   行为层:真跑 ai-panel store —— 全屏为会话级开关;persist merge 强制复位:

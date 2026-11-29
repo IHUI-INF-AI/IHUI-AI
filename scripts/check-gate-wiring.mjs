@@ -74,7 +74,7 @@
  *              删掉时它们一起失明**(账面一路绿灯而那条规则根本不存在);R10 从文档侧建候选,
  *              只取那一格没人看的:门体不在面上 + 同行有接线断言 ⇒ 真缺口。三态分开报数不并桶
  *              (真缺口 / 叙述性举例 / 台账已登记),编号维**永不判红**(AGENTS 明令"编号以
- *              runner 现值为准,勿独立实现文档")。与 R4 严格互补不重复计债:R4 判"runner 有、文档无"。
+ *              runner 现值为准,勿照抄文档")。与 R4 严格互补不重复计债:R4 判"runner 有、文档无"。
  *              判据头注记着 2026-09-28 的现读三态计数与"为什么现读 0 也不开 blocking"。
  *   R11 blocking:CI 面(.github/workflows/)出现任一门的 `--update-baseline` ⇒ 守门基线被
  *              CI 自动刷新,防劣化承诺变成自动追认(票 G-665;现状是巧合而非约束,30 个脚本
@@ -1308,7 +1308,7 @@ export function findUndocumentedGates(wiredScripts, docText) {
  *              举例或历史案例,只报数;边界写成一行可判的正则,因此可测(自检 N3/N4 各钉一侧);
  *   `gap`      门体不在面上 + 同行有接线断言 ⇒ **真缺口**。默认档只报数,`--strict` 判红。
  *
- * 定级现读(2026-09-28,`node scripts/check-gate-wiring.mjs` 末段现读,勿独立实现本段派单):
+ * 定级现读(2026-09-28,`node scripts/check-gate-wiring.mjs` 末段现读,勿照抄本段派单):
  *   脚本名形态 —— 文档点名 **312** 处,其中门体不在被审面上的 **1** 处,而那 1 处
  *   (`AGENTS.md:1205` 的 `scripts/check-commit-scope.mjs`,实名 `check-commit-scope-consistency.mjs`)
  *   同行没有任何接线断言词 ⇒ 落 **叙述性** 桶,**真缺口 0 / 台账 0**;
@@ -1388,8 +1388,8 @@ export function findDocNamedAbsentGates({ docs, hasPath, allowNames }) {
 
 /**
  * 纯函数(R10 第二维,只报数):`守门 NN` / `guardian id NN` 提到的编号不在 runner 的 id 集合里。
- * **永不判红** —— AGENTS 自己把"编号一律以 runner 现值为准,勿独立实现文档"写成了规矩,
- * 拿一条被文档明令禁止独立实现的数字做判据就是造恒红机。它的产出是**线索清单**:
+ * **永不判红** —— AGENTS 自己把"编号一律以 runner 现值为准,勿照抄文档"写成了规矩,
+ * 拿一条被文档明令禁止照抄的数字做判据就是造恒红机。它的产出是**线索清单**:
  * 同一行若还点了某个门体的名,就把该门体在 runner 里的真实 id 一并报出来(可直接回补)。
  * @param runnerScripts Map<脚本名, id[]>  由 runner 注册面解析(与 R9 共用一份条目切分)
  */
@@ -2242,8 +2242,8 @@ async function main(argv = process.argv.slice(2)) {
     allowNames: new Set(allowEntries.map((e) => e.script)),
   })
 
-  // 第二维(编号形态)只报数:AGENTS 自己规定"编号一律以 runner 现值为准,勿独立实现文档",
-  // 拿被文档明令禁止独立实现的数字判红就是造恒红机。它的产出是**回补线索**——同一行若点了某个
+  // 第二维(编号形态)只报数:AGENTS 自己规定"编号一律以 runner 现值为准,勿照抄文档",
+  // 拿被文档明令禁止照抄的数字判红就是造恒红机。它的产出是**回补线索**——同一行若点了某个
   // 门体的名,就把该门体在注册面上的真实 id 一并报出来。
   const r10Reg = parseRunnerRegistrations(r8Text)
   const r10StaleIds = findStaleIdMentions({
@@ -2558,7 +2558,7 @@ async function main(argv = process.argv.slice(2)) {
     }
     console.log(
       `   R10 编号维(只报数,永不判红):「守门 NN / guardian id NN」不在注册面 id 集合的 ${r10StaleIds.length} 处` +
-        (r10StaleIds.length ? `(AGENTS 明令"编号以 runner 现值为准,勿独立实现文档",判红=恒红机)` : ''),
+        (r10StaleIds.length ? `(AGENTS 明令"编号以 runner 现值为准,勿照抄文档",判红=恒红机)` : ''),
     )
     for (const s of r10StaleIds) {
       console.log(

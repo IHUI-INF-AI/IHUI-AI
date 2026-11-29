@@ -117,7 +117,7 @@ def agent_score(metrics) -> float:
 
 ```
 [市场调研 Agent] ─┐
-[同类产品分析 Agent] ─┼→ [综合决策 Agent]
+[竞品分析 Agent] ─┼→ [综合决策 Agent]
 [财务分析 Agent] ─┘
 ```
 

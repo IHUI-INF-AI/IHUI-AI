@@ -16,7 +16,7 @@
  * 场合 —— 它带着本仓记过最多次的历史教训注释(为什么 default 必须是 head、为什么 undetermined
  * 不许退到磁盘),那些句子本身就是判据的一部分。
  *
- * 三条不许动的耦合(复用时要看得见):
+ * 三条不许动的耦合(照搬时要看得见):
  *  ① `shouldArchive` 吃的是**模块级** `allMode` / `daysThreshold`,而它们由 `resolveDaysThreshold
  *     (process.argv.slice(2))` 算出 ⇒ `--days` / `--all` 的取值位连同它们一起迁。为什么不改成
  *     传参:改签名等于重写 `partitionPlanBlocks` 的形态,而 §0.6/§22c 要求同一件事只许一份实现、

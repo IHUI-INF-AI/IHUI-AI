@@ -55,7 +55,7 @@ export type DeclarationReasonCode =
 /** 一条对账结论:某个声明名在这个宿主里到底有没有消费者。 */
 export interface DeclarationFinding {
   family: DeclarationFamily;
-  /** 清单里原样声明的名字/标识(未识别时独立实现,便于用户对着自己的文件改) */
+  /** 清单里原样声明的名字/标识(未识别时照抄,便于用户对着自己的文件改) */
   declaration: string;
   /** 声明了这个名字的插件(去重后的名字可能来自多份清单) */
   pluginNames: string[];

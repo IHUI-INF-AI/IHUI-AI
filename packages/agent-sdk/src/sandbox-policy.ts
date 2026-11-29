@@ -5,7 +5,7 @@
 /**
  * agent 沙箱执行策略（执行前判定层）。
  *
- * 能力溯源（能力对齐-独立实现-超越，2026-11-27）:对照程序 DeepSeek Harness 把内置 node/pnpm/python
+ * 能力溯源（逆向-复现-超越，2026-11-27）:对照程序 DeepSeek Harness 把内置 node/pnpm/python
  * 三运行时**直接**暴露给 AI（resources/runtime/primary-runtime/dependencies/），无超时、
  * 无输出上限、无危险命令拒绝、无环境脱敏 —— 这是 harness「给模型一个可执行环境」的取舍。
  * 本模块用**自有实现**在执行前加一层策略判定，至少在一个轴上超越对照:

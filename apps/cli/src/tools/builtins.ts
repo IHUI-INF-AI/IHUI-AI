@@ -260,7 +260,7 @@ export function selectBundledTool(input: {
 //
 // 引擎标识与"降级留痕"的口径对齐本仓 Python 侧的
 // `apps/ai-service/app/services/rg_fallback_parity.py`(`ENGINE_RIPGREP` /
-// `ENGINE_PYTHON_WALK` + `degraded_reason`),不另造一套说法。名字刻意不逐字独立实现
+// `ENGINE_PYTHON_WALK` + `degraded_reason`),不另造一套说法。名字刻意不逐字照抄
 // (`js-walk` 而非 `python-walk`):两侧确实不是同一份实现,同名会被读成同源。
 // 共用的是那一条规矩:**降级必须留痕,不得用 rg 的名义报告一次纯遍历扫描**;
 // 而"rg 跑了但报错"尤其不得折叠成"确实没有匹配"(那正是本票的病灶)。

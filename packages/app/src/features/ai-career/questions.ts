@@ -6,7 +6,7 @@ import type { AiCareerFieldKey, AiCareerQuestion } from '../../types'
 
 /**
  * AI 生涯指导 — 孩子学业问卷题目数据。
- * 文案/选项值/field 名复用原 Uniapp 页 `pagesA/ai_career/index.vue`,保持语义一致:
+ * 文案/选项值/field 名照搬原 Uniapp 页 `pagesA/ai_career/index.vue`,保持语义一致:
  * - label 与 value 相同(原项目 selectOption(field, value) 以选项文案作为 value 存储)
  * - 必填项与原项目 submitForm 的 requiredFields 一致
  */

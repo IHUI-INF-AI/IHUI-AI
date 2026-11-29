@@ -401,4 +401,3 @@ export interface AgentPublicCapabilities {
   botMode: number | null
   voiceCallClosed: boolean | null
 }
-

@@ -52,7 +52,7 @@ const LOCK_POLL_INTERVAL_MS = 500;
 /**
  * 刷新单飞锁等待预算(票A)。判据不是"平时要多快",而是 holder 的**病态上界**:
  * holder 在锁内做"一次 discovery(SSRF 守卫的 DNS 解析)+ 一次 token 请求"。
- * 本机实测(2026-09-28,现读,勿独立实现):dns lookup ≈ 27ms、本地 token RTT ≈ 15ms、
+ * 本机实测(2026-09-28,现读,勿照抄):dns lookup ≈ 27ms、本地 token RTT ≈ 15ms、
  * 注入 1.2s 延迟的完整单飞往返 ≈ 1.3s —— 常态远低于预算,但预算必须钉在尾档:
  *   postTokenEndpoint 内部 fetch 硬超时 15_000ms + DNS 解析器最差档(秒级×重试)
  * ⇒ holder 最差 ≈ 20s,取 45s ≈ 2× 最差 + 调度余量。

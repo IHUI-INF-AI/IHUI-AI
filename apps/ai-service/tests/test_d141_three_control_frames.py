@@ -9,7 +9,7 @@
 对三帧各自钉死四件事,顺序不能换:
 
 **reload_plugins**
-1. 回包必须带**重载后的完整命令列表**(同类产品 `replaceLatestCommands(e.commands)` 的等价物)
+1. 回包必须带**重载后的完整命令列表**(竞品 `replaceLatestCommands(e.commands)` 的等价物)
    —— 只回「已重载」等于把静默失败包装成成功态;
 2. 强制位 `force` 必须**真的透传**到 `skill_registry.reload`(用户手改 SKILL.md 后 mtime
    可能不变,退化为增量就会把「改了没生效」报成「没有变化」);
@@ -59,7 +59,7 @@ USER_B = "user-b"
 
 
 def test_reload_returns_full_command_list_for_host_to_replace():
-    """回包必须含重载后的完整命令列表 —— 同类产品 `replaceLatestCommands` 的等价物。
+    """回包必须含重载后的完整命令列表 —— 竞品 `replaceLatestCommands` 的等价物。
 
     判据:调用方拿到 `commands` 就能整表替换宿主的命令集。少了这段,这帧就退化成
     「点了没反应,但服务端说成功了」。

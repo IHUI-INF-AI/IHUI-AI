@@ -6,7 +6,7 @@
 
 # 远端分支逐支三态判定 · 2026-11-09
 
-> 性质：**用当前 main 重判的全量逐支清单**。不独立实现 11-08 的 `remote-branch-inventory-1108.md`（其基线 `82aac6de` 已过期）。
+> 性质：**用当前 main 重判的全量逐支清单**。不照抄 11-08 的 `remote-branch-inventory-1108.md`（其基线 `82aac6de` 已过期）。
 > 判定口径只认内容，不认分支名／日期；凡证据不足一律写「未判定」，不写成判过。
 
 ## 0. 快照与口径
@@ -39,7 +39,7 @@
 | 主干 | 1 | — |
 
 **旧票已过期**：11-08 票列 68 支 A 类「必须合」，其中 `fix/api-admin-rbac-p1-1108`、`fix/api-misc-p1-1108`、
-`fix/crossui-p0-p1-1108`、`integrate/release-20261106` 等 **44 支已并入当前 main**；独立实现旧结论会把已落地工作误判成待合。
+`fix/crossui-p0-p1-1108`、`integrate/release-20261106` 等 **44 支已并入当前 main**；照抄旧结论会把已落地工作误判成待合。
 
 ## 2. 两条根因（数量只是症状）
 
@@ -170,7 +170,7 @@
 | `feat/cli-b49-capability-1106` | `53e32cf4660c` | 2026-11-06 | 3 | 6 | — | 否 | 仍有 6 个文件与 main 不同，需合并或业务裁决 |
 | `feat/cli-resume-and-diff-preview-1106` | `4fa2924cea58` | 2026-11-07 | 7 | 30 | — | 否 | 仍有 30 个文件与 main 不同，需合并或业务裁决 |
 | `feat/cli-wb-port-1108` | `58b312458e38` | 2026-11-08 | 2 | 22 | — | 否 | 仍有 22 个文件与 main 不同，需合并或业务裁决 |
-| `feat/legacy-mcp-1108` | `ed2bb2342144` | 2026-11-08 | 4 | 20 | — | 否 | 仍有 20 个文件与 main 不同，需合并或业务裁决 |
+| `feat/craft-anything-mcp-1108` | `ed2bb2342144` | 2026-11-08 | 4 | 20 | — | 否 | 仍有 20 个文件与 main 不同，需合并或业务裁决 |
 | `feat/gate-300-clean` | `de5beac48136` | 2026-11-07 | 9 | 13 | — | 是 | 仍有 13 个文件与 main 不同，需合并或业务裁决 |
 | `feat/hooks-dispatch-and-control-frames-1106` | `6c4340764edd` | 2026-11-07 | 1 | 8 | — | 否 | 仍有 8 个文件与 main 不同，需合并或业务裁决 |
 | `feat/qoder-port-1108` | `4b84ae8ec705` | 2026-11-08 | 4 | 44 | — | 否 | 仍有 44 个文件与 main 不同，需合并或业务裁决 |
@@ -568,7 +568,7 @@ open PR 闸四道 fail-closed 全在，结构性零风险。
 
 | 分支 | tip | 理由 | 独立复核 |
 | --- | --- | --- | --- |
-| `feat/legacy-mcp-1108` | `ed2bb2342144` | main 祖先 | `merge-base --is-ancestor` rc=0 / worktree 未占用 / 无 open PR |
+| `feat/craft-anything-mcp-1108` | `ed2bb2342144` | main 祖先 | `merge-base --is-ancestor` rc=0 / worktree 未占用 / 无 open PR |
 | `feat/sag2-round5-1109` | `56d58c84dc48` | main 祖先 | 同上 |
 
 `删除成功=2 失败=0 跳过=0`，`APPLY_RC=0`；真远端分支 **78 → 76**。两支 tip 均在 main 历史内，

@@ -17,7 +17,7 @@ const src = readFileSync(
 
 describe('F-474 Agent SSE 超时与断连取消', () => {
   const at = src.indexOf("server.post('/agent/stream'")
-  // 按“下一条 server 注册”截断路由体，避免固定窗口漏掉末尾的 finally 清理。
+  // 路由体已超过 20k 字符；按“下一条 server 注册”截断，避免固定窗口漏掉末尾的 finally 清理。
   const nextRoute = src.indexOf('\n  server.', at + 1)
   const body = () => src.slice(at, nextRoute === -1 ? src.length : nextRoute)
 
@@ -29,14 +29,14 @@ describe('F-474 Agent SSE 超时与断连取消', () => {
     expect(body()).toContain("request.raw.removeListener('close', onClose)")
   })
 
-  it('整条流有 5 分钟兜底超时，结束时清定时器', () => {
+  it('整条流有 5 分钟兜底超时,结束时清定时器', () => {
     expect(body()).toContain(
       'const timeoutGuard = setTimeout(() => controller.abort(), 5 * 60 * 1000)',
     )
     expect(body()).toContain('clearTimeout(timeoutGuard)')
   })
 
-  it('SSE 使用 hijack 直写，不把流交给 Fastify 序列化', () => {
+  it('SSE 使用 hijack 直写,不把流交给 Fastify 序列化', () => {
     expect(body()).toContain('reply.hijack()')
     expect(body()).toContain("'Content-Type': 'text/event-stream'")
   })

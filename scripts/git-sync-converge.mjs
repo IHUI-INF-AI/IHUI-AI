@@ -484,7 +484,7 @@ function backupOrphanMerge(sha, why) {
  * 中间轮次只记台账(2026-11-04 立,第五单)。
  *
  * 立因:本文件每轮都按**当时的 freshLocal/远端**现算合并树,blob 集合并非循环前一次算定,
- * 也没有"下一轮 parent 是上一轮 parent 的快进后代"这条结构关系 ⇒ 不能复用 object-space-land
+ * 也没有"下一轮 parent 是上一轮 parent 的快进后代"这条结构关系 ⇒ 不能照搬 object-space-land
  * 的"中间 sha 内容必然被下一轮覆盖"论证。保守收法:中间轮次只 `recordAbandonedCommit`
  * 记同一本 jsonl 台账(`superseded:true` / `ref:null`,不建 tag),只有**最终失败的那一枚**
  * (循环耗尽那一枚)才走 backupOrphanMerge 打 tag —— 否则 30a 窗内恒红,又会逼全仓跳门(§12e)。

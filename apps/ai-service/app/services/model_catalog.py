@@ -1041,7 +1041,7 @@ def annotate_models(
     # 兜底只抬厂商内的最高代次,老代次的 reason 已被第二趟改掉,天然不会再被抬起来。
     _promote_unlisted_providers(models, classifications)
 
-    # ---- 第三趟:语义能力派生(2026-09-19 D23,对齐四同类产品模型能力矩阵) ----
+    # ---- 第三趟:语义能力派生(2026-09-19 D23,对齐四竞品模型能力矩阵) ----
     # 必须在代次比较之后:reasoning/tools 依赖**终态** model_tier(旧代次会被压成 legacy)。
     for m in models:
         model_id = str(m.get("id") or m.get("model") or "")

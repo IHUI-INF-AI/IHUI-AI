@@ -111,8 +111,8 @@ function detailOf(record: AiEndpointRecord): string {
     `  摘要: ${record.summary || '(无)'}`,
     `  路径参数: ${record.pathParams.length > 0 ? record.pathParams.join(', ') : '无'}`,
   ]
-  // 占位提示 + **可直接独立实现的形态**(2026-11-13 实测补):
-  // 原先只写一句"把 {x} 换成真实值",而示例里仍带着 `{x}` —— 模型独立实现示例是最常见的行为,
+  // 占位提示 + **可直接照抄的形态**(2026-11-13 实测补):
+  // 原先只写一句"把 {x} 换成真实值",而示例里仍带着 `{x}` —— 模型照抄示例是最常见的行为,
   // 于是 `{plan_id}` 原样发出 → 后端把这一整段当字面量 → 语义不明的 404。
   // 现在把示例里的占位换成一个显眼的占位符,并把"路径参数作为同名字段传入"写成示例的一部分。
   const hasParams = record.pathParams.length > 0
@@ -204,7 +204,7 @@ export const AI_BRIDGE_TOOLS: Tool[] = [
   {
     name: 'ai_describe_endpoint',
     description:
-      '查看某个 ai-service 端点的来源域、operationId、摘要、路径参数,并给出可直接独立实现的调用示例。先用 ai_list_endpoints 拿到完整 path,再来这里确认调用形态。',
+      '查看某个 ai-service 端点的来源域、operationId、摘要、路径参数,并给出可直接照抄的调用示例。先用 ai_list_endpoints 拿到完整 path,再来这里确认调用形态。',
     parameters: {
       method: {
         type: 'string',

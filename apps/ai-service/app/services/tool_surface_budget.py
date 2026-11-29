@@ -5,7 +5,7 @@
 """工具面惰性装载(缺口表 ⑤):按**具名预算表**决定"本轮哪些工具 schema 进列表"。
 
 背景(2026-11-05 立,工程化落地铁律 §0.12):
-    能力基线 `docs/engineering/capability-baseline`
+    取证册 `docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/W1-workbuddy-main.md`
     §2 表行 21 观察到对侧 65 枚工具面里有一组**惰性装载**工具(`ToolSearch` +
     `DeferExecuteTool`),其净效果是"每一轮只把模型本轮真要用到的那部分 schema 付给
     上下文",而不是一开始全铺。同册缺口表第 ⑤ 行现读本仓

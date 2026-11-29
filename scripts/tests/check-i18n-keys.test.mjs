@@ -1416,7 +1416,7 @@ test('G304-4 显式点了名而该族枚举到 0 个包 ⇒ 判死;没点名而�
 // 一部分,而留下的是本路的 `不是受支持的端` / `可用目标(…)`)。
 // 它那三条**形状锁**(readdirSync(MESSAGES_ROOT / knownTargets.includes(TARGET) /
 // if (!knownTargets) exit 2)锁的是**被否决的那一侧的写法**:把 argv 校验挂回磁盘目录清单,
-// 正是"两处算同一件事必漂移"的成因,故不独立实现 —— 改锁合并后的**实际形态**(见 G304-7),
+// 正是"两处算同一件事必漂移"的成因,故不照抄 —— 改锁合并后的**实际形态**(见 G304-7),
 // 并把它真正要防的那件事(清单腐烂)以判据形式留下(见 DRIFT-1 / DRIFT-2)。
 test('G304-5(另一路用例并入)未知 target 判死那一趟不得同时打出任何通过读数', () => {
   const r = runFaceScript(['--target=__no_such_end__'], { cwd: REAL_REPO || process.cwd() })

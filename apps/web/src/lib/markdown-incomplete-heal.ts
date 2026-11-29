@@ -150,7 +150,7 @@ function shieldSetextUnderline(content: string): string {
 }
 
 /**
- * 行内成对齐记奇偶 + opener 是否落在最后一行。
+ * 行内成对标记奇偶 + opener 是否落在最后一行。
  *
  * 与旧实现唯一的差别是行数组与围栏行判定吃 scan(同一趟算好的事实);
  * 扫描顺序、奇偶翻转、opener 记账、isOnLastLine 谓词逐字不变。
@@ -343,7 +343,7 @@ function unfinishedTag(
 /**
  * 流式 GFM 表格补全（超越轴 T，2026-11-16 立）。
  *
- * 缺口：所有外部对齐物（remend / Streamdown / Codex++）均未覆盖 GFM 表格。
+ * 缺口：所有外部对标物（remend / Streamdown / Codex++）均未覆盖 GFM 表格。
  * GFM 表格要等「分隔行」|---|---| 到齐才被解析成表格。流式中表头先到、
  * 分隔行未到时，表头被当段落渲染；分隔行到达瞬间布局从段落跳成表格（列宽重排），
  * 正是 DEV「streaming-safe markdown」文章描述的 layout-flip 在表格上的表现。

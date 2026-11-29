@@ -8,10 +8,10 @@
  * ## 为什么有这一格(取证)
  *
  * 对侧两行取证指向同一格,都判为真缺口:
- * - Trae 席 `docs/engineering/capability-baseline`
+ * - Trae 席 `docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/T1-impl.md`
  *   §4 缺口表第 4 行:「**声明式能力开关单源**」—— 对侧把导入期过滤 / 版本跃迁门 / 定价 /
  *   desktopPet 收在一张产品声明表里;本仓当时**无**「产品形态 → 能力」这一维。
- * - Qoder 席 `docs/engineering/capability-baseline`
+ * - Qoder 席 `docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T12-mtree-and-hook-host.md`
  *   §5 缺口对撞表第 7 行:「**内嵌 per-product 能力表**」(`products.qoder` vs `products.qoder-cn`,
  *   键含 configDirectory / searchWorkspace / turnRelay / remoteCodeIndexing / indexSettings /
  *   workspaceIndexOrganizationPolicy)—— 对侧**命中即静默降级**。

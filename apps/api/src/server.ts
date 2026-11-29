@@ -470,29 +470,29 @@ export async function buildServer(): Promise<FastifyInstance> {
     timestamp: new Date().toISOString(),
   }))
 
-  // 探活别名族(2026-11-17 立,对齐 qoder2api-hub 的 `/ping /healthz /livez /readyz`)。
+  // 探活别名族(2026-11-17 立,对标 qoder2api-hub 的 `/ping /healthz /livez /readyz`)。
   // 纪律:全部**纯文本**、免鉴权、不查账号池/不查依赖 —— 只回答「进程在不在」。
   // readyz 在这里是**轻量就绪**(仅回答进程可服务),不冒充「DB/Redis/AI 三项都通」;
   // 后者唯一真相源仍是 /api/health/ready,响应头 X-Ready-Scope 把这一区别写明。
   server.register(livenessRoutes)
 
-  // 主机诊断只读面(2026-11-17 立,对齐 qoder2api-hub 的 /diag/vm):
+  // 主机诊断只读面(2026-11-17 立,对标 qoder2api-hub 的 /diag/vm):
   // 只交本仓自己能量到的虚拟化三态与运行时事实;不伪造"与官方风控桥交叉校验"。
   server.register(relayDiagnosticsRoutes, { prefix: '/api' })
 
-  // 应用更新检测(2026-11-17 立,对齐 qoder2api-hub 的 /update/check):
+  // 应用更新检测(2026-11-17 立,对标 qoder2api-hub 的 /update/check):
   // 本机版本 vs GitHub 最新 release,6h 缓存;取不到远端一律 determined:false + 原因。
   server.register(systemUpdateCheckRoutes, { prefix: '/api' })
 
-  // 未上架/不可用模型清单(2026-11-17 立,对齐 qoder2api-hub 的「未开通条目不过滤、附原因原文」):
+  // 未上架/不可用模型清单(2026-11-17 立,对标 qoder2api-hub 的「未开通条目不过滤、附原因原文」):
   // 交出 /v1/models 的补集与逐条原因;库内没有原因时如实标注,不编造。
   server.register(relayModelAvailabilityRoutes, { prefix: '/api' })
 
-  // DSML 解析预览(2026-11-17 立,对齐 qoder2api-hub 的 DSML 回退解析):
+  // DSML 解析预览(2026-11-17 立,对标 qoder2api-hub 的 DSML 回退解析):
   // 判据先装车(排障可立即回答「这段上游正文能不能还原」);自动回退接入点在案。
   server.register(relayDsmlParseRoutes, { prefix: '/api' })
 
-  // 签到连续天数(2026-11-17 立,对齐 qoder2api-hub 的 streak 面板字段):
+  // 签到连续天数(2026-11-17 立,对标 qoder2api-hub 的 streak 面板字段):
   // 历史按天落 ai_relay_checkin_history(一天一条、幂等),判据纯算;无历史时报 available:false。
   server.register(relayCheckinStreakRoutes, { prefix: '/api' })
 
@@ -501,17 +501,17 @@ export async function buildServer(): Promise<FastifyInstance> {
   // 不退化成可穷举的弱标识 —— 与 qoder2api 系网关的 derive_id 同一目的(账号间身份隔离),不冒充真机。
   server.register(relayDeviceIdentityRoutes, { prefix: '/api' })
 
-  // 客户端接入配置拼装(2026-11-18 立,对齐 qoder2api-hub 的「客户端配置生成器」):
+  // 客户端接入配置拼装(2026-11-18 立,对标 qoder2api-hub 的「客户端配置生成器」):
   // 七档客户端 × 协议格式,纯函数拼装、单一真相源(web/CLI/客服话术共用);
   // baseUrl 由调用方传入,模块绝不内置域名(猜错一次就是 404 工单)。
   server.register(relayClientConfigRoutes, { prefix: '/api' })
 
-  // 权益活动领取判据预览(2026-11-18 立,对齐 qoder2api-hub 的「签到 + Pro 福利真实领取」):
+  // 权益活动领取判据预览(2026-11-18 立,对标 qoder2api-hub 的「签到 + Pro 福利真实领取」):
   // 端点未实证 ⇒ 整批 refuse(一枚都不拨);开闸只能由机主设 RELAY_WELFARE_ENDPOINT_VERIFIED=1,
   // 请求方不可传该布尔(否则闸可被任何人拨开)。
   server.register(relayWelfareClaimRoutes, { prefix: '/api' })
 
-  // 接入套件(2026-11-18 立,对齐 qoder2api-hub 的 LAN 模式「随机 Key + 持久化 + 带 Key 直达链接」):
+  // 接入套件(2026-11-18 立,对标 qoder2api-hub 的 LAN 模式「随机 Key + 持久化 + 带 Key 直达链接」):
   // 一次调用完成建 Key + 接入四行 + 面板链接 + 可选客户端配置;直达链接默认不带 Key(比对照更安全)。
   server.register(relayAccessKitRoutes, { prefix: '/api' })
 
@@ -874,7 +874,7 @@ async function registerPlugins(server: FastifyInstance) {
   await preloadRawRetentionOptOuts()
 
   // 「不建代码语义索引出域」排障视图的预热（2026-10-03 数据出域合规整改）。
-  // 与上面那个 preload 的**性质不同**，别独立实现它的理由：那个缓存的读入口在本进程
+  // 与上面那个 preload 的**性质不同**，别照抄它的理由：那个缓存的读入口在本进程
   // （计费热路径），预热是为了"启动期别按错方向跑"；**闸门的读入口在 ai-service**，
   // 本进程这份缓存对它没有性能意义，所以这里**不重推** ai-service。
   // 闸门状态的启动自愈在 **ai-service 自己的 lifespan**（直读 user_preferences，

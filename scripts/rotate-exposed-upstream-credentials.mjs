@@ -7,7 +7,7 @@
  *
  * 立因(不是运维活,是功能缺口):本仓早有取票/续票能力
  * (scripts/lib/trae-auth-extract.mjs 取、relay-account-pool-scheduler 的 refreshOne 续、
- * sync-trae-client-session.mjs 回灌、本仓对应适配层实测口径 有实测证据链),
+ * sync-trae-client-session.mjs 回灌、docs/RELAY_TRAE_SESSION_EVIDENCE.md 有实测证据链),
  * 但**续票是被动的**(撞 401 / 临期才换)。2026-10-25 有一枚 1.8MB 的 Trae 会话导出附件被误提交
  * 入库(含凭据形态行),2026-10-29 由提交
  * 34036e6a83d0934b277158e7b855036e0dca3d7c 从跟踪摘除,**历史 blob 仍在**。在「凭据已暴露」这一

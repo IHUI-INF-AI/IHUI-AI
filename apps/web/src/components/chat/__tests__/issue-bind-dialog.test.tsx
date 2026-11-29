@@ -132,8 +132,8 @@ describe('resolveIssueBinding(纯函数)', () => {
   })
 })
 
-describe('IssueBindDialog — 空态三态与同类产品文案', () => {
-  it('未发起搜索:标题「绑定 Issue」+ 空态「还没有可以绑定的 Issue」(同类产品 noIssues)', () => {
+describe('IssueBindDialog — 空态三态与竞品文案', () => {
+  it('未发起搜索:标题「绑定 Issue」+ 空态「还没有可以绑定的 Issue」(竞品 noIssues)', () => {
     renderDialog()
     expect(screen.getByText(packKey('bindIssue'))).toBeTruthy()
     expect(screen.getByText(packKey('noIssues'))).toBeTruthy()
@@ -151,7 +151,7 @@ describe('IssueBindDialog — 空态三态与同类产品文案', () => {
     await waitFor(() => expect(screen.getByText(packKey('issueNotConfigured'))).toBeTruthy())
   })
 
-  it('搜索无匹配:显示「没有匹配的 Issue」(同类产品 noMatchingIssues)', async () => {
+  it('搜索无匹配:显示「没有匹配的 Issue」(竞品 noMatchingIssues)', async () => {
     mockSearchIssues.mockResolvedValue({
       success: true,
       data: { provider: 'github', serverName: 'mcp:github', configured: true, error: null, items: [] },
@@ -187,7 +187,7 @@ describe('IssueBindDialog — 空态三态与同类产品文案', () => {
   })
 })
 
-describe('IssueBindDialog — 已绑定展示与解绑(同类产品 unbindIssue「改为独立任务」)', () => {
+describe('IssueBindDialog — 已绑定展示与解绑(竞品 unbindIssue「改为独立任务」)', () => {
   it('传入 binding:展示当前绑定 + 「改为独立任务」按钮,点击调 unbindIssue', async () => {
     mockUnbindIssue.mockResolvedValue({ success: true, data: { unbound: true } })
     renderDialog({ binding: BINDING })
@@ -206,7 +206,7 @@ describe('IssueBindDialog — 已绑定展示与解绑(同类产品 unbindIssue�
   })
 })
 
-describe('LinkedIssueBadge / LinkedIssueStrip — 关联 Issue 展示(同类产品 highlights.linkedIssue)', () => {
+describe('LinkedIssueBadge / LinkedIssueStrip — 关联 Issue 展示(竞品 highlights.linkedIssue)', () => {
   it('徽章渲染绑定标题(非交互 chip)', () => {
     renderUi(<LinkedIssueBadge binding={BINDING} />)
     const badge = screen.getByTestId('conversation-linked-issue')
@@ -242,7 +242,7 @@ describe('LinkedIssueBadge / LinkedIssueStrip — 关联 Issue 展示(同类产�
 })
 
 describe('词包自检(D179 键五语言 parity 由 check-i18n-keys 守,此处锚定 zh-CN 本体)', () => {
-  it('同类产品六串在 zh-CN chat 域落地', () => {
+  it('竞品六串在 zh-CN chat 域落地', () => {
     expect(packKey('issueBinding')).toBe('关联 Issue')
     expect(packKey('bindIssue')).toBe('绑定 Issue')
     expect(packKey('searchIssues')).toBe('搜索 Issue 标识、标题或项目')

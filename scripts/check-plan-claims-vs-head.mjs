@@ -375,7 +375,7 @@ export function judgeEntry(entry, { catFile, grepHead, migrationDirs, isIgnored,
         }
       }
     }
-    // 问③:父目录也不在 HEAD ⇒ 大概率是别仓/上游引用的路径(票面常逐字对齐上游出处),或整棵树移动过
+    // 问③:父目录也不在 HEAD ⇒ 大概率是别仓/上游引用的路径(票面常逐字抄上游出处),或整棵树移动过
     // —— 这两种都不是"我方声称有个文件而它不存在",判"未判定"交人工看,不冒红(§0.3/§12e)。
     const dir = t.includes('/') ? t.slice(0, t.lastIndexOf('/')) : ''
     if (dir && !catFile(dir)) {

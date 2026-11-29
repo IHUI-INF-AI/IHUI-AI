@@ -39,7 +39,7 @@ def casefold_tokens(text: str) -> list[str]:
     """NFKD + Unicode casefold 后切出词元，**含中文分词**。
 
     对照程序用 SQLite FTS5 默认 unicode61（CJK 按字切）配合应用层
-    ``text::tokenize``；若直接复用其 ``[\\p{L}\\p{N}]+`` 词表规则，
+    ``text::tokenize``；若直接照搬其 ``[\\p{L}\\p{N}]+`` 词表规则，
     中文整句会因为无空格被当成**一个**词元，检索直接失效。
 
     因此本仓实现显式处理 CJK：连续汉字段切成单字，并额外生成相邻

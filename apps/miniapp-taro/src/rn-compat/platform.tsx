@@ -237,7 +237,7 @@ const SAFE_AREA_BOTTOM_FALLBACK_PX = 0
  */
 export function computeSafeAreaInsets(info: SafeAreaSystemInfo | null | undefined): SafeAreaInsets {
   // H5 是浏览器视口，没有手机 Home Indicator；Taro H5 的 safeArea.bottom 常与
-  // windowHeight 差出 48px，复用到 RN 的 bottomDock 会让停靠区整体抬高、盖住 AI 卡片。
+  // windowHeight 差出 48px，照搬到 RN 的 bottomDock 会让停靠区整体抬高、盖住 AI 卡片。
   // H5 实渲一律取 0；真机(weapp)仍按下面同坐标系的缺口计算。
   if (process.env.TARO_ENV === 'h5') return { top: 0, bottom: 0, left: 0, right: 0 }
   const screenHeight =

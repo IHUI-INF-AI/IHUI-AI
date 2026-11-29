@@ -5,7 +5,7 @@
 // 86D「证据流水的保留策略与墓碑」— 审计证据链表(audit_logs_chain)的保留期清理任务。
 // B04(2026-10-27):同文件加挂 ledger 档 —— tool_invocation_ledger 原文 30 天清除
 // (O5 purgeExpiredLlmCallLogRawText 同族;dry-run/apply env 闸/规模闸/永不删行
-// 逐字独立实现本文件纪律;落位理由见「ledger 档」节头注)。
+// 逐字照抄本文件纪律;落位理由见「ledger 档」节头注)。
 //
 // 用户已拍板(2026-09-27)的两级口径:
 //  - 结构行保留 180 天;入参/出参原文保留 0 天。
@@ -51,7 +51,7 @@
 // ── 默认形态 ────────────────────────────────────────────────────────────────
 // 默认 dry-run(零写入);真正执行需显式 apply:true。调度器每天 04:45 先跑 dry-run 报数;
 // 只有 `AUDIT_EVIDENCE_RETENTION_APPLY=true` 才在调度中携带 apply(改写哈希属高危,
-// 先核对 dry-run 数字再开)。env 口径独立实现 pii-retention-cleanup 的 retentionOf 风格,
+// 先核对 dry-run 数字再开)。env 口径照抄 pii-retention-cleanup 的 retentionOf 风格,
 // 不新造第二套配置法。
 //
 // 测试隔离(§5 铁律):判据可在不触库下全量验(planEvidenceRechain /
@@ -119,7 +119,7 @@ function parseNonNegativeInt(raw: string | undefined, fallback: number): number 
   return Math.floor(n)
 }
 
-/** 从环境变量解析保留策略(纯函数;口径独立实现 pii-retention-cleanup.ts retentionOf 的 env 形态)。 */
+/** 从环境变量解析保留策略(纯函数;口径照抄 pii-retention-cleanup.ts retentionOf 的 env 形态)。 */
 export function resolveAuditEvidencePolicy(
   env: NodeJS.ProcessEnv = process.env,
 ): AuditEvidencePolicy {
@@ -655,9 +655,9 @@ export async function runAuditEvidenceRetention(
 //  - 原文保留 30 天:全局默认 env TOOL_LEDGER_RAW_RETENTION_DAYS(键名 import 自写侧
 //    service,兜底天数 import DEFAULT_RAW_RETENTION_DAYS —— 30 字面量不在此重写);
 //    0 = 不留存原文;行级 raw_retention_days 覆盖全局默认(COALESCE 谓词,同 O5);
-//  - 真清需显式 TOOL_LEDGER_RAW_PURGE_APPLY=true(独立实现 AUDIT_EVIDENCE_RETENTION_APPLY
+//  - 真清需显式 TOOL_LEDGER_RAW_PURGE_APPLY=true(照抄 AUDIT_EVIDENCE_RETENTION_APPLY
 //    风格;仓内 .env.example 无留存开关注册先例 —— 86D/O5 的闸同样只落在注释,此处对齐);
-//  - 到期候选 > TOOL_LEDGER_RAW_PURGE_MAX(默认 200,独立实现 AUDIT_EVIDENCE_MAX_PURGE 档)
+//  - 到期候选 > TOOL_LEDGER_RAW_PURGE_MAX(默认 200,照抄 AUDIT_EVIDENCE_MAX_PURGE 档)
 //    ⇒ apply 档整轮拒跑并打印实数,首批积压必须人看数确认后分批放行;
 //  - **账行永不 DELETE**:只置空原文列,摘要/决策/结果档等全部留存;行级留痕即
 //    raw_purged_at 列本身(O5 同形,不另起第二份审计面)。
@@ -676,7 +676,7 @@ export interface ToolLedgerRawPurgePolicy {
   maxPurge: number
 }
 
-/** 从环境变量解析 ledger 档策略(纯函数;env 形态独立实现本文件 resolveAuditEvidencePolicy)。 */
+/** 从环境变量解析 ledger 档策略(纯函数;env 形态照抄本文件 resolveAuditEvidencePolicy)。 */
 export function resolveToolLedgerRawPurgePolicy(
   env: NodeJS.ProcessEnv = process.env,
 ): ToolLedgerRawPurgePolicy {
@@ -802,7 +802,7 @@ export async function runToolLedgerRawPurge(
 }
 
 // =============================================================================
-// 调度器(形态逐字独立实现 pii-retention-cleanup.ts;挂点在 index.ts 一行)
+// 调度器(形态逐字照抄 pii-retention-cleanup.ts;挂点在 index.ts 一行)
 // =============================================================================
 
 let scheduledTask: ScheduledTask | null = null

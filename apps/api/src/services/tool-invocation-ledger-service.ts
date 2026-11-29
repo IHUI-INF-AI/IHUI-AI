@@ -18,7 +18,7 @@
  *  - **结果档派生复用 `toolInvokeAuditResult`**(86A2 的 state×ok 映射),不抄第二份。
  *  - **execBudget 只投影不解释**:{ms} / {notInterruptible, reason} 两档原样落列,
  *    预算判据唯一解析面仍是 scripts/lib/tool-exec-budget.mjs(本文件不复算封顶/默认档)。
- *  - **留存词汇独立实现 O5 三列形状**;全局默认天数 import `DEFAULT_RAW_RETENTION_DAYS`
+ *  - **留存词汇照抄 O5 三列形状**;全局默认天数 import `DEFAULT_RAW_RETENTION_DAYS`
  *    (仓内既有先例常量),不新写 30 字面量。
  *
  * 身份纪律(AGENTS §5「归属型记录的身份由承载层显式入参传入」):

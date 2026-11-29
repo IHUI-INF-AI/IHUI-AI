@@ -15,7 +15,7 @@
 // `scripts/check-shared-layer-duplication.mjs`(守门 40,blocking)把「shared 有名、端内同名」直接判红;
 // 在那两端把 import 指回 shared 之前先把同名模块搬进 shared,只会造出一道与提交内容无关的恒红门(AGENTS §12e)。
 //
-// 平台差异(照小程序腿同一条口径写清,不复用 web 的多余出口):web 的终止出口还带「标记 #21 中断态」
+// 平台差异(照小程序腿同一条口径写清,不照搬 web 的多余出口):web 的终止出口还带「标记 #21 中断态」
 // 「通知网关 /api/ai/chat/abort」「回收压缩预告」,这三样 RN 端没有对应链路;而小程序端的
 // `stopThinkingProgress` 浮层在 RN 也**不存在**(本端流式中只有 `isStreaming` 一个旗驱动
 // MessageInput 的停止钮与 TaskStatusBar)。故本端的回收动作就是「把 isStreaming 落回 false」。

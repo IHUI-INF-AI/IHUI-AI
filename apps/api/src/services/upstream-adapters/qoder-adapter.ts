@@ -541,7 +541,7 @@ export const qoderAdapter: RelayUpstreamAdapter = {
    *      这是"上游声明了哪些模型"的唯一客户端同源通路,scope 如实标注为 sdk 推送帧。
    *   ② 回落 CLI listQoderModels(本机登录态)—— 桥不可用/取不到时兜底,scope 为 local-cli-login。
    * 永不抛:两条都取不到归 ok:false(「取不到 ≠ 没模型」,同步器据此整块跳过,不判下架)。
-   * 取证:上游无 models HTTP 端点(本仓对应适配层实测口径)。
+   * 取证:上游无 models HTTP 端点(docs/RELAY_QODER_LISTMODELS_EVIDENCE.md)。
    */
   async listModelsDetailed(
     ctx: AdapterAccountContext,

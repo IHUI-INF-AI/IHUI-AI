@@ -266,7 +266,7 @@ export function readEgressFacts(response: unknown): EgressFacts | null {
  * 一个能传 `Infinity` 的"上限"不是限制,而是把这道防线交回调用方手里。
  */
 
-/** 默认跳数上限(上游取 5,保守档独立实现)。*/
+/** 默认跳数上限(上游取 5,保守档照抄)。*/
 export const EGRESS_MAX_REDIRECTS = 5
 /** 默认响应字节上限(上游 10MB)。*/
 export const EGRESS_MAX_RESPONSE_BYTES = 10 * 1024 * 1024

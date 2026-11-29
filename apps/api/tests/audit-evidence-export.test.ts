@@ -246,7 +246,7 @@ describe('86C 判据②:阳性对照 —— 改一个字节必须验不过', () 
     expect(result.reason).toContain('行数不自洽')
   })
 
-  it('只改元信息(exportedAt / filters)而签名独立实现 ⇒ 签名验不过', async () => {
+  it('只改元信息(exportedAt / filters)而签名照抄 ⇒ 签名验不过', async () => {
     const envelope = await buildSignedAuditExport({}, 'json', 100)
     const tampered = cloneEnvelope(envelope)
     tampered.payload.filters = { ...tampered.payload.filters, userId: 'someone-else' }

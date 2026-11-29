@@ -169,7 +169,7 @@ function relayUpstreamHeadersTimeoutMs(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_RELAY_UPSTREAM_HEADERS_TIMEOUT_MS
 }
 
-// ── 流式空闲心跳(2026-11-17 立,对齐 同类网关 的 SSE `: ping`) ──
+// ── 流式空闲心跳(2026-11-17 立,对标 qoder2api-hub 的 SSE `: ping`) ──
 // 上游首字延迟常在 40~70s 量级(推理型上游尤甚),这段时间客户端与中间代理(CDN/Nginx/
 // 企业网关)看到的是一条「一个字节都没来」的 200 响应,空闲超时各自不同(常见 30~60s)⇒
 // 客户端重连、代理 502,用户侧表现为「一直在思考然后报错」。
@@ -182,7 +182,7 @@ function streamHeartbeatMs(): number {
   return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_STREAM_HEARTBEAT_MS
 }
 
-// ── 连接层退避重试(2026-11-17 立,对齐 同类网关 的连接层 1s/2s 两次) ──
+// ── 连接层退避重试(2026-11-17 立,对标 qoder2api-hub 的连接层 1s/2s 两次) ──
 // 只对**网络层**失败生效(建连失败/读取中断/头超时),不重试 4xx/5xx 业务码 ——
 // 重试同一 5xx 等于替上游放大器故障,那类仍交跨候选 failover + 渠道熔断。
 // 同候选重试用尽后仍走原 failover:最终兜底比对照更宽(对照只有一个上游可试)。
@@ -705,7 +705,7 @@ export interface PipeStreamOptions {
   onStats?: (stats: PipedStreamStats) => void
   /**
    * 空闲心跳间隔(ms)。verbatim 模式下若距上次真实写出超过该时长,写一帧 SSE 注释 `: ping`;
-   * 0 = 关闭。不传走 `RELAY_STREAM_HEARTBEAT_MS`,默认 5000(与 同类网关 对齐)。
+   * 0 = 关闭。不传走 `RELAY_STREAM_HEARTBEAT_MS`,默认 5000(与 qoder2api-hub 对齐)。
    * textMode(legacy completions)没有 verbatim 写口,天然不心跳。
    */
   heartbeatMs?: number
@@ -825,7 +825,7 @@ export async function pipeChannelStream(
       stats.envelopeError = envelope
       stats.streamError = `upstream SSE error: ${envelope.detail}`.slice(0, 200)
       // 可重试瞬时档(418/429/5xx)且尚未向客户端写出任何帧 ⇒ 这一帧不转发,
-      // 交给调用方整条重开上游(对齐同类网关「双层重试」的信封层)。
+      // 交给调用方整条重开上游(对标对照站「双层重试」的信封层)。
       if (envelope.retryable && stats.writtenFrames === 0) return
       // 其余情形保持 F-337 老行为:错误帧原样交给客户端(它会以 data: 行出现),
       // 调用方据 stats.streamError 记失败并在收尾时补一条 error 事件。

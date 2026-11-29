@@ -2560,7 +2560,7 @@ export function heal(repoRoot, { dryRun = false } = {}) {
    *
    * 立因:本函数的恢复动作(state A 的 `git restore`、reconcile 的 `update-index`)要写索引,
    * 而改造前这一档只有"撞锁后归因"、没有"动手前预探" —— 撞上 safe-commit 那 30–62s 的写窗口
-   * 时整轮抛穿,连"这一轮没判"都留不下来(G-794 的同一失效形态)。判据与措辞独立实现
+   * 时整轮抛穿,连"这一轮没判"都留不下来(G-794 的同一失效形态)。判据与措辞照抄
    * alignDrifts:1550(probeWriteLock → probeIndexLock,非 absent 即整轮让路),结论走
    * layerSkips 带回:让路 ≠ 无事(§0.3),四档措辞由 skipFrom*Probe 统一给。
    *

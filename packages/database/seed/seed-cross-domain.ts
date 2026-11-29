@@ -799,7 +799,7 @@ PayPal 于 2023 年 8 月推出 **PYUSD(PayPal USD)** 稳定币,与受 NYDFS 监
 - 月活跃钱包数 200 万
 - Solana 链上交易占 70%
 
-PYUSD 证明传统金融科技可合规发行稳定币,推动 USDC、USDT 等同类产品加快合规步伐,Venmo、Cash App 等平台跟进,稳定币成支付标准配置。`,
+PYUSD 证明传统金融科技可合规发行稳定币,推动 USDC、USDT 等竞品加快合规步伐,Venmo、Cash App 等平台跟进,稳定币成支付标准配置。`,
       category: '金融科技',
       author: 'PayPal 官方',
       cover: AI_LOGO_COVER,
@@ -831,7 +831,7 @@ Block 公司(Square 母公司,Jack Dorsey 创办)在 2024 年深化 **Afterpay**
 - Block 打造"商家 + 消费者 + 支付"闭环
 - 通过 BNPL 提升用户粘性与交易频次
 
-Block 模式证明 BNPL 不只是支付工具,更是消费者金融入口,推动 Affirm、Klarna、Zip 等同类产品加速生态整合。`,
+Block 模式证明 BNPL 不只是支付工具,更是消费者金融入口,推动 Affirm、Klarna、Zip 等竞品加速生态整合。`,
       category: '金融科技',
       author: 'Block 公司',
       cover: AI_LOGO_COVER,
@@ -863,7 +863,7 @@ JPMorgan Chase 的 **Onyx** 区块链平台 2024 年持续扩展,成为华尔街
 - **跨境结算**:与 DBS、星展银行、TDB 合作
 - **抵押品管理**:与 BlackRock BUIDL 合作
 
-Onyx 证明机构级区块链可行,推动 BIS Project mBridge、Project Agorá 等央行合作,高盛 GS DCM、富兰克林邓普顿 BENJI 等同类产品跟进。`,
+Onyx 证明机构级区块链可行,推动 BIS Project mBridge、Project Agorá 等央行合作,高盛 GS DCM、富兰克林邓普顿 BENJI 等竞品跟进。`,
       category: '金融科技',
       author: 'JPMorgan Chase',
       cover: AI_LOGO_COVER,
@@ -1369,7 +1369,7 @@ Boston Dynamics 于 2024 年 4 月 17 日发布全新 **全电动 Atlas** 人形
 - 首批部署现代汽车美国工厂
 - 试点任务:零件搬运、装配辅助、仓库物流
 
-Atlas 电动版树立全电动人形机器人新标杆,推动 Tesla Optimus、Figure 01、Unitree H1 等同类产品加速迭代。`,
+Atlas 电动版树立全电动人形机器人新标杆,推动 Tesla Optimus、Figure 01、Unitree H1 等竞品加速迭代。`,
       category: '机器人产业',
       author: 'Boston Dynamics',
       cover: ATLAS_COVER,
@@ -1801,7 +1801,7 @@ OpenAI 于 2024 年 2 月 15 日发布 **Sora** 文本生成视频模型,可生�
 - 游戏过场动画
 
 ### 行业冲击
-Hollywood 编剧与特效师抗议,Adobe 推出 Firefly Video 同类产品,Runway Gen-3、Pika 1.5 等同类产品加速迭代,中国快手可灵、字节即梦追赶。`,
+Hollywood 编剧与特效师抗议,Adobe 推出 Firefly Video 竞品,Runway Gen-3、Pika 1.5 等竞品加速迭代,中国快手可灵、字节即梦追赶。`,
       category: 'AI 艺术',
       author: 'OpenAI 官方',
       cover: CHATGPT_COVER,
@@ -1922,7 +1922,7 @@ Suno AI 在 2024 年发布 **v3**、**v3.5**、**v4** 多个版本,可生成 4 �
 ### 行业冲击
 - 流行音乐制作成本降低 90%
 - 短视频 BGM、广告配乐、游戏音乐 AI 生成
-- 网易天音、腾讯 AI Lyra、字节 Mubert 等中国同类产品追赶
+- 网易天音、腾讯 AI Lyra、字节 Mubert 等中国竞品追赶
 - "AI 音乐人"成为新职业
 
 Spotify 单日上传歌曲突破 10 万首,30% 为 AI 生成,引发"何为创作"哲学讨论。`,
@@ -2664,7 +2664,7 @@ Scale AI 证明"AI 数据基础设施"是巨大商业机会,推动数据标注�
 - 90% 收入来自订阅
 
 ### 收购扩张
-2021 年:Kaleido.ai 与 Smartmockups;2023 年 3 月:Affinity(Adobe 同类产品,3800 万英镑);2024 年:Leonardo.ai(生成式 AI)、Islside(图像编辑)。
+2021 年:Kaleido.ai 与 Smartmockups;2023 年 3 月:Affinity(Adobe 竞品,3800 万英镑);2024 年:Leonardo.ai(生成式 AI)、Islside(图像编辑)。
 
 ### IPO 准备
 2024 年聘请 Goldman Sachs、JPMorgan 承销,计划 2025 年下半年或 2026 年 IPO,估值目标 300-400 亿美元,双重股权结构保留创始人控制权。

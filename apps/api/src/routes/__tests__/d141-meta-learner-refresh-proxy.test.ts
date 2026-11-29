@@ -5,7 +5,7 @@
 /**
  * 控制帧 `refresh_memory` 的 api 代理层落地证明(2026-10-28 立)
  *
- * 立因:本帧在 D141 正本里被判为**真缺** —— 同类产品原帧语义是「宿主显式调用 + 必须回报
+ * 立因:本帧在 D141 正本里被判为**真缺** —— 竞品原帧语义是「宿主显式调用 + 必须回报
  * 结果」(`await this.request({type:"refresh_memory"})`),而我方记忆面此前只有
  * `memory.status`(只读聚合)与 `memory.reset`(双确认清空),缺「显式重扫 + 回报差额」
  * 这一格。真身在 ai-service 的 `memory_facade.memory_refresh()`,本文件盯的是中间那一格。

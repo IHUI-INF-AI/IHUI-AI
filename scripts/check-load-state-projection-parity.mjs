@@ -58,7 +58,7 @@
 // (多算方向,不是漏判)。
 //
 // ── 定级:**warn 起步,不是 blocking** ──────────────────────────────────────
-// 理由独立实现守门 156(`check-selftest-registrant-evaluates.mjs`)头注那段教训:
+// 理由照抄守门 156(`check-selftest-registrant-evaluates.mjs`)头注那段教训:
 // "当场把它们全判红就是一台与任何提交都无关的恒红门,唯一结局是各会话 `--no-verify`
 // 连带废掉链上全部守门(AGENTS §12f/§12e 同型)"。本门今天在 HEAD 面是**绿的**
 // (LV1 命中文件恰为 `_load_lifecycle.py` 一个;LV2 五族全部合规),但"绿的存量"

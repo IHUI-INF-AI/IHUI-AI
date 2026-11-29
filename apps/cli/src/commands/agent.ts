@@ -3217,7 +3217,7 @@ async function runToolLoopInner(
 
       if (toolCalls.length === 0) {
         /**
-         * G-425(2026-10-07 拍板:对齐上游)—— 输出被 max_tokens 截断 ⇒ 有界续写(≤3 次)。
+         * G-425(2026-10-07 拍板:抄上游)—— 输出被 max_tokens 截断 ⇒ 有界续写(≤3 次)。
          *
          * 走到这里时部分 assistant 文本已在上文照常落历史/assistantText(上游同语义:
          * partial 照存,用户已流式看到的残句不蒸发)。本步只做续写裁决:

@@ -7,7 +7,7 @@
  * + 陈旧条目回收。
  *
  * 对照 WorkBuddy 5.11.3 的 daemon 会话注册表（取证见
- * docs/engineering/capability-baseline §B4-04）：
+ * docs/benchmark-evidence/2026-11/deep-native-2026-11-23/block4-workbuddy.md §B4-04）：
  * 对方在 sessionsDir 散落 `<pid>.json`，`findRunningDaemon` 按 存活 → 身份当前 → host 过滤，
  * 锁文件按 pid 不活 / 端口不通回收。本仓复现同一行为，三轴超越：
  *   ① 三谓词全部可注入（存活 / 身份 / 端口），判据层零真实副作用，单测逐维断言；

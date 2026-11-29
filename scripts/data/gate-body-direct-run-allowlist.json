@@ -16,7 +16,7 @@
     {
       "path": "scripts/check-artifact-budget.mjs",
       "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:守门:产物预算门 A8(2026-09-25 立,规格 .ihui-agent/tmp/capability-align/MECHANISM-SPEC-3.md §1)",
+      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:守门:产物预算门 A8(2026-09-25 立,规格 .ihui-agent/tmp/zcode-absorb/MECHANISM-SPEC-3.md §1)",
       "reviewBy": "2027-06-30"
     },
     {

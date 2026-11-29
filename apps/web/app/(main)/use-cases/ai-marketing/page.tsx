@@ -172,7 +172,7 @@ const toolchain = [
   { name: 'FastAPI + LangGraph + LiteLLM', purpose: '多平台文案改写 + SEO 优化 + 品牌语调微调' },
   { name: 'MCP 工具协议', purpose: '对接小红书/抖音/微博/公众号/LinkedIn 平台适配器' },
   { name: 'Tauri 2 桌面端', purpose: '本地品牌素材库与离线文案工作台' },
-  { name: 'WXT 浏览器插件', purpose: '在任意网页一键采集素材/抓取同类产品文案' },
+  { name: 'WXT 浏览器插件', purpose: '在任意网页一键采集素材/抓取竞品文案' },
   { name: 'Taro 4 小程序', purpose: '移动端营销数据看板与即时审稿' },
   { name: 'CLI 命令行', purpose: '批量内容生成与发布流水线自动化' },
 ]

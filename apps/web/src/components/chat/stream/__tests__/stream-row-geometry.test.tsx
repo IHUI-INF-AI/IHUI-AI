@@ -143,7 +143,7 @@ describe('StreamRow 几何单一来源', () => {
 
   it('进行中的活信号只落在标题文字扫光上(STREAM_RUNNING_TEXT_CLASS),图标保持恒定', () => {
     const { container } = render(<StreamRow status="running" kind="terminal" title="运行代码" />)
-    // 标题文字挂扫光档(左→右高光扫过字面,与参照程序一致)
+    // 标题文字挂扫光档(左→右高光扫过字面,与对标程序一致)
     const title = [...container.querySelectorAll('span')].find(
       (el) => (el.textContent ?? '').trim() === '运行代码',
     )

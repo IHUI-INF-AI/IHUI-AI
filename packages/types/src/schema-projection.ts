@@ -4,7 +4,7 @@
 
 // 运行时校验器 → provider 可见 JSON Schema 的单点投影(A13 第一阶段,2026-09-25 立)。
 //
-// 目的(上游这条纪律值得独立实现):**让"运行时怎么校验"与"模型被告知怎么填"不可能分叉**。
+// 目的(上游这条纪律值得照抄):**让"运行时怎么校验"与"模型被告知怎么填"不可能分叉**。
 // 此前本仓发给 provider 的 function parameters 由 apps/cli/src/tools/index.ts 的
 // `toJsonProperty` 手搓,而校验由 apps/cli/src/tools/argument-validator.ts 读同一份描述,
 // 两处各写一遍 ⇒ 只能靠人记得两边都改。本文件把产出模型可见面这件事收成一处:

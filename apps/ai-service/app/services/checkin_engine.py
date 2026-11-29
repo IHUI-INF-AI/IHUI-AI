@@ -4,7 +4,7 @@
 
 """Trae Work 多账号签到引擎 — 服务端服务化平移。
 
-参照 Trae-workbuddyAssistant (MIT) apps/assistant/src-python/auto_checkin.py
+平移自 Trae-workbuddyAssistant (MIT) apps/assistant/src-python/auto_checkin.py
 （桌面端内置签到脚本，MIT 授权，原始版权与来源声明在此保留）。
 
 与上游的差异（平移改造点）:
@@ -54,7 +54,7 @@ from app.services.checkin_outbound import CHALLENGE_COOLDOWN_SECONDS, checkin_ou
 logger = get_logger(__name__)
 
 # ---------------------------------------------------------------------------
-# 常量（参照上游原文）
+# 常量（平移自上游原文）
 # ---------------------------------------------------------------------------
 
 SIGNIN_URL: Final = "https://api.trae.cn/trae/api/v2/ug/checkin_credits/claim"

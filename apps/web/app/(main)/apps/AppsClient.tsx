@@ -21,7 +21,7 @@ import { toast } from '@/components/common'
 import { useCapabilityApps } from '@/hooks/use-capability-apps'
 import { CapabilityAppIcon } from '@/components/capability-app/app-renderer'
 
-/** 新建应用的起始模板:结构合法、可直接保存,也让模型有一个可独立实现的形状。 */
+/** 新建应用的起始模板:结构合法、可直接保存,也让模型有一个可照抄的形状。 */
 const EXAMPLE_SPEC = {
   description:
     '把这段替换成你的应用。data 支持 {"call":"<只读能力>"} 直接取真实数据,块用 from 消费结果。',

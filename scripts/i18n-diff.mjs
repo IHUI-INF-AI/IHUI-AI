@@ -54,7 +54,7 @@ const ROOT = process.cwd()
 const isStaged = process.argv.includes('--staged')
 const isQuiet = process.argv.includes('--quiet')
 /**
- * 带值旗标的取值(2026-09-28 修 `--output --staged` 这一型;**口径独立实现枚 380431ffc / 636c28f58 /
+ * 带值旗标的取值(2026-09-28 修 `--output --staged` 这一型;**口径照抄枚 380431ffc / 636c28f58 /
  * 8832e73a4,不另发明**):紧邻的下一个 token 必须**存在、非空且不以 `-` 开头**,才算该旗标的值。
  * 旧写法 `process.argv[outputIdx + 1]` **无条件**把下一个 token 当路径,于是 runner 追加的
  * `--staged` 会被当成输出路径 ⇒ 在工作目录写出一个名叫 `--staged` 的文件,而 `DEFAULT_OUTPUT`

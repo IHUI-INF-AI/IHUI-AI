@@ -17,7 +17,7 @@
 //        落地前为 0("看不见"型缺陷:对整型缺陷全盲而账面报绿,AGENTS §12f),
 //        落地后必须 ≥1。
 // 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
-// 勿独立实现本行数字):blocking + skipEnv:HUSKY_SKIP_SSE_FRAME_WATERMARK,无 stagedTriggers。
+// 勿照抄本行数字):blocking + skipEnv:HUSKY_SKIP_SSE_FRAME_WATERMARK,无 stagedTriggers。
 // —— 取材面(与接线状态无关,别再挂到接不接链上):本门**恒读工作树**,零 git 调用、
 //    不解释 --staged(runner 在 pre-commit 模式统一追加该标志,本门忽略它)。
 //    故上一段原写的「现读工作树(不是 HEAD:本门不接提交链,验收跑在工作树面上;

@@ -57,7 +57,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
   return (
     <div className="space-y-0.5">
       {files.map((f, i) => (
-        // 2026-11-14(对齐 DSH 交付卡可打开):存在的文件行可点开 IDE;
+        // 2026-11-14(对标 DSH 交付卡可打开):存在的文件行可点开 IDE;
         // delete 行没有可打开的目标,用 disabled 明确"不可点",不挂死按钮。
         <button
           key={`${f.kind}-${f.path}-${i}`}

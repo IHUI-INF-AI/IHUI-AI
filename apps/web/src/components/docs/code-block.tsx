@@ -72,7 +72,7 @@ function loadPrism(): Promise<PrismComponent> {
 
 /**
  * 暗色档事实源 = `<html>` 的 `.dark` 类(next-themes ThemeProvider `attribute="class"` 写入,
- * 见 src/stores/theme.ts:23 注记)。取 class 而非 `resolvedTheme` 的理由与观察者写法独立实现
+ * 见 src/stores/theme.ts:23 注记)。取 class 而非 `resolvedTheme` 的理由与观察者写法照抄
  * src/hooks/use-desktop.ts:350-362:`resolvedTheme` 在 `theme='system'` 下首帧可能 undefined,
  * 而 class 是三条切题通路共同落到的那一个事实。服务端快照恒 light(水合后再纠偏,不闪空)。
  */

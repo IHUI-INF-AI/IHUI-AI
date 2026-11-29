@@ -7,7 +7,7 @@
 背景:此前 `llm_call_logs` 只有 Node 侧三处写入(relay-billing-service.ts:1194 /
 admin/relay-channels.ts:790 / other/llm-stream-routes.ts:136),ai-service 网关自己
 不写 ⇒ "这次请求命中哪个 provider、走了哪条腿、用了号池哪把 key、花了多少 token/成本"
-在计费流水表里不可回溯。本模块是 Python 侧唯一写入口,范式独立实现
+在计费流水表里不可回溯。本模块是 Python 侧唯一写入口,范式照抄
 `app/services/audit_service.py:193-223`(asyncio.create_task + pool.acquire + INSERT,
 异常只 warn 降级,绝不带崩对话链路)。
 

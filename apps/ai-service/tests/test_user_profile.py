@@ -1234,7 +1234,7 @@ class TestIntegration:
 # =============================================================================
 # G-759(2026-10-03):user_profile.get_status() 的 loadState 对外投影
 # —— 形状与 memory_decay(G-759 第3 步)同族一致:per-key 字典 ⇒ 六键聚合形状。
-# 注入机制独立实现 tests/test_loader_failure_not_frozen.py 的 _FakeConn / _FakeClock。
+# 注入机制照抄 tests/test_loader_failure_not_frozen.py 的 _FakeConn / _FakeClock。
 # 本模块走 fetchrow(不是 fetch):_try_load_profile 用 `if not row` 判"权威的空",
 # 所以"读到空"= None,"读到画像"= {"profile": "<json>"}。
 # =============================================================================

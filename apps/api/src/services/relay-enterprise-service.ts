@@ -20,7 +20,7 @@ import { completeOrder, activateOrderSubscription } from './order-service.js'
 import { logger } from '../utils/logger.js'
 
 /**
- * 企业合规闭环服务(2026-09-17 立,补强 61,差异化:同类产品为个人订阅分发,此块完全缺)。
+ * 企业合规闭环服务(2026-09-17 立,补强 61,差异化:竞品为个人订阅分发,此块完全缺)。
  *
  * 四条业务线,全部打通既有订单/订阅体系:
  * 1. 企业认证:upsert(同用户唯一,重复提交覆盖并回到 pending)→ admin 审核;

@@ -34,7 +34,7 @@
 | 浏览器扩展 | `apps/extension/package.json` | 1.28.0 | Chrome 清单 version / 关于页 |
 | Capacitor | `apps/mobile-cap/package.json` | 1.28.0 | 安卓 `versionName` 由构建期 `IHUI_MOBILE_VERSION` 注入（1.28） |
 
-## 3. 发版流程（下一版独立实现）
+## 3. 发版流程（下一版照抄）
 
 ```powershell
 # 1) 改真源（唯一需要人动的地方）

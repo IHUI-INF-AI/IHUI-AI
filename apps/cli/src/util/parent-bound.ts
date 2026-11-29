@@ -4,7 +4,7 @@
 
 /**
  * parent-bound —— 「父死子随死」看门狗(对照 WorkBuddy Win32 Job Object,取证见
- * docs/engineering/capability-baseline 的 W1 §3④ / W2 §3 末条)。
+ * docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/ 的 W1 §3④ / W2 §3 末条)。
  * 病灶:mcp-runtime 的 stdio 子进程只有**优雅断连**回收腿;CLI 被硬杀/崩溃时 MCP 树成为
  * 孤儿泄漏(端口/句柄/内存)。对方用 Job Object(KILL_ON_JOB_CLOSE)让内核兜底,Node 侧无
  * 等价原语 ⇒ 本模块用**脱离式看门狗进程**复现同一行为,三轴超越:① 判据纯函数化

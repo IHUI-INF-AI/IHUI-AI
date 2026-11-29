@@ -40,7 +40,7 @@ from .subagent_backends import (
 )
 
 MAX_JOBS: Final = 100
-#: 并发子代理作业上限(对齐 deepseek-tui `max_subagents` 的 1–20 区间)。
+#: 并发子代理作业上限(对标 deepseek-tui `max_subagents` 的 1–20 区间)。
 #: 超过就在 spawn 处显式拒绝,而不是把进程/额度打满后才"跑崩"。
 MAX_RUNNING_SUBAGENTS: Final = 20
 #: env 可下调上界(仍被夹在 [1, MAX_RUNNING_SUBAGENTS],不能借 env 抬高上限)。

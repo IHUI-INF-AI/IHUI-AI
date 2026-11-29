@@ -7,7 +7,7 @@
  * 活文档点名路径的三面存续性对账(D169,2026-09-30 立)
  *
  * ── 立因(不是假想,是已发生的事故那一格)────────────────────────────────
- * `docs/engineering/capability-baseline` 下 6 份对账件曾在 HEAD 树在位、工作树同值,
+ * `docs/benchmark-evidence/2026-09/` 下 6 份对账件曾在 HEAD 树在位、工作树同值,
  * 而**索引把它们记成了删除**。三道既有门在这一格上结构全部失明:
  *   · 守门 99(check-staged-deletions)刻意不把 .md 叙述算引用 —— 防"误红满天";
  *   · 守门 71(check-plan-line-loss)只管登记行的丢失,不管登记行**点名的文件**;
@@ -690,9 +690,9 @@ export function selfTest() {
   t(
     '⑧ 提取:目录式点名(尾斜杠/无扩展名)归 form=dir,且剥尾斜杠',
     (() => {
-      const refs = extractRefs('`docs/engineering/capability-baseline` 与 `apps/web`', 'D.md')
+      const refs = extractRefs('`docs/benchmark-evidence/` 与 `apps/web`', 'D.md')
       return (
-        refs.get('docs/engineering/capability-baseline')?.form === 'dir' && refs.get('apps/web')?.form === 'dir'
+        refs.get('docs/benchmark-evidence')?.form === 'dir' && refs.get('apps/web')?.form === 'dir'
       )
     })(),
   )

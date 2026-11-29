@@ -6,7 +6,7 @@
 // 模型容量 / 推理档位的 TS↔Python 跨语言对账门(2026-09-27 立)。
 //
 // 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
-// 勿独立实现本行数字):blocking + args:['--strict'] + skipEnv:HUSKY_SKIP_MODEL_CAPACITY_PARITY,
+// 勿照抄本行数字):blocking + args:['--strict'] + skipEnv:HUSKY_SKIP_MODEL_CAPACITY_PARITY,
 // 带 stagedTriggers。根 package.json 另有 scripts.check:model-capacity 手工问责入口。
 // —— 本段原写"尚未进提交链/只有本文件与镜像测试/由主会话统一落",那是立项时的实况,
 // 已过期(门早已装车);保留"为何曾这么设计"的立论,接线事实按上条现读改写。

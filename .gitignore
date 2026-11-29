@@ -644,7 +644,7 @@ outputs/*
 !apps/ai-service/scripts/compaction_eval/outputs/**
 
 # Ghidra headless 工作目录(2026-11-12):分析 549MB 原生二进制会产生 GB 级项目缓存与
-# 二进制静态分析中间产物,属本地产物不入库。Ghidra 拒绝以点开头的路径段 ⇒ 不能放 .archify/。
+# 反编译中间产物,属本地产物不入库。Ghidra 拒绝以点开头的路径段 ⇒ 不能放 .archify/。
 archify-work/ghidra-proj/
 archify-work/ghidra-out/*.log
 archify-work/ghidra-out/*.json
@@ -1216,8 +1216,8 @@ target/
 # Taro 构建目录与 RN 资源拷贝目录：2,212 文件 / 12.2 MB，盘上产物，不入库。
 apps/miniapp-taro/dist-weapp/
 apps/miniapp-taro/mobile-rn/
-# 外部能力对照的 _scratch 原始抓包/解包面：只保留同目录结论 .md，原始面不入库。
-docs/engineering/capability-baseline
+# 竞品逆向取证的 _scratch 原始抓包/解包面：只保留同目录结论 .md，原始面不入库。
+docs/benchmark-evidence/**/_scratch/
 
 # ---- 小方吉祥物位图：运营侧外挂资产，不入库（2026-11-25）----
 # 4 态位图 1.7MB 从 git 跟踪移到 git 外目录，经 www.aizhs.top EdgeOne CDN 网络加载。

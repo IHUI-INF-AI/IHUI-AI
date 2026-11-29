@@ -5,7 +5,7 @@
 /**
  * AI 任务模板定时调度(HR-4 第 1 期,2026-11-11 立)。
  *
- * 形态逐字独立实现 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出,启动侧挂
+ * 形态逐字照抄 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出,启动侧挂
  * startBackgroundSchedulers(index.ts)。每 5 分钟扫一次 ai_task_template,挑出
  * triggerType='cron' && enabled && cron 的模板逐个 runAiTask(name, defaultCaller,
  * { manual:false });幂等键按业务日去重 ⇒ 同一天只有首轮真正执行,其余 skipped,预期行为。

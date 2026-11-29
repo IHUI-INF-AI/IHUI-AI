@@ -5,7 +5,7 @@
 /**
  * 申报到期提醒调度(2026-11-24 立)。
  *
- * 形态逐字独立实现 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出,
+ * 形态逐字照抄 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出,
  * 启动侧挂 index.ts 的后台调度集合。每天 09:05(避开整点高峰)。
  * ENABLE_FIN_JOBS=false 禁用(默认开启)。幂等由 fin-filing-watch.ts 的
  * (任务,业务日) 通知键保证,当天重启不会重发。

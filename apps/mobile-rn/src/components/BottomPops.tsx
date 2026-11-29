@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
 /**
  * 弹层动作按钮的唯一档位出口。
  *
- * 立因:屏内往 BottomPops 里放按钮时,此前只能独立实现 AppConfirm 的档或自己手搓一份
+ * 立因:屏内往 BottomPops 里放按钮时,此前只能照抄 AppConfirm 的档或自己手搓一份
  * (提现 2FA 面板搓出的是第三色源:一枚已废弃的紫靛档底 + 写死的前景 ——
  * 深色主题下 CTA 底翻成纯白,写死的前景与它同值,按钮文字直接隐形)。
  * 一份档、两处消费;屏内不得再自定 height / borderRadius / 底色。

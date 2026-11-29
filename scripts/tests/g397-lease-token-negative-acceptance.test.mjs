@@ -11,8 +11,8 @@
 // `.ihui-agent/tmp/s6-lease/progress.md`):
 //  ① 上游 `packages/provider-node/src/zcode-builtin-remote-synchronizer.ts` **不在本仓** ——
 //     `git ls-files packages/provider-node` 为空、工作树无该目录,全仓 `finishLease` 零实现命中;
-//     按 `config/capability-absorption.json` 登记,它只存在于只读学习克隆 `.ihui-agent/tmp/upstream-study/zcode`
-//     (`scripts/capability-matrix.mjs:41` 的 DEFAULT_CLONE),该目录本机不存在,直取上游
+//     按 `config/zcode-absorption.json` 登记,它只存在于只读学习克隆 `.ihui-agent/tmp/zcode-study/zcode`
+//     (`scripts/zcode-absorption-matrix.mjs:41` 的 DEFAULT_CLONE),该目录本机不存在,直取上游
 //     revision 亦超时 ⇒ 票面"leaseId 是否还在"这一半本机**未判定**(§0.3:不记绿也不冒红),
 //     不拿一个不在盘上的对象造成用例。
 //  ② 我方这一格**已装车**的是部署锁:G-696(2026-09-29)起 meta 带 `token`(`writeMeta` 现生成

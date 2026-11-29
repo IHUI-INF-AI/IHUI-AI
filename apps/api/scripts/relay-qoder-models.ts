@@ -6,7 +6,7 @@
  * Qoder 可用模型清单点查脚本(2026-10-27 立;CLI 桥通路)。
  *
  * 调 listQoderModels(spawn 本机 Qoder CLI `--list-models`,取证:
- * 本仓对应适配层实测口径 —— 上游无 models HTTP 端点,CLI 是
+ * docs/RELAY_QODER_LISTMODELS_EVIDENCE.md —— 上游无 models HTTP 端点,CLI 是
  * 唯一客户端同源通路)。人读输出 official/custom 分组;custom 模型的 id 被 CLI
  * 写死截断(末尾 …,完整 id 无一手来源),转发请用名称或 auto。
  *

@@ -9,7 +9,7 @@
 > **本索引是派生物,原文才是真相源。**
 > **行号是生成时刻的快照**:README.md 每次提交都可能被生成块/数字块重写,标题行号会整体漂移;
 > 取现行号请用 `node scripts/gen-doc-section-index.mjs --locate --file README.md --title "<标题>"` 现算,
-> 不要独立实现本页快照区间。
+> 不要照抄本页快照区间。
 > `--check` 判的是**标题结构**(层级 + 标题原文 + 出现顺序),不比绝对行号;标题未增删、未改序即绿。
 
 - 生成命令(重写本索引快照):`node scripts/gen-doc-section-index.mjs --write`
@@ -79,11 +79,11 @@
       - L4 A2. LangGraph + MCP + A2A 三栈协同 | 1830-1841 (12 行) | `sed -n '1830,1841p' README.md`
       - L4 A3. 多模态 AI 创作 | 1842-1854 (13 行) | `sed -n '1842,1854p' README.md`
     - L3 B. AI 工作流与开发者(面向开发者) | 1855-2068 (214 行) | `sed -n '1855,2068p' README.md`
-      - L4 B1. 自研 CLI(对齐 Claude Code) | 1856-1878 (23 行) | `sed -n '1856,1878p' README.md`
+      - L4 B1. 自研 CLI(对标 Claude Code) | 1856-1878 (23 行) | `sed -n '1856,1878p' README.md`
       - L4 B2. 企业级工作空间权限 | 1879-1923 (45 行) | `sed -n '1879,1923p' README.md`
       - L4 B3. 多智能体业务管理 | 1924-1937 (14 行) | `sed -n '1924,1937p' README.md`
-      - L4 B4. 模型 API 中转站(对齐 OneAPI/NewAPI,2026-07-29 立) | 1938-2006 (69 行) | `sed -n '1938,2006p' README.md`
-      - L4 B5. AI 网关核心补强(对齐并超越 OmniRoute,2026-07-30 立) | 2007-2068 (62 行) | `sed -n '2007,2068p' README.md`
+      - L4 B4. 模型 API 中转站(对标 OneAPI/NewAPI,2026-07-29 立) | 1938-2006 (69 行) | `sed -n '1938,2006p' README.md`
+      - L4 B5. AI 网关核心补强(对标并超越 OmniRoute,2026-07-30 立) | 2007-2068 (62 行) | `sed -n '2007,2068p' README.md`
     - L3 C. 内容创作与教育(面向创作者与教育者) | 2069-2093 (25 行) | `sed -n '2069,2093p' README.md`
       - L4 C1. 内容创作与多平台发布 | 2070-2081 (12 行) | `sed -n '2070,2081p' README.md`
       - L4 C2. AI 教育全栈 | 2082-2093 (12 行) | `sed -n '2082,2093p' README.md`
@@ -174,9 +174,9 @@
     - L3 最近更新(2026-07-31) | 3380-3663 (284 行) | `sed -n '3380,3663p' README.md`
       - L4 1. AI 对话内嵌浏览器工作展示区(全 8 端同步 · P0→P3++ 四阶段) | 3382-3389 (8 行) | `sed -n '3382,3389p' README.md`
       - L4 2. 原生浏览器控制 + 电脑控制 MCP tool 全链路(5 端同步) | 3390-3394 (5 行) | `sed -n '3390,3394p' README.md`
-      - L4 3. 对齐 Hermes Agent 深度反超(11 项差距 + P3 深度层) | 3395-3407 (13 行) | `sed -n '3395,3407p' README.md`
+      - L4 3. 对标 Hermes Agent 深度反超(11 项差距 + P3 深度层) | 3395-3407 (13 行) | `sed -n '3395,3407p' README.md`
       - L4 4. 深度鲁棒性加固 P0+P1+P2 全量 85 项(/goal 模式) | 3408-3414 (7 行) | `sed -n '3408,3414p' README.md`
-      - L4 5. CLI Wave 1 + Wave 2 智能深度反超(对齐 Claude Code) | 3415-3417 (3 行) | `sed -n '3415,3417p' README.md`
+      - L4 5. CLI Wave 1 + Wave 2 智能深度反超(对标 Claude Code) | 3415-3417 (3 行) | `sed -n '3415,3417p' README.md`
       - L4 6. 深度代码质量治理(2 轮 /goal 模式) | 3418-3420 (3 行) | `sed -n '3418,3420p' README.md`
       - L4 7. 计费资金安全核心修复(G2 → G8 系列) | 3421-3425 (5 行) | `sed -n '3421,3425p' README.md`
       - L4 8. AI 世界页 6 次打磨(5 大榜单全生产可用) | 3426-3430 (5 行) | `sed -n '3426,3430p' README.md`
@@ -187,7 +187,7 @@
       - L4 13. PDF 工具端到端连通 | 3445-3447 (3 行) | `sed -n '3445,3447p' README.md`
       - L4 14. 数据库 G5 → G11 系列修复 | 3448-3453 (6 行) | `sed -n '3448,3453p' README.md`
       - L4 15. 其他重要修复 | 3454-3460 (7 行) | `sed -n '3454,3460p' README.md`
-      - L4 16. OpenClaw/OpenCode 对齐 Wave 3 + Wave 4 + Wave 1/2 深度实现 + 鲁棒性 P2 Batch 3(2026-07-22) | 3461-3472 (12 行) | `sed -n '3461,3472p' README.md`
+      - L4 16. OpenClaw/OpenCode 对标 Wave 3 + Wave 4 + Wave 1/2 深度实现 + 鲁棒性 P2 Batch 3(2026-07-22) | 3461-3472 (12 行) | `sed -n '3461,3472p' README.md`
       - L4 17. WorkerPool/CLI 子进程并行执行引擎鲁棒性加固(P0+P1+P2 共 12 项缺陷修复) | 3473-3482 (10 行) | `sed -n '3473,3482p' README.md`
       - L4 18. 三大工作台体验缺口补齐(跨端:web + api + mobile-rn + packages/shared,2026-07-23;2026-07-24 desktop → web 收敛) | 3483-3491 (9 行) | `sed -n '3483,3491p' README.md`
       - L4 19. 资源上游自动同步中心 — MCP/Skill/Plugin/Provider 配置四源拉取 + 双路径触发 + 全量自动更新(跨端:api + web + cli + packages/database + packages/types,2026-07-24) | 3492-3547 (56 行) | `sed -n '3492,3547p' README.md`
@@ -200,7 +200,7 @@
       - L4 26. Commit 丢失防护 + C 盘防护工程治理(2026-07-26/27,平台独占 scripts) | 3588-3593 (6 行) | `sed -n '3588,3593p' README.md`
       - L4 27. 多平台发布系统扩展至 38 平台 + 前端 UI 精装修(2026-07-31,跨端 ai-service+api+web) | 3594-3621 (28 行) | `sed -n '3594,3621p' README.md`
       - L4 28. 反风控五层防线 37+ 检测点端到端强化(2026-07-31,平台独占 ai-service) | 3622-3639 (18 行) | `sed -n '3622,3639p' README.md`
-      - L4 29. AI 对话可视化深度接入(inline 到消息气泡 · 对齐 Codex)(2026-07-31,跨端 ai-service+web+packages/types) | 3640-3663 (24 行) | `sed -n '3640,3663p' README.md`
+      - L4 29. AI 对话可视化深度接入(inline 到消息气泡 · 对标 Codex)(2026-07-31,跨端 ai-service+web+packages/types) | 3640-3663 (24 行) | `sed -n '3640,3663p' README.md`
     - L3 🔍 全部细节能力功能清单(2026-07-31 Glob/Grep 实测) | 3664-3803 (140 行) | `sed -n '3664,3803p' README.md`
       - L4 AI 对话与多模态生成(176 模型 + 18 Provider + 6 种生成) | 3666-3675 (10 行) | `sed -n '3666,3675p' README.md`
       - L4 LangGraph + MCP + A2A 三栈(深度集成,非"接入级") | 3676-3681 (6 行) | `sed -n '3676,3681p' README.md`
@@ -211,8 +211,8 @@
       - L4 平台自动发布(反风控五层防线 + 凭证加密 + 调度器 + 实时通知 + AI 写作 + 数据看板) | 3721-3733 (13 行) | `sed -n '3721,3733p' README.md`
       - L4 企业级安全矩阵(RBAC + RLS + SSO + MFA + GDPR) | 3734-3742 (9 行) | `sed -n '3734,3742p' README.md`
       - L4 社区互动 + 运营增长 + 客服支持 | 3743-3755 (13 行) | `sed -n '3743,3755p' README.md`
-      - L4 6 大对齐能力(对齐 Codex / Qoder / Claude Code) | 3756-3762 (7 行) | `sed -n '3756,3762p' README.md`
-      - L4 AI 对话可视化深度接入(inline 到消息气泡 · 对齐 Codex / Claude Code · 2026-07-31 立) | 3763-3771 (9 行) | `sed -n '3763,3771p' README.md`
+      - L4 6 大对标能力(对标 Codex / Qoder / Claude Code) | 3756-3762 (7 行) | `sed -n '3756,3762p' README.md`
+      - L4 AI 对话可视化深度接入(inline 到消息气泡 · 对标 Codex / Claude Code · 2026-07-31 立) | 3763-3771 (9 行) | `sed -n '3763,3771p' README.md`
       - L4 工程基础设施(87 守门 + 719 测试 + 40 CI + 可观测性) | 3772-3784 (13 行) | `sed -n '3772,3784p' README.md`
       - L4 16 共享包(跨端复用,真实维护倍数 1.72x) | 3785-3797 (13 行) | `sed -n '3785,3797p' README.md`
       - L4 GEO/SEO 内容(14 AI 引擎专用文件 + llms.txt + 24 行业页 + 24 角色页) | 3798-3803 (6 行) | `sed -n '3798,3803p' README.md`
@@ -220,7 +220,7 @@
     - L3 规划中 | 3808-3814 (7 行) | `sed -n '3808,3814p' README.md`
   - L2 盈利模式(开源 + 商业双轨) | 3815-3846 (32 行) | `sed -n '3815,3846p' README.md`
     - L3 7 大收入流 | 3817-3826 (10 行) | `sed -n '3817,3826p' README.md`
-    - L3 SaaS 订阅定价(对齐 ChatGPT 省 70%) | 3827-3834 (8 行) | `sed -n '3827,3834p' README.md`
+    - L3 SaaS 订阅定价(对标 ChatGPT 省 70%) | 3827-3834 (8 行) | `sed -n '3827,3834p' README.md`
     - L3 私有化部署包 | 3835-3837 (3 行) | `sed -n '3835,3837p' README.md`
     - L3 6 个月目标 | 3838-3846 (9 行) | `sed -n '3838,3846p' README.md`
   - L2 Star 历史 | 3847-3855 (9 行) | `sed -n '3847,3855p' README.md`
@@ -279,7 +279,7 @@
   - L2 运维与生产监控工具(2026-09-27 起) | 5232-5261 (30 行) | `sed -n '5232,5261p' README.md`
   - L2 守门补登：服务二进制路径存续性（2026-09-28 立，warn） | 5262-5293 (32 行) | `sed -n '5262,5293p' README.md`
     - L3 台账排空的两把只读尺子(2026-09-28 立,配 §1「完成即归档」) | 5277-5293 (17 行) | `sed -n '5277,5293p' README.md`
-  - L2 AI 对话决策面与运行时事实(2026-09-29 一批落地,对齐 Codex / Trae / Qoder / WorkBuddy) | 5294-5477 (184 行) | `sed -n '5294,5477p' README.md`
+  - L2 AI 对话决策面与运行时事实(2026-09-29 一批落地,对标 Codex / Trae / Qoder / WorkBuddy) | 5294-5477 (184 行) | `sed -n '5294,5477p' README.md`
     - L3 守门 164 · 源码替换符(U+FFFD)对账(`scripts/check-replacement-chars.mjs`,blocking,2026-09-29 立) | 5319-5471 (153 行) | `sed -n '5319,5471p' README.md`
     - L3 GitHub App webhook 异步派发(2026-11-06 按 §21 补登,RP-69) | 5472-5477 (6 行) | `sed -n '5472,5477p' README.md`
   - L2 最近更新(自动维护) | 5478-6850 (1373 行) | `sed -n '5478,6850p' README.md`

@@ -65,7 +65,7 @@
 //     `scripts/check-baseline-freshness.mjs` 是第一处样板,它的读数(潜伏 1 → 0)是本判据的实证。
 //
 // 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs 的 `checks` 数组内
-//   (不是 pushGateChecks ⇒ pre-commit 会真跑它;id 以 runner 现值为准,勿独立实现本行数字):
+//   (不是 pushGateChecks ⇒ pre-commit 会真跑它;id 以 runner 现值为准,勿照抄本行数字):
 //   warn 档 + skipEnv:HUSKY_SKIP_SELFTEST_REGISTRANT,带 stagedTriggers。
 //   ⚠️ 本行是**现状陈述**,不是设计意图 —— 判据(镜像 T6)按现读 mode 两态对账:
 //   哪天真升成 blocking,这一行必须跟着改,否则头注与提交链分叉。
@@ -685,7 +685,7 @@ export function analyze(root, face) {
   return { face, verdicts, enumerated: files.length }
 }
 
-/** 带值旗标的取值(口径独立实现本仓既有门:紧邻 token 必须存在、非空且不以 `-` 开头)。 */
+/** 带值旗标的取值(口径照抄本仓既有门:紧邻 token 必须存在、非空且不以 `-` 开头)。 */
 export { flagValue }
 
 export function resolveRootArg(argv) {

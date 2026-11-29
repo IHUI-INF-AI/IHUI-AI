@@ -105,7 +105,7 @@ class ResumeOutcome:
 def classify_resume_kind(inp: ResumeInput) -> ResumeOutcome:
     """给定恢复输入，判定恢复动作。
 
-    判定优先级（对齐 rollout materialize 运行时分支顺序）：
+    判定优先级（对标 rollout materialize 运行时分支顺序）：
       1. 非法 kind → FAILED（kind 不在六值封闭集）。
       2. Windows job object 挂起恢复：has_suspended_process=True 且 ntstatus≠0
          → FAILED（`failed to resume suspended process: NTSTATUS <n>`）。

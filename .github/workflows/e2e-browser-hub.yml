@@ -199,7 +199,7 @@ jobs:
           PY
 
       - name: Build workspace deps (topological closure)
-        # 参照 e2e.yml 同名步骤(那条自 2026-08 在位,本文件创建时漏抄):
+        # 抄自 e2e.yml 同名步骤(那条自 2026-08 在位,本文件创建时漏抄):
         # @ihui/api-client 的 main/module/types/exports 全指向 ./dist/* 且 dist 不入库,
         # 而 `pnpm --filter <pkg> run build` 不带 `...` 不做拓扑构建 ⇒ 不先建它就
         # 构建 api/web 必 Module not found(任务书诊断序第 2 条,正解先例

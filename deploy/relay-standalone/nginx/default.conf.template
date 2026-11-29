@@ -1,6 +1,6 @@
 # relay-standalone 入口门(O70)
 #
-# 唯一对外监听 7864(对齐对面 7864/panel 的形态)。门 = RELAY_STANDALONE_KEY:
+# 唯一对外监听 7864(对标对面 7864/panel 的形态)。门 = RELAY_STANDALONE_KEY:
 #   - 请求头 X-Relay-Key: <key>
 #   - Cookie relay_key=<key>(浏览器首次带 ?key=<key> 访问时由下面 Set-Cookie 种下)
 #   - 查询串 ?key=<key>(种 cookie 用)

@@ -199,7 +199,7 @@ export default function CoursePlanet() {
             {/* 高度与圆角都回到组件默认(唯一源 carousel-spec + 组件根的角色档圆角)。
                 早先这里写死过一档高度、并用 className 覆盖组件圆角,注释给出的理由是"对齐 RN"。
                 那个理由是错的:对面同槽渲染的是另一枚组件(RN 课程卡),不是本配对组件,
-                独立实现它的数只会让两端同名组件彼此不同 —— 而它恰恰是用户实拍投诉的成因。 */}
+                照抄它的数只会让两端同名组件彼此不同 —— 而它恰恰是用户实拍投诉的成因。 */}
             <Carousel
               variant="course"
               items={displayList.slice(0, 5).map((item) => ({ img: item.coverUrl || '' }))}

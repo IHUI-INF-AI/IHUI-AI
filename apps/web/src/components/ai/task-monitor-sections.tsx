@@ -120,7 +120,7 @@ export function TaskMonitorZonesView({
                 {/* D175 任务内容聚合:挂在 results「结果与来源」区首,区内 Tab 子导航之前。
                     三组清单(产出/网页查阅/来源)+ 各组空态 + 全空时的汇总描述,随任务持续更新 */}
                 {zone === 'results' && <TaskContentGroupsView messages={messages} />}
-                {/* D179:会话绑定的「关联 Issue」展示 + url 跳转挂载(同类产品 highlights.linkedIssue;
+                {/* D179:会话绑定的「关联 Issue」展示 + url 跳转挂载(竞品 highlights.linkedIssue;
                     取数链:conversationId → getConversation → metadata.issueBinding,未绑定不渲染) */}
                 {zone === 'results' && <LinkedIssueStrip conversationId={conversationId} />}
                 <div

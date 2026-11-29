@@ -67,7 +67,7 @@
 
 ## 缓存
 
-按 user_id 的进程内 TTL 缓存,形态独立实现 `app/core/llm_gateway.py` 的
+按 user_id 的进程内 TTL 缓存,形态照抄 `app/core/llm_gateway.py` 的
 `_provider_ownership_cache`(整表满即清、不做 LRU、未命中也写"空表态")。TTL 默认 30s
 (env `AGENT_SECURITY_PREFS_TTL_SECONDS`,夹到 0..300;0 = 每轮直读):设置页写的是 apps/api,
 ai-service 拿不到失效通知,只能靠 TTL 收敛,这个上界必须在回报与注释里写死,不许含糊。

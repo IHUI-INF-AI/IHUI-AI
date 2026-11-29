@@ -1209,7 +1209,7 @@ function selfTest() {
           } catch {
             assert(false, '本机无法创建符号链接,第五维未被真正验证')
           }
-          // 逐字独立实现 pnpm 生成的 .CMD 骨架(第一候选 = %~dp0\node.exe)
+          // 逐字照抄 pnpm 生成的 .CMD 骨架(第一候选 = %~dp0\node.exe)
           const cmd = process.platform === 'win32' ? 'mytool.CMD' : 'mytool'
           const shimPath = join(nm, '.bin', cmd)
           writeFileSync(

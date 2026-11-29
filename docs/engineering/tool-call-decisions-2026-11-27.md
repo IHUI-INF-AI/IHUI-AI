@@ -159,7 +159,7 @@ node scripts/sync-itcp-package.mjs --check                   # 独立包与源�
 ### 读数
 
 `scripts/deep-native-audit.mjs` 44 条候选，最终 **present 43 / partial 0 / absent 0 / n/a 1**。
-n/a 唯一一条是 B3-10（硬件专用键盘钩子），取证文档自己写明"不建议复用"，明确不做。
+n/a 唯一一条是 B3-10（硬件专用键盘钩子），取证文档自己写明"不建议照搬"，明确不做。
 
 起点是 present 20 / partial 5 / absent 18 / n/a 1。中途一次校准到 24 / 1，之后逐条推进到 43。
 
@@ -172,7 +172,7 @@ n/a 唯一一条是 B3-10（硬件专用键盘钩子），取证文档自己写�
    `native_plugin_abi.rs`（真实 `native_module_abi.rs`）、
    `native_connector_host.rs`（真实 `bin/ihui_native_host.rs`）、
    `connection_watcher.py`（真实要新写）。
-2. **钉参照程序的 API 名**（6 例）：`IsSBoxSupported`/`SBoxSDK_Init`（真实 `sandbox_capability`）、
+2. **钉对标程序的 API 名**（6 例）：`IsSBoxSupported`/`SBoxSDK_Init`（真实 `sandbox_capability`）、
    `InitIPCInterface2WithSecurityDescriptor`（真实 `build_restricted_sddl`）、
    `start-daemon`/`handedOff`（真实 `admitWorkerCommand`/`HandoffVerdict`）、
    `ClipboardToken`（真实 `GrantStore::consume`）、`LocalProxy`（真实 `startEgressLocalProxy`）、
@@ -192,7 +192,7 @@ n/a 唯一一条是 B3-10（硬件专用键盘钩子），取证文档自己写�
 
 1. **判据必须钉实现符号，文件路径只是定位手段**。文件不存在时先按**能力**搜，
    不要按名字搜——名字是别人的，能力是自己的。
-2. **判据里出现"本项目从没用过的词"时，先怀疑是抄了参照程序的 API 名**。
+2. **判据里出现"本项目从没用过的词"时，先怀疑是抄了对标程序的 API 名**。
    本项目对同类能力有自己的词表（sandbox_capability / build_restricted_sddl /
    GrantStore / admitWorkerCommand），直接用对方导出名必然零命中。
 3. **复核器自身的 glob 也要被测**。`**/` 已经五次判空，说明这不是偶发；
@@ -307,7 +307,7 @@ n/a 唯一一条是 B3-10（硬件专用键盘钩子），取证文档自己写�
 
 ## 十一、指标面（P1）：不新建 harness，只给已有执行器加读数
 
-**动机**：和对齐比"差多少"时，双方公开面都没有共同尺子；真正的短板不是功能，是没有可对外引用的效果数字。
+**动机**：和对标比"差多少"时，双方公开面都没有共同尺子；真正的短板不是功能，是没有可对外引用的效果数字。
 
 **先纠正一处我自己写错的事实（2026-11-28 补）**：上一版这里写"仓库其实早就有 bench（195 个文件）"，只说了 Python 那一层。真实是**三层评测设施并存**：
 

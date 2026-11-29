@@ -214,7 +214,7 @@ const countWrites = (statements: Array<{ text: string }>) =>
 
 // =============================================================================
 
-describe('86D 审计证据保留策略(env 口径独立实现 retentionOf 形态)', () => {
+describe('86D 审计证据保留策略(env 口径照抄 retentionOf 形态)', () => {
   it('默认 = 拍板口径:原文 0 天 / 结构 180 天 / 批次 50 / 规模闸 200', () => {
     expect(resolveAuditEvidencePolicy({})).toEqual({
       rawDays: 0,

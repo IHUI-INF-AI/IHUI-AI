@@ -72,7 +72,7 @@ DEFAULT_TASKS_PATH = EVAL_ROOT / "tasks.json"
 DEFAULT_OUTPUT_DIR = EVAL_ROOT / "outputs"
 
 # Windows 下派生控制台程序必须禁窗(AGENTS §5b)。Python 的 subprocess **没有** windowsHide
-# 这个参数(那是 Node child_process 的写法;独立实现会 TypeError 而不是静默无效,实测炸过一次),
+# 这个参数(那是 Node child_process 的写法;照抄会 TypeError 而不是静默无效,实测炸过一次),
 # 等价开关是 creationflags=CREATE_NO_WINDOW;非 Windows 该平台常量不存在,取 0 即无操作。
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 

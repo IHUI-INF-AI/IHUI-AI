@@ -48,7 +48,7 @@ ai-service 有 94 处 `include_router` 前缀**分散在 88 个文件**里。静
 | 工具 | 危险档 | 用途 |
 |------|--------|------|
 | `ai_list_endpoints` | read | 列端点，支持 domain 前缀过滤 + 关键词；空查询列 domain 清单 |
-| `ai_describe_endpoint` | read | 查单端点契约；带 path params 时给出「同名字段随 path 一起传」的可独立实现示例 |
+| `ai_describe_endpoint` | read | 查单端点契约；带 path params 时给出「同名字段随 path 一起传」的可照抄示例 |
 | `ai_read` | read | 调 GET 端点 |
 | `ai_write` | write | 调 POST/PUT/PATCH 端点 |
 | `ai_delete` | dangerous | 调 DELETE 端点 |

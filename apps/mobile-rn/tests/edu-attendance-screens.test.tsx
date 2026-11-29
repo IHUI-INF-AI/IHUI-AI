@@ -15,7 +15,7 @@
  *     代签只发当日业务日(跨日行当场拒发,不发注定 400 的请求)、
  *     早退(early)自此真会由服务端产出 ⇒ 色档/文案五档齐备且四屏同源。
  *
- * 机制独立实现本仓既有 RN 用例(tests/security-ip-panel.test.tsx 与 tests/session-expiry-navigation.test.ts):
+ * 机制照抄本仓既有 RN 用例(tests/security-ip-panel.test.tsx 与 tests/session-expiry-navigation.test.ts):
  * 局部 vi.mock 替掉宿主(RN/图标/相机/共享控制台屏/底部弹层),取词走**真词包** ⇒ 断言的是文案本身。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -778,7 +778,7 @@ describe('考勤屏 · 扫码(EduAttendanceQrScreen / EduAttendanceScanScreen)',
 
 describe('考勤屏 · 导航登记', () => {
   it('四屏在 RootNavigator 各登记一次(名字与组件逐字对得上)', () => {
-    // 路径推导独立实现既有机制(session-expiry-navigation / agent-collect-thumbs-paths):
+    // 路径推导照抄既有机制(session-expiry-navigation / agent-collect-thumbs-paths):
     // 由本文件位置推导,不硬编码绝对路径、不信 cwd
     const src = readFileSync(
       resolve(

@@ -61,7 +61,7 @@ describe('G-1038309 admin content :id 必须是 uuid', () => {
     if (r.success) expect(r.data.id).toBe(VALID_UUID)
   })
 
-  it('②b 整型 id 也必须被拒(这正是 G-624 共享件不能独立实现的原因)', () => {
+  it('②b 整型 id 也必须被拒(这正是 G-624 共享件不能照抄的原因)', () => {
     expect(schema.safeParse({ type: TYPE, id: '42' }).success).toBe(false)
   })
 

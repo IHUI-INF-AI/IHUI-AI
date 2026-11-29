@@ -799,10 +799,10 @@ export function MessageInput({
     }
     referencesBeforeAutoSend.current = references.length
   }, [references.length])
-  // D184(2026-09-29 立,对齐同类产品 chatSession.selectionActions):选中文本作为附件 ——
+  // D184(2026-09-29 立,对齐竞品 chatSession.selectionActions):选中文本作为附件 ——
   // MessageItem「作为附件添加」按钮派发 ihui:add-selection-attachment,此处包装为
   // "选中的文本.txt" 附件文件走 addFileReferences 三档校验(G-833)通道;容量满(max_files)
-  // 时以 attachmentLimitReached 文案回报(同类产品串"附件已达 {limit} 个,请先移除一个再添加选中文本。")。
+  // 时以 attachmentLimitReached 文案回报(竞品串"附件已达 {limit} 个,请先移除一个再添加选中文本。")。
   React.useEffect(() => {
     const onAddSelectionAttachment = (e: Event) => {
       const detail = (e as CustomEvent<{ text?: string; paneId?: string | null }>).detail
@@ -1358,7 +1358,7 @@ export function MessageInput({
           request={chatRevisionRequest}
           onClose={() => useChatDocRevisionStore.getState().close()}
         />
-        {/* D166 链接预览卡(2026-10-02 接线):粘贴 URL 的可达性三态提示 —— 同类产品
+        {/* D166 链接预览卡(2026-10-02 接线):粘贴 URL 的可达性三态提示 —— 竞品
             previewLoading / previewUnavailable 之外补"未判定"态(需登录/超时/内网,
             未判定 ≠ 读不到)。未探测/已关闭时零占位;发送或点 × 关闭。 */}
         <LinkPreviewCard preview={linkPreview.preview} onDismiss={linkPreview.reset} />

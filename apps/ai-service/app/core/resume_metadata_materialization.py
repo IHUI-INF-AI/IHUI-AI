@@ -3,7 +3,7 @@
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 
-"""CompactionResumeMetadata 物化算法（对齐 Codex 26.1111 cold 物化）。
+"""CompactionResumeMetadata 物化算法（对标 Codex 26.1111 cold 物化）。
 
 设计依据（2026-11-16，下潜 外部程序 364.8MB 主引擎，strings 定向抽取）。
 对照物 codex-core 的 rollout 复合 payload：`struct CompactionResumeMetadata with 6
@@ -75,7 +75,7 @@ class MaterializationDecision(StrEnum):
 
 @dataclass(frozen=True)
 class ResumeMetadata:
-    """CompactionResumeMetadata 的 6 元素（对齐结构体声明）。"""
+    """CompactionResumeMetadata 的 6 元素（对标结构体声明）。"""
 
     first_user_turn_id: str | None = None
     first_user_item_json: str | None = None
@@ -93,7 +93,7 @@ class ResumeMetadata:
 
 @dataclass(frozen=True)
 class DiskSummaryView:
-    """磁盘 rollout summary 视图（对齐 SQL schema 查询结果）。"""
+    """磁盘 rollout summary 视图（对标 SQL schema 查询结果）。"""
 
     readable: bool = False
     # first_user / final_agent 视图的 rollout_ordinal（用于与 next_order 对账）
@@ -122,7 +122,7 @@ def classify_materialization(
 ) -> MaterializationOutcome:
     """给定 resume metadata 与磁盘 summary 视图，判定 cold 物化这一步怎么走。
 
-    判定优先级（对齐 SQL 查询 fallthrough 顺序）：
+    判定优先级（对标 SQL 查询 fallthrough 顺序）：
       1. 两个锚都缺 → FAIL_NO_ANCHOR（拒绝物化，磁盘 summary 不可读也归此档）。
       2. next_order 与磁盘 final_agent_rollout_ordinal 冲突 → FAIL_ORDER_MISMATCH
          （rollout 已推进到 next_order 之后，summary 视图过期）。

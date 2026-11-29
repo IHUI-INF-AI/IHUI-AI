@@ -75,7 +75,7 @@ class SuspensionDecision(StrEnum):
 
 @dataclass(frozen=True)
 class SuspensionInput:
-    """挂起状态机的输入字段（对齐 suspension.rs 的入参与内部状态）。"""
+    """挂起状态机的输入字段（对标 suspension.rs 的入参与内部状态）。"""
 
     suspending_unfinished_root_turn: bool = False
     has_running_task: bool = False
@@ -85,13 +85,13 @@ class SuspensionInput:
     flush_after_error: str | None = None
     close_writer_error: str | None = None
     suspend_write_error: str | None = None
-    # 挂起的 task 怎么退出的（对齐 suspension.rs 的 JoinHandle 结果）
+    # 挂起的 task 怎么退出的（对标 suspension.rs 的 JoinHandle 结果）
     task_exit: str = "graceful"  # graceful | abnormal | not_graceful
 
 
 @dataclass(frozen=True)
 class SuspensionOutcome:
-    """挂起状态机的输出结论（对齐 suspension.rs:74/77 的 event payload）。"""
+    """挂起状态机的输出结论（对标 suspension.rs:74/77 的 event payload）。"""
 
     decision: SuspensionDecision
     evidence: str  # 逐字 codex 错误锚或确认文案
@@ -108,7 +108,7 @@ class SuspensionOutcome:
 def evaluate_suspension(inp: SuspensionInput) -> SuspensionOutcome:
     """给定挂起输入，判定状态机这一步该怎么走。
 
-    判定优先级（对齐 suspension.rs 运行时 fallthrough 顺序）：
+    判定优先级（对标 suspension.rs 运行时 fallthrough 顺序）：
       1. 前置校验：没在挂起未完成 root turn → 不走状态机（REJECT, 无锚）。
       2. 前置校验：有运行中的 task → 否则 REJECT（`... had no running task`）。
       3. 前置校验：有运行中的 turn → 否则 REJECT（`... had no running turn`）。

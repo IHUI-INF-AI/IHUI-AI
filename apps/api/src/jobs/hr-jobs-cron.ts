@@ -5,7 +5,7 @@
 /**
  * 人事定时任务调度(HR-1 第 0 期,2026-11-11 立)。
  *
- * 形态逐字独立实现 jobs/backup-jobs-cron.ts:node-cron + start/stop 成对导出,启动侧挂
+ * 形态逐字照抄 jobs/backup-jobs-cron.ts:node-cron + start/stop 成对导出,启动侧挂
  * startBackgroundSchedulers(index.ts)。三个任务各一枚 cron,由 hr-jobs.ts 的 HR_JOBS 单源
  * 提供表达式;每轮调 runHrJob(name, at, { manual:false }),留痕与幂等由出口统一包。
  * ENABLE_HR_JOBS=false 禁用(默认开启)。

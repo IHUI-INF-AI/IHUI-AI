@@ -14,7 +14,7 @@
  * 放开的是鉴权(§0.10 失效方向只能是"多要一次说明",不能是"多放一次成功")。
  *
  * 本文件是黑盒 inject 真跑路由,并留一条**形状反向锁**:整个 auth-extended 源码里
- * 不得再出现 `success({ mock: true })` 这种认证兜底(摘掉反向锁 ⇒ 下一位作者可以独立实现旧形态)。
+ * 不得再出现 `success({ mock: true })` 这种认证兜底(摘掉反向锁 ⇒ 下一位作者可以照抄旧形态)。
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'

@@ -110,7 +110,7 @@ interface ModeOption {
 //
 // G-164 补 `plan` 档:共享类型 `WorkspacePermissionMode` 一直声明 4 档,而这里只给 3 档
 // 入口、服务端 z.enum 又只收 3 档 —— 于是"只读计划"这一档**类型里有、界面上选不出、
-// 接口也发不进**。而它恰好是同类产品当主打的那个档位。现在按"由严到松"排序补在最前,
+// 接口也发不进**。而它恰好是竞品当主打的那个档位。现在按"由严到松"排序补在最前,
 // 服务端 agent_loop_v2 / checkWorkspace 对 plan 已是硬只读(拒绝而非询问)。
 // 档位名/说明不在此表(G-166):一律经 permissionTierText() 走共享词表,
 // 以免端内再长出一套与 taro/extension 平行的键。

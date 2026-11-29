@@ -6,7 +6,7 @@
 /**
  * retire-git-archive.mjs — gitdir 事故归档的回收器(G-245,2026-09-27 立)
  *
- * 病灶(票面实测;现值一律跑本工具读末行,不得独立实现文档数字):`gitArchiveDir()`(本机实测
+ * 病灶(票面实测;现值一律跑本工具读末行,不得照抄文档数字):`gitArchiveDir()`(本机实测
  * `G:/DevEnv/backups/git`)只被两处写入 —— `scripts/git-lock.mjs` 抢占悬挂锁改名的
  * `<锁名>.stale-<pid>-<ts>-<rand>`、以及 `scripts/git-guardian.mjs` / `git-rebuild-local.mjs`
  * 落盘的 `<gitdir>.broken-<ts>` 现场 —— **全链没有任何一处在回收它**。于是每判一次"锁悬挂"
@@ -225,7 +225,7 @@ export function protectedReason(name, baseNames = protectedBaseNames()) {
 
 /**
  * C-u:**当前仍被引用**的名字 ⇒ 永不进删除档也不进冷档(与 §5b 同一条"活体不搬"取向)。
- * 冷层落点自身与 `broken-refs` 都在此列 —— 前者适配自己会把台账一起搬走(审计面消失),
+ * 冷层落点自身与 `broken-refs` 都在此列 —— 前者搬自己会把台账一起搬走(审计面消失),
  * 后者是 `git-backup-refresh.mjs` 正在写的现场归档目录。
  */
 export function inUseReason(name) {

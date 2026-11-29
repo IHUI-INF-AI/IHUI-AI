@@ -975,7 +975,7 @@ class TestFederatedBigintIdWrite:
 # `cacheLoaded` 判据是 `len(self._cache) > 0`(缓存规模),与 `self._loaded`
 # 结构上无关:读到权威空表时它也是 False,与"从未加载"返回值完全相同。
 # 本段把四档钉在**对外可读的返回体**上(形状按行为规格 meta_learner.get_status),
-# 注入机制逐字独立实现同轮 8f8d013fdb 加在 tests/test_meta_learner.py 上的形态:
+# 注入机制逐字照抄同轮 8f8d013fdb 加在 tests/test_meta_learner.py 上的形态:
 #   _FakeConn(预设异常序列,耗尽即抛) + _FakeClock(替换 _monotonic,不真 sleep)
 #   + _inject(替换 _get_pool / _monotonic)。全程零 DB 句柄。
 

@@ -506,7 +506,7 @@ export function listCandidateOrphanDirs({ root = ROOT, worktreesRoot = WT_DIR } 
  * 已不存在的目录走 robocopy /MIR 还会新建空目录再虚报 purged+1 —— 数据不丢,但调度层日志失真。
  * 锁放 tmpdir(不污染工作树),`openSync(...,'wx')` 独占创建保证原子;超 30 分钟视为进程被杀的死锁。
  *
- * 2026-11-24 加固(对齐 Cursor WorktreeCleanupMainService 的 lease id/owner/heldForMs 日志):
+ * 2026-11-24 加固(对标 Cursor WorktreeCleanupMainService 的 lease id/owner/heldForMs 日志):
  * 锁文件从空文件升级为 JSON 租约 { v, lease, owner:{pid,ppid,cmd}, sinceMs, reason }。抢锁失败时
  * 读出持有者并算 heldForMs,让"锁被长持、safe-commit/push 全堵"的现场自带 owner/时长证据,
  * 不必再靠人肉 stat mtime 猜死活。兼容旧格式(纯 pid 文本 ⇒ owner 只能给 pid,时长取 mtime)。

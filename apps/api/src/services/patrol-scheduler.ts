@@ -283,7 +283,7 @@ export async function executePatrol(
         // 规则一律取 services/turn-ordinal.js 这个唯一出口,不得在此重写 role 判断。
         // 守门 167(2026-09-30 顺手补锁):读 max 与 insert 之间必须持会话行锁 ——
         // 真库实测无锁并发双插撞号率 100%(apps/api/tests/turn-ordinal-concurrency.test.ts),
-        // 形态独立实现 db/chat-queries.ts createMessage:锁会话行 → 读 max → 插 → 更新同一行,锁序一致。
+        // 形态照抄 db/chat-queries.ts createMessage:锁会话行 → 读 max → 插 → 更新同一行,锁序一致。
         const convId = conversationId
         await db.transaction(async (tx) => {
           await tx

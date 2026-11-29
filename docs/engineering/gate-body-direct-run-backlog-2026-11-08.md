@@ -52,7 +52,7 @@ A + C 已落地（见 `scripts/lib/gate-body-provenance.mjs`、`scripts/lib/guar
 | --- | --- | --- | --- |
 | 1 | scripts/check-adapter-style-parity.mjs | miniapp-taro adapter 层硬编码颜色守门(2026-09-03 立)。 | 2027-06-30 |
 | 2 | scripts/check-adapter-wiring.mjs | miniapp-taro 适配层「未接线即拦」守门(2026-09-22 立,P2-F.5 配套)。 | 2027-06-30 |
-| 3 | scripts/check-artifact-budget.mjs | 守门:产物预算门 A8(2026-09-25 立,规格 能力吸收规格 §1) | 2027-06-30 |
+| 3 | scripts/check-artifact-budget.mjs | 守门:产物预算门 A8(2026-09-25 立,规格 zcode-absorb/MECHANISM-SPEC-3.md §1) | 2027-06-30 |
 | 4 | scripts/check-brand-email-channel.mjs | 品牌邮件通道守门 | 2027-06-30 |
 | 5 | scripts/check-c-drive-pollution.mjs | C 盘污染实地扫描 | 2027-06-30 |
 | 6 | scripts/check-cli-i18n-parity.mjs | CLI i18n 文案对账（packages/i18n/messages/cli/*.json） | 2027-06-30 |

@@ -17,7 +17,7 @@
  * (`GET /api/artifacts/token?file=<payload_ref>` 换 30 分钟签名 token →
  *  iframe/新窗口直读 `/api/artifacts/f/<token>`,归属由 payload 同址 `.owner`
  *  sidecar 校验);非 html_report 无内联形态,不提供预览。
- * 结构独立实现 settings/devices 页:Card/Table/Button + useTranslations +
+ * 结构照抄 settings/devices 页:Card/Table/Button + useTranslations +
  *  useAuthGate + BackButton。
  */
 

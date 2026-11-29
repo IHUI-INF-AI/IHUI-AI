@@ -435,7 +435,7 @@ export function regenerateConversation(conversationId: string, messageId: string
   })
 }
 
-/** 编辑重跑(2026-09-12 立,四同类产品对齐 P0-1):更新目标用户消息内容并删除其后的所有消息(后端事务) */
+/** 编辑重跑(2026-09-12 立,四竞品对齐 P0-1):更新目标用户消息内容并删除其后的所有消息(后端事务) */
 export function editAndRerunConversation(
   conversationId: string,
   messageId: string,
@@ -485,7 +485,7 @@ export function editAiMessageVersion(messageId: string, content: string) {
   )
 }
 
-/** 会话标题自动生成(2026-09-15 立,四同类产品对齐 V2 #15):
+/** 会话标题自动生成(2026-09-15 立,四竞品对齐 V2 #15):
  * 首轮回复完成后由前端 fire-and-forget 调用,LLM 依据首条用户消息生成标题。
  * 仅默认标题「新对话」会被覆盖;生成失败静默返回 ok:true/updated:false,调用方无需重试。
  * 2026-11-16 扩参:strategy='conversation' 由服务端读最近消息重估(实时更新标题开关开启时,

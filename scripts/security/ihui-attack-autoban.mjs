@@ -557,7 +557,7 @@ function dispatchHostWatch() {
  * 同步器自带写后复核与回滚,本函数只负责按时叫醒并把结论留痕。
  *
  * 注意:同步器的 stdout 是**一个完整 JSON 对象**(多行 pretty),不是"最后一行 JSON",
- * 所以这里整段解析 —— 独立实现别的 dispatcher 的 split('\n').pop() 会永远落 undetermined。
+ * 所以这里整段解析 —— 照抄别的 dispatcher 的 split('\n').pop() 会永远落 undetermined。
  */
 function dispatchEdgeSync() {
   const t0 = Date.now()

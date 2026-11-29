@@ -4,7 +4,7 @@
 
 // D136(2026-10-01 立,承 V4 #94 / D84)RN 端工具审批装车证明。
 //
-// 缺陷形状本票已逐字复跑过(不是独立实现票面):`git grep -lE 'tool-approval|toolApproval|approvalRequest' HEAD
+// 缺陷形状本票已逐字复跑过(不是照抄票面):`git grep -lE 'tool-approval|toolApproval|approvalRequest' HEAD
 // -- apps/mobile-rn/src` **零命中**,而同一帧在 web/extension/cli 都有承接面 ⇒ 手机上 agent 发起高危
 // 工具调用时屏幕上一切都没有:后端在等一个永远不会来的回答,用户既不知道发生过一次决定,也不知道
 // 自己拒绝过什么。这类"契约、解析、组件全在,唯独没人接"的缺陷,只测组件证不出"挂上了" —— 所以本文件两层:

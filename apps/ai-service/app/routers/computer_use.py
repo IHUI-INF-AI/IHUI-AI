@@ -131,7 +131,7 @@ _sessions: dict[str, _UserBrowser] = {}
 # 立因:改成按用户隔离之后,"活跃用户数 = Chromium 进程数" —— 表只有一个收缩出口
 # (用户自己 POST /close),既没有并发上界也没有空闲回收,而此前无人计量。
 #
-# 两条判据的出处(独立实现本仓既有档位,不新造数字):
+# 两条判据的出处(照抄本仓既有档位,不新造数字):
 # · _IDLE_TTL_SECONDS = 1800.0
 #     取自 app/routers/agent_runtime.py:86 `_SESSION_TTL_SEC = 1800`(原文注释"30 分钟
 #     未访问的 session 自动淘汰")。选它而不是 agent_engine 的 600/900:那两档的回收判据

@@ -249,7 +249,7 @@ export function openKeyEnvelope(env: KeyEnvelopeBody, keyWrapInfo: string): Uint
  *     → `PROBE A_ProtectedDataAssembly FAIL 无法加载找到程序集…`(消息被 GBK 码页打乱,
  *        所以判据只认 ASCII 状态词,绝不解析本地化文案)
  * ⇒ 档位①**只**在能 `Add-Type -AssemblyName System.Security.Cryptography.ProtectedData`
- *   的引擎上启用;每次运行现探,不独立实现本注释。
+ *   的引擎上启用;每次运行现探,不照抄本注释。
  */
 export const OS_TIER_EVIDENCE = 'pwsh7=OK;windows-powershell5.1=FAIL(assembly-not-found;2026-09-28 实测)';
 

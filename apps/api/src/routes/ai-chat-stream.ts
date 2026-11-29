@@ -670,7 +670,7 @@ const chatStreamSchema = z.object({
   tools: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
   /** 工具选择策略: 'auto'/'none'/'required' 或 {type:'function',function:{name:'xxx'}} */
   tool_choice: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
-  /** P1-7(2026-09-13 立,四同类产品对齐 CodeX/Qoder 高级参数面板):
+  /** P1-7(2026-09-13 立,四竞品对齐 CodeX/Qoder 高级参数面板):
    *  会话级采样参数与自定义 system prompt。此前 model-selector 旁无参数入口,
    *  api-client streamChat 已支持这些字段(body 构造见 client.ts),
    *  但网关 schema 未声明 → zod strip 静默丢弃(与 workspaceContext/mode 同型断链)。

@@ -61,7 +61,7 @@
  * ⇒ 每轮重判已入库历史 ⇒ 恒红,与守门 100 同一课)。
  *
  * 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
- * 勿独立实现本行数字):blocking + skipEnv:HUSKY_SKIP_MERGE_DELETION_RESURRECTION,无 stagedTriggers。
+ * 勿照抄本行数字):blocking + skipEnv:HUSKY_SKIP_MERGE_DELETION_RESURRECTION,无 stagedTriggers。
  * AGENTS.md「守门脚本速查」与 README 守门表同枚点名。镜像测试 T1 是**双向**方向锁:未注册时要求头注
  * 自称"尚未接线"且无守门 89 R1 的肯定式声称,已注册时改验注册块 blocking + skipEnv 成套 ——
  * 两种状态只可能有一种为真,本段取哪一态由 runner 现读决定。

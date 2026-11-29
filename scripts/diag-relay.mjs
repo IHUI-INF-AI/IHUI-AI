@@ -5,7 +5,7 @@
 /**
  * 网关连通性自测 CLI(2026-11-17 立)。
  *
- * 立因:对齐 同类网关 的 `_diag_gateway.py --chat` / `_verify_models.py` ——
+ * 立因:对标 qoder2api-hub 的 `_diag_gateway.py --chat` / `_verify_models.py` ——
  * 一台机器上「网关到底通不通、模型清单对不对」应该能一条命令问清楚,而不是翻日志。
  *
  * 用法:

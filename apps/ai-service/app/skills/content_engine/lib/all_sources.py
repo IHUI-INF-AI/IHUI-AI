@@ -287,7 +287,7 @@ VIDEO = [
      'note': '搜同类 AI 口播号，看选题/形式/数据（后台数不可见）'},
     {'name': '视频号', 'platform': 'video', 'handle': 'channels',
      'url': 'https://channels.weixin.qq.com/', 'official': False, 'priority': 2, 'fetch': 'manual',
-     'note': '同赛道对照'},
+     'note': '同赛道对标'},
     {'name': 'B站 热门 (AI区)', 'platform': 'video', 'handle': 'bilibili',
      'url': 'https://www.bilibili.com/v/popular/science/', 'official': False, 'priority': 2,
      'fetch': 'webfetch', 'note': '长视频/深度解读风向'},

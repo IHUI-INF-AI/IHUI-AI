@@ -126,7 +126,7 @@ def _process_alive(pid: int) -> bool:
 
     ⚠ Windows 硬事实(2026-11-21 修):Python 在 Windows 上的 ``os.kill(pid, 0)``
     **不是探测**,而是 ``TerminateProcess(handle, 0)`` —— 直接把目标进程杀掉
-    (exit code 0)。旧实现复用 POSIX 写法,结果每次抢锁都在"探测持有者"时把
+    (exit code 0)。旧实现照搬 POSIX 写法,结果每次抢锁都在"探测持有者"时把
     对方(或自己)静默杀灭:表现为 pytest 进程中途消失、日志只有 START 没有 EXIT。
     这里 Windows 走只读探活(OpenProcess + GetExitCodeProcess),POSIX 保留 kill(pid, 0)。
     """

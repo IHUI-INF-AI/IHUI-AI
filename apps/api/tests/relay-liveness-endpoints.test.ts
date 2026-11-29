@@ -5,7 +5,7 @@
 /**
  * 探活别名族 —— 端点行为测试(轻量 Fastify,零依赖、不出网)。
  *
- * 2026-11-17 立(对齐 同类网关 的 `/ping /healthz /livez /readyz`)。
+ * 2026-11-17 立(对标 qoder2api-hub 的 `/ping /healthz /livez /readyz`)。
  * 钉住三件事:
  *   L1 四个别名全部 200,body 恰为约定的纯文本(pong/ok)。
  *   L2 readyz 的 X-Ready-Scope=liveness-only(不冒充「依赖全通」)。

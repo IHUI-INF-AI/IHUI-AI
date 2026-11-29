@@ -17,7 +17,7 @@
  * 分支(迁移头注 + live-check 的 S5/S6),它**不是**"无上下文 0 行"的合格探针 ——
  * 第一轮就栽在这里(基线读到 1 = 那条公开行,而不是 FORCE 失效)。
  *
- * 隔离纪律(AGENTS §5 测试隔离铁律;机制独立实现 packages/database/scripts/tenant-rls-live-check.mjs):
+ * 隔离纪律(AGENTS §5 测试隔离铁律;机制照抄 packages/database/scripts/tenant-rls-live-check.mjs):
  *  - 集群生命周期**整体复用**该脚本(`--keep` 模式),判据只有一份实现(§22c);
  *    它自己把 8810/8811/5432 判死,psql 连接只经它的 psqlArgs 出口。
  *  - data dir 落在其允许的两个落点之一:`.ihui-agent/tmp/o13-bg/**`(本票指定目录);
@@ -29,7 +29,7 @@
  *    停掉删掉 ⇒ 前一趟报"迁移重放 218 失败"这种假缺陷(单跑 43.8s 通过,台账已定性为
  *    临时簇争用)。修法不是换随机目录(落点白名单是 live-check 焊死的),而是给整个集群
  *    生命周期上锁:起跑前取锁、收尾后放锁;判据复用 scripts/lib/home-heal-lock.mjs 的
- *    唯一实现,取向独立实现 scripts/git-guardian.mjs 的单实例锁先例:wx 排他创建 ⇒ 读回判定 ——
+ *    唯一实现,取向照抄 scripts/git-guardian.mjs 的单实例锁先例:wx 排他创建 ⇒ 读回判定 ——
  *    死 PID / 超 TTL / 内容坏 ⇒ 接管;新鲜 ∧ 活持有者 ⇒ **本趟 skip(未判定),不等待不失败**;
  *    锁绝不把测试永久冻死。
  *  - 本机没有 PostgreSQL 二进制 ⇒ 本文件**显式 skip 并喊"未判定"**,绝不冒充跑过。
@@ -135,7 +135,7 @@ const LOCK_FILE = join(REPO_ROOT, '.ihui-agent', 'tmp', 'o13-bg.lock')
 /** TTL 必须 > live-check 起跑上限(25min)+ 收尾余量:超 TTL ⇒ 接管,锁不会把测试永久冻死。 */
 const LOCK_TTL_MS = 35 * 60 * 1000
 /**
- * 取锁(独立实现 scripts/git-guardian.mjs 的单实例锁先例:wx 排他创建 ⇒ 读回判定,不等待不失败):
+ * 取锁(照抄 scripts/git-guardian.mjs 的单实例锁先例:wx 排他创建 ⇒ 读回判定,不等待不失败):
  * free ⇒ wx 创建;take(死 PID/超 TTL/内容坏)⇒ 删旧接管并点名;
  * skip(新鲜 ∧ 活持有者)⇒ 返回 false,由调用方把本趟判成 skip —— 并发不互踩,
  * 也不把"没跑"伪装成"跑挂了"。连败(并发者抢先落锁)同样如实 skip。

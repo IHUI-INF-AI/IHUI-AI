@@ -5,7 +5,7 @@
 /**
  * 本地服务发现的**认领件判据**(纯函数,零 `node:` 导入 —— shared 包非 Node 宿主纯度门)。
  *
- * 立因(goal-b49 Q1 取证,证据 `docs/engineering/capability-baseline` #6/#12):
+ * 立因(goal-b49 Q1 取证,证据 `docs/benchmark-evidence/.../Q1-qoder-cn-main-bundle.md` #6/#12):
  * 对侧用"带心跳的认领件目录"做多实例服务发现 —— 扫 `clients/*.json`,读 `{id,port,pid,timestamp}`,
  * 30s 判陈旧、未来时刻容差 5s、`kill(pid,0)` 判活(EPERM 视为活)、非法记录即删。
  * 本仓此前只有固定端口的 HTTP/WS 服务,**没有任何"我是谁、我在哪个口"的具名认领件**。

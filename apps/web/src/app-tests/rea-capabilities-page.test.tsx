@@ -3,11 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 能力目录 · PageClient 渲染 + 过滤锁(2026-11-15)。
+ * REA 逆向能力目录 · PageClient 渲染 + 过滤锁(2026-11-15)。
  *
  * 静态目录无后端,过滤全在客户端。三条判据:
- *  ① 全量渲染锁:默认无过滤,卡片数 == CAPABILITY_ENTRIES 长度,每张卡带
- *     data-testid="capability-card"。
+ *  ① 全量渲染锁:默认无过滤,卡片数 == REA_CAPABILITIES 长度,每张卡带
+ *     data-testid="rea-capability-card"。
  *  ② 关键词过滤锁:搜"快照"只剩 snapshot 类;搜不存在的词出空态提示。
  *  ③ 分类下拉过滤锁:选 terminal 只剩 terminal 卡,计数徽章随之更新。
  */
@@ -37,23 +37,23 @@ vi.mock('@/components/data', () => ({
 }))
 
 import PageClient from '../../app/(main)/rea-capabilities/PageClient'
-import { CAPABILITY_ENTRIES } from '@/data/rea-capabilities'
+import { REA_CAPABILITIES } from '@/data/rea-capabilities'
 
-const cards = () => screen.getAllByTestId('capability-card')
+const cards = () => screen.getAllByTestId('rea-capability-card')
 
 afterEach(() => {
   cleanup()
 })
 
-describe('能力目录 · PageClient', () => {
+describe('REA 逆向能力目录 · PageClient', () => {
   it('①默认渲染全部能力卡片', () => {
     render(<PageClient />)
-    expect(cards().length).toBe(CAPABILITY_ENTRIES.length)
+    expect(cards().length).toBe(REA_CAPABILITIES.length)
   })
 
   it('①每张卡片展示名称 + 来源徽章 + 落位路径', () => {
     render(<PageClient />)
-    for (const c of CAPABILITY_ENTRIES) {
+    for (const c of REA_CAPABILITIES) {
       expect(screen.getByText(c.name), `缺 ${c.name}`).toBeTruthy()
       expect(screen.getAllByText(c.target).length, `缺落位 ${c.target}`).toBeGreaterThan(0)
     }
@@ -75,7 +75,7 @@ describe('能力目录 · PageClient', () => {
     const box = screen.getByPlaceholderText(/搜索名称/)
     fireEvent.change(box, { target: { value: 'zzz-不存在的词-zzz' } })
     expect(screen.getByText(/无匹配能力/)).toBeTruthy()
-    expect(screen.queryAllByTestId('capability-card')).toHaveLength(0)
+    expect(screen.queryAllByTestId('rea-capability-card')).toHaveLength(0)
   })
 
   it('③分类下拉选 terminal 只剩 terminal 卡', () => {
@@ -90,7 +90,7 @@ describe('能力目录 · PageClient', () => {
   })
 
   it('③计数徽章随过滤更新(terminal 数)', () => {
-    const expected = CAPABILITY_ENTRIES.filter((c) => c.category === 'terminal').length
+    const expected = REA_CAPABILITIES.filter((c) => c.category === 'terminal').length
     render(<PageClient />)
     const sel = screen.getByLabelText('按分类筛选') as HTMLSelectElement
     fireEvent.change(sel, { target: { value: 'terminal' } })

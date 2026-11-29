@@ -28,7 +28,7 @@
 //      是),逐码取值无人判 —— 实测 contract.ATTENDANCE_STATUS_CODES 含 `early`,
 //      而 miniapp 五语言 eduAttendance.status 只有 present/late/absent/leave 四格,
 //      该页对 early 会回显原始码。本测试**不**为它补值:mobile-rn ko 里
-//      leave 与 early 同为 "조퇴"(同层同值),独立实现会把这格歧义带进小程序;
+//      leave 与 early 同为 "조퇴"(同层同值),照抄会把这格歧义带进小程序;
 //      正解需要先定 ko 措辞,属另票,此处只把盲区写清不静默。
 //   B2 不判值的质量(除 L3/L4 那两类可机械判的形态)。
 

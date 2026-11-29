@@ -8,7 +8,7 @@
 - `core/sse_contract.ADMISSION_SEEN`:每会话的 inputId 留痕有 `limit` 封顶(调用方传),
   但会话数本身没有 ⇒ 每来一个新 conversationId 就留下一枚永久键;
 - `services/artifacts_store._fallback_cache`:此前**每次 save 都镜像**,连 Redis 已写成功
-  也独立实现一份进进程(与 Redis 那份完全重复),键同样是会话 id。
+  也照抄一份进进程(与 Redis 那份完全重复),键同样是会话 id。
 两处都补外层封顶,并把逐出量做成可观测计数(有上限必须量得到,否则只是口头承诺)。
 反向牙:摘掉封顶/恢复"始终镜像",对应断言即红;正向对照证明去重语义与兜底读回都没变。
 """

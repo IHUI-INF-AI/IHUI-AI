@@ -913,7 +913,7 @@ export interface ChatState {
    * 无论内核裁了什么,服务端已给出权威回答 ⇒ 本消息的 gap 坐标摘除;全部补齐 ⇒ 清旗。
    */
   applyChatSyncSnapshot: (snap: ChatSyncMessageSnapshot) => ChatSyncStoreOutcome
-  /** 编辑用户消息内容(2026-09-12 立,四同类产品对齐 P0-1):只改内容不改时间线,配合 truncateMessagesFrom 使用 */
+  /** 编辑用户消息内容(2026-09-12 立,四竞品对齐 P0-1):只改内容不改时间线,配合 truncateMessagesFrom 使用 */
   editMessageContent: (messageId: string, content: string) => void
   /** 截断消息列表:删除指定消息及其之后的所有消息(重新生成用,保留该消息之前的历史) */
   truncateMessagesFrom: (messageId: string) => void
@@ -1522,7 +1522,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
     })
     return patched.result
   },
-  /** 编辑用户消息内容(2026-09-12 立,四同类产品对齐 P0-1):
+  /** 编辑用户消息内容(2026-09-12 立,四竞品对齐 P0-1):
    *  只更新目标消息 content,引用替换配合 React.memo 精准重渲染。 */
   editMessageContent: (messageId, content) =>
     set((s) => {

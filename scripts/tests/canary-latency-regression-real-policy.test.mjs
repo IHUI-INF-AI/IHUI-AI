@@ -64,7 +64,7 @@ function bodyFor(contains) {
   return contains
 }
 
-/** 真策略 ⇒ 测试策略:端点地址换成本次夹具端口,阈值逐字节独立实现(只去掉公网腿、只压采样密度)。 */
+/** 真策略 ⇒ 测试策略:端点地址换成本次夹具端口,阈值逐字节照抄(只去掉公网腿、只压采样密度)。 */
 function buildPolicy(real, { port, label, thresholds }) {
   const endpoints = real.endpoints
     .filter((e) => e.kind === 'origin')

@@ -5,7 +5,7 @@
 """插件来源封闭集（PluginSource，3 struct variant） —— 统一工程规范 R61（协议面封闭集·N≤3 族扫尾）。
 
 取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element``
-结构比对，见 R58 ``families.out`` / 本轮 ``本仓能力基线 R61 记录``）：逐字 variant 名与
+机器反推，见 R58 ``families.out`` / 本轮 ``docs/engineering/round11-reverse/R61-*.md``）：逐字 variant 名与
 元素数表由机器从二进制抽取，模块内表与单测双重钉死。本仓归属过滤：该族在本仓 app/core 零命中或仅异层别名。
 
 一轴超越：3 个插件来源逐字表（元素数 4/1/3）+ 两类分发域（remote/local）+ 可执行反查。``Git`` 元素数 4 与 ``Npm`` 3 让 validate 守门有区分力；本仓 agent_plugin_mcp_server.py 是 MCP 传输层，本轴是插件**安装来源**，正交。

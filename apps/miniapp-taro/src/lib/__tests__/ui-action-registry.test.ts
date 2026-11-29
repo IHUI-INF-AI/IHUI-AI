@@ -69,7 +69,7 @@ import {
 import { TARO_UI_ROUTES } from '@/constants/ui-routes.generated'
 
 const TAB_PAGE = '/pages/user/index'
-const PLAIN_PAGE = '/pages/login/login'
+const PLAIN_PAGE = '/pkg-about/about-shared/index'
 const SUB_PACKAGE_PAGE = '/pkg-ai/ai/chat'
 
 function routeOf(path: string) {
@@ -112,7 +112,7 @@ describe('navigate —— 必须按页面类型选对 Taro 导航 API', () => {
   })
 
   it('name 不带前导斜杠也认(Taro 两种写法都合法)', async () => {
-    const result = await executeTaroUiAction('navigate', { name: 'pages/login/login' })
+    const result = await executeTaroUiAction('navigate', { name: PLAIN_PAGE.slice(1) })
     expect(result.ok).toBe(true)
     expect(mocks.navigateTo).toHaveBeenCalledWith({ url: PLAIN_PAGE })
   })
@@ -284,7 +284,7 @@ describe('invoke —— 白名单 = 外观 + tab 导航 + 页面命令,破坏性
   })
 
   it('每个 tab 命令都走 switchTab 且 url 不带 query(navigateTo 打 tab 页必然失败)', async () => {
-    const tabCommands = ['tab:home', 'tab:agent', 'tab:square', 'tab:mine', 'tab:share']
+    const tabCommands = ['tab:agent', 'tab:square', 'tab:mine']
     for (const id of tabCommands) {
       mocks.switchTab.mockClear()
       mocks.navigateTo.mockClear()
@@ -338,7 +338,7 @@ describe('invoke —— 白名单 = 外观 + tab 导航 + 页面命令,破坏性
     expect(result.ok).toBe(false)
     expect(result.errorCode).toBe('UNSUPPORTED_ACTION')
     expect(result.error).toContain('theme:light')
-    expect(result.error).toContain('tab:home')
+    expect(result.error).toContain('tab:agent')
     expect(result.error).toContain('page:top')
   })
 
@@ -398,11 +398,9 @@ describe('invoke —— 白名单 = 外观 + tab 导航 + 页面命令,破坏性
       'theme:light',
       'theme:dark',
       'theme:auto',
-      'tab:home',
       'tab:agent',
       'tab:square',
       'tab:mine',
-      'tab:share',
       'page:top',
       'locale:zh-CN',
       'locale:en',

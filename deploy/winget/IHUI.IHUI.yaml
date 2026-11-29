@@ -16,7 +16,7 @@ License: MIT
 LicenseUrl: https://github.com/IHUI-INF-AI/IHUI-AI/blob/main/LICENSE
 Copyright: Copyright (c) 2026 IHUI
 CopyrightUrl: https://github.com/IHUI-INF-AI/IHUI-AI/blob/main/LICENSE
-ShortDescription: IHUI AI Coding Agent CLI — 对齐主流 AI 编程助手
+ShortDescription: IHUI AI Coding Agent CLI — 对标 Claude Code / Codex
 Description: |
   IHUI AI 是全栈 AI 平台的命令行工具,提供 AI 编码代理、会话管理、
   MCP 工具集成、子代理协作等能力。支持 9 种安装方式,跨平台运行。

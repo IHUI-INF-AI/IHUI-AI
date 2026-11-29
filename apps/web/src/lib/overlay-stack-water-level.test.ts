@@ -83,7 +83,7 @@ describe('overlay-stack 水位', () => {
     expect(
       violations,
       `以下文件在 document/window 上挂了全局 keydown 并消费 Escape,却没接 @/lib/overlay-stack。` +
-        `它们会让"按一次 Esc 只退一层"失效。修法四步(独立实现 components/chat/add-menu-popover.tsx):\n` +
+        `它们会让"按一次 Esc 只退一层"失效。修法四步(照抄 components/chat/add-menu-popover.tsx):\n` +
         violations.map((v) => `  - ${v}`).join('\n') +
         `\n1) import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'` +
         `\n2) const XXX_OVERLAY_ID = '<kebab-name>'` +

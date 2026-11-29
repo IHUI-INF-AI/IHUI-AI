@@ -100,7 +100,7 @@
 
 | 端口 | 服务 | 端 | 配置文件 | strictPort |
 |------|------|------|----------|------------|
-| 7864 | 号池网关单机档(relay-standalone)唯一对外入口 —— 对齐同业 `workbuddy2api-panel` 的固定对外口,客户侧 `base_url` 里的端口号属**对外契约**,换口即换契约;它是部署态的宿主发布口,不是 dev/宿主开发映射口(容器内部仍监听 web 8801 / api 8802,88xx 段内语义未被侵占) | deploy/relay-standalone | `deploy/relay-standalone/docker-compose.yml` 的 `gateway.ports: '${RELAY_STANDALONE_PORT:-7864}:7864'`,同文件的 `healthz` 探针与 `CORS_ORIGIN` 默认值也都钉在这个口上 | ✅(容器内 nginx 固定 7864,单一入口) |
+| 7864 | 号池网关单机档(relay-standalone)唯一对外入口 —— 对标竞品 `workbuddy2api-panel` 的固定对外口,客户侧 `base_url` 里的端口号属**对外契约**,换口即换契约;它是部署态的宿主发布口,不是 dev/宿主开发映射口(容器内部仍监听 web 8801 / api 8802,88xx 段内语义未被侵占) | deploy/relay-standalone | `deploy/relay-standalone/docker-compose.yml` 的 `gateway.ports: '${RELAY_STANDALONE_PORT:-7864}:7864'`,同文件的 `healthz` 探针与 `CORS_ORIGIN` 默认值也都钉在这个口上 | ✅(容器内 nginx 固定 7864,单一入口) |
 
 **为什么是"认领"而不是"豁免"**:这一条与 §2.6 同一口径 —— 走「注册表 `registered_ports` + 本节表格 + 同笔更新」的双向对账,而**不进** `scripts/check-port-registry.mjs` 的 `EXEMPT_PORTS`;后者的射程是整段,等于给 78xx/88xx 全段开一张全仓通行证,以后谁在这些口上起服务都不会被拦。
 
@@ -115,7 +115,7 @@
 ```text
 ### 2.8 号池网关单机档(88xx 段外显式认领)
 
-| 7864 | 号池网关单机档(relay-standalone)唯一对外入口 —— 对齐 workbuddy2api-panel 的固定对外口 7864:客户侧 `base_url` 里的端口号属**对外契约**,换口即换契约;它是**部署态宿主发布口**,不是 dev/宿主开发映射口(容器内部监听仍是 web 8801 / api 8802,88xx 段语义未被侵占) | 仓外独立部署件(本仓无 `apps/relay-standalone`) | `scripts/dev-port-registry.json` 的 `registered_ports` 内 7864 条(含完整认领理由与边界) | —(宿主发布口) |
+| 7864 | 号池网关单机档(relay-standalone)唯一对外入口 —— 对标 workbuddy2api-panel 的固定对外口 7864:客户侧 `base_url` 里的端口号属**对外契约**,换口即换契约;它是**部署态宿主发布口**,不是 dev/宿主开发映射口(容器内部监听仍是 web 8801 / api 8802,88xx 段语义未被侵占) | 仓外独立部署件(本仓无 `apps/relay-standalone`) | `scripts/dev-port-registry.json` 的 `registered_ports` 内 7864 条(含完整认领理由与边界) | —(宿主发布口) |
 ```
 
 ---

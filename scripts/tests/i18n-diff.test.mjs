@@ -575,7 +575,7 @@ describe('--target 未知值一律判死(不再静默按 web 处理)', () => {
 // 事故形态是 `--output --staged`(guardian-runner 给每道门追加 --staged)⇒ 在 cwd 写出一个名叫
 // `--staged` 的文件,而 DEFAULT_OUTPUT 不更新 ⇒ 2f-web / 2f-miniapp-taro / 2f-shared-diff 三道 blocking
 // 复验仍去读默认路径,于是流水线报"翻译流水线通过"而 pending 根本没刷新(比写出垃圾文件更糟的一层)。
-// 口径独立实现枚 380431ffc / 636c28f58 / 8832e73a4,不另发明。
+// 口径照抄枚 380431ffc / 636c28f58 / 8832e73a4,不另发明。
 describe('--output 的取值(带值旗标不得吞掉相邻旗标)', () => {
   // 有 pending 的夹具(en 缺 cancel)⇒ 正常路径应 exit 1,便于把"拒绝"与"通过"分得开
   const mkPendingProject = () => {

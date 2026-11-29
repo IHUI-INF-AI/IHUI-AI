@@ -865,7 +865,7 @@ _approval_sessions: dict[str, dict[str, dict[str, Any]]] = {}
 # ---------------------------------------------------------------------------
 # G-87 补链(2026-10-29 立):主对话流对 hook 执行失败的订阅与转发。
 #
-# 为什么单开一小节而不是独立实现 agents.py 的整段订阅循环:对话流只关心**一个**事件
+# 为什么单开一小节而不是照抄 agents.py 的整段订阅循环:对话流只关心**一个**事件
 # (`hook.failed`),订阅面是"本流开始到本流结束"这段窗口。抄一份多事件订阅循环进来
 # 会把 workbench 那套 run_id 过滤/属主过滤一起搬过来,而这里的过滤判据不同(见
 # `_hook_failure_frame`),两套混在一处必然漂移。
@@ -2491,7 +2491,7 @@ def _compaction_frame(info: dict[str, Any] | None) -> str | None:
 
     G-150(WorkBuddy 一手对齐):过去只在 `compressed=True` 时发帧,**压缩撞到上限
     (incompressible:system/material 本身过大,截到最小仍超阈值)时用户完全无感** ——
-    界面上只是"回答变慢/变笨",而同业会直说"已达上限,建议开新对话或减少上下文"。
+    界面上只是"回答变慢/变笨",而竞品会直说"已达上限,建议开新对话或减少上下文"。
     现在 incompressible 同样发帧,并把 `trigger` 带出去供各端区分措辞与给动作。
 
     载荷构造在 `_compaction_payload`(与落库字段同一真相源),本函数只负责包帧。
@@ -3427,7 +3427,7 @@ class LLMCompleteRequest(BaseModel):
     )
     temperature: float | None = Field(None, description="采样温度")
     max_tokens: int | None = Field(None, description="最大生成 token 数")
-    # P1-7(2026-09-13 立,四同业对齐:CodeX/Qoder 高级参数面板):
+    # P1-7(2026-09-13 立,四竞品对齐:CodeX/Qoder 高级参数面板):
     # 会话级采样参数与自定义 system prompt,由前端"高级参数"抽屉按会话下发。
     top_p: float | None = Field(None, description="核采样 top-p(0-1),None=用模型默认")
     top_k: int | None = Field(None, description="top-k 采样(>0),None=用模型默认")
@@ -6750,7 +6750,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                     args if isinstance(args, dict) else None, owner_uuid
                                 ):
                                     _approval_needed = False
-                            # 2026-11-14:Auto 档逐工具审查闸(对齐 DSH experimental-auto-review)。
+                            # 2026-11-14:Auto 档逐工具审查闸(对标 DSH experimental-auto-review)。
                             # 2026-11-21 恢复:本块随 `69ce958a9b` 全量同步被抹掉过 ——
                             # 缺了它,acceptEdits 档下"自动审查"整段落空(前端能开档、
                             # 生产链却没人在跑审查)。只在 acceptEdits + 原本需审批时介入;
@@ -8935,7 +8935,7 @@ async def post_session_goal_resume(
     `git grep -inE "resumeGoal|resume_goal|恢复目标|continueGoal"` → 0 命中。
     但 D152 那条 `POST /llm/sessions/{id}/goal` 的 `action` 集合里本来就有
     `"resume"`(2026-09-29 立)—— 也就是说**能力早在,缺的是「以帧名命名的显式
-    入口」**:宿主/agent 不能指名调这一帧,只能猜 `action` 字符串。同业原帧即
+    入口」**:宿主/agent 不能指名调这一帧,只能猜 `action` 字符串。竞品原帧即
     `request({type:"resume_goal"})`(D202 §2 表 B 的三字面量并集),
     判据是「宿主显式调用 + 必须回报结果」。
 

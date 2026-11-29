@@ -6423,6 +6423,9 @@
         "CertificateTemplateProps",
         "CertificateVariant"
       ],
+      "apps/web/app/(main)/compare/ihui-vs-dify/compare-content/types.ts": [
+        "CompareRow"
+      ],
       "apps/web/app/(main)/exam/[id]/types.ts": [
         "Option",
         "QType"

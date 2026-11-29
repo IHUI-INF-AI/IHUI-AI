@@ -7,9 +7,9 @@ import { Suspense } from 'react'
 import PageClient from './PageClient'
 
 export const metadata: Metadata = {
-  title: 'IHUI 能力目录 — 能力落位与成熟度 | IHUI AI',
+  title: 'REA 逆向能力目录 — 能力对照与复用追踪 | IHUI AI',
   description:
-    '展示 IHUI 自有能力(终端/快照/权限/代码图/插件视图)的落位、成熟度与运行实测。',
+    '展示 REA 逆向取证得到的可控能力(终端/快照/权限/代码图/插件视图),逐条标注源程序、实测证据、复用成熟度与 IHUI 落位。',
   alternates: { canonical: '/rea-capabilities' },
 }
 

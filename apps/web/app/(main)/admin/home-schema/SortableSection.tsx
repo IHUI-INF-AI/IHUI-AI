@@ -18,7 +18,7 @@ export const COMPONENT_LABELS: Record<SectionComponentType, string> = {
   featureGrid: '核心能力',
   scenarios: '应用场景',
   roi: '投资回报',
-  comparison: '同类产品对比',
+  comparison: '竞品对比',
   pricing: '定价方案',
   magazine: '新闻杂志',
 }

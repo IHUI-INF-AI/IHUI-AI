@@ -7,7 +7,7 @@
 
 对照物：``Codex`` 桌面端 MSIX ``26.1111.2228.0`` 引擎侧原生二进制
 ``codex-command-runner.exe``（Rust，rustc 59807616e1fa2540724bfbac14d7976d7e4a3860）。
-strings 定向抽取（不二进制静态分析，纯只读）命中的三条强制判据错误消息（逐字）：
+strings 定向抽取（不反编译，纯只读）命中的三条强制判据错误消息（逐字）：
 
 ```
 only restricted managed filesystem permissions can be enforced by the Windows sandbox

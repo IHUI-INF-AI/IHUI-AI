@@ -32,7 +32,6 @@ import {
   ensureLlmPointsBalance,
   readMaxCompletionTokens,
 } from '../../services/ai-points-billing.js'
-import { releasePointsHold } from '../../services/points-service.js'
 import { recordAiCost } from '../../plugins/ai-cost.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
 import { bareMediaModelId } from '@ihui/shared'
@@ -305,12 +304,9 @@ export async function chargePointsForCall(
       )
     }
   } catch (err) {
-    await releasePointsHold({
-      userId,
-      source: 'llm_chat',
-      referenceId: request.id,
-    }).catch(() => undefined)
     // 扣分失败不阻塞已生成的响应;平台成本已在上面独立落账,不受影响。
+    // 预扣 hold 必须保留:上游成本已发生、响应已交付,释放 hold 等于这一单免费;
+    // settleLlmPointsUsage 内部已把 hold 标成 settle_pending,由周期任务重试。
     request.log?.warn?.({ err, userId, modelId, referenceId }, '[proxy-llm] 积分结算失败')
   }
 }

@@ -13,7 +13,7 @@
  * 宽谓词(两个 busy 布尔)+ 轮询等待,abort 即刻返回并记 `stopped(interrupted)`。
  * 本模块实现同等语义,但按本仓纪律改两处(方向都是"更安全且更少静默"):
  *  ① **总预算有限**(默认 60s,钳制在 [1s, 30min])—— 上游"不设超时"在有界性要求下
- *     不独立实现;到点必须带着**逐名报名**的未结算清单收场,而不是无限挂着或静默退场。
+ *     不照抄;到点必须带着**逐名报名**的未结算清单收场,而不是无限挂着或静默退场。
  *  ② **结论可分辨**(`idle | drained | timed-out | interrupted | interactive-skipped`)——
  *     与 `WaitForTaskState` 四态、`SettleAllInFlightResult` 三档是同一条"一个计数不许
  *     同时表达两件事"的禁令;`timed-out`/`interrupted` 都点名 unsettledTaskIds,绝不折成 0。

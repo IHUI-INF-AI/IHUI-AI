@@ -11,7 +11,7 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import { booleanStringSchemaOptional } from '../../utils/parse-boolean.js'
 
 /**
- * /api/admin/relay/data-management 数据管理(2026-09-17 立,补强 56,对齐同类产品 /data-management)。
+ * /api/admin/relay/data-management 数据管理(2026-09-17 立,补强 56,对齐竞品 /data-management)。
  *
  * 端点(requireAdmin):
  * 1. GET  /relay/data-management/stats   — 各可清理表的行数与最老记录时间

@@ -87,7 +87,7 @@ const DEFAULT_MAX_QUEUE_SIZE = 100;
 
 /**
  * b76-04 票3:worker 结果回灌 caps 常量表(数字即契约,必须住在有名字的表里;
- * 照对齐上游"执行侧不同就分表"的纪律 —— 下游判定侧与审计侧各立一名)。
+ * 照抄上游"执行侧不同就分表"的纪律 —— 下游判定侧与审计侧各立一名)。
  */
 export const WORKER_RESULT_CAPS = {
   /**

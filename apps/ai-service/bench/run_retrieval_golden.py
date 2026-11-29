@@ -10,7 +10,7 @@
 (AGENTS §0.6 单一真相源 —— 本文件**不重写任何指标公式**)。
 
 三档,与对照侧 Qoder 的五档阶梯对齐(见
-``docs/engineering/capability-baseline``);跑不动的档如实
+``docs/benchmark-evidence/2026-11/*/T9-qoder-search-engine.md``);跑不动的档如实
 ``unjudged`` 并点名缺的第一个输入,不假装全都能跑:
 
 - ``text_only``(默认):**完全离线** —— 零连库、零模型调用、零网络。语料取仓根 ``docs/`` 下

@@ -24,7 +24,7 @@
 #   `tokio` 风格 tap 声明),当前 deploy/homebrew 不在任何 tap 仓库中。
 
 class Ihui < Formula
-  desc "IHUI AI Coding Agent CLI — 对齐主流 AI 编程助手"
+  desc "IHUI AI Coding Agent CLI — 对标 Claude Code / Codex"
   homepage "https://github.com/IHUI-INF-AI/IHUI-AI"
   # ⚠️ sha256 待发布后回填(不得提前猜)。回填只需一条命令(GitHub release 资产自带 digest 字段):
   #   gh api repos/IHUI-INF-AI/IHUI-AI/releases/latest --jq '.assets[] | select(.name == "ihui-src-1.0.0.tar.gz") | .digest'

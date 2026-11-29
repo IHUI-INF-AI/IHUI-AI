@@ -217,7 +217,7 @@ export async function register(
  * 为什么缺省时发 `{}` 而不是像 `refresh` 那样发空字符串:后端 `logoutSchema` 是
  * `z.string().min(1).optional()` —— 空串会被 `min(1)` 判失败 ⇒ 400,反而把 cookie 兜底
  * 挡在门外;`{}`(optional 缺席)才走到 `bodyToken = undefined` 的 cookie 分支。
- * 而 /refresh 那条空串绕行是**后端路由 schema 仍 required** 时期的产物,不要独立实现到这里。
+ * 而 /refresh 那条空串绕行是**后端路由 schema 仍 required** 时期的产物,不要照抄到这里。
  */
 export async function logout(refreshToken?: string): Promise<ApiResult<{ revoked: boolean }>> {
   const body: { refreshToken?: string } = refreshToken ? { refreshToken } : {}

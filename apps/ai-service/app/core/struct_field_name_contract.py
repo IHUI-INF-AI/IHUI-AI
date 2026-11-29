@@ -22,7 +22,7 @@
 （缺字段 / 多字段 / 未登记名 / 逐字不一致）。指纹是契约漂移哨兵（A13）的稳定锚点。
 
 源证据：``D:/DevEnv/Temp/r65/pairing.json``（probe10 全局配对）；报告
-``本仓能力基线/R65-non-hook-struct-field-name-contract.md``。
+``docs/engineering/round11-reverse/R65-non-hook-struct-field-name-contract.md``。
 """
 
 from __future__ import annotations

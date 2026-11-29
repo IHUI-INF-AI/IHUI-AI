@@ -278,7 +278,7 @@ describe('D35 迁移记账(journal ↔ sql)', () => {
     expect(body).toContain('turn_ordinal')
   })
 
-  it('本次条目 idx = 前一条 +1(按当次 HEAD 实测取号,不独立实现文档数字)', () => {
+  it('本次条目 idx = 前一条 +1(按当次 HEAD 实测取号,不照抄文档数字)', () => {
     const mine = entries.find((e) => e.tag === TAG)!
     const earlier = entries.filter((e) => e.idx < mine.idx)
     const prev = earlier.reduce((a, b) => (a.idx >= b.idx ? a : b))

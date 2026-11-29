@@ -94,7 +94,7 @@ async def trigger_now() -> dict[str, Any]:
 async def refresh_memory_source() -> dict[str, Any]:
     """控制帧 `refresh_memory`:强制重扫持久化记忆源(2026-10-28 立)。
 
-    外部实现语义(2026-09 取证,docs/engineering/capability-baseline
+    竞品原帧语义(2026-09 取证,docs/benchmark-evidence/2026-09/qoder-control-frames.md
     第 26 行):`async refreshMemory(){await this.requireSdkMemoryEnabled(),
     await this.request({type:"refresh_memory"})}` —— 即**宿主显式调用 + 必须回报结果**,
     不是「后台自己会刷新」的承诺。判据:调用方拿得到刷新前后的差异。

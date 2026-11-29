@@ -4,8 +4,8 @@
 
 """回放条目线格式清单封闭集（RolloutItemWire，13 struct variant） —— 统一工程规范 R59（协议面封闭集轴型）。
 
-取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element`` 结构比对，
-见 R58 ``families.out`` / 本轮 ``本仓能力基线/R59-*.md``）：逐字 variant 名与元素数表由
+取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element`` 机器反推，
+见 R58 ``families.out`` / 本轮 ``docs/engineering/round11-reverse/R59-*.md``）：逐字 variant 名与元素数表由
 机器从二进制抽取，模块内表与单测双重钉死。本仓归属过滤：该族名在本仓 app/core 零命中（或仅为异层别名，
 见下），是干净的协议面空白——与 R56-R58 的语义 enum 不同，本轴登记的是**RPC 方法/事件载荷名清单**。
 

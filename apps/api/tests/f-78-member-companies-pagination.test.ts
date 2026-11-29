@@ -12,7 +12,7 @@
  *
  * 本文件不连库:整体替身 `src/db/index.js`,select 链按投影形状识别三类查询
  * (企业分页 / count(distinct) 总数 / 本页成员),并用 PgDialect 编译**运行路径捕获的**
- * where/orderBy/统计表达式做形状断言 —— 不是独立实现源码字符串。
+ * where/orderBy/统计表达式做形状断言 —— 不是照抄源码字符串。
  * 分页不重不漏由替身按调用方传入的 limit/offset 切片来检验(传错 offset 即重复/漏项)。
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'

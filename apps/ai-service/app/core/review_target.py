@@ -4,7 +4,7 @@
 
 """评审目标定位封闭集（ReviewTarget，3 struct variant）—— 统一工程规范 R58。
 
-取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + 元素数结构比对）：
+取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + 元素数机器反推）：
 ::
 
     struct variant ReviewTarget::BaseBranch with 1 element

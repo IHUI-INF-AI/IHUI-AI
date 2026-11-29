@@ -5,7 +5,7 @@
 /**
  * Qoder 可用模型清单(CLI 桥通路,2026-10-27 立)。
  *
- * 实测定案(本仓对应适配层实测口径):Qoder 上游 openapi 与 chat
+ * 取证定案(docs/RELAY_QODER_LISTMODELS_EVIDENCE.md):Qoder 上游 openapi 与 chat
  * 网关均无 models HTTP 端点(openapi CN 24 条候选全 404;qoder.sh catch-all 401;
  * 网关 404)⇒ 唯一客户端同源通路是 Qoder 官方 CLI 的 `--list-models` 表格输出。
  *

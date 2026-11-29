@@ -131,7 +131,7 @@ export interface McpServer {
   framing?: McpStdioFraming;
   /**
    * 单次 RPC(tools/call 等)的超时毫秒数,缺省 10_000。
-   * 重计算型 server(如 REA 的 Ghidra 二进制静态分析)需要放宽。
+   * 重计算型 server(如 REA 的 Ghidra 反编译)需要放宽。
    */
   requestTimeoutMs?: number;
   /** 仅运行时：相对 command/args 相对这个目录解析。不写入 mcp.json。 */

@@ -466,7 +466,7 @@ def api_to_operation(api: dict[str, Any], default_base_url: str = "") -> dict[st
     冒号语法参数能被执行层识别并替换。
     """
     # HTTP GET 语义恒为幂等读取。台账里少数条目的 ``read`` 误标为 false
-    # (钉钉 51 / 企微 4,实测共 55 条),若独立实现会生成 ``action + GET`` 而被
+    # (钉钉 51 / 企微 4,实测共 55 条),若照抄会生成 ``action + GET`` 而被
     # ``ConnectorOperation.validate()`` 判非法 —— custom_http 初始化时静默
     # 跳过,用户一键接入后 AI 永远调不到这些接口。此处按方法语义纠正:GET
     # 一律走安全读分支,既让接口进可调用面,又不放宽 base 的写保护门。

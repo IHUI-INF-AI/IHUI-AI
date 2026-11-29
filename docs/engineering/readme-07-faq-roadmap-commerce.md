@@ -21,11 +21,11 @@
 </details>
 
 <details>
-<summary><strong>Q2:与 40+ 国际/国内对齐产品(OpenAI ChatGPT / Dify / LangChain / RAGFlow / Agent / Claude Code / Cursor / GitHub Copilot / Khan Academy / Stripe+Auth0 等)有何不同?</strong></summary>
+<summary><strong>Q2:与 40+ 国际/国内对标产品(OpenAI ChatGPT / Dify / LangChain / RAGFlow / Agent / Claude Code / Cursor / GitHub Copilot / Khan Academy / Stripe+Auth0 等)有何不同?</strong></summary>
 
 IHUI-AI 不是单一 AI 工具,而是**开源 AI 商业级一体化基座**,把以下 6 大类产品的能力**整合在一个 Apache 2.0 仓库**:
 
-| 对齐类别          | 代表产品                                                                     | IHUI-AI 差异                                                                                    |
+| 对标类别          | 代表产品                                                                     | IHUI-AI 差异                                                                                    |
 | ----------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | 通用 AI 对话      | OpenAI ChatGPT / Anthropic Claude.ai / Google Gemini / Microsoft Copilot     | IHUI-AI 自托管 + 101 模型(不限 OpenAI)+ 带计费/教育/发布等业务                                  |
 | AI 应用开发平台   | Dify / FastGPT / Langflow / RAGFlow / Flowise / Agent(智能体)                   | IHUI-AI 多了 6 端、自研 CLI、完整商业闭环、AI 教育、38 平台发布                                 |
@@ -348,7 +348,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **P3 多 Tab + 收藏 + 历史**:tabs 数组 + activeTabId + favorites + recentUrls(persist 持久化,清除 screenshot 体积)+ packages/ui Star 收藏按钮 + ChevronDown dropdown(收藏/历史两 tab + click-away + ESC 关闭 + 清空历史)
 - **P3++ Tab 拖拽排序**:HTML5 DnD(onDragStart/onDragOver/onDrop + 半透明 + drop target 高亮)+ reorderTabs store action + Playwright E2E 5 场景守门(openPanel/newTab/favorite/dropdown/drag-sort)
 - **9 端实现**:web(iframe + 降级 + CDP 模式)/ desktop(Tauri WebView2 子 webview,绕过 X-Frame-Options)/ mobile-rn(react-native-webview)/ miniapp-taro(web-view)/ extension(WXT browser.tabs.create)/ mobile-cap(复用 web `out/` 静态导出)/ api + ai-service(截图服务 + Browser Hub CDP)
-- **P4 CDP 完整 Chrome 升级(2026-07-31)**:对齐主流 IDE 内置浏览器,ai-service 新增 Browser Hub 服务(async_playwright 持续 Chromium + CDP `Page.startScreencast` 画面流 + WebSocket 推送 + `Input.dispatchMouseEvent`/`dispatchKeyEvent` 事件回传 + `Network.getCookies` 登录态检测),web 新增 [CdpBrowserView](apps/web/src/components/work-panel/cdp-browser-view.tsx) 组件(canvas 渲染画面帧 + 鼠标键盘事件回传),WorkPanel 新增 `cdp` mode(`WebViewMode` 扩展),扫码登录改用 CDP 内置浏览器(选平台→创建会话→WorkPanel 打开 CDP 画面→轮询 cookies→自动保存),根治 iframe X-Frame-Options 限制(知乎/B站/微信等登录页可正常打开)。平台独占 web+ai-service(§9 豁免)
+- **P4 CDP 完整 Chrome 升级(2026-07-31)**:对标主流 IDE 内置浏览器,ai-service 新增 Browser Hub 服务(async_playwright 持续 Chromium + CDP `Page.startScreencast` 画面流 + WebSocket 推送 + `Input.dispatchMouseEvent`/`dispatchKeyEvent` 事件回传 + `Network.getCookies` 登录态检测),web 新增 [CdpBrowserView](apps/web/src/components/work-panel/cdp-browser-view.tsx) 组件(canvas 渲染画面帧 + 鼠标键盘事件回传),WorkPanel 新增 `cdp` mode(`WebViewMode` 扩展),扫码登录改用 CDP 内置浏览器(选平台→创建会话→WorkPanel 打开 CDP 画面→轮询 cookies→自动保存),根治 iframe X-Frame-Options 限制(知乎/B站/微信等登录页可正常打开)。平台独占 web+ai-service(§9 豁免)
 
 #### 2. 原生浏览器控制 + 电脑控制 MCP tool 全链路(5 端同步)
 
@@ -357,13 +357,13 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **多轮 tool loop**:ai-service llm.py 单轮 → 多轮循环(max_iterations=3,支持 AI 连续操作:截图→分析→点击→再截图)+ SSE tool-call-start/tool-result 事件加 iteration 字段 + 前端 ToolCallCard 显示"第 N 轮"徽章
 - **鲁棒性增强**:extension bridge requestId 去重(_processedIds Set,防 WS 重连重复执行)+ desktop bridge withTimeout wrapper(防 invoke() 卡住 Promise)+ LLM 幻觉防护(工具失败显式标注 + repair_messages 规避)+ tool 异常 try/catch 保护 SSE 流不崩溃 + AGENT_CONTROL_INTERNAL_SECRET 模块加载时序 bug 修复
 
-#### 3. 对齐 Hermes Agent 深度反超(11 项差距 + P3 深度层)
+#### 3. 对标 Hermes Agent 深度反超(11 项差距 + P3 深度层)
 
 > 触发:用户要求"本项目跟 hermesagent 比哪里不如他,请你深度分析然后开发好要比他强"。深度调研 NousResearch/hermes-agent(v0.19.0,16,613 commits)后识别 11 项差距。
 
 - **P0 三件套(Agent 心脏)**:① `agent_loop.py` 工具循环修复(原 `if i >= 1: break` 半成品 → 解析 tool_call → 执行 → 结果回填 → 继续迭代,直到无 tool_call 或达 max_iterations)② Skill 自进化闭环(任务结束 LLM 自评 → 自动生成 SKILL.md 到 `apps/ai-service/app/skills/auto/`,SkillFrontmatter 升级 version/license/prerequisites/related_skills/progressiveDisclosure 对齐 agentskills.io 开放标准)③ 统一三端记忆(CLI 文件 + ai-service Redis + api conversations 三套独立 → api `/api/memory` 路由 + ai-service UnifiedMemoryClient(Redis 优先 + api 兜底)+ cli UnifiedMemoryClient(HTTP 调 api))
-- **P1 四件套**:① IM 平台 gateway(飞书/企业微信/Discord/Telegram adapter,对齐 Hermes 25+ 平台)② 多 Agent 协商/辩论(debate 模式 + 角色间协商/投票)③ MCP Sampling 反向调用(5 层护栏:速率/白名单/轮次/超时/审计 + `mcp serve` 反向暴露给 Claude Code)④ Skill 跨端共享(api `/api/skills` 作中枢,ai-service 6 静态 skill 与 cli 四级目录同步)
-- **P2 四件套**:① 沙箱后端扩展(Local/Docker/SSH/Modal/Daytona/Singularity 6 种,对齐 Hermes)② provider 扩展(13 → 30+,MoA presets + Fallback Providers + Credential Pools)③ 多模态输入(图像/视频输入处理 vision_analyze)④ 可观测性闭环(端到端 trace,补 CLI/api/desktop/extension 端埋点)
+- **P1 四件套**:① IM 平台 gateway(飞书/企业微信/Discord/Telegram adapter,对标 Hermes 25+ 平台)② 多 Agent 协商/辩论(debate 模式 + 角色间协商/投票)③ MCP Sampling 反向调用(5 层护栏:速率/白名单/轮次/超时/审计 + `mcp serve` 反向暴露给 Claude Code)④ Skill 跨端共享(api `/api/skills` 作中枢,ai-service 6 静态 skill 与 cli 四级目录同步)
+- **P2 四件套**:① 沙箱后端扩展(Local/Docker/SSH/Modal/Daytona/Singularity 6 种,对标 Hermes)② provider 扩展(13 → 30+,MoA presets + Fallback Providers + Credential Pools)③ 多模态输入(图像/视频输入处理 vision_analyze)④ 可观测性闭环(端到端 trace,补 CLI/api/desktop/extension 端埋点)
 - **P3 三大核心壁垒深度层(真正超越 Hermes)**:
   - **P3-1 记忆系统深度层**:pgvector 向量 + FTS5 全文双引擎 + 自动记忆提取(从对话流提取偏好/决策/事实)+ 衰减遗忘(时间 + 访问频率)+ 用户画像建模(5 维度聚合)+ **向量持久化**(JSON 原子写 + 异步 + hydrate 启动加载)+ **纯本地降级**(api 服务不可用时从 VectorMemoryStore.list_entries 拉取,userId+scope 过滤,闭环不中断)
   - **P3-2 自进化闭环深度层**:Skill 生成后自动测试(跑测试用例验证有效性)+ 使用反馈追踪(使用次数 + 成功率 + 满意度)+ 基于反馈迭代优化(v1→v2→v3,semver minor+1)+ 评分系统 + **质量门**(通过率 <0.6 拒绝落盘)+ **LLM 输出解析三层容错**(markdown 代码块剥离 + 裸换行符转义 + 兜底默认不迭代)
@@ -383,7 +383,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **Round 4 web 前端安全(3 项)**:路由级 error.tsx / API 客户端超时 / useTaskWebsocket 重连心跳
 - **Round 5 desktop/extension/mobile/miniapp 收紧(6 项)**:Tauri panic 兜底 / extension matches 收窄 / mobile-rn NetInfo / miniapp-taro onNetworkStatusChange
 
-#### 5. CLI Wave 1 + Wave 2 智能深度反超(对齐 Claude Code)
+#### 5. CLI Wave 1 + Wave 2 智能深度反超(对标 Claude Code)
 
 - **Wave 1 P0 Agent 内核**:LSP 集成(Language Server Protocol,代码 intelligence)+ Client/Server 架构(分离 UI 与引擎)+ TUI 终端界面(fuzzy-file / 交互式 REPL)
 - **Wave 2 P1 智能深度**:四层记忆 + 梦境(短时 / 工作区 / 长期 / 跨会话 + 离线记忆整合)/ Plan-Build-Review 三模(planning / building / reviewing 状态机)/ undo-redo-share(会话回滚 + 分享)/ Subagent 对等协作(主从 → 平等协商)
@@ -451,7 +451,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - 知识库 / RAG 知识库 / 知识图谱从 AI 教育分组调整到 AI 分组
 - 插件市场和自动化按钮默认态去掉灰底背景
 
-#### 16. OpenClaw/OpenCode 对齐 Wave 3 + Wave 4 + Wave 1/2 深度实现 + 鲁棒性 P2 Batch 3(2026-07-22)
+#### 16. OpenClaw/OpenCode 对标 Wave 3 + Wave 4 + Wave 1/2 深度实现 + 鲁棒性 P2 Batch 3(2026-07-22)
 
 - **Wave 1/2 深度代码落地(本轮新文件)**:
   - **W1-2 Client/Server 架构**:`apps/cli/src/commands/serve.ts`(端口 8841,AgentCore + HTTP server + WS bridge)+ `connect.ts`(TUI client 连接远程 server)
@@ -551,7 +551,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 
 #### 20. 桌面端三阶段零点击自动更新机制(2026-07-31,平台独占 desktop)
 
-> 对齐 VS Code 自动更新,实现启动 / 使用中 / 退出三阶段全程零点击自动更新体验。
+> 对标 VS Code 自动更新,实现启动 / 使用中 / 退出三阶段全程零点击自动更新体验。
 
 - **启动阶段静默更新**:桌面应用启动后 5 秒自动检查更新,如有新版本则后台静默下载 + 安装,完成后弹出重启提示组件(紫色进度条 + Sparkles 图标 + shimmer 流光按钮)
 - **使用中更新提示**:使用过程中检测到新版本,从顶栏滑入 UpdatePrompt 下拉组件(cubic-bezier(0.22,1,0.36,1) 缓动 + SVG 进度环 + 下载百分比 + 检查勾动画),用户可点击"立即更新"
@@ -561,7 +561,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 
 #### 21. ModelSyncService v4 深度优化 — 模型同步全自动(2026-07-31,跨端 ai-service+web)
 
-> 对齐 OpenRouter 模型同步,实现 101 模型自动发现 + 健康检查 + 余额监控 + 元数据增强。
+> 对标 OpenRouter 模型同步,实现 101 模型自动发现 + 健康检查 + 余额监控 + 元数据增强。
 
 - **v2 → v3 → v4 三轮迭代**:事务封装 + 重试去重 + 历史记录 + 单 provider 同步 + dry-run + 元数据增强(定价/上下文长度/能力标签)+ 前端体验优化
 - **4 运维端点**:`POST /admin/models/sync` 触发同步 + `GET /admin/models/sync-status` 状态 + `GET /admin/models/sync-history` 历史 + `POST /admin/models/sync-dry-run` 预检
@@ -572,7 +572,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 
 #### 22. 平台模型积分消耗倍数计价方案(2026-07-31,跨端 credits)
 
-> 对齐 WorkBuddy / Qoder 积分计价,实现 5 档梯度倍数 + 按模型定价的积分消耗体系。
+> 对标 WorkBuddy / Qoder 积分计价,实现 5 档梯度倍数 + 按模型定价的积分消耗体系。
 
 - **5 档梯度倍数**:免费模型(0 积分)→ 基础模型(1x)→ 标准模型(2x)→ 高级模型(5x)→ 旗舰模型(10x),覆盖从 GPT-4o 到 Claude 3.5 Sonnet 全价格段
 - **动态定价引擎**:`apps/api/src/services/credits-pricing.ts` 按 model_id 查询倍数 + input/output token 分别计费 + 四舍五入防小数
@@ -581,7 +581,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 
 #### 23. AI 网关核心补强 — Token 压缩 93.35% 超越 OmniRoute(2026-07-30,平台独占 ai-service)
 
-> 对齐 OmniRoute 的上下文压缩,实现 RTK + Caveman 双算法,压缩率 93.35% 远超同业。
+> 对标 OmniRoute 的上下文压缩,实现 RTK + Caveman 双算法,压缩率 93.35% 远超竞品。
 
 - **RTK 算法**(Recursive Token Kompression):递归 token 压缩,多轮对话历史自动压缩,保留关键信息丢弃冗余
 - **Caveman 算法**:极端压缩模式,将完整对话压缩为关键词骨架,适用于超长上下文场景
@@ -591,7 +591,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 
 #### 24. P0 中转站造血能力 3 批次极致超越(2026-07-29,跨端 relay+api+web)
 
-> 对齐 SwiftAPI / New API 中转站,实现 3 批次 8 subagent 并行的极致超越。
+> 对标 SwiftAPI / New API 中转站,实现 3 批次 8 subagent 并行的极致超越。
 
 - **批次 1 — 核心中继**:`relay-public.ts` + `developer-relay.ts` LLM 中继网关 + OpenAI 兼容 v1 API + Key 池轮转 + FallbackRouter 故障转移
 - **批次 2 — 计费闭环**:LLM 扣费链路 5 项核心修复(防印钞漏洞:幂等 + 事务 + 行锁 + 权限)+ ai-callback-worker 集中扣费 + CrewAI 绕过扣费修复
@@ -600,7 +600,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 
 #### 25. i18n 深化迁移 + 多端维护成本降本 54.4%(2026-07-30,跨端 8 端)
 
-> 对齐 next-intl 最佳实践,实现 admin / ai-chat / IDE 组件全量 i18n 化 + 跨端共享层降本。
+> 对标 next-intl 最佳实践,实现 admin / ai-chat / IDE 组件全量 i18n 化 + 跨端共享层降本。
 
 - **i18n 迁移 8 轮**:admin shop/system 模块 41 文件 + ai/chat 组件 8 文件硬编码文案 i18n 化 + IDE 组件(terminal 右键菜单/tab-bar/session-list/search-panel)+ PlanStepsCard Tooltip
 - **5 语言 parity**:zh-CN(基准)+ zh-TW(opencc 字形检测)+ ko(字符范围检测)+ ja(汉字词允许)+ en(破碎机翻检测),23 脚本守门 + AI 翻译流水线
@@ -618,14 +618,14 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 
 #### 27. 多平台发布系统扩展至 38 平台 + 前端 UI 精装修(2026-07-31,跨端 ai-service+api+web)
 
-> 对齐蚁客/新媒体管家/EasyPublish/简媒助手,从 25 平台扩展到 38 平台,新增 12 个高权重平台,前端 UI 精装修。
+> 对标蚁客/新媒体管家/EasyPublish/简媒助手,从 25 平台扩展到 38 平台,新增 12 个高权重平台,前端 UI 精装修。
 
 - **平台总数 25 → 38**(新增 12 个高权重平台):
   - **问答类**:百度知道 / 知乎问答 / 搜狗问答 / 360 问答
   - **社区类**:百度贴吧 / 豆瓣 / 豆瓣日记 / 豆瓣小组
   - **资讯类**:今日头条号 / 一点资讯 / 搜狐号(增强)/ 网易号(增强)
   - **视频类**:微信视频号(增强)/ 小红书视频(增强)/ 美拍
-- **反风控五层防线强化**(对齐蚁客 Pro / 新媒体管家 Max):
+- **反风控五层防线强化**(对标蚁客 Pro / 新媒体管家 Max):
   - 第 1 层 — 指纹隔离:fingerprint_isolation + canvas_noise + audio_fingerprint + font_enum_guard + plugin_enum_guard + hardware_concurrency_guard + media_devices_guard + webrtc_guard + navigator_integrity + device_graph_guard + language_consistency + timezone_geo_consistency + tls_fingerprint(13 个子模块,37+ 类检测点)
   - 第 2 层 — 代理池:proxy_pool 智能调度 + 健康检查 + 地理位置匹配 + 协议混淆
   - 第 3 层 — 行为拟人化:behavior_humanizer + behavior_entropy(鼠标轨迹熵 + 击键间隔熵 + 滚动节奏熵)
@@ -649,7 +649,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 
 #### 28. 反风控五层防线 37+ 检测点端到端强化(2026-07-31,平台独占 ai-service)
 
-> 对齐蚁客 Pro / 新媒体管家 Max / 简媒助手 Pro,反风控能力从 6 模块扩展到 11+ 模块 + 37+ 类检测点,风险降至接近真人手动操作水平(需用户自备住宅代理 IP)。
+> 对标蚁客 Pro / 新媒体管家 Max / 简媒助手 Pro,反风控能力从 6 模块扩展到 11+ 模块 + 37+ 类检测点,风险降至接近真人手动操作水平(需用户自备住宅代理 IP)。
 
 - **新增 5 个深度反风控模块**(本轮新增):
   - `risk_scoring.py` — 风险评分引擎(0-100 分 + 5 档预警 + 自动暂停阈值 + 历史趋势)
@@ -668,9 +668,9 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **风险等级**:0-20 安全(绿)/ 21-40 注意(黄)/ 41-60 警告(橙)/ 61-80 高危(红)/ 81-100 严重(黑,自动暂停)
 - **验证**:ai-service pytest 全绿 + risk_scoring 5 档分级测试 + cooldown_manager 间隔测试 + behavior_entropy 熵值范围测试
 
-#### 29. AI 对话可视化深度接入(inline 到消息气泡 · 对齐 Codex)(2026-07-31,跨端 ai-service+web+packages/types)
+#### 29. AI 对话可视化深度接入(inline 到消息气泡 · 对标 Codex)(2026-07-31,跨端 ai-service+web+packages/types)
 
-> 对齐 Codex / Claude Code 的对话内可视化体验,将工具调用、思考过程、时间线、命令使用、插件使用、交互、subagent 工作内容全部 inline 到消息气泡实时刷新。
+> 对标 Codex / Claude Code 的对话内可视化体验,将工具调用、思考过程、时间线、命令使用、插件使用、交互、subagent 工作内容全部 inline 到消息气泡实时刷新。
 
 - **类型契约扩展**(packages/types/src/ai.ts):
   - `ToolCallSource` 接口(工具来源类型:mcp_server / plugin / builtin / subagent / cli)
@@ -809,16 +809,16 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **在线客服**:WebSocket 实时客服 + 1 对 1 会话
 - **反馈中心**:用户反馈 / 处理状态 / 追踪
 
-#### 6 大对齐能力(对齐 Codex / Qoder / Claude Code)
+#### 6 大对标能力(对标 Codex / Qoder / Claude Code)
 
-- **终端集成**:xterm.js + node-pty + WebSocket 双向流 + 多 session tab(对齐 Codex/OpenCode)
+- **终端集成**:xterm.js + node-pty + WebSocket 双向流 + 多 session tab(对标 Codex/OpenCode)
 - **Rules 引擎**:.ihui-agent/rules/*.md 文件存储 + 热加载 + 4 种匹配(自研 Rules 引擎)
 - **Hook 服务**:事件总线 + JSONLogic + 4 执行器(自研 Hook 服务)
 - **Plan/Spec 模式**:tree-sitter AST 反向生成 spec markdown + 4 态模式切换(自研 Plan/Spec)
-- **Context Engineering**:多维 @ 提及 + LRU 缓存 + DB schema 查询(对齐 Qoder)
+- **Context Engineering**:多维 @ 提及 + LRU 缓存 + DB schema 查询(对标 Qoder)
 - **Subagent 派单**:AGENTS.md §11 派单格式 + SVG mesh 拓扑可视化 + 任务状态机(自研 Subagent 派单)
 
-#### AI 对话可视化深度接入(inline 到消息气泡 · 对齐 Codex / Claude Code · 2026-07-31 立)
+#### AI 对话可视化深度接入(inline 到消息气泡 · 对标 Codex / Claude Code · 2026-07-31 立)
 
 > 唯一将工具调用、思考过程、时间线、命令使用、插件使用、交互、subagent 工作内容全部 inline 到消息气泡实时刷新的开源 AI 对话框架。
 
@@ -901,9 +901,9 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 | 6   | **培训认证**(¥1K-30K/期)              | ¥5K-50K/期   | 3-4 周   |
 | 7   | **GitHub Sponsors / Open Collective** | ¥1K-10K      | 立即     |
 
-### SaaS 订阅定价(对齐 ChatGPT 省 70%)
+### SaaS 订阅定价(对标 ChatGPT 省 70%)
 
-| 套餐           | 价格                 | 对齐                             | 功能要点                                        |
+| 套餐           | 价格                 | 对标                             | 功能要点                                        |
 | -------------- | -------------------- | -------------------------------- | ----------------------------------------------- |
 | **Free**       | ¥0/月                | ChatGPT Free                     | 100 对话/月 + 1 知识库 + 1 Agent + Web/CLI      |
 | **Pro**        | ¥49/月 \| ¥499/年    | ChatGPT Plus ¥160/月(**省 70%**) | 无限对话 + 10 知识库 + 20 Agent + 全 9 端 + MCP |

@@ -58,7 +58,7 @@
 //
 // ⚠️ 立项时那句「本门刻意不自行接进提交链:注册表由主会话单写(门 93/128 记过同型覆盖事故)」
 //    连同下列建议值一并留在下方作存档:
-//    接线条目建议值(编号请现读空闲号,勿独立实现本文):
+//    接线条目建议值(编号请现读空闲号,勿照抄本文):
 //      id: <当次空闲号>, mode: 'blocking', skipEnv: 'HUSKY_SKIP_RADIUS_ROLE_CONFORMANCE',
 //      script: 'scripts/check-radius-role-conformance.mjs',
 //      stagedTriggers: ['apps/', 'packages/'],   // 圆角取用可发生在任意 UI 路径,收窄会放过整类

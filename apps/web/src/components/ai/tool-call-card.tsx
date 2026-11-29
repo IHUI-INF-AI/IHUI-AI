@@ -355,7 +355,7 @@ function extractChartArtifact(
   return { filePath: filePath.trim(), fileName, relativePath }
 }
 
-/** 提取工具输出工件指针(2026-11-20,对齐 WorkBuddy 的 artifact 挂载面)。
+/** 提取工具输出工件指针(2026-11-20,对标 WorkBuddy 的 artifact 挂载面)。
  *
  *  后端 `tool_output_artifacts.maybe_spill_tool_output` 在输出被裁剪时把完整正文落为
  *  工件,并在 result 里带 `artifactId`(32 位小写 hex)与 `originalChars`。前端据此

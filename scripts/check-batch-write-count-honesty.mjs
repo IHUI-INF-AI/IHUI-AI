@@ -1687,7 +1687,7 @@ export function aggregateB2(res, judged) {
  * findRawSqlWriteChains —— 不得再写第二套 SQL 解析或第二份导出索引(§22c)。
  * 口径与 B2 第一遍同形、取材同面同轮:ack 落点 = findBooleanAckSends(与 V1/B1 同一份),
  * 一跳解析 = parseImportBindings + resolveModuleSpec(与 planDelegatedAckSites 同一份),
- * 裸 SQL 写判据 = findRawSqlWriteChains(与 B1/V 同一份)。刻意**不**独立实现 planDelegatedAckSites
+ * 裸 SQL 写判据 = findRawSqlWriteChains(与 B1/V 同一份)。刻意**不**照抄 planDelegatedAckSites
  * 的两处收窄(有直接 drizzle 链归 B1 那一格、调用方自带库答复那一格)—— 票面问的是"任一 ack
  * 落点",测宽不测漏;命中若落在 B1 射程,接维时再按判据口径归位。
  * 2026-09-28 立票实测:真仓 HEAD 面一跳 15 条、命中 0、判不出 0(含无 RETURNING 裸 SQL 写的

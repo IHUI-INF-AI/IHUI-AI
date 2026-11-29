@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services import gate_wiring_instrument as gi
-from app.services import capability_parity_gates as agg
+from app.services import reverse_engineered_gates as agg
 
 
 def test_instrument_proves_itself_before_it_proves_anything() -> None:
@@ -37,9 +37,9 @@ def test_broken_instrument_downgrades_readout_not_silences_it(monkeypatch: Any) 
 def test_declaration_faces_are_never_counted_as_consumers() -> None:
     """聚合层与本模块自身都写着入口名 ⇒ 必须排除（R74 实测踩过：不排除会把 0 报成有）。"""
     sources = {
-        "app/services/capability_parity_gates.py": "def evaluate_gate_suite(request=None, policy=None):\n    ...\n",
+        "app/services/reverse_engineered_gates.py": "def evaluate_gate_suite(request=None, policy=None):\n    ...\n",
         "app/services/gate_wiring_instrument.py": 'ENTRY_TOKENS = ("evaluate_gate_suite",)\n',
-        "app/services/capability_parity_gate_wiring.py": "out = evaluate_gate_suite(req)\n",  # 已作废件的历史形
+        "app/services/reverse_engineered_gate_wiring.py": "out = evaluate_gate_suite(req)\n",  # 已作废件的历史形
     }
     rep = gi.scan_wiring(sources)
     assert rep["counts"]["consumers"] == 0
@@ -50,11 +50,11 @@ def test_declaration_faces_are_never_counted_as_consumers() -> None:
 def test_real_consumer_is_detected_with_pair_key() -> None:
     sources = {
         "app/services/producer_x.py": (
-            "from app.services.capability_parity_gates import evaluate_gate_suite\n"
+            "from app.services.reverse_engineered_gates import evaluate_gate_suite\n"
             "res = evaluate_gate_suite(request, policy)\n"
         ),
         "app/services/producer_y.py": (
-            "from app.services import capability_parity_gates as reg\n"
+            "from app.services import reverse_engineered_gates as reg\n"
             "res = reg.evaluate_gate_suite(request)\n"
         ),
     }
@@ -84,7 +84,7 @@ def test_comment_or_literal_mention_is_not_a_consumer() -> None:
         "app/services/talking.py": (
             "# 这里以前调过 evaluate_gate_suite( 后来撤了\n"
             '_DOC = "evaluate_gate_suite"\n'
-            "from app.services.capability_parity_gates import GATE_SUITE\n"
+            "from app.services.reverse_engineered_gates import GATE_SUITE\n"
         ),
     }
     rep = gi.scan_wiring(sources)

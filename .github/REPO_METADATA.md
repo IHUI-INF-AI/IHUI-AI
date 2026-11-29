@@ -29,7 +29,7 @@
 
 ## 2. Topics 标签(About 齿轮 → Topics)
 
-GitHub 限制 20 个 topics。以下精选 20 个高频检索词(覆盖国际+国内+技术栈+对齐词):
+GitHub 限制 20 个 topics。以下精选 20 个高频检索词(覆盖国际+国内+技术栈+对标词):
 
 ```
 ai  ai-agent  ai-platform  rag  mcp  langgraph  langchain  llm  chatgpt  claude  dify-alternative  agent-alternative  self-hosted  open-source  apache-2.0  nextjs  fastify  tauri  react-native  monorepo
@@ -39,7 +39,7 @@ ai  ai-agent  ai-platform  rag  mcp  langgraph  langchain  llm  chatgpt  claude 
 
 - `ai` / `ai-agent` / `ai-platform` / `rag` / `mcp` / `langgraph` / `langchain` / `llm` — AI 领域高频搜索词
 - `chatgpt` / `claude` — 模型关键词,用户搜 chatgpt/claude 替代品时能命中
-- `dify-alternative` / `agent-alternative` — 直接对齐词,搜 "dify alternative" 的用户能找到
+- `dify-alternative` / `agent-alternative` — 直接对标词,搜 "dify alternative" 的用户能找到
 - `self-hosted` / `open-source` / `apache-2.0` — 自托管/开源用户必搜词
 - `nextjs` / `fastify` / `tauri` / `react-native` / `monorepo` — 技术栈词,开发者按栈筛选时能命中
 

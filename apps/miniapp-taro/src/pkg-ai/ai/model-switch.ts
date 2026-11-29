@@ -18,7 +18,7 @@
 // 也不必渲染整页(chat.tsx 1.8k 行、牵 @tarojs/* 与 api-client,渲染式用例只会把 mock 面写大)。
 // 平台差异说明:web 的终止出口还带「标记 #21 中断态」「通知网关 /api/ai/chat/abort」「回收压缩预告」,
 // 这三样在本端**不存在对应链路**(小程序端既没有 interrupted-message 态,`stopGeneration` 也从来只做
-// 本地 abort);复用等于给移动端凭空造一条服务端腿。故本端 deps 只收「本地 abort + 回收思考中态」。
+// 本地 abort);照搬等于给移动端凭空造一条服务端腿。故本端 deps 只收「本地 abort + 回收思考中态」。
 
 /** 终止一条在途流所需的依赖(全部显式注入,便于断言"到底调了哪几条出口")。 */
 export interface TerminateStreamDeps {

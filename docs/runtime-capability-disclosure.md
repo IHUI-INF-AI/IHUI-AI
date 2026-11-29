@@ -172,7 +172,7 @@
 - 策略模型 `SandboxPolicy:154-176` 的默认值就是最小授权：
   `allow_network=False`、`writable_paths=[]`（**空 = 禁止一切写入**，`:163` 注释）、
   `restrict_token=True`；并有 `write ⊆ read` 不变式校验（`:214`）。
-- 文件头 `:21-23` 的诚实声明独立实现过来：*"Windows 上文件系统 ACL 为应用层护栏（启动前校验
+- 文件头 `:21-23` 的诚实声明照抄过来：*"Windows 上文件系统 ACL 为应用层护栏（启动前校验
   argv/cwd；内核级 per-path ACL 需 DACL 改写，代价过重）；资源限额与令牌限制为 OS-enforced。
   Linux/macOS 后端在本仓库以纯函数构造正确性测试覆盖（Windows 开发机无法真跑）"*。
   ⇒ **Linux/macOS 两个后端从未在真实内核上跑过端到端验证**，这是事实边界。

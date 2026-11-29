@@ -5,8 +5,8 @@
 /**
  * L13 窗口安全面的**构建期断言**(2026-11-26)。
  *
- * 对齐口径是 Electron 的 `contextIsolation / sandbox / webSecurity` 三项强制开启。本仓桌面壳是
- * Tauri,三项没有同名开关,对应的事实面是这四条 —— 判据按事实面写,不复用 Electron 名词:
+ * 对标口径是 Electron 的 `contextIsolation / sandbox / webSecurity` 三项强制开启。本仓桌面壳是
+ * Tauri,三项没有同名开关,对应的事实面是这四条 —— 判据按事实面写,不照搬 Electron 名词:
  *
  *  1. `withGlobalTauri: false` —— 不把整份 IPC 面挂到 window 上(等价于"只暴露一个受控命名空间");
  *  2. CSP 非空、含 `default-src`、不含 `unsafe-eval`、`script-src` 里没有 `*` 通配 —— 等价于

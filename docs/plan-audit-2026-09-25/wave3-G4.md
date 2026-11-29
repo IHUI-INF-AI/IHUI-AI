@@ -8,7 +8,7 @@
 
 取证面:`git show HEAD:PROJECT_PLAN.md`(HEAD = `6079d2f3f883daf11e0c191132971bbeb0d7c5ad`,8399 行)。
 尺子自检:`git show HEAD:PROJECT_PLAN.md | grep -c "PROJECT_PLAN"` = **137**(非 0,搜索有效)。
-所有"已/未接线"一律按 `git show HEAD:scripts/guardian-runner.mjs | grep -B4 "script: '<x>.mjs'"` 反查 id,未独立实现台账编号。
+所有"已/未接线"一律按 `git show HEAD:scripts/guardian-runner.mjs | grep -B4 "script: '<x>.mjs'"` 反查 id,未照抄台账编号。
 本轮**零写入仓库、零 git 写操作**(退出码单独取,未从管道取 `$?`)。
 
 ---

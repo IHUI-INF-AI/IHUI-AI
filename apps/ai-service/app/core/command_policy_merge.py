@@ -4,7 +4,7 @@
 
 """命令策略**合并裁决层**:企业档 ⊕ 仓库档 → 命令级三段裁决(goal-b49 对位 Trae)。
 
-对位来源:能力基线 `docs/engineering/capability-baseline`
+对位来源:取证册 `docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/T1-impl.md`
 §4 第 2 行 —— 对侧 `ai_agent.dll` 面已带 `enterprise_command_blacklist` 与 `sandbox_model_escape`
 两枚枚举块,并配命令级三段决策 `command_rule_{deny,ask,allow}`;本仓此前只有单档
 `app/data/command_policy.json`,`grep enterprise.*black|red_list|model_escape` 于应用面 0 命中。

@@ -18,7 +18,7 @@
  *
  * 测试模式:vi.mock 掉 db / @ihui/database(对齐 f-35-settle-prededuction-failure.test.ts)。
  * 扣减语义不用真库:本仓依赖里没有 pg-mem / pglite,无法离线执行 Postgres;
- * 因此用 PgDialect 编译**真实运行路径捕获的** SQL 表达式(不是独立实现源码字符串)做形状断言,
+ * 因此用 PgDialect 编译**真实运行路径捕获的** SQL 表达式(不是照抄源码字符串)做形状断言,
  * 再按编译结果推演余额(见 evaluateCostCase),这是票面允许的退化口径。
  */
 import { readFileSync } from 'node:fs'

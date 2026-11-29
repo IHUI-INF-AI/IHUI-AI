@@ -52,7 +52,7 @@ export const PREVIEW_MAX_CHARS = 32 * 1024;
 
 /**
  * Python `str.splitlines()` 的等价切分(服务端用 splitlines,JS 的 `split('\n')` 不等价)。
- * 边界集合独立实现 CPython:`\n` `\r` `\r\n` `\v` `\f` `\x1c` `\x1d` `\x1e` `\x85` `\u2028` `\u2029`,
+ * 边界集合照抄 CPython:`\n` `\r` `\r\n` `\v` `\f` `\x1c` `\x1d` `\x1e` `\x85` `\u2028` `\u2029`,
  * 且**行尾分隔符不产出多余空段**(`'a\n'.splitlines() === ['a']`、`''.splitlines() === []`)。
  */
 const LINE_BOUNDARY_RE = /\r\n|[\n\r\u000B\u000C\u001C\u001D\u001E\u0085\u2028\u2029]/;

@@ -19,7 +19,7 @@
   5. 请求模型面不再存在身份键(结构性,防"偷偷保留参数")。
 
 测试隔离(AGENTS.md §5):引擎方法 monkeypatch 成内存记录器,建池即抛 AssertionError,
-零生产 PG(8810)/ Redis(8811) 触达。范式逐条独立实现 tests/test_memory_authz.py
+零生产 PG(8810)/ Redis(8811) 触达。范式逐条照抄 tests/test_memory_authz.py
 (real_jwt + 自建 probe app + 真实中间件 + "未发出查询"式记录器)。
 """
 

@@ -40,7 +40,7 @@ const STATUS_STYLE: Record<MonitorChannel['status'], string> = {
   maintenance: 'bg-muted text-muted-foreground',
 }
 
-/** 相对时间(n 分钟前);同类产品 relativeMinutesAgo 同款。 */
+/** 相对时间(n 分钟前);竞品 relativeMinutesAgo 同款。 */
 function relativeTime(iso: string | null): string {
   if (!iso) return '-'
   const diff = Date.now() - new Date(iso).getTime()

@@ -234,7 +234,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
           sessionId: target.event.sessionId ?? '',
           approvalId,
           decision,
-          // 作用域仅批准时有意义;once 显式传,防后端缺省意外放大(独立实现 web 那条注释的理由)
+          // 作用域仅批准时有意义;once 显式传,防后端缺省意外放大(照抄 web 那条注释的理由)
           ...(decision === 'approve' ? { scope } : {}),
           // 空原因不携带键:「没说原因」与「说了个空原因」是两件事(与 web 同)
           ...(trimmedReason !== '' ? { reason: trimmedReason } : {}),

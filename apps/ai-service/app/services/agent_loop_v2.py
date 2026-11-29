@@ -15,7 +15,7 @@
 - 2026-07-22 Wave 9: checkpoint + 断点续跑(每轮 iteration 后保存,
   异常/暂停/取消时保存,可从 checkpoint_id 恢复继续执行)
 
-权限三模式(2026-09-02 立,对齐 Claude Code 的 permission modes):
+权限三模式(2026-09-02 立,对标 Claude Code 的 permission modes):
 通过构造参数 `permission_mode`(默认取自 env `AGENT_PERMISSION_MODE`,再回退
 "default")切换,取值 default / plan / auto,非法值 raise ValueError。
 
@@ -66,7 +66,7 @@ from ..core.agent_failure_vocabulary import (
     RETRYABLE_ERROR_FAMILY_SET,
 )
 
-# 能力对齐-独立实现-超越 §0.11(2026-10-31 立):失败结局二分 + 停摆位置的声明式词表(§30 一等契约)。
+# 逆向-复现-超越 §0.11(2026-10-31 立):失败结局二分 + 停摆位置的声明式词表(§30 一等契约)。
 # 本文件是它的**生产消费面**:retry 闸取可重试族名单,错误上报与 llm.retry 事件带出
 # failure_outcome / stall_stage 两键(此前这两维在仓里根本没有词,只有笼统的 error)。
 from ..core.agent_failure_vocabulary import (
@@ -239,7 +239,7 @@ from ..core.mcp_tool_approval import (
 # A25(2026-09-26):服务端限流指示优先于本地退避曲线的唯一裁决层
 from ..core.retry_after import hint_from_error, resolve_retry_delay_s
 
-# P0-2 会话级污点 + 凭据保险库(2026-10-26,对齐 nanoMuse Sentinel)
+# P0-2 会话级污点 + 凭据保险库(2026-10-26,对标 nanoMuse Sentinel)
 from ..core.session_taint import TaintSource as _TaintSource
 
 # T1.3(2026-11-27):ITCP 契约注册表 —— Python 侧消费 protocol/itcp-registry.json 的唯一入口。
@@ -251,13 +251,13 @@ from ..core.tool_contract_registry import (
     load_registry as _load_tool_contract_registry,
 )
 
-# 第五遍对齐(2026-11-14,DSH dsh-tool-call-timeout-policy):per-tool 超时预算。
+# 第五遍对标(2026-11-14,DSH dsh-tool-call-timeout-policy):per-tool 超时预算。
 # 外层 wait_for 不得早于工具自己声明的 timeout/max_timeout 与 handler 内部超时
 # (run_command 120s / dispatch_subagent 300s / office_document 300s);
 # 默认档(未登记工具)保持调用方传入的 tool_timeout 原值,行为不变。
 from ..core.tool_timeout_policy import resolve_tool_timeout_budget
 
-# B1-01(2026-11-23,对齐 DSH TOOL_TIMEOUT 结果码):超时结构化归因。
+# B1-01(2026-11-23,对标 DSH TOOL_TIMEOUT 结果码):超时结构化归因。
 # 文案由 format_timeout_message 逐字保持历史形态;scope 只进事件/日志,不改模型观感。
 from ..core.tool_timeout_result import (
     SCOPE_LOOP_GUARD as _SCOPE_LOOP_GUARD,
@@ -345,7 +345,7 @@ _pending_closure_tasks: set[asyncio.Task[Any]] = set()
 
 # L5-2 错误恢复:工具瞬时失败自动重试的错误分类(2026-08-12 立)。
 # 只重试网络/超时类瞬时故障(重试语义安全);http_4xx 业务错误与 unknown 不重试。
-# 2026-10-31(能力对齐-独立实现-超越 §0.11):这份名单从**本地字面量**改为取源
+# 2026-10-31(逆向-复现-超越 §0.11):这份名单从**本地字面量**改为取源
 # app/core/agent_failure_vocabulary.py 的声明式词表 —— "哪些错误族可重试"此前只活在这条
 # if 里,除本处之外任何一层(审计/done 帧/前端)都读不到"可重试 vs 终局"这个事实。
 # 成员逐字不变(与 AGENT_RETRYABLE_ERROR_FAMILIES 等值由 pytest 钉),故重试行为零差异。
@@ -443,7 +443,7 @@ def _summarize_step(value: Any) -> str:
 
 
 # =====================================================================
-# P0-3 安全三件套接入主链路(2026-09-12 立,对齐 Codex 安全栈)。
+# P0-3 安全三件套接入主链路(2026-09-12 立,对标 Codex 安全栈)。
 # guarded_pipeline 作为工具执行默认包装层:每次工具执行前先跑
 # prompt 注入探测 + 危险入参扫描(均 fail-closed),命中即拦截——
 # 不进审批流、不执行,直接以结构化错误回填给 LLM。
@@ -476,7 +476,7 @@ def _no_prompt_guard(text: str, **_kw: Any) -> dict[str, Any]:
 
 
 # =====================================================================
-# 工具调用审批流(2026-08-30 立,对齐 Codex 三档审批 + Claude Code Auto mode)。
+# 工具调用审批流(2026-08-30 立,对标 Codex 三档审批 + Claude Code Auto mode)。
 # 高危工具(写文件/执行命令/删除/写库等)在执行前先请求用户审批:
 #   发起 tool.approval hook 事件 → 前端弹窗 → 用户批准/拒绝 → 决策回填工具结果,
 #   拒绝/超时的工具不执行,结果以 error 返回给 LLM(LLM 感知决策)。
@@ -620,7 +620,7 @@ def _rollout_budget_limit_from_env() -> int:
 def _token_budget_thresholds_from_env() -> tuple[int, ...] | None:
     """批58(接线):token 预算显式阈值(env AGENT_TOKEN_BUDGET_THRESHOLDS)。
 
-    对齐 codex config TokenBudgetConfig.reminder_threshold_tokens + resolve
+    对标 codex config TokenBudgetConfig.reminder_threshold_tokens + resolve
     语义:逗号分隔正整数列表(如 "12000,4000")视为显式设置,validate 通过后
     覆盖 RolloutBudget 默认阈值 (10000, 2000);未配置/非法值返回 None →
     走现状默认阈值,与接线前逐字节等价。解析/校验失败降级 None 并告警。
@@ -796,7 +796,7 @@ _ApprovalRecord = _ApprovalEntry | tuple[asyncio.Event, str | None]
 _approval_registry: dict[str, _ApprovalRecord] = {}
 
 # G-816004(2026-10-13)审批代际 CAS:注册盖章/结算双比对的判面(独立服务形态,
-# 实现见 approval_generation_cas.py,上游对齐 zcode workspace-hook-review-flow)。
+# 实现见 approval_generation_cas.py,上游对标 zcode workspace-hook-review-flow)。
 # 与 _approval_registry 同期登记(见 _request_approval 的盖章注释);结算双比对
 # 只对**持章** resolve(generation + snapshot_digest 同时携带)启用 —— 未持章的
 # 既有通道行为逐零差异,CAS 是叠加不是替换,claim_settlement 的一次性结算
@@ -890,7 +890,7 @@ def grant_tool_approval_persist(approval_id: str, scope: str) -> bool:
     """按 approval_id 取回已登记的 cache_key 并落盘指定 scope 授权(批 53 persist 通道)。
 
     引擎侧 approval.respond(decision=approve, persist=...) 在决策落地后调用本函数,
-    将授权升级/落盘到 always 或 session 级(对齐 codex PERSIST_SESSION / PERSIST_ALWAYS)。
+    将授权升级/落盘到 always 或 session 级(对标 codex PERSIST_SESSION / PERSIST_ALWAYS)。
 
     Args:
         approval_id: 审批请求 id(由 _request_approval 生成并登记到 _approval_persist_keys);
@@ -1202,7 +1202,7 @@ def pending_approval_replays(
     return payloads
 
 
-# 批 52(2026-09-20):工具审批持久键 + 撤销口(对齐 codex-rs PERSIST_SESSION /
+# 批 52(2026-09-20):工具审批持久键 + 撤销口(对标 codex-rs PERSIST_SESSION /
 # PERSIST_ALWAYS 的审批决策持久层,落盘实现见 approval_persistence.py)。
 def _tool_approval_cache_key(tool_name: str, args: dict[str, Any]) -> str:
     """工具审批持久键:tool_name + 参数稳定摘要(排序键 json,截断 256)。
@@ -1251,7 +1251,7 @@ class ToolDefinition:
     description: str
     parameters: dict[str, Any]  # JSON Schema
     executor: Callable[..., Any]  # async (args: dict) -> dict
-    # 批 39 接线:外部 MCP 工具注解(对齐 MCP 工具审批判定)。
+    # 批 39 接线:外部 MCP 工具注解(对标 MCP 工具审批判定)。
     # None = 内部工具/注解未知 → 审批门维持既有高危清单语义,零行为变化;
     # 非 None = 外部 MCP 工具 → auto 模式免审批判定改用 Codex 保守语义
     # (requires_mcp_tool_approval:未知注解按最坏情况需批,绝不因元数据缺失放行)。
@@ -2147,7 +2147,7 @@ def _overflow_recovery_hard_off() -> bool:
 
 
 def _build_reasoning_effort_pin_from_env() -> Any | None:
-    """构造推理努力档位钉扎(批58十九,对齐 codex state/session.rs ReasoningEffortPin)。
+    """构造推理努力档位钉扎(批58十九,对标 codex state/session.rs ReasoningEffortPin)。
 
     两道门都满足才启用(任一不满足 → None,采样参数与现状逐零差异):
     ① ``AGENT_REASONING_EFFORT_PIN_ENABLED`` 为真;
@@ -2170,7 +2170,7 @@ def _compaction_retention_budget_enabled_from_env() -> bool:
     """保留区逐组预算精修开关(env AGENT_COMPACTION_RETENTION_BUDGET_ENABLED)。
 
     默认 off:压缩产物保留区原样(与现状逐零差异);on/1/true/yes 时按 token 预算
-    从新到旧逐组纳入保留区、超长 agent 消息截断(对齐 codex compact_remote_v2)。
+    从新到旧逐组纳入保留区、超长 agent 消息截断(对标 codex compact_remote_v2)。
     """
     return os.environ.get(
         "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "false"
@@ -2228,7 +2228,7 @@ def _compaction_retention_max_agent_tokens_from_env() -> int:
 def _auto_compact_window_enabled_from_env() -> bool:
     """自动压缩窗口账本开关(env AGENT_AUTO_COMPACT_WINDOW_ENABLED)。
 
-    对齐 codex state/auto_compact_window.rs。默认 off:不持有 AutoCompactWindow
+    对标 codex state/auto_compact_window.rs。默认 off:不持有 AutoCompactWindow
     实例,usage 记账/prefill 观测/压缩推进与现状逐零差异。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2252,7 +2252,7 @@ def _build_auto_compact_window_from_env() -> Any | None:
 def _tool_call_trace_enabled_from_env() -> bool:
     """工具调用追踪开关(env AGENT_TOOL_CALL_TRACE_ENABLED)。
 
-    对齐 codex tools/call_trace.rs。默认 off:不发任何 trace 里程碑
+    对标 codex tools/call_trace.rs。默认 off:不发任何 trace 里程碑
     (与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2263,7 +2263,7 @@ def _tool_call_trace_enabled_from_env() -> bool:
 def _world_state_sections_enabled_from_env() -> bool:
     """世界状态片段开关(env AGENT_WORLD_STATE_SECTIONS_ENABLED)。
 
-    对齐 codex model.rs / context_window_guidance.rs / token_budget_context.rs。
+    对标 codex model.rs / context_window_guidance.rs / token_budget_context.rs。
     默认 off:不注入任何 developer 片段(与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2274,7 +2274,7 @@ def _world_state_sections_enabled_from_env() -> bool:
 def _additional_context_enabled_from_env() -> bool:
     """附加上下文存储开关(env AGENT_ADDITIONAL_CONTEXT_ENABLED)。
 
-    对齐 codex state/additional_context.rs。默认 off:不持有存储实例、不注入任何
+    对标 codex state/additional_context.rs。默认 off:不持有存储实例、不注入任何
     片段(与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2285,7 +2285,7 @@ def _additional_context_enabled_from_env() -> bool:
 def _context_fragments_enabled_from_env() -> bool:
     """上下文片段组装开关(env AGENT_CONTEXT_FRAGMENTS_ENABLED)。
 
-    对齐 codex context-fragments crate。默认 off:不注入任何 recap/answered_question
+    对标 codex context-fragments crate。默认 off:不注入任何 recap/answered_question
     片段(与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2296,7 +2296,7 @@ def _context_fragments_enabled_from_env() -> bool:
 def _session_prefix_enabled_from_env() -> bool:
     """Session 前缀片段开关(env AGENT_SESSION_PREFIX_ENABLED)。
 
-    对齐 codex session_prefix.rs / inter_agent_message.rs。默认 off:不注入任何
+    对标 codex session_prefix.rs / inter_agent_message.rs。默认 off:不注入任何
     inter-agent 完成片段(与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2307,7 +2307,7 @@ def _session_prefix_enabled_from_env() -> bool:
 def _instructional_fragments_enabled_from_env() -> bool:
     """指令片段构造开关(env AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED)。
 
-    对齐 codex core/src/context/*_instructions.rs。默认 off:不注入任何指令片段
+    对标 codex core/src/context/*_instructions.rs。默认 off:不注入任何指令片段
     (与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2413,7 +2413,7 @@ def instructional_inputs_from_env(
 def _startup_prewarm_enabled_from_env() -> bool:
     """会话启动预热开关(env AGENT_STARTUP_PREWARM_ENABLED)。
 
-    对齐 codex session_startup_prewarm.rs。默认 off:不发起预热、不兑现(与现状
+    对标 codex session_startup_prewarm.rs。默认 off:不发起预热、不兑现(与现状
     逐零差异,首回合零额外延迟)。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2424,7 +2424,7 @@ def _startup_prewarm_enabled_from_env() -> bool:
 def _stream_events_enabled_from_env() -> bool:
     """流事件工具/回合项映射开关(env AGENT_STREAM_EVENTS_ENABLED)。
 
-    对齐 codex event_mapping.rs parse_turn_item。默认 off:不调用任何流事件归一化
+    对标 codex event_mapping.rs parse_turn_item。默认 off:不调用任何流事件归一化
     (与现状逐零差异)。on/1/true/yes 时启用。
     """
     return os.environ.get(
@@ -2457,10 +2457,11 @@ def _resolve_compaction_decision_for(session_id: str | None) -> "CompactionDecis
 
 
 # ---------------------------------------------------------------------------
-# G-200(2026-10-07 拍板:能力对齐)—— 输出被 max_tokens 截断时的有界续写(服务端)。
+# G-200(2026-10-07 拍板:抄上游)—— 输出被 max_tokens 截断时的有界续写(服务端)。
 #
-# 实现参照:apps/cli/src/commands/agent-output-continuation.ts(判据、上界、续写
-# prompt 逐语义对齐)。三条铁律与 CLI 同文:
+# 参照实现:apps/cli/src/commands/agent-output-continuation.ts(判据、上界、续写
+# prompt 逐语义对齐);上游参考 turn-output-token-continuation.ts(未 vendored,
+# config/zcode-absorption.json:2208,2244 留证)。三条铁律与 CLI 同文:
 # ① 判据:finish_reason === 'length' 或 raw 家族值;undefined/None 一律不算截断
 #    (不缺判据时宁可不续写,不得误报);
 # ② 有界:每个恢复段最多 3 次,防"服务端持续返回截断标记"时无限烧钱;模型给出
@@ -2521,7 +2522,7 @@ class AgentLoopResult:
     # 的注入元信息(参与了哪些子 agent、轮次、摘要是否截断、是否注入成功);
     # 未启用 / 无接力上下文时保持 None(默认路径与现状逐零差异)。
     team_relay: dict[str, Any] | None = None
-    # G-200(2026-10-07 拍板:对齐上游):本次运行累计有界续写次数(每恢复段 ≤3,工具
+    # G-200(2026-10-07 拍板:抄上游):本次运行累计有界续写次数(每恢复段 ≤3,工具
     # 调用归还预算)。0 = 未发生续写,消费方按"未发生"处理;同时随 completed
     # checkpoint 落 metadata(output_continuations_used)供会话元数据面读取。
     output_continuations_used: int = 0
@@ -2547,7 +2548,7 @@ def merge_turn_scoped_denylist(
 ) -> frozenset[str]:
     """轮次 denylist 合并:基础档 ∪ 轮次附加集,绝不覆盖/替换调用方传入集合。
 
-    G-998120(2026-10-07,机制对齐上游 zcodeAgentService 协议信封处的
+    G-998120(2026-10-07,机制对标上游 zcodeAgentService 协议信封处的
     mergeAutomationMutationToolDenylist):
     - caller_denylist 是**基础档**(调用方已有策略),一个不少地保留;
     - turn_additions 是本轮派发来源的附加收紧(automation 轮含自我续排禁用),
@@ -2723,7 +2724,7 @@ class AgentLoopV2:
         enable_checkpoint: bool = True,
         session_id: str | None = None,
         checkpoint_manager: AgentCheckpointManager | None = None,
-        # L1-1 记忆闭环接入(2026-07-25 立,对齐 Hermes Agent 默认在线记忆)
+        # L1-1 记忆闭环接入(2026-07-25 立,对标 Hermes Agent 默认在线记忆)
         user_id: str | None = None,
         conversation_id: str | None = None,
         enable_memory: bool = True,
@@ -2742,7 +2743,7 @@ class AgentLoopV2:
         # TOOL_APPROVAL_TIMEOUT 覆盖。传 None 使用 env 解析结果。
         approval_enabled: bool | None = None,
         approval_timeout: float | None = None,
-        # P3-工具级审批策略(2026-09-18 立,对齐 Codex harness per-tool approval_policy):
+        # P3-工具级审批策略(2026-09-18 立,对标 Codex harness per-tool approval_policy):
         # {tool_name: "never"|"on-request"|"always"}。显式配置优先于模式隐含逻辑与
         # 高危清单:never 强制免审(高危清单也放行)、always 每次必审(auto 只读免审
         # 也被覆盖)、on-request = 现状。非法值构造期即 raise(与 permission_mode 同款)。
@@ -2752,7 +2753,7 @@ class AgentLoopV2:
         # 行为零变化)。接线点:PRE_TOOL_USE(pre_tool_use deny 即拒绝)与
         # USER_PROMPT_SUBMIT / STOP(additional_context 注入 / stop 联动)。
         hook_runtime: Any | None = None,
-        # 权限三模式(2026-09-02 立,对齐 Claude Code permission modes):
+        # 权限三模式(2026-09-02 立,对标 Claude Code permission modes):
         # default=与现状完全一致(回归红线);plan=循环层强制只读;auto=只读工具免审批。
         # 默认 None 时取自 env AGENT_PERMISSION_MODE,再回退 "default";构造参数优先于 env。
         permission_mode: str | None = None,
@@ -2787,7 +2788,7 @@ class AgentLoopV2:
         team_relay_enabled: bool | None = None,
         team_context: Any | None = None,
         team_blackboard: Any | None = None,
-        # 可观测录制(2026-09-03 立,对齐 WorkBuddy/Codex 可复现审计):
+        # 可观测录制(2026-09-03 立,对标 WorkBuddy/Codex 可复现审计):
         # recorder=AgentStepRecorder 实例(等价接口即可)可选注入。None 时本循环
         # 不接入录制,默认路径与现状逐零差异;注入后每次工具调用 append 一步。
         recorder: Any | None = None,
@@ -2797,14 +2798,14 @@ class AgentLoopV2:
         # None(漏传)不再是"和旧行为一样看不出来",而是当场点名 + 条目链别落"未判定"桶,
         # 永不被读成主链;生产构造点必须显式给 CHAIN_MAIN / CHAIN_SUBAGENT / CHAIN_WORKFLOW。
         chain: str | None = None,
-        # 2026-09-18 第二批(对齐 Codex model_reasoning 配置面):生成参数透传面
+        # 2026-09-18 第二批(对标 Codex model_reasoning 配置面):生成参数透传面
         # {temperature/top_p/max_tokens/reasoning_effort/...},每次 LLM 调用经
         # **kwargs 透传 llm_complete_fn(承载层闭包再透传 llm_gateway→litellm)。
         # 空时调用签名与现状逐零差异(mock 友好)。
         model_params: dict[str, Any] | None = None,
         # 可靠性：可选 trace_id 统一关联事件、LLM 与工具调用；不传时兼容旧调用。
         trace_id: str | None = None,
-        # 2026-09-18 第三批(Goals 对齐):线程持久目标;非空时 run 入口注入 system。
+        # 2026-09-18 第三批(Goals 对标):线程持久目标;非空时 run 入口注入 system。
         thread_goal: str | None = None,
         # V3 #47 第二格(2026-09-26 立):调用者角色 id(JWT payload 的 roleId,由**已验证
         # 身份**的承载层注入,模型不可控)。默认 0 = fail-closed:取不到角色一律按普通用户
@@ -2834,7 +2835,7 @@ class AgentLoopV2:
         # builder 的构造入参(与 network_rule_amendments 喂 build_network_rule_saved_fragment
         # 同款方式),**不是第二份注入路径**。键与形态见该方法注释。
         instructional_inputs: dict[str, Any] | None = None,
-        # 第七遍对齐(2026-11-14,DSH dsh-agent-instructions):会话工作目录。
+        # 第七遍对标(2026-11-14,DSH dsh-agent-instructions):会话工作目录。
         # 非空时每个 LLM 迭代前重算工作区指令链 —— 本轮成功的 read/write/edit
         # 到达更深目录、或指令文件被改写/删除时,向本次运行补发 REPLACEMENT/REMOVAL
         # 片段;**只在本次运行内可见**(developer 角色,不回写用户可见历史)。
@@ -2889,11 +2890,11 @@ class AgentLoopV2:
                 本次构造的循环实例(即本轮),不写回会话状态,后续用户轮不继承。
         """
         self._llm_complete = llm_complete_fn
-        # 2026-09-18 第二批:生成参数透传面(对齐 Codex model_reasoning 配置面)。
+        # 2026-09-18 第二批:生成参数透传面(对标 Codex model_reasoning 配置面)。
         if model_params is not None and not isinstance(model_params, dict):
             raise ValueError("model_params 须为 dict")
         self._model_params: dict[str, Any] = dict(model_params or {})
-        # 2026-09-18 第三批(Goals 对齐):线程持久目标,run 入口注入 system 全程可见。
+        # 2026-09-18 第三批(Goals 对标):线程持久目标,run 入口注入 system 全程可见。
         self._thread_goal: str | None = thread_goal
         # P0-B(2026-09-18):检测 llm_complete_fn 是否支持 on_chunk 流式回调。
         # 支持(签名含 on_chunk 参数或 **kwargs)时,每轮 LLM 调用传入回调,
@@ -2902,7 +2903,7 @@ class AgentLoopV2:
         self._llm_supports_on_chunk: bool = self._detect_on_chunk_support(
             llm_complete_fn
         )
-        # G-200(2026-10-07 拍板:对齐上游):检测 llm_complete_fn 是否接受 **kwargs
+        # G-200(2026-10-07 拍板:抄上游):检测 llm_complete_fn 是否接受 **kwargs
         # —— 接受时每轮调用传 _finish_reason_sink(可变 dict,网关把上游
         # finish_reason 写进去;不经返回值,与既有 **kwargs 透传面同一条路)。
         # 只认 VAR_KEYWORD(比 on_chunk 探测更严:显式 on_chunk 参数不代表能收
@@ -2921,7 +2922,7 @@ class AgentLoopV2:
         # —— 工具在飞时仍等终态路径处理。
         self._stream_text_snapshot: str = ""
         self._tools: dict[str, ToolDefinition] = {t.name: t for t in tools}
-        # 第七遍对齐(2026-11-14):工作区指令链的本次运行状态。
+        # 第七遍对标(2026-11-14):工作区指令链的本次运行状态。
         # _instruction_dirs = 本轮成功的 read/write/edit 触达的目录(深目录发现);
         # _ws_instructions_last = 上一次实际生效的链正文(None=无指令)。
         self._workspace: str | None = (
@@ -3005,7 +3006,7 @@ class AgentLoopV2:
         # 批 39 接线:生命周期钩子运行时(可选注入;None = 不启用零行为变化)。
         self._hook_runtime = hook_runtime
 
-        # 批 40 接线:当前时间提醒节流状态机(对齐 codex session/time_reminder.rs;
+        # 批 40 接线:当前时间提醒节流状态机(对标 codex session/time_reminder.rs;
         # 可选注入 time_provider,默认 None = 不启用零行为变化)。
         self._time_reminder_state = _CurrentTimeReminderState()
         self._time_provider = time_provider
@@ -3023,7 +3024,7 @@ class AgentLoopV2:
             try:
                 from ..core.rollout_budget import RolloutBudget, RolloutBudgetConfig
 
-                # 批58(接线):token_budget_config 显式阈值(对齐 codex
+                # 批58(接线):token_budget_config 显式阈值(对标 codex
                 # features.token_budget.reminder_threshold_tokens)。未配置/非法
                 # 时保持默认 (10000, 2000),与接线前逐字节等价。
                 _tb_thresholds = _token_budget_thresholds_from_env()
@@ -3107,22 +3108,22 @@ class AgentLoopV2:
         self._compaction_llm_enabled: bool = _compaction_llm_enabled_from_env()
         # 输入上下文溢出应急压缩:本次 run 剩余的救赎次数(在 run 入口重置)。
         self._overflow_recovery_left: int = MAX_OVERFLOW_RECOVERY_ATTEMPTS
-        # 批58(十九):推理努力档位钉扎(对齐 codex reasoning_effort.rs)——开关关闭或
+        # 批58(十九):推理努力档位钉扎(对标 codex reasoning_effort.rs)——开关关闭或
         # 未配置模型白名单时为 None,采样请求参数与现状逐零差异(不注入覆盖)。
         self._reasoning_effort_pin: Any | None = _build_reasoning_effort_pin_from_env()
-        # 批58(十三):保留区逐组预算精修(对齐 codex compact_remote_v2)。默认 off
+        # 批58(十三):保留区逐组预算精修(对标 codex compact_remote_v2)。默认 off
         # 与现状逐零差异;三参数与 codex RetainedImageBudget / 单条 agent 消息上限对齐。
         self._retention_budget_enabled: bool = _compaction_retention_budget_enabled_from_env()
         self._retention_budget_tokens: int = _compaction_retention_budget_tokens_from_env()
         self._retention_image_budget: bool = _compaction_retention_image_budget_from_env()
         self._retention_max_agent_tokens: int = _compaction_retention_max_agent_tokens_from_env()
-        # 批58(接线):自动压缩窗口账本(对齐 codex state/auto_compact_window.rs)。
+        # 批58(接线):自动压缩窗口账本(对标 codex state/auto_compact_window.rs)。
         # 默认 off → None;usage 记账/prefill 观测/压缩推进与现状逐零差异。
         self._auto_compact_window: Any | None = _build_auto_compact_window_from_env()
-        # 批58(接线):工具调用追踪(对齐 codex tools/call_trace.rs)。
+        # 批58(接线):工具调用追踪(对标 codex tools/call_trace.rs)。
         # 默认 off:不发任何 trace 里程碑事件,与现状逐零差异。
         self._tool_call_trace_enabled: bool = _tool_call_trace_enabled_from_env()
-        # 批58(接线):本轮已执行工具调用记录器(对齐 codex executed_tool_calls.rs)。
+        # 批58(接线):本轮已执行工具调用记录器(对标 codex executed_tool_calls.rs)。
         # 默认 off:不记录、不回灌,与现状逐零差异。on 时 per-turn 生命周期
         # (run 入口 reset,单轮内 accumulate,回灌条目经 request metadata 透传)。
         self._executed_tool_calls_enabled: bool = os.environ.get(
@@ -3136,14 +3137,14 @@ class AgentLoopV2:
                 self._executed_tool_calls = ExecutedToolCalls()
             except Exception as e:  # noqa: BLE001 - 模块缺失降级为不启用
                 logger.warning("executed_tool_calls 构造失败(降级不启用): %s", e)
-        # 批58(接线):世界状态片段(对齐 codex model.rs 等)。默认 off 不注入片段。
+        # 批58(接线):世界状态片段(对标 codex model.rs 等)。默认 off 不注入片段。
         self._world_state_sections_enabled: bool = _world_state_sections_enabled_from_env()
-        # 批58(接线):附加上下文存储(对齐 codex state/additional_context.rs)。
+        # 批58(接线):附加上下文存储(对标 codex state/additional_context.rs)。
         # 默认 off → 无实例、无片段;set_additional_context 在 off 时为空操作。
         self._additional_context_enabled: bool = _additional_context_enabled_from_env()
         self._additional_context_store: Any | None = _build_additional_context_store_from_env()
         self._additional_context_desired: dict[str, Any] = {}
-        # 批58(接线):guardian 安全审查策略片段(对齐 codex context/guardian_*.rs)。
+        # 批58(接线):guardian 安全审查策略片段(对标 codex context/guardian_*.rs)。
         # 默认 off(env AGENT_GUARDIAN_POLICY 非空才启用);注入失败隔离不阻塞回合。
         self._guardian_policy_text: str = (
             os.environ.get("AGENT_GUARDIAN_POLICY", "").strip()
@@ -3151,13 +3152,13 @@ class AgentLoopV2:
         self._guardian_review_reminder: bool = os.environ.get(
             "AGENT_GUARDIAN_REVIEW_REMINDER", "false"
         ).strip().lower() in ("on", "1", "true", "yes")
-        # 批58(接线):上下文片段组装(对齐 codex context-fragments crate)。
+        # 批58(接线):上下文片段组装(对标 codex context-fragments crate)。
         # 默认 off:不注入任何 recap/answered_question 片段,与现状逐零差异。
         self._context_fragments_enabled: bool = _context_fragments_enabled_from_env()
-        # 批58(接线):Session 前缀片段(对齐 codex session_prefix.rs)。
+        # 批58(接线):Session 前缀片段(对标 codex session_prefix.rs)。
         # 默认 off:不注入任何 inter-agent 完成片段,与现状逐零差异。
         self._session_prefix_enabled: bool = _session_prefix_enabled_from_env()
-        # 批58(接线):指令片段构造(对齐 codex core/src/context/*_instructions.rs)。
+        # 批58(接线):指令片段构造(对标 codex core/src/context/*_instructions.rs)。
         # 默认 off:不注入任何指令片段,与现状逐零差异。
         self._instructional_fragments_enabled: bool = _instructional_fragments_enabled_from_env()
         # 装载口补齐批(2026-11-01):参数化片段的承载层输入(校验同 model_params 一档:
@@ -3165,13 +3166,13 @@ class AgentLoopV2:
         if instructional_inputs is not None and not isinstance(instructional_inputs, dict):
             raise ValueError("instructional_inputs 须为 dict")
         self._instructional_inputs: dict[str, Any] = dict(instructional_inputs or {})
-        # 批58(接线):会话启动预热(对齐 codex session_startup_prewarm.rs)。
+        # 批58(接线):会话启动预热(对标 codex session_startup_prewarm.rs)。
         # 默认 off:不发起预热、不兑现,首回合零额外延迟,与现状逐零差异。
         self._startup_prewarm_enabled: bool = _startup_prewarm_enabled_from_env()
         self._startup_prewarm_timeout: float = 10.0
         self._startup_prewarm_handle: Any | None = None
         self._startup_prewarm_resolution: Any | None = None
-        # 批58(接线):流事件回合项映射(对齐 codex event_mapping.rs parse_turn_item)。
+        # 批58(接线):流事件回合项映射(对标 codex event_mapping.rs parse_turn_item)。
         # 默认 off:不调用任何流事件归一化,与现状逐零差异。
         self._stream_events_enabled: bool = _stream_events_enabled_from_env()
         self._last_stream_turn_item: Any | None = None
@@ -3209,7 +3210,7 @@ class AgentLoopV2:
             else None
         )
 
-        # L1-1 记忆闭环配置(对齐 Hermes Agent 默认在线记忆)
+        # L1-1 记忆闭环配置(对标 Hermes Agent 默认在线记忆)
         self._user_id: str | None = user_id
         # V3 #47 第二格:角色档(0=普通用户,>=1=admin)。判据只看 "< 1",所以把负数归一到
         # 最低档不改变任何结论,只让审计读数可读;没有"默认放开"的 env 开关。
@@ -3271,7 +3272,7 @@ class AgentLoopV2:
         self._tool_state: dict[str, Any] = {}
         self._pause_requested: bool = False
         self._cancel_requested: bool = False
-        # 批 44(turn/steer 对齐,2026-09-19):运行中用户转向输入队列。
+        # 批 44(turn/steer 对标,2026-09-19):运行中用户转向输入队列。
         # steer(text) 由引擎层在回合 running 时调用;主循环每次 LLM 调用前消费,
         # 把 steer 文本追加进消息历史 → 同一回合继续推理(非排队新回合)。
         self._pending_steers: list[str] = []
@@ -3349,7 +3350,7 @@ class AgentLoopV2:
         self._resume_round = None
         self._resume_receipt_rev = 0
         # 批58(接线):executed_tool_calls per-turn 生命周期——新轮次清空
-        # (对齐 codex 对齐 per-turn 语义);off/None 零副作用,异常隔离。
+        # (对标 codex 对齐 per-turn 语义);off/None 零副作用,异常隔离。
         if self._executed_tool_calls is not None:
             try:
                 self._executed_tool_calls.reset()
@@ -3491,7 +3492,7 @@ class AgentLoopV2:
     def _maybe_micro_compact(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """micro 前置档(2026-10-31,q1 / S2§10-10 对齐):整窗摘要压缩之前先回收陈旧工具结果。
 
-        对齐外部 CLI 同族已装车实现:apps/cli/src/compaction-v2.ts:437
+        对标外部 CLI 同族已装车实现:apps/cli/src/compaction-v2.ts:437
         ``reclaimStaleToolResults``(经 apps/cli/src/commands/agent.ts:1462
         ``decideCompaction`` 接线)——回收是摘要压缩的 step 0:旧工具结果占的体积是
         "免费"的,先就地拿回来;单靠回收就能把占用压到摘要触发线以下时,整条摘要
@@ -3619,7 +3620,7 @@ class AgentLoopV2:
             return messages
         if getattr(self, "_compaction_fail_streak", 0) >= 3:
             return messages
-        # 批 58 接线:new_context 工具请求开新窗时跳过摘要压缩(对齐 codex
+        # 批 58 接线:new_context 工具请求开新窗时跳过摘要压缩(对标 codex
         # request_new_context_window 信号——模型主动放弃摘要,直接截断开新窗)。
         if getattr(self, "_new_context_window_requested", False):
             self._new_context_window_requested = False
@@ -3708,7 +3709,7 @@ class AgentLoopV2:
                     "carried": chain_meta.get("carried"),
                 }
                 info["reasoning_retention"] = chain_meta.get("reasoning_retention") or {}
-            # 批58(十三):保留区逐组预算精修 —— 对齐 codex compact_remote_v2 保留区语义
+            # 批58(十三):保留区逐组预算精修 —— 对标 codex compact_remote_v2 保留区语义
             # (从新到旧逐组纳入预算/图片预算开·关/单条 agent 消息 token 上限)。作用于
             # 压缩产物的保留区段,前缀(系统+摘要)原位不动。开关默认 off 与现状逐零差异。
             compressed, retention_meta = self._apply_retention_budget(compressed)
@@ -3716,7 +3717,7 @@ class AgentLoopV2:
                 info["retention_budget"] = retention_meta
             # 批58(十九):压缩成功 → 档位钉扎退役为 Compacted(允许新窗重建请求基线)
             self._retire_effort_pin_on_compaction()
-            # 批58(接线):压缩成功 → auto_compact_window 推进编号(对齐 codex advance)。
+            # 批58(接线):压缩成功 → auto_compact_window 推进编号(对标 codex advance)。
             # 窗 id 轮换,新窗重新记账;失败隔离不影响压缩主链路(降级跳过)。
             if self._auto_compact_window is not None:
                 try:
@@ -3783,7 +3784,7 @@ class AgentLoopV2:
             )
             # 1-3 压缩生产指标(Prometheus + 进程内报告通道)
             self._record_compaction_metric(info, duration_ms)
-            # 批 40 接线:压缩后环境片段重置(对齐 codex 压缩窗口语义——压缩产物
+            # 批 40 接线:压缩后环境片段重置(对标 codex 压缩窗口语义——压缩产物
             # 可能不含早前 environment_context,重置 tracker 让下轮推理强制重注入,
             # 模型重新拿到 cwd/日期;失败隔离不影响压缩主链路)。
             try:
@@ -3809,7 +3810,7 @@ class AgentLoopV2:
     def _apply_retention_budget(
         self, compressed: list[dict[str, Any]]
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-        """批58(十三):压缩保留区逐组预算精修(对齐 codex compact_remote_v2)。
+        """批58(十三):压缩保留区逐组预算精修(对标 codex compact_remote_v2)。
 
         codex 保留区语义:压缩后保留的历史消息按 token 预算**从新到旧逐组**纳入,
         整组不 fit 即淘汰该组及更旧;图片按 RetainedImageBudget 开关决定是否计入;
@@ -3899,7 +3900,7 @@ class AgentLoopV2:
             return compressed, {"enabled": True, "applied": False, "reason": "error"}
 
     def _resolve_effort_for_request(self, selected_effort: Any) -> str | None:
-        """批58(十九):采样请求的推理努力档位解析(对齐 codex reasoning_effort_for_request)。
+        """批58(十九):采样请求的推理努力档位解析(对标 codex reasoning_effort_for_request)。
 
         - 未启用钉扎(None)→ 返回 None(不注入覆盖,参数透传面零差异);
         - 模型名取 modelParams.model → env AGENT_MODEL_NAME → "default"(单模型场景);
@@ -3928,7 +3929,7 @@ class AgentLoopV2:
         return resolved if isinstance(resolved, str) else None
 
     def _retire_effort_pin_on_compaction(self) -> None:
-        """压缩成功 → 退役档位钉扎(对齐 codex 压缩落账内联的 ReasoningEffortPin::Compacted)。
+        """压缩成功 → 退役档位钉扎(对标 codex 压缩落账内联的 ReasoningEffortPin::Compacted)。
 
         未启用钉扎时为 no-op;异常隔离(退役失败不影响压缩主链路)。
         """
@@ -4432,7 +4433,7 @@ class AgentLoopV2:
                     logger.debug("[self_heal] 补丁前快照失败(%s): %s", file_path, e)
             applied, apply_info = apply_patch_descriptor(patch)
             patch = {**patch, "applied": applied}
-            # PostApplyPatch hook(2026-09-18 立,对齐 Codex harness 事件词汇):
+            # PostApplyPatch hook(2026-09-18 立,对标 Codex harness 事件词汇):
             # 补丁应用结果先收集,由 _maybe_self_heal 的 async 层统一发 patch.applied
             # (本闭包为同步函数,不能 await;hook_engine 白名单已收录该事件)。
             patch_events.append(
@@ -4556,7 +4557,7 @@ class AgentLoopV2:
         Wave 9 扩展:每轮 iteration 结束后自动 checkpoint(若 enable_checkpoint),
         异常/暂停/取消时也保存 checkpoint,便于 resume_from_checkpoint 续跑。
 
-        L1-1 扩展(2026-07-25,对齐 Hermes Agent 默认在线记忆):
+        L1-1 扩展(2026-07-25,对标 Hermes Agent 默认在线记忆):
         - 入口:自动加载用户跨会话记忆注入 system prompt(让 ReAct 主循环不再失忆)
         - 出口:成功完成后自动提取记忆写回 API(失败不阻塞,不覆盖 result)
         """
@@ -4615,14 +4616,14 @@ class AgentLoopV2:
             )
         except Exception as e:  # noqa: BLE001 - 生命周期钩子整体降级
             logger.warning("会话入口生命周期钩子降级(不阻断): %s", e)
-        # 批58(接线):会话启动预热(对齐 codex session_startup_prewarm.rs)。
+        # 批58(接线):会话启动预热(对标 codex session_startup_prewarm.rs)。
         # 后台发起预热任务;关闭时零动作、首回合零额外延迟,与现状逐零差异。
         await self._maybe_start_startup_prewarm()
         # L1-1 入口:注入跨会话记忆到 system prompt(失败不阻塞)
         await self._inject_memory_context(messages)
-        # W1(2026-09):入口:注入用户画像 snippet(对齐 v1 P0 注入,复用 v1 实现)
+        # W1(2026-09):入口:注入用户画像 snippet(对标 v1 P0 注入,复用 v1 实现)
         await self._inject_user_profile(messages)
-        # 2026-11-14(对齐 DSH dsh-deliverable-file-references):注入交付物与文件引用规则。
+        # 2026-11-14(对标 DSH dsh-deliverable-file-references):注入交付物与文件引用规则。
         # 静态段落、每轮幂等,失败降级不阻塞主循环。
         # 69ce958a9b「全量同步工作区」曾把这段连同方法定义一起覆盖掉 ⇒ 按接线锁
         # test_deliverable_guidance::test_run_entry_calls_guidance_injection 恢复。
@@ -4675,7 +4676,7 @@ class AgentLoopV2:
             logger.warning(
                 "metacognition.build_system_prompt_snippet 失败(降级,不阻塞): %s", e
             )
-        # 2026-09-18 第三批(Goals 对齐):线程持久目标注入 system,全程可见;失败降级。
+        # 2026-09-18 第三批(Goals 对标):线程持久目标注入 system,全程可见;失败降级。
         if self._thread_goal:
             try:
                 goal_line = f"[线程目标] {self._thread_goal}"
@@ -4727,7 +4728,7 @@ class AgentLoopV2:
         # L1-1 出口:成功完成后保存记忆(失败不阻塞,不覆盖 result)
         if result.success:
             await self._persist_memory_insights(messages)
-            # W1(2026-09):v1 特性闭环移植(对齐 agent_loop.py L422-466 完成后出口)。
+            # W1(2026-09):v1 特性闭环移植(对标 agent_loop.py L422-466 完成后出口)。
             # GraphRAG / memory consolidate / Skill 自进化评估,全部 fire-and-forget
             # + 失败 logger.warning 降级,绝不阻塞主链路 / 不覆盖已生成的 result。
             self._fire_post_success_closures(messages)
@@ -4794,7 +4795,7 @@ class AgentLoopV2:
         return result
 
     # ------------------------------------------------------------------
-    # L1-1 记忆闭环辅助(2026-07-25 立,对齐 Hermes Agent 默认在线记忆)
+    # L1-1 记忆闭环辅助(2026-07-25 立,对标 Hermes Agent 默认在线记忆)
     # ------------------------------------------------------------------
 
     def _resolve_memory_service(self) -> Optional["MemoryService"]:
@@ -4852,7 +4853,7 @@ class AgentLoopV2:
             logger.warning("memory_context 注入失败(user=%s): %s", self._user_id, e)
 
     async def _inject_user_profile(self, messages: list[dict[str, Any]]) -> None:
-        """入口:用户画像注入(对齐 v1 L237-273 的 P0 注入,与 _inject_memory_context 同源)。
+        """入口:用户画像注入(对标 v1 L237-273 的 P0 注入,与 _inject_memory_context 同源)。
 
         复用 v1 AgentExecutor 的 _resolve_user_id / _build_profile_snippet 实现,
         避免重复实现;失败降级不阻塞主循环。仅在记忆闭环启用(_enable_memory)时注入,
@@ -4900,7 +4901,7 @@ class AgentLoopV2:
             logger.warning("user_profile snippet 注入失败(降级,不阻塞): %s", e)
 
     # ------------------------------------------------------------------
-    # 1-7 团队接力辅助(P3-3,2026-09-03 立;对齐 meta_learner/metacognition 注入模式)
+    # 1-7 团队接力辅助(P3-3,2026-09-03 立;对标 meta_learner/metacognition 注入模式)
     # 设计铁律:默认关闭;开启且存在接力上下文才改动 system prompt;任何异常静默降级,
     # 绝不阻塞主循环、不改动默认路径。结果写入 _team_relay_info 供可观测。
     # ------------------------------------------------------------------
@@ -4968,7 +4969,7 @@ class AgentLoopV2:
         return "\n".join(lines)
 
     def _inject_deliverable_guidance(self, messages: list[dict[str, Any]]) -> None:
-        """入口:交付物与文件引用规则注入(对齐 DSH dsh-deliverable-file-references)。
+        """入口:交付物与文件引用规则注入(对标 DSH dsh-deliverable-file-references)。
 
         为什么是 system prompt 段落而不是工具描述:规则要在"决定写最终答复"之前就生效
         (内联图片、文件链接、何时 present),工具描述只在模型已经决定调用工具时才被读到。
@@ -5107,7 +5108,7 @@ class AgentLoopV2:
             logger.warning("memory_save 失败(user=%s): %s", self._user_id, e)
 
     # ------------------------------------------------------------------
-    # W1(2026-09)完成后出口闭环辅助(对齐 v1 L384-468,移植到 v2 完成路径)
+    # W1(2026-09)完成后出口闭环辅助(对标 v1 L384-468,移植到 v2 完成路径)
     # 设计铁律:全部 fire-and-forget + 失败 logger.warning 降级,绝不阻塞主链路
     # ------------------------------------------------------------------
 
@@ -5125,7 +5126,7 @@ class AgentLoopV2:
             logger.warning("闭环 task 启动失败(降级,不阻塞): %s", e)
 
     def _fire_post_success_closures(self, messages: list[dict[str, Any]]) -> None:
-        """run() 成功后出口闭环(对齐 v1 的 GraphRAG / consolidate / Skill 自进化评估)。
+        """run() 成功后出口闭环(对标 v1 的 GraphRAG / consolidate / Skill 自进化评估)。
 
         仅在已解析到 user_id 时触发;全部 fire-and-forget,失败仅 logger.warning,
         绝不阻塞主链路 / 不覆盖已生成的 result。gating 与 v1 完全一致:
@@ -5174,7 +5175,7 @@ class AgentLoopV2:
         except Exception as e:
             logger.warning("consolidate 启动失败(降级,不阻塞): %s", e)
 
-        # L4 Skill 自进化评估(对齐 v1 L384-401)
+        # L4 Skill 自进化评估(对标 v1 L384-401)
         try:
             from .skills import SkillEvolutionService, skill_registry
 
@@ -5324,7 +5325,7 @@ class AgentLoopV2:
         回调,逐 chunk 发 thinking.delta 增量,返回 dict 带内部标记 "_streamed":
         True;重试轮次退化为非流式(避免部分产出后重试导致前端增量重复拼接)。
 
-        G-200(2026-10-07 拍板:对齐上游):
+        G-200(2026-10-07 拍板:抄上游):
         - allow_stream=False 时首试也退化非流式(主调用未流式 ⇒ 续写轮同样不流式,
           增量/整段两语义不混拼;仅续写轮使用,默认 True 与现状逐零差异);
         - llm_complete_fn 接受 **kwargs 时传 _finish_reason_sink,网关把上游
@@ -5340,7 +5341,7 @@ class AgentLoopV2:
         self._stream_text_snapshot = ""
         # 2026-09-18 第二批:生成参数透传(空 dict 时不加 kwargs,签名与现状逐零差异)
         extra_params: dict[str, Any] = self._model_params or {}
-        # 批58(十九):推理努力档位钉扎(对齐 codex reasoning_effort.rs——采样可建立
+        # 批58(十九):推理努力档位钉扎(对标 codex reasoning_effort.rs——采样可建立
         # 钉扎,同一上下文窗内粘滞不变)。开关关闭/模型不在白名单/档位非法 → 不注入,
         # 与现状逐零差异;压缩成功由 _maybe_compact_context 退役为 Compacted。
         _pinned_effort = self._resolve_effort_for_request(
@@ -5349,7 +5350,7 @@ class AgentLoopV2:
         if _pinned_effort is not None:
             extra_params = {**extra_params, "reasoning_effort": _pinned_effort}
         if self._executed_tool_calls is not None:
-            # 批58(接线):executed_tool_calls 回灌(对齐 codex
+            # 批58(接线):executed_tool_calls 回灌(对标 codex
             # request_metadata.rs internal_chat_message_metadata_passthrough)。
             # 空条目不注入(与现状逐零差异);非空经保留键透传,消费侧按
             # build_request_metadata 形态解析。异常隔离不阻塞请求。
@@ -5530,7 +5531,7 @@ class AgentLoopV2:
                 if _scheduled is None:
                     break
                 backoff = _scheduled
-                # 2026-09-18 第二批(对齐 Codex StreamError):重试/限流事件流出,
+                # 2026-09-18 第二批(对标 Codex StreamError):重试/限流事件流出,
                 # 客户端可实时感知"模型流断了正在重试",429 标注 rate_limited。
                 with contextlib.suppress(Exception):
                     await self._events.emit(
@@ -5941,7 +5942,7 @@ class AgentLoopV2:
                     iteration=i,
                     messages_count=len(messages),
                 )
-                # 批 44:turn/steer 消费(对齐 codex inject_if_running)——
+                # 批 44:turn/steer 消费(对标 codex inject_if_running)——
                 # 每次迭代 LLM 调用前把运行中注入的用户文本追加进历史,同一
                 # 回合继续推理。可能触发立即再跑一轮 LLM(用户"补充指令"场景);
                 # 多条 steer 按提交顺序全部追加。注入在压缩前,保证 steer 内容
@@ -5969,7 +5970,7 @@ class AgentLoopV2:
                     logger.warning(
                         "continued answer 注入异常(降级跳过): %s", _late_err
                     )
-                # 批 53:历史健全化(对齐 codex context_manager/normalize.rs)——
+                # 批 53:历史健全化(对标 codex context_manager/normalize.rs)——
                 # 压缩前先修历史:删孤儿 tool 回复 + 补缺位 tool 占位(中断/压缩/
                 # 宿主注入后可能产生残缺历史,残缺 assistant(tool_calls)↔tool 配对
                 # 会让部分 LLM API 400)。失败隔离不阻塞回合(健全化属防御性步骤)。
@@ -6024,7 +6025,7 @@ class AgentLoopV2:
                     logger.warning(
                         "图片上下文卸载异常(降级保留原图): %s", _img_offload_err
                     )
-                # 批 40 接线:当前时间提醒(对齐 codex maybe_record_current_time_reminder)。
+                # 批 40 接线:当前时间提醒(对标 codex maybe_record_current_time_reminder)。
                 # 每次推理前按节流状态机判定;投递则把 developer 片段追加进历史。
                 # time_provider 未注入 = 功能关闭,零行为变化;时钟失败降级注入
                 # 不可用片段(同窗口去重),绝不抛错阻塞回合。
@@ -6039,7 +6040,7 @@ class AgentLoopV2:
                             messages.append(_reminder)
                     except Exception as e:  # noqa: BLE001 - 提醒失败隔离,不阻塞主链路
                         logger.warning("current_time_reminder 投递异常(降级跳过): %s", e)
-                # 批 40 接线:环境上下文片段(对齐 codex world_state/environment.rs)。
+                # 批 40 接线:环境上下文片段(对标 codex world_state/environment.rs)。
                 # cwd/当前日期注入 user 片段,变化才注入(EnvironmentStateTracker
                 # 逐字节比较);环境采集失败隔离,不阻塞回合。未启用 time_provider
                 # 的旧构造路径同样零行为变化(与时间提醒共用启用开关)。
@@ -6065,7 +6066,7 @@ class AgentLoopV2:
                 self._inject_context_fragments(messages)
                 self._inject_session_prefix(messages)
                 self._inject_instructional_fragments(messages)
-                # 第七遍对齐(2026-11-14):工作区指令链增补注入。接线前是线程启动时
+                # 第七遍对标(2026-11-14):工作区指令链增补注入。接线前是线程启动时
                 # 一次性拼接;本轮读到/写入更深目录或指令文件变动后,下一次请求即生效。
                 self._inject_workspace_instructions(messages)
                 # Qoder 行为对齐(2026-11-08):轮次预算提示。进入收尾窗口后注入一次,
@@ -6114,7 +6115,7 @@ class AgentLoopV2:
 
                     _seg_content = llm_response.get("content", "")
                     tool_calls_raw = llm_response.get("tool_calls")
-                    # 批58(接线):流事件回合项映射(对齐 codex event_mapping.rs parse_turn_item)。
+                    # 批58(接线):流事件回合项映射(对标 codex event_mapping.rs parse_turn_item)。
                     # 开关关闭时零产出(与现状逐零差异);开启时把本轮 LLM 响应归一化为回合项,
                     # 仅作内部观测,不回灌模型、不改动 messages/事件流。
                     self._record_stream_turn_item(llm_response)
@@ -6153,7 +6154,7 @@ class AgentLoopV2:
                             usage=llm_response.get("usage"),
                             model=llm_response.get("model", ""),
                         )
-                    # 批 40 接线:rollout_budget 记账 + 阈值提醒投递(对齐 codex
+                    # 批 40 接线:rollout_budget 记账 + 阈值提醒投递(对标 codex
                     # maybe_record_current_time_reminder 的兄弟链路 record_rollout_budget)。
                     # 用 usage 归一化记账;剩余量跌破阈值时把 <rollout_budget> developer
                     # 片段追加进历史(同窗口同级别只投一次,由 pending_reminder 状态机管)。
@@ -6188,7 +6189,7 @@ class AgentLoopV2:
                             logger.warning(
                                 "rollout_budget 记账/提醒失败(降级跳过): %s", e
                             )
-                    # 批58(接线):auto_compact_window prefill 观测(对齐 codex
+                    # 批58(接线):auto_compact_window prefill 观测(对标 codex
                     # ensure_server_observed_prefill_from_usage)。即便 rollout_budget 未启用,
                     # 只要本开关开启就从本轮 usage 取 input_tokens 喂账本(首次样本恒优先)。
                     # 失败隔离,不阻塞回合。
@@ -6493,7 +6494,7 @@ class AgentLoopV2:
                         error=doom_fatal,
                         checkpoint_id=checkpoint_id,
                     )
-                # 批 42 接线:user_shell_command 片段(对齐 context/user_shell_command.rs)——
+                # 批 42 接线:user_shell_command 片段(对标 context/user_shell_command.rs)——
                 # 用户批准后重执行的 run_command,其结构化结果以 <user_shell_command>
                 # user 片段回填(与普通 tool 消息并列;带批准语义上下文,失败安全)。
                 if self._approved_command_call_ids:
@@ -6517,7 +6518,7 @@ class AgentLoopV2:
                             logger.warning("user_shell_command 片段构造失败(跳过): %s", e)
                     self._approved_command_call_ids.clear()
 
-                # 批 40 接线:工具输出 boundary 记账(对齐 note_recorded_items——
+                # 批 40 接线:工具输出 boundary 记账(对标 note_recorded_items——
                 # AfterUserOrToolOutput 模式下,下次推理允许时间提醒投递)
                 if self._time_provider is not None:
                     self._time_reminder_state.pending_user_or_tool_output_boundary = True
@@ -6995,7 +6996,7 @@ class AgentLoopV2:
         elif self._resume_receipts_enabled:
             self._resume_legacy_mark()
 
-        # 批 40 接线:TurnAborted 中断指导(对齐 codex context/turn_aborted.rs)。
+        # 批 40 接线:TurnAborted 中断指导(对标 codex context/turn_aborted.rs)。
         # 被取消/暂停后显式 resume 时,把持久化中断片段追加进历史尾部——LLM 感知
         # 「用户故意中断了上一轮,后台进程可能仍在跑,被中止的命令可能已部分执行」,
         # 避免续跑时静默假设上一轮工具全部成功/全部未执行。completed 无需续跑不注入;
@@ -7100,14 +7101,14 @@ class AgentLoopV2:
         return None
 
     # ------------------------------------------------------------------
-    # 批 44:turn/steer 运行中转向(2026-09-19,对齐 codex TurnSteerParams /
+    # 批 44:turn/steer 运行中转向(2026-09-19,对标 codex TurnSteerParams /
     # steer_turn / inject_if_running)—— 有活跃回合时把用户输入注入当前回合。
     # ------------------------------------------------------------------
 
     def steer(self, text: str) -> bool:
         """运行中转向:把用户文本注入当前活跃回合。
 
-        语义对齐 codex:仅当回合**正在运行**时接受,追加进 _pending_steers;
+        语义对标 codex:仅当回合**正在运行**时接受,追加进 _pending_steers;
         主循环在下一次 LLM 调用前消费(迭代边界),追加 user 消息后继续同一
         回合推理——与 thread.enqueue(回合结束后才消化)的本质区别就在这里。
 
@@ -7137,7 +7138,7 @@ class AgentLoopV2:
         return self._drain_steers()
 
     # ------------------------------------------------------------------
-    # 工具调用审批流(2026-08-30 立,对齐 Codex 三档审批 + Claude Auto mode)
+    # 工具调用审批流(2026-08-30 立,对标 Codex 三档审批 + Claude Auto mode)
     # ------------------------------------------------------------------
 
     @staticmethod
@@ -7219,7 +7220,7 @@ class AgentLoopV2:
             "approval_timeout" = 等待超时(默认 60s,工具不执行)。
 
         批 52 接线:入口先查审批持久层(approval_persistence.check)。命中
-        session/always 授权则免弹窗直接放行(对齐 codex PERSIST_SESSION /
+        session/always 授权则免弹窗直接放行(对标 codex PERSIST_SESSION /
         PERSIST_ALWAYS);用户批准后落盘 session 级授权(下次同键免弹窗)。
         持久层异常按未命中处理(fail-closed:继续走人工弹窗,绝不静默放行)。
         """
@@ -7511,7 +7512,7 @@ class AgentLoopV2:
             HARD_SCAN_FLAGS
         )
         pipeline = GuardedToolPipeline(**pipeline_kwargs)
-        # 能力分析判据生产接线(round8/9 那族判据的**真调用点**,§0.9 造好必须装车):
+        # 逆向判据生产接线(round8/9 那族判据的**真调用点**,§0.9 造好必须装车):
         # 只有工具入参显式带 `__gate_suite__` 才启用。控制键在此剥离,绝不进真实
         # 工具入参;未带 ⇒ gate_request=None ⇒ pipeline 的 gate stage 不介入,
         # 既有安全前置行为逐字不变(缺省零变化,不重演 round8 无条件闸的 9 例回归)。
@@ -7842,7 +7843,7 @@ class AgentLoopV2:
 
     async def _execute_tools(self, tool_calls: list[ToolCall]) -> list[ToolResult]:
         """执行工具调用(并行或串行)。"""
-        # 批58(接线):记录本轮模型尝试过的工具调用(对齐 codex
+        # 批58(接线):记录本轮模型尝试过的工具调用(对标 codex
         # executed_tool_calls.rs)。幂等(同 call_id 只记一次);off/None 零副作用;
         # 异常隔离不阻塞执行。回灌在下一次 LLM 请求的 metadata 里透出。
         if self._executed_tool_calls is not None:
@@ -7866,7 +7867,7 @@ class AgentLoopV2:
             # P0-B(2026-09-18):循环内中断信号优先传播——gather(return_exceptions=True)
             # 会把 _LoopInterrupted 当普通异常吞掉转 ToolResult,导致并行工具批内
             # 用户取消/暂停失效;命中即整体上抛,交 _run_loop 走优雅中断链路。
-            # 批 54(对齐 codex parallel.rs):上抛前为批内异常项发 plan.step aborted
+            # 批 54(对标 codex parallel.rs):上抛前为批内异常项发 plan.step aborted
             # 事件;被取消工具的结构化中止回复由 _execute_single 的 CancelledError
             # 分支产出,历史成对性由批 53 normalize_history 兜底。
             for idx, (tc, item) in enumerate(zip(tool_calls, gathered_raw, strict=False)):
@@ -8731,13 +8732,13 @@ class AgentLoopV2:
         - 超时 → error="Approval timeout",error_type="approval_timeout"
         - 结果 result={"approved": False} 回填给 LLM,LLM 感知"用户拒绝了该操作"。
 
-        权限三模式(2026-09-02 立,对齐 Claude Code permission modes):
+        权限三模式(2026-09-02 立,对标 Claude Code permission modes):
         - plan 模式:入口强制收窄为只读白名单,白名单外工具直接拦截(error 回填),
           不执行、不进审批流(防御性再校验,理论上已被构造期收窄覆盖)。
         - auto 模式:只读白名单工具直接执行,跳过 _request_approval 审批门。
         - default 模式:本方法行为与现状完全一致(回归红线)。
 
-        P0-3 安全三件套(2026-09-12 立,对齐 Codex 安全栈):
+        P0-3 安全三件套(2026-09-12 立,对标 Codex 安全栈):
         - guarded_pipeline 前置守卫:prompt 注入探测 + 危险入参扫描(fail-closed),
           拦截不进审批流、不执行(error_type=injection_blocked/scan_blocked)。
         - exec_policy PROMPT 档转真实审批:run_command 命中策略引擎 PROMPT 规则时,
@@ -8893,7 +8894,7 @@ class AgentLoopV2:
             )
             needs_approval = False
 
-        # 批 39 接线:外部 MCP 工具注解审批(acceptEdits 档专属判定,历史拼写 auto,对齐 Codex
+        # 批 39 接线:外部 MCP 工具注解审批(acceptEdits 档专属判定,历史拼写 auto,对标 Codex
         # requires_mcp_tool_approval 保守语义)。仅当工具携带 mcp_annotations
         # 时生效——内部工具(注解恒 None)行为零变化;其余档不介入
         # (default 模式保持回归红线;bypassPermissions 已由上一分支全档免批,不再回插保守门)。
@@ -9082,7 +9083,7 @@ class AgentLoopV2:
                         ),
                     )
                 # 批 57 接线:P1 用户可见缺口——消费 PRE_TOOL_USE 钩子注入的
-                # 附加上下文(对齐 Codex additionalContext / ContextualUserFragment),
+                # 附加上下文(对标 Codex additionalContext / ContextualUserFragment),
                 # 并入模型输入历史。非注入 / 列表为空 = 零行为变化;异常隔离,
                 # 绝不阻塞工具执行主链路。消息形态对齐本文件 developer 片段。
                 try:
@@ -9178,7 +9179,7 @@ class AgentLoopV2:
                 self._session_id or "",
             )
 
-        # 2026-11-14:Auto 档逐工具审查闸(对齐 DSH experimental-auto-review)。
+        # 2026-11-14:Auto 档逐工具审查闸(对标 DSH experimental-auto-review)。
         # 只在「acceptEdits + 原本需人工审批 + 没有其它闸门留痕」时介入:
         # - allow → 免弹窗执行;
         # - deny  → 结构化拒绝,模型据此改道;
@@ -9333,7 +9334,7 @@ class AgentLoopV2:
             # 审批门已批准(本 tc 一次会话内不再二次弹窗)
             gate_approved = True
 
-        # 批 42 接线:内置 get_context_remaining(对齐 codex tools/handlers/
+        # 批 42 接线:内置 get_context_remaining(对标 codex tools/handlers/
         # get_context_remaining.rs)——模型可主动查询当前上下文窗口剩余 token,
         # 用于自主判断何时收敛/收尾。注册在 self._tools 之外的循环内置快捷路径:
         # 无需 executor、免审批(纯只读)、不经钩子。tokens_left 基于最近一次
@@ -9348,7 +9349,7 @@ class AgentLoopV2:
 
         tool = self._tools.get(tc.name)
         if self._tool_call_trace_enabled:
-            # 批58(接线):trace 里程碑 received(对齐 codex tools/call_trace.rs)。
+            # 批58(接线):trace 里程碑 received(对标 codex tools/call_trace.rs)。
             # 仅含标识符与工具名,绝不含参数或输出(红线);异常隔离不阻塞执行。
             try:
                 from app.core.tool_call_trace import received as _trace_received
@@ -9451,7 +9452,7 @@ class AgentLoopV2:
         # ⇒ 一次超时后所有重试秒失败,超时永不恢复。
         cancel_event = asyncio.Event()
         cancel_token = set_tool_cancel_event(cancel_event)
-        # per-tool 预算(第五遍对齐):run_command 取它自己的 timeout(受
+        # per-tool 预算(第五遍对标):run_command 取它自己的 timeout(受
         # max_timeout / RUN_COMMAND_TIMEOUT_S 夹紧),dispatch_subagent 与
         # office_document 取声明档;其余工具保持 self.tool_timeout 原值。
         # 重试沿用同一预算 —— 预算由工具名/参数决定,与 attempt 无关。
@@ -9506,7 +9507,7 @@ class AgentLoopV2:
                 except _LoopInterrupted:
                     raise
                 except asyncio.CancelledError:
-                    # 批 54(对齐 codex parallel.rs AbortedToolOutput):并行批内
+                    # 批 54(对标 codex parallel.rs AbortedToolOutput):并行批内
                     # 回合中断会取消其余在途任务(见 _execute_tools 中断分支)。
                     # 被取消的工具不抛 CancelledError,而是产出结构化中止回复
                     # (含运行秒数),保证历史里每个 tool_call 都有回复且模型下轮
@@ -9633,7 +9634,7 @@ class AgentLoopV2:
             }
             for t in self._tools.values()
         ]
-        # 批 42 接线:暴露 get_context_remaining(对齐 codex get_context_remaining_spec.rs)。
+        # 批 42 接线:暴露 get_context_remaining(对标 codex get_context_remaining_spec.rs)。
         # 零参工具,模型可主动查询上下文窗口剩余 token 以自主决定收敛时机。
         schemas.append(
             {
@@ -9659,7 +9660,7 @@ class AgentLoopV2:
         return None
 
     def set_additional_context(self, key: str, value: str, kind: str) -> None:
-        """批58(接线):生产侧写入附加上下文(对齐 codex state/additional_context.rs)。
+        """批58(接线):生产侧写入附加上下文(对标 codex state/additional_context.rs)。
 
         开关关闭(无存储实例)时为空操作。kind ∈ {"Untrusted","Application"}:
         Untrusted → 后续每轮注入渲染为 user 角色 + ``<external_{key}>`` 标记;
@@ -9676,7 +9677,7 @@ class AgentLoopV2:
         self._additional_context_desired[key] = AdditionalContextEntry(kind=kind, value=value)
 
     def _inject_world_state_sections(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线):世界状态片段注入(对齐 codex model.rs / context_window_guidance.rs
+        """批58(接线):世界状态片段注入(对标 codex model.rs / context_window_guidance.rs
         / token_budget_context.rs)。开关关闭时直接返回(与现状逐零差异)。
 
         注入 developer 片段:剩余 token 预算(始终,取 rollout_budget.tokens_left();
@@ -9712,7 +9713,7 @@ class AgentLoopV2:
             logger.warning("world_state_sections 注入异常(降级跳过): %s", e)
 
     def _inject_additional_context(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线):附加上下文注入(对齐 codex state/additional_context.rs)。
+        """批58(接线):附加上下文注入(对标 codex state/additional_context.rs)。
 
         开关关闭或无存储实例时直接返回(零片段)。每轮把生产侧期望的完整映射经
         merge 取「值变化」片段(Untrusted→user + ``<external_{key}>``;Application→
@@ -9729,7 +9730,7 @@ class AgentLoopV2:
             logger.warning("additional_context 注入异常(降级跳过): %s", e)
 
     def _inject_guardian_context(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线):guardian 安全审查上下文片段(对齐 codex context/guardian_*.rs)。
+        """批58(接线):guardian 安全审查上下文片段(对标 codex context/guardian_*.rs)。
 
         开关 off(env AGENT_GUARDIAN_POLICY 为空且 reminder 未开)直接返回,与现状
         逐零差异。on 时追加:guardian_policy 片段(env 提供策略文本,developer 角色);
@@ -9755,7 +9756,7 @@ class AgentLoopV2:
             logger.warning("guardian_context 注入异常(降级跳过): %s", e)
 
     def _observe_auto_compact_prefill(self, usage: dict[str, Any]) -> None:
-        """批58(接线):auto_compact_window prefill 观测(对齐 codex
+        """批58(接线):auto_compact_window prefill 观测(对标 codex
         ensure_server_observed_prefill_from_usage)。把本轮服务端归一的 input_tokens
         喂给账本(首次样本恒优先)。开关关闭/无实例时不操作;观测失败隔离,不阻塞。
         """
@@ -9807,7 +9808,7 @@ class AgentLoopV2:
             return ""
 
     def _inject_context_fragments(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线):上下文片段组装注入(对齐 codex context-fragments crate)。
+        """批58(接线):上下文片段组装注入(对标 codex context-fragments crate)。
 
         开关关闭时直接返回(零片段、与现状逐零差异)。开启时用本轮对话历史经
         build_recap_prompt 生成有界补课提示词,作为 developer 片段追加;注入失败
@@ -9826,7 +9827,7 @@ class AgentLoopV2:
             logger.debug("context_fragments 注入异常(降级跳过): %s", e)
 
     def _inject_session_prefix(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线):Session 前缀片段注入(对齐 codex session_prefix.rs)。
+        """批58(接线):Session 前缀片段注入(对标 codex session_prefix.rs)。
 
         开关关闭时直接返回(零片段、与现状逐零差异)。开启时经
         build_inter_agent_completion_fragment 产出 inter-agent 完成片段并追加;
@@ -9847,7 +9848,7 @@ class AgentLoopV2:
             logger.debug("session_prefix 注入异常(降级跳过): %s", e)
 
     def _inject_instructional_fragments(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线)+ 2026-11-01 装载口补齐:指令片段构造注入(对齐 codex core/src/context/*_instructions.rs)。
+        """批58(接线)+ 2026-11-01 装载口补齐:指令片段构造注入(对标 codex core/src/context/*_instructions.rs)。
 
         开关关闭时直接返回(零片段、与现状逐零差异)。开启时注入两族:
         1. 参数无关四枚(apps/plugins/environments/user_verification,批58 既有面,
@@ -9980,7 +9981,7 @@ class AgentLoopV2:
             logger.debug("instructional_fragments 注入异常(降级跳过): %s", e)
 
     def _inject_workspace_instructions(self, messages: list[dict[str, Any]]) -> None:
-        """工作区指令链增补注入(第七遍对齐,2026-11-14,DSH dsh-agent-instructions)。
+        """工作区指令链增补注入(第七遍对标,2026-11-14,DSH dsh-agent-instructions)。
 
         与引擎线程启动时的一次性拼接分工:
         - 首次迭代:重算项目链;正文已在 system 里 ⇒ 不重复注入;
@@ -10096,7 +10097,7 @@ class AgentLoopV2:
             pass
 
     async def _prewarm_factory(self) -> None:
-        """最佳努力的网关连接预热占位(对齐 codex 预热体)。
+        """最佳努力的网关连接预热占位(对标 codex 预热体)。
 
         默认空操作:真实预热体由调用方注入的实现扩展(本仓 LLM 网关连接已随首次
         请求自然建立)。本方法仅用于驱动 startup_prewarm 的机械(发起→限时兑现),
@@ -10105,7 +10106,7 @@ class AgentLoopV2:
         await asyncio.sleep(0)
 
     async def _maybe_start_startup_prewarm(self) -> None:
-        """批58(接线):后台发起会话启动预热(对齐 codex session_startup_prewarm.rs)。
+        """批58(接线):后台发起会话启动预热(对标 codex session_startup_prewarm.rs)。
 
         仅开关开启且尚未发起时调用;在运行事件循环内创建后台 task。发起失败静默降级,
         不阻塞主链路。关闭时零动作,与现状逐零差异。
@@ -10123,7 +10124,7 @@ class AgentLoopV2:
             self._startup_prewarm_handle = None
 
     async def _resolve_startup_prewarm(self) -> None:
-        """批58(接线):首回合前限时兑现预热(对齐 codex resolve 语义)。
+        """批58(接线):首回合前限时兑现预热(对标 codex resolve 语义)。
 
         无句柄时直接返回(零延迟)。有句柄时 await 其 resolve(),并加外层 wait_for 保险,
         确保绝不无限阻塞;兑现结果(status/耗时)存入 _startup_prewarm_resolution 供观测;
@@ -10142,7 +10143,7 @@ class AgentLoopV2:
             self._startup_prewarm_resolution = None
 
     def _record_stream_turn_item(self, llm_response: dict[str, Any]) -> None:
-        """批58(接线):流事件回合项映射(对齐 codex event_mapping.rs parse_turn_item)。
+        """批58(接线):流事件回合项映射(对标 codex event_mapping.rs parse_turn_item)。
 
         开关关闭时直接返回(零产出、与现状逐零差异)。开启时把本轮 LLM 响应构造为
         ResponseItem 并归一化为回合项,仅作内部观测(存 _last_stream_turn_item),
@@ -10255,7 +10256,7 @@ async def run_converged_agent(
     user_role: int = 0,
     permission_mode: str | None = None,
     # G-998120(2026-10-07):派发来源标记。本函数是子 agent 派发的协议信封构造点
-    # (对齐上游 buildConversationCommandEnvelope 在信封处合并轮次 denylist):
+    # (对标上游 buildConversationCommandEnvelope 在信封处合并轮次 denylist):
     # turn_source="automation" 的那一轮注入 AUTOMATION_TURN_TOOL_DENYLIST 轮次
     # 附加集,禁用 schedule_task/configure_automation_task 自我续排;非 automation
     # 轮传 None,轮次负向面为空、行为与接线前逐零差异。收紧只随本轮循环实例生效。

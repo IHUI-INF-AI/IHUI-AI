@@ -40,12 +40,12 @@ test('W 窗口与角色:子句切分 + 承诺/禁令/两可/判不出 四档不�
   assert.equal(roleOfClause('HUSKY_SKIP_X 关的是整块'), 'none')
 })
 
-test('R 读点语法族:JS / runner skipEnv / shell / PowerShell 各一,注释里的独立实现语法不算', () => {
+test('R 读点语法族:JS / runner skipEnv / shell / PowerShell 各一,注释里的照抄语法不算', () => {
   assert.equal(findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'if (process.env.HUSKY_SKIP_X === "1") x()')]).length, 1)
   assert.equal(findReads('HUSKY_SKIP_X', [js('scripts/guardian-runner.mjs', "  skipEnv: 'HUSKY_SKIP_X',")]).length, 1)
   assert.equal(findReads('HUSKY_SKIP_X', [{ rel: 'deploy/a.sh', text: '[ "${HUSKY_SKIP_X}" = "1" ]' }]).length, 1)
   assert.equal(findReads('HUSKY_SKIP_X', [{ rel: 'deploy/a.ps1', text: 'if ($env:HUSKY_SKIP_X -eq "1") { }' }]).length, 1)
-  // 反向锁:注释里独立实现读点语法不算读点(变异自证打的就是这一条)
+  // 反向锁:注释里照抄读点语法不算读点(变异自证打的就是这一条)
   assert.equal(findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', '// 写 process.env.HUSKY_SKIP_X 即可跳过')]).length, 0)
   // 遮罩唯一实现:findReads 内只经 maskFace 一处
   assert.equal(String(findReads).split('maskFace(').length - 1, 1)

@@ -253,6 +253,12 @@ def _which_command(command: str) -> str | None:
         return None
 
 
+_CRAFT_ANYTHING_INSTALL_HINT = (
+    "从 https://github.com/storytold/craft-anything/releases 下载 Windows x64 portable 包,"
+    "解压到 %LOCALAPPDATA%\\craft-anything\\<版本>\\ 并把该目录加入用户 PATH"
+)
+
+
 def _command_not_found_message(manifest: ServerManifest) -> str:
     """可诊断的"二进制缺失"说明:缺什么、查过哪里、怎么装、如何覆盖。"""
     path_dirs = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
@@ -263,7 +269,10 @@ def _command_not_found_message(manifest: ServerManifest) -> str:
         searched = f"已检查 PATH 的 {len(path_dirs)} 个目录"
         if path_dirs:
             searched += ": " + "; ".join(path_dirs)
-    install = f"把 '{manifest.command}' 放入 PATH 中的任一目录"
+    if manifest.command == "craft-anything-cli":
+        install = _CRAFT_ANYTHING_INSTALL_HINT
+    else:
+        install = f"把 '{manifest.command}' 放入 PATH 中的任一目录"
     env_hint = ""
     if env_name:
         env_hint = f";或设置环境变量 {env_name} 指向可执行文件完整路径"

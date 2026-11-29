@@ -1286,7 +1286,7 @@
 - **触发路径**：302 指向内网；或对端返回超大 HTML。
 - **根因**：仅对 `searchUrl` 调 `assertSafeFetchUrl`，随后 `redirect:'follow'`；`await res.text()` 无字节闸。同仓 `fetch-url.ts:133-178` 已改逐跳复校验 + 10 MiB 流式闸，本文件仍是旧形态。
 - **影响面**：一次公网 302 即可把请求带进内网；大响应先全量进内存。
-- **建议修法**：复用 `fetch-url` 的逐跳循环与 `readBodyWithLimit`。
+- **建议修法**：照搬 `fetch-url` 的逐跳循环与 `readBodyWithLimit`。
 - **是否当场可修**：是。
 
 ### F-113 MCP http transport 不处理会话头与 SSE 响应

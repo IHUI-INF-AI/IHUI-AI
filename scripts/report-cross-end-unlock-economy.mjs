@@ -119,7 +119,7 @@ export function resolveMessages(messagesText) {
 }
 
 /**
- * 单页两口径读数。装配独立实现规划器口径(1021-1029 行):作用域键集 = 共享屏 ⊕ 承载壳;
+ * 单页两口径读数。装配照抄规划器口径(1021-1029 行):作用域键集 = 共享屏 ⊕ 承载壳;
  * 键集为空或词包取不到作用域值 ⇒ 退回整包口径作为该页决策数(不发明第三种口径)。
  */
 export function readPageCopy({ pageText, sharedText, shellText, messagesText, packText }) {

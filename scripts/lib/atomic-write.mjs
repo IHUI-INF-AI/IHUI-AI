@@ -24,7 +24,7 @@
  *   - 架构契约表 `config/architecture-policy.yaml` 的 `repo-tooling`(`roots` 含 `scripts`、
  *     `managed: true`)其 `requires` **不含任何 `apps/*`** ⇒ 从工具层引端内实现是未声明依赖(D1),
  *     而那正是守门 103 判红的一格。
- *   - **语义也不同,不能复用**:那一份带"读后写 stale 校验"(`captureWriteBaseline` /
+ *   - **语义也不同,不能照搬**:那一份带"读后写 stale 校验"(`captureWriteBaseline` /
  *     `WriteConflictError`),防的是两个编辑者互相覆盖;而锁 meta 的既有语义是**后写覆盖前写**
  *     (心跳续 `meta.ts` 就靠这个)。接那套校验等于改锁语义 —— 本票明令禁止。
  *   ⇒ 所以按层各一份、**工具层只此一份**;调用点一律引这里,由 `auditAtomicWriteSource` 钉住

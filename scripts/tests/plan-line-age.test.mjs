@@ -11,7 +11,7 @@
  * 事故形态:`--limit --json` 旧写法把 `--json` 喂给 Number ⇒ NaN ⇒ slice(0, NaN) ⇒ [] ⇒
  * **寿命清单为空而 exit 0**,问责档把"尺子什么都没看到"读成"没有陈旧行"。
  * 本旗标的处置与 --output / --spec 不同:**允许退回默认 20,但必须大声点名**(且提示走 stderr,
- * 因为 --json 档的 stdout 是要被 JSON.parse 的)。口径独立实现枚 380431ffc / 636c28f58 / 8832e73a4。
+ * 因为 --json 档的 stdout 是要被 JSON.parse 的)。口径照抄枚 380431ffc / 636c28f58 / 8832e73a4。
  *
  * 夹具唯一落点:scripts/lib/scratch-dir.mjs(§26);本测试对真仓只做只读的 blame。
  */

@@ -260,7 +260,6 @@ import { useChatDraftSync } from '../hooks/use-chat-draft-sync'
 import { useRemoteChatSyncMessages } from '../stores/chat-sync'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab } from '../navigation/tab-utils'
-import { prepareOutbound } from '../lib/on-device/facade'
 import { useOnDeviceIntent } from '../lib/on-device/use-on-device-intent'
 import { useUiTextField } from '../lib/use-ui-text-field'
 // D135:额度分档告警一行措辞(两屏共用同一份,键挂 common.*)
@@ -2458,9 +2457,7 @@ export function ChatScreen() {
   const handleExportMessages = async (): Promise<void> => {
     setFunctionPanelVisible(false)
     try {
-      await Share.share({
-        message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text,
-      })
+      await Share.share({ message: formatMessagesText() })
       void maybeTriggerFirstShareReward()
     } catch {
       // 用户取消分享,静默处理
@@ -2471,9 +2468,7 @@ export function ChatScreen() {
   const handleShareChat = async (): Promise<void> => {
     setFunctionPanelVisible(false)
     try {
-      await Share.share({
-        message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text,
-      })
+      await Share.share({ message: formatMessagesText() })
       void maybeTriggerFirstShareReward()
     } catch {
       // 用户取消分享,静默处理
@@ -4646,11 +4641,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: 17,
     color: tokens.gray['200'],
-    fontFamily: Platform.select({
-      ios: RN_FONT_FAMILIES.monoIos,
-      android: RN_FONT_FAMILIES.mono,
-      default: RN_FONT_FAMILIES.mono,
-    }),
+    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
   },
   // ── 消息富内容:思考过程(推理 reasoning,对齐 ai_index2 thinking-process) ──
   // 用浅灰/中性色区分代码块(深色底):思考过程是半成品,别和最终代码混淆

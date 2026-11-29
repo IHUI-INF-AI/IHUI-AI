@@ -54,7 +54,7 @@ import { parseTaskRows } from './plan-task-index.mjs'
 import { flagValue } from './flag-value.mjs'
 
 /**
- * 带值旗标的取值(2026-09-28 修 `--limit --staged` 这一型;**口径独立实现枚 380431ffc / 636c28f58 /
+ * 带值旗标的取值(2026-09-28 修 `--limit --staged` 这一型;**口径照抄枚 380431ffc / 636c28f58 /
  * 8832e73a4,不另发明**):紧邻的下一个 token 必须**存在、非空且不以 `-` 开头**,才算该旗标的值。
  * 旧写法 `Number(argv[argv.indexOf('--limit') + 1])` 无条件把下一个 token 喂给 Number,于是
  * `--limit --staged` ⇒ NaN ⇒ `slice(0, NaN)` ⇒ **寿命清单为空而 exit 0** —— 问责档读到"没有陈旧行"

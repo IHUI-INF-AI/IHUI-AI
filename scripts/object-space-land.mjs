@@ -843,7 +843,7 @@ export function looksLikeLandingContract(env = {}) {
  * **blob 模式(`blobOf` 非空)**:判据面换成**构造提交的对象库 blob**,正文取 `git cat-file blob
  * <oid>`,不再读工作树(盘上那份属于别人的在飞改动,拿它做证就是替别人的内容签字)。整 blob
  * 命中祖先那一支**只报名、不重复拒**:它由上一步的祖先对账(`blobAncestorClash`,含逐行声明
- * 出口)判决;这里若复用"命中祖先 + 有消失 ⇒ 拒"会把那份显式放行重新判红,两条判据互锁。
+ * 出口)判决;这里若照搬"命中祖先 + 有消失 ⇒ 拒"会把那份显式放行重新判红,两条判据互锁。
  * 本维在 blob 模式下专判它结构上看不见的另一半:构造内容**不等于任何祖先**、却把基线已删的
  * 行搬回来。报告带 `face` 字段(`worktree` / `blob`),渲染层据此说清判的是哪一面。
  *
@@ -981,7 +981,7 @@ export function detectStaleLanding({
     const wholeHit = hitBy.get(p) ?? null
     /**
      * blob 模式:整 blob 命中祖先这一格已由祖先对账(`blobAncestorClash`,含逐行声明出口)判过,
-     * 本维只报名、不重复拒。这里若复用"命中祖先 + 有消失 ⇒ 拒",会把那一闸**显式放行**的
+     * 本维只报名、不重复拒。这里若照搬"命中祖先 + 有消失 ⇒ 拒",会把那一闸**显式放行**的
      * 声明件重新判红 —— 两条判据互锁,合法出口一次都走不通。
      */
     if (blobOf && wholeHit && !(wt instanceof Error)) {
@@ -1683,7 +1683,7 @@ export function jsonStructuralSuperset({ baseText, nextText }) {
  * G-814414(2026-09-29):.json/.jsonl 的**键路径集合对账** —— 判据只住这一份,
  * 镜像测试 scripts/tests/object-space-land-json-guard.test.mjs 两臂钉死。
  *
- * 为什么行级判据对结构化 JSON 是量纲错配(票面两条独立实证,都发生在落结构化能力台账时):
+ * 为什么行级判据对结构化 JSON 是量纲错配(票面两条独立实证,都发生在落 config/zcode-absorption.json 时):
  *  ① 「消失/重现」按行文字比,而 JSON 的序列化形态一碰就变 —— 数组追加给上一个末元素补的逗号、
  *     缩进/键序调整,都让"同一内容"读出成片假消失;有意改的数值行(read 191→218)也被计成
  *     "消失 1 行"。实测报「消失 9 行」,9 行全是假阳,每次正常回填都被逼挂 LAND_ALLOW_STALE=1,

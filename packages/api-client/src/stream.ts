@@ -481,7 +481,7 @@ export interface StreamChatOptions {
    * 透传到后端用于注入 CLAUDE.md/AGENTS.md 项目记忆作为 system prompt。
    * 无绑定时为 undefined,后端使用默认 system prompt。 */
   workspacePath?: string
-  /** P1 #26(2026-09-16 立):知识库默认注入开关(对齐 Qoder Knowledge Engine)。
+  /** P1 #26(2026-09-16 立):知识库默认注入开关(对标 Qoder Knowledge Engine)。
    *  默认 true(后端默认 top-3 知识检索注入 system_prompt,命中下发 citations 事件);
    *  仅显式 false 时写入 body(关闭知识检索,降级纯对话),undefined 不传走后端默认开。 */
   knowledgeContext?: boolean
@@ -554,7 +554,7 @@ export interface StreamChatOptions {
    *  缺失时前端可降级从 onToolCall 累加的 toolCalls 数组本地聚合。
    *  注意:本回调仅扩展类型签名,streamChat 实现解析逻辑由 A2/A3 任务补齐。 */
   onToolSummary?: (summary: ToolSummaryEvent) => void
-  /** OpenAI 兼容流式模式(2026-11-05 立,能力对齐-独立实现-超越 Qoder/Trae 的 tool-call args 流式修复):
+  /** OpenAI 兼容流式模式(2026-11-05 立,逆向-复现-超越 Qoder/Trae 的 tool-call args 流式修复):
    *  上游按 OpenAI chat completion 流式协议下发(`choices[].delta.tool_calls[].function.arguments`
    *  为字符串分片)。开启后 streamChat 逐行经 parseOpenAiStreamLine 解析,tool_calls 增量喂给
    *  OpenAiToolCallAccumulator(内部用 ToolCallArgsStreamer 渐进修复/累积 args),每个分片即回调
@@ -1423,7 +1423,7 @@ export interface HookFailureEvent {
  *
  * fields / actions 的形状**不在本文件重定义**:判定层
  * packages/shared/src/chat/business-forms.ts 的 BUSINESS_FORM_FIELDS 是唯一字段表,
- * 本端只做"字段名独立实现、类型收窄"的 wire 镜像;校验/状态机全在那一侧。
+ * 本端只做"字段名照抄、类型收窄"的 wire 镜像;校验/状态机全在那一侧。
  * 缺 requestId 或 actions 不成对(必须 approve+reject 两条)即视为畸形帧,不发回调。
  */
 export interface FormRequestEvent {

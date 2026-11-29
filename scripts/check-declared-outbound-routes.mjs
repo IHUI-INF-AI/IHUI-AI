@@ -6,7 +6,7 @@
 /**
  * check-declared-outbound-routes.mjs — 跨语言「声明的自仓出站点 ↔ 对侧路由注册」静态对账
  *
- * 在修什么(第九轮 能力对齐 B1):
+ * 在修什么(第九轮 ZCode 吸收 B1):
  *   `apps/ai-service/app/services/orchestration_hub.py` 的 `_PILLAR_API_PATHS` 声明了 6 条支柱端点
  *   (`/api/{rules,hooks,specs,context,subagents,terminal}/orchestrate`),而 `apps/api` 的注册面里
  *   **一条都不存在**(`orchestrate` 在 `apps/api/src/routes/*.ts` 只命中另一条 `/hooks/auto-orchestrate`,
@@ -78,7 +78,7 @@
  * onFailHint:① `--strict --explain` 看清哪条声明在打哪条不存在的路由;② 二选一 —— 在对侧实现该路由,
  *   或删除这行硬编码声明;③ 禁止为本门加基线文件/豁免清单消红,禁止改判据阈值让它好看。
  * 紧急跳过:【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
- *   勿独立实现本行数字):blocking + skipEnv:HUSKY_SKIP_DECLARED_OUTBOUND_ROUTES,无 stagedTriggers。
+ *   勿照抄本行数字):blocking + skipEnv:HUSKY_SKIP_DECLARED_OUTBOUND_ROUTES,无 stagedTriggers。
  *   —— 本行原写的是"尚未接入提交链(注册表由主会话单写,§12),故当前没有 skipEnv",
  *   那句立项时的谨慎说明已过期(门早已装车),按 runner 现值重写如上;skipEnv 名同样以 runner 现值为准。
  */

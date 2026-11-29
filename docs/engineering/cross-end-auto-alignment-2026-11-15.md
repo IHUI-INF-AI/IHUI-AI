@@ -134,7 +134,7 @@
 
 ---
 
-## 5. 不可对齐清单（not-applicable，避免空跑能力分析）
+## 5. 不可对齐清单（not-applicable，避免空跑逆向）
 - **RN 独有**：APK 整包更新通道（`UpdatePrompt.tsx→apk-update.ts→auto-install.ts`，OTA 现役不可用，见 MEMORY）、Metro 热更新、原生权限/FileProvider。
 - **小程序独有**：微信运行时约束、Taro 编译产物、`web-portal.ts` 端内常量、部分原生能力缺失。
 - **web 独有**：`sag2` 检索工作台（RN/小程序零承载，已按门机制如实登记 gap，`judgedGapWeb=0`）。

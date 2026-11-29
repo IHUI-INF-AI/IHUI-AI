@@ -3115,7 +3115,7 @@ export function applyDriftedMerge(content, anchor, keeperLine, today) {
 }
 
 /**
- * 漂开归并的零损失断言(与 verifyTwinFold 同构;"族终端"一条独立实现它的第⑦条理由:
+ * 漂开归并的零损失断言(与 verifyTwinFold 同构;"族终端"一条照抄它的第⑦条理由:
  * 断言只证"没删内容",还得证"还有主人")。
  */
 export function verifyDriftedMerge(srcText, outText, edits, refused = [], anchor, keeperLine) {
@@ -4701,7 +4701,7 @@ function selfTest() {
 }
 
 /**
- * 带值旗标的取值判据 —— 口径独立实现同族已修的两处(枚 `380431ffc`),不另发明:
+ * 带值旗标的取值判据 —— 口径照抄同族已修的两处(枚 `380431ffc`),不另发明:
  * **值必须存在且不以 `-` 开头,才算这个旗标的值**。
  *
  * 为什么"存在"不够:`--staged` 这类 token 是真值、还"含路径形状",能过掉任何只看真假/形状的

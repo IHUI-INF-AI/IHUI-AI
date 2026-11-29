@@ -5,7 +5,7 @@
 /**
  * 费用报销路由(2026-11-24 四波)。前缀 /api/hr-expense。
  *
- * 权限形态逐字独立实现 hr-payout 先例:
+ * 权限形态逐字照抄 hr-payout 先例:
  *   · 自助面(requireSelf + 服务端解析本人 hrEmployee,归属不信客户端自报):
  *       POST /my/submit(员工本人提单)、GET /my(只看本人单)
  *   · 管理面(finance:ledger:view|manage):

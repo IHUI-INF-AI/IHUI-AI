@@ -8,7 +8,7 @@
  * 为什么要有它:跨端镜像族里有两类判据同时在看「小程序壳有没有跟上 RN 壳的 spec 接线」——
  *   · `scripts/check-ui-spec-mirror.mjs` 判**消费面**(常量名有没有出现在壳里);
  *   · `scripts/gen-ui-mirror.mjs` 判**绑定块**(档 → 类映射表与 RN 逐字相等)。
- * 而有些名字本端**在物理上不可能独立实现**:weapp-tailwindcss 的 content 只扫 `apps/miniapp-taro/src/**`,
+ * 而有些名字本端**在物理上不可能照抄**:weapp-tailwindcss 的 content 只扫 `apps/miniapp-taro/src/**`,
  * 把类名表搬进 spec 就产不出规则(头像是第一个实例)。这种例外必须有地方写,且两把尺子必须读同一份,
  * 否则第二份必然漂移(AGENTS §0.6)。判序因此只在这里实现一次,两个调用方各自 import。
  *

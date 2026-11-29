@@ -6,7 +6,7 @@
  * JS 侧 UTF-8 保形有界化截断(b75-3#2,2026-09-30,上游出处 zcode
  * dynamic-workflow-run-workspace.ts:161-219、script-workflow-process.ts:7,185-188)。
  *
- * 机制(降维适配本仓,不照对齐上游代码):
+ * 机制(降维适配本仓,不照抄上游代码):
  * - truncateUtf8Head:按字节预算切头,预算落在多字节序列中间时回退到完整字符边界
  *   (少一个字符好过解码出 U+FFFD);
  * - truncateUtf8Tail:按字节预算保**尾部** —— 上游子进程 stderr 保留尾部 64KiB 而非头部

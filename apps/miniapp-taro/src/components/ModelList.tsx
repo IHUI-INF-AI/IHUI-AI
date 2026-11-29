@@ -37,7 +37,7 @@ import type { ModelType } from './ModelTypeButton'
 // `ModelList.tsx` 同一 lucide 字形(Agent 行 = `Bot`,选中圆点 = `Check`,守门 128 IC 实测
 // RN 字形集 bot/check)。
 // 收口票 2026-09-27:余下"排名第一"(rankone.png)与"免"(mian_label.png 行尾用法)两枚此前以
-// "无字形可独立实现"为由留位图 + 就地豁免 —— 这一理由被"择优=矢量优先"(用户已两次打回"一端 CDN
+// "无字形可照抄"为由留位图 + 就地豁免 —— 这一理由被"择优=矢量优先"(用户已两次打回"一端 CDN
 // 位图当图标")打回并取代:两槽都是**状态徽章**(AGENTS §4:徽章/状态指示属 UI 图标位,禁以位图
 // 充当),而 RN 同一位本就是 TOP1/免费**文字徽章** ⇒ 三处位图槽全部换成与 RN 同形的文字徽章,
 // 几何一律经 @ihui/shared/ui/model-list-spec(MODEL_LIST_BADGE_* / MODEL_LIST_PRICE_BADGE_*),

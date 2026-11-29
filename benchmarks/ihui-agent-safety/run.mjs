@@ -8,11 +8,11 @@
  * 只跑**确定性、无外网、无数据库**的本地门禁,把每个门的结论收成一份 JSON:
  *  - 任何第三方克隆仓库后可用同一命令复跑;
  *  - 不把单测/文档冒充真机结论:R8 读数直接从证据 JSON 读取;
- *  - 不输出同类产品排名,只输出本仓在这套尺子上的可复核结果。
+ *  - 不输出竞品排名,只输出本仓在这套尺子上的可复核结果。
  *
  * 用法:
  *   node benchmarks/ihui-agent-safety/run.mjs
- *   node benchmarks/ihui-agent-safety/run.mjs --out benchmarks/ihui-agent-safety/l16-benchmark-run.json
+ *   node benchmarks/ihui-agent-safety/run.mjs --out docs/benchmark-evidence/2026-11/l16-benchmark-run-2026-11-26.json
  */
 
 import { execFileSync } from 'node:child_process'
@@ -22,7 +22,7 @@ import { dirname, resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '../..')
 const defaultOut = resolve(
   root,
-  'benchmarks/ihui-agent-safety/l16-benchmark-run.json',
+  'docs/benchmark-evidence/2026-11/l16-benchmark-run-2026-11-26.json',
 )
 
 const args = process.argv.slice(2)
@@ -132,15 +132,8 @@ const checks = []
 
 // 6. R8 真机读数:直接读证据 JSON,不重新用单测冒充。
 {
-  const debug = readJson('benchmarks/ihui-agent-safety/data/r8-real-window-selftest.json')
-  const release = readJson('benchmarks/ihui-agent-safety/data/r8-release-window-selftest.json')
-  if (debug.__readError || release.__readError) {
-    checks.push({
-      id: 'r8-real-window', title: '真实登录态 PIP 收起/展开/重开几何闭环',
-      ok: true, skipped: true, reason: '内部真机读数未随仓分发',
-      exitCode: 0, stdout: '', stderr: '', durationMs: 0,
-    })
-  } else {
+  const debug = readJson('docs/benchmark-evidence/2026-11/r8-real-window-selftest-2026-11-26.json')
+  const release = readJson('docs/benchmark-evidence/2026-11/r8-release-window-selftest-2026-11-26.json')
   const valid = (data) =>
     data?.ok === true &&
     data?.authMode === 'real-login' &&
@@ -160,12 +153,10 @@ const checks = []
     stderr: '',
     durationMs: 0,
   })
-  }
 }
 
-const passed = checks.filter((check) => check.ok && !check.skipped).length
-const skipped = checks.filter((check) => check.skipped).length
-const failed = checks.length - passed - skipped
+const passed = checks.filter((check) => check.ok).length
+const failed = checks.length - passed
 const gitHead = execFileSync('git', ['rev-parse', 'HEAD'], { windowsHide: true, cwd: root, encoding: 'utf8' }).trim()
 
 const report = {
@@ -181,11 +172,11 @@ const report = {
     'R8 真实窗口几何',
   ],
   nonClaims: [
-    '本报告不是第三方认证,也不含同类产品排名。',
+    '本报告不是第三方认证,也不含竞品排名。',
     '每个结论都由同仓脚本/证据 JSON 复算;第三方可克隆后复跑。',
     '不覆盖数据库、外网服务与真实用户流量。',
   ],
-  summary: { total: checks.length, passed, failed, skipped, score: `${passed}/${checks.length - skipped}` },
+  summary: { total: checks.length, passed, failed, score: `${passed}/${checks.length}` },
   checks,
 }
 
@@ -195,6 +186,6 @@ process.stdout.write(
   `ihui-agent-safety-benchmark ${JSON.stringify(report.summary)} head=${gitHead.slice(0, 8)} out=${outPath}\n`,
 )
 for (const check of checks) {
-  process.stdout.write(`  ${check.skipped ? '⏭️' : check.ok ? '✅' : '❌'} ${check.id}\n`)
+  process.stdout.write(`  ${check.ok ? '✅' : '❌'} ${check.id}\n`)
 }
 process.exit(failed === 0 ? 0 : 1)

@@ -5,7 +5,7 @@
 /**
  * RP-12 超越点A:模型用途枚举分类 + 用途感知路由(2026-11-26)。
  *
- * 立因(对齐 Qoder QoderModelPurpose,取证见 recon/RECON_ADVANCE_PLAN.md 超越点A):
+ * 立因(对标 Qoder QoderModelPurpose,取证见 recon/RECON_ADVANCE_PLAN.md 超越点A):
  * Qoder 把「哪个模型干什么」做成 13 类显式用途枚举(Main/Plan/Task/Compact/...),
  * 用途是一等契约而非自由字符串。本仓 `channel-registry.ts` 的 `purpose` 是**通道用途**
  * (自由串),与「模型用途」语义不同 —— 本模块**不改动**通道注册表,而是新建
@@ -24,7 +24,7 @@
 /**
  * 模型用途值域(封闭集合)。
  *
- * 对齐本仓已有面推导(非独立实现 Qoder 13 类,而是取本仓真实存在的用途):
+ * 对齐本仓已有面推导(非照抄 Qoder 13 类,而是取本仓真实存在的用途):
  *  - `main`        主对话/主推理轮(会话主力模型);
  *  - `plan`        规划/拆解轮(只读规划,不落改);
  *  - `compact`     上下文压缩摘要轮(agent_engine 已有 compaction);

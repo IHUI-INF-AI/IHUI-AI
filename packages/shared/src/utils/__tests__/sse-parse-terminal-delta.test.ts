@@ -12,7 +12,7 @@ function one(line: string) {
 }
 
 /** 后端 apps/ai-service/app/services/mcp_server.py::_emit_terminal_delta 的真实帧形态
- *  (带 text、不带 content/delta) —— 逐字段独立实现,不按前端想象造数据 */
+ *  (带 text、不带 content/delta) —— 逐字段照抄,不按前端想象造数据 */
 const TERMINAL_DELTA_FRAME =
   '{"type":"terminal_delta","terminalId":"tc-1","command":"pnpm test",' +
   '"stream":"stdout","text":"\\n✓ 7 passed\\n","iteration":3,"messageId":"m-1"}'

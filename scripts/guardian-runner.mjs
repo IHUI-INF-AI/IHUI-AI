@@ -1608,7 +1608,7 @@ const checks = [
   {
     id: '58',
     label:
-      '🈹 中文术语机翻残留守门(blocking,D104/H29:同类产品自家 zh 包实测 list→挂牌/房源,我方 zh 侧此前无闸)',
+      '🈹 中文术语机翻残留守门(blocking,D104/H29:竞品自家 zh 包实测 list→挂牌/房源,我方 zh 侧此前无闸)',
     script: 'check-zh-term-quality.mjs',
     args: [],
     mode: 'blocking',
@@ -2195,7 +2195,7 @@ const checks = [
     id: '93',
     // 2026-09-24 改号(守门 89 的 R5「重复 id 判红」实测抓到):同一号被并发会话各登记了一次，
     // 同 id 两道 blocking 门会串 skipEnv 与失败归属。按本仓"后来者改号"规矩挪到 93;
-    // 引用本门编号时一律以 scripts/guardian-runner.mjs 现值为准，别独立实现文档/计划里的历史号。
+    // 引用本门编号时一律以 scripts/guardian-runner.mjs 现值为准，别照抄文档/计划里的历史号。
     label: '🎨 跨端色值同源对账(blocking,RN rn-tokens ↔ tokens.css 逐位同值 + 品牌档不得端内自立)',
     script: 'check-cross-end-tokens.mjs',
     args: [],
@@ -2689,7 +2689,7 @@ const checks = [
     id: '94',
     // 2026-09-24 改号(守门 89 的 R5「重复 id 判红」实测抓到):同一号被并发会话各登记了一次，
     // 同 id 两道 blocking 门会串 skipEnv 与失败归属。按本仓"后来者改号"规矩挪到 94;
-    // 引用本门编号时一律以 scripts/guardian-runner.mjs 现值为准，别独立实现文档/计划里的历史号。
+    // 引用本门编号时一律以 scripts/guardian-runner.mjs 现值为准，别照抄文档/计划里的历史号。
     label: '🧭 errorCode 覆盖率对账(blocking,零"未知错误"兜底,补装)',
     script: 'check-error-code-coverage.mjs',
     args: [],
@@ -3331,7 +3331,7 @@ const checks = [
       '     三条不可动摇的口径:① 零测试文件(空扫)判红,绝不当绿;② 断言失败只报数不计红;③ 取不到',
       '     结论(vitest 入口不可解析 / 超时 / 无汇总行 / 该端 test 入口不是 vitest)一律"未判定"并',
       '     写明原因 —— 未判定 **不等于** 达标。',
-      '     只接 JS 系:pytest 的收集期故障是另一套版式(`ERROR tests/x.py` + `no tests ran`),独立实现判据',
+      '     只接 JS 系:pytest 的收集期故障是另一套版式(`ERROR tests/x.py` + `no tests ran`),照抄判据',
       '     必然空转;非 vitest 入口的端会被如实记成"未判定",不冒绿。',
       '     单独复验:node scripts/check-test-collection-runs.mjs(默认只跑 apps/mobile-rn)',
       '     扩端:node scripts/check-test-collection-runs.mjs --end apps/web --strict',
@@ -4352,7 +4352,7 @@ const checks = [
       '  为什么本地一路绿:漏 re-export 既不报类型错(被 next.config.ts 的 typescript.ignoreBuildErrors 吃掉)也不报构建错(打包器只看 exports→dist/index.js),只有运行时 undefined 砸到用户手上 —— 与守门 98 方向相反(98 判 import 了不存在的,本门判存在但没递出来)。',
       '  ① 现读:node scripts/check-package-barrel-export.mjs [--json|--staged|--worktree]',
       '  ② 问责(未判定与存量一并拒出合格证):node scripts/check-package-barrel-export.mjs --strict',
-      '  ③ 取证:node scripts/check-package-barrel-export.mjs --self-test;node --test scripts/tests/check-package-barrel-export.test.mjs —— 例数以命令末行现读为准,勿独立实现文档',
+      '  ③ 取证:node scripts/check-package-barrel-export.mjs --self-test;node --test scripts/tests/check-package-barrel-export.test.mjs —— 例数以命令末行现读为准,勿照抄文档',
       '  紧急跳过(不推荐):HUSKY_SKIP_PACKAGE_BARREL_EXPORT=1 git commit ...',
       '',
     ].join('\n'),
@@ -6411,7 +6411,7 @@ const checks = [
     // 2026-10-28 立:升 blocking 的前置 = 存量归零 —— 被审面现读「射程对 16 · ✅已接线 9 · 🔴断链 0」(§12e)。
     // 本门只判**接线**(常量名有没有被消费);取值漂移(同档位两端映成不同类名)归 scripts/gen-ui-mirror.mjs
     // —— 那枚是写盘派生器、恒读工作树,结构上判不了入库面,故不入提交链(接成门就是恒红门)。
-    // 本端承载物理上不允许独立实现 RN 消费形的例外(典型:weapp-tailwind 只扫 ./src/**,类名表搬进 spec 产不出规则)
+    // 本端承载物理上不允许照抄 RN 消费形的例外(典型:weapp-tailwind 只扫 ./src/**,类名表搬进 spec 产不出规则)
     // 走 scripts/data/ui-mirror-waivers.json 具名台账,**两把尺读同一本**(§0.6 零复算;判序 lib/ui-mirror-waivers.mjs)。
     skipEnv: 'HUSKY_SKIP_UI_SPEC_MIRROR',
     stagedTriggers: [
@@ -6428,7 +6428,7 @@ const checks = [
       '     修法:按 RN 壳把「档 → 本端承载类」映射镜像进小程序壳 ——',
       '     node scripts/gen-ui-mirror.mjs --apply 落绑定块(只动 import 与映射声明,结构体仍按本端承载手写),',
       '     再 node scripts/gen-ui-mirror.mjs 复量到「🔴漂移 0」。',
-      '     本端确实不可能独立实现消费形 ⇒ 在 scripts/data/ui-mirror-waivers.json 逐条写 names + reason(≥10 字)',
+      '     本端确实不可能照抄消费形 ⇒ 在 scripts/data/ui-mirror-waivers.json 逐条写 names + reason(≥10 字)',
       '     + reviewBy(会到期);改判据、加白名单或删标记都不算出路(§0.7 验过才免且会到期)。',
       '     应急放行 HUSKY_SKIP_UI_SPEC_MIRROR=1(须在提交信息写明断的是哪一对、为什么)。',
       '',

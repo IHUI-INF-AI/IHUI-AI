@@ -219,7 +219,7 @@ class AgnesVideoProvider(BaseProvider):
 
         实测 2026-10-29:提交返回的 task_id / video_id / id 三者同为一个 `task_` 前缀值,
         此时 `/agnesapi?video_id=` 与 `/v1/videos/{id}` 都能返回该任务,但 CLI 只在
-        非 `task_` 前缀时才走 /agnesapi,这里独立实现它,避免两套口径漂移。
+        非 `task_` 前缀时才走 /agnesapi,这里照抄它,避免两套口径漂移。
         """
         ref = (task_ref or "").strip()
         if not ref:

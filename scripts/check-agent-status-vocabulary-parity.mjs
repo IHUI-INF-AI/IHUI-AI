@@ -5,7 +5,7 @@
 // 子智能体 / 后台进程「状态词汇」的跨语言 + 跨端对账门(D6/G3,2026-09-27 立)。
 //
 // 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
-// 勿独立实现本行数字):blocking + skipEnv:HUSKY_SKIP_STATUS_VOCABULARY_PARITY,带 stagedTriggers。
+// 勿照抄本行数字):blocking + skipEnv:HUSKY_SKIP_STATUS_VOCABULARY_PARITY,带 stagedTriggers。
 // —— 本段原写"尚未进提交链/只有本文件 + 镜像测试/注册与点名由主会话统一落",那是立项时的
 // 实况,已过期(门早已装车);立论保留,接线事实按上条现读改写。
 //

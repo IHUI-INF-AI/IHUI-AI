@@ -226,7 +226,7 @@ test('成功档:MSVC 链接器目录排在 Git usr\\bin 之前,且被剔的目�
   assert.equal(r.env.ALLUSERSPROFILE, 'C:\\ProgramData', 'vcvars 注入的变量必须进来')
 })
 
-test('反例对照:输入 PATH 里 Git usr\\bin 排在 MSVC 前面时,输出必须被纠正(不能"独立实现输入顺序")', () => {
+test('反例对照:输入 PATH 里 Git usr\\bin 排在 MSVC 前面时,输出必须被纠正(不能"照抄输入顺序")', () => {
   const set = `PATH=${GIT_USR_BIN};${MSVC_BIN};${GIT_USR_BIN}`
   const r = planBuildEnv({ env: FAKE_ENV, existsSync: existsOnly(VCVARS_PF86), runCapture: () => set })
   assert.equal(r.ok, true)

@@ -319,7 +319,7 @@ describe('G-816031 验收②:reason-code 封闭集 + 未知码未判定', () => 
     ]) {
       expect(decideSubscriptionFromEnvelope({ reasonCode: near }).verdict).toBe('undetermined')
     }
-    // 上游那两个我方没有的码不得被我顺手加进封闭集(照对齐上游名单 = 第二份真相)
+    // 上游那两个我方没有的码不得被我顺手加进封闭集(照抄上游名单 = 第二份真相)
     expect(RECOVERY_REASON_CODES).not.toContain('stale-revision')
     expect(RECOVERY_REASON_CODES).not.toContain('stale-target')
   })

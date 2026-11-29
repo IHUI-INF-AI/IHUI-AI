@@ -59,7 +59,7 @@ userId 可得性见 `memory_service.py` / `memory.py` / `routers/agent_memory.py
 进程**(apps/api 的设置路由写库后立刻调 `setRawRetentionOptOut` 更新内存),进程
 内不会读到脏值。ai-service 不是那个进程:**唯一的写入口在 apps/api**
 (前端 PUT `/settings/privacy` → 通用 upsert,`settings-routes.ts:76-98`),
-ai-service 只能读。若复用预热式缓存,用户在浏览器里点完开关,ai-service 进程
+ai-service 只能读。若照搬预热式缓存,用户在浏览器里点完开关,ai-service 进程
 **永远看不到**——那不是缓存,是把假开关固化并提速。故本模块直读库、不缓存。
 
 直读的代价可控:调用点是**每轮对话一次**(consolidate / save_insights /

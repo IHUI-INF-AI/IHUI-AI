@@ -583,7 +583,7 @@ def recommend_with_cost(handoff: HandoffPacket, ledger: Any = None) -> list[dict
 
 
 # ==================== 交接文档导出(cycle handoff 产物,2026-11-20) ====================
-# 对齐取证(deepseek-tui 的 "/cycle handoff"、WorkBuddy 的交接摘要)都要求"会话能交出
+# 对标取证(deepseek-tui 的 "/cycle handoff"、WorkBuddy 的交接摘要)都要求"会话能交出
 # 一份别人接得住的文档"。本仓此前只有结构化 HandoffPacket 与 CompactionBoundaryItem,
 # 没有"人可直接读/带走的版式"。版式放在这里而不是路由里:导出是唯一真相源,前端、
 # CLI、后续 LLM 注入都复用它,避免第二份拼装器(§0.6)。

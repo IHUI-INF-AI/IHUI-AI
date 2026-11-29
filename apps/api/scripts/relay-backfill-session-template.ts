@@ -120,7 +120,7 @@ export function buildSyntheticTemplate(args: {
       if (!uid || uid.startsWith('auto:')) return null
       return base({
         schemaVersion: skeleton?.['schemaVersion'] ?? 1,
-        // 结构性常量(认证端点清单),同平台实采模板有就沿用,没有用空集合,不发明端点
+        // 结构性常量(认证端点清单),同平台实采模板有就照搬,没有用空集合,不发明端点
         authenticationContext: asText(skeleton?.['authenticationContext']) || '[]',
         user: {
           id: uid,

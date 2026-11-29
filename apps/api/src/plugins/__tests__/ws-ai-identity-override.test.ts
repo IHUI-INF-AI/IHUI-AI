@@ -208,7 +208,8 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
     }
     conn.ws.close()
 
-    // 本地 Agent 链路只从连接态注入身份；客户端 user_id 不进入上游 body。
+    // 2026-11-28 起 /ws/agent/chat 走本地 LLM,身份只由连接态注入 metadata;
+    // 客户端传来的 user_id 既不进 body,也不进 metadata。
     expect(aiServiceFetchStream).toHaveBeenCalledTimes(1)
     const body = streamBodies[0]!
     expect(body).not.toHaveProperty('user_id')

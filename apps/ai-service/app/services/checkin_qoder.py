@@ -1,6 +1,6 @@
 """Qoder(阿里 AI IDE)每日领取 Credits 引擎 — 独立平台引擎(2026-10-10 立)。
 
-与 checkin_engine(TRAE)平级的第二平台引擎,API 契约参照社区公开能力分析成果
+与 checkin_engine(TRAE)平级的第二平台引擎,API 契约平移自社区公开逆向成果
 (MIT 授权,原始版权与来源声明在此保留):
 - sunp-1/qoder-checkin(qoder_claim.py,MIT,Copyright (c) 2026 qoder-claim contributors)
 - wallechfox/qoder-checkin(qoder_core.py / 01_extract.py,MIT,Copyright (c) 2026 wallechfox)
@@ -49,7 +49,7 @@ from app.services.checkin_outbound import (
 logger = get_logger(__name__)
 
 # ---------------------------------------------------------------------------
-# 常量(参照参考实现,端点双备份:CN 优先、国际版兜底,逐个回退)
+# 常量(平移自参考实现,端点双备份:CN 优先、国际版兜底,逐个回退)
 # ---------------------------------------------------------------------------
 
 QODER_BASES: Final = ("https://openapi.qoder.com.cn", "https://openapi.qoder.sh")

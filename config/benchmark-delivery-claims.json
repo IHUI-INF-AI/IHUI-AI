@@ -73,7 +73,7 @@
       "id": "#141A",
       "doc": "docs/AI_CHAT_BENCHMARK_ANALYSIS_V4.md",
       "docAnchor": "add_director|extraDir|additionalDir|multiRoot",
-      "title": "同类产品控制帧 add_directories(一次挂多个工作根)无我方等价能力",
+      "title": "竞品控制帧 add_directories(一次挂多个工作根)无我方等价能力",
       "exemptUntil": "2026-11-23",
       "exemptReason": "V4 D141 判定表唯一「真缺」行(多根工作区追加目录):属新增对外能力,按 AGENTS §24 须机主拍板,预填方案 apps/cli --add-dir + ToolContext.additionalDirectories(deny-by-default)已登记在案;拍板前保持登记态即合法暂态。到期未拍板 ⇒ 复判,不得静默续期。",
       "assertions": [
@@ -292,8 +292,8 @@
     {
       "id": "#D156",
       "doc": "docs/AI_CHAT_BENCHMARK_ANALYSIS_V4.md",
-      "docAnchor": "同类产品缺口清单（不得列为我方差距）",
-      "title": "同类产品自身也没有的六件事,没有一份「拦掉幻影任务」的清单",
+      "docAnchor": "竞品缺口清单（不得列为我方差距）",
+      "title": "竞品自身也没有的六件事,没有一份「拦掉幻影任务」的清单",
       "assertions": [
         {
           "text": "V4 里那一节真的在版本树(台账勾了而正文没写 = 本尺子专判的一型)",
@@ -301,7 +301,7 @@
           "anchors": [
             {
               "paths": ["docs/AI_CHAT_BENCHMARK_ANALYSIS_V4.md"],
-              "regex": "## 十二、同类产品缺口清单",
+              "regex": "## 十二、竞品缺口清单",
               "expect": "present"
             }
           ]

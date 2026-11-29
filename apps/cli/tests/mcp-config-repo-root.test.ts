@@ -61,7 +61,7 @@ describe('loadMcpConfig 仓库根向上查找', () => {
         name: 'rea',
         transport: 'stdio',
         command: 'node',
-        args: ['scripts/mcp-server-entry.mjs'],
+        args: ['scripts/rea-mcp-entry.mjs'],
         framing: 'content-length',
         requestTimeoutMs: 300000,
       },

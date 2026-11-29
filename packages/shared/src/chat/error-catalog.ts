@@ -892,8 +892,8 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'WRITE_FAILED.action',
     category: 'runtimeException',
   },
-  // —— D200 错误码 19 缺口闭集补码(2026-09-29,同类产品裁定 19G/60F/8U;证据:
-  // docs/engineering/capability-baseline)——
+  // —— D200 错误码 19 缺口闭集补码(2026-09-29,竞品裁定 19G/60F/8U;证据:
+  // docs/benchmark-evidence/2026-09/adjudication-2026-09-30/report-errcodes.md)——
   // 四域语义槽位闭集登记,契约先行(同 TURN_ERROR_CLASSES 八类"尚未产出先登记"口径):
   // 码尚未在我方生产端产出时,本表先行登记 + 五语言词包就位,等后端真正产出时零改动可用。
   // 8 条 UNDETERMINED(102 / issue_execution_active / origin_not_allowed / organization_mismatch /

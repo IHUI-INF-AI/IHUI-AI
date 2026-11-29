@@ -21,7 +21,7 @@ allow/deny/ask）的真相源，比字段名更深一层。``validate_definition
 诚实边界：description 自由文本不纳入；``additionalProperties:false`` 是各对象共有事实，在文档中
 记录而不重复登记为表。
 
-源证据：``R63/schemas.json``；报告 ``本仓能力基线/R64-*.md``。
+源证据：``R63/schemas.json``；报告 ``docs/engineering/round11-reverse/R64-*.md``。
 """
 
 from __future__ import annotations

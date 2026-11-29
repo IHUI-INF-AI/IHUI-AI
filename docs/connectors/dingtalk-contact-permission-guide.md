@@ -234,7 +234,7 @@ AI 侧已完成：链路核验、应用 Client ID 查明、后台权限状态现
 - **端到端验收**：以用户 token 调 `GET /v1.0/contact/users/me`（新版钉钉**没有** `/v1.0/oauth2/userinfo`，该端点返回 `InvalidAction.NotFound`，别再照旧文档用）→ **HTTP 200**，返回本人 `unionId=UhE62XV5MoKtr9RPZMETqQiEiE`、`nick`、`mobile=186****9808`、`openId`、`avatarUrl`。AI 以本人身份读通讯录能力确认可用。
 - `GET /v1.0/contact/users/{unionId}` 的 unionId 必须**完整**，截断前缀会 `invalidParameter.user.notFound`；`/contact/users/me` 无需 unionId，最省事。
 
-### 9.2 生产凭据验证正确姿势（下次独立实现）
+### 9.2 生产凭据验证正确姿势（下次照抄）
 
 1. 生产服务密钥**不在密钥文件**，在 NSSM：`Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\IHUI-AI-SERVICE\Parameters' -Name AppEnvironmentExtra` 取 `PUBLISH_CREDENTIALS_KEY`。
 2. 解密/端到端脚本，进程内先 `os.environ["PUBLISH_CREDENTIALS_KEY"]=<上面的值>`，**再** import `credentials_crypto`（进程级单例，import 时锁定密钥）。

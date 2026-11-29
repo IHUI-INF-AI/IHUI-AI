@@ -5,7 +5,7 @@
 /**
  * 模型规格宣告 —— 纯判据测试(mock 零 IO;不连库、不出网)。
  *
- * 2026-11-17 立(对齐 同类网关 `/v1/models` 的「能力与规格宣告」)。
+ * 2026-11-17 立(对标 qoder2api-hub `/v1/models` 的「能力与规格宣告」)。
  * 钉住四条会静默误导客户端的判据:
  *   S1 有出处的数字才宣告:96K / 1M 两条;其余 context = null 且响应里整键省略。
  *   S2 能力 = 族级规则 ∪ 名称推导:未知模型不被诬告成「支持 tools」。
@@ -27,7 +27,7 @@ import {
 // ── S1 有出处的数字 ─────────────────────────────────────────────────────────
 
 describe('有出处的上下文数字', () => {
-  it('DeepSeek-V4-Pro = 96K(同类网关 公开页标注)', () => {
+  it('DeepSeek-V4-Pro = 96K(qoder2api 公开页标注)', () => {
     const spec = deriveModelSpec('DeepSeek-V4-Pro')
     expect(spec.contextWindow).toBe(96 * 1024)
     expect(spec.declaredBy).toBe('rule')

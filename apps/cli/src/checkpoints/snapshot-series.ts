@@ -5,7 +5,7 @@
 /**
  * 会话快照的可寻址版本序列 `<uuid>@vN` —— 纯判据层,零 fs、零时钟、零随机。
  *
- * 立因(goal-b49 S3,能力依据 `docs/engineering/capability-baseline` §4 #16):
+ * 立因(goal-b49 S3,对照取证 `docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/Q1-qoder-cn-main-bundle.md` §4 #16):
  * 对方 `file-history/<sid>/<uuid>@vN` 现读 244 目录 65 版且**无任何清理**,版本号只是"写盘顺序的副产品",
  * 既不可寻址(要列目录才知道下一版是几)、也无到期概念。我方落地把它做成**一等公民契约**:
  *   - 序列号由会话种子推导(`seriesUuidFromSeedHex`)⇒ 不列盘也能算出该会话的序列身份;

@@ -107,7 +107,7 @@ import {
 } from '../trae-models-sync.js'
 
 afterEach(() => {
-  // 模块作用域 scheduledTask 跨用例残留:每轮收尾显式停表(独立实现 ops-retention-cleanup.test.ts)
+  // 模块作用域 scheduledTask 跨用例残留:每轮收尾显式停表(照抄 ops-retention-cleanup.test.ts)
   stopTraeModelsScheduler()
   vi.clearAllMocks()
   fromResults.length = 0

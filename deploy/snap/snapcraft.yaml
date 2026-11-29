@@ -12,7 +12,7 @@ version: '1.0.0'
 summary: IHUI AI Coding Agent CLI
 description: |
   IHUI AI 是全栈 AI 平台的命令行工具,提供 AI 编码代理、会话管理、
-  MCP 工具集成、子代理协作等能力。对齐主流 AI 编程助手。
+  MCP 工具集成、子代理协作等能力。对标 Claude Code / Codex。
 
 grade: stable
 confinement: classic

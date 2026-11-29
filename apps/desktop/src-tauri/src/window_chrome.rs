@@ -127,7 +127,7 @@ const GLYPH_CLOSE: u16 = 0xE8BB;
 
 // 100% DPI 基准几何(逻辑像素)。
 //
-// 【2026-10-26 订正:对齐项目设计要求,不再独立实现 Win11 系统标题栏】
+// 【2026-10-26 订正:对齐项目设计要求,不再照抄 Win11 系统标题栏】
 // 设计要求的唯一真相源 = 网页侧 `apps/web/src/components/layout/GlobalTopBar.tsx`
 // 的 `[data-window-controls]`(窗口按钮容器的原始设计,守门 e2e
 // `apps/web/e2e/desktop-window-controls-dim.spec.ts` 也按它断言):

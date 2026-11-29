@@ -3,7 +3,7 @@
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 
-"""Hook event 触发时序拓扑（对齐 Codex 26.1111 lifecycle.rs 发射顺序）。
+"""Hook event 触发时序拓扑（对标 Codex 26.1111 lifecycle.rs 发射顺序）。
 
 设计依据（2026-11-16，下潜 外部程序 364.8MB 主引擎，strings 定向抽取）。
 对照物 codex-core 的 hook_runtime + lifecycle：
@@ -117,7 +117,7 @@ def validate_hook_sequence(
       flush_positions: transcript flush 发生的 sequence 索引（0-based）。
                        缺省 None = 未 flush（任何 FLUSH_BEFORE_HOOKS 事件都会违规）。
 
-    判定优先级（对齐 lifecycle.rs fallthrough 顺序）：
+    判定优先级（对标 lifecycle.rs fallthrough 顺序）：
       1. 序列里出现非封闭集事件 → UNKNOWN_EVENT（fail-closed）。
       2. SessionEnd 早于 SessionStart / SessionStart 重复 → SESSION_BOUNDARY_VIOLATION。
       3. Post* 早于对应 Pre* → PRE_BEFORE_POST_VIOLATION。

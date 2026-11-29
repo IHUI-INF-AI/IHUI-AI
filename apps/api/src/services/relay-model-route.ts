@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 模型路由区域判据层(2026-11-17 立,对齐 同类网关 的「双区 catalog + 别名与独占表」)。
+ * 模型路由区域判据层(2026-11-17 立,对标 qoder2api-hub 的「双区 catalog + 别名与独占表」)。
  *
- * 立因:同类网关把 qoder.com.cn(国内)与 qoder.com(国际)接成一个 OpenAI 端点,
+ * 立因:qoder2api 系网关把 qoder.com.cn(国内)与 qoder.com(国际)接成一个 OpenAI 端点,
  * 并声明三件本仓此前没有完整表达的事:
  *   ① 同一 upstream_key 在**不同区**可能指向不同模型(mm 国际 = MiniMax-M3,国内 = MiniMax-M2.7);
  *   ② 区域独占模型按归属出口自动路由;
@@ -182,7 +182,7 @@ export interface ModelRegionRule {
 }
 
 /**
- * 内置规则(本机一手取证,均来自 同类网关 公开能力页的「双区模型清单」节):
+ * 内置规则(本机一手取证,均来自 qoder2api-hub 公开能力页的「双区模型清单」节):
  * - `q37fmodel` / `glm-5.2`:页面明确标注「独占模型」,归国内版;
  * - `mmodel`:页面写明「国际 = MiniMax-M3、国内 = MiniMax-M2.7」⇒ 同一 key 跨区不同模型;
  *   这条**不得**写成单向规则,否则会把国际模型请求打到国内模型(答非所问)。
@@ -198,28 +198,28 @@ export const BUILTIN_MODEL_REGION_RULES: readonly ModelRegionRule[] = [
     mode: 'exact',
     region: 'cn',
     providerCode: 'qoder',
-    note: '同类网关 公开页「独占模型 q37fmodel」:国内版独占',
+    note: 'qoder2api-hub 公开页「独占模型 q37fmodel」:国内版独占',
   },
   {
     match: 'glm-5.2',
     mode: 'exact',
     region: 'cn',
     providerCode: 'qoder',
-    note: '同类网关 公开页「独占模型 glm-5.2」:国内版独占',
+    note: 'qoder2api-hub 公开页「独占模型 glm-5.2」:国内版独占',
   },
   {
     match: 'MiniMax-M3',
     mode: 'exact',
     region: 'global',
     providerCode: 'qoder',
-    note: '同类网关 公开页:mm 国际版 = MiniMax-M3',
+    note: 'qoder2api-hub 公开页:mm 国际版 = MiniMax-M3',
   },
   {
     match: 'MiniMax-M2.7',
     mode: 'exact',
     region: 'cn',
     providerCode: 'qoder',
-    note: '同类网关 公开页:mm 国内版 = MiniMax-M2.7',
+    note: 'qoder2api-hub 公开页:mm 国内版 = MiniMax-M2.7',
   },
 ]
 

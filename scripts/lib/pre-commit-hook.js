@@ -2006,7 +2006,7 @@ if (process.env.HUSKY_SKIP_TOGGLE_ICON_SEMANTICS !== '1') {
 // 🔑 凭据前缀一致性守门(2026-09-13 立,blocking)
 // 背景:IHUI 对外 API 的 Bearer 只能用公开标识 `ihui_xxx`;`sk_xxx`(secret)只走 X-Api-Secret 头。
 //      2026-09-13 生产实测确认 `Bearer sk_...` 必 401,而当时 8 个 UI 页面/文档把 Bearer 写成
-//      `sk-xxx`,新用户独立实现文档接入必然失败。本守门防止回潮。
+//      `sk-xxx`,新用户照抄文档接入必然失败。本守门防止回潮。
 // 跳过方法(紧急):HUSKY_SKIP_CREDENTIAL_PREFIX_GUARD=1 git commit ...
 if (!TOOL_ONLY && process.env.HUSKY_SKIP_CREDENTIAL_PREFIX_GUARD !== '1') {
   if (

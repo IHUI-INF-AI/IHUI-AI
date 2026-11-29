@@ -895,7 +895,7 @@
       "method": "POST",
       "path": "/export/taguser",
       "auth": "wecom_corp",
-      "scope": "要求读取标签的权限",
+      "scope": "要求对标签有读取权限",
       "read": false,
       "event": false,
       "verified": true,

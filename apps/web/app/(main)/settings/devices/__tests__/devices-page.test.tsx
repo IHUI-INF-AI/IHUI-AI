@@ -22,7 +22,10 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 
 // t 函数必须跨渲染稳定:页面把 t 放进 useCallback/useEffect 依赖,
 // 每次渲染新建函数会触发「effect→setState→重渲染」死循环。
-const { tMock } = vi.hoisted(() => ({ tMock: (key: string) => key }))
+const { tMock } = vi.hoisted(() => ({
+  // next-intl 的 t 同时带 rich();页面富文本词条会走 t.rich,裸函数 mock 会在渲染期 TypeError。
+  tMock: Object.assign((key: string) => key, { rich: (key: string) => key }),
+}))
 vi.mock('next-intl', () => ({
   useTranslations: () => tMock,
 }))

@@ -8,7 +8,7 @@
  * 2026-11-17 立。判据全在 `relay-auth-session.ts`（纯函数），本文件只负责：
  * 读写会话行、打上游、把票交给 `importAccounts()` 入池、把结果如实落档。
  *
- * 能力对齐：同类网关（同类网关 / 同类网关 /
+ * 能力对标：qoder2api 系开源网关（shuishuipingan/qoder2api-hub / Zhengyuuuui/qoder2api /
  * caigee-cmd/cli2api 等）的「+ 添加账号 (OAuth)」设备授权免客户端入池那一格。本仓此前
  * 只有「本机客户端提取」(`relay-account-pool.mjs --from <provider>`) 与「JSON / tokens 导入」
  * 两条腿，二者都要求先有一台装好并登录过官方客户端的机器 —— 服务器与 Web 控制台无法自助拿票。

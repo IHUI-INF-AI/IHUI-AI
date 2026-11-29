@@ -115,7 +115,7 @@
 | 55 | 🈶 工具名显示覆盖率守门(blocking,D54/H16 界面禁直显英文工具码名) | check-tool-name-display-coverage.mjs | — | 有 |
 | 59 | 🈳 ICU 语法跨端可用性守门(blocking,D101:非 web 端取词引擎只支持四形子集) | check-icu-locale-support.mjs | — | 有 |
 | 57 | 🧩 对话流元素覆盖守门(blocking,D51/H13:①锚点漂移 ②契约事件两端不齐 ③清单条目倒退 ④锚点存续性倒退 ⑤注释式摘线) | check-chat-element-coverage.mjs | — | 有 |
-| 58 | 🈹 中文术语机翻残留守门(blocking,D104/H29:同业自家 zh 包实测 list→挂牌/房源,我方 zh 侧此前无闸) | check-zh-term-quality.mjs | — | 有 |
+| 58 | 🈹 中文术语机翻残留守门(blocking,D104/H29:竞品自家 zh 包实测 list→挂牌/房源,我方 zh 侧此前无闸) | check-zh-term-quality.mjs | — | 有 |
 | 60 | 🕐 工具活动行双时态覆盖守门(blocking,D81①/D83/H28:键形合规 + 覆盖率 ratchet) | check-tool-activity-coverage.mjs | — | 有 |
 | 56 | 🔤 工具功能名各端可解析守门(blocking,防取词回显与离线包过期) | check-tool-display-resolvable.mjs | — | 有 |
 | 61 | 🖥️  桌面安装器资产三方对账(blocking,引用↔打包↔5 档落盘) | check-installer-assets.mjs | — | 有 |
@@ -853,7 +853,7 @@
 
 ```
 
-#### [58] 🈹 中文术语机翻残留守门(blocking,D104/H29:同业自家 zh 包实测 list→挂牌/房源,我方 zh 侧此前无闸)
+#### [58] 🈹 中文术语机翻残留守门(blocking,D104/H29:竞品自家 zh 包实测 list→挂牌/房源,我方 zh 侧此前无闸)
 
 ```
 
@@ -1410,7 +1410,7 @@
 ```
 
   💡 有 errorCode 没进 `packages/shared/src/chat/error-catalog.ts`,或八类分类缺项 ⇒
-     用户会看到笼统的"AI 服务异常"而不是具体原因(对齐 Qoder 的码级标题)。
+     用户会看到笼统的"AI 服务异常"而不是具体原因(对标 Qoder 的码级标题)。
      修复:在该 catalog 补 `{ code: { category, titleKey, actionKey } }` 一条,
      并补 `packages/i18n/messages/*/`(五语言)对应标题/动作键;分类**复用 D92 的
      ViewFailureKind 15 类主干,禁止另起第二张表**(AGENTS §4/D71 硬约束)。
@@ -1823,7 +1823,7 @@
      三条不可动摇的口径:① 零测试文件(空扫)判红,绝不当绿;② 断言失败只报数不计红;③ 取不到
      结论(vitest 入口不可解析 / 超时 / 无汇总行 / 该端 test 入口不是 vitest)一律"未判定"并
      写明原因 —— 未判定 **不等于** 达标。
-     只接 JS 系:pytest 的收集期故障是另一套版式(`ERROR tests/x.py` + `no tests ran`),独立实现判据
+     只接 JS 系:pytest 的收集期故障是另一套版式(`ERROR tests/x.py` + `no tests ran`),照抄判据
      必然空转;非 vitest 入口的端会被如实记成"未判定",不冒绿。
      单独复验:node scripts/check-test-collection-runs.mjs(默认只跑 apps/mobile-rn)
      扩端:node scripts/check-test-collection-runs.mjs --end apps/web --strict
@@ -2153,7 +2153,7 @@ T-B 半截行与孤立 2 竖线行只报数不判红(要逐案判语义,不归�
   为什么本地一路绿:漏 re-export 既不报类型错(被 next.config.ts 的 typescript.ignoreBuildErrors 吃掉)也不报构建错(打包器只看 exports→dist/index.js),只有运行时 undefined 砸到用户手上 —— 与守门 98 方向相反(98 判 import 了不存在的,本门判存在但没递出来)。
   ① 现读:node scripts/check-package-barrel-export.mjs [--json|--staged|--worktree]
   ② 问责(未判定与存量一并拒出合格证):node scripts/check-package-barrel-export.mjs --strict
-  ③ 取证:node scripts/check-package-barrel-export.mjs --self-test;node --test scripts/tests/check-package-barrel-export.test.mjs —— 例数以命令末行现读为准,勿独立实现文档
+  ③ 取证:node scripts/check-package-barrel-export.mjs --self-test;node --test scripts/tests/check-package-barrel-export.test.mjs —— 例数以命令末行现读为准,勿照抄文档
   紧急跳过(不推荐):HUSKY_SKIP_PACKAGE_BARREL_EXPORT=1 git commit ...
 
 ```
@@ -3204,7 +3204,7 @@ node 正文搬进 scripts/lib/<hook>-hook.js,钩子文件只留 sh 薄壳(样板
      修法:按 RN 壳把「档 → 本端承载类」映射镜像进小程序壳 ——
      node scripts/gen-ui-mirror.mjs --apply 落绑定块(只动 import 与映射声明,结构体仍按本端承载手写),
      再 node scripts/gen-ui-mirror.mjs 复量到「🔴漂移 0」。
-     本端确实不可能独立实现消费形 ⇒ 在 scripts/data/ui-mirror-waivers.json 逐条写 names + reason(≥10 字)
+     本端确实不可能照抄消费形 ⇒ 在 scripts/data/ui-mirror-waivers.json 逐条写 names + reason(≥10 字)
      + reviewBy(会到期);改判据、加白名单或删标记都不算出路(§0.7 验过才免且会到期)。
      应急放行 HUSKY_SKIP_UI_SPEC_MIRROR=1(须在提交信息写明断的是哪一对、为什么)。
 
@@ -3845,7 +3845,7 @@ warn-only 起步，无明确升级计划，需触发条件。
 | 55 | `—（待补充）` | 🈶 工具名显示覆盖率守门(blocking,D54/H16 界面禁直显英文工具码名) | check-tool-name-display-coverage.mjs |
 | 59 | `—（待补充）` | 🈳 ICU 语法跨端可用性守门(blocking,D101:非 web 端取词引擎只支持四形子集) | check-icu-locale-support.mjs |
 | 57 | `—（待补充）` | 🧩 对话流元素覆盖守门(blocking,D51/H13:①锚点漂移 ②契约事件两端不齐 ③清单条目倒退 ④锚点存续性倒退 ⑤注释式摘线) | check-chat-element-coverage.mjs |
-| 58 | `—（待补充）` | 🈹 中文术语机翻残留守门(blocking,D104/H29:同业自家 zh 包实测 list→挂牌/房源,我方 zh 侧此前无闸) | check-zh-term-quality.mjs |
+| 58 | `—（待补充）` | 🈹 中文术语机翻残留守门(blocking,D104/H29:竞品自家 zh 包实测 list→挂牌/房源,我方 zh 侧此前无闸) | check-zh-term-quality.mjs |
 | 60 | `—（待补充）` | 🕐 工具活动行双时态覆盖守门(blocking,D81①/D83/H28:键形合规 + 覆盖率 ratchet) | check-tool-activity-coverage.mjs |
 | 56 | `—（待补充）` | 🔤 工具功能名各端可解析守门(blocking,防取词回显与离线包过期) | check-tool-display-resolvable.mjs |
 | 61 | `—（待补充）` | 🖥️  桌面安装器资产三方对账(blocking,引用↔打包↔5 档落盘) | check-installer-assets.mjs |

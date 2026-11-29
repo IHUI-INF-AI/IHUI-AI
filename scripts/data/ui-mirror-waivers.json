@@ -1,5 +1,5 @@
 {
-  "$comment": "gen-ui-mirror 的具名豁免台账(2026-10-28 立)。豁免对象是「小程序壳缺 RN 壳导入的某个 spec 出口」这一条判据 —— 只在**该端的承载形制不允许独立实现消费形**时用,必须逐条写 names + reason(≥10 字定向说明)+ reviewBy(YYYY-MM-DD)。判序由 scripts/gen-ui-mirror.mjs 的 waiverVerdict 现算:到期回队列、被审面不再命中判清单腐烂、行形态不合格免不了任何东西(AGENTS §0.7 / §0.10)。",
+  "$comment": "gen-ui-mirror 的具名豁免台账(2026-10-28 立)。豁免对象是「小程序壳缺 RN 壳导入的某个 spec 出口」这一条判据 —— 只在**该端的承载形制不允许照抄消费形**时用,必须逐条写 names + reason(≥10 字定向说明)+ reviewBy(YYYY-MM-DD)。判序由 scripts/gen-ui-mirror.mjs 的 waiverVerdict 现算:到期回队列、被审面不再命中判清单腐烂、行形态不合格免不了任何东西(AGENTS §0.7 / §0.10)。",
   "waivers": [
     {
       "pair": "avatar",

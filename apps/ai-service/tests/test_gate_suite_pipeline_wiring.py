@@ -2,9 +2,9 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""能力分析判据聚合的**生产接线**测试(round8/9 判据 → guarded_tool_pipeline 的 gate stage)。
+"""逆向判据聚合的**生产接线**测试(round8/9 判据 → guarded_tool_pipeline 的 gate stage)。
 
-判据本体已有表驱动测试(`test_capability_parity_gates_wiring.py`,17 例)。本文件只钉
+判据本体已有表驱动测试(`test_reverse_engineered_gates_wiring.py`,17 例)。本文件只钉
 「装车」这一层:控制键契约、缺省零变化、阻断态不执行 fn、策略透传、异常 fail-closed,
 以及「真调用点在 agent loop 的安全前置里」这条防回退结构锚点。
 
@@ -243,7 +243,7 @@ async def test_real_gate_suite_blocks_unregistered_kind():
 async def test_real_gate_suite_policy_is_forwarded(monkeypatch):
     """策略透传:注入断言后,gate_policy 原样到达判据函数(不被二次包装)。"""
     captured: dict[str, object] = {}
-    real = pytest.importorskip("app.services.capability_parity_gates")
+    real = pytest.importorskip("app.services.reverse_engineered_gates")
 
     def spy(request, policy):
         captured["request"] = request

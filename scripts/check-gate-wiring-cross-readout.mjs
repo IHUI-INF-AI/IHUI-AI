@@ -24,8 +24,8 @@ const AI_SERVICE = path.join(ROOT, 'apps', 'ai-service')
 const TOKEN = 'evaluate_gate_suite'
 /** 声明面/说明书/夹具：两尺共用的排除口径（写在这里是为了让两尺**必须**用同一份）。 */
 const DECLARATION_SUBSTRINGS = [
-  'capability_parity_gates',
-  'capability_parity_gate_wiring',
+  'reverse_engineered_gates',
+  'reverse_engineered_gate_wiring',
   'gate_wiring_instrument',
 ]
 const TEST_PATH_MARK = `${path.sep}tests${path.sep}`
@@ -67,7 +67,7 @@ function runInstrument() {
   const snippets = [
     'import json,sys',
     'sys.path.insert(0,"apps/ai-service")',
-    'from app.services import capability_parity_gates as g',
+    'from app.services import reverse_engineered_gates as g',
     'from app.services import gate_wiring_instrument as gi',
     'sc=gi.run_instrument_selfcheck()',
     'print("SELFCHECK "+json.dumps(sc,ensure_ascii=False))',

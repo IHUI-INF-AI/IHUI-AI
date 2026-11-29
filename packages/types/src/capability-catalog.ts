@@ -1413,7 +1413,7 @@ export interface ExtensionDataClassBasis {
 /**
  * 权限声明 → 数据类切分(**默认拒绝**)。
  *
- * 为什么要这一格(超越轴,取证 `docs/engineering/capability-baseline`
+ * 为什么要这一格(超越轴,取证 `docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/`
  * `Q1-qoder-cn-main-bundle.md` §3 #8 与 §4「插件贡献/权限词表 + 激活事件(#8)」行):
  * 对侧 `catalog.v1.json` 只有 33 条 `permissions[]` **声明**,没有任何运行期数据类切分 ——
  * 声明与"实际能碰到什么数据"之间没有机器可证的绑定。我方把每条**已声明**权限经本目录的

@@ -100,7 +100,7 @@ function oneLine(text: string, max = 120): string {
 /**
  * 把 Agent 事件摊平成会话正文 + 执行面。
  *
- * 对齐 TRAE 的跨端任务视图:手机/网页/桌面看到的是与云端会话同构的工具卡、终端卡,
+ * 对标 TRAE 的跨端任务视图:手机/网页/桌面看到的是与云端会话同构的工具卡、终端卡,
  * 而不是「· read_file {...}」这样的纯文本日志。正文只放模型的自然语言输出;
  * 工具活动走结构化执行面(CLI 折叠 → API 落 metadata + 广播 → 三端卡片渲染)。
  */
@@ -329,9 +329,6 @@ async function waitForApproval(
         if (res.data.cancel_requested) {
           onCancel()
           return { verdict: 'cancelled' }
-,
-          return 'cancelled'
-          return { verdict: 'cancelled' }
         }
         const accepted = Array.isArray(res.data.approval_accepted_paths)
           ? res.data.approval_accepted_paths
@@ -341,18 +338,6 @@ async function waitForApproval(
             ? { verdict: 'approved' }
             : { verdict: 'approved', acceptedPaths: accepted }
         }
-        const accepted = Array.isArray(res.data.approval_accepted_paths)
-          ? res.data.approval_accepted_paths
-          : undefined
-        if (res.data.approval_decision === 'approved') {
-          return accepted === undefined
-            ? { verdict: 'approved' }
-            : { verdict: 'approved', acceptedPaths: accepted }
-        }
-        if (res.data.approval_decision === 'rejected') return { verdict: 'rejected' }
-,
-        if (res.data.approval_decision === 'approved') return 'approved'
-        if (res.data.approval_decision === 'rejected') return 'rejected'
         if (res.data.approval_decision === 'rejected') return { verdict: 'rejected' }
       }
     } catch (e) {
@@ -526,110 +511,7 @@ async function executeTask(
       )
     }
 
-    // G4(2026-11-28):execute 档跑完先把文件级改动交上来,人逐文件收下/回退。
-    // 不可回退的文件(执行前就脏)只展示、不参与回退 —— 见 workspace-diff.ts 的判据。
-    let reviewInfo: Record<string, unknown> | undefined
-    if (reviewEnabled && snapshot && !cancelled) {
-      if (!snapshot.repoRoot) {
-        streamer.onEvent({
-          type: 'token',
-          text: '\n\n— 工作区不是 git 仓库,本轮无法抓取改动 —\n',
-        })
-      } else {
-        const diff = captureWorkspaceDiff(workspacePath, snapshot)
-        if (!diff) {
-          log(`任务 ${task.id} 结束后工作区没有可审改动`)
-        } else {
-          const head = `${diff.files.length} 个文件 (+${diff.additions} −${diff.deletions})${diff.truncated ? ',仅列前 80 个' : ''}`
-          streamer.onEvent({ type: 'token', text: `\n\n— 改动待审阅:${head} —\n` })
-          await streamer.finalize()
-          const asked = await deviceTaskRequestApproval(token, task.id, {
-            preview: `改动 ${head}`,
-            ...(attach.success && attach.data?.message_id
-              ? { messageId: attach.data.message_id }
-              : {}),
-            diff,
-          })
-          if (!asked.success) {
-            log(`改动审批上报失败:${asked.error ?? '未知错误'}`)
-            // 报不上审批 = 人看不到改动;此时把改动全部回退,不把"没审过的改动"留在工作区。
-            const rolled = revertWorkspaceChanges(workspacePath, snapshot, diff.files, [])
-            await deviceTaskFail(
-              token,
-              task.id,
-              `改动审批上报失败:${asked.error ?? '未知'}(已回退 ${rolled.reverted.length} 个文件)`,
-            )
-            return
-          }
-          log(`任务 ${task.id} 跑完,改动 ${head},等你审阅`)
-          const wait = await waitForApproval(
-            token,
-            task.id,
-            progressOf('awaiting_approval', 90, { lastEvent: '等待你审阅改动' }),
-            log,
-            () => {
-              cancelled = true
-              controller.abort()
-            },
-          )
-
-          const finishReview = async (
-            keepPaths: string[] | undefined,
-            note: string,
-          ): Promise<void> => {
-            const outcome = revertWorkspaceChanges(workspacePath, snapshot, diff.files, keepPaths)
-            const kept = keepPaths === undefined ? diff.files.length : keepPaths.length
-            const skippedNote =
-              outcome.skipped.length > 0
-                ? `;${outcome.skipped.length} 个文件保留原状(执行前已有未提交改动)`
-                : ''
-            streamer.onEvent({
-              type: 'token',
-              text: `\n${note}(收下 ${kept} 个,回退 ${outcome.reverted.length} 个${skippedNote})\n`,
-            })
-            await streamer.finalize()
-            reviewInfo = {
-              files: diff.files.length,
-              kept,
-              reverted: outcome.reverted.length,
-              skipped: outcome.skipped.length,
-            }
-          }
-
-          if (wait.verdict === 'cancelled') {
-            await finishReview([], '任务已取消,改动已回退')
-            log(`任务 ${task.id} 审阅改动时被取消`)
-            await deviceTaskFail(token, task.id, '用户已取消', null, progressOf('cancelled', 0))
-            return
-          }
-          if (wait.verdict === 'timeout') {
-            await finishReview([], '审阅超时,改动已回退')
-            log(`任务 ${task.id} 等改动审阅超时`)
-            await deviceTaskFail(token, task.id, '等待改动审阅超时(30 分钟),改动已回退', null, {
-              stage: 'failed',
-              percent: 0,
-              lastEvent: '等待改动审阅超时',
-              updatedAt: nowIso(),
-            } satisfies DeviceTaskProgress)
-            return
-          }
-          if (wait.verdict === 'rejected') {
-            await finishReview([], '改动已退回')
-            log(`任务 ${task.id} 的改动被退回`)
-            await deviceTaskFail(token, task.id, '用户退回了这些改动(已回退)', null, {
-              stage: 'cancelled',
-              percent: 0,
-              lastEvent: '改动被退回',
-              updatedAt: nowIso(),
-            } satisfies DeviceTaskProgress)
-            return
-          }
-          // approved:accceptedPaths=undefined ⇒ 全收;[] ⇒ 一个都不收(全部回退)
-          await finishReview(wait.acceptedPaths, '改动已审阅')
-        }
-      }
-    }
-
+    // 合并去重:origin 并行分支曾把整段 G4 审阅块重复拼入,此处保留单份。
     // G4(2026-11-28):execute 档跑完先把文件级改动交上来,人逐文件收下/回退。
     // 不可回退的文件(执行前就脏)只展示、不参与回退 —— 见 workspace-diff.ts 的判据。
     let reviewInfo: Record<string, unknown> | undefined

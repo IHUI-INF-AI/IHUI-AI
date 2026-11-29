@@ -5,7 +5,7 @@
 /**
  * scripts/register-signin-residency-task.mjs — 签到常驻腿计划任务注册器(2026-11-16)
  *
- * 形态独立实现 IHUI-Pool-Sync 先例(本机实测可用的注册路径):
+ * 形态照抄 IHUI-Pool-Sync 先例(本机实测可用的注册路径):
  *   主体 = wscript.exe //B "<隐藏 vbs>",vbs 内层 = "<稳定 node>" "<ensure 执行体>" --ensure --quiet
  *   触发 = 每 RESIDENCY_INTERVAL_MINUTES(30) 分钟;任务级多实例策略默认 IgnoreNew ⇒ 天然单飞
  *   schtasks.exe 本机被黑名单、PS7 无 ScheduledTasks 模块 ⇒ PowerShell(5.1)主路 + Schedule.Service COM 回退,

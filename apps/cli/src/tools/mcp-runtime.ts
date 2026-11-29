@@ -49,7 +49,7 @@ import { killProcessTree } from '../util/spawn-isolated.js';
 // S6(parent-bound,2026-11-05):父死子随死的**崩溃兜底腿** —— 上面的 killProcessTree 只覆盖
 // 「优雅断连」;CLI 被硬杀/崩溃时断连腿不执行,MCP stdio 树成为无人认领孤儿(WorkBuddy 用
 // Win32 Job Object 挡的正是这一型,取证见 W1-workbuddy-main.md §3④,
-// docs/engineering/capability-baseline)。
+// docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/)。
 import { spawnParentWatchdog } from '../util/parent-bound.js';
 import { readCliPackage } from '../util/pkg-version.js';
 import type { Tool, ToolResult, ToolContext, ToolParameter, ToolContentBlock } from './index.js';
@@ -1262,7 +1262,7 @@ export async function resolveMcpAuthHeaders(server: McpServer): Promise<Record<s
  * MCP 侧形态,无需再改;hook 子进程的白名单透传接线(buildFilteredEnv 第二参)随在飞 hook
  * 重构同落(台账 G-465 半程注记)。
  *
- * 基底取值依据(本机实测 2026-09-28,勿独立实现别机):裸 node 运行时在空 env 下也能起
+ * 基底取值依据(本机实测 2026-09-28,勿照抄别机):裸 node 运行时在空 env 下也能起
  * (os.homedir()/os.tmpdir() 走 Win32/POSIX API 兜底),但 **stdio MCP server 的实际生态**
  * 需要这些非密钥的定位档:npx/工具链找 node 要 PATH、Windows 子进程 spawn shell 要
  * COMSPEC/SYSTEMROOT、临时文件要 TEMP/TMP/TMPDIR、配置与缓存目录要 HOME/USERPROFILE/

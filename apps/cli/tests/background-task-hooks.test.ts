@@ -6,7 +6,7 @@
  * 后台任务生命周期钩子(taskCreated / taskCompleted)接线锁。
  *
  * 对齐轴:Qoder/Trae 都在"命令转后台"与"它跑完了"这两个时刻出声(取证见
- * docs/engineering/capability-baseline)。本仓事件源
+ * docs/benchmark-evidence/2026-10/trae-rea-20261031/T1-trae-ai-agent.md)。本仓事件源
  * 早就在 background-registry,缺的只是钩子面。
  *
  * 本册真正在钉的是**派发位置**,不是"有没有这个函数":

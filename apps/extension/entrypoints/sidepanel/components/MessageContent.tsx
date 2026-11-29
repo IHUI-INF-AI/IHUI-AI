@@ -780,7 +780,7 @@ export interface TerminalInteractionView {
 /**
  * TerminalInputRow — D151「命令在等键盘输入」的输入行(与 web terminal-section 同口径)。
  *
- * 三条硬边界(独立实现 web 的理由,不是风格偏好):
+ * 三条硬边界(照抄 web 的理由,不是风格偏好):
  * - 键入只存在本组件本地 state:不落 store / 不进会话历史 / 不进任何日志 —— 它可能就是
  *   `Password:` 后面要输的那行口令,任何"顺手复制一份"的通道都是泄露面。
  * - 发送后**不清空**输入框:失败时用户不必重打;成功即由宿主摘掉等待态 ⇒ 本行卸载。

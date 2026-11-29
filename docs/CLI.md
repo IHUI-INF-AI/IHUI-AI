@@ -6,7 +6,7 @@
 
 # CLI 工具指南
 
-> `apps/cli/`(`ihui-cli`)是 IHUI-AI 平台的命令行 AI 编码代理,对齐 Claude Code / Codex,提供交互式 REPL、自主多步 Agent、24 源配置导入、subagent 并行协作、skills/plugins 扩展、MCP 工具集成、ACP 协议嵌入等能力,跨平台运行(Windows / macOS / Linux)。
+> `apps/cli/`(`ihui-cli`)是 IHUI-AI 平台的命令行 AI 编码代理,对标 Claude Code / Codex,提供交互式 REPL、自主多步 Agent、24 源配置导入、subagent 并行协作、skills/plugins 扩展、MCP 工具集成、ACP 协议嵌入等能力,跨平台运行(Windows / macOS / Linux)。
 
 ---
 
@@ -383,7 +383,7 @@ await registry.runTeardowns()
 | `query-expansion.ts` | 查询扩展(同义词 / 子查询) |
 | `index.ts` | 入口 |
 
-为 Agent 提供跨会话记忆能力,对齐 OpenClaw Mem。
+为 Agent 提供跨会话记忆能力,对标 OpenClaw Mem。
 
 ### voice 语音(`src/voice/`)
 
@@ -667,7 +667,7 @@ ihui import commit cursor ~/.cursor/config.json --strategy overwrite
 
 ```bash
 ihui subagent-parallel \
-  --persona researcher --task "调研同业" \
+  --persona researcher --task "调研竞品" \
   --persona coder --task "实现 MVP" \
   --persona reviewer --task "审查代码" \
   --topology chain --isolation worktree --json

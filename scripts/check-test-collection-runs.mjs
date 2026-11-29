@@ -20,7 +20,7 @@
  *
  * 为什么只接 JS 系(vitest),不顺手把 pytest 接进来:
  *   判据依赖"从输出里认出 Failed Suites / Test Files 汇总行"这套 vitest 版式;pytest 的收集期故障是
- *   `ERROR tests/x.py - ModuleNotFoundError` + `no tests ran`,是**另一套语法**,独立实现判据必然空转
+ *   `ERROR tests/x.py - ModuleNotFoundError` + `no tests ran`,是**另一套语法**,照抄判据必然空转
  *   (本仓记过多次"缺一条该语言的语法锚点,整条判据空转")。真要管 pytest 得单写一套收集判据,
  *   那是独立一票,不在本门范围。非 vitest 入口的端一律**判"未判定"并写明原因**,不冒绿。
  *

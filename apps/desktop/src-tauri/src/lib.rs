@@ -104,7 +104,7 @@ mod sandbox_sdk;
 mod sandbox_ipc;
 // 2026-11-23 立(B3-05):通知权限三态查询(只读注册表,不写不改)。
 mod notification_permission;
-// 2026-11-24 立(craft deep 榨取同类产品 powerSaveBlocker):长任务防休眠能力面。
+// 2026-11-24 立(craft deep 榨取竞品 powerSaveBlocker):长任务防休眠能力面。
 // owner 引用计数在前端 wake-lock.ts;本模块只做幂等平台开关 + 三态报告。
 mod wake_lock;
 // 2026-11-23 立(B2-10):出站拦截四桶只增计数(纯观测,判定仍归 egress_gate)。
@@ -124,7 +124,7 @@ mod r8_selftest;
 // 错误码族 + RAII 句柄槽)。ALPC 后端未取证落 Unjudged;兜底复用 ipc_channel_acl 受限管道。
 mod ipc_channel;
 // 2026-11-24 立(P3-03):令牌降权与 DACL 装配的判据层(受限令牌方案 + 配置结构尺寸档 +
-// 探测三态)。三处刻意不独立实现对照方 tsbx_sdk.dll:恒真桩一律落未判定、未初始化从类型上
+// 探测三态)。三处刻意不照抄对照方 tsbx_sdk.dll:恒真桩一律落未判定、未初始化从类型上
 // 拿不到创建入口、尺寸不足单列一档不混进参数无效。纯判定,不接真实 Win32 构造,可跨平台单测。
 mod sandbox_token;
 // 2026-11-23 立(B2-07):BP_* 原生模块统一 ABI 加载面(GetInterface/Initialize/Shutdown;
@@ -4406,7 +4406,7 @@ mod tray_gate_tests {
     }
 
     /// 与深链闸门的**刻意差别**:动作按内容不去重。
-    /// 用户连点两次「切换主题」就是要切两次;独立实现深链的 URL 去重会把第二次吃掉。
+    /// 用户连点两次「切换主题」就是要切两次;照抄深链的 URL 去重会把第二次吃掉。
     /// 变异对照:给 push 加一句"已在队里则跳过",本用例立刻红。
     #[test]
     fn 同一动作连点两次必须排队两条() {
@@ -5006,7 +5006,7 @@ fn sandbox_self_test() -> serde_json::Value {
             "supported": report.supported,
             "tier": report.tier,
             "detail": report.detail,
-            "preferred_tier": if report.supported { sandbox_sdk::TIER_LOW_INTEGRITY } else { sandbox_sdk::TIER_JOB_OBJECT },
+            "preferred_tier": if report.supported { report.tier } else { sandbox_sdk::TIER_JOB_OBJECT },
             "tool_host": tool_host,
         });
     }
@@ -5902,7 +5902,6 @@ pub fn run() {
             embedded_browser::embedded_browser_new_tab,
             embedded_browser::embedded_browser_devtools,
             embedded_browser::embedded_browser_pip,
-            embedded_browser::embedded_browser_watch_task,
             browser_pip_window::open_browser_pip_window,
             browser_pip_window::close_browser_pip_window,
             browser_pip_window::set_browser_pip_collapsed,

@@ -58,13 +58,12 @@ export const ASSET_ROOT = '.ihui/skills'
 export const CATALOG_PATH = 'scripts/data/installed-assets-catalog.json'
 
 /**
- * 体积/条目上限。2026-10-31 首版为 192 文件 / 5,003,556 B；2026-11-29 现读
- * 449 文件 / 22,436,882 B，其中 archify 内置 TypeScript 编译器 9.9 MB。
- * 上限按 500 条 / 32 MB 保留约 1.4 倍余量，既不误报正常技能包，也继续拦异常膨胀。
+ * 体积/条目上限。数值不是拍的整数:2026-10-31 现读 HEAD 面 192 文件 / 5,003,556 B,
+ * 留约 2 倍余量给技能包正常增长,再高就该有人来问"为什么一个技能包要 16 MB"。
  */
 export const DEFAULT_LIMITS = Object.freeze({
-  maxEntries: 500,
-  maxExpandedBytes: 32 * 1024 * 1024,
+  maxEntries: 400,
+  maxExpandedBytes: 16 * 1024 * 1024,
 })
 
 export const EXIT = Object.freeze({ OK: 0, DRIFT: 1, UNDETERMINED: 2 })

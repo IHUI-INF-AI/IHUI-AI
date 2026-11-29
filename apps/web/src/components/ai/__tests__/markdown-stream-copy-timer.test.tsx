@@ -136,7 +136,7 @@ describe('MarkdownStream「已复制」timer 生命周期(G-834)', () => {
     expect(cleared).toContain(scheduled[1])
   })
 
-  // ── 剪贴板双通道降级(对齐同业 125 处 clipboard effects 的环境分通道) ──
+  // ── 剪贴板双通道降级(对标竞品 125 处 clipboard effects 的环境分通道) ──
   // 此前主路径只调 navigator.clipboard.writeText、失败 .catch(() => {}) 静默吞,
   // 非 HTTPS / 权限拒绝 / 移动端 WebView 里「复制代码」点了没反应。
 

@@ -214,8 +214,8 @@ async def test_relay_via_blackboard_injected():
     bb = AgentBlackboard()
     await bb.write(BlackboardEntry(
         id="e1", key=TEAM_RELAY_BLACKBOARD_KEY, value=json.dumps({
-            "objective": "同类产品调研",
-            "summary_context": "同类产品 A 主打低价,同类产品 B 主打体验",
+            "objective": "竞品调研",
+            "summary_context": "竞品 A 主打低价,竞品 B 主打体验",
         }),
         writtenBy="team_orchestrator",
     ))
@@ -235,8 +235,8 @@ async def test_relay_via_blackboard_injected():
 
     assert result.success is True
     assert "团队接力摘要" in sys_seen[0]
-    assert "同类产品调研" in sys_seen[0]
-    assert "同类产品 A 主打低价" in sys_seen[0]
+    assert "竞品调研" in sys_seen[0]
+    assert "竞品 A 主打低价" in sys_seen[0]
     assert result.team_relay["injected"] is True
 
 

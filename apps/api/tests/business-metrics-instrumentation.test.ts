@@ -42,7 +42,7 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import cookie from '@fastify/cookie'
 
 // ============================================================================
-// 依赖隔离(mock 面独立实现 tests/success-paths.test.ts 那套已验证可用的 auth 路由 mock)
+// 依赖隔离(mock 面照抄 tests/success-paths.test.ts 那套已验证可用的 auth 路由 mock)
 // ============================================================================
 vi.mock('jose', () => ({ decodeJwt: () => ({}) }))
 vi.mock('../src/config/index.js', () => ({

@@ -1857,7 +1857,7 @@ const HF_DECL_FILE = 'apps/web/src/hooks/use-chat/stream-handlers.ts'
 const HF_USE_FILE = 'apps/web/src/hooks/use-chat/send-message.ts'
 
 // ==================== default 链夹具(2026-11-01,治"已接线误报未接线")====================
-// 形状全部独立实现真仓那九枚:apps/api 的插件走 `export default fp(plugin, {`,路由走
+// 形状全部照抄真仓那九枚:apps/api 的插件走 `export default fp(plugin, {`,路由走
 // `export default 标识符`;消费者走 `import D from './x.js'`(server.ts / routes/index.ts)。
 const DEF_DECL_FILE = 'apps/api/src/plugins/demo.ts'
 const DEF_USE_FILE = 'apps/api/src/server.ts'

@@ -24,6 +24,7 @@ import { resolve } from 'node:path'
 import { maskComments } from '../../../scripts/lib/code-mask.mjs' // arch-exempt: 判据面必须与被审门共用同一份遮罩实现（§22c），属测试面而非生产依赖边；与 tests/api-no-double-unwrap.test.ts 同形
 
 const PAGE_REL = '../src/pages/ask/create.tsx'
+const RN_HOST_REL = '../../mobile-rn/src/screens/AskCreateScreen.tsx'
 const END_IN_API_REL = '../src/api/index.ts'
 const SHARED_ENDPOINT_REL = '../../../packages/api-client/src/endpoints/community.ts'
 
@@ -138,22 +139,20 @@ describe('① 形状锁:pages/ask/create 不再引端内 @/api,改走共享端�
     expect(inAppApiImports(code)).toEqual([])
   })
 
-  it('S2 页面 import 的 createAsk 住在 @ihui/api-client,而不是端内模块', () => {
-    const code = read(PAGE_REL)
+  it('S2 真正提交的 RN 宿主 import 的 createAsk 住在 @ihui/api-client,而不是端内模块', () => {
+    const code = read(RN_HOST_REL)
     expect(sharedApiImports(code)).toContain('createAsk')
     expect(code).not.toMatch(/from\s*['"]@\/api['"]/)
   })
 
   it('S3 import 了必须真被调用 —— 防「补了没人用」(§0.9)', () => {
-    const code = read(PAGE_REL)
+    const code = read(RN_HOST_REL)
     expect(calledNames(code, ['createAsk'])).toEqual(['createAsk'])
   })
 
-  it('S4 调用点仍由端内唯一出口 unwrapApi 承接(错误处理不得在页面里另抄一份)', () => {
-    const code = read(PAGE_REL)
-    expect(unwrapWrappedNames(code, ['createAsk'])).toEqual(['createAsk'])
-    // 页面不得自带第二份解包判据:除 unwrapApi 外不得出现 ApiResult 的 success 分支自算
-    expect(code).not.toMatch(/\?\.\s*success\b/)
+  it('S4 失败文案仍走共享 apiFailureToText,不在宿主里另抄一份', () => {
+    const code = read(RN_HOST_REL)
+    expect(code).toContain('apiFailureToText(res,')
   })
 
   it('S5 阳面对照:同一把尺量「旧写法」必须点名 @/api(判据一摘这条即翻红)', () => {

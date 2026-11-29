@@ -51,7 +51,7 @@ def _reference_candidate_query(
     limit: int,
     excluded: set[str],
 ) -> list[str]:
-    """优化前的实现（全量打分 + 全量 sorted + 顺序截断），逐行独立实现。"""
+    """优化前的实现（全量打分 + 全量 sorted + 顺序截断），逐行照抄。"""
     scores: dict[int, float] = {}
     for term in terms:
         for cid in index._postings.get(term, {}):  # noqa: SLF001 - 对照实现必须读同样的内部状态

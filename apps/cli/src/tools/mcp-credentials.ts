@@ -27,7 +27,7 @@
  *       ③ `plaintext-file` —— 明文(**必须落档并打印路径 + 原因**,不得静默;§5e"失败必须响")
  *     信封格式与 `apps/web/src/lib/local-vault.ts` 同形(`{"ihuiVaultV1":{alg,kid,iv,ct}}`,
  *     A256GCM + HKDF 域分隔),使"是否被包裹了一层"是**结构级**可判的 ⇒ 迁移幂等(恰一层)。
- *     三条独立实现该文件的硬约束:回读比对一致才承认密钥可用、读通道失败绝不生成/覆盖密钥、
+ *     三条照抄该文件的硬约束:回读比对一致才承认密钥可用、读通道失败绝不生成/覆盖密钥、
  *     迁移有任何不确定就**保留原文件不覆盖**并大声报。
  *     逃生口 `IHUI_MCP_CRED_PLAINTEXT=1` 只关"要不要加密",不关"要不要喊"。
  *
@@ -1003,7 +1003,7 @@ export async function loadMcpCredentials(): Promise<McpCredentials> {
 
 /**
  * 存量明文 → 信封(票第③步:幂等迁移)。
- * 三道防护(独立实现 local-vault.ts 硬约束):内存内 seal→open→比对一致才写;
+ * 三道防护(照抄 local-vault.ts 硬约束):内存内 seal→open→比对一致才写;
  * 写完回读再解一次比对;**回读不合格就把原文写回去**并大声报 —— 宁可这一轮写明文,
  * 也不制造解不开的密文。
  */
@@ -1119,7 +1119,7 @@ async function persistCredentials(creds: McpCredentials): Promise<void> {
 /**
  * 跨进程变更锁(G-709 现读对账后的落点)。
  *
- * 对账结论(2026-09-29 本机现读,行号取工作树那一份,勿独立实现 —— 并发会话会挪号):
+ * 对账结论(2026-09-29 本机现读,行号取工作树那一份,勿照抄 —— 并发会话会挪号):
  *   **已覆盖**整条"读 → 变更 → 落盘"的只有刷新单飞那一条:
  *     `mcp-oauth.ts:481` acquireLock(mcp-refresh.lock)
  *     → `:485` 锁内读代次 → `:505` commitCredentialCas(锁内 loadMcpCredentials + saveMcpCredentials)
@@ -1212,7 +1212,7 @@ export async function setCredential(
  * 不等 ⇒ **不落盘**,原样带回当前 entry 供调用方复用(winner 的结果优先)。
  *
  * ⚠️ **本函数不取锁,且必须在已持有 `mcp-refresh.lock` 的临界区内调用** ——
- * 证据行号(2026-09-29 现读工作树,勿独立实现):`mcp-oauth.ts:481` 取锁 → `:505` 调本函数 →
+ * 证据行号(2026-09-29 现读工作树,勿照抄):`mcp-oauth.ts:481` 取锁 → `:505` 调本函数 →
  * `:553-554` finally 释放。在这里再加一次同一把锁会**自重入死锁**(acquireLock 不可重入,
  * 判活问到的 pid 就是自己 ⇒ 等满 `REFRESH_LOCK_WAIT_MS` 再抛"等锁超时",而调用侧会把
  * 等锁超时折成 temporary 刷新失败 —— 一台自锁死的机器看起来只是"刷新慢")。

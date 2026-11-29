@@ -207,7 +207,7 @@ export function decideCliMinVersion(input: CliMinVersionInputs): CliMinVersionDe
 
 /**
  * 配置文件候选路径：显式 env 覆盖 > cwd 相对 > cwd 上两级相对（仓库根）。
- * 两候选的写法独立实现 `feature-center.ts` 的 DOCS_DIR（同一 cwd 假设在 dev/nssm/容器下不同）。
+ * 两候选的写法照抄 `feature-center.ts` 的 DOCS_DIR（同一 cwd 假设在 dev/nssm/容器下不同）。
  */
 export function candidateConfigPaths(cwd: string = process.cwd()): string[] {
   const override = process.env[CLI_MIN_VERSION_FILE_ENV]?.trim()

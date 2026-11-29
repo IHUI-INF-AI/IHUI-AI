@@ -4,10 +4,10 @@
 
 // 守门 167:turn 序号分配点必须上锁(max(turnOrdinal) 与 insert(chatMessages) 同体 ⇒ 体内必须有锁)
 //
-// 在修什么(2026-09-29,PROJECT_PLAN G-818,能力对齐第三十一批·迁移族):
+// 在修什么(2026-09-29,PROJECT_PLAN G-818,ZCode 吸收第三十一批·迁移族):
 //   `chat_messages.turn_ordinal` 是**轮次组号**(一轮 = 1 条 user + 其后 assistant/system),
 //   索引刻意非唯一(schema/chat.ts:85),`unique(conversation_id, turn_ordinal)` 会把正常数据
-//   判成违规 —— 不能对齐上游 dwf_event 的"唯一约束兜底"那条路。唯一约束结构上不可用,于是
+//   判成违规 —— 不能抄上游 dwf_event 的"唯一约束兜底"那条路。唯一约束结构上不可用,于是
 //   "读 max 再分配"的每一段都**锁不锁靠自觉**:真库实测无事务的"读 max → 插"同会话并发双插
 //   撞号率 100%(apps/api/tests/turn-ordinal-concurrency.test.ts,60 对全撞)。已修的两处
 //   (chat-queries.ts createMessage / routes/message.ts)都走了"事务 + 会话行 FOR UPDATE";

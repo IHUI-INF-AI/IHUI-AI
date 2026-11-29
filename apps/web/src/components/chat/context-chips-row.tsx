@@ -57,7 +57,7 @@ export interface ContextChipsRowProps {
   pastePreviews: PastedReferencePreview[]
   onDismissPastePreviews: () => void
   /**
-   * D185(2026-09-30 立,对齐同类产品 composer.referencePreview.*):一键发送。
+   * D185(2026-09-30 立,对齐竞品 composer.referencePreview.*):一键发送。
    * 传入后粘贴引用预览条升级为可编辑模拟预览编辑器;发送走 composer 既有
    * submit(overrideValue) 通道,本容器只透传不持有文本。
    */

@@ -136,7 +136,7 @@ test('P4 策略挡住的积压 ⇒ 独立分档,真解点名机主侧(§5e-1 白
   })
   assert.equal(v.state, 'breach')
   assert.equal(v.band, 'local-backlog-policy')
-  // nextCommand 必须是**可独立实现执行**的一条(不带说明性后缀,否则出路本身跑不通 = §0.8)
+  // nextCommand 必须是**可照抄执行**的一条(不带说明性后缀,否则出路本身跑不通 = §0.8)
   assert.equal(v.nextCommand, 'node scripts/git-push-guard.mjs')
   assert.match(v.remedyNote, /Settings→Branches/, '真解在机主侧必须写进正文')
   assert.match(v.text, /机主侧/)

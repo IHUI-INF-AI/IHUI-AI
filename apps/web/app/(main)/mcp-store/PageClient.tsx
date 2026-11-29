@@ -285,7 +285,7 @@ export default function McpStorePageClient() {
   /**
    * 控制帧 `mcp_clear_auth` —— 撤回**用户自授权**给某台外部 MCP Server 的 OAuth 凭据。
    *
-   * 三条纪律(与同类产品 `mcp_clear_auth` 帧的"按 serverName 逐台点名"语义对齐):
+   * 三条纪律(与竞品 `mcp_clear_auth` 帧的"按 serverName 逐台点名"语义对齐):
    * ① **逐台点名**,没有「一键全清」入口 —— 撤回是逐个第三方站点分别做的决定;
    * ② **失败必须给可见原因** —— 403(不是你的)/404(已不在)/服务端失败 三者说不同的
    *    话,不能一律弹「操作失败」;

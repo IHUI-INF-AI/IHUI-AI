@@ -131,7 +131,7 @@ interface AiPanelState {
   /** 工作展示区折叠态:true = 隐藏右侧 work-area,AI 面板占满(2026-08-17 用户需求) */
   workAreaCollapsed: boolean
   /**
-   * 工作面全屏(D182,对齐同类产品 chatSession.headerActions enter/exitWorkspaceFullscreen):
+   * 工作面全屏(D182,对齐竞品 chatSession.headerActions enter/exitWorkspaceFullscreen):
    * true = 隐藏 AI 面板,右侧审阅工作面(work-area)占满整行;退出按钮经 portal 渲染在
    * work-area 右上角。会话级 UI 态不持久化(与 floatMode 同理,刷新回到 docked 默认态)。
    */

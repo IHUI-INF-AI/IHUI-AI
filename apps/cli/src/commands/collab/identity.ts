@@ -5,7 +5,7 @@
 /**
  * 协作身份三档 + 命令门槛(fail-closed)。
  *
- * 能力参照(Qoder CN 协作 CLI,取证 docs/engineering/capability-baseline
+ * 借鉴来源(Qoder CN 协作 CLI,取证 docs/benchmark-evidence/2026-11/deep-native-2026-11-23/
  * block3-qoder.md 的 B3-03):身份 **User / RuntimeOwner / RuntimeAgent** 三档由 host 从可信
  * 会话上下文选定,CLI 不得自选 —— 不提供 `--identity` / `--runtime-context-fd` / `--profile`,
  * 401/403/404 不授权切身份;身份不足时拒绝(exit 3),绝不降级执行。

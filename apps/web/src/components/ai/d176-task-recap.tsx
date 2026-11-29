@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// D176 任务回顾与「移交到新任务」(2026-09-30 立,对齐同类产品 chatSession.highlights.recap.*)。
+// D176 任务回顾与「移交到新任务」(2026-09-30 立,对齐竞品 chatSession.highlights.recap.*)。
 //
 // **可达性演变**:本组件首版落地时生成出口不可达(取证见台账 d2e70d0af3 批注),UI 停在
 // 如实禁用态;2026-09-30 用户拍板立项后,后端三段与本批同枚落地:
@@ -55,7 +55,7 @@ import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS, MENU_ITEM_LABEL_CLASS } from '@/
  */
 const RECAP_HANDOFF_GENERATION_AVAILABLE = true
 
-/** 两级视图:回顾入口清单 → 交接表单(同类产品同一入口的两位:recap.title → handoff.title) */
+/** 两级视图:回顾入口清单 → 交接表单(竞品同一入口的两位:recap.title → handoff.title) */
 type RecapView = 'recap' | 'handoff'
 
 type GeneratePhase = 'idle' | 'generating' | 'done' | 'error'
@@ -177,7 +177,7 @@ export function TaskRecapDialog({
             {view === 'handoff' ? tc('recap.handoff.title') : tc('recap.title')}
           </DialogTitle>
         </DialogHeader>
-        {/* 恒挂载:Radix 要求 Content 内有描述位,取同类产品的 previewDescription 原文 */}
+        {/* 恒挂载:Radix 要求 Content 内有描述位,取竞品的 previewDescription 原文 */}
         <DialogDescription>{tc('recap.previewDescription')}</DialogDescription>
 
         {view === 'recap' ? (

@@ -5,7 +5,7 @@
 /**
  * `/v1/models` 的峰谷价宣告判据(2026-11-17 立)。
  *
- * 对齐 同类网关:它在 `GET /v1/models` 里直接宣告模型的分时价档。
+ * 对标 qoder2api-hub:它在 `GET /v1/models` 里直接宣告模型的分时价档。
  * 本仓的价档真相源是 `peak-pricing-service` 的 `listPublicPeakWindows()`(已用于模型广场),
  * 这里只做**选取与整流**,不复算任何数值(§0.6 单一真相源)。
  *
@@ -36,7 +36,7 @@ export interface DeclaredPeakWindow {
   multiplier: number
   timezone: 'UTC+8'
   /**
-   * 此刻是否落在本窗口内(2026-11-17 补,对齐 同类网关 的 `off_peak_active_now`:
+   * 此刻是否落在本窗口内(2026-11-17 补,对齐 qoder2api 的 `off_peak_active_now`:
    * 它把"现在是不是谷时"随价档一起交付,客户端不必自己再算一遍时区与跨天窗口)。
    *
    * 判据不在这里复算 —— 直接复用 `peak-pricing-service` 的 `matchPeakRule`(§0.6 单一真相源),

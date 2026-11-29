@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { WebSocketClient, type WebSocketLike, type LivenessTimeoutDiagnostics } from '../src/ws-client.js'
 
 /**
- * 活性看门狗判死诊断成对测试(对齐 Cursor RendererPing `stacks=true`:判死必留证据)。
+ * 活性看门狗判死诊断成对测试(对标 Cursor RendererPing `stacks=true`:判死必留证据)。
  *
  * 背景:此前判死只静默 close(),上层只看到普通 onClose,无法区分"看门狗判死"与
  * "正常断线",线上休眠唤醒 / TCP 半开假死无从观测。本测试锁定:

@@ -7,7 +7,7 @@
  * 收场聚合审查」两层的判据本体,住这里;钩子接线面(`hooks/index.ts`)只调用、不复制判据。
  *
  * 对齐对象(2026-11-01 取证,qoder security-scan 0.9.5 声明面,详见
- * docs/engineering/capability-baseline):
+ * docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T11-security-hook-parity.md):
  *  - L1 pattern warning:编辑类工具后的正则/子串告警(告警语义,不阻断);
  *  - diff 收集上限对齐其 review.shared.diff 的三条(单文件 80KB / 总量 400KB / 30 文件);
  *  - 告警去重窗口对齐其 previous_findings_ttl_secs(3600s)。
@@ -284,7 +284,7 @@ function filterNewFindings(findings: SecretScanFinding[], now = Date.now()): Sec
 
 // ============================================================================
 // 编辑层:扫描刚落盘的文件(post-edit 现状;对照程序扫的是 edit diff,本层扫改后内容 ⇒
-// 判"文件现在长什么样"而非"谁写的",误报面更宽但零漏报,取舍见能力基线)
+// 判"文件现在长什么样"而非"谁写的",误报面更宽但零漏报,取舍见取证册)
 // ============================================================================
 
 /** 读文件前段(不整读超大文件);任何读失败 ⇒ null(调用面转未判定,绝不抛)。 */

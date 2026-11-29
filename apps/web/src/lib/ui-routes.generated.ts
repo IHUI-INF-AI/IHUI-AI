@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: f8c6557e66dae8d705419fecbac323a2a8217731
-// inputsSha256: 52937e29da90f73e94ac9c9c56edcf5933cd9ccd39165ba632c4c1de0aae6902
+// sourceCommit: 8d96fd4ab9bec4d11a48f96e31c4dae40eb823ae
+// inputsSha256: 8dd7bd8d37fc7ff06be026b0ba63abbe735c9625adf40a5382996bc30d2a042b
 // input: apps/web/app/(auth)/apple/callback/page.tsx f328ceb139ed3b61c0e79bc671e93885a6c1e1b6b7c356febbc97f3255da2075
 // input: apps/web/app/(auth)/callback/page.tsx d17f249c8506951babf768ff47e0800dc7ed191a9c80ddb124142a8520bcd80e
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -32,7 +32,7 @@
 // input: apps/web/app/(main)/admin/agents/page.tsx dc3c489c0d6cbe209f999d2932811622aaa340c896bda2563a94b813d10dde62
 // input: apps/web/app/(main)/admin/agents/settlement/page.tsx cdf2ee17ae9b5560726edfe81e7198bf937c4826c5ce6ba808ae274fefc74b90
 // input: apps/web/app/(main)/admin/agreements/page.tsx 3dd482894368242d346524e29b81fb7de90ae33ac2715e23c5a34a9a665cab18
-// input: apps/web/app/(main)/admin/ai-cost/page.tsx 2d1197ddee91e5ee50b5b877a34c009d942fcd29200e9b1ebfae032f2c432fd1
+// input: apps/web/app/(main)/admin/ai-cost/page.tsx e0cf1e07be1599a93d631303d2db1a8afb4548ffed21c77a29e0148b571af2b8
 // input: apps/web/app/(main)/admin/ai-feed/page.tsx 673c7167e902d321a907a950b631b2a86730e07fbd1ad08a73b65601355bfe5d
 // input: apps/web/app/(main)/admin/ai-gc/page.tsx 9ed01f3376fc427b9ede9153a5965d01ab5bdb90992d76040b80835fd2c4cdca
 // input: apps/web/app/(main)/admin/ai-metrics/page.tsx a25fe0306dd1524feb8b8abcd8ac37965c5bcd2dc8e84b7ff65fe0ccbeb2f92e
@@ -78,7 +78,7 @@
 // input: apps/web/app/(main)/admin/clawdbot/tools/page.tsx 34e50f5a6f2c14af0882209f536a6971b8a384f1cec11b0432d6f0ce756afd82
 // input: apps/web/app/(main)/admin/comment-logs/page.tsx f82734a3215cbf4e1a057d2c24a693c967983c5bcd26ac92b97f86892e97ffb7
 // input: apps/web/app/(main)/admin/comments/page.tsx 8c660ae2c74907c4900d7621d0a86775b07e7142a31038bd6c851812dab51169
-// input: apps/web/app/(main)/admin/configs-spec/page.tsx c9f25a19dfb07bd5e327972f5f68fd63cf8b35810efae1afd48ecbe02436bd9b
+// input: apps/web/app/(main)/admin/configs-spec/page.tsx 34f31f5d501cf4c5cf49e74143a2e7b0e1313d00cf922409b0b6c39c89cc6ae1
 // input: apps/web/app/(main)/admin/configs/page.tsx 47bba4e32a7c2051822a621aeff5c6cf9730826a22506d9ec20fe813a457e8c4
 // input: apps/web/app/(main)/admin/contact/page.tsx 302ac67797ca6e9ad49328a82cbd8f5a5423ddf188dc0a1ed66683de21e39787
 // input: apps/web/app/(main)/admin/crew/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -177,7 +177,7 @@
 // input: apps/web/app/(main)/admin/finance-ai/page.tsx d47cc0eac1413389d82de3e00122350aa88645cec54b4dfa95ec386444330b3a
 // input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx a63e37e31b5f4e4aee09dbd872e723027f4c7cffe857cfab6f5e7fe5482f2a1a
 // input: apps/web/app/(main)/admin/gen-ui/page.tsx aa54460824135edc404699edc2585934c486a0ee44ad3ccec13ad67963ff00b0
-// input: apps/web/app/(main)/admin/gen-ui/preview/page.tsx 4521bfb0f0625d70fd85a592c751025f14d44807843ab18a335b62b7ff21f42f
+// input: apps/web/app/(main)/admin/gen-ui/preview/page.tsx 0a3eac7bd4bd9bcef4a004457e28b30617756c72ffe787ee317a45ddb3dcbda1
 // input: apps/web/app/(main)/admin/gen/[specId]/page.tsx caeab8c66de8634ba4bcbd2e41242f98d60fbf76c8f1f78ac344fbcc059f2217
 // input: apps/web/app/(main)/admin/github-app/page.tsx d39fce19cc0f920f2ff0b342e5bd5427c08849e625d83164d02f6f17424c83d9
 // input: apps/web/app/(main)/admin/gray-release/page.tsx 9c5c20a621aeacf9952fb5a13794b28d5242cec27ca696ddaef205b212708429
@@ -275,14 +275,14 @@
 // input: apps/web/app/(main)/admin/relay/account-pool/page.tsx ac4a25dd31b7f18932c854843d149bba982b6d935156ed2942aad367c22c7831
 // input: apps/web/app/(main)/admin/relay/account-proxy/page.tsx 1e460f547a1ad6cf472fcb4e86e7bdc21a4a1af8f8f01d835da70a50189efb1e
 // input: apps/web/app/(main)/admin/relay/alert-rules/page.tsx fedc05b330b5a0f92bb81fccd737c8532e80cd23c9cb7ef72eee20a8e3312040
-// input: apps/web/app/(main)/admin/relay/auth-sessions/page.tsx dd14265fb81b54e35463d125074abb3b61b3287128a93e7d87c9890423c5ac38
-// input: apps/web/app/(main)/admin/relay/capacity/page.tsx 0e0c51fc8a63debcf6c091a24424c321f03217d45fc6c67ce605061b3d20e25f
+// input: apps/web/app/(main)/admin/relay/auth-sessions/page.tsx f49476f77bd83f78e3671e78430041c0c743740c86190c839e95ccc6f4c9201f
+// input: apps/web/app/(main)/admin/relay/capacity/page.tsx 699379209d2336dd76fc7514469e4a65c821746035af03f46397d644c0f90ca2
 // input: apps/web/app/(main)/admin/relay/channels/page.tsx 20fb63eded036a46db22717fd0eeaa79b0f904a16af53a968cbecf8fa914cc6f
 // input: apps/web/app/(main)/admin/relay/data-management/page.tsx cdf06bd253df536c0898d124f5a145e46795dc3c9c5a70eebddb7477c46e8614
 // input: apps/web/app/(main)/admin/relay/discovery/page.tsx 8e65687d6eccdeae6935856b7a25b701ec2947a89fc698a4d1ed33f5a8f2cdc1
-// input: apps/web/app/(main)/admin/relay/enterprise/page.tsx 9b9751ec0d72bf48a1225ad336b669275b1cf6dfd81bad3e1476ec469f5427b7
+// input: apps/web/app/(main)/admin/relay/enterprise/page.tsx 735e27f81b2bc80056bf8eca0fc5c33a9f98ac76f85d840a6a3cab02665eb09d
 // input: apps/web/app/(main)/admin/relay/error-rules/page.tsx 567257efce45d8cfb6ecb6c6971bb1e9b43f97bf313254cdbab33ebf1f951342
-// input: apps/web/app/(main)/admin/relay/insights/page.tsx 218c720bf73f9f52b39a54d8f1d4977c2c6963901d20077b8dd5687836df7582
+// input: apps/web/app/(main)/admin/relay/insights/page.tsx 1ff97d29ac4d9803fe4bbee0d3ae29e573c6b1f712c2d2d77caf06cb36484eca
 // input: apps/web/app/(main)/admin/relay/key-pool/page.tsx 67c9e8e7f5bfeb7438436f0bde848f4d2b2759040eae1d7becf8571cbd6926a4
 // input: apps/web/app/(main)/admin/relay/key-scheduling/page.tsx 1a798fa9d6202053e12804847f3d14bba52dba0254019bc12718dcf350801860
 // input: apps/web/app/(main)/admin/relay/logs/page.tsx 806efd6b7020f8034dd4f88578355c9702e58b8a392c797f08ff01b02d125f1d
@@ -290,7 +290,7 @@
 // input: apps/web/app/(main)/admin/relay/overview/page.tsx 4760d5cf4e0ae2eac3905e6a2bfc19b9f9e2c2f6cfd1e268679c544e499f8f1c
 // input: apps/web/app/(main)/admin/relay/page.tsx 4c51a4cd30860c5df88f3d4a7d0a24446b370a2975e3bdf3cadd856fcd21ac5d
 // input: apps/web/app/(main)/admin/relay/peak-pricing/page.tsx 05543b07fabe2f32623047ee973776c0a177b185a5fdec5f85f9a67f0bc8d4e6
-// input: apps/web/app/(main)/admin/relay/plugins/page.tsx c4262b6254803bb0f3b43cfdceb7e1bc6144a2d85e4fa20db2da52debcf3ded1
+// input: apps/web/app/(main)/admin/relay/plugins/page.tsx 86ebc612264f4a017e2fa1097dbdbc89d27f9ec47b1367fc293d15f6f8071472
 // input: apps/web/app/(main)/admin/relay/prompt-audit/page.tsx 92898675f8bbe9bb37a344c9a34a5c94ff24042fffdc23b4ac21aad044d8e048
 // input: apps/web/app/(main)/admin/relay/tasks/page.tsx 283aaecf1f54e84a89363518c3fa3075f04e34219b6a025f9750dffb00596ca3
 // input: apps/web/app/(main)/admin/relay/user-attributes/page.tsx e3c4ec97bdbbefcae8f386da86dabc3a3388b0a1941ec7f921ed325d8219cb89
@@ -417,7 +417,7 @@
 // input: apps/web/app/(main)/articles/edit/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/articles/hot/page.tsx dab15cf8d1cf265ab1ebd82dabaf4ea6378c51f7a92af2e61f8d0fe7914395d1
 // input: apps/web/app/(main)/articles/page.tsx 52d3c0a836d8d55f4d8b477063d55401313cb0179528af9e69ec973da97b3d4b
-// input: apps/web/app/(main)/artifacts/page.tsx 981a9893686348d9f616a833cb282b77cc42bd0254b1786a5c8a1e01631cf387
+// input: apps/web/app/(main)/artifacts/page.tsx 13edb22b9c6dbeea9fa695e0e43146535de7b876c6b427f1c444ed74dfd53fc8
 // input: apps/web/app/(main)/ask/page.tsx 78a7b752303eaca2fbdc8d28229eb7f3def29c9cf10b8c15119d06d5d05301d2
 // input: apps/web/app/(main)/asks/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/asks/edit/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -458,6 +458,42 @@
 // input: apps/web/app/(main)/comments/page.tsx 5ce339f4885a779bbf4dc12138881c8316bb1ee14c14aa256278ec2a29d7e806
 // input: apps/web/app/(main)/commission/plan/page.tsx f0f7b16e69dc3d073f46aff3906324505c1485dcda007b4926fa797846d95dfc
 // input: apps/web/app/(main)/community/page.tsx 68b92d2122e93839b949abff6af81ea08d870ce2a2f10a4ca69fe9701cde8a7d
+// input: apps/web/app/(main)/compare/ihui-vs-autogen/page.tsx 1b2edb69907af975a7e3f37843479cacc491e213963282b042c99db31dbb9d54
+// input: apps/web/app/(main)/compare/ihui-vs-bolt-new/page.tsx 7ec4ce0eb20069a5b7a70a348de01c6708038dde69a7df366bc1e0bc4616d832
+// input: apps/web/app/(main)/compare/ihui-vs-claude-code/page.tsx a7909fab2b1dc57d5435572e9188a430f04d39ef59fe5ae747671e4c32e272b2
+// input: apps/web/app/(main)/compare/ihui-vs-copilot-studio/page.tsx 5fd4882dbc5e2f254a446a1cf22610a0cdc0ff2cead0738953358e0146f81611
+// input: apps/web/app/(main)/compare/ihui-vs-crewai/page.tsx 50ac297771ea5af124fdbe821bf1ab3b280799183a07d47932095f32676604c1
+// input: apps/web/app/(main)/compare/ihui-vs-cursor/page.tsx 0dd380a3f83578717ca935c7d67deb916317c73c1664c3d22c294f450c3e3c98
+// input: apps/web/app/(main)/compare/ihui-vs-deepseek-platform/page.tsx bc9bda6d650703e95036920f32536c1089bac761d387113cc6b8895a384c6171
+// input: apps/web/app/(main)/compare/ihui-vs-devin/page.tsx 2524d22673950f4349ff02be76e0292479374a59f048463ccea5695fb1fcf2c9
+// input: apps/web/app/(main)/compare/ihui-vs-dify/page.tsx f05f2c52791ef246f1ba0d305f92d28a551a53f0a311a17a44081890ebb1c7d0
+// input: apps/web/app/(main)/compare/ihui-vs-doubao/page.tsx 54b08e17c30bfea783492a8428f3f1f47e4f08b1246902b7988d40f3b7a12ec1
+// input: apps/web/app/(main)/compare/ihui-vs-ernie/page.tsx 5c8060b5311ac82827d49c9b12327af52f156060abf8357bc574dd9ccb19c32e
+// input: apps/web/app/(main)/compare/ihui-vs-fastgpt/page.tsx a636caa0d3249aa59ef9d77d77b7bf4c21ee8c4c2109b81d2bd350ae698c1e2f
+// input: apps/web/app/(main)/compare/ihui-vs-flowise/page.tsx dabc84e9223cbd90c85cf2fed24dcf8aa4f08d36b981b010d8047070015c06bc
+// input: apps/web/app/(main)/compare/ihui-vs-github-copilot/page.tsx e90ac4ab5a2cfbc44b8dabc88363d995f01086338c4f0f8b793c93774e6d6ee2
+// input: apps/web/app/(main)/compare/ihui-vs-kimi-platform/page.tsx 31974894919e06981dc418edb6a5a111f5fac7a45eb2f73ac9e42f65fda52a0b
+// input: apps/web/app/(main)/compare/ihui-vs-langchain/page.tsx 63a725a01fd7b9cd47782b55b412cc458df5bf5f505d31eea319090b01a5f10f
+// input: apps/web/app/(main)/compare/ihui-vs-llamaindex/page.tsx cc7865ef7a3bd9f9f0665c4ba9ae4f02df9af31097d17f299315a8b162a2f119
+// input: apps/web/app/(main)/compare/ihui-vs-lovable/page.tsx 84ffa044a957dbdfb019bdb9032977e6ed6e850f36ff049bfd338f1e405360f9
+// input: apps/web/app/(main)/compare/ihui-vs-make/page.tsx fe6a8ba410b0f92c88335fa3209f6e2b0ac8b0a4ef83780bbec88a688e8faff1
+// input: apps/web/app/(main)/compare/ihui-vs-manus/page.tsx 369623d62a8b7bbcb46dafc18e9a4270e830e38c3fcaa515ae684b9808dcf97d
+// input: apps/web/app/(main)/compare/ihui-vs-minimax/page.tsx 421a8f25a0c324189d7f4afe8c4cb603565a97d3688659f0d22e5081b7024494
+// input: apps/web/app/(main)/compare/ihui-vs-n8n/page.tsx a96414dc1569e87e234e6473f1d60649bd003e3f2bdaf46b2bba68ef8a58c078
+// input: apps/web/app/(main)/compare/ihui-vs-openai-agent/page.tsx 42b403345b9206a4e0c632106e81e055f3796db4762c40231fd83c16974ea309
+// input: apps/web/app/(main)/compare/ihui-vs-qwen-platform/page.tsx c4937c89a1726b6dcbd89b61c5a58395fdbf897b45104490a20e671604e5ec74
+// input: apps/web/app/(main)/compare/ihui-vs-relevance-ai/page.tsx 8f27ee7f185bd2df58e78e705602724dcded86f5ed17008560b22744b9a034e8
+// input: apps/web/app/(main)/compare/ihui-vs-replit-agent/page.tsx fd1b1034ab87bb9ad0b5a42c4b28ed6ab2e0e0d99244e973a1fc5705a153a365
+// input: apps/web/app/(main)/compare/ihui-vs-spark/page.tsx 03f898375f3abdda9b944d46de33bcb198d6d0215549be8bee3783f65c1d65e5
+// input: apps/web/app/(main)/compare/ihui-vs-stack-ai/page.tsx 311c32af2814aadf1ba6e7318f15fc329c9ea4ea1b11bab21659cce5bd09fcde
+// input: apps/web/app/(main)/compare/ihui-vs-typebot/page.tsx 4b2f9bbf58c654a92b68424828d833f0bb2326e4855d4dc9520b731684084d41
+// input: apps/web/app/(main)/compare/ihui-vs-v0-dev/page.tsx 8c8472b249ac0eb97a55c88c34b1375daf914212593d28736a778c9ca05fc7da
+// input: apps/web/app/(main)/compare/ihui-vs-voiceflow/page.tsx fd0de9df7e2707bd9863bdc1933dd2ed628b90b2107f4b8f5cf26fe32f7f79ee
+// input: apps/web/app/(main)/compare/ihui-vs-windsurf/page.tsx 426004cceefe8bc6326c109df263d170f3df6e5b781bbbc255049fad12930bd4
+// input: apps/web/app/(main)/compare/ihui-vs-wordware/page.tsx 1931ff1806325b0348e8081c38699af3cf01387eef5f27477415471aec5f3917
+// input: apps/web/app/(main)/compare/ihui-vs-zapier-ai/page.tsx 5df49b65a49efe26b0a866ebdde4984b08ec71a9301dca265f430f4ec74b1b84
+// input: apps/web/app/(main)/compare/ihui-vs-zhipu/page.tsx 8bf7b9ce5f238e1df965389a431f2b88e8fa521bdedd3da536508e3b2a48b46a
+// input: apps/web/app/(main)/compare/page.tsx e464858ddf954396630464e3d17128a90ddc2188393427da18dc850cb0b6f0bd
 // input: apps/web/app/(main)/computer-use/page.tsx 98b83df2d58e217b2fec6fe3c9de67a5f0b97ceae5d6878786a79f5e72316dd3
 // input: apps/web/app/(main)/connectors/page.tsx dd7e031cbc4e258dbf377077f0125d2e5f7b8a62e072d1d3f8af26b2fbe90e2d
 // input: apps/web/app/(main)/contact/page.tsx 99ae6fcc686c03bf2f61f0881ab55f44899283f31748428db259257423238f6f
@@ -764,7 +800,7 @@
 // input: apps/web/app/(main)/purchase/page.tsx 9b9037ab03cbfdad16c70fbc52f51f7030a69d6b495c8eeb7b35eb5fe0765d5d
 // input: apps/web/app/(main)/qoder-reset/page.tsx e144217355df3f5c3fdfe6d1b3d232dc3b13e0195d82d5fea6723c44f2d7e405
 // input: apps/web/app/(main)/ranking/page.tsx 910974576ec729b0a2ff5e3f79882953043c8799317f4c00fb6d114dbd9bb1f2
-// input: apps/web/app/(main)/rea-capabilities/page.tsx 5ef15f3cc3668a40aae0203b5a088db988da2fc0e10e868b195d473b07a419f8
+// input: apps/web/app/(main)/rea-capabilities/page.tsx e34580cab1f3e5fb4cf832d14ae85be6fe0f409c555114077991c1f6f37d4e3e
 // input: apps/web/app/(main)/recruitment/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/recruitment/page.tsx 75acf79ac520f50099145a275a27b080c47e436adf41ffde857ff8b5486fd66b
 // input: apps/web/app/(main)/refund/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -782,7 +818,7 @@
 // input: apps/web/app/(main)/search/page.tsx 9e7de3a1fc1f2c59c7b05b9081944bd9a9a77554dfa96971cff5d08fe67a5ebe
 // input: apps/web/app/(main)/security-audit/page.tsx acf263013c8b2af76a0c4530999e29f1794c02e4a8613d0b35bf5a5bc7d06ef0
 // input: apps/web/app/(main)/self-healing/page.tsx d6de4f186055ed8981156be7e549b37b1e9b3b69b20ee1834742381f99081334
-// input: apps/web/app/(main)/self-media/automation/page.tsx 7b2f6ab1d3b80ad58f1b2ffe8d3ba88f9e22545cd9c2a4dbdb7891af515bd236
+// input: apps/web/app/(main)/self-media/automation/page.tsx 1f2f4a23235c126ea83b48400e2c644e365051ae5157c99d53f3af8e96ab3f75
 // input: apps/web/app/(main)/self-media/koubo/page.tsx de6643504215da14b0c6bb44776063286d104ae38ffe22c480a84bb1054794fb
 // input: apps/web/app/(main)/self-media/wechat/page.tsx 146bdf86bd2dc3e2322ac526abd2a0df1e3931d90fca794181e20dde0670127a
 // input: apps/web/app/(main)/services/page.tsx b54ca5c46d6700ea0fd78c5cac5efde5d04098a2be51feba7d745667d6dc7c8b
@@ -797,7 +833,7 @@
 // input: apps/web/app/(main)/settings/dashboard/page.tsx be0a8fd47191f47f85f5beb176646fe61384e7bb349fcb59295551371bc256a3
 // input: apps/web/app/(main)/settings/data-export/page.tsx 930b14217176863aabe1fa837ed9399a0aed079a6d9149b486bd7411972a5b31
 // input: apps/web/app/(main)/settings/data-rights/page.tsx e1b6ec030b9edd876a79120768ff7bf72780f33217261d624fe1136a39586af3
-// input: apps/web/app/(main)/settings/devices/page.tsx 5614e5650b561c5624af276aadb67889f075cbcbc5a2b08ca17d6e1a2353754a
+// input: apps/web/app/(main)/settings/devices/page.tsx 390a05b97bb3f53a732fef798db27f0fd0d90ff2a27f8b1f967e5066b892a0bc
 // input: apps/web/app/(main)/settings/gateway/page.tsx 4eef35b03c2dbdef89ee8baff5d817d53877f8ba5b13218e177ea03a6fd1049e
 // input: apps/web/app/(main)/settings/icp-record/page.tsx 6524629dc5a9d07d534922c7c447a7ad8e5f18f3fcb2540fe5a81bc69c287d4e
 // input: apps/web/app/(main)/settings/import/page.tsx 877a5cf3893b384610366244444b1eb86d8d567ee72420bcc56e47bd01d130db
@@ -849,7 +885,7 @@
 // input: apps/web/app/(main)/tags/page.tsx 1d150f9dca48e30f4fb4a0a73090b701c6f6567697451b57ae9c0ff65b2e226b
 // input: apps/web/app/(main)/task-receiver/page.tsx d2f7ec24e0bcc2e4290862e6e996b4e4ea9c9a632e5cc9839b542a31089f718f
 // input: apps/web/app/(main)/team-knowledge/page.tsx 4581aae6247be33b43dee2fc38973b5cb48b8178449d823489899cb8a35dc6ba
-// input: apps/web/app/(main)/team-memory/page.tsx 3b81ee60dbd6dc2b66420566bc9b75c8311a355503bcbb87f6e215020ec207ab
+// input: apps/web/app/(main)/team-memory/page.tsx 5dffd2ee9a0621e78db8f19916ebcd0e9d681cdc4f4e176dd0c3ebdfd591412c
 // input: apps/web/app/(main)/teams/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/teams/page.tsx 15a211fa077a2b74d38c722e6d602a7f106bd5a676f17318a94d465e5fdd342c
 // input: apps/web/app/(main)/token-value/page.tsx 50c469d06c6f561f443ad83cbb202f098e8d0d4a8ad3f461af301844d48711b5
@@ -864,7 +900,7 @@
 // input: apps/web/app/(main)/traders/page.tsx 34db7d460218cea8d04081f8b8e3ff7f5c8ec67a2eb2d9544b953f02c0a98460
 // input: apps/web/app/(main)/use-cases/ai-design/page.tsx 85e1f44d82a0335be4160e5e4609d34b46f37084f6c8f31f928b6d81c72f018f
 // input: apps/web/app/(main)/use-cases/ai-edu/page.tsx 6e41c9c1f6d53a929d4d4f96b4785dc8a6735a851f722b26b7302dd5410e2b4e
-// input: apps/web/app/(main)/use-cases/ai-marketing/page.tsx 667c6a53ca3ceeca993439098437725ff74075537d7b3c5ae02ef4e29102c656
+// input: apps/web/app/(main)/use-cases/ai-marketing/page.tsx b73d71ec683b07d54d9cef803ddbe893d9529a4686d2f4ace959039436974750
 // input: apps/web/app/(main)/use-cases/ai-research/page.tsx 72efa7761b201f390cd59fd63d1f5f1552c2b85ff3fdcc5264029791a7f7bb76
 // input: apps/web/app/(main)/use-cases/ai-translation/page.tsx 295bc07ae61d3cde353f8c40f3593535b5c5db1cf29cd8b2f15a31c75a378e28
 // input: apps/web/app/(main)/use-cases/code-assistant/page.tsx 218068c6fcb84aefaa1b74d7cbe595aebe823c478476c61a02cef7996c6646ff
@@ -874,7 +910,7 @@
 // input: apps/web/app/(main)/use-cases/hr-recruiting/page.tsx 9e6b5387c9b89857c77b5cecac82233e0133a2bd7620529cdbabf70d4e0bd839
 // input: apps/web/app/(main)/use-cases/it-ops/page.tsx 88d9c1a7b0b3ca63a6236efed320ebf56eaed1aa2b4363e0f131f730ea5a95a3
 // input: apps/web/app/(main)/use-cases/knowledge-base/page.tsx 7a9d2455c6beb6d10b4cfb21288b1cedc77558ea43a12837c100010aeaf94095
-// input: apps/web/app/(main)/use-cases/market-analysis/page.tsx 3600e903cbc63699c8e6ab64189b191008c20515cb89851190f3722cc7e5d60a
+// input: apps/web/app/(main)/use-cases/market-analysis/page.tsx 428c9e069b6ce853a23936fbaf0335432516db498c6dbb0d35821119b2597506
 // input: apps/web/app/(main)/use-cases/page.tsx 62c810dfbfc5f8e95fa0ac61579de476cc9a2e607f2013268758e33cee49dde6
 // input: apps/web/app/(main)/use-cases/product-analysis/page.tsx b0f60a7ded2f7fb6fe1619800f1638fcddb96e1e230de5d362e4ed3591bac966
 // input: apps/web/app/(main)/use-cases/sales/page.tsx f7bc048e2dbb01b038ee0d56da966b7299a315f0962778fca24fb4bf1a40c15e
@@ -941,7 +977,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx bf75df2bfcad093f6ec6405984b9a3fa2e7cba0c353f405066f6809c382bceca
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-11-29T11:30:23.276Z
+// generatedAt: 2026-11-29T09:59:49.016Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1390,6 +1426,42 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/comments', param: false, group: 'comments' },
   { path: '/commission/plan', param: false, group: 'commission' },
   { path: '/community', param: false, group: 'community' },
+  { path: '/compare', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-autogen', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-bolt-new', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-claude-code', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-copilot-studio', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-crewai', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-cursor', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-deepseek-platform', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-devin', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-dify', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-doubao', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-ernie', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-fastgpt', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-flowise', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-github-copilot', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-kimi-platform', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-langchain', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-llamaindex', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-lovable', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-make', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-manus', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-minimax', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-n8n', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-openai-agent', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-qwen-platform', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-relevance-ai', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-replit-agent', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-spark', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-stack-ai', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-typebot', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-v0-dev', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-voiceflow', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-windsurf', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-wordware', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-zapier-ai', param: false, group: 'compare' },
+  { path: '/compare/ihui-vs-zhipu', param: false, group: 'compare' },
   { path: '/computer-use', param: false, group: 'computer-use' },
   { path: '/connectors', param: false, group: 'connectors' },
   { path: '/contact', param: false, group: 'contact' },

@@ -132,7 +132,7 @@ npm 的配置优先级里**项目级 `.npmrc` 高于用户级**,所以 GitHub Ac
 @ihui:registry=https://registry.npmjs.org/
 ```
 
-> 旧版本节推荐的 `always-auth=true` 已被 npm 9+ 废弃(会被忽略并 warn),不要独立实现。
+> 旧版本节推荐的 `always-auth=true` 已被 npm 9+ 废弃(会被忽略并 warn),不要照抄。
 > `link-workspace-packages` / `prefer-workspace-packages` 属于 pnpm 配置,本仓库放在
 > `pnpm-workspace.yaml` 与根 `.npmrc`,与发布无关。
 
@@ -450,7 +450,7 @@ npm 的配置优先级里**项目级 `.npmrc` 高于用户级**,所以 GitHub Ac
 }
 ```
 
-与 §4.1 通用模板的**有意偏差**(独立实现模板会发坏包):
+与 §4.1 通用模板的**有意偏差**(照抄模板会发坏包):
 
 | 模板写法 | SDK 实际 | 为什么 |
 | --- | --- | --- |
@@ -728,7 +728,7 @@ npm publish --tag beta                  # 用 beta tag,不污染 latest
 
 ## 7. CI 自动发布(GitHub Actions)
 
-> **⚠️ 先别独立实现本节。** 本节下面这段 `npm-publish.yml` 是当初的**提案,从未落地**
+> **⚠️ 先别照抄本节。** 本节下面这段 `npm-publish.yml` 是当初的**提案,从未落地**
 > (`ls .github/workflows/` 查无此文件)。真实在跑的发布通道是:
 >
 > | 通道 | 触发 tag | 发什么 | 状态 |

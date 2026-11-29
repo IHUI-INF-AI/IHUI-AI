@@ -74,7 +74,7 @@ export type {
   SessionUpdate,
   StopReason,
 } from './protocol.js'
-// 能力清单(2026-11-26 四程序对齐 W4-01):声明式扩展契约的形状校验与启用条件判定。
+// 能力清单(2026-11-26 四程序对标 W4-01):声明式扩展契约的形状校验与启用条件判定。
 export {
   CAPABILITY_ID_PATTERN,
   CAPABILITY_PERMISSION_PATTERN,
@@ -103,7 +103,7 @@ export type {
   ManifestParseOptions,
   NativeModuleContribution,
 } from './capability-manifest.js'
-// 会话格式版本化(2026-11-26 四程序对齐 W4-13):逐版本迁移 + 有损声明 + 未知版本即拒。
+// 会话格式版本化(2026-11-26 四程序对标 W4-13):逐版本迁移 + 有损声明 + 未知版本即拒。
 export {
   SESSION_FORMAT_V0,
   SESSION_FORMAT_CURRENT_VERSION,
@@ -124,7 +124,7 @@ export type {
   SessionFormatRegistryErrorCode,
   SessionFormatStep,
 } from './session-format.js'
-// 宿主 API 契约(2026-11-26 四程序对齐 W4-07):四服务面 + 事件 payload 必绑类型 + 稳定签名比对。
+// 宿主 API 契约(2026-11-26 四程序对标 W4-07):四服务面 + 事件 payload 必绑类型 + 稳定签名比对。
 export { assertHostApiContract, validateHostApiContract } from './host-api-contract.js'
 export { diffHostApiContracts, serializeHostApiContract } from './host-api-contract-serde.js'
 export { HOST_API_CONTRACT_V1 } from './host-api-contract-v1.js'
@@ -143,7 +143,7 @@ export type {
   HostApiValidateOk,
   HostApiValidateResult,
 } from './host-api-contract-types.js'
-// RP-12 超越点A(2026-11-26 四程序对齐 Qoder QoderModelPurpose):模型用途枚举 + 用途感知路由。
+// RP-12 超越点A(2026-11-26 四程序对标 Qoder QoderModelPurpose):模型用途枚举 + 用途感知路由。
 // 单一真相源:用途值域只此一份;fail-closed:未知用途恒拒,不降级到 main 猜。
 export {
   MODEL_PURPOSES,

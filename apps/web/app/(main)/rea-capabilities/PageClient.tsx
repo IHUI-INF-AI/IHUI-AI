@@ -8,9 +8,9 @@ import * as React from 'react'
 import { BadgeCheck, Code, Copy, ExternalLink, Filter, Search } from 'lucide-react'
 
 import {
-  CAPABILITY_ENTRIES,
-  CAPABILITY_CATEGORIES,
-  CAPABILITY_SOURCES,
+  REA_CAPABILITIES,
+  REA_CATEGORIES,
+  REA_SOURCES,
   type ReaCapability,
   type ReaCategory,
   type ReaSource,
@@ -29,13 +29,13 @@ const MATURITY_META: Record<
   C: { label: 'C · 仅借鉴', variant: 'default' },
 }
 
-/** 能力来源展示名 */
+/** 源程序展示名 */
 const SOURCE_LABEL: Record<ReaSource, string> = {
-  'ihui-desktop': 'IHUI 桌面',
-  'ihui-studio': 'IHUI 工作室',
-  'ihui-work': 'IHUI 工作台',
-  'ihui-agent': 'IHUI 智能体',
-  'ihui-core': 'IHUI 能力中台',
+  qoder: 'Qoder',
+  trae: 'Trae',
+  workbuddy: 'WorkBuddy',
+  deepseek: 'DeepSeek',
+  rea: 'REA 内部',
 }
 
 /** 分类展示名 */
@@ -64,7 +64,7 @@ export default function ReaCapabilitiesPageClient() {
 
   const items = React.useMemo(() => {
     const needle = q.trim().toLowerCase()
-    return CAPABILITY_ENTRIES.filter((c) => {
+    return REA_CAPABILITIES.filter((c) => {
       if (category && c.category !== category) return false
       if (source && c.source !== source) return false
       if (!needle) return true
@@ -87,11 +87,11 @@ export default function ReaCapabilitiesPageClient() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BadgeCheck className="h-6 w-6 text-primary" />
-          <h1 className="text-display font-bold tracking-tight">IHUI 能力目录</h1>
+          <h1 className="text-display font-bold tracking-tight">REA 逆向能力目录</h1>
           <Badge variant="default">{items.length} 项</Badge>
         </div>
         <p className="text-label text-muted-foreground">
-          每条能力均锚定 IHUI 落位模块与运行实测,不写臆测。落位目录:
+          每条能力均锚定 REA 取证实测函数名,不写臆测。证据目录:
           <code className="font-[weight:inherit] text-label">
             .ihui-agent/evidence/rea-reverse/
           </code>
@@ -117,7 +117,7 @@ export default function ReaCapabilitiesPageClient() {
             aria-label="按分类筛选"
           >
             <option value="">全部分类</option>
-            {CAPABILITY_CATEGORIES.map((c) => (
+            {REA_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {CATEGORY_LABEL[c]}
               </option>
@@ -130,7 +130,7 @@ export default function ReaCapabilitiesPageClient() {
             aria-label="按源程序筛选"
           >
             <option value="">全部来源</option>
-            {CAPABILITY_SOURCES.map((s) => (
+            {REA_SOURCES.map((s) => (
               <option key={s} value={s}>
                 {SOURCE_LABEL[s]}
               </option>
@@ -140,14 +140,14 @@ export default function ReaCapabilitiesPageClient() {
       </div>
 
       {/* 卡片列表 */}
-      <ul className="space-y-3" aria-label="能力列表">
+      <ul className="space-y-3" aria-label="逆向能力列表">
         {items.map((c) => {
           const Icon = c.icon
           const mat = MATURITY_META[c.maturity]
           return (
             <li
               key={c.id}
-              data-testid="capability-card"
+              data-testid="rea-capability-card"
               data-category={c.category}
               className="group rounded-md border bg-card p-4 transition-colors hover:border-foreground/20"
             >
@@ -169,7 +169,7 @@ export default function ReaCapabilitiesPageClient() {
                     {c.summary}
                   </p>
 
-                  {/* 证据(IHUI 实测:版本 + 标识 + 实测要点)+ 落位 */}
+                  {/* 证据(REA 现场取证:版本 + sha8 + 实测要点)+ 落位 */}
                   <div className="font-[weight:inherit] space-y-1 text-label text-muted-foreground">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Search className="h-3 w-3 shrink-0" />
@@ -230,7 +230,7 @@ export default function ReaCapabilitiesPageClient() {
 
       <footer className="font-[weight:inherit] pt-2 text-label text-muted-foreground">
         <p>
-          本目录是能力落位的静态展示,不含运行时代码;每条能力的实际实现进度以
+          本目录是逆向复用的静态展示,不含运行时代码;每条能力的实际实现进度以
           <code className="mx-1 font-mono">PROJECT_PLAN.md</code>
           对应登记行为准。
         </p>

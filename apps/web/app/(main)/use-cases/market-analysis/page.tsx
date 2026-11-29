@@ -17,7 +17,7 @@ const jsonLd = {
       url: 'https://aizhs.top/use-cases/market-analysis',
       name: 'AI 市场分析 Agent 用例 — IHUI AI',
       description:
-        '基于 IHUI AI 全栈 AI 操作系统搭建的 AI 市场分析 Agent:同类产品监控、舆情分析、趋势预测、受众画像、SEO 建议,30 分钟上线,6 端分发。',
+        '基于 IHUI AI 全栈 AI 操作系统搭建的 AI 市场分析 Agent:竞品监控、舆情分析、趋势预测、受众画像、SEO 建议,30 分钟上线,6 端分发。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
       isPartOf: { '@id': 'https://aizhs.top/#website' },
       about: { '@id': 'https://aizhs.top/#organization' },
@@ -41,11 +41,11 @@ const jsonLd = {
       '@id': 'https://aizhs.top/use-cases/market-analysis#howto',
       name: '30 分钟搭建 AI 市场分析 Agent',
       description:
-        '基于 IHUI AI 全栈 AI 操作系统搭建 AI 市场分析 Agent 的 6 步流程:接入数据源 → 配置同类产品监控 → 设置舆情关键词 → 训练趋势模型 → 生成受众画像 → 输出 SEO 建议。趋势预测准确率 90%+。',
+        '基于 IHUI AI 全栈 AI 操作系统搭建 AI 市场分析 Agent 的 6 步流程:接入数据源 → 配置竞品监控 → 设置舆情关键词 → 训练趋势模型 → 生成受众画像 → 输出 SEO 建议。趋势预测准确率 90%+。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
       totalTime: 'PT30M',
       estimatedCost: { '@type': 'MonetaryAmount', currency: 'CNY', value: '0' },
-      supply: [{ '@type': 'HowToSupply', name: '同类产品清单/行业关键词/历史市场数据' }],
+      supply: [{ '@type': 'HowToSupply', name: '竞品清单/行业关键词/历史市场数据' }],
       tool: [
         { '@type': 'HowToTool', name: 'IHUI AI 数据采集引擎' },
         { '@type': 'HowToTool', name: 'IHUI AI 趋势预测模型' },
@@ -55,13 +55,13 @@ const jsonLd = {
           '@type': 'HowToStep',
           position: 1,
           name: '接入数据源',
-          text: '对接新闻 API/社媒(微博/小红书/抖音)/同类产品官网/搜索引擎,全量采集市场信号。',
+          text: '对接新闻 API/社媒(微博/小红书/抖音)/竞品官网/搜索引擎,全量采集市场信号。',
         },
         {
           '@type': 'HowToStep',
           position: 2,
-          name: '配置同类产品监控',
-          text: '录入同类产品清单,Agent 监控产品发布/定价/营销活动/招聘动态,日报自动推送。',
+          name: '配置竞品监控',
+          text: '录入竞品清单,Agent 监控产品发布/定价/营销活动/招聘动态,日报自动推送。',
         },
         {
           '@type': 'HowToStep',
@@ -85,7 +85,7 @@ const jsonLd = {
           '@type': 'HowToStep',
           position: 6,
           name: '输出 SEO 建议',
-          text: '基于关键词趋势与同类产品内容差距,Agent 每周输出选题与 SEO 优化建议,流量提升 40%。',
+          text: '基于关键词趋势与竞品内容差距,Agent 每周输出选题与 SEO 优化建议,流量提升 40%。',
         },
       ],
     },
@@ -93,13 +93,13 @@ const jsonLd = {
 }
 
 export const metadata: Metadata = {
-  title: 'AI 市场分析 Agent — 同类产品监控/舆情/趋势预测 | IHUI AI',
+  title: 'AI 市场分析 Agent — 竞品监控/舆情/趋势预测 | IHUI AI',
   description:
-    '用 IHUI AI 构建 AI 市场分析 Agent:同类产品监控 + 舆情分析 + 趋势预测 + 受众画像 + SEO 建议。30 分钟上线,6 端分发。',
+    '用 IHUI AI 构建 AI 市场分析 Agent:竞品监控 + 舆情分析 + 趋势预测 + 受众画像 + SEO 建议。30 分钟上线,6 端分发。',
   alternates: { canonical: '/use-cases/market-analysis' },
   openGraph: {
     title: 'AI 市场分析 Agent — IHUI AI',
-    description: '同类产品监控 + 舆情预警 + 趋势预测,30 分钟上线。',
+    description: '竞品监控 + 舆情预警 + 趋势预测,30 分钟上线。',
     url: 'https://aizhs.top/use-cases/market-analysis',
     type: 'article',
   },
@@ -107,8 +107,8 @@ export const metadata: Metadata = {
 
 const capabilities = [
   {
-    title: '360° 同类产品监控',
-    desc: '监控同类产品产品/定价/营销/招聘动态,日报自动推送,新动作 1 小时内预警。',
+    title: '360° 竞品监控',
+    desc: '监控竞品产品/定价/营销/招聘动态,日报自动推送,新动作 1 小时内预警。',
   },
   {
     title: '实时舆情预警',
@@ -124,7 +124,7 @@ const capabilities = [
   },
   {
     title: 'SEO 建议',
-    desc: '基于关键词趋势与同类产品内容差距,每周输出选题与 SEO 优化建议,自然流量提升 40%。',
+    desc: '基于关键词趋势与竞品内容差距,每周输出选题与 SEO 优化建议,自然流量提升 40%。',
   },
   {
     title: '市场复盘',
@@ -133,8 +133,8 @@ const capabilities = [
 ]
 
 const steps = [
-  { step: 1, title: '接入数据源', desc: '对接新闻/社媒/同类产品官网/搜索引擎,全量采集。' },
-  { step: 2, title: '配置同类产品监控', desc: '录入同类产品清单,日报自动推送产品/定价/营销动态。' },
+  { step: 1, title: '接入数据源', desc: '对接新闻/社媒/竞品官网/搜索引擎,全量采集。' },
+  { step: 2, title: '配置竞品监控', desc: '录入竞品清单,日报自动推送产品/定价/营销动态。' },
   { step: 3, title: '设置舆情关键词', desc: '配置品牌/产品关键词,负面 5 分钟预警。' },
   { step: 4, title: '训练趋势模型', desc: '基于历史数据,提前 90 天预测品类热度。' },
   { step: 5, title: '生成受众画像', desc: '聚合多源数据,输出兴趣/消费力/决策路径画像。' },
@@ -142,7 +142,7 @@ const steps = [
 ]
 
 const metrics = [
-  { value: '360°', label: '同类产品视角' },
+  { value: '360°', label: '竞品视角' },
   { value: '5min', label: '舆情预警' },
   { value: '90%', label: '趋势预测准确率' },
   { value: '40%', label: '自然流量提升' },
@@ -160,7 +160,7 @@ export default function MarketAnalysisPage() {
             市场分析
           </div>
           <h1 className="text-4xl font-bold tracking-tight min-[768px]:text-5xl">
-            AI 市场分析 Agent:同类产品监控 + 舆情预警 + 趋势预测
+            AI 市场分析 Agent:竞品监控 + 舆情预警 + 趋势预测
           </h1>
           <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
             基于 IHUI AI 全栈 AI 操作系统搭建,30 分钟上线,6 端分发,Apache 2.0 开源,支持私有化。

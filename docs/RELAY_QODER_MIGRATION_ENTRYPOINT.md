@@ -6,7 +6,7 @@
 
 # Qoder 会话导入子系统 (sessionMigration) 触发入口取证(2026-10-28)
 
-> 承接 `本仓对应适配层实测口径` 末节遗留问题:「Qoder `sessionMigration`
+> 承接 `docs/RELAY_IDE_SESSION_EVIDENCE.md` 末节遗留问题:「Qoder `sessionMigration`
 > 的触发入口未取证」。本文回答:**有没有可编程/可操作的触发入口,以及能否用它灌入外部会话。**
 > 全部为纯只读取证(读二进制字符串、只读开 sqlite、读配置键名),未启动 Qoder、未触发任何导入。
 
@@ -39,7 +39,7 @@
    (`migrateDataDirectory` 是"搬家 Qoder 自己的数据目录",与会话导入无关,已排除)。
    可行的间接形态:把外部会话**落成 WorkBuddy 的本机布局**
    (`~/.workbuddy/projects/<workspace>/*.jsonl` + `~/.workbuddy/workspace/sessions/<uuid>/`,
-   布局已由 `本仓对应适配层实测口径` §3 实测),然后在设置→导入数据里
+   布局已由 `docs/RELAY_SESSION_MIGRATION_EVIDENCE.md` §3 实测),然后在设置→导入数据里
    让官方扫描器发现并经 `startSessionImport` 灌入。此路成败取决于 workbuddy 适配器对
    sqlite/JSONL 的结构校验深度,**未实测(本席禁写禁启动),判"未判定·候选可行"**。
 4. **盘上留痕证明这套功能真的扫过**:只读打开

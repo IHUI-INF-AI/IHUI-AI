@@ -4,7 +4,7 @@
 
 // 票 G-414 ② —— 高风险确认弹窗的"不再提醒"从永久静默改成可判、有期限、绑守卫对象的授权。
 //
-// 开工时现读复验(不是独立实现票面):旧判据 `getItem(...) === '1'` 仍在
+// 开工时现读复验(不是照抄票面):旧判据 `getItem(...) === '1'` 仍在
 // `apps/web/src/components/ai/full-access-confirm-dialog.tsx`(修前 :39-46),
 // 而第二个 key `ihui:full-access-acknowledged` 全仓零 `getItem` —— 两格都是"注释承诺而未兑现"。
 // 本文件跑唯一出口 `@/lib/full-access-suppression`(纯模块,不拉 React)。

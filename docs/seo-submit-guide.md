@@ -106,7 +106,7 @@
 pnpm seo:indexnow
 
 # 推送指定 URL
-node scripts/notify-indexnow.mjs --urls https://aizhs.top/
+node scripts/notify-indexnow.mjs --urls https://aizhs.top/,https://aizhs.top/compare/ihui-vs-dify
 
 # 推送其他站点的 sitemap(如 staging)
 node scripts/notify-indexnow.mjs --sitemap https://staging.aizhs.top/sitemap.xml

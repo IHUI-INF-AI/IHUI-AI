@@ -358,7 +358,7 @@ describe('86F ① 既有判据不回归(链锚不得抢走/掩盖旧归因)', ()
     expect(result.reason).toContain('行数不自洽')
   })
 
-  it('只改元信息(exportedAt)而签名独立实现 ⇒ 仍是 signature_invalid', async () => {
+  it('只改元信息(exportedAt)而签名照抄 ⇒ 仍是 signature_invalid', async () => {
     const envelope = await buildSignedAuditExport({}, 'json', 100)
     const tampered = cloneEnvelope(envelope)
     tampered.payload.exportedAt = '2020-01-01T00:00:00.000Z'

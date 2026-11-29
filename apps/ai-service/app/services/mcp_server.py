@@ -127,7 +127,7 @@ from .tool_surface_budget import apply_tool_surface_budget as _apply_tool_surfac
 # 2026-07-22 P1 鲁棒性加固:MCP tool 全局超时,防 handler 无限挂起
 MCP_GLOBAL_TIMEOUT = 120
 
-# 同业 deep 取证(2026-11-24):生产 run_command 的进程回收两处裸 `await proc.wait()`
+# 竞品 deep 取证(2026-11-24):生产 run_command 的进程回收两处裸 `await proc.wait()`
 # 无界 —— 进程处在 D 态/僵尸或 Proactor 管道未 EOF 时整条命令链悬挂,外层 120s
 # 兜底只给泛化错误、拿不到 errorCode=TIMEOUT + partial_output,进程树回收也走不到。
 # 此前 command_streamer._cleanup_proc 已修同型病灶(只有测试调用),生产 _tool_run_command
@@ -10273,7 +10273,7 @@ from ..tools import (  # noqa: E402
     finance_tax_ops as _finance_tax_ops,
 )
 
-# P0 新增工具(chart_tools / document_tools,零新依赖,2026-09-01 同业对齐补齐)
+# P0 新增工具(chart_tools / document_tools,零新依赖,2026-09-01 竞品对齐补齐)
 # 延迟导入避免启动期探测;工具内部异常已自兜底返回结构化错误,不抛给 MCP 层
 from ..tools import (  # noqa: E402
     generate_chart as _generate_chart,
@@ -12563,7 +12563,7 @@ def _normalize_present_path(raw: Any) -> str:
 
 
 async def _tool_present_files(arguments: dict[str, Any]) -> dict[str, Any]:
-    """present_files: 把已存在的文件显式声明为交付物(对齐 DSH dsh-tool-present)。
+    """present_files: 把已存在的文件显式声明为交付物(对标 DSH dsh-tool-present)。
 
     病灶:自动交付清单只收得到「经由文件工具写入」的变更证据;由 run_command
     构建出来的产物、office_document 转换出的 docx/pdf、脚本导出的图表都不会
@@ -14446,7 +14446,7 @@ _TOOLS: list[MCPTool] = [
         # conversationId)一律由宿主在拦截位与 closure 里绑定,绝不交给模型填写:
         # 模型能自报身份就等于能把表单挂到别人的会话上。同一纪律见
         # packages/types/src/tool-contract.ts 的 ROUTING_IDENTITY_KEYS 与守门 113
-        # (Python 面不在该门扫描射程,口径独立实现)。
+        # (Python 面不在该门扫描射程,口径照抄)。
         #
         # ⚠️ 这里的 name 必须是**字符串字面量**,不能写成 name=_FORM_REQUEST_TOOL_NAME:
         # 守门 55(check-tool-name-display-coverage)提取注册名用的是 /name=["']([a-z0-9_]+)["']/,
@@ -18123,7 +18123,7 @@ _TOOLS: list[MCPTool] = [
     ),
     # ===== 工作簿 agent 面(goal-b45 F 席,2026-11-02 立)=====
     # 遵循统一工程规范
-    # 那一族(取证 T8-sidecar-native-surface.md §B);**只取五枚最小集**,不独立实现 14 条凑数。
+    # 那一族(取证 T8-sidecar-native-surface.md §B);**只取五枚最小集**,不照抄 14 条凑数。
     # 身份不入 schema(ROUTING_IDENTITY_KEYS 纪律:只认宿主注入 __user_id,模型自报即越权);
     # 与 _TOOL_HANDLERS 里四枚 workbook_* 同批双射,漏一侧即 test_tools_count_matches_registry 红。
     # 不入 _ADMIN_ONLY_TOOLS:归属判据在 api 侧逐请求现问(句柄绑主体 + 文件绑 ownerId),
@@ -18756,7 +18756,7 @@ async def _tool_edu_reject_refund(args: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # 工作簿 agent 面(workbook_* 2026-11-02 立,goal-b45 F 席)
 # 遵循统一工程规范
-# (取证 docs/engineering/capability-baseline §B)。
+# (取证 docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T8-sidecar-native-surface.md §B)。
 # 判据(归属 / 公式 / 形状)全部住在 apps/api src/services/workbook-service.ts —— 下面四枚
 # handler 只做薄壳,零复算(§0.6)。身份只认宿主注入的 __user_id,并先过 resolve_caller
 # 把开发降级身份归一成"无身份"(ROUTING_IDENTITY_KEYS 纪律:模型自报即越权);
@@ -19090,7 +19090,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "image_generation": _tool_image_generation,
     "review_pr": _tool_review_pr,
     "summarize_artifacts": _tool_summarize_artifacts,
-    # 显式交付声明(2026-11-14,对齐 DSH dsh-tool-present):补"命令产物不进
+    # 显式交付声明(2026-11-14,对标 DSH dsh-tool-present):补"命令产物不进
     # filesChanged"的缺口;只登记不读盘,故不进 _ADMIN_ONLY_TOOLS / 委托面。
     "present_files": _tool_present_files,
     "schedule_task": _tool_schedule_task,
@@ -19104,7 +19104,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     # 延迟唤醒(2026-10-31):定时面第四个动词"稍后叫我";入参只有 delay_seconds + prompt,
     # 调度判据仍走 _build_scheduler_params 单源,不另写一份。
     "proactive_suggestion": _tool_proactive_suggestion,
-    # ===== P0 新增工具(2026-09-01,同业对齐:图表生成 + 文档解析)=====
+    # ===== P0 新增工具(2026-09-01,竞品对齐:图表生成 + 文档解析)=====
     "generate_chart": _generate_chart,
     # 2026-11-27(超级 App 第一条真链路):内容出稿(标题+正文,auto 模型路由)
     "generate_content": _generate_content,

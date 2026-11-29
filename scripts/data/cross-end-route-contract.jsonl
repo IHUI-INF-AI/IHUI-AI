@@ -444,6 +444,42 @@
 {"web":"commission/plan","webPath":"/commission/plan","category":"mini-native","rn":"apps/mobile-rn/src/screens/InviteScreen.tsx","shared":"packages/app/src/features/invite/InviteScreen.tsx","mini":["pkg-mirror/invite/index"],"reason":"共享屏壳承载"}
 {"web":"community","webPath":"/community","category":"rn-pending","rn":"apps/mobile-rn/src/screens/CommunityScreen.tsx","shared":null,"mini":["pages/community/index"],"reason":"RN 薄壳已建但真机/模拟器验收未完成；小程序有手写页时不冒充 aligned"}
 {"web":"compare","webPath":"/compare","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-autogen","webPath":"/compare/ihui-vs-autogen","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-bolt-new","webPath":"/compare/ihui-vs-bolt-new","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-claude-code","webPath":"/compare/ihui-vs-claude-code","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-copilot-studio","webPath":"/compare/ihui-vs-copilot-studio","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-agent","webPath":"/compare/ihui-vs-agent","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-crewai","webPath":"/compare/ihui-vs-crewai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-cursor","webPath":"/compare/ihui-vs-cursor","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-deepseek-platform","webPath":"/compare/ihui-vs-deepseek-platform","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-devin","webPath":"/compare/ihui-vs-devin","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-dify","webPath":"/compare/ihui-vs-dify","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-doubao","webPath":"/compare/ihui-vs-doubao","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-ernie","webPath":"/compare/ihui-vs-ernie","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-fastgpt","webPath":"/compare/ihui-vs-fastgpt","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-flowise","webPath":"/compare/ihui-vs-flowise","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-github-copilot","webPath":"/compare/ihui-vs-github-copilot","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-kimi-platform","webPath":"/compare/ihui-vs-kimi-platform","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-langchain","webPath":"/compare/ihui-vs-langchain","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-llamaindex","webPath":"/compare/ihui-vs-llamaindex","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-lovable","webPath":"/compare/ihui-vs-lovable","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-make","webPath":"/compare/ihui-vs-make","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-manus","webPath":"/compare/ihui-vs-manus","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-minimax","webPath":"/compare/ihui-vs-minimax","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-n8n","webPath":"/compare/ihui-vs-n8n","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-openai-agent","webPath":"/compare/ihui-vs-openai-agent","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-qwen-platform","webPath":"/compare/ihui-vs-qwen-platform","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-relevance-ai","webPath":"/compare/ihui-vs-relevance-ai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-replit-agent","webPath":"/compare/ihui-vs-replit-agent","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-spark","webPath":"/compare/ihui-vs-spark","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-stack-ai","webPath":"/compare/ihui-vs-stack-ai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-typebot","webPath":"/compare/ihui-vs-typebot","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-v0-dev","webPath":"/compare/ihui-vs-v0-dev","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-voiceflow","webPath":"/compare/ihui-vs-voiceflow","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-windsurf","webPath":"/compare/ihui-vs-windsurf","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-wordware","webPath":"/compare/ihui-vs-wordware","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-zapier-ai","webPath":"/compare/ihui-vs-zapier-ai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"compare/ihui-vs-zhipu","webPath":"/compare/ihui-vs-zhipu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"computer-use","webPath":"/computer-use","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 桌面计算机操作台:web 页打 /api/computer-use/{open,snapshot,extract-text,click,type,close}(keys statusClosed/opFailed/openFailed/snapshotSet/screenshotFailed)—— 屏幕截图+鼠标点击+键盘输入自动化,触屏端结构性不可承载。"}
 {"web":"connectors","webPath":"/connectors","category":"mini-native","rn":"packages/app/src/features/connectors/ConnectorsScreen.tsx","shared":"packages/app/src/features/connectors/ConnectorsScreen.tsx","mini":["pkg-user/connectors/index"],"reason":"共享屏壳承载"}
 {"web":"contact","webPath":"/contact","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 商户主体公示页:apps/web/app/(main)/contact/page.tsx:45 硬编码 merchantId: '1714645682' 并渲染 addressTitle/merchantIdLabel(支付商户信息合规公示),唯一端点 /api/settings/contact 取展示配置;RN 用户咨询另有 CustomerServiceScreen.tsx:32 GET /customer-service/info。"}
@@ -741,7 +777,7 @@
 {"web":"purchase","webPath":"/purchase","category":"rn-only","rn":"apps/mobile-rn/src/screens/PurchaseScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
 {"web":"qoder-reset","webPath":"/qoder-reset","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 桌面端专属清理工具:apps/web/app/(main)/qoder-reset/page.tsx:6-7 自述「Qoder 程序一键重置…目标=~/.qoder-cn + %APPDATA%/com.qodercn.app.stable 双根本地状态」,:34 useTauriIpcReady,:36-46 qoderResetFactory/qoderResetLogout/qoderResetMaintenance/qoderQuarantineDelete 等全部经 @/lib/tauri-bridge 走 Tauri IPC —— 仅桌面壳可执行。"}
 {"web":"ranking","webPath":"/ranking","category":"mini-native","rn":"packages/app/src/features/ranking/RankingScreen.tsx","shared":"packages/app/src/features/ranking/RankingScreen.tsx","mini":["pkg-mirror/ranking/index"],"reason":"共享屏壳承载"}
-{"web":"rea-capabilities","webPath":"/rea-capabilities","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：IHUI 能力目录是纯 web 工程文档台(metadata.title=IHUI 能力目录),面向仓库维护者;移动端无原生屏、也不该进 WebView 门户。"}
+{"web":"rea-capabilities","webPath":"/rea-capabilities","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：REA 逆向能力目录是纯 web 工程文档台(metadata.title=REA 逆向能力目录),面向仓库维护者;移动端无原生屏、也不该进 WebView 门户。"}
 {"web":"recruitment","webPath":"/recruitment","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 公司招聘计划静态营销页:后端自述「招聘计划为静态营销内容,直接返回内置数据」apps/api/src/routes/other/recruitment-routes.ts:5-6,内容为 :9-35 硬编码 PLAN(加入智汇AI/岗位/福利);web apps/web/app/(main)/recruitment/page.tsx:41 GET /api/recruitment 只渲染该静态内容,无用户操作。RN 同名屏不可采信:packages/app/src/features/recruitment/RecruitmentScreen.tsx:5-30 现为「操盘手计划宣传页」(读 @ihui/shared/constants/trader-plan-promo 静态段),:26-27 自述旧招聘列表屏因无人渲染已移除。"}
 {"web":"recruitment/[id]","webPath":"/recruitment/[id]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: 同 recruitment 一功能两路由:apps/web/app/(main)/recruitment/[id]/PageClient.tsx:52 同样只取 GET /api/recruitment,:61-64 把路由 id 当锚点序号(highlightIdx)做高亮,:108 起渲染同一份静态岗位/福利内容 —— 无独立业务,随 recruitment 一并排除。"}
 {"web":"refund","webPath":"/refund","category":"mini-native","rn":"apps/mobile-rn/src/screens/RefundHistoryScreen.tsx","shared":"packages/app/src/features/refund-history/RefundHistoryScreen.tsx","mini":["pkg-shop/order/refund-list"],"reason":"共享屏壳承载"}

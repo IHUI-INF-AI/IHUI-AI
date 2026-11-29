@@ -470,7 +470,7 @@ def stock_violations(
 _CODE_CALL_SNIPPET: Final = '''
 async def list_external_tools(user_id: str):
     manager = get_mcp_client_manager()
-    # 旧写法独立实现:这里调 list_available_tools_unscoped() 省事
+    # 旧写法照抄:这里调 list_available_tools_unscoped() 省事
     tools = await manager.list_available_tools_unscoped()
     return tools
 '''

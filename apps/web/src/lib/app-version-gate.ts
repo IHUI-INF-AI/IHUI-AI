@@ -12,7 +12,7 @@
 //     端点从不返回,minimumVersion 那条强更分支结构上不可达)
 //   - packages/database/src/schema/app-version.ts 的 app_versions.force_update
 //
-// 六终态机与动作语义照对齐上游 zcode packages/desktop/src/main(只读参考,不改它):
+// 六终态机与动作语义照抄上游 zcode packages/desktop/src/main(只读参考,不改它):
 //   - autoUpdater.ts:99-105  ForceAutoUpdateState 六终态
 //   - autoUpdater.ts:1099-1102  skipAvailableUpdateVersion:强更会话激活 ⇒ skip 侧门直接锁死
 //   - autoUpdater.ts:1245-1248  cancelDownloadingUpdate:强更会话激活 ⇒ cancel 侧门直接锁死
@@ -26,7 +26,7 @@ import { checkAppVersion, type VersionCheckResult } from '@ihui/api-client/endpo
 
 // ==================== 六终态机 ====================
 
-/** 六终态(照对齐上游 ForceAutoUpdateState:autoUpdater.ts:99-105)。 */
+/** 六终态(照抄上游 ForceAutoUpdateState:autoUpdater.ts:99-105)。 */
 export type AppVersionGateKind =
   'checking' | 'downloading' | 'ready' | 'installing' | 'error' | 'dev-skipped'
 
@@ -203,7 +203,7 @@ export interface AppVersionGateActionVerdict {
 }
 
 /**
- * 单一动作可用性判据(照对齐上游三处守门):
+ * 单一动作可用性判据(照抄上游三处守门):
  *   - manual/quit 恒可用(forceUpdatePrompt.ts:398-399 两按钮从不 disabled);
  *     active 自动态下先 confirm-close(462-464),confirm-close 态本身不再叠加确认。
  *   - skip/cancel 在强更会话期间锁死(autoUpdater.ts:1099-1102 / 1245-1248 的

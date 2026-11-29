@@ -49,7 +49,7 @@ export const aiRelayKeyPool = pgTable(
     isEnabled: boolean('is_enabled').default(true).notNull(),
     /** 健康状态:unknown / healthy / degraded / down */
     healthStatus: varchar('health_status', { length: 16 }).default('unknown').notNull(),
-    // ── 调度精细控制(2026-09-16 立,深度对齐补强 Y,对齐同类产品 temp-unschedulable 等)──
+    // ── 调度精细控制(2026-09-16 立,深度对齐补强 Y,对齐竞品 temp-unschedulable 等)──
     /** 临时不可调度(admin 手动摘除,区别于 isEnabled 永久停用;选路时跳过) */
     tempUnschedulable: boolean('temp_unschedulable').default(false).notNull(),
     /** 账号级速率倍率(乘进该 Key 的有效权重,0.5 = 半速;null = 用全局) */

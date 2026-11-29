@@ -163,7 +163,7 @@ function useCopy() {
     }
   }, [])
   const copy = React.useCallback((text: string) => {
-    // 能力对齐(Cursor appmap:125 处 clipboard effects):桌面走主进程 API、Web/扩展走
+    // 竞品对标(Cursor appmap:125 处 clipboard effects):桌面走主进程 API、Web/扩展走
     // 浏览器 API 且带降级。我们已有 @/hooks/use-clipboard 双通道,但本组件是用户最高频
     // 的「复制代码」入口,此前只调 navigator.clipboard.writeText、.catch(() => {}) 静默吞,
     // 非 HTTPS / 权限被拒 / 移动端 WebView 里点了没反应。这里内嵌同款 legacy 降级,
@@ -386,7 +386,7 @@ const CodeBlockImpl = function CodeBlock({
   isStreaming?: boolean
   syntaxStyle: Record<string, React.CSSProperties>
   collapseLines?: number
-  /** 四同业对齐 V2 #17(2026-09-15):行号样式,undefined = 不显示行号(纯文本/降级路径不传) */
+  /** 四竞品对齐 V2 #17(2026-09-15):行号样式,undefined = 不显示行号(纯文本/降级路径不传) */
   lineNumberStyle?: React.CSSProperties
   /** 2026-10-29 流式观感档⑦:stable 晋升跨树 remount 时携带的"保持展开"事实(见 useState 注记) */
   preserveExpanded?: boolean
@@ -824,7 +824,7 @@ function ThemedCodeBlock(props: {
 }) {
   const { resolvedTheme } = useTheme()
   const syntaxStyle = resolvedTheme === 'dark' ? ONE_DARK : ONE_LIGHT
-  // 四同业对齐 V2 #17(2026-09-15 立):语法高亮路径显示行号(遵循统一工程规范)。
+  // 四竞品对齐 V2 #17(2026-09-15 立):语法高亮路径显示行号(遵循统一工程规范)。
   // 行号色随主题:dark=zinc-400 / light=zinc-500,半透明 + 禁止选中(复制不夹带行号)。
   // 纯文本/高亮降级路径不传 → 无行号(优雅降级,与高亮能力同生命周期)。
   const lineNumberStyle: React.CSSProperties =

@@ -56,7 +56,7 @@ import { listCheckpoints, restoreCheckpoint, type CheckpointMeta } from '@/api/c
 import { readTitleAutoUpdate } from '@/components/chat/title-update-policy'
 import { expandRuleToken } from '@/stores/memory'
 import { expandContextTokens } from '@/lib/context-token-expander'
-// 2026-11-24 立(craft deep 榨取同类产品 powerSaveBlocker):长任务期间持有系统不休眠。
+// 2026-11-24 立(craft deep 榨取竞品 powerSaveBlocker):长任务期间持有系统不休眠。
 // owner 引用计数在 lib/wake-lock 内,这里只按 assistantId 挂载 acquire/release。
 import { acquireWakeLock, releaseWakeLock } from '@/lib/wake-lock'
 // 2026-11-12 立:号池 WS 流式客户端 —— 选中「我的号池」模型时,主对话改走 /ws/relay/chat
@@ -257,7 +257,7 @@ export interface SendMessageOptions {
 }
 
 /**
- * 首轮回复后自动生成会话标题(2026-09-15 立,四同类产品对齐 V2 #15):
+ * 首轮回复后自动生成会话标题(2026-09-15 立,四竞品对齐 V2 #15):
  * 调 POST /conversations/:id/auto-title(LLM 依据首条用户消息生成,仅默认标题「新对话」被覆盖)。
  * 成功后 invalidate 会话列表缓存,侧栏即时显示新标题。任何失败静默(不打扰用户)。
  */
@@ -386,7 +386,7 @@ export function createSendMessage(
     const reviewPrompt = isRegenerate ? null : await tryHandleReviewTargetSlash(text, t)
     // W25(2026-09-14):#Rule token 展开 —— 正文含 #Rule 时把规则 YAML 内联进发送文本,
     // 仅影响发给 LLM 的内容,store/持久化仍保留原始用户输入(避免展开块污染历史气泡)。
-    // 四同类产品对齐 V2 #18(2026-09-15):#Codebase/#Terminal/#Docs/@目录:<路径> 语义源展开。
+    // 四竞品对齐 V2 #18(2026-09-15):#Codebase/#Terminal/#Docs/@目录:<路径> 语义源展开。
     const baseLlmText = await expandContextTokens(expandRuleToken(reviewPrompt ?? text))
     // P3 #30(2026-09-16 立):diff 评审意见定向注入 —— 用户对上一轮代码改动的意见格式化为
     // `<diff_review>` 块追加到发给 LLM 的文本尾部(同样只影响发给 LLM 的内容)。
@@ -699,7 +699,7 @@ export function createSendMessage(
       )
       .map((m) => ({ role: m.role, content: m.content }))
 
-    // 四同类产品对齐 V2 #15(2026-09-15 立):是否为该会话首轮对话(无历史 assistant 回复)。
+    // 四竞品对齐 V2 #15(2026-09-15 立):是否为该会话首轮对话(无历史 assistant 回复)。
     // 仅首轮结束后自动生成会话标题;后续轮次/重新生成不触发。
     const priorAssistantTurns = history.filter((m) => m.role === 'assistant').length
     const isFirstAssistantTurn = !isRegenerate && priorAssistantTurns === 0
@@ -2046,7 +2046,7 @@ export function createSendMessage(
       // ai-service 推理完成后 _fire_callback → /api/ai/callback → worker 落库。
       // 2026-08-21 修复:删除此处前端持久化(曾每轮必现 400 误报 toast)。
       // 长任务防休眠:无条件释放本轮 owner —— 必须放在代际守卫**外**,否则被切换会话
-      // abort 的旧流不会进守卫,锁会泄漏到最后一个 owner 离开(对齐同类产品 stopWakelock)。
+      // abort 的旧流不会进守卫,锁会泄漏到最后一个 owner 离开(对齐竞品 stopWakelock)。
       if (assistantId) releaseWakeLock(assistantId)
       contentBatcher.cancel()
       reasoningBatcher.cancel()
@@ -2139,7 +2139,7 @@ export function createSendMessage(
         // W29 Repo Wiki 自动捕获(开启 autoCapture 时):对最近一轮问答提取知识卡片,
         // fire-and-forget,失败静默不打断主链路。
         maybeAutoCaptureWiki(llmText, finalMsg?.content ?? '', conversationId ?? undefined)
-        // 四同类产品对齐 V2 #15(2026-09-15 立):首轮回复完成后自动生成会话标题。
+        // 四竞品对齐 V2 #15(2026-09-15 立):首轮回复完成后自动生成会话标题。
         // fire-and-forget:后端 LLM 生成失败/超时静默保持默认标题,绝不 toast 打扰;
         // 仅首轮触发(history 无 assistant),重新生成/后续轮次跳过。
         if (isFirstAssistantTurn && conversationId && finalMsg?.content) {
@@ -2242,7 +2242,7 @@ export async function regenerateMessage(
 }
 
 /**
- * 编辑重跑(2026-09-12 立,四同类产品对齐 P0-1,遵循统一工程规范)。
+ * 编辑重跑(2026-09-12 立,四竞品对齐 P0-1,遵循统一工程规范)。
  * 由 MessageList 监听 `ihui:edit-message` 后调用,完整闭环:
  * 1. 调后端 POST /conversations/:id/edit-rerun —— 事务更新目标用户消息 content + 删除其后所有消息
  * 2. store.editMessageContent 同步更新前端该消息内容,truncateMessagesFrom(messageId) 删除其后的消息

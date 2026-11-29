@@ -352,7 +352,7 @@ export function expandCustomCommandPrompt(
 /**
  * 探测"这个名字能不能落成一条自定义命令"(硬约束 2 + 3 的交汇处)。
  *
- * 判序照对齐上游 `prompt-command.ts:460-476`:**保留名先问,再读盘**。
+ * 判序照抄上游 `prompt-command.ts:460-476`:**保留名先问,再读盘**。
  * 探测刻意用「保留名检查 + load」这一对,而不是 `buildCustomCommandInvocation()` ——
  * 后者会走展开与 shell 判据,拿它探测等于在校验阶段碰执行路径。
  * 只有 `not_found` 算不可解析;`empty_body`/IO 失败继续冒泡,否则一句"没这条命令"会盖掉真因。

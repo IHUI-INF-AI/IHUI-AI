@@ -4,7 +4,7 @@
 
 // G-916940③④ 源码锁:agent.ts 两处 `opts.contextLimit ?? <容量>` 的兜底分母必须来自唯一
 // 容量出口 getModelContextCapacity(opts.modelId),不得再写字面量(字面量兜底 ⇒ 非 128K 模型
-// 的百分比/压缩阈值全错且账面不响)。判据形态复用已入库的 apps/web/tests/agent-pane-context-denominator.test.ts。
+// 的百分比/压缩阈值全错且账面不响)。判据形态照搬已入库的 apps/web/tests/agent-pane-context-denominator.test.ts。
 // 变异实证:把字面量写回去 ⇒ 第 1/2 条红;出口改名/删 import ⇒ 第 3/4 条红。
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

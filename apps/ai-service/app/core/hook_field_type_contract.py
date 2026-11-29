@@ -17,7 +17,7 @@
 诚实边界：``description``（自由文本）不纳入类型签名（不影响 wire 语义且含换行长文本）；字段名
 与 required 属 R63 正交层，本模块不重复登记。title 是 schema 自带标识。
 
-源证据：``R63/schemas.json``；报告 ``本仓能力基线/R64-*.md``。
+源证据：``R63/schemas.json``；报告 ``docs/engineering/round11-reverse/R64-*.md``。
 """
 
 from __future__ import annotations

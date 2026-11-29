@@ -264,7 +264,7 @@ function main() {
   // 原实现用 `generatedAt`(每次新值),而钉里的是 renderStablePin 稳定后的旧值 ⇒
   // 输入一字未改,产物仍逐字节变 ⇒ 每次重跑都产生新 blobOid ⇒ 触发"重生成 → 收编"自激链
   // (generated-input-pin.mjs 头注记的 209 枚同形提交正是这样来的)。
-  // 判据:从钉块里把最终生效的 generatedAt 读回来,导出常量独立实现它 —— 两处永远同一个值。
+  // 判据:从钉块里把最终生效的 generatedAt 读回来,导出常量照抄它 —— 两处永远同一个值。
   const stableGeneratedAt = (() => {
     const m = pinLines.join('\n').match(/^\/\/ generatedAt:\s*(\S+)\s*$/m)
     return m ? m[1] : generatedAt

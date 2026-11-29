@@ -325,7 +325,7 @@ describe('D96 词包覆盖(读真实词包,不 mock)', () => {
     }
   })
 
-  it('非英文语言的值不直接独立实现 en(未翻译兜底)', () => {
+  it('非英文语言的值不直接照抄 en(未翻译兜底)', () => {
     const en = values(readWritingBlock('en'))
     for (const locale of ['zh-CN', 'zh-TW', 'ja', 'ko'] as const) {
       expect(values(readWritingBlock(locale)), locale).not.toEqual(en)

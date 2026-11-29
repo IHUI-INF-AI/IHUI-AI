@@ -5,7 +5,7 @@
 /**
  * 滚动权账目(scroll authority)—— 唯一判据源,纯函数、零 DOM 依赖。
  *
- * 立因(2026-09-27,从开源同类产品 ZCode 的 `timelineScrollAnchor.ts` 机制落下来的一票):
+ * 立因(2026-09-27,从开源竞品 ZCode 的 `timelineScrollAnchor.ts` 机制落下来的一票):
  * 此前的贴底 effect 在 React commit 时刻读一份**瞬时几何快照**(以及一枚只在 scroll 事件里
  * 更新的 ref),于是同一条链上有三处必然出错:
  *

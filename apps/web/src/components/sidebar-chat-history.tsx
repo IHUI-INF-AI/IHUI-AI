@@ -663,7 +663,7 @@ export function SidebarChatHistory({
     })
   }
 
-  // D186(对齐同类产品 nav.archiveChatTitle/archiveChatDoNotAskAgain):归档前二次确认;
+  // D186(对齐竞品 nav.archiveChatTitle/archiveChatDoNotAskAgain):归档前二次确认;
   // 勾过「不再提示」(或取消归档)走原直达路径,确认弹层只拦归档方向。
   const handleArchiveToggle = (item: ConversationItem) => {
     if (!item.archivedAt && !useArchivePrefsStore.getState().skipArchiveConfirm) {
@@ -698,7 +698,7 @@ export function SidebarChatHistory({
     )
   }
 
-  // D187:侧栏「标记为未读」入口(成功 toast 文案即同类产品 nav.markUnreadSuccess 对齐串)
+  // D187:侧栏「标记为未读」入口(成功 toast 文案即竞品 nav.markUnreadSuccess 对齐串)
   const handleMarkUnread = (item: ConversationItem) => {
     if (!userId) return
     markUnread(userId, item.id)
@@ -977,7 +977,7 @@ export function SidebarChatHistory({
             {item.pinned && (
               <Pin className="h-3 w-3 shrink-0 fill-current text-primary" aria-hidden />
             )}
-            {/* D179:已绑定 Issue 的行内徽章(同类产品 highlights.linkedIssue;跳转挂载在监控区条与对话框) */}
+            {/* D179:已绑定 Issue 的行内徽章(竞品 highlights.linkedIssue;跳转挂载在监控区条与对话框) */}
             {issueBinding && <LinkedIssueBadge binding={issueBinding} />}
             {orgMeta.folder && (
               <span className="inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-size-badge leading-4 text-muted-foreground">
@@ -1143,7 +1143,7 @@ export function SidebarChatHistory({
               <FolderInput className="h-3.5 w-3.5" />
               <span>{t('moveToGroup')}</span>
             </DropdownMenuItem>
-            {/* D179:「绑定 Issue」(同类产品 bindIssue;已绑定时同入口可换绑,解绑在对话框内) */}
+            {/* D179:「绑定 Issue」(竞品 bindIssue;已绑定时同入口可换绑,解绑在对话框内) */}
             <DropdownMenuItem
               onClick={(e) => {
                 e.stopPropagation()
@@ -1559,7 +1559,7 @@ export function SidebarChatHistory({
                 ))
               )}
               {isFetchingNextPage ? (
-                // D190:翻页加载态补文案(此前仅 Loader 图标,对齐同类产品 sidebarView.loadingMore)
+                // D190:翻页加载态补文案(此前仅 Loader 图标,对齐竞品 sidebarView.loadingMore)
                 <div className="flex items-center justify-center gap-1.5 py-1.5 text-size-badge text-muted-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   <span>{t('loadingMore')}</span>
@@ -1601,7 +1601,7 @@ export function SidebarChatHistory({
         onCancel={() => setPendingDeleteId(null)}
       />
 
-      {/* D186:归档二次确认(对齐同类产品 nav.archiveChatTitle「归档“{title}”?」+「不再提示」+ 在途「正在归档...」) */}
+      {/* D186:归档二次确认(对齐竞品 nav.archiveChatTitle「归档“{title}”?」+「不再提示」+ 在途「正在归档...」) */}
       <ConfirmDialog
         open={pendingArchive !== null}
         title={t('archiveChatTitle', { title: plainTitleText(pendingArchive?.title ?? '') ?? '' })}
@@ -1635,7 +1635,7 @@ export function SidebarChatHistory({
         <DialogContent className="min-[640px]:max-w-sm">
           <DialogHeader>
             <DialogTitle>{tc('renameDialog.title')}</DialogTitle>
-            {/* D191:helper 描述行(对齐同类产品 nav.renameChatDescription"保持简短且易于识别") */}
+            {/* D191:helper 描述行(对齐竞品 nav.renameChatDescription"保持简短且易于识别") */}
             <DialogDescription>{tc('renameDialog.description')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

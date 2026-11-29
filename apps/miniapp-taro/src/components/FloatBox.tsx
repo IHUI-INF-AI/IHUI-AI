@@ -24,9 +24,6 @@ import { useTt } from '@/i18n'
 export interface FloatBoxProps {
   /** 首次渲染是否展开（默认 true，对齐原项目）；社区首屏卡片密集，传 false 避免压住内容 */
   defaultOpen?: boolean
-,
-  /** 初次渲染是否展开;缺省 true(历史行为),社区首页传 false 以免压住首屏卡片 */
-  defaultOpen?: boolean
   /** 分享按钮点击回调（默认提示） */
   onShare?: () => void
   /** 客服按钮点击回调（默认提示） */
@@ -48,11 +45,6 @@ const ICON_SIZE = rpx(72)
 const ITEM_PADDING_Y = '12rpx'
 const ITEM_PADDING_X = '16rpx'
 
-export default function FloatBox({ defaultOpen = true, onShare, onService, onFeedback }: FloatBoxProps) {
-  const [isOpen, setIsOpen] = useState(defaultOpen)
-,
-export default function FloatBox({ onShare, onService, onFeedback }: FloatBoxProps) {
-  const [isOpen, setIsOpen] = useState(true)
 export default function FloatBox({
   defaultOpen = true,
   onShare,

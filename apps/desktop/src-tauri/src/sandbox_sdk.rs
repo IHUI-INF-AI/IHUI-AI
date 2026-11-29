@@ -4,7 +4,7 @@
 
 //! 沙箱能力探测平行面 —— **支持 / 不支持 / 未判定三态，不支持即拒**。
 //!
-//! 来源（2026-11-23 五程序原生实测 B2-01，`docs/engineering/capability-baseline`）：
+//! 来源（2026-11-23 五程序原生取证 B2-01，`docs/benchmark-evidence/2026-11/deep-native-2026-11-23/`）：
 //! Trae `resources/app/modules/sandbox/sbox_sdk.dll` 导出 `SBoxSDK_Init` / `InitV2` /
 //! `IsSBoxSupported` / `CreateSandbox` / `GetSBoxInfo` / `Action` / `GetLastError` / `UnInit`，
 //! `unified/vm_sdk.dll` 同型 `VMSDK_*`；`trae-sandbox.exe` 里逐字命中一组「不支持原因码」枚举串
@@ -15,7 +15,7 @@
 //!
 //! 1. **三态不可压成二态**。探测结果只有「支持 / 不支持（带原因码）/ 未判定（带原因）」三种。
 //!    未判定 ≠ 支持：探测没跑成（后端缺失、超时、IO 错）时**按最严处理**，同样拒执行。
-//!    这条直接独立实现 `workspace_index.rs` 的「判不出就 Undetermined，不截断放行」。
+//!    这条直接照抄 `workspace_index.rs` 的「判不出就 Undetermined，不截断放行」。
 //! 2. **不支持即拒，绝不回落裸跑**。`SandboxGate::run` 是唯一执行入口：只有 `Supported`
 //!    才会调用传入的执行闭包；`Unsupported` / `Unjudged` 一律返回 [`Refusal`]，
 //!    闭包**一次都不会被调用**——「不支持时不创建进程」是结构保证，不是调用方自觉。

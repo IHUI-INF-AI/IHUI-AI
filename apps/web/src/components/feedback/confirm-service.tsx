@@ -61,7 +61,7 @@ let notifyListeners: (() => void) | null = null
 /**
  * 命令式确认:返回 Promise<boolean>,确认 true / 取消 false。
  *
- * 防悬挂(能力对齐 Cursor quit-confirm/quit-ready 的超时兜底范式):
+ * 防悬挂(竞品对标 Cursor quit-confirm/quit-ready 的超时兜底范式):
  * 若 <ConfirmServiceHost /> 未挂载或渲染异常,入队请求永远不会被结算,调用方
  * `.then(delete)` 永不执行 —— 进程退出问询在 Cursor 侧用 2s 超时强制放行兜底。
  * 这里同型兜底:超时仍未 claimed ⇒ 以 false(取消)结算并出队。取消是安全默认,

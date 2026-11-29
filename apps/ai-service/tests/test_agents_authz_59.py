@@ -19,7 +19,7 @@
   * **属主层**:审批条目带 owner,跨用户 403 / 无属主 403 / 不存在 404;
     事件流只转发属主==请求者的事件,无属主记录 fail-closed 不转发。
 
-模板与 real_jwt 标记用法独立实现 tests/test_session_import_auth.py(conftest 的
+模板与 real_jwt 标记用法照抄 tests/test_session_import_auth.py(conftest 的
 _isolate_jwt_auth 对本模块整体放行,jwt_secret 由本文件自行钉死)。
 """
 

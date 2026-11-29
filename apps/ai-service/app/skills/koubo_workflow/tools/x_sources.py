@@ -142,8 +142,8 @@ X_SOURCES: dict[str, list[XSource]] = {
          'covers': ['观点', '教育', 'ai'], 'verified': True},
         {'handle': 'demishassab', 'name': 'Demis Hassabis', 'official': False, 'priority': 3,
          'covers': ['deepmind', 'research', '观点'], 'verified': True},
-        {'handle': 'nearcyan', 'name': 'near (爆料/能力分析高信号)', 'official': False, 'priority': 2,
-         'covers': ['爆料', '泄露', '发布前瞻', '能力分析'], 'verified': True},
+        {'handle': 'nearcyan', 'name': 'near (爆料/逆向高信号)', 'official': False, 'priority': 2,
+         'covers': ['爆料', '泄露', '发布前瞻', '逆向'], 'verified': True},
     ],
     # ---------- 聚合 / 泄露 / 论文前瞻 ----------
     'aggregators': [

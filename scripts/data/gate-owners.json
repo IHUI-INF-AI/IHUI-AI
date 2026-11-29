@@ -20,6 +20,10 @@
       "owner": null
     },
     {
+      "script": "check-absorption-read-naming.mjs",
+      "owner": null
+    },
+    {
       "script": "check-adapter-style-parity.mjs",
       "owner": null
     },

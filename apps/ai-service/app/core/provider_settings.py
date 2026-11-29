@@ -5,7 +5,7 @@
 """模型提供商设置封闭集（ProviderSettings，3 struct variant） —— 统一工程规范 R60（协议面封闭集·中等清单族扫尾）。
 
 取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element``
-结构比对，见 R58 ``families.out`` / 本轮 ``本仓能力基线 R60 记录``）：逐字 variant 名与
+机器反推，见 R58 ``families.out`` / 本轮 ``docs/engineering/round11-reverse/R60-*.md``）：逐字 variant 名与
 元素数表由机器从二进制抽取，模块内表与单测双重钉死。本仓归属过滤：该族在本仓 app/core 零命中或仅异层别名。
 
 一轴超越：3 个提供商设置逐字表（元素数 1/2/3）+ 两类来源域（cloud/custom）+ 可执行反查。本仓 model_provider_error.py（R58）是提供商错误，本轴是提供商**配置形态**，正交。

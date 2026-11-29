@@ -230,7 +230,7 @@ export function report(r, { json = false } = {}) {
  * 不写工作树)⇒ 已 purge 的镜像旧文案被"收编滞后工作树副本"的链路反复带回 HEAD,实测已人工清过
  * 4 次(最近一枚 68cf199cdc27,做法 = 取 HEAD blob ⊕ 只删命中行)。恒红门的唯一结局是逼人
  * --no-verify 连带废掉全部守门(§12e/§12f)⇒ 按"blocking 门必须自带修复出口"补上本档。
- * 纪律独立实现同型先例 `check-miniapp-generated.mjs` 的 `--heal-ui-routes` 档。
+ * 纪律照抄同型先例 `check-miniapp-generated.mjs` 的 `--heal-ui-routes` 档。
  *
  * 本档永远不会做的事:
  *   ① 用自己的输出替代判定 —— 判据函数(scanText/runCheck)与判定档退出码**一字未动**,
@@ -400,7 +400,7 @@ function selfTest() {
     g('config', 'user.email', 't@t')
     g('config', 'user.name', 't')
 
-    // 射程一:AGENTS.md = 2026-10-23 被复活过的旧镜像断言行(M4 阳性,原文独立实现现场)
+    // 射程一:AGENTS.md = 2026-10-23 被复活过的旧镜像断言行(M4 阳性,原文照抄现场)
     writeFileSync(
       join(dir, 'AGENTS.md'),
       '- **git 网络与推送**:同步一律 `git fetch <remote> main`;**agent 禁止手写 `git push**;Gitee/GitCode 由 `mirror-to-cn.yml` CI 镜像,本地手推 = 违反架构。收尾核验只跑 `node scripts/git-push-converge.mjs`。\n',

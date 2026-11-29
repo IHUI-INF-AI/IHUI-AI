@@ -24,7 +24,7 @@ import {
 } from '@/lib/explore-tool-call'
 import type { AgentToolCall } from '@/hooks/use-agent-progress'
 
-/** 与 tool-calls-section.tsx 同形的入参级细分(逐字独立实现判定序,变了就该红) */
+/** 与 tool-calls-section.tsx 同形的入参级细分(逐字照抄判定序,变了就该红) */
 function shellRefinement(tool: AgentToolCall): 'awaiting' | 'explore' | 'execute' | null {
   const shape = { kind: tool.toolName, input: tool.args }
   if (resolveToolCallFamily(tool.toolName) !== 'shell') return null

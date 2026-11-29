@@ -4089,7 +4089,7 @@ pub fn checkin_snapshot_delete(app: tauri::AppHandle, user_id: String) -> Result
 
 // ================== Qoder 凭据捕获(2026-10-10) ==================
 //
-// API 契约参照社区公开独立分析成果(MIT,版权声明见 app/services/checkin_qoder.py 头注):
+// API 契约平移自社区公开独立分析成果(MIT,版权声明见 app/services/checkin_qoder.py 头注):
 // token 存 `%APPDATA%/com.qoder[cn].app.*/auth.v1.dat` —— `v10`(3B) + nonce(12B) +
 // 密文+tag(16B),AES-256-GCM 密钥在同目录 `Local State` 的 `os_crypt.encrypted_key`
 // (base64,剥 5 字节 "DPAPI" 前缀后走 DPAPI)—— 与 Chromium v10 同构,直接复用本模块

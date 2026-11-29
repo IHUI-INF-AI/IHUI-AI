@@ -33,7 +33,7 @@
  *   c. automations.owner_user_id 旧 uid → 新 uid(定时任务的归属;不动会让任务在新号下消失)
  *   d. <uid>/sidebar-list-snapshot.json  旧分片 → 合并进新分片(原子替换 + 备份)
  *
- * 硬边界(独立实现 trae-chat-carry 的纪律):
+ * 硬边界(照抄 trae-chat-carry 的纪律):
  *  - 只读/只写本机 WorkBuddy 数据目录,**不发任何网络**,不碰号池库;
  *  - 写前逐文件备份(默认 `<file>.pre-carry-<runId>.bak`),失败整组回滚;
  *  - 客户端在跑也能写(WAL 事务实测可写,见 probeWritable),但**写后要客户端重载**才可见:

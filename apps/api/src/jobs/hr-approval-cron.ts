@@ -5,7 +5,7 @@
 /**
  * 人事审批超时升级调度(HR-3 第 0 期,2026-11-11 立)。
  *
- * 形态逐字独立实现 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出,启动侧挂
+ * 形态逐字照抄 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出,启动侧挂
  * startBackgroundSchedulers(index.ts)。单枚 cron 每 30 分钟一轮,调
  * escalateTimedOut() 把到点未决的审批节点升级给 escalation_approver_id。
  * ENABLE_HR_APPROVAL_ESCALATION=false 禁用(默认开启)。

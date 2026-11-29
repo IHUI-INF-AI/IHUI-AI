@@ -37,7 +37,7 @@
  *
  * 用法:node scripts/analyze-hook-log-unknown.mjs [--since YYYY-MM-DD] [--until YYYY-MM-DD]
  *          [--limit N] [--window-min N] [--sample N] [--json] [--report PATH] [--root DIR] [--self-test]
- * 缺省窗口 since=2026-09-29(台账 G-978004 读数的 09-29/30 窗口起点;数字一律现读,勿独立实现台账)。
+ * 缺省窗口 since=2026-09-29(台账 G-978004 读数的 09-29/30 窗口起点;数字一律现读,勿照抄台账)。
  * 退出码:0 = 报告已产出(有未判定也是 0 —— 量算仪不阻断任何东西);1 = --self-test 有失败例;
  *         2 = 脚本自身异常(取数层抛出,不是业务结论)。
  */
@@ -205,7 +205,7 @@ export function readAllHookSegments(root) {
 /**
  * 自己取提交面:与统计器 collectCommits 同形,但多取 **%cI(提交者时刻)** ——
  * 钩子在提交落地前一刻跑,归属窗口必须锚在 committer 时刻上(author 时刻会被 rebase/amend 挪走)。
- * 覆盖面三态语义独立实现统计器(covered / not-covered / cap-hit)。
+ * 覆盖面三态语义照抄统计器(covered / not-covered / cap-hit)。
  */
 export function collectCommitsFull({ root, limit = LOG_LIMIT_DEFAULT, sinceDay = '0000-00-00', untilDay = '9999-99-99' } = {}) {
   let out

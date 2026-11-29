@@ -46,7 +46,7 @@
 // **绝不记为通过**)与 exit 1(判据失败)。
 //
 // 本门**已注册进 guardian-runner.mjs(blocking,skipEnv=HUSKY_SKIP_ERROR_CODE_COVERAGE;
-// 编号以 runner 现值为准,勿独立实现文档)**,2026-09-24 由守门接线对账(门 89)从"造好没装车"
+// 编号以 runner 现值为准,勿照抄文档)**,2026-09-24 由守门接线对账(门 89)从"造好没装车"
 // 名单里补装;改这句时请同步改 runner,否则门 89 会把本行判成 R1「声称已接线但五处零命中」。
 //   node scripts/check-error-code-coverage.mjs                 # 全量:判 HEAD blob
 //   node scripts/check-error-code-coverage.mjs --staged        # 判索引 blob(pre-commit)

@@ -29,7 +29,7 @@ import { expect, test } from './fixtures'
  *    窗格 chat store persist 落盘 ⇒ reload 后 resume/status→resume 真续上,孤儿快照收尾为 true。
  *    同腿的根窗格对照(④a)必须真续上,证明两边共用同一套续接机制。
  *
- * 全链路 route mock + 页面内 fetch 泵(形态独立实现 chat-pane-parallel-stream.spec.ts,不依赖活后端)。
+ * 全链路 route mock + 页面内 fetch 泵(形态照抄 chat-pane-parallel-stream.spec.ts,不依赖活后端)。
  * 登录契约按票面:显式 seed(localStorage ihui-auth zustand persist 形态 + 非 httpOnly auth_token cookie)。
  */
 

@@ -39,7 +39,7 @@ const webRoot = resolve(projectRoot, 'apps/web')
 
 const args = process.argv.slice(2)
 /**
- * 带值旗标的取值(2026-09-28 修 `--spec --staged` 这一型;**口径独立实现枚 380431ffc / 636c28f58 /
+ * 带值旗标的取值(2026-09-28 修 `--spec --staged` 这一型;**口径照抄枚 380431ffc / 636c28f58 /
  * 8832e73a4,不另发明**):紧邻的下一个 token 必须**存在、非空且不以 `-` 开头**,才算该旗标的值。
  * 旧写法 `args[args.indexOf('--spec') + 1]` 无条件取下一个 token,于是 `--spec --staged` 会把
  * `--staged` 当成正则喂给 `pnpm playwright test --grep`,结果 **0 条测试匹配 ⇒ Playwright 报

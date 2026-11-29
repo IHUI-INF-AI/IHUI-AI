@@ -13,7 +13,7 @@ import {
 import { logger } from '../utils/logger.js'
 
 /**
- * 提示词审计服务(2026-09-17 立,补强 54,对齐同类产品 /prompt-audit)。
+ * 提示词审计服务(2026-09-17 立,补强 54,对齐竞品 /prompt-audit)。
  *
  * 职责:
  * 1. CRUD(管理端配置关键字规则)

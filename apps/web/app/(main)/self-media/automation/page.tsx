@@ -178,7 +178,7 @@ export default function AutomationPage() {
    *  路径 A — 有对应内置任务(taskId 存在):
    *    打开 AI 面板 → 注入 /auto-task <taskId> <HH:MM> 斜杠命令 → 秒级配置完成
    *    AI 面板会显示配置结果(执行时间/dry-run/enabled),用户可直接去任务列表查看
-   *  路径 B — 无对应内置任务(如内容监控/数据报告/同类产品追踪/邮件日报):
+   *  路径 B — 无对应内置任务(如内容监控/数据报告/竞品追踪/邮件日报):
    *    打开 AI 面板 → 注入 exampleInvokePrompt(name+desc+schedule+output)
    *    → AI 用自然语言引导用户用现有 wechat_daily/koubo_daily 任务实现类似功能 */
   const openAiPanel = useAiPanelStore((s) => s.openPanel)

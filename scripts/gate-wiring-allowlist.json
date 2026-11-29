@@ -64,6 +64,12 @@
     "updatedAt": "2026-11-08",
     "entries": [
       {
+        "path": "scripts/check-absorption-read-naming.mjs",
+        "state": "CLI-tool",
+        "reason": "头注 L27 明写「为什么本器也不接提交链」:取材依赖 gitignore 的本机只读克隆,部署机/CI 必恒红",
+        "reviewBy": "2027-02-02"
+      },
+      {
         "path": "scripts/check-alertmanager-live-config.mjs",
         "state": "CLI-tool",
         "reason": "头注 L21 明写「不接提交链」:判运行中 Alertmanager 的 status API,是机器态不是仓内态",

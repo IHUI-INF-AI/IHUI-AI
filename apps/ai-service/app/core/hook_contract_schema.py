@@ -13,7 +13,7 @@
 
 诚实边界：字段名与 required 全部来自 codex.exe 内嵌 JSON Schema 的逐字键，required⊆properties 已自证；字段**类型**（type/format）未纳入本轴（可后续扩展），``title`` 是 schema 自带标识非本仓命名。
 
-源证据：``scripts/evidence`` 同型探针产物 ``R63/schemas.json``；报告 ``本仓能力基线/R63-*.md``。
+源证据：``scripts/evidence`` 同型探针产物 ``R63/schemas.json``；报告 ``docs/engineering/round11-reverse/R63-*.md``。
 """
 
 from __future__ import annotations

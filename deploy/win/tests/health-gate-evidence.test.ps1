@@ -54,7 +54,7 @@ T '2f Hashtable 与 OrderedDictionary 两种形状同结论(形状锁)' ((Format
 
 Write-Output '[3] Get-GateWebDimension:与旧内联三行逐条等价,只多识别"公网 pass 而源站 fail"'
 function OldInline([string]$pv, [string]$ov) {
-    # 旧写法(改前 ihui-deploy.ps1 的内联三行)独立实现成参照物:公网 fail ⇒ fails;公网非 pass 且源站非 pass ⇒ unknown。
+    # 旧写法(改前 ihui-deploy.ps1 的内联三行)照抄成参照物:公网 fail ⇒ fails;公网非 pass 且源站非 pass ⇒ unknown。
     $f = @(); $u = @()
     if ($pv -eq 'fail') { $f += 'x' } elseif ($pv -ne 'pass' -and $ov -ne 'pass') { $u += 'web' }
     return @{ Fails = $f.Count; Unknown = $u.Count }

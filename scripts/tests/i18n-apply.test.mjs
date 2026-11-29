@@ -956,7 +956,7 @@ describe('写盘准入(票面修法③)— 陈旧载荷 / 本轮未对账 ⇒ ex
     ]) {
       gitIn(root, kv)
     }
-    // 真仓 .gitignore 忽略 .ihui-agent/tmp;夹具独立实现这条条件,否则"工作区干净"是夹具缺条件造出来的
+    // 真仓 .gitignore 忽略 .ihui-agent/tmp;夹具照抄这条条件,否则"工作区干净"是夹具缺条件造出来的
     fs.writeFileSync(path.join(root, '.gitignore'), '.ihui-agent/\n', 'utf8')
     gitIn(root, ['add', '-A'])
     const c = gitIn(root, ['commit', '-q', '-m', 'init'])

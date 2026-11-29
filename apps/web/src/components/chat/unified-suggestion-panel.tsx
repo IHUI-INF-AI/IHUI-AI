@@ -364,7 +364,7 @@ export interface UnifiedPasteReferencePreviewProps {
   previews: readonly PastedReferencePreview[]
   onDismiss: () => void
   /**
-   * D185(2026-09-30 立,对齐同类产品 composer.referencePreview.*):传入后粘贴引用
+   * D185(2026-09-30 立,对齐竞品 composer.referencePreview.*):传入后粘贴引用
    * 预览条升级为**可编辑模拟预览编辑器** —— 草稿预填原始输入正文、可选示例能力、
    * 一键发送/新建输入;不传则保持 D68 被动有效性预览条(零回归)。
    */

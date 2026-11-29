@@ -5,7 +5,7 @@
 """工具面能力门:按产品形态/能力台账收口 MCP 工具面(缺口表 #7)。
 
 背景(2026-11-01 立,工程化落地铁律 §0.12):
-    能力基线 `docs/engineering/capability-baseline`
+    取证册 `docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T12-mtree-and-hook-host.md`
     §3 B1 观察到对侧钩子宿主内置**产品能力表 + `CAPABILITY_DISABLED`** 一型:按
     `QODER_SEARCH_PRODUCT_FORM` 一类 env 决定 `products.<形态>{searchWorkspace, turnRelay,
     remoteCodeIndexing, …}` 哪些为真,不具备的能力在**入口就地具名拒绝**,而不是伪装成
@@ -41,7 +41,7 @@
     1. 能力键不是烘死在宿主里的第二张表,而是复用本仓能力台账 ⇒ 与
        `GET /api/admin/capabilities` / 启动日志 / 对账门 `check-capability-matrix` 同源;
     2. 双投影(列表面 + 执行面)由同一把尺导出,且"判不出 ⇒ 不隐藏"可被测试钉住
-       (对照字节里只观察到 `CAPABILITY_DISABLED` 与 `allow`,余档未找到,见能力基线 B2);
+       (对照字节里只观察到 `CAPABILITY_DISABLED` 与 `allow`,余档未找到,见取证册 B2);
     3. 纯函数、零 IO ⇒ 无需起进程即可逐档断言(测试文件即证据)。
 """
 

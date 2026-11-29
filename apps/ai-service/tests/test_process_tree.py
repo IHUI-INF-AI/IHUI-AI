@@ -7,7 +7,7 @@
 三件套:app/services/process_tree.py(共享模块)+ lsp.py / debugger.py 接线。
 票面纪律:不引入新运行时依赖 —— 进程树用**系统自带工具**取(Windows=taskkill
 /T /F,POSIX=os.killpg);禁窗形态按语言分:Python=CREATE_NO_WINDOW,
-Node 才是 windowsHide,互不可抄(独立实现必 TypeError)。
+Node 才是 windowsHide,互不可抄(照抄必 TypeError)。
 """
 
 import asyncio

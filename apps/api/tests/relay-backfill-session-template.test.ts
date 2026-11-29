@@ -74,7 +74,7 @@ describe('补模板脚本:身份掩码与模板形状', () => {
     ...over,
   })
 
-  it('qoder:user.id 归位到票 uid、user.phone 取票内真实手机号,骨架沿用不发明端点', () => {
+  it('qoder:user.id 归位到票 uid、user.phone 取票内真实手机号,骨架照搬不发明端点', () => {
     const tpl = buildSyntheticTemplate(
       base({ skeleton: { schemaVersion: 1, authenticationContext: '["https://qoder.cn"]' } }),
     )

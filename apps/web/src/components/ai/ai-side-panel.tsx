@@ -919,11 +919,11 @@ export function AISidePanel() {
   const envInfoOpen = useEnvironmentInfoStore((s) => s.open)
   const toggleWorkPanel = useAiPanelStore((s) => s.toggleWorkAreaCollapsed)
   const workAreaCollapsed = useAiPanelStore((s) => s.workAreaCollapsed)
-  // D182 工作面全屏(对齐同类产品 chatSession.headerActions enter/exitWorkspaceFullscreen):
+  // D182 工作面全屏(对齐竞品 chatSession.headerActions enter/exitWorkspaceFullscreen):
   // 全屏 = AI 面板让位,work-area 占满;门槛 = 无活动会话(任务未开始)时禁用并提示
   const workAreaFullscreen = useAiPanelStore((s) => s.workAreaFullscreen)
   const setWorkAreaFullscreen = useAiPanelStore((s) => s.setWorkAreaFullscreen)
-  // D183(2026-09-29 立,对齐同类产品 chatSession.headerActions.createDraftPullRequest):
+  // D183(2026-09-29 立,对齐竞品 chatSession.headerActions.createDraftPullRequest):
   // 会话头部一键创建 Draft PR 写动作,与环境信息 popover 的只读 PR 状态展示互补。
   // 按需拉取 GitHub 仓库/分支状态(activeWorkspace 为准),POST /api/workspace/github/prs
   // (draft:true 透传 GitHub API);成功 toast 带 PR 链接并刷新环境快照,失败统一降级提示。

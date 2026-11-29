@@ -109,12 +109,47 @@ const PAGES: Array<{
   // SEO 长尾 — 产品对比(2026-07-26 极端曝光度优化)
   // 这些是高频搜索词:ihui vs dify / ihui vs fastgpt 等,直接进 SEO 第一页
   { path: '/compare', changeFrequency: 'monthly', priority: 0.9 },
+  { path: '/compare/ihui-vs-dify', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-fastgpt', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-n8n', changeFrequency: 'monthly', priority: 0.85 },
   // 2026-07-26 阶段 4 新增 3 个高频对比
+  { path: '/compare/ihui-vs-openai-agent', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-langchain', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-copilot-studio', changeFrequency: 'monthly', priority: 0.85 },
   // 2026-07-26 阶段 5 新增 2 个现象级 AI Agent 对比
+  { path: '/compare/ihui-vs-manus', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-devin', changeFrequency: 'monthly', priority: 0.85 },
   // 2026-07-26 阶段 7 新增 5 个开源生态长尾对比
+  { path: '/compare/ihui-vs-autogen', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-crewai', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-llamaindex', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-flowise', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-typebot', changeFrequency: 'monthly', priority: 0.85 },
   // 2026-07-26 阶段 8 新增:国内 AI 平台 8 个(高频搜索长尾)
+  { path: '/compare/ihui-vs-ernie', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-qwen-platform', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-kimi-platform', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-doubao', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-deepseek-platform', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-zhipu', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-spark', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-minimax', changeFrequency: 'monthly', priority: 0.85 },
   // 2026-07-26 阶段 8 新增:国际 SaaS 6 个(海外 AI 检索长尾)
+  { path: '/compare/ihui-vs-zapier-ai', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-make', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-relevance-ai', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-stack-ai', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-wordware', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-voiceflow', changeFrequency: 'monthly', priority: 0.85 },
   // 2026-07-26 阶段 9 新增:AI 编程助手 8 个(2025-2026 现象级,搜索量极高)
+  { path: '/compare/ihui-vs-claude-code', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-cursor', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-github-copilot', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-windsurf', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-bolt-new', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-replit-agent', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-lovable', changeFrequency: 'monthly', priority: 0.85 },
+  { path: '/compare/ihui-vs-v0-dev', changeFrequency: 'monthly', priority: 0.85 },
 
   // SEO 长尾 — 行业用例(2026-07-26 极端曝光度优化)
   // 高频场景搜索:AI 客服 / 企业知识库 / AI 代码助手 / AI 内容创作

@@ -142,7 +142,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
 /**
  * 取一份样式表。
  *
- * 取值来源 = `VipScreen.tsx` 原内联段(2026-11-14 抽取前),逐值复用:
+ * 取值来源 = `VipScreen.tsx` 原内联段(2026-11-14 抽取前),逐值照搬:
  * 金色档用 `baseTokens.vip.gold`(模块级静态 token),与 VipScreen 的 VIP_GOLD_TEXT 同源;
  * 不在此改用 brand/cta —— 那会改变两端观感(抽取不得夹带视觉改动)。
  */

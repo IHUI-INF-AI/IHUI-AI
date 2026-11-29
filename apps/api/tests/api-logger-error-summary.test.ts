@@ -72,7 +72,7 @@ describe('api_logs.error:5xx 摘要与四条边界', () => {
     mockAdd.mockClear()
     app = Fastify({ logger: false })
     await app.register(apiLoggerPlugin)
-    // ① 真异常形态复用本次生产那一型:DrizzleQueryError ← Postgres 22P02,多行 message
+    // ① 真异常形态照搬本次生产那一型:DrizzleQueryError ← Postgres 22P02,多行 message
     app.get('/api/boom', async () => {
       const err = Object.assign(
         new Error(

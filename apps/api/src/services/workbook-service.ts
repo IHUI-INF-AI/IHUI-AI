@@ -5,7 +5,7 @@
 /**
  * 工作簿读写服务(2026-11-02 立,goal-b45 F 席)。
  *
- * 能力依据:`docs/engineering/capability-baseline` §B
+ * 对齐取证:`docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T8-sidecar-native-surface.md` §B
  * —— 对照件 `xlsx-sidecar.exe`(Rust 原生,15,168 函数)把「工作簿」做成面向 agent 的
  * 命令协议(`handshake/open/read_range/…/save_archive/recalc_cells/convert_workbook`),
  * 写回 + 公式重算在册(引擎 = vendored calamine 分叉 + ironcalc_base 0.7.1)。
@@ -69,7 +69,7 @@ export const WORKBOOK_ALLOWED_EXTENSIONS = ['.xlsx', '.xlsm'] as const
 export const MAX_SAVES_PER_SESSION = 10
 /** 单会话成功写出的累计字节上限(F-415):按**写出量**计,不是占盘量。 */
 export const MAX_SAVED_BYTES_PER_SESSION = 64 * 1024 * 1024
-/** 单次读取区域的最大单元格数(对照件有同类响应尺寸闸,见能力基线 §2.1)。 */
+/** 单次读取区域的最大单元格数(对照件有同类响应尺寸闸,见取证册 §2.1)。 */
 const MAX_RANGE_CELLS = 20_000
 /** 单次写入的最大单元格数。 */
 const MAX_WRITE_CELLS = 500

@@ -6,7 +6,7 @@
  * SkillLibrary 重载入口 —— 控制帧 `reload_skills` 的前端侧证明(2026-10-28 立)
  *
  * 立因:D141 正本把 `reload_skills` 判为**真缺**(2026-10-01 三轮否证:skill 面只有
- * 调度与统计,无运行时重载口),同类产品原帧是 `requireCliCapability("reload_skills_v1")`
+ * 调度与统计,无运行时重载口),竞品原帧是 `requireCliCapability("reload_skills_v1")`
  * + `request({type:"reload_skills"})` —— 即"宿主可显式调用、且必须回报结果"的帧。
  * 本文件给前端这一格补上证明,并把两条纪律钉成用例:
  *

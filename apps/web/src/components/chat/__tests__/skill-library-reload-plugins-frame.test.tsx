@@ -6,7 +6,7 @@
  * SkillLibrary「重载插件面」入口 —— 控制帧 `reload_plugins` 的前端侧证明(2026-10-28 立)
  *
  * 立因:D141 正本 §1.7 把 `reload_plugins` 判为**真缺**(2026-10-01 二轮否证:
- * 全仓 0 命中),同类产品原帧是
+ * 全仓 0 命中),竞品原帧是
  * `let e=await this.request({type:"reload_plugins"});
  *  return this.replaceLatestCommands(e.commands),e`
  * —— 即「宿主显式调用 + **必须把重载后的命令列表回灌给宿主**」。判据不是"点了有反应",
@@ -160,7 +160,7 @@ describe('SkillLibrary「重载插件面」入口(控制帧 reload_plugins)', ()
     const panel = await screen.findByTestId('skill-library-reload-plugins-result')
     // 命令清单标题(回灌物的分区标题)必须在
     expect(panel.textContent).toContain(w('reloadPluginsCommandList'))
-    // 每条命令的名与描述都要在 —— 同类产品那句 replaceLatestCommands(e.commands) 交回的就是这个集合
+    // 每条命令的名与描述都要在 —— 竞品那句 replaceLatestCommands(e.commands) 交回的就是这个集合
     expect(panel.textContent).toContain('/skill')
     expect(panel.textContent).toContain('调用技能')
     expect(panel.textContent).toContain('/goal')

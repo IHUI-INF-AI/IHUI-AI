@@ -29,7 +29,7 @@ import { BackChevron } from '../../components/BackChevron'
  * props 注入式,wrapper 只留 API 分页 / 图片地址解析 / 预览弹层 / i18n 与主题注入)。
  *
  * 平台无关边界:
- *  - 数据:`content` 原文复用(提示词),`imageUrl` 由平台判定「content 是否就是图片地址」
+ *  - 数据:`content` 原文照搬(提示词),`imageUrl` 由平台判定「content 是否就是图片地址」
  *    后注入 —— 共享层不依赖 `@ihui/api-client` 的 `resolveFileUrl`;
  *  - 时间和图片地址都预先算好注入,共享层零 IO;
  *  - 全屏预览(ImagePreviewModal)与"这条不是图片"的提示属平台能力,只发回调。

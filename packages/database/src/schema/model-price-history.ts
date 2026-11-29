@@ -15,7 +15,7 @@ import { pgTable, uuid, varchar, numeric, boolean, timestamp, index } from 'driz
  * - inputTokenPriceCents / outputTokenPriceCents: 输入/输出单价(分/千 token)
  * - relayMultiplier: 中转站倍率(1.00=原价,0.80=8 折,1.20=加价 20%)
  * - effectiveAt: 本次调价生效时间
- * - reason: 调价原因(如 '渠道成本上涨' / '双 11 大促' / '同类产品降价')
+ * - reason: 调价原因(如 '渠道成本上涨' / '双 11 大促' / '竞品降价')
  * - changedBy: 操作人 user id(可空,系统自动调价时为 NULL)
  */
 export const modelPriceHistory = pgTable(

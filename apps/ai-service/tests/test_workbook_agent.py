@@ -4,7 +4,7 @@
 
 """workbook_agent 凭据(2026-11-02 立,N 席收尾)。
 
-能力依据:`docs/engineering/capability-baseline` §B
+对照取证:`docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T8-sidecar-native-surface.md` §B
 —— 对照件 Qoder 内置 `xlsx-sidecar.exe` 的 sidecar 协议里 `read_formula_cells` / `save_archive` /
 `recalc_cells` 三格。本仓只对齐 `open / read_range / write_cells / save / close`,
 `recalc_cells` 按红线**刻意不对齐**(判据见 `apps/api/src/services/workbook-service.ts` 头注)。

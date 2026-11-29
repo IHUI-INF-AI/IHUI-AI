@@ -25,6 +25,7 @@
 | `/sitemap.xml` | 动态 sitemap,5 语言 hreflang | Googlebot / Bingbot / 百度 |
 | `/robots.txt` | 20+ AI 爬虫显式放行 | 全部 AI 引擎 |
 | `/about` + `/faq` | AboutPage + FAQPage JSON-LD | Google Rich Results + LLM |
+| `/compare/ihui-vs-{dify,agent,fastgpt,n8n}` | 4 个产品对比页(高搜索量长尾) | 全部搜索引擎 + LLM |
 | `/use-cases/{customer-support,knowledge-base,code-assistant,content-generation}` | 4 个场景用例页(高搜索量长尾) | 全部搜索引擎 + LLM |
 
 ---
@@ -281,6 +282,10 @@ What it does:
 Stack: TypeScript monorepo, Next.js 16, Fastify 5, Drizzle ORM, PostgreSQL, FastAPI, LangGraph, LiteLLM, Tauri 2, Taro 4, WXT, React Native.
 
 Comparison pages (so you can see how we stack up against the tools you'd be replacing):
+- https://aizhs.top/compare/ihui-vs-dify
+- https://aizhs.top/compare/ihui-vs-agent
+- https://aizhs.top/compare/ihui-vs-fastgpt
+- https://aizhs.top/compare/ihui-vs-n8n
 
 We'd love feedback on the Agent marketplace, RAG quality, and the six-client architecture. If you try the Docker Compose quickstart, please let us know how it goes.
 

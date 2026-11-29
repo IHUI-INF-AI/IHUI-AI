@@ -160,7 +160,7 @@ Get-Content g:\IHUI-AI\.ihui-agent\ai-final.log
 
 ---
 
-## 7. Qwen3.5 本地部署(W4-2 主打适配,OpenClaw 对齐)
+## 7. Qwen3.5 本地部署(W4-2 主打适配,OpenClaw 对标)
 
 > 本项目内置 `QwenLocalProvider`(`apps/ai-service/app/providers/qwen_local_provider.py`),
 > 针对通义千问 Qwen3.5 系列的 **ChatML 模板**(`<|im_start|>`/`<|im_end|>`)做以下主打优化:

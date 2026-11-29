@@ -38,7 +38,7 @@
  * 基线条目没有 ref=、或指向的命中已不存在(过期条目)都判红 —— 防烂账静默沉淀。
  *
  * 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
- *   勿独立实现本行数字):blocking + skipEnv:HUSKY_SKIP_ERROR_MESSAGE_BOUNDED,无 stagedTriggers。
+ *   勿照抄本行数字):blocking + skipEnv:HUSKY_SKIP_ERROR_MESSAGE_BOUNDED,无 stagedTriggers。
  *   —— 本段原写"本门不接提交链(guardian-runner / package.json / .husky 一律不动,接链由守门
  *   持有人在存量清偿后统一做,§12f)",那是立项时的实况,已过期(门早已装车);
  *   立论(§12f 的分寸)保留,接线事实按上条现读改写。跑法:

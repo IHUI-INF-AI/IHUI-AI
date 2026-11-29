@@ -12,7 +12,7 @@
  *   - `secret` 形如 `sk_`  + 32 位 hex,**只走 `X-Api-Secret` 头**的可选二次校验因子
  * 鉴权实现见 `apps/api/src/plugins/api-key-auth.ts`(Bearer → 查 `developer_api_keys.key`;
  * `X-Api-Secret` → 校验 `secret`)。但 4 个 UI 页面 + 4 份文档把 Bearer 占位符写成
- * `sk-xxx`,用户独立实现必然 401 `Invalid or revoked API key`。
+ * `sk-xxx`,用户照抄必然 401 `Invalid or revoked API key`。
  *
  * 规则:面向用户的凭据文案/示例中,`Authorization: Bearer` / `api_key` / `API_KEY`
  * 一律使用 `ihui_` 前缀;`sk_` 只允许出现在描述 `X-Api-Secret` 的语境里。
@@ -108,7 +108,7 @@ const RULES = [
   {
     id: 'placeholder-sk',
     re: /sk-your-api-key/i,
-    why: '占位符 `sk-your-api-key` 会让用户独立实现成不可用的 Bearer,应为 `ihui_xxx`',
+    why: '占位符 `sk-your-api-key` 会让用户照抄成不可用的 Bearer,应为 `ihui_xxx`',
   },
   {
     id: 'mixed-prefix',

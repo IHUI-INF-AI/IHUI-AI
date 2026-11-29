@@ -69,6 +69,14 @@ vi.mock('@ihui/database', () => ({
   }),
   agentTasks: { id: 'agent_tasks_id', status: 'agent_tasks_status' },
   chatConversations: { id: 'chat_conversations_id' },
+  userPreferences: {
+    id: 'id',
+    userId: 'userId',
+    group: 'group',
+    key: 'key',
+    value: 'value',
+    updatedAt: 'updatedAt',
+  },
 }))
 
 // 终态释放工作区锁:与真实现同源的表,只保留本票用得到的状态

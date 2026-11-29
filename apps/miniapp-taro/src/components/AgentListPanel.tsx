@@ -22,9 +22,6 @@ export type AgentInfo = Pick<Agent, 'name'> & {
   avatar?: string
   /** 智能体封面(可选);存在时列表卡优先展示封面,与 web / RN 的封面优先口径一致 */
   cover?: string
-,
-  /** 封面图(社区页卡片优先展示,缺省回落 avatar) */
-  cover?: string
   category?: string
   useCount?: number
   /** @deprecated 使用 useCount 替代,兼容 agent.tsx 旧字段名 */
@@ -145,24 +142,12 @@ export default function AgentListPanel({
                       </Text>
                     ) : agent.isVipExclusive ? (
                       /* RN vipBadge: bg warning.DEFAULT / 字 warning-foreground(surface.light) */
-                      <Text
-                        className="shrink-0 text-badge px-[12rpx] py-[8rpx] rounded-md font-semibold"
-                        style={{
-                          backgroundColor: 'var(--color-warning)',
-                          color: 'var(--color-warning-foreground)',
-                        }}
-                      >
+                      <Text className="shrink-0 text-badge px-[12rpx] py-[8rpx] rounded-md font-semibold bg-warning text-warning-foreground">
                         VIP
                       </Text>
                     ) : null}
                     {agent.category && (
-                      <Text
-                        className="shrink-0 text-badge px-[12rpx] py-[8rpx] rounded-md"
-                        style={{
-                          backgroundColor: 'var(--color-black-10)',
-                          color: 'var(--color-primary)',
-                        }}
-                      >
+                      <Text className="shrink-0 text-badge px-[12rpx] py-[8rpx] rounded-md bg-primary/10 text-primary">
                         {agent.category}
                       </Text>
                     )}

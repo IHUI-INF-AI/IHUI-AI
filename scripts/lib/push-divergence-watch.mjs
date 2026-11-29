@@ -319,7 +319,7 @@ export function classifyDivergence(input = {}) {
       state: 'breach',
       band: blockedByPolicy ? 'local-backlog-policy' : 'local-backlog',
       severity: 'warning',
-      // nextCommand 一律是**可直接独立实现执行**的那一条(不加说明性后缀,否则"出路"本身跑不通 = §0.8);
+      // nextCommand 一律是**可直接照抄执行**的那一条(不加说明性后缀,否则"出路"本身跑不通 = §0.8);
       // 说理与第二步写在 text / remedyNote 里。
       nextCommand: PUSH_GUARD_COMMAND,
       missing: [],

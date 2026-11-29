@@ -5395,9 +5395,9 @@ class AgentEngine:
     async def _handle_memory_refresh(
         self, params: dict[str, Any], emit: Emitter
     ) -> dict[str, Any]:
-        """记忆面运行时刷新(2026-10-28 立,对齐同类产品 `refresh_memory` 控制帧)。
+        """记忆面运行时刷新(2026-10-28 立,对齐竞品 `refresh_memory` 控制帧)。
 
-        同类产品原帧语义(2026-09 取证,qoder-control-frames.md 第 26 行):
+        竞品原帧语义(2026-09 取证,qoder-control-frames.md 第 26 行):
         `async refreshMemory(){await this.requireSdkMemoryEnabled(),
         await this.request({type:"refresh_memory"})}` —— **宿主显式调用 + 必须回报结果**,
         不是「后台自己会刷新」的承诺。

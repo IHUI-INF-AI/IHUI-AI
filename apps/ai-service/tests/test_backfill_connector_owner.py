@@ -287,7 +287,7 @@ def test_audit_on_missing_store_reports_zero_and_succeeds(tmp_path: Path, capsys
 def test_explicit_dry_run_flag_is_accepted_and_writes_nothing(tmp_path: Path, capsys) -> None:
     """`--dry-run` 必须能被显式传:runbook/票面写的正是它。
 
-    立因(2026-10-27 实测):参数里只有 `--apply`,独立实现 `--dry-run` 会
+    立因(2026-10-27 实测):参数里只有 `--apply`,照抄 `--dry-run` 会
     `unrecognized arguments: --dry-run` 退 2 —— 机主按票面命令跑第一次就失败,
     而"缺省即 dry-run"这个设计事实在命令行上是不可见的。
     """

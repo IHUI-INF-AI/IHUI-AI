@@ -59,7 +59,7 @@ interface NextSuggestion {
 // 删除文件不代表"产生了需要测试/提交的变更")
 const FILE_MODIFY_TOOLS = new Set(['edit_file', 'file_edit', 'write_file', 'create_file'])
 
-// ─── i18n 安全回退(独立实现 tool-call-summary-card.tsx 模式,不依赖 locale JSON) ──
+// ─── i18n 安全回退(照抄 tool-call-summary-card.tsx 模式,不依赖 locale JSON) ──
 
 const warnedKeys = new Set<string>()
 type LooseTranslator = (key: string, values?: Record<string, unknown>) => string

@@ -834,7 +834,7 @@ async function main() {
   // 则读一个不存在的豁免清单 ⇒ 把**该豁免的行判成违规**(方向相反,但两支都不该由一个少打的值决定)。
   // 现一律走单源出口:给了旗标没拿到值 ⇒ 未判定 exit 2(§22c,判据不在本文件复制)。
   // 本文件 main() 的返回码被顶层 `main().catch()` 丢掉(红档一直靠 process.exit 落),所以这里
-  // 必须 process.exit(2) 而不是 return 2 —— 独立实现别处的 return 会得到一个"点了名却 rc=0"的门。
+  // 必须 process.exit(2) 而不是 return 2 —— 照抄别处的 return 会得到一个"点了名却 rc=0"的门。
   const rootFlag = requireFlagValue(argv, '--root', { noun: '目录' })
   if (rootFlag.error) {
     console.error(`❌ ${rootFlag.error}`)

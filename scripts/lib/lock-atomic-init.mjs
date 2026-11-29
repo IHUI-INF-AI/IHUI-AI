@@ -213,7 +213,7 @@ export function createLockDirectoryAtomically({ dir, writePayload, pendingRoot =
         return retry
       }
       const cleanupError = cleanupPending(F, pendingPath)
-      // 上游 `channelRuntime.ts:186` 那条判别复用:只有正式路径**确实存在**,这次 rename 失败
+      // 上游 `channelRuntime.ts:186` 那条判别照搬:只有正式路径**确实存在**,这次 rename 失败
       // 才算"锁被别人拿着";否则是错误,不得据此接管。
       if (F.existsSync(dir)) {
         return { ok: false, kind: 'contended', code: 'EEXIST', originCode: code, pendingPath: null, cleanupError }

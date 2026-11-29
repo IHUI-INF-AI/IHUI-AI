@@ -217,7 +217,7 @@ node scripts/doubao-build-import.mjs --archive <归档目录> --out conversation
 
 ⇒ **结论**:有效 cookie 下官方内部 API 可达,但 `import/start` 仍卡「产品授权码 + 服务端已登记的资源 URI」,`import/entry/list` 只暴露 Agent;桌面端 native 调用链未取到签名。API 全自动不成立,UI 也不是「选文件」而是扫描式入口 ⇒ 当前确定可用的跨号续聊只剩 `handoff.md` 交接单(文本)或 `--replay` 文本回放(不推荐)。
 
-### 2026-11-26 扫描式入口实测采集:Doubao.dll 的 `agent_asset_migration` 契约
+### 2026-11-26 扫描式入口逆向取证:Doubao.dll 的 `agent_asset_migration` 契约
 
 对 `D:\Huorong\doubao\app\Doubao.dll`(335MB,当次实测安装面已从 Program Files 迁到此处)做字符串取证,扫描式入口的本机数据面契约全部现形:
 

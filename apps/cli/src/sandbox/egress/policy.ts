@@ -5,7 +5,7 @@
 /**
  * 子进程网络出口的**声明式规则表**(goal-b49 复现腿,对照程序 = 本机 WorkBuddy 5.9.3)。
  *
- * 立因(取证 `docs/engineering/capability-baseline`
+ * 立因(取证 `docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/W1-workbuddy-main.md`
  * §2 第 17 行 / §3 第③行):对方自带双引擎出口管控 —— DNS 侧按**域名**裁决、连接由独立 TCP
  * 代理按 `deny_ips` 裁决(`network_policy={enabled,default:"allow",deny_ips,deny_domains}`)。
  * 本仓此前只有 `tools/fetch-url-egress.ts`(单个工具的字面量出口守卫,头注写明 "NO DNS preflight"),

@@ -11,7 +11,7 @@
 
 设计要点:
 - save_artifacts: 写 Redis(HSET 单 field "payload" + EXPIRE 7d);仅在 Redis 不可用/写失败时
-  镜像到进程内 fallback dict(2026-11-01 改:原先 Redis 成功也独立实现一份,产物正文因此在进程里
+  镜像到进程内 fallback dict(2026-11-01 改:原先 Redis 成功也照抄一份,产物正文因此在进程里
   重复驻留且无上限),保证 load 在 Redis miss 时也能命中。
 - load_artifacts: Redis 命中 → 返回 Redis 数据;Redis 空/不可用 → 返回 fallback。
 - delete_artifacts: 删 Redis + 清 fallback。
@@ -110,7 +110,7 @@ def _key(conv_id: str) -> str:
 def save_artifacts(conv_id: str, artifacts: dict[str, Any]) -> bool:
     """保存 artifacts 到 Redis hash(HSET + EXPIRE 7d)。
 
-    仅在降级时镜像到进程内 fallback dict(2026-11-01 改:此前 Redis 成功也独立实现一份),
+    仅在降级时镜像到进程内 fallback dict(2026-11-01 改:此前 Redis 成功也照抄一份),
     保证 load 在 Redis miss 时仍能命中。
     Returns: True=Redis 持久化成功, False=降级到进程内(或参数非法)。
     """

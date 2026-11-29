@@ -718,7 +718,7 @@ test('planStateRegressions 必须拦"归并把整块登记放大"(F6 在 KEYS �
 /**
  * 反假红锁:`core.quotepath` 默认 true 会把中文路径输出成 `"...\346\226\207..."`,
  * 而落地闸拿这份转义串去合并树里找同名路径 ⇒ 找不到 ⇒ 判"合并树丢了对侧路径"。
- * 2026-09-28 实测:`docs/engineering/capability-baseline` 等 **5 枚真实存在的文件**
+ * 2026-09-28 实测:`docs/benchmark-evidence/2026-09/reconcile-附录C.md` 等 **5 枚真实存在的文件**
  * 被判成丢失,整条收敛被堵死 —— 症状不是"少一个功能",而是"谁都合不了并,只能人工选边",
  * 而人工选边正是本工具立项要消灭的那个动作。
  */
@@ -874,7 +874,7 @@ test('R-B 出路文案:缺的是本地 HEAD ⇒ 不许喊 fetch,按 §5b 指向 
 test('R-C 出路文案:分支名取不到时宁可留占位,也不得印出「fetch origin HEAD」', () => {
   const g = U.unreachableObjectGuidance({ missing: [BOGUS_SHA], theirs: BOGUS_SHA, head: '', branch: '' })
   assert.match(g, /<当前分支名>/, '拿不到分支名要打占位,让人自己补')
-  assert.ok(!/fetch origin HEAD/.test(g), 'detached 时 --abbrev-ref 回 "HEAD",独立实现会产出一条必然失败的命令')
+  assert.ok(!/fetch origin HEAD/.test(g), 'detached 时 --abbrev-ref 回 "HEAD",照抄会产出一条必然失败的命令')
 })
 
 test('R-D 构造面三态:可达 / 不可达 / 已同步,各走各的出口', () => {

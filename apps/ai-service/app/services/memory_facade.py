@@ -133,9 +133,9 @@ def memory_reset(*, confirm: bool = False) -> dict[str, Any]:
 
 
 async def memory_refresh() -> dict[str, Any]:
-    """强制重扫持久化记忆源(2026-10-28 立,对齐同类产品 `refresh_memory` 控制帧)。
+    """强制重扫持久化记忆源(2026-10-28 立,对齐竞品 `refresh_memory` 控制帧)。
 
-    外部实现语义(2026-09 取证,docs/engineering/capability-baseline
+    竞品原帧语义(2026-09 取证,docs/benchmark-evidence/2026-09/qoder-control-frames.md
     第 26 行):`async refreshMemory(){await this.requireSdkMemoryEnabled(),
     await this.request({type:"refresh_memory"})}` —— 即**宿主显式调用 + 必须回报结果**,
     不是"后台自己会刷新"的承诺。判据:调用方拿得到刷新前后的差异。

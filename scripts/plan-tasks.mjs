@@ -1466,7 +1466,7 @@ export function f4cHumanLine(prefixNested, c, head = 5) {
  * 这条捷径在判据层面不存在** —— 要么把 added 清零、让它第一次落 `write`(顺带收掉 31 个不再撞号的键),
  * 要么基线原地不动。另注:`--update-baseline` **只写 F9 一维**,F1 得另找人工改 JSON(见票面登记)。
  *
- * ⚠ **别再独立实现"git-sync-converge.mjs:220"这个行号**:它已随文件生长漂走(220 行现在是 spawnSync 的
+ * ⚠ **别再照抄"git-sync-converge.mjs:220"这个行号**:它已随文件生长漂走(220 行现在是 spawnSync 的
  * stdio/timeout 参数段,与 F9 无关);要定位就读该文件里 `ratchetViolations(base, probe(narrowF9Face(` 那一行。
  * §1 规矩:行号不进证据文本 —— 它每次提交都会挪位。
  */

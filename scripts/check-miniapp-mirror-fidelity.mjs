@@ -362,7 +362,7 @@ export function gapOfPair({ sharedKeys, mpKeys, aliasSame, retractedOf }) {
 /**
  * B 类拆子页的**诚实分母**(2026-11-13 立,port_all_23 B 类拍板)。
  *
- * form='section' 的页渲染的是共享屏模块导出的**一个 section**,不是整屏。若复用整屏分母,
+ * form='section' 的页渲染的是共享屏模块导出的**一个 section**,不是整屏。若照搬整屏分母,
  * language 子页会被摊上密码/通知/资料等其它 section 的键 → 假缺口 21/21;反过来若直接
  * 判 hosted 记满,整屏其它 section 的键就被误算「已还原」→ 假绿。两种都不诚实。
  *

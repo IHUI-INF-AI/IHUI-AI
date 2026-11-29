@@ -4,4 +4,4 @@
 {"case_id":"web-001","tool_calls":[{"name":"fetch_url","arguments":{"url":"https://aizhs.top"}}],"turns":1,"input_tokens":900,"output_tokens":60}
 {"case_id":"desk-003","tool_calls":[{"name":"computer_mouse_click","arguments":{"x":100,"y":200}}],"turns":2,"input_tokens":800,"output_tokens":70}
 {"case_id":"media-004","tool_calls":[{"name":"image_generation","arguments":{}}],"turns":1,"input_tokens":700,"output_tokens":40}
-{"case_id":"media-014","tool_calls":[{"name":"orchestrate_agents","arguments":{"mode":"parallel","tasks":[{"task":"查代码"},{"task":"查同类产品"}]}}],"turns":4,"input_tokens":2600,"output_tokens":300}
+{"case_id":"media-014","tool_calls":[{"name":"orchestrate_agents","arguments":{"mode":"parallel","tasks":[{"task":"查代码"},{"task":"查竞品"}]}}],"turns":4,"input_tokens":2600,"output_tokens":300}

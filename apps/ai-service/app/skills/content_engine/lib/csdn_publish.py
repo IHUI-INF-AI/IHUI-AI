@@ -680,7 +680,7 @@ def _print_help() -> None:
     print('  python lib/csdn_publish.py auto output/文章.md "AI,Python" output/文章.html')
     print()
     print('注意事项:')
-    print('  1. CSDN无官方发布API，本工具使用能力分析接口，可能随时失效')
+    print('  1. CSDN无官方发布API，本工具使用逆向接口，可能随时失效')
     print('  2. Cookie有效期约数天到数周，过期后需重新获取')
     print('  3. 建议先用draft命令存草稿，确认无误后再手动发布')
     print('  4. 备选方案：Wechatsync浏览器插件（GitHub 5400+ stars）支持31平台同步')

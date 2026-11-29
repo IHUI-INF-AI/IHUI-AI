@@ -118,7 +118,7 @@ def _strip_reasoning_keys(messages: list[dict[str, Any]]) -> list[dict[str, Any]
 
 # ==================== 字段分类(逐值对账范围由夹具原文决定,不靠记忆) ====================
 
-#: 夹具 `expect` 里**由 Python 现场重算决定**的数值字段(名字独立实现夹具原文)。
+#: 夹具 `expect` 里**由 Python 现场重算决定**的数值字段(名字照抄夹具原文)。
 PY_OWNED_FIELDS = ("tokensPyAsShipped", "crossEndGap", "blindSkew")
 #: 夹具 `expect` 里属于 TS 端、本件只当原文常数参与算式的数值字段。
 TS_OWNED_FIELDS = ("tokensTs", "tokensTsReasoningBlind", "reasoningContributionTs")
@@ -419,7 +419,7 @@ def _block_scan_max_lines() -> int:
     """块边界扫描上限(行)。
 
     与 TS 侧 `BLOCK_SCAN_MAX_LINES` **同一口径 12 行**,并按Python 侧真实树实测取依据
-    (不是独立实现;探针见 `.ihui-agent/tmp/probe-py-forms.py`)。`apps/ai-service/app`
+    (不是照抄;探针见 `.ihui-agent/tmp/probe-py-forms.py`)。`apps/ai-service/app`
     现读 603 个 `.py`,四形态锚点规模与配平情况:
 
     | 形态 | 锚点 | 文件 | 块最长 | 12 行内配不平 |

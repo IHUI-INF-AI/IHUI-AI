@@ -8,7 +8,7 @@
  * 事实源:SDK 在每次 query 主动推的 `available_models_update` 系统帧
  * (本机 2026-11-24 实弹:CN 版推 14 个模型,含 isNew 的 Qwen4-Max/DeepSeek-V4-Pro/
  * GLM-5.4/Kimi-K3.1-Pro;上游无 models HTTP 端点,取证见
- * 本仓对应适配层实测口径)。此前桥把该帧当"只用于观测"丢弃,
+ * docs/RELAY_QODER_LISTMODELS_EVIDENCE.md)。此前桥把该帧当"只用于观测"丢弃,
  * 上游上新永远进不了号池模型表。本模块是帧→清单的唯一解析真相源,
  * 由 scripts/qoder-chat-bridge.mjs 与测试共用。
  *

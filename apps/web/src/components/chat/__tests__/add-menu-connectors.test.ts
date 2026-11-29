@@ -15,10 +15,10 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
     expect(menu).toContain('connectorsMounted: boolean')
     expect(menu).toContain('    onToggleConnectors,')
     expect(menu).toContain('    connectorsMounted,')
-    // 菜单项渲染:role=menuitem + tNav('connectors') + Cable 图标 + aria-pressed 选中态
+    // 菜单项渲染:role=menuitemcheckbox + tNav('connectors') + Cable 图标 + aria-checked 选中态
     expect(menu).toContain("tNav('connectors')")
     expect(menu).toContain('<Cable className={MENU_ITEM_ICON_CLASS} />')
-    expect(menu).toContain('aria-pressed={connectorsMounted}')
+    expect(menu).toContain('aria-checked={connectorsMounted}')
     // 入口紧跟插件市场(同属"能力"分组)
     const pluginIdx = menu.indexOf("tNav('pluginMarket')")
     const connectorIdx = menu.indexOf("tNav('connectors')")
@@ -36,9 +36,7 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
   })
 
   it('虚拟 pluginId 映射到 2 读 + 2 写四枚工具,含写能力发现与审批执行', () => {
-    const cfg = readFileSync(
-      resolve(process.cwd(), 'src/hooks/use-chat/tool-config.ts'), 'utf8',
-    )
+    const cfg = readFileSync(resolve(process.cwd(), 'src/hooks/use-chat/tool-config.ts'), 'utf8')
     // 逐一锚定四枚工具名,避免只挂读工具却宣称支持写(造好没装车同型)
     for (const tool of [
       'connector_capabilities',
@@ -58,15 +56,20 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
   it('写工具 connector_call_write 在两条 tool loop 均判 high(触发审批门)', () => {
     // 判 high 是写操作"AI 执行但需人批准"的核心安全闸:漏一处 ⇒ 该 loop 下无审批直写
     const llm = readFileSync(
-      resolve(process.cwd(), '../../apps/ai-service/app/routers/llm.py'), 'utf8',
+      resolve(process.cwd(), '../../apps/ai-service/app/routers/llm.py'),
+      'utf8',
     )
     expect(llm).toMatch(/"connector_call_write"\s*:\s*"high"/)
     const agentLoop = readFileSync(
-      resolve(process.cwd(), '../../apps/ai-service/app/services/agent_loop_v2.py'), 'utf8',
+      resolve(process.cwd(), '../../apps/ai-service/app/services/agent_loop_v2.py'),
+      'utf8',
     )
     // 默认高危集 + 运行时注入登记两处都要有(后者是判据盲区豁免)
     const hits = agentLoop.split('\n').filter((l) => l.trim() === '"connector_call_write",')
-    expect(hits.length, 'agent_loop_v2 需在主高危集与 BRIDGE_ENTRY_RUNTIME_TOOLS 各登记一次').toBeGreaterThanOrEqual(2)
+    expect(
+      hits.length,
+      'agent_loop_v2 需在主高危集与 BRIDGE_ENTRY_RUNTIME_TOOLS 各登记一次',
+    ).toBeGreaterThanOrEqual(2)
     // 只读工具不得误入高危集(免审批查询能力必须保留)
     expect(llm).not.toMatch(/"connector_call_read"\s*:\s*"high"/)
   })
@@ -74,7 +77,10 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
   it('五语均有 nav.connectors 标签(非纯中文硬编码)', () => {
     for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
       const json = JSON.parse(
-        readFileSync(resolve(process.cwd(), `../../packages/i18n/messages/web/${lang}.json`), 'utf8'),
+        readFileSync(
+          resolve(process.cwd(), `../../packages/i18n/messages/web/${lang}.json`),
+          'utf8',
+        ),
       )
       expect(json.nav.connectors, `${lang} 缺 nav.connectors`).toBeTruthy()
     }

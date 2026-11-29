@@ -4,7 +4,7 @@
   "entries": [
     {
       "rel": "recon/qoder-graph.json",
-      "reason": "外部前端能力对照的一次性产物(第 1/2 项 recon 原文,157MB):再生成要重跑整条应用图抽取,是『并入 harness』的证据底座而不是垃圾;放在 scratch 是刻意的(不进仓、不带进 git 历史)。清理条件 = 第 1/2 项的结论已沉淀进 docs 且不再需要原文对照。",
+      "reason": "Qoder 前端图逆向取证的一次性产物(第 1/2 项 recon 原文,157MB):再生成要重跑整条应用图抽取,是『并入 harness』的证据底座而不是垃圾;放在 scratch 是刻意的(不进仓、不带进 git 历史)。清理条件 = 第 1/2 项的结论已沉淀进 docs 且不再需要原文对照。",
       "owner": "harness 席(m_0cweUryopJb 会话,2026-11-21)",
       "reviewBy": "2026-12-21"
     },

@@ -51,7 +51,7 @@ const TRADER_POWER = '1600W'
  * 「终身」在后端是**时长档**,不是布尔列:vip_levels 只有 duration_days
  * (终身档 永久会员 = 36500 天,packages/database/drizzle/0037_vip_captcha.sql:59),
  * 购买时按该列算到期时间 endTime(apps/api/src/db/vip-queries.ts:109)。
- * 故判终身只能按时长档,不能独立实现文案。
+ * 故判终身只能按时长档,不能照抄文案。
  */
 const LIFETIME_DURATION_DAYS = 36500
 

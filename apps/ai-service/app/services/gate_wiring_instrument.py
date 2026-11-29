@@ -2,7 +2,7 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""能力分析复现判据的**装车观测仪**（R75 纠偏件 · 2026-11-18）。
+"""逆向复现判据的**装车观测仪**（R75 纠偏件 · 2026-11-18）。
 
 它只回答一个问题：`evaluate_gate_suite` 这道聚合入口**到底有没有被生产代码调用**。
 不假装能按门细分 —— 聚合层在调用点并不逐门写出名字（它按 `kind` 动态遍历 `GATE_SUITE`），
@@ -11,7 +11,7 @@
 
 为什么本件存在（前一轮的错误留痕，防后人重踩）
 ------------------------------------------
-* R74 在此处落过一个 `capability_parity_gate_wiring.py`，含 `evaluate_gate` + `describe_binding`。
+* R74 在此处落过一个 `reverse_engineered_gate_wiring.py`，含 `evaluate_gate` + `describe_binding`。
   本轮实测**推翻其立论并摘除**：
   ① 聚合层 `evaluate_gate_suite` 早已支持多门（`_normalize`）、**位置绑定**
      `fn(*[inputs[k] for k in arg_keys], gate_policy)`、子策略注入（`policy["gates"][kind]`）、
@@ -34,7 +34,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.services.capability_parity_gates import GATE_SUITE
+from app.services.reverse_engineered_gates import GATE_SUITE
 
 __all__ = [
     "ENTRY_TOKENS",
@@ -49,18 +49,18 @@ ENTRY_TOKENS: tuple[str, ...] = ("evaluate_gate_suite", "evaluate_gate")
 
 # 声明面：路径含这些子串的，只算名单/说明书，不算消费者。
 DECLARATION_SUBSTRINGS: tuple[str, ...] = (
-    "capability_parity_gates",
-    "capability_parity_gate_wiring",
+    "reverse_engineered_gates",
+    "reverse_engineered_gate_wiring",
     "gate_wiring_instrument",
 )
 
 # 夹具：正例 = 调用形态在代码行里；三条负例各自打掉一种误判形状。
 _POSITIVE = (
-    'from app.services import capability_parity_gates as reg\n'
+    'from app.services import reverse_engineered_gates as reg\n'
     "out = reg.evaluate_gate_suite(request, policy)\n"
 )
 _NEG_COMMENT_ONLY = "# 历史说明里写过 evaluate_gate_suite( 调用已删除\n"
-_NEG_IMPORT_ONLY = "from app.services.capability_parity_gates import GATE_SUITE\n"
+_NEG_IMPORT_ONLY = "from app.services.reverse_engineered_gates import GATE_SUITE\n"
 _NEG_STRING_LITERAL = '_NOTE = "evaluate_gate_suite"  # 字面量里出现，不是调用\n'
 
 

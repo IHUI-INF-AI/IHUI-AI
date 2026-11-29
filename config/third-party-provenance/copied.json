@@ -101,7 +101,7 @@
       },
       "roots": ["apps/ai-service/app/services/checkin_qoder.py"],
       "modification": "derived-rewrite",
-      "modificationNote": "逐行按 Qoder 实测语义重写(鉴权走 Bearer token、领取走 campaignId/CLAIMABLE 判据、风控走 Cosy-* 头族),并补了 token 到期自刷新与结构化 dict 契约对齐;不是逐字节拷贝,但契约与常量集合参照上游,故整文件按第三方归属登记。",
+      "modificationNote": "逐行按 Qoder 实测语义重写(鉴权走 Bearer token、领取走 campaignId/CLAIMABLE 判据、风控走 Cosy-* 头族),并补了 token 到期自刷新与结构化 dict 契约对齐;不是逐字节拷贝,但契约与常量集合平移自上游,故整文件按第三方归属登记。",
       "attributionBoundary": "本条目只覆盖 checkin_qoder.py 一个文件;apps/ai-service/app/services/ 其余签到相关文件(checkin_engine.py 的 TRAE 引擎、调度器、records)为本仓自研,不在本条目 roots 内。",
       "obligations": "① 上游 commit 不可考,后续若能定位导入版本再回填 gitRevision(不许用登记日的分支顶点顶替);② 桌面端 apps/desktop 的 checkin_capture.rs Qoder 段是本仓自著的采集代码,不随本条目主张第三方来源。"
     },

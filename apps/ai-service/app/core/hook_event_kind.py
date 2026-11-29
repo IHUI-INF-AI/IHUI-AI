@@ -13,7 +13,7 @@
 
 诚实边界：家族名取 schema title 的 ``<family>.command.<shape>`` 前缀，存在性由是否提取到对应 schema 决定；本仓 hook_event_ordering/hook_exit_contract 管执行期排序与退出码，与本轴的命令 schema 形态正交。
 
-源证据：``scripts/evidence`` 同型探针产物 ``R63/schemas.json``；报告 ``本仓能力基线/R63-*.md``。
+源证据：``scripts/evidence`` 同型探针产物 ``R63/schemas.json``；报告 ``docs/engineering/round11-reverse/R63-*.md``。
 """
 
 from __future__ import annotations

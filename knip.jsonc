@@ -18,7 +18,7 @@
   // SKILL.md 的 bin 约定、人工/CI 直跑、以及本机代理目录。
   //   benchmarks/**   基准任务夹具 + 跑分器(107 项)
   //   .ihui/skills/** 第三方 skill 包,自带 bin(104 项)
-  //   docs/**         一次性审计/取证工具 plan-audit·capability-baseline·enterprise-service(22 项)
+  //   docs/**         一次性审计/取证工具 plan-audit·benchmark-evidence·enterprise-service(22 项)
   //   .ihui-agent/**  本机代理运行目录,不进产品构建(5 项)
   // 注意 deploy/** 是原 deploy/scripts/** 的**扩大**(同族两处:cdn-server / generate-placeholders /
   // saas-admin-api / win 引导器,均由 nssm·docker-compose·CI 直调),不是新开一类豁免。
@@ -30,7 +30,7 @@
     ".ihui/skills/**",
     "docs/**",
     ".ihui-agent/**",
-    // 2026-11-20(剩余盲区收口,与上面七条同族):外部界面能力分析复刻的**取证工程**,由人工/脚本
+    // 2026-11-20(剩余盲区收口,与上面七条同族):外部界面逆向复刻的**取证工程**,由人工/脚本
     // 以独立 vite 工程直跑,不在任何产品运行时 import 图里,也不参与本仓构建与发版。
     // 逐面实证:① 全仓 git grep(排除自身目录)只在 scripts/check-radius-single-source.mjs:309
     // 命中一次,且那一处是**显式排除**(`re: /^craft-rebuild\//`),即判据本身已把它划在产品面之外;

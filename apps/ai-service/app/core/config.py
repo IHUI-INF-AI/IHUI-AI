@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     # 默认主力模型(D208 修复,2026-10-01):stepfun/step-router-v1 退役为默认链首选。
     # D150 真机探针实证:step-router-v1 经 auto-route 落到 llm7/gpt-oss:20b → 上游
     # InternalServerError,新注册用户首条消息直接报错;gemini/gemini-3.8-flash 对全新
-    # 账号全轨成功(见 docs/engineering/capability-baseline 轨 A)。
+    # 账号全轨成功(见 docs/benchmark-evidence/2026-10/d150-runtime-reconciliation.md 轨 A)。
     litellm_model: str = "gemini/gemini-3.8-flash"
     # 外部 Anthropic 兼容客户端透传的 model 名(如 claude-sonnet-4-5)不是本池可解析
     # 的 id 时,Anthropic 兼容端点回落到该模型;为空 = 不回落(保持原 model)。
@@ -352,7 +352,7 @@ class Settings(BaseSettings):
     workbuddy_tasks_sweep_minutes: int = 180  # 任务巡检间隔(分钟)
     workbuddy_tasks_actionable_statuses: str = "available"  # 任务行 status ∈ 此集 ⇒ 待 accept(真机实测值 available)
     workbuddy_tasks_claimable_statuses: str = "completed"  # 任务行 status ∈ 此集 ⇒ 可 claim(真机实测任务完成后态;上报计分后由 growth 重列判定)
-    # 2026-10-31 据同类产品 workbuddy2api-panel README(已独立分析并真机验证)补证:
+    # 2026-10-31 据竞品 workbuddy2api-panel README(已独立分析并真机验证)补证:
     # - accept body 字段名 = task_codes(README: POST /activity/growth/tasks/accept 体 {"task_codes":[...]})
     # - claim 路径 = /activity/growth/tasks/{code}/claim,且**只在 Web 域 www.workbuddy.cn +
     #   x-client-platform: web 成功**(README 明示 "非 CLI 域——这是领奖能成功的关键")
@@ -400,13 +400,13 @@ class Settings(BaseSettings):
     workbuddy_tasks_redeem_path: str = "/activity/growth/redeem"  # 兑换端点
     # 档位键名(真机实证 body = {"tier":"7d","client_token":"<uuid4>"};client_token 恒定带)
     workbuddy_tasks_redeem_field: str = "tier"
-    # 空 = 自动模式:兑所有 tier_<tier>_status ∉ {locked,claimed} 的档(对齐同类产品连登管家);
+    # 空 = 自动模式:兑所有 tier_<tier>_status ∉ {locked,claimed} 的档(对齐竞品连登管家);
     # 非空 = 只兑清单内且档位表真实存在的档(逗号分隔,如 "7d,14d")
     workbuddy_tasks_redeem_tiers: str = ""
     workbuddy_tasks_lottery_draw_path: str = "/activity/growth/lottery/draw"  # 抽奖端点
     # 幂等键字段名(真机实证 body = {"client_token":"<uuid4>"};驼峰 clientToken 会 400)
     workbuddy_tasks_lottery_draw_field: str = "client_token"
-    # 单轮抽奖上限(实际次数 = min(chances, 此值);0 = 不抽;对齐同类产品「有次数自动抽完」)
+    # 单轮抽奖上限(实际次数 = min(chances, 此值);0 = 不抽;对齐竞品「有次数自动抽完」)
     workbuddy_tasks_lottery_draw_count: int = 5
 
     # 豆包任务赚积分(O 立,2026-11-16)——签到之外的「任务族」自动化。

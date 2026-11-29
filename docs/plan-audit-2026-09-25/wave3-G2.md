@@ -15,7 +15,7 @@
 ## 票 D29(团队级知识引擎,G-35)
 
 - 台账位置(HEAD 行号):
-  - L527 `- [ ] D29 团队级知识引擎:记忆/Repo Wiki/知识卡云端共享+成员修正+过程审计(对齐 Qoder 1.0…)(G-35)` ← 本轮裁决对象
+  - L527 `- [ ] D29 团队级知识引擎:记忆/Repo Wiki/知识卡云端共享+成员修正+过程审计(对标 Qoder 1.0…)(G-35)` ← 本轮裁决对象
   - L5204 `- [x] ✅(2026-09-21) **D29 小程序端 i18n 修复**…` ← **同编号异题**(i18n 批次撞号复用 D29,不是本票孪生,见"需复核")
 - 复跑命令与实测(均对 `6079d2f3f`):
   - 实现面:`git grep -ilE "知识引擎|knowledge.?engine|repo.?wiki|知识卡" HEAD -- apps packages scripts sdks` → 命中 `apps/api/src/routes/{team-memory,repo-wiki,knowledge-card}.ts`、`apps/api/src/services/{team-memory-service,repo-wiki-service,knowledge-chat-context,repo-wiki-context}.ts`、`apps/ai-service/app/services/{repo_wiki_engine,knowledge_card_extractor,knowledge_lookup}.py`、web 三页 `apps/web/app/(main)/{team-memory,repo-wiki,knowledge-cards}/page.tsx`、`packages/database/src/schema/{team-memories,repo-wiki,knowledge-card}.ts`、`packages/api-client/src/endpoints/team-memory.ts`。
@@ -33,7 +33,7 @@
 ## 票 D30(无人值守修复闭环,G-36)
 
 - 台账位置(HEAD 行号):
-  - L528 `- [ ] D30 无人值守修复闭环:GitHub issue/代码扫描告警/失败测试→automations 定时认领修复→PR 回帖(对齐 QoderWake;与 D14/D15 协同)(G-36)` ← 本轮裁决对象
+  - L528 `- [ ] D30 无人值守修复闭环:GitHub issue/代码扫描告警/失败测试→automations 定时认领修复→PR 回帖(对标 QoderWake;与 D14/D15 协同)(G-36)` ← 本轮裁决对象
   - L5202 `- [x] ✅(2026-09-21) **D30 miniapp-taro 端 i18n 补盲…**` ← **同编号异题**(撞号,非孪生)
   - L2565/L2566 = D61 票(题面"与 D30 强协同",非 D30 本体;其"收口"行称"D30 联调以契约断言完成"仅指 D61 与 D30 契约对齐,不构成 D30 完成登记)
 - 复跑命令与实测(均对 `6079d2f3f`):
@@ -51,14 +51,14 @@
 ## 票 D31(设计稿转码 Figma,G-37)
 
 - 台账位置(HEAD 行号):
-  - L529 `- [ ] D31 设计稿转码:Figma Frame/组件→可运行前端代码(对齐 Trae 设计还原)(G-37)` ← 本轮裁决对象
+  - L529 `- [ ] D31 设计稿转码:Figma Frame/组件→可运行前端代码(对标 Trae 设计还原)(G-37)` ← 本轮裁决对象
   - L2252 `- [x] ✅(2026-09-21) **D31 mobile-rn 四屏页签回显原始键名…**` ← **同编号异题**(撞号,非孪生)
   - L8367/L8387(O60g 判"确未开工")= 已勾的审计登记,非本票转码票。
 - 复跑命令与实测(均对 `6079d2f3f`):
   - 任务书指定复测:`git grep -ilE 'absoluteBoundingBox|componentSet|figma_node|figma\.com/v1' HEAD -- apps packages scripts` → **exit 1,零命中**(与 O60g 结论一致;先跑 `git grep -c "PROJECT_PLAN" HEAD -- README.md`=12 证尺子有效)。
   - 宽口径:`git grep -ilE "figma" HEAD -- apps packages scripts sdks` → 命中均为非实现:`apps/web/app/(main)/**/use-cases/ai-*/page.tsx`(营销页)、`apps/api/src/routes/skills.ts:159`(静态市场清单里一条 `figma-to-code` **硬编码 mock 条目**,author='DesignTools'/假 installCount,无任何执行实现)、`apps/web/src/components/ide/{ide-layout.tsx:66,view-switcher.tsx:46}`(`figma` 视图为占位空壳,view-switcher 注释自认"标签等于说谎")、`packages/shared/src/chat/mcp-tool-activity.ts:87/111`(仅 MCP 活动**词表文案**,服务于用户在自家 MCP 配 Figma server 时的显示)、brand-icon/i18n/seed/e2e 等。
 - 判决:L529 = **保留未勾**;依据:上两条 grep——判据词零命中 + 全部 figma 命中落在营销/占位/词表/静态 mock,无任何"节点树→代码"管线。
-- **可先行、不依赖 Figma 凭据的切片:存在(独立判断,非独立实现 O60g)**。凭据(Figma PAT/OAuth)在本票中只承担一件事——"取稿"(REST `GET /v1/files`);而票面核心能力"节点树 JSON → 可运行前端代码"的输入就是 JSON 本身,用户可手工导出/粘贴(含已保存的 REST 响应),离线可全验。切片与验收判据:
+- **可先行、不依赖 Figma 凭据的切片:存在(独立判断,非照抄 O60g)**。凭据(Figma PAT/OAuth)在本票中只承担一件事——"取稿"(REST `GET /v1/files`);而票面核心能力"节点树 JSON → 可运行前端代码"的输入就是 JSON 本身,用户可手工导出/粘贴(含已保存的 REST 响应),离线可全验。切片与验收判据:
   - 文件面(建议;**属新功能,按 §24 须用户确认后才立项**,此处仅裁决"整票并非 100% 阻塞凭据"):
     - `apps/ai-service/app/services/figma_import/`(纯解析:绝对布局/`layoutMode`→flex、fills/strokes→design-tokens 色档映射、`componentSet` 节点→props 变体表;不发起任何网络)
     - `apps/ai-service/app/routers/figma_import.py`(body 只收 JSON,注册进 `app/main.py`;鉴权走既有面)

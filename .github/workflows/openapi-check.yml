@@ -101,7 +101,7 @@ jobs:
         #
         # 路径必须给**绝对**的:`pnpm --filter @ihui/api exec` 会把 cwd 切到 apps/api/,
         # 相对路径的 --out 会落到 apps/api/ 下,而 --fresh 从仓库根读同一名字 ⇒ 读不到文件
-        # (2026-09-21 本地独立实现 CI 命令实测复现)。写进 .ihui-agent/tmp/ 以免产物被误提交。
+        # (2026-09-21 本地照抄 CI 命令实测复现)。写进 .ihui-agent/tmp/ 以免产物被误提交。
         run: |
           pnpm openapi:export --out "$GITHUB_WORKSPACE/.ihui-agent/tmp/openapi.fresh.json"
           node scripts/openapi-check.mjs --fresh "$GITHUB_WORKSPACE/.ihui-agent/tmp/openapi.fresh.json"

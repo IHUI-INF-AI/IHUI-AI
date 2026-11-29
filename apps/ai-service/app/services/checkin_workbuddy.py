@@ -4,7 +4,7 @@
 
 """WorkBuddy(腾讯 AI 办公台)Buddy 加油站每日签到引擎 — 第三平台引擎(2026-10-12 立)。
 
-与 checkin_engine(TRAE)/ checkin_qoder 平级,API 契约参照社区公开独立分析成果
+与 checkin_engine(TRAE)/ checkin_qoder 平级,API 契约平移自社区公开独立分析成果
 (MIT 授权,原始版权与来源声明在此保留):
 - cat-xierluo/legal-skills 的 workbuddy-checkin skill(原始 v1.0.3)
 - Coco-katarina/workbuddy-checkin(Windows 适配修复版,checkin.sh 为准)
@@ -58,7 +58,7 @@ from app.services.checkin_outbound import CHALLENGE_COOLDOWN_SECONDS, checkin_ou
 logger = get_logger(__name__)
 
 # ---------------------------------------------------------------------------
-# 常量(参照参考实现 checkin.sh)
+# 常量(平移自参考实现 checkin.sh)
 # ---------------------------------------------------------------------------
 
 WB_BASE: Final = "https://copilot.tencent.com"

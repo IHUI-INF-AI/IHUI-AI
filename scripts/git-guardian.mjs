@@ -351,7 +351,7 @@ const REFS_MANIFEST = join(GITDIR, 'refs-manifest.json')
 // 此前守护判红只写 .ihui-agent/state/git-guardian.log:实测"合并吞并对账"抓到 38 个路径被合并抹掉
 // 那类事,只有去翻日志的人才知道,而它的后果是**已入库功能被静默回滚**。到人一律经品牌派发器
 // (apps/api/scripts/notify-deploy-failure.ts),不在本文件自拼 SMTP/Resend(守门 81 硬拦);
-// 形态独立实现 scripts/check-credential-health.mjs(同为 scripts/ 下 .mjs 的现役生产者)。
+// 形态照抄 scripts/check-credential-health.mjs(同为 scripts/ 下 .mjs 的现役生产者)。
 const NOTIFY_STATE = join(WORKTREE, '.ihui-agent', 'state', 'git-guardian-notify-state.json')
 /** 投递失败标记:邮件寄不出去必须留可诊断痕迹(§5e),下一次成功投递自动清除 */
 const NOTIFY_UNDEL = join(WORKTREE, '.ihui-agent', 'state', 'git-guardian-notify-UNDELIVERED.json')
@@ -2980,7 +2980,7 @@ export function auditDispatchSites(src) {
  * 一律不接自动自愈 —— 它们要改历史或覆盖他人未提交工作。逐条核实与排除清单见本次报告。
  *
  * 三态节流 + 熔断 + 在途占位,状态落 .ihui-agent/state/git-guardian-self-heal-state.json:
- * 形态独立实现 :339-345 / :3225-3240 的对齐自愈 —— 节流 30min 防「每 2 分钟一轮把修变成新负载」,
+ * 形态照抄 :339-345 / :3225-3240 的对齐自愈 —— 节流 30min 防「每 2 分钟一轮把修变成新负载」,
  * 最多 3 次熔断防「失败也换个更吵的形态」,inFlight 占位防并发重派且 finally 必清(异常不留僵死锁)。
  * 读状态失败一律按空表处理(fail-open):台账坏了不该把自愈永久禁用,更不该打穿整轮 tick。
  * 本层与 AUTO_HEAL_LEDGER(健康轮次派发器物)是两套,互不改写。
@@ -9561,7 +9561,7 @@ const PROD_DEP_TIMEOUT_MS = Number(process.env.IHUI_PROD_DEP_TIMEOUT_MS || 180_0
  * 立因:守门 260 只在提交链/全量档判,而**提交链不会因为「上游发了新 CVE」而触发** ——
  * 没有这个派发点,新 CVE 要等到下一个人恰好提交且恰好跑全量档才会被发现,等于没守。
  *
- * 判定语义独立实现资产路径那条(同族):
+ * 判定语义照抄资产路径那条(同族):
  *   · red ⇒ 发信(critical):生产可达的 critical/high 出现未豁免项;
  *   · warn ⇒ 发信(warning):豁免临期(30 天内到期)—— 到期本身不是错,「到期没人知道」才是;
  *   · unjudged ⇒ **只写日志不喊人**(§0.3):网络不通/registry 抽风不是缺陷,喊了就是狼来了;
@@ -9992,7 +9992,7 @@ export function auditVerbatimResurrection(opts = {}) {
  * 而它判的是"公网两腿能不能取到与单源同构的 AASA",属机主面之外唯一可自动守的那半格
  * (UniversalLink 控制台填写那一半仍归机主)。按 §12e 它是只读尺子,刻意不进提交链,唯一调度器就是这里。
  *
- * 三态语义独立实现资产路径那台:breach 发信、warn 只报数、unjudged 既不续命也不清零(§0.3)、ok 清零。
+ * 三态语义照抄资产路径那台:breach 发信、warn 只报数、unjudged 既不续命也不清零(§0.3)、ok 清零。
  * 身份按"breach 条数档"折叠:`alertCountTier` 管计数,具体靶名会随整改位移,写进身份就是风暴(守门 224)。
  */
 const AASA_TICK = join(WORKTREE, '.ihui-agent', 'state', 'aasa-health-tick.ts')
@@ -10857,7 +10857,7 @@ export function auditDeployStall(opts = {}) {
  * 唯一不改提交链、又保证每 30 分钟必有一次现读的落点。
  * 挂点语义与 healWorktreeTracked / auditPublicPathProbe 同一条:**健康轮次的早退之前 + `!CHECK_ONLY`**。
  *
- * 三条不可漂的写法(独立实现 auditPublicPathProbe):
+ * 三条不可漂的写法(照抄 auditPublicPathProbe):
  *  ① **节流而非封量**:两次真实巡检之间隔 `ORPHAN_AUDIT_INTERVAL_MS`(默认 30 分钟)是节奏控制,
  *     不是每日封顶 —— §5e 明令不得自设总量上限把"告警静默"再复制一遍。
  *  ② 告警一律经 `notifyGuardRed()`:按 alert 身份 + 内容指纹去重,不在本文件自拼 SMTP(守门 81)。
@@ -12831,7 +12831,7 @@ export function sweepParityCockpit(opts = {}) {
     .filter((x) => x?.status !== 'ok' && x?.status !== 'red')
     .map((x) => `${x.id}:${x.status}`)
   // 三态在**这一处**定档,再落台账:`parsed.state` 这一维驾驶舱的机读档里根本没有(它只出
-  // counts/coverage/results),独立实现过去就是一个恒 null 的假字段 —— 账面看着像记了状态,其实没记。
+  // counts/coverage/results),照抄过去就是一个恒 null 的假字段 —— 账面看着像记了状态,其实没记。
   const state = others > 0 ? 'undetermined' : reds > 0 ? 'regressed' : 'ok'
   stampCrossEndDispatch(tickFile, now, r, stdout, {
     state,
@@ -13757,7 +13757,7 @@ export function sweepCrossEndShellPages(opts = {}) {
  *  B auditPushDivergenceLeg —— 本地与 origin/main 真分叉时,全仓**零报警腿**:推送状态件只在 push-guard
  *     那一侧写,而"没人推得动"这件事没有任何一层量过(2026-10-26 实测:本地 ahead 121 / 远端 ahead 331
  *     持续移动,账面一声不响)。尺子:`scripts/lib/push-divergence-watch.mjs`,三态 ok/breach/unjudged。
- *     breach 到人(§5e-1:正文自带可独立实现的下一步命令;身份 = 分档名 + 持续档,不塞会抖的计数)。
+ *     breach 到人(§5e-1:正文自带可照抄的下一步命令;身份 = 分档名 + 持续档,不塞会抖的计数)。
  *  C healMirrorPurgeLeg —— 守门 238(镜像宣传内容不得回潮)是绝对零容忍的 blocking 门,而回潮通道是
  *     "收编滞后工作树副本"那条既有链路(旁路落地不写工作树 ⇒ 别人的旧副本被收编回来)。
  *     门自己现在有 `--fix` 了(在飞副本闸 + 量级闸),本格只是给它一个调度器。

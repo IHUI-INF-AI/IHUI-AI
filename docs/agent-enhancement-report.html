@@ -46,7 +46,7 @@
 <div class="container">
 
 <h1>IHUI-AI Agent 能力增强报告</h1>
-<p class="subtitle">对齐 Claude Code / Codex / Gemini CLI / Aider — 差距分析与全面增强开发</p>
+<p class="subtitle">对标 Claude Code / Codex / Gemini CLI / Aider — 差距分析与全面增强开发</p>
 
 <div class="summary-bar">
   <strong>交付状态: 已完成</strong> — 18 项核心增强 + CLI 集成 + 前端 UI 组件 + Git auto-commit 双模式 + i18n 5 语言全覆盖, 117/117 验证测试通过, 21 个文件修改/创建
@@ -83,7 +83,7 @@
 
 <h3>1. Checkpoint 快照与回滚系统 <span class="badge badge-green">新增</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Aider (Git auto-commit + revert) / Gemini CLI (Checkpointing)</p>
+  <p><strong>对标:</strong> Aider (Git auto-commit + revert) / Gemini CLI (Checkpointing)</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/checkpoint.py</span> (新建, 460+ 行)</p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -99,7 +99,7 @@
 
 <h3>2. Diff 预览 + dry_run 模式 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code diff 预览 / Aider SEARCH/REPLACE 可视化</p>
+  <p><strong>对标:</strong> Claude Code diff 预览 / Aider SEARCH/REPLACE 可视化</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/tools.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -112,7 +112,7 @@
 
 <h3>3. 模糊匹配恢复 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code edit 工具容错能力</p>
+  <p><strong>对标:</strong> Claude Code edit 工具容错能力</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/tools.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -125,7 +125,7 @@
 
 <h3>4. 并行工具执行 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code / Codex 并发工具调用</p>
+  <p><strong>对标:</strong> Claude Code / Codex 并发工具调用</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/agent_loop.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -139,7 +139,7 @@
 
 <h3>5. LLM API 重试退避 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Codex Rust 稳健容错 / Gemini CLI 容错机制</p>
+  <p><strong>对标:</strong> Codex Rust 稳健容错 / Gemini CLI 容错机制</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/llm_gateway.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -153,7 +153,7 @@
 
 <h3>6. Token 用量追踪 <span class="badge badge-green">新增</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Codex / Gemini CLI / Claude Code 用量追踪</p>
+  <p><strong>对标:</strong> Codex / Gemini CLI / Claude Code 用量追踪</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/agent_loop.py</span> + <span class="file-path">schemas.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -167,7 +167,7 @@
 
 <h3>7. 智能上下文压缩 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code auto-compact / Codex context window management</p>
+  <p><strong>对标:</strong> Claude Code auto-compact / Codex context window management</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/agent_loop.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -181,7 +181,7 @@
 
 <h3>8. Git Auto-Commit 双模式 <span class="badge badge-green">新增</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Aider (Git auto-commit + revert) / Claude Code (Git 原生集成)</p>
+  <p><strong>对标:</strong> Aider (Git auto-commit + revert) / Claude Code (Git 原生集成)</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/checkpoint.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -198,7 +198,7 @@
 
 <h3>9. 前端 UI 组件 + i18n 国际化 <span class="badge badge-green">新增</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Codex / Gemini CLI token 用量面板 / Aider git revert 面板</p>
+  <p><strong>对标:</strong> Codex / Gemini CLI token 用量面板 / Aider git revert 面板</p>
   <p><strong>文件:</strong> <span class="file-path">client/.../TokenUsagePanel.vue</span> + <span class="file-path">CheckpointHistoryPanel.vue</span> + <span class="file-path">AIChat.vue</span> + <span class="file-path">zh-CN.json</span> + <span class="file-path">en.json</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -215,7 +215,7 @@
 
 <h3>10. read_file 文件大小保护 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code (文件大小限制) / Codex (资源保护)</p>
+  <p><strong>对标:</strong> Claude Code (文件大小限制) / Codex (资源保护)</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/tools.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -227,7 +227,7 @@
 
 <h3>11. Agent 循环顶层错误恢复 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Codex (Rust 稳健容错) / Claude Code (错误恢复)</p>
+  <p><strong>对标:</strong> Codex (Rust 稳健容错) / Claude Code (错误恢复)</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/agent_loop.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -240,7 +240,7 @@
 
 <h3>12. 工具输出截断保护 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code (输出截断) / Codex (上下文保护)</p>
+  <p><strong>对标:</strong> Claude Code (输出截断) / Codex (上下文保护)</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/agent_loop.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -253,7 +253,7 @@
 
 <h3>16. edit_file 文件大小保护 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code (编辑文件大小限制)</p>
+  <p><strong>对标:</strong> Claude Code (编辑文件大小限制)</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/tools.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -264,7 +264,7 @@
 
 <h3>17. delete_file 存在性检查 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code (删除前验证)</p>
+  <p><strong>对标:</strong> Claude Code (删除前验证)</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/tools.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -276,7 +276,7 @@
 
 <h3>18. multi_edit 文件大小保护 <span class="badge badge-green">增强</span></h3>
 <div class="card">
-  <p><strong>对齐:</strong> Claude Code (批量编辑大小限制)</p>
+  <p><strong>对标:</strong> Claude Code (批量编辑大小限制)</p>
   <p><strong>文件:</strong> <span class="file-path">server/app/api/v1/workspace/tools.py</span></p>
   <p><strong>能力:</strong></p>
   <ul>
@@ -343,8 +343,8 @@
 <h2>六、后续建议</h2>
 <div class="card">
   <ul>
-    <li><strong>代码执行沙箱</strong> — 当前 run_command 已有黑名单+超时+输出限制, 建议后续引入 Docker/seatbelt 沙箱隔离 (对齐 Codex seatbelt)</li>
-    <li><strong>LLM 摘要压缩</strong> — 当前压缩使用规则摘要, 可进一步用小模型生成 LLM 摘要 (对齐 Claude Code auto-compact)</li>
+    <li><strong>代码执行沙箱</strong> — 当前 run_command 已有黑名单+超时+输出限制, 建议后续引入 Docker/seatbelt 沙箱隔离 (对标 Codex seatbelt)</li>
+    <li><strong>LLM 摘要压缩</strong> — 当前压缩使用规则摘要, 可进一步用小模型生成 LLM 摘要 (对标 Claude Code auto-compact)</li>
     <li><strong>Slash 命令面板</strong> — CLI 已有 /undo /checkpoints /rollback, 前端 AIChat 可增加 "/" 触发器弹出命令面板</li>
     <li><strong>多语言扩展</strong> — 新增组件 i18n 已覆盖 zh-CN + en, 可扩展到 ja/ko/zh-TW</li>
   </ul>

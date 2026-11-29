@@ -159,11 +159,11 @@ function readMeta(dir) {
 }
 
 /**
- * ── 租约凭据 leaseToken(G-397 补的那一格,机制对齐 deploy-lock 的 G-696)─────────────
+ * ── 租约凭据 leaseToken(G-397 补的那一格,机制对标 deploy-lock 的 G-696)─────────────
  *
  * 立因:release 侧旧写法拿 `meta.pid === process.pid` 这**一个裸 pid 事实**就删锁,而 pid 会被
  * 系统复用(2026-09-25 部署锁因此冻了 11h50m,登记 G-193);`unitId` 又不入此列 —— 它是调用方
- * 自取的公开名(谁都能 `check` 一眼看见再独立实现),所以它证明的是"我领了这枚号",不是"这把锁归我"。
+ * 自取的公开名(谁都能 `check` 一眼看见再照抄),所以它证明的是"我领了这枚号",不是"这把锁归我"。
  * 于是"迟到的一次 finish"只要 pid 恰好撞上,就能删掉别人正在用的活锁。
  *
  * 三条口径(与 deploy-lock 一字同纪律,不得各写一份):
@@ -1330,7 +1330,7 @@ async function acquire({
  * 同一份 meta 让生产判据问一次 `verifyHolder`,答 `mismatch`(记录 1793028782 vs 现测 1793032382
  * ⇒ 该 pid 已被复用);而当时的 release 一个字没问它,照样报 `{"released":true,"why":"本进程 pid 匹配"}`
  * 并把控制文件删成 null。**迟到的一次 finish 只要 pid 撞上就能删掉别人正在用的活锁**,
- * 而 `unitId` 又救不了场:它是调用方自取的公开名(`check` 一眼就能看见再独立实现),
+ * 而 `unitId` 又救不了场:它是调用方自取的公开名(`check` 一眼就能看见再照抄),
  * 证明的是"我领了这枚号",不是"这把锁归我"。
  *
  * 现口径 = 四档,顺序固定(每档各自点名,合起来才既不放开误删、也不制造谁也释放不了):
@@ -1558,7 +1558,7 @@ async function heartbeat({ unitId, intervalMs = 5_000, parentPid }) {
  *
  * 三条不许漂的规矩(各有镜像用例,scripts/tests/git-backup-refresh.test.mjs T10–T14):
  *  ① **持有者活着的锁绝不抢**(哪怕名义年龄超 staleMs)—— acquire 那条"名义活着超龄也抢"
- *     靠心跳续 ts 兜住,而本原语的调用方没有心跳:独立实现会把两个实例直接放进临界区,
+ *     靠心跳续 ts 兜住,而本原语的调用方没有心跳:照抄会把两个实例直接放进临界区,
  *     正是本票要根治的病。唯一例外是身份三元组**确证** pid 已被复用(`mismatch`,
  *     走既有 identityAuthorizesClaim);`unverifiable` / `match` 一律维持"按持有中处理"。
  *  ② 死 pid 的残留锁不秒删:要求 **pid 已死 ∧ 锁龄超 staleMs(默认 300s,与 git-lock 同档)**

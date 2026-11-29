@@ -105,7 +105,7 @@
 2. 树上不存在:`git -c safe.directory=* ls-tree -r --name-only HEAD | grep -iE "voice-note|prompt-drafts|history-projection"` → 该 grep 结果里**只有** api 侧无关的 `apps/api/src/services/{run-idempotency,…}` 命中,无 `voice-note.ts`;`git ls-tree -r --name-only HEAD -- packages/shared/src/chat | grep -iE "note|draft|projection"` → 仅 `budget-note.ts` 与其测试
 3. 出口仍是注释:`git -c safe.directory=* show HEAD:packages/shared/src/chat/index.ts | sed -n '65,85p'` →
    `// D43 / D36 / D35 这三个模块(voice-note、prompt-drafts、history-projection)在全仓任何 ref 上` / `// 都不存在,而 \`export * from\` 一个解析不到的路径会让 @ihui/shared 的根出口整体不可用 —— 28 个` / `// export * from './voice-note'`
-   **独立核实结论:该注释所述与事实一致**(不是独立实现注释——由第 1、2 步的 `--all` 历史枚举与目录枚举独立复现)。
+   **独立核实结论:该注释所述与事实一致**(不是照抄注释——由第 1、2 步的 `--all` 历史枚举与目录枚举独立复现)。
 4. 测试无对应物:`git -c safe.directory=* ls-tree -r --name-only HEAD -- packages/shared/src/chat/__tests__ | grep -iE "note|voice"` → 只有 `budget-note.test.ts`、`voice-subtitles.test.ts`(票面称"shared 18/18";无任何 156 组合全矩阵用例)
 5. 词包在库但零消费(否定式换 5 种命名 + 目录枚举):
    - 存在:`git -c safe.directory=* show HEAD:packages/i18n/messages/web/zh-CN.json | sed -n '10143,10152p'` → `"voiceNote": {` / `"title": "语音笔记",` / `"phase": {` … `ready/recording/waitingTranscript/completed/cancelled/failed/error`

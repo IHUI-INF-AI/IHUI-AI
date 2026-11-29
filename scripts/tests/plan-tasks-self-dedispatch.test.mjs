@@ -9,7 +9,7 @@
  *
  * 分工:
  *  · U1/U2 正面:两种自述措辞都要被认(漏一种 = 那一族仍进派单清单)。
- *  · U3/U4 **反向对照(本判据的假阳线)**:`勿照本行数字` / `勿照本行取字面数字` 说的是"数字不可独立实现",
+ *  · U3/U4 **反向对照(本判据的假阳线)**:`勿照本行数字` / `勿照本行取字面数字` 说的是"数字不可照抄",
  *    活仍要做 —— 认了就是把真待办静默踢出派单面(§1:把没做的记成做过的比原病更响)。
  *  · U5 普通活待办不被误认。
  *  · E1/E2 端到端:同一份台账面里,自述行**不进** claimableRows 而真活票**进**,且两行勾选状态一字未动。
@@ -68,7 +68,7 @@ test('E1 端到端:自述行不进 claimableRows,而"勿照本行数字"那行�
   const a = auditPlan(FACE)
   const lines = a.claimableRows.map((r) => r.line)
   if (lines.includes(4)) throw new Error('第 4 行自述"不再单独派单",必须被扣出派单口径')
-  if (!lines.includes(5)) throw new Error('第 5 行只是"数字不可独立实现",活仍在 —— 不得被扣')
+  if (!lines.includes(5)) throw new Error('第 5 行只是"数字不可照抄",活仍在 —— 不得被扣')
   if (!lines.includes(3)) throw new Error('第 3 行是无声明的真活票,不得被扣')
 })
 

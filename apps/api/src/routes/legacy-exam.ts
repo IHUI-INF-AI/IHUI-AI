@@ -27,13 +27,13 @@ export const legacyExamRoutes: FastifyPluginAsync = async (fastify: FastifyInsta
   // ========== D1: 考试报名 sign-up CRUD (5端点) ==========
   //
   // 归属判据(2026-09-25 收口四条与 exam.ts 同型的敞口)。本域与 exam.ts 的
-  // `/exam/composition/signup*` **不是一张表、不是一套 ID 空间,结论不得互相独立实现**:
+  // `/exam/composition/signup*` **不是一张表、不是一套 ID 空间,结论不得互相照抄**:
   //   本面走 `exam_signups`(packages/database/src/schema/exam-extended.ts:69-85),
   //   其 `user_id` 是 `uuid('user_id').notNull()` —— 与 `request.userId`(users.id = uuid)
   //   **同一个 ID 空间**,所以"这条报名是不是你的"在服务端**可证**;
   //   而 exam.ts 那一域走 `exam_sign_up.member_id`(integer、无外键的旧 Java 遗留空间),
   //   uuid → integer 的映射不存在(exam.ts:1209-1225 的实测结论),那一边才只能 fail-close
-  //   到管理员档。**这里按 uuid 归属放行,不独立实现 fail-close。**
+  //   到管理员档。**这里按 uuid 归属放行,不照抄 fail-close。**
   type SignupScope = { ok: true; userId: string } | { ok: false; code: number; message: string }
 
   /**

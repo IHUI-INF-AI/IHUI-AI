@@ -65,7 +65,7 @@
  *       #   要求两侧独有行都在,而"都在"= 同名类型/函数声明重复 ⇒ 编译不过;于是它只会一路
  *       #   "需人工",把发布链卡在分叉上(2026-09-28 实测挡停约 3 小时)。
  *       #   声明它 = 该路径持有者说"本侧这一份是被取代的",整文件取对侧。
- *       #   纪律独立实现 --take-ours:逐条声明、逐条打印、写进合并提交信息;不声明就仍是 needHuman。
+ *       #   纪律照抄 --take-ours:逐条声明、逐条打印、写进合并提交信息;不声明就仍是 needHuman。
  *   node scripts/union-converge.mjs --take-theirs-doc <path> [--take-theirs-doc <path>]...
  *       # 活文档专用(2026-10-27 补):该路径**整份 blob 取对侧**并跳过行级 union。
  *       #   立因:路径级 --take-theirs 对活文档**不生效** —— 1) 的活文档循环不问选边声明,
@@ -74,7 +74,7 @@
  *       #   行级 union 两层打架,缺的就是"整份活文档取对侧"这一条声明式出口。
  *       #   自证语义与零丢失断言对齐:对这类路径,verifyUnion 的判据改为"合并树该路径 blob
  *       #   逐字等于对侧 blob"(不再按行级期望表追讨 —— 本侧独有行被整份取代是声明本身)。
- *       #   纪律独立实现 --take-ours/--take-theirs:逐条声明、逐条打印、写进合并提交信息;
+ *       #   纪律照抄 --take-ours/--take-theirs:逐条声明、逐条打印、写进合并提交信息;
  *       #   声明的路径两侧都取不到 ⇒ 未判定(不记通过,拦落地);声明了非活文档路径
  *       #   ⇒ 声明未命中判红(整路径取对侧请改用 --take-theirs,它对非活文档本来就生效)。
  *   node scripts/union-converge.mjs --legacy-lenient
@@ -825,7 +825,7 @@ export function resurrectWatchForDoc(doc, { oursText, mergedText, baseText, base
   if (main.count === 0) {
     if (windowExhausted)
       // 量到 0 行但窗口用尽 ⇒ 更早的版本没看,这是一个更弱的结论,不得与"用满窗口判过且干净"混成一色
-      // (把"少看了"写成"看过了"= 本仓最高频失效型;G-806 在守门 84 的同款出口,复用)。
+      // (把"少看了"写成"看过了"= 本仓最高频失效型;G-806 在守门 84 的同款出口,照搬)。
       return {
         doc,
         status: 'out-of-scope',
@@ -2094,7 +2094,7 @@ export function unreachableObjectGuidance({
   branch = '',
   noRemoteTruth = null,
 } = {}) {
-  // detached 仓库的 `--abbrev-ref HEAD` 回字面量 "HEAD",独立实现会产出一条必败的 `fetch origin HEAD`
+  // detached 仓库的 `--abbrev-ref HEAD` 回字面量 "HEAD",照抄会产出一条必败的 `fetch origin HEAD`
   // ⇒ 归一成占位,让人自己补(G-RG 的变异自证抓的就是这一步被"简化")。
   const b = branch && branch !== 'HEAD' ? branch : '<当前分支名>'
   const list = (Array.isArray(missing) ? missing : [missing]).filter(Boolean)
@@ -4253,7 +4253,7 @@ async function main() {
   //   为什么与 --take-theirs 分开:活文档走 1) 的行级 union,路径级选边在那里**不生效**,
   //   对侧滞后的基线形态会照旧并回结果(生产签出实测 121 行回灌)。本旗标让"整份取对侧"
   //   真正落到树上,自证语义 = 合并树该路径 blob 逐字等于对侧 blob(见 verifyUnion 该分支)。
-  //   纪律独立实现 --take-ours/--take-theirs:逐条声明、逐条打印、写进合并提交信息,绝不默认生效。
+  //   纪律照抄 --take-ours/--take-theirs:逐条声明、逐条打印、写进合并提交信息,绝不默认生效。
   // A6(2026-11-03):值可写成 `<path>=<理由>` —— 整份取对侧若让本侧少带号行/空行/非空行,
   //   必须用这份理由显式声明;只写 path(旧形态)在无丢失时仍照旧可用,有丢失则阻断。
   const takeTheirsDocs = new Map()

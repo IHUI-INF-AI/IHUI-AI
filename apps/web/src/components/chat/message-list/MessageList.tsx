@@ -479,7 +479,7 @@ export function MessageList({
   useFocusArtifactScroll(containerRef)
 
   // 2026-08-30 立:重新生成 / 分支事件监听(MessageItem 按钮 + 右键菜单派发)。
-  // 2026-09-12 立:编辑重跑事件监听(四同类产品对齐 P0-1,MessageItem 编辑 Dialog 派发)。
+  // 2026-09-12 立:编辑重跑事件监听(四竞品对齐 P0-1,MessageItem 编辑 Dialog 派发)。
   // 完整闭环在 send-message.ts 的 regenerateMessage / branchMessage / editMessageAndRerun(复用既有流式发送逻辑)。
   // D22(2026-09-19 立):引用回复事件监听(MessageItem Reply 按钮派发)——
   // 从 store 查找目标消息快照写入 quotedMessage,MessageInput 渲染引用 chip,doSend 附加正文。

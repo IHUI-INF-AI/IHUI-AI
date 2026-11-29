@@ -13,7 +13,7 @@
  *
  * 立项取证(2026-09-30 本会话现读,不是假想):AGENTS.md 声明 139 个去重名、runner 注册项
  * 一千余处 `skipEnv`,而按**读点语法**核过去仍有假承诺(名被文档承诺、代码里一次都没读)。
- * 票面给的 130/116/17 只是量纲,**本门不独立实现任何数字** —— 每次运行现读现算。
+ * 票面给的 130/116/17 只是量纲,**本门不照抄任何数字** —— 每次运行现读现算。
  *
  * ── 判据(两面对账)────────────────────────────────────────────────
  *  承诺面:AGENTS.md 与 README.md 被审面上出现的 `HUSKY_SKIP_[A-Z0-9_]*`。
@@ -686,7 +686,7 @@ function selfTest() {
   ok('R7 同一行多条语法只记一条(具体在前,不虚增)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'process.env.HUSKY_SKIP_X')]).length === 1)
   ok('R8 shell 的 $NAME 在 JS 面不算读点(那是给子进程**设置**,不是读)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'const cmd = "HUSKY_SKIP_X=$HUSKY_SKIP_X git commit"')]).length === 0)
   ok('R9 遮罩反向锁 A:JS 注释里的裸名字提到不是读点', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', '// 紧急跳过 HUSKY_SKIP_X=1 即可')]).length === 0)
-  ok('R10 遮罩反向锁 B:注释里**独立实现读点语法**也不算读点(变异自证打的就是这一条)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', '// 只要写 process.env.HUSKY_SKIP_X 就能跳过\nblock();\n/* skipEnv: "HUSKY_SKIP_X" 从未注册 */')]).length === 0)
+  ok('R10 遮罩反向锁 B:注释里**照抄读点语法**也不算读点(变异自证打的就是这一条)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', '// 只要写 process.env.HUSKY_SKIP_X 就能跳过\nblock();\n/* skipEnv: "HUSKY_SKIP_X" 从未注册 */')]).length === 0)
   ok('R11 遮罩反向锁 C:剥注释后**同行代码**照样看得见(遮罩不是把整行抹掉)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'process.env.HUSKY_SKIP_X // 因为要跳过')]).length === 1)
   ok('R12 脚本方言的行尾注释不是读点(.sh)', findReads('HUSKY_SKIP_X', [{ rel: 'deploy/a.sh', text: 'echo hi # 例如 $HUSKY_SKIP_X 可以跳过' }]).length === 0)
   ok('R13 注释里写 $env: 同样不算(.ps1)', findReads('HUSKY_SKIP_X', [{ rel: 'deploy/a.ps1', text: '# 用 $env:HUSKY_SKIP_X=1 跳过\nWrite-Host 1' }]).length === 0)

@@ -6,7 +6,7 @@
  * /api/relay/auth-sessions —— 号池自助授权会话管理面（2026-11-17 立）。
  *
  * 是什么：把「免客户端把上游账号捞进号池」做成可发起、可查询、可撤销、可轮询的会话端点族，
- * 对齐并超越 同类网关（同类网关 等）的「+ 添加账号 (OAuth)」。
+ * 对标并超越 qoder2api 系开源网关（shuishuipingan/qoder2api-hub 等）的「+ 添加账号 (OAuth)」。
  * 判据与 IO 分层：响应分档/迁移/退避全部住在 `relay-auth-session.ts`（纯函数）与
  * `relay-auth-session-service.ts`（IO），本文件只接线，不复算任何一条判据（AGENTS §0.6）。
  *

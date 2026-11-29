@@ -10,7 +10,7 @@
  * IDENTITY_METADATA_KEYS)严格无关 —— 本文件不碰线程身份键,属主校验的身份只从承载层
  * request.userId(承载层 JWT)进来,客户端自报不参与判定。
  *
- * 同类产品口径:bindIssue 绑定/换绑(POST,覆盖旧绑定);unbindIssue「改为独立任务」
+ * 竞品口径:bindIssue 绑定/换绑(POST,覆盖旧绑定);unbindIssue「改为独立任务」
  * = 清空绑定(DELETE);关联 Issue 随既有会话查询(serializeConversation 已带出
  * metadata)自然可达,无独立 GET。搜索走 ai-service 既有 mcp_client 通道(本文件只转发)。
  */
@@ -103,7 +103,7 @@ export const chatIssueBindingRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ issueBinding: binding }))
   })
 
-  // DELETE /conversations/:id/issue —— 解绑(同类产品 unbindIssue「改为独立任务」= 清空绑定)
+  // DELETE /conversations/:id/issue —— 解绑(竞品 unbindIssue「改为独立任务」= 清空绑定)
   server.delete('/conversations/:id/issue', async (request, reply) => {
     if (!(await requireAuth(request, reply))) return
     if (!request.userId) return

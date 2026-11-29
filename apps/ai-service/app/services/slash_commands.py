@@ -270,7 +270,7 @@ class SlashCommandRegistry:
     def reload(self, *, force: bool = True) -> dict[str, Any]:
         """运行时热重载 —— 控制帧 `reload_plugins` 的服务端实现(2026-10-28 立)。
 
-        同类产品原帧语义(2026-09 取证,qoder-control-frames.md 第 91 行):
+        竞品原帧语义(2026-09 取证,qoder-control-frames.md 第 91 行):
         `let e=await this.request({type:"reload_plugins"});
          return this.replaceLatestCommands(e.commands),e`
         —— 即**宿主显式调用 + 必须把"最新的命令列表"回灌给宿主**(replaceLatestCommands),
@@ -283,7 +283,7 @@ class SlashCommandRegistry:
           ① 先调 `skill_registry.reload(force=force)` 让技能面真正重扫(复用
              `reload_skills` 帧的同一份实现,不新造第二套扫描逻辑);
           ② 再回报**重载后的完整命令列表**(内置命令 + 当前技能集合派生的 /skill 视图),
-             即同类产品 `replaceLatestCommands(e.commands)` 的等价物;
+             即竞品 `replaceLatestCommands(e.commands)` 的等价物;
           ③ 同时带上技能差额(added/removed/changed),让"插件变了什么"可见 ——
              只回一句"已重载"等于把静默失败包装成成功态。
 

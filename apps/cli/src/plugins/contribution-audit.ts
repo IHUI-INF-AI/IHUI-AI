@@ -69,7 +69,7 @@ export interface ContributionFinding {
   pluginName: string;
   /** 声明该贡献的清单绝对路径 */
   file: string;
-  /** 档名(原样独立实现清单里的键,便于用户对着自己的文件改) */
+  /** 档名(原样照抄清单里的键,便于用户对着自己的文件改) */
   kind: string;
   verdict: ContributionVerdict;
   /** 清单里该档声明了几条(非数组时为 0,并在 reasons 里点名形态问题) */

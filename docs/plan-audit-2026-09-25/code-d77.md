@@ -112,7 +112,7 @@ node scripts/check-sse-parser-parity.mjs  → ✅ 契约 26 帧;api-client 23 / 
 ```
 (同批另两条 `step_done` / `trace` 是**警告**,他人生产者未消费,不在本票范围。)
 
-修法(等 `sse_contract.py` 干净后独立实现,勿放宽判据 —— 我没动任何守门):
+修法(等 `sse_contract.py` 干净后照抄,勿放宽判据 —— 我没动任何守门):
 ```python
 # apps/ai-service/app/core/sse_contract.py  SSE_EVENTS frozenset 追加
         "form_request",

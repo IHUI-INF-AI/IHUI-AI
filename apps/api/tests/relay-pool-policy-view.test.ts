@@ -225,7 +225,7 @@ describe('受管模板可发现性(env 钮必须在 apps/api/.env.example 登记
     }
   })
 
-  it('默认档纪律:模板里若有非注释赋值,其值必须等于默认值(独立实现 .env 不得改行为)', () => {
+  it('默认档纪律:模板里若有非注释赋值,其值必须等于默认值(照抄 .env 不得改行为)', () => {
     const lines = template.split(/\r?\n/)
     for (const knob of P.relayPoolPolicyView({}).knobs) {
       const live = lines.find((l) => new RegExp(`^${knob.envKey}\\s*=`).test(l))

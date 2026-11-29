@@ -6,7 +6,7 @@
  * 删除保护链 — 共享判据层类型(纯判据、零平台 API)。
  *
  * 复现目标(goal-b49 W1-①,证据 `.ihui-agent/tmp/rea-goal-b49/` 引自
- * `docs/engineering/capability-baseline`
+ * `docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/W1-workbuddy-main.md`
  * §2 表 #7/#9 与 §3 行 ①):对方自带回收站后端 + 批量删除两阶段护栏
  * (check/approve)、阈值、锁、重放、报告四件分离。
  * 本层只放判据与抽象(阈值判定 / 两阶段凭据 / 三态结论 / 回收站落点与恢复出口的形态校验),

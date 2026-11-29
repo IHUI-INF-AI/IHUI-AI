@@ -6,7 +6,7 @@
 /**
  * 包入口 barrel 漏 re-export 对账(**常驻判据**)。
  * 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
- * 勿独立实现本行数字):blocking + skipEnv:HUSKY_SKIP_PACKAGE_BARREL_EXPORT,带 stagedTriggers。
+ * 勿照抄本行数字):blocking + skipEnv:HUSKY_SKIP_PACKAGE_BARREL_EXPORT,带 stagedTriggers。
  * —— 本段原写「**常驻判据**;注册由主会话统一接线 —— 本票禁 git 写操作,所以本文件**不自称已接
  *   提交链**,守门 89 的 R1/R2 因此不会替一句做不到的话背书」,那是立项时的实况,已过期(门早已装车);
  *   「禁 git 写操作」那条约束仍然成立(本次同样未做任何 git 写操作),但它当初是用来解释"为什么没注册",
@@ -1575,7 +1575,7 @@ export function main(argv = process.argv.slice(2)) {
     // 没有这一行,"红 0"会被读成"全覆盖",而那正是判据失效最安静的样子。
     // **但这条启发只对包面成立**:包入口按定义该把对外能力几乎全递出来,而端内 barrel
     // 的本意就是"精选一份清单"(`apps/api/src/db/index.ts` 只递 9 条而该层目录有 1166 条值导出,
-    // 这是设计不是失明)。把包面那把尺子复用到 barrel 面,产出的是 16 行假警报
+    // 这是设计不是失明)。把包面那把尺子照搬到 barrel 面,产出的是 16 行假警报
     // —— 假阳比漏报贵(守门 118 那一课:它指使人去"修"没坏的东西)。
     // barrel 面只有一件事确实可疑:**被消费着却一条都没递出**。
     for (const p of report.perPackage) {

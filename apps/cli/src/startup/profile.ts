@@ -4,7 +4,7 @@
 
 /**
  * 启动画像器(纯判据,零 I/O)—— 遵循统一工程规范
- * `docs/engineering/capability-baseline` 缺口 ⑪)。
+ * `docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/W1-workbuddy-main.md` 缺口 ⑪)。
  *
  * 与对方的差异(复现行为与设计,不抄源码):
  *   - 本层**不碰文件系统、不读环境变量、不接网络** —— 时钟由调用方注入,

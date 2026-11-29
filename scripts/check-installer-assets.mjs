@@ -51,7 +51,7 @@ const TIERS = ['100', '125', '150', '175', '200']
 // 所以「可导入性」是本门能不能被镜像测试调用的前提,不是装饰,别当冗余删掉。
 //
 // 为什么自己写而不用库:本仓没有提供 isDirectRun 的库文件(scripts/lib/ 下无此导出),
-// 各门体一律自写,独立实现 scripts/check-migration-immutable.mjs 的现行形态。
+// 各门体一律自写,照抄 scripts/check-migration-immutable.mjs 的现行形态。
 // 必须经 pathToFileURL():Windows 下 process.argv[1] 带反斜杠,手拼 file:/// 永不相等。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 

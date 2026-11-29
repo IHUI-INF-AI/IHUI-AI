@@ -8,7 +8,7 @@ import { WebSocketClient, type WebSocketLike } from '../src/ws-client.js'
 /**
  * 活性看门狗成对测试:根治休眠唤醒 / TCP 半开时 onclose 不触发的假连接态。
  *
- * 能力对齐(Cursor appmap 图):渲染层 ping/pong 是配对 channel(renderer-ping 有
+ * 竞品对标(Cursor appmap 图):渲染层 ping/pong 是配对 channel(renderer-ping 有
  * renderer_handlers、renderer-pong 有 mainOn),并单独广播 power-state。我们服务端
  * ws-broadcast.ts:659 也回纯 'pong',但客户端此前把 pong 直接吞掉、不记时间,
  * 重连只靠 onclose —— 半开时 ping 空发、_isConnected 停在 true,通知/广播全静默。

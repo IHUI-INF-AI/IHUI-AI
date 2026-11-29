@@ -16,7 +16,7 @@
  *   ④ 返回结构与成功语义不变:.returning 回库确认,少回的键如实进 missedIds。
  *
  * 只 mock db / auth / require-permission / password-crypto,不触达 PG、Redis、
- * 真实 ai-service。风格独立实现 tests/f-99-career-advice-auth.test.ts。
+ * 真实 ai-service。风格照抄 tests/f-99-career-advice-auth.test.ts。
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'

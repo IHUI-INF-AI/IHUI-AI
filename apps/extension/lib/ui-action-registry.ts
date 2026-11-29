@@ -12,7 +12,7 @@
  * 由 background 走既有 `/result` 回传(单条 WS、一处回执)。
  *
  * 安全语义与 web 端 `apps/web/src/lib/ui-action-registry.ts` 按行为规格(模型在三端看到
- * 的行为一致):SENSITIVE_RE / DESTRUCTIVE_RE 判据正则独立实现 web,errorCode 统一
+ * 的行为一致):SENSITIVE_RE / DESTRUCTIVE_RE 判据正则照抄 web,errorCode 统一
  * PERMISSION_DENIED / DESTRUCTIVE_BLOCKED / ROUTE_NOT_ALLOWED / SELECTOR_NOT_FOUND /
  * UNSUPPORTED_ACTION。宁可如实失败,不回"ok 而界面没动"。
  *

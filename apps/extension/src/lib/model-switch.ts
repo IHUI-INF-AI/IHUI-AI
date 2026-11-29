@@ -20,7 +20,7 @@
 // `scripts/check-shared-layer-duplication.mjs`(守门 40,blocking)把「shared 有名、端内同名」直接判红;
 // 在那三端把 import 指回 shared 之前先把同名模块搬进 shared,只会造出一道与提交内容无关的恒红门(AGENTS §12e)。
 //
-// 平台差异(照 RN 腿同一条口径写清,不复用 web 的多余出口):web 的终止出口还带「标记 #21 中断态」
+// 平台差异(照 RN 腿同一条口径写清,不照搬 web 的多余出口):web 的终止出口还带「标记 #21 中断态」
 // 「通知网关 /api/ai/chat/abort」「回收压缩预告」,这三样扩展端没有对应链路(侧栏既没有 interrupted-message
 // 态,api-client 的 streamChat 也只有本地 signal)。而本端的在途旗是 ChatPage 的 `streaming`,它一处驱动
 // 三样东西:发送表单的「入队 vs 发送」分叉、QueueBar 的许可门、TaskStatusBar 的转圈 —— 不回收就是停不下来。

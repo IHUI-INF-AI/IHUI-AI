@@ -230,7 +230,7 @@ if settings.aws_access_key_id:
 # G-896416(2026-09-29):收尾链的共享 deadline 预算与幂等闩。
 # 范式来源:ZCode `bootstrap/src/zcode-protocol/runtime-cleanup.ts:10-48` ——
 # 「共用绝对 deadline;某项失败/挂起不阻止其余资源被尝试,也不逐项续时」。
-# 刻意不独立实现它的 1200ms 总预算:我方多个调度器的 stop() 要等在跑任务收尾,
+# 刻意不照抄它的 1200ms 总预算:我方多个调度器的 stop() 要等在跑任务收尾,
 # 预算经 IHUI_SHUTDOWN_BUDGET_S 可调,缺省放宽到 30s。
 _SHUTDOWN_LOCK_RELEASED = False
 _SHUTDOWN_TOTAL_BUDGET_S = float(os.environ.get("IHUI_SHUTDOWN_BUDGET_S", "30"))

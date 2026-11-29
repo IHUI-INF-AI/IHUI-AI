@@ -77,6 +77,31 @@ export function getAllRoutesForFeed(): FeedItem[] {
       publishedAt: PUBLISHED_BATCH,
     },
 
+    // === 产品对比(高搜索量长尾) ===
+    {
+      title: 'IHUI AI vs Dify:2026 年全栈 AI 平台对比',
+      path: '/compare/ihui-vs-dify',
+      description:
+        'Dify 偏 Web 端 LLM 应用开发;IHUI AI 是六端同源全栈 AI 操作系统,集成 Agent 市场 + 知识库 + 多模型 + 团队协作。',
+      category: '对比',
+      publishedAt: PUBLISHED_BATCH,
+    },
+    {
+      title: 'IHUI AI vs FastGPT:知识库 + Agent 市场',
+      path: '/compare/ihui-vs-fastgpt',
+      description: 'FastGPT 专注知识库 Q&A;IHUI AI 含知识库 + Agent 市场 + 六端分发 + 团队协作。',
+      category: '对比',
+      publishedAt: PUBLISHED_BATCH,
+    },
+    {
+      title: 'IHUI AI vs n8n:AI-First 工作流',
+      path: '/compare/ihui-vs-n8n',
+      description:
+        'n8n 偏工作流自动化(LLM 是节点);IHUI AI 在工作流上叠加 LLM + Agent + 六端,AI-First。',
+      category: '对比',
+      publishedAt: PUBLISHED_BATCH,
+    },
+
     // === 行业用例(高搜索量长尾) ===
     {
       title: 'AI 智能客服 Agent 用例 — 7×24 高质量服务',

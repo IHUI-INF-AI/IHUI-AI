@@ -4,7 +4,7 @@
 
 -- 号池签到历史表（2026-11-17 立）
 --
--- 立因：对齐 同类网关 的「签到连续天数」那一格。本仓此前只留最近一条签到记录
+-- 立因：对标 qoder2api-hub 的「签到连续天数」那一格。本仓此前只留最近一条签到记录
 -- （ai-service pool_status.lastRecord / relay-account-pool-reconcile 的 CheckinLastRecord），
 -- 没有历史序列 ⇒ 连续天数无从算起。
 --

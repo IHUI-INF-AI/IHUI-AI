@@ -227,7 +227,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
    * 与"刷新列表"(loadAiSkills)不是一回事:刷新只重取元数据;本帧让服务端**重读
    * SKILL.md 文件**并回报差额。用户手改 SKILL.md 后不重启服务就生效,靠的就是这里。
    *
-   * 三条纪律(与同类产品 `reload_skills` 帧的"宿主显式调用 + 回报结果"语义对齐):
+   * 三条纪律(与竞品 `reload_skills` 帧的"宿主显式调用 + 回报结果"语义对齐):
    * ① 差额必须可见 —— 只弹"已重载"而不给新增/移除/更新名单,等于把一次静默失败
    *    包装成成功态,用户无从判断改动到底生效没有。
    * ② 失败必须给原因 —— 不吞异常,错误文案要能区分"没权限/没登录"与"服务不可用"。
@@ -262,10 +262,10 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
    * 用户点哪个都一样,那一格等于没落地:
    *  · `reload_skills` 管的是**技能注册表**:重读 SKILL.md,回报技能名单差额;
    *  · `reload_plugins` 管的是**插件面**:重扫之后把**宿主可见的命令列表**回灌
-   *    (同类产品原帧那句 `replaceLatestCommands(e.commands)` 就是这个回灌动作),
+   *    (竞品原帧那句 `replaceLatestCommands(e.commands)` 就是这个回灌动作),
    *    顺带带上技能差额。
    *
-   * 三条纪律(与同类产品 `reload_plugins` 帧的"宿主显式调用 + 回报结果"语义对齐):
+   * 三条纪律(与竞品 `reload_plugins` 帧的"宿主显式调用 + 回报结果"语义对齐):
    * ① 回灌物必须可见 —— 命令清单是这一帧的产出,只报"已重载"等于把产出藏起来;
    * ② 差额必须可见 —— 插件变了什么(新增/移除/更新)要列出来;
    * ③ 失败必须给原因 —— 不吞异常,错误文案要能区分"没权限/没登录"与"服务不可用"。
@@ -562,7 +562,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       )}
 
       {/* 控制帧 `reload_plugins` 的结果:回灌物(最新命令清单) + 插件差额,两者都必须可见。
-          命令清单这一块是这一帧的产出本体 —— 同类产品那句 replaceLatestCommands(e.commands)
+          命令清单这一块是这一帧的产出本体 —— 竞品那句 replaceLatestCommands(e.commands)
           就是把它交回宿主;端内不展示它,等于帧落地了但用户看不到产出。 */}
       {pluginsReloadError && (
         <div

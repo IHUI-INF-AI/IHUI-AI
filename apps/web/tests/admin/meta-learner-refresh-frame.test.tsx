@@ -8,7 +8,7 @@
  *
  * 立因:D141 正本 §1.7 把 `refresh_memory` 判为**真缺**(2026-10-01 二轮否证:
  * 全仓只命中 `agent_longterm_memory.py:278` 的内部 `refresh updated_at`,不是运行时刷新帧),
- * 同类产品原帧是
+ * 竞品原帧是
  * `async refreshMemory(){await this.requireSdkMemoryEnabled(),
  *  await this.request({type:"refresh_memory"})}`
  * —— 即「宿主显式调用 + **必须回报结果**」。

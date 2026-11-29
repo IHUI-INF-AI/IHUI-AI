@@ -4,7 +4,7 @@
 
 /**
  * 职级路由(2026-11-24 六波)。前缀 /api/hr-grade。
- * 权限族独立实现 hr-shift-social:hr:employee:view|manage,路由只校验参数,
+ * 权限族照抄 hr-shift-social:hr:employee:view|manage,路由只校验参数,
  * 重叠/停用判定全在服务层(§0.6 判据单源)。
  */
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'

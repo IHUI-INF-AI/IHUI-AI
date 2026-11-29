@@ -7,9 +7,9 @@
 对照程序取证(定位册,不重复取证):
 - Trae `cc_file_read_state_cache`:读状态持久进会话 context,拒绝原因三态
   `dedup_disabled · cache_miss_or_condition_not_met · file_dirty` 不并桶
-  (`docs/engineering/capability-baseline` §3 与缺口表 M2)。
+  (`docs/benchmark-evidence/2026-10/trae-rea-20261031/T1-trae-ai-agent.md` §3 与缺口表 M2)。
 - Qoder 用户态 `file-history/<session>/<uuid>@vN`:只有**写侧**逐版本快照,没有读侧登记面
-  (`docs/engineering/capability-baseline` 第 8 节)。
+  (`docs/benchmark-evidence/2026-10/qoder-rea-20261030/S3-desktop-shell.md` 第 8 节)。
 
 本仓此前同样只有写侧(`file_editor.snapshot_file`)与不分会话的 base
 (`mcp_server._FILE_BASE_CONTENT`,键只有路径)⇒ "自你上次读它,它在盘上变过吗"这一问

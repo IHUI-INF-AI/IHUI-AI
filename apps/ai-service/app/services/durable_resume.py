@@ -6,7 +6,7 @@
 
 ## 这一格补的是哪一句事实
 
-前置已现读确认(不独立实现票面):#77 的跨轮账本 `goal_round_state.py` 在位、
+前置已现读确认(不照抄票面):#77 的跨轮账本 `goal_round_state.py` 在位、
 `agent_checkpoint.py` 的三层存储 + `load_latest_by_session` 在位、V3 #65 的
 pause/resume 控制面在位。票面那句「依赖 51」经现读否证 —— 51 号是账号调度且已归档,
 与本票无前置关系,按**无前置**处理。

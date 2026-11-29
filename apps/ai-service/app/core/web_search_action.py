@@ -5,7 +5,7 @@
 """联网搜索动作封闭集（WebSearchAction，3 struct variant） —— 统一工程规范 R61（协议面封闭集·N≤3 族扫尾）。
 
 取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element``
-结构比对，见 R58 ``families.out`` / 本轮 ``本仓能力基线 R61 记录``）：逐字 variant 名与
+机器反推，见 R58 ``families.out`` / 本轮 ``docs/engineering/round11-reverse/R61-*.md``）：逐字 variant 名与
 元素数表由机器从二进制抽取，模块内表与单测双重钉死。本仓归属过滤：该族在本仓 app/core 零命中或仅异层别名。
 
 一轴超越：3 个搜索动作逐字表（元素数 2/1/2）+ 两类动作域（navigation/discovery）+ 可执行反查。``OpenPage`` 单元素 vs ``FindInPage``/``Search`` 双元素，差异化元素数使守门有区分力。

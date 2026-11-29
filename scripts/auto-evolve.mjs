@@ -1334,7 +1334,7 @@ function sendEscapeMail(gates, alertId, title, bodyText, severity = 'warning') {
   }
   // 压住 ≠ 寄出:出口按 --alert-id 窗口 suppress 时 exit 0(与真投递同码),只在 stdout 打
   // __DISPOSITION__=suppressed。旧写法 status===0 一律当送达 ⇒ 一次根本没寄出的尝试也会推进
-  // 节流 tick,吞掉整段窗口。判定独立实现 git-guardian judgeDispatchStdout(§2795)的同型修法:
+  // 节流 tick,吞掉整段窗口。判定照抄 git-guardian judgeDispatchStdout(§2795)的同型修法:
   // 明确 delivered 才算送达;suppressed / 其它非投递标记一律不算;读不到标记 fail-open 按旧
   // 行为当送达(绝不因读不懂输出制造漏报/重复寄)。据此,调用方只在真送达后 markEscape。
   const m = /^__DISPOSITION__=([a-z]+)\r?$/m.exec(String(r.stdout ?? ''))

@@ -13,7 +13,7 @@
 
 诚实边界：字段名来自 schema ``properties`` 逐字键；``camel`` 判据是含大写字母（``hookSpecificOutput``/``stopReason``/``suppressOutput``/``systemMessage``），是本仓归类非对照原生 type 元数据；出现数是 23 段 schema 内的计数，非运行时频次。
 
-源证据：``scripts/evidence`` 同型探针产物 ``R63/schemas.json``；报告 ``本仓能力基线/R63-*.md``。
+源证据：``scripts/evidence`` 同型探针产物 ``R63/schemas.json``；报告 ``docs/engineering/round11-reverse/R63-*.md``。
 """
 
 from __future__ import annotations

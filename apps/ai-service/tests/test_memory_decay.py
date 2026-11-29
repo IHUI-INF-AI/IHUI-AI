@@ -1133,7 +1133,7 @@ class TestSingleton:
 # **全库聚合 + 最坏档 + per-key 明细**,并刻意**不用** 单例族的
 # `loaded`/`loadFailures` 键名(同名不同义会让下游按"我这一次"读全库聚合值)。
 #
-# 注入机制逐字独立实现 tests/test_loader_failure_not_frozen.py:
+# 注入机制逐字照抄 tests/test_loader_failure_not_frozen.py:
 #   _FakeConn(预设异常序列,耗尽即抛) + _FakeClock(替换 _monotonic,不真 sleep)
 #   + _inject_md(替换 _get_pool / _monotonic)。全程零 DB 句柄。
 

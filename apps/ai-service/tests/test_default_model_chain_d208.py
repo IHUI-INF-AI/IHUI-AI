@@ -4,7 +4,7 @@
 
 """D208 默认模型链回归:默认链解析出健康模型 + 退役档不再出现在新账号可见目录。
 
-背景(docs/engineering/capability-baseline §六①②):
+背景(docs/benchmark-evidence/2026-10/d150-runtime-reconciliation.md §六①②):
 - 原默认链 litellm_model=stepfun/step-router-v1 经 auto-route 落到 llm7/gpt-oss:20b
   → 上游 InternalServerError,新注册用户首条消息直接报错;
 - 目录 gemini/gemini-2.5-flash 对新账号 Google 404(no longer available to new users)。

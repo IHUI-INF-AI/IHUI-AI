@@ -554,7 +554,7 @@ export function coverageVerdict({ checked, faceSources, diskSources, diskUnreada
   } else {
     v.closure = 'partial'
     v.lines.push(
-      `     口径账不闭合:按 stem 去重预测应检 ${v.predicted},mypy 读数 ${checked}(差 ${checked - v.predicted})—— 已知口径解释不完剩余差额,请人工确认;pyproject exclude 现读为 ["tests/","migrations/","alembic/"](app/ 下的命中数须按同一把尺子逐条核,不得独立实现本行)`,
+      `     口径账不闭合:按 stem 去重预测应检 ${v.predicted},mypy 读数 ${checked}(差 ${checked - v.predicted})—— 已知口径解释不完剩余差额,请人工确认;pyproject exclude 现读为 ["tests/","migrations/","alembic/"](app/ 下的命中数须按同一把尺子逐条核,不得照抄本行)`,
     )
   }
   return v

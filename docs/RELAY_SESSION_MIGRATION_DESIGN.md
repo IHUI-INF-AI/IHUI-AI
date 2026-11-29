@@ -7,16 +7,16 @@
 # WorkBuddy 会话搬家设计定案(⑦第二刀前置 · 2026-10-27)
 
 > 本文是⑦「会话搬家」写操作链的**设计定案**。取证事实见
-> `本仓对应适配层实测口径`(本目录,同日)。
+> `docs/RELAY_SESSION_MIGRATION_EVIDENCE.md`(本目录,同日)。
 > 定案前决不施工任何写面;本文批准前,仓内只有只读盘点(`pnpm relay:sessions`)
 > 与备份(`pnpm relay:sessions:backup`)两腿,二者对会话库**零写入、零删除**。
 
 ## 1. 目标与范围
 
 把 WorkBuddy 助手本机会话库(`~/.workbuddy/workspace/sessions/`、
-`~/.workbuddy/projects/` 下转写)按账号隔离/搬移,对齐 同类账号切换工具 的能力面:
+`~/.workbuddy/projects/` 下转写)按账号隔离/搬移,对标 wb-switch 的能力面:
 
-- 备份(已落地):全量快照到 `~/.同类账号切换工具/backups/sessions/<时间戳>/`,带 sha256 清单。
+- 备份(已落地):全量快照到 `~/.wb-switch/backups/sessions/<时间戳>/`,带 sha256 清单。
 - 恢复(设计票):从快照回填,`manifest.json` 逐文件 sha256 校验,任何 mismatch 拒绝继续。
 - 搬移/隔离(设计票,依赖恢复腿 + 账号关联模型):按账号建会话分桶台账。
 
@@ -50,7 +50,7 @@
 备份产物形状:
 
 ```
-~/.同类账号切换工具/backups/sessions/20261027T021500Z/
+~/.wb-switch/backups/sessions/20261027T021500Z/
   manifest.json   # { createdAt, source: {sessionsRoot, projectsRoot}, files: [{rel, bytes, mtimeMs, sha256}] }
   workspace/sessions/<uuid>/...   # 会话目录原样镜像
   projects/<ws>/...jsonl          # 转写原样镜像
@@ -82,7 +82,7 @@
 ## 7. 账号时间线自动推导(2026-10-27 增补)
 
 `rebuild --auto` 的机器证据面 = 登录态快照库
-`~/.同类账号切换工具/backups/workbuddy-desktop.<ts>.info`:
+`~/.wb-switch/backups/workbuddy-desktop.<ts>.info`:
 
 - 每份快照记录"**ts 时刻切换前活跃的账号**"(`account.uid`),故该账号活跃区间 =
   `[上一份快照时刻, 本份快照时刻)`;当前 auth 文件账号 = `[最后快照时刻, now)`。

@@ -19,7 +19,7 @@
  * - `POST /api/learn/:id/homework/:hwId/submit` 的 body 是
  *   `{ url: string(1..3000) }`(edu-frontend-routes.ts:100),**不传 url 必 400**;
  *   web 页 `apiOrThrow(url, { method: 'POST' })` 裸着发 ⇒ 该按钮在 web 侧本就打不通。
- *   故 RN 侧必须把「作答链接」做成显式输入,而不是独立实现一个只会失败的按钮。
+ *   故 RN 侧必须把「作答链接」做成显式输入,而不是照抄一个只会失败的按钮。
  *
  * 因此本文件的 `dueDate` 用后端真名,`submitted` 声明为「宿主知道才给」的三态:
  * `true` / `false` 才渲染徽标,`undefined` 就不渲染 —— 不拿「未提交」冒充未知。

@@ -118,7 +118,7 @@ $ApiDir     = "$Root\apps\api"
 $CleanBuildEnabled = ($env:IHUI_DEPLOY_CLEAN_BUILD -ne '0')
 # 默认净面根搬到仓外(2026-10-10,根治"仓库里又冒出一个 clean-build-wt"这一反复现象):
 # 默认路径此前是 $Root\.ihui-agent\tmp\clean-build-wt,这意味着**只要 IHUI_DEPLOY_CLEAN_WT 一丢**
-# (重装服务 / nssm 配置回滚 / 换机 / 别人独立实现旧配置),它就自动在仓库里长出一个 3.4 GB 的净面,
+# (重装服务 / nssm 配置回滚 / 换机 / 别人照抄旧配置),它就自动在仓库里长出一个 3.4 GB 的净面,
 # 且该目录被 .gitignore 吞掉 ⇒ 用户在仓库里"又看到一个 clean build",而配环境变量那一步只治了
 # 有环境变量的那台机器。改成仓外专用根后,回落也回不到仓库里 —— 这才是根因那一半。
 # 再搬一层、搬出 TEMP 根(同日第二处根治):第一处把它放到了 D:\DevEnv\Temp\ihui-deploy-build,
@@ -142,7 +142,7 @@ $CleanBuildWt = if ($env:IHUI_DEPLOY_CLEAN_WT) { $env:IHUI_DEPLOY_CLEAN_WT } els
 # NT AUTHORITY/SYSTEM`)。主仓那些 git 调用不带它也能跑,是因为仓库根在机器级配置里已被
 # 放行过 —— 净面是**新建路径**,没有任何一处替它放行。AGENTS §5b 那条"git 调用不得依赖环境:
 # 一律 -c safe.directory=*,服务账户与交互账户的 safe.directory 互不相通"说的就是这件事,
-# 我第一次写这段时独立实现了本文件的旧写法而没带上它,于是净面在真实服务里从未生效。
+# 我第一次写这段时照抄了本文件的旧写法而没带上它,于是净面在真实服务里从未生效。
 $gitFace = @('-c', 'safe.directory=*')
 # 爆炸半径防线(2026-10-10 扩面,原判据一字未松):本函数会在新建净面前 `Remove-Item -Recurse -Force`
 # 那个目录。环境变量被写歪(拼错、指到仓库根、指到盘根)时,那一条就成了"删掉整个仓库"。判据三条同时成立:

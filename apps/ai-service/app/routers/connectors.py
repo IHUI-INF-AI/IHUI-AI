@@ -472,7 +472,7 @@ def _user_oauth_operations(platform: str) -> list[dict[str, Any]]:
 
     用户扫码后得到的 ``{platform}:user-oauth`` 连接器,spec.auth_kind 是
     ``{platform}_user``,只能以授权人身份调用户态接口(台账 ``auth`` 以 ``_user``
-    结尾,如 ``feishu_user``)。旧实现独立实现内置模板(飞书仅 9 条 tenant 态操作),
+    结尾,如 ``feishu_user``)。旧实现照抄内置模板(飞书仅 9 条 tenant 态操作),
     导致台账里 164 条用户态 API 全部调不到 —— 本函数即修此处。
 
     回退(绝不静默落空壳连接器):

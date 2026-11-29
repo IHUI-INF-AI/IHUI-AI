@@ -304,7 +304,7 @@ export function streamKindForTool(toolName: string): StreamKind {
 }
 
 // ─── 永不折叠例外集(语义维,2026-10-29 立,遵循统一工程规范) ──────────
-// 同类产品做法(asar 字节抽取取证):折叠**不按长度阈值**,而按语义分类 + 例外集;
+// 竞品做法(asar 字节抽取取证):折叠**不按长度阈值**,而按语义分类 + 例外集;
 // 例外集全是字面量工具名,分三族 ——
 //   ① 需要用户确认  AskQuestion / AskUserQuestion / SwitchMode
 //   ② 子代理        Agent / Task

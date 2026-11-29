@@ -682,7 +682,7 @@ def thread_diagnostics(
     user_id: str = Depends(get_current_user_id),
     store: SessionStore = Depends(get_session_store),
 ) -> dict[str, Any]:
-    """会话体检:上下文压力 + 压缩边界 + 缓存命中(对齐 `/context` 与 `/cache stats`)。
+    """会话体检:上下文压力 + 压缩边界 + 缓存命中(对标 `/context` 与 `/cache stats`)。
 
     三个数字各有自己的真相源,这里只做**同一批数据的一次读取**:
     - 体积与压力:`context_compaction.estimate_messages_tokens` / `assess_context_pressure`

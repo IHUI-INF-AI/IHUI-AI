@@ -77,7 +77,7 @@ if (
 }
 
 /**
- * WebSocket 基址(实时通道专用,与 REST **刻意分域**;键名与解析优先级复用 web 侧
+ * WebSocket 基址(实时通道专用,与 REST **刻意分域**;键名与解析优先级照搬 web 侧
  * `apps/web/src/lib/ws-url.ts` + `deploy/prod-bundle/svc/run-web.ps1`,不新造第二套口径)。
  *
  * 为什么 REST 与 WS 不能是同一个域名(2026-10-21 现测,非推测):

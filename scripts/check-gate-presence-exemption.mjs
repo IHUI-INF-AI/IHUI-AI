@@ -45,7 +45,7 @@
  *    (A 维的噪声上界由这一条钉住,防它日后被"顺手放宽成什么标识符都算");
  *  - "变量中转但右值取过凭据后又验真":`const ok = … ; if (ok) return` 且右值是验证调用 ⇒ passed 档。
  *
- * 口径(独立实现本仓 70/77/83/98/101/103/118/135,不得自创):全量判 **HEAD blob**、`--staged` 判
+ * 口径(照抄本仓 70/77/83/98/101/103/118/135,不得自创):全量判 **HEAD blob**、`--staged` 判
  * **索引 blob**、`--worktree` 仅人工逃生舱;两面旗同给 ⇒ exit 2;取不到 ⇒ "无法判定"且**不回落**
  * 另一个面;枚举到 0 个候选**判死不记绿**。取材走 scripts/lib/face-reader.mjs 的 catBatch(读取入口),
  * 判据面先经 scripts/lib/code-mask.mjs 的 maskCommentsStringsAndRegex 剥注释/字符串/正则体

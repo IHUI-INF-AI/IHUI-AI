@@ -97,7 +97,7 @@ import type { DrawerTab } from '../components/Drawer'
  * 快捷区自动化任务),RN 有而 web 没有(推广组 / 社区域)。
  *
  * 对齐口径(本次只动 RN 端,web 一行未改):
- *  - 分组**顺序**独立实现 web:首页行 → 热门 → AI → 教育域 → 内容域 → 交易域 → 个人 → 开发者;
+ *  - 分组**顺序**照抄 web:首页行 → 热门 → AI → 教育域 → 内容域 → 交易域 → 个人 → 开发者;
  *  - 分组**命名/图标**与 web nav-data 同义(热门 hot 变体、AI、教育/内容/交易域、个人);
  *  - web 用 href + children 表达的层级,本端用 route target + children 表达 ——
  *    故本文件引入 `children`,让「知识库 / 我的学习 / 用户中心」像 web 一样可展开;

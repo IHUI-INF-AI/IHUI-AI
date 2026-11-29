@@ -11,7 +11,7 @@
  *
  * 修复:catch 改为 `classifySseStreamExit` 分档 ——
  *   - 'aborted'(取消路径):静默,留注释;
- *   - 'error'(异常路径):`console.warn` 告警(独立实现本文件既有 `[mcp-runtime] server=…` 形态)
+ *   - 'error'(异常路径):`console.warn` 告警(照抄本文件既有 `[mcp-runtime] server=…` 形态)
  *     + `conn.connected = false`(复用既有状态字段,状态上报可见)。
  *   刻意**不加 Retry、不做后台自动重连** —— O46 已拍板 B(命令层手动重连):恢复入口是
  *   ACP `x.ai/mcp/reconnect`,降档告警必须指向该入口(判据①钉住接线);禁为吞错加 Retry 藏红。

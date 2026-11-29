@@ -37,7 +37,7 @@
     "机主逐条认领"的前置:拿到清单的人才知道要认领哪些 key,否则只拿到一个计数。
   * `--claims/--claim` 回填:dry-run 看会落哪些(缺省),`--apply` 才写盘。
     `--dry-run` 是显式开关,与 `--apply` 互斥 —— 票面/runbook 里写的就是 `--dry-run`,
-    若只靠"缺省即 dry-run",独立实现命令会直接 `unrecognized arguments` 退 2。
+    若只靠"缺省即 dry-run",照抄命令会直接 `unrecognized arguments` 退 2。
 
 退出码:0 = 成功(含"无可落项"/巡检完成);1 = 语义拒绝(回填档没点名任何 key /
 `--reassign` 未点名对应 key / `--dry-run` 与 `--apply` 同给 / 写盘失败);

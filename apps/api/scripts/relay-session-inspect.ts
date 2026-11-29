@@ -8,7 +8,7 @@
  *   pnpm relay:sessions                 # 盘点本机 WorkBuddy 登录态 + 会话库 + wb-switch 面
  *   pnpm relay:sessions -- --json       # 机器可读
  *
- * 能力依据(2026-10-27 一手,见 本仓对应适配层实测口径):
+ * 取证依据(2026-10-27 一手,见 docs/RELAY_SESSION_MIGRATION_EVIDENCE.md):
  * 本地会话面共三处 —— ①桌面登录态 %LOCALAPPDATA%/CodeBuddyExtension/Data/Public/auth/
  * workbuddy-desktop.info;②WorkBuddy 助手会话库 ~/.workbuddy/workspace/sessions/<uuid>/
  * 与 ~/.workbuddy/projects/<workspace>/ 转写;③wb-switch 面 ~/.wb-switch(accounts.json /

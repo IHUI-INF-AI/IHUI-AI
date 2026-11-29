@@ -115,7 +115,7 @@ export function isConversationMetaField(v: unknown): v is ConversationMetaField 
  */
 export interface ConversationUpdatedData {
   conversationId: string
-  /** 本次写库真正变化的字段(服务端按落库结果给,不得独立实现请求体键名) */
+  /** 本次写库真正变化的字段(服务端按落库结果给,不得照抄请求体键名) */
   fields: ConversationMetaField[]
   /** 变更主体 = 令牌主体 userId */
   changedBy: string
@@ -666,7 +666,7 @@ export function isNotificationStateOp(v: unknown): v is NotificationStateOp {
 /**
  * `notification:state` 载荷。
  *
- * `ids` 是本帧真正翻转的通知 id(落库结果,不独立实现请求体);read-all 用 `op='read-all'`
+ * `ids` 是本帧真正翻转的通知 id(落库结果,不照抄请求体);read-all 用 `op='read-all'`
  * 表示"服务端全部标已读",但仍带 ids —— 消费端按 ids 精确应用,不用"无条件全量置读"
  * 洗掉本地尚未收到的新通知。
  * `changedBy` 必填:区分本端回声与别的设备改的,前者静默对账、后者可一次性提示。

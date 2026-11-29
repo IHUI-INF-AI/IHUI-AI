@@ -14,7 +14,7 @@
 
 测试隔离(AGENTS.md §5):服务层全部 monkeypatch 成内存 stub,建池即报错
 (asyncpg.create_pool 被替换为抛 AssertionError),零生产 PG(8810)/Redis(8811) 触达。
-范式独立实现 tests/test_agents_authz_59.py(real_jwt + 自建 probe app + 真实中间件)。
+范式照抄 tests/test_agents_authz_59.py(real_jwt + 自建 probe app + 真实中间件)。
 """
 
 from __future__ import annotations

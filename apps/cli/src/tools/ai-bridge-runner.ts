@@ -95,7 +95,7 @@ export async function runAiHttp(
 
     // 路径参数已写进 path;其余按方法分流:GET/HEAD 走 query,写方法走 body。
     // (ai-service 的 DELETE 端点多数只带 path/query,把残参塞进 body 会被 FastAPI 忽略 ——
-    //  所以 DELETE 也走 query,而不是复用"非 GET 即 body"的简化。)
+    //  所以 DELETE 也走 query,而不是照搬"非 GET 即 body"的简化。)
     const rest: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(args)) {
       if (k === 'path' || k === 'query' || k === 'body') continue

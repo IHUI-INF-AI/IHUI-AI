@@ -137,7 +137,7 @@ HEAD:packages/database/src/schema/teams.ts:31:  'team_members',
 3. **欠件证据(修正历史 / 审计)**:`git ls-tree -r --name-only HEAD | grep -iE "revision"` 在 `packages/database` 面零命中;HEAD 全部 audit 设施(`apps/api/src/plugins/audit-logger.ts`、`src/utils/audit-chain.ts` 等)中无任一 knowledge/wiki 写入点(上一条 ls-tree 的 audit 清单里无 knowledge 项)。
 
 已落件:`repo_wiki_docs` / `knowledge_cards` 双表 + 迁移 + 索引、CRUD+search API、`packages/api-client/src/endpoints/repo-wiki.ts`、web `repo-wiki` 页/面板/store、ai-service `repo_wiki_engine` + 手动/自动双路注入 + `knowledge_lookup` 五源优先级。
-还欠件:①team 作用域的存储与可见性(含检索侧过滤);②"成员修正"(现状只有作者自改的 `PATCH /:id`,无他人修正通道、无修正历史);③过程审计(无 knowledge 审计表/写入点);④票面的量化对齐(官方实证 input token -40%)无任何可复算口径。
+还欠件:①team 作用域的存储与可见性(含检索侧过滤);②"成员修正"(现状只有作者自改的 `PATCH /:id`,无他人修正通道、无修正历史);③过程审计(无 knowledge 审计表/写入点);④票面的量化对标(官方实证 input token -40%)无任何可复算口径。
 
 落点建议(共享层优先,不得端内重实现):
 - `packages/database/src/schema/knowledge-card.ts` / `repo-wiki.ts` 增 `teamId`(可空,保留个人卡语义)+ 新表 `knowledge_revisions`(修正历史)+ 迁移落 `packages/database/drizzle/` 并同步 `drizzle/meta/_journal.json`(守门 49 校验 tag↔SQL 双射与 when 递增)。
@@ -221,11 +221,11 @@ HEAD:apps/web/src/components/ai/tool-call-card.tsx:1150:          {canOpenInWork
 `git -c safe.directory=* grep -n -I -E "officeViewSource|toggleSource|源码视图|showSource" HEAD -- apps/web/src/components/media apps/web/src/components/ai` → 零命中;`show HEAD:apps/web/src/components/media/office-preview.tsx | grep -nE "view|toggle|原文"` 只命中 `sheet 切换 tab`(工作表切换,非视图切换)与 `OfficePreviewStatus`。
 
 已落件:依赖装齐、docx 保真渲染、xlsx sheet 切换 + 选区行列号(只读)、pptx jszip 降级(逐 slide 文本 + 讲者备注)、PDF 页码 + 跳页、四态降级、>10MB 懒加载不内联、14 个词表键五语直锁、渲染接线(markdown-stream)、与 tool-call-card 的开面板动作正交。
-还欠件:①preview/源码切换(票面点名);②票面"对齐 Qoder `data-artifact-preview-kind`"的 DOM 契约位——现组件用 `data-testid="office-preview"`,未见 `data-artifact-preview-kind`(`git -c safe.directory=* grep -n -I -F "data-artifact-preview-kind" HEAD` 仅命中 PROJECT_PLAN)。
+还欠件:①preview/源码切换(票面点名);②票面"对标 Qoder `data-artifact-preview-kind`"的 DOM 契约位——现组件用 `data-testid="office-preview"`,未见 `data-artifact-preview-kind`(`git -c safe.directory=* grep -n -I -F "data-artifact-preview-kind" HEAD` 仅命中 PROJECT_PLAN)。
 
 落点建议:
 - `apps/web/src/components/media/office-preview.tsx`:在 `ready` 态头部加视图档(`preview` | `source`),**不得新建第二个预览容器**;源码态直接复用既有文件文本渲染路径(与 `apps/web/src/components/media/message-file-preview.tsx` 的 CsvPreview/文本面同源),端内不重造。
-- 状态档与 kind 一起落 `data-artifact-preview-kind`(把票面对齐的契约位补齐,便于 e2e 与守门 57 挂锚)。
+- 状态档与 kind 一起落 `data-artifact-preview-kind`(把票面对标的契约位补齐,便于 e2e 与守门 57 挂锚)。
 - 文案进 `packages/i18n/messages/web/*`(五语齐 + `pnpm gen:i18n` 刷 taro 离线包,否则守门 74 的 W4 会红)。
 
 验收命令:

@@ -291,7 +291,7 @@ export function EduAttendanceScanScreen() {
   const styles = useMemo(() => createQrStyles(tk), [tk])
   const navigation = useNavigation<NavigationProp<RootStackParamList>>()
   const isAuthenticated = useAuthStore(selectIsAuthenticated)
-  // 权限流程整块复用 ScanLoginScreen:进入即申请(undetermined)、被拒不重复弹、给「去设置」
+  // 权限流程整块照搬 ScanLoginScreen:进入即申请(undetermined)、被拒不重复弹、给「去设置」
   const [permission, requestPermission] = useCameraPermissions()
   const [submitting, setSubmitting] = useState(false)
   const busyRef = useRef(false)

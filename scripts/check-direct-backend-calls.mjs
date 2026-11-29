@@ -1050,7 +1050,7 @@ function stagedFiles(root) {
 const argv = process.argv.slice(2)
 
 /**
- * 带值旗标的取值。判据独立实现第一处(scripts/scan-hardcoded-zh.mjs)的口径,不得另发明一套语义:
+ * 带值旗标的取值。判据照抄第一处(scripts/scan-hardcoded-zh.mjs)的口径,不得另发明一套语义:
  * **紧邻的下一个 token 必须存在且不以 `-` 开头**才算该旗标的值,否则视为"没带值"。
  *
  * 旧写法是 `localArgv[localArgv.indexOf('--json') + 1] ?? null`,**无条件**把下一个 token 当路径。

@@ -115,7 +115,7 @@ function toNum(s) {
 /**
  * 纯函数:把 pytest 的 `-q` 输出拆成**分立**的桶。
  *
- * 锚点全是本机现读固化(见下方注释里的实测原文),不是独立实现 pytest 文档:
+ * 锚点全是本机现读固化(见下方注释里的实测原文),不是照抄 pytest 文档:
  *  - 收集档有错:`3 tests collected, 1 error in 0.16s` + `ERROR collecting tests/test_imp.py`
  *    + `Interrupted: 1 error during collection`,rc=2;
  *  - 实跑档有收集期错:`1 error in 0.14s`,rc=2(此时**一条用例都没执行**,所以它绝不能算成断言失败);

@@ -8,7 +8,7 @@
 
 一条命令起本机最小号池网关,对外只开一个端口(默认 7864),入口用一枚 `RELAY_STANDALONE_KEY` 门保护。
 
-对齐 `同类面板` 的「双击 exe + 7864/panel + api_key 门」。我方网关依赖
+对标 `workbuddy2api-panel` 的「双击 exe + 7864/panel + api_key 门」。我方网关依赖
 PostgreSQL + Redis,单 exe 拓扑不成立,所以这里给的是**一条命令的容器档**,不是免依赖二进制。
 
 ## 起

@@ -7,7 +7,7 @@
 deploy-feedback 条目与本模块无关,不要据此推断本族的状态)。
 
 **证据级别声明(2026-10-28 读侧实弹后改写;先读)**:本模块初版的路径与字段名取证自
-同类产品未 strip 的 Go 二进制(wb2api.exe)内嵌字符串。当天用号池在册的 workbuddy 账号
+竞品未 strip 的 Go 二进制(wb2api.exe)内嵌字符串。当天用号池在册的 workbuddy 账号
 (ai_relay_account_pool 两枚 healthy,token 未过期)对上游发**只读**请求,取证结论是:
 
 - **读侧已真机验证,且方法必须是 GET**:`/activity/growth/{tasks,streak,heatmap,
@@ -101,7 +101,7 @@ userId}`** —— 发蛇形 `event_code` 或漏 `timestamp` 会被上游 400 `10
   ⇒ 本模块按幂等键语义每次请求现生成 uuid4(`_new_client_token`),同一档位重试复用同一值。
 - ⇒ 默认值已从"留空拒绝写"改为实证形态(`.._REDEEM_FIELD=tier`、
   `.._LOTTERY_DRAW_FIELD=client_token`),**开箱即用**;仍保留 env 覆盖以应对上游改版。
-- 语义对齐同类产品「连登管家」(幂等、未解锁静默跳过):不必配档位,自动兑**所有
+- 语义对齐竞品「连登管家」(幂等、未解锁静默跳过):不必配档位,自动兑**所有
   `tier_*_status ∉ {locked,claimed}`** 的档;抽奖按 `chances` 自动抽完(受
   `.._LOTTERY_DRAW_COUNT` 单轮上限约束)。业务拒绝(403 未解锁 / 400 次数不足)
   记 `skipped` 而非失败,`unjudged=False`。
@@ -170,7 +170,7 @@ logger = get_logger(__name__)
 _CN_TZ = ZoneInfo("Asia/Shanghai")
 
 # ---------------------------------------------------------------------------
-# 取证路径(逐字来自同类产品二进制;web 模式按本家族既证 /v2 前缀形态派生)
+# 取证路径(逐字来自竞品二进制;web 模式按本家族既证 /v2 前缀形态派生)
 # ---------------------------------------------------------------------------
 
 PATH_GROWTH_TASKS: Final = "/activity/growth/tasks"
@@ -501,7 +501,7 @@ def _failure_reason(status: int, payload: Any, mode: str) -> str | None:
 def parse_task_row(raw: Any) -> tuple[dict[str, Any] | None, bool]:
     """单行解析。返回 (合同行|None, 是否读懂)。
 
-    判据按 2026-10-28 / 2026-11-05 真机 GET 实测形态(非同类产品二进制字段表):
+    判据按 2026-10-28 / 2026-11-05 真机 GET 实测形态(非竞品二进制字段表):
     CLI 域  `{"tasks":[{"task_id":1,"code":"first_chat","title":"完成一次对话",
       "description":"…","icon_url":"","level_name":"养虾尝试","status":"available","url":""}]}`
     WEB 域   `{"task_code":"Expert_lighthouse","title":"…","accept_status":"claimed",
@@ -1782,7 +1782,7 @@ async def run_redeem(
 ) -> dict[str, Any]:
     """redeem 族:连签档位兑换(真机实证 body = `{tier, client_token}`,见模块 docstring)。
 
-    判据链(幂等,对齐同类产品「连登管家」——未解锁静默跳过):
+    判据链(幂等,对齐竞品「连登管家」——未解锁静默跳过):
     1. GET streak 取 redemption_status;读不到 ⇒ 未判定,一个写请求都不发;
     2. 目标档位:配了 `WORKBUDDY_TASKS_REDEEM_TIERS` ⇒ 只兑清单内**且档位表里真实存在**
        的档(清单里不存在的名字记入 reason 后忽略,不猜);未配 ⇒ **自动模式**,兑所有
@@ -1922,7 +1922,7 @@ async def run_lottery(
 ) -> dict[str, Any]:
     """lottery 族:抽奖(真机实证 body = `{client_token}`,每次消耗 1 次机会)。
 
-    判据链(对齐同类产品「连登管家」:有次数自动抽完,幂等):
+    判据链(对齐竞品「连登管家」:有次数自动抽完,幂等):
     1. GET lottery/summary 取 `chances`;读不到 ⇒ 未判定,一个写请求都不发;
     2. 本轮计划 = min(chances, `WORKBUDDY_TASKS_LOTTERY_DRAW_COUNT` 单轮上限);
        chances=0 ⇒ 正常返回"无抽奖次数"(幂等态,不是失败、不是未判定);

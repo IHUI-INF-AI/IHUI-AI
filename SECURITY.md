@@ -206,7 +206,7 @@ IHUI-AI 在多层级实施了安全防护:
   (`packages/auth/src/oauth2.ts:634,644-650`);bcrypt `$2*` / argon2 `$argon2*` 仅作为
   **存量摘要**被识别并交由 apps/api 侧 verifier 校验
   (`packages/auth/src/oauth2.ts:680,694-697`;`apps/api/src/routes/auth-extended.ts:209-211,233`)。
-  做事故通报时请按"摘要不可逆投"表述,**不要**独立实现"bcrypt"这一句。
+  做事故通报时请按"摘要不可逆投"表述,**不要**照抄"bcrypt"这一句。
 - **审计不读凭据原文**:`apps/api/src/plugins/audit-logger.ts:251` 明确只取身份字段,
   **绝不**读 `request.apiKey.key`(落库即等同密钥泄露)。
 

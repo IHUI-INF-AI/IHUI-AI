@@ -56,7 +56,7 @@ asyncio.run(m())"
 ```
 
 > 也可以直接在签到页 `/checkin` 的账号列表里看每行的 id。
-> **别把 id 写死进脚本**：2026-11-09 实测，旧版本此处写死 `/accounts/7/`，而 id=7 早已不存在，独立实现必 404。取到的 id 赋给下面两个变量：
+> **别把 id 写死进脚本**：2026-11-09 实测，旧版本此处写死 `/accounts/7/`，而 id=7 早已不存在，照抄必 404。取到的 id 赋给下面两个变量：
 
 ```bash
 ACCOUNT_ID=<上一步取到的 id>
@@ -156,7 +156,7 @@ WORKBUDDY_TASKS_SWEEP_MINUTES=180
   | `already_accepted` | 无 | **成功态**:此前已被接受、现在等真实行为 | 记为 accepted |
   信封 `code:0` **不等于**全部成功,必须逐条记账,不得整包冒充 accepted。
 - **`accepted` ≠ 完成。** WEB 域行的 `accept_status`:`claimed` = 已完成已领;`accepted` = **已接受、等真实行为**(`progress` 仍 0/target 1)。真机活例:`Expert_lighthouse`、`wb_wechat_oa_subscribe_task` 就是 `accepted`/`progress 0`,是真正的待办项,不是「完成待领」。把它们当完成 ⇒ 引擎会漏报待办。
-- **上报端点族只有 `/v2/report` 一条。** 真机打 `/v2/report-assistant` 在令牌域与 WEB 域**均 404「404 Route Not Found」**;官方客户端 asar(`G:\workbuddy\resources\app.asar`)内 `v2/report` 命中 9 次、`report-assistant` **0 次**。客户端另有 `reportEndpoint` 选项 ⇒ 真正的「另一个上报端点」是**另一个主机**不是另一个路径(对应本仓 `WORKBUDDY_TASKS_ACTIVITY_HOSTS` 按事件码路由主机)。- **号池账号默认没有浏览器会话。** 现读 5 个 workbuddy 号池账号:`login_type` 全为 `null`、`web_cookie` 全缺。**改判(本轮)**:「接口可达」与「计分」是两层,原句把两层混了。纯 `accessToken`、零 cookie、零浏览器会话也能直连平台 HTTP 接口(成功态 SSE 已实证,见 §12);但**接口可达 ≠ 计分** —— 受理回执不推进 `progress`,计分链端点尚未能力分析出来。故「号池无浏览器会话」只否掉需要会话的旧合成遥测回落链,**不否定服务端直连路径**,也不得再据此把任务标成不可自动化(详见 §12)。真要有会话,走网页登录取得 `web_cookie` 再落 `device_map`(见 `scripts/sync-workbuddy-client-session.mjs` 会话回灌腿)。
+- **上报端点族只有 `/v2/report` 一条。** 真机打 `/v2/report-assistant` 在令牌域与 WEB 域**均 404「404 Route Not Found」**;官方客户端 asar(`G:\workbuddy\resources\app.asar`)内 `v2/report` 命中 9 次、`report-assistant` **0 次**。客户端另有 `reportEndpoint` 选项 ⇒ 真正的「另一个上报端点」是**另一个主机**不是另一个路径(对应本仓 `WORKBUDDY_TASKS_ACTIVITY_HOSTS` 按事件码路由主机)。- **号池账号默认没有浏览器会话。** 现读 5 个 workbuddy 号池账号:`login_type` 全为 `null`、`web_cookie` 全缺。**改判(本轮)**:「接口可达」与「计分」是两层,原句把两层混了。纯 `accessToken`、零 cookie、零浏览器会话也能直连平台 HTTP 接口(成功态 SSE 已实证,见 §12);但**接口可达 ≠ 计分** —— 受理回执不推进 `progress`,计分链端点尚未逆向出来。故「号池无浏览器会话」只否掉需要会话的旧合成遥测回落链,**不否定服务端直连路径**,也不得再据此把任务标成不可自动化(详见 §12)。真要有会话,走网页登录取得 `web_cookie` 再落 `device_map`(见 `scripts/sync-workbuddy-client-session.mjs` 会话回灌腿)。
 - **档位未解锁的 redeem / 抽奖次数为 0 的 lottery** 会正常返回业务错误(如「连续登录天数不足」),这不算失败,也不会标死账号。判断逻辑见 `_is_business_reject`。
 - **`travel` 当天已走过** 会返回 `daily_limit_reached=true`,按「跳过」处理并写明原因,不拖垮整轮 `ok`。
 - **冷却中的账号整轮跳过**,并计入 `last_sweep.skipped_cooldown`。
@@ -203,7 +203,7 @@ curl -s -H "Authorization: Bearer <令牌>" \
 >
 > **错在哪(三处)**:
 > 1. 把「合成遥测无效」+「一次直连假阴性」**外推成「所有服务端路径都无效」** —— 两次实测只证伪了裸合成事件与那一次探针,不构成对全部服务端路径的否定。
-> 2. 把「当前没取证到」**写成「平台不允许」** —— 计分契约未能力分析出来属**未判定**,升格为禁令没有凭据。
+> 2. 把「当前没取证到」**写成「平台不允许」** —— 计分契约未逆向出来属**未判定**,升格为禁令没有凭据。
 > 3. 以上两处都违反 **§0.3「未判定 ≠ 否定」**,并据此把「必须真客户端」当成唯一有效路径,与机主裁决相悖。机主原话精神:**「之前定的唯一路径使用客户端就不对,能直接调接口的为啥要动客户端」**。
 >
 > 反证(出处 `workbuddy_behaviors.py:24-27`):外部对照程序 `wb2api.exe` 用纯 `accessToken`、零 cookie、零浏览器会话,直连平台 HTTP 接口把 `Expert_lighthouse`、`Sequential_Tasks_1` 真完成并各领一百积分(积分由一千九百八十六到两千一百八十六)⇒「必须真客户端」定论不成立。
@@ -679,13 +679,13 @@ node scripts/workbuddy-growth-oauth.mjs --watch                                 
 
 - **直连 ≠ 计分**:纯 token 直连 `/v2/chat/completions` 的成功态 SSE **不触发计分**。
 - 带平台真 `requestId` 的 `/v2/report` 事件上报十二组合法报文(多数为受理回执、两组返回未找到),回读 `progress` **零前进**;受控实测与未判定项见 `.ihui-agent/tmp/report-chain-contract.md`。
-- 工具真正的计分端点 `REPORT_PATH` 与**完整按任务码事件链**仍未能力分析出来 ⇒ 动作表里除 `chat` 基线外的 step 全部 `verified=false`、`allow_unverified=False` 零出站。
+- 工具真正的计分端点 `REPORT_PATH` 与**完整按任务码事件链**仍未逆向出来 ⇒ 动作表里除 `chat` 基线外的 step 全部 `verified=false`、`allow_unverified=False` 零出站。
 - **平台侧无接口,不是项目缺陷**:`WorkBuddy_Valorant` 与四个 `expert_use_*` 共五项在工具 AUTO_TASKS 表零命中、工具 `tasks/auto` 回「需要客户端内交互」;`Sequential_Tasks_2` 等按日解锁。这一格按 §0.3 记「未判定 / 工具未覆盖」,**不得**升格成「平台不允许」或「项目做不了」。
 - §8 的 CDP/9229 驱动链与 §8.5 实测战绩保留供追溯,但不得再以「必须真客户端」为由把任务标成不可自动化。
 
 ### 12.5 打开一个动作的最低条件(逐项,不许跳步)
 
-1. **契约取证**:能力分析出该任务码的 `REPORT_PATH` 与完整事件链(含真 `requestId` 来源、会话上下文、上报次数与累积形态),落在 `.ihui-agent/tmp/` 契约,不写死本机绝对路径、不伪造 `requestId`。
+1. **契约取证**:逆向出该任务码的 `REPORT_PATH` 与完整事件链(含真 `requestId` 来源、会话上下文、上报次数与累积形态),落在 `.ihui-agent/tmp/` 契约,不写死本机绝对路径、不伪造 `requestId`。
 2. **受控实测**:在写请求上限与限流守卫内做受控上报,**回读 `progress` 真前进**才算通过;受理回执、异步复核未前进一律记失败(§0.3)。
 3. **标 `verified`**:仅对实测前进的那一条动作链标 `verified` 并同步 `can_automate`;其余仍 `verified=false`。
 4. **才允许出站**:`verified` 之后,且三道写侧门加 `workbuddy_tasks_behavior_driver_enabled` 显式打开,该动作才允许经 `fire` 出站;**未标 verified 的动作恒零出站**。
@@ -1074,7 +1074,7 @@ cd apps/ai-service
 - 核心单源 `app/services/workbuddy_oa_simulate.py`,测试 `tests/test_workbuddy_oa_simulate.py`。
 - 用 `httpx.MockTransport` 承载仿真的 `GET /v2/activity/growth/subscribe-task/status`、
   `GET /v2/activity/growth/tasks` 与 `POST /activity/growth/tasks/{code}/claim`;
-  **跑的是生产 `run_autopilot` 同一份代码**,不是独立实现结果的打印脚本。
+  **跑的是生产 `run_autopilot` 同一份代码**,不是照抄结果的打印脚本。
 - 四阶段状态机:`现状(未绑定) → 已绑定未满 24h → 满 24h 服务端判 completed → 下一轮幂等`。
   只有第三阶段出现 `claim-only` 且 `+100`;其余阶段零写请求;未达标/重复领奖仿真服务端
   同样回 `400`,不白送积分。

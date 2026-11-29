@@ -15,7 +15,7 @@ D152 那条 `POST /llm/sessions/{id}/goal` —— 而**那条端点的 `action` 
 所以本帧要补的不是「能不能恢复」这一能力,而是:
 
 1. **一个以帧名命名的显式入口** —— 宿主/agent 能指名调 `resume_goal` 并拿到回执,
-   而不是靠猜 `action` 字符串;同类产品原帧即 `request({type:"resume_goal"})`。
+   而不是靠猜 `action` 字符串;竞品原帧即 `request({type:"resume_goal"})`。
 2. **一份可复用的实现** —— 端点与帧面共用同一个函数,避免「两处实现漂移」。
    端点的 `action:"resume"` 分支改为调本模块 ⇒ 状态机、归属判定、广播三件事
    只有一份实现,改一处即可。

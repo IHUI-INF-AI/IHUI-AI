@@ -6,7 +6,7 @@
 //!
 //! # 取证依据（2026-11-15，Round 10）
 //!
-//! 对侧 `codex-windows-sandbox-service.exe` 的导入表实测（二进制静态分析
+//! 对侧 `codex-windows-sandbox-service.exe` 的导入表实测（craft-anything
 //! `native-library-calls-list`，363 条导入）含 WFP 全套事务化 API：
 //!
 //! ```text

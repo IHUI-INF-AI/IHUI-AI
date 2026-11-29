@@ -14,7 +14,7 @@
  *   RootStack 两处都是 `headerShown:false`,Settings 注册处也没有 per-screen 覆盖 ——
  *   所以判据不去读导航配置(那里永远看不到这一型)。
  *
- * 三条实测决定了判据的形状,独立实现勿重新发明:
+ * 三条实测决定了判据的形状,照抄勿重新发明:
  *   ① 共享屏的页头**不可删**:HEAD 面实测 160+ 个 RN 屏以它为唯一页头(Wallet / Order / Help 全系)。
  *      ⇒ 反向对照不是"造出来的绿",是本仓的主体形态。
  *   ② 包装器的 NavBar 在 Settings / Profile 上承载 SideMenu 抽屉的唯一入口(☰ 菜单),删即功能丢失。

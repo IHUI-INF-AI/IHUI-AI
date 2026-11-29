@@ -222,7 +222,7 @@ nssm restart ihui-loki
    - Prometheus 的 alertmanager 目标写成 `alertmanager:9093` → **告警断裂，发了没人收到**。
    - 正确姿势：一律用 `127.0.0.1` + 第二节"真实端口一览表"里的端口。
 2. **Prometheus 端口是 8815 不是 9090**。9090 是容器内默认端口，原生部署监听 8815；抓 target / 查告警都看 8815。
-3. **没有 systemd journal、没有 /var/log/journal**。Linux 常见的 journal/路径，在 Windows 原生部署直接不可用，别沿用静态路径。
+3. **没有 systemd journal、没有 /var/log/journal**。Linux 常见的 journal/路径，在 Windows 原生部署直接不可用，别照搬静态路径。
 4. **Loki 数据目录 & 配置文件路径是 Windows 绝对路径**（`D:\DevEnv\monitor\...`），不是容器内的 `/loki-data`、`/etc/...`。
 5. **追踪（Jaeger / otel-collector）当前未部署**。`docker-compose.yml` 里有服务定义但线上无进程；若临时想用追踪，先在本机起好 `otel-collector(8888)` 与 `jaeger(16686)` 进程，再对接。
 

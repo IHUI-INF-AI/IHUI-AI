@@ -192,7 +192,7 @@ export function backupOrphanCommit({
  *
  * 立因:plan-tasks-merge / git-sync-converge 这类"每轮按当时 HEAD 现读重算"的 CAS 循环里,
  * 中间轮次造出的 sha 结构上会被下一轮取代 —— 但它们的载荷**不是**同一批 blob(每轮重算),
- * 所以不能复用 object-space-land 的"内容必然被下一轮覆盖"论证。保守收法是把中间 sha 记进
+ * 所以不能照搬 object-space-land 的"内容必然被下一轮覆盖"论证。保守收法是把中间 sha 记进
  * 同一本 jsonl 台账(**只记不 tag**),末枚才走 backupOrphanCommit 打 tag。
  *
  * 三条界线(不得漂):

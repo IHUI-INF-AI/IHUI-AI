@@ -1276,7 +1276,7 @@ pub(crate) mod tests {
     }
 
     /// goal-b49 反向牙：候选表**不得**探测第三方应用的安装目录。
-    /// 立因（内部实测，`docs/engineering/capability-baseline` §3 第⑩行）：
+    /// 立因（一手取证，`docs/benchmark-evidence/2026-11/qoder-trae-workbuddy-rea-20261105/W1-workbuddy-main.md` §3 第⑩行）：
     /// 旧候选里写死 `~/.workbuddy/binaries/PortableGit/cmd/git.exe` —— 那条路径在对方真实布局
     /// （住 `versions/<ver>/cmd/git.exe`）里根本不存在，本机现读 `ls` 已证实；
     /// 一枚永远命不中的死候选，却把我方 git 可用性绑到"别人装没装 WorkBuddy"上。

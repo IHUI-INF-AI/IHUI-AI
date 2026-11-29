@@ -178,7 +178,7 @@ function breachVerdict(counts) {
   })
 }
 
-test('L6 breach ⇒ 到人,且正文自带可独立实现的下一步(§5e-1 可整改性准入)', async () => {
+test('L6 breach ⇒ 到人,且正文自带可照抄的下一步(§5e-1 可整改性准入)', async () => {
   const t = tick()
   try {
     const notified = []

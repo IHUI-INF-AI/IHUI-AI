@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm'
 import { pgTable, uuid, varchar, integer, timestamp, uniqueIndex, index } from 'drizzle-orm/pg-core'
 
 /**
- * 中转站企业合规四表(2026-09-17 立,补强 61,差异化:同类产品为个人订阅分发,此块完全缺)。
+ * 中转站企业合规四表(2026-09-17 立,补强 61,差异化:竞品为个人订阅分发,此块完全缺)。
  *
  * 1. relayEnterpriseProfiles —— 企业认证档案:用户提交(公司/信用代码/联系人/执照),
  *    admin 审核;同用户唯一,重复提交覆盖并回到 pending。

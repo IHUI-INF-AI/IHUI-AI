@@ -11942,7 +11942,7 @@
     "commandArg": {
       "goalBenchmark": {
         "description": "参考目标产品交互细节,逐项对齐实现,自验 4 状态",
-        "label": "深度对齐某产品交互"
+        "label": "深度对标某产品交互"
       },
       "goalDeadCode": {
         "description": "扫描未引用的导出/组件/工具函数,确认无依赖后删除",
@@ -16035,16 +16035,7 @@
   },
   "eduCoursesPage": {
     "subtitle": "管理已报名的全部课程",
-    "title": "我的课程",
-    "empty": "暂无课程",
-    "loading": "加载中",
-    "progress": "进度 {n}%",
-    "searchAriaLabel": "搜索课程",
-    "searchPlaceholder": "搜索课程",
-    "statusCompleted": "已完成",
-    "statusInProgress": "进行中",
-    "statusNotStarted": "未开始",
-    "total": "共 {n} 个"
+    "title": "我的课程"
   },
   "eduDashboardPage": {
     "coursesCard": {
@@ -16184,7 +16175,7 @@
           "title": "组织架构"
         },
         {
-          "desc": "正向与反向流程分析,优化业务运转效率",
+          "desc": "正向与逆向流程分析,优化业务运转效率",
           "title": "流程梳理"
         },
         {
@@ -18667,7 +18658,7 @@
       },
       "innovative": {
         "description": "4 协议合一",
-        "evidence": "同类产品仅 MCP 单栈",
+        "evidence": "竞品仅 MCP 单栈",
         "title": "三栈合一"
       },
       "professional": {
@@ -18681,7 +18672,7 @@
         "title": "企业安全"
       },
       "subtitle": "工程严谨 · 智能降本 · 企业安全 · 三栈合一",
-      "title": "核心优势 · 对齐行业标杆",
+      "title": "核心优势 · 对标行业标杆",
       "titleEn": "CORE ADVANTAGES"
     },
     "brand": "品牌",
@@ -18732,7 +18723,7 @@
       "row8Feature": "智能体广场",
       "row8Us": "5+ 职能",
       "subtitle": "智汇 AI vs Claude Code vs Cursor vs ChatGPT · 8 端 + 100+ LLM + 三栈合一 + 智能体广场",
-      "title": "能力对比 · 多维对齐",
+      "title": "竞品对比 · 多维对标",
       "titleEn": "COMPETITIVE COMPARISON"
     },
     "connect": "联系我们",
@@ -18984,7 +18975,7 @@
     },
     "title": "标题",
     "typewriter": {
-      "brand": "自研 CLI 多维能力对齐 · ACP 嵌入主流编辑器",
+      "brand": "自研 CLI 多维对标 Claude Code · ACP 嵌入 Zed/VSCode/Cursor",
       "connect": "LangGraph + MCP + A2A 三栈 · 1029+ API 端点 · 工业级严谨",
       "content": "8 端全覆盖 · 覆盖较广的全栈 AI 平台",
       "ctaPrimary": "立即体验",
@@ -23385,17 +23376,17 @@
       "example2Schedule": "每天 08:00 执行",
       "example2Output": "生成 3 篇口播稿 + 双门禁验证",
       "example3Name": "内容监控",
-      "example3Desc": "监控同类产品内容动态",
+      "example3Desc": "监控竞品内容动态",
       "example3Schedule": "每小时执行",
-      "example3Output": "监控并汇总同类产品最新发布内容",
+      "example3Output": "监控并汇总竞品最新发布内容",
       "example4Name": "数据报告",
       "example4Desc": "自动生成数据分析报告",
       "example4Schedule": "每周一 09:00 执行",
       "example4Output": "生成上周数据总结报告",
-      "example5Name": "同类产品追踪",
-      "example5Desc": "追踪同类产品最新动态",
+      "example5Name": "竞品追踪",
+      "example5Desc": "追踪竞品最新动态",
       "example5Schedule": "每天 10:00 执行",
-      "example5Output": "追踪同类产品发布内容与策略变化",
+      "example5Output": "追踪竞品发布内容与策略变化",
       "example6Name": "邮件日报",
       "example6Desc": "每日发送 AI 资讯邮件",
       "example6Schedule": "每天 07:00 执行",

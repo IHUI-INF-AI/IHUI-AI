@@ -50,7 +50,7 @@ export type ActivationReasonCode = 'host-activation-point' | 'host-event-source'
 export interface ActivationFinding {
   pluginName: string;
   file: string;
-  /** 清单里原样声明的事件串(未识别时独立实现,便于用户对着自己的文件改) */
+  /** 清单里原样声明的事件串(未识别时照抄,便于用户对着自己的文件改) */
   event: string;
   disposition: ActivationDisposition;
   reasonCode: ActivationReasonCode;

@@ -13,7 +13,7 @@
 --   增量回填只写 IS NULL + 从各 scope coalesce(max(sequence),-1)+1 起 +
 --   AFTER INSERT 触发器(when new.sequence is null)。
 --
--- 我方对应列(现读 schema 而非对齐上游命名):上游是 message/part 两枚 sequence,
+-- 我方对应列(现读 schema 而非抄上游命名):上游是 message/part 两枚 sequence,
 --   我方回填族只有一枚可空序号列 —— chat_messages.turn_ordinal
 --   (packages/database/src/schema/chat.ts:79)。同族表(conversation_message_archives /
 --   task_messages / conversation_imports)均无第二枚可空序号列,故本迁移一枚触发器,
@@ -22,7 +22,7 @@
 --
 -- 刻意不做(票面明说):**不加** unique(conversation_id, turn_ordinal) ——
 --   同会话内 turn 重复是设计而非缺陷(一轮 user+assistant 共用同一轮号),
---   上游 unique(run_id, sequence) 的形态不能独立实现。
+--   上游 unique(run_id, sequence) 的形态不能照抄。
 --
 -- 幂等/可重放:函数 CREATE OR REPLACE、触发器 DROP IF EXISTS + CREATE,重放等值;
 --   触发器只在 INSERT 时对 turn_ordinal IS NULL 的新行取号,**不 UPDATE 任何既有行**

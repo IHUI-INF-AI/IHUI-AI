@@ -14,7 +14,7 @@
  *    靠静态扫描保证五语言都存在"是**假前提**:新增档位可以全闸绿,而运行时
  *    packages/i18n/src/loader.ts:54 在 `typeof value !== 'string'` 时 `return key` —— 键名上界面。
  *
- * 判据(范式独立实现 scripts/check-tool-display-resolvable.mjs,不另造一套):
+ * 判据(范式照抄 scripts/check-tool-display-resolvable.mjs,不另造一套):
  *   W1 扫 `const NAME [: 类型] = { … }` 对象字面量(未导出的也算 —— 词表常模块内私有),
  *      取深度 ≤2 的带点字符串字面量:`k: 'a.b.c'` 或 `k: { title: 'a.b.c' }`;
  *      值里只要出现非字面量/非字符串就整表不认(动态表由各端自证,不在本门视野);

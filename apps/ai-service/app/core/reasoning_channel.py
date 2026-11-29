@@ -9,7 +9,7 @@
 对照物协议层 agent message 的 ``phase`` 维度三档逐字封闭集
 ``commentary`` / ``partial_answer`` / ``final_answer``（strings 18 次逐字命中
 ``commentarypartial_answerfinal_answer``）。这与 ``reasoning_summary_delivery``
-（`sequential_cutoff`，本仓 `responses_request_assembly.py` 已对齐）是**不同轴**：
+（`sequential_cutoff`，本仓 `responses_request_assembly.py` 已对标）是**不同轴**：
 delivery 是"摘要怎么随流交付"，phase 是"这条消息在答案形成中的角色"。
 
 管：给定一条 agent message 的语义角色，判定它落进哪个通道形态档；
@@ -19,7 +19,7 @@ UI 等）。
 
 不管：不产出摘要内容（那是模型职责）；不替换本仓 `stream_events.py` 的散落
 ``phase == "commentary"`` 判断（本模块是封闭集真相源，可被它引用）；不做
-`reasoning_summary_delivery`（已对齐）。
+`reasoning_summary_delivery`（已对标）。
 
 超越轴（一轴）：对照把三档散在协议序列化与各渲染分支、靠字符串字面量隐式区分、
 无统一封闭集与推进判据；本仓让通道形态成为**显式 StrEnum 封闭集** +

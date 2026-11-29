@@ -32,7 +32,7 @@ import { getInstalledPluginsDir, getPluginInstallPath, getRegistryPath } from '.
  * goal-b49 落地票:内置资源装机策略(#9)的两条腿 —— `ensure-minimum` 装机判定 + 解压双上限。
  * 对照程序锚点:`bundled-resources/manifest.json` 的
  * `install.presence="ensure-minimum"` / `revision` / 逐文件 sha256 / `archive.maxEntries` /
- * `archive.maxExpandedBytes`(取证见 docs/engineering/capability-baseline §3 #9)。
+ * `archive.maxExpandedBytes`(取证见 docs/benchmark-evidence/2026-11/…/Q1-qoder-cn-main-bundle.md §3 #9)。
  *
  * 每一型都给**正反对照**:正例证明"该放行的真放行",反例证明"该拦的真拦住" ——
  * 只写反例的判据等于把红绿焊死在默认值上。三态里的 `unjudged` 另算一格,绝不与两态并桶。

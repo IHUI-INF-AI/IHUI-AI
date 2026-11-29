@@ -10,7 +10,7 @@
  * 每天 09:00(Asia/Shanghai)扫一次「已上架但零价」「近 7 天有调用但零价」,
  * 命中即 warn 日志(带漏计费金额与前 10 名),零命中只记 info。
  *
- * 形态独立实现 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出。
+ * 形态照抄 jobs/hr-jobs-cron.ts:node-cron + start/stop 成对导出。
  * ENABLE_PRICING_GUARD=false 禁用。
  */
 import cron, { type ScheduledTask } from 'node-cron'

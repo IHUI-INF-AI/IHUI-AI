@@ -24,7 +24,7 @@
 // 行内豁免:无(不允许)。P1/P2/P3 都是"两份实现是否同形"的硬事实,豁免即失明。
 //
 // 【接线状态:已接入】注册条目已落在 scripts/guardian-runner.mjs(id 以 runner 现值为准,
-//    勿独立实现本行数字):blocking + skipEnv:HUSKY_SKIP_DOOM_LOOP_PARITY,带 stagedTriggers。
+//    勿照抄本行数字):blocking + skipEnv:HUSKY_SKIP_DOOM_LOOP_PARITY,带 stagedTriggers。
 //    镜像测试 scripts/tests/check-doom-loop-parity.test.mjs 的 T1 已随接线翻转成"注册后必须成套"。
 // —— 本段原写"尚未接进 runner / package.json / CI,注册由主会话单写,skipEnv 预留待写入",
 // 那是立项时的实况,已过期;立论(T1 钉住"未注册不得被读成已装车"这个方向)保留。

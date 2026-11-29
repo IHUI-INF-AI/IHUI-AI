@@ -5,7 +5,7 @@
 """实时事件载荷封闭集（RealtimeEvent，3 struct variant） —— 统一工程规范 R60（协议面封闭集·中等清单族扫尾）。
 
 取证（codex.exe 26.1111.2228.0，365MB Rust PE，strings 逐字 + ``struct variant X::Y with N element``
-结构比对，见 R58 ``families.out`` / 本轮 ``本仓能力基线 R60 记录``）：逐字 variant 名与
+机器反推，见 R58 ``families.out`` / 本轮 ``docs/engineering/round11-reverse/R60-*.md``）：逐字 variant 名与
 元素数表由机器从二进制抽取，模块内表与单测双重钉死。本仓归属过滤：该族在本仓 app/core 零命中或仅异层别名。
 
 一轴超越：3 个实时事件逐字表（元素数 1/2/2）+ 两类事件域（lifecycle/streaming）+ 可执行反查。本仓 realtime_voice_session.py/realtime_context.py 是会话与上下文，本轴是事件载荷名清单。

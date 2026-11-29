@@ -6,7 +6,7 @@
 
 独立分析对齐目标:Qoder 把 ignore 剪枝下沉进原生层,`.node` 字面量里逐字出现
 `.gitignore` / `.qoderignore` / `.aiignore` 三文件族(取证见
-`docs/engineering/capability-baseline` §A)。
+`docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T12-mtree-and-hook-host.md` §A)。
 本仓此前**根本没有这一层**:`rg_fallback_parity` 为了两通道对账刻意给 rg 传 `--no-ignore`
 (见该文件 :170 的注释),于是 `.gitignore` 里的 `build/`、`*.log` 全都进索引、也进
 `render_repo_tree` 的骨架 —— 预算被构建产物吃掉,而构建产物本来就不该送去索引。
@@ -42,7 +42,7 @@ INDEX_IGNORE_FILENAMES: tuple[str, ...] = DEFAULT_IGNORE_FILENAMES + (
 #:
 #: 这不是妥协,是 git 自己的语义:`.gitignore` 对**已跟踪**文件根本不生效
 #: (`git ls-files -i -c --exclude-standard` 专门用来找这种"跟踪却命中忽略"的别扭件,
-#: 守门 236 的射程)。索引面若独立实现 `.gitignore`,就是把已入库的内容静默剔出索引。
+#: 守门 236 的射程)。索引面若照抄 `.gitignore`,就是把已入库的内容静默剔出索引。
 #: `.aiignore` 是索引专属规则(不对应任何 git 语义),写它的人表达的是"这枚别进索引",
 #: 所以它照剪,与跟踪状态无关。
 TRACKING_DEFERRED_RULE_FILES: frozenset[str] = frozenset({".gitignore"})
@@ -330,7 +330,7 @@ def filter_paths_for_index(
 
     - `.gitignore` 命中 ∧ 路径**已被 git 跟踪** ⇒ **不剪**:原样留下,并逐条带回是哪枚
       规则文件的哪一行命中过它。理由见 `TRACKING_DEFERRED_RULE_FILES` 的注释 ——
-      git 自己也不拿 `.gitignore` 去忽略已跟踪文件,索引面独立实现就是让"仓库有意保留的
+      git 自己也不拿 `.gitignore` 去忽略已跟踪文件,索引面照抄就是让"仓库有意保留的
       内容"从检索面静默消失(丢内容且无痕迹)。
     - `.aiignore` 等索引专属规则命中 ⇒ 照剪,与跟踪状态无关。
     - `tracked is None`(= 跟踪面取不到)⇒ **一条都不剪**并原样返回:失效方向取

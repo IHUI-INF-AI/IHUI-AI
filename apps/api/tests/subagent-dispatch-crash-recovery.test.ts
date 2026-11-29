@@ -58,6 +58,14 @@ vi.mock('@ihui/database', () => ({
       (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
   }),
   agentTasks: { id: 'agent_tasks_id' },
+  userPreferences: {
+    id: 'id',
+    userId: 'userId',
+    group: 'group',
+    key: 'key',
+    value: 'value',
+    updatedAt: 'updatedAt',
+  },
 }))
 
 vi.mock('../src/services/workspace-lock-heartbeat.js', () => ({
@@ -157,7 +165,9 @@ function asRedis(fake: FakeRedis): Redis {
 }
 
 function logsOf(fake: FakeRedis, id: string): Array<Record<string, unknown>> {
-  return (fake.lists.get(`${KEY_LOGS}${id}`) ?? []).map((raw) => JSON.parse(raw) as Record<string, unknown>)
+  return (fake.lists.get(`${KEY_LOGS}${id}`) ?? []).map(
+    (raw) => JSON.parse(raw) as Record<string, unknown>,
+  )
 }
 
 function eventsOf(fake: FakeRedis, id: string): string[] {
@@ -230,7 +240,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockSelectResult.mockResolvedValue([])
   mockFetch.mockImplementation(async () => okResponse('recovered-output'))
-  mockUpdate.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) })
+  mockUpdate.mockReturnValue({
+    set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
+  })
 })
 
 describe('F1 崩溃自愈:启动恢复', () => {
@@ -263,15 +275,20 @@ describe('F1 崩溃自愈:启动恢复', () => {
   it('已有 ok checkpoint:恢复时直接完成,不再调用 AI(只执行一次)', async () => {
     const fake = new FakeRedis()
     const id = 'd-recover-checkpoint'
-    seedDispatch(fake, id, {}, {
-      'step-1': {
-        stepId: 'step-1',
-        agentRole: 'coder',
-        status: 'ok',
-        result: 'checkpoint-output',
-        timestamp: '2026-11-02T00:00:00.000Z',
+    seedDispatch(
+      fake,
+      id,
+      {},
+      {
+        'step-1': {
+          stepId: 'step-1',
+          agentRole: 'coder',
+          status: 'ok',
+          result: 'checkpoint-output',
+          timestamp: '2026-11-02T00:00:00.000Z',
+        },
       },
-    })
+    )
     const service = new SubagentDispatchService()
 
     await service.setRedisClient(asRedis(fake))

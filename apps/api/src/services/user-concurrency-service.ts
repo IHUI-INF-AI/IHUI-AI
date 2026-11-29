@@ -7,14 +7,14 @@
  *
  * 背景:此前只有 Key 级 QPM(rateLimit)与 TPM(api-key-tpm-service),缺少
  * "同一用户同时挂起的请求数"上限——单用户开几十路并发会把号池瞬间打爆,
- * 同类产品(Sub2API)默认 user_concurrency: 5。
+ * 竞品(Sub2API)默认 user_concurrency: 5。
  *
  * 实现:进程内 Map 计数。本仓生产为单实例(NSSM deployloop)部署,进程内
  * 状态正确;**多实例部署时必须迁移到 Redis**(与 relay-channel-router 的
  * 熔断状态同款 INCR/DECR 方案),接入点已在 tryAcquire/release 两函数收敛。
  *
  * 上限来源:环境变量 RELAY_USER_CONCURRENCY_LIMIT(默认 20)。
- * 语义:超限返回 429(可重试),非排队——与同类产品行为一致。
+ * 语义:超限返回 429(可重试),非排队——与竞品行为一致。
  *
  * G-727(2026-09-28)泄漏面收口:计数是**进程内 Map**,而调用方 HEAD 的写法把释放挂在
  * 占用成功之后约 10 行的 `reply.raw 'close'` 上 —— 中间任何一句抛错都不会再来 close,

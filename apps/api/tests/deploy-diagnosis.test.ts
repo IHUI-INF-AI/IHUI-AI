@@ -210,7 +210,7 @@ describe('deploy-diagnosis 路由（管理台 AI 部署诊断，迁自孤儿工�
     })
     const body = res.json() as DiagnosisResponse
     // 曾经的行为是 String() 一切 ⇒ ["123","null","true","[object Object]", …]，
-    // 管理员独立实现就会往服务器上敲一条 "null"。
+    // 管理员照抄就会往服务器上敲一条 "null"。
     expect(body.data?.report.fixCommands).toEqual(['123', ' systemctl restart api '])
   })
 

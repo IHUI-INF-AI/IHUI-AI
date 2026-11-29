@@ -7,7 +7,7 @@ import { aiTaskTemplate, aiTaskRun } from '@ihui/database'
 /**
  * AI 编排层执行器契约测试(HR-4,2026-11-11 立):不连库、不真调端点。
  *
- * 形状独立实现同族既有件 tests/hr-jobs-contract.test.ts:vi.hoisted 账本 H + vi.mock 假库,
+ * 形状照抄同族既有件 tests/hr-jobs-contract.test.ts:vi.hoisted 账本 H + vi.mock 假库,
  * 全程不连真库。假库**按表对象引用分流**(H.keyOf(t),用 `t === H.tables.xxx` 判),
  * 不靠表名字符串 —— 执行器把真实表 token(aiTaskRun/aiTaskTemplate)传进 db 链。
  * 假库只回答 drizzle 链的真实形态:

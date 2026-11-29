@@ -209,7 +209,7 @@ function isDangerousCommand(argv: readonly string[]): boolean {
 // 决策面(关掉 = 交给后端超时拒绝,语义陷阱)—— 只做字段展示(报告已登记)。
 // ---------------------------------------------------------------------------
 
-/** 状态四档(同类产品词表对齐;四档标签 key 全部入词表,零死 key)。 */
+/** 状态四档(竞品词表对齐;四档标签 key 全部入词表,零死 key)。 */
 export type ApprovalCardState = 'blocking' | 'requested' | 'waitingForMe' | 'overdue'
 
 /**

@@ -25,7 +25,6 @@ import {
   DarkTheme,
   DefaultTheme,
   getStateFromPath,
-  type NavigationState,
 } from '@react-navigation/native'
 import { AuthProvider, useAuth } from './src/context/AuthContext'
 import { ThemeProvider, useTheme } from './src/context/ThemeContext'
@@ -80,8 +79,9 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   // 刻意**不**改成"默认全给 chrome + 例外表":沉浸式/渐变定档那几屏(VideoPlayer / CoursePlanet / MoreCourse /
   // ChatTools)的顶色是各自定稿,翻默认会把它们推给白档。
   Home: (t) => t.surface.bg,
-  OnDeviceModel: (t) => t.surface.bg,
   HomeMain: (t) => t.surface.bg,
+  // OnDeviceModel 在屏内渲染 NavBar;注册名此前漏登记本表,状态栏 inset 带会与页面分档。
+  OnDeviceModel: (t) => t.surface.bg,
   // 2026-11-27 主 Tab 底栏改组后,PlazaMain / NewsMain 从 RootStack 下移为 MainTabs 屏;
   // 两屏仍渲染 NavBar,根部取 surface.bg,状态栏 inset 带必须同档(nav-chrome-route-parity 现读锁住)。
   PlazaMain: (t) => t.surface.bg,
@@ -233,7 +233,7 @@ if (__DEV__) {
  * Wallet/Edu 等目标屏时会把 URL 解析丢成首页；这里在容器 ready 后按同一份 linking 配置
  * 再解析一次，并用 reset 落到目标路由。
  */
-let pendingInitialDeepLinkState: NavigationState | null = null
+let pendingInitialDeepLinkState: Parameters<typeof navigationRef.reset>[0] | null = null
 
 function initialDeepLinkPath(url: string): string | null {
   for (const prefix of linking.prefixes ?? []) {
@@ -260,10 +260,13 @@ function ThemedNavigation() {
         const state = getStateFromPath(path, linking.config)
         if (!state) return
         const targetState = {
-          ...state,
-          key: state.key ?? 'initial-deep-link',
-          stale: false,
-        } as unknown as NavigationState
+          index: state.index ?? 0,
+          routes: state.routes.map((route) => ({
+            name: route.name,
+            params: route.params,
+            state: route.state,
+          })),
+        } as Parameters<typeof navigationRef.reset>[0]
         if (navigationRef.isReady()) navigationRef.reset(targetState)
         else pendingInitialDeepLinkState = targetState
       })

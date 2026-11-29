@@ -51,7 +51,7 @@
 
 ## 3. 保留方案（拍板：180 天 / 仅机主可导出删除 / agent 无删权）
 
-**两层保留结构**（`jobs/audit-evidence-retention.ts` `resolveAuditEvidencePolicy`，env 口径独立实现 `pii-retention-cleanup.ts`）：
+**两层保留结构**（`jobs/audit-evidence-retention.ts` `resolveAuditEvidencePolicy`，env 口径照抄 `pii-retention-cleanup.ts`）：
 
 1. **原文证据层（raw）**：`RAW_EVIDENCE_METADATA_FIELDS = ['body','params','query']` —— 请求/工具调用的原文级字段。
    `AUDIT_EVIDENCE_RAW_RETENTION_DAYS` 默认 **0** ⇒ 原文默认不落库，与"入参摘要走 86B、落地前不落敏感原文"的隐私口径（`tool-approval-audit.ts:18`）同一条禁令。

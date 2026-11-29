@@ -12,26 +12,28 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const END_ROOT = join(__dirname, '..', '..', '..', '..')
+const REPO_ROOT = join(__dirname, '..', '..', '..', '..', '..', '..')
 const read = (p: string) => readFileSync(join(END_ROOT, p), 'utf8')
+const readRepo = (p: string) => readFileSync(join(REPO_ROOT, p), 'utf8')
 
-const VIP_INDEX = read('src/pkg-shop/vip/index.tsx')
+const VIP_RN = readRepo('apps/mobile-rn/src/screens/VipScreen.tsx')
+const WECHAT_PAY = readRepo('apps/mobile-rn/src/lib/wechat-pay.ts')
 const VIP_SUCCESS = read('src/pkg-shop/vip/success.tsx')
 const PHONE = read('src/pkg-user/user/phone.tsx')
 
 describe('XUI-038 会员支付方式确认必须走真实支付', () => {
-  it('onPayMethodConfirm 只关弹层并转入 onConfirmPay,不再本地置成功', () => {
-    const block = VIP_INDEX.match(
-      /const onPayMethodConfirm = useCallback\(\(\) => \{[\s\S]*?\}, \[[^\]]*\]\)/,
-    )?.[0]
-    expect(block).toBeDefined()
-    expect(block).toContain('onConfirmPay()')
-    expect(block).not.toContain('setShowSuccess(true)')
+  it('支付确认先建真实订单并调起支付,不以本地状态置成功', () => {
+    expect(VIP_RN).toContain('createVipWechatOrder({')
+    expect(VIP_RN).toContain('openVipWechatPayment(payRes.data)')
+    expect(VIP_RN).toContain('checkPaymentStatus(orderNo)')
+    expect(VIP_RN).toContain('navigateAfterVipPay(orderNo')
+    expect(VIP_RN).not.toContain('setShowSuccess(true)')
   })
 
-  it('onConfirmPay 仍走 upgradeVip + dispatchVipPay(真实 requestPayment)', () => {
-    expect(VIP_INDEX).toContain('await upgradeVip(selectedPlan.id)')
-    expect(VIP_INDEX).toContain('dispatchVipPay(res.payInfo, res.orderNo')
-    expect(VIP_INDEX).toContain('requestWxPayment(payInfo')
+  it('支付库仍走 upgradeVip + 真 requestPayment(小程序 JSAPI / RN 原生)', () => {
+    expect(WECHAT_PAY).toContain('await upgradeVip(')
+    expect(WECHAT_PAY).toContain('wx.requestPayment?.({')
+    expect(WECHAT_PAY).toContain('openVipWechatPayment')
   })
 })
 

@@ -135,7 +135,7 @@ describe('① 目录层(离线,零网络)', () => {
     expect(r.output).toContain('换个关键字')
   })
 
-  it('详情:给出 operationId、路径参数与可独立实现的调用示例', async () => {
+  it('详情:给出 operationId、路径参数与可照抄的调用示例', async () => {
     const withParam = aiEndpointCatalog().find((r) => r.pathParams.length > 0)
     expect(withParam, '目录里应当存在带路径参数的端点').toBeTruthy()
     const r = await toolNamed('ai_describe_endpoint').execute(
@@ -328,8 +328,8 @@ describe('⑤ 入口可用性:两族桥必须互相指路(否则模型会断言"
   })
 
   it('详情示例把路径参数换成显眼占位符,并说明"作为同名字段一起传"', async () => {
-    // 立因(2026-11-13 实测):原示例里仍带着 `{plan_id}` 原样 —— 模型独立实现示例是最常见行为,
-    // 于是把这个占位当字面量发出去 → 语义不明的 404。示例必须写成能独立实现的形态。
+    // 立因(2026-11-13 实测):原示例里仍带着 `{plan_id}` 原样 —— 模型照抄示例是最常见行为,
+    // 于是把这个占位当字面量发出去 → 语义不明的 404。示例必须写成能照抄的形态。
     const withParam = aiEndpointCatalog().find((r) => r.pathParams.length > 0)
     expect(withParam).toBeTruthy()
     const out = (
@@ -340,7 +340,7 @@ describe('⑤ 入口可用性:两族桥必须互相指路(否则模型会断言"
     ).output
     // ① 示例行里的占位已被换成 <name>(不再是 `{name}` 原样)
     const callLine = out.split('\n').find((l) => l.includes('调用:'))
-    expect(callLine, '详情里必须有可独立实现的调用示例').toBeTruthy()
+    expect(callLine, '详情里必须有可照抄的调用示例').toBeTruthy()
     for (const p of withParam!.pathParams) {
       expect(callLine).toContain(`<${p}>`)
       expect(callLine).not.toContain(`{${p}}`)

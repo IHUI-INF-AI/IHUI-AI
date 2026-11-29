@@ -48,7 +48,7 @@
 |---|---|---|---|---|---|---|
 | 1 | `fix/api-misc-p1-1108` | 4 | 2026-11-08 | README.en.md, README.md, apps | 有实质增量且仍有效 | cherry +4/-0；14/14 文件当前不同；在飞工作树 D:/IHUI-AI-wt-api-misc-p1-1108 |
 | 2 | `fix/crossui-p0-p1-1108` | 4 | 2026-11-08 | apps, packages | 有实质增量且仍有效 | cherry +4/-0；27/27 文件当前不同；在飞工作树 D:/IHUI-AI/.worktrees/wt-crossui-p0-1108 |
-| 3 | `feat/legacy-mcp-1108` | 3 | 2026-11-08 | README.en.md, README.md, apps, packages | 有实质增量且仍有效 | cherry +3/-0；18/18 文件当前不同 |
+| 3 | `feat/craft-anything-mcp-1108` | 3 | 2026-11-08 | README.en.md, README.md, apps, packages | 有实质增量且仍有效 | cherry +3/-0；18/18 文件当前不同 |
 | 4 | `fix/redscan-main-red-1108` | 25 | 2026-11-08 | apps, packages | 有实质增量且仍有效 | cherry +25/-0；83/83 文件当前不同；在飞工作树 D:/DevEnv/main-clean-1108 |
 | 5 | `fix/api-admin-rbac-p1-1108` | 59 | 2026-11-08 | PROJECT_PLAN.md, README.en.md, README.md, apps, packages …(+1) | 有实质增量且仍有效 | cherry +59/-0；118/118 文件当前不同；在飞工作树 D:/IHUI-AI-wt-admin-rbac-1108 |
 | 6 | `fix/plan-findings-1108` | 1 | 2026-11-08 | PROJECT_PLAN.md, docs | 有实质增量且仍有效（文档/台账面） | cherry +1/-0；2/2 文件当前不同；在飞工作树 D:/IHUI-AI-cut1 |
@@ -302,7 +302,7 @@ main 受分支保护，所以每次「推到 main 且命中 paths」都会 push 
 | P1 | `feat/qoder-port-1108` | 4 笔 / 44 仍差 | Qoder 能力移植，11-08 新线 |
 | P1 | `feat/trae-parity-1108` | 4 笔 / 26 仍差 | Trae 对齐线，11-08 新线 |
 | P2 | `wt/super-agent-isolation-1107` | 5 笔 / 26 仍差 | Super Agent 隔离线，在飞 |
-| P1 | `feat/legacy-mcp-1108` | 3 笔 / 18 仍差 | MCP 能力线，11-08 新线 |
+| P1 | `feat/craft-anything-mcp-1108` | 3 笔 / 18 仍差 | MCP 能力线，11-08 新线 |
 
 另有 3 条 Super Agent 线（`feat/super-agent-event-sources-1107`、`feat/super-agent-web-panel-1107`、`feat/super-agent-slow-judge-1107`）和 1 条 `feat/cli-resume-and-diff-preview-1106`（它包含 B 类 `fix/cli-unread-not-empty-1106`）也应随载体一起复核合入。
 

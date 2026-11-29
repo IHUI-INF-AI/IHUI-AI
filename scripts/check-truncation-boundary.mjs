@@ -33,7 +33,7 @@
  * 已知射程边界(如实登记,不得读成"已确认没有"):
  *  - 只判 JS/TS 系(.ts/.tsx/.js/.jsx/.mjs/.mts/.cjs);**Python 侧未纳入射程** ——
  *    `apps/ai-service/**` 的截断判定是另一套语法(`len(x) > limit` + 生成器分块),
- *    独立实现本判据必然空转,归该侧持有人另计一票。
+ *    照抄本判据必然空转,归该侧持有人另计一票。
  *  - 取数与判定的绑定只在**同文件**内做(跨文件把集合传来传去 ⇒ 落未判定,不猜)。
  *
  * 手动: `node scripts/check-truncation-boundary.mjs [--staged|--worktree|--json|--strict|--self-test]`

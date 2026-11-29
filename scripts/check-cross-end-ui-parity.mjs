@@ -5649,7 +5649,7 @@ export function main(argv, repoRoot = ROOT) {
   }
   if (icRed.length && !argv.includes('--json'))
     console.log(
-      '  IC 收口姿势 = 该槽位换成与 RN 同一个 lucide 字形(小程序走 LineIcon,名字独立实现 RN 侧),' +
+      '  IC 收口姿势 = 该槽位换成与 RN 同一个 lucide 字形(小程序走 LineIcon,名字照抄 RN 侧),' +
         '确属多色插画才保留位图并写 icon-bitmap-exempt: <原因>',
     )
   /*

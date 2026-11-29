@@ -6,7 +6,7 @@
 契约来源(实证链,详见 scripts/lib/doubao-checkin-api.mjs 与
 .workbuddy/memory/2026-11-11.md):
 - 客户端主进程日志 saman_frontend_*.log 完整真实 URL(鉴权四要素实锤);
-- local_webcontents/extensions/ai-views/static/js/async/37673.js 二进制静态分析
+- local_webcontents/extensions/ai-views/static/js/async/37673.js 反编译
   (DailyCheckIn({scene}) 契约);
 - CreditDaddy issue#32 已验证实现(纯 cookie 可打,无 a_bogus/msToken 签名);
 - 2026-11-11 组合矩阵实测:DoubaoDesktop UA + aid=497858 web 指纹
@@ -1282,8 +1282,8 @@ async def doubao_task_sweep_account(
         号池号(仅 sessionid、技能运行时在真人客户端侧)不可能靠外部注入完成此项。
         ⇒ 不代跑,避免无效额度与风控。此项只能当前端真人客户端用本地定时任务技能
         真实创建一次时由客户端自己上报完成。
-        ⑥ 客户端 bundle 能力分析定谳(2026-11-17 15:xx,第五轮,从源码层坐实 625002003):
-        二进制静态分析 E:/Software/Doubao/app/local_webcontents/extensions/ai-views/static/js/
+        ⑥ 客户端 bundle 逆向定谳(2026-11-17 15:xx,第五轮,从源码层坐实 625002003):
+        反编译 E:/Software/Doubao/app/local_webcontents/extensions/ai-views/static/js/
         async/{73978,15504,10434,10102}.js + task-mode-resource/runtime-bundle/
         manifest.json 得到确定性事实:
         - 上报端点 EventReport 包装 TM({scene,campaignItemCode,messageId,params}) 参数形状

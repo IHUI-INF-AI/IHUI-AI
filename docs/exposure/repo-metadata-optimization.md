@@ -37,7 +37,7 @@
 
 **为什么这么写**:
 - GitHub 搜索算法对 description 的关键词密度敏感,英文描述可命中全球开发者检索
-- "Eight-platform full-stack AI operating system" 一句话定位差异化(对齐 dify/agent 都是单端)
+- "Eight-platform full-stack AI operating system" 一句话定位差异化(对标 dify/agent 都是单端)
 - 列出 8 个端的具体名字(Web/API/CLI/Desktop/Extension/Mobile/Miniapp)让技术栈词命中
 - "Apache 2.0" 显式标注 license 友好度,降低商业使用顾虑
 
@@ -55,7 +55,7 @@
 | --- | --- |
 | AI 领域词 | `ai-agent` `ai-platform` `rag` `agent-marketplace` |
 | LLM 编排词 | `llm-gateway` `mcp` `langgraph` `litellm` |
-| 对齐同业词 | `chatgpt-alternative` |
+| 对标竞品词 | `chatgpt-alternative` |
 | 架构特性词 | `multi-tenant` `monorepo` `self-hosted` `open-source` |
 | 技术栈词 | `nextjs` `fastify` `fastapi` `tauri` `wxt` `react-native` `taro` |
 
@@ -63,7 +63,7 @@
 
 - `ai-agent` / `ai-platform` / `rag` / `llm-gateway`:AI 应用层高频搜索词,日搜索量 1k+
 - `mcp` / `langgraph` / `litellm`:2025-2026 大热技术栈,开发者按栈筛选时能命中
-- `chatgpt-alternative`:对齐词,搜 "chatgpt alternative" 的用户能找到
+- `chatgpt-alternative`:对标词,搜 "chatgpt alternative" 的用户能找到
 - `multi-tenant` / `self-hosted` / `open-source`:企业用户必搜词,过滤商业客户
 - `nextjs` / `fastify` / `fastapi` / `tauri` / `wxt` / `react-native` / `taro`:7 个技术栈词,覆盖前端 / 后端 / 桌面 / 浏览器扩展 / 移动 / 小程序全栈,开发者按栈筛选 repo 时命中率最大化
 - `monorepo`:架构关键词,monorepo 爱好者筛选时能命中
@@ -72,7 +72,7 @@
 
 - `apache-2.0`:license 已在 GitHub 右侧栏自动显示,占用 topic 配额不划算
 - `langchain`:本项目用 LangGraph 不是 LangChain,放上来会误导
-- `chatgpt` / `claude`:模型名,放对齐词 `chatgpt-alternative` 比放模型名更精准
+- `chatgpt` / `claude`:模型名,放对标词 `chatgpt-alternative` 比放模型名更精准
 - `typescript` / `python`:被 `nextjs` / `fastify` / `fastapi` 等更具体的栈词覆盖
 
 ### 2.4 仓库功能开关

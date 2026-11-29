@@ -5,7 +5,7 @@
 """仓库目录骨架的**加权排序**(goal-b49 Z12 第三格,triage ② #8)。
 
 对照程序的形态(取证只到字符串面,语义按本仓自定 —— 见
-`docs/engineering/capability-baseline`
+`docs/benchmark-evidence/2026-11/qoder-trae-rea-20261101/T12-mtree-and-hook-host.md`
 §4 第 88 行的逐字字段清单):
 `WeightConfig{fileTypeWeights, dirNameWeights, timeDecayFactor, sizeImpactFactor,
 depthDecayFactor, dirBoostFactor, ignoreDirs, brokenLimit, hardLimit, sortLimit}`。
@@ -22,7 +22,7 @@ depthDecayFactor, dirBoostFactor, ignoreDirs, brokenLimit, hardLimit, sortLimit}
 | `fileTypeWeights` | 缺 | **补齐**(扩展名查表) |
 | `timeDecayFactor` | 缺,且**渲染纯层无信号源** | **补齐消费链**:由落地层 stat 注入(`node_facts`),默认惰性 |
 | `sizeImpactFactor` | 同上 | 同上 |
-| `brokenLimit` / `sortLimit` | 语义只在字符串面见到,未二进制静态分析出判据 | **本仓无该信号源**:不造空维(证据见交付册) |
+| `brokenLimit` / `sortLimit` | 语义只在字符串面见到,未反编译出判据 | **本仓无该信号源**:不造空维(证据见交付册) |
 
 排序**只在同一父级的兄弟之间做**并返回前序(父先于子)的 DFS 序 —— 全局按分数摊平会
 造出"子行出现在父行之前"的假树,这是对方一档能力搬到本仓时必须补的边界。

@@ -89,7 +89,7 @@ vi.mock('@ihui/auth', () => ({
   // 2026-11-06 票据化:@ihui/auth 的 getJwtSecret() 是 api → ai-service 内部票的
   // 签名源(buildInternalCallHeaders → mintInternalServiceTicket)。本体 mock 若漏了
   // 这一枚,签票直接抛错 ⇒ fail-closed 返回 null ⇒ 转发面恒 502(不是被测路由的错)。
-  // 返回值形态独立实现真实实现(jwt.ts):Uint8Array,不是字符串(jose HS256 只收
+  // 返回值形态照抄真实实现(jwt.ts):Uint8Array,不是字符串(jose HS256 只收
   // CryptoKey/KeyObject/JWK/Uint8Array)。值取上方 mock 的 config.JWT_SECRET。
   getJwtSecret: () => new TextEncoder().encode('test-jwt-secret-at-least-32-characters-long!!!'),
 }))
