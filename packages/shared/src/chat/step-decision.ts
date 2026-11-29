@@ -115,8 +115,6 @@ const DECISION_STATE: Record<StepDecision, StepDecisionState> = {
   taint_egress_gate: 'needsUser',
   // ITCP 契约强制人批:后端置 needs_approval=True 后走审批 ⇒ 同属"还没跑,在等人点头"
   itcp_contract_requires_approval: 'needsUser',
-  // 契约硬约束同样停在"还没跑,在等人点头":任何会话级 allow 都不能把它降回去
-  itcp_contract_requires_approval: 'needsUser',
   approval_policy_always: 'needsUser',
   // 与 never 反向:本会问人的一律确定性拒绝 ⇒ 工具未执行,同拒绝面
   approval_policy_deny: 'rejected',

@@ -281,9 +281,6 @@ export function BrowserTaskTemplateEditor({
                     <div
                       key={template.id}
                       className="font-[weight:inherit] rounded-md border bg-background p-3 text-body shadow-sm"
-,
-                      className="rounded-md border bg-background p-3 text-sm shadow-sm"
-                      className="rounded-md border bg-background p-3 text-sm shadow-elevation-sm"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

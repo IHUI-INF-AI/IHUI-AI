@@ -29,7 +29,7 @@ async function makeCcSwitchDb(): Promise<Buffer> {
   const SQL = await initSqlJs({
     locateFile: (_url: string, _scriptDirectory: string) => wasmPath,
     useOldExtensionFunctions: true,
-  })
+  } as unknown as Parameters<typeof initSqlJs>[0])
   const db = new SQL.Database()
   try {
     db.run('PRAGMA user_version = 16')
