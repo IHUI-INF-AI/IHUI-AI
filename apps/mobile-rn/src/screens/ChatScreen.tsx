@@ -62,6 +62,7 @@ import { captureRef } from 'react-native-view-shot'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { tokens } from '../theme/active-tokens'
+import { prepareOutbound } from '../lib/on-device/facade'
 import { dialogContentHeightStyle } from '../lib/dialog-geometry'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import {
@@ -2457,7 +2458,7 @@ export function ChatScreen() {
   const handleExportMessages = async (): Promise<void> => {
     setFunctionPanelVisible(false)
     try {
-      await Share.share({ message: formatMessagesText() })
+      await Share.share({ message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text })
       void maybeTriggerFirstShareReward()
     } catch {
       // 用户取消分享,静默处理
@@ -2468,7 +2469,7 @@ export function ChatScreen() {
   const handleShareChat = async (): Promise<void> => {
     setFunctionPanelVisible(false)
     try {
-      await Share.share({ message: formatMessagesText() })
+      await Share.share({ message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text })
       void maybeTriggerFirstShareReward()
     } catch {
       // 用户取消分享,静默处理
@@ -2672,7 +2673,8 @@ export function ChatScreen() {
       }
       const title =
         msg.role === 'user' ? t('chatAlert.longPress.myTitle') : t('chatAlert.longPress.aiTitle')
-      const shareText = uri ? { url: uri, message: msg.content } : { message: msg.content }
+      const outboundText = prepareOutbound(msg.content, { maskPhone: true }).text
+      const shareText = uri ? { url: uri, message: outboundText } : { message: outboundText }
       appAlert(title, t('chatAlert.longPress.message'), [
         {
           text: t('chatAlert.longPress.shareBtn'),
