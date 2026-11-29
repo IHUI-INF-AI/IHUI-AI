@@ -25,7 +25,7 @@ import RSSParser from 'rss-parser'
 import * as cheerio from 'cheerio'
 import { parquetReadObjects } from 'hyparquet'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
-import { and, eq, gte, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import {
   aiWorldCategories,
   aiWorldItems,
@@ -904,11 +904,19 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
     item.kind === 'app' || item.kind === 'tool'
       ? and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.source, item.source))
       : and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.sourceUrl, item.sourceUrl))
-  const existing = await db
-    .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
-    .from(aiWorldItems)
-    .where(identity)
-    .limit(1)
+  const existing =
+    item.kind === 'app' || item.kind === 'tool'
+      ? await db
+          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .from(aiWorldItems)
+          .where(identity)
+          .orderBy(desc(aiWorldItems.fetchedAt))
+          .limit(1)
+      : await db
+          .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
+          .from(aiWorldItems)
+          .where(identity)
+          .limit(1)
 
   if (dedupKey && seenTitlesInRound.has(dedupKey) && existing.length === 0) return 'skipped'
   if (dedupKey) seenTitlesInRound.add(dedupKey)
