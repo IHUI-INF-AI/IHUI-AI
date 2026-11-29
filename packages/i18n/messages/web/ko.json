@@ -5482,6 +5482,31 @@
         "subtitle": "사용자 출금 신청 및 거래 관리",
         "tabDetail": "출금 상세",
         "tabFlow": "출금 거래",
+        "tabConflict": "입금표 이상",
+        "conflict": {
+          "title": "입금표 번호 충돌",
+          "subtitle": "같은 WeChat 입금표 번호가 두 출금 건에 사용되면 콜백은 409를 반환합니다. 충돌을 기록하고 수동 확인 후 처리 완료로 표시할 수 있습니다.",
+          "statusOpen": "확인 대기",
+          "statusResolved": "확인 완료",
+          "statusAll": "전체",
+          "columns": {
+            "outBillNo": "가맹점 출금 번호",
+            "transferBillNo": "WeChat 입금표 번호",
+            "ownerPartnerTradeNo": "점유 중인 출금 번호",
+            "attempts": "재시도 횟수",
+            "lastSeenAt": "최근 발생",
+            "status": "상태",
+            "actions": "작업"
+          },
+          "resolve": "확인 완료로 표시",
+          "resolving": "처리 중…",
+          "resolvedToast": "확인 완료로 표시했습니다",
+          "confirmTitle": "이 입금표 충돌을 확인 완료로 표시할까요?",
+          "confirmDesc": "확인 전 WeChat에서 두 출금/반환의 실제 상태를 먼저 확인하세요.",
+          "empty": "입금표 충돌이 없습니다",
+          "loadFailed": "불러오기 실패",
+          "resolvedBy": "처리자"
+        },
         "title": "출금 관리",
         "total": "총 {total}건 · {page}/{totalPages} 페이지"
       }

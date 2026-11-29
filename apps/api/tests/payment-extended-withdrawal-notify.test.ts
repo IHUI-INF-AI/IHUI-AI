@@ -12,15 +12,22 @@ vi.hoisted(() => {
   process.env.REDIS_URL ??= 'redis://localhost:6379/0'
 })
 
-const { mockTransaction, mockVerifyCallbackSignature, mockConsumeNotifyNonce } = vi.hoisted(() => ({
-  mockTransaction: vi.fn(),
-  mockVerifyCallbackSignature: vi.fn(),
-  mockConsumeNotifyNonce: vi.fn(),
-}))
+const { mockTransaction, mockVerifyCallbackSignature, mockConsumeNotifyNonce, mockRecordConflict } =
+  vi.hoisted(() => ({
+    mockTransaction: vi.fn(),
+    mockVerifyCallbackSignature: vi.fn(),
+    mockConsumeNotifyNonce: vi.fn(),
+    mockRecordConflict: vi.fn(),
+  }))
 
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
   db: { transaction: mockTransaction },
+}))
+
+vi.mock('../src/db/commission-queries.js', () => ({
+  recordWithdrawalPaymentConflict: mockRecordConflict,
+  failWithdrawal: vi.fn(),
 }))
 
 vi.mock('../src/services/wechat-pay.js', () => ({
@@ -106,6 +113,7 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     mockTransaction.mockReset()
     mockVerifyCallbackSignature.mockReset().mockReturnValue(true)
     mockConsumeNotifyNonce.mockReset().mockResolvedValue('ok')
+    mockRecordConflict.mockReset().mockResolvedValue(undefined)
   })
 
   it('F-16:验签使用原始报文字节,而不是 JSON.stringify 后的规范化文本', async () => {
@@ -266,6 +274,35 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     expect(res.json().code).toBe('FAIL')
     expect(res.json().message).toContain('回单号')
     expect(mockConsumeNotifyNonce).not.toHaveBeenCalled()
+    expect(mockRecordConflict).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outBillNo: 'BILL-DUP',
+        transferBillNo: 'WX-BILL-DUP',
+        payload: expect.objectContaining({ state: 'SUCCESS' }),
+      }),
+    )
+  })
+
+  it('冲突审计落库失败时仍保持 409，不把 fail-closed 变成 500', async () => {
+    const pgError = Object.assign(
+      new Error('duplicate key value violates unique constraint "withdrawal_flows_payment_no_uq"'),
+      { code: '23505', constraint_name: 'withdrawal_flows_payment_no_uq' },
+    )
+    mockTransaction.mockRejectedValueOnce(
+      Object.assign(new Error('Failed query'), { cause: pgError }),
+    )
+    mockRecordConflict.mockRejectedValueOnce(new Error('audit table unavailable'))
+
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload:
+        '{"out_bill_no":"BILL-DUP-AUDIT","state":"SUCCESS","transfer_bill_no":"WX-DUP-AUDIT"}',
+    })
+
+    expect(res.statusCode).toBe(409)
+    expect(res.json().code).toBe('FAIL')
   })
 
   it('其他 23505 不被误报成回单号冲突，仍回 500 让微信重投', async () => {

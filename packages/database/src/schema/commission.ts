@@ -96,6 +96,51 @@ export const withdrawalFlows = pgTable(
 )
 
 /**
+ * 提现回单号跨单冲突审计表。
+ *
+ * 微信 SUCCESS 回调把 transfer_bill_no 写入 withdrawal_flows.payment_no，
+ * 该列有跨单唯一索引。撞索引说明同一渠道回单号被两张提现单占用：
+ * 回调必须 409 fail-closed，但事务已回滚，所以在事务外单独落一条冲突记录，
+ * 让后台能看到 out_bill_no / 渠道回单号 / 已占用单，人工核对后再标记 resolved。
+ */
+export const withdrawalPaymentConflicts = pgTable(
+  'withdrawal_payment_conflicts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    /** 本次回调的商户提现单号（withdrawal_flows.partner_trade_no） */
+    outBillNo: varchar('out_bill_no', { length: 64 }).notNull(),
+    /** 微信回单号（withdrawal_flows.payment_no） */
+    transferBillNo: varchar('transfer_bill_no', { length: 64 }).notNull(),
+    /** 已占用该回单号的提现单；对账时可直接回查 */
+    ownerFlowId: uuid('owner_flow_id').references(() => withdrawalFlows.id, {
+      onDelete: 'set null',
+    }),
+    ownerPartnerTradeNo: varchar('owner_partner_trade_no', { length: 64 }),
+    /** open=待核对 resolved=已核对 */
+    status: varchar('status', { length: 16 }).default('open').notNull(),
+    /** 同一对 outBillNo + transferBillNo 重投的次数 */
+    attemptCount: integer('attempt_count').default(1).notNull(),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    /** 最近一次冲突的原始错误摘要，便于定位约束/数据库问题 */
+    lastError: varchar('last_error', { length: 1000 }),
+    /** 微信回调报文快照（失败原因、状态等），不含签名头 */
+    payload: jsonb('payload'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id, { onDelete: 'set null' }),
+    resolutionNote: varchar('resolution_note', { length: 200 }),
+  },
+  (t) => ({
+    pairUq: uniqueIndex('withdrawal_payment_conflicts_pair_uq').on(
+      t.transferBillNo,
+      t.outBillNo,
+    ),
+    statusIdx: index('withdrawal_payment_conflicts_status_idx').on(t.status, t.lastSeenAt),
+    ownerIdx: index('withdrawal_payment_conflicts_owner_idx').on(t.ownerFlowId),
+  }),
+)
+
+/**
  * 分销比例配置表。
  * status: 0=stopped 1=active（同一时间仅一条 active）
  * 各 proportion 字段为百分比 0-100。

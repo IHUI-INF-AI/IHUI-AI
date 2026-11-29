@@ -81,6 +81,70 @@ def test_tool_search_default_off(monkeypatch) -> None:
     assert is_tool_search_enabled() is True
 
 
+def test_tool_selector_default_off_and_parse(monkeypatch) -> None:
+    from app.services.tool_search import ToolSearchHit
+    from app.services.tool_selector import (
+        _parse_tool,
+        is_tool_selector_enabled,
+        needs_selection,
+        selector_margin,
+    )
+
+    monkeypatch.delenv("TOOL_SELECTOR_ENABLED", raising=False)
+    assert is_tool_selector_enabled() is False
+    monkeypatch.setenv("TOOL_SELECTOR_ENABLED", "on")
+    assert is_tool_selector_enabled() is True
+    assert _parse_tool('{"tool":"read_file"}', ["read_file", "run_command"]) == "read_file"
+    assert _parse_tool("not-json", ["read_file"]) is None
+
+    monkeypatch.delenv("TOOL_SELECTOR_MARGIN", raising=False)
+    assert selector_margin() == 0.05
+    close = [
+        ToolSearchHit("a", "", {}, 0.90),
+        ToolSearchHit("b", "", {}, 0.87),
+    ]
+    far = [
+        ToolSearchHit("a", "", {}, 0.90),
+        ToolSearchHit("b", "", {}, 0.80),
+    ]
+    assert needs_selection(close) is True
+    assert needs_selection(far) is False
+
+
+@pytest.mark.asyncio
+async def test_tool_search_selector_reorders_and_survives_error(monkeypatch) -> None:
+    from app.routers import agents
+    from app.services import tool_selector
+
+    monkeypatch.setenv("TOOL_SEARCH_ENABLED", "on")
+    monkeypatch.setenv("TOOL_SELECTOR_ENABLED", "on")
+
+    def fake_select(query, hits):
+        return {
+            "name": "edu_payment_summary",
+            "provider": "fake",
+            "model": "fake",
+            "latency_ms": 1,
+        }
+
+    monkeypatch.setattr(tool_selector, "select_tool", fake_select)
+    tools = await agents._build_tool_search_tools(_tools(), None, 0, "sess-test")
+    search = next(tool for tool in tools if tool.name == "tool_search")
+
+    result = await search.executor({"query": "缴费", "select": True})
+    assert result["selected"] == "edu_payment_summary"
+    assert result["tools"][0]["name"] == "edu_payment_summary"
+
+    def failing_select(query, hits):
+        return {"error": "boom", "provider": "fake", "model": "fake"}
+
+    monkeypatch.setattr(tool_selector, "select_tool", failing_select)
+    result = await search.executor({"query": "缴费", "select": True})
+    assert result["ok"] is True
+    assert result["selector_error"] == "boom"
+    assert "selected" not in result
+
+
 @pytest.mark.asyncio
 async def test_router_exposes_meta_and_rejects_high_risk_invoke(monkeypatch) -> None:
     from app.routers import agents

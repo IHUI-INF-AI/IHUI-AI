@@ -5725,6 +5725,31 @@
         "subtitle": "管理用戶提現申請與流水",
         "tabDetail": "提現明細",
         "tabFlow": "提現流水",
+        "tabConflict": "回單異常",
+        "conflict": {
+          "title": "回單號衝突",
+          "subtitle": "同一微信回單號被兩張提現單占用時，回調會回傳 409；這裡保留衝突記錄，人工核對後標記已處理。",
+          "statusOpen": "待核對",
+          "statusResolved": "已核對",
+          "statusAll": "全部",
+          "columns": {
+            "outBillNo": "商戶提現單號",
+            "transferBillNo": "微信回單號",
+            "ownerPartnerTradeNo": "已占用單號",
+            "attempts": "重投次數",
+            "lastSeenAt": "最近發生",
+            "status": "狀態",
+            "actions": "操作"
+          },
+          "resolve": "標記已核對",
+          "resolving": "處理中…",
+          "resolvedToast": "已標記為核對完成",
+          "confirmTitle": "確認已核對這條回單衝突？",
+          "confirmDesc": "請先在微信端核對兩筆提現的實際出款/退回狀態，再標記完成。",
+          "empty": "暫無回單號衝突",
+          "loadFailed": "載入失敗",
+          "resolvedBy": "處理人"
+        },
         "title": "提現管理",
         "total": "共 {total} 條 · 第 {page}/{totalPages} 頁"
       }
