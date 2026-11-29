@@ -5,11 +5,11 @@ import type { Metadata } from 'next'
 import { MasterRegistryConsole } from '@/components/master/MasterRegistryConsole'
 
 export const metadata: Metadata = {
-  title: 'AI总管 · 今日 | 智汇 AI',
-  description: 'AI总管今日面：今日队列与八张能力入口，左边直接跟总管说。',
+  title: 'AI总管 · 当前对话产物 | 智汇 AI',
+  description: 'AI总管当前对话产物：这次总管对话里真正落盘的交付物，左边直接跟总管说。',
   robots: { index: false, follow: false },
 }
 
 export default function Page() {
-  return <MasterRegistryConsole embedded initialView="workbench" />
+  return <MasterRegistryConsole embedded initialView="artifacts" />
 }

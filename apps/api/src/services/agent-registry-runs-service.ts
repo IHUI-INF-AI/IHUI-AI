@@ -189,6 +189,38 @@ export async function listOwnerRuns(
   return { items: rows.map(toRunView), total: countRows[0]?.count ?? 0 }
 }
 
+/**
+ * 当前总管对话的完整运行集合(2026-11-29):
+ * `listOwnerRuns` 只认 metadata.masterSessionId，能拿到父 run；两级编排的子 run
+ * 历史数据不一定带这个 metadata，但一定有 parentRunId。产物按 run 的 sessionId
+ * 归属，所以这里把子 run 一并取出，供「当前对话产物」按会话白名单过滤。
+ * 只读当前 owner 的 run，不信任前端传 owner。
+ */
+export async function listConversationRuns(
+  actor: AgentRegistryActor,
+  masterSessionId: string,
+): Promise<{ runs: AgentRunView[]; total: number }> {
+  const parents = await listOwnerRuns(actor, { sessionId: masterSessionId, limit: 100 })
+  const parentIds = parents.items.map((run) => run.id)
+  if (parentIds.length === 0) return { runs: parents.items, total: parents.total }
+
+  const childRows = await db
+    .select()
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.ownerUserId, actor.userId),
+        inArray(agentRuns.parentRunId, parentIds),
+      ),
+    )
+    .orderBy(desc(agentRuns.createdAt))
+    .limit(200)
+  return {
+    runs: [...parents.items, ...childRows.map(toRunView)],
+    total: parents.total + childRows.length,
+  }
+}
+
 export async function getAgentRun(actor: AgentRegistryActor, runId: string): Promise<AgentRunView> {
   const run = await loadRunOrThrow(runId)
   await assertRunVisible(actor, run)

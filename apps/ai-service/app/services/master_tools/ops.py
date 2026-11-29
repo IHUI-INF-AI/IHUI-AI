@@ -1570,6 +1570,11 @@ class AgentOpsTool:
                                 "conversationTaskIndex": index + 1,
                                 "leadAgent": lead.name,
                                 "requestedMode": "hierarchical",
+                                **(
+                                    {"masterSessionId": master_session_id}
+                                    if master_session_id
+                                    else {}
+                                ),
                             },
                         }
                     )

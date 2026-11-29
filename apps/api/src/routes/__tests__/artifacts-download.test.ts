@@ -46,7 +46,7 @@ vi.mock('../../plugins/auth.js', () => ({
   authenticate: mockAuthenticate,
 }))
 
-import { artifactRoutes } from '../artifacts.js'
+import { artifactRoutes, collectOwnedArtifacts } from '../artifacts.js'
 
 const OWNER = 'owner-user'
 
@@ -72,6 +72,7 @@ interface FixtureOpts {
   title?: string
   version?: number
   owner?: string
+  sessionId?: string
   writePayload?: boolean
   checksumOverride?: string
 }
@@ -91,7 +92,7 @@ function writeFixture(opts: FixtureOpts): void {
     kind: opts.kind,
     title: opts.title ?? '测试交付物',
     version,
-    session_id: 'sess-1',
+    session_id: opts.sessionId ?? 'sess-1',
     turn_anchor: { message_id: 'msg-1' },
     payload_ref: `tmp/artifacts/${opts.id}/v${version}.${ext}`,
     mime: opts.kind === 'html_report' ? 'text/html; charset=utf-8' : 'application/json',
@@ -476,6 +477,46 @@ describe('Artifact Download API (GET /api/artifacts/:id/download)', () => {
         expect(res.json().data.total).toBe(OWNED_IDS.length)
       } finally {
         for (const j of junk) rmSync(join(fixtureRoot, j.name), { recursive: true, force: true })
+      }
+    })
+  })
+
+  describe('会话白名单过滤(总管当前对话产物)', () => {
+    it('只收 session_id 在允许集合内的本人产物,其它会话/他人产物一律隐藏', async () => {
+      const root = mkdtempSync(join(tmpdir(), 'ihui-artifacts-session-'))
+      const previousRoot = fixtureRoot
+      fixtureRoot = root
+      try {
+        writeFixture({
+          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          kind: 'doc',
+          payload: DOC_PAYLOAD,
+          sessionId: 'session-allowed',
+        })
+        writeFixture({
+          id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          kind: 'doc',
+          payload: DOC_PAYLOAD,
+          sessionId: 'session-other',
+        })
+        writeFixture({
+          id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          kind: 'doc',
+          payload: DOC_PAYLOAD,
+          sessionId: 'session-allowed',
+          owner: 'someone-else',
+        })
+        const rows = await collectOwnedArtifacts(
+          root,
+          OWNER,
+          new Set(['session-allowed']),
+        )
+        expect(rows.map((row) => row.id)).toEqual([
+          'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        ])
+      } finally {
+        fixtureRoot = previousRoot
+        rmSync(root, { recursive: true, force: true })
       }
     })
   })

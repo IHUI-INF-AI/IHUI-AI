@@ -162,6 +162,7 @@ describe('MasterRegistryConsole', () => {
     render(<MasterRegistryConsole embedded initialView="registry" />)
 
     await screen.findByRole('heading', { name: '我的智能体' })
+    expect(screen.getAllByRole('button', { name: /当前对话产物/ }).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /我的智能体/ })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /我的任务/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: /待你确认/ }).length).toBeGreaterThan(0)

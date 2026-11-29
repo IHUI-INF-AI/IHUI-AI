@@ -13,7 +13,7 @@
  *   DELETE /profile  恢复默认
  */
 
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { requireAuth } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
@@ -23,6 +23,9 @@ import {
   upsertUserPreference,
   USER_PREFERENCE_GROUPS,
 } from '../db/user-preferences-queries.js'
+import { listConversationRuns } from '../services/agent-registry-runs-service.js'
+import type { AgentRegistryActor } from '../services/agent-registry-service.js'
+import { artifactsRootDir, collectOwnedArtifacts } from './artifacts.js'
 
 const PROFILE_GROUP = USER_PREFERENCE_GROUPS.masterProfile
 const PROFILE_KEY = 'display_name'
@@ -57,6 +60,93 @@ async function readDisplayName(userId: string): Promise<string> {
   return value
 }
 
+/** 运行只读面与产物枚举共用同一套 owner 主体来源(不信任前端传 owner)。 */
+function actorOf(request: FastifyRequest): AgentRegistryActor {
+  const userId = request.userId
+  if (!userId) {
+    throw Object.assign(new Error('Authentication required'), { statusCode: 401 })
+  }
+  return {
+    userId,
+    roleId: request.jwtPayload?.roleId ?? request.internalUserRoleId ?? 0,
+    requestId: request.id,
+    traceId: (request.headers['x-trace-id'] as string | undefined) ?? undefined,
+    ip: request.ip,
+    userAgent: request.headers['user-agent'],
+  }
+}
+
+const conversationArtifactsQuerySchema = z.object({
+  sessionId: z.string().trim().min(1).max(200),
+})
+
+/**
+ * 当前总管对话产物(2026-11-29):
+ * 不按全局产物中心枚举后再让前端猜归属，而是先用 masterSessionId 取本次对话
+ * 的父 run + 子 run，拿它们的 sessionId 做白名单，再只读磁盘上真正属于这些
+ * 会话的 artifact。这样前端不需要知道任何子会话 id，也不会混入其它对话产物。
+ */
+async function readConversationArtifacts(
+  actor: AgentRegistryActor,
+  masterSessionId: string,
+): Promise<{
+  items: Array<{
+    id: string
+    kind: string
+    name: string
+    version: number
+    created_at: string
+    session_id: string
+    payload_ref: string
+    agent_name: string
+    run_id: string | null
+    run_status: string | null
+    parent_run_id: string | null
+  }>
+  total: number
+  run_count: number
+}> {
+  const { runs } = await listConversationRuns(actor, masterSessionId)
+  const sessionIds = new Set<string>([masterSessionId])
+  const runBySession = new Map<string, (typeof runs)[number]>()
+  for (const run of runs) {
+    if (!run.sessionId) continue
+    sessionIds.add(run.sessionId)
+    runBySession.set(run.sessionId, run)
+  }
+
+  const items = await collectOwnedArtifacts(artifactsRootDir(), actor.userId, sessionIds)
+  items.sort((a, b) =>
+    a.created_at !== b.created_at
+      ? a.created_at < b.created_at
+        ? 1
+        : -1
+      : a.id < b.id
+        ? 1
+        : -1,
+  )
+  return {
+    items: items.map((item) => {
+      const run = runBySession.get(item.session_id)
+      return {
+        id: item.id,
+        kind: item.kind,
+        name: item.name,
+        version: item.version,
+        created_at: item.created_at,
+        session_id: item.session_id,
+        payload_ref: item.payload_ref,
+        agent_name: run?.definitionName ?? '总管',
+        run_id: run?.id ?? null,
+        run_status: run?.status ?? null,
+        parent_run_id: run?.parentRunId ?? null,
+      }
+    }),
+    total: items.length,
+    run_count: runs.length,
+  }
+}
+
 export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request, reply) => {
     await requireAuth(request, reply)
@@ -67,6 +157,22 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
   server.get('/profile', async (request, reply) => {
     const displayName = await readDisplayName(request.userId!)
     return reply.send(success(profileBody(displayName, displayName !== DEFAULT_DISPLAY_NAME)))
+  })
+
+  server.get('/artifacts', async (request, reply) => {
+    const parsed = conversationArtifactsQuerySchema.safeParse(request.query ?? {})
+    if (!parsed.success) {
+      return reply
+        .status(400)
+        .send(error(400, parsed.error.issues[0]?.message ?? '缺少 sessionId'))
+    }
+    const data = await readConversationArtifacts(actorOf(request), parsed.data.sessionId)
+    return reply.send(
+      success({
+        sessionId: parsed.data.sessionId,
+        ...data,
+      }),
+    )
   })
 
   server.put('/profile', async (request, reply) => {

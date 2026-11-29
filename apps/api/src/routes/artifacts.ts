@@ -54,10 +54,15 @@ import { error, success } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 
 /** 产物根目录:env ARTIFACTS_DIR 优先;默认仓库根 tmp/artifacts(与 ai-service 同址)。 */
-function artifactsRootDir(): string {
+export function artifactsRootDir(): string {
   if (process.env.ARTIFACTS_DIR) return resolve(process.env.ARTIFACTS_DIR)
-  // src/routes/artifacts.ts 与 dist/routes/artifacts.js 到仓库根同为 4 级上跳
-  const fromModule = resolve(fileURLToPath(import.meta.url), '../../../../tmp/artifacts')
+  // 本文件自身算一段路径:src/routes/artifacts.ts → 上跳 5 级才是仓库根。
+  // 旧注释按"所在目录上跳 4 级"少算了一段 artifacts.ts,实际落到 apps/tmp,
+  // 与 ai-service 写产物的仓库根 tmp/artifacts 不是同一个目录(2026-11-29 修)。
+  const fromModule = resolve(
+    fileURLToPath(import.meta.url),
+    '../../../../../tmp/artifacts',
+  )
   const fromCwd = join(process.cwd(), 'tmp', 'artifacts')
   return existsSync(fromModule) ? fromModule : fromCwd
 }
@@ -95,6 +100,7 @@ async function readOwnedArtifact(
   root: string,
   dirName: string,
   userId: string,
+  allowedSessionIds?: ReadonlySet<string>,
 ): Promise<ArtifactListItem | null> {
   const dir = join(root, dirName)
   let parsed
@@ -108,6 +114,9 @@ async function readOwnedArtifact(
   if (!parsed.success) return null
   const record = parsed.data
   if (record.id !== dirName) return null // 目录名必须与记录 id 一致(防串目录/伪造)
+  // 总管「当前对话产物」按会话收口:只认记录上的 session_id(与子 run 的 sessionId 对齐),
+  // 不按 payload_ref 或目录名猜。未传白名单时保持全局枚举行为不变。
+  if (allowedSessionIds && !allowedSessionIds.has(record.session_id)) return null
   let ownerId = ''
   try {
     ownerId = String(JSON.parse(await readFile(join(dir, 'owner.json'), 'utf-8')).user_id ?? '')
@@ -151,7 +160,11 @@ async function mapWithConcurrency<T, R>(
  *  根目录不存在/不可读 ⇒ 空列表(新环境零产物容错)。
  *  注:响应 total 需精确、created_at 倒序也需全量元数据(web hasMore 依赖 total),
  *  故仍遍历全部条目,但单次请求的磁盘 IO 全部异步且并发 ≤ SCAN_CONCURRENCY。 */
-async function collectOwnedArtifacts(root: string, userId: string): Promise<ArtifactListItem[]> {
+export async function collectOwnedArtifacts(
+  root: string,
+  userId: string,
+  allowedSessionIds?: ReadonlySet<string>,
+): Promise<ArtifactListItem[]> {
   let entries: Dirent[]
   try {
     entries = await readdir(root, { withFileTypes: true })
@@ -160,7 +173,7 @@ async function collectOwnedArtifacts(root: string, userId: string): Promise<Arti
   }
   const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
   const rows = await mapWithConcurrency(names, SCAN_CONCURRENCY, (name) =>
-    readOwnedArtifact(root, name, userId),
+    readOwnedArtifact(root, name, userId, allowedSessionIds),
   )
   return rows.filter((row): row is ArtifactListItem => row !== null)
 }

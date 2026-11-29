@@ -11,10 +11,10 @@ import {
   ChevronDown,
   FileText,
   Folder,
-  LayoutGrid,
   LayoutTemplate,
   Menu,
   MessageSquare,
+  PackageOpen,
   PanelLeft,
   Plus,
   Search,
@@ -23,10 +23,10 @@ import {
 } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
+import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsPanel'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
-import { MasterWorkbenchPanel } from './MasterWorkbenchPanel'
 
 interface DefinitionView {
   id: string
@@ -99,7 +99,7 @@ function formatWhen(value?: string) {
   return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')} 前`
 }
 
-type ConsoleView = 'workbench' | 'chat' | 'tasks' | 'registry' | 'approvals'
+type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals'
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -127,7 +127,7 @@ export function MasterRegistryConsole({
   /**
    * 2026-11-28 用户定档:总管不再单独做页。
    * embedded = true 时本组件只作为"右侧工作展示区"里的一块面板:
-   * 不画顶部菜单栏、不画左栏导航,只保留今日 / 我的智能体 / 我的任务 / 待你确认。
+   * 不画顶部菜单栏、不画左栏导航,只保留当前对话产物 / 我的智能体 / 我的任务 / 待你确认。
    * 对话在 AI 面板里(`MasterAssistantPanel`),不在工作区。
    */
   embedded?: boolean
@@ -182,9 +182,9 @@ export function MasterRegistryConsole({
   }, [query, status])
 
   useEffect(() => {
-    // 今日面只读发布统计,不拉注册表;否则未登录或注册表接口暂不可用时会弹错,
-    // 而用户只是想在总管首页看一眼今天要做什么。
-    if (embedded && view === 'workbench') {
+    // 当前对话产物由面板自己按 masterSessionId 读取,不拉注册表;
+    // 否则未登录或注册表接口暂不可用时会弹错,而用户只是想在总管首页看这次产物。
+    if (embedded && view === 'artifacts') {
       setLoading(false)
       return
     }
@@ -216,7 +216,7 @@ export function MasterRegistryConsole({
           ? '待你确认'
           : view === 'tasks'
             ? '我的任务'
-            : '今日'
+            : '当前对话产物'
     document.title = `${masterName} · ${label}`
   }, [masterName, view])
 
@@ -356,7 +356,7 @@ export function MasterRegistryConsole({
     count?: number
     attention?: boolean
   }> = [
-    { key: 'workbench', label: '今日', icon: LayoutGrid },
+    { key: 'artifacts', label: '当前对话产物', icon: PackageOpen },
     { key: 'chat', label: masterName, icon: MessageSquare },
     { key: 'registry', label: '智能体库', icon: LayoutTemplate },
     { key: 'tasks', label: '我的任务', icon: Activity },
@@ -545,7 +545,7 @@ export function MasterRegistryConsole({
               <div className="flex h-14 shrink-0 items-center gap-1 border-b border-[#eee9e1] px-5 text-[13px]">
                 {(
                   [
-                    { key: 'workbench' as const, label: '今日' },
+                    { key: 'artifacts' as const, label: '当前对话产物' },
                     { key: 'registry' as const, label: '我的智能体' },
                     { key: 'tasks' as const, label: '我的任务' },
                     { key: 'approvals' as const, label: '待你确认' },
@@ -579,7 +579,7 @@ export function MasterRegistryConsole({
                 })}
               </div>
             )}
-            {view === 'workbench' && <MasterWorkbenchPanel />}
+            {view === 'artifacts' && <MasterConversationArtifactsPanel masterName={masterName} />}
 
             {view === 'chat' && (
               <>

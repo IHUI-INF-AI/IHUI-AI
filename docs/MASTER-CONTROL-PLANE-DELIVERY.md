@@ -26,17 +26,19 @@
 用户明确否决了"单独做一个 `/master` 页面"的形态。当前定稿:
 
 - 左侧菜单栏在「新建任务」上方新增「AI总管」按钮(`SidebarQuickActions`)。
-- 点击后打开**现有** AI 面板,把面板主体切到 `MasterAssistantPanel`,并落到 `/master` 今日面。
+- 点击后打开**现有** AI 面板,把面板主体切到 `MasterAssistantPanel`,并落到 `/master` 当前对话产物。
   顶栏、左栏、右侧 AI 面板三层都保留,不新开独立总管页。
-- 右侧工作展示区按面板分: `/master` = **今日面**(原工作台内容：今日队列 + 八张能力入口),
+- 右侧工作展示区按面板分: `/master` = **当前对话产物**(本次总管对话真正落盘的交付物),
   `/master/agents` = **我的智能体**(当前账号创建的全部可复用定义),
   `/master/tasks` = **我的任务**(当前账号发起过的全部运行),
   `/master/approvals` = 待你确认。
-- 2026-11-28 二次定档:原 `/start` 独立工作台已整合进总管,侧栏不再保留「工作台」入口;
-  `/start` 旧链接由页面自身 `redirect('/master')`,不再维护第二套首屏。
-- 今日面八卡仍以 `apps/web/src/config/start-services.ts` 为单一事实源;队列读
-  `GET /api/publish/stats?days=30`,统计不可用时静默隐藏。
-- 总管 AI 面板有四枚入口:今日 / 我的智能体 / 我的任务 / 待你确认。
+- 2026-11-29 三次定档:原「今日 / 八卡」默认工作台不再作为 `/master` 落地页。
+  用户点 AI总管后要看到的是**当前对话产物**,不是通用工作台;八卡能力入口保留在
+  `apps/web/src/config/start-services.ts` 与 `MasterWorkbenchPanel` 源文件,不再占据总管默认面。
+- `/master` 的产物归属链:总管 `masterSessionId` → 父 run → `parentRunId` 子 run → 各 run 的
+  `sessionId` → `artifact.json.session_id`。只过滤当前 owner 的产物;没有会话、没有产物都走空态,
+  绝不回落到全局产物列表。
+- 总管 AI 面板有四枚入口:当前对话产物 / 我的智能体 / 我的任务 / 待你确认。
 - `/master/agents` 不是项目原有的「智能体」/AI 应用商店,也不是 `agent-registry` 模板卡片墙。
   只放 `GET /api/agent-registry/definitions?mine=1` 按创建者归属列出的自建定义,
   可停用/启用,删除走预检 → 审批 → typedName 确认;内置定义保护,不提供删除。
@@ -48,7 +50,7 @@
 - `/master`、`/master/agents`、`/master/tasks` 都不注册为侧栏一级导航项;顶栏标签分别为
   「AI总管」/「我的智能体」/「我的任务」,`/master/approvals` 为「待你确认」。
 - 旧的 `MasterRegistryConsole` 保留 `embedded` 模式:只画工作区面板,不画顶部菜单栏和左栏导航;
-  embedded 的 workbench / registry / tasks / approvals 四个视图分别渲染今日面、智能体定义、任务列表和审批。
+  embedded 的 artifacts / registry / tasks / approvals 四个视图分别渲染当前对话产物、智能体定义、任务列表和审批。
 - 视觉半径统一按 `packages/design-tokens/src/radius.js` 的角色档取用，不再写任意值：
   控件/页签/按钮/标签/徽标 6px（md），卡片/下拉 8px（lg），面板/弹窗/身份卡 12px（xl），
   聊天气泡 16px（2xl）；只有 ≤8px 的状态点和装饰线保留纯圆，容器不再使用 `rounded-full`。
@@ -226,6 +228,22 @@ checkpointId / detail`，不在前端伪造状态。
 - 点“恢复默认「总管」”回到默认名；测试后数据库已复原为 `display_name=总管`；
 - 截图 `ma-api-e2e/master-redesign-hero-custom.png` / `master-redesign-full.png`。
 
+## 2026-11-29 当前对话产物验收
+
+- 新增 `GET /api/master/artifacts?sessionId=<masterSessionId>`：父 run 按 `metadata.masterSessionId`，
+  子 run 按 `parentRunId` 补齐，再用 run 的 `sessionId` 白名单过滤 `tmp/artifacts`。
+  `artifact.json.session_id` 不在白名单、owner 不是当前账号的产物一律不返回。
+- 修复 `artifactsRootDir()` 的路径段数错误：旧实现从 `src/routes/artifacts.ts` 只上跳 4 级，
+  实际落到 `apps/tmp/artifacts`，与 ai-service 写的仓库根 `tmp/artifacts` 不是同一目录；
+  现按文件路径上跳 5 级，并保留 `ARTIFACTS_DIR` 覆盖。
+- Web 右侧默认面改为 `MasterConversationArtifactsPanel`：显示产物名、类型、版本、产出智能体、
+  时间、下载入口；`masterSessionId` 为空显示“还没有开始本次对话”，有会话无产物显示“这次对话还没有产物”，
+  每 5 秒自动刷新；不再回落到全局产物列表。
+- 浏览器实测：点击 `quick-master` → `/master` 右侧出现“当前对话产物”面；发送一条消息后
+  真实接口返回 1 件产物并渲染；截图 `ma-api-e2e/master-artifact-after-click.png`。
+- 测试：Web master 9 文件 `22 passed`；API artifact 套件 `28 passed`；Python
+  `test_master_ops_tool.py` `27 passed`；Web/API typecheck 均通过。
+
 ## 测试门禁
 
 - 聚焦 Python 回归：`185 passed`（master 全套 + orchestrator + checkpoint + cancel bus，含 `test_master_runs.py` 3 项与自定义名 2 项）。
@@ -235,7 +253,7 @@ checkpointId / detail`，不在前端伪造状态。
 - ruff：本轮改动 Python 文件全过。
 - API `pnpm --filter @ihui/api typecheck`：通过。
 - API 总管名字路由测试：`master-profile.test.ts` `4 passed`（默认名 / PUT 持久化 / 注入形状拒绝 / DELETE 复位）。
-- Web 组件测试：master 9 个文件 `26 passed`（含工作台 1 + 工作台八卡配置 6 + 我的任务 2）。
+- Web 组件测试：master 9 个文件 `22 passed`（含当前对话产物 2 + 我的任务 2）。
 - 对话面统一回归：`ChatStreamPanel` 契约 3 项、master 8 文件 20 项、ChatPaneBody 6 文件 25 项、
   AiSidePanel 挂载/分屏/工具域 5 文件 59 项、工作台壳接线 10 项，共 `117 passed`。
 - 统一对话面 E2E：`chat-surfaces-shared-check.js` 实测 `/chat` 的 AI 面板只有 1 个 textarea、

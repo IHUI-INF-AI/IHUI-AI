@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 
 /**
  * 2026-11-28 用户定档:工作台整合进 AI 总管,不再保留独立 `/start` 页面。
- * 旧链接、书签和外部入口全部落到总管工作台;八卡与今日队列在 `/master` 渲染。
+ * 旧链接、书签和外部入口全部落到总管当前对话产物;今日队列与八卡不再作为默认面。
  */
 export default function StartPage() {
   redirect('/master')
