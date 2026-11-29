@@ -232,7 +232,7 @@ const AI_ONLY_RSS_SOURCES = new Set([
 ])
 
 const AI_RELEVANCE_RE =
-  /(?:\bAI\b|AIGC|LLM|大模型|人工智能|生成式|智能体|机器学习|深度学习|多模态|具身智能|算力|提示工程|微调|模型训练|推理模型|OpenAI|Anthropic|Claude|ChatGPT|GPT-\d|Gemini|DeepSeek|Kimi|Qwen|通义|文心|豆包|混元|智谱|Moonshot|Mistral|Llama|Hugging\s*Face|英伟达|NVIDIA|GPU|AGI|RAG|MCP|Agentic)/i
+  /(?:\bAI\b|\bAIGC\b|\bLLMs?\b|大模型|人工智能|生成式|智能体|机器学习|深度学习|多模态|具身智能|算力|提示工程|微调|模型训练|推理模型|OpenAI|Anthropic|Claude|ChatGPT|GPT-\d|Gemini|DeepSeek|Kimi|Qwen|通义|文心|豆包|混元|智谱|Moonshot|Mistral|Llama|Hugging\s*Face|英伟达|NVIDIA|\bGPUs?\b|\bAGI\b|\bRAGs?\b|\bMCP\b|Agentic)/i
 
 function isAiRelated(text: string): boolean {
   return AI_RELEVANCE_RE.test(text)
