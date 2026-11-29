@@ -133,6 +133,7 @@ function mapWithdrawal(r: WithdrawalSelectRow) {
     failureKind: r.w.failureKind ?? undefined,
     failedAt: r.w.failedAt ? r.w.failedAt.getTime() : undefined,
     failedBy: r.w.failedBy ?? undefined,
+    returnReference: r.w.returnReference ?? undefined,
     weChatMsg: undefined,
     withdrawalTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
     auditAmount: r.w.originalAmount,
@@ -366,6 +367,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
   })
   const withdrawalFailSchema = z.strictObject({
     reason: z.string().trim().min(4).max(200),
+    returnReference: z.string().trim().min(4).max(64).optional(),
   })
 
   server.get('/shop/withdrawals', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -759,11 +761,17 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       if (!p.success) return reply.status(400).send(error(400, '参数错误'))
       if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
       const b = withdrawalFailSchema.safeParse(request.body)
-      if (!b.success) return reply.status(400).send(error(400, '失败原因需为 4-200 字'))
+      if (!b.success)
+        return reply.status(400).send(error(400, '失败原因需为 4-200 字，退回凭证号需为 4-64 字'))
 
       let row
       try {
-        row = await failWithdrawal(p.data.id, b.data.reason, request.userId ?? null)
+        row = await failWithdrawal(
+          p.data.id,
+          b.data.reason,
+          request.userId ?? null,
+          b.data.returnReference ?? null,
+        )
       } catch (e) {
         const statusCode = (e as { statusCode?: number }).statusCode ?? 500
         if (statusCode < 500) {
@@ -774,7 +782,13 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       }
       if (row) {
         return reply.send(
-          success({ id: row.id, status: 'failed', reason: b.data.reason, idempotent: false }),
+          success({
+            id: row.id,
+            status: 'failed',
+            reason: b.data.reason,
+            returnReference: row.returnReference ?? null,
+            idempotent: false,
+          }),
         )
       }
 
@@ -783,6 +797,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           id: withdrawalFlows.id,
           status: withdrawalFlows.status,
           rejectReason: withdrawalFlows.rejectReason,
+          returnReference: withdrawalFlows.returnReference,
         })
         .from(withdrawalFlows)
         .where(eq(withdrawalFlows.id, p.data.id))
@@ -797,6 +812,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
             id: current.id,
             status: 'failed',
             reason: b.data.reason,
+            returnReference: current.returnReference ?? null,
             idempotent: true,
           }),
         )

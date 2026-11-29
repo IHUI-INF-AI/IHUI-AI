@@ -41,6 +41,7 @@ export function useWithdrawalDetail(
   const [failOpen, setFailOpen] = React.useState(false)
   const [failForm, setFailForm] = React.useState<WithdrawalItem | null>(null)
   const [failReason, setFailReason] = React.useState('')
+  const [failReference, setFailReference] = React.useState('')
   const [failErr, setFailErr] = React.useState<string | null>(null)
 
   React.useEffect(() => {
@@ -141,10 +142,13 @@ export function useWithdrawalDetail(
   })
 
   const failMut = useMutation({
-    mutationFn: (p: { id: string; reason: string }) =>
+    mutationFn: (p: { id: string; reason: string; returnReference?: string }) =>
       api(`/api/admin/shop/withdrawals/${p.id}/fail`, {
         method: 'POST',
-        body: JSON.stringify({ reason: p.reason }),
+        body: JSON.stringify({
+          reason: p.reason,
+          ...(p.returnReference ? { returnReference: p.returnReference } : {}),
+        }),
       }),
     onSuccess: () => {
       toast.success(t('withdrawals.detail.toast.failed'))
@@ -152,6 +156,7 @@ export function useWithdrawalDetail(
       setFailOpen(false)
       setFailForm(null)
       setFailReason('')
+      setFailReference('')
     },
     onError: (e: Error) => setFailErr(e.message),
   })
@@ -237,6 +242,7 @@ export function useWithdrawalDetail(
     setFailOpen(false)
     setFailForm(null)
     setFailReason('')
+    setFailReference('')
     setFailErr(null)
   }
   function submitFail(e: React.FormEvent) {
@@ -248,7 +254,16 @@ export function useWithdrawalDetail(
       setFailErr(t('withdrawals.detail.reasonRequired'))
       return
     }
-    failMut.mutate({ id: failForm.id, reason })
+    const returnReference = failReference.trim()
+    if (returnReference && (returnReference.length < 4 || returnReference.length > 64)) {
+      setFailErr(t('withdrawals.detail.fail.returnReferenceInvalid'))
+      return
+    }
+    failMut.mutate({
+      id: failForm.id,
+      reason,
+      ...(returnReference ? { returnReference } : {}),
+    })
   }
   function submitReview(action: 'approve' | 'reject') {
     if (!reviewForm) return
@@ -300,6 +315,8 @@ export function useWithdrawalDetail(
     setFailForm,
     failReason,
     setFailReason,
+    failReference,
+    setFailReference,
     failErr,
     dSaveMut,
     dDeleteMut,

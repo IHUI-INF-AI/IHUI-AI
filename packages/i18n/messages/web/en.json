@@ -5268,7 +5268,8 @@
             "reviewer": "Reviewer",
             "status": "Status",
             "user": "User",
-            "paymentNo": "Receipt no."
+            "paymentNo": "Receipt no.",
+            "returnReference": "Return reference"
           },
           "noData": "No withdrawal details",
           "reject": "Reject",
@@ -5315,6 +5316,10 @@
             "description": "Only record after the bank/channel confirms the funds were returned. The withdrawal will be marked failed and the payout amount plus fee returned to the author available balance.",
             "reason": "Failure reason",
             "reasonPlaceholder": "e.g. invalid account, bank return, channel rejection",
+            "returnReference": "Return reference",
+            "returnReferencePlaceholder": "Optional, e.g. bank return trace ID / channel refund ID",
+            "returnReferenceHint": "Enter only the reference actually returned by the channel; leave blank if none.",
+            "returnReferenceInvalid": "Return reference must be 4-64 characters; leave blank if none",
             "warning": "Only register a confirmed return. This cannot be changed to paid; the author must submit a new withdrawal.",
             "confirm": "Confirm failure"
           },

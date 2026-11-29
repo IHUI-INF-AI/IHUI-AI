@@ -5542,7 +5542,8 @@
             "reviewer": "審核人",
             "status": "狀態",
             "user": "用戶",
-            "paymentNo": "回單號"
+            "paymentNo": "回單號",
+            "returnReference": "退款憑證號"
           },
           "noData": "暫無提現明細",
           "reject": "駁回",
@@ -5589,6 +5590,10 @@
             "description": "僅在確認銀行/渠道已退回後登記。登記後該提現將變為失敗，到帳額與手續費會退回作者可提現餘額。",
             "reason": "失敗原因",
             "reasonPlaceholder": "如帳戶資訊錯誤、銀行退回、渠道拒絕",
+            "returnReference": "退款憑證號",
+            "returnReferencePlaceholder": "選填，如銀行退回流水號/渠道退款單號",
+            "returnReferenceHint": "只填渠道實際返回的憑證號；沒有可留空。",
+            "returnReferenceInvalid": "退款憑證號需為 4-64 位，沒有可留空",
             "warning": "只登記已確認退回的提現；登記後不可改為已打款，需重新發起提現。",
             "confirm": "確認登記失敗"
           },

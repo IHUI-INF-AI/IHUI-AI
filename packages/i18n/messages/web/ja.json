@@ -5299,7 +5299,8 @@
             "reviewer": "審査者",
             "status": "ステータス",
             "user": "ユーザー",
-            "paymentNo": "レシート番号"
+            "paymentNo": "レシート番号",
+            "returnReference": "返金照会番号"
           },
           "noData": "引き出し詳細なし",
           "reject": "却下",
@@ -5346,6 +5347,10 @@
             "description": "銀行/チャネルから返金が確認された場合のみ登録してください。出金は失敗になり、出金額と手数料は作者の出金可能残高に戻ります。",
             "reason": "失敗理由",
             "reasonPlaceholder": "口座情報の誤り、銀行返金、チャネル拒否など",
+            "returnReference": "返金照会番号",
+            "returnReferencePlaceholder": "任意。銀行返金の照会番号やチャネルの返金 ID",
+            "returnReferenceHint": "チャネルが実際に返した照会番号のみ入力してください。ない場合は空欄。",
+            "returnReferenceInvalid": "返金照会番号は 4〜64 文字で入力してください。ない場合は空欄",
             "warning": "返金確認済みの出金のみ登録してください。後から送金済みに変更できず、作者は再申請が必要です。",
             "confirm": "失敗を確認"
           },

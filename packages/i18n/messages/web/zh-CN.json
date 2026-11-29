@@ -5542,7 +5542,8 @@
             "reviewer": "审核人",
             "status": "状态",
             "user": "用户",
-            "paymentNo": "回单号"
+            "paymentNo": "回单号",
+            "returnReference": "退回凭证号"
           },
           "noData": "暂无提现明细",
           "reject": "驳回",
@@ -5589,6 +5590,10 @@
             "description": "仅在确认银行/渠道已退回后登记。登记后该提现将变为失败，到账额与手续费会退回作者可提现余额。",
             "reason": "失败原因",
             "reasonPlaceholder": "如账户信息错误、银行退回、渠道拒绝",
+            "returnReference": "退回凭证号",
+            "returnReferencePlaceholder": "选填，如银行退回流水号/渠道退款单号",
+            "returnReferenceHint": "只填渠道实际返回的凭证号；没有可留空。",
+            "returnReferenceInvalid": "退回凭证号需为 4-64 位，没有可留空",
             "warning": "只登记已确认退回的提现；登记后不可改为已打款，需重新发起提现。",
             "confirm": "确认登记失败"
           },
