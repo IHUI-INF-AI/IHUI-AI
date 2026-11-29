@@ -5333,7 +5333,7 @@
           "fail": {
             "returnReference": "返金照会番号",
             "returnReferencePlaceholder": "任意。銀行返金の照会番号やチャネルの返金 ID",
-            "returnReferenceHint": "チャネルが実際に返した照会番号のみ入力してください。ない場合は空欄。",
+            "returnReferenceHint": "返却凭证は 1 回のみ登録できます。チャネルが返した凭证のみ入力し、ない場合は空欄にしてください。",
             "returnReferenceInvalid": "返金照会番号は 4〜64 文字で入力してください。ない場合は空欄",
             "action": "出金失敗を登録",
             "title": "出金失敗の登録",
@@ -5485,11 +5485,15 @@
         "tabConflict": "入金票の異常",
         "conflict": {
           "title": "入金票番号の競合",
-          "subtitle": "同じ WeChat 入金票番号が 2 件の出金で使われた場合、コールバックは 409 を返します。競合を保存し、手動確認後に処理済みにできます。",
+          "subtitle": "同じ入金票番号または返却凭证が 2 件の出金で使われた場合、操作は 409 を返します。競合を保存し、手動確認後に処理済みにできます。",
           "statusOpen": "未確認",
           "statusResolved": "確認済み",
           "statusAll": "すべて",
+          "kindWechat": "WeChat 入金票",
+          "kindManualComplete": "手動完了",
+          "kindReturnReference": "返却凭证",
           "columns": {
+            "kind": "種類",
             "outBillNo": "加盟店出金番号",
             "transferBillNo": "WeChat 入金票番号",
             "ownerPartnerTradeNo": "使用中の出金番号",

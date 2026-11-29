@@ -5302,7 +5302,7 @@
           "fail": {
             "returnReference": "Return reference",
             "returnReferencePlaceholder": "Optional, e.g. bank return trace ID / channel refund ID",
-            "returnReferenceHint": "Enter only the reference actually returned by the channel; leave blank if none.",
+            "returnReferenceHint": "A return reference can only be registered once. Enter the reference returned by the channel; leave blank if unavailable.",
             "returnReferenceInvalid": "Return reference must be 4-64 characters; leave blank if none",
             "action": "Mark as failed",
             "title": "Record payout failure",
@@ -5454,11 +5454,15 @@
         "tabConflict": "Receipt Conflicts",
         "conflict": {
           "title": "Receipt Number Conflicts",
-          "subtitle": "When one WeChat Pay receipt number is claimed by two withdrawals, the callback returns 409. Conflicts are kept here for manual review and closure.",
+          "subtitle": "When the same payout receipt number or return reference is claimed by two withdrawals, the action returns 409. Conflicts are kept here for manual review and closure.",
           "statusOpen": "Open",
           "statusResolved": "Resolved",
           "statusAll": "All",
+          "kindWechat": "WeChat receipt",
+          "kindManualComplete": "Manual completion",
+          "kindReturnReference": "Return reference",
           "columns": {
+            "kind": "Type",
             "outBillNo": "Merchant withdrawal no.",
             "transferBillNo": "WeChat receipt no.",
             "ownerPartnerTradeNo": "Claiming withdrawal no.",

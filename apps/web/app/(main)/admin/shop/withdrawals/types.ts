@@ -11,8 +11,14 @@ export { api, selectClass, textareaClass }
 export type { WithdrawalItem, WithdrawalFlowItem }
 export type { AdminListData as ListData } from '@ihui/types'
 
+export type WithdrawalConflictKind =
+  | 'wechat_payment_no'
+  | 'manual_payment_no'
+  | 'return_reference'
+
 export interface WithdrawalConflictItem {
   id: string
+  kind: WithdrawalConflictKind
   outBillNo: string
   transferBillNo: string
   ownerFlowId: string | null
