@@ -1,0 +1,4 @@
+{
+  "$schemaNote": "票 G-1079146 的非提交 sha 台账(check-plan-sha-form.mjs 唯一豁免通道)。逐条必须 token+kind+reason+reviewBy 四字段:缺任一 / reviewBy 非法或过期 / token 在被审面(PROJECT_PLAN.md 的 candidate 形态 token)没命中(清单腐烂)/ token 重复,一律判红。**刻意不给行内豁免**:正文里写 `-exempt:` 标记不构成放行(该族已同笔进守门 108 的 FAMILY_LIFETIME_DAYS,行内标记照样被门体判红)。加条目的前提是逐条核实过『它为什么不是本仓 commit 指针』并写明依据,不得为消红而填。",
+  "entries": []
+}

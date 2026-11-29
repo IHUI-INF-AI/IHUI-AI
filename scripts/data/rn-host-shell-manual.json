@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "note": "RN 薄壳 needsManual 挂账账本:每条必须有 shared(屏名或 packages/app/src/features/... 相对路径)、owner、expires(YYYY-MM-DD,当天仍算在期)、evidence(可复核的文件/行号/读数)、reason。verdict 区分语义不同(semantic-different)/已退役(not-applicable)/待手写壳(manual-shell-required)。本账本由人认领,禁止为消红批量伪造;check-rn-host-shell-coverage.mjs 只读不写。",
+  "entries": [
+    {
+      "shared": "LegalDocScreen",
+      "verdict": "semantic-different",
+      "owner": "legal-docs",
+      "expires": "2027-03-31",
+      "reason": "共享 LegalDocScreen 是单文档叶子屏,RN 路由 LegalDoc 的壳渲染四文档 Hub;叶子已随 Hub/Agreement/Privacy 上屏,没有独立路由可挂。",
+      "evidence": "apps/mobile-rn/src/screens/LegalDocScreen.tsx:7 值导入 LegalDocsHubScreen、:29 渲染;packages/app/src/features/legal-doc/LegalDocsHubScreen.tsx:12 导入 LegalDocScreen、:172 渲染;另 AgreementScreen.tsx:10 与 PrivacyScreen.tsx:6 以叶子方式消费。"
+    },
+    {
+      "shared": "PatrolScreen",
+      "verdict": "semantic-different",
+      "owner": "patrol",
+      "expires": "2027-03-31",
+      "reason": "RN PatrolScreen 头注自述为 mobile-rn 原生实现(不跨端 import web 文件),消费 patrol 端点的 listPatrolTasks/createPatrolTask/updatePatrolTask/deletePatrolTask/runPatrolTaskNow/listPatrolRuns 并统一 try/catch 取 e.message;共享屏是受控 props 组件,契约承载不了 RN 独占的巡逻任务编排,不建薄壳。",
+      "evidence": "apps/mobile-rn/src/screens/PatrolScreen.tsx:6 头注『主动巡逻 Agent 屏(mobile-rn 原生实现,对应 Web 端 /patrol)』、:10 列 patrol 端点且『不跨端 import web 文件』、:87 export function PatrolScreen()(无 props)、:33 仅从 @ihui/rn-app 取 TextField;共享 packages/app/src/features/patrol/PatrolScreen.tsx 为受控 props 组件。"
+    },
+    {
+      "shared": "RepoWikiScreen",
+      "verdict": "semantic-different",
+      "owner": "repo-wiki",
+      "expires": "2027-03-31",
+      "reason": "RN RepoWikiScreen 头注自述为 mobile-rn 原生实现(不跨端 import web 文件),消费 repo-wiki 端点 listRepoWiki/getRepoWikiDoc/deleteRepoWikiDoc 且失败即 throw、统一 try/catch;共享屏是受控 props 组件,契约承载不了 RN 独占的文档浏览交互,不建薄壳。",
+      "evidence": "apps/mobile-rn/src/screens/RepoWikiScreen.tsx:6 头注『Repo Wiki 文档浏览屏(mobile-rn 原生实现,对应 Web 端 /repo-wiki)』、:10 列端点且『不跨端 import web 文件』、:20 仅从 @ihui/rn-app 取 TextField、:45 export function RepoWikiScreen()(无 props);共享 packages/app/src/features/repo-wiki/RepoWikiScreen.tsx 为受控 props 组件。"
+    },
+    {
+      "shared": "TeamKnowledgeScreen",
+      "verdict": "semantic-different",
+      "owner": "team-knowledge",
+      "expires": "2027-03-31",
+      "reason": "RN TeamKnowledgeScreen 头注自述为 D29 团队级知识引擎屏(mobile-rn 原生实现,不跨端 import web 文件),消费 team-knowledge 端点的 listKnowledgeSpaces/createKnowledgeSpace/listKnowledgeSpaceMembers/listKnowledgeSpaceItems/createKnowledgeSpaceItem/setKnowledgeItemStatus;共享屏是受控 props 组件,契约承载不了 RN 独占的知识空间编排,不建薄壳。",
+      "evidence": "apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx:6 头注『D29 团队级知识引擎屏(mobile-rn 原生实现,对应 Web 端 /team-knowledge)』、:11 列六个端点且『不跨端 import web 文件』、:20 仅从 @ihui/rn-app 取 TextField、:64 export function TeamKnowledgeScreen()(无 props);共享 packages/app/src/features/team-knowledge/TeamKnowledgeScreen.tsx 为受控 props 组件。"
+    },
+    {
+      "shared": "MessageCenterScreen",
+      "verdict": "host-owned-native-shell",
+      "owner": "messaging",
+      "expires": "2027-03-31",
+      "reason": "RN MessageCenterScreen 是平台宿主壳:activeTab/items/refreshing/loading/error/onRefresh/onSelectTab/onToast 八项状态全由宿主自管(自取 /api/messages 分页、useRefreshOnFocus 刷新、BottomPops 提示),共享屏只作为内层受控视图被渲染;受控 props 契约承载不了宿主层的导航/刷新/提示三件事,故不建纯薄壳。",
+      "evidence": "apps/mobile-rn/src/screens/MessageCenterScreen.tsx:18 值导入共享 MessageCenterScreen; :82 useState<MessageTab> 自管 activeTab、:84 useState 自管 refreshing、:105 fetchApi 自取 /api/messages、:140 依赖 [activeTab,uniappT,t] 重取;共享 packages/app/src/features/message-center/MessageCenterScreen.tsx 为受控 props 组件。"
+    },
+    {
+      "shared": "ConversationImportScreen",
+      "verdict": "host-owned-native-shell",
+      "owner": "conversation-import",
+      "expires": "2027-03-31",
+      "reason": "RN ConversationImportScreen 是平台宿主壳:文件选择走 RN 独占的 DocumentPicker,解析/提交/历史三条网络腿与 apiFailureToText 错误文案都在宿主层承接,sources/onPickFile/onParse/onCommit/onLoadHistory 五个回调由宿主注入共享内层视图;共享屏是纯受控组件,契约承载不了宿主层的平台能力与取数,故不建纯薄壳。",
+      "evidence": "apps/mobile-rn/src/screens/ConversationImportScreen.tsx:21-30 值导入共享 ConversationImportScreen; :144 export function ConversationImportScreen() 为无参 wrapper、:162 DocumentPicker.getDocumentAsync 取文件、:390-394 以 sources/onPickFile/onParse/onCommit/onLoadHistory 五 props 渲染共享屏;共享 packages/app/src/features/conversation-import/ConversationImportScreen.tsx 为受控 props 组件。"
+    },
+    {
+      "shared": "DevicesScreen",
+      "verdict": "semantic-different",
+      "owner": "devices",
+      "expires": "2027-03-31",
+      "reason": "RN DevicesScreen 是 G1 跨设备互联的平台独占实现:自管配对码、设备任务审批弹层、BottomPops 确认框与导航,直接消费 @ihui/api-client 的 devices/chat-session 端点;共享屏是受控 props 组件,契约承载不了这些宿主能力,不建纯薄壳。",
+      "evidence": "apps/mobile-rn/src/screens/DevicesScreen.tsx:93 export default function DevicesScreen()(无 props)、:51-58 直接取 api-client 设备/会话端点与 NavBar/BottomPops 宿主件、:52 取 design-tokens 自建 StyleSheet;共享 packages/app/src/features/devices/DevicesScreen.tsx:63 DevicesScreenProps、:112 受控函数组件。"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { eq, and, asc, sql } from 'drizzle-orm'
+import { db } from './index.js'
+import { userPreferences, type UserPreference } from '@ihui/database'
+import type { Database } from '@ihui/database'
+
+/**
+ * 允许调用方把偏好读写放进同一个数据库事务：银行卡写操作需要事务级
+ * advisory lock 串行化跨进程/跨实例的读-改-写，不能只靠进程内队列。
+ * 事务对象与主库对象在 select/insert/delete 三个方法上结构一致。
+ */
+export type PreferenceExecutor = Pick<Database, 'select' | 'insert' | 'delete'>
+
+/**
+ * `user_preferences.group` 取值的唯一具名出口(2026-10-18 收口单/复数分叉)。
+ *
+ * 为什么要有这一份:compat 路由(`/settings/notification` 单数)曾把通知偏好写进
+ * group='notification'(单数),而权威腿(`/settings/notifications`,user/settings-routes.ts)
+ * 与 schema 词表(notifications/privacy/preferences/devices)都写复数 —— 同一个用户的同一份
+ * 通知偏好被拆到两个 group,读写互不可见(compat 读到空、web 读到另一批)。这不是 preferences
+ * 分叉(language/theme 落 'preferences' 本就正确,见 settings-routes.ts:168 注释),是单复数分叉。
+ * 现以复数为准并把 compat 并进权威腿;裸字面量不得再出现在调用侧(§0.6 单一真相源)。
+ * 存量单数行由迁移 `20261018150000_user_preferences_notification_group_plural` 一次性并入。
+ */
+export const USER_PREFERENCE_GROUPS = {
+  notifications: 'notifications',
+  privacy: 'privacy',
+  preferences: 'preferences',
+  devices: 'devices',
+  sidebar: 'sidebar',
+  // 'security' 早在 auth.ts 的 login-preferences(autoLogin/autoRenew)里写库,只是这份具名
+  // 出口一直没登记它。移动端安全设置屏读的同一条腿(biometric/loginAlert),不得再抄裸字面量。
+  security: 'security',
+  // 小程序「设置需求偏好」页(pkg-content/plaza/set-need)的一条 JSON 偏好;它不是广场条目,
+  // 不能写进 zhs_demand_square(那是公开需求列表),故落本表的独立 group。
+  plazaNeed: 'plaza_need',
+  // 审批授权记忆(2026-11-04):`grants` 键存 ApprovalGrant[];与 agent group 存默认权限档
+  // 同一套路,复用本表避免为一个可变长度的授权列表新开表/新迁移。
+  permission: 'permission',
+  // 超级智能体控制面快照(2026-11-07):同一套路 —— 存算分离用,key='state' 单行 JSON。
+  superAgent: 'super_agent',
+  // 能力应用(2026-11-14):AI 创建的能力应用按用户持久化,key='apps'。
+  capabilityApp: 'capability_app',
+  // 智能体组合(2026-11-14):组合编排快照按用户持久化,key='combos'。
+  agentCombo: 'agent_combo',
+  // 外观与排版(2026-11-15):账号级云同步快照,key='state' 单行 JSON
+  // (全局配置 + 工作区覆盖 + 单条消息覆盖)。与 'preferences' 分开:
+  // 外观快照体积随消息数增长,不能挤进设置页通用的 preferences 键空间。
+  appearance: 'appearance',
+  // 会话输入草稿(2026-11-27 I-03):key=会话 id 或 'new',value=待发送草稿 JSON。
+  // 输入态按账号跨端共享,但不属于"设置偏好",故独立 group。
+  chatDraft: 'chat_draft',
+  // 显式绑定的银行卡(2026-11-27 BankCard 写闭环):key=卡 id,value=AES-GCM 加密 JSON。
+  // 历史提现投影仍是只读来源,两者在 GET /wallet/bank-cards 合并;不新开表/不迁移。
+  bankCards: 'bank_cards',
+} as const
+
+export type UserPreferenceGroup =
+  (typeof USER_PREFERENCE_GROUPS)[keyof typeof USER_PREFERENCE_GROUPS]
+
+export type UserPreferenceRow = {
+  id: string
+  group: string
+  key: string
+  value: string | null
+  updatedAt: Date
+}
+
+const rowFields = {
+  id: userPreferences.id,
+  group: userPreferences.group,
+  key: userPreferences.key,
+  value: userPreferences.value,
+  updatedAt: userPreferences.updatedAt,
+}
+
+/** 查询用户偏好,可选 group 筛选。返回 { list, total }。 */
+export async function findUserPreferences(
+  userId: string,
+  group?: string,
+): Promise<{ list: UserPreferenceRow[]; total: number }> {
+  const conds = [eq(userPreferences.userId, userId)]
+  if (group) conds.push(eq(userPreferences.group, group))
+  const where = and(...conds)
+
+  const [list, totalRows] = await Promise.all([
+    db
+      .select(rowFields)
+      .from(userPreferences)
+      .where(where)
+      .orderBy(asc(userPreferences.group), asc(userPreferences.key)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(userPreferences)
+      .where(where),
+  ])
+  return { list, total: totalRows[0]?.count ?? 0 }
+}
+
+/** 按 (userId, group, key) upsert 一条偏好。返回写入后的行。 */
+export async function upsertUserPreference(
+  userId: string,
+  group: string,
+  key: string,
+  value: string | null,
+  executor: PreferenceExecutor = db,
+): Promise<UserPreference | undefined> {
+  const rows = await executor
+    .insert(userPreferences)
+    .values({ userId, group, key, value })
+    .onConflictDoUpdate({
+      target: [userPreferences.userId, userPreferences.group, userPreferences.key],
+      set: { value, updatedAt: new Date() },
+    })
+    .returning()
+  return rows[0]
+}
+
+/** 按 (userId, group, key) 删除单条。返回是否删除。 */
+export async function deleteUserPreference(
+  userId: string,
+  group: string,
+  key: string,
+  executor: PreferenceExecutor = db,
+): Promise<boolean> {
+  const rows = await executor
+    .delete(userPreferences)
+    .where(
+      and(
+        eq(userPreferences.userId, userId),
+        eq(userPreferences.group, group),
+        eq(userPreferences.key, key),
+      ),
+    )
+    .returning({ id: userPreferences.id })
+  return rows.length > 0
+}
+
+/** 按 (userId, group) 删除整组,返回删除条数。 */
+export async function deleteUserPreferencesByGroup(userId: string, group: string): Promise<number> {
+  const rows = await db
+    .delete(userPreferences)
+    .where(and(eq(userPreferences.userId, userId), eq(userPreferences.group, group)))
+    .returning({ id: userPreferences.id })
+  return rows.length
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,411 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""工具检索内核：把 156 枚工具缩到 3–5 个候选，供 tool_search / invoke_tool 路由使用。
+
+这是“检索缩候选”的生产版内核，不直接决定最终选择：模型拿到候选后，再按
+`input_schema` 调 `invoke_tool`。默认走 BM25 + 中英词典 + 查询扩展；打开
+`TOOL_SEARCH_EMBEDDING` 后叠加离线工具向量 + 在线 query 向量，失败自动回退 BM25。
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import math
+import os
+import re
+import threading
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+TOKEN_RE = re.compile(r"[a-z0-9_]+|[\u4e00-\u9fff]+")
+# 多工具请求的子意图切分：中文标点 + 高频顺承/并列连接词。宁可多切一刀，
+# 因为每个子意图各检索一次再由并集去重，切错只影响候选顺序，不会漏工具。
+SPLIT_RE = re.compile(r"[，。；、]|然后|接着|最后|同时|之后|还要|以及|再")
+DATA_DIR = Path(__file__).with_name("tool_search_data")
+EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b"
+EMBEDDING_ALPHA = 0.4
+EMBEDDING_FILE = DATA_DIR / "tool-embeddings-nvidia-nemotron-3.5-embed-1b.json"
+
+# 常驻核心工具：高频、低歧义、且覆盖“读 / 写 / 跑 / 搜 / 看 / 交付”基本盘。
+# 高危工具（write_file / run_command / browser_click_element / computer_* 等）不在这里，
+# 由 agents.py 按高危名单强制展开，避免 invoke_tool 绕过审批门。
+DEFAULT_CORE_TOOLS: tuple[str, ...] = (
+    "read_file",
+    "write_file",
+    "file_edit",
+    "run_command",
+    "web_search",
+    "browser_navigate",
+    "browser_screenshot",
+    "computer_screenshot_screen",
+    "present_files",
+    "todo_read",
+    "todo_write",
+    "ask_user_question",
+)
+
+
+def is_tool_search_enabled() -> bool:
+    """生产开关：默认 off，显式 on/1/true/yes 才启用。"""
+    return os.environ.get("TOOL_SEARCH_ENABLED", "off").strip().lower() in (
+        "on",
+        "1",
+        "true",
+        "yes",
+    )
+
+
+def is_tool_search_embedding_enabled() -> bool:
+    """混合检索开关：默认 off；只有显式 on/1/true/yes 才加载离线向量并联网算 query。"""
+    return os.environ.get("TOOL_SEARCH_EMBEDDING", "off").strip().lower() in (
+        "on",
+        "1",
+        "true",
+        "yes",
+    )
+
+
+def _load_json(name: str) -> Any:
+    path = DATA_DIR / name
+    if not path.exists():
+        return []
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def tokenize(text: str) -> list[str]:
+    tokens: list[str] = []
+    for chunk in TOKEN_RE.findall((text or "").lower()):
+        if chunk.isascii():
+            if len(chunk) >= 2:
+                tokens.append(chunk)
+            continue
+        tokens.extend(chunk)
+        tokens.extend(chunk[i : i + 2] for i in range(len(chunk) - 1))
+    return tokens
+
+
+def _contains(text: str, variant: str) -> bool:
+    if variant.isascii():
+        return re.search(rf"(?<![a-z0-9_]){re.escape(variant)}(?![a-z0-9_])", text) is not None
+    return variant in text
+
+
+def expand_query(text: str, synonyms: list[dict[str, Any]] | None = None) -> str:
+    """把用户口语变体补回 canonical 词，解决“没交钱 → 欠费”这类词面断裂。"""
+    parts = [text or ""]
+    lower = (text or "").lower()
+    for entry in synonyms or []:
+        canonical = str(entry.get("canonical") or "")
+        variants = entry.get("variants") or []
+        if canonical and any(_contains(lower, str(variant).lower()) for variant in variants):
+            parts.append(canonical)
+    return " ".join(dict.fromkeys(parts))
+
+
+def expand_terms(text: str, lexicon: list[dict[str, Any]] | None = None) -> str:
+    parts = [text or ""]
+    lower = (text or "").lower()
+    for entry in lexicon or []:
+        variants = [*(entry.get("zh") or []), *(entry.get("en") or [])]
+        if any(_contains(lower, str(v).lower()) for v in variants):
+            parts.extend(entry.get("zh") or [])
+            parts.extend(entry.get("en") or [])
+    return " ".join(dict.fromkeys(parts))
+
+
+def _document(
+    tool: Any,
+    aliases: list[str] | None = None,
+    lexicon: list[dict[str, Any]] | None = None,
+    examples: list[str] | None = None,
+) -> list[str]:
+    schema = getattr(tool, "input_schema", None) or {}
+    props = schema.get("properties") or {}
+    tokens: list[str] = []
+    tokens.extend(tokenize(getattr(tool, "name", "")) * 3)
+    tokens.extend(tokenize(expand_terms(getattr(tool, "description", "") or "", lexicon)))
+    for name, value in props.items():
+        tokens.extend(tokenize(name) * 2)
+        if isinstance(value, dict):
+            tokens.extend(tokenize(expand_terms(value.get("description") or "", lexicon)))
+    tokens.extend(tokenize(" ".join(aliases or [])) * 2)
+    tokens.extend(tokenize(" ".join(examples or [])) * 2)
+    return tokens
+
+
+class _BM25:
+    def __init__(self, docs: dict[str, list[str]], k1: float = 1.5, b: float = 0.75) -> None:
+        self.docs = docs
+        self.k1 = k1
+        self.b = b
+        self.avgdl = sum(len(doc) for doc in docs.values()) / max(1, len(docs))
+        self.tf = {name: Counter(doc) for name, doc in docs.items()}
+        self.df: Counter[str] = Counter()
+        for doc in docs.values():
+            self.df.update(set(doc))
+        self.n = len(docs)
+
+    def idf(self, term: str) -> float:
+        df = self.df.get(term, 0)
+        return 0.0 if df == 0 else math.log((self.n - df + 0.5) / (df + 0.5) + 1.0)
+
+    def score(self, query: str, name: str) -> float:
+        q = Counter(tokenize(query))
+        tf = self.tf[name]
+        dl = len(self.docs[name])
+        total = 0.0
+        for term, qf in q.items():
+            f = tf.get(term, 0)
+            if not f:
+                continue
+            total += (
+                self.idf(term)
+                * (f * (self.k1 + 1))
+                / (f + self.k1 * (1 - self.b + self.b * dl / self.avgdl))
+                * qf
+            )
+        return total
+
+    def rank(self, query: str) -> list[tuple[str, float]]:
+        return sorted(
+            ((name, self.score(query, name)) for name in self.docs),
+            key=lambda item: (-item[1], item[0]),
+        )
+
+
+@dataclass(frozen=True)
+class ToolSearchHit:
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+    score: float
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "description": self.description,
+            "input_schema": self.input_schema,
+            "score": round(self.score, 4),
+        }
+
+
+def split_subqueries(query: str) -> list[str]:
+    """把一条多工具请求切成 2–4 个子意图；切不出时退回原句。"""
+    parts = [part.strip() for part in SPLIT_RE.split(str(query or "")) if len(part.strip()) >= 2]
+    return parts or [str(query or "").strip()]
+
+
+def _load_embeddings() -> tuple[dict[str, Any], float] | None:
+    """加载离线工具向量（float16 base64/hex JSON）；文件缺失/维度不一致时返回 None。"""
+    if not EMBEDDING_FILE.exists():
+        return None
+    try:
+        import numpy as np
+
+        payload = json.loads(EMBEDDING_FILE.read_text(encoding="utf-8"))
+        dtype = str(payload.get("dtype") or "float16_base64")
+        dim = int(payload.get("dim") or 0)
+        vectors: dict[str, Any] = {}
+        for name, encoded in (payload.get("vectors") or {}).items():
+            raw = bytes.fromhex(encoded) if dtype == "float16_hex" else base64.b64decode(encoded)
+            array = np.frombuffer(raw, dtype=np.float16).astype("float32")
+            if dim and len(array) != dim:
+                return None
+            vectors[str(name)] = array
+        alpha = float(payload.get("alpha") or EMBEDDING_ALPHA)
+        return vectors, alpha
+    except Exception:  # noqa: BLE001 - 向量文件损坏时回退 BM25，不影响检索可用性
+        return None
+
+
+def _cosine(left: Any, right: Any) -> float:
+    import numpy as np
+
+    a = np.asarray(left, dtype="float32")
+    b = np.asarray(right, dtype="float32")
+    norm = float(np.linalg.norm(a) * np.linalg.norm(b))
+    return float(np.dot(a, b) / norm) if norm > 1e-9 else 0.0
+
+
+_QUERY_CACHE: dict[str, list[float]] = {}
+_QUERY_LOCK = threading.Lock()
+
+
+def _embed_query(text: str) -> list[float] | None:
+    """在线算一条 query 向量；任何失败都返回 None，由调用方回退 BM25。"""
+    query = (text or "").strip()
+    if not query:
+        return None
+    with _QUERY_LOCK:
+        cached = _QUERY_CACHE.get(query)
+    if cached is not None:
+        return cached
+    try:
+        import requests
+
+        from app.core.config import settings
+
+        provider = os.environ.get("TOOL_SEARCH_EMBEDDING_PROVIDER", "nvidia")
+        config = settings.get_provider_config(provider)
+        if not config.api_key or not config.api_base:
+            return None
+        response = requests.post(
+            str(config.api_base).rstrip("/") + "/embeddings",
+            headers={"Authorization": f"Bearer {config.api_key}", "Content-Type": "application/json"},
+            json={"model": EMBEDDING_MODEL, "input": [query], "input_type": "query"},
+            timeout=float(os.environ.get("TOOL_SEARCH_EMBEDDING_TIMEOUT", "15")),
+        )
+        if response.status_code != 200:
+            return None
+        vector = response.json()["data"][0]["embedding"]
+    except Exception:  # noqa: BLE001 - 任何网络/配置失败都回退 BM25，不能阻断检索
+        return None
+    with _QUERY_LOCK:
+        if len(_QUERY_CACHE) >= 128:
+            _QUERY_CACHE.clear()
+        _QUERY_CACHE[query] = vector
+    return vector
+
+
+def _normalize(values: list[float]) -> list[float]:
+    low, high = min(values), max(values)
+    if high - low < 1e-9:
+        return [0.0 for _ in values]
+    return [(value - low) / (high - low) for value in values]
+
+
+class ToolSearchIndex:
+    """一个只读索引；线程安全由调用方保证（build_index 用锁）。"""
+
+    def __init__(
+        self,
+        tools: list[Any],
+        embeddings: dict[str, Any] | None = None,
+        embed_query: Any = None,
+        alpha: float | None = None,
+    ) -> None:
+        self.tools = {getattr(tool, "name", ""): tool for tool in tools}
+        self.aliases = _load_json("tool-aliases.json")
+        self.synonyms = _load_json("query-synonyms.json")
+        self.lexicon = _load_json("bilingual-lexicon.json")
+        self.examples = _load_json("tool-examples.json")
+        self.bm25 = _BM25(
+            {
+                name: _document(
+                    tool,
+                    self.aliases.get(name) if isinstance(self.aliases, dict) else None,
+                    self.lexicon,
+                    self.examples.get(name) if isinstance(self.examples, dict) else None,
+                )
+                for name, tool in self.tools.items()
+            }
+        )
+        # 工具面变了但向量文件没重建时，宁可整段回退 BM25，也不做半套混合。
+        self.embeddings = embeddings if embeddings and set(embeddings) >= set(self.tools) else None
+        self.embed_query = embed_query
+        self.embedding_alpha = EMBEDDING_ALPHA if alpha is None else max(0.0, min(float(alpha), 1.0))
+
+    def _hit(self, name: str, score: float) -> ToolSearchHit:
+        tool = self.tools[name]
+        return ToolSearchHit(
+            name=name,
+            description=(getattr(tool, "description", "") or "")[:600],
+            input_schema=dict(getattr(tool, "input_schema", None) or {}),
+            score=score,
+        )
+
+    def _hybrid_search(self, expanded: str, query: str, limit: int) -> list[ToolSearchHit] | None:
+        """BM25 与离线工具向量归一化后加权；query 向量失败时返回 None。"""
+        if not self.embeddings or self.embed_query is None:
+            return None
+        query_vector = self.embed_query(query)
+        if query_vector is None:
+            return None
+        names = list(self.bm25.docs)
+        bm25_scores = [self.bm25.score(expanded, name) for name in names]
+        embedding_scores = [_cosine(query_vector, self.embeddings[name]) for name in names]
+        bm25_norm = _normalize(bm25_scores)
+        embedding_norm = _normalize(embedding_scores)
+        alpha = self.embedding_alpha
+        combined = [alpha * bm + (1 - alpha) * emb for bm, emb in zip(bm25_norm, embedding_norm)]
+        order = sorted(zip(names, combined), key=lambda item: (-item[1], item[0]))
+        return [self._hit(name, score) for name, score in order[: max(1, min(limit, 8))]]
+
+    def search(self, query: str, limit: int = 5) -> list[ToolSearchHit]:
+        expanded = expand_query(query, self.synonyms)
+        hybrid = self._hybrid_search(expanded, query, limit)
+        if hybrid is not None:
+            return hybrid
+        return [self._hit(name, score) for name, score in self.bm25.rank(expanded)[: max(1, min(limit, 8))]]
+
+    def search_plan(
+        self,
+        query: str,
+        per_query: int = 8,
+        max_subqueries: int = 4,
+        limit: int = 20,
+    ) -> list[ToolSearchHit]:
+        """逐子意图检索后取并集：一个子意图只贡献前 per_query 个，按最佳名次排序。
+
+        这是把 `score_multitool.py` 的“每子意图各搜一次”路径产品化；不做 LLM 规划，
+        避免在没有强模型时把多工具请求压成一次检索。原句额外作为最后一段兜底，
+        防止连接词切分漏掉“把这件事也办了”这类隐含子意图。
+        """
+        segments = split_subqueries(query)[: max(1, min(max_subqueries, 4))]
+        if len(segments) > 1 and query.strip() not in segments:
+            segments.append(query.strip())
+        best: dict[str, tuple[int, float]] = {}
+        for segment in segments:
+            for rank, hit in enumerate(self.search(segment, per_query)):
+                previous = best.get(hit.name)
+                if previous is None or rank < previous[0] or (rank == previous[0] and hit.score > previous[1]):
+                    best[hit.name] = (rank, hit.score)
+        ordered = sorted(best.items(), key=lambda item: (item[1][0], -item[1][1]))
+        return [self._hit(name, score) for name, (_, score) in ordered[: max(1, min(limit, 20))]]
+
+
+_INDEX_LOCK = threading.Lock()
+_INDEX: ToolSearchIndex | None = None
+_INDEX_SIGNATURE: tuple[int, tuple[str, ...], bool] | None = None
+
+
+def build_index(tools: list[Any] | None = None) -> ToolSearchIndex:
+    """按当前工具面构建并缓存索引；工具名/数量/混合开关变了自动重建。"""
+    global _INDEX, _INDEX_SIGNATURE
+    if tools is None:
+        from .mcp_server import mcp_server
+
+        tools = list(mcp_server.list_tools())
+    embedding_enabled = is_tool_search_embedding_enabled()
+    signature = (
+        len(tools),
+        tuple(sorted(getattr(tool, "name", "") for tool in tools)),
+        embedding_enabled,
+    )
+    if _INDEX is not None and _INDEX_SIGNATURE == signature:
+        return _INDEX
+    with _INDEX_LOCK:
+        if _INDEX is None or _INDEX_SIGNATURE != signature:
+            embeddings: dict[str, Any] | None = None
+            alpha: float | None = None
+            if embedding_enabled:
+                loaded = _load_embeddings()
+                if loaded is not None:
+                    embeddings, alpha = loaded
+            _INDEX = ToolSearchIndex(
+                tools,
+                embeddings=embeddings,
+                embed_query=_embed_query if embeddings else None,
+                alpha=alpha,
+            )
+            _INDEX_SIGNATURE = signature
+    return _INDEX
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

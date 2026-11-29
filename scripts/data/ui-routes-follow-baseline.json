@@ -1,0 +1,25 @@
+{
+  "comment": "三端路由跟随差集基线:棘轮只允许差集变小;任何一项变大 = 新增路由未回填,必须人工裁决后再更新本文件。",
+  "reason": "清理对比页后路由差集基线重算",
+  "face": "head",
+  "updatedAt": "2026-11-29T09:23:31.756Z",
+  "entries": {
+    "webRoutes": 918,
+    "rnScreens": 354,
+    "taroPages": 343,
+    "extRoutes": 51,
+    "routeMapEntries": 262,
+    "registryEntries": 260,
+    "routeMapSupplementEntries": 3,
+    "webRnMapRows": 519
+  },
+  "gaps": {
+    "rnScreensWithoutRouteMap": 93,
+    "routeMapNamesNotInRn": 1,
+    "routeMapPathsNotInTaro": 0,
+    "taroPagesWithoutRouteMap": 85,
+    "registryPagesNotInTaro": 0,
+    "registryRnFilesMissing": 0,
+    "webRnMapPending": 2
+  }
+}
