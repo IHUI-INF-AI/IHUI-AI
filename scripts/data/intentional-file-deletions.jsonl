@@ -716,3 +716,4 @@
 {"path":"apps/web/public/agents/agent/7592148212220936235.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 Coze 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/public/agents/agent/7592153717278310463.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 Coze 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
 {"path":"apps/web/public/agents/agent/7592155820918456383.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 Coze 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/mobile-rn/src/api/coze.ts","reason":"2026-11-29 收敛补录:origin/main 在去旧平台命名重构中已删除该 coze 客户端封装,替代为 agent-platform.ts;落地树内 3 处所谓引用全是路径字面量(openapi 文档、测试 URL、admin-content 注释),无一处 import/require,删除不破构建","until":null}
