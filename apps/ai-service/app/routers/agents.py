@@ -288,6 +288,20 @@ def _is_tool_deferral_enabled() -> bool:
     )
 
 
+def _is_tool_search_enabled() -> bool:
+    """工具检索路由开关(env TOOL_SEARCH_ENABLED,默认 off)。
+
+    on/1/true/yes → 只常驻核心工具 + 高危工具，其余长尾通过 tool_search 检索、
+    invoke_tool 调用；其他值 → 工具面与历史逐字节一致。
+    """
+    return os.environ.get("TOOL_SEARCH_ENABLED", "off").strip().lower() in (
+        "on",
+        "1",
+        "true",
+        "yes",
+    )
+
+
 def _is_supertool_enabled() -> bool:
     """超级工具聚合器开关(env AGENT_SUPERTOOL_ENABLED,默认 on)。
 
@@ -450,6 +464,191 @@ def _supertool_tools_from_pool(
     return tools
 
 
+async def _build_tool_search_tools(
+    all_tools: list[Any],
+    tool_names: list[str] | None,
+    user_role: int = 0,
+    session_key: str = "",
+) -> list[Any]:
+    """工具检索路由：核心/高危常驻，长尾经 tool_search + invoke_tool。
+
+    安全边界：invoke_tool **拒绝** `_matches_high_risk_name` 命中的工具。高危工具
+    （write_file / run_command / browser_click_element / computer_* / 动账类）必须
+    以真实工具名直接调用，才能进 AgentLoopV2 的审批门；否则模型可用 invoke_tool
+    包一层绕过审批。这条是硬约束，不随 tool_names 白名单放宽。
+    """
+    from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
+    from ..services.mcp_server import mcp_server
+    from ..services.tool_search import DEFAULT_CORE_TOOLS, build_index, split_subqueries
+
+    allowed = {getattr(tool, "name", "") for tool in all_tools}
+    scope = allowed & set(tool_names) if tool_names else set(allowed)
+    by_name = {getattr(tool, "name", ""): tool for tool in all_tools}
+    core = [name for name in DEFAULT_CORE_TOOLS if name in scope]
+    high_risk = [name for name in scope if _matches_high_risk_name(name)]
+    selected = list(dict.fromkeys([*core, *high_risk]))
+    index = build_index(all_tools)
+
+    async def _search(args: dict[str, Any]) -> Any:
+        query = str(args.get("query") or "").strip()
+        if not query:
+            return {"ok": False, "error": "query 不能为空"}
+        try:
+            limit = max(1, min(int(args.get("limit") or 5), 8))
+        except (TypeError, ValueError):
+            limit = 5
+        hits = await asyncio.to_thread(index.search, query, 8)
+        visible = [hit for hit in hits if hit.name in scope][:limit]
+        return {
+            "ok": True,
+            "query": query,
+            "count": len(visible),
+            "tools": [hit.as_dict() for hit in visible],
+            "hint": "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。",
+        }
+
+    async def _plan(args: dict[str, Any]) -> Any:
+        query = str(args.get("query") or "").strip()
+        if not query:
+            return {"ok": False, "error": "query 不能为空"}
+        try:
+            per_query = max(1, min(int(args.get("per_query") or 5), 5))
+            limit = max(1, min(int(args.get("limit") or 15), 15))
+        except (TypeError, ValueError):
+            per_query, limit = 5, 15
+        subqueries = split_subqueries(query)[:4]
+        hits = await asyncio.to_thread(index.search_plan, query, per_query, 4, limit)
+        visible = [hit for hit in hits if hit.name in scope][:limit]
+        return {
+            "ok": True,
+            "query": query,
+            "subqueries": subqueries,
+            "count": len(visible),
+            "tools": [hit.as_dict() for hit in visible],
+            "hint": "多工具请求按子意图分别挑选候选，再逐个用 invoke_tool 调用；高危工具必须直接调用。",
+        }
+
+    async def _invoke(args: dict[str, Any]) -> Any:
+        name = str(args.get("tool_name") or "").strip()
+        raw_args = args.get("arguments") or {}
+        if isinstance(raw_args, str):
+            raw_args = normalize_tool_call_args(raw_args) or {}
+        if not isinstance(raw_args, dict):
+            return {"ok": False, "error": "arguments 必须是对象"}
+        if name not in scope:
+            return {"ok": False, "error": f"工具不在当前会话可见面: {name}"}
+        if name in {"tool_search", "plan_tools", "invoke_tool"}:
+            return {"ok": False, "error": "不能经 invoke_tool 递归调用元工具"}
+        if _matches_high_risk_name(name):
+            return {
+                "ok": False,
+                "error": f"{name} 是高危工具，必须直接调用以进入审批门",
+            }
+        return await mcp_server.call_tool(
+            name, raw_args, user_role=user_role, session_id=session_key or None
+        )
+
+    tools: list[Any] = []
+    for name in selected:
+        meta = by_name[name]
+
+        async def _exec(args: dict[str, Any], _name: str = name) -> Any:
+            return await mcp_server.call_tool(
+                _name, args, user_role=user_role, session_id=session_key or None
+            )
+
+        tools.append(
+            ToolDefinition(
+                name=name,
+                description=getattr(meta, "description", "") or "",
+                parameters=dict(getattr(meta, "input_schema", None) or {}),
+                executor=_exec,
+            )
+        )
+
+    tools.append(
+        ToolDefinition(
+            name="tool_search",
+            description=(
+                "当需要的工具没有直接列在工具面里时，用自然语言检索工具。"
+                "返回最多 5 个候选工具及其参数 schema；再用 invoke_tool 调用。"
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "用户要完成的事情，用自然语言描述"},
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 8,
+                        "default": 5,
+                        "description": "返回候选数量，默认 5",
+                    },
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+            executor=_search,
+        )
+    )
+    tools.append(
+        ToolDefinition(
+            name="plan_tools",
+            description=(
+                "多工具/多步骤请求先调用：把一句请求拆成多个子意图，逐段检索并去重，"
+                "返回最多 10 个候选工具。单工具请求用 tool_search 即可。"
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "包含多个动作/目标的完整请求"},
+                    "per_query": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5,
+                        "default": 5,
+                        "description": "每个子意图取几个候选，默认 5",
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 15,
+                        "default": 15,
+                        "description": "并集去重后最多返回几个，默认 15",
+                    },
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+            executor=_plan,
+        )
+    )
+    tools.append(
+        ToolDefinition(
+            name="invoke_tool",
+            description=(
+                "按 tool_search 返回的工具名调用工具。arguments 必须是对象；"
+                "高危工具（写文件、跑命令、浏览器点击、电脑控制、动账类）必须直接调用，不能经本工具。"
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "tool_name": {"type": "string", "description": "tool_search 返回的工具名"},
+                    "arguments": {
+                        "type": "object",
+                        "description": "该工具的参数对象，按 tool_search 返回的 input_schema 填",
+                        "additionalProperties": True,
+                    },
+                },
+                "required": ["tool_name", "arguments"],
+                "additionalProperties": False,
+            },
+            executor=_invoke,
+        )
+    )
+    return tools
+
+
 async def _build_loop_v2_tools(
     tool_names: list[str] | None,
     user_role: int = 0,
@@ -493,12 +692,20 @@ async def _build_loop_v2_tools(
     from ..services.agent_loop_v2 import ToolDefinition
     from ..services.mcp_server import mcp_server
 
+    all_tools = list(mcp_server.list_tools())
+    if _is_tool_search_enabled():
+        return _with_spill_reader(
+            await _build_tool_search_tools(all_tools, tool_names, user_role, session_key),
+            user_role=user_role,
+            session_key=session_key,
+        )
+
     defer = _is_tool_deferral_enabled()
     tools: list[Any] = []
     # deferral 开启时,get_tool_schema 自身必须保持完整 schema,故强制纳入。
     forced = {"get_tool_schema"} if defer else set()
 
-    for mt in mcp_server.list_tools():
+    for mt in all_tools:
         if tool_names and mt.name not in tool_names and mt.name not in forced:
             continue
 
