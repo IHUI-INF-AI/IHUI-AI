@@ -582,7 +582,6 @@ progress {
   --glyph-hero: 128rpx;
   --glyph-decor-sm: 240rpx;
   --glyph-decor-lg: 320rpx;
-,
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-ring: rgba(0, 0, 0, 0.24);
