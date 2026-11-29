@@ -52,6 +52,7 @@ export async function findAiWorldItemById(id: string): Promise<AiWorldItem | und
 export interface ListItemsOptions {
   kind?: ItemKind
   categorySlug?: string
+  region?: 'cn' | 'global'
   limit?: number
   offset?: number
   search?: string
@@ -68,6 +69,12 @@ export async function listAiWorldItems(opts: ListItemsOptions = {}): Promise<AiW
   if (opts.categorySlug) {
     const cat = await findAiWorldCategoryBySlug(opts.categorySlug)
     if (cat) conditions.push(eq(aiWorldItems.categoryId, cat.id))
+  }
+
+  if (opts.region === 'cn') {
+    conditions.push(sql`${aiWorldItems.metadata}->>'region' = 'cn'`)
+  } else if (opts.region === 'global') {
+    conditions.push(sql`COALESCE(${aiWorldItems.metadata}->>'region', 'global') <> 'cn'`)
   }
 
   if (opts.search) {
@@ -104,13 +111,18 @@ export async function listAiWorldItems(opts: ListItemsOptions = {}): Promise<AiW
 }
 
 export async function countAiWorldItems(
-  opts: Pick<ListItemsOptions, 'kind' | 'categorySlug' | 'search'> = {},
+  opts: Pick<ListItemsOptions, 'kind' | 'categorySlug' | 'region' | 'search'> = {},
 ): Promise<number> {
   const conditions = [eq(aiWorldItems.status, 1)]
   if (opts.kind) conditions.push(eq(aiWorldItems.kind, opts.kind))
   if (opts.categorySlug) {
     const cat = await findAiWorldCategoryBySlug(opts.categorySlug)
     if (cat) conditions.push(eq(aiWorldItems.categoryId, cat.id))
+  }
+  if (opts.region === 'cn') {
+    conditions.push(sql`${aiWorldItems.metadata}->>'region' = 'cn'`)
+  } else if (opts.region === 'global') {
+    conditions.push(sql`COALESCE(${aiWorldItems.metadata}->>'region', 'global') <> 'cn'`)
   }
   if (opts.search) {
     // 2026-07-24 安全加固:转义 ilike 通配符 % _ \ 防止 wildcard injection DoS

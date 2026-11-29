@@ -67,7 +67,7 @@ const TABS: TabDef[] = [
 /** 工具榜/应用集只展示各自有数据的分类，避免「AI 资讯/论文」等空分类混进侧栏 */
 const TAB_CATEGORY_SLUGS: Partial<Record<TabKey, string[]>> = {
   tools: ['image', 'video', 'audio', 'code', 'framework', 'platform'],
-  apps: ['chat', 'search', 'code', 'image', 'video', 'audio', 'platform'],
+  apps: ['chat', 'search', 'code', 'productivity', 'image', 'video', 'audio', 'platform'],
 }
 
 const HOT_APPS: Array<{ id: string; name: string; href: string; hot?: boolean }> = [
