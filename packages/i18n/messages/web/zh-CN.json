@@ -5574,6 +5574,10 @@
           },
           "receiptRequired": "请填写至少 4 位回单号",
           "fail": {
+            "returnReference": "退回凭证号",
+            "returnReferencePlaceholder": "选填，如银行退回流水号/渠道退款单号",
+            "returnReferenceHint": "只填渠道实际返回的凭证号；没有可留空。",
+            "returnReferenceInvalid": "退回凭证号需为 4-64 位，没有可留空",
             "action": "登记打款失败",
             "title": "登记出款失败",
             "description": "仅在确认银行/渠道已退回后登记。登记后该提现将变为失败，到账额与手续费会退回作者可提现余额。",
@@ -5600,6 +5604,7 @@
           "user": "用户"
           },
         "export": {
+            "returnReference": "退回凭证号",
             "paymentNo": "回单号",
             "account": "账号",
           "amount": "金额",

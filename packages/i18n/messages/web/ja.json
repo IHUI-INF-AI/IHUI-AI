@@ -5331,6 +5331,10 @@
           },
           "receiptRequired": "4文字以上のレシート番号を入力してください",
           "fail": {
+            "returnReference": "返金照会番号",
+            "returnReferencePlaceholder": "任意。銀行返金の照会番号やチャネルの返金 ID",
+            "returnReferenceHint": "チャネルが実際に返した照会番号のみ入力してください。ない場合は空欄。",
+            "returnReferenceInvalid": "返金照会番号は 4〜64 文字で入力してください。ない場合は空欄",
             "action": "出金失敗を登録",
             "title": "出金失敗の登録",
             "description": "銀行/チャネルから返金が確認された場合のみ登録してください。出金は失敗になり、出金額と手数料は作者の出金可能残高に戻ります。",
@@ -5357,6 +5361,7 @@
           "user": "ユーザー"
           },
         "export": {
+            "returnReference": "返金照会番号",
             "paymentNo": "レシート番号",
             "account": "アカウント",
           "amount": "金額",

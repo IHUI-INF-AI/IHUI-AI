@@ -5331,6 +5331,10 @@
           },
           "receiptRequired": "4자 이상의 영수증 번호를 입력하세요",
           "fail": {
+            "returnReference": "환불 참조번호",
+            "returnReferencePlaceholder": "선택. 은행 반환 추적번호 또는 채널 환불 ID",
+            "returnReferenceHint": "채널이 실제로 반환한 참조번호만 입력하세요. 없으면 비워 두세요.",
+            "returnReferenceInvalid": "환불 참조번호는 4-64자여야 합니다. 없으면 비워 두세요",
             "action": "출금 실패 등록",
             "title": "출금 실패 등록",
             "description": "은행/채널에서 반환이 확인된 경우에만 등록하십시오. 출금은 실패로 표시되고 출금액과 수수료는 작성자의 출금 가능 잔액으로 반환됩니다.",
@@ -5357,6 +5361,7 @@
           "user": "사용자"
           },
         "export": {
+            "returnReference": "환불 참조번호",
             "paymentNo": "영수증 번호",
             "account": "계정",
           "amount": "금액",

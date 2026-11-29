@@ -70,6 +70,8 @@ export const withdrawalFlows = pgTable(
     failureKind: varchar('failure_kind', { length: 20 }),
     failedAt: timestamp('failed_at', { withTimezone: true }),
     failedBy: uuid('failed_by').references(() => users.id, { onDelete: 'set null' }),
+    /** 渠道实际退回的流水号/退款单号;打款失败登记时可选录入,便于财务对账 */
+    returnReference: varchar('return_reference', { length: 64 }),
     processedAt: timestamp('processed_at', { withTimezone: true }),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),

@@ -386,15 +386,20 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
       method: 'POST',
       url: '/api/admin/shop/withdrawals/77777777-7777-4777-8777-777777777777/fail',
       headers: AUTH,
-      payload: { reason: '银行退回' },
+      payload: { reason: '银行退回', returnReference: 'BANK-RET-20261129-001' },
     })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().data).toMatchObject({ status: 'failed', reason: '银行退回' })
+    expect(res.json().data).toMatchObject({
+      status: 'failed',
+      reason: '银行退回',
+      returnReference: 'BANK-RET-20261129-001',
+    })
     expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flows[0]!.status).toBe(3)
     expect(H.flows[0]!.rejectReason).toBe('银行退回')
     expect(H.flows[0]!.failureKind).toBe('payout_failed')
+    expect(H.flows[0]!.returnReference).toBe('BANK-RET-20261129-001')
     expect(H.flows[0]!.failedBy).toBe(H.adminId)
     expect(H.flows[0]!.failedAt).toBeInstanceOf(Date)
   })
@@ -417,7 +422,7 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
           method: 'POST',
           url: '/api/admin/shop/withdrawals/88888888-8888-4888-8888-888888888888/fail',
           headers: AUTH,
-          payload: { reason: '渠道拒绝' },
+          payload: { reason: '渠道拒绝', returnReference: 'CH-RET-20261129-001' },
         })
       ).statusCode,
     ).toBe(200)
@@ -430,7 +435,11 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
       payload: { reason: '渠道拒绝' },
     })
     expect(again.statusCode).toBe(200)
-    expect(again.json().data).toMatchObject({ idempotent: true, status: 'failed' })
+    expect(again.json().data).toMatchObject({
+      idempotent: true,
+      status: 'failed',
+      returnReference: 'CH-RET-20261129-001',
+    })
     expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
 
     H.margin = { tokenQuantity: 700, frozenQuantity: 0 }
@@ -482,6 +491,13 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
       payload: { reason: '银行退回', status: 'completed' },
     })
     expect(extra.statusCode).toBe(400)
+    const badRef = await app.inject({
+      method: 'POST',
+      url,
+      headers: AUTH,
+      payload: { reason: '银行退回', returnReference: 'ab' },
+    })
+    expect(badRef.statusCode).toBe(400)
     const pending = await app.inject({
       method: 'POST',
       url,

@@ -287,8 +287,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.light,
-      borderWidth: 1,
-      borderColor: tk.border.light,
     },
     stateGlyph: { fontSize: GLYPH_BOX_SIZES.sm, color: tk.text.medium },
     stateTitle: {

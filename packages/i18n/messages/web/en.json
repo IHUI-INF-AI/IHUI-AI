@@ -5300,6 +5300,10 @@
           },
           "receiptRequired": "Enter a receipt number of at least 4 characters",
           "fail": {
+            "returnReference": "Return reference",
+            "returnReferencePlaceholder": "Optional, e.g. bank return trace ID / channel refund ID",
+            "returnReferenceHint": "Enter only the reference actually returned by the channel; leave blank if none.",
+            "returnReferenceInvalid": "Return reference must be 4-64 characters; leave blank if none",
             "action": "Mark as failed",
             "title": "Record payout failure",
             "description": "Only record after the bank/channel confirms the funds were returned. The withdrawal will be marked failed and the payout amount plus fee returned to the author available balance.",
@@ -5326,6 +5330,7 @@
           "user": "User"
           },
         "export": {
+            "returnReference": "Return reference",
             "paymentNo": "Receipt no.",
             "account": "Account",
           "amount": "Amount",

@@ -5574,6 +5574,10 @@
           },
           "receiptRequired": "請填寫至少 4 位回單號",
           "fail": {
+            "returnReference": "退款憑證號",
+            "returnReferencePlaceholder": "選填，如銀行退回流水號/渠道退款單號",
+            "returnReferenceHint": "只填渠道實際返回的憑證號；沒有可留空。",
+            "returnReferenceInvalid": "退款憑證號需為 4-64 位，沒有可留空",
             "action": "登記打款失敗",
             "title": "登記出款失敗",
             "description": "僅在確認銀行/渠道已退回後登記。登記後該提現將變為失敗，到帳額與手續費會退回作者可提現餘額。",
@@ -5600,6 +5604,7 @@
           "user": "用戶"
           },
         "export": {
+            "returnReference": "退款憑證號",
             "paymentNo": "回單號",
             "account": "賬號",
           "amount": "金額",

@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * F-137(P2,越权域):`/api/coze/variables/*` 全局 Coze 变量表无租户隔离。
+ * F-137(P2,越权域):`/api/agent/variables/*` 全局 Coze 变量表无租户隔离。
  *
- * 立因:`apps/api/src/routes/coze-variables.ts` 此前只挂 `checkAuth`,
+ * 立因:`apps/api/src/routes/agent-variables.ts` 此前只挂 `checkAuth`,
  * 任意登录用户即可:
  *   ① GET  /retrieve?variableName=xxx&botId=yyy ⇒ 读到整行(含 `variableValue`,常为 token/密钥);
  *   ② POST /update                              ⇒ 按 uuid 覆盖任意变量的值/描述;
@@ -85,7 +85,7 @@ vi.mock('../src/db/misc-queries.js', () => ({
   deleteCozeVariable: queries.remove,
 }))
 
-import { cozeVariablesRoutes } from '../src/routes/coze-variables.js'
+import { agentVariablesRoutes } from '../src/routes/agent-variables.js'
 
 const BOT_ID = 'bot-1'
 const VAR_ID = '11111111-1111-4111-8111-111111111111'
@@ -107,7 +107,7 @@ function authHeaders(roleId: number, userId = 'u-test') {
 
 async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: false })
-  await app.register(cozeVariablesRoutes, { prefix: '/api/coze/variables' })
+  await app.register(agentVariablesRoutes, { prefix: '/api/agent/variables' })
   await app.ready()
   return app
 }
@@ -152,26 +152,26 @@ beforeEach(() => {
   )
 })
 
-describe('F-137 /api/coze/variables 全局变量面', () => {
+describe('F-137 /api/agent/variables 全局变量面', () => {
   it('未登录:retrieve/update/delete 一律 401,零写且不泄漏变量值', async () => {
     const app = await buildApp()
     const retrieve = await app.inject({
       method: 'GET',
-      url: '/api/coze/variables/retrieve?variableName=secret_token&botId=bot-1',
+      url: '/api/agent/variables/retrieve?variableName=secret_token&botId=bot-1',
     })
     expect(retrieve.statusCode).toBe(401)
     expect(retrieve.body).not.toContain(SECRET)
 
     const update = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/update',
+      url: '/api/agent/variables/update',
       payload: { id: VAR_ID, variableValue: 'attacker' },
     })
     expect(update.statusCode).toBe(401)
 
     const del = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/delete',
+      url: '/api/agent/variables/delete',
       payload: { id: VAR_ID },
     })
     expect(del.statusCode).toBe(401)
@@ -186,7 +186,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
 
     const retrieve = await app.inject({
       method: 'GET',
-      url: '/api/coze/variables/retrieve?variableName=secret_token&botId=bot-1',
+      url: '/api/agent/variables/retrieve?variableName=secret_token&botId=bot-1',
       headers,
     })
     // 旧代码在这里返回 200 且 data.variableValue 为下面这串原文
@@ -196,7 +196,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
 
     const update = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/update',
+      url: '/api/agent/variables/update',
       headers,
       payload: { id: VAR_ID, variableValue: 'attacker' },
     })
@@ -204,7 +204,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
 
     const del = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/delete',
+      url: '/api/agent/variables/delete',
       headers,
       payload: { id: VAR_ID },
     })
@@ -212,7 +212,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
 
     const create = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/create',
+      url: '/api/agent/variables/create',
       headers,
       payload: { botId: BOT_ID, variableName: 'attacker_key', variableValue: 'x' },
     })
@@ -227,7 +227,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
     const app = await buildApp()
     const res = await app.inject({
       method: 'GET',
-      url: '/api/coze/variables/retrieve?variableName=secret_token&botId=bot-1',
+      url: '/api/agent/variables/retrieve?variableName=secret_token&botId=bot-1',
       headers: authHeaders(1),
     })
     expect(res.statusCode).toBe(200)
@@ -243,7 +243,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
     const app = await buildApp()
     const update = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/update',
+      url: '/api/agent/variables/update',
       headers: authHeaders(1),
       payload: { id: VAR_ID, variableValue: 'rotated', description: '轮转' },
     })
@@ -255,7 +255,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
     h.writes.length = 0
     const del = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/delete',
+      url: '/api/agent/variables/delete',
       headers: authHeaders(1),
       payload: { id: VAR_ID },
     })
@@ -272,7 +272,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
     h.row = null
     const missing = await app.inject({
       method: 'GET',
-      url: '/api/coze/variables/retrieve?variableName=nope',
+      url: '/api/agent/variables/retrieve?variableName=nope',
       headers,
     })
     expect(missing.statusCode).toBe(404)
@@ -280,7 +280,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
     h.writes.length = 0
     const badUuidUpdate = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/update',
+      url: '/api/agent/variables/update',
       headers,
       payload: { id: 'not-a-uuid', variableValue: 'x' },
     })
@@ -289,7 +289,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
 
     const badUuidDelete = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/delete',
+      url: '/api/agent/variables/delete',
       headers,
       payload: { id: 'not-a-uuid' },
     })
@@ -299,7 +299,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
     h.row = null
     const missingUpdate = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/update',
+      url: '/api/agent/variables/update',
       headers,
       payload: { id: '22222222-2222-4222-8222-222222222222', variableValue: 'x' },
     })
@@ -307,7 +307,7 @@ describe('F-137 /api/coze/variables 全局变量面', () => {
 
     const missingDelete = await app.inject({
       method: 'POST',
-      url: '/api/coze/variables/delete',
+      url: '/api/agent/variables/delete',
       headers,
       payload: { id: '22222222-2222-4222-8222-222222222222' },
     })
