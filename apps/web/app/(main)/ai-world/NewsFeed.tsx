@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   Radar,
   Flame,
@@ -347,12 +347,7 @@ export function NewsFeed() {
   const [scope, setScope] = React.useState<ScopeKey>('selected')
   const [category, setCategory] = React.useState('')
   const [search, setSearch] = React.useState('')
-  const [offset, setOffset] = React.useState(0)
   const pageSize = 18
-
-  React.useEffect(() => {
-    setOffset(0)
-  }, [scope, category, search])
 
   const { data: brief, isLoading: briefLoading } = useQuery({
     queryKey: ['ai-world-news-brief'],
@@ -378,9 +373,18 @@ export function NewsFeed() {
     return { provider: undefined, window: 'all' as const }
   }, [scope])
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['ai-world-news-list', scope, category, search, offset],
-    queryFn: () =>
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isFetchingNextPage,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+  } = useInfiniteQuery({
+    queryKey: ['ai-world-news-list', scope, category, search],
+    queryFn: ({ pageParam }) =>
       fetchAiWorldNews({
         provider: scopeConfig.provider,
         window: scopeConfig.window,
@@ -388,15 +392,20 @@ export function NewsFeed() {
         search: search.trim() || undefined,
         order: 'latest',
         limit: pageSize,
-        offset,
+        offset: pageParam,
       }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((count, page) => count + page.items.length, 0)
+      return loaded < lastPage.total ? loaded : undefined
+    },
     refetchInterval: scope === 'latest' ? 60_000 : 5 * 60_000,
     staleTime: 30_000,
   })
 
-  const items = data?.items ?? []
-  const total = data?.total ?? 0
-  const hasMore = offset + items.length < total
+  const items = data?.pages.flatMap((page) => page.items) ?? []
+  const total = data?.pages[0]?.total ?? 0
+  const hasMore = Boolean(hasNextPage)
 
   const categoryCounts = React.useMemo(() => {
     const map = new Map<string, number>()
@@ -547,10 +556,10 @@ export function NewsFeed() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={isFetching}
-                onClick={() => setOffset((value) => value + pageSize)}
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage()}
               >
-                {isFetching ? '加载中...' : '加载更多'}
+                {isFetchingNextPage ? '加载中...' : '加载更多'}
               </Button>
             )}
           </div>
