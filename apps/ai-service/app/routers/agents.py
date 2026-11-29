@@ -469,6 +469,7 @@ async def _build_tool_search_tools(
     tool_names: list[str] | None,
     user_role: int = 0,
     session_key: str = "",
+    user_id: str = "",
 ) -> list[Any]:
     """工具检索路由：核心/高危常驻，长尾经 tool_search + invoke_tool。
 
@@ -476,6 +477,12 @@ async def _build_tool_search_tools(
     （write_file / run_command / browser_click_element / computer_* / 动账类）必须
     以真实工具名直接调用，才能进 AgentLoopV2 的审批门；否则模型可用 invoke_tool
     包一层绕过审批。这条是硬约束，不随 tool_names 白名单放宽。
+
+    身份边界（2026-11-29 真实 E2E 暴露）：`invoke_tool` 与常驻工具都是经
+    `mcp_server.call_tool` 内层执行，必须把 JWT 解析出的 `user_id` 一并透传。
+    此前只传 role/session，`edu_*` 等依赖 `__user_id` 的工具拿不到主体，真实
+    调用稳定返回 INTERNAL_AUTH_UNAVAILABLE；真实 `/api/agents/execute` 里
+    表现为“检索选对了、工具永远执行不了”。
     """
     from ..services import tool_selector
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
@@ -587,7 +594,11 @@ async def _build_tool_search_tools(
         error_type: str | None = None
         try:
             result = await mcp_server.call_tool(
-                name, raw_args, user_role=user_role, session_id=session_key or None
+                name,
+                raw_args,
+                user_role=user_role,
+                user_id=user_id or None,
+                session_id=session_key or None,
             )
             if isinstance(result, dict) and result.get("ok") is False:
                 error_text = str(result.get("error") or f"{name} 调用失败")
@@ -639,7 +650,11 @@ async def _build_tool_search_tools(
 
         async def _exec(args: dict[str, Any], _name: str = name) -> Any:
             return await mcp_server.call_tool(
-                _name, args, user_role=user_role, session_id=session_key or None
+                _name,
+                args,
+                user_role=user_role,
+                user_id=user_id or None,
+                session_id=session_key or None,
             )
 
         tools.append(
@@ -777,6 +792,7 @@ async def _build_loop_v2_tools(
             _supertool_tools_from_pool(pool, tool_names, user_role, user_id),
             user_role=user_role,
             session_key=session_key,
+            user_id=user_id,
         )
 
     # —— 现有路径(无外部 server / 开关关闭 / 聚合异常时逐字节等价) ——
@@ -786,9 +802,16 @@ async def _build_loop_v2_tools(
     all_tools = list(mcp_server.list_tools())
     if _is_tool_search_enabled():
         return _with_spill_reader(
-            await _build_tool_search_tools(all_tools, tool_names, user_role, session_key),
+            await _build_tool_search_tools(
+                all_tools,
+                tool_names,
+                user_role,
+                session_key,
+                user_id,
+            ),
             user_role=user_role,
             session_key=session_key,
+            user_id=user_id,
         )
 
     defer = _is_tool_deferral_enabled()
@@ -805,8 +828,14 @@ async def _build_loop_v2_tools(
             # D201(2026-10-02):session_key 一并过桥 —— mcp_server.call_tool 用它
             # 注入该会话的附加目录覆盖层(多根工作区);缺省 None = 无会话覆盖层,
             # 行为与历史逐字节一致(fail-closed 不受影响)。
+            # 2026-11-29:user_id 同桥 —— 否则 edu_* 等工具在真实执行面拿不到
+            # JWT 主体,只能返回 INTERNAL_AUTH_UNAVAILABLE。
             return await mcp_server.call_tool(
-                _name, args, user_role=user_role, session_id=session_key or None
+                _name,
+                args,
+                user_role=user_role,
+                user_id=user_id or None,
+                session_id=session_key or None,
             )
 
         if defer and mt.name != "get_tool_schema":
@@ -831,7 +860,7 @@ async def _build_loop_v2_tools(
 
 
 def _with_spill_reader(
-    tools: list[Any], *, user_role: int, session_key: str
+    tools: list[Any], *, user_role: int, session_key: str, user_id: str = ""
 ) -> list[Any]:
     """批次 2:确保 `read_tool_output` 始终随清单暴露(只读,零副作用)。
 
@@ -854,7 +883,11 @@ def _with_spill_reader(
 
     async def _exec(args: dict[str, Any]) -> Any:
         return await mcp_server.call_tool(
-            "read_tool_output", args, user_role=user_role, session_id=session_key or None
+            "read_tool_output",
+            args,
+            user_role=user_role,
+            user_id=user_id or None,
+            session_id=session_key or None,
         )
 
     return [
