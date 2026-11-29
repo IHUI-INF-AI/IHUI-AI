@@ -7,7 +7,7 @@
     "e2e_fix": "5e095a0d1",
     "original_fix_on_prod_branch": "f25b484fb",
     "service_import": "C:\\IHUI-AI\\.worktrees\\toolsearch-closeout\\apps\\ai-service",
-    "tested_code_head": "10429469b",
+    "tested_code_head": "3a5ee42c1",
     "integration_head": "2be1067c8"
   },
   "service": {
@@ -162,8 +162,9 @@
     }
   ],
   "tests": {
-    "command": "python -m pytest tests/test_tool_search.py tests/test_capability_matrix.py -q",
-    "result": "30 passed"
+    "command": "python -m pytest tests/test_tool_search.py tests/test_capability_matrix.py -q -n0",
+    "result": "32 passed",
+    "note": "新增 role0 admin-only 隐藏与非法 schema 过滤 2 条单测"
   },
   "hidden_set_probe": {
     "cases_total": 62,
@@ -472,5 +473,22 @@
     "教育管理部分列表接口在当前真实账号 role=0 下返回 403，不是内部票或数据库不可用；edu_my_bills 和 social_insurance_calc 已真实成功。",
     "todo_read 需要 __session_id，当前 /api/agents/execute 请求没有该宿主字段时返回 SESSION_REQUIRED，属于宿主契约问题。",
     "62 条隐藏集不是全部可安全执行；写操作和设备控制没有在真实业务库/桌面上触发。"
-  ]
+  ],
+  "unfiltered_role0_run": {
+    "goal": "把 C:\\IHUI-AI 目录下的文件列给我，告诉我前 5 个文件名",
+    "tools": "请求未限定 tools，role=0 全量过滤后工具面",
+    "model": "agnes/agnes-3.0-flash",
+    "status": "completed",
+    "iterations": 2,
+    "elapsed_s": 12.63,
+    "tool_calls": [
+      {
+        "iteration": 1,
+        "tool": "list_files",
+        "ok": true,
+        "entries_count": 126
+      }
+    ],
+    "assertion": "未再出现 run_command 误选；模型直接选 list_files，真实返回 126 个目录项后总结前 5 个"
+  }
 }
