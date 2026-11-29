@@ -173,6 +173,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--case", default="")
+    parser.add_argument("--retries", type=int, default=0)
     args = parser.parse_args()
     rows = [
         json.loads(line)
@@ -192,14 +193,23 @@ def main() -> None:
     results: list[dict[str, Any]] = []
     with jsonl_path.open("w", encoding="utf-8") as fh:
         for index, row in enumerate(rows, 1):
-            result = _run_case(row, base, token)
+            result = None
+            attempts = 0
+            for attempt in range(args.retries + 1):
+                attempts = attempt + 1
+                result = _run_case(row, base, token)
+                if not result.get("transport_error") or attempt >= args.retries:
+                    break
+                time.sleep(30 * (attempt + 1))
+            assert result is not None
+            result["attempts"] = attempts
             results.append(result)
             fh.write(json.dumps(result, ensure_ascii=False) + "\n")
             print(
                 f"[{index}/{len(rows)}] {row['id']}: "
                 f"pass={result['task_pass']} status={result['status']} "
                 f"iters={result['iterations']} elapsed={result['elapsed_s']}s "
-                f"missing={result['missing']}",
+                f"attempts={attempts} missing={result['missing']}",
                 flush=True,
             )
             time.sleep(2)
