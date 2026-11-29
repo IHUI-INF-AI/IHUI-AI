@@ -138,6 +138,37 @@ class TestGeneration:
         assert res["title"] == "口播开头"
         assert "第一句就讲痛点" in res["content"]
 
+    async def test_short_draft_is_rewritten_once_to_range(self, monkeypatch):
+        calls: list[list[dict[str, Any]]] = []
+
+        async def fake_complete(messages, model=None, **kwargs):
+            calls.append(messages)
+            if len(calls) == 1:
+                return {
+                    "content": '{"title":"分水岭","content":"' + "短" * 20 + '"}',
+                    "model": "auto-test",
+                    "usage": {},
+                }
+            if len(calls) == 2:
+                return {
+                    "content": "续" * 460,
+                    "model": "auto-repair",
+                    "usage": {},
+                }
+            return {"content": "内容创作者要跨过的下一道大分水岭", "model": "auto-title", "usage": {}}
+
+        monkeypatch.setattr(llm_gateway, "_is_stub_mode", lambda: False)
+        monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+        res = await generate_content(_args(min_chars=470, max_chars=490, title_chars=16))
+
+        assert len(calls) == 3
+        assert "当前正文 20 字" in calls[1][1]["content"]
+        assert res["ok"] is True
+        assert res["charCount"] == 480
+        assert res["withinRange"] is True
+        assert res["titleLength"] == 16
+        assert res["titleWithinRange"] is True
+
     async def test_empty_content_is_failure(self, monkeypatch):
         async def fake_complete(messages, model=None, **kwargs):
             return {"content": "   ", "model": "auto-test", "usage": {}}
