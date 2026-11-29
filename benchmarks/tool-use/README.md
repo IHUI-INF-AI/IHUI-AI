@@ -12,15 +12,15 @@
 
 `audit_tool_surface.py` 现读 `mcp_server.list_tools()` 得出：
 
-| 指标                                                    |                    读数 |
-| ------------------------------------------------------- | ----------------------: |
-| 内置工具                                                |                     156 |
-| 全量 schema tokens（cl100k_base）                       |                  50,063 |
-| deferral 后 tokens                                      |      41,248（省 17.6%） |
-| strict 兼容（全 required + additionalProperties=false） |        12 / 156（7.7%） |
-| 参数说明覆盖率                                          |                     90% |
-| 带 outputSchema / 工具示例                              |                   0 / 0 |
-| 默认工具面同义对                                        | web_search / search_web |
+| 指标                                                    |                                          读数 |
+| ------------------------------------------------------- | --------------------------------------------: |
+| 内置工具                                                |                                           156 |
+| 全量 schema tokens（cl100k_base）                       |                                        50,063 |
+| deferral 后 tokens                                      |                            41,248（省 17.6%） |
+| strict 兼容（全 required + additionalProperties=false） |                              12 / 156（7.7%） |
+| 参数说明覆盖率                                          |                                           90% |
+| 带 outputSchema / 工具示例                              |                                         0 / 0 |
+| 默认模型面同义对                                        | web_search（search_web 仅保留旧 API handler） |
 
 完整报告在 `reports/tool-surface-baseline.md`，机器可读版是 `reports/tool-surface-baseline.json`。
 
@@ -201,3 +201,13 @@ apps/ai-service/.venv/Scripts/python.exe -m pytest benchmarks/tool-use/tests/tes
 
 当前 `audit_tool_surface.py`、`tool_retrieval.py`、`score_multitool.py` 是离线件，不联网、不调模型。`embedding_retrieval_eval.py`、`hybrid_retrieval_eval.py`、`model_selector_eval.py` 是 live 评测，走 `apps/ai-service/.env` 里已配置的 NVIDIA 免费池；密钥不写进仓库，结果单独标注为 live 读数，不能和离线夹具读数混在一起对外宣称。NVIDIA 免费池有 429 限流，live 评测必须报告 `valid` 与 `top1_valid`，不能把限流失败算成模型选错。live runner 仍未接 `/agents/execute`；生产侧 `tool_search` / `plan_tools` 已经接线，但本目录的模型选择仍是离线候选内选择，端到端生产准确率要单独用 `/agents/execute` 重测。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 任务级执行评测（2026-11-29，脚手架）
+
+`run_task_suite.py` 与 `cases/task-suite.jsonl` 把口径从“候选内选择”改成“任务轨迹是否完成”：每个 `expected_tools` 至少成功执行一次，且最终 `status=completed`。这组用例故意只放只读任务，不碰写操作、动账和设备控制。
+
+```bash
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py --case task-code-list-read
+```
+
+当前状态：首条只读任务真实通过（2 iterations / 16.35s）；`file_search` 与发布类工具在真实服务里存在 60 秒内部超时/上游 180 秒超时，12 条全量 suite 尚未拿到可引用的 pass rate。脚手架先入库，等工具超时与隔离 fixture 修好后再跑全量，不把这条半成品读写成能力结论。
