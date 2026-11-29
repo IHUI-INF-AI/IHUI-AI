@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Coze OAuth 路由 (Fastify)。
+ * 智能体 OAuth 路由 (Fastify)。
  * 迁移自 v1.0.2-sealed: server/app/api/v1/auth/coze_oauth.py
  *
  * 提供 4 种 OAuth 模式:
@@ -17,9 +17,9 @@
  * - POST /token      获取 access_token
  * - POST /refresh    刷新 token
  * - POST /jwt        直接获取 JWT access_token (最常用)
- * - GET  /config     查看 Coze OAuth 配置 (脱敏)
+ * - GET  /config     查看 智能体 OAuth 配置 (脱敏)
  *
- * 注册前缀: /api/coze/oauth
+ * 注册前缀: /api/agent/oauth
  */
 
 import type { FastifyPluginAsync } from 'fastify'
@@ -121,7 +121,7 @@ function genState(): string {
 }
 
 export const cozeOauthRoutes: FastifyPluginAsync = async (server) => {
-  // 2026-10-27 安全加固(P0):本插件此前**完全无鉴权**(挂在 /api/coze/oauth,不在任何
+  // 2026-10-27 安全加固(P0):本插件此前**完全无鉴权**(挂在 /api/agent/oauth,不在任何
   // barrel 鉴权钩子的射程内)。匿名者可:
   //   ① POST /jwt、POST /token(type=jwt) —— 用平台私钥给**任意 user_uuid** 铸造 Coze
   //      access_token(等于白送上游账号权限);
@@ -142,7 +142,7 @@ export const cozeOauthRoutes: FastifyPluginAsync = async (server) => {
         return reply.send(
           success({
             type: 'jwt',
-            message: 'JWT 模式无需授权 URL, 请直接 POST /api/coze/oauth/jwt 获取 access_token',
+            message: 'JWT 模式无需授权 URL, 请直接 POST /api/agent/oauth/jwt 获取 access_token',
           }),
         )
       }
@@ -183,7 +183,7 @@ export const cozeOauthRoutes: FastifyPluginAsync = async (server) => {
         }),
       )
     } catch (e) {
-      request.log.error({ err: e }, '[coze-oauth] 授权失败')
+      request.log.error({ err: e }, '[agent-oauth] 授权失败')
       return reply.status(500).send(error(500, '授权失败,请稍后重试'))
     }
   })

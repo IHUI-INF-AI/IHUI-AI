@@ -51,10 +51,10 @@ const deleteBodySchema = z.object({
 })
 
 // =============================================================================
-// Coze 变量服务路由（挂载于 /api/coze/variables）
+// 智能体变量服务路由（挂载于 /api/agent/variables）
 // =============================================================================
 
-export const cozeVariablesRoutes: FastifyPluginAsync = async (server) => {
+export const agentVariablesRoutes: FastifyPluginAsync = async (server) => {
   // F-137:变量表是平台级资产(无 user/tenant 列),整片变量管理面只允许系统管理员。
   // 此前仅 checkAuth,任意登录用户可读 variableValue / 按 uuid 覆盖或删除全局变量。
   server.addHook('preHandler', requireAdmin)
