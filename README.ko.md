@@ -2227,6 +2227,15 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🚀 기능/개선:数据大屏部署与启动进度面板 + 开机自检守护 (34180fa40e)
+- 🚀 기능/개선:run_tool_plan 程序化多工具执行器 (4e9e6d15b1)
+- 🐞 수정:容忍 legacy platforms 条目缺 size/sha256,修复 update_v2_check 反序列化红 (ee3e505bda)
+- 🔧 기타:重新生成 ACL schemas(含 update_v2 四条命令授权) (4dd33c36cf)
+- 📚 문서:同步最近更新(自动生成) (64beea5e8a)
+- 🚀 기능/개선:任务级执行评测脚手架与 12 条只读用例 (1597a40bc6)
+- 🐞 수정:恢复桌面 v2 更新链自动下载与重启胶囊,补 update_v2 四条 ACL (7aeac64f60)
+- 🔧 기타:IHUI-AI 初始代码基线 (38123a8474)
+- 🚀 기능/개선:参数契约校验 + 渐进 schema 装载 + 同义工具收口 (9dad25c2a1)
 - 🐞 수정:挂载部署进度端点并收敛推送与悬空导入扫描 (e9288dce7a)
 - 🐞 수정:注册 withGradleMemory 插件 (38807bf0f8)
 - 🐞 수정:prebuild 注入 4G Gradle 堆，消除 RN 新架构 OOM (f6098c6074)

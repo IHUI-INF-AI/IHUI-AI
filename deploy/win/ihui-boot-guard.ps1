@@ -125,10 +125,17 @@ function Test-HttpOk([string]$Url, [int]$TimeoutSec = 5) {
 }
 
 function Test-PortListening([int]$Port) {
+    # 不能用 Get-NetTCPConnection:本机 pwsh 7 精简环境没有 NetTCPIP 模块,
+    # 命令找不到会进 catch 恒返回 false(2026-11-29 实测:AI 8803 在监听却一直报"未监听",
+    # 进而每轮重启 AI 服务造成抖动)。改用 .NET TcpClient 直连,不依赖模块。
+    $client = $null
     try {
-        $c = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop
-        return ($null -ne $c)
-    } catch { return $false }
+        $client = [System.Net.Sockets.TcpClient]::new()
+        $iar = $client.BeginConnect('127.0.0.1', $Port, $null, $null)
+        if (-not $iar.AsyncWaitHandle.WaitOne(1500, $false)) { return $false }
+        $client.EndConnect($iar)
+        return $client.Connected
+    } catch { return $false } finally { if ($client) { $client.Close() } }
 }
 
 function Wait-Port([int]$Port, [int]$Seconds) {
@@ -275,9 +282,16 @@ if ($tunnelState -eq 'SERVICE_RUNNING') {
     Add-Step 'tunnel' '公网隧道 Cloudflared' 'warn' "服务状态=$tunnelState" $action
 }
 
-# 7) 自动部署环(按需手动,不计失败)
+# 7) 自动部署环(按需手动/自动均可,不计失败;只有启动中/未知态提示)
 $loopState = Get-ServiceState 'IHUI-DEPLOYLOOP'
-Add-Step 'deploy-loop' '自动部署环' 'warn' "状态=$loopState（按需手动启动，不阻塞主站）" ''
+$loopDetail = switch ($loopState) {
+    'SERVICE_RUNNING' { '运行中（自动部署已启用）' }
+    'SERVICE_STOPPED' { '已停止（按需手动，不阻塞主站）' }
+    'SERVICE_START_PENDING' { '正在启动（等待进入运行态）' }
+    default { "状态=$loopState" }
+}
+$loopTone = if ($loopState -in @('SERVICE_RUNNING','SERVICE_STOPPED')) { 'ok' } else { 'warn' }
+Add-Step 'deploy-loop' '自动部署环' $loopTone $loopDetail ''
 
 # 汇总
 $failCount = @($script:steps | Where-Object { $_.status -eq 'fail' }).Count

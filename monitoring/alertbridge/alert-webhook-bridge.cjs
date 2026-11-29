@@ -13,7 +13,7 @@
 //     (2026-09-23 实测收到过一条无样式探针邮件后已撤销),故运维邮件必须走这里 →
 //     唯一出口是 apps/api/scripts/notify-deploy-failure.ts,而不是在本文件里发信。
 //
-// 去重模型(2026-09-24 起): **只按身份去重,无任何总量封顶。**
+// 去重模型(2026-09-24 起): 按身份去重;2026-11-29 起另加邮件总量预算(默认 4 封/小时、12 封/24h),超预算逐条写 [held] 日志。
 //   - 同一条告警(alertname + instance 指纹)在 BRIDGE_DEDUP_MIN 窗口(默认 230 分钟)内
 //     只寄一封;不同告警一律照寄。批次内多条告警合并成一封。
 //     窗口**必须严格小于** Alertmanager 的 repeat_interval(现役 4h):AM 的下一次 repeat 若落在
@@ -797,7 +797,7 @@ function buildMailMessage(alerts) {
   for (const a of alerts || []) parts.push(formatAlert(a), '')
   parts.push(
     `告警条数:${(alerts || []).length};去重窗口:${DEDUP_WINDOW_MIN} 分钟(同一 alertname+instance 窗口内不重复投递)。`,
-    '说明:邮件是唯一到人通道,无每日总量封顶 —— 同一条告警窗口内只寄一封,不同告警一律照寄。',
+    `说明:邮件是唯一到人通道;同一 alertname+instance 在去重窗口内只寄一封,另设总量预算 ${MAIL_MAX_PER_HOUR} 封/小时、${MAIL_MAX_PER_DAY} 封/24 小时。超预算的告警不丢,逐条写 [held] 日志,可在 D:\\DevEnv\\logs\\alert-webhook-bridge.log 查看。`,
     `来源:${MAIL_SOURCE}(本机即生产机,仓库根 ${REPO_ROOT})。`,
     `长度上限:单条 annotation ≤${MAIL_ANN_MAX_CHARS} 字符,整封正文 ≤${MAIL_BODY_MAX_BYTES} 字节(超出即在正文里点名丢弃字节数)。`,
   )
@@ -1299,7 +1299,7 @@ function usageText() {
     '用法: node alert-webhook-bridge.cjs [旗标]',
     '',
     '  (缺省)         作为常驻服务监听 127.0.0.1:' + PORT + '(Alertmanager webhook → 运维邮件单通道)',
-    '  --self-test    逻辑自检:argv 契约 / 无 BOM 写入 / 去重跨重启 / 无总量封顶 /',
+    '  --self-test    逻辑自检:argv 契约 / 无 BOM 写入 / 去重跨重启 / 邮件总量预算 /',
     '                 失败必留未送达标记(零网络、零子进程、零投递),失败 exit 1',
     '  --mail-dry-run 只问品牌邮件派发器「通道是否齐备」(派发器 --dry-run 零网络请求),不启服务',
     '',
@@ -1308,7 +1308,7 @@ function usageText() {
     '两个只读端点: GET /health(JSON,值守巡检读) / GET /metrics(Prometheus 抓取专用,只观测)',
     '邮件出口唯一实现: apps/api/scripts/notify-deploy-failure.ts(版式= renderSystemAlertEmail);',
     '本文件不得出现 SMTP/Resend 传输层或模板字符串(守门 81「品牌邮件通道对账」)。',
-    '只按告警身份去重、无每日总量封顶;寄不出去会留 UNDELIVERED 标记并在 /health 可见。',
+    '只按告警身份去重,并设每日/每小时总量预算;寄不出去会留 UNDELIVERED 标记并在 /health 可见。',
     '状态分流:显式 status=resolved ⇒ 清偿去重档 + ALERT-CLEARED 记账,不冒充故障寄邮件;',
     '          status 缺失/其它取值 ⇒ fail-open 照旧到人(故障照寄,绝不顺手静音)。',
     '日志行状态维:本批每条既有日志行尾部带 status=<firing|resolved|missing|other> queued=<n> cleared=<m>;',
@@ -1431,7 +1431,7 @@ async function runSelfTest() {
   // ⑥ 版式零手抄:邮件正文必须是纯文本(模板归 renderSystemAlertEmail 单点)
   const msg = buildMailMessage(alerts)
   eq('正文不含任何 HTML 标签(未手抄版式)', /<[a-z!/][^>]*>/i.test(msg), false)
-  eq('正文如实声明唯一通道与无封顶口径', /唯一到人通道,无每日总量封顶/.test(msg), true)
+  eq('正文如实声明唯一通道与总量预算口径', /唯一到人通道.*总量预算/.test(msg), true)
   eq('正文把本封适用的长度上限写在脸上(读信的人不必猜)', new RegExp(`annotation ≤${MAIL_ANN_MAX_CHARS} 字符`).test(msg), true)
   eq('severity 映射:page→critical、未知→warning', [mailSeverity([{ labels: { severity: 'page' } }]), mailSeverity([{ labels: { severity: 'weird' } }]), mailSeverity([{ labels: { severity: 'info' } }, { labels: { severity: 'critical' } }])], ['critical', 'warning', 'critical'])
   eq('标题过长时截断为"前 4 项 等 N 项"', mailTitle(Array.from({ length: 7 }, (_, i) => ({ labels: { alertname: `A${i}` } }))), '基础设施告警 — A0 / A1 / A2 / A3 等 7 项')
@@ -1826,7 +1826,7 @@ function startServer() {
     if (fs.existsSync(UNDEL_FILE)) {
       writeLog(`[mail][WARN] 存在未送达标记 ${UNDEL_FILE} —— 此前有告警未能到人,处置后由下一次成功投递自动清除`)
     }
-    writeLog(`alert-webhook-bridge 启动, 监听 127.0.0.1:${PORT}, 邮件通道 ${MAIL_ENABLED ? '开' : '关(BRIDGE_MAIL_ENABLED)'}, 去重窗口 ${DEDUP_WINDOW_MIN} 分钟(只按身份去重,无总量封顶), 载入去重条目 ${n === null ? 0 : n}${n === null ? '(状态文件缺失/损坏,按空态起算)' : ''}, 日志来源分流 ${anchor.ok ? `在跑(${anchor.label}=${anchor.self.join('|')} 只报不炸)` : '未判定(一条都不压,全部照旧到人 —— 见 LogSourceSplitBlind)'}`)
+    writeLog(`alert-webhook-bridge 启动, 监听 127.0.0.1:${PORT}, 邮件通道 ${MAIL_ENABLED ? '开' : '关(BRIDGE_MAIL_ENABLED)'}, 去重窗口 ${DEDUP_WINDOW_MIN} 分钟(按身份去重), 总量预算 ${MAIL_MAX_PER_HOUR} 封/小时、${MAIL_MAX_PER_DAY} 封/24小时(预算文件 ${MAIL_BUDGET_FILE}), 载入去重条目 ${n === null ? 0 : n}${n === null ? '(状态文件缺失/损坏,按空态起算)' : ''}, 日志来源分流 ${anchor.ok ? `在跑(${anchor.label}=${anchor.self.join('|')} 只报不炸)` : '未判定(一条都不压,全部照旧到人 —— 见 LogSourceSplitBlind)'}`)
     // 运行身份(脱敏):任何探针/演练都能从这一行归属到"哪份状态、哪份日志、寄给谁"。
     // 只打掩码邮箱;token/授权码一字不出(§5d)。
     writeLog(`运行身份: state=${STATE_FILE} log=${LOG_FILE} mailTo=${bannerMailTo()} mailEnabled=${MAIL_ENABLED}`)

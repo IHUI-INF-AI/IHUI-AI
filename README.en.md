@@ -99,6 +99,15 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-29**
+- 🚀 Feature/Improvement:数据大屏部署与启动进度面板 + 开机自检守护 (34180fa40e)
+- 🚀 Feature/Improvement:run_tool_plan 程序化多工具执行器 (4e9e6d15b1)
+- 🐞 Fix:容忍 legacy platforms 条目缺 size/sha256,修复 update_v2_check 反序列化红 (ee3e505bda)
+- 🔧 Chore/Other:重新生成 ACL schemas(含 update_v2 四条命令授权) (4dd33c36cf)
+- 📚 Docs:同步最近更新(自动生成) (64beea5e8a)
+- 🚀 Feature/Improvement:任务级执行评测脚手架与 12 条只读用例 (1597a40bc6)
+- 🐞 Fix:恢复桌面 v2 更新链自动下载与重启胶囊,补 update_v2 四条 ACL (7aeac64f60)
+- 🔧 Chore/Other:IHUI-AI 初始代码基线 (38123a8474)
+- 🚀 Feature/Improvement:参数契约校验 + 渐进 schema 装载 + 同义工具收口 (9dad25c2a1)
 - 🐞 Fix:挂载部署进度端点并收敛推送与悬空导入扫描 (e9288dce7a)
 - 🐞 Fix:注册 withGradleMemory 插件 (38807bf0f8)
 - 🐞 Fix:prebuild 注入 4G Gradle 堆，消除 RN 新架构 OOM (f6098c6074)
