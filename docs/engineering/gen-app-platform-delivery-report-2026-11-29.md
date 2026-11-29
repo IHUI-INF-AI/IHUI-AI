@@ -209,9 +209,9 @@
 - 打包链随后暴露三个本机环境问题，均已处理或绕过：
   1. `desktop-installer-assets.mjs` 里 sharp/librsvg 的 fontconfig 渲染含中文 SVG 文本时崩（`exit -1073741819`）。已给脚本加 `--verify` 模式，只校验已提交的 5 档 × 30 个 BMP 与 `ihui-assets-path.nsh`，不加载 sharp；`tauri.conf.json` 的 `beforeBuildCommand` 已改为 `--verify`，校验通过。
   2. `serde-untagged` 只给 `erased-serde` 开 `alloc`，Rust 1.100 下 no_std 分支报 `error::Error` 未实现 `Display/Debug`。已在 `Cargo.toml` 显式加 `erased-serde = { features = ["std"] }`。
-  3. 最终 `tauri-utils` 编译触发 `rustc-LLVM ERROR: out of memory`。当时生产侧正并行跑 `next build`（两个进程合计约 7GB）并运行生产 API/CDN，本机 32GB 内存只剩 1.8GB；为不影响生产，已停止桌面构建，未杀生产进程。这不是源码错误；需要独占内存窗口（停掉非生产构建/浏览器）后再跑。
+  3. 最终 `tauri-utils` 编译触发 `rustc-LLVM ERROR: out of memory`。当时生产侧正并行跑 `next build`（两个进程合计约 7GB）并运行生产 API/CDN，本机 32GB 内存只剩 1.8GB；为不影响生产，已停止桌面构建，未杀生产进程。这不是源码错误；2026-11-30 在 10.9GB 可用内存窗口按 `CARGO_BUILD_JOBS=2` 重跑已完整产出安装包（见 4.6.9）。
 
-结论：生成式应用 Web/API 面 20/21 绿；桌面端源码编译已绿，打包未在内存竞争下完成，不影响本次生成式平台 Web/API 上线。此前多次 `turbo` 内存/路由冲突失败已在顺序构建下消除。
+结论：生成式应用 Web/API 面 20/21 绿；桌面端源码编译与 NSIS 打包已在后续内存窗口完成（4.6.9），此前多次 `turbo` 内存/路由冲突失败已在顺序构建下消除。
 
 #### 4.6.5 影子库迁移演练：发现并修复 3 个会让生产建表失败的迁移缺陷
 
@@ -337,6 +337,27 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 其余 13 张 `gen_app_*` 表只验证了授权与策略存在，未逐表构造跨租户读写数据；`gen_apps` 已完成租户可见性与跨租户插入拒绝。
 - 连接池泄漏：`postgres.js` 未暴露内部池状态，当前无法采样 `in_use/checkedout`；只做了长稳压测的进程内存观测，未做 24 小时连接数曲线。
 
+#### 4.6.9 合并 `origin/main` 后的复核（2026-11-30）
+
+按用户要求先拉取最新代码再继续。本机 `main` 原比远端多 1 个提交、落后 135 个提交；先把 194 个已跟踪改动落成 WIP 快照 `f0d1287313`，再合并 `origin/main`（`d3b06d9d84`）得到 `07cd52621d`。28 个冲突中 26 个无关文件取上游，`AiAssistantN8nScreen.tsx` 保留本机断网兜底分支，迁移账本在末尾追加 `gen_app_platform` 条目。
+
+合并后复核发现并处理 4 个上游/合并残点：
+
+- `apps/api/src/routes/index.ts` 上游引入 `./admin-deploy-progress.js`，但该文件在 HEAD、两个父提交与 `origin/main` 均不存在，属于上游悬空导入；删除 import 与 register 两行，API 才恢复类型可解析。
+- `coze-bot-sync.ts` 与 `f270-coze-token-cache.test.ts` 是上游 Coze 清理后的未跟踪孤儿，且依赖的 `coze-auth-utils.ts` 已删除；删除两个孤儿文件。
+- `packages/database/src/schema/index.ts` 同时导出上游 `commission.js` 与本机未跟踪 `withdrawal-conflict.js` 的同名 `withdrawalPaymentConflicts`，产生 TS2308；删除本机重复 schema 与 export，统一用上游实现。
+- 合并冲突时 `apps/web/src/gen-ui/spec/labels.ts`、`spec-token.ts` 取了上游精简版，但本机 `compile.ts`、测试和页面仍在使用 `fieldHint`、`localizeTitle`、`peekSpecToken`、`SPEC_TOKEN_HEADER` 等导出；按 `f0d1287313` 恢复本机完整版本后 Web 类型检查归零。
+
+验证结果：
+
+- `pnpm --filter @ihui/api exec tsc --noEmit`：**0 错误**，日志 `.gen-app-api-tsc-20261130d.log`。
+- `pnpm --filter @ihui/web exec tsc --noEmit`：**0 错误**，日志 `.gen-app-web-tsc-20261130b.log`。
+- `pnpm --filter @ihui/shared exec vitest run src/gen-app`：**4/4 通过**。
+- 隔离 API 8900 重新起服务后，安全冒烟复跑 **11/11 通过**（`.gen-app-security-smoke-20261130.json`），EICAR 仍为 400 且不落库。
+- Web 3005 用 webpack 档启动，`/` 与 `/apps` 均返回 **200**；Turbopack 档在 pnpm 重装后报 “Could not find the Next.js package”，属于本机依赖布局问题，不影响应用代码。
+- 生成式应用源码、迁移、脚本、桌面配置与两份交付文档共 63 个文件已提交为 `c402967b0c feat(gen-app): 生成式应用平台落地与验收收口`；`packages/api-client` 在提交后仍完整（0 删除）。本地 `main` 领先 `origin/main` 11 个提交（含 WIP 快照、合并提交与 6 个跨端登记提交），尚未 push。
+- 桌面 release 编译与安装包本轮已重跑并产出：`node scripts/desktop-build.mjs --no-artifact-check`，MSVC 注入成功，`ihui-desktop` release 9m08s、129 warnings、0 error；tool-host 2120 KiB、launcher 501.5 KiB、安装资产 5 档 × 30 BMP 校验通过、6 个 PNG + 6 个 ICO 同源校验通过。NSIS 最终产出 `D:\DevEnv\IHUI-Build\target\release\bundle\nsis\智汇AI_1.28.1_x64-setup.exe`，10.21 MB，`FileVersion=1.28.1`，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`。本次为显式未签名本地包（`DESKTOP_ALLOW_UNSIGNED=1`），Authenticode=NotSigned，只能用于安装验证，不得进更新源/下载 CDN；日志 `.gen-app-desktop-build-20261130b.out.log`、`.err.log`。
+
 ## 5. 关键文件与接口
 
 ### 5.1 契约与数据库
@@ -344,7 +365,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - `packages/shared/src/gen-app/types.ts`、`index.ts`、`__tests__/contracts.test.ts`
 - `packages/database/src/schema/gen-app.ts`
 - `packages/database/drizzle/20261128220000_gen_app_platform.sql`
-- `packages/database/drizzle/meta/_journal.json`（已补 `idx=505` 登记）
+- `packages/database/drizzle/meta/_journal.json`（合并上游后共 500 条，末尾 `idx=499` 登记 `gen_app_platform`）
 - `packages/database/scripts/preflight-gen-app-migration.mjs`（迁移前后体检）
 - `packages/database/scripts/grant-gen-app-privileges.mjs`（迁移后 14 张 `gen_app_*` 表授权；`db:grant:gen-app`）
 - `docs/engineering/gen-app-production-cutover-runbook-2026-11-29.md`（生产切换手册）
@@ -407,7 +428,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 外部通知：邮件已用真实 SMTP 向 `502319984@qq.com` 发出联调邮件并 `sent=true`；设置页已有邮箱/手机号投递目标与 IM Webhook/secret 编辑器。短信供应商虽配置了腾讯云密钥，但生成式应用通知没有已报备的短信模板，未实发；钉钉/飞书/企微机器人没有真实 webhook，未做真实 IM 外发。生产需先报备模板、建机器人并小流量灰度。
 - 数据库迁移：影子库全链演练已通过（499 条账本、14 张表、56 条 RLS 策略），并修复 3 个迁移缺陷。**生产库迁移/8801/8802 灰度/回滚仍未执行**；上线前需 DBA 预装 `vector`、分离属主与应用角色、备份后按 4.6.5 口径执行。
 - 压测：公开页 10 万请求/100 并发全绿（100000/100000、0 错误、p95 662ms），10 万/200 并发 keep-alive 全绿（100000/100000、p95 1.28s、231.6 RPS、进程 private 约 2.0GB）；短连接 10 万/200 首轮因本机连接风暴失败，不代表服务端容量。峰值提交、生成任务并发、24 小时长稳与生产网关/网络限流仍需在预发执行。
-- 桌面端：Rust `cargo` 已可用（rustup stable 1.100 + `IHUI_CARGO_TARGET_DIR` 指向可写目录），旧 `embedded_browser_watch_task` / `TIER_LOW_INTEGRITY` 断点已消除，release 编译 6m 通过；打包仍受本机环境限制（sharp/fontconfig 生成资产崩、生产并行构建导致 `tauri-utils` LLVM OOM），已用 `--verify` 与 `erased-serde std` 收敛，需独占内存窗口再打本地未签名包。生成式应用 Web/API 交付面不受影响。
+- 桌面端：Rust `cargo` 已可用（rustup stable 1.100 + `IHUI_CARGO_TARGET_DIR` 指向可写目录），旧 `embedded_browser_watch_task` / `TIER_LOW_INTEGRITY` 断点已消除。2026-11-30 在 10.9GB 可用内存窗口按 `CARGO_BUILD_JOBS=2` 完整跑通 NSIS 打包，产出 `智汇AI_1.28.1_x64-setup.exe`（10.21 MB，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`）。当前包显式未签名（`DESKTOP_ALLOW_UNSIGNED=1`，Authenticode=NotSigned），只能用于安装验证；要发版必须补代码签名证书与更新源签名，再走正式产物收敛门。生成式应用 Web/API 交付面不受影响。
 - 广场人工审核台：已有独立后台页 `/admin/gen-apps/reports` 与处置 API；当前权限为全局管理员，租户管理员细分未做。
 - 公开页访问口径：按产品当前设计为“登录后可见”，匿名互联网访客会要求登录；若后续要做免登录分享，需要单独开匿名只读面与缓存策略。
 

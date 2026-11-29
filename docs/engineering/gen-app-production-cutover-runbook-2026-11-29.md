@@ -90,7 +90,8 @@ pnpm --filter @ihui/api build
 - `cargo` 必须显式加入 PATH：本机 `C:\Users\Administrator\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin`，否则 Tauri 报 `failed to run cargo metadata: program not found`。
 - 本机 `sharp/librsvg` 在渲染含中文 SVG 文本时会崩（`exit -1073741819`），因此 `beforeBuildCommand` 已改为 `desktop-installer-assets.mjs --verify`：只校验已提交的 5 档 × 30 个 BMP 与 `ihui-assets-path.nsh`，不重新生成。要改安装器视觉时，才在字体环境正常的机器上手工跑无参数生成模式并提交资产。
 - `erased-serde` 在 `serde-untagged` 只开 `alloc`、Rust 1.100 下会走 no_std 分支并报 `error::Error` 未实现 `Display/Debug`；`Cargo.toml` 已显式加 `erased-serde = { features = ["std"] }` 统一 feature。
-- 构建时用 `CARGO_BUILD_JOBS=1` 避免本机 32GB 内存下 Rust 并行编译 OOM；未签名本地包必须带 `DESKTOP_ALLOW_UNSIGNED=1`，只可自测，不得发布或上传更新源。
+- 构建时至少留 10GB 可用物理内存；2026-11-30 用 `CARGO_BUILD_JOBS=2` 在 10.9GB 窗口完整跑通。未签名本地包必须带 `DESKTOP_ALLOW_UNSIGNED=1`，只可自测，不得发布或上传更新源。
+- 实测可执行命令（项目根）：`node scripts/desktop-build.mjs --no-artifact-check`，需先补 cargo PATH。产出 `D:\DevEnv\IHUI-Build\target\release\bundle\nsis\智汇AI_1.28.1_x64-setup.exe`（10.21 MB，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`，Authenticode=NotSigned）。正式发版前必须补代码签名与更新源签名，并去掉 `--no-artifact-check` 让单一产物收敛门执行。
 
 ### 5.2 生产环境变量
 
