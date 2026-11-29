@@ -14,6 +14,7 @@ import {
   type AppVersionGateDecision,
   type AppVersionGateUiState,
 } from '@/lib/app-version-gate'
+import { isTauri } from '@/lib/tauri-bridge'
 import { UpdateNoticeCard } from './UpdateNoticeCard'
 
 /**
@@ -102,6 +103,12 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
   if (!required && dismissed) return null
 
   if (!required) {
+    // 2026-11-29 桌面端不再渲染这张「应用更新 / 立即更新」手动卡片。
+    // 桌面是薄壳:bundle 由壳侧 auto_refresh 指纹比对自动换页;客户端本体更新走
+    // update_v2(后台自动下载 + 细进度条 + 「重启生效」胶囊)。这张卡片在桌面里
+    // 既给不出下载进度,又把「换 web bundle」和「换客户端」混成一件事,用户看到
+    // 的就是「每次都要我点立即更新」。强更(required)分支不受影响,照旧拦截。
+    if (isTauri()) return null
     return (
       <UpdateNoticeCard
         title={t('title')}
