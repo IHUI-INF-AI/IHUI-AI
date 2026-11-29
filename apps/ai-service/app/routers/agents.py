@@ -477,6 +477,7 @@ async def _build_tool_search_tools(
     以真实工具名直接调用，才能进 AgentLoopV2 的审批门；否则模型可用 invoke_tool
     包一层绕过审批。这条是硬约束，不随 tool_names 白名单放宽。
     """
+    from ..services import tool_selector
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
     from ..services.mcp_server import mcp_server
     from ..services.tool_search import DEFAULT_CORE_TOOLS, build_index, split_subqueries
@@ -499,13 +500,43 @@ async def _build_tool_search_tools(
             limit = 5
         hits = await asyncio.to_thread(index.search, query, 8)
         visible = [hit for hit in hits if hit.name in scope][:limit]
-        return {
+        force_select = bool(args.get("select"))
+        selection: dict[str, Any] | None = None
+        if (
+            visible
+            and tool_selector.is_tool_selector_enabled()
+            and (force_select or tool_selector.needs_selection(visible))
+        ):
+            selection = await asyncio.to_thread(tool_selector.select_tool, query, visible)
+            selected = selection.get("name") if isinstance(selection, dict) else None
+            if selected:
+                # 只调整顺序，不删候选：强模型选中的排第一，保留人工/后续回退面。
+                visible = sorted(
+                    visible,
+                    key=lambda hit: 0 if hit.name == selected else 1,
+                )
+        payload: dict[str, Any] = {
             "ok": True,
             "query": query,
             "count": len(visible),
             "tools": [hit.as_dict() for hit in visible],
             "hint": "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。",
         }
+        if selection is not None:
+            payload["selector"] = {
+                "provider": selection.get("provider"),
+                "model": selection.get("model"),
+                "latency_ms": selection.get("latency_ms"),
+            }
+            if selection.get("name"):
+                payload["selected"] = selection["name"]
+                payload["hint"] = (
+                    "优先调用 selected 指向的工具；若与请求明显不符，再用其他候选。"
+                    "高危工具必须直接调用。"
+                )
+            elif selection.get("error"):
+                payload["selector_error"] = str(selection["error"])[:200]
+        return payload
 
     async def _plan(args: dict[str, Any]) -> Any:
         query = str(args.get("query") or "").strip()
@@ -625,7 +656,8 @@ async def _build_tool_search_tools(
             name="tool_search",
             description=(
                 "当需要的工具没有直接列在工具面里时，用自然语言检索工具。"
-                "返回最多 5 个候选工具及其参数 schema；再用 invoke_tool 调用。"
+                "返回最多 5 个候选工具及其参数 schema；候选难以区分时可传 select=true "
+                "让选择器先选一个；再用 invoke_tool 调用。"
             ),
             parameters={
                 "type": "object",
@@ -637,6 +669,11 @@ async def _build_tool_search_tools(
                         "maximum": 8,
                         "default": 5,
                         "description": "返回候选数量，默认 5",
+                    },
+                    "select": {
+                        "type": "boolean",
+                        "default": False,
+                        "description": "候选难以区分时设为 true，让已配置的选择器先选一个",
                     },
                 },
                 "required": ["query"],
