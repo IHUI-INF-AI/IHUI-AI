@@ -198,6 +198,13 @@ const MAIL_RETRY_DELAY_MS = envNonNegInt('BRIDGE_MAIL_RETRY_DELAY_MS', 30000)
 const MAIL_RETRY_WINDOW_MS = envNonNegInt('BRIDGE_MAIL_RETRY_WINDOW_MS', 120000)
 /** 重启接管上限:超过 10 分钟的待重试一律丢弃(进程不在时故障早已过去,补发只会训人忽略告警) */
 const MAIL_RETRY_MAX_AGE_MS = 10 * 60 * 1000
+// 2026-11-29 立:总量闸。此前 230 分钟只按"身份"去重,不同身份(AI 厂商 5 家、各域名、
+// 各 migration)各寄一封,实测一天 28 封 —— 收件人视角就是"报警爆炸"。
+// 现在在身份去重之后再压一道滚动窗口上限(默认 4 封/小时、12 封/24 小时):
+// 超限批次不投递但**逐条写日志**(响声不消失,只是不轰炸邮箱)。
+const MAIL_BUDGET_FILE = process.env.BRIDGE_MAIL_BUDGET_FILE || path.join(path.dirname(STATE_FILE), 'alert-mail-budget.json')
+const MAIL_MAX_PER_HOUR = envNonNegInt('BRIDGE_MAIL_MAX_PER_HOUR', 4)
+const MAIL_MAX_PER_DAY = envNonNegInt('BRIDGE_MAIL_MAX_PER_DAY', 12)
 /** 待重试队列:与 STATE_FILE 同目录 ⇒ 沙箱把 STATE_FILE 指进临时目录即零线上污染 */
 const RETRY_FILE = path.join(path.dirname(STATE_FILE), 'alert-bridge-mail-retry-pending.json')
 /** 空串 ⇒ 不传 --to,由派发器按 process.env → apps/api/.env 的 ALERT_EMAIL_TO 解析(不复制第二份收件人真相) */
@@ -898,6 +905,50 @@ function mailGate({ enabled, count }) {
 }
 
 /**
+ * 邮件总量预算(2026-11-29 立):身份去重之外的第二道闸。
+ * 返回 { ok, reason }。ok=false 时调用方**不得投递**,但仍要把本批逐条写日志。
+ * 状态落盘(24h 滚动),服务重启不重置预算 —— 否则"重启一次就再轰一轮"。
+ */
+function loadMailBudget(file = MAIL_BUDGET_FILE) {
+  try {
+    const raw = fs.readFileSync(file, 'utf8')
+    const obj = JSON.parse(raw)
+    const arr = Array.isArray(obj && obj.sends) ? obj.sends : []
+    return arr.map((x) => Number(x)).filter((x) => Number.isFinite(x) && x > 0)
+  } catch {
+    return []
+  }
+}
+
+function saveMailBudget(sends, file = MAIL_BUDGET_FILE) {
+  try {
+    const tmp = `${file}.tmp-${process.pid}`
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, sends }), 'utf8')
+    fs.renameSync(tmp, file)
+    return true
+  } catch (e) {
+    // 预算写不出去不能反过来阻断告警:按 fail-open 放行,但留一行 warn。
+    writeLog(`[mail][budget][WARN] 预算状态写盘失败(${redact(e && e.message ? e.message : e)}),本批按放行处理`)
+    return false
+  }
+}
+
+function consumeMailBudget(now, { file = MAIL_BUDGET_FILE, maxHour = MAIL_MAX_PER_HOUR, maxDay = MAIL_MAX_PER_DAY } = {}) {
+  const dayMs = 24 * 60 * 60 * 1000
+  const sends = loadMailBudget(file).filter((ts) => now - ts < dayMs)
+  const lastHour = sends.filter((ts) => now - ts < 60 * 60 * 1000).length
+  if (lastHour >= maxHour) {
+    return { ok: false, reason: `近 60 分钟已发 ${lastHour} 封(上限 ${maxHour})`, hour: lastHour, day: sends.length }
+  }
+  if (sends.length >= maxDay) {
+    return { ok: false, reason: `近 24 小时已发 ${sends.length} 封(上限 ${maxDay})`, hour: lastHour, day: sends.length }
+  }
+  sends.push(now)
+  saveMailBudget(sends, file)
+  return { ok: true, reason: '', hour: lastHour + 1, day: sends.length }
+}
+
+/**
  * 一次投递(品牌 → 失败 --plain 降级 → 两条都失败写未送达标记)。
  * dispatch/log/undelFile 注入 ⇒ --self-test 用假 dispatch 钉"失败必留痕、成功必清痕"。
  * 去重不在此处:批次已在 partitionAlerts 按同一份状态筛过 ⇒ 同一身份窗口内不再进这里。
@@ -1152,7 +1203,15 @@ async function handleAlert(reqBody) {
     return { skipped: dedupedCount, reported: selfReportOnly.length, cleared: resolved.length }
   }
 
-  // 每批待投递告警直接寄一封(不同身份一律照寄,无任何计数闸/队列丢弃)
+  // 每批待投递告警先过总量预算(默认 4 封/小时、12 封/24 小时):超限只写日志不投递。
+  // 身份去重是"同一件事别重复报",总量闸是"不同的事也别一起轰炸"——两者互补,不可互相替代。
+  const budget = consumeMailBudget(now)
+  if (!budget.ok) {
+    counters.batchesSkipped += 1
+    writeLog(`[mail][budget] 本批 ${toPush.length} 条被总量闸压住(${budget.reason});逐条留日志、不投递 ${statusDimOf(toPush.length)}`)
+    for (const a of toPush) writeLog(`[mail][budget][held] ${formatAlert(a).replace(/\n/g, ' / ')}`)
+    return { skipped: dedupedCount, reported: selfReportOnly.length, cleared: resolved.length, budgetSuppressed: toPush.length }
+  }
   lastMailAttemptTs = Math.floor(now / 1000)
   void sendMailLeg(toPush)
     .then((m) => {

@@ -551,6 +551,29 @@ const DEEP_LINK_TAKE_COMMAND = 'take_pending_deep_links'
  *
  * 浏览器端 isTauri()=false,本 hook 不注册监听,无副作用。
  */
+/**
+ * `ihui://open?path=/admin/...` —— 桌面端启动直达指定管理页(2026-11-29 立)。
+ *
+ * 用途:生产机开机后由启动项拉起桌面端并直接落到"数据大屏"的部署与启动进度页。
+ * 安全边界:只接受 `ihui://open`、只接受站内 `/admin/` 开头的绝对路径,拒绝 `//`
+ * 与协议跳转 —— 深链可被任意程序触发,不能变成开放重定向。
+ */
+function navigateFromDesktopDeepLink(raw: string): boolean {
+  try {
+    const u = new URL(raw)
+    if (u.protocol !== 'ihui:') return false
+    if (u.hostname !== 'open') return false
+    const path = (u.searchParams.get('path') ?? '').trim()
+    if (!path || !path.startsWith('/admin/')) return false
+    if (path.startsWith('//')) return false
+    if (`${window.location.pathname}${window.location.search}` === path) return true
+    window.location.assign(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function useDesktopDeepLink(): void {
   const ipcReady = useTauriIpcReady()
   React.useEffect(() => {
@@ -589,6 +612,8 @@ export function useDesktopDeepLink(): void {
       async function deliverDeepLinkUrl(raw: string | undefined): Promise<void> {
         const url = (raw ?? '').trim()
         if (!url) return
+        // 先判管理页直达:这类深链不是 SSO,处理成功就结束;不能被后面的 code 提取吞掉。
+        if (navigateFromDesktopDeepLink(url)) return
         const ok = await handleDesktopDeepLink(url)
         if (ok) {
           window.dispatchEvent(new CustomEvent('desktop-sso-success'))
