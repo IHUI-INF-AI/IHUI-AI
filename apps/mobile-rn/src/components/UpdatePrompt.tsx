@@ -367,8 +367,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     // 与 AI 输入框激活态同一个描边档(stroke.field),外层只保留 boxShadow 紫辉光。
     borderColor: tokens.stroke.field,
-    // 抬升档:让卡片从页面里"浮"出来(web shadow-lg 的 RN 对位)→ 档位 lg
-    ...ELEVATION_STEPS.lg,
+    // 不再叠原生 elevation:那是另一层灰黑投影,会和紫辉光叠成“双影”。
+    // 输入框聚焦态本身也只有边框 + boxShadow,这里保持同一套。
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
   // 图标底:强调档浅底 + 深档图标(两主题都成对可见),给卡片一个视觉锚点
