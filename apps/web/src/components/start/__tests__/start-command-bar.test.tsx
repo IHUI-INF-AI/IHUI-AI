@@ -341,6 +341,38 @@ describe('StartCommandBar', () => {
     expect(screen.getByText('我的自动化任务')).toBeTruthy()
   })
 
+  it('立即执行收到 409 → 视为已触发并退出控制态，不显示失败', async () => {
+    apiOrThrowMock.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'auto-run',
+          name: '每天整理AI新闻',
+          prompt: '每天早上9点整理AI新闻',
+          scheduleType: 'recurring',
+          status: 'active',
+        },
+      ],
+      total: 1,
+    })
+    apiOrThrowMock.mockRejectedValueOnce(
+      Object.assign(new Error('该自动化正在执行中(已被调度器或另一次立即运行认领),请等本轮结束'), {
+        status: 409,
+      }),
+    )
+    render(<StartCommandBar />)
+    typeAndSubmit('立即执行 每天整理AI新闻 这条自动化')
+
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(1))
+    fireEvent.click(await screen.findByRole('button', { name: '立即执行这条' }))
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(2))
+
+    expect(await screen.findByText('已触发「每天整理AI新闻」，正在执行中')).toBeTruthy()
+    expect(screen.getByText('我的自动化任务')).toBeTruthy()
+    expect(
+      screen.queryByText('该自动化正在执行中(已被调度器或另一次立即运行认领),请等本轮结束'),
+    ).toBeNull()
+  })
+
   it('同一 tick 双击立即执行 → 只发一次 run-now，不会被 409 覆盖成功提示', async () => {
     const runDeferred: { resolve?: (value: unknown) => void } = {}
     apiOrThrowMock.mockResolvedValueOnce({
