@@ -328,7 +328,6 @@
     }
   },
   "login": {
-    "platformLinuxdo": "LinuxDo",
     "platformWechat": "微信",
     "platformLark": "飛書",
     "platformDingTalk": "釘釘",
@@ -4631,15 +4630,6 @@
     "apps": "應用",
     "news": "資訊",
     "rankings": "榜單",
-    "papers": "論文",
-    "projects": "專案",
-    "benchmark": "全球模型榜",
-    "regionAll": "全部",
-    "regionCn": "國內",
-    "regionGlobal": "海外",
-    "stars": "Stars",
-    "benchmarkHint": "全球模型榜匯聚 AA、LMArena、OpenRouter 等 9 個來源的 624 個模型，指標口徑較複雜，行動端打開 Web 完整檢視查看。",
-    "openBenchmark": "打開完整模型榜",
     "searchPlaceholder": "搜尋 AI 工具 / 應用 / 資訊…",
     "categoryAll": "全部",
     "rank": "排名",
