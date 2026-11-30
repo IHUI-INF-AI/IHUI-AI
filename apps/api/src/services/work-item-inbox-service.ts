@@ -11,10 +11,11 @@
 // 冲突键 ticket_id 全局唯一,理论上不会跨主体;仍加一道"外部票"预检 ——
 // 若同一 ticket_id 已属于别人,直接跳过并计数告警,绝不覆盖他人行。
 
+import { createHash } from 'node:crypto'
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { workItems, type WorkItem } from '@ihui/database'
-import { projectPanelTicket, type PanelTicket } from './work-item-projector.js'
+import { workItems, type WorkItem, type WorkItemChannel } from '@ihui/database'
+import { projectPanelTicket, titleFromGoal, type PanelTicket } from './work-item-projector.js'
 
 /** 单次读上限。批次 0 只做"今天的事",200 行足够;分页留给批次 4 的完整收件箱。 */
 export const INBOX_READ_LIMIT = 200
@@ -96,4 +97,64 @@ export async function syncOwnerWorkItems(
     rows: await listOwnerWorkItems(ownerUserId),
     skippedForeign: foreignIds.size,
   }
+}
+
+export interface NoteWorkItemInput {
+  ownerUserId: string
+  /** 幂等键(一轮一句话一个)。同一 key 重发只落一行,不产生两张笔记。 */
+  noteKey: string
+  text: string
+  channel: WorkItemChannel
+  /** record=记完即归档;defer=留成待办,不结束、也不派工。 */
+  kind: 'record' | 'defer'
+  now?: number
+}
+
+/**
+ * 落一条"笔记工作项"。**不建引擎工单** —— 记一笔和先压着都不是要执行的事,
+ * 硬给它们建票会占槽、会派工、会在面板里留下永远不动的单。
+ *
+ * 因此工作项在这里是"自己的一行",不是某张票的投影:
+ *  - ticket_id 用 `note:<hash>`,与引擎票号(`ticket-*`)天然分开;
+ *  - 投影同步只 upsert 引擎票,不会覆盖笔记行(它压根不在面板里);
+ *  - hash 把 owner 与轮次号一起折进去,既保证同一轮重发同 id,又不撑爆 varchar(100)。
+ */
+export async function createNoteWorkItem(input: NoteWorkItemInput): Promise<WorkItem> {
+  const now = new Date(input.now ?? Date.now())
+  const goal = input.text.trim()
+  const digest = createHash('sha1')
+    .update(`${input.ownerUserId}\u0000${input.noteKey}`)
+    .digest('hex')
+    .slice(0, 24)
+  const ticketId = `note:${digest}`
+
+  const [inserted] = await db
+    .insert(workItems)
+    .values({
+      ownerUserId: input.ownerUserId,
+      ticketId,
+      title: titleFromGoal(goal),
+      goal,
+      stage: input.kind === 'record' ? 'ended' : 'idle',
+      attention: null,
+      channel: input.channel,
+      executor: 'local',
+      unread: true,
+      createdAt: now,
+      endedAt: input.kind === 'record' ? now : null,
+      updatedAt: now,
+    })
+    .onConflictDoNothing({ target: workItems.ticketId })
+    .returning()
+
+  if (inserted) return inserted
+
+  // 冲突只有一种来源:同一轮重发。读回那一行即可,不改它的已读/结束时刻。
+  const [existing] = await db
+    .select()
+    .from(workItems)
+    .where(eq(workItems.ticketId, ticketId))
+    .limit(1)
+  if (!existing) throw new Error('note work item vanished after conflict')
+  return existing
 }

@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🚀 기능/개선:个人中枢批次1a——统一入口 POST /hub/turn (2a8c5c7b9)
 - 📚 문서:同步最近更新区块(钩子自动生成,非手改) (111f0d469)
 - 🚀 기능/개선:个人中枢批次0.5——work_admission_tickets 收编进迁移账本 (c0fbb861d)
 - 🚀 기능/개선:个人中枢批次0——工作项三表与投影收件箱(GET 只读 + POST 幂等同步) (d7d998835)

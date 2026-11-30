@@ -11,9 +11,12 @@
 // 为什么读与同步分成两个端点:GET 不该有副作用(缓存、重试、并发都按幂等读处理);
 // 投影是一次写,放 POST 才能被显式调用、被门禁重复调用来验幂等。
 //
-// turn 为什么不做意图分类:分类要么加规则表、要么上模型,两条都会改"什么算一件事"的判据。
-// 批次 1a 先把**管道**打通(入口 → 引擎 → 收件箱),判据仍归引擎:点名说给中枢听的
-// 一律按 explicit 接单。要分"自己做/交给云机/只记一笔/先压着",等 1b 单独立表再谈。
+// turn 的去向分流(批次 1b):
+//   self    自己做    → 引擎按 explicit 接单派工
+//   record  只记一笔  → 不建票,落一行已归档的笔记工作项
+//   defer   先压着    → 不建票,落一行待办的笔记工作项(留在 idle 档)
+//   cloud   交给云机  → 识别但拒绝(批次 2 才有云机),绝不偷偷本地跑
+// 分档只走规则表(见 services/hub-intent.ts),零模型、每条命中都带命中词,能被基准集校准。
 //
 // 鉴权面(AGENTS §5):整棵子树 preHandler 强制登录;归属只来自令牌主体,
 // 请求体里没有 ownerUserId 这个键位,别人的行既读不到也写不动。
@@ -25,7 +28,7 @@ import { error, success } from '../utils/response.js'
 import { buildResponseSchema } from '../utils/api-schemas.js'
 import { dispatchStartedWork, superAgentHost } from '../services/super-agent-pump-service.js'
 import { groupInbox } from '../services/work-item-projector.js'
-import { listOwnerWorkItems, syncOwnerWorkItems } from '../services/work-item-inbox-service.js'
+import { listOwnerWorkItems, createNoteWorkItem, syncOwnerWorkItems } from '../services/work-item-inbox-service.js'
 import {
   HUB_TURN_CHANNELS,
   HUB_TURN_CLIENT_ID_MAX,
@@ -33,6 +36,7 @@ import {
   InvalidHubTurn,
   buildHubTrigger,
 } from '../services/hub-turn.js'
+import { classifyHubIntent } from '../services/hub-intent.js'
 
 const turnSchema = z.object({
   text: z.string().min(1).max(HUB_TURN_TEXT_MAX),
@@ -134,7 +138,49 @@ export const hubRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, TURN_REFUSALS[built.reason]))
       }
 
-      const result = superAgentHost.receive(built.trigger, ownerUserId)
+      const trigger = built.trigger
+      const channel = parsed.data.channel ?? 'web'
+      const intent = classifyHubIntent(trigger.text)
+
+      // 云机还没接上:识别出来,但绝不"偷偷本地跑"。偷偷跑等于让人以为活干在云上,
+      // 实际占了本机槽位,是比报错更坏的体验。
+      if (intent.destination === 'cloud') {
+        return reply
+          .status(409)
+          .send(
+            error(
+              409,
+              '云工作机还没接上(批次 2)。这句话没派单:要现在就跑,去掉云机相关字样;要留着回头办,加一句"先压着"。',
+            ),
+          )
+      }
+
+      // 记一笔 / 先压着:不建引擎票,落一行笔记工作项,马上能在收件箱里看见。
+      if (intent.destination === 'record' || intent.destination === 'defer') {
+        const note = await createNoteWorkItem({
+          ownerUserId,
+          // 幂等键就是入口那句的轮次号:同一轮重发只落一行。
+          noteKey: trigger.id.slice(`hub:${ownerUserId}:`.length),
+          text: trigger.text,
+          channel,
+          kind: intent.destination,
+        })
+        const rows = await listOwnerWorkItems(ownerUserId)
+        return reply.send(
+          success({
+            disposition: intent.destination === 'record' ? 'noted' : 'deferred',
+            reason: intent.reason,
+            destination: intent.destination,
+            matched: intent.matched,
+            ticketId: null,
+            item: note,
+            counts: groupInbox(rows).counts,
+            dispatched: [],
+          }),
+        )
+      }
+
+      const result = superAgentHost.receive(trigger, ownerUserId)
       // 只有真接单才拉工人;duplicate / paused / filtered / recorded 都不该占槽。
       const dispatched = result.disposition === 'accepted' ? await dispatchStartedWork() : []
 
@@ -153,7 +199,9 @@ export const hubRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(
         success({
           disposition: result.disposition,
-          reason: result.reason ?? null,
+          reason: intent.reason,
+          destination: intent.destination,
+          matched: intent.matched,
           ticketId: result.ticketId ?? null,
           item,
           counts: groupInbox(rows).counts,
