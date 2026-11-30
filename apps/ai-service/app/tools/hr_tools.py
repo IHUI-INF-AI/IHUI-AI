@@ -25,8 +25,10 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 import os
 import re
+from pathlib import Path
 from typing import Any
 
 from ..core.internal_ticket import internal_service_headers
@@ -97,6 +99,19 @@ HR_ORG_OPS_DESCRIPTION = (
     "**当前登录用户**(bindToCurrentUser=true,不接受模型自报 userId 冒充他人);只有明确传 "
     "bindToCurrentUser=false 才创建不绑定账号的档案。工号重复返回 409,部门不存在返回 400。"
     "这是写面动作,权限由 apps/api 的 hr:attendance:manage 逐请求现问。"
+)
+
+HR_IMPORT_OPS_DESCRIPTION = (
+    "人事考勤导入:把飞书/钉钉/企业微信导出的打卡表(或请假/加班/外出表)解析进系统,"
+    "人工裁决差异后再确认写入正式考勤。action=batch.upload 传 payload.filePath(工作区内 "
+    ".xlsx/.xls/.csv 绝对路径)、payload.periodMonth(YYYY-MM,必填),可选 "
+    "payload.importKind=attendance/leave/overtime/outgoing(默认 attendance);"
+    "action=batch.list 可选 periodMonth/limit;action=batch.detail 传 payload.batchId,"
+    "可选 matchStatus/limit;action=row.resolve 传 payload.rowId、payload.resolution"
+    "(adopt_import/keep_system/manual),manual 时再传 payload.finalValue;"
+    "action=batch.confirm 传 payload.batchId;action=batch.discard 传 payload.batchId。"
+    "上传只解析、不直接写正式考勤;有 conflict 行时必须先逐行裁决,否则 confirm 会被拒绝。"
+    "文件超过 10MB、扩展名不符、同一文件重复导入都会明确报错。权限 hr:attendance:manage。"
 )
 
 
@@ -182,6 +197,83 @@ def _uid_or_fail(tool: str, arguments: dict[str, Any]) -> tuple[str, dict[str, A
     if not uid or not _UID_RE.fullmatch(uid):
         return "", _fail(tool, "MISSING_USER", "缺少用户身份(__user_id 未注入或非法),无法查询人事数据")
     return uid, None
+
+
+def _workspace_import_file(raw_path: Any) -> tuple[Path | None, dict[str, Any] | None]:
+    """把上传文件限制在工作区根内,并做扩展名/体积前置校验。"""
+    tool = "hr_import_ops"
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        return None, _fail(tool, "MISSING_FILE", "batch.upload 需要 payload.filePath")
+    path = Path(raw_path.strip()).expanduser()
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    try:
+        path = path.resolve()
+    except OSError as exc:
+        return None, _fail(tool, "BAD_FILE_PATH", f"文件路径不可用: {exc}")
+    roots_raw = os.environ.get("MCP_WORKSPACE_ROOTS", "") or os.environ.get("IHUI_WORKSPACE_ROOTS", "")
+    roots = [Path(p).expanduser().resolve() for p in roots_raw.split(os.pathsep) if p.strip()]
+    if roots:
+        if not any(path.is_relative_to(root) for root in roots):
+            return None, _fail(tool, "PATH_OUT_OF_WORKSPACE", "文件必须位于工作区根内")
+    elif not path.is_relative_to(Path.cwd().resolve()):
+        return None, _fail(tool, "PATH_OUT_OF_WORKSPACE", "未配置工作区根时只允许当前目录内文件")
+    if not path.is_file():
+        return None, _fail(tool, "FILE_NOT_FOUND", f"文件不存在: {path}")
+    if path.suffix.lower() not in (".xlsx", ".xls", ".csv"):
+        return None, _fail(tool, "BAD_FILE_TYPE", "仅支持 .xlsx/.xls/.csv 打卡表")
+    if path.stat().st_size > 10 * 1024 * 1024:
+        return None, _fail(tool, "FILE_TOO_LARGE", "打卡表不能超过 10MB")
+    return path, None
+
+
+async def _hr_multipart_request(
+    path: str,
+    *,
+    tool: str,
+    user_id: str,
+    file_path: Path,
+    data: dict[str, str],
+) -> dict[str, Any]:
+    """人事导入上传:multipart/form-data,复用内部票与统一剥壳。"""
+    import httpx
+
+    headers = hr_internal_headers(user_id)
+    if not headers:
+        return _fail(
+            tool,
+            "INTERNAL_AUTH_UNAVAILABLE",
+            "内部服务凭证不可用或用户身份缺失,无法访问人事数据",
+        )
+    mime = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
+    url = f"{_api_base_url()}{path}"
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(
+                url,
+                headers=headers,
+                data=data,
+                files={"file": (file_path.name, file_path.read_bytes(), mime)},
+            )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[%s] 人事导入上传失败:%s", tool, e)
+        return _fail(tool, "NETWORK_ERROR", f"人事导入上传失败: {e}")
+    try:
+        payload = resp.json()
+    except Exception:  # noqa: BLE001
+        payload = {}
+    if resp.status_code < 400:
+        result = payload.get("data") if isinstance(payload, dict) else None
+        if isinstance(result, dict):
+            return {"ok": True, **result}
+        return {"ok": True, "data": result}
+    message = payload.get("message") if isinstance(payload, dict) else None
+    error_code = payload.get("errorCode") if isinstance(payload, dict) else None
+    return _fail(
+        tool,
+        str(error_code) if error_code else f"HTTP_{resp.status_code}",
+        str(message) if message else f"人事导入接口返回 HTTP {resp.status_code}",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -545,6 +637,189 @@ async def hr_org_ops(arguments: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+async def hr_import_ops(arguments: dict[str, Any]) -> dict[str, Any]:
+    """考勤/请假/加班/外出表导入:上传→核对→确认/作废。"""
+    tool = "hr_import_ops"
+    uid, err = _uid_or_fail(tool, arguments)
+    if err:
+        return err
+
+    action = str(arguments.get("action") or "").strip()
+    payload = arguments.get("payload")
+    if not isinstance(payload, dict):
+        payload = {}
+
+    if action == "batch.upload":
+        file_path, file_err = _workspace_import_file(payload.get("filePath"))
+        if file_err:
+            return file_err
+        assert file_path is not None
+        period_month = payload.get("periodMonth")
+        if not isinstance(period_month, str) or not _MONTH_RE.match(period_month.strip()):
+            return _fail(tool, "INVALID_PERIOD", "periodMonth 必须是 YYYY-MM 格式")
+        import_kind = str(payload.get("importKind") or "attendance").strip()
+        if import_kind not in ("attendance", "leave", "overtime", "outgoing"):
+            return _fail(tool, "BAD_IMPORT_KIND", "importKind 仅支持 attendance/leave/overtime/outgoing")
+        result = await _hr_multipart_request(
+            "/api/hr-import/batches",
+            tool=tool,
+            user_id=uid,
+            file_path=file_path,
+            data={"periodMonth": period_month.strip(), "importKind": import_kind},
+        )
+        if not result.get("ok"):
+            return result
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "file": str(file_path),
+            "importKind": import_kind,
+            "periodMonth": period_month.strip(),
+            **result,
+            "message": (
+                f"导入批次已创建:{result.get('batchId')};共 {result.get('totalRows', 0)} 行,"
+                f"已匹配 {result.get('matchedRows', 0)} 行,冲突 {result.get('conflictRows', 0)} 行,"
+                f"未找到 {result.get('notFoundRows', 0)} 行。尚未写入正式考勤,需核对后 confirm。"
+            ),
+        }
+
+    if action == "batch.list":
+        params: dict[str, Any] = {}
+        period_month = payload.get("periodMonth")
+        if isinstance(period_month, str) and period_month.strip():
+            params["periodMonth"] = period_month.strip()
+        limit = payload.get("limit")
+        if isinstance(limit, int) and not isinstance(limit, bool):
+            params["limit"] = str(limit)
+        result = await _hr_request(
+            "GET", "/api/hr-import/batches", tool=tool, user_id=uid, params=params or None
+        )
+        if not result.get("ok"):
+            return result
+        rows = result.get("data") if isinstance(result.get("data"), list) else result.get("list", [])
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "batches": rows,
+            "count": len(rows),
+            "message": f"共 {len(rows)} 个导入批次。" if rows else "暂无导入批次。",
+        }
+
+    if action == "batch.detail":
+        batch_id = payload.get("batchId")
+        if not isinstance(batch_id, str) or not batch_id.strip():
+            return _fail(tool, "MISSING_BATCH_ID", "batch.detail 需要 payload.batchId")
+        params = {}
+        match_status = payload.get("matchStatus")
+        if isinstance(match_status, str) and match_status.strip():
+            params["matchStatus"] = match_status.strip()
+        limit = payload.get("limit")
+        if isinstance(limit, int) and not isinstance(limit, bool):
+            params["limit"] = str(limit)
+        result = await _hr_request(
+            "GET",
+            f"/api/hr-import/batches/{batch_id.strip()}",
+            tool=tool,
+            user_id=uid,
+            params=params or None,
+        )
+        if not result.get("ok"):
+            return result
+        rows = result.get("rows") or result.get("list") or []
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "batchId": batch_id.strip(),
+            "batch": result.get("batch") or result.get("data") or result,
+            "rows": rows,
+            "rowCount": len(rows),
+            "message": f"批次 {batch_id.strip()} 共 {len(rows)} 行明细。",
+        }
+
+    if action == "row.resolve":
+        row_id = payload.get("rowId")
+        resolution = payload.get("resolution")
+        if not isinstance(row_id, str) or not row_id.strip():
+            return _fail(tool, "MISSING_ROW_ID", "row.resolve 需要 payload.rowId")
+        if resolution not in ("adopt_import", "keep_system", "manual"):
+            return _fail(tool, "BAD_RESOLUTION", "resolution 仅支持 adopt_import/keep_system/manual")
+        body: dict[str, Any] = {"resolution": resolution}
+        final_value = payload.get("finalValue")
+        if isinstance(final_value, dict):
+            body["finalValue"] = final_value
+        elif resolution == "manual":
+            return _fail(tool, "MISSING_FINAL_VALUE", "manual 裁决需要 payload.finalValue")
+        result = await _hr_request(
+            "POST",
+            f"/api/hr-import/rows/{row_id.strip()}/resolve",
+            tool=tool,
+            user_id=uid,
+            body=body,
+        )
+        if not result.get("ok"):
+            return result
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "rowId": row_id.strip(),
+            "row": result,
+            "message": f"行 {row_id.strip()} 已裁决为 {resolution}。",
+        }
+
+    if action == "batch.confirm":
+        batch_id = payload.get("batchId")
+        if not isinstance(batch_id, str) or not batch_id.strip():
+            return _fail(tool, "MISSING_BATCH_ID", "batch.confirm 需要 payload.batchId")
+        result = await _hr_request(
+            "POST",
+            f"/api/hr-import/batches/{batch_id.strip()}/confirm",
+            tool=tool,
+            user_id=uid,
+            body={},
+        )
+        if not result.get("ok"):
+            return result
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "batchId": batch_id.strip(),
+            "confirm": result,
+            "message": f"批次 {batch_id.strip()} 已确认,正式考勤已写入。",
+        }
+
+    if action == "batch.discard":
+        batch_id = payload.get("batchId")
+        if not isinstance(batch_id, str) or not batch_id.strip():
+            return _fail(tool, "MISSING_BATCH_ID", "batch.discard 需要 payload.batchId")
+        result = await _hr_request(
+            "DELETE",
+            f"/api/hr-import/batches/{batch_id.strip()}",
+            tool=tool,
+            user_id=uid,
+        )
+        if not result.get("ok"):
+            return result
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "batchId": batch_id.strip(),
+            "discard": result,
+            "message": f"批次 {batch_id.strip()} 已作废。",
+        }
+
+    return _fail(
+        tool,
+        "UNSUPPORTED_ACTION",
+        "action 仅支持 batch.upload/batch.list/batch.detail/row.resolve/batch.confirm/batch.discard",
+    )
+
+
 __all__ = [
     "HR_MY_PAYROLL_DESCRIPTION",
     "HR_MY_PAYROLL_PERIODS_DESCRIPTION",
@@ -553,6 +828,7 @@ __all__ = [
     "HR_PAYROLL_CALC_DESCRIPTION",
     "HR_INSURANCE_READINESS_DESCRIPTION",
     "HR_ORG_OPS_DESCRIPTION",
+    "HR_IMPORT_OPS_DESCRIPTION",
     "hr_internal_headers",
     "hr_my_payroll",
     "hr_my_payroll_periods",
@@ -561,5 +837,6 @@ __all__ = [
     "hr_payroll_calc",
     "hr_insurance_readiness",
     "hr_org_ops",
+    "hr_import_ops",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

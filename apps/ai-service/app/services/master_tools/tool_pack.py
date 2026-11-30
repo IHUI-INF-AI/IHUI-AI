@@ -177,6 +177,7 @@ PACKS: dict[str, tuple[str, ...]] = {
         "hr_gap_ops",
         "hr_insurance_readiness",
         "hr_lifecycle_ops",
+        "hr_import_ops",
         "hr_my_attendance",
         "hr_my_leaves",
         "hr_my_payroll",
