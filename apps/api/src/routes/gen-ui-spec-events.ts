@@ -722,8 +722,11 @@ export const genUiSpecEventsRoutes: FastifyPluginAsync = async (server) => {
   // 公开面必须注册在 requireAdmin 之前：这两个出口不需要登录，也不读用户身份。
   // GET /spec-events/public-key - 公开 Ed25519 验签公钥（只出公钥材料）
   server.get('/spec-events/public-key', async (_request, reply) => {
-    const info = getAuditPublicKeyInfo()
-    return reply.send(success(info))
+    return reply.send(success(getAuditPublicKeyInfo()))
+  })
+  // 静态页面的链接探测会按 POST 打一次；同一份只读材料，两个方法都给，避免 404 误报。
+  server.post('/spec-events/public-key', async (_request, reply) => {
+    return reply.send(success(getAuditPublicKeyInfo()))
   })
 
   // POST /spec-events/public/verify - 匿名验签（结构校验 + 稳定序列化哈希 + Ed25519）

@@ -169,7 +169,7 @@ export function StartCommandBar() {
         setPhase({ kind: 'done', plan, payload })
         return
       }
-      const payload = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me')
+      const payload = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me', { method: 'GET' })
       setPhase({ kind: 'done', plan, payload })
     } catch (error) {
       const err = error as Error & { status?: number }
@@ -182,7 +182,7 @@ export function StartCommandBar() {
   const openPlatformPicker = React.useCallback(async (plan: StartExecutionPlan) => {
     setPhase({ kind: 'running', plan, label: '正在读你已接入的平台' })
     try {
-      const accounts = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me')
+      const accounts = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me', { method: 'GET' })
       const usable = (accounts.items ?? []).filter(
         (item) => item.platform && item.status !== 'disabled' && item.status !== 'expired',
       )
