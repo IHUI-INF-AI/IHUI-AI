@@ -1950,6 +1950,23 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  // POST /api/auth/logout-all — 退出所有设备
+  // 吊销该用户全部未过期 refresh token(含本机),并清 httpOnly cookie。
+  // 为什么需要:设备列表页原先每行"退出"按钮没有对应端点(死按钮),用户丢手机后
+  // 只能逐条改密码;这是唯一一条可控的全量撤销通道。
+  server.post(
+    '/logout-all',
+    {
+      preHandler: [authenticate],
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    },
+    async (request, reply) => {
+      await revokeAllUserRefreshTokens(request.userId!, 'session_revoke')
+      clearAuthCookies(reply)
+      return reply.send(success({ revoked: true }))
+    },
+  )
+
   // POST /api/auth/sms/send — 小程序别名（同 /send-code）
   server.post(
     '/sms/send',

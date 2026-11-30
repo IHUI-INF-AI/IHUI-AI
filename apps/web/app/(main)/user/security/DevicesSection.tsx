@@ -6,7 +6,6 @@
 
 import { useTranslations } from 'next-intl'
 import { Monitor, Loader2, Check } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
 import type { Device } from './types'
 
 interface Props {
@@ -43,15 +42,11 @@ export function DevicesSection({ devicesList, devicesLoading, dateFmt }: Props) 
                   {d.ip} · {dateFmt.format(new Date(d.lastActive))}
                 </p>
               </div>
-              {d.current ? (
+              {d.current && (
                 <span className="inline-flex items-center gap-1 text-label text-emerald-600 dark:text-emerald-500">
                   <Check className="h-3 w-3" />
                   {t('currentDevice')}
                 </span>
-              ) : (
-                <Button variant="ghost" size="sm">
-                  {t('logout')}
-                </Button>
               )}
             </li>
           ))}
