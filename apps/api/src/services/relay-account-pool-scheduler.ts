@@ -1335,7 +1335,7 @@ async function refreshOneLocked(
       extraLayers.push(
         sql`jsonb_build_object(
           'unschedulableSource', 'auto',
-          'keepalive', jsonb_build_object(
+          'keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object(
             'lastFailureAt', ${failedAt.toISOString()}::text,
             'failureCount', ${failures}::int,
             'lastError', ${reason.slice(0, 200)}::text
