@@ -163,6 +163,8 @@ export function MessageList({
   trailing,
 }: MessageListProps) {
   const t = useTranslations('chat')
+  // 品牌口号是全局常量,只取 common 一处词条;欢迎空态才显示,异常空态不冒品牌话术。
+  const tCommon = useTranslations('common')
 
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
@@ -722,6 +724,7 @@ export function MessageList({
         emptyTitle={emptyTitle}
         emptyHint={emptyHint}
         onTemplateSelect={emptyKind === 'anchor-unresolved' ? undefined : onTemplateSelect}
+        brandSlogan={emptyKind === 'welcome' ? tCommon('brandSlogan') : undefined}
         t={t}
       />
     )

@@ -14,6 +14,8 @@ export interface EmptyStateProps {
   /** 深链锚点失败等场景置 false:只显示空态文案,不渲染「开始新任务」模板。 */
   showTemplates?: boolean
   onTemplateSelect?: (content: string) => void
+  /** 平台口号(2026-12-01 立):只在「刚打开」的欢迎空态出现,锚点失败等异常态不渲染。 */
+  brandSlogan?: string
   t: (key: string) => string
 }
 
@@ -25,6 +27,7 @@ export function EmptyState({
   emptyHint,
   showTemplates = true,
   onTemplateSelect,
+  brandSlogan,
   t,
 }: EmptyStateProps) {
   // 空状态引导模板与附加栏 Popover 共用同一组 5 个核心模板(i18n key 一致)。
@@ -53,6 +56,9 @@ export function EmptyState({
           <p className="text-base font-medium">{emptyTitle}</p>
           <p className="max-w-xs text-body text-muted-foreground">{emptyHint}</p>
         </div>
+      )}
+      {!isLoading && brandSlogan && (
+        <p className="-mt-2 text-label tracking-widest text-muted-foreground">{brandSlogan}</p>
       )}
       {!isLoading && templates.length > 0 && (
         // 空状态使用 chips variant:水平胶囊按钮,与附加栏 Popover 视觉风格协调。

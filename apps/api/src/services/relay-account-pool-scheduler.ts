@@ -1335,7 +1335,7 @@ async function refreshOneLocked(
       extraLayers.push(
         sql`jsonb_build_object(
           'unschedulableSource', 'auto',
-          'keepalive', jsonb_build_object(
+          'keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object(
             'lastFailureAt', ${failedAt.toISOString()}::text,
             'failureCount', ${failures}::int,
             'lastError', ${reason.slice(0, 200)}::text
@@ -1410,49 +1410,49 @@ async function refreshOneLocked(
             lastAlertAt: lastRemoveAlertAt.toISOString(),
           })
         } else {
-        try {
-          const { pushAlertWithResult } = await import('./alert-notification-service.js')
-          const sent = await pushAlertWithResult({
-            title: `号池保活摘除: ${row.providerCode}/${String(row.uid).slice(0, 8)}`,
-            message: [
-              `账号: ${row.name ?? '-'}`,
-              `provider/uid: ${row.providerCode}/${row.uid}`,
-              `连续刷新失败: ${failures}/${REFRESH_FAILURE_LIMIT}`,
-              `最近原因: ${reason.slice(0, 200)}`,
-              '',
-              '该号已自动摘除、不再参与选路;台账已写入 extraMetadata.keepalive。',
-              '复核: node scripts/relay-account-keepalive.mjs --status',
-            ].join('\n'),
-            severity: 'warning',
-            source: 'relay-account-pool-scheduler',
-            metadata: {
-              poolAccountId: row.id,
-              providerCode: row.providerCode,
-              failureCount: failures,
-            },
-          })
-          if (Object.values(sent).some(Boolean)) {
-            try {
-              await db
-                .update(aiRelayAccountPool)
-                .set({
-                  extraMetadata: sql`jsonb_set(coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb), '{keepalive,lastAlertAt}', to_jsonb(${failedAt.toISOString()}::text), true)`,
+          try {
+            const { pushAlertWithResult } = await import('./alert-notification-service.js')
+            const sent = await pushAlertWithResult({
+              title: `号池保活摘除: ${row.providerCode}/${String(row.uid).slice(0, 8)}`,
+              message: [
+                `账号: ${row.name ?? '-'}`,
+                `provider/uid: ${row.providerCode}/${row.uid}`,
+                `连续刷新失败: ${failures}/${REFRESH_FAILURE_LIMIT}`,
+                `最近原因: ${reason.slice(0, 200)}`,
+                '',
+                '该号已自动摘除、不再参与选路;台账已写入 extraMetadata.keepalive。',
+                '复核: node scripts/relay-account-keepalive.mjs --status',
+              ].join('\n'),
+              severity: 'warning',
+              source: 'relay-account-pool-scheduler',
+              metadata: {
+                poolAccountId: row.id,
+                providerCode: row.providerCode,
+                failureCount: failures,
+              },
+            })
+            if (Object.values(sent).some(Boolean)) {
+              try {
+                await db
+                  .update(aiRelayAccountPool)
+                  .set({
+                    extraMetadata: sql`jsonb_set(coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb), '{keepalive,lastAlertAt}', to_jsonb(${failedAt.toISOString()}::text), true)`,
+                  })
+                  .where(eq(aiRelayAccountPool.id, row.id))
+              } catch (markErr) {
+                logger.warn('[relay-account-pool] 摘除告警冷却时刻落库失败(下轮可能重寄一次)', {
+                  accountId: row.id,
+                  err: markErr instanceof Error ? markErr.message.slice(0, 200) : '未知错误',
                 })
-                .where(eq(aiRelayAccountPool.id, row.id))
-            } catch (markErr) {
-              logger.warn('[relay-account-pool] 摘除告警冷却时刻落库失败(下轮可能重寄一次)', {
-                accountId: row.id,
-                err: markErr instanceof Error ? markErr.message.slice(0, 200) : '未知错误',
-              })
+              }
             }
+          } catch (alertErr) {
+            logger.warn('[relay-account-pool] 保活摘除告警投递失败(台账已留痕)', {
+              accountId: row.id,
+              err: alertErr instanceof Error ? alertErr.message.slice(0, 200) : '未知错误',
+            })
           }
-        } catch (alertErr) {
-          logger.warn('[relay-account-pool] 保活摘除告警投递失败(台账已留痕)', {
-            accountId: row.id,
-            err: alertErr instanceof Error ? alertErr.message.slice(0, 200) : '未知错误',
-          })
         }
-      }
       }
     }
     return false

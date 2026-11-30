@@ -213,7 +213,8 @@ async function main() {
    * 上游瞬断、证书重载。单轮就寄信 = 假报警。`consecutiveFail` 由台账跨轮累计,
    * 到 2 说明不是单点抖动,这时才到人。
    */
-  if (alert && result.state !== LIVENESS_STATE.OK && result.consecutiveFail >= 2) sendAlert(result, remediation)
+  if (alert && result.state === LIVENESS_STATE.BREACH && result.consecutiveFail >= 2) sendAlert(result, remediation)
+  else if (alert && result.state !== LIVENESS_STATE.OK) console.error('   --alert:本轮未判定或仅首轮失败,只留痕,不寄信')
 
   /* 与调度哨兵同一口径:--alert 档退出码恒 0,不让监控器替被监控者背失败。 */
   if (alert) return 0
