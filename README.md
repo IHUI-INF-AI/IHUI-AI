@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 文档:RN 七屏真机态签收,登录走原生客户端通道 (bea84b5a3)
 - 🐞 修复:自动化名称只清句尾对象词，保留任务正文里的自动化/删除 (2d11e4807)
 - 🐞 修复:自然语言控制只清句尾对象词，保留任务名中的自动化/删除 (3ce397ccd)
 - 🐞 修复:无更新时不再弹应用更新卡片 (f99b366a9)

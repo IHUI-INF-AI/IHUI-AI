@@ -105,7 +105,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "admin 登录态已在 Android 模拟器(ihui-rn)生效(智汇值 20015/钱包 8.93 为真实数据),本轮已签 7 屏;该屏未在 RN 底部五签导航直接暴露,需按应用内路由补齐入口后再签"
+          "why": "RN 有独立屏 AiWorldScreen,入口在「我的 → 全部功能」分组二级菜单;但 release 变体上 ihui://ai-world 深链实测落在首页(AndroidManifest 已注册 ihui scheme,App.tsx 只有 getInitialURL 冷启兜底、没有 url 事件监听,疑与 expo-updates ALWAYS 覆盖 launch intent 有关),本轮未取图,下一轮修热链或走应用内二级入口"
         },
         "miniapp": {
           "status": "pending",
@@ -129,7 +129,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "admin 登录态已在 Android 模拟器(ihui-rn)生效(智汇值 20015/钱包 8.93 为真实数据),本轮已签 7 屏;该屏未在 RN 底部五签导航直接暴露,需按应用内路由补齐入口后再签"
+          "why": "RN 有独立屏 LiveScreen(路径 live 已写进 linking 手写段),但 release 变体上 ihui://live 冷启与热启两次实测都落在首页(manifest 已注册 ihui scheme;App.tsx 缺 url 事件监听,expo-updates ALWAYS 启动检查可能覆盖 launch intent),本轮未取图,下轮修热链后补"
         },
         "miniapp": {
           "status": "pending",
@@ -259,7 +259,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "admin 登录态已在 Android 模拟器(ihui-rn)生效(智汇值 20015/钱包 8.93 为真实数据),本轮已签 7 屏;该屏未在 RN 底部五签导航直接暴露,需按应用内路由补齐入口后再签"
+          "why": "RN 有独立屏 PublishScreen,入口在「我的 → 全部功能」分组二级菜单;ihui://publish 深链同样落到首页,本轮未取图,下轮走应用内二级入口补"
         },
         "miniapp": {
           "status": "pending",

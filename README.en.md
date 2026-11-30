@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 Docs:RN 七屏真机态签收,登录走原生客户端通道 (bea84b5a3)
 - 🐞 Fix:自动化名称只清句尾对象词，保留任务正文里的自动化/删除 (2d11e4807)
 - 🐞 Fix:自然语言控制只清句尾对象词，保留任务名中的自动化/删除 (3ce397ccd)
 - 🐞 Fix:无更新时不再弹应用更新卡片 (f99b366a9)
