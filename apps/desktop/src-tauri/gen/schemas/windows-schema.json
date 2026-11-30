@@ -2505,6 +2505,12 @@
           "markdownDescription": "Enables the close_in_chrome command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_agent command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-agent",
+          "markdownDescription": "Enables the embedded_browser_agent command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_close command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-close",
@@ -3415,6 +3421,12 @@
           "type": "string",
           "const": "deny-close-in-chrome",
           "markdownDescription": "Denies the close_in_chrome command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_agent command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-agent",
+          "markdownDescription": "Denies the embedded_browser_agent command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_close command without any pre-configured scope.",

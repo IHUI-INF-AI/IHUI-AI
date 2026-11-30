@@ -8,6 +8,7 @@
 <!-- 区甲 2 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
 ## 0. 全局铁律(先读,跨节通用)
 0. **核心原则(总纲,2026-11-23 机主定案):本项目一切功能能力必须围绕「以人为本,重交付结果」**——① **以人为本**:做任何功能/交互/文案前先问"谁在用、他在什么场景用、他要办成什么事",以使用者的认知负担、操作步数、出错可恢复性与尊严为出发点;禁止用炫技、内部指标、流程完备冒充人的需要,能少一步就少一步、能自动就不让人手动。② **重交付结果**:一切工作以"用户真的拿到可用、可验收的结果"为终点,不以代码写完、接口跑通、门全绿、造好没装车当完成(§0.9);**交付不了真结果 = 功能不好使 = 等于没有**(不许降级验收);交付物必须真能打开、真能跑、真解决用户问题,验证证据现读。**卖给用户、让用户付费的永远是结果而不是过程;没有结果不可以让用户付费**。③ **取舍口径**:两者冲突时以人的实际体验与真实结果为先,内部便利与形式合规不得压过;新增能力、方案取舍、验收标准一律先过这一条。
+0.1 **零付费红线(2026-11-30 机主定案)**:本项目任何方案、资源、认证、订阅、短信、云服务、第三方 API 一律**不得产生付费开销,不花一分钱**;只允许使用永久免费额度或已有已付费资源,不得新开收费项、不得超免费额度、不得点付款/订阅/认证付费。遇到必须付费的路径当场停手并改零成本方案;无法零成本完成的,明确标记为未完成,禁止先垫付、代付或默认续费。
 1. **凡数字一律现读**:本文所有计数、门编号、例数都是登记时刻读数,派单/问责前必须重跑对应脚本取现值。
 2. **恒红门禁令(§12e/§12f)**:与本次提交内容无关的红门,唯一结局是逼人 `--no-verify`、连带废掉全部守门。判机器状态/判历史存量的 → warn 或差值棘轮(只拦新增);**升 blocking 的前置 = 存量归零**。
 3. **"没判"绝不写成"判过"**:取不到输入 ⇒ exit 2 显式「未判定」并点名原因,不记绿也不冒红;枚举到 0 个候选判死不记绿。
@@ -280,6 +281,7 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - **两端同名组件 props 对账由门 288 判**(`check-cross-end-component-props-parity.mjs`):在册对的 onlyRn/onlyMini/reqDrift 差值棘轮,新键或新对未落账 ⇒ 红;命名差异只走 `scripts/data/component-props-equivalence.json`(mapped 不计存量,行为缺口不得入表);整对 `not-applicable` 裁决须 owner+expires+evidence+why 且证据是真 `文件:行`;落账仅 `--update-baseline`;应急 `HUSKY_SKIP_CROSS_END_PROPS_PARITY=1`。详见 `docs/GATEKEEPERS.md §3b`。
 - **小程序交互卫生由门 290 判**(`check-miniapp-interaction-hygiene.mjs`):A1 假可点/A2 空端口 blocking;A3 无按压反馈/A4 modal 误用只出 advisory(不进退出码);台账 `scripts/data/miniapp-interaction-allowlist.json` 到期即红;应急 `HUSKY_SKIP_MINIAPP_INTERACTION_HYGIENE=1`。A3 可挂账但非销账(条款见 §9),自查 `node scripts/check-miniapp-interaction-hygiene.mjs --gate`。
 - **web↔RN 措辞一致性由门 291 判**(`check-web-rn-copy-parity.mjs`):B1 同屏 web 已走 i18n、RN 仍硬编码同文案 ⇒ blocking;B2 同值异键只出 advisory;台账 `scripts/data/web-rn-copy-diffs.json` 到期即红;应急 `HUSKY_SKIP_WEB_RN_COPY_PARITY=1`。B1/B2 只比逐字相等是盲区,故补 B3 同义键异值;B1/B3 新增未挂账 ⇒ 红,自查 `node scripts/check-web-rn-copy-parity.mjs`。
+- **项目品牌图标统一官方 Logo 由门 333 判**(`check-brand-logo.mjs`):4 个品牌 SVG 必须内嵌 `apps/web/public/images/logo.png` 且不得含 `<text>` 纯文字标,离线页 ≥2 处官方标,移动端 `gen-assets.mjs` 必须以 `images/logo.png` 为源;带“智汇 AI”/“智汇AI社区”文字的组合锁(RN/Web 副本)必须不存在,RN 登录页必须改用纯图标 `logo.png`;任一处回潮即红;应急 `HUSKY_SKIP_BRAND_LOGO=1`;自查 `node scripts/check-brand-logo.mjs --staged`。
 - **API 端点扫描(生成器,非门,2026-11-09)**:`scripts/scan-api-routes.mjs`(`npm run gen:api-endpoints`;`--report-only` 只报不写),从 `apps/api/src/routes/**/*.ts` 抽 Fastify 挂载图,供 `gen-ai-tools-from-routes.mjs` 做存在性校验;零依赖、秒级;与 `check-api-routes.mjs` 的取值重复与精度边界见脚本头注。
 - **A8 黑腿探测器(2026-11-04)**:判据 `scripts/lib/autonomy-leg-liveness.mjs` + 清单 `scripts/data/autonomy-leg-liveness.json`,量各腿"多久没动"。
 - **读准防线元门点名(R4,2026-11-07)**:`check-face-spec-hardcode` / `check-face-empty-guard-coverage` / `check-generated-pin-face` / `check-gate-owner-declaration` / `check-worktree-link-integrity`,由 `run-reading-trust-defense.mjs` 统一调度(CI = `.github/workflows/reading-trust-defense.yml`);编号 / 档位以 runner 现值为准。

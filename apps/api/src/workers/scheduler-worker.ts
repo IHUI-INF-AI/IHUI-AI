@@ -55,7 +55,6 @@ import {
   generateSnapshot,
   drainLlmBacklog,
 } from '../services/ai-feed-service.js'
-import { syncAihotNews } from '../jobs/aihot-news.js'
 import { checkBudgetAlerts } from '../services/budget-alert-service.js'
 import {
   externalDeliveryMissed,
@@ -731,7 +730,10 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
             // P0 修复：采集存在失败源时主动告警，避免"靠人发现故障"。
             // 一旦某源连续失败需人工介入调整；全量或超半数失败按 critical 升级。
             // 按身份去重见上方 decideAiFeedCollectAlert(同一源在窗口内只喊一次,新坏源即时到人)。
-            if (failed.length > 0) {
+            // 2026-11-30 二次收口:单个源失败(且不是全量/过半)只落日志,不寄信。
+            // 42 个源里 1 个源抖一下是常态,按 warning 寄出去就是假报警;两个以上
+            // 或全量失败才是需要人介入的采集故障。
+            if (failed.length > 0 && (failed.length >= 2 || failed.length === result.fetchedSources)) {
               const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
               const severity =
                 ratio >= 0.5 || failed.length === result.fetchedSources ? 'critical' : 'warning'
@@ -894,24 +896,6 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
               server.recordJobExecution(name, 'success')
             } catch {
               /* 指标采集失败不影响业务 */
-            }
-            return result
-          }
-          case 'aihot-news-sync': {
-            const result = await syncAihotNews()
-            server.log.info(
-              {
-                fetched: result.fetched,
-                unique: result.unique,
-                upserted: result.upserted,
-                selected: result.selected,
-                latestAt: result.latestAt,
-                errors: result.errors,
-              },
-              'aihot-news-sync done',
-            )
-            if (result.errors.length > 0 && result.unique === 0) {
-              throw new Error(`AIHOT 同步失败: ${result.errors.join(' | ')}`)
             }
             return result
           }

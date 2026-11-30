@@ -57,6 +57,7 @@ const FIELDS = [
   'ProcessName',
   'ImagePath',
   'ServiceName',
+  'ServiceFileName',
   'LogonType',
   'Status',
   'SubjectLogonId',

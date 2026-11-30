@@ -34,6 +34,9 @@ mod doubao_web_login;
 // 2026-10-16 立:项目内嵌浏览器(自绘工具条 + 地址栏 + Chrome UA 的 WebView2 窗口)。
 // 签到网页登录、SSO 兜底窗等"需要在浏览器里走一趟"的场景统一用它,不再外部拉 Chrome。
 mod embedded_browser;
+// 2026-11-30 立:内置浏览器的 AI 自主操控执行面(点击/输入/读 DOM/截图/标签)。
+// 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
+mod embedded_browser_agent;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -120,6 +123,9 @@ mod ipc_channel_acl;
 mod approval_pipe;
 #[cfg(feature = "r8-selftest")]
 mod r8_selftest;
+// 2026-11-30 立:内置浏览器 AI 执行面真机自检(只在显式 feature 时编译)。
+#[cfg(feature = "desktop-browser-selftest")]
+mod desktop_browser_selftest;
 // 2026-11-24 立(P3-01):ALPC 通道抽象层(open/close/挂接外部 SD 三面 + fail-closed
 // 错误码族 + RAII 句柄槽)。ALPC 后端未取证落 Unjudged;兜底复用 ipc_channel_acl 受限管道。
 mod ipc_channel;
@@ -5916,6 +5922,27 @@ pub fn run() {
                     handle.exit(if result.is_ok() { 0 } else { 1 });
                 });
             }
+            #[cfg(feature = "desktop-browser-selftest")]
+            if std::env::var("IHUI_DESKTOP_BROWSER_SELFTEST").as_deref() == Ok("1") {
+                let handle = app.handle().clone();
+                let out_path =
+                    std::env::var("IHUI_DESKTOP_BROWSER_SELFTEST_OUT").unwrap_or_else(|_| {
+                        "D:\\IHUI-Build\\desktop-browser-selftest.json".to_string()
+                    });
+                tauri::async_runtime::spawn(async move {
+                    let result = desktop_browser_selftest::run(handle.clone()).await;
+                    let payload = match &result {
+                        Ok(value) => value.clone(),
+                        Err(error) => serde_json::json!({ "ok": false, "error": error }),
+                    };
+                    let _ = std::fs::write(
+                        &out_path,
+                        serde_json::to_string_pretty(&payload)
+                            .unwrap_or_else(|_| payload.to_string()),
+                    );
+                    handle.exit(if result.is_ok() { 0 } else { 1 });
+                });
+            }
             let _ = app;
             Ok(())
         })
@@ -5941,6 +5968,7 @@ pub fn run() {
             embedded_browser::embedded_browser_new_tab,
             embedded_browser::embedded_browser_devtools,
             embedded_browser::embedded_browser_pip,
+            embedded_browser_agent::embedded_browser_agent,
             browser_pip_window::open_browser_pip_window,
             browser_pip_window::close_browser_pip_window,
             browser_pip_window::set_browser_pip_collapsed,

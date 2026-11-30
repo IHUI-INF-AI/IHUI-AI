@@ -12,13 +12,13 @@
 //!    构建指纹(Next16 随机 chunk 命名,部署后必变、不含时间戳,零误报)。
 //!    指纹变化 → 若窗口聚焦则挂起 pending,失焦后自动 `location.reload()`,
 //!    不打断正在进行的对话;防抖 10 分钟防反复部署干扰。
-//! 3. [断网守卫] 每 30 秒 HEAD 健康检查;同轮内最多重试 2 次(间隔 2s),
-//!    仅当**连续 3 轮**(≈90s)全部失败才切 offline 页;恢复只需单次成功,
+//! 3. [断网守卫] 每 15 秒 HEAD 健康检查;同轮内最多重试 2 次(间隔 2s),
+//!    仅当**连续 3 轮**(≈45s)全部失败才切 offline 页;恢复只需单次成功,
 //!    且优先回跳「切离线前用户所在地址」而非一律回首页。
 //! 4. [通知] 离线/恢复/热刷新经系统通知告知(tauri_plugin_notification)。
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
@@ -27,12 +27,12 @@ use tauri_plugin_updater::UpdaterExt;
 /// 离线兜底页地址(与后端基址无关,任何窗口 origin 下都加载它)
 const OFFLINE_URL: &str = "http://offline.localhost/index.html";
 /// 健康检查间隔(秒)
-const HEALTH_SECS: u64 = 30;
+const HEALTH_SECS: u64 = 15;
 /// 单轮探活的最大尝试次数:瞬时抖动多为单次失败,同轮重试一次即可滤掉绝大多数
 const PROBE_ATTEMPTS: u32 = 2;
 /// 单轮内两次尝试之间的间隔(秒)
 const PROBE_RETRY_GAP_SECS: u64 = 2;
-/// 连续失败阈值:连续 N 轮探活全部失败才判定离线(3 × 30s ≈ 90s)。
+/// 连续失败阈值:连续 N 轮探活全部失败才判定离线(3 × 15s ≈ 45s)。
 ///
 /// 2026-09-22 修复「页面反复抖动」:
 /// 原实现是「单次失败即切离线页」——真机日志
@@ -41,8 +41,8 @@ const PROBE_RETRY_GAP_SECS: u64 = 2;
 /// 各测 8 次均 200 / ≤1.04s,证明底层只是低概率抖动),却把用户整页替换掉
 /// (未发送内容、当前会话路由全部丢失)。改为滞回判定:单次失败只计数不动页面。
 const OFFLINE_AFTER_FAILS: u32 = 3;
-/// 每 N 轮健康检查做一次构建指纹轮询(6 × 30s = 3 分钟)
-const REFRESH_EVERY_ROUNDS: u32 = 6;
+/// 每 N 轮健康检查做一次构建指纹轮询(12 × 15s = 3 分钟)
+const REFRESH_EVERY_ROUNDS: u32 = 12;
 /// 热刷新防抖(秒):两次 reload 至少间隔 10 分钟
 const RELOAD_DEBOUNCE_SECS: u64 = 600;
 /// 前端指纹抓取的响应体上限(字节,512 KB)。
@@ -1730,9 +1730,18 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                     }
                 }
             }
-            // 离线页的立即重新检测只把等待时长置 0,不新增循环结构
+            // 离线页的「立即重新连接」必须能打断当前 15 秒等待，而不是等这一觉睡完
+            // 才把 IMMEDIATE_PROBE 读走。按 200ms 粒度看守闩锁，点击后下一轮立即探活。
             let wait_secs = if take_immediate_probe_request() { 0 } else { HEALTH_SECS };
-            tokio::time::sleep(Duration::from_secs(wait_secs)).await;
+            if wait_secs > 0 {
+                let deadline = Instant::now() + Duration::from_secs(wait_secs);
+                while Instant::now() < deadline {
+                    if take_immediate_probe_request() {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(LOOP_ADMISSION_POLL_MS)).await;
+                }
+            }
         }
     });
 }

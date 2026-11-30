@@ -37,6 +37,10 @@ fn main() {
             "embedded_browser_state",
             "embedded_browser_new_tab",
             "embedded_browser_devtools",
+            // 2026-11-30:AI 自主操控内置浏览器(页面级动作执行面)。
+            // 只登记命令名不够 —— capabilities/default.json 必须同时放行
+            // allow-embedded-browser-agent,否则线上页(https://aizhs.top)调不到。
+            "embedded_browser_agent",
     // 2026-11-25:画中画小窗(缩窗 + 置顶)
     "embedded_browser_pip",
     // 2026-11-25:AI 画中画监看窗(独立窗口加载 Web /browser-pip)

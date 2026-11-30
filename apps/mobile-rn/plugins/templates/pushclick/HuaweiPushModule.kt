@@ -12,7 +12,7 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.huawei.hms.api.ConnectionResult
 import com.huawei.hms.api.HuaweiApiAvailability
-import com.huawei.hms.push.HmsInstanceId
+import com.huawei.hms.aaid.HmsInstanceId
 
 class HuaweiPushModule(reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext) {
@@ -46,19 +46,12 @@ class HuaweiPushModule(reactContext: ReactApplicationContext) :
       return
     }
     try {
-      HmsInstanceId.getInstance(reactApplicationContext)
-        .getToken(appId, "HCM")
-        .addOnSuccessListener { result ->
-          val token = result?.token
-          if (token.isNullOrEmpty()) {
-            promise.reject("HMS_EMPTY_TOKEN", "Huawei returned an empty token")
-          } else {
-            promise.resolve(token)
-          }
-        }
-        .addOnFailureListener { e ->
-          promise.reject("HMS_TOKEN_FAILED", e.message, e)
-        }
+      val token = HmsInstanceId.getInstance(reactApplicationContext).getToken(appId, "HCM")
+      if (token.isNullOrEmpty()) {
+        promise.reject("HMS_EMPTY_TOKEN", "Huawei returned an empty token")
+      } else {
+        promise.resolve(token)
+      }
     } catch (e: Exception) {
       promise.reject("HMS_TOKEN_FAILED", e.message, e)
     }
@@ -71,10 +64,8 @@ class HuaweiPushModule(reactContext: ReactApplicationContext) :
       return
     }
     try {
-      HmsInstanceId.getInstance(reactApplicationContext)
-        .deleteToken(appId, "HCM")
-        .addOnSuccessListener { promise.resolve(true) }
-        .addOnFailureListener { e -> promise.reject("HMS_DELETE_FAILED", e.message, e) }
+      HmsInstanceId.getInstance(reactApplicationContext).deleteToken(appId, "HCM")
+      promise.resolve(true)
     } catch (e: Exception) {
       promise.reject("HMS_DELETE_FAILED", e.message, e)
     }

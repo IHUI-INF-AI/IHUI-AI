@@ -27,7 +27,7 @@
  *   node scripts/security/check-scheduler-health.mjs --paths    # 列受管任务
  */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -43,6 +43,7 @@ const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const LEDGER = join(STATE_DIR, 'scheduler-health.jsonl')
 const ROSTER = join(ROOT, 'scripts', 'data', 'scheduler-roster.json')
 const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
+const CONFIRM = join(STATE_DIR, 'scheduler-health-confirm.json')
 const TASK_PREFIX = 'IHUI'
 
 /** 显式 stdio:门 193 要求派生进程写清三根管道,不靠继承。 */
@@ -319,6 +320,39 @@ function appendLedger(row) {
 }
 
 /**
+ * 两轮确认闸(2026-11-30 立)。
+ * 计划任务的 Last Result 是一次性的历史结果:一次崩溃/一次被资源挤掉就会留下非零值,
+ * 下一轮往往已自愈。哨兵若见一次非零就寄「严重」邮件,等于把瞬时抖动当持续故障。
+ * 只有同一组失效任务连续两轮命中才投递;中途恢复即清零。
+ * --json 仍如实报 breach(监控面不撒谎),只有邮件被这一层拦住。
+ */
+function readConfirm() {
+  try {
+    if (!existsSync(CONFIRM)) return null
+    return JSON.parse(readFileSync(CONFIRM, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+function writeConfirm(row) {
+  mkdirSync(STATE_DIR, { recursive: true })
+  writeFileSync(CONFIRM, `${JSON.stringify(row)}\n`, 'utf8')
+}
+
+function confirmSchedulerBreach(result) {
+  const sig = [...result.breaches].sort().join('|')
+  const prev = readConfirm()
+  const count = prev && prev.sig === sig ? Number(prev.count || 0) + 1 : 1
+  writeConfirm({ sig, count, at: new Date().toISOString(), names: [...result.breaches].sort() })
+  return { sig, count, confirmed: count >= 2 }
+}
+
+function resetSchedulerConfirm() {
+  writeConfirm({ sig: '', count: 0, at: new Date().toISOString(), names: [] })
+}
+
+/**
  * 复用单一发信出口(与 check-self-integrity 同一条腿:
  * apps/api 本地 tsx 直接跑通知脚本,不走 npx —— npx 在离线环境下会先尝试拉包)。
  * 告警走 stderr,stdout 只留一行 JSON 供派发器解析。
@@ -346,7 +380,7 @@ function sendAlert(result, remediation) {
   try {
     const out = execFileSync(
       process.execPath,
-      [tsx, NOTIFY, '--subject', `[IHUI 调度] ${result.state} — ${result.breaches.length} 条失效`,
+      [tsx, NOTIFY, '--title', `[IHUI 调度] ${result.state} — ${result.breaches.length} 条失效`,
         '--message', body,
         '--alert-id', `scheduler-health-${result.state}`,
         '--dedupe-hours', '6'],
@@ -442,6 +476,8 @@ function main() {
 
   const result = judgeSchedulerHealth(entries, { now, startFailureWindowMin: START_FAILURE_WINDOW_MIN })
   const remediation = remediationForScheduler(result)
+  const confirm = result.state === SCHEDULER_STATE.BREACH ? confirmSchedulerBreach(result) : null
+  if (result.state === SCHEDULER_STATE.OK) resetSchedulerConfirm()
 
   appendLedger({
     at: new Date().toISOString(),
@@ -451,6 +487,7 @@ function main() {
     warns: result.warns,
     undetermined: result.undetermined,
     reason: result.reason,
+    confirmation: confirm ? { count: confirm.count, confirmed: confirm.confirmed } : null,
   })
 
   if (json) {
@@ -472,7 +509,17 @@ function main() {
     for (const s of remediation) console.log(`   → ${s}`)
   }
 
-  if (alert && result.state !== SCHEDULER_STATE.OK) sendAlert(result, remediation)
+  if (alert && result.state === SCHEDULER_STATE.BREACH) {
+    if (!confirm || !confirm.confirmed) {
+      console.error(
+        `   --alert:同一组失效任务第 ${confirm ? confirm.count : 1}/2 轮命中,本轮不投递,待下一轮复核`,
+      )
+    } else {
+      sendAlert(result, remediation)
+    }
+  } else if (alert && result.state !== SCHEDULER_STATE.OK) {
+    sendAlert(result, remediation)
+  }
 
   /*
    * --alert 档的退出码恒 0。
