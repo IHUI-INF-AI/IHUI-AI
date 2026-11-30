@@ -187,7 +187,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
     borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
     height: rnControlHeight.regular,
@@ -222,15 +221,12 @@ const styles = StyleSheet.create({
     height: rnControlHeight.medium,
     minHeight: rnControlHeight.medium,
     borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingLeft: 36,
     paddingRight: rnSpacing.md,
     fontSize: rnType.body.size,
   },
   searchBtn: {
-    backgroundColor: rnCssLight.cta,
-    color: rnCssLight.ctaForeground,
     width: 40,
     height: rnControlHeight.medium,
     borderRadius: 20,
@@ -258,7 +254,6 @@ const styles = StyleSheet.create({
   banner: {
     borderRadius: rnRadius.lg,
     borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
@@ -319,7 +314,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
     borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
     height: rnControlHeight.compact,
@@ -334,7 +328,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
     borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.lg,
     padding: rnSpacing.sm,
   },
@@ -354,7 +347,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
     minHeight: 264,
     borderWidth: 1,
-    borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.lg,
     overflow: 'hidden',
   },
@@ -371,8 +363,6 @@ const styles = StyleSheet.create({
   },
   cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
   vipBadge: {
-    backgroundColor: rnCssLight.cta,
-    color: rnCssLight.ctaForeground,
     position: 'absolute',
     top: 8,
     left: 8,
@@ -517,7 +507,7 @@ export function CommunityHomeScreen({
             ) : null}
           </View>
           <TouchableOpacity
-            style={styles.searchBtn}
+            style={[styles.searchBtn, { backgroundColor: tk.brand.cta }]}
             onPress={onSearch}
             accessibilityRole="button"
             accessibilityLabel={labels.searchPlaceholder}
@@ -562,8 +552,8 @@ export function CommunityHomeScreen({
                       <View style={[styles.bannerSparkle, { opacity: 0.16 }]}>
                         <Sparkle
                           size={36}
-                          color={rnCssLight.ctaForeground}
-                          fill={rnCssLight.ctaForeground}
+                          color={rnCssLight.white98}
+                          fill={rnCssLight.white98}
                           strokeWidth={0}
                         />
                       </View>
@@ -770,7 +760,7 @@ export function CommunityHomeScreen({
                     </View>
                   )}
                   {a.isVipExclusive ? (
-                    <View style={styles.vipBadge}>
+                    <View style={[styles.vipBadge, { backgroundColor: tk.brand.cta }]}>
                       <Text
                         style={{ fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.ctaForeground }}
                       >

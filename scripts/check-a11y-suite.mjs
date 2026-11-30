@@ -3,8 +3,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * Q2-A3 无障碍十门一键复跑。
- * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 10/10。
+ * Q2-A3 无障碍十一门一键复跑。
+ * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 11/11。
  * 退出码:0 全过 / 1 有门失败。
  */
 import { spawnSync } from 'node:child_process'
@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GATES = [
   ['裸色', 'scripts/check-shared-screen-raw-colors.mjs', []],
+  ['静态明暗色档', 'scripts/check-shared-screen-static-theme-colors.mjs', []],
   ['对比度', 'scripts/audit-app-text-contrast.mjs', ['--strict']],
   ['反白配底', 'scripts/check-contrast-token-pairs.mjs', []],
   ['200% 字号', 'scripts/check-shared-screen-font-scale.mjs', []],
