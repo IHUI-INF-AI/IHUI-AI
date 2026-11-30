@@ -196,6 +196,18 @@ describe('FreeTokenRadar 渲染', () => {
     expect(await screen.findByText('雷达正在扫描')).toBeTruthy()
   })
 
+  it('已结束的条目单独成组，不偷偷消失', async () => {
+    mockApi.listFreeTokenOffers.mockResolvedValue({
+      success: true,
+      data: offersPayload([offer({ status: 'ended', endedAt: '2026-11-28T00:00:00.000Z' })])
+    })
+    render(wrap(<FreeTokenRadar />))
+    expect((await screen.findAllByText('已结束')).length).toBeGreaterThan(0)
+    expect(screen.getByText('新用户注册送 100 万 tokens')).toBeTruthy()
+    // 结束条目不能还挂着「标记为已领」，否则点了必然 409
+    expect(screen.queryByText('标记为已领')).toBeNull()
+  })
+
   it('未登录只显示登录提示，不整块崩掉', async () => {
     mockApi.listFreeTokenOffers.mockResolvedValue({ success: false, error: '请先登录' })
     render(wrap(<FreeTokenRadar />))
