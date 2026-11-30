@@ -4097,10 +4097,10 @@
     border-radius: var(--radius-3xl);
   }
   .rounded-\[2px\] {
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
   .rounded-\[14px\] {
-    border-radius: 14px;
+    border-radius: var(--radius-xl);
   }
   .rounded-\[var\(--gen-radius\)\] {
     border-radius: var(--gen-radius);

@@ -260,7 +260,7 @@ function toolPages(name: string, prompt: string): GenAppPage[] {
         'custom_html',
         { title: '小游戏' },
         {
-          code: `<!doctype html><html><head><meta charset="utf-8"><style>
+          code: `<!doctype html><html><head><meta charset="utf-8"><style>:root{--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px}
 body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0f172a;color:#e2e8f0;font-family:system-ui}
 #stage{position:relative;width:min(92vw,560px);height:320px;border-radius:1rem;background:linear-gradient(135deg,#134e4a,#0f172a);overflow:hidden;box-shadow:0 20px 60px #0008}
 #ball{position:absolute;width:44px;height:44px;border-radius:50%;background:#2dd4bf;left:20px;top:140px;transition:transform .06s}
@@ -286,7 +286,7 @@ setInterval(()=>{score++;scoreEl.textContent='得分 '+score},1000); loop();
         'custom_html',
         { title: '计算器' },
         {
-          code: `<!doctype html><html><head><meta charset="utf-8"><style>
+          code: `<!doctype html><html><head><meta charset="utf-8"><style>:root{--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px}
 body{margin:0;padding:24px;font-family:system-ui;background:#f8fafc;color:#0f172a}
 .card{max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:1rem;padding:20px;box-shadow:0 8px 30px #0f172a14}
 input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:.5rem;margin:6px 0 12px;font-size:15px}
