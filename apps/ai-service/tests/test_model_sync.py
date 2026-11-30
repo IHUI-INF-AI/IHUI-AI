@@ -1221,6 +1221,41 @@ class TestLocalFilesystemErrorIsNotProviderFault:
         assert "OSError" not in (result.error or "") and "FileNotFoundError" not in (result.error or "")
 
 
+class TestRateLimitIsNotProviderFault:
+    """429(上游配额/速率限制)不得把 provider 标成 unhealthy。
+
+    2026-11-30 生产运行态:免费模型池反复 429,model_sync 每轮都把它记成失败;
+    连续 3 轮后 agnes、cloudflare 等 8 家 provider 全部 permanent unhealthy,
+    服务启动后只能落到受限的免费模型,任务级评测大面积失败。429 是配额状态,
+    不是厂商故障;应记 skipped、保持 health=1、失败计数不增加。
+    """
+
+    def test_rate_limit_skipped_not_unhealthy(self) -> None:
+        from unittest.mock import patch
+
+        import httpx
+
+        service = ModelSyncService()
+        sem = asyncio.Semaphore(2)
+        request = httpx.Request("GET", "https://example.invalid/v1/models")
+        response = httpx.Response(429, request=request)
+        rate_err = httpx.HTTPStatusError("429 rate limited", request=request, response=response)
+
+        async def run() -> Any:
+            with patch.object(service, "_fetch_upstream_models", new=_AsyncRaise(rate_err)), \
+                    patch("app.services.model_sync._RATE_LIMIT_BACKOFF_S", 0.01):
+                return await service._sync_single_provider(
+                    sem, "agnes", "https://example.invalid/v1", "sk-test"
+                )
+
+        result = asyncio.run(run())
+        assert result.skipped is True, "429 应走预期态跳过,不得记成真实故障"
+        assert result.error_type == "rate_limit"
+        health = service.get_health()
+        assert health["failure_counters"].get("agnes", 0) == 0, "429 不得计入失败"
+        assert "agnes" not in health["permanently_disabled"], "429 不得永久禁用"
+
+
 class _AsyncRaise:
     """可调用对象:await 时抛出给定异常(替代 AsyncMock 的轻量桩)。"""
 
