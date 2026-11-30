@@ -169,6 +169,30 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 这一轮同时修复了导致 524 的部署分裂:`api.aizhs.top` 与 `aizhs.top` 现在落到**同一个
 绿色 API 实例**(同一 uptime),桌面 WebSocket 和 REST `/execute` 不再各连各的实例。
 
+**模型工具面验收(2026-12-01,生产 AI 服务真实 JWT)**:
+
+生产 `IHUI-AI-SERVICE`(8803)的 `tools/list` 起初只有 **88** 个工具,`desktop_browser=false`。
+源码里的 `MCPTool` 与 handler 都在,缺的是能力目录登记:`capability_gate.check_tool_access`
+查 `capabilities.json` 的 `toolScopeMap`,没有 `desktop_browser` 就返回
+`TOOL_NOT_REGISTERED`;`tool_view_for_principal` 再把这个拒绝翻译成“不列出”,于是模型
+永远选不到该工具。这不是进程旧、也不是工具预算,是**能力目录漏登记**。
+
+修复与复验:
+
+| 项 | 结果 |
+|---|---|
+| `packages/types/src/capability-catalog.ts` 的 `browser:operate` 工具表补 `desktop_browser` | 能力目录导出 99 条工具映射 |
+| 重建 `@ihui/types` → `pnpm capabilities:export` / `capabilities:check` | 产物一致,目录守门通过 |
+| 生产 `packages/types/generated/capabilities.json` 更新 + 重启 `IHUI-AI-SERVICE` | 服务 Running,8803 正常 |
+| 生产 `tools/list`(用户 JWT) | **89** 个工具,`desktop_browser=true`,带 annotations |
+| `tools/call desktop_browser action=state` | `success=true`,`executedBy=desktop`,窗口已开、tab 1 |
+| `tools/call desktop_browser action=navigate url=https://aizhs.top` | `success=true`,`executedBy=desktop`,63ms,URL 已切换 |
+| `tools/call desktop_browser action=screenshot` | `success=true`,`executedBy=desktop`,1942×1280,296,929 字节 PNG |
+| 新增回归测试 `test_desktop_browser_is_registered_and_listed` | 1 passed(生产 venv 实跑) |
+
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-mcp-2026-12-01.json` 与同名
+`.png`(371,795 字节,模型工具面 navigate 后由桌面 WebView2 真机截回)。
+
 ## 发布边界(必须知道)
 
 桌面壳是薄壳,主窗加载 `https://aizhs.top/`,所以这条通路要**四个面同时更新**才在生产可用:
@@ -176,7 +200,9 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 1. `packages/types` 构建并随 web/api 发布(新 category/能力字段);
 2. `apps/web` 发布(`use-agent-control.ts` 才会接收 `desktop_browser` 并调用 IPC);
 3. `apps/api` 发布(category→endpoint 映射与 schema 才认这个族);
-4. `apps/ai-service` 发布(`desktop_browser` 工具才出现在模型工具面);
+4. `apps/ai-service` 发布(`desktop_browser` 工具才出现在模型工具面),同时重新生成并随发布
+   带 `packages/types/generated/capabilities.json` —— 工具登记在 `browser:operate` 的
+   `tools` 列表里,缺这一条 `tools/list` 会静默摘掉该工具;
 5. 桌面端重新出包(Rust 命令在壳里,老壳没有 `embedded_browser_agent`)。
    桌面壳侧还要三处同时登记,少一处线上页就报 `not allowed. Plugin not found`:
    `lib.rs` 的 `invoke_handler`、`build.rs` 的 `AppManifest::commands`、

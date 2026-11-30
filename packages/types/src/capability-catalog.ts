@@ -888,6 +888,9 @@ export const CAPABILITY_CATALOG: readonly CapabilityEntry[] = [
       'browser_page_hover',
       'browser_page_press_key',
       'browser_page_pick_at_point',
+      // 桌面端 App 自己的 WebView2 内置浏览器(2026-12-01):登录态在用户本机窗口里,
+      // 与扩展 browser_* 同属浏览器操作面,同样不对第三方 key 开放。
+      'desktop_browser',
     ],
   }),
   c({
@@ -1119,7 +1122,8 @@ export const CAPABILITY_CATALOG: readonly CapabilityEntry[] = [
     billable: true,
     thirdPartyEligible: true,
     idempotencyRequired: true,
-    description: '以 API Key 归属人的自有账号提交发布任务;只返回任务状态,不暴露账号凭据;按任务创建次数计量',
+    description:
+      '以 API Key 归属人的自有账号提交发布任务;只返回任务状态,不暴露账号凭据;按任务创建次数计量',
     routes: ['POST /api/publish/tasks', 'GET /api/publish/tasks/:taskId'],
     tools: [],
   }),
