@@ -7518,7 +7518,7 @@
     "delegateOfflineHint": "지금은 오프라인이라, 기기가 온라인이 되면 작업이 자동으로 시작됩니다."
   },
   "uiText": {
-    "nicknameLengthHint": "2~16자"
+    "nicknameLengthHint": "최대 16자"
   },
   "commission": {
     "myLabel": "내 커미션"

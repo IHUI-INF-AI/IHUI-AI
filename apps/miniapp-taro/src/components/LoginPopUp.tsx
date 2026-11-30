@@ -410,7 +410,9 @@ export default function LoginPopUp({
             <FocusInput
               value={nickname}
               placeholder={tt('user.profile.nicknamePlaceholder', '请输入用户名')}
-              maxlength={20}
+              // 上限 16 与文案 uiText.nicknameLengthHint(「最多 16 个字符」)同数:
+              // 2026-11-30 前这里写 20,而提示写「2-16」,输入框让输 20 却宣称最多 16 —— 文案谎报规则。
+              maxlength={16}
               onInput={handleNicknameInput}
               className="w-full bg-transparent text-foreground"
               style={{

@@ -481,7 +481,7 @@ function ProfileForm({
     if (!nickname) {
       setNicknameError(t('lp.nickRequired'))
       hasError = true
-    } else if (nickname.length > 8) {
+    } else if (nickname.length > 16) {
       setNicknameError(t('lp.nickTooLong'))
       hasError = true
     }
@@ -537,7 +537,9 @@ function ProfileForm({
           onChangeText={handleNicknameChange}
           placeholder={t('lp.usernamePh')}
           placeholderTextColor={tokens.text.secondary}
-          maxLength={20}
+          // 上限 16 与校验(handleSave 的 >16)和提示文案「最多 16 个字符」三处同数:
+          // 2026-11-30 前 maxLength 写 20、校验写 8、文案写「3 个汉字或 6 个字母」,三处互不一致。
+          maxLength={16}
         />
       </View>
       {nicknameError ? (
