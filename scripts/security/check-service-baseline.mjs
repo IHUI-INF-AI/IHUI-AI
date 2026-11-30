@@ -180,7 +180,7 @@ function sendAlert(result, remediation) {
       [tsx, NOTIFY,
         '--subject', `[IHUI 配置面] ${result.state} — ${result.addedAll.length} 处新增/变更`,
         '--message', body,
-        '--alert-id', `service-drift-${result.state}-${result.addedAll.length}`,
+        '--alert-id', `service-drift-${result.state}`,
         '--dedupe-hours', '6'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] })

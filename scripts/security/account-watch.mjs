@@ -28,7 +28,6 @@
  * 退出码: 0 与基线一致 | 1 有新增 | 2 未判定(无基线或采集失败)
  */
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -148,7 +147,7 @@ function sendAlert(result, remediation) {
       [tsx, NOTIFY,
         '--subject', `[IHUI 账号] ${result.state} — ${result.addedAll.length} 条新增`,
         '--message', body,
-        '--alert-id', `account-drift-${result.state}-${createHash('sha256').update(result.addedAll.join('|')).digest('hex').slice(0, 8)}`,
+        '--alert-id', `account-drift-${result.state}`,
         '--dedupe-hours', '6'],
       { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
         windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] })
