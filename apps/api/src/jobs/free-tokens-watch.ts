@@ -242,9 +242,13 @@ function woolOffersOf(payload: unknown): WoolPayload[] {
  */
 export async function promoteWoolCandidates(
   opts: { limit?: number } = {},
-): Promise<{ published: number; skipped: number }> {
+): Promise<{ published: number; skipped: number; merged: number }> {
   let published = 0
   let skipped = 0
+  // 额度指纹去重会把「同一厂商同一额度」的不同措辞并到一行，这是有意的；
+  // 但要能把「新增几条 / 并进已有几条」分开记账，否则 published 数字会虚高，
+  // 运营看着上架了 7 条，页面只有 2 行。
+  let merged = 0
 
   const pending = await db
     .select()
@@ -259,6 +263,11 @@ export async function promoteWoolCandidates(
     .select({ id: freeTokenSources.id, tier: freeTokenSources.tier, name: freeTokenSources.name })
     .from(freeTokenSources)
   const sourceById = new Map(sources.map((s) => [s.id, s]))
+
+  // 已存在的 slug 一次性取好：用来区分「真新增」与「并进已有行」，也避免逐条回查。
+  const knownSlugs = new Set(
+    (await db.select({ slug: freeTokenOffers.slug }).from(freeTokenOffers)).map((r) => r.slug),
+  )
 
   for (const candidate of pending) {
     const src = candidate.sourceId ? sourceById.get(candidate.sourceId) : undefined
@@ -293,8 +302,11 @@ export async function promoteWoolCandidates(
       const amount = parseAmountCny(offer.amountText ?? '', offer.amountBasis)
       // 去重键用额度指纹：模型对同一个活动每次措辞都不同，拿标题当键会把它繁殖成多行。
       const slug = offerSlug(offer.provider, offer.cadence, amountKey(offer.amountText) ?? offer.title)
-      const quote =
-        (fetchOk ? pickQuoteFromPage(pageText, offer.amountText) : null) ?? offer.quote ?? null
+      if (knownSlugs.has(slug)) merged++
+      else knownSlugs.add(slug)
+      // 抓不到页面时不拿模型摘录顶替：页面标注的是「官方原话」，就必须真的来自官方页。
+      // 模型复述再像也是二手转述，被用户抓到一次，整个入口的可信度就没了。
+      const quote = fetchOk ? pickQuoteFromPage(pageText, offer.amountText) : null
       const verifyStatus =
         fetchOk && quote && pageText && quoteStillPresent(quote, pageText)
           ? 'verified'
@@ -339,9 +351,11 @@ export async function promoteWoolCandidates(
             deadline: offer.deadline ? new Date(`${offer.deadline}T15:59:59Z`) : null,
             verifyUrl: candidate.sourceUrl,
             claimUrl: offer.claimUrl ?? candidate.sourceUrl,
-            quoteSnapshot: quote,
-            quoteHash: quote ? hashText(quote) : null,
-            verifyStatus,
+            // 只有这次真抓到原话才覆盖。抓取失败或抽不到对应句子时把旧原话写成空，
+            // 巡查就失去唯一判据，下一次页面出现「活动结束」字样便把好条目误杀。
+            ...(quote
+              ? { quoteSnapshot: quote, quoteHash: hashText(quote), verifyStatus }
+              : {}),
             baseLevel: baseLevelFor(offer.cadence, amount.cents),
             lastSeenAt: now,
             missCount: 0,
@@ -353,12 +367,12 @@ export async function promoteWoolCandidates(
 
     await db
       .update(freeTokenCandidates)
-      .set({ status: 'published', processedAt: new Date() })
+      .set({ status: 'published', offerCount: wool.length, processedAt: new Date() })
       .where(eq(freeTokenCandidates.id, candidate.id))
   }
 
-  logger.info('free-token: 上架一轮结束', { published, skipped })
-  return { published, skipped }
+  logger.info('free-token: 上架一轮结束', { published, skipped, merged })
+  return { published, skipped, merged }
 }
 
 /**
@@ -401,14 +415,18 @@ export async function checkOfferQuotes(
 
     // 上架时没取到原话的条目，无法用原话比对，只靠页面是否明说结束来判
     if (!quote) {
-      if (saidEnded) {
+      // 上架时没抓到原话，就没有可比对的判据。页面出现「活动结束」字眼也只记一次存疑，
+      // 攒到阈值才下架：定价页常年挂着「活动结束后恢复原价」这类说明，一次就盖章等于误杀。
+      const missCount = offer.missCount + (saidEnded ? 1 : 0)
+      if (missCount >= MISS_THRESHOLD) {
         await endOffer(offer.id, now)
         ended++
       } else {
         await db
           .update(freeTokenOffers)
-          .set({ missCount: 0, lastCheckedAt: now, lastSeenAt: now, updatedAt: now })
+          .set({ missCount, lastCheckedAt: now, lastSeenAt: now, updatedAt: now })
           .where(eq(freeTokenOffers.id, offer.id))
+        if (saidEnded) missing++
       }
       continue
     }
@@ -499,7 +517,7 @@ export async function expireOffersByDeadline(now = new Date()): Promise<number> 
 
 /** 跑一整轮维护：先上架，再巡查，最后处理到期。 */
 export async function runFreeTokenWatch(): Promise<{
-  promote: { published: number; skipped: number }
+  promote: { published: number; skipped: number; merged: number }
   check: { checked: number; missing: number; ended: number; paused: number }
   expired: number
 }> {
