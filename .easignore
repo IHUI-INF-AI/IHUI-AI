@@ -184,7 +184,6 @@ render.yaml
 docker-compose.yml
 .gitattributes
 .gitignore
-.husky/
 .knip-baseline.json
 .knip.jsonc
 .eslint.config.mjs
