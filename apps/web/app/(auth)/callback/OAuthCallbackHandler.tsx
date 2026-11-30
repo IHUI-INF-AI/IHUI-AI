@@ -6,8 +6,6 @@
 
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
-import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
@@ -16,6 +14,7 @@ import { useAuthStore } from '@/stores/auth'
 import { buildMainDomainUrl, isAuthSubdomainHost } from '@/lib/auth-domains'
 import { resolvePostLoginLanding, type PostLoginUser } from '@/lib/post-login-landing'
 import { requestWallboardChoice } from '@/components/login/WallboardChoiceDialog'
+import { OAuthStatusView } from './OAuthStatusView'
 
 type Status = 'loading' | 'success' | 'error'
 
@@ -237,40 +236,29 @@ function OAuthCallbackHandlerInner({ provider }: OAuthCallbackHandlerProps) {
     }
   }, [params, provider, router, setToken, setUser, t])
 
-  if (status === 'loading') {
-    return (
-      <div className="space-y-4 p-3 text-center">
-        <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
-        <p className="text-body text-muted-foreground">
-          {t('loading', { provider: providerLabel(provider, t) })}
-        </p>
-      </div>
-    )
-  }
+  // AI 接力(AI Super App 定位,AGENTS.md §2):把失败原文/渠道/时间整段写进对话草稿并展开
+  // 助手面板;已登录则直接发出,未登录只预填(发送时由面板自己的登录门接管,不在本页再弹窗)。
+  // 动态 import:失败页平时不加载 chat/ai-panel 两个大 store,点击才拉。
+  const handleAskAi = React.useCallback(async (prompt: string) => {
+    const [{ useChatStore }, { useAiPanelStore }] = await Promise.all([
+      import('@/stores/chat'),
+      import('@/stores/ai-panel'),
+    ])
+    const sent = Boolean(useAuthStore.getState().isAuthenticated)
+    useChatStore.setState({ draftInput: prompt, draftAutoSend: sent })
+    useAiPanelStore.getState().openPanel()
+    return sent
+  }, [])
 
-  if (status === 'success') {
-    return (
-      <div className="space-y-4 p-3 text-center">
-        <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-        <p className="text-body font-medium">{t('success')}</p>
-      </div>
-    )
-  }
-
+  // 三态统一交给 OAuthStatusView 渲染(2026-11-27):状态徽标 + 说明 + 原因凹槽 +
+  // 主/次操作 + 安全说明一屏给全;失败态再挂一条「交给 AI」接力条。
   return (
-    <div className="space-y-4 p-3 text-center">
-      <XCircle className="mx-auto h-10 w-10 text-destructive" />
-      <div className="space-y-1">
-        <p className="text-body font-medium">{t('failedTitle')}</p>
-        <p className="text-label text-muted-foreground">{errorMsg}</p>
-      </div>
-      <Link
-        href="/login"
-        className="inline-block rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
-      >
-        {t('backToLogin')}
-      </Link>
-    </div>
+    <OAuthStatusView
+      status={status}
+      providerName={providerLabel(provider, t)}
+      message={errorMsg || t('error.loginFailed')}
+      onAskAi={handleAskAi}
+    />
   )
 }
 

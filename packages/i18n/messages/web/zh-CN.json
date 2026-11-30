@@ -10719,8 +10719,8 @@
       "title": "WAIC 2026 直播入口",
       "viewMore": "查看全部"
     },
-    "metaDescription": "聚合国内外 41 个权威信源(微博/知乎/36氪/HackerNews/TechCrunch/OpenAI Blog/Arxiv 等),每 6 小时自动采集,模型/产品/行业/论文分类与趋势信号实时更新。",
-    "metaTitle": "AI 资讯 · 全网实时聚合流",
+    "metaDescription": "AIHOT 每日策展与 24 小时实时 AI 资讯，覆盖模型、产品、行业、论文与观点；日报、热点、全网搜索和原文直达集中在一个情报台。",
+    "metaTitle": "AI 情报台 — AIHOT 日报 · 24 小时实时 · 全网聚合 | 智汇 AI",
     "priceChart": {
       "inputPrice": "{name} · 输入价: {price}",
       "outputPrice": "{name} · 输出价: {price}",
@@ -21584,6 +21584,14 @@
     "minutesAgo": "{min} 分钟前"
   },
   "oAuthCallbackPage": {
+    "aiAssistAction": "让 AI 接手",
+    "aiAssistDescription": "助手会带着错误原文、渠道和时间进入对话，解释原因并给出下一步。",
+    "aiAssistDone": "已交给 AI",
+    "aiAssistDrafted": "已带入 AI 对话，发送后即可分析。",
+    "aiAssistSent": "已发给 AI，正在分析这次失败。",
+    "aiAssistTitle": "把这次失败交给 AI",
+    "aiPrompt": "我在 IHUI AI 用{provider}登录时没有成功。\n错误信息：{message}\n时间：{time}\n请帮我判断原因，并给出下一步该怎么做。",
+    "backToHome": "返回首页",
     "backToLogin": "返回登录",
     "error": {
       "emptyData": "登录返回数据为空",
@@ -21592,14 +21600,41 @@
       "missingPlatform": "缺少 platform 参数,请重新发起登录",
       "network": "网络错误,请检查连接"
     },
+    "eyebrow": "第三方账号授权",
+    "failedDescription": "第三方授权未完成，本次登录没有生效。",
     "failedTitle": "登录失败",
+    "footerCopyright": "© 2026 IHUI AI · 智汇AI",
+    "helpTip": "在授权页勾选同意用户协议与隐私政策后，再点击确认。",
     "loading": "正在处理{provider}登录...",
+    "loadingDescription": "正在校验来自{provider}的授权凭证，请稍候…",
+    "loadingTitle": "正在完成登录",
+    "metaChannel": "渠道",
+    "metaTime": "时间",
+    "nextStepsTitle": "接下来可以",
+    "pageEyebrow": "认证中心",
+    "progressLabel": "登录进度",
     "provider": {
       "apple": "Apple",
       "google": "Google",
       "thirdParty": "第三方"
     },
-    "success": "登录成功,即将跳转..."
+    "reasonLabel": "失败原因",
+    "secureChip": "安全连接",
+    "securityNote": "认证信息全程加密传输，IHUI AI 不会读取你的第三方账号密码。",
+    "statusDone": "已完成",
+    "statusFailed": "未完成",
+    "statusProcessing": "处理中",
+    "step1": "回到登录页，重新点击第三方账号登录",
+    "step2": "在授权页勾选同意用户协议与隐私政策",
+    "step3": "还不行就换手机号或其他方式登录",
+    "stepAuthorize": "授权确认",
+    "stepEnter": "进入工作台",
+    "stepVerify": "校验凭证",
+    "stillFailing": "还是无法登录？",
+    "success": "登录成功,即将跳转...",
+    "successDescription": "身份已确认，AI 工作台正在打开…",
+    "successTitle": "登录成功",
+    "supportLink": "联系支持"
   },
   "oauth": {
     "approve": "授权",

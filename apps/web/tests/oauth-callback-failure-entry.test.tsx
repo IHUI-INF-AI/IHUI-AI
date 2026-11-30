@@ -13,7 +13,7 @@
  * ⇒ status='error' ⇒ 渲染失败卡片。next/link 的 mock 必须保留 href,否则锁不住落点。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, cleanup, screen } from '@testing-library/react'
+import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const h = vi.hoisted(() => ({
   push: vi.fn(),
@@ -56,6 +56,7 @@ vi.mock('@/stores/auth', () => {
 })
 
 import { OAuthCallbackHandler } from '../app/(auth)/callback/OAuthCallbackHandler'
+import { OAuthStatusView } from '../app/(auth)/callback/OAuthStatusView'
 
 beforeEach(() => {
   h.push.mockReset()
@@ -69,8 +70,47 @@ afterEach(() => cleanup())
 describe('OAuth 回调失败卡片', () => {
   it('「返回登录」指向普通登录入口 /login,而不是 SSO 授权页', () => {
     render(<OAuthCallbackHandler provider="generic" />)
-    const link = screen.getByRole('link')
+    // 2026-11-27:失败卡片改版后多了「返回首页」次操作,不能再按"全页唯一链接"取。
+    // 改成按文案锚定主操作 —— 断言对象没变(仍是返回登录那一条),也没放宽到"任意链接"。
+    const link = screen.getByRole('link', { name: 'backToLogin' })
     expect(link.getAttribute('href')).toBe('/login')
+  })
+
+  it('次操作「返回首页」落在 /', () => {
+    render(<OAuthCallbackHandler provider="generic" />)
+    const link = screen.getByRole('link', { name: 'backToHome' })
+    expect(link.getAttribute('href')).toBe('/')
+  })
+})
+
+describe('失败页 AI 接力(AGENTS.md §0b)', () => {
+  it('点「让 AI 接手」把现场交给 AI,并落到已交接状态', async () => {
+    const onAskAi = vi.fn().mockResolvedValue(true)
+    render(
+      <OAuthStatusView
+        status="error"
+        providerName="provider.thirdParty"
+        message="授权失败"
+        onAskAi={onAskAi}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'aiAssistAction' }))
+    expect(onAskAi).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByText('aiAssistDone')).toBeTruthy())
+  })
+
+  it('未登录只预填时(回调返回 false)显示「已带入对话」', async () => {
+    const onAskAi = vi.fn().mockResolvedValue(false)
+    render(
+      <OAuthStatusView
+        status="error"
+        providerName="provider.thirdParty"
+        message="授权失败"
+        onAskAi={onAskAi}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'aiAssistAction' }))
+    await waitFor(() => expect(screen.getByText('aiAssistDrafted')).toBeTruthy())
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
