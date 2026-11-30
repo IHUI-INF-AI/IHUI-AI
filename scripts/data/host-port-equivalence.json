@@ -43,6 +43,13 @@
       "miniappImpl": "apps/miniapp-taro/src/host/ask-create-ports.ts",
       "semantics": "异步 KV 只承载问一问草稿：get 读不到/解析失败返回 null；set/remove 失败不抛（与同步 KvPort 同口径）；RN 走 AsyncStorage，小程序走 Taro storage 的 Promise 包装，不允许用同步写冒充异步端口。",
       "evidence": "apps/mobile-rn/src/screens/AskCreateScreen.tsx::useDraftPort() + apps/miniapp-taro/src/host/ask-create-ports.ts::createAskDraftPort()"
+    },
+    {
+      "port": "onMedia",
+      "rnImpl": "apps/mobile-rn/src/screens/AskCreateScreen.tsx",
+      "miniappImpl": "apps/miniapp-taro/src/host/ask-create-ports.ts",
+      "semantics": "媒体端口只承载选图/预览：pickImage 取消返回 null，pickImages 取消返回空数组（不抛）；previewImage 空列表安全返回；pickFile 为可选能力，两端当前未实现即显式缺省，不拿 noop 冒充文件选择。RN 走 expo-image-picker，小程序走 Taro.chooseImage/Taro.previewImage。",
+      "evidence": "apps/mobile-rn/src/screens/AskCreateScreen.tsx::useMediaPort() + apps/miniapp-taro/src/host/ask-create-ports.ts::createAskMediaPort()"
     }
   ]
 }
