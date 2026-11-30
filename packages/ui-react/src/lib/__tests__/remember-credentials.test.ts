@@ -2,17 +2,19 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 /**
- * 记住账号 / 账号历史 / 「保持登录」开关的落盘行为锁(2026-11-30 零口令留存版)。
+ * 记住账号 / 账号历史 / 「保持登录」/「记住密码」的落盘行为锁(2026-11-30 显式 opt-in 版)。
  *
  * 契约:
  *  ① "记住账号"那把 key 结构上永远不含口令,传入口令一律丢弃;
- *  ② 任何"记住密码"入口都不再产生可解回的密文,读到即清存量并返回空串;
- *  ③ 历史 base64 形态(可能带口令)读到后必须就地改写成只含账号的 JSON;
+ *  ② 只有用户显式勾选「记住密码，自动填充」才走 AES-GCM 保险箱;无 WebCrypto/IndexedDB
+ *     时 fail-closed(返回 false),绝不退回明文;
+ *  ③ 账号记录读到旧形态(带口令或 base64)时就地改写成只含账号的 JSON;
  *  ④ 历史明文 `ihui-remember-password` 读到即删除,不回吐;
- *  ⑤ 自动登录开关与账号历史不被这次收口改坏(它们是"记住账号"的功能面)。
+ *  ⑤ 自动登录开关与账号历史不被这次改造改坏。
  *
- * 有牙证明:末条源码锁直接断言保险箱模块里**不存在**加密写入路径 ——
- * 把 `crypto.subtle.encrypt` 加回去,该例必红。
+ * 有牙证明:末条源码锁断言保险箱**存在**加密写入路径(encrypt + generateKey +
+ * extractable:false + additionalData),同时密码表单**存在**回填 effect 与
+ * 「记住密码」勾选框;任何一边被悄悄退回"明文/无回填",该例必红。
  */
 import { LOGIN_HISTORY_MAX } from '@ihui/shared/constants/storage-keys'
 import { readFileSync } from 'node:fs'
@@ -62,16 +64,14 @@ describe('记住账号:盘上永不含口令', () => {
     expect(localStorage.getItem(PASSWORD_V2_KEY)).toBeNull()
   })
 
-  it('saveRememberedCredentialsWithPassword 也**不再写密文**,恒返回 false,并清掉存量', async () => {
-    localStorage.setItem(
-      PASSWORD_V2_KEY,
-      JSON.stringify({ v: 2, account: 'a', iv: 'x', data: 'y' }),
-    )
+  it('saveRememberedCredentialsWithPassword 在无 IndexedDB 环境 fail-closed,不落明文', async () => {
     await expect(
       saveRememberedCredentialsWithPassword('alice@example.com', 'hunter2'),
     ).resolves.toBe(false)
-    expect(localStorage.getItem(PASSWORD_V2_KEY)).toBeNull()
     expect(localStorage.getItem(ACCOUNT_KEY)).toBe(JSON.stringify({ account: 'alice@example.com' }))
+    expect(localStorage.getItem(LEGACY_PASSWORD_KEY)).toBeNull()
+    expect(localStorage.getItem(PASSWORD_V2_KEY)).toBeNull()
+    expect(JSON.stringify(localStorage)).not.toContain('hunter2')
   })
 
   it('读口令的三个入口一律空值:本地没有可回填的口令', async () => {
@@ -94,22 +94,26 @@ describe('记住账号:盘上永不含口令', () => {
 })
 
 describe('历史口令痕迹:读到即清除', () => {
-  it('旧 ihui-remember-password 明文:读取后删除,不回吐', async () => {
+  it('旧 ihui-remember-password 明文:读取时迁移到密文或本次回吐一次,明文 key 必删', async () => {
     localStorage.setItem(
       LEGACY_PASSWORD_KEY,
       JSON.stringify({ account: 'alice@example.com', password: 'hunter2' }),
     )
-    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('')
+    // 无 IndexedDB 时迁移写不进去,但旧明文 key 必须已删;本次返回值只用于当前回填。
+    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('hunter2')
     expect(localStorage.getItem(LEGACY_PASSWORD_KEY)).toBeNull()
+    // 第二次读取不再有明文可吐
+    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('')
   })
 
-  it('旧 ihui-remember-password-v2 密文:读取后删除', async () => {
+  it('旧 v2 密文在无 WebCrypto/IndexedDB 的测试环境读不回,记录不误删', async () => {
     localStorage.setItem(
       PASSWORD_V2_KEY,
       JSON.stringify({ v: 2, account: 'a', iv: 'x', data: 'y' }),
     )
     await expect(getRememberedPasswordForAccount('a')).resolves.toBe('')
-    expect(localStorage.getItem(PASSWORD_V2_KEY)).toBeNull()
+    // 无 IndexedDB 只是"本环境解不开",不是密文损坏;保留记录,真实浏览器仍可解。
+    expect(localStorage.getItem(PASSWORD_V2_KEY)).not.toBeNull()
   })
 })
 
@@ -225,15 +229,31 @@ describe('账号历史:去重 → 置顶 → 截断', () => {
   })
 })
 
-describe('有牙证明:保险箱里不得再有加密写入路径', () => {
-  it('remembered-password-vault 必须不含 crypto.subtle.encrypt / 密钥生成', () => {
+describe('有牙证明:保险箱加密与表单回填必须同时存在', () => {
+  it('vault 必须使用 AES-GCM + 非导出密钥 + 账号绑定', () => {
     const src = readFileSync(
       path.resolve(import.meta.dirname, '..', 'remembered-password-vault.ts'),
       'utf-8',
     )
-    expect(src, '口令加密写入路径必须已下线').not.toMatch(/crypto\.subtle\.encrypt/)
-    expect(src, '非导出密钥生成路径必须已下线').not.toMatch(/generateKey/)
-    expect(src, '只保留清除能力').toMatch(/purgeRememberedPasswordVault/)
+    expect(src).toMatch(/crypto\.subtle\.encrypt/)
+    expect(src).toMatch(/crypto\.subtle\.decrypt/)
+    expect(src).toMatch(/generateKey/)
+    expect(src).toMatch(/extractable=false|false,\s*\[/)
+    expect(src).toMatch(/additionalData/)
+    expect(src).toMatch(/purgeRememberedPasswordVault/)
+  })
+
+  it('登录表单必须消费保险箱并渲染「记住密码」勾选框,且不得自动提交', () => {
+    const src = readFileSync(
+      path.resolve(import.meta.dirname, '..', '..', 'components', 'login-form',
+        'password-login-form.tsx'),
+      'utf-8',
+    )
+    expect(src).toMatch(/getRememberedPasswordForAccount/)
+    expect(src).toMatch(/saveRememberedCredentialsWithPassword/)
+    expect(src).toMatch(/save-password-checkbox/)
+    expect(src).toMatch(/rememberPasswordAutoFill/)
+    expect(src).not.toMatch(/requestSubmit\(\)[\s\S]{0,80}autoLogin/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
