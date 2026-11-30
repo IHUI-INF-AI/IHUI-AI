@@ -400,6 +400,194 @@
   @media (max-height: 700px) {
     .retry-note, .page-note { display: none; }
   }
+  /* ---- 服务状态页：一屏内的安抚式布局，替代旧的“小卡片贴顶” ---- */
+  body { display: flex; flex-direction: column; }
+  .workspace {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar { margin-bottom: 14px; }
+  .card { margin: auto 0; }
+  .card-head { padding: 15px 24px; }
+
+  .card-body {
+    --tone: var(--info);
+    --tone-text: var(--info-text);
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 38px;
+    align-items: center;
+    padding: 36px 32px 32px;
+  }
+  .card-body.tone-ok { --tone: var(--ok); --tone-text: var(--ok-text); }
+  .card-body.tone-warn { --tone: var(--warn); --tone-text: var(--warn-text); }
+  .card-body.tone-fail { --tone: var(--fail); --tone-text: var(--fail-text); }
+  .card-body.tone-info { --tone: var(--info); --tone-text: var(--info-text); }
+
+  .visual { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .orbit {
+    position: relative; width: 196px; height: 196px;
+    display: grid; place-items: center; flex: none;
+  }
+  .orbit-ring {
+    position: absolute; border-radius: 50%;
+    border: 1px solid var(--line-soft);
+    pointer-events: none;
+  }
+  .orbit-ring--outer {
+    width: 196px; height: 196px;
+    animation: orbit-breathe 6s ease-in-out infinite;
+  }
+  .orbit-ring--inner {
+    width: 150px; height: 150px;
+    border-color: var(--line);
+    animation: orbit-breathe 6s ease-in-out 1.2s infinite;
+  }
+  .orbit-core {
+    position: relative; z-index: 2;
+    width: 104px; height: 104px;
+    display: grid; place-items: center;
+    border: 1px solid var(--line); border-radius: 50%;
+    background: var(--muted-soft); color: var(--ink);
+  }
+  .orbit-core svg { width: 38px; height: 38px; }
+  .orbit-dot {
+    position: absolute; z-index: 3;
+    top: 28px; right: 46px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--tone);
+    box-shadow: 0 0 0 4px var(--card);
+  }
+  .visual-caption {
+    margin-top: 14px;
+    color: var(--muted); font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
+  }
+  .visual-note {
+    margin-top: 3px;
+    color: var(--ink); font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: var(--weight-medium);
+  }
+
+  .content { min-width: 0; }
+  .content h2 {
+    margin-top: 9px;
+    font-size: var(--text-display-xl, 28px);
+    line-height: 36px;
+    font-weight: var(--weight-bold);
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .content .lead {
+    max-width: 580px; margin-top: 8px;
+    color: var(--muted); font-size: var(--text-body);
+    line-height: 22px;
+  }
+  .assure-list {
+    display: grid; gap: 9px;
+    margin-top: 18px; list-style: none;
+    color: var(--muted); font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
+  }
+  .assure-list li { display: flex; align-items: center; gap: 9px; }
+  .assure-check {
+    position: relative; width: 16px; height: 16px; flex: none;
+    border-radius: 50%; background: var(--muted-soft);
+  }
+  .assure-check::after {
+    content: ""; position: absolute; left: 5px; top: 4px;
+    width: 5px; height: 3px;
+    border-left: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: rotate(-45deg);
+  }
+  .actions {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin-top: 22px;
+  }
+  .actions .retry { min-height: 38px; padding: 0 16px; }
+  .actions .retry-note {
+    display: inline;
+    max-width: none; text-align: left;
+    color: var(--muted-2); font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+  }
+  .card-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 12px 24px;
+  }
+  .foot-live { display: inline-flex; align-items: center; gap: 7px; }
+  .foot-live i {
+    width: 6px; height: 6px; border-radius: 50%; flex: none;
+    background: var(--info);
+    animation: foot-pulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes orbit-breathe {
+    0%, 100% { transform: scale(.96); opacity: .38; }
+    50% { transform: scale(1.04); opacity: .9; }
+  }
+  @keyframes foot-pulse {
+    0%, 100% { opacity: .45; }
+    50% { opacity: 1; }
+  }
+
+  @media (max-width: 860px) {
+    .card-body {
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding: 28px 24px 26px;
+    }
+    .visual { flex-direction: row; justify-content: flex-start; gap: 18px; text-align: left; }
+    .orbit { width: 112px; height: 112px; }
+    .orbit-ring--outer { width: 112px; height: 112px; }
+    .orbit-ring--inner { width: 84px; height: 84px; }
+    .orbit-core { width: 62px; height: 62px; }
+    .orbit-core svg { width: 24px; height: 24px; }
+    .orbit-dot { top: 12px; right: 24px; }
+    .visual-caption, .visual-note { margin-top: 0; }
+    .visual-note { margin-top: 2px; }
+  }
+
+  @media (max-width: 760px) {
+    body { padding: 16px 14px 18px; }
+    .topbar { margin-bottom: 10px; padding-right: 116px; }
+    .card-head { padding: 12px 18px; }
+    .card-body { padding: 24px 18px 22px; gap: 20px; }
+    .content h2 { font-size: var(--text-headline); line-height: var(--text-headline--line-height); }
+    .actions { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .card-foot { padding: 10px 18px; flex-wrap: wrap; }
+  }
+
+  @media (max-height: 820px) {
+    body { padding: 16px 20px 18px; }
+    .card-body { padding: 24px 28px 22px; }
+    .orbit { width: 158px; height: 158px; }
+    .orbit-ring--outer { width: 158px; height: 158px; }
+    .orbit-ring--inner { width: 118px; height: 118px; }
+    .orbit-core { width: 82px; height: 82px; }
+    .orbit-core svg { width: 30px; height: 30px; }
+    .orbit-dot { top: 22px; right: 36px; }
+    .content h2 { font-size: var(--text-headline); line-height: var(--text-headline--line-height); }
+    .assure-list { margin-top: 14px; gap: 7px; }
+    .actions { margin-top: 18px; }
+    .card-foot { padding: 10px 24px; }
+  }
+
+  @media (max-height: 680px) {
+    .visual { display: none; }
+    .card-body { grid-template-columns: 1fr; padding: 22px 24px 20px; }
+    .assure-list { grid-template-columns: 1fr; }
+    .content .lead { line-height: var(--text-body--line-height); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-ring, .foot-live i { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -420,13 +608,24 @@
         <span class="head-note">系统自动恢复</span>
       </header>
 
-      <section class="hero tone-{{OFFLINE_STATE_TONE}}">
-        <div class="hero-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 17h16"/><path d="M6 17V9a6 6 0 0 1 12 0v8"/><path d="M9 17v-3a3 3 0 0 1 6 0v3"/>
-          </svg>
-        </div>
-        <div class="hero-copy" role="status" aria-live="polite">
+      <div class="card-body tone-{{OFFLINE_STATE_TONE}}">
+        <section class="visual" aria-hidden="true">
+          <div class="orbit">
+            <span class="orbit-ring orbit-ring--outer"></span>
+            <span class="orbit-ring orbit-ring--inner"></span>
+            <div class="orbit-core">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l7 3v5c0 4.7-3.1 8.3-7 9-3.9-.7-7-4.3-7-9V6l7-3z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </div>
+            <span class="orbit-dot"></span>
+          </div>
+          <div class="visual-caption">云端服务</div>
+          <p class="visual-note">系统自动恢复中</p>
+        </section>
+
+        <section class="content" role="status" aria-live="polite">
           <div class="status-line">
             <span class="status-dot" aria-hidden="true"></span>
             <span class="status-name">云端服务</span>
@@ -434,16 +633,28 @@
             <span class="status-value">{{OFFLINE_REASON_LABEL}}</span>
           </div>
           <h2>{{OFFLINE_HEADING}}</h2>
-          <p>{{OFFLINE_DETAIL}}</p>
-        </div>
-        <div class="hero-action">
-          <a class="retry" href="/retry?theme={{OFFLINE_THEME}}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-            重新连接
-          </a>
-          <span class="retry-note">{{OFFLINE_RETRY_NOTE}}</span>
-        </div>
-      </section>
+          <p class="lead">{{OFFLINE_DETAIL}}</p>
+
+          <ul class="assure-list">
+            <li><span class="assure-check" aria-hidden="true"></span>账号仍保持登录状态</li>
+            <li><span class="assure-check" aria-hidden="true"></span>已保存内容不会受本次连接中断影响</li>
+            <li><span class="assure-check" aria-hidden="true"></span>恢复后自动进入工作区</li>
+          </ul>
+
+          <div class="actions">
+            <a class="retry" href="/retry?theme={{OFFLINE_THEME}}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+              重新连接
+            </a>
+            <span class="retry-note">{{OFFLINE_RETRY_NOTE}}</span>
+          </div>
+        </section>
+      </div>
+
+      <footer class="card-foot">
+        <span class="foot-live"><i aria-hidden="true"></i>系统正在持续尝试连接</span>
+        <span>给你带来不便，敬请谅解</span>
+      </footer>
     </main>
   </div>
 </body>

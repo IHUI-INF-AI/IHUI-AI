@@ -32,7 +32,7 @@ def build_page(theme: str) -> str:
         .replace("{{OFFLINE_HEADING}}", "正在恢复服务")
         .replace(
             "{{OFFLINE_DETAIL}}",
-            "云端服务暂时不可用，系统已自动重试。恢复后会直接进入工作区，无需操作。",
+            "云端服务暂时不可用，系统正在自动恢复。你的账号不会受到影响，恢复后会直接进入工作区，无需重新登录或刷新。",
         )
         .replace("{{OFFLINE_RETRY_NOTE}}", "每 15 秒自动重试，也可以立即重新连接")
     )
