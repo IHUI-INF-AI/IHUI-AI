@@ -3269,10 +3269,6 @@ class AgentLoopV2:
         # 运行时状态(每次 run() 开始时重置)
         self._messages: list[dict[str, Any]] | None = None
         self._current_iteration: int = 0
-        # 首轮低信号空回(AI-2026-11-30):模型只回“好的！”却不调工具时,
-        # 下一轮临时强制 tool_choice=required 再试一次。只触发一次,且只对
-        # 明确的空回短语生效;普通短回答不重试。
-        self._force_tool_choice_retry: bool = False
         self._tool_state: dict[str, Any] = {}
         self._pause_requested: bool = False
         self._cancel_requested: bool = False
@@ -3347,7 +3343,6 @@ class AgentLoopV2:
         self._pause_requested = False
         self._cancel_requested = False
         self._current_iteration = 0
-        self._force_tool_choice_retry = False
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
         self._tool_attempts = {}
@@ -5447,18 +5442,13 @@ class AgentLoopV2:
             # 任务级执行的第一轮必须产生一次真实工具调用:免费模型偶尔会直接回
             # “好的！”而不碰任何工具,后续再重试也救不回来(它已经自认为完成)。
             # 只约束第一轮,第二轮起回到 auto,模型仍可正常收尾。
-            _force_choice_env = os.environ.get(
-                "AGENT_FORCE_FIRST_TOOL_CHOICE", ""
-            ).strip().lower()
-            # 默认档=auto(保留自然聊天):只有显式 required/any/1/true 才在首轮
-            # 强制工具;retry 档只在低信号空回后补一次 required;off/auto 完全关闭。
-            _force_first = _force_choice_env in {"required", "any", "1", "true"}
-            _force_choice_now = self._force_tool_choice_retry or (
-                self._current_iteration == 1 and _force_first
-            )
-            if tools_schema and _force_choice_now:
+            if (
+                self._current_iteration == 1
+                and tools_schema
+                and os.environ.get("AGENT_FORCE_FIRST_TOOL_CHOICE", "").strip().lower()
+                in {"required", "any", "1", "true"}
+            ):
                 _call_params.setdefault("tool_choice", "required")
-                self._force_tool_choice_retry = False
             if self._llm_accepts_var_kwargs:
                 _call_params["_finish_reason_sink"] = {}
             try:
@@ -6330,32 +6320,6 @@ class AgentLoopV2:
                             stop_reason=TurnStopReason.ERROR,
                             error="模型返回空回复(疑似内容过滤或空回包)",
                         )
-                    # AI-2026-11-30:首轮低信号空回自动重试。只对“好的！”这类
-                    # 明确空回生效,下一轮临时 required;已重试过就不再重试,避免
-                    # 死循环,也不把正常短回答当成失败。
-                    _retry_env = os.environ.get(
-                        "AGENT_FORCE_FIRST_TOOL_CHOICE", ""
-                    ).strip().lower()
-                    if (
-                        i == 1
-                        and bool(tools_schema)
-                        and self.max_iterations > 1
-                        and not self._force_tool_choice_retry
-                        and _retry_env
-                        not in {"off", "auto", "0", "false", "never", "disabled"}
-                        and self._is_low_signal_first_reply(content)
-                    ):
-                        self._force_tool_choice_retry = True
-                        iteration.end_time = datetime.now(UTC).isoformat()
-                        iteration.duration_ms = (
-                            (datetime.now(UTC) - iter_start).total_seconds() * 1000
-                        )
-                        iterations.append(iteration)
-                        logger.info(
-                            "首轮低信号空回(iteration=1 content=%r),下一轮临时强制工具调用",
-                            content[:32],
-                        )
-                        continue
                     # AIS-112:正常收尾也要把最终回答写回 messages —— 旧实现只在
                     # tool-call 轮追加 assistant 消息,普通收尾则整轮答案不进历史,
                     # 导致 thread.messages 缺每轮最终答复、checkpoint 恢复与在线不一致。
@@ -9705,29 +9669,6 @@ class AgentLoopV2:
                     reset_session_env_context(session_env_token)
             # 2026-10-21:复位安全档位主体(与 _execute_single 开头的 set 配对)。
             reset_security_principal(principal_token)
-
-    @staticmethod
-    def _is_low_signal_first_reply(content: str) -> bool:
-        """首轮只回客套词、没有任何工具动作的失败形态。
-
-        免费池模型偶发把“已收到”当成任务完成,直接回“好的！”并结束回合。
-        只认明确的空回短语,避免把正常的短回答误判成需要重试。
-        """
-        normalized = (content or "").strip().strip(
-            " \t\r\n!！。.，,、~～:：;；"
-        ).lower()
-        return normalized in {
-            "好的",
-            "好",
-            "收到",
-            "明白",
-            "了解",
-            "可以",
-            "行",
-            "嗯",
-            "ok",
-            "okay",
-        }
 
     def _build_tools_schema(self) -> list[dict[str, Any]]:
         """构建 tools schema(给 LLM 的 function calling 格式)。"""
