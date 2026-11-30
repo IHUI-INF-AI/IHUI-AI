@@ -715,7 +715,7 @@ function AutomationListCard({
                     : activeControlAction === 'resume'
                       ? item.status === 'paused'
                         ? '恢复这条'
-                        : '运行中'
+                        : '已启用'
                       : null
             return (
               <div key={item.id ?? item.name} className="rounded-md border border-border p-3">
