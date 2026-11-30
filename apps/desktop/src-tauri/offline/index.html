@@ -1,72 +1,247 @@
-<!--
+﻿<!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+  桌面端启动页:Web 服务尚未就绪时由 Rust 侧导航至此;服务恢复后自动回到工作区。
+  本页纯 HTML/CSS,不依赖线上站点,因此项目未启动时也能立即看到启动进度。
 -->
-
 <!DOCTYPE html>
-<!-- © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top -->
-<!-- 桌面端离线兜底页(2026-09-17 薄壳化配套):auto_refresh 探活失败时 Rust 侧导航至此,恢复后自动切回线上前端 -->
-<!-- 2026-11-12 信息层补强:原页只显示「正在自动重连」,未告知草稿已保存/恢复会回原地址/服务端故障也会落本页。
-     探活结果已分级(Unreachable / ServerError / GateDenied),由 auto_refresh.rs 的 render_offline_page()
-     经进程内探针状态替换本页占位符渲染,导航 URL 保持不变以守住形状锁。
-     本页保持纯 HTML/CSS 无脚本(tauri.conf.json CSP: script-src 'self'),不引入第二套判定。 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>智汇AI — 暂时无法连接工作区</title>
+<title>智汇AI — 部署与启动进度</title>
 <style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --line: #e6e8ee;
+    --line-soft: #f0f2f6;
+    --ink: #172033;
+    --muted: #687287;
+    --muted-2: #8a93a3;
+    --accent: #4f46e5;
+    --accent-soft: #eef2ff;
+    --accent-line: #dfe5ff;
+    --warn: #b7791f;
+    --warn-soft: #fff8e8;
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { height: 100%; }
+  html, body { min-height: 100%; }
   body {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: #242424; color: #e8e8e8;
-    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-    user-select: none;
+    min-height: 100vh;
+    padding: 30px 24px 34px;
+    background:
+      radial-gradient(1100px 420px at 50% -120px, #eef2ff 0%, rgba(238, 242, 255, 0) 70%),
+      var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
-  .logo { font-size: 44px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px; }
-  .logo span { color: #7c6cff; }
-  .sub { font-size: 15px; color: #9a9a9a; margin-bottom: 36px; }
-  .status { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #cfcfcf; }
-  .spinner {
-    width: 16px; height: 16px; border-radius: 50%;
-    border: 2px solid #4a4a4a; border-top-color: #7c6cff;
-    animation: spin 0.9s linear infinite;
+  .shell { width: min(1080px, 100%); margin: 0 auto; }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 2px 16px; color: var(--muted); font-size: 12px;
+    letter-spacing: .04em;
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .hint { margin-top: 14px; font-size: 12px; color: #6f6f6f; }
-  .reason { margin-top: 10px; padding: 5px 12px; font-size: 13px; color: #a99bff; border-left: 3px solid #7c6cff; background: #2b2b2b; }
-  .retry { display: inline-block; margin-top: 16px; padding: 9px 22px; font-size: 13px; color: #e8e8e8; text-decoration: none; border: 1px solid #7c6cff; background: #332b57; }
-  .retry:hover { background: #3d3470; }
-  .panel { width: min(560px, 88vw); margin-top: 32px; padding: 18px 20px; text-align: left; border: 1px solid #3a3a3a; background: #2b2b2b; }
-  .panel h2 { font-size: 13px; font-weight: 500; color: #e8e8e8; margin-bottom: 8px; }
-  .panel p { font-size: 12px; line-height: 1.8; color: #b6b6b6; }
-  .panel .k { color: #a99bff; }
-  .panel .sep { height: 1px; background: #3a3a3a; margin: 14px 0; }
-  .foot { margin-top: 18px; font-size: 11px; color: #6f6f6f; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 13px; font-weight: 700;
+    background: linear-gradient(135deg, #6366f1, #4338ca);
+    box-shadow: 0 6px 14px rgba(79, 70, 229, .24);
+  }
+  .brand-name { color: var(--ink); font-weight: 600; }
+  .brand-sep { color: #c4c9d4; }
+  .card {
+    overflow: hidden; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--card);
+    box-shadow: 0 18px 46px rgba(23, 32, 51, .07), 0 2px 8px rgba(23, 32, 51, .04);
+  }
+  .head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 18px 22px 14px; border-bottom: 1px solid var(--line-soft);
+  }
+  .head-bar {
+    width: 3px; height: 16px; border-radius: 3px;
+    background: var(--accent); box-shadow: 0 0 10px rgba(79, 70, 229, .45);
+  }
+  .head h1 { font-size: 15px; font-weight: 650; letter-spacing: .16em; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    color: var(--accent); background: var(--accent-soft);
+    border: 1px solid var(--accent-line); font-size: 12px; font-weight: 600;
+  }
+  .badge-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: breathe 1.6s ease-in-out infinite;
+  }
+  .head-right {
+    margin-left: auto; display: flex; align-items: center; gap: 8px;
+    color: var(--muted-2); font-size: 11px;
+  }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #c4c9d4; }
+  .sub {
+    padding: 13px 22px 0; color: var(--muted); font-size: 12px; line-height: 1.7;
+  }
+  .sub strong { color: var(--ink); font-weight: 600; }
+  .progress {
+    height: 3px; margin: 14px 22px 0; border-radius: 999px;
+    background: #edeff5; overflow: hidden;
+  }
+  .progress > i {
+    display: block; width: 34%; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #818cf8, #4f46e5);
+    animation: slide 2.6s ease-in-out infinite;
+  }
+  .services {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px; padding: 16px 22px 18px;
+  }
+  .service {
+    display: flex; align-items: flex-start; gap: 10px;
+    min-width: 0; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: #fcfcfe;
+  }
+  .service-dot {
+    width: 7px; height: 7px; margin-top: 4px; border-radius: 50%;
+    background: #cbd2e1; box-shadow: 0 0 0 3px #f4f5f9;
+    flex: none;
+  }
+  .service-body { min-width: 0; }
+  .service-name {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.4;
+  }
+  .service-state {
+    margin-top: 2px; color: var(--muted-2); font-size: 10.5px;
+  }
+  .panel {
+    display: grid; grid-template-columns: 1.1fr .9fr; gap: 12px;
+    padding: 0 22px 20px;
+  }
+  .panel-box {
+    min-width: 0; border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; background: #fbfbfd;
+  }
+  .panel-title {
+    display: flex; align-items: center; gap: 7px;
+    margin-bottom: 7px; color: var(--muted); font-size: 11px;
+  }
+  .panel-title svg { width: 13px; height: 13px; color: var(--accent); }
+  .panel-main { color: var(--ink); font-size: 12px; line-height: 1.65; }
+  .panel-sub { margin-top: 5px; color: var(--muted-2); font-size: 11px; line-height: 1.6; }
+  .reason {
+    display: inline-flex; align-items: center; gap: 5px;
+    margin-top: 2px; padding: 3px 8px; border-radius: 999px;
+    color: var(--warn); background: var(--warn-soft);
+    border: 1px solid #f3e3bd; font-size: 11px;
+  }
+  .reason-dot { width: 5px; height: 5px; border-radius: 50%; background: #d69e2e; }
+  .actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 13px 22px; border-top: 1px solid var(--line-soft);
+    background: #fafbfc;
+  }
+  .retry {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px; border-radius: 8px;
+    color: var(--accent); background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    font-size: 12px; font-weight: 600; text-decoration: none;
+  }
+  .retry:hover { background: #e5eaff; }
+  .retry svg { width: 13px; height: 13px; }
+  .actions-note { color: var(--muted-2); font-size: 11px; line-height: 1.6; }
+  .foot {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+    margin-top: 12px; padding: 0 2px; color: var(--muted-2); font-size: 11px;
+  }
+  .foot-left { display: inline-flex; align-items: center; gap: 6px; }
+  .shield { width: 12px; height: 12px; color: #9aa2b1; }
+  @keyframes breathe { 0%,100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
+  @keyframes slide { 0% { transform: translateX(-110%); } 50% { transform: translateX(190%); } 100% { transform: translateX(430%); } }
+  @media (max-width: 720px) {
+    body { padding: 18px 12px 22px; }
+    .head { padding: 15px 16px 12px; }
+    .sub, .progress { margin-left: 16px; margin-right: 16px; }
+    .services { grid-template-columns: 1fr; padding: 14px 16px 16px; }
+    .panel { grid-template-columns: 1fr; padding: 0 16px 16px; }
+    .actions { padding: 12px 16px; }
+  }
 </style>
 </head>
 <body>
-  <div class="logo">智汇<span>AI</span></div>
-  <div class="sub">{{OFFLINE_HEADING}}</div>
-  <div class="status"><div class="spinner"></div><div>正在自动重连,恢复后将自动回到刚才的页面…</div></div>
-  <div class="reason">{{OFFLINE_REASON_LABEL}}</div>
-  <div class="hint">每 30 秒检测一次,恢复后无需任何操作</div>
-  <a class="retry" href="/retry">立即重新检测</a>
-  <div class="hint">{{OFFLINE_RETRY_NOTE}}</div>
+  <main class="shell">
+    <div class="brand">
+      <div class="brand-mark">智</div>
+      <span class="brand-name">智汇AI</span>
+      <span class="brand-sep">/</span>
+      <span>生产工作区</span>
+    </div>
 
-  <div class="panel">
-    <h2>你的内容没有丢</h2>
-    <p>切换到本页前,桌面端已通知工作区保存<span class="k">正在编辑的草稿</span>;连接恢复后会自动返回<span class="k">离线前所在的页面</span>,不用重新找会话。</p>
-    <div class="sep"></div>
-    <h2>暂时不可用的能力</h2>
-    <p>AI 对话、模型调用与会话同步都由线上服务提供,本地壳只承载窗口与系统集成,因此离线期间这些功能不可用;账号状态不受影响。</p>
-    <div class="sep"></div>
-    <h2>如果一直停在本页</h2>
-    <p>{{OFFLINE_DETAIL}}</p>
-  </div>
-  <div class="foot">本页为本地内置页面 · 不代表账号异常</div>
+    <article class="card">
+      <header class="head">
+        <span class="head-bar"></span>
+        <h1>部署与启动进度</h1>
+        <span class="badge"><span class="badge-dot"></span><span>{{OFFLINE_REASON_LABEL}}</span></span>
+        <span class="head-right"><span class="live-dot"></span>每 30 秒自动检测</span>
+      </header>
+
+      <section class="sub">
+        <div><strong>{{OFFLINE_HEADING}}</strong>，启动完成后会自动进入工作区，无需手动刷新。</div>
+        <div>当前显示的是桌面端本地启动页；项目服务恢复后，页面会自动回到工作区。</div>
+      </section>
+      <div class="progress" aria-hidden="true"><i></i></div>
+
+      <section class="services" aria-label="开机自检项">
+        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">数据库</div><div class="service-state">等待启动</div></div></div>
+        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">接口服务</div><div class="service-state">等待启动</div></div></div>
+        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">网页服务</div><div class="service-state">等待启动</div></div></div>
+        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">接口路由</div><div class="service-state">等待启动</div></div></div>
+        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">网页路由</div><div class="service-state">等待启动</div></div></div>
+        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">智能服务</div><div class="service-state">等待启动</div></div></div>
+        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">公网隧道</div><div class="service-state">等待启动</div></div></div>
+        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">自动部署</div><div class="service-state">手动模式，不阻塞主站</div></div></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-box">
+          <div class="panel-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6"/><path d="m5.3 10.2 2.8 2.8"/><path d="m16.7 10.2 2.8 2.8"/><rect x="5" y="8" width="14" height="12" rx="3"/><path d="M9 20v2"/><path d="M15 20v2"/></svg>
+            当前状态
+          </div>
+          <div class="panel-main"><span class="reason"><span class="reason-dot"></span>{{OFFLINE_REASON_LABEL}}</span></div>
+          <div class="panel-sub">{{OFFLINE_DETAIL}}</div>
+        </div>
+        <div class="panel-box">
+          <div class="panel-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            自动恢复
+          </div>
+          <div class="panel-main">检测到服务可用后，将自动进入工作区。</div>
+          <div class="panel-sub">{{OFFLINE_RETRY_NOTE}}</div>
+        </div>
+      </section>
+
+      <div class="actions">
+        <a class="retry" href="/retry">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          立即重新检测
+        </a>
+        <span class="actions-note">项目启动期间本页可见，恢复后自动进入工作区。</span>
+      </div>
+    </article>
+
+    <footer class="foot">
+      <span class="foot-left">
+        <svg class="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v6.5c0 4.6 3.1 7.6 7.5 9 4.4-1.4 7.5-4.4 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        本页为桌面端本地启动页，不代表账号异常
+      </span>
+      <span>项目就绪后自动进入工作区</span>
+    </footer>
+  </main>
 </body>
 </html>
-<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

@@ -116,34 +116,34 @@ impl ProbeOutcome {
     pub(crate) fn title_suffix(&self) -> &'static str {
         match self {
             Self::Healthy => "在线",
-            Self::Unreachable => "离线,自动重连中",
-            Self::ServerError(_) => "服务端暂不可用,自动重连中",
-            Self::GateDenied => "出站被拒,自动重连中",
+            Self::Unreachable => "连接中,自动重试",
+            Self::ServerError(_) => "启动中,自动进入工作区",
+            Self::GateDenied => "网络受限,自动重试",
         }
     }
 
     pub(crate) fn page_reason_label(&self) -> &'static str {
         match self {
             Self::Healthy => "连接正常",
-            Self::Unreachable => "网络连接不可用",
-            Self::ServerError(_) => "服务端暂时不可用",
-            Self::GateDenied => "出站访问被拒绝",
+            Self::Unreachable => "网络未就绪",
+            Self::ServerError(_) => "项目启动中",
+            Self::GateDenied => "出口未放行",
         }
     }
 
     pub(crate) fn page_detail(&self) -> String {
         match self {
             Self::Healthy => "健康检查已通过,工作区可正常访问。".to_string(),
-            Self::Unreachable => "请检查本机网络连通性与系统代理配置,代理异常同样会导致健康检查无法到达服务端。".to_string(),
-            Self::ServerError(_) => "服务端维护或部署中,健康检查未通过,不一定是断网;稍后会自动重连,无需改动本机网络设置。".to_string(),
-            Self::GateDenied => "出站访问被出口门拒绝,请检查代理或出口策略是否放行健康检查目标,必要时联系网络管理员。".to_string(),
+            Self::Unreachable => "项目服务尚未就绪,或本机网络尚未连通;页面会自动重试,恢复后自动进入工作区。".to_string(),
+            Self::ServerError(_) => "项目服务正在启动或短暂维护,启动完成后会自动进入工作区,不需要手动刷新。".to_string(),
+            Self::GateDenied => "当前网络策略拦截了连接,请检查网络设置;放行后页面会自动恢复。".to_string(),
         }
     }
 
     pub(crate) fn page_heading(&self) -> &'static str {
         match self {
             Self::Healthy => "工作区已连接",
-            _ => "暂时无法连接工作区",
+            _ => "项目正在启动",
         }
     }
 }
@@ -172,9 +172,9 @@ pub(crate) fn render_offline_page() -> String {
     let outcome = last_probe_outcome();
     let detail = outcome.page_detail();
     let retry_note = if take_retry_ack() {
-        "已触发立即检测;若连接恢复将自动回到工作区,未恢复可稍后再点一次"
+        "已触发立即检测；连接恢复后自动进入工作区，未恢复可稍后再试"
     } else {
-        "不想等 30 秒可点此;若恢复会自动回到工作区"
+        "每 30 秒自动检测一次；也可以点此立即检测，恢复后自动进入工作区"
     };
     include_str!("../offline/index.html")
         .replace("{{OFFLINE_REASON_LABEL}}", outcome.page_reason_label())
