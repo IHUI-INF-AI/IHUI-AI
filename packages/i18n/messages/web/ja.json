@@ -9122,15 +9122,15 @@
           "retry": "再試行",
           "inspect": "詳細を表示"
         }
-      }
-    ,
+      },
       "catTaskMgmt": "タスク管理",
       "toolCall": {
         "catTaskMgmt": "タスク管理"
       },
       "toolSummaryDirectories": "対象ディレクトリ",
       "toolSummaryEdits": "編集ファイル",
-      "toolSummaryTerminalCommands": "ターミナルコマンド"},
+      "toolSummaryTerminalCommands": "ターミナルコマンド"
+    },
     "permissionConfirm": {
       "allow": "許可",
       "allowAllSession": "このセッションではすべて許可(以降プロンプトなし)",
@@ -9702,15 +9702,15 @@
       "ckPaymentConfirmDone": "支払い結果の確認",
       "ckDownloadExportExport": "生成/エクスポートを実行",
       "ckDownloadExportDownload": "ダウンロード開始",
-      "ckDownloadExportDone": "成果物の確認完了"
-    ,
+      "ckDownloadExportDone": "成果物の確認完了",
       "maximize": "最大化",
       "restore": "元に戻す",
       "checkpointChatTitle": "ブラウザ操作の確認が必要です",
       "checkpointChatBody": "確認待ちの手順で停止しています。確認後に続行します。",
       "checkpointChatTimeout": "確認待ちがタイムアウトしました。この操作は一時停止されています。",
       "checkpointChatMore": "詳細を表示",
-      "checkpointChatAction": "確認する"},
+      "checkpointChatAction": "確認する"
+    },
     "resizeFloatHint": "サイズ変更",
     "bindIssue": "Issueを紐付ける",
     "recap": {
@@ -10475,7 +10475,7 @@
       "tasks": "タスク",
       "progress": "進捗",
       "agents": "エージェント",
-    "masterConsole": "マスターコンソール",
+      "masterConsole": "マスターコンソール",
       "background": "バックグラウンド",
       "swarm": "スウォーム",
       "orchestration": "オーケストレーション",
@@ -10711,7 +10711,7 @@
       "tasks": "タスク",
       "progress": "進捗",
       "agents": "エージェント",
-    "masterConsole": "マスターコンソール",
+      "masterConsole": "マスターコンソール",
       "background": "バックグラウンド",
       "swarm": "スウォーム",
       "orchestration": "オーケストレーション",
@@ -11566,10 +11566,10 @@
       "unpin": "固定解除",
       "bookmark": "ブックマーク",
       "unbookmark": "ブックマーク解除",
-      "flagFailed": "マーク保存に失敗"
-    ,
+      "flagFailed": "マーク保存に失敗",
       "moreActions": "その他の操作",
-      "shareTurn": "会話を共有"},
+      "shareTurn": "会話を共有"
+    },
     "messageDeleted": "メッセージを削除しました",
     "modeAlreadyActive": "現在既に{mode}モードです",
     "modeAsk": "質問",
@@ -12442,11 +12442,13 @@
     },
     "analysisOpen": "シナリオ分析を表示",
     "secretMaskShow": "認証情報を表示",
-    "secretMaskHide": "認証情報を隠す"
-  ,
+    "secretMaskHide": "認証情報を隠す",
     "charCount": "{count} 文字",
     "feedbackDislike": "役に立たなかった",
-    "feedbackLike": "役に立った"},
+    "feedbackLike": "役に立った",
+    "pptxOutline": "テキストアウトライン",
+    "officePreviewLabel": "プレビュー"
+  },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
     "backToHistory": "にる",
@@ -14569,6 +14571,45 @@
         "title": "よくある質問",
         "desc": "ログイン失敗、クレジット異常、モデル利用不可、データ出力など。"
       }
+    },
+    "projectFiles": {
+      "aiContinueChat": "チャットで続ける",
+      "aiContinuePrompt": "このファイルを読み、最も重要なポイントを3つ教えてください。",
+      "aiSend": "質問を送信",
+      "aiTitle": "AI ドキュメントアシスタント",
+      "aiStart": "要約を生成",
+      "preview": "プレビュー",
+      "download": "元のファイルをダウンロード",
+      "aiKeypoints": "要点を抽出",
+      "aiCopy": "コピー",
+      "retry": "再試行",
+      "exitFullscreen": "全画面表示を終了",
+      "aiUnsupported": "このファイル形式は AI テキスト分析に未対応です",
+      "aiError": "AI 分析に失敗しました。再試行してください",
+      "title": "プロジェクトのファイル",
+      "aiSummary": "要約",
+      "aiHint": "このファイルを AI に直接渡して、全文の要約・要点の抽出・内容への質問ができます。",
+      "aiAnalyze": "AI 解説",
+      "count": "全 {count} 件",
+      "aiClose": "AI 解説を閉じる",
+      "aiSource": "{chars} 文字に基づく",
+      "aiTruncated": "長いドキュメントのため、冒頭と末尾を使用しました",
+      "aiCopied": "コピーしました",
+      "loading": "読み込み中...",
+      "aiAsk": "質問",
+      "description": "プロジェクトワークスペースにアップロードしたファイルを元の形式でプレビュー",
+      "previewFailed": "プレビューに失敗しました。ダウンロードしてご確認ください",
+      "aiQuestionPlaceholder": "このドキュメントについて質問…",
+      "aiTooLarge": "20MB を超えるファイルは AI 分析に未対応です",
+      "aiReading": "AI がドキュメントを読んでいます…",
+      "fullscreen": "全画面表示"
+    },
+    "repositoryFiles": {
+      "description": "docs リポジトリ内の PDF・Office・表計算・画像・音声・動画などの非 Markdown ファイルを元の形式でプレビュー",
+      "count": "全 {count} 件",
+      "title": "リポジトリのファイル",
+      "loading": "読み込み中...",
+      "preview": "プレビュー"
     }
   },
   "drama": {
@@ -16088,7 +16129,11 @@
       "noMatch": "するドキュメントはありません",
       "preview": "プレビュー",
       "searchPlaceholder": "ドキュメントのタイトルやを...",
-      "title": "ドキュメントマーケット"
+      "title": "ドキュメントマーケット",
+      "formatFilter": "形式",
+      "previewFailed": "プレビューに失敗しました。もう一度お試しください。",
+      "catAllFormats": "すべての形式",
+      "clearFilters": "フィルターをクリア"
     },
     "enterMarketplace": "マーケットへ",
     "loading": "読み込み中...",
@@ -18768,7 +18813,21 @@
       "offPeak": "オフピーク",
       "cacheRead": "キャッシュ読取",
       "cacheWrite": "キャッシュ書込",
-      "subscriptionOnly": "サブスク限定"
+      "subscriptionOnly": "サブスク限定",
+      "unitSecond": "秒",
+      "dynamicCost": "従量課金",
+      "unitCall": "回",
+      "tieredPrice": "段階価格",
+      "startingAt": "〜",
+      "unitPrice": "単価",
+      "unitImage": "画像",
+      "byImage": "画像ごと",
+      "referencePrice": "参考価格",
+      "billingMode": "課金方式",
+      "bySecond": "秒ごと",
+      "byCall": "呼び出しごと",
+      "minChargePerCall": "1回あたり最低料金",
+      "minCharge": "最低料金"
     },
     "aiNews": {
       "fallbackHint": "最新ニュースなし — 2026-07 新モデルを表示中",
@@ -20433,8 +20492,7 @@
     "hrMyPerf": "自分の評価",
     "hrMyTraining": "自分の研修",
     "hrMyExpense": "自分の経費",
-    "financeGroup": "財務部"
-  ,
+    "financeGroup": "財務部",
     "aiHome": "AI ホーム",
     "benefitsCenter": "特典センター",
     "feed": "フィード",
@@ -20443,7 +20501,8 @@
     "market": "AIアプリストア",
     "mine": "マイページ",
     "moreAppearanceSettings": "その他の外観設定",
-    "upgradePlan": "プランをアップグレード"},
+    "upgradePlan": "プランをアップグレード"
+  },
   "news": {
     "allCategories": "All categories",
     "backToList": "るリスト",
@@ -26754,7 +26813,21 @@
   },
   "community": {
     "follow": "フォロー",
-    "follower": "フォロワー"
+    "follower": "フォロワー",
+    "recommended": "おすすめエージェント",
+    "voiceHint": "音声検索は完全版でご利用ください",
+    "myAgents": "マイエージェント",
+    "unknownAgent": "不明なエージェント",
+    "categories": "カテゴリ",
+    "recentHint": "最近使用しました",
+    "subtitle": "エージェントコミュニティ — すべての AI を見つけて使いこなす",
+    "recent": "最近使用",
+    "banners": "おすすめ",
+    "title": "智匯AI",
+    "recentEmpty": "まだ利用履歴がありません。エージェントを選んで始めましょう",
+    "searchPlaceholder": "エージェントを検索",
+    "imageHint": "画像検索は完全版でご利用ください",
+    "posts": "投稿"
   },
   "profileEdit": {
     "retry": "再試行",
@@ -29847,14 +29920,14 @@
     "accentViolet": "バイオレット",
     "accentEmerald": "エメラルド",
     "accentAmber": "アンバー",
-    "accentRose": "ローズ"
-  ,
+    "accentRose": "ローズ",
     "presetBuiltinPink": "内蔵ピンク",
     "themeSkinDefault": "デフォルト",
     "themeSkinLabel": "テーマスキン",
     "themeSkinObsidian": "オブシディアン",
     "themeSkinPearl": "パール",
-    "presetBuiltinPinkDesc": "ピンク内蔵テーマ"},
+    "presetBuiltinPinkDesc": "ピンク内蔵テーマ"
+  },
   "checkinAssistant": {
     "taskPanelTitle": "タスクパネル",
     "taskPanelNoAccount": "アカウント未登録",
@@ -31596,5 +31669,68 @@
     "expStatusPaid": "支払済み",
     "expStatusVoided": "無効化",
     "uploading": "アップロード中…"
+  },
+  "adminAiModels": {
+    "telemetry": {
+      "columnHint": "呼び出し回数と Token 数は呼び出しログ由来、設定 ID で紐付け",
+      "cellRates": "QPS {qps} · {tps} tok/s",
+      "grade": {
+        "tipDetail": "エラー率 {errorPct} · P95 {p95} · サンプル {calls} 回",
+        "rubricLatencyNote": "P95 は生成完了までの時間を含むため、長い出力では Token 量と併せて解釈する",
+        "rubricScope": "実行信頼性と遅延のみを評価し、回答品質・正確性・ツール呼び出し成功率は含みません",
+        "tipNeedSample": "直近1時間 {calls} 回の呼び出し。評価には20回以上が必要",
+        "rubricLatency": "エンドツーエンド P95：≤3s = 100点 · ≤8s = 88 · ≤15s = 70 · ≤30s = 40 · >30s = 10",
+        "rubricTitle": "評価基準（直近60分）",
+        "score": "{score} 点",
+        "rubricCombine": "総合スコアは2項目の低い方（短板が等級を決める）：≥90 優秀 · ≥75 良好 · ≥60 普通 · <60 不良",
+        "tipShortBoard": "総合スコアは2項目の低い方で、短板が等級を決める",
+        "rubricError": "エラー率：≤0.5% = 100点 · ≤1% = 90 · ≤2% = 78 · ≤5% = 60 · ≤10% = 30 · >10% = 0",
+        "column": "評価",
+        "rubricLoad": "QPS/TPS は負荷指標であり品質評価には含めない。業界共通の基準値はないため、プロジェクトの SLO に合わせて調整",
+        "overall": "全体",
+        "rubricSample": "直近1時間に20回以上の呼び出しとレイテンシサンプルが必要。満たさない場合は「データ不足」",
+        "tipNoLatency": "直近1時間 {calls} 回の呼び出しだが、有効なレイテンシサンプルがない",
+        "tier": {
+          "excellent": "優秀",
+          "good": "良好",
+          "fair": "普通",
+          "poor": "不良",
+          "insufficient": "データ不足"
+        }
+      },
+      "cellErrors": "エラー {count}",
+      "chartPeak": "ピーク {count} 回",
+      "title": "モデル稼働モニタリング",
+      "chartHover": "{time} · {calls} 回 · {tokens} tok",
+      "retry": "再試行",
+      "unattributed": "未紐付け {count} 件",
+      "refresh": "更新",
+      "cellUnavailable": "稼働データを取得できません",
+      "last5m": "直近 5 分の平均 · 負荷",
+      "cellNoCalls": "直近 {window} は呼び出しなし",
+      "column": "直近 {window} の稼働状況",
+      "ioSplit": "入力 {input} · 出力 {output}",
+      "cellTip": "直近 {window}：呼び出し {calls} 回、Token {tokens}、エラー {errors} 回、P95 {p95}、最終呼び出し {last}",
+      "subtitleWindow": "ウィンドウ {window} · 実呼び出しログ(テスト除く)",
+      "callsLabel": "ウィンドウ内の呼び出し",
+      "attributed": "紐付け済み {pct}",
+      "fullMonitor": "詳細モニタリング",
+      "noTraffic": "直近 1 時間は呼び出しなし",
+      "errorLabel": "エラー率",
+      "tokensLabel": "ウィンドウ内 Token",
+      "updatedAt": "{time} 更新",
+      "qpsLabel": "現在の QPS",
+      "loadFailed": "稼働データの取得に失敗",
+      "noLatency": "レイテンシ標本なし",
+      "activeConfigs": "{count} 件の設定にトラフィック",
+      "costLabel": "コスト",
+      "tpsLabel": "現在の Token/s",
+      "costSub": "{priced}/{calls} 価格あり",
+      "chartTitle": "呼び出し推移",
+      "cellCalls": "{count} 回 · {tokens} tok",
+      "p95Label": "P95 レイテンシ"
+    },
+    "providerRelay": "逆プロキシ",
+    "providerRelayHint": "アカウントプールのリバースプロキシで、転送は専用アダプターが処理します"
   }
 }
