@@ -66,7 +66,7 @@ export function OfflineBanner({ banner = 'none', reason }: OfflineBannerProps) {
   return (
     <View style={styles.wrapper} accessibilityRole="alert">
       <View style={styles.pill}>
-        <WifiOff size={16} color={rnTokens.error.text} />
+        <WifiOff size={16} color={rnTokens.error.onBg} />
         <Text style={styles.text}>{t('network.offline')}</Text>
       </View>
     </View>
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     paddingHorizontal: rnSpacing.lg,
   },
-  text: { color: rnTokens.error.text, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
+  text: { color: rnTokens.error.onBg, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
   slowText: { color: rnTokens.warning.amberText, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
   mutedText: { color: rnTokens.text.secondary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
 })

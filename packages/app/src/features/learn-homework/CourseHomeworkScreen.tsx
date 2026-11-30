@@ -387,7 +387,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: {
       fontSize: rnType.caption.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
     },
     answerActions: {
       flexDirection: 'row',

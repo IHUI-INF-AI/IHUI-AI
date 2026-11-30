@@ -499,7 +499,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     emptyBox: { padding: rnSpacing.xl, alignItems: 'center' },
     emptyText: { color: tk.text.secondary, fontSize: rnType.body.size },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.xl },
-    errorText: { color: tk.error.text, fontSize: rnType.body.size, textAlign: 'center' },
+    errorText: { color: tk.error.onBg, fontSize: rnType.body.size, textAlign: 'center' },
     errorNext: {
       color: tk.text.secondary,
       fontSize: rnType.caption.size,

@@ -210,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
     stopBtnText: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     sendError: {
       fontSize: rnType.caption.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
       marginBottom: rnSpacing.xs,
     },
     center: {
@@ -222,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: {
       fontSize: rnType.body.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
       textAlign: 'center',
       marginBottom: rnSpacing.sm,
     },

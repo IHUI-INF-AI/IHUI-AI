@@ -320,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     meta: { marginRight: rnSpacing.md, fontSize: rnType.caption.size, color: tk.text.medium },
-    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.error.text },
+    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.error.onBg },
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
     actionBtn: {
       marginRight: rnSpacing.sm,

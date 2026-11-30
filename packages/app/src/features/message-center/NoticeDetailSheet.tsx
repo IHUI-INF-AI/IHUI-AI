@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.danger.DEFAULT,
       marginRight: 'auto',
     },
-    dangerBtnText: { fontSize: rnType.body.size, color: tk.danger.DEFAULT },
+    dangerBtnText: { fontSize: rnType.body.size, color: tk.danger.deepText },
     secondaryBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     primaryBtn: {
       paddingHorizontal: rnSpacing.md,

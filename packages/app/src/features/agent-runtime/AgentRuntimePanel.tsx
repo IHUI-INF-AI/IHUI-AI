@@ -281,7 +281,7 @@ export function AgentRuntimePanel({
             <Text
               className="mb-1 text-xs font-medium"
               style={{
-                color: tk.error.text,
+                color: tk.error.onBg,
                 fontSize: rnType.label.size,
                 lineHeight: rnType.label.lineHeight,
                 fontWeight: FONT_WEIGHTS.medium,
@@ -293,7 +293,7 @@ export function AgentRuntimePanel({
             <Text
               className="text-xs"
               style={{
-                color: tk.error.text,
+                color: tk.error.onBg,
                 fontSize: rnType.label.size,
                 lineHeight: rnType.label.lineHeight,
               }}

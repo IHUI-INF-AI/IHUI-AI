@@ -8,16 +8,16 @@
  * 为什么这型会复发:RN 的 `lineHeight` 是 dp,系统字号调大时字大了、行盒没大 ⇒ 字被裁。
  * 当年为了不被裁,端内把 `allowFontScaling={false}` 钉死 —— 副作用是用户在系统里把字号调到最大,
  * 这条 toast 仍然不给放大,而它承载的正是"保存成功/失败"这类唯一反馈文字。
- * 现口径:字号与行高一起按共享层唯一口 `useFontMultiplier()`(夹顶 1.4,来由见 MoreLink)放大,
+ * 现口径:字号与行高一起按共享层唯一口 `useFontMultiplier()`(放到 2.0 上限,来由见 MoreLink)放大,
  * 保留 allowFontScaling={false} 以免 RN 再乘一次变成双倍。
  *
  * 四态:
  *  ① 零变化证明:倍率=1(测试替身的 PixelRatio.getFontScale 就是 1)时,渲染出的 fontSize/lineHeight
  *     与规格常量逐字相同 ⇒ 默认设置下屏幕上没有任何变化,本改动不可能引入观感回归。
- *  ② 放大证明:倍率源给 2(被共享口夹到 1.4)时,两个值都按同一系数长 ⇒ 不会"字大行盒小"裁字。
+ *  ② 放大证明:倍率源给 2(共享口上限 2.0)时,两个值都按同一系数长 ⇒ 不会"字大行盒小"裁字。
  *  ③ 反向对照:样式表里的 message 仍是死常量 ⇒ ①② 读到的变化确实来自组件的倍率表达式,
  *     而不是有人把规格常量改了(那才是真正该拦的方向)。
- *  ④ 上限同源:②里观察到 2 被压成 1.4 ⇒ 端内没有第二套倍率算法。
+ *  ④ 上限同源:②里观察到 2 按 2.0 放大 ⇒ 端内没有第二套倍率算法。
  *
  * 已知不足(jsdom 结构上量不到,写在明面上而不是假装证过):RN 真机上 `allowFontScaling`
  * 与 JS 侧倍率的"只乘一次"要靠真机 dump 才能验;本文件证的是数值口径。
@@ -43,7 +43,7 @@ vi.mock('react-native', async (importOriginal) => {
 import { FLOAT_BOX_FONT_SIZE_PX, FLOAT_BOX_TEXT_LINE_HEIGHT_PX } from '@ihui/shared/ui/float-box-spec'
 import { FloatBox } from '../src/components/FloatBox'
 
-const MAX_CLAMP = 1.4
+const MAX_CLAMP = 2.0
 
 function renderMessage(): HTMLElement {
   const { getByText } = render(
@@ -68,7 +68,7 @@ describe('FloatBox 文字随系统字号同比放大', () => {
     }
   })
 
-  it('② 系统字号调到 2 倍时被共享口夹到 1.4,且字号与行高同系数', () => {
+  it('② 系统字号调到 2 倍时按 2.0 上限放大,且字号与行高同系数', () => {
     const spy = vi.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2)
     try {
       const el = renderMessage()

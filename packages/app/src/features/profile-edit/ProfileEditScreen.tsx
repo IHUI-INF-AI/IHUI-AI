@@ -193,7 +193,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    avatarError: { fontSize: rnType.caption.size, color: tk.error.text },
+    avatarError: { fontSize: rnType.caption.size, color: tk.error.onBg },
     btnDisabled: { opacity: 0.6 },
     avatarMask: {
       position: 'absolute',
@@ -408,7 +408,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       padding: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.text },
+    errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
     saveBtn: {
       height: rnControlHeight.touch,
       justifyContent: 'center',

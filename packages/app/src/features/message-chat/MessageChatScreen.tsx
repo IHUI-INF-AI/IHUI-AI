@@ -150,7 +150,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: {
       fontSize: rnType.body.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
       marginBottom: rnSpacing.sm,
       textAlign: 'center',
     },

@@ -3,8 +3,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * Q2-A3 无障碍五门一键复跑。
- * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 5/5。
+ * Q2-A3 无障碍六门一键复跑。
+ * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 6/6。
  * 退出码:0 全过 / 1 有门失败。
  */
 import { spawnSync } from 'node:child_process'
@@ -13,16 +13,20 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GATES = [
-  ['裸色', 'scripts/check-shared-screen-raw-colors.mjs'],
-  ['对比度', 'scripts/audit-app-text-contrast.mjs'],
-  ['200% 字号', 'scripts/check-shared-screen-font-scale.mjs'],
-  ['共享组件读屏', 'scripts/check-shared-component-a11y.mjs'],
-  ['Top 50 屏读屏', 'scripts/check-top50-screen-a11y.mjs'],
+  ['裸色', 'scripts/check-shared-screen-raw-colors.mjs', []],
+  ['对比度', 'scripts/audit-app-text-contrast.mjs', ['--strict']],
+  ['反白配底', 'scripts/check-contrast-token-pairs.mjs', []],
+  ['200% 字号', 'scripts/check-shared-screen-font-scale.mjs', []],
+  ['共享组件读屏', 'scripts/check-shared-component-a11y.mjs', []],
+  ['Top 50 屏读屏', 'scripts/check-top50-screen-a11y.mjs', []],
 ]
 
 let passed = 0
-for (const [name, script] of GATES) {
-  const run = spawnSync(process.execPath, [resolve(ROOT, script)], { cwd: ROOT, encoding: 'utf8' })
+for (const [name, script, args] of GATES) {
+  const run = spawnSync(process.execPath, [resolve(ROOT, script), ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
   const output = `${run.stdout ?? ''}${run.stderr ?? ''}`.trim()
   if (run.status !== 0) {
     console.error(`[a11y-suite] ❌ ${name}`)

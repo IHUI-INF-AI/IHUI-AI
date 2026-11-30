@@ -168,7 +168,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
     },
-    errorText: { flex: 1, fontSize: rnType.bodySm.size, color: tk.error.text },
+    errorText: { flex: 1, fontSize: rnType.bodySm.size, color: tk.error.onBg },
     skeletonTitle: {
       height: 20,
       width: 160,

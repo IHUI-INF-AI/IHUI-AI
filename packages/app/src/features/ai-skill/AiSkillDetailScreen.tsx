@@ -500,11 +500,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     fieldLabelMissing: {
-      color: tk.error.text,
+      color: tk.error.onBg,
     },
     fieldRequired: {
       fontSize: rnType.label.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
     },
     input: {
       borderRadius: rnRadius.md,
@@ -521,7 +521,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     },
     inputMissing: {
-      borderColor: tk.error.text,
+      borderColor: tk.error.onBg,
     },
     /* 结果 / 提示 */
     resultBox: {
@@ -539,7 +539,7 @@ function createStyles(tk: AppThemeTokens) {
     errorText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
     },
     hintText: {
       fontSize: rnType.body.size,

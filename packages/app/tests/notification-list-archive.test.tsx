@@ -186,7 +186,7 @@ describe('D195 共享通知屏 分区与可撤销归档', () => {
     const busyStyle = JSON.parse(
       (busy.oneOf('notificationList.restoring') as HTMLElement).dataset.style ?? '{}',
     )
-    expect(failedStyle.color).toBe(tk.danger.DEFAULT)
+    expect(failedStyle.color).toBe(tk.danger.deepText)
     expect(busyStyle.color).toBe(tk.text.secondary)
     expect(failedStyle.color).not.toBe(busyStyle.color)
   })

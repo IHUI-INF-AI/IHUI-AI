@@ -273,7 +273,7 @@ function realnameBadgeTone(tk: AppThemeTokens, status: RealnameStatus) {
   if (status === 'rejected') {
     return {
       container: { backgroundColor: tk.error.bg },
-      text: { color: tk.error.text },
+      text: { color: tk.error.onBg },
     }
   }
   return {
@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.error.bg,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.text },
+    errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
     body: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.lg,

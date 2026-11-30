@@ -283,7 +283,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginBottom: rnSpacing['xs-loose'],
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.text, marginTop: rnSpacing.sm },
+    errorText: { fontSize: rnType.body.size, color: tk.error.onBg, marginTop: rnSpacing.sm },
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {
       flex: 1,
@@ -384,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 22,
       height: 22,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.error.text,
+      backgroundColor: tk.error.onBg,
       alignItems: 'center',
       justifyContent: 'center',
     },

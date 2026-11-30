@@ -223,7 +223,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     formErr: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.error.text,
+      color: tk.error.onBg,
       backgroundColor: tk.error.bg,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

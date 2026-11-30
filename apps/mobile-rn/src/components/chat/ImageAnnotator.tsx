@@ -42,7 +42,7 @@ const MAX_TEXT_LENGTH = 40
 
 /** 画笔颜色(全部取 tokens 既有语义色,明暗主题切换时自动翻面) */
 const PEN_COLORS = [
-  tokens.error.text,
+  tokens.error.onBg,
   tokens.brandAccent.deep,
   tokens.success.deep,
   tokens.brand.cta,

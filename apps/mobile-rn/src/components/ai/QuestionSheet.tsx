@@ -438,7 +438,7 @@ function createStyles() {
       fontSize: rnType.body.size,
       color: tokens.text.primary,
     },
-    failed: { fontSize: rnType.caption.size, color: tokens.danger.DEFAULT },
+    failed: { fontSize: rnType.caption.size, color: tokens.danger.deepText },
     action: {
       flex: 1,
       flexDirection: 'row',

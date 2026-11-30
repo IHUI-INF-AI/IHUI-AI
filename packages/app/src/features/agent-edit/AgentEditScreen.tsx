@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.error.text },
+    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.error.onBg },
     label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.secondary },
     input: {
       marginTop: rnSpacing.sm,

@@ -127,7 +127,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    error: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.error.text },
+    error: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.error.onBg },
     toast: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
     saveBtn: {
       marginTop: rnSpacing.lg,

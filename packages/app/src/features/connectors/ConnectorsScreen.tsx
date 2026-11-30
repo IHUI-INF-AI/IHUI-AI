@@ -328,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
     quickMissing: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.caption.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
     },
     card: {
       marginBottom: rnSpacing.md,
@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeOnText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
     badgeOffText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     meta: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.medium },
-    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.error.text },
+    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.error.onBg },
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
     actionBtn: {
       marginRight: rnSpacing.sm,

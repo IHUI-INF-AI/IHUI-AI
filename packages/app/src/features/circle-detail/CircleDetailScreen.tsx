@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     postsError: {
       fontSize: rnType.body.size,
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
       paddingVertical: rnSpacing.md,
     },
     postsEmpty: {

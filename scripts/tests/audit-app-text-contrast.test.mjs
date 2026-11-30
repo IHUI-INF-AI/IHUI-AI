@@ -81,6 +81,11 @@ describe('audit-app-text-contrast: 语义分族(防假红)', () => {
     }
     assert.equal(kit.isInverseFamily('text.secondary'), false)
   })
+
+  it('surface.onBrand 语义是字不是底,不得被 surface.* 前缀误判成底色族', () => {
+    assert.equal(kit.isBackgroundFamily('surface.onBrand'), false)
+    assert.equal(kit.isBackgroundFamily('surface.card'), true)
+  })
 })
 
 describe('audit-app-text-contrast: 判据本身', () => {
