@@ -198,7 +198,12 @@ export function TeamWorkspaceScreen({
         {header}
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} activeOpacity={0.85} onPress={onRefresh}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.retryBtn}
+            activeOpacity={0.85}
+            onPress={onRefresh}
+          >
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -458,7 +463,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    infoName: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    infoName: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     infoDesc: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     infoMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
     tabBody: { gap: rnSpacing.sm },
@@ -480,7 +489,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarInitial: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    avatarInitial: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     rowTitle: {
@@ -527,7 +540,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     formTitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    fieldLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    fieldLabel: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     input: {
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
@@ -558,7 +575,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    submitBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    submitBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     btnDisabled: { opacity: 0.6 },
     dangerCard: {
       padding: rnSpacing['md-loose'],
@@ -568,7 +589,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.danger.light,
       backgroundColor: tk.surface.light,
     },
-    dangerTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.danger.deepText },
+    dangerTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.danger.deepText,
+    },
     dangerDesc: { fontSize: rnType.label.size, color: tk.text.secondary },
     deleteBtn: {
       alignSelf: 'flex-start',
@@ -578,7 +603,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.danger.DEFAULT,
     },
-    deleteBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    deleteBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     emptyText: { fontSize: rnType.body.size, color: tk.text.medium },
     retryBtn: {

@@ -150,10 +150,7 @@ export async function publicGenAppRoutes(server: FastifyInstance) {
           .select({ role: genAppPermissions.role })
           .from(genAppPermissions)
           .where(
-            and(
-              eq(genAppPermissions.appId, app.id),
-              eq(genAppPermissions.userId, user.userId),
-            ),
+            and(eq(genAppPermissions.appId, app.id), eq(genAppPermissions.userId, user.userId)),
           )
           .limit(1)
         const role =
@@ -195,7 +192,12 @@ export async function publicGenAppRoutes(server: FastifyInstance) {
 
   server.get(
     '/:code/records/:collectionKey',
-    { schema: buildSchema({ tags: ['生成式应用公开页'], summary: '列出记录（管理方看全部，访客看自己）' }) },
+    {
+      schema: buildSchema({
+        tags: ['生成式应用公开页'],
+        summary: '列出记录（管理方看全部，访客看自己）',
+      }),
+    },
     async (request, reply) => {
       const user = currentUser(request)
       const tenantId = requireTenant(request)
@@ -218,7 +220,9 @@ export async function publicGenAppRoutes(server: FastifyInstance) {
         const [permission] = await tx
           .select({ role: genAppPermissions.role })
           .from(genAppPermissions)
-          .where(and(eq(genAppPermissions.appId, app.id), eq(genAppPermissions.userId, user.userId)))
+          .where(
+            and(eq(genAppPermissions.appId, app.id), eq(genAppPermissions.userId, user.userId)),
+          )
           .limit(1)
         const canManage = app.ownerId === user.userId || permission?.role === 'data_manager'
         const where = [
@@ -236,7 +240,10 @@ export async function publicGenAppRoutes(server: FastifyInstance) {
             .orderBy(desc(genAppRecords.createdAt))
             .limit(query.pageSize)
             .offset((query.page - 1) * query.pageSize),
-          tx.select({ count: sql<number>`count(*)::int` }).from(genAppRecords).where(and(...where)),
+          tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(genAppRecords)
+            .where(and(...where)),
         ])
         return success({
           items,
@@ -337,7 +344,9 @@ export async function publicGenAppRoutes(server: FastifyInstance) {
         try {
           values = validateRecordData(spec.data, body.data)
         } catch (err) {
-          return reply.status(400).send(error(400, err instanceof Error ? err.message : '表单填写不正确'))
+          return reply
+            .status(400)
+            .send(error(400, err instanceof Error ? err.message : '表单填写不正确'))
         }
         const phoneNormalized = pickPhone(spec.data, values)
 
@@ -474,9 +483,15 @@ export async function publicGenAppRoutes(server: FastifyInstance) {
 
         let values: Record<string, unknown>
         try {
-          values = validateRecordData(spec.data, { ...(record.data ?? {}), ...body.data }, { partial: true })
+          values = validateRecordData(
+            spec.data,
+            { ...(record.data ?? {}), ...body.data },
+            { partial: true },
+          )
         } catch (err) {
-          return reply.status(400).send(error(400, err instanceof Error ? err.message : '表单填写不正确'))
+          return reply
+            .status(400)
+            .send(error(400, err instanceof Error ? err.message : '表单填写不正确'))
         }
 
         const [updated] = await tx
@@ -535,7 +550,13 @@ export async function publicGenAppRoutes(server: FastifyInstance) {
         const [asset] = await tx
           .select({ id: genAppAssets.id })
           .from(genAppAssets)
-          .where(and(eq(genAppAssets.id, assetId), eq(genAppAssets.appId, app.id), eq(genAppAssets.tenantId, tenantId)))
+          .where(
+            and(
+              eq(genAppAssets.id, assetId),
+              eq(genAppAssets.appId, app.id),
+              eq(genAppAssets.tenantId, tenantId),
+            ),
+          )
           .limit(1)
         if (!asset) return reply.status(404).send(error(404, '资产不存在'))
         const { expiresAt, sig } = signAsset(asset.id)

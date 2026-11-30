@@ -50,7 +50,11 @@ export class SpecTokenStaleError extends Error {
 }
 
 function isStaleError(error: unknown): boolean {
-  return Boolean(error && typeof error === 'object' && (error as { errorCode?: string }).errorCode === 'SPEC_PAGE_STALE')
+  return Boolean(
+    error &&
+    typeof error === 'object' &&
+    (error as { errorCode?: string }).errorCode === 'SPEC_PAGE_STALE',
+  )
 }
 
 function clearTimer(entry: TokenEntry): void {
@@ -147,7 +151,9 @@ export async function getSpecToken(
     return grant.ticket
   } catch (error) {
     if (requestGeneration !== generation && !isStaleError(error)) {
-      throw error instanceof Error && error.message === '会话已切换' ? error : new Error('会话已切换')
+      throw error instanceof Error && error.message === '会话已切换'
+        ? error
+        : new Error('会话已切换')
     }
     throw error
   }

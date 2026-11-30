@@ -76,10 +76,20 @@ export function PlazaCoverScreen({
         </View>
 
         <View style={styles.actions}>
-          <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} activeOpacity={0.7} onPress={onEnter}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.primaryBtn}
+            activeOpacity={0.7}
+            onPress={onEnter}
+          >
             <Text style={styles.primaryBtnText}>进入广场</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" style={styles.secondaryBtn} activeOpacity={0.7} onPress={onPublish}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.secondaryBtn}
+            activeOpacity={0.7}
+            onPress={onPublish}
+          >
             <Text style={styles.secondaryBtnText}>发布需求 ＋</Text>
           </TouchableOpacity>
         </View>

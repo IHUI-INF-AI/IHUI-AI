@@ -182,7 +182,8 @@ export function AskCreateScreen({
             {categories.map((opt) => {
               const active = category === opt.key
               return (
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   key={opt.key}
                   style={[styles.chip, active && styles.chipActive]}
                   onPress={() => onCategoryChange?.(opt.key)}
@@ -205,7 +206,8 @@ export function AskCreateScreen({
             {rewards.map((value) => {
               const active = reward === value
               return (
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   key={value}
                   style={[styles.chip, styles.chipReward, active && styles.chipActive]}
                   onPress={() => onRewardChange?.(value)}
@@ -244,7 +246,8 @@ export function AskCreateScreen({
         onAdd={(uris) => setImages((prev) => [...prev, ...uris])}
         onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
       />
-      <TouchableOpacity accessibilityRole="button"
+      <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.submitBtn, saving && styles.submitDisabled]}
         onPress={onSubmit}
         disabled={saving}
@@ -302,7 +305,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     submitDisabled: { backgroundColor: tk.text.secondary },
-    submitText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    submitText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     counter: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,

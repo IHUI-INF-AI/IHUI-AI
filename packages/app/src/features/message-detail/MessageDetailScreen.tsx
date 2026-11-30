@@ -40,7 +40,8 @@ export function MessageDetailScreen({
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('messageDetail.title')}</Text>
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           onPress={onReply}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           disabled={loading || !!error || !message}
@@ -86,10 +87,23 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    replyText: { fontSize: rnType.title.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    replyText: {
+      fontSize: rnType.title.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     body: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
-    subject: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    subject: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',

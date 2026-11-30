@@ -84,7 +84,11 @@ export function sourceTableFromSpec(spec: Pick<DriftSpecLike, 'list'>): string |
 function typeFamily(sqlType: string): string {
   const type = sqlType.toLowerCase()
   if (/^(bool|boolean)$/.test(type)) return 'boolean'
-  if (/^(int|int2|int4|int8|integer|bigint|smallint|serial|bigserial|numeric|decimal|real|float|double)/.test(type)) {
+  if (
+    /^(int|int2|int4|int8|integer|bigint|smallint|serial|bigserial|numeric|decimal|real|float|double)/.test(
+      type,
+    )
+  ) {
     return 'number'
   }
   if (/^(date)$/.test(type)) return 'date'

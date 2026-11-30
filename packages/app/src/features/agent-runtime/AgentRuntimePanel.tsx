@@ -3,7 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { View, Text, Pressable, ScrollView } from 'react-native'
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnGeometry,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { Check, X } from 'lucide-react-native'
 import { useAgentRuntime, toolDisplayKey, permissionDecisionWord } from '@ihui/shared'
 // D111:审批面板的档名与首屏交代行同源取词(permissionTierWordKeys → @ihui/types 唯一真源),
@@ -121,7 +128,8 @@ export function AgentRuntimePanel({
         {status === 'completed' ? <Check size={12} color={tk.success.deep} /> : null}
         {status === 'failed' ? <X size={12} color={tk.danger.DEFAULT} /> : null}
         <View className="flex-1" style={{ flex: 1 }} />
-        <Pressable accessibilityRole="button"
+        <Pressable
+          accessibilityRole="button"
           onPress={handleClear}
           disabled={status === 'running'}
           className="rounded-md px-2 py-1 active:opacity-60"
@@ -348,7 +356,8 @@ export function AgentRuntimePanel({
             }}
           />
           {status === 'running' ? (
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               onPress={handleStop}
               className="ml-2 h-9 items-center justify-center rounded-md bg-red-500 px-3 active:opacity-60"
               style={{
@@ -373,7 +382,8 @@ export function AgentRuntimePanel({
               </Text>
             </Pressable>
           ) : (
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               onPress={handleSend}
               disabled={!input.trim()}
               className="ml-2 h-9 items-center justify-center rounded-md bg-orange-500 px-3 disabled:opacity-40 active:opacity-60"

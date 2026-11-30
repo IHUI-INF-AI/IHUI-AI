@@ -40,7 +40,10 @@ function grant(ticket: string, ttlMs = 60 * 60 * 1000, sha = 'a'.repeat(64)) {
   }
 }
 
-function failure(status: number, errorCode?: string): Error & { status: number; errorCode?: string } {
+function failure(
+  status: number,
+  errorCode?: string,
+): Error & { status: number; errorCode?: string } {
   const err = new Error(`status ${status}`) as Error & { status: number; errorCode?: string }
   err.status = status
   if (errorCode) err.errorCode = errorCode
@@ -243,7 +246,10 @@ describe('specWriteApiOrThrow', () => {
       body: JSON.stringify({ name: 'x' }),
     })
 
-    const writeCall = apiMock.mock.calls[1] as [string, { method: string; body: string; headers: Record<string, string> }]
+    const writeCall = apiMock.mock.calls[1] as [
+      string,
+      { method: string; body: string; headers: Record<string, string> },
+    ]
     expect(writeCall[0]).toBe(`/api/gen-data/${TABLE}`)
     expect(writeCall[1].method).toBe('POST')
     expect(writeCall[1].body).toBe(JSON.stringify({ name: 'x' }))
@@ -257,10 +263,14 @@ describe('specWriteApiOrThrow', () => {
       .mockResolvedValueOnce(grant('token-new'))
       .mockResolvedValueOnce({ saved: true })
 
-    const result = await specWriteApiOrThrow<{ saved: boolean }>(SPEC_ID, `/api/gen-data/${TABLE}`, {
-      method: 'POST',
-      body: '{}',
-    })
+    const result = await specWriteApiOrThrow<{ saved: boolean }>(
+      SPEC_ID,
+      `/api/gen-data/${TABLE}`,
+      {
+        method: 'POST',
+        body: '{}',
+      },
+    )
 
     expect(result).toEqual({ saved: true })
     // 申领 → 写(失败) → 重签 → 写(成功)
@@ -357,16 +367,14 @@ describe('specWriteApiOrThrow', () => {
       .mockResolvedValueOnce(grant('token-2'))
       .mockRejectedValueOnce(failure(401, 'GEN_SPEC_TOKEN_EXPIRED'))
 
-    await expect(specWriteApiOrThrow(SPEC_ID, `/api/gen-data/${TABLE}`, { method: 'POST' })).rejects.toThrow(
-      'status 401',
-    )
+    await expect(
+      specWriteApiOrThrow(SPEC_ID, `/api/gen-data/${TABLE}`, { method: 'POST' }),
+    ).rejects.toThrow('status 401')
     expect(apiMock).toHaveBeenCalledTimes(4)
   })
 
   it('表结构阻断 409 不重试（重签绕不过护栏）', async () => {
-    apiMock
-      .mockResolvedValueOnce(grant('token-1'))
-      .mockRejectedValueOnce(failure(409))
+    apiMock.mockResolvedValueOnce(grant('token-1')).mockRejectedValueOnce(failure(409))
 
     await expect(
       specWriteApiOrThrow(SPEC_ID, `/api/gen-data/${TABLE}`, { method: 'POST' }),

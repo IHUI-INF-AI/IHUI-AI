@@ -59,14 +59,21 @@ export default function GeneratedSpecPage() {
         </div>
       ) : state.spec === null ? (
         <div className="space-y-2 rounded-lg border border-dashed border-stroke-field px-4 py-10 text-center">
-          <p className="font-[weight:inherit] text-body text-muted-foreground">这个页面还没有发布版本。</p>
+          <p className="font-[weight:inherit] text-body text-muted-foreground">
+            这个页面还没有发布版本。
+          </p>
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             在管理台里生成并存草稿 → 预览确认 → 发布后，这个地址即可访问。
           </p>
           {state.errors.length > 0 && (
-            <p className="font-[weight:inherit] text-label text-destructive">{state.errors.slice(0, 3).join('；')}</p>
+            <p className="font-[weight:inherit] text-label text-destructive">
+              {state.errors.slice(0, 3).join('；')}
+            </p>
           )}
-          <a className="font-[weight:inherit] inline-block text-label underline" href="/admin/gen-ui">
+          <a
+            className="font-[weight:inherit] inline-block text-label underline"
+            href="/admin/gen-ui"
+          >
             去管理台
           </a>
         </div>
@@ -93,7 +100,11 @@ export default function GeneratedSpecPage() {
                   {driftBlocking ? '表结构阻断：已暂时禁用写操作' : '表结构有非阻断警告'}
                   <span className="ml-2 font-normal opacity-80">共 {driftIssueCount} 项</span>
                 </p>
-                {driftMessage && <p className="font-[weight:inherit] text-label leading-5 opacity-90">{driftMessage}</p>}
+                {driftMessage && (
+                  <p className="font-[weight:inherit] text-label leading-5 opacity-90">
+                    {driftMessage}
+                  </p>
+                )}
                 <p className="font-[weight:inherit] text-label leading-5 opacity-80">
                   {driftBlocking
                     ? '列表仍可查看；修复前不会显示新建/编辑/删除入口，避免写入必然失败的字段。'

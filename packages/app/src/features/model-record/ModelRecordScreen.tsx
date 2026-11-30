@@ -514,10 +514,7 @@ function SelectField({ t, label, value, options, onChange, styles, tk }: SelectF
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <View style={styles.modalRoot}
-          accessibilityViewIsModal
-          onAccessibilityEscape={close}
-        >
+        <View style={styles.modalRoot} accessibilityViewIsModal onAccessibilityEscape={close}>
           <Pressable
             style={styles.modalBackdrop}
             onPress={close}
@@ -608,7 +605,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     statLabelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     statLabel: { flexShrink: 1, fontSize: rnType.caption.size, color: tk.text.medium },
-    statValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    statValue: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     // 查询卡
     sectionCard: {
       padding: rnSpacing.lg,
@@ -618,7 +619,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       gap: rnSpacing.md,
     },
-    sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
       flex: 1,
@@ -643,7 +648,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     ctaPressed: { opacity: 0.88 },
-    ctaText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    ctaText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     selectWrap: { flex: 1, gap: rnSpacing.xs },
     fieldLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
@@ -697,7 +706,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.success.light,
     },
-    statusChipText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
+    statusChipText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.success.deepText,
+    },
     recordRows: { gap: rnSpacing['xs-loose'] },
     metaRow: { flexDirection: 'row', gap: rnSpacing.sm },
     metaLabel: { width: 72, fontSize: rnType.label.size, color: tk.text.medium },
@@ -806,7 +819,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    sheetTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sheetTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sheetList: { maxHeight: 320 },
     sheetItem: {
       flexDirection: 'row',

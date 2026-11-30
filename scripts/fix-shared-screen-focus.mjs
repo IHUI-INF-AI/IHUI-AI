@@ -20,12 +20,6 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const TARGET = resolve(ROOT, 'packages/app/src/features')
 
-function maskComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => ' '.repeat(m.length))
-    .replace(/(^|[^\:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
-}
-
 function readTag(src, start) {
   let quote = null
   let depth = 0

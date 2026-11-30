@@ -159,7 +159,8 @@ export function ProfileScreen({
             <Text style={styles.sectionTitle}>{section.title}</Text>
             <View style={styles.menuCard}>
               {section.items.map((item) => (
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   key={item.key}
                   style={styles.menuItem}
                   onPress={() => {
@@ -416,7 +417,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     menuSection: { gap: rnSpacing.sm },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     menuCard: {
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
       backgroundColor: tk.surface.light,

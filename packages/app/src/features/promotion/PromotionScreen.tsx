@@ -90,7 +90,11 @@ export function PromotionScreen({
                 </View>
               </View>
               {item.status === 'available' ? (
-                <TouchableOpacity accessibilityRole="button" style={styles.useBtn} onPress={() => onUse(item)}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.useBtn}
+                  onPress={() => onUse(item)}
+                >
                   <Text style={styles.useText}>{t('promotion.useNow')}</Text>
                 </TouchableOpacity>
               ) : null}
@@ -112,7 +116,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
     listBody: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
@@ -126,10 +134,18 @@ function createStyles(tk: AppThemeTokens) {
     },
     row: { flexDirection: 'row', alignItems: 'center' },
     amountBox: { width: 80, alignItems: 'center' },
-    amountText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    amountText: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
     minSpend: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, color: tk.text.medium },
     body: { flex: 1, marginLeft: rnSpacing.md },
-    itemName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    itemName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     expire: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     badge: {
       alignSelf: 'flex-start',

@@ -34,7 +34,12 @@ export function StudyProgressScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error || t('studyProgress.loadFailed')}</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.btn} onPress={onBack} accessibilityLabel={t('common.back')}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.btn}
+          onPress={onBack}
+          accessibilityLabel={t('common.back')}
+        >
           <ChevronLeft size={16} color={tk.brand.ctaForeground} />
         </TouchableOpacity>
       </View>
@@ -131,7 +136,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       alignItems: 'center',
     },
-    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    statValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
     statLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
@@ -147,7 +156,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       marginBottom: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     bar: {
       height: 6,
       backgroundColor: tk.surface.card,

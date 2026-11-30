@@ -26,7 +26,15 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import {
   ChevronRight,
@@ -163,7 +171,13 @@ function AvatarDot({
         { alignItems: 'center', justifyContent: 'center', backgroundColor: tk.surface.muted },
       ]}
     >
-      <Text style={{ fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary }}>
+      <Text
+        style={{
+          fontSize: rnType.caption.size,
+          fontWeight: FONT_WEIGHTS.semibold,
+          color: tk.text.secondary,
+        }}
+      >
         {(agent.name || '?').trim().charAt(0).toUpperCase()}
       </Text>
     </View>
@@ -251,7 +265,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: rnSpacing.md,
   },
-  sectionTitle: { fontSize: rnType.heading.size, lineHeight: 28, fontWeight: FONT_WEIGHTS.semibold },
+  sectionTitle: {
+    fontSize: rnType.heading.size,
+    lineHeight: 28,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   more: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
@@ -338,8 +356,17 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     padding: rnSpacing.sm,
   },
-  recentName: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.medium },
-  recentHintRow: { marginTop: rnSpacing['2xs'], flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+  recentName: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  recentHintRow: {
+    marginTop: rnSpacing['2xs'],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+  },
   recentHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
   grid: {
     flexDirection: 'row',
@@ -762,7 +789,13 @@ export function CommunityHomeScreen({
                         <Image source={{ uri: a.avatar }} style={styles.cardAvatarLarge} />
                       ) : (
                         <View style={[styles.cardInitial, { backgroundColor: surface.card }]}>
-                          <Text style={{ fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: txt.primary }}>
+                          <Text
+                            style={{
+                              fontSize: rnType.display.size,
+                              fontWeight: FONT_WEIGHTS.bold,
+                              color: txt.primary,
+                            }}
+                          >
                             {(a.name || '?').trim().charAt(0).toUpperCase()}
                           </Text>
                         </View>
@@ -772,7 +805,11 @@ export function CommunityHomeScreen({
                   {a.isVipExclusive ? (
                     <View style={styles.vipBadge}>
                       <Text
-                        style={{ fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.ctaForeground }}
+                        style={{
+                          fontSize: rnType.badge.size,
+                          fontWeight: FONT_WEIGHTS.bold,
+                          color: tk.brand.ctaForeground,
+                        }}
                       >
                         VIP
                       </Text>

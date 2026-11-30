@@ -4417,9 +4417,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // GET /auth/oauth/:provider/redirect — 统一重定向入口
   // :provider ∈ oidc/discord(telegram 走 /start 端点)
   server.get('/auth/oauth/:provider/redirect', async (request, reply) => {
-    const parsed = z
-      .object({ provider: z.enum(['oidc', 'discord']) })
-      .safeParse(request.params)
+    const parsed = z.object({ provider: z.enum(['oidc', 'discord']) }).safeParse(request.params)
     if (!parsed.success)
       return reply.status(400).send(error(400, '不支持的 provider,仅支持 oidc/discord'))
     const provider = parsed.data.provider

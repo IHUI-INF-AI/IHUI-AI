@@ -1790,7 +1790,8 @@ export default function AiAssistantN8nScreen() {
         onError: (err, info) => {
           // info 透传:errorCode 是"厂商账号额度耗尽"等稳定码的唯一判据(HTTP 仍回落默认 502)
           const formatted = formatSSEError(new Error(err), info)
-          const offlineRaw = typeof err === 'string' ? err : (err as unknown as Error | undefined)?.message ?? ''
+          const offlineRaw =
+            typeof err === 'string' ? err : ((err as unknown as Error | undefined)?.message ?? '')
           if (isOfflineWorthyError(offlineRaw)) appendOfflineReply(text)
           setSending(false)
           abortRef.current = null

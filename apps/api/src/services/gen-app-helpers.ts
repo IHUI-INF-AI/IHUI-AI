@@ -40,7 +40,14 @@ export async function findOwnerApp(tx: Tx, appId: string, tenantId: string, user
   const [app] = await tx
     .select()
     .from(genApps)
-    .where(and(eq(genApps.id, appId), eq(genApps.tenantId, tenantId), eq(genApps.ownerId, userId), isNull(genApps.deletedAt)))
+    .where(
+      and(
+        eq(genApps.id, appId),
+        eq(genApps.tenantId, tenantId),
+        eq(genApps.ownerId, userId),
+        isNull(genApps.deletedAt),
+      ),
+    )
     .limit(1)
   return app ?? null
 }
@@ -89,7 +96,10 @@ export function normalizePhone(input: unknown): string | null {
   return /^1[3-9]\d{9}$/.test(digits) ? digits : null
 }
 
-export function pickPhone(collection: GenAppCollection, data: Record<string, unknown>): string | null {
+export function pickPhone(
+  collection: GenAppCollection,
+  data: Record<string, unknown>,
+): string | null {
   for (const field of collection.fields) {
     if (field.type === 'phone') {
       const normalized = normalizePhone(data[field.key])
@@ -109,7 +119,11 @@ export function validateRecordData(
     const present = Object.prototype.hasOwnProperty.call(raw, field.key)
     if (options.partial && !present) continue
     const value = raw[field.key]
-    const empty = value === '' || value === null || value === undefined || (Array.isArray(value) && value.length === 0)
+    const empty =
+      value === '' ||
+      value === null ||
+      value === undefined ||
+      (Array.isArray(value) && value.length === 0)
     if (field.required && empty) throw new Error(`请填写${field.name}`)
     if (empty) {
       values[field.key] = field.type === 'boolean' || field.type === 'checkbox' ? false : ''
@@ -122,12 +136,14 @@ export function validateRecordData(
       continue
     }
     if (field.type === 'email') {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value))) throw new Error(`${field.name}格式不正确`)
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value)))
+        throw new Error(`${field.name}格式不正确`)
     }
     if (field.type === 'number' || field.type === 'integer') {
       const number = Number(value)
       if (!Number.isFinite(number)) throw new Error(`${field.name}必须是数字`)
-      if (field.type === 'integer' && !Number.isInteger(number)) throw new Error(`${field.name}必须是整数`)
+      if (field.type === 'integer' && !Number.isInteger(number))
+        throw new Error(`${field.name}必须是整数`)
       values[field.key] = number
       continue
     }
@@ -184,16 +200,30 @@ export async function notifyUsers(
       body: input.body.slice(0, 2000),
       resourceId: input.resourceId,
     }).catch((err: unknown) => {
-      logger.warn('生成式应用外部通知投递失败', { appId: input.appId, type: input.type, error: String(err) })
+      logger.warn('生成式应用外部通知投递失败', {
+        appId: input.appId,
+        type: input.type,
+        error: String(err),
+      })
     })
   }
 }
 
-export async function permissionUserIds(tx: Tx, appId: string, tenantId: string): Promise<string[]> {
+export async function permissionUserIds(
+  tx: Tx,
+  appId: string,
+  tenantId: string,
+): Promise<string[]> {
   const rows = await tx
     .select({ userId: genAppPermissions.userId })
     .from(genAppPermissions)
-    .where(and(eq(genAppPermissions.appId, appId), eq(genAppPermissions.tenantId, tenantId), eq(genAppPermissions.role, 'data_manager')))
+    .where(
+      and(
+        eq(genAppPermissions.appId, appId),
+        eq(genAppPermissions.tenantId, tenantId),
+        eq(genAppPermissions.role, 'data_manager'),
+      ),
+    )
   return rows.map((row) => row.userId)
 }
 

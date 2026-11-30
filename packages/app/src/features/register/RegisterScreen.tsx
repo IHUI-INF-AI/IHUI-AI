@@ -7,7 +7,14 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RegisterScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnGeometry,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
@@ -161,7 +168,8 @@ export function RegisterScreen({
             maxLength={6}
             autoCapitalize="none"
           />
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[
               styles.codeBtn,
               (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
@@ -257,7 +265,8 @@ export function RegisterScreen({
             ) : null}
           </View>
         ) : null}
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.submitBtn, loading && styles.btnDisabled]}
           onPress={onRegister}
           disabled={loading}
@@ -333,7 +342,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     codeBtnDisabled: { opacity: 0.5 },
-    codeBtnText: { color: tk.brand.DEFAULT, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    codeBtnText: {
+      color: tk.brand.DEFAULT,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.md },
     // ===== 协议同意行(对齐 LoginScreen AgreementRow 样式) =====
     agreementRow: { marginTop: rnSpacing.lg },

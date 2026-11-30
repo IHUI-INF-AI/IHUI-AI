@@ -143,7 +143,13 @@ export async function genAppAdminRoutes(server: FastifyInstance) {
         const [app] = await tx
           .select({ id: genApps.id, name: genApps.name, ownerId: genApps.ownerId })
           .from(genApps)
-          .where(and(eq(genApps.id, job.appId), eq(genApps.tenantId, tenantId), isNull(genApps.deletedAt)))
+          .where(
+            and(
+              eq(genApps.id, job.appId),
+              eq(genApps.tenantId, tenantId),
+              isNull(genApps.deletedAt),
+            ),
+          )
           .limit(1)
         if (!app) return reply.status(404).send(error(404, '被举报应用不存在或已删除'))
 
@@ -162,7 +168,9 @@ export async function genAppAdminRoutes(server: FastifyInstance) {
             userIds: [app.ownerId],
             type: 'square_takedown',
             title: `「${app.name}」已被管理员从广场下架`,
-            body: body.note ? `处置说明：${body.note}` : '举报经管理员核实，应用已从广场下架；已分享链接不受影响。',
+            body: body.note
+              ? `处置说明：${body.note}`
+              : '举报经管理员核实，应用已从广场下架；已分享链接不受影响。',
             resourceId: job.id,
           })
         }
@@ -182,7 +190,11 @@ export async function genAppAdminRoutes(server: FastifyInstance) {
           })
           .where(eq(genAppJobs.id, job.id))
 
-        return success({ reportId: job.id, action: body.action, listed: body.action === 'dismiss' ? true : false })
+        return success({
+          reportId: job.id,
+          action: body.action,
+          listed: body.action === 'dismiss' ? true : false,
+        })
       })
     },
   )

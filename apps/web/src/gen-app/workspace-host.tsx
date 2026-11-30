@@ -32,21 +32,13 @@ import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import type {
-  GenAppApiCollection,
-  GenAppDetail,
-  GenAppPublicPayload,
-} from './types'
+import type { GenAppApiCollection, GenAppDetail, GenAppPublicPayload } from './types'
 import { getGenApp, getPublicGenApp, listCollections } from './client'
 import { AppRenderer, AppNotFound } from './app-renderer'
 import { AppSettings } from './settings'
 import { AppDataManager } from './data-manager'
 import { parseGenAppPath, genAppHref } from './routes'
-import {
-  GEN_APP_MAX_TABS,
-  useGenAppWorkspace,
-  type GenAppTab,
-} from './workspace-store'
+import { GEN_APP_MAX_TABS, useGenAppWorkspace, type GenAppTab } from './workspace-store'
 
 function tabHref(tab: GenAppTab): string {
   if (tab.mode === 'edit' && tab.appId) {
@@ -258,11 +250,18 @@ export function GenAppWorkspaceHost() {
       <div className="p-6">
         <AppNotFound message={error || '应用不存在或还没有发布'} />
         <div className="mt-4 flex justify-center gap-2">
-          <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700">
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
+          >
             <RefreshCw className="h-4 w-4" />
             重试
           </button>
-          <Link href="/app-square" className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm text-white">
+          <Link
+            href="/app-square"
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm text-white"
+          >
             应用广场
           </Link>
         </div>
@@ -272,7 +271,10 @@ export function GenAppWorkspaceHost() {
 
   const currentTabKey = `${route.mode}:${route.appId ?? route.code ?? ''}`
   const tabPages = app.spec.pages
-  const currentPage = tabPages.find((page) => page.path.replace(/^\/+|\/+$/g, '') === route.pagePath.replace(/^\/+|\/+$/g, '')) ?? tabPages[0]
+  const currentPage =
+    tabPages.find(
+      (page) => page.path.replace(/^\/+|\/+$/g, '') === route.pagePath.replace(/^\/+|\/+$/g, ''),
+    ) ?? tabPages[0]
   const baseHref = genAppHref(route.mode, route.mode === 'edit' ? app.id : app.shortCode)
 
   const closeTabAndNavigate = (key: string) => {
@@ -322,40 +324,83 @@ export function GenAppWorkspaceHost() {
                 key={tab.key}
                 className={cn(
                   'group inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-t-lg border border-b-0 px-2.5 py-1.5 text-xs transition',
-                  active ? 'border-slate-200 bg-slate-50 text-slate-900' : 'border-transparent text-slate-500 hover:bg-slate-50',
+                  active
+                    ? 'border-slate-200 bg-slate-50 text-slate-900'
+                    : 'border-transparent text-slate-500 hover:bg-slate-50',
                 )}
               >
-                <button type="button" onClick={() => router.push(tabHref(tab))} className="inline-flex min-w-0 items-center gap-1.5">
-                  {tab.mode === 'public' ? <ExternalLink className="h-3.5 w-3.5 shrink-0" /> : <LayoutGrid className="h-3.5 w-3.5 shrink-0" />}
+                <button
+                  type="button"
+                  onClick={() => router.push(tabHref(tab))}
+                  className="inline-flex min-w-0 items-center gap-1.5"
+                >
+                  {tab.mode === 'public' ? (
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
+                  )}
                   <span className="truncate">{tab.title}</span>
-                  {tab.mode === 'public' && <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-500">公开</span>}
+                  {tab.mode === 'public' && (
+                    <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-500">
+                      公开
+                    </span>
+                  )}
                 </button>
-                <button type="button" aria-label="关闭标签" onClick={() => closeTabAndNavigate(tab.key)} className="rounded p-0.5 opacity-40 hover:bg-slate-200 hover:opacity-100">
+                <button
+                  type="button"
+                  aria-label="关闭标签"
+                  onClick={() => closeTabAndNavigate(tab.key)}
+                  className="rounded p-0.5 opacity-40 hover:bg-slate-200 hover:opacity-100"
+                >
                   <X className="h-3 w-3" />
                 </button>
               </div>
             )
           })}
-          <span className={cn('ml-1 inline-flex shrink-0 items-center gap-1 text-[11px]', tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400')} title="最多同时打开 5 个应用">
+          <span
+            className={cn(
+              'ml-1 inline-flex shrink-0 items-center gap-1 text-[11px]',
+              tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400',
+            )}
+            title="最多同时打开 5 个应用"
+          >
             <Lock className="h-3 w-3" />
             {tabs.length}/{GEN_APP_MAX_TABS}
           </span>
         </div>
-        <button type="button" onClick={() => router.push('/app-square')} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900">
+        <button
+          type="button"
+          onClick={() => router.push('/app-square')}
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+        >
           <Plus className="h-3.5 w-3.5" />
           广场
         </button>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
-        <Link href="/app-square" className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs text-slate-400 hover:text-slate-700">
+        <Link
+          href="/app-square"
+          className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs text-slate-400 hover:text-slate-700"
+        >
           <ArrowLeft className="h-3.5 w-3.5" />
           工作区
         </Link>
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">A</span>
-          <span className="max-w-[240px] truncate text-sm font-semibold text-slate-900">{app.name}</span>
-          <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-medium', app.status === 'published' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700')}>
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+            A
+          </span>
+          <span className="max-w-[240px] truncate text-sm font-semibold text-slate-900">
+            {app.name}
+          </span>
+          <span
+            className={cn(
+              'rounded-full border px-2 py-0.5 text-[10px] font-medium',
+              app.status === 'published'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-amber-200 bg-amber-50 text-amber-700',
+            )}
+          >
             {app.status === 'published' ? `已发布 v${app.publishedVersion}` : '草稿'}
           </span>
         </div>
@@ -364,11 +409,21 @@ export function GenAppWorkspaceHost() {
           <div className="relative">
             <select
               value={currentPage?.path ?? ''}
-              onChange={(event) => router.push(genAppHref(route.mode, route.mode === 'edit' ? app.id : app.shortCode, event.target.value))}
+              onChange={(event) =>
+                router.push(
+                  genAppHref(
+                    route.mode,
+                    route.mode === 'edit' ? app.id : app.shortCode,
+                    event.target.value,
+                  ),
+                )
+              }
               className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs text-slate-700 outline-none"
             >
               {tabPages.map((page) => (
-                <option key={page.id} value={page.path}>{page.title}</option>
+                <option key={page.id} value={page.path}>
+                  {page.title}
+                </option>
               ))}
             </select>
             <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -378,26 +433,57 @@ export function GenAppWorkspaceHost() {
         <div className="ml-auto flex flex-wrap items-center gap-1">
           {route.mode === 'edit' && (
             <>
-              <button type="button" onClick={() => router.push(`/apps/${app.id}/settings`)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900">
+              <button
+                type="button"
+                onClick={() => router.push(`/apps/${app.id}/settings`)}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+              >
                 <Settings2 className="h-3.5 w-3.5" />
                 设置
               </button>
-              <button type="button" onClick={() => router.push(`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900">
+              <button
+                type="button"
+                onClick={() =>
+                  router.push(`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`)
+                }
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+              >
                 <Database className="h-3.5 w-3.5" />
                 数据
               </button>
-              <button type="button" onClick={() => router.push(`/apps/${app.id}/settings`)} className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => router.push(`/apps/${app.id}/settings`)}
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+              >
                 <Rocket className="h-3.5 w-3.5" />
                 发布
               </button>
             </>
           )}
-          <button type="button" onClick={() => void copyShareLink()} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-50">
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+          <button
+            type="button"
+            onClick={() => void copyShareLink()}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
             {copied ? '已复制' : '分享'}
           </button>
-          <button type="button" onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50" title={isFullscreen ? '退出全屏' : '全屏'}>
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          <button
+            type="button"
+            onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
+            title={isFullscreen ? '退出全屏' : '全屏'}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
           </button>
         </div>
       </div>
@@ -430,15 +516,26 @@ export function GenAppWorkspaceHost() {
                 <h2 className="text-base font-semibold text-slate-900">最多同时打开 5 个应用</h2>
                 <p className="mt-1 text-sm text-slate-500">先关掉一个旧标签，再打开当前应用。</p>
               </div>
-              <button type="button" onClick={() => setLimitOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+              <button
+                type="button"
+                onClick={() => setLimitOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="mt-4 space-y-2">
               {tabs.map((tab) => (
-                <div key={tab.key} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                <div
+                  key={tab.key}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                >
                   <span className="truncate text-slate-700">{tab.title}</span>
-                  <button type="button" onClick={() => closeForLimit(tab.key)} className="shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-xs text-rose-700">
+                  <button
+                    type="button"
+                    onClick={() => closeForLimit(tab.key)}
+                    className="shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-xs text-rose-700"
+                  >
                     关闭
                   </button>
                 </div>
@@ -454,7 +551,11 @@ export function GenAppWorkspaceHost() {
 export function GenAppTabBadge({ tab }: { tab: GenAppTab }) {
   return (
     <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-      {tab.mode === 'edit' ? <LayoutGrid className="h-3 w-3" /> : <ExternalLink className="h-3 w-3" />}
+      {tab.mode === 'edit' ? (
+        <LayoutGrid className="h-3 w-3" />
+      ) : (
+        <ExternalLink className="h-3 w-3" />
+      )}
       {tab.title}
     </span>
   )

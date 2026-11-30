@@ -150,7 +150,10 @@ function isPrivateIp(ip: string): boolean {
 }
 
 function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '')
+  const host = hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true
   if (isIP(host)) return isPrivateIp(host)
   return false
@@ -211,7 +214,8 @@ export async function genAppDataRoutes(server: FastifyInstance) {
         const app = await findReadableApp(tx, id, tenantId, user.userId)
         if (!app) return reply.status(404).send(error(404, '应用不存在或无权访问'))
         const role = await roleForUser(tx, app, user.userId)
-        if (role === 'visitor') return reply.status(403).send(error(403, '只有创建者或数据协作者可以创建记录'))
+        if (role === 'visitor')
+          return reply.status(403).send(error(403, '只有创建者或数据协作者可以创建记录'))
         const collection = collectionOf(specOf(app), body.collection)
         if (!collection) return reply.status(404).send(error(404, '数据集合不存在'))
         const collectionRow = await findCollectionRow(tx, id, collection.key)
@@ -232,7 +236,11 @@ export async function genAppDataRoutes(server: FastifyInstance) {
             reviewedAt: new Date(),
           })
           .onConflictDoNothing({
-            target: [genAppRecords.appId, genAppRecords.collectionId, genAppRecords.phoneNormalized],
+            target: [
+              genAppRecords.appId,
+              genAppRecords.collectionId,
+              genAppRecords.phoneNormalized,
+            ],
           })
           .returning()
         if (!created) return reply.status(409).send(error(409, '该手机号已提交过'))
@@ -272,7 +280,13 @@ export async function genAppDataRoutes(server: FastifyInstance) {
         const [record] = await tx
           .select()
           .from(genAppRecords)
-          .where(and(eq(genAppRecords.id, recordId), eq(genAppRecords.appId, id), eq(genAppRecords.tenantId, tenantId)))
+          .where(
+            and(
+              eq(genAppRecords.id, recordId),
+              eq(genAppRecords.appId, id),
+              eq(genAppRecords.tenantId, tenantId),
+            ),
+          )
           .limit(1)
         if (!record) return reply.status(404).send(error(404, '记录不存在'))
         if (role !== 'owner' && role !== 'data_manager' && record.submitterId !== user.userId) {
@@ -338,7 +352,8 @@ export async function genAppDataRoutes(server: FastifyInstance) {
         const app = await findReadableApp(tx, id, tenantId, user.userId)
         if (!app) return reply.status(404).send(error(404, '应用不存在'))
         const role = await roleForUser(tx, app, user.userId)
-        if (role === 'visitor') return reply.status(403).send(error(403, '只有创建者或数据协作者可以导入'))
+        if (role === 'visitor')
+          return reply.status(403).send(error(403, '只有创建者或数据协作者可以导入'))
         const collection = collectionOf(specOf(app), body.collection)
         if (!collection) return reply.status(404).send(error(404, '数据集合不存在'))
         const collectionRow = await findCollectionRow(tx, id, collection.key)
@@ -365,13 +380,20 @@ export async function genAppDataRoutes(server: FastifyInstance) {
                 reviewedAt: new Date(),
               })
               .onConflictDoNothing({
-                target: [genAppRecords.appId, genAppRecords.collectionId, genAppRecords.phoneNormalized],
+                target: [
+                  genAppRecords.appId,
+                  genAppRecords.collectionId,
+                  genAppRecords.phoneNormalized,
+                ],
               })
               .returning({ id: genAppRecords.id })
             if (created) imported += 1
             else skipped += 1
           } catch (err) {
-            errors.push({ row: index + 2, message: err instanceof Error ? err.message : '导入失败' })
+            errors.push({
+              row: index + 2,
+              message: err instanceof Error ? err.message : '导入失败',
+            })
           }
         }
         await tx.insert(genAppJobs).values({
@@ -413,7 +435,13 @@ export async function genAppDataRoutes(server: FastifyInstance) {
 
   server.post(
     '/:id/notify-configs',
-    { schema: buildSchema({ tags: ['生成式应用'], summary: '保存通知配置', body: notifyConfigSchema }) },
+    {
+      schema: buildSchema({
+        tags: ['生成式应用'],
+        summary: '保存通知配置',
+        body: notifyConfigSchema,
+      }),
+    },
     async (request, reply) => {
       const user = currentUser(request)
       const tenantId = tenantOf(request)
@@ -434,7 +462,11 @@ export async function genAppDataRoutes(server: FastifyInstance) {
             config: body.config ?? {},
           })
           .onConflictDoUpdate({
-            target: [genAppNotifyConfigs.appId, genAppNotifyConfigs.role, genAppNotifyConfigs.channel],
+            target: [
+              genAppNotifyConfigs.appId,
+              genAppNotifyConfigs.role,
+              genAppNotifyConfigs.channel,
+            ],
             set: { enabled: body.enabled, config: body.config ?? {}, updatedAt: new Date() },
           })
           .returning()
@@ -466,7 +498,13 @@ export async function genAppDataRoutes(server: FastifyInstance) {
           )
           .orderBy(desc(genAppNotifications.createdAt))
           .limit(50)
-        return success(items.map((item) => ({ ...item, readAt: item.readAt?.toISOString() ?? null, createdAt: item.createdAt.toISOString() })))
+        return success(
+          items.map((item) => ({
+            ...item,
+            readAt: item.readAt?.toISOString() ?? null,
+            createdAt: item.createdAt.toISOString(),
+          })),
+        )
       })
     },
   )
@@ -479,7 +517,9 @@ export async function genAppDataRoutes(server: FastifyInstance) {
       const tenantId = tenantOf(request)
       if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
       const { id } = parseOrThrow(idParamSchema, request.params)
-      const notificationId = z.uuid().parse((request.params as { notificationId?: string }).notificationId)
+      const notificationId = z
+        .uuid()
+        .parse((request.params as { notificationId?: string }).notificationId)
       return withTenant(db, tenantId, async (tx) => {
         const [updated] = await tx
           .update(genAppNotifications)
@@ -509,7 +549,8 @@ export async function genAppDataRoutes(server: FastifyInstance) {
         const app = await findReadableApp(tx, id, tenantId, user.userId)
         if (!app) return reply.status(404).send(error(404, '应用不存在'))
         const role = await roleForUser(tx, app, user.userId)
-        if (role === 'visitor') return reply.status(403).send(error(403, '只有管理方可以看外网请求'))
+        if (role === 'visitor')
+          return reply.status(403).send(error(403, '只有管理方可以看外网请求'))
         await tx
           .update(genAppExternalRequests)
           .set({ status: 'expired' })
@@ -526,19 +567,27 @@ export async function genAppDataRoutes(server: FastifyInstance) {
           .where(eq(genAppExternalRequests.appId, id))
           .orderBy(desc(genAppExternalRequests.createdAt))
           .limit(50)
-        return success(items.map((item) => ({
-          ...item,
-          expiresAt: item.expiresAt.toISOString(),
-          decidedAt: item.decidedAt?.toISOString() ?? null,
-          createdAt: item.createdAt.toISOString(),
-        })))
+        return success(
+          items.map((item) => ({
+            ...item,
+            expiresAt: item.expiresAt.toISOString(),
+            decidedAt: item.decidedAt?.toISOString() ?? null,
+            createdAt: item.createdAt.toISOString(),
+          })),
+        )
       })
     },
   )
 
   server.post(
     '/:id/external-requests',
-    { schema: buildSchema({ tags: ['生成式应用'], summary: '创建一次外网请求，等待管理方确认', body: externalCreateSchema }) },
+    {
+      schema: buildSchema({
+        tags: ['生成式应用'],
+        summary: '创建一次外网请求，等待管理方确认',
+        body: externalCreateSchema,
+      }),
+    },
     async (request, reply) => {
       const user = currentUser(request)
       const tenantId = tenantOf(request)
@@ -548,7 +597,9 @@ export async function genAppDataRoutes(server: FastifyInstance) {
       try {
         await assertPublicHttpUrl(body.url)
       } catch (err) {
-        return reply.status(400).send(error(400, err instanceof Error ? err.message : '外网地址不合法'))
+        return reply
+          .status(400)
+          .send(error(400, err instanceof Error ? err.message : '外网地址不合法'))
       }
 
       return withTenant(db, tenantId, async (tx) => {
@@ -577,7 +628,11 @@ export async function genAppDataRoutes(server: FastifyInstance) {
           body: `${body.method} ${body.url}`,
           resourceId: row!.id,
         })
-        return success({ ...row!, expiresAt: row!.expiresAt.toISOString(), createdAt: row!.createdAt.toISOString() })
+        return success({
+          ...row!,
+          expiresAt: row!.expiresAt.toISOString(),
+          createdAt: row!.createdAt.toISOString(),
+        })
       })
     },
   )
@@ -605,17 +660,29 @@ export async function genAppDataRoutes(server: FastifyInstance) {
             decidedBy: user.userId,
             decidedAt: new Date(),
           })
-          .where(and(eq(genAppExternalRequests.id, requestId), eq(genAppExternalRequests.appId, id)))
+          .where(
+            and(eq(genAppExternalRequests.id, requestId), eq(genAppExternalRequests.appId, id)),
+          )
           .returning()
         if (!updated) return reply.status(404).send(error(404, '请求不存在'))
-        return success({ ...updated, expiresAt: updated.expiresAt.toISOString(), createdAt: updated.createdAt.toISOString() })
+        return success({
+          ...updated,
+          expiresAt: updated.expiresAt.toISOString(),
+          createdAt: updated.createdAt.toISOString(),
+        })
       })
     },
   )
 
   server.post(
     '/:id/external-requests/:requestId/proxy',
-    { schema: buildSchema({ tags: ['生成式应用'], summary: '代理已批准的外网请求', body: proxySchema }) },
+    {
+      schema: buildSchema({
+        tags: ['生成式应用'],
+        summary: '代理已批准的外网请求',
+        body: proxySchema,
+      }),
+    },
     async (request, reply) => {
       currentUser(request)
       const tenantId = tenantOf(request)
@@ -627,15 +694,24 @@ export async function genAppDataRoutes(server: FastifyInstance) {
         const [row] = await tx
           .select()
           .from(genAppExternalRequests)
-          .where(and(eq(genAppExternalRequests.id, requestId), eq(genAppExternalRequests.appId, id), eq(genAppExternalRequests.tenantId, tenantId)))
+          .where(
+            and(
+              eq(genAppExternalRequests.id, requestId),
+              eq(genAppExternalRequests.appId, id),
+              eq(genAppExternalRequests.tenantId, tenantId),
+            ),
+          )
           .limit(1)
         if (!row) return reply.status(404).send(error(404, '请求不存在'))
         if (row.status !== 'approved') return reply.status(403).send(error(403, '请求还没有被批准'))
-        if (row.expiresAt.getTime() < Date.now()) return reply.status(410).send(error(410, '请求已超时'))
+        if (row.expiresAt.getTime() < Date.now())
+          return reply.status(410).send(error(410, '请求已超时'))
         try {
           await assertPublicHttpUrl(row.url)
         } catch (err) {
-          return reply.status(400).send(error(400, err instanceof Error ? err.message : '外网地址不合法'))
+          return reply
+            .status(400)
+            .send(error(400, err instanceof Error ? err.message : '外网地址不合法'))
         }
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), 10_000)
@@ -654,11 +730,16 @@ export async function genAppDataRoutes(server: FastifyInstance) {
           const text = (await response.text()).slice(0, 200_000)
           await tx
             .update(genAppExternalRequests)
-            .set({ responseMeta: { status: response.status, contentType, bytes: text.length }, status: 'approved' })
+            .set({
+              responseMeta: { status: response.status, contentType, bytes: text.length },
+              status: 'approved',
+            })
             .where(eq(genAppExternalRequests.id, requestId))
           return success({ status: response.status, contentType, body: text })
         } catch (err) {
-          return reply.status(502).send(error(502, err instanceof Error ? err.message : '外网请求失败'))
+          return reply
+            .status(502)
+            .send(error(502, err instanceof Error ? err.message : '外网请求失败'))
         } finally {
           clearTimeout(timer)
         }

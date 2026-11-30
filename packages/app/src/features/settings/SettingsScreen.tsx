@@ -197,12 +197,17 @@ export function SettingsScreen({
         </Section>
 
         <Section title={t('settings.account')} styles={styles}>
-          <TouchableOpacity accessibilityRole="button" style={styles.plainRow} onPress={openPwdModal}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.plainRow}
+            onPress={openPwdModal}
+          >
             <Text style={styles.rowLabel}>{t('settings.changePassword')}</Text>
             <ChevronRight size={20} color={tk.text.secondary} />
           </TouchableOpacity>
           {menuItems.map((item) => (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={item.key}
               style={styles.plainRow}
               onPress={() => onMenuPress(item.key)}
@@ -213,7 +218,11 @@ export function SettingsScreen({
           ))}
         </Section>
 
-        <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={onLogoutPress}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.logoutBtn}
+          onPress={onLogoutPress}
+        >
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>
         </TouchableOpacity>
 
@@ -230,7 +239,8 @@ export function SettingsScreen({
         animationType="fade"
         onRequestClose={() => setPwdModalVisible(false)}
       >
-        <View style={styles.modalOverlay}
+        <View
+          style={styles.modalOverlay}
           accessibilityViewIsModal
           onAccessibilityEscape={() => setPwdModalVisible(false)}
         >
@@ -258,14 +268,16 @@ export function SettingsScreen({
               colorScheme={colorScheme}
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnSecondary]}
                 onPress={() => setPwdModalVisible(false)}
                 disabled={changingPwd}
               >
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
                 disabled={changingPwd}
@@ -476,7 +488,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.brandAccent.foreground,
     },
     userMeta: { flex: 1, gap: rnSpacing['2xs'] },
-    nickname: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    nickname: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subText: { fontSize: rnType.body.size, color: tk.text.secondary },
     section: { gap: rnSpacing.sm },
     sectionTitle: { fontSize: rnType.body.size, color: sectionTitleColor },
@@ -507,7 +523,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     /** 副行容器(仅 description 存在时渲染;RN 不传 ⇒ 这两格不进布局) */
     rowMeta: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
     rowSubLabel: { fontSize: rnType.label.size, color: tk.text.medium },
-    checkMark: { fontSize: rnType.title.size, color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.bold },
+    checkMark: {
+      fontSize: rnType.title.size,
+      color: tk.brandAccent.deep,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     switchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -525,7 +545,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    logoutText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    logoutText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     versionText: {
       textAlign: 'center',
       fontSize: rnType.label.size,

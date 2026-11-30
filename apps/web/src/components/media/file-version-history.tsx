@@ -117,13 +117,20 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
   }
 
   if (rows.length === 0) {
-    return <p className="font-[weight:inherit] py-10 text-center text-body text-muted-foreground">{t('versionEmpty')}</p>
+    return (
+      <p className="font-[weight:inherit] py-10 text-center text-body text-muted-foreground">
+        {t('versionEmpty')}
+      </p>
+    )
   }
 
   return (
     <ul className="divide-y rounded-lg border" data-testid="file-version-list">
       {rows.map((row) => (
-        <li key={row.id} className="font-[weight:inherit] flex items-center gap-3 px-4 py-3 text-body">
+        <li
+          key={row.id}
+          className="font-[weight:inherit] flex items-center gap-3 px-4 py-3 text-body"
+        >
           <span className="shrink-0 rounded bg-violet-100 px-2 py-0.5 text-label font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
             v{row.version}
           </span>

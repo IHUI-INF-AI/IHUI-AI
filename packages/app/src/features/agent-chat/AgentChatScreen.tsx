@@ -65,7 +65,8 @@ export function AgentChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
@@ -124,7 +125,8 @@ export function AgentChatScreen({
           placeholderTextColor={tk.text.secondary}
         />
         {streaming === true && onStopStreaming ? (
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={styles.stopBtn}
             onPress={onStopStreaming}
             accessibilityLabel={t('agentChat.stop')}
@@ -132,7 +134,8 @@ export function AgentChatScreen({
             <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
             onPress={onSend}
             disabled={!input.trim() || sending}
@@ -158,7 +161,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginBottom: rnSpacing.sm,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     list: { flex: 1 },
     msg: {
       maxWidth: '85%',
@@ -207,7 +215,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     sendBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: '600' },
     /** 停止钮底是 surface.muted(不是 brand.cta):共用 sendBtnText 会让白字压浅灰/同深灰,故单列一档。 */
-    stopBtnText: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    stopBtnText: {
+      color: tk.text.primary,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     sendError: {
       fontSize: rnType.caption.size,
       color: tk.error.onBg,

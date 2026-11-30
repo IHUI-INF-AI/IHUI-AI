@@ -97,7 +97,12 @@ export function InvitationsScreen({
         <Text style={styles.loginHint}>{loginRequiredText}</Text>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity accessibilityRole="button" style={styles.generateBtn} onPress={onGenerate} disabled={generating}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.generateBtn}
+            onPress={onGenerate}
+            disabled={generating}
+          >
             {generating ? (
               <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
             ) : (
@@ -144,7 +149,8 @@ export function InvitationsScreen({
                     <Clock size={13} color={tk.text.secondary} />
                     <Text style={styles.metaRow}>{c.expiresText}</Text>
                   </View>
-                  <TouchableOpacity accessibilityRole="button"
+                  <TouchableOpacity
+                    accessibilityRole="button"
                     style={c.status === 'unused' ? styles.copyBtn : styles.copyBtnDisabled}
                     onPress={() => onCopy(c.id, c.code)}
                     disabled={c.status !== 'unused'}
@@ -237,7 +243,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
     scroll: { paddingTop: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
@@ -250,7 +261,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    generateText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    generateText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.danger.deepText },
     sectionTitle: {
       marginTop: rnSpacing.xl,
@@ -337,7 +352,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       opacity: 0.5,
     },
-    copyBtnText: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    copyBtnText: {
+      fontSize: rnType.label.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     copyBtnTextDisabled: { fontSize: rnType.label.size, color: tk.text.medium },
     inviteeHeader: {
       flexDirection: 'row',
@@ -355,9 +374,17 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     inviteeHeadRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    inviteeHead: { fontSize: rnType.caption.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.semibold },
+    inviteeHead: {
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     inviteeRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
-    inviteeName: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    inviteeName: {
+      fontSize: rnType.label.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     emptyBlock: {
       alignItems: 'center',
       justifyContent: 'center',

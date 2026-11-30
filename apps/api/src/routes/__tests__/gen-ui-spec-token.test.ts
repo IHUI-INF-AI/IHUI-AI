@@ -54,7 +54,13 @@ vi.mock('../../db/index.js', () => {
   return { db }
 })
 
-import { genUiSpecTokenRoutes, mintSpecToken, specSha256, specTokenTtlSeconds, verifySpecToken } from '../gen-ui-spec-token.js'
+import {
+  genUiSpecTokenRoutes,
+  mintSpecToken,
+  specSha256,
+  specTokenTtlSeconds,
+  verifySpecToken,
+} from '../gen-ui-spec-token.js'
 import { genDataRoutes } from '../gen-data.js'
 
 const SPEC_ID = 'gen.e2e_gen_widget'
@@ -68,7 +74,11 @@ const SPEC = {
     { key: 'name', label: { key: 'x', fallback: '名称' }, format: 'text' },
     { key: 'status', label: { key: 'x2', fallback: '状态' }, format: 'text' },
   ],
-  form: { fields: [{ key: 'name', label: { key: 'x', fallback: '名称' }, control: 'text', required: false }] },
+  form: {
+    fields: [
+      { key: 'name', label: { key: 'x', fallback: '名称' }, control: 'text', required: false },
+    ],
+  },
   actions: [
     { id: 'create', label: { key: 'c', fallback: '新建' }, capability: `gen.${TABLE}.create` },
     { id: 'delete', label: { key: 'd', fallback: '删除' }, capability: `gen.${TABLE}.delete` },
@@ -215,7 +225,13 @@ describe('POST /api/gen-ui/spec-token', () => {
     // 票据属于凭据，禁止任何中间层缓存
     expect(response.headers['cache-control']).toBe('no-store')
     const body = response.json() as {
-      data: { ticket: string; rootTable: string; specSha: string; expiresAt: number; ttlSeconds: number }
+      data: {
+        ticket: string
+        rootTable: string
+        specSha: string
+        expiresAt: number
+        ttlSeconds: number
+      }
     }
     expect(body.data.rootTable).toBe(TABLE)
     expect(body.data.specSha).toBe(publishedSha)
@@ -420,7 +436,9 @@ describe('POST /api/gen-data 写闸', () => {
       payload: { name: 'stolen token' },
     })
     expect(response.statusCode).toBe(403)
-    expect((response.json() as { errorCode?: string }).errorCode).toBe('GEN_SPEC_TOKEN_SUBJECT_MISMATCH')
+    expect((response.json() as { errorCode?: string }).errorCode).toBe(
+      'GEN_SPEC_TOKEN_SUBJECT_MISMATCH',
+    )
   })
 
   it('两个降级开关都已移除：设了环境变量也照样 403 REQUIRED', async () => {

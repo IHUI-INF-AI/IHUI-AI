@@ -155,7 +155,13 @@ export function GenAppRenderProvider({
   )
 
   const requestExternalFetch = React.useCallback(
-    async (input: { blockId: string; url: string; method?: string; body?: string; contentType?: string }) => {
+    async (input: {
+      blockId: string
+      url: string
+      method?: string
+      body?: string
+      contentType?: string
+    }) => {
       // 当前公开页访客没有管理方权限，发起请求会被 API 拒绝；这里先给出明确文案，
       // 避免把 404 当成“网络错误”吞掉。编辑态 owner/data_manager 才能走确认链路。
       if (mode !== 'edit' && role === 'visitor') {

@@ -199,7 +199,12 @@ export function RepoWikiScreen({
               <Text style={styles.detailTitle} numberOfLines={2}>
                 {truncatedName}
               </Text>
-              <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} onPress={handleBack} activeOpacity={0.7}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.outlineBtn}
+                onPress={handleBack}
+                activeOpacity={0.7}
+              >
                 <Text style={styles.outlineBtnText}>{t('repoWiki.backToList')}</Text>
               </TouchableOpacity>
             </View>
@@ -228,7 +233,8 @@ export function RepoWikiScreen({
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.primaryBtn, loading && styles.disabled]}
                 disabled={loading}
                 onPress={() => {
@@ -391,7 +397,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     disabled: { opacity: 0.5 },
-    listTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    listTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,

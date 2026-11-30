@@ -280,7 +280,8 @@ export function DistributionScreen({
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.withdrawBtn, !canWithdrawNow && styles.withdrawBtnDisabled]}
               onPress={onWithdraw}
               disabled={!canWithdrawNow}
@@ -360,7 +361,8 @@ export function DistributionScreen({
 
       {qrSheet?.visible ? (
         <Modal visible transparent animationType="fade" onRequestClose={qrSheet.onClose}>
-          <View style={styles.qrBackdrop}
+          <View
+            style={styles.qrBackdrop}
             accessibilityViewIsModal
             onAccessibilityEscape={qrSheet.onClose}
           >
@@ -494,7 +496,11 @@ function createStyles(tk: AppThemeTokens) {
     functionBlockIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     functionBlockIconImg: { width: 28, height: 28 },
     functionBlockText: { flex: 1, gap: rnSpacing['2xs'] },
-    functionBlockLabel: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    functionBlockLabel: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     functionBlockDesc: { fontSize: rnType.caption.size, color: tk.text.medium },
     qrBackdrop: {
       flex: 1,
@@ -518,7 +524,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    qrTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    qrTitle: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     qrCloseBtn: { padding: rnSpacing.sm },
     qrClose: { fontSize: rnType.heading.size, color: tk.text.secondary },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
@@ -591,7 +602,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     overviewInfo: { flex: 1, gap: rnSpacing['2xs'] },
-    overviewName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    overviewName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     overviewIdentity: { fontSize: rnType.caption.size, color: tk.text.secondary },
     overviewCompany: { fontSize: rnType.caption.size, color: tk.text.medium },
     earningsTabsCard: {
@@ -613,7 +628,11 @@ function createStyles(tk: AppThemeTokens) {
     earningsTabText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     earningsTabTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
-    earningsItemValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    earningsItemValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     earningsItemPrimary: { color: tk.brand.cta },
     earningsItemWarning: { color: tk.success.deepText },
     earningsItemLabel: {
@@ -694,7 +713,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     earningsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     earningsItem: { alignItems: 'center', flex: 1, minWidth: 88 },
-    earningsValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    earningsValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     pendingValue: { color: tk.success.deepText },
     earningsLabel: {
       marginTop: rnSpacing.sm,
@@ -729,7 +752,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    ratesTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    ratesTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     rateRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -738,7 +765,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     rateLevel: { flex: 1, fontSize: rnType.body.size, color: tk.text.secondary },
-    rateValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    rateValue: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
     ratesEmpty: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -761,7 +792,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       backgroundColor: tk.surface.bg,
     },
-    productTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    productTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     productMeta: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -769,7 +804,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       flexWrap: 'wrap',
     },
-    productPrice: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
+    productPrice: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.success.deepText,
+    },
     productCommission: { fontSize: rnType.caption.size, color: tk.text.secondary },
     productSales: { fontSize: rnType.caption.size, color: tk.text.medium },
   })

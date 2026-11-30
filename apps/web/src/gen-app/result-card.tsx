@@ -77,7 +77,9 @@ export function GenAppResultCard({ result }: { result: unknown }) {
 
   const copyPublic = async () => {
     if (!publicPath) return
-    const absolute = publicPath.startsWith('http') ? publicPath : `${window.location.origin}${publicPath}`
+    const absolute = publicPath.startsWith('http')
+      ? publicPath
+      : `${window.location.origin}${publicPath}`
     try {
       await navigator.clipboard.writeText(absolute)
       setCopied(true)
@@ -115,12 +117,17 @@ export function GenAppResultCard({ result }: { result: unknown }) {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {pages.slice(0, 8).map((page, index) => (
-                <span key={`${page.path ?? page.title ?? index}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600">
+                <span
+                  key={`${page.path ?? page.title ?? index}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600"
+                >
                   <LayoutGrid className="h-3 w-3 text-slate-400" />
                   {page.title || page.path || `页面 ${index + 1}`}
                 </span>
               ))}
-              {pages.length > 8 && <span className="px-1 py-1 text-[11px] text-slate-400">+{pages.length - 8}</span>}
+              {pages.length > 8 && (
+                <span className="px-1 py-1 text-[11px] text-slate-400">+{pages.length - 8}</span>
+              )}
             </div>
           </div>
         )}
@@ -133,10 +140,18 @@ export function GenAppResultCard({ result }: { result: unknown }) {
             </div>
             <div className="space-y-1.5">
               {collections.map((collection) => (
-                <div key={collection.key ?? collection.name} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
-                  <span className="text-[11px] font-medium text-slate-700">{collection.name || collection.key}</span>
+                <div
+                  key={collection.key ?? collection.name}
+                  className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2"
+                >
+                  <span className="text-[11px] font-medium text-slate-700">
+                    {collection.name || collection.key}
+                  </span>
                   {(collection.fields ?? []).slice(0, 6).map((field) => (
-                    <span key={field.key ?? field.name} className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500">
+                    <span
+                      key={field.key ?? field.name}
+                      className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500"
+                    >
                       {field.name || field.key}
                       {field.required ? ' *' : ''}
                     </span>
@@ -177,13 +192,21 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                 onClick={() => void copyPublic()}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-emerald-200 hover:text-emerald-700"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
                 {copied ? '已复制' : '复制链接'}
               </button>
             </>
           )}
         </div>
-        {!app?.id && <p className="text-[11px] text-slate-400">这是方案预览；回复“按这个方案生成”后创建真实应用。</p>}
+        {!app?.id && (
+          <p className="text-[11px] text-slate-400">
+            这是方案预览；回复“按这个方案生成”后创建真实应用。
+          </p>
+        )}
       </div>
     </section>
   )

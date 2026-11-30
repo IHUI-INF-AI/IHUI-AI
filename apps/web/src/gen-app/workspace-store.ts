@@ -108,9 +108,7 @@ export const useGenAppWorkspace = create<GenAppWorkspaceState>()(
       activateTab: (key) =>
         set((s) => ({
           activeKey: key,
-          tabs: s.tabs.map((tab) =>
-            tab.key === key ? { ...tab, lastActiveAt: Date.now() } : tab,
-          ),
+          tabs: s.tabs.map((tab) => (tab.key === key ? { ...tab, lastActiveAt: Date.now() } : tab)),
         })),
 
       closeTab: (key) => {
@@ -141,7 +139,9 @@ export const useGenAppWorkspace = create<GenAppWorkspaceState>()(
       merge: (persisted, current) => {
         const saved = persisted as Partial<GenAppWorkspaceState> | undefined
         const tabs = Array.isArray(saved?.tabs)
-          ? saved.tabs.filter((tab): tab is GenAppTab => !!tab && typeof tab.key === 'string').slice(0, GEN_APP_MAX_TABS)
+          ? saved.tabs
+              .filter((tab): tab is GenAppTab => !!tab && typeof tab.key === 'string')
+              .slice(0, GEN_APP_MAX_TABS)
           : []
         return {
           ...current,

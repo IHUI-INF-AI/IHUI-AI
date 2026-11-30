@@ -1,0 +1,274 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import {
+  pgTable,
+  uuid,
+  varchar,
+  text,
+  integer,
+  smallint,
+  boolean,
+  timestamp,
+  jsonb,
+  index,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core'
+
+import { users } from './users.js'
+
+/**
+ * 免费额度雷达（Token 羊毛）—— 五张表，对应「雷达 / 核实 / 巡查 / 领取 / 卡册」五层。
+ *
+ * 设计取舍（2026-11-30 立）：
+ * 1. 线索与上架条目分离。线索(candidates)是抓到的原始噪声，一次抓取可能提出多条活动；
+ *    上架条目(offers)是人工/规则确认后对外可见的正式条目，二者生命周期不同，
+ *    混在一张表会让"被毙掉的噪声"长期污染对外查询。
+ * 2. 原话快照(quoteSnapshot)是巡查的判据，不是装饰。上架时照抄厂商页面 1-3 句原话，
+ *    每日两次比对；找不到连续两次才降级，避免厂商改版一次误杀。
+ * 3. 卡牌等级是"用户的"不是"条目的"。同一份羊毛，新用户领一次是蓝卡、连领 30 天是闪卡，
+ *    所以等级算在 free_token_cards 上；offers 只存一个 baseLevel 供未领状态展示。
+ * 4. 金额一律用整数分(amountCents)存，禁止浮点。折价口径见 rules.ts 的 doc 注释，
+ *    页面必须能把"怎么折的"讲清楚，否则用户会觉得数字是编的。
+ */
+
+/** 信源类型：官方活动页 / 官方账号 / 羊毛博主 / 社区合集。 */
+export const FREE_TOKEN_SOURCE_TYPES = [
+  'official_page',
+  'official_account',
+  'blogger',
+  'community',
+] as const
+export type FreeTokenSourceType = (typeof FREE_TOKEN_SOURCE_TYPES)[number]
+
+/**
+ * 信源表。tier 决定这个源说的话算不算数：
+ * - 1 官方：厂商自己的页面或账号，单独一条即可叫醒核实
+ * - 2 交叉：垂类媒体/羊毛博主，需要第二个独立来源同向才进核实
+ * - 3 线索：社区帖子，只当线索，永远不单独上架
+ */
+export const freeTokenSources = pgTable(
+  'free_token_sources',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    /** 展示名，例如「硅基流动 官方活动页」 */
+    name: varchar('name', { length: 200 }).notNull(),
+    /** 机器标识，唯一，便于种子脚本幂等 upsert */
+    slug: varchar('slug', { length: 120 }).notNull().unique(),
+    sourceType: varchar('source_type', { length: 30 }).notNull(),
+    /** 实际抓取的列表页/账号页 */
+    url: text('url').notNull(),
+    /** 厂商官网首页，核实溯源时用它校验域名归属 */
+    homepageUrl: text('homepage_url'),
+    vendorName: varchar('vendor_name', { length: 120 }),
+    tier: smallint('tier').default(2).notNull(),
+    enabled: boolean('enabled').default(true).notNull(),
+    /** 轮询间隔（分钟），官方页可 60，社区源放宽到 180 降低打扰 */
+    fetchIntervalMinutes: integer('fetch_interval_minutes').default(60).notNull(),
+    lastFetchedAt: timestamp('last_fetched_at', { withTimezone: true }),
+    /** ok / fail */
+    lastStatus: varchar('last_status', { length: 20 }),
+    failCount: integer('fail_count').default(0).notNull(),
+    lastError: text('last_error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    enabledIdx: index('ix_free_token_sources_enabled').on(t.enabled, t.lastFetchedAt),
+    tierIdx: index('ix_free_token_sources_tier').on(t.tier),
+  }),
+)
+
+/**
+ * 线索表：一次抓取里的一个候选活动。
+ * rawHash 对 (sourceId + 正文归一化) 做唯一，防止同一篇帖子被每小时重复灌入。
+ */
+export const freeTokenCandidates = pgTable(
+  'free_token_candidates',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sourceId: uuid('source_id').references(() => freeTokenSources.id, { onDelete: 'set null' }),
+    sourceUrl: text('source_url').notNull(),
+    rawTitle: varchar('raw_title', { length: 500 }),
+    rawText: text('raw_text'),
+    /** sha256(sourceId + 归一化正文)，唯一 */
+    rawHash: varchar('raw_hash', { length: 64 }).notNull().unique(),
+    /** 关键词网是否命中 */
+    prefilterHit: boolean('prefilter_hit').default(false).notNull(),
+    /** 命中的词，逗号分隔，排查误判时看它 */
+    prefilterTerms: varchar('prefilter_terms', { length: 300 }),
+    /** wool / not_wool / uncertain / pending / error */
+    llmVerdict: varchar('llm_verdict', { length: 20 }).default('pending').notNull(),
+    /** 模型给的判定理由；不算羊毛时必填（中转站/返利/仅付费用户…） */
+    llmReason: text('llm_reason'),
+    llmModel: varchar('llm_model', { length: 100 }),
+    /** 模型原始结构化输出：一个帖子可能列出多个活动 */
+    llmPayload: jsonb('llm_payload'),
+    /** 模型在这个帖子里列出的活动条数 */
+    offerCount: integer('offer_count').default(0).notNull(),
+    /** pending / promoted / rejected / stale */
+    status: varchar('status', { length: 20 }).default('pending').notNull(),
+    discoveredAt: timestamp('discovered_at', { withTimezone: true }).defaultNow().notNull(),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    verdictIdx: index('ix_free_token_candidates_verdict').on(t.llmVerdict, t.discoveredAt),
+    statusIdx: index('ix_free_token_candidates_status').on(t.status, t.discoveredAt),
+  }),
+)
+
+/** 领取节奏：每天 / 每周 / 每月 / 一次性。 */
+export const FREE_TOKEN_CADENCES = ['daily', 'weekly', 'monthly', 'once'] as const
+export type FreeTokenCadence = (typeof FREE_TOKEN_CADENCES)[number]
+
+/** 一次性福利的再分类，用于"其他福利"分组下的细分筛选。 */
+export const FREE_TOKEN_CATEGORIES = ['newcomer', 'limited_free', 'long_free', 'other'] as const
+export type FreeTokenCategory = (typeof FREE_TOKEN_CATEGORIES)[number]
+
+/**
+ * 上架条目表：对外可见的一份免费额度。
+ * status: active（在架）/ paused（厂商暂停）/ expired（活动结束）/ ended（下架并盖章绝版）
+ */
+export const freeTokenOffers = pgTable(
+  'free_token_offers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    /** 稳定标识 = provider + cadence + 标题摘要，跨抓取保持同一行不被重复插入 */
+    slug: varchar('slug', { length: 160 }).notNull().unique(),
+    provider: varchar('provider', { length: 120 }).notNull(),
+    title: varchar('title', { length: 240 }).notNull(),
+    cadence: varchar('cadence', { length: 20 }).notNull(),
+    category: varchar('category', { length: 30 }).default('other').notNull(),
+    /** 原文的额度过法，如「100 积分」「$5 赠金」 */
+    amountText: varchar('amount_text', { length: 200 }),
+    /** 折合人民币，整数分；0 表示暂无适用单价、不折价 */
+    amountCents: integer('amount_cents').default(0).notNull(),
+    /** 折价口径，必须能复述给用户，例如「按官方单独充值 10 元买 2000 积分折算」 */
+    amountBasis: text('amount_basis'),
+    howToClaim: text('how_to_claim').notNull(),
+    whereUsable: text('where_usable'),
+    /** 门槛：限产品内使用 / 需报名 / 仅新用户… */
+    threshold: text('threshold'),
+    /** 有效期说明（非时间型，如「奖励积分长期有效」） */
+    validUntil: varchar('valid_until', { length: 200 }),
+    /** 截止时间，有明确日期时必填，巡查按它自动过期 */
+    deadline: timestamp('deadline', { withTimezone: true }),
+    /** 核实来源页（厂商自己的活动页） */
+    verifyUrl: text('verify_url'),
+    verifySourceId: uuid('verify_source_id').references(() => freeTokenSources.id, {
+      onDelete: 'set null',
+    }),
+    /** 去领链接 */
+    claimUrl: text('claim_url'),
+    /** web / client / app / mixed：决定按钮文案与唤起方式 */
+    claimMode: varchar('claim_mode', { length: 20 }),
+    /** 上架时照抄的 1-3 句厂商原话，巡查的唯一判据 */
+    quoteSnapshot: text('quote_snapshot'),
+    /** 原话归一化后的 hash，比对时先比 hash 再比文本，省一次全文比较 */
+    quoteHash: varchar('quote_hash', { length: 64 }),
+    /** verified（官方页核实过）/ cross_only（仅双源交叉）/ unverified（未核实） */
+    verifyStatus: varchar('verify_status', { length: 20 }).default('unverified').notNull(),
+    status: varchar('status', { length: 20 }).default('active').notNull(),
+    /** 原话连续找不到的次数，达到 2 才降级，防厂商改版误杀 */
+    missCount: integer('miss_count').default(0).notNull(),
+    lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
+    /** 活动结束时间，绝版章上写这个 */
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    /** 未领状态的展示等级：once 按金额定级，其余按节奏定级 */
+    baseLevel: varchar('base_level', { length: 12 }).default('paper').notNull(),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    /** 人工置顶权重，越大越靠前 */
+    sortWeight: integer('sort_weight').default(0).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    statusCadenceIdx: index('ix_free_token_offers_status_cadence').on(t.status, t.cadence),
+    amountIdx: index('ix_free_token_offers_amount').on(t.status, t.amountCents),
+    deadlineIdx: index('ix_free_token_offers_deadline').on(t.deadline),
+  }),
+)
+
+/**
+ * 领取记录表：一条 = 用户在某个周期内领了一次某一项。
+ * cycleKey 让"今天已领"和"撤销"都变成幂等操作：
+ *   daily   → 2026-11-30
+ *   weekly  → 2026-W48
+ *   monthly → 2026-11
+ *   once    → once
+ * 撤销不删行，写 revokedAt，保留审计痕迹。
+ */
+export const freeTokenClaims = pgTable(
+  'free_token_claims',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    offerId: uuid('offer_id')
+      .notNull()
+      .references(() => freeTokenOffers.id, { onDelete: 'cascade' }),
+    cycleKey: varchar('cycle_key', { length: 24 }).notNull(),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }).defaultNow().notNull(),
+    /** 领取当时的折算金额，之后厂商改价不回溯 */
+    amountCents: integer('amount_cents').default(0).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    userOfferCycleUq: uniqueIndex('uq_free_token_claims_user_offer_cycle').on(
+      t.userId,
+      t.offerId,
+      t.cycleKey,
+    ),
+    userTimeIdx: index('ix_free_token_claims_user_time').on(t.userId, t.claimedAt),
+  }),
+)
+
+/**
+ * 卡牌表：一份羊毛在某个用户手里的收集状态。
+ * level: paper（未点亮，不落库，查询时合成）/ blue / gold / rainbow
+ * 升级规则在 rules.ts 的 levelFor() 里，纯函数便于单测。
+ */
+export const freeTokenCards = pgTable(
+  'free_token_cards',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    offerId: uuid('offer_id')
+      .notNull()
+      .references(() => freeTokenOffers.id, { onDelete: 'cascade' }),
+    level: varchar('level', { length: 12 }).default('blue').notNull(),
+    /** 历史最高等级：活动绝版后等级保留，不能因为降级而丢失 */
+    bestLevel: varchar('best_level', { length: 12 }).default('blue').notNull(),
+    /** 累计有效领取次数（撤销会回退），升级判据 */
+    streakCount: integer('streak_count').default(1).notNull(),
+    firstLitAt: timestamp('first_lit_at', { withTimezone: true }).defaultNow().notNull(),
+    lastLitAt: timestamp('last_lit_at', { withTimezone: true }).defaultNow().notNull(),
+    /** 绝版时间：活动结束但卡还在，排到卡册最后 */
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    userOfferUq: uniqueIndex('uq_free_token_cards_user_offer').on(t.userId, t.offerId),
+    userLevelIdx: index('ix_free_token_cards_user_level').on(t.userId, t.bestLevel),
+  }),
+)
+
+export type FreeTokenSource = typeof freeTokenSources.$inferSelect
+export type FreeTokenSourceInsert = typeof freeTokenSources.$inferInsert
+export type FreeTokenCandidate = typeof freeTokenCandidates.$inferSelect
+export type FreeTokenCandidateInsert = typeof freeTokenCandidates.$inferInsert
+export type FreeTokenOffer = typeof freeTokenOffers.$inferSelect
+export type FreeTokenOfferInsert = typeof freeTokenOffers.$inferInsert
+export type FreeTokenClaim = typeof freeTokenClaims.$inferSelect
+export type FreeTokenClaimInsert = typeof freeTokenClaims.$inferInsert
+export type FreeTokenCard = typeof freeTokenCards.$inferSelect
+export type FreeTokenCardInsert = typeof freeTokenCards.$inferInsert
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
