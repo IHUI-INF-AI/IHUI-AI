@@ -39,6 +39,8 @@ export const TAB_BAR_HEIGHT = TAB_BAR_HEIGHT_PX
  * 固定 62 高只剩 2dp 呼吸，视觉上会贴住上下内容。大字号把胶囊加高 12dp。
  */
 const TAB_BAR_LARGE_TEXT_EXTRA_PX = 12
+/** 占位式停靠时，内容视口与胶囊顶沿之间必须留出的实际空隙；只留 0 会让卡片被胶囊“切边”。 */
+export const TAB_BAR_DOCKED_GAP_PX = 16
 
 /** 当前字体档下的胶囊高；调用方无需再单独传 fontScale。 */
 export function tabBarHeightFor(fontScale: number = PixelRatio.getFontScale()): number {
@@ -72,7 +74,10 @@ export const TAB_BAR_FLOAT_RESERVE =
  * 继续滚动则内容钻到胶囊底下被玻璃半透出。insetsBottom 传 useSafeAreaInsets().bottom;
  * 底部无安全区的屏传 0。
  */
-export function tabBarScrollReserve(insetsBottom: number, fontScale: number = PixelRatio.getFontScale()): number {
+export function tabBarScrollReserve(
+  insetsBottom: number,
+  fontScale: number = PixelRatio.getFontScale(),
+): number {
   const floatGap = Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insetsBottom * 0.5 + 4)
   return tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + floatGap + 16
 }
@@ -81,7 +86,10 @@ export function tabBarScrollReserve(insetsBottom: number, fontScale: number = Pi
  * 玻璃停靠区(HomeScreen 底部 InputArea + TabBar 整块玻璃)内给悬浮胶囊让位的 spacer 高度:
  * 胶囊自身高 + 与上方输入区的间隙 + 底部安全区悬浮量。停靠区高度 = 输入区高度 + 本值。
  */
-export function tabBarDockSpacer(insetsBottom: number, fontScale: number = PixelRatio.getFontScale()): number {
+export function tabBarDockSpacer(
+  insetsBottom: number,
+  fontScale: number = PixelRatio.getFontScale(),
+): number {
   const floatGap = Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insetsBottom * 0.5 + 4)
   return tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + floatGap
 }

@@ -10,6 +10,7 @@ import {
   AppState,
   Linking,
   LogBox,
+  NativeModules,
   Platform,
   Text,
   TextInput,
@@ -42,6 +43,7 @@ import { usePush } from './src/hooks/use-push'
 import { Notifications } from './src/platform/push'
 import {
   flushPendingPushNavigation,
+  handlePushData,
   handlePushNotificationResponse,
 } from './src/lib/push-navigation'
 import {
@@ -345,7 +347,43 @@ function PushClickBridge(): null {
       .catch(() => {
         /* 旧原生模块/无通知权限时静默：不影响 App 启动 */
       })
-    return () => sub.remove()
+
+    // FCM 后台通知由系统直接落窗，点击 Intent 的 extras 不会进入 Expo response；
+    // 原生 PushClickModule 在 MainActivity 截获后暂存，这里冷启动与回前台时取走。
+    const native = NativeModules.PushClickModule as
+      | {
+          getLastPushData?: () => Promise<string | null>
+          clear?: () => void
+        }
+      | undefined
+    const readNative = () => {
+      if (!native?.getLastPushData) return
+      native
+        .getLastPushData()
+        .then((raw) => {
+          if (!raw) return
+          native.clear?.()
+          try {
+            handlePushData(JSON.parse(raw) as Record<string, unknown>)
+          } catch {
+            /* 非 JSON 暂存直接忽略 */
+          }
+        })
+        .catch(() => {
+          /* 原生桥不可用时不影响正常通知链路 */
+        })
+    }
+    readNative()
+    const timer = setInterval(readNative, 800)
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') readNative()
+    })
+
+    return () => {
+      sub.remove()
+      clearInterval(timer)
+      appStateSub.remove()
+    }
   }, [])
   return null
 }

@@ -11,7 +11,7 @@
  * 手势区收进面板内 —— 删掉原先图标行下面独立的白色透明带。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
-import { useCallback, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Image, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { BlurView } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -20,7 +20,12 @@ import { tokens } from '../theme/active-tokens'
 import { withAlpha } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import BottomFadeMask from './BottomFadeMask'
-import { TAB_BAR_FLOAT_GAP_BOTTOM_MIN, tabBarHeightFor, tabBarStyleSheet } from './TabBar.styles'
+import {
+  TAB_BAR_DOCKED_GAP_PX,
+  TAB_BAR_FLOAT_GAP_BOTTOM_MIN,
+  tabBarHeightFor,
+  tabBarStyleSheet,
+} from './TabBar.styles'
 // 底栏图标的取源方式(2026-10-21 定档,刻意保留,不是遗留绕行):
 // 这族曾在 release 包里长期空白,当时的根因是 @react-native/assets-registry 被装成两份
 // (注册进 A、读取走 B ⇒ resolveAssetSource 吐 null),已由 metro.config.cjs 的单实例去重
@@ -101,7 +106,13 @@ const TABS: readonly TabBarItemConfig[] = [
   },
 ] as const
 
-export default function TabBar({ activeTab, onChange, labels, blurTarget, docked = false }: TabBarProps) {
+export default function TabBar({
+  activeTab,
+  onChange,
+  labels,
+  blurTarget,
+  docked = false,
+}: TabBarProps) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const insets = useSafeAreaInsets()
@@ -111,6 +122,30 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget, docked
   const tabBarScrollable = Platform.OS === 'web' || fontScale >= 1.5
   // 2× 字号下胶囊同步加高,避免标签/图标贴住上下边;内容避让由 tabBarScrollReserve 同源放大。
   const barHeight = tabBarHeightFor(fontScale)
+
+  /**
+   * 2× 下 5 个标签总宽超过可视区,横向滚动初始位停在 0 会把最右「我的」截掉一半。
+   * 记录每项实际布局 + 可视宽度,激活项变化时把它滚到可视区中心(不改变字号与项宽)。
+   */
+  const scrollRef = useRef<ScrollView | null>(null)
+  const itemLayoutsRef = useRef<Partial<Record<TabBarKey, { x: number; width: number }>>>({})
+  const [scrollViewportWidth, setScrollViewportWidth] = useState(0)
+
+  const scrollToActive = useCallback(() => {
+    if (!tabBarScrollable || !activeTab) return
+    const layout = itemLayoutsRef.current[activeTab]
+    if (!layout || !scrollViewportWidth) return
+    const target = Math.max(
+      0,
+      layout.x + layout.width / 2 - scrollViewportWidth / 2,
+    )
+    scrollRef.current?.scrollTo({ x: target, animated: false })
+  }, [activeTab, tabBarScrollable, scrollViewportWidth])
+
+  useEffect(() => {
+    const timer = setTimeout(scrollToActive, 0)
+    return () => clearTimeout(timer)
+  }, [scrollToActive])
 
   const handlePress = useCallback((key: TabBarKey) => () => onChange(key), [onChange])
 
@@ -134,6 +169,12 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget, docked
         accessibilityState={{ selected: isActive }}
         accessibilityLabel={t(tab.label)}
         onPress={handlePress(tab.key)}
+        onLayout={(event) => {
+          itemLayoutsRef.current[tab.key] = {
+            x: event.nativeEvent.layout.x,
+            width: event.nativeEvent.layout.width,
+          }
+        }}
         style={[tabBarStyleSheet.item, tabBarScrollable && tabBarStyleSheet.itemWeb]}
       >
         {/* 2026-09-23 修复 P1:选中态顶部指示条(3px 高强调档,左右留边圆角)。
@@ -157,9 +198,28 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget, docked
     <View
       style={[
         tabBarStyleSheet.root,
-        docked && { position: 'relative', height: barHeight + floatGap, flexShrink: 0 },
+        docked && {
+          position: 'relative',
+          height: barHeight + floatGap + TAB_BAR_DOCKED_GAP_PX,
+          flexShrink: 0,
+        },
       ]}
     >
+      {/* 占位式停靠：内容视口止于 root 顶；这 16dp 实底空隙把“内容容器”和“胶囊”隔开，
+          不再出现卡片圆角/文字被胶囊顶沿切住。 */}
+      {docked ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: TAB_BAR_DOCKED_GAP_PX,
+            backgroundColor: tokens.surface.bg,
+          }}
+        />
+      ) : null}
       {/* 底部平滑淡出遮罩:内容接近胶囊前无硬边地溶解进背景(层级在内容之上、胶囊之下)。
           占位式停靠时内容已止于胶囊上沿,不再需要这层遮罩。 */}
       {docked ? null : <BottomFadeMask offsetFromBottom={capsuleTopOffset} />}
@@ -199,10 +259,16 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget, docked
             ) : null}
             {tabBarScrollable ? (
               <ScrollView
+                ref={scrollRef}
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 style={tabBarStyleSheet.webScroll}
                 contentContainerStyle={tabBarStyleSheet.webContent}
+                onLayout={(event) => {
+                  const width = event.nativeEvent.layout.width
+                  setScrollViewportWidth((prev) => (prev === width ? prev : width))
+                }}
+                onContentSizeChange={scrollToActive}
               >
                 {tabItems}
               </ScrollView>

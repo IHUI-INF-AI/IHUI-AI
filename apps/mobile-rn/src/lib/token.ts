@@ -218,6 +218,11 @@ export function isSessionLoggedOut(): boolean {
 async function refreshAccessToken(): Promise<string | null> {
   const epochAtStart = sessionEpoch
   const storedRefresh = memoryStore.getRefreshToken()
+  // 临时诊断(2026-11-30):确认 App 实际发去 /auth/refresh 的是哪一枚 refresh token,
+  // 与 PowerShell 直连成功的那枚做尾段对账。
+  console.warn(
+    `[dbg-refresh] len=${storedRefresh?.length ?? 'null'} tail=${storedRefresh?.slice(-8) ?? 'null'}`,
+  )
   const res = await fetchApi<{ accessToken: string; refreshToken?: string | null }>(
     '/auth/refresh',
     {
@@ -315,6 +320,11 @@ export async function initApi(): Promise<void> {
       token: typeof stored === 'string' ? stored : null,
       refreshToken: typeof storedRefresh === 'string' ? storedRefresh : null,
     })
+    console.warn(
+      `[dbg-token] init stored=${typeof stored === 'string' ? stored.length : 'null'} ` +
+        `refresh=${typeof storedRefresh === 'string' ? storedRefresh.length : 'null'} ` +
+        `cache=${tokenStore.getToken()?.length ?? 'null'}`,
+    )
     bindTokenStoreToApiClient(tokenStore, { refreshAccessToken })
     setDeviceFingerprintProvider(mobileRnDeviceFingerprintCollector)
     startTokenAutoRefresh()

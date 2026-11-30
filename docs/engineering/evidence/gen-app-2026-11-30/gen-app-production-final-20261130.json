@@ -2,7 +2,7 @@
   "generatedAt": "2026-11-30T22:15:00+08:00",
   "scope": "gen-app-production-final-closure",
   "status": "production_live_soak_observing",
-  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)；API 二次蓝绿后 active=blue(8842)、green(8843) 为回滚色；迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。短信模板 2791257 已生效并真实外发成功，钉钉/飞书/企业微信均真实送达；腾讯 COS + Cloudflare R2 双云备份已建。代码提交 beda526815 已推 release/gen-app-20261130 到 origin/Gitee；生产 checkout 后续被自动演化推进到 edc07e2514，仅改品牌 SVG/移动端启动图/桌面壳，API 运行代码仍为 beda。24 小时低载长稳已重新起跑作为观察项，不作为上线阻塞门，不写“24h 已通过”。",
+  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)；API 二次蓝绿后 active=blue(8842)、green(8843) 为回滚色；迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。短信模板 2791257 已生效并真实外发成功，钉钉/飞书/企业微信均真实送达；腾讯 COS + Cloudflare R2 双云备份已建。代码提交 beda526815 已推 release/gen-app-20261130 到 origin/Gitee；生产 checkout 后续被自动演化推进到 edc07e2514，仅改品牌 SVG/移动端启动图/桌面壳，API 运行代码仍为 beda。24 小时低载长稳按用户 2026-11-30 明确“不等了”停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作观察样本，不作为上线阻塞门，不写“24h 已通过”。",
   "productionRepo": "D:\\DevEnv\\ihui-prod",
   "productionHead": "beda526815",
   "productionHeadSubject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
@@ -179,18 +179,22 @@
     "postDeployRun": {
       "pid": 28880,
       "startedAt": "2026-11-30T22:40:38+08:00",
-      "expectedEndAt": "2026-12-01T22:40:38+08:00",
+      "stoppedAt": "2026-11-30T23:01:13+08:00",
+      "status": "stopped_by_user_no_wait",
       "minutes": 1440,
       "rps": 1,
       "concurrency": 1,
-      "lastSampleAt": "2026-11-30T22:40:38+08:00",
-      "completed": 0,
-      "dispatched": 1,
-      "statuses": {},
+      "lastSampleAt": "2026-11-30T23:00:45+08:00",
+      "elapsedSec": 1206,
+      "completed": 1207,
+      "dispatched": 1207,
+      "statuses": {
+        "200": 1207
+      },
       "errors": 0,
-      "p95Ms": 0,
+      "p95Ms": 11.2,
       "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy3-20261130.out.log",
-      "note": "最终 env 生效后以 Start-Process 独立进程重启；不阻塞上线，只作观察。"
+      "note": "用户明确不等 24 小时，已停止；1207/1207 全 200、0 错误，只作低载观察样本，不写成 24h 通过。"
     },
     "preDeployRun": {
       "pid": 8136,
@@ -325,6 +329,6 @@
     "decision": "production_live_now",
     "basis": "用户明确选择“现在就按已上线”；以最终构建、双槽验收、迁移审计、UI 冒烟、公网与容量证据为上线依据；24h 长稳转为运行观察项。",
     "soakGate": "not_a_blocker",
-    "note": "24h 结果预计 2026-12-01 20:10 产出，届时补充观察结论。"
+    "note": "24h 观察按用户 2026-11-30 明确“不想等”于 23:01 停止；最终样本 1207/1207 全 200、0 错误，只作观察，不写成 24h 通过。"
   }
 }

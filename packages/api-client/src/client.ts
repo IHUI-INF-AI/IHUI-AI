@@ -166,10 +166,11 @@ function createAuthRuntimeState(): AuthRuntimeState {
 const authRuntimeGlobal = globalThis as typeof globalThis & {
   __IHUI_API_AUTH_RUNTIME_V1__?: AuthRuntimeState
 }
-const authRuntime: AuthRuntimeState =
-  typeof window !== 'undefined'
-    ? (authRuntimeGlobal.__IHUI_API_AUTH_RUNTIME_V1__ ??= createAuthRuntimeState())
-    : createAuthRuntimeState()
+// 不再用 `typeof window` 做分支:RN/Hermes 没有 window 时,分包会各自新建 runtime,
+// 出现「A 份 setTokenProvider、B 份 fetch 读 tokenProvider=null」⇒ 所有鉴权请求 401。
+// globalThis 在所有端(浏览器/RN/worker/Tauri)都稳定存在,统一收敛即可。
+const authRuntime: AuthRuntimeState = (authRuntimeGlobal.__IHUI_API_AUTH_RUNTIME_V1__ ??=
+  createAuthRuntimeState())
 // 2026-09-04 根治刷新风暴:刷新失败后的冷却窗口(毫秒)。
 // refresh token 已失效时,每次 401 都会触发一次 refresh(后端单次轮转 + RFC 6749 §10.4
 // family 吊销),并发业务请求各 401 → 各触发一次 → 形成 6+ 次串行 /auth/refresh 风暴,
@@ -1011,6 +1012,19 @@ async function fetchOnce<T>(
 
   if (!response.ok) {
     const text = await response.text().catch(() => '')
+    // 临时真机诊断(2026-11-30):我的页统计/订单、账号登录在 App 内失败而直连成功,
+    // 先把服务端真实状态码与响应体头段落进 logcat,定位后再删。
+    if (
+      typeof console !== 'undefined' &&
+      (normalizedUrl.includes('/statistics/user-center') ||
+        normalizedUrl.includes('/orders/me') ||
+        normalizedUrl.includes('/auth/login') ||
+        normalizedUrl.includes('/auth/refresh'))
+    ) {
+      console.warn(
+        `[dbg-resp] status=${response.status} url=${normalizedUrl} body=${text.slice(0, 160)}`,
+      )
+    }
     const derived = deriveFailureFromBody(text, response.status)
     const message = derived.message
     const errorCode = derived.errorCode
@@ -1294,6 +1308,21 @@ export async function fetchApi<T>(
 
   if (token && shouldAttachCredential(normalizedUrl, currentCredentialAllowedOrigins())) {
     headers['Authorization'] = `Bearer ${token}`
+  }
+
+  // 临时真机诊断(2026-11-30):只在会诊的三个端点上记录令牌尾段与设备指纹前段,
+  // 用来区分「App 带的不是种子令牌」和「同一令牌被服务端判无效」。
+  if (
+    typeof console !== 'undefined' &&
+    (normalizedUrl.includes('/statistics/user-center') ||
+      normalizedUrl.includes('/orders/me') ||
+      normalizedUrl.includes('/auth/login') ||
+      normalizedUrl.includes('/auth/refresh'))
+  ) {
+    console.warn(
+      `[dbg-req] url=${normalizedUrl} tokenTail=${token ? token.slice(-8) : 'null'} ` +
+        `fp=${headers['x-device-fingerprint'] ? headers['x-device-fingerprint'].slice(0, 10) : 'none'}`,
+    )
   }
 
   // 2026-08-02 修复:所有请求加 X-Requested-With header,配合后端 CSRF 防护
