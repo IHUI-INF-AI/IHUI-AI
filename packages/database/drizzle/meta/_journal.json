@@ -503,4 +503,5 @@
 {"version":"7","idx":501,"when":1795930800001,"tag": "20261128220000_gen_app_platform","breakpoints":true},
 {"version":"7","idx":502,"when":1796034000000,"tag": "20261130180000_add_device_push_provider","breakpoints":true}
 ,{"version":"7","idx":503,"when":1796043748322,"tag": "20261130190000_personal_hub_b0","breakpoints":true}
+,{"version":"7","idx":504,"when":1796045575321,"tag": "20261130200000_personal_hub_b05","breakpoints":true}
 ]}

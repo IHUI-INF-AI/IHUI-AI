@@ -320,6 +320,12 @@ class MemoryTicketStore:
         return False
 
 
+# 2026-11-30 起,这张表的权威定义在迁移账本里:
+#   packages/database/drizzle/20261130200000_personal_hub_b05.sql
+#   packages/database/src/schema/work-admission-tickets.ts
+# 本段 DDL 保留作新库冷启动的幂等兜底(表已存在时整条空转),不删。
+# 改列必须两边一起改,且**先改迁移、再改这里**:顺序颠倒会让线上先长出一套旧形状,
+# 之后 CREATE IF NOT EXISTS 再也改不动它。
 _CREATE_TICKETS = (
     "CREATE TABLE IF NOT EXISTS work_admission_tickets ("
     "ticket_id text PRIMARY KEY, "
