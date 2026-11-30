@@ -17,4 +17,17 @@ export function createDateFmt(locale: string): Intl.DateTimeFormat {
     minute: '2-digit',
   })
 }
+
+/**
+ * 设备展示名:`user_devices` 只存 UA 原文,没有 name 字段。
+ * 取大类(平台 + 浏览器)拼一个能认出的名字;解析不出时退回 UA 前 40 字符。
+ * 不采集任何指纹级细节,只做展示。
+ */
+export function describeUserAgent(ua: string | null | undefined): string {
+  if (!ua) return '—'
+  const platform = /Windows|Macintosh|Linux|Android|iPhone|iPad/i.exec(ua)?.[0] ?? ''
+  const browser = /Edg|Chrome|Firefox|Safari/i.exec(ua)?.[0] ?? ''
+  const label = [platform, browser].filter(Boolean).join(' · ')
+  return label || ua.slice(0, 40)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

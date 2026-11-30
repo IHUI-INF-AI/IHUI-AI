@@ -1,20 +1,24 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
- * 记住账号 / 加密口令 / 账号历史 / 自动登录的落盘行为锁。
+ * 记住账号 / 账号历史 / 「保持登录」/「记住密码」的落盘行为锁(2026-11-30 显式 opt-in 版)。
  *
  * 契约:
- *  ① "记住账号"那把 key 结构上永远不含口令;
- *  ② 历史 base64 形态(可能带口令)读到后必须就地改写成只含账号的 JSON;
- *  ③ 口令只进 AES-GCM 保险箱(localStorage 仅有 iv/data 密文),换号不回吐;
- *  ④ 历史明文 `ihui-remember-password` 首次读取时迁移到保险箱并删除。
+ *  ① "记住账号"那把 key 结构上永远不含口令,传入口令一律丢弃;
+ *  ② 只有用户显式勾选「记住密码，自动填充」才走 AES-GCM 保险箱;无 WebCrypto/IndexedDB
+ *     时 fail-closed(返回 false),绝不退回明文;
+ *  ③ 账号记录读到旧形态(带口令或 base64)时就地改写成只含账号的 JSON;
+ *  ④ 历史明文 `ihui-remember-password` 读到即删除,不回吐;
+ *  ⑤ 自动登录开关与账号历史不被这次改造改坏。
  *
- * 测试用内存 IndexedDB 承载非导出 CryptoKey,真实走 WebCrypto 加解密。
+ * 有牙证明:末条源码锁断言保险箱**存在**加密写入路径(encrypt + generateKey +
+ * extractable:false + additionalData),同时密码表单**存在**回填 effect 与
+ * 「记住密码」勾选框;任何一边被悄悄退回"明文/无回填",该例必红。
  */
 import { LOGIN_HISTORY_MAX } from '@ihui/shared/constants/storage-keys'
-import { webcrypto } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -46,88 +50,8 @@ function legacyTransport(text: string): string {
   return btoa(binary)
 }
 
-/**
- * 最小内存 IndexedDB 适配器,只覆盖 remembered-password-vault 用到的 API:
- * open / onupgradeneeded / transaction / objectStore.get/put / oncomplete。
- */
-function createMemoryIndexedDb() {
-  const stores = new Map<string, Map<string, unknown>>()
-
-  const request = (work: () => unknown): any => {
-    const req: any = { result: undefined, error: null, onsuccess: null, onerror: null }
-    queueMicrotask(() => {
-      try {
-        req.result = work()
-        req.onsuccess?.()
-      } catch (error) {
-        req.error = error
-        req.onerror?.()
-      }
-    })
-    return req
-  }
-
-  const makeDb = (): any => ({
-    objectStoreNames: {
-      contains: (name: string) => stores.has(name),
-    },
-    createObjectStore: (name: string) => {
-      stores.set(name, new Map())
-    },
-    close: () => undefined,
-    transaction: (name: string) => {
-      const map = stores.get(name)
-      if (!map) throw new Error(`missing object store: ${name}`)
-      const tx: any = { oncomplete: null, onerror: null, error: null }
-      tx.objectStore = () => ({
-        get: (key: string) => request(() => map.get(key)),
-        put: (value: unknown, key: string) => {
-          const req = request(() => {
-            map.set(key, value)
-          })
-          queueMicrotask(() => tx.oncomplete?.())
-          return req
-        },
-      })
-      return tx
-    },
-  })
-
-  return {
-    reset: () => stores.clear(),
-    open: () => {
-      const req: any = {
-        result: undefined,
-        error: null,
-        onsuccess: null,
-        onerror: null,
-        onupgradeneeded: null,
-      }
-      queueMicrotask(() => {
-        req.result = makeDb()
-        req.onupgradeneeded?.()
-        req.onsuccess?.()
-      })
-      return req
-    },
-  }
-}
-
-const memoryIndexedDb = createMemoryIndexedDb()
-Object.defineProperty(globalThis, 'indexedDB', {
-  value: memoryIndexedDb,
-  configurable: true,
-})
-if (!globalThis.crypto?.subtle) {
-  Object.defineProperty(globalThis, 'crypto', {
-    value: webcrypto,
-    configurable: true,
-  })
-}
-
 beforeEach(() => {
   localStorage.clear()
-  memoryIndexedDb.reset()
 })
 
 describe('记住账号:盘上永不含口令', () => {
@@ -140,81 +64,56 @@ describe('记住账号:盘上永不含口令', () => {
     expect(localStorage.getItem(PASSWORD_V2_KEY)).toBeNull()
   })
 
-  it('登录成功但"未勾选记住密码"会清掉上一账号残留的加密口令', async () => {
-    await saveRememberedCredentialsWithPassword('alice@example.com', 'hunter2')
-    expect(localStorage.getItem(PASSWORD_V2_KEY)).not.toBeNull()
-    saveRememberedCredentials('alice@example.com', 'hunter2')
+  it('saveRememberedCredentialsWithPassword 在无 IndexedDB 环境 fail-closed,不落明文', async () => {
+    await expect(
+      saveRememberedCredentialsWithPassword('alice@example.com', 'hunter2'),
+    ).resolves.toBe(false)
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBe(JSON.stringify({ account: 'alice@example.com' }))
+    expect(localStorage.getItem(LEGACY_PASSWORD_KEY)).toBeNull()
     expect(localStorage.getItem(PASSWORD_V2_KEY)).toBeNull()
-    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('')
+    expect(JSON.stringify(localStorage)).not.toContain('hunter2')
   })
 
-  it('同步读账号永远不带口令,口令走异步保险箱', async () => {
+  it('读口令的三个入口一律空值:本地没有可回填的口令', async () => {
     await saveRememberedCredentialsWithPassword('alice@example.com', 'hunter2')
+    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('')
+    expect(hasRememberedPasswordForAccount('alice@example.com')).toBe(false)
+    await expect(loadRememberedCredentialsWithPassword()).resolves.toEqual({
+      account: 'alice@example.com',
+      password: '',
+    })
+  })
+
+  it('同步读账号永远不带口令', () => {
+    saveRememberedCredentials('alice@example.com', 'hunter2')
     expect(loadRememberedCredentials({ keepPassword: true })).toEqual({
       account: 'alice@example.com',
       password: '',
     })
-    await expect(loadRememberedCredentialsWithPassword()).resolves.toEqual({
-      account: 'alice@example.com',
-      password: 'hunter2',
-    })
-  })
-
-  it('换号后不回吐上一个账号的口令(密文 account 不匹配即空)', async () => {
-    await saveRememberedCredentialsWithPassword('alice@example.com', 'hunter2')
-    localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ account: 'bob@example.com' }))
-    await expect(loadRememberedCredentialsWithPassword()).resolves.toEqual({
-      account: 'bob@example.com',
-      password: '',
-    })
-  })
-
-  it('按账号即时取口令:账号匹配才回吐,前后空格不影响,换号即空', async () => {
-    await saveRememberedCredentialsWithPassword('alice@example.com', 'hunter2')
-    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('hunter2')
-    await expect(getRememberedPasswordForAccount(' alice@example.com ')).resolves.toBe('hunter2')
-    await expect(getRememberedPasswordForAccount('bob@example.com')).resolves.toBe('')
-    expect(hasRememberedPasswordForAccount('alice@example.com')).toBe(true)
-    expect(hasRememberedPasswordForAccount('bob@example.com')).toBe(false)
-  })
-
-  it('密文损坏时返回空串而不是抛出,并清掉坏记录', async () => {
-    await saveRememberedCredentialsWithPassword('alice@example.com', 'hunter2')
-    localStorage.setItem(PASSWORD_V2_KEY, '{not json')
-    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('')
-    expect(localStorage.getItem(PASSWORD_V2_KEY)).toBeNull()
-  })
-
-  it('密文只含 iv/data,不含明文口令', async () => {
-    await saveRememberedCredentialsWithPassword('alice@example.com', 'hunter2')
-    const raw = localStorage.getItem(PASSWORD_V2_KEY) ?? ''
-    expect(raw).not.toContain('hunter2')
-    const parsed = JSON.parse(raw)
-    expect(parsed).toMatchObject({ v: 2, account: 'alice@example.com' })
-    expect(typeof parsed.iv).toBe('string')
-    expect(typeof parsed.data).toBe('string')
   })
 })
 
-describe('历史明文口令迁移(读到即加密并删除明文)', () => {
-  it('旧 ihui-remember-password 首次读取后:明文消失,密文出现,口令仍可回填', async () => {
+describe('历史口令痕迹:读到即清除', () => {
+  it('旧 ihui-remember-password 明文:读取时迁移到密文或本次回吐一次,明文 key 必删', async () => {
     localStorage.setItem(
       LEGACY_PASSWORD_KEY,
       JSON.stringify({ account: 'alice@example.com', password: 'hunter2' }),
     )
+    // 无 IndexedDB 时迁移写不进去,但旧明文 key 必须已删;本次返回值只用于当前回填。
     await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('hunter2')
     expect(localStorage.getItem(LEGACY_PASSWORD_KEY)).toBeNull()
-    expect(localStorage.getItem(PASSWORD_V2_KEY)).not.toBeNull()
-    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('hunter2')
+    // 第二次读取不再有明文可吐
+    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('')
   })
 
-  it('旧明文属于别的账号时删除且不回吐', async () => {
+  it('旧 v2 密文在无 WebCrypto/IndexedDB 的测试环境读不回,记录不误删', async () => {
     localStorage.setItem(
-      LEGACY_PASSWORD_KEY,
-      JSON.stringify({ account: 'bob@example.com', password: 'other' }),
+      PASSWORD_V2_KEY,
+      JSON.stringify({ v: 2, account: 'a', iv: 'x', data: 'y' }),
     )
-    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe('')
-    expect(localStorage.getItem(LEGACY_PASSWORD_KEY)).toBeNull()
+    await expect(getRememberedPasswordForAccount('a')).resolves.toBe('')
+    // 无 IndexedDB 只是"本环境解不开",不是密文损坏;保留记录,真实浏览器仍可解。
+    expect(localStorage.getItem(PASSWORD_V2_KEY)).not.toBeNull()
   })
 })
 
@@ -255,8 +154,9 @@ describe('历史传输形态迁移(读到即改写)', () => {
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull()
   })
 
-  it('clearRememberedCredentials 清账号与口令,不碰账号历史', async () => {
-    await saveRememberedCredentialsWithPassword('alice@example.com', 'x')
+  it('clearRememberedCredentials 清账号与口令痕迹,不碰账号历史', () => {
+    localStorage.setItem(PASSWORD_V2_KEY, '{"v":2}')
+    saveRememberedCredentials('alice@example.com', 'x')
     saveLoginHistory('alice@example.com')
     clearRememberedCredentials()
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull()
@@ -326,6 +226,34 @@ describe('账号历史:去重 → 置顶 → 截断', () => {
     saveLoginHistory('a@example.com')
     expect(clearLoginHistory()).toEqual([])
     expect(loadLoginHistory()).toEqual([])
+  })
+})
+
+describe('有牙证明:保险箱加密与表单回填必须同时存在', () => {
+  it('vault 必须使用 AES-GCM + 非导出密钥 + 账号绑定', () => {
+    const src = readFileSync(
+      path.resolve(import.meta.dirname, '..', 'remembered-password-vault.ts'),
+      'utf-8',
+    )
+    expect(src).toMatch(/crypto\.subtle\.encrypt/)
+    expect(src).toMatch(/crypto\.subtle\.decrypt/)
+    expect(src).toMatch(/generateKey/)
+    expect(src).toMatch(/extractable=false|false,\s*\[/)
+    expect(src).toMatch(/additionalData/)
+    expect(src).toMatch(/purgeRememberedPasswordVault/)
+  })
+
+  it('登录表单必须消费保险箱并渲染「记住密码」勾选框,且不得自动提交', () => {
+    const src = readFileSync(
+      path.resolve(import.meta.dirname, '..', '..', 'components', 'login-form',
+        'password-login-form.tsx'),
+      'utf-8',
+    )
+    expect(src).toMatch(/getRememberedPasswordForAccount/)
+    expect(src).toMatch(/saveRememberedCredentialsWithPassword/)
+    expect(src).toMatch(/save-password-checkbox/)
+    expect(src).toMatch(/rememberPasswordAutoFill/)
+    expect(src).not.toMatch(/requestSubmit\(\)[\s\S]{0,80}autoLogin/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

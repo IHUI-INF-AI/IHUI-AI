@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-30T12:10:37.9826458+08:00",
+  "generatedAt": "2026-11-30T07:54:08.959Z",
   "screens": [
     {
       "key": "home",
@@ -17,8 +17,13 @@
           "url": "http://localhost:8801/"
         },
         "rn": {
-          "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "status": "signed",
+          "file": "shots/rn/home-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 335110,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -41,8 +46,13 @@
           "url": "http://localhost:8801/community"
         },
         "rn": {
-          "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "status": "signed",
+          "file": "shots/rn/community-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 268627,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -65,8 +75,13 @@
           "url": "http://localhost:8801/articles"
         },
         "rn": {
-          "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "status": "signed",
+          "file": "shots/rn/articles-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 477375,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -90,7 +105,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "RN 有独立屏 AiWorldScreen,入口在「我的 → 全部功能」分组二级菜单;但 release 变体上 ihui://ai-world 深链实测落在首页(AndroidManifest 已注册 ihui scheme,App.tsx 只有 getInitialURL 冷启兜底、没有 url 事件监听,疑与 expo-updates ALWAYS 覆盖 launch intent 有关),本轮未取图,下一轮修热链或走应用内二级入口"
         },
         "miniapp": {
           "status": "pending",
@@ -114,7 +129,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "RN 有独立屏 LiveScreen(路径 live 已写进 linking 手写段),但 release 变体上 ihui://live 冷启与热启两次实测都落在首页(manifest 已注册 ihui scheme;App.tsx 缺 url 事件监听,expo-updates ALWAYS 启动检查可能覆盖 launch intent),本轮未取图,下轮修热链后补"
         },
         "miniapp": {
           "status": "pending",
@@ -137,8 +152,13 @@
           "url": "http://localhost:8801/agents"
         },
         "rn": {
-          "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "status": "signed",
+          "file": "shots/rn/agents-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 505266,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -156,8 +176,13 @@
           "why": "未登录访问落「请先登录后查看钱包」门页;仓库未存 E2E 口令,无法自动取得登录态"
         },
         "rn": {
-          "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "status": "signed",
+          "file": "shots/rn/wallet-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 195929,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -175,8 +200,13 @@
           "why": "未登录访问落「请先登录」门页;需登录后再截,不可拿门页冒充会员页"
         },
         "rn": {
-          "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "status": "signed",
+          "file": "shots/rn/vip-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 225912,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -199,8 +229,13 @@
           "url": "http://localhost:8801/settings"
         },
         "rn": {
-          "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "status": "signed",
+          "file": "shots/rn/settings-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 373707,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -224,7 +259,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "RN 有独立屏 PublishScreen,入口在「我的 → 全部功能」分组二级菜单;ihui://publish 深链同样落到首页,本轮未取图,下轮走应用内二级入口补"
         },
         "miniapp": {
           "status": "pending",

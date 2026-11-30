@@ -64,8 +64,9 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { isSessionLoggedOut } from '../lib/token'
-import { shouldAttemptAutoLogin } from '../lib/auto-login-policy'
+// 2026-11-30 零口令留存:登录屏不再 import 任何"用记住的账密静默重登"的策略/标记。
+// 会话恢复只走 token store(initApi 已把 token 镜像进 api-client,401 自动续期);
+// 令牌真死透时,本屏回填账号、由用户本次输入口令。判据见文件内"冷启动"那一段注释。
 import { useI18n, t as tStatic } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { orderThirdPartyOptionsByRegion, useLoginRegionPlan } from '../hooks/use-login-region-plan'
@@ -535,30 +536,16 @@ export function LoginScreen() {
     },
   })
 
-  // ===== 自动登录(对齐 web:勾选过"自动登录"的设备,启动进登录页时静默重登获取新 token) =====
-  // 仅在挂载时触发一次:凭据已由 useLoginForm 初始化回填,直接复用 form.login()
+  // ===== 冷启动:会话恢复只走 token store,不再用口令静默重登(2026-11-30 零口令留存) =====
   //
-  // `isSessionLoggedOut()` 这一半是必须的:显式登出/会话失效**从不清** ihui-auto-login 与
-  // ihui-remember-credentials(唯一清除点是"取消记住密码"那个勾选动作),所以此前"退出登录"
-  // 之后冷启动回到登录页,这一帧会拿盘上的账号密码**静默重登回去** —— 用户按了退出,
-  // 应用却自己登回来。判据与写标记同源(lib/token 的持久登出标记,先落标记再删凭据)。
-  const autoLoginFiredRef = useRef(false)
-  useEffect(() => {
-    if (autoLoginFiredRef.current) return
-    autoLoginFiredRef.current = true
-    if (
-      shouldAttemptAutoLogin({
-        sessionLoggedOut: isSessionLoggedOut,
-        hasAutoLoginFlag: () => credentialStorage.loadAutoLogin(),
-        // 判据要的是"盘上有没有可用凭据"这个布尔,而 loadRemembered() 返回的是那条记录本身
-        // (或 null)—— 直接把对象当条件会让策略签名跟着变成 unknown,所以在这里收成布尔。
-        hasRememberedCredentials: () => credentialStorage.loadRemembered() !== null,
-      })
-    ) {
-      void form.login()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅挂载时判定一次,form.login 为稳定 useCallback
-  }, [])
+  // 旧路径是「挂载即 form.login()」:盘上记住的账密 → 服务端换新 token。它把安全动作绕开了 ——
+  // 服务端刚判死会话(退出所有设备 / 令牌被盗吊销)之后,本机拿口令又签一条新会话,
+  // 用户点的"退出所有设备"等于没生效;而且它默认"打开这台设备的人就是账号主人"。
+  //
+  // 现在:initApi() 已把 SecureStore 里的 access/refresh token 镜像进 api-client,401 走
+  // 自动续期 —— 会话能续就续,根本到不了本屏;续不动就是令牌真死透,本屏回填账号并要求
+  // 用户本次输入口令(这是安全语义,不是功能倒退)。「保持登录」勾选仍决定 refresh token
+  // 的 30 天寿命,不再代表本地存了一份可复原的口令。
 
   // 运行时租户配置:挂载即静默预取(≤3s 超时,失败静默),不 await、不阻塞本页渲染;
   // 第三方按钮点击时由 oauth-redirect 经 tenant-providers 解析器读取缓存。
