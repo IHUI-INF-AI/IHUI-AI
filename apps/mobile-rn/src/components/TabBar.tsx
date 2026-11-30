@@ -12,7 +12,7 @@
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
 import { useCallback, type RefObject } from 'react'
-import { Image, Platform, ScrollView, Text, View } from 'react-native'
+import { Image, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { BlurView } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -99,6 +99,10 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const insets = useSafeAreaInsets()
+  const { fontScale } = useWindowDimensions()
+  /** 原生 2× 字号:5 等分每格约 74dp,「AI应用商店」只能显示「AI应用..」;
+   *  改为横向滚动、每项按标签实际宽度撑开,和 Web 端同一收口口径。 */
+  const tabBarScrollable = Platform.OS === 'web' || fontScale >= 1.5
 
   const handlePress = useCallback((key: TabBarKey) => () => onChange(key), [onChange])
 
@@ -122,10 +126,7 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
         accessibilityState={{ selected: isActive }}
         accessibilityLabel={t(tab.label)}
         onPress={handlePress(tab.key)}
-        style={[
-          tabBarStyleSheet.item,
-          Platform.OS === 'web' && tabBarStyleSheet.itemWeb,
-        ]}
+        style={[tabBarStyleSheet.item, tabBarScrollable && tabBarStyleSheet.itemWeb]}
       >
         {/* 2026-09-23 修复 P1:选中态顶部指示条(3px 高强调档,左右留边圆角)。
           原选中态仅白色 vs 灰色文字,区分度极低;新增指示条 + 强调色文字 + 粗体三重区分。 */}
@@ -181,7 +182,7 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
             {resolvedTheme !== 'dark' ? (
               <View style={tabBarStyleSheet.rimLight} pointerEvents="none" />
             ) : null}
-            {Platform.OS === 'web' ? (
+            {tabBarScrollable ? (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}

@@ -26,7 +26,15 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import {
   ChevronRight,
@@ -163,7 +171,13 @@ function AvatarDot({
         { alignItems: 'center', justifyContent: 'center', backgroundColor: tk.surface.muted },
       ]}
     >
-      <Text style={{ fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary }}>
+      <Text
+        style={{
+          fontSize: rnType.caption.size,
+          fontWeight: FONT_WEIGHTS.semibold,
+          color: tk.text.secondary,
+        }}
+      >
         {(agent.name || '?').trim().charAt(0).toUpperCase()}
       </Text>
     </View>
@@ -247,7 +261,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: rnSpacing.md,
   },
-  sectionTitle: { fontSize: rnType.heading.size, lineHeight: 28, fontWeight: FONT_WEIGHTS.semibold },
+  sectionTitle: {
+    fontSize: rnType.heading.size,
+    lineHeight: 28,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   more: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
@@ -331,8 +349,17 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     padding: rnSpacing.sm,
   },
-  recentName: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.medium },
-  recentHintRow: { marginTop: rnSpacing['2xs'], flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+  recentName: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  recentHintRow: {
+    marginTop: rnSpacing['2xs'],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+  },
   recentHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
   grid: {
     flexDirection: 'row',
@@ -416,10 +443,14 @@ export function CommunityHomeScreen({
   const txt = tk.text
   const surface = tk.surface
   const [failedBanners, setFailedBanners] = useState<Record<string, boolean>>({})
-  const { width } = useWindowDimensions()
+  const { width, fontScale } = useWindowDimensions()
   const isWide = width >= 700
-  const cardWidth = isWide ? '32%' : '48%'
-  const cardMaxWidth = isWide ? '32.5%' : '49%'
+  const largeText = fontScale >= 1.5
+  // 2× 字号下双列只剩半屏宽,长智能体名必然截断:退成单列让标题完整换行。
+  const cardWidth = largeText ? '100%' : isWide ? '32%' : '48%'
+  const cardMaxWidth = largeText ? '100%' : isWide ? '32.5%' : '49%'
+  // 2× 字号下 16px 正文实际 32px,固定 40 高的输入框会把 placeholder 与光标裁掉上半截。
+  const searchInputHeight = largeText ? 56 : rnControlHeight.medium
   // 桌面面板实测约 790px:三张 240 宽的 banner + 两条 8px 缝正好落在 744px 内容区,
   // 不会再出现「第三张被右缘切一半」;移动端一张满宽,避免固定 260 宽在 390 屏的露边。
   const bannerWidth = isWide ? 240 : Math.max(240, width - 32)
@@ -468,6 +499,7 @@ export function CommunityHomeScreen({
               style={[
                 styles.input,
                 { borderColor: tk.border.light, backgroundColor: surface.card },
+                { height: searchInputHeight, minHeight: searchInputHeight },
                 { color: txt.primary },
                 onVoiceHint || onImageHint ? { paddingRight: 76 } : null,
               ]}
@@ -754,7 +786,13 @@ export function CommunityHomeScreen({
                         <Image source={{ uri: a.avatar }} style={styles.cardAvatarLarge} />
                       ) : (
                         <View style={[styles.cardInitial, { backgroundColor: surface.card }]}>
-                          <Text style={{ fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: txt.primary }}>
+                          <Text
+                            style={{
+                              fontSize: rnType.display.size,
+                              fontWeight: FONT_WEIGHTS.bold,
+                              color: txt.primary,
+                            }}
+                          >
                             {(a.name || '?').trim().charAt(0).toUpperCase()}
                           </Text>
                         </View>
@@ -764,7 +802,11 @@ export function CommunityHomeScreen({
                   {a.isVipExclusive ? (
                     <View style={[styles.vipBadge, { backgroundColor: tk.brand.cta }]}>
                       <Text
-                        style={{ fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.ctaForeground }}
+                        style={{
+                          fontSize: rnType.badge.size,
+                          fontWeight: FONT_WEIGHTS.bold,
+                          color: tk.brand.ctaForeground,
+                        }}
                       >
                         VIP
                       </Text>
