@@ -117,23 +117,37 @@
   },
   "soak": {
     "status": "running_observing_postdeploy",
-    "postDeployRun": {
+    "interruptedRun": {
       "pid": 26216,
       "startedAt": "2026-11-30T21:30:07+08:00",
-      "expectedEndAt": "2026-12-01T21:30:07+08:00",
+      "lastSampleAt": "2026-11-30T22:04:48+08:00",
+      "completed": 2081,
+      "dispatched": 2081,
+      "statuses": {
+        "200": 2081
+      },
+      "errors": 0,
+      "p95Ms": 72.8,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy-20261130.out.log",
+      "note": "进程在 22:04 后不再写出采样，已记录为中断样本；不作为 24h 通过证据。"
+    },
+    "postDeployRun": {
+      "pid": 17436,
+      "startedAt": "2026-11-30T22:09:03+08:00",
+      "expectedEndAt": "2026-12-01T22:09:03+08:00",
       "minutes": 1440,
       "rps": 1,
       "concurrency": 1,
-      "lastSampleAt": "2026-11-30T21:30:37+08:00",
-      "completed": 31,
-      "dispatched": 31,
+      "lastSampleAt": "2026-11-30T22:10:03+08:00",
+      "completed": 61,
+      "dispatched": 61,
       "statuses": {
-        "200": 31
+        "200": 61
       },
       "errors": 0,
-      "p95Ms": 69.3,
-      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy-20261130.out.log",
-      "note": "最终 API 重启后新起样本；不阻塞上线，只作观察。"
+      "p95Ms": 12.8,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy2-20261130.out.log",
+      "note": "以 Start-Process 独立进程重启；不阻塞上线，只作观察。"
     },
     "preDeployRun": {
       "pid": 8136,

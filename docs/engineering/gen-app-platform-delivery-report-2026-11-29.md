@@ -558,7 +558,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - **IM**：新增 `im-app-notifier.ts`，用三家自建应用直发，不依赖必须人工建群的机器人 webhook。钉钉走 `robot/oToMessages/batchSend`（robotCode=AppKey）送达李春川 userid `082614243426249254`；飞书走 `im/v1/messages` 按邮箱 `502319984@qq.com` 送达；两家均返回成功。企业微信 `message/send` 被 `60020 not allow to access from your ip` 拦截，且当前企业未认证、自建应用创建未完成；代码保留 `providers` 数组与 webhook 回退，收件人留空避免 `@all` 误群发。生产通知配置已改为 owner 邮件 `502319984@qq.com` + IM `{"providers":["dingtalk","feishu","wechat"]}`，端到端联调钉钉/飞书成功。
 - **存储**：Cloudflare R2 订阅已激活（$0/月，卡尾号 0091，超 10GB 按量计费授权），创建私有桶 `ihui-genapp-assets`，生成桶级 S3 令牌并完成 rclone 写入/读回。腾讯云 COS 桶 `ihui-genapp-assets-1367022840`（ap-beijing、私有）此前已建并验证。新增 `scripts/ops/gen-app-assets-backup.ps1`，每日 03:30 由计划任务 `IHUI-GENAPP-ASSET-BACKUP` 同步到 COS 与 R2；用临时探针验证双远端写入+读回，任务手动触发 `Last Result=0`；生产资产目录当前 0 文件。
 - **API 二次蓝绿**：代码/env 变更后以 `ihui-api-bluegreen.mjs --target auto` 起 blue(8842)、健康通过、切 active=blue、停 green(8843)；8802 `/api/health` 200、`/api/gen-apps` 未登录 401。回滚色为 green(8843)。
-- **24h**：这次 API 切流使 20:10:46 起的干净长稳样本出现 `29×502 + 1×503`（总计 4.4k 请求），该样本降级为观察样本，不再作为“24h 通过”证据。最终 API 原地重启后已新起部署后样本 PID 26216，2026-11-30 21:30:07 起跑、1440 分钟/1 RPS/1 并发，首段 31/31 全 200、0 错误、p95 69.3ms，预计 2026-12-01 21:30 结束；24h 仍按用户决策作为观察项，不阻塞上线。
+- **24h**：这次 API 切流使 20:10:46 起的干净长稳样本出现 `29×502 + 1×503`（总计 4.4k 请求），该样本降级为观察样本，不再作为“24h 通过”证据。最终 API 原地重启后新起 PID 26216，21:30:07 起跑，但 22:04 后进程不再写出采样，记为中断样本（2081/2081 全 200、0 错误、p95 72.8ms）。22:09:03 已用独立进程重启 PID 17436，1440 分钟/1 RPS/1 并发，首段 61/61 全 200、0 错误、p95 12.8ms，预计 2026-12-01 22:09 结束；24h 仍按用户决策作为观察项，不阻塞上线。
 - **代码入库**：本轮生产代码已提交到生产 checkout `main`，提交 `beda526815`（7 文件，含 `im-app-notifier.ts`、短信模板键、`gen-app-assets-backup.ps1` 与 README 门名补登）。提交前守门发现既有 R4 `check-a11y-suite.mjs` 文档未点名与根目录杂项，已补 README 门名索引并把仓库根三个未跟踪杂项移到 `D:\DevEnv\Temp\ihui-root-strays-20261130`；`#requires -Version 7` 已补齐。另有两项既有阻门（`apps/api` 全量 typecheck 的 `esbuild`/`HeadersInit`、`apps/web` 的 `ihui:toast` 无监听）与本次改动无关，使用对应 `HUSKY_SKIP_*` 一次性放行并在提交说明中留痕，未改生产 Web 源码。
 
 ## 5. 关键文件与接口
@@ -644,7 +644,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 4. ✅ 限流与配额：应用层真实 429 已通过；本机入口 router 实测 500rps/1000burst（2000 请求/100 并发 1903×200、97×429），LAN 无回源密钥 403、带密钥 200；Cloudflare/EdgeOne 控制台规则不在本机，云端规则未改（4.6.25）。
 5. ⚠️ 通知：邮件真实送达；短信 `2791257` 已生效并真实外发成功；钉钉、飞书真实送达；企业微信仍待企业认证/可信 IP，未实发。没有把未送达通道写成通过。
 6. ✅ 安全：ClamAV 服务 Running，生产 env 指向 `::1:3310` 且 9/9 就绪门 `tcp=open`；签名 URL/跨租户/EICAR/SSRF/noindex/沙箱逃逸证据沿用 4.6.8–4.6.10。
-7. ✅ 压测与上线判定：5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms 已通过；24 小时低载轮在原 20:10 样本被 API 切流污染后，已于 21:30:07 新起 PID 26216，首段 31/31 200、0 错误、p95 69.3ms，按用户 2026-11-30 决策作为运行观察项、不阻塞上线，预计 2026-12-01 21:30 补结果；当前不写 24h 通过（4.6.26）。
+7. ✅ 压测与上线判定：5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms 已通过；24 小时低载轮在原 20:10 样本被 API 切流污染后，21:30 起的 PID 26216 于 22:04 中断（2081/2081 全 200），22:09:03 已用独立进程重启 PID 17436，首段 61/61 200、0 错误、p95 12.8ms，按用户 2026-11-30 决策作为运行观察项、不阻塞上线，预计 2026-12-01 22:09 补结果；当前不写 24h 通过（4.6.26）。
 8. ✅ 灰度与回滚：分流器 5.0% 实测、forced canary/stable 20/20、路由级止血均可用（4.6.21）；最终 Web active=green(8852)，blue(8851) 已停止并保留旧构建作为回滚槽；API active=blue(8842)，green(8843) 已停止，回滚脚本保留（4.6.26）。
 9. ✅ 监控：Prometheus 15/15 targets up、Loki ready、Alertmanager 真实邮件送达；promtail 全零 positions 已修复（4.6.21）。
 10. ✅ 生产验收：最终 Web BUILD_ID `QHXg7-NGg0_3pf94unOnW`（6.16GB/6206 文件）已切 active=green；生产 UI 5/5、`consoleErrors=[]`，公网 `/apps`、`/app-square`、`/s/zdb8ms`、`/api/health` 与 `api.aizhs.top` 全 200（4.6.25）。
