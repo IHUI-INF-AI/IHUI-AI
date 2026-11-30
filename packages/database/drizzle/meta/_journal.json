@@ -3383,6 +3383,13 @@
       "when": 1795585800005,
       "tag": "20261127120000_agent_registry",
       "breakpoints": true
+    },
+    {
+      "idx": 493,
+      "version": "7",
+      "when": 1796023800000,
+      "tag": "20261130153000_company_history_archive",
+      "breakpoints": true
     }
   ]
 }
