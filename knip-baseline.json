@@ -2614,7 +2614,7 @@
       "packages/context-compaction/src/reclaim.ts": [
         "isEnvelopeResult"
       ],
-      "packages/design-tokens/src/tailwind-alpha-plugin.js": [
+      "packages/design-tokens/src/tailwind-alpha-plugin.ts": [
         "ALPHA_CHANNEL_SUFFIX",
         "ALPHA_USAGE",
         "ALPHA_UTILITY_KINDS",

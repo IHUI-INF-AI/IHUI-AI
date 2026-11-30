@@ -196,7 +196,7 @@ for (const { file, no, text } of lines) {
 // R5 · 三端角色齐全
 const SOURCES = [
   ['packages/design-tokens/src/styles/tokens.css', (s) => s.includes(`--color-stroke-`)],
-  ['packages/design-tokens/src/tailwind-preset.js', (s) => s.includes(`stroke: {`)],
+  ['packages/design-tokens/src/tailwind-preset.ts', (s) => s.includes(`stroke: {`)],
   ['packages/design-tokens/src/rn-tokens.ts', (s) => s.includes('RnStrokeTokens')],
 ]
 for (const [rel, hint] of SOURCES) {

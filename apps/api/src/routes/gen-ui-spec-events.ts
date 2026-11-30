@@ -663,7 +663,12 @@ export async function collectAuditLedgerOverview() {
       const specId = row.key.slice(EVENTS_KEY_PREFIX.length)
       const events = parseEvents(row.value)
       const ledger = bySpec.get(specId)?.[0] ?? null
-      const check = await checkAuditLedger(specId, events)
+      const check = await checkAuditLedger(
+        specId,
+        events.flatMap((event) =>
+          event.eventHash ? [{ version: event.version, eventHash: event.eventHash }] : [],
+        ),
+      )
       return {
         specId,
         eventCount: events.length,
@@ -680,6 +685,7 @@ export async function collectAuditLedgerOverview() {
   for (const [specId, ledgers] of bySpec) {
     if (rows.some((row) => row.key.slice(EVENTS_KEY_PREFIX.length) === specId)) continue
     const ledger = ledgers[0]
+    if (!ledger) continue
     items.push({
       specId,
       eventCount: 0,

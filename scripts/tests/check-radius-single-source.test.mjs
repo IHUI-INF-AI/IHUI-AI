@@ -122,7 +122,7 @@ test('档位表四处同源:门体 A 判据在真实仓上判得出且报零漂�
 })
 
 test('tailwind preset 不得重新内联档位字面量(必须引用 RADIUS_REM)', () => {
-  const preset = readFileSync(join(ROOT, 'packages/design-tokens/src/tailwind-preset.js'), 'utf8')
+  const preset = readFileSync(join(ROOT, 'packages/design-tokens/src/tailwind-preset.ts'), 'utf8')
   // 引用形取自门体 A3 那一份(PRESET_RADIUS_REF_RE);本文件只补它没写的另一格:不得内联字面量表
   assert.ok(gate.PRESET_RADIUS_REF_RE.test(preset), 'preset 的 borderRadius 必须引用 RADIUS_REM')
   assert.doesNotMatch(preset, /borderRadius:\s*\{[\s\S]{0,200}?0\.375rem/)
@@ -251,7 +251,7 @@ function mkFixtureRepo(base, { withViolation, extra = {} }) {
   )
   writeAt(
     base,
-    'packages/design-tokens/src/tailwind-preset.js',
+    'packages/design-tokens/src/tailwind-preset.ts',
     'const RADIUS_REM = {}\nexport const preset = { theme: { borderRadius: RADIUS_REM } }\n',
   )
   writeAt(base, 'apps/web/src/card.tsx', 'export const card = { a: { borderRadius: 0 } }\n')

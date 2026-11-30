@@ -885,7 +885,7 @@ iframe#webpack-dev-server-client-overlay {
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-ring: rgba(0, 0, 0, 0.24);
   /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
-     给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.js)===== */
+     给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
   --color-primary-rgb: 0, 0, 0;
   --color-primary-foreground-rgb: 255, 255, 255;

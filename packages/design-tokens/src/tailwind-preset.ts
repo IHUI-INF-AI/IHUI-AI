@@ -46,7 +46,7 @@ const TEXT_CLASS_TO_TOKEN = {
 
 function readTokenTypeScale() {
   const css = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8')
-  const out = {}
+  const out: Record<string, [string, { lineHeight: string }]> = {}
   for (const [className, step] of Object.entries(TEXT_CLASS_TO_TOKEN)) {
     const size = new RegExp(`--text-${step}(?!-)\\s*:\\s*([0-9.]+)px`).exec(css)
     const lineHeight = new RegExp(`--text-${step}--line-height\\s*:\\s*([0-9.]+)px`).exec(css)

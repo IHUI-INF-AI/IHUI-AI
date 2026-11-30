@@ -986,7 +986,7 @@ export async function checkTableConsistency() {
     }
   }
   // 3) tailwind preset 必须引用 RADIUS_REM,不得重新内联字面量表
-  const preset = readFileSync(join(ROOT, 'packages/design-tokens/src/tailwind-preset.js'), 'utf8')
+  const preset = readFileSync(join(ROOT, 'packages/design-tokens/src/tailwind-preset.ts'), 'utf8')
   if (!PRESET_RADIUS_REF_RE.test(preset))
     errors.push(
       'tailwind-preset.js 的 borderRadius 必须写 `borderRadius: RADIUS_REM`,不得重新内联档位字面量',

@@ -19,7 +19,7 @@ const RETIRED_TOKEN = '--color-ring'
 
 const SOURCE_FILES = [
   'packages/design-tokens/src/styles/tokens.css',
-  'packages/design-tokens/src/tailwind-preset.js',
+  'packages/design-tokens/src/tailwind-preset.ts',
   'packages/design-tokens/src/rn-tokens.ts',
   'apps/miniapp-taro/src/app.css',
   'apps/mobile-rn/global.css',

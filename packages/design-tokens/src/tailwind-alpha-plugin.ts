@@ -75,11 +75,17 @@ export const ALPHA_CHANNEL_SUFFIX = '-rgb'
  * 前缀 → 声明构造。这里放的是**能力**(这类工具类长什么样),不是用量。
  * 新增一档不会自动扩面:必须先在这里有对应前缀。
  */
-export const ALPHA_UTILITY_KINDS = {
+export const ALPHA_UTILITY_KINDS: Record<
+  string,
+  (decl: string) => Record<string, string>
+> = {
   bg: (decl) => ({ 'background-color': decl }),
   text: (decl) => ({ color: decl }),
   border: (decl) => ({ 'border-color': decl }),
 }
+
+type ThemeColors = Record<string, unknown>
+type AlphaUsage = Record<string, Record<string, string[]>>
 
 /**
  * 用量登记表:档位 → 前缀 → 已写过的透明度修饰符。
@@ -114,12 +120,12 @@ export const ALPHA_UTILITY_KINDS = {
  * 真正写 `bg-muted/40` 的代码在 apps/web 与 apps/extension,而它们是 Tailwind v4、原生支持 alpha、
  * 根本不经过本插件。这一型现在由生成器的剥注释判据从源头堵住(`--self-test` 的 A1/A1b 成对锁住)。
  */
-export const ALPHA_USAGE = {
+export const ALPHA_USAGE: AlphaUsage = {
   destructive: { bg: ['5', '10'], border: ['40'] },
 }
 
 /** 登记表里的档位集合(单一真相 = ALPHA_USAGE 的键,不留第二份清单)。 */
-export function alphaTiers(usage = ALPHA_USAGE) {
+export function alphaTiers(usage: AlphaUsage = ALPHA_USAGE) {
   return Object.keys(usage)
 }
 
@@ -130,7 +136,7 @@ export function alphaTiers(usage = ALPHA_USAGE) {
  * 嵌套档在 `theme('colors')` 的返回对象里**没有** `'primary-foreground'` 这个键,
  * 所以必须按连字符逐段下钻;首段能命中对象就递归剩余部分。命不中返回 undefined(不猜)。
  */
-export function resolveThemeColor(colors, name) {
+export function resolveThemeColor(colors: ThemeColors | undefined, name: string): unknown {
   if (!colors || typeof colors !== 'object') return undefined
   if (Object.prototype.hasOwnProperty.call(colors, name)) return colors[name]
   const parts = String(name).split('-')
@@ -139,7 +145,7 @@ export function resolveThemeColor(colors, name) {
     const tail = parts.slice(i).join('-')
     const sub = colors[head]
     if (sub && typeof sub === 'object') {
-      const found = resolveThemeColor(sub, tail)
+      const found: unknown = resolveThemeColor(sub as ThemeColors, tail)
       if (found !== undefined) return found
     }
   }
@@ -151,14 +157,16 @@ export function resolveThemeColor(colors, name) {
  * 值形态有两种:裸档 `'var(--color-foreground)'`,以及带 DEFAULT 子档的对象
  * —— DEFAULT 在类名语法里就是裸档名,所以两种都要认;认不出即返回 null(不猜)。
  */
-export function cssVarFromTierColor(value) {
-  const single = (v) =>
+export function cssVarFromTierColor(value: unknown): string | null {
+  const single = (v: unknown): string | null =>
     typeof v === 'string' ? (v.trim().match(/^var\(\s*(--[\w-]+)\s*\)$/) || [null, null])[1] : null
-  return single(value) ?? single(value && value.DEFAULT)
+  const defaultTier =
+    value && typeof value === 'object' ? (value as { DEFAULT?: unknown }).DEFAULT : undefined
+  return single(value) ?? single(defaultTier)
 }
 
 /** 类名档名 → 通道三元组变量名(`primary-foreground` → `--color-primary-foreground-rgb`)。 */
-export function channelVarForTier(colors, tier) {
+export function channelVarForTier(colors: ThemeColors | undefined, tier: string): string | null {
   const varName = cssVarFromTierColor(resolveThemeColor(colors, tier))
   return varName ? `${varName}${ALPHA_CHANNEL_SUFFIX}` : null
 }
@@ -168,7 +176,7 @@ export function channelVarForTier(colors, tier) {
  * `'10'` → 0.1(刻度档) · `'[0.12]'` → 0.12(任意值档) · `'1'`/`'100'` → 1(上下两端)。
  * 归一到 4 位小数,保证产出串稳定可 diff(浮点尾噪会让同值写出不同文本)。
  */
-function normalizeAlpha(modifier) {
+function normalizeAlpha(modifier: string): number | null {
   const raw = String(modifier).trim()
   const body = /^\[(.*)\]$/.test(raw) ? raw.slice(1, -1) : raw
   const n = Number(body)
@@ -188,7 +196,7 @@ function normalizeAlpha(modifier) {
  * 规则与 Tailwind 自带 escapeClassName 一致 —— 非 `[A-Za-z0-9_-]` 一律前置反斜杠;
  * selector-parser 读回的 class value 仍是不带斜杠的原类名,所以候选匹配照常。
  */
-export function escapeSelectorClass(className) {
+export function escapeSelectorClass(className: string): string {
   return String(className).replace(/[^a-zA-Z0-9_-]/g, (ch) => '\\' + ch)
 }
 
@@ -203,10 +211,18 @@ export function escapeSelectorClass(className) {
  *   unresolvable = 登了档但 preset 里取不出单一 var 的(必须红,不能静默少产出);
  *   unknownKinds = 登了表里没有的前缀(同上)。
  */
-export function buildAlphaUtilities(usage, colors, kinds = ALPHA_UTILITY_KINDS) {
-  const utilities = {}
-  const unresolvable = []
-  const unknownKinds = []
+export function buildAlphaUtilities(
+  usage: AlphaUsage,
+  colors: ThemeColors,
+  kinds: Record<string, (decl: string) => Record<string, string>> = ALPHA_UTILITY_KINDS,
+): {
+  utilities: Record<string, Record<string, string>>
+  unresolvable: string[]
+  unknownKinds: string[]
+} {
+  const utilities: Record<string, Record<string, string>> = {}
+  const unresolvable: string[] = []
+  const unknownKinds: string[] = []
   for (const [tier, byKind] of Object.entries(usage || {})) {
     const varName = cssVarFromTierColor(resolveThemeColor(colors, tier))
     if (!varName) {
@@ -236,8 +252,11 @@ export function buildAlphaUtilities(usage, colors, kinds = ALPHA_UTILITY_KINDS) 
 }
 
 /** 登记表期望的通道变量名清单(tokens.css 必须逐条声明,由测试与守门 R6 双向对账)。 */
-export function expectedChannelVars(usage = ALPHA_USAGE, colors) {
-  const out = []
+export function expectedChannelVars(
+  usage: AlphaUsage = ALPHA_USAGE,
+  colors?: ThemeColors,
+): string[] {
+  const out: string[] = []
   for (const tier of alphaTiers(usage)) {
     const varName = cssVarFromTierColor(colors && colors[tier])
     if (varName) out.push(`${varName}${ALPHA_CHANNEL_SUFFIX}`)
@@ -246,7 +265,10 @@ export function expectedChannelVars(usage = ALPHA_USAGE, colors) {
 }
 
 /** Tailwind 插件本体:只 addUtilities,不加 base/component 层、不改 theme。 */
-const alphaCompatPlugin = (api) => {
+const alphaCompatPlugin = (api: {
+  addUtilities: (utilities: Record<string, unknown>, variants?: string[]) => void
+  theme: (path: string, defaultValue?: ThemeColors) => ThemeColors
+}) => {
   const { addUtilities, theme } = api
   const built = buildAlphaUtilities(ALPHA_USAGE, theme('colors', {}) || {})
   // 变体面给上,但当前三端**零**变体 alpha 用量 ⇒ 不产出任何额外规则(实测),

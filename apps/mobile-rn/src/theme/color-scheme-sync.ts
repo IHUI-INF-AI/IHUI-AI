@@ -6,7 +6,7 @@
  * 把 App 自己的主题解析结果落到**两个非 JS-token 的取色通道**:NativeWind 的 colorScheme store,
  * 以及原生窗口的 night 档位。
  *
- * 为什么必须有这一步:共享 preset 用 `darkMode: 'class'`(`packages/design-tokens/src/tailwind-preset.js:24`),
+ * 为什么必须有这一步:共享 preset 用 `darkMode: 'class'`(`packages/design-tokens/src/tailwind-preset.ts:24`),
  * 而 NativeWind 的 `dark:` 变体读的是**它自己的 store** —— 没人 set 过它就恒跟系统外观。
  * 本 App 的主题是「模块级 token 单例 + 重载 JS」(`active-tokens.ts`),两条通道各走各的,
  * 于是 OS=浅色而用户在设置里选深色时:tokens 侧全翻暗、`dark:bg-*` 侧全部不生效(反之亦然)。

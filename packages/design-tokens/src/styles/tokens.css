@@ -542,13 +542,13 @@
 
 /* ============ Tailwind v3 端 alpha 通道三元组(2026-09-25 立) ============
  * 为什么需要:miniapp-taro(Taro 4)与 mobile-rn(NativeWind)走 **Tailwind v3**,颜色取自
- * packages/design-tokens/src/tailwind-preset.js 里的 JS theme,形如 `primary: 'var(--color-primary)'`。
+ * packages/design-tokens/src/tailwind-preset.ts 里的 JS theme,形如 `primary: 'var(--color-primary)'`。
  * v3 只有在能把颜色**解析成通道**时才产出透明度修饰符工具类,而 `var(...)` 解析不出来 ⇒
  * `bg-primary/10` 这类写法在这两端**静默地一条规则都不生成**(类名在、样式无、不报错、不红)。
  * 实测:miniapp 18 个 alpha 形态全部缺失(最高频 `bg-primary/10` 37 处)。
  * web 端是 Tailwind v4,自己会算 alpha,**不消费这组变量**(它们在这里只是给 v3 端用的)。
  *
- * 唯一生产者:`packages/design-tokens/src/tailwind-alpha-plugin.js` 的 `ALPHA_TIERS` 清单
+ * 唯一生产者:`packages/design-tokens/src/tailwind-alpha-plugin.ts` 的 `ALPHA_TIERS` 清单
  * (按**实际用量**推导,不整表铺开 ⇒ 新增一档必须先有真实用量)。
  * 每档三元组必须等于同名 `--color-X` 的 RGB 通道分解 —— 由守门 `check-cross-end-tokens` 的 R6
  * 现算通道逐位对账(写错一个数字即红),不得在别处再抄第二份。
