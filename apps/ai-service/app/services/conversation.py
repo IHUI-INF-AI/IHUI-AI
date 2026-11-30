@@ -397,6 +397,7 @@ async def _execute_tool_call(
     args: dict[str, Any],
     user_id: str | None = None,
     session_id: str | None = None,
+    user_role: int = 0,
 ) -> tuple[dict[str, Any], float]:
     """执行单个工具调用,返回 (result, duration_ms)。
 
@@ -411,7 +412,11 @@ async def _execute_tool_call(
         t1 = time.monotonic()
         try:
             result = await mcp_server.call_tool(
-                tool_name, args, user_id=user_id, session_id=session_id
+                tool_name,
+                args,
+                user_id=user_id,
+                session_id=session_id,
+                user_role=user_role,
             )
         except Exception as e:
             result = {"ok": False, "error": f"工具 {tool_name} 执行失败: {e}"}
@@ -729,6 +734,7 @@ class ConversationService:
         allowed_tools: list[str] | None = None,
         max_iterations: int = 3,
         user_id: str | None = None,
+        user_role: int = 0,
         system_prompt: str | None = None,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
@@ -1074,7 +1080,11 @@ class ConversationService:
                     outcomes = await asyncio.gather(
                         *(
                             _execute_tool_call(
-                                name, args, user_id=user_id, session_id=sid
+                                name,
+                                args,
+                                user_id=user_id,
+                                session_id=sid,
+                                user_role=user_role,
                             )
                             for _, name, args in batch
                         ),

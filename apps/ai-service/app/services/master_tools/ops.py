@@ -424,6 +424,7 @@ class AgentOpsTool:
         arguments: dict[str, Any],
         *,
         user_id: str,
+        user_role: int = 0,
         master_session_id: str | None = None,
     ) -> dict[str, Any]:
         request_id = f"req_{uuid.uuid4().hex[:12]}"
@@ -455,7 +456,10 @@ class AgentOpsTool:
             payload = self._build_payload(arguments)
             if payload["action"] in _LOCAL_ACTIONS:
                 result = await self._local_action(
-                    payload, user_id=user_id, master_session_id=master_session_id
+                    payload,
+                    user_id=user_id,
+                    user_role=user_role,
+                    master_session_id=master_session_id,
                 )
             else:
                 result = await self._post_ops(payload, user_id=user_id)
@@ -476,12 +480,16 @@ class AgentOpsTool:
         payload: dict[str, Any],
         *,
         user_id: str,
+        user_role: int = 0,
         master_session_id: str | None = None,
     ) -> Any:
         """dispatch 真实执行 single；pause/resume/talk 依赖本实例在飞会话。"""
         if payload["action"] == "dispatch":
             return await self._dispatch(
-                payload, user_id=user_id, master_session_id=master_session_id
+                payload,
+                user_id=user_id,
+                user_role=user_role,
+                master_session_id=master_session_id,
             )
 
         run_id = str(payload.get("runId") or "").strip()
@@ -497,6 +505,7 @@ class AgentOpsTool:
                 run,
                 run_id=run_id,
                 user_id=user_id,
+                user_role=user_role,
                 master_session_id=master_session_id,
             )
 
@@ -1029,6 +1038,7 @@ class AgentOpsTool:
         *,
         run_id: str,
         user_id: str,
+        user_role: int = 0,
         master_session_id: str | None = None,
     ) -> dict[str, Any]:
         """按创建 run 时保存的 dispatch 快照重建一次新 run；旧 run 不改状态。"""
@@ -1061,7 +1071,10 @@ class AgentOpsTool:
         }
         retry_payload["action"] = "dispatch"
         retried = await self._dispatch(
-            retry_payload, user_id=user_id, master_session_id=master_session_id
+            retry_payload,
+            user_id=user_id,
+            user_role=user_role,
+            master_session_id=master_session_id,
         )
         return {
             "retriedFrom": run_id,
@@ -1142,6 +1155,7 @@ class AgentOpsTool:
         payload: dict[str, Any],
         *,
         user_id: str,
+        user_role: int = 0,
         master_session_id: str | None = None,
     ) -> dict[str, Any]:
         from ..agent_definition_provider import AgentDefinitionProvider
@@ -1162,11 +1176,12 @@ class AgentOpsTool:
             "hierarchical",
         ):
             return await self._dispatch_multi(
-            payload,
-            mode=mode,
-            user_id=user_id,
-            master_session_id=master_session_id,
-        )
+                payload,
+                mode=mode,
+                user_id=user_id,
+                user_role=user_role,
+                master_session_id=master_session_id,
+            )
         if mode != "single":
             raise OpsToolError(
                 "AGENT_MODE_NOT_IMPLEMENTED",
@@ -1265,6 +1280,8 @@ class AgentOpsTool:
                     permission_mode=(
                         str(payload.get("permissionMode") or "").strip() or None
                     ),
+                    user_id=user_id,
+                    user_role=user_role,
                 )
             except asyncio.CancelledError:
                 # 硬取消走的是 task.cancel()，这条路径不能落成 failed；落 canceled。
@@ -1324,6 +1341,7 @@ class AgentOpsTool:
         *,
         mode: str,
         user_id: str,
+        user_role: int = 0,
         master_session_id: str | None = None,
     ) -> dict[str, Any]:
         """多参与者模式的父 run + 子步骤执行；debate/vote/critique 复用同一父账本。"""
@@ -1717,6 +1735,8 @@ class AgentOpsTool:
                                     definition.id,
                                     task_text,
                                     session_id=session_id,
+                                    user_id=user_id,
+                                    user_role=user_role,
                                 )
                             except Exception as error:  # noqa: BLE001 -- 单个分片失败不拖垮整层
                                 return TeamContributor(

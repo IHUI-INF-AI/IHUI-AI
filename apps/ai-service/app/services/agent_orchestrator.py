@@ -538,6 +538,8 @@ class AgentOrchestrator:
         tool_deny: list[str] | None = None,
         run_id: str | None = None,
         resume_checkpoint: Any | None = None,
+        user_id: str | None = None,
+        user_role: int = 0,
     ) -> AgentStepResult:
         """调用单个 agent 执行任务。
 
@@ -650,6 +652,8 @@ class AgentOrchestrator:
                 resume_messages=getattr(resume_checkpoint, "messages", None),
                 resume_iteration=int(getattr(resume_checkpoint, "iteration", 0) or 0),
                 resume_output=str(resume_meta.get("output") or ""),
+                user_id=user_id,
+                user_role=user_role,
             )
         finally:
             self._accepting_steer = False
@@ -2100,6 +2104,8 @@ class AgentOrchestrator:
         resume_messages: list[dict[str, Any]] | None = None,
         resume_iteration: int = 0,
         resume_output: str = "",
+        user_id: str | None = None,
+        user_role: int = 0,
     ) -> AgentStepResult:
         """登记当前 asyncio 任务后执行单 agent；供进程内 cancel 按 session 查找。"""
         from .agent_task_registry import register_task, session_task_key, unregister_task
@@ -2121,6 +2127,8 @@ class AgentOrchestrator:
                 resume_messages=resume_messages,
                 resume_iteration=resume_iteration,
                 resume_output=resume_output,
+                user_id=user_id,
+                user_role=user_role,
             )
         finally:
             unregister_task(key, task)
@@ -2139,6 +2147,8 @@ class AgentOrchestrator:
         resume_messages: list[dict[str, Any]] | None = None,
         resume_iteration: int = 0,
         resume_output: str = "",
+        user_id: str | None = None,
+        user_role: int = 0,
     ) -> AgentStepResult:
         """执行单个 agent(直接调 LLM + tools,不走 agent_loop 任务管理)。
 
@@ -2196,15 +2206,12 @@ class AgentOrchestrator:
             session_id=session_id,
             permission_mode=permission_mode,
             progress_callback=progress_callback,
+            user_id=user_id,
+            user_role=user_role,
         )
         if handoff is not None:
-            # 身份缺口如实登记(不是本票漏改):本服务层全文件没有任何 principal 入参
-            # (grep user_id / user_role 于 agent_orchestrator.py = 0 处),所以这里
-            # **传不了** user_id —— 底座按 AGENTS §5 把 None 判为**回退**而非"已授权",
-            # user_role 落最严的 0。记忆隔离与审批属主登记因此在 v2 档不生效;
-            # 要收口得由承载层(routers)显式下传,那是另一票、不在此代拍。
-            # progress_callback 的时序也已降级(循环结束后按真实顺序回灌,非实时),
-            # 详见 core/executor_switch.take_loop_v2_handoff 的 docstring。
+            # 身份由承载层沿 invoke → _run_agent → handoff 显式下传；未传仍是
+            # fail-closed 的 role=0，绝不从 session/agent 记录反推 principal。
             return AgentStepResult(**handoff.step_result)
         # 只在 legacy 档可达(上一行在 v2 档要么 return 要么抛)。保留它是为了
         # "日后有人把该 surface 从登记表摘掉而不改源码"时仍然 fail-fast。
@@ -2417,6 +2424,7 @@ class AgentOrchestrator:
                         args,
                         user_id=self._owner_user_id,
                         session_id=sid,
+                        user_role=user_role,
                     )
                     _tool_ok = bool(exec_result.get("ok"))
                     tool_calls.append({

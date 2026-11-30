@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from app.core.llm_gateway import (
+    _build_text_tool_protocol,
     _parse_text_tool_calls,
     _text_tool_messages,
 )
@@ -210,3 +211,35 @@ def test_native_tool_messages_are_converted_for_text_protocol() -> None:
     assert converted[1]["content"] == "[已发起工具调用：agent_registry]"
     assert converted[2]["role"] == "user"
     assert converted[2]["content"].startswith("[工具结果：agent_registry]")
+
+
+def test_text_protocol_skips_host_helper_tools() -> None:
+    protocol = _build_text_tool_protocol(
+        [
+            {
+                "type": "function",
+                "function": {"name": "read_file", "parameters": {"type": "object"}},
+            },
+            {
+                "type": "function",
+                "function": {"name": "write_file", "parameters": {"type": "object"}},
+            },
+            {
+                "type": "function",
+                "function": {"name": "get_tool_schema", "parameters": {"type": "object"}},
+            },
+            {
+                "type": "function",
+                "function": {"name": "read_tool_output", "parameters": {"type": "object"}},
+            },
+            {
+                "type": "function",
+                "function": {"name": "get_context_remaining", "parameters": {"type": "object"}},
+            },
+        ]
+    )
+    assert '"name":"read_file"' in protocol
+    assert '"name":"write_file"' in protocol
+    assert '"name":"get_tool_schema"' not in protocol
+    assert '"name":"read_tool_output"' not in protocol
+    assert '"name":"get_context_remaining"' not in protocol

@@ -25,7 +25,11 @@ from ...agents.master_profile import (
     normalize_master_display_name,
 )
 from ...core.default_model import default_chat_model
-from ...core.jwt_auth import DEV_ANONYMOUS_PRINCIPAL, require_request_user_id
+from ...core.jwt_auth import (
+    DEV_ANONYMOUS_PRINCIPAL,
+    require_request_user_id,
+    resolve_request_role_id,
+)
 from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers, scan_output
 from ...services.conversation import SessionOwnershipError, conversation_service
 from ...services.memory import memory_store
@@ -61,6 +65,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             allowed_tools=list(MASTER_TOOL_NAMES),
             max_iterations=req.max_iterations,
             user_id=user_id,
+            user_role=resolve_request_role_id(request),
             system_prompt=build_master_system_prompt(display_name),
         )
         data = conversation_service.result_to_dict(result)

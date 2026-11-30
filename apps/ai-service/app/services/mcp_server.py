@@ -19042,9 +19042,14 @@ async def _tool_agent_ops(arguments: dict[str, Any]) -> dict[str, Any]:
             "action": str(arguments.get("action") or ""),
             "error": {"code": "AGENT_USER_REQUIRED", "message": "缺少 __user_id，拒绝越权访问运行"},
         }
+    try:
+        user_role = int(arguments.get("__user_role") or 0)
+    except (TypeError, ValueError):
+        user_role = 0
     return await agent_ops_tool.handle(
         arguments,
         user_id=user_id,
+        user_role=max(0, user_role),
         master_session_id=str(arguments.get("__session_id") or "").strip() or None,
     )
 

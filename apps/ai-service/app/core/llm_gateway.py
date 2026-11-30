@@ -2219,14 +2219,26 @@ def _is_text_tool_protocol_model(model: str | None) -> bool:
 
 
 def _build_text_tool_protocol(tools: list[dict[str, Any]]) -> str:
-    """把 OpenAI tools schema 压成提示词，要求模型用固定标记输出调用。"""
+    """把 OpenAI tools schema 压成提示词，要求模型用固定标记输出调用。
+
+    2026-11-30 真实验证：豆包网页在只看到 read_file/write_file 两条业务工具时
+    会稳定调用 write_file；一旦再被注入 get_tool_schema/read_tool_output/
+    get_context_remaining 三条宿主辅助工具，它就会回答“没有可调用工具”并拒绝
+    执行。辅助工具不是业务能力，文本协议已经把完整 schema 直接告诉了模型，
+    这里必须过滤，避免帮助工具把真正的业务工具挤出模型注意力。
+    """
+    helper_names = {
+        "get_tool_schema",
+        "read_tool_output",
+        "get_context_remaining",
+    }
     specs: list[dict[str, Any]] = []
     for tool in tools:
         if not isinstance(tool, dict):
             continue
         fn = tool.get("function") if isinstance(tool.get("function"), dict) else tool
         name = str(fn.get("name") or "").strip()
-        if not name:
+        if not name or name in helper_names:
             continue
         specs.append(
             {
