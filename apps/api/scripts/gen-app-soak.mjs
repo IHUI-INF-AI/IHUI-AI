@@ -36,11 +36,18 @@ const db = {
 
 let token = ''
 let tokenAt = 0
-async function login() {
+let tokenExpiresAt = 0
+let loginInFlight = null
+let nextLoginRetryAt = 0
+let loginAttempts = 0
+let loginFailures = 0
+
+async function loginOnce() {
   const res = await fetch(`${BASE}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ account: ACCOUNT, password: PASSWORD }),
+    signal: AbortSignal.timeout(10000),
   })
   const body = await res.json().catch(() => ({}))
   if (!res.ok || !body?.data?.accessToken) {
@@ -48,6 +55,39 @@ async function login() {
   }
   token = body.data.accessToken
   tokenAt = Date.now()
+  tokenExpiresAt = tokenAt + Number(body.data.expiresIn ?? 900) * 1000
+  nextLoginRetryAt = 0
+}
+
+async function login() {
+  if (loginInFlight) return loginInFlight
+  if (Date.now() < nextLoginRetryAt) throw new Error('login backoff')
+  loginInFlight = (async () => {
+    loginAttempts++
+    try {
+      await loginOnce()
+    } catch (error) {
+      loginFailures++
+      // 指数退避只压登录风暴；旧 token 未过期时请求继续用旧 token。
+      nextLoginRetryAt = Date.now() + 30000
+      throw error
+    } finally {
+      loginInFlight = null
+    }
+  })()
+  return loginInFlight
+}
+
+async function ensureToken() {
+  const now = Date.now()
+  if (!token || now >= tokenExpiresAt) {
+    await login()
+    return
+  }
+  // 提前刷新，但失败不阻塞请求；旧 token 在 expiresAt 前仍然有效。
+  if (now - tokenAt > REFRESH_MS && now >= nextLoginRetryAt) {
+    void login().catch(() => {})
+  }
 }
 
 function apiPid() {
@@ -125,16 +165,21 @@ function percentile(values, p) {
 async function one() {
   const begin = performance.now()
   try {
-    if (!token || Date.now() - tokenAt > REFRESH_MS) await login()
+    await ensureToken()
     const res = await fetch(`${BASE}${PATH}`, {
       headers: {
         accept: 'application/json',
         authorization: `Bearer ${token}`,
         'x-tenant-id': TENANT,
       },
+      signal: AbortSignal.timeout(20000),
     })
     const status = res.status
     statuses.set(status, (statuses.get(status) ?? 0) + 1)
+    if (status === 401) {
+      token = ''
+      tokenExpiresAt = 0
+    }
     if (status !== 200) {
       const body = await res.text().catch(() => '')
       if (errors.length < 20) errors.push(`${status} ${body.slice(0, 180)}`)
@@ -196,8 +241,10 @@ while (completed < dispatched && Date.now() < drainDeadline) {
 }
 
 const poolOk = samples.filter((s) => s.pool && !s.pool.error)
+const okResponses = statuses.get(200) ?? 0
+const errorCount = Math.max(0, completed - okResponses)
 const report = {
-  ok: errors.length === 0 && (statuses.get(200) ?? 0) > 0 && poolOk.length > 0,
+  ok: completed > 0 && errorCount === 0 && okResponses > 0 && poolOk.length > 0,
   base: BASE,
   pid,
   minutes: MINUTES,
@@ -207,8 +254,10 @@ const report = {
   endedAt: new Date().toISOString(),
   dispatched,
   completed,
+  errorCount,
   statuses: Object.fromEntries([...statuses.entries()].sort((a, b) => a[0] - b[0])),
   errors,
+  login: { attempts: loginAttempts, failures: loginFailures },
   latencyMs: {
     p50: percentile(latencies, 50),
     p95: percentile(latencies, 95),
