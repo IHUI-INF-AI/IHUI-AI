@@ -20,6 +20,7 @@ MASTER_TOOL_NAMES: Final = (
     "agent_ops",
     "master_memory",
     "create_artifact",
+    "tool_pack",
 )
 MASTER_PROMPT_PATH: Final = Path(__file__).with_name("master.md")
 _MASTER_DISPLAY_NAME_RE: Final = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9_·\- ]+$")

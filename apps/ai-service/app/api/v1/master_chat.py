@@ -53,7 +53,7 @@ class MasterChatRequest(BaseModel):
 
 @router.post("/chat")
 async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any]:
-    """总管对话：固定人格 + 固定四工具（含交付物），仍是同一套 tool loop。"""
+    """总管对话：固定人格 + 编排四工具 + tool_pack，仍是同一套 tool loop。"""
     principal = await require_request_user_id(request)
     user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
     display_name = normalize_master_display_name(req.master_name)

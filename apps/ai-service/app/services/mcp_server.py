@@ -40,6 +40,10 @@ from app.services.master_tools.registry import (
     DESCRIPTION as _MASTER_REGISTRY_DESC,
     INPUT_SCHEMA as _MASTER_REGISTRY_SCHEMA,
 )
+from app.services.master_tools.tool_pack import (
+    DESCRIPTION as _MASTER_TOOL_PACK_DESC,
+    INPUT_SCHEMA as _MASTER_TOOL_PACK_SCHEMA,
+)
 
 if TYPE_CHECKING:
     from .agent_orchestrator import AgentOrchestrator
@@ -16755,6 +16759,13 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        # 2026-11-30 总管工具包：不把 160 个工具 schema 全塞进豆包提示词。
+        # pack 内的调用仍走 mcp_server.call_tool，权限/身份/审计与普通工具同源。
+        name="tool_pack",
+        description=_MASTER_TOOL_PACK_DESC,
+        input_schema=_MASTER_TOOL_PACK_SCHEMA,
+    ),
+    MCPTool(
         # G2 Automations 产品闭环(2026-10-30 立):对话式创建定时自动化。
         # 实现经 internal 凭证腿调 apps/api POST /api/automations(排期/互斥/归属判据
         # 只住 api 路由一处);rrule 白名单比 api 更严(未知段/语义错配段直接拒)。
@@ -19067,12 +19078,37 @@ async def _tool_master_memory(arguments: dict[str, Any]) -> dict[str, Any]:
     return await master_memory_tool.handle(arguments, user_id=user_id)
 
 
+async def _tool_tool_pack(arguments: dict[str, Any]) -> dict[str, Any]:
+    """总管统一工具包入口。身份只认宿主注入的 __user_id/__user_role。"""
+    from app.services.master_tools.tool_pack import master_tool_pack
+
+    user_id = str(arguments.get("__user_id") or "").strip()
+    if not user_id:
+        return {
+            "ok": False,
+            "action": str(arguments.get("action") or ""),
+            "error": {"code": "TOOL_PACK_USER_REQUIRED", "message": "缺少 __user_id，拒绝执行"},
+        }
+    try:
+        user_role = int(arguments.get("__user_role") or 0)
+    except (TypeError, ValueError):
+        user_role = 0
+    return await master_tool_pack.handle(
+        arguments,
+        user_id=user_id,
+        user_role=max(0, user_role),
+        session_id=str(arguments.get("__session_id") or "").strip() or None,
+        master_session_id=str(arguments.get("__session_id") or "").strip() or None,
+    )
+
+
 _TOOL_HANDLERS: dict[str, Any] = {
     # ===== 工具定义 deferral 反查工具(2026-09-02 立)=====
     "get_tool_schema": _tool_get_tool_schema,
     "agent_registry": _tool_agent_registry,
     "agent_ops": _tool_agent_ops,
     "master_memory": _tool_master_memory,
+    "tool_pack": _tool_tool_pack,
     "search_codebase": _tool_search_codebase,
     "list_symbol_definitions": _tool_list_symbol_definitions,
     "read_project_rule": _tool_read_project_rule,
