@@ -2227,6 +2227,8 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 📚 ドキュメント:同步API路由热修与最终发布e49d (94ec85bf5c)
+- 🐞 修正:fall back to other color when state file has duplicate ports (ac8297b6b2)
 - 📚 ドキュメント:补记蓝槽OOM恢复与六服务失败自动重启 (d60eaa4bf6)
 - 🐞 修正:require 4 consecutive failures to email (8b4ca6fb35)
 - 🐞 修正:anchor locally by default, no periodic anchor email (6d87e33e24)

@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 📚 Docs:同步API路由热修与最终发布e49d (94ec85bf5c)
+- 🐞 Fix:fall back to other color when state file has duplicate ports (ac8297b6b2)
 - 📚 Docs:补记蓝槽OOM恢复与六服务失败自动重启 (d60eaa4bf6)
 - 🐞 Fix:require 4 consecutive failures to email (8b4ca6fb35)
 - 🐞 Fix:anchor locally by default, no periodic anchor email (6d87e33e24)
