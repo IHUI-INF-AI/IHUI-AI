@@ -2227,6 +2227,17 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🚀 機能/改善:honor notification types, quiet hours and hourly/daily caps (0bf6266a0c)
+- 🐞 修正:bind uuid list with inArray in targeted send (cfc33e4db0)
+- 🔧 その他:sync app-version.json to 1.28.4 (4c225d63a5)
+- 🐞 修正:启动时显示本地部署与启动进度页 (ec56844b00)
+- 🐞 修正:冷启动豁免历史数据库类型错误恢复 (3b6e05ad43)
+- 🐞 修正:修复模型同步占位符错位导致的厂商永久禁用 (dc22656a83)
+- 🐞 修正:429 预期态同步落库并在冷启动恢复时豁免 (47a2b7abe7)
+- 🐞 修正:429 限流不再把模型厂商标成永久不可用 (cfd4adfb47)
+- 🚀 機能/改善:list, pause and resume automations from one-line command (a2a08fa844)
+- 🐞 修正:指纹改为整份 chunk 集哈希(单枚 chunk 名跨构建恒定,挑哪枚都漏) (9d11372fe9)
+- 🐞 修正:资讯加载更多分页累加 (52b7e7185d)
 - 📚 ドキュメント:A7 官方 1.28.6 真机分享掩码通过 (8cab5e1d4)
 
 **2026-11-29**

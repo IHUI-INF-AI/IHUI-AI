@@ -1,4 +1,4 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -176,11 +176,121 @@ pub(crate) fn render_offline_page() -> String {
     } else {
         "每 30 秒自动检测一次；也可以点此立即检测，恢复后自动进入工作区"
     };
+    let (service_rows, last_check, summary) = offline_service_snapshot();
     include_str!("../offline/index.html")
         .replace("{{OFFLINE_REASON_LABEL}}", outcome.page_reason_label())
         .replace("{{OFFLINE_HEADING}}", outcome.page_heading())
         .replace("{{OFFLINE_DETAIL}}", detail.as_str())
         .replace("{{OFFLINE_RETRY_NOTE}}", retry_note)
+        .replace("{{OFFLINE_SERVICE_ROWS}}", service_rows.as_str())
+        .replace("{{OFFLINE_LAST_CHECK}}", last_check.as_str())
+        .replace("{{OFFLINE_SUMMARY}}", summary.as_str())
+}
+
+const OFFLINE_SERVICES: [(&str, &str); 8] = [
+    ("postgres", "数据库"),
+    ("api", "接口服务"),
+    ("web", "网页服务"),
+    ("api-router", "接口路由"),
+    ("web-router", "网页路由"),
+    ("ai", "智能服务"),
+    ("tunnel", "公网隧道"),
+    ("deploy-loop", "自动部署"),
+];
+
+fn escape_html(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+fn service_row(name: &str, detail: &str, class: &str) -> String {
+    format!(
+        "<div class=\"service {class}\"><span class=\"service-dot\"></span><div class=\"service-body\"><div class=\"service-name\">{}</div><div class=\"service-state\">{}</div></div></div>",
+        escape_html(name),
+        escape_html(detail)
+    )
+}
+
+fn offline_service_snapshot() -> (String, String, String) {
+    let state_dir = std::env::var("IHUI_STATE_DIR")
+        .unwrap_or_else(|_| "D:\\DevEnv\\state".to_string());
+    let path = std::path::Path::new(&state_dir).join("production-guard.json");
+    let fresh = std::fs::metadata(&path)
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|mtime| std::time::SystemTime::now().duration_since(mtime).ok())
+        .map(|age| age < std::time::Duration::from_secs(180))
+        .unwrap_or(false);
+    let parsed = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok());
+
+    if !fresh {
+        let rows = OFFLINE_SERVICES
+            .iter()
+            .map(|(_, name)| service_row(name, "等待新一轮巡检", "starting"))
+            .collect::<Vec<_>>()
+            .join("");
+        return (rows, "等待新一轮巡检".to_string(), "正在启动".to_string());
+    }
+
+    let Some(value) = parsed else {
+        let rows = OFFLINE_SERVICES
+            .iter()
+            .map(|(_, name)| service_row(name, "等待新一轮巡检", "starting"))
+            .collect::<Vec<_>>()
+            .join("");
+        return (rows, "等待新一轮巡检".to_string(), "正在启动".to_string());
+    };
+
+    let mut rows = String::new();
+    if let Some(checks) = value.get("checks").and_then(|v| v.as_array()) {
+        for check in checks {
+            let name = check.get("name").and_then(|v| v.as_str()).unwrap_or("服务");
+            let detail = check.get("detail").and_then(|v| v.as_str()).unwrap_or("状态未知");
+            let status = check.get("status").and_then(|v| v.as_str()).unwrap_or("starting");
+            let class = match status {
+                "ok" => "ok",
+                "warn" => "warn",
+                "fail" => "fail",
+                _ => "starting",
+            };
+            rows.push_str(&service_row(name, detail, class));
+        }
+    }
+
+    if rows.is_empty() {
+        rows = OFFLINE_SERVICES
+            .iter()
+            .map(|(_, name)| service_row(name, "等待新一轮巡检", "starting"))
+            .collect::<Vec<_>>()
+            .join("");
+    }
+
+    let ok = value
+        .get("summary")
+        .and_then(|v| v.get("ok"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let total = value
+        .get("summary")
+        .and_then(|v| v.get("total"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(OFFLINE_SERVICES.len() as u64);
+    let last_check = value
+        .get("lastCheckAt")
+        .and_then(|v| v.as_str())
+        .map(|s| {
+            s.get(11..19)
+                .map(|clock| format!("{clock}"))
+                .unwrap_or_else(|| s.to_string())
+        })
+        .unwrap_or_else(|| "刚刚".to_string());
+    let summary = format!("{ok} / {total} 项正常");
+    (rows, last_check, summary)
 }
 
 /// 离线页「立即重新检测」请求(单次闩锁)。由 offline 协议置位,

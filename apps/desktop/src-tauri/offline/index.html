@@ -1,6 +1,9 @@
 ﻿<!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
   桌面端启动页:Web 服务尚未就绪时由 Rust 侧导航至此;服务恢复后自动回到工作区。
   本页纯 HTML/CSS,不依赖线上站点,因此项目未启动时也能立即看到启动进度。
 -->
@@ -9,6 +12,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="refresh" content="15" />
 <title>智汇AI — 部署与启动进度</title>
 <style>
   :root {
@@ -118,6 +122,13 @@
   .service-state {
     margin-top: 2px; color: var(--muted-2); font-size: 10.5px;
   }
+  .service.ok .service-dot { background: #0f9f6e; box-shadow: 0 0 0 3px #eafaf3; }
+  .service.ok .service-state { color: #0b7a55; }
+  .service.warn .service-dot { background: #d69e2e; box-shadow: 0 0 0 3px #fff8e8; }
+  .service.warn .service-state { color: #9a6a16; }
+  .service.fail .service-dot { background: #d14b4b; box-shadow: 0 0 0 3px #fff0f0; }
+  .service.fail .service-state { color: #b13a3a; }
+  .service.starting .service-dot { background: #8b95a7; box-shadow: 0 0 0 3px #f4f5f9; }
   .panel {
     display: grid; grid-template-columns: 1.1fr .9fr; gap: 12px;
     padding: 0 22px 20px;
@@ -197,14 +208,7 @@
       <div class="progress" aria-hidden="true"><i></i></div>
 
       <section class="services" aria-label="开机自检项">
-        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">数据库</div><div class="service-state">等待启动</div></div></div>
-        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">接口服务</div><div class="service-state">等待启动</div></div></div>
-        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">网页服务</div><div class="service-state">等待启动</div></div></div>
-        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">接口路由</div><div class="service-state">等待启动</div></div></div>
-        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">网页路由</div><div class="service-state">等待启动</div></div></div>
-        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">智能服务</div><div class="service-state">等待启动</div></div></div>
-        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">公网隧道</div><div class="service-state">等待启动</div></div></div>
-        <div class="service"><span class="service-dot"></span><div class="service-body"><div class="service-name">自动部署</div><div class="service-state">手动模式，不阻塞主站</div></div></div>
+        {{OFFLINE_SERVICE_ROWS}}
       </section>
 
       <section class="panel">
@@ -214,6 +218,8 @@
             当前状态
           </div>
           <div class="panel-main"><span class="reason"><span class="reason-dot"></span>{{OFFLINE_REASON_LABEL}}</span></div>
+          <div class="panel-sub">自检结果：{{OFFLINE_SUMMARY}}</div>
+          <div class="panel-sub">最近巡检：{{OFFLINE_LAST_CHECK}}</div>
           <div class="panel-sub">{{OFFLINE_DETAIL}}</div>
         </div>
         <div class="panel-box">
@@ -245,3 +251,4 @@
   </main>
 </body>
 </html>
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
