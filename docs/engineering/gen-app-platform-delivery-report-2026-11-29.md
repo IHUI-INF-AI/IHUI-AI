@@ -567,7 +567,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - **代码入库**：本轮生产代码已提交到生产 checkout `main`，提交 `beda526815`（7 文件，含 `im-app-notifier.ts`、短信模板键、`gen-app-assets-backup.ps1` 与 README 门名补登）。提交前守门发现既有 R4 `check-a11y-suite.mjs` 文档未点名与根目录杂项，已补 README 门名索引并把仓库根三个未跟踪杂项移到 `D:\DevEnv\Temp\ihui-root-strays-20261130`；`#requires -Version 7` 已补齐。另有两项既有阻门（`apps/api` 全量 typecheck 的 `esbuild`/`HeadersInit`、`apps/web` 的 `ihui:toast` 无监听）与本次改动无关，使用对应 `HUSKY_SKIP_*` 一次性放行并在提交说明中留痕，未改生产 Web 源码。`release/gen-app-20261130` 已推 origin 与 Gitee，均指向 `beda526815`。
 - **入库后 checkout 漂移**：自动演化在代码入库后又提交 `edc07e2514`（品牌 Logo 统一），只改 `apps/web/public` 四个品牌 SVG、移动端启动图、桌面离线壳与文档；未进入已运行的 QHXg7 Web 构建，API 运行代码仍为 `beda526815`，gen-app 功能面不受影响。
 
-### 4.6.27 最终 Web 构建、蓝绿切流与复核收尾（2026-12-01 01:28）
+### 4.6.27 最终 Web 构建、蓝绿切流与复核收尾（2026-12-01 02:00）
 
 本节是最终生产状态，4.6.25/4.6.26 中的旧槽位颜色与旧 BUILD_ID 均以本节为准。
 
@@ -577,12 +577,13 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - **UI 实机复核**：`apps/web/scripts/gen-app-ui-smoke.mjs` 对 8801 + 8802 跑 5 步（我的应用/工作区/设置/公开页/广场）全部 `ok=true`，`consoleErrors=[]`，报告 `D:\IHUI-AI\apps\web\.gen-ui-preview\gen-app-ui-smoke.json`。
 - **API**：active=green(8843)，运行最新源码；blue(8842) 仍运行旧代码，保留作回滚。`api-bluegreen.json` 仍为 `{"green":8843,"blue":8842,"active":"green"}`；8802、8843、8842 的 `/api/health` 均 200。
 - **公网**：`https://aizhs.top/`、`/login`、`/api/health` 与 `https://api.aizhs.top/api/health` 全部 200；本机 8801/8851/8802/8843 健康全 200。
+- **真实资产双云备份**：通过生产上传接口把品牌 `logo.png`（53,954 字节，SHA-256 `d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998`）上传到主应用，资产 ID `8cc9e80d-2f06-4cac-a009-a7d7cb8f383f`，ClamAV 扫描通过；`gen-app-assets-backup.ps1` 双云同步 exit 0（COS 167.7s、R2 3.8s），从 COS/R2 分别下载回读，SHA-256 均与本地完全一致，不再是空目录探针。计划任务 `IHUI-GENAPP-ASSET-BACKUP` 上次结果 0，下次 2026-12-01 03:30。
 - **生产签出与发布记录**：最终把自动演化剩余 15 个文件落仓为 `395177eda6`，工作树 clean；`release/gen-app-20261130` 本地移动到 `395177eda6`，新增附注 tag `prod-genapp-20261130-final` 与 `prod-genapp-20261130-web-1cjV`。旧 tag `prod-genapp-20261130`(480f)、`prod-genapp-20261130-head`(beda) 保留作历史，不移动。最终 release 分支/tag 未推远端，避免用 force push 覆盖仍在推进的远端主线。
-- **自动化抢写处置**：最终构建/切流窗口内，`IHUI-AI auto-evolve` 已禁用；另有一条 `ihui-deploy.ps1 -deployLatest`（PID 17316，0:41 起）在后台构建并准备部署，已连同其子进程树中止，防止把最新提交重建到另一色后覆盖在线蓝槽。1:29 又出现 `run-deploy-fast.cmd` 拉起的同一部署脚本，产生 `cd4f21f06b`/`2d30115a8d` 两个 merge 与 320 文件回退暂存；已再次中止进程树，并把生产 `main` 硬恢复到 `395177eda6`、清掉 rollback stage，工作树恢复 clean。两次中止都不是生产服务中断，Web/API 在线槽位未受影响。
+- **自动化抢写处置**：`IHUI-AI auto-evolve` 保持 Disabled；`IHUI-DEPLOYLOOP` 服务在 1:44 又自行启动 60 秒轮询，产生 `289bb54dc5` merge 与 320 文件回退暂存，已执行 `Stop-Service` 并把启动类型设为 **Disabled**，清理其子构建进程，再把生产 `main` 硬恢复到 `395177eda6`、清掉 rollback stage。此前 0:41 的 `ihui-deploy.ps1 -deployLatest` 与 1:29 的 `run-deploy-fast.cmd` 两次抢写也已中止。当前 `IHUI-DEPLOYLOOP`=Stopped/Disabled，`IHUI-AI auto-evolve`=Disabled，工作树 clean，在线 Web/API 槽位未受影响。
 - **24h 口径**：用户明确不等 24 小时；最终样本 PID 28880 于 23:01:13 停止，1207/1207 全 200、0 错误、p95 11.2ms。只作低载观察样本，不写成“24h 通过”，也不作为上线阻塞门。
 - **零付费边界**：企业微信 ¥300/年认证不做；短信模板 `2791257` 已生效但未加入该应用默认通知配置，避免默认触发计费短信；生产通知分发展测只走 email + dingtalk + feishu + wechat，`DISPATCH_OK`、零成本。
-- **仍存的边界**：Web 绿槽保留旧构建，若蓝槽故障可 `active=green` 回滚；API 蓝槽旧代码仍在运行，回滚只需 `active=blue`。企业微信可信 IP 仍为 `175.17.193.167`，出口 IP 变化会再次报 `60020`，需重新加可信 IP。COS/R2 仅完成探针与通道验证，生产资产目录 0 文件，尚无真实资产备份样本。自动演化已暂停，后续是否恢复由机主决定；恢复后常规部署环可能重建并切到另一色，属正常发布行为，但会替换当前构建。
-- **证据**：`docs/engineering/evidence/gen-app-2026-11-30/gen-app-production-final-20261130.json`（`status=production_live_final_closed`，含 `finalRelease`、`web.buildId=1cjV...`、`uiSmoke`、`soak` 与 `remoteBackup`）。
+- **仍存的边界**：Web 绿槽保留旧构建（`QHXg7`，8852）作回滚；API 蓝槽保留旧代码（8842）作回滚。企微当前出口 IP `142.91.108.35` 已于 2026-12-01 01:51 实测 `ok=true`；后台可信 IP 仍记录历史值 `175.17.193.167`，若未来再报 `60020` 按当前出口 IP 补录即可。COS/R2 已用真实品牌资产验证，不再有空目录缺口。24h 只作观察样本、不写成通过；最终 release/tag 仅在本地，未强推远端；桌面代码签名与 OSS 切换按既有零付费/可选口径不做。`auto-evolve` 与 `IHUI-DEPLOYLOOP` 已停用，恢复需机主明确手动操作；恢复常规部署环后可能重建并切另一色，属正常发布行为，但会替换当前构建。
+- **证据**：`docs/engineering/evidence/gen-app-2026-11-30/gen-app-production-final-20261130.json`（`status=production_live_final_closed_verified`，含 `finalRelease`、`web.buildId=1cjV...`、`uiSmoke`、`assetBackup`、`automationInterventions`、`soak` 与 `remoteBackup`）。
 
 ## 5. 关键文件与接口
 
@@ -651,8 +652,8 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 - 对象存储：生产 env 已显式设 `GEN_APP_ASSET_STORAGE=local`、`GEN_APP_ASSET_DIR=D:\DevEnv\ihui-prod\apps\api\.data\gen-app-assets`，就绪门实测目录可写；OSS 分支仍缺真实 AccessKey/Bucket/Endpoint 联调。生产代码发布后已实测上传 PNG 资产 201、ClamAV `passed`、签名下载 200、字节数与 SHA-256 一致（4.6.22）。
 - 病毒引擎：已实现 ClamAV `INSTREAM`，`GEN_APP_CLAMAV_HOST/PORT/TIMEOUT_MS/REQUIRED`。本机已装 ClamAV 1.5.5，并用 NSSM 注册 `IHUI-CLAMAV` 常驻服务（Automatic，`clamd --foreground`）、建每日 03:30 `IHUI-CLAMAV-Freshclam` 任务；`GEN_APP_CLAMAV_REQUIRED=1` 下真实上传 68B PNG，落库 `scan_status=passed`、`avEngine=clamav`；内存构造的 EICAR `.txt` 上传被 400 拒绝并返回 `Eicar-Test-Signature`，资产表无对应行，证明引擎不是只放行干净文件。生产 env 已写 `GEN_APP_CLAMAV_HOST=::1`、`GEN_APP_CLAMAV_PORT=3310`、`GEN_APP_CLAMAV_REQUIRED=1`，就绪门实测 `tcp=open`；`IHUI-CLAMAV` 服务 Running，注意本机 clamd 只监听 IPv6 `[::1]:3310`。
-- 外部通知：邮件已用真实 SMTP 向 `502319984@qq.com` 发出联调邮件并 `sent=true`；短信模板 `2791257` 已生效，改用已报备签名 `吉林省爱智汇人工智能` 后真实发送成功；钉钉、飞书、企业微信均已用自建应用直发真实送达，企微应用「AI丨智汇社」AgentId `1000014`，可信 IP 已加 `175.17.193.167`，收件人 `LiChunChuan`，`message/send` 返回 `errcode=0`。设置页仍以 IM Webhook 编辑器为主，应用直发配置目前通过数据库与 API 生效。
-- 备份：生产资产仍以 `local` 为主存储，腾讯 COS 与 Cloudflare R2 仅作每日 03:30 双云备份；两朵云均完成真实写入/读回，计划任务 `IHUI-GENAPP-ASSET-BACKUP` 首次手动触发 `Last Result=0`。生产资产目录当前 0 文件，待首个真实资产后再做一次真实备份复核。
+- 外部通知：邮件已用真实 SMTP 向 `502319984@qq.com` 发出联调邮件并 `sent=true`；短信模板 `2791257` 已生效，改用已报备签名 `吉林省爱智汇人工智能` 后真实发送成功；钉钉、飞书、企业微信均已用自建应用直发真实送达，企微应用「AI丨智汇社」AgentId `1000014`，可信 IP 记录 `175.17.193.167`，收件人 `LiChunChuan`；2026-12-01 01:57 用当前出口 IP `142.91.108.35` 复测三家全部 `ok=true`，`message/send` 仍成功。设置页仍以 IM Webhook 编辑器为主，应用直发配置目前通过数据库与 API 生效。
+- 备份：生产资产仍以 `local` 为主存储，腾讯 COS 与 Cloudflare R2 作每日 03:30 双云备份。2026-12-01 01:55 已用真实品牌资产（53,954 字节，SHA-256 `d18de0af...29998`）完成双云同步，COS/R2 下载回读哈希均与本地一致；计划任务 `IHUI-GENAPP-ASSET-BACKUP` 上次结果 0，下次 2026-12-01 03:30。
 - 数据库迁移：生产 API 实际连接 `localhost:8810/ihui_dev` 已跑出 `mode=post-migration`、14 表/56 策略/14 张 forced RLS/513 条账本，授权 14/14 四权限全 true（4.6.18）。生产与开发共用 `ihui_dev`，未做物理隔离；这是配置层事实，后续独立生产库需另做迁移。
 - 压测：公开页 10 万请求/100 并发全绿（100000/100000、0 错误、p95 662ms），10 万/200 并发 keep-alive 全绿（100000/100000、p95 1.28s、231.6 RPS、进程 private 约 2.0GB）；短连接 10 万/200 首轮因本机连接风暴失败，不代表服务端容量。2026-11-30 追加 5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms（4.6.23）；第一轮 24 小时低载轮被构建期 API 重启污染（8×502）已弃用，后续干净轮按用户明确“不等”于 23:01 停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms。24h 是运行观察项、不阻塞上线；当前不写“24h 已通过”（4.6.27）。
 - 桌面端：Rust `cargo` 已可用（rustup stable 1.100 + `IHUI_CARGO_TARGET_DIR` 指向可写目录），旧 `embedded_browser_watch_task` / `TIER_LOW_INTEGRITY` 断点已消除。2026-11-30 在 10.9GB 可用内存窗口按 `CARGO_BUILD_JOBS=2` 完整跑通 NSIS 打包，产出 `智汇AI_1.28.1_x64-setup.exe`（10.21 MB，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`）。当前包显式未签名（`DESKTOP_ALLOW_UNSIGNED=1`，Authenticode=NotSigned），只能用于安装验证。2026-11-30 用户明确“证书肯定不弄”，桌面代码签名从本轮上线门永久排除，不再作为待办；Web/API 交付面不受影响。

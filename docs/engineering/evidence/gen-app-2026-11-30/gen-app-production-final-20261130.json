@@ -220,7 +220,20 @@
           "testedAt": "2026-11-30T22:37:00+08:00",
           "note": "用生产 .env 载入 `src/services/im-app-notifier.ts`，sendImAppMessage('wechat', ...) 返回 {\"ok\":true}。"
         },
-        "note": "此前 60020 是登错企微账号导致误判；正确账号的自建应用已存在，添加可信 IP 后真实送达。企业认证为付费项（¥300/年），按 2026-11-30 项目零付费红线不办；现有免费内部应用发消息不受影响，3 人规模远低于未认证上限。"
+        "note": "此前 60020 是登错企微账号导致误判；正确账号的自建应用已存在，添加可信 IP 后真实送达。企业认证为付费项（¥300/年），按 2026-11-30 项目零付费红线不办；现有免费内部应用发消息不受影响，3 人规模远低于未认证上限。",
+        "egressIpTest": {
+          "ip": "142.91.108.35",
+          "testedAt": "2026-12-01T01:51:00+08:00",
+          "result": "ok=true",
+          "note": "当前出口 IP 已实测可发；trustedIp 仍记录历史值 175.17.193.167，如企微后台策略变化再按 60020 处理。"
+        }
+      },
+      "finalTest": {
+        "testedAt": "2026-12-01T01:57:00+08:00",
+        "dingtalk": "ok=true",
+        "feishu": "ok=true",
+        "wechat": "ok=true",
+        "note": "生产 .env 载入 im-app-notifier 后逐家发送成功，零成本。"
       }
     },
     "productionDispatchTest": {
@@ -256,14 +269,32 @@
         "taskName": "IHUI-GENAPP-ASSET-BACKUP",
         "cron": "每日 03:30",
         "script": "D:\\DevEnv\\ihui-prod\\scripts\\ops\\gen-app-assets-backup.ps1",
-        "lastRun": "2026-11-30T20:52:58+08:00",
-        "lastResult": 0,
         "targets": [
           "cos:ihui-genapp-assets-1367022840/gen-app-assets",
           "r2:ihui-genapp-assets/gen-app-assets"
         ],
-        "probe": "用临时探针文件验证双远端写入+读回后删除；生产资产目录当前 0 文件，真实备份通道已通。"
+        "lastRun": "2026-12-01T01:55:16+08:00",
+        "lastResult": 0,
+        "assetFiles": 1,
+        "assetBytes": 53954,
+        "probe": "已用真实品牌资产验证：本机 1 文件/53,954 字节；COS 与 R2 均 exit=0，下载回读 SHA-256 与本地一致；计划任务上次结果 0。"
       }
+    },
+    "assetBackup": {
+      "assetId": "8cc9e80d-2f06-4cac-a009-a7d7cb8f383f",
+      "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+      "tenantId": "17568535-5479-4a7e-9402-5fb0659a6a94",
+      "storageKey": "17568535-5479-4a7e-9402-5fb0659a6a94/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/bed68bce-3c59-4a1d-adaf-59eb2e062a83.png",
+      "mime": "image/png",
+      "bytes": 53954,
+      "sha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
+      "localFiles": 1,
+      "backupAt": "2026-12-01T01:55:16+08:00",
+      "backupResult": "ok=true exit=0",
+      "cosReadbackSha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
+      "r2ReadbackSha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
+      "schedule": "每日 03:30，下次 2026-12-01 03:30",
+      "note": "真实品牌 logo 已通过生产上传接口落库并触发双云备份；rclone 下载回读哈希与本地/上传响应完全一致，不再是空目录探针。"
     }
   },
   "excluded": [
@@ -277,9 +308,6 @@
     "basis": "最终 Web 构建 1cjV 已切 blue(8851)、旧 green 保留回滚；API green(8843) 生效；UI 5/5、公网全 200、迁移 503/503；24h 观察按用户明确不等而停止，只作低载观察。",
     "note": "最终生产状态以 2026-12-01 01:28 复核为准；自动演化/自动部署在切流窗口已停止，防止再次漂移。"
   },
-  "generatedAt": "2026-12-01T01:28:00+08:00",
-  "status": "production_live_final_closed",
-  "summary": "gen-app 已完成最终生产收尾：Web 最新构建 1cjV-4tzOzTN2ajDXUfpk（6.14GB/6211 文件）已安装到 .next-blue 并切为 active=blue(8851)，旧 QHXg7 构建保留在 green(8852) 作回滚；API active=green(8843)，blue(8842) 仍运行旧代码作回滚。UI 实机烟测 5/5、consoleErrors=0；本机 8801/8851/8802/8843 与公网 https://aizhs.top、https://api.aizhs.top 核心入口全 200。24h 长稳按用户明确不等而停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成 24h 通过。生产 checkout 最终落仓 395177eda6，release/gen-app-20261130 与最终 tag 已对齐；自动演化在构建/切流期间产生的新改动已收口，自动部署进程被中止以避免覆盖在线蓝槽。",
   "productionHead": "395177eda6",
   "productionHeadSubject": "chore(sync): 收敛自动演化改动并锁定 gen-app 生产发布",
   "releaseBranch": "release/gen-app-20261130",
@@ -366,8 +394,13 @@
     ],
     "uiSmoke": "5/5",
     "publicProbe": "all 200",
-    "soak": "stopped_by_user_no_wait 1207/1207"
+    "soak": "stopped_by_user_no_wait 1207/1207",
+    "assetBackup": "verified: 1 real asset, COS/R2 readback SHA-256 match",
+    "deployLoop": "IHUI-DEPLOYLOOP Stopped/Disabled；auto-evolve Disabled"
   },
+  "generatedAt": "2026-12-01T02:00:00+08:00",
+  "status": "production_live_final_closed_verified",
+  "summary": "gen-app 已完成最终生产收尾：Web 构建 1cjV-4tzOzTN2ajDXUfpk 已切 active=blue(8851)，旧 QHXg7 保留 green(8852) 回滚；API active=green(8843)，blue(8842) 健康回滚。UI 5/5、consoleErrors=0；本机与公网核心入口全 200。真实品牌资产已上传到生产应用，COS/R2 双云备份回读 SHA-256 完全一致；每日 03:30 备份任务下次运行 2026-12-01 03:30。钉钉、飞书、企微三家应用直发终检全部 ok。24h 按用户明确不等而停止，1207/1207 全 200、0 错误、p95 11.2ms，只作观察。生产 checkout 395177eda6 clean，release 与 tag 对齐；auto-evolve 与 IHUI-DEPLOYLOOP 均已停止/禁用，防止再次抢写。",
   "automationInterventions": [
     {
       "at": "2026-12-01T00:41:00+08:00",
@@ -380,6 +413,12 @@
       "process": "run-deploy-fast.cmd -> ihui-deploy.ps1 -deployLatest",
       "action": "stopped process tree; production main hard-reset to 395177eda6; removed rollback stage dirs",
       "reason": "二次抢写产生 cd4f21f06b/2d30115a8d 两个 merge 与 320 文件回退暂存，已恢复最终发布快照"
+    },
+    {
+      "at": "2026-12-01T01:44:43+08:00",
+      "process": "IHUI-DEPLOYLOOP service -> ihui-deploy-loop.ps1 -Daemon",
+      "action": "Stop-Service + Set-Service Disabled; killed child build tree; production main restored to 395177eda6",
+      "reason": "60 秒轮询再次产生 merge 与 320 文件回退暂存，必须永久停用才能避免覆盖在线蓝槽"
     }
   ]
 }

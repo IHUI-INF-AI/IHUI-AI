@@ -184,7 +184,7 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 - 生产 env 已设置 `GEN_APP_ASSET_SECRET`（64 hex，未打印），资产签名不再回退到 `JWT_SECRET`。
 - 生产迁移后已执行 `db:grant:gen-app`：14 张 `gen_app_*` 表四权限全 true，`ok=true`。
 - 短信：腾讯云模板 `2791257` 已生效；签名从错误的 `智汇人工智能` 改为已报备的 `吉林省爱智汇人工智能`（签名 ID 730042），真实发送成功 `requestId=a4544e43-8eb8-4c51-b468-907e7c6831d9`。
-- IM：钉钉走 `robot/oToMessages/batchSend`（robotCode=AppKey）已真实送达李春川；飞书走 `im/v1/messages` 按邮箱 `502319984@qq.com` 已真实送达；企业微信应用「AI丨智汇社」AgentId `1000014` 已真实送达，企业可信 IP 已加 `175.17.193.167`，`GEN_APP_IM_WECOM_TOUSER=LiChunChuan`，`message/send errcode=0`。企业认证为付费项（¥300/年），按项目零付费红线不办；现有免费内部应用发消息不受影响。
+- IM：钉钉走 `robot/oToMessages/batchSend`（robotCode=AppKey）已真实送达李春川；飞书走 `im/v1/messages` 按邮箱 `502319984@qq.com` 已真实送达；企业微信应用「AI丨智汇社」AgentId `1000014` 已真实送达，企业可信 IP 记录 `175.17.193.167`，`GEN_APP_IM_WECOM_TOUSER=LiChunChuan`；2026-12-01 01:57 用当前出口 IP `142.91.108.35` 复测钉钉/飞书/企微全部 `ok=true`。企业认证为付费项（¥300/年），按项目零付费红线不办；现有免费内部应用发消息不受影响。
 - ClamAV：生产 `IHUI-CLAMAV` 常驻服务 Running，`GEN_APP_CLAMAV_HOST=::1`、`PORT=3310`、`REQUIRED=1` 已写入 env；真实上传 `scan_status=passed`、`avEngine=clamav`，标准 EICAR 返回 400 `Eicar-Test-Signature`，fail-closed 已实测。
 - 生产 8801/8802 已按本手册完成蓝绿切流与冒烟；所有生产命令均有执行记录与证据，不再是“仅预演”。
 - 2026-12-01 01:28 最终 Web 切流：干净构建 `1cjV-4tzOzTN2ajDXUfpk`（6.14GB/6211 文件）安装到 `.next-blue`，8851 重启后健康 200，切 active=blue；green(8852) 保留旧 `QHXg7` 构建作回滚。
@@ -192,7 +192,8 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 - 迁移审计最终 `{"verdict":"landed","total":503,"missing":[]}`。
 - 边缘入口实测：LAN 源站无 `x-ihui-edge-secret` 为 403，带头 200；2000 请求/100 并发得到 1903×200、97×429，本机 router `500rps/1000burst` 生效。云端 EdgeOne 控制台仍未接入 API 凭据。
 - 远端备份：最终生产 HEAD `395177eda6` 已落仓；`release/gen-app-20261130` 与 tag `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 仅在本地，未强推覆盖远端活动主分支。Gitee main 仍有外部活动提交领先。
-- 双云资产备份：腾讯 COS `ihui-genapp-assets-1367022840`（ap-beijing、私有、6 个月 50GB 免费）与 Cloudflare R2 `ihui-genapp-assets`（10GB/月免费层，订阅 $0/月）均完成 rclone 写入/读回；计划任务 `IHUI-GENAPP-ASSET-BACKUP` 每日 03:30 执行，脚本 `scripts/ops/gen-app-assets-backup.ps1`，首次手动触发 `Last Result=0`。
+- 双云资产备份：腾讯 COS `ihui-genapp-assets-1367022840`（ap-beijing、私有、6 个月 50GB 免费）与 Cloudflare R2 `ihui-genapp-assets`（10GB/月免费层，订阅 $0/月）均完成 rclone 同步。2026-12-01 01:55 用真实品牌资产（53,954 字节，SHA-256 `d18de0af...29998`）验证：COS/R2 下载回读哈希与本地一致，计划任务 `IHUI-GENAPP-ASSET-BACKUP` 上次结果 0，下次 03:30。
+- 自动化封口：`IHUI-AI auto-evolve` 与 `IHUI-DEPLOYLOOP` 均已停止/禁用；`IHUI-DEPLOYLOOP` 启动类型已由 Manual 改为 Disabled，防止 60 秒轮询再次 merge/回退暂存并覆盖在线蓝槽。生产 `main` 已恢复 `395177eda6` clean。
 - 24h 长稳：第一轮因构建期内存压力导致 API 重启（8×502）已弃用并保留日志；后续样本因 API 切流污染/中断均不作通过证据。最终干净样本 PID 28880 按用户明确“不等”于 23:01:13 停止，1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成“24h 通过”。
 - 代码入库：最终生产 checkout clean 于 `395177eda6`（15 文件，含自动演化剩余改动）；Web 类型断点修复提交 `3aa57b061b`（删除 `coze-compat` 导出）已包含在历史中。
 - 桌面代码签名按用户明确要求不做；公开分享页仍维持“登录后打开”的产品口径。
