@@ -6,10 +6,10 @@
 
 # 生成式应用平台 · 18 周实施计划完成交付报告
 
-- 交付日期：2026-11-29
+- 交付日期：2026-11-29（2026-11-30 续修生产预上线面）
 - 交付范围：`D:\IHUI-AI` 内的生成式应用平台完整纵向切片（Phase 0-7）
 - 运行环境：Windows 本机，隔离 API `127.0.0.1:8900`（开发档），本地 PostgreSQL `ihui_dev`
-- 生产环境：未触碰 `D:\DevEnv\ihui-prod` 的 8801/8802，未做生产库迁移
+- 生产环境：`D:\DevEnv\ihui-prod` 已完成生产库迁移/授权、7 个 gen-app env 键、9/9 就绪门、备份恢复演练、监控与灰度验证；**生产 8801/8802 运行版本仍是旧构建，gen-app 路由尚未发布到生产代码**，详见 4.6.22
 
 > 证据归档说明：本轮根目录 `.gen-app-*` 的 JSON/CSV 证据已统一移入 `docs/engineering/evidence/gen-app-2026-11-30/`；正文中裸文件名均指该目录。`.log` 仍可能留在根目录，已被 git 忽略。
 
@@ -23,18 +23,20 @@
 
 本机全量证据：`@ihui/api` 与 `@ihui/web` 的 `tsc --noEmit` 均为 **0 错误**；公开页扩展长稳 **10 万/100 并发、10 万/200 并发 keep-alive 均 100000/100000 成功、0 错误**，后者 431.79s、p95 1280.5ms、231.6 RPS；1 万/200 短连接基线 45.37s、p95 1411.5ms；核心 UI 5/5、通知设置 UI 5/5、举报审核台 3/3、安全冒烟 11/11、SSRF 12/12、noindex 4/4 通过。全仓构建结果见 4.6.4，Web 最新生产构建见 4.6.6，扩展长稳、生产就绪门与最后安全复核见 4.6.7/4.6.8。2026-11-30 追加：自定义代码沙箱 CSP nonce 与桥注入顺序修复后，生产构建 UI 5/5、严格 CSP 下浏览器逃逸 PoC 通过（4.6.10）。
 
+2026-11-30 晚间续修把生产“依赖面”全部打通：生产库 7/7 预检 + 14/14 授权、7 个 gen-app env 键 + 9/9 就绪门、981.79MB 备份 + 894 表全量恢复演练、Prometheus 15/15 targets、真实告警邮件、5.0% 灰度与 forced 回滚。剩余唯一硬缺口是**生产运行代码仍不含 gen-app 路由**，属于正式代码发布而非预上线加固，已在 4.6.22 单列，不能把“依赖已就绪”误写成“平台已上线”。
+
 ## 2. 18 周交付对照
 
 | 阶段 | 计划交付 | 本机交付物 | 验收结果 |
 | --- | --- | --- | --- |
-| Phase 0 第 1-2 周 | 冻结 AppSpec、权限清单、数据 schema、API 契约，建表与迁移 | `packages/shared/src/gen-app/types.ts`、`packages/database/src/schema/gen-app.ts`、迁移 `20261128220000_gen_app_platform.sql`；14 张 `gen_app_*` 表、RLS 策略 | 契约测试 4/4 通过；本地库已应用；影子库从零全链迁移 499 条、14 表、56 策略通过；生产库待执行 |
+| Phase 0 第 1-2 周 | 冻结 AppSpec、权限清单、数据 schema、API 契约，建表与迁移 | `packages/shared/src/gen-app/types.ts`、`packages/database/src/schema/gen-app.ts`、迁移 `20261128220000_gen_app_platform.sql`；14 张 `gen_app_*` 表、RLS 策略 | 契约测试 4/4 通过；本地库已应用；影子库从零全链迁移 499 条、14 表、56 策略通过；生产库已迁移/授权（4.6.18） |
 | Phase 1 第 3-4 周 | 工作区宿主、多标签、全屏、真实路由 | `workspace-host.tsx`、`workspace-store.ts`、`MainShell.tsx`、`GlobalTopBar.tsx`、`/apps/...` 与 `/s/...` 路由 | 工作区挂载与 5 标签、全屏、路由已接 |
 | Phase 2 第 5-6 周 | 结构化渲染器，多页面与标准区块 | `app-renderer.tsx`、`blocks.tsx`、4 页测试应用 | 首页、报名页、成功页、记录页可渲染 |
 | Phase 3 第 7-9 周 | 数据闭环：集合、表单、提交、审核、通知、导入、文件 | `gen-apps-data.ts`、`gen-app-assets.ts`、`data-manager.tsx`、`settings.tsx` | 提交→审核→通知链路实测通过；CSV 导入、记录管理、资产上传已接 |
 | Phase 4 第 9-11 周 | AI 一句话生成、发布、版本回滚 | `gen-app-planner.ts`、`gen-apps-ai.ts`、`apps/ai-service/app/tools/gen_app_tools.py`、MCP 162 tools | `create_gen_app` 创建并发布测试应用；版本回滚成功；新增查询/审核/回滚 3 个 AI 工具 |
 | Phase 5 第 12-14 周 | HTML/React 沙箱、权限清单、数据桥、外网确认、代码签名 | `custom-sandbox.tsx`、`gen-apps-code.ts`、`settings.tsx` 代码页；`scanSource`、`compileReact`、签名与三项硬门槛 | HTML 区块保存/检查/签名/发布通过；沙箱 iframe + postMessage 数据桥；`ui.upload` 已接；React 发布时 esbuild 编译 |
 | Phase 6 第 14-16 周 | 公开页、短码/项目名双链接、广场、三项硬门槛、SEO、举报/下架、分析 | `public-gen-apps.ts`、`app-square.ts`、`app-square/page.tsx`、`s/[code]` 路由 | 公开页登录门、短码 `zdb8ms`、广场列表/搜索/分类/排行/收藏/作者页；举报与下架接口/举报入口实测；noindex 已设 |
-| Phase 7 第 16-18 周 | 限流/配额、RLS 复核、压测、安全评审、审计、灰度、上线清单 | 全局 Fastify rate-limit、`GEN_APP_MAX_APPS_PER_USER`、真实 `GEN_APP_PLATFORM_ENABLED` 路由开关、RLS 策略、资产签名、回收站 7 天清理接口；公开只读面连接租约豁免 | 本机 10 万/100、10 万/200 keep-alive 均全绿；5 万/200 短连接全绿；安全项见第 6 节；生产压测与部署待环境执行 |
+| Phase 7 第 16-18 周 | 限流/配额、RLS 复核、压测、安全评审、审计、灰度、上线清单 | 全局 Fastify rate-limit、`GEN_APP_MAX_APPS_PER_USER`、真实 `GEN_APP_PLATFORM_ENABLED` 路由开关、RLS 策略、资产签名、回收站 7 天清理接口；公开只读面连接租约豁免 | 本机 10 万/100、10 万/200 keep-alive 均全绿；5 万/200 短连接全绿；安全项见第 6 节；生产依赖已预置；代码发布待执行（4.6.22） |
 
 ## 3. 本次新增/收口的关键能力
 
@@ -452,7 +454,60 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 - `preflight-gen-app-migration.mjs` 7/7 通过：属主不是 `ihui_app`、`vector 0.8.6` 已装、`ihui_app` 可登录且非 super/bypassrls、14 张 `gen_app_*` 表、56 条策略、14 张 forced RLS。证据 `evidence/gen-app-2026-11-30/preflight-shadow-20261130.json`。
 - `grant-gen-app-privileges.mjs ihui_app` 14/14 表 SELECT/INSERT/UPDATE/DELETE 全 true，`ok=true`。证据 `evidence/gen-app-2026-11-30/grant-shadow-20261130.json`。
-- 这只证明迁移产物与授权脚本本身可用；生产库仍未迁移，需 DBA/维护窗口，不能拿影子库结果替代生产执行。
+- 这只证明迁移产物与授权脚本本身可用；影子库结果不能替代生产执行。生产实际执行结果见 4.6.18（已迁移、已授权）。
+
+### 4.6.18 生产库迁移预检与授权（真实生产连接）
+
+读取 `D:\DevEnv\ihui-prod\apps\api\.env` 的 `DATABASE_URL` 后确认：生产 API 连接的是本机 `localhost:8810/ihui_dev`、属主 `ihui`，`DATABASE_APP_URL` 为独立的 `ihui_app` scoped 连接（不是同一个 URL）。对该库实跑：
+
+- `preflight-gen-app-migration.mjs`：`ok=true`、`mode=post-migration`、`vector 0.8.6`、`ihui_app` 可登录且 `rolsuper=false`/`rolbypassrls=false`、14 张 `gen_app_*` 表、56 条策略、14 张 forced RLS、513 条迁移账本。证据 `evidence/gen-app-2026-11-30/preflight-prod-20261130.json`。
+- `grant-gen-app-privileges.mjs ihui_app`：`ok=true`、`tableCount=14`，14 张表四权限全 true。证据 `evidence/gen-app-2026-11-30/grant-prod-20261130.json`。
+
+结论：**生产 API 所用库的 gen-app 迁移与授权已真实存在**，不是待执行项。需要如实记录的配置事实是：生产和开发共用 `ihui_dev`，未做物理库隔离；这属于部署口径，不是迁移缺口。
+
+### 4.6.19 生产 7 个 gen-app env 键与 9/9 就绪门
+
+已向 `D:\DevEnv\ihui-prod\apps\api\.env` 与 `D:\DevEnv\ihui-prod\.env` 各追加 7 个键（值不打印）：`GEN_APP_ASSET_SECRET`（64 hex）、`GEN_APP_ASSET_STORAGE=local`、`GEN_APP_ASSET_DIR=D:\DevEnv\ihui-prod\apps\api\.data\gen-app-assets`、`GEN_APP_CLAMAV_HOST=::1`、`GEN_APP_CLAMAV_PORT=3310`、`GEN_APP_CLAMAV_REQUIRED=1`、`GEN_APP_PLATFORM_ENABLED=true`。
+
+关键实测：`IHUI-CLAMAV` 服务 Running，但 clamd 只监听 IPv6 `[::1]:3310`，`127.0.0.1:3310` 拒连，因此 host 必须写 `::1`。补齐后 `gen-app-prod-readiness.mjs` 对生产 env 得到 **ok=true、9/9 全通过**：database_url、database_app_url_separate、redis_url、jwt_secret、asset_secret、asset_storage_local（目录可写）、clamav_required_ready（`host=::1 port=3310 tcp=open`）、mail_channel SMTP、platform_switch true。证据 `evidence/gen-app-2026-11-30/gen-app-prod-readiness-final-20261130.json`。
+
+生产 API 蓝（8842）/绿（8843）/路由（8802）已滚动重启，当前三端口 `/api/health` 均 200；env 文件 mtime 12:22:40，蓝绿进程启动时间 12:37:29/12:38:29，晚于 env 修改，证明 7 个键已进入运行期加载。
+
+### 4.6.20 生产备份恢复演练
+
+`IHUI-PG-BACKUP` 服务从 Stopped 拉起为 Running，启动即执行首轮备份：
+
+- 产物 `D:\DevEnv\backups\pg\ihui_dev_20261130_123227.dump`，完成时间 12:35:42，**981.79MB / 1,029,483,028 字节**，SHA-256 `4731361F8D121C912460BB51E91E0DEDB18FE7E3808C48D565293E78E24A58C2`。
+- `pg_restore --list` exit 0，TOC 38,956 条；备份内 public 表 894 张，含 14 张 `gen_app_*`；百度云副本已同步。
+- 恢复演练：在独立影子实例 `127.0.0.1:8899` 建 `restore_drill_20261130`，用 `pg_restore --no-owner --no-privileges --jobs=2 --exit-on-error` 全量恢复；恢复后 894 张表、14 张 gen_app 表，抽样 `users=26`、`gen_apps=2`、`gen_app_assets=5`、`gen_app_notifications=110`，stderr 0 字节。演练结束后已停止影子实例；演练库仍留在离线 `pgtest` 数据目录，未触碰生产库 8810。
+- 证据 `evidence/gen-app-2026-11-30/gen-app-pg-backup-restore-20261130.json`。
+
+结论：生产备份不是“有文件”，而是**已通过可读性检查与全量恢复演练**；每日 03:00 自动备份已就位。
+
+### 4.6.21 监控、告警与灰度/回滚实测
+
+- Prometheus `127.0.0.1:8815` healthy=200，15 个 active targets **15 up / 0 down**；Alertmanager 9093 healthy=200，唯一 receiver 为 `default-webhook → 127.0.0.1:9096/alert`；Loki `/ready`=200。
+- 修复一处真实监控断点：`D:\DevEnv\monitor\promtail\positions.yaml` 1789 字节全为 `0x00`，promtail 报 `yaml: control characters are not allowed` 后退出并被 NSSM 置为 Paused。将 positions 重置为最小合法 YAML `{}` 并重启后，promtail metrics 200、Prometheus 的 promtail target 恢复 up。
+- 告警到人链路已有真实送达：`D:\DevEnv\logs\monitor-alerts.log` 记录 `[2026-11-30 12:17:55] MAIL 已送达 lizong@aizhs.top (品牌模板)`，链路为 Alertmanager → alert-bridge(9096) → 品牌邮件。
+- 灰度契约 `ramp-2` 为 5%、stable 8801、canary 8845、分流器 8846。500 个不同 `x-ihui-canary-key`、5 并发打 `/api/health`：**stable 475 / canary 25 = 恰好 5.0%**，0 错误，p95 49ms；强制 `x-canary-tag: canary` 20/20 返回 200/lane=canary，`stable` 20/20 返回 200/lane=stable。证据 `gen-app-canary-probe-20261130.json`、`gen-app-canary-forced-20261130.json`。
+- 回滚入口可用：强制 stable 即整族回 stable；路由级止血可用 `GEN_APP_PLATFORM_ENABLED=false`（代码层已实测 404/恢复 200）。
+- 边缘限流：本机生产**没有 nginx**，入口是 `ihui-api-router.mjs`（8802），默认 500 rps/1000 burst、按 TCP 对端计 key、回环豁免；Cloudflared 回源对端是 127.0.0.1。公网 120 请求/10 并发实测 118×200、2×timeout、0×429，未触及 1000 burst。应用层真实 429 已有 999×200 + 101×429、50 并发、663.9 RPS 证据；**边缘控制台规则不在本机，无法用仓内命令复测**，这一项只能以应用层 429 与本机入口配置为证。证据 `gen-app-monitoring-edge-20261130.json`。
+
+### 4.6.22 生产运行版本的真实缺口（必须在上线前解决）
+
+对生产 8801/8802 实测发现：`GET /api/gen-apps`、`/api/app-square`、`/api/public/gen-apps/*`、`/api/admin/gen-apps/*` 全部 404；`GET /gen-apps`、`/app-square` 页面也 404。进一步核对 `D:\DevEnv\ihui-prod`：
+
+- 生产 HEAD 为 `b6a7cce6b8`，与 `D:\IHUI-AI` 当前 main `3b1a866d39` 已分叉（生产独有 90 个提交、main 独有 47 个提交）。
+- 生产 checkout 的 `apps/api/src/routes` 下**没有任何 `gen-app*.ts`**，`packages/database/src/schema` 也没有 `gen-app.ts`；`apps/web/.next` 中搜不到 `gen-apps`/“生成式应用”。
+- 因而生产 API 的 9/9 env 就绪、数据库 14 表/56 策略、备份与灰度都只是**依赖已预置**，当前运行代码并不包含生成式应用平台。
+
+这不是预上线加固能补的洞，而是**代码发布动作**：需要把 `D:\IHUI-AI` 的 gen-app 代码合入生产构建（或按发布流程部署新构建），再按切换手册第 5.3 节重放生产冒烟。该动作会改动生产 8801/8802，属于正式上线，不在本轮“证书除外，其余预上线工作”范围内；本轮不擅自发布，只把结论与门槛写清。
+
+### 4.6.23 容量与 24 小时长稳的采用口径
+
+- 5 RPS/5 并发、10 分钟：3000/3000 全 200、0 错误、p95 113.9ms，连接池 39→61→23、RSS 490→473MB，这是本轮的容量证据。
+- 24 小时低载轮（1 RPS/1 并发）在共享 8900 dev API 上运行到 57 分钟时出现 23×429、6×500、13×502；原因是同机其他会话共用同一 IP 限流桶与 dev 实例重启，不是被测代码自身稳定性的干净证据。已主动停止该轮，**不把 3465 条采样写成“24h 通过”**。
+- 结论：容量门以 10 分钟 5 RPS/5 并发全绿为准；24 小时长稳在共享 dev 环境不具备干净窗口，需在独立预发/生产灰度槽位重跑，不能拿被污染的日志充数。
 
 ## 5. 关键文件与接口
 
@@ -519,35 +574,35 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 ### 6.2 生产环境待接参数与未完成边界
 
-- 对象存储：已支持 `GEN_APP_ASSET_STORAGE=local|oss`；本地目录 `GEN_APP_ASSET_DIR` 或 `.data/gen-app-assets`，OSS 用 `OSS_ACCESS_KEY_ID/OSS_ACCESS_KEY_SECRET/OSS_BUCKET/OSS_REGION/OSS_ENDPOINT`，对象前缀 `gen-app-assets/`，PUT 60s、GET 30s。**生产 env 当前未设 `GEN_APP_ASSET_STORAGE`，按默认走 local**；若切 OSS，现有 env 仅有 `OSS_REGION`，缺 AccessKey/Bucket/Endpoint，需补齐后验证签名过期。
-- 病毒引擎：已实现 ClamAV `INSTREAM`，`GEN_APP_CLAMAV_HOST/PORT/TIMEOUT_MS/REQUIRED`。本机已装 ClamAV 1.5.5，并用 NSSM 注册 `IHUI-CLAMAV` 常驻服务（Automatic，`clamd --foreground`）、建每日 03:30 `IHUI-CLAMAV-Freshclam` 任务；`GEN_APP_CLAMAV_REQUIRED=1` 下真实上传 68B PNG，落库 `scan_status=passed`、`avEngine=clamav`；内存构造的 EICAR `.txt` 上传被 400 拒绝并返回 `Eicar-Test-Signature`，资产表无对应行，证明引擎不是只放行干净文件。生产 env 尚未指向该服务、也未写 `GEN_APP_CLAMAV_REQUIRED=1`；上线前需在生产机注册同等常驻服务、配置病毒库定时更新。
+- 对象存储：生产 env 已显式设 `GEN_APP_ASSET_STORAGE=local`、`GEN_APP_ASSET_DIR=D:\DevEnv\ihui-prod\apps\api\.data\gen-app-assets`，就绪门实测目录可写；OSS 分支仍缺真实 AccessKey/Bucket/Endpoint 联调。待生产代码发布后，按 5.3 节上传一张 PNG 验证落盘与签名下载。
+- 病毒引擎：已实现 ClamAV `INSTREAM`，`GEN_APP_CLAMAV_HOST/PORT/TIMEOUT_MS/REQUIRED`。本机已装 ClamAV 1.5.5，并用 NSSM 注册 `IHUI-CLAMAV` 常驻服务（Automatic，`clamd --foreground`）、建每日 03:30 `IHUI-CLAMAV-Freshclam` 任务；`GEN_APP_CLAMAV_REQUIRED=1` 下真实上传 68B PNG，落库 `scan_status=passed`、`avEngine=clamav`；内存构造的 EICAR `.txt` 上传被 400 拒绝并返回 `Eicar-Test-Signature`，资产表无对应行，证明引擎不是只放行干净文件。生产 env 已写 `GEN_APP_CLAMAV_HOST=::1`、`GEN_APP_CLAMAV_PORT=3310`、`GEN_APP_CLAMAV_REQUIRED=1`，就绪门实测 `tcp=open`；`IHUI-CLAMAV` 服务 Running，注意本机 clamd 只监听 IPv6 `[::1]:3310`。
 - 外部通知：邮件已用真实 SMTP 向 `502319984@qq.com` 发出联调邮件并 `sent=true`；设置页已有邮箱/手机号投递目标与 IM Webhook/secret 编辑器。短信供应商虽配置了腾讯云密钥，但生成式应用通知没有已报备的短信模板，未实发；钉钉/飞书/企微机器人没有真实 webhook，未做真实 IM 外发。生产需先报备模板、建机器人并小流量灰度。
-- 数据库迁移：影子库全链演练已通过（499 条账本、14 张表、56 条 RLS 策略），并修复 3 个迁移缺陷。**生产库迁移/8801/8802 灰度/回滚仍未执行**；上线前需 DBA 预装 `vector`、分离属主与应用角色、备份后按 4.6.5 口径执行。
-- 压测：公开页 10 万请求/100 并发全绿（100000/100000、0 错误、p95 662ms），10 万/200 并发 keep-alive 全绿（100000/100000、p95 1.28s、231.6 RPS、进程 private 约 2.0GB）；短连接 10 万/200 首轮因本机连接风暴失败，不代表服务端容量。峰值提交、生成任务并发、24 小时长稳与生产网关/网络限流仍需在预发执行。
-- 桌面端：Rust `cargo` 已可用（rustup stable 1.100 + `IHUI_CARGO_TARGET_DIR` 指向可写目录），旧 `embedded_browser_watch_task` / `TIER_LOW_INTEGRITY` 断点已消除。2026-11-30 在 10.9GB 可用内存窗口按 `CARGO_BUILD_JOBS=2` 完整跑通 NSIS 打包，产出 `智汇AI_1.28.1_x64-setup.exe`（10.21 MB，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`）。当前包显式未签名（`DESKTOP_ALLOW_UNSIGNED=1`，Authenticode=NotSigned），只能用于安装验证；要发版必须补代码签名证书与更新源签名，再走正式产物收敛门。生成式应用 Web/API 交付面不受影响。
+- 数据库迁移：生产 API 实际连接 `localhost:8810/ihui_dev` 已跑出 `mode=post-migration`、14 表/56 策略/14 张 forced RLS/513 条账本，授权 14/14 四权限全 true（4.6.18）。生产与开发共用 `ihui_dev`，未做物理隔离；这是配置层事实，后续独立生产库需另做迁移。
+- 压测：公开页 10 万请求/100 并发全绿（100000/100000、0 错误、p95 662ms），10 万/200 并发 keep-alive 全绿（100000/100000、p95 1.28s、231.6 RPS、进程 private 约 2.0GB）；短连接 10 万/200 首轮因本机连接风暴失败，不代表服务端容量。2026-11-30 追加 5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms（4.6.23）；24 小时低载轮被共享 dev 限流桶与实例重启污染，主动停止且不作为通过证据。
+- 桌面端：Rust `cargo` 已可用（rustup stable 1.100 + `IHUI_CARGO_TARGET_DIR` 指向可写目录），旧 `embedded_browser_watch_task` / `TIER_LOW_INTEGRITY` 断点已消除。2026-11-30 在 10.9GB 可用内存窗口按 `CARGO_BUILD_JOBS=2` 完整跑通 NSIS 打包，产出 `智汇AI_1.28.1_x64-setup.exe`（10.21 MB，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`）。当前包显式未签名（`DESKTOP_ALLOW_UNSIGNED=1`，Authenticode=NotSigned），只能用于安装验证。2026-11-30 用户明确“证书肯定不弄”，桌面代码签名从本轮上线门永久排除，不再作为待办；Web/API 交付面不受影响。
 - 广场人工审核台：已有独立后台页 `/admin/gen-apps/reports` 与处置 API；当前权限为全局管理员，租户管理员细分未做。
 - 公开页访问口径：按产品当前设计为“登录后可见”，匿名互联网访客会要求登录；若后续要做免登录分享，需要单独开匿名只读面与缓存策略。
 
 ## 7. 上线检查清单
 
-1. 生产库备份与迁移：影子库全链演练已通过（4.6.5）；生产执行前由 DBA 预装 `vector`、创建独立属主角色（不要用应用角色 `ihui_app` 当属主），备份后在维护窗口跑全链，核对 499 条账本、14 张 `gen_app_*` 表、56 条 RLS 策略。**迁移成功后必须跑 `pnpm --filter @ihui/database db:grant:gen-app`，确认 14/14 表四权限全 true**；不跑会因 `ihui_app` 无新表权限导致 API 全部 500（4.1、4.6.8）。
-2. 对象存储与 CDN：选择 `local` 或 `oss`，配置 OSS 凭证/地域/Endpoint；确认签名 URL 有效期与防盗链。
-3. 密钥：配置 `GEN_APP_ASSET_SECRET`、`AUDIT_LOG_HMAC_SECRET`（≥32 字符），不要使用 dev 默认值。
-4. 限流与配额：按套餐设定 `GEN_APP_MAX_APPS_PER_USER`；在网关层叠加 IP/账号限流。
-5. 通知：邮件通道已真实验证；生产需报备短信模板、创建钉钉/飞书/企微机器人，配置后先小流量灰度，核对失败重试与收件目标回退。
-6. 安全：生产部署 ClamAV 并设 `GEN_APP_CLAMAV_REQUIRED=1`；本机已跑签名 URL/跨租户/上传白名单/EICAR 11/11、SSRF 12/12、noindex 4/4（4.6.8），14 张表逐表 RLS 14/14（4.6.10 前补测），生产构建下 sandbox 逃逸浏览器 PoC 通过（4.6.10）；生产仍需补网关级 Origin 校验与真实外网 exfil 压测。
-7. 压测：本机 10 万/100、10 万/200 keep-alive、5 万/200 均已通过（4.6.7）；本地 API 真实 429 已通过（4.6.11），但生产网关/边缘限流仍需复测。生产必须开启 HTTP keep-alive 并在网关限制单实例并发（建议 200），不要用短连接压测结果当容量门。预发继续补峰值提交、生成任务并发与 24 小时长稳，记录 p95/p99、错误率、DB 连接池与进程 RSS。
-8. 灰度与回滚：先 `GEN_APP_PLATFORM_ENABLED=false` 部署，确认 8801/8802 不受影响后再全局改 `true`（当前是全局路由级开关，没有租户白名单）；异常时关闭开关，应用级用版本回滚。
-9. 监控：看板覆盖 API 5xx、生成任务失败率、公开提交 409/429、资产上传失败、广场举报量。
-10. 验收：按第 4 节链路在生产预发重放；确认 8801/8802 现有业务不受影响。
+1. ✅ 生产库迁移与授权：生产 API 实际库已 `post-migration` 7/7，14/14 表四权限全 true（4.6.18）。生产/开发共用 `ihui_dev`，物理隔离未做。
+2. ✅ 对象存储：本轮采用 `local`，生产目录已过可写探测；OSS 凭证分支未联调，属于可选切换项。
+3. ✅ 密钥：`GEN_APP_ASSET_SECRET` 已写入生产 env，64 hex；9/9 就绪门通过（4.6.19）。
+4. ⚠️ 限流与配额：应用层真实 429 已通过；本机入口无 nginx，router 默认 500 rps/1000 burst、回环豁免；Cloudflare/EdgeOne 控制台规则不在本机，未做边缘规则复测（4.6.21）。
+5. ⚠️ 通知：邮件真实送达；短信模板与 IM 机器人仍无真实外部凭据，保持“未实发”口径，不伪造通过。
+6. ✅ 安全：ClamAV 服务 Running，生产 env 指向 `::1:3310` 且 9/9 就绪门 `tcp=open`；签名 URL/跨租户/EICAR/SSRF/noindex/沙箱逃逸证据沿用 4.6.8–4.6.10。
+7. ⚠️ 压测：5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms 已通过；24 小时低载轮被共享 dev 限流桶污染，主动停止，不作为通过证据（4.6.23）。
+8. ⚠️ 灰度与回滚：分流器 5.0% 实测、forced canary/stable 20/20、路由级止血均可用（4.6.21）；但生产运行代码尚未包含 gen-app 路由，必须先完成代码发布（4.6.22）。
+9. ✅ 监控：Prometheus 15/15 targets up、Loki ready、Alertmanager 真实邮件送达；promtail 全零 positions 已修复（4.6.21）。
+10. ⏳ 生产验收：代码发布后按第 5.3 节重放；当前生产 8801/8802 现有业务不受影响（均 200）。
 
 ## 8. 交付说明
 
-本报告对应代码已落在 `D:\IHUI-AI`，未提交 Git、未部署生产。隔离 API 本轮验收时运行在开发档 `127.0.0.1:8900`（pid 26504，2026-11-29 22:02 按同配置启动；验收结束后已退出，重启命令为 `node --import tsx src/index.ts`，参数见第 8 节；此前曾用 NSSM 临时服务 `IHUI-API-DEV-8900` 验证持久化，但本机服务守护会把它改回 Disabled，已删除该临时服务，改回手工进程），日志 `apps/api/.gen-app-api-8900-g.out.log` / `.err.log`；启动参数 `ENABLE_VENDOR_INIT=false`、`ENABLE_WORKER=false`、`NODE_ENV=development`、`ZCODE_RUNTIME_ENV=development`，用于本机验收，不代表生产档限流/安全配置。生产 8801/8802 未触碰。
+本报告对应的 gen-app 代码已提交到 `D:\IHUI-AI` main（`1f74362b19` 及其前序提交）；当前工作树另有 308 个非本轮 a11y 改动，属于其他工作流，未纳入本报告、也未代为提交。生产 8801/8802 已完成 env、库、备份、监控与灰度依赖预置，但**运行代码仍为旧构建，gen-app 路由未部署**（4.6.22）；本轮没有擅自发布生产代码。隔离 API 本轮验收运行在开发档 `127.0.0.1:8900`，启动参数 `ENABLE_VENDOR_INIT=false`、`ENABLE_WORKER=false`、`NODE_ENV=development`、`ZCODE_RUNTIME_ENV=development`，不代表生产档限流/安全配置。
 
-本机已用 NSSM 注册 ClamAV 常驻服务 `IHUI-CLAMAV`（Automatic，`clamd --foreground`，当前 pid 9380，监听 `127.0.0.1:3310`，仍在运行），并建每日 03:30 的 `IHUI-CLAMAV-Freshclam` 计划任务用于病毒库更新；服务 stdout/stderr 写 `C:\Program Files\ClamAV\clamd-service.out.log` / `.err.log`。这是本机验证与常驻化，不是生产部署。Web 开发档 `http://localhost:3005` 本轮已启动并完成 UI 验收（监听 pid 19276，验收结束后已退出；UI 验收必须用 `localhost` 而不是 `127.0.0.1`，否则会因前端 API 基地址与 Cookie 域不一致而跨源失败），截图与烟测结果在 `apps/web/.gen-ui-preview`。独立 PostgreSQL 测试集群 `127.0.0.1:8899` 上的影子库 `shadow_owner` 在本轮迁移/RLS 复核时运行（数据目录 `D:\DevEnv\data\pgtest` 保留，当前进程已退出，可再次 `pg_ctl` 启动），不影响本地开发库 `ihui_dev`。
+本机已用 NSSM 注册 ClamAV 常驻服务 `IHUI-CLAMAV`（Automatic，`clamd --foreground`，服务 Running，进程 PID 6668，只监听 IPv6 `[::1]:3310`，`127.0.0.1:3310` 拒连），并建每日 03:30 的 `IHUI-CLAMAV-Freshclam` 计划任务用于病毒库更新；服务 stdout/stderr 写 `C:\Program Files\ClamAV\clamd-service.out.log` / `.err.log`。这是本机验证与常驻化，不是生产部署。Web 开发档 `http://localhost:3005` 本轮已启动并完成 UI 验收（监听 pid 19276，验收结束后已退出；UI 验收必须用 `localhost` 而不是 `127.0.0.1`，否则会因前端 API 基地址与 Cookie 域不一致而跨源失败），截图与烟测结果在 `apps/web/.gen-ui-preview`。独立 PostgreSQL 测试集群 `127.0.0.1:8899` 上的影子库 `shadow_owner` 在本轮迁移/RLS 复核时运行（数据目录 `D:\DevEnv\data\pgtest` 保留，当前进程已退出，可再次 `pg_ctl` 启动），不影响本地开发库 `ihui_dev`。
 
 主测试应用 `周末亲子活动报名` 保持 `published`、4 页、v5、广场上架；两条举报中“疑似重复活动”一条已在本轮 UI 验收中驳回，另一条仍为待处置，可直接打开 `/admin/gen-apps/reports` 继续验收。
 
-生产切换的具体命令、体检、备份、冒烟与回滚步骤见 `docs/engineering/gen-app-production-cutover-runbook-2026-11-29.md`；该手册未在生产执行。
+生产切换的具体命令、体检、备份、冒烟与回滚步骤见 `docs/engineering/gen-app-production-cutover-runbook-2026-11-29.md`；手册第 2–4 节（就绪门、备份、迁移/授权）已在生产执行，第 5 节代码发布与生产冒烟仍待执行。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

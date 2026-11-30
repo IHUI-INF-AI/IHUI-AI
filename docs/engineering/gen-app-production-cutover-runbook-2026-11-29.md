@@ -4,6 +4,14 @@
 - 适用环境：生产 Web/API `8801/8802`、生产 PostgreSQL、`D:\DevEnv\ihui-prod`
 - 原则：先体检、再备份、再迁移、后切流量；任何一步失败按第 6 节回滚。本手册未在本机生产环境执行。
 
+> **2026-11-30 执行记录（覆盖下文旧口径）**
+>
+> - 已对生产 `D:\DevEnv\ihui-prod\apps\api\.env` 补 7 个 gen-app 键，`gen-app:prod-readiness` 实测 **ok=true、9/9**。ClamAV 只监听 IPv6 `[::1]:3310`，因此 `GEN_APP_CLAMAV_HOST` 必须写 `::1`，下文 `127.0.0.1` 为旧口径。
+> - 生产 API 实际库 `localhost:8810/ihui_dev`（属主 `ihui`）已跑出 `mode=post-migration`：14 表、56 策略、14 张 forced RLS、513 条账本，7/7 预检通过；`db:grant:gen-app` 14/14 表四权限全 true。
+> - 生产备份 `ihui_dev_20261130_123227.dump`（981.79MB，SHA-256 `4731361F...E24A58C2`）已通过 `pg_restore --list` 与 894 表全量恢复演练。
+> - 第 5 节**尚未执行**：生产 8801/8802 运行代码仍是旧构建，`/api/gen-apps`、`/gen-apps` 均 404，gen-app 代码尚未发布。不要把第 2–4 节完成误判为平台已上线。
+> - 第 7 节“当前仍缺的生产参数”已被本轮补齐：env、授权、ClamAV 指向均完成；剩余是代码发布、生产冒烟、OSS/短信/IM 可选外部联调。
+
 ## 1. 上线前必须由 DBA 完成的 4 件事
 
 1. **预装 pgvector**：`CREATE EXTENSION IF NOT EXISTS vector;`。生成式应用迁移里有多处 `CREATE EXTENSION`，应用属主通常没有超级用户权限，必须先由 DBA 装好。
