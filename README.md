@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:窄窗保留真实AI面板并让离线重试立即生效 (89ac4ccaca)
+- 🔧 工程/其他:落仓自动演化后的桌面离线壳与多语文档更新 (0471a2d5f3)
 - 🐞 修复:修正 HmsInstanceId 包名与阻塞式 token API (865aac474d)
 - 🐞 修复:指标路由显式返回已发送响应 (8c56f0cc33)
 - 🔧 工程/其他:棘轮基线抬到 rn 10 (fbb273342d)
@@ -2652,6 +2654,7 @@ Two structural gates are named here so they cannot be re-invented or bypassed si
 - 🔧 工程/其他:工具调用评测基线（156 工具审计 + 100 条金标 + 打分器） (2ca4f07a0)
 <!-- 守门脚本索引(自动生成,供守门 89 R4 点名)
 check-aasa-public-health
+check-a11y-suite
 check-acp-error-mapping
 check-acp-method-registration
 check-acp-three-end-contract
