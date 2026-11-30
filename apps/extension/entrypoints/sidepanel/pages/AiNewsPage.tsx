@@ -3,21 +3,36 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * AiNewsPage — AI 资讯列表(2026-07-25 立)。
+ * AiNewsPage — AI 情报列表(2026-11-30 对齐 Web AI 世界资讯 Tab)。
  *
- * 数据源:getAiFeeds() → GET /api/ai-feed(分页 PageData<AiFeedItem>)。
- * 列表项:标题 + 摘要 + 来源 + 时间,点击 chrome.tabs.create 跳 web 详情。
+ * 数据源:GET /api/ai-world/news(与 Web `/ai-world?tab=news` 同一份数据)。
+ * 点击进入 Web `/ai-world/{id}` 统一详情(原 `/ai-news/{id}` 无此路由,实测 404)。
  */
 import { useEffect, useState } from 'react'
-import { getAiFeeds, type AiFeedItem } from '@ihui/api-client'
+import { fetchApi } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDateOnly as fmtDate } from '../../../lib/date-utils'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
 
+interface AiWorldNewsItem {
+  id: string
+  title: string
+  summary: string | null
+  source: string
+  publishedAt: string | null
+}
+
+interface AiWorldNewsPage {
+  items: AiWorldNewsItem[]
+  total: number
+  limit: number
+  offset: number
+}
+
 export default function AiNewsPage() {
   const { t } = useI18n()
-  const [items, setItems] = useState<AiFeedItem[]>([])
+  const [items, setItems] = useState<AiWorldNewsItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -25,8 +40,8 @@ export default function AiNewsPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await getAiFeeds({ page: 1, pageSize: 20 })
-      if (res.success) setItems(res.data.list)
+      const res = await fetchApi<AiWorldNewsPage>('/api/ai-world/news?limit=20&offset=0')
+      if (res.success) setItems(res.data.items ?? [])
       else setError(res.error || t('common.failed'))
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.failed'))
@@ -79,18 +94,20 @@ export default function AiNewsPage() {
             <Card
               key={n.id}
               className="rounded-lg border-border shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-              onClick={() => openItemInWeb(`/ai-news/${encodeURIComponent(n.id)}`)}
+              onClick={() => openItemInWeb(`/ai-world/${encodeURIComponent(n.id)}`)}
             >
               <CardHeader className="px-3 py-2">
                 <CardTitle className="text-sm leading-snug line-clamp-2">{n.title}</CardTitle>
               </CardHeader>
               <CardContent className="px-3 pb-2 -mt-1">
-                {n.content ? (
-                  <p className="m-0 text-xs text-muted-foreground line-clamp-2">{n.content}</p>
+                {n.summary ? (
+                  <p className="m-0 text-xs text-muted-foreground line-clamp-2">{n.summary}</p>
                 ) : null}
                 <div className="mt-1.5 flex items-center justify-between text-size-caption text-muted-foreground gap-2">
-                  <span className="truncate">{n.authorName || '—'}</span>
-                  <span className="whitespace-nowrap">{fmtDate(n.publishTime)}</span>
+                  <span className="truncate">{n.source || '—'}</span>
+                  <span className="whitespace-nowrap">
+                    {n.publishedAt ? fmtDate(n.publishedAt) : '—'}
+                  </span>
                 </div>
               </CardContent>
             </Card>

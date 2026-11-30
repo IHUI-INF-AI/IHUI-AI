@@ -57,6 +57,16 @@ import {
 
 // ===== 类型定义 =====
 
+/**
+ * 单次同步最多自动退役 20 条目录条目。
+ *
+ * 2026-11-30 事故护栏:生产曾因部署的目录数组落后于 DB,一次 prune 把
+ * 30 个国内应用 + 24 个国内工具全部 status=0,公网 90/86 回退成 60/62。
+ * 正常「同 source 换 URL」的清理远小于 20;超过阈值说明目录与 DB 漂移,
+ * 必须人工确认,不能静默下线。
+ */
+const MAX_AUTO_RETIRE_PER_RUN = 20
+
 export type ItemKind = 'news' | 'paper' | 'project' | 'tool' | 'app'
 
 export interface FetchedItem {
@@ -1346,9 +1356,30 @@ export async function pruneAiWorldStaleData(): Promise<{
     const staleIds = rows
       .filter((row) => {
         const expected = canonical.get(row.source)
-        return !expected || normalizeUrl(row.sourceUrl ?? '') !== expected
+        return Boolean(expected) && normalizeUrl(row.sourceUrl ?? '') !== expected
       })
       .map((row) => row.id)
+
+    // 目录里没有的 source 一律不自动退役:这通常不是「过期」,而是部署的目录
+    // 数组落后于生产 DB(本轮 30 应用 + 24 工具事故就是这个形态)。
+    // 保留在线,等人工补齐目录后再走正常 prune,避免静默丢数据。
+    const unknownSourceRows = rows.filter((row) => !canonical.has(row.source))
+    if (unknownSourceRows.length > 0) {
+      logger.error('[ai-world-sync] prune guard: catalog missing sources, skip auto-retire', {
+        kind,
+        count: unknownSourceRows.length,
+        samples: unknownSourceRows.slice(0, 10).map((row) => row.source),
+      })
+    }
+
+    if (staleIds.length > MAX_AUTO_RETIRE_PER_RUN) {
+      logger.error('[ai-world-sync] prune guard: retire count exceeds safe limit, skip', {
+        kind,
+        count: staleIds.length,
+        limit: MAX_AUTO_RETIRE_PER_RUN,
+      })
+      return 0
+    }
 
     if (staleIds.length > 0) {
       await db
