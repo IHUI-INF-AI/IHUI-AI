@@ -1255,6 +1255,16 @@ class TestRateLimitIsNotProviderFault:
         assert health["failure_counters"].get("agnes", 0) == 0, "429 不得计入失败"
         assert "agnes" not in health["permanently_disabled"], "429 不得永久禁用"
 
+    def test_legacy_429_log_is_not_restored_as_failure(self) -> None:
+        """旧日志里已落库的 429 失败,重启恢复时不得再算成厂商故障。"""
+        from app.services.model_sync import _is_expected_skip_error
+
+        assert _is_expected_skip_error(
+            "HTTPStatusError: Client error '429 Too Many Requests' for url ..."
+        )
+        assert _is_expected_skip_error("rate limit exceeded")
+        assert not _is_expected_skip_error("HTTPStatusError: 500 Internal Server Error")
+
 
 class _AsyncRaise:
     """可调用对象:await 时抛出给定异常(替代 AsyncMock 的轻量桩)。"""

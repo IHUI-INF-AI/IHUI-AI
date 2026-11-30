@@ -157,6 +157,21 @@ FAILURE_THRESHOLD = 3
 # 3 轮 = 18h;24h 留了余量又不至于把几天前的历史脏数据当成"当前仍坏"来误报。
 _RESTORE_WINDOW_HOURS = 24
 
+# 预期态错误:认证缺失(401/403)、本地基础设施自伤(venv/SSL CA 缺失)、
+# 上游限流(429)。这些都不是厂商健康故障,运行期应 skipped,启动恢复
+# 也不得据此把 provider 标成 unhealthy/永久禁用。
+_EXPECTED_SKIP_ERROR_HINTS = (
+    "401", "403", "key", "权限",
+    "filenotfounderror", "oserror", "no such file or directory",
+    "429", "rate limit", "too many requests",
+)
+
+
+def _is_expected_skip_error(err: str) -> bool:
+    """判断一条同步错误是否属于预期态(不该计入厂商失败)。"""
+    text = (err or "").lower()
+    return any(hint in text for hint in _EXPECTED_SKIP_ERROR_HINTS)
+
 # F4.8 增量同步:429 长退避时间(秒)
 _RATE_LIMIT_BACKOFF_S = 60.0
 
@@ -1191,17 +1206,9 @@ class ModelSyncService:
                 # 2026-10-26:认证失败(401/403 key 失效/过期)属**预期状态**,
                 # 不计入连续失败、不置 unhealthy、不触发 LlmProviderUnhealthy 告警。
                 # 补充有效 key 后下一轮同步即自动恢复为健康。
-                if (
-                    "401" in err
-                    or "403" in err
-                    or "key" in err.lower()
-                    or "权限" in err
-                    # 本地基础设施自伤(venv/SSL CA 缺失等 FileNotFoundError/OSError)
-                    # 不是厂商健康故障,同样不得在重启后恢复成 unhealthy 失败态。
-                    or "FileNotFoundError" in err
-                    or "OSError" in err
-                    or "No such file or directory" in err
-                ):
+                # 2026-11-30:429 限流同样是预期态,历史日志里带 429 的失败不得
+                # 在重启后恢复成 unhealthy;否则修好运行期仍会被旧记录永久禁用。
+                if _is_expected_skip_error(err):
                     break
                 streak += 1
             # 关键:无论恢复出几,都给 gauge 打点 —— 这样重启后序列立刻有样本,
@@ -2555,12 +2562,17 @@ class ModelSyncService:
     ) -> None:
         """F1.3 写入同步历史到 ai_model_sync_log 表(表不存在时静默跳过)。"""
         # 2026-10-26:认证失败(401/403=key 失效/过期)属"用户侧待补 key"的预期状态,
+        # 2026-11-30:429 限流属上游配额状态,都不是厂商故障。
         # 落库记为 success=True(跳过态),不计入连续失败、不触发 LlmProviderUnhealthy 告警、
-        # 启动恢复也不据此永久禁用。补 key 后下一轮同步自动恢复。
+        # 启动恢复也不据此永久禁用。补 key/等配额恢复后下一轮同步自动恢复。
         db_success = bool(result.success) or (
             bool(result.skipped)
             and result.error_type
-            in (SyncErrorType.INVALID_KEY.value, SyncErrorType.FORBIDDEN.value)
+            in (
+                SyncErrorType.INVALID_KEY.value,
+                SyncErrorType.FORBIDDEN.value,
+                SyncErrorType.RATE_LIMIT.value,
+            )
         )
         try:
             pool = await get_shared_pool()
