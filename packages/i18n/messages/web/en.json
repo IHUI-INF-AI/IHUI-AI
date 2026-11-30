@@ -9092,7 +9092,14 @@
           "inspect": "View Details"
         }
       }
-    },
+    ,
+      "catTaskMgmt": "Task management",
+      "toolCall": {
+        "catTaskMgmt": "Task management"
+      },
+      "toolSummaryDirectories": "Directories",
+      "toolSummaryEdits": "Files edited",
+      "toolSummaryTerminalCommands": "Terminal commands"},
     "permissionConfirm": {
       "allow": "Allow",
       "allowAllSession": "Allow all for this session (no more prompts)",
@@ -9661,7 +9668,14 @@
       "ckDownloadExportExport": "Export triggered",
       "ckDownloadExportDownload": "Download started",
       "ckDownloadExportDone": "File verified"
-    },
+    ,
+      "maximize": "Maximize",
+      "restore": "Restore",
+      "checkpointChatTitle": "Browser action needs confirmation",
+      "checkpointChatBody": "The page is waiting for your confirmation before it continues.",
+      "checkpointChatTimeout": "Timed out waiting for confirmation. This action has been paused.",
+      "checkpointChatMore": "View details",
+      "checkpointChatAction": "Confirm now"},
     "resizeFloatHint": "Resize",
     "earlier": "Earlier"
   },
@@ -11575,7 +11589,9 @@
       "bookmark": "Bookmark",
       "unbookmark": "Remove bookmark",
       "flagFailed": "Failed to save flag"
-    },
+    ,
+      "moreActions": "More actions",
+      "shareTurn": "Share conversation"},
     "messageDeleted": "Message deleted",
     "modeAlreadyActive": "Already in {mode} mode",
     "modeAsk": "Ask",
@@ -12361,7 +12377,10 @@
     "interruptedNoticeUserCancelled": "You cancelled this answer, content may be incomplete",
     "secretMaskShow": "Show credentials",
     "secretMaskHide": "Hide credentials"
-  },
+  ,
+    "charCount": "{count} chars",
+    "feedbackDislike": "Not helpful",
+    "feedbackLike": "Helpful"},
   "chatHistory": {
     "moveToGroup": "Move to group",
     "moveSelectedToGroup": "Move selected to group",
@@ -20312,7 +20331,16 @@
     "hrMyTraining": "My training",
     "hrMyExpense": "My expenses",
     "financeGroup": "Finance"
-  },
+  ,
+    "aiHome": "AI Home",
+    "benefitsCenter": "Benefits Center",
+    "feed": "Feed",
+    "fontSize": "Font size",
+    "inviteFriends": "Invite friends",
+    "market": "AI App Store",
+    "mine": "My profile",
+    "moreAppearanceSettings": "More appearance settings",
+    "upgradePlan": "Upgrade plan"},
   "news": {
     "allCategories": "All Categories",
     "backToList": "Back to news",
@@ -29523,7 +29551,13 @@
     "accentEmerald": "Emerald",
     "accentAmber": "Amber",
     "accentRose": "Rose"
-  },
+  ,
+    "presetBuiltinPink": "Built-in pink",
+    "themeSkinDefault": "Default",
+    "themeSkinLabel": "Theme skin",
+    "themeSkinObsidian": "Obsidian",
+    "themeSkinPearl": "Pearl",
+    "presetBuiltinPinkDesc": "Built-in pink theme"},
   "checkinAssistant": {
     "taskPanelTitle": "Task Panel",
     "taskPanelNoAccount": "No Account Linked",

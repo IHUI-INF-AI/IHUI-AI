@@ -9123,7 +9123,14 @@
           "inspect": "詳細を表示"
         }
       }
-    },
+    ,
+      "catTaskMgmt": "タスク管理",
+      "toolCall": {
+        "catTaskMgmt": "タスク管理"
+      },
+      "toolSummaryDirectories": "対象ディレクトリ",
+      "toolSummaryEdits": "編集ファイル",
+      "toolSummaryTerminalCommands": "ターミナルコマンド"},
     "permissionConfirm": {
       "allow": "許可",
       "allowAllSession": "このセッションではすべて許可(以降プロンプトなし)",
@@ -9696,7 +9703,14 @@
       "ckDownloadExportExport": "生成/エクスポートを実行",
       "ckDownloadExportDownload": "ダウンロード開始",
       "ckDownloadExportDone": "成果物の確認完了"
-    },
+    ,
+      "maximize": "最大化",
+      "restore": "元に戻す",
+      "checkpointChatTitle": "ブラウザ操作の確認が必要です",
+      "checkpointChatBody": "確認待ちの手順で停止しています。確認後に続行します。",
+      "checkpointChatTimeout": "確認待ちがタイムアウトしました。この操作は一時停止されています。",
+      "checkpointChatMore": "詳細を表示",
+      "checkpointChatAction": "確認する"},
     "resizeFloatHint": "サイズ変更",
     "bindIssue": "Issueを紐付ける",
     "recap": {
@@ -11553,7 +11567,9 @@
       "bookmark": "ブックマーク",
       "unbookmark": "ブックマーク解除",
       "flagFailed": "マーク保存に失敗"
-    },
+    ,
+      "moreActions": "その他の操作",
+      "shareTurn": "会話を共有"},
     "messageDeleted": "メッセージを削除しました",
     "modeAlreadyActive": "現在既に{mode}モードです",
     "modeAsk": "質問",
@@ -12427,7 +12443,10 @@
     "analysisOpen": "シナリオ分析を表示",
     "secretMaskShow": "認証情報を表示",
     "secretMaskHide": "認証情報を隠す"
-  },
+  ,
+    "charCount": "{count} 文字",
+    "feedbackDislike": "役に立たなかった",
+    "feedbackLike": "役に立った"},
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
     "backToHistory": "にる",
@@ -20415,7 +20434,16 @@
     "hrMyTraining": "自分の研修",
     "hrMyExpense": "自分の経費",
     "financeGroup": "財務部"
-  },
+  ,
+    "aiHome": "AI ホーム",
+    "benefitsCenter": "特典センター",
+    "feed": "フィード",
+    "fontSize": "文字サイズ",
+    "inviteFriends": "友達を招待",
+    "market": "AIアプリストア",
+    "mine": "マイページ",
+    "moreAppearanceSettings": "その他の外観設定",
+    "upgradePlan": "プランをアップグレード"},
   "news": {
     "allCategories": "All categories",
     "backToList": "るリスト",
@@ -29820,7 +29848,13 @@
     "accentEmerald": "エメラルド",
     "accentAmber": "アンバー",
     "accentRose": "ローズ"
-  },
+  ,
+    "presetBuiltinPink": "内蔵ピンク",
+    "themeSkinDefault": "デフォルト",
+    "themeSkinLabel": "テーマスキン",
+    "themeSkinObsidian": "オブシディアン",
+    "themeSkinPearl": "パール",
+    "presetBuiltinPinkDesc": "ピンク内蔵テーマ"},
   "checkinAssistant": {
     "taskPanelTitle": "タスクパネル",
     "taskPanelNoAccount": "アカウント未登録",

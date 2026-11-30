@@ -9092,7 +9092,14 @@
           "inspect": "檢視詳情"
         }
       }
-    },
+    ,
+      "catTaskMgmt": "任務管理",
+      "toolCall": {
+        "catTaskMgmt": "任務管理"
+      },
+      "toolSummaryDirectories": "涉及目錄",
+      "toolSummaryEdits": "編輯檔案",
+      "toolSummaryTerminalCommands": "終端命令"},
     "permissionConfirm": {
       "allow": "允許",
       "allowAllSession": "本次會話全部允許(後續不再彈窗)",
@@ -9661,7 +9668,14 @@
       "ckDownloadExportExport": "已觸發生成/匯出",
       "ckDownloadExportDownload": "下載已開始",
       "ckDownloadExportDone": "產物核對完成"
-    },
+    ,
+      "maximize": "最大化",
+      "restore": "還原",
+      "checkpointChatTitle": "瀏覽器操作需要確認",
+      "checkpointChatBody": "目前網頁停在需要你確認的步驟，確認後會繼續執行。",
+      "checkpointChatTimeout": "等待確認逾時，本次操作已暫停。",
+      "checkpointChatMore": "查看詳情",
+      "checkpointChatAction": "去確認"},
     "resizeFloatHint": "調整大小",
     "earlier": "更早"
   },
@@ -10415,7 +10429,8 @@
       "agenttasks": "執行任務",
       "unified": "任務中心",
       "atomicrollback": "整棧回滾"
-    },
+    ,
+      "masterConsole": "總管主控台"},
     "applied": "已套用",
     "apply": "套用",
     "hint": "可用 AI 工具",
@@ -10651,7 +10666,8 @@
       "integrations": "整合",
       "workspace": "工作區",
       "inspector": "檢查器"
-    }
+    ,
+      "masterConsole": "總管主控台"}
   },
   "announcements": {
     "backToList": "返回公告列表",
@@ -11575,7 +11591,9 @@
       "bookmark": "收藏",
       "unbookmark": "取消收藏",
       "flagFailed": "標記保存失敗"
-    },
+    ,
+      "moreActions": "更多操作",
+      "shareTurn": "分享對話"},
     "messageDeleted": "已刪除消息",
     "modeAlreadyActive": "當前已是{mode}模式",
     "modeAsk": "問答",
@@ -12359,7 +12377,10 @@
     "predictiveEditDelete": "刪除",
     "secretMaskShow": "顯示憑證",
     "secretMaskHide": "隱藏憑證"
-  },
+  ,
+    "charCount": "{count} 字",
+    "feedbackDislike": "沒幫助",
+    "feedbackLike": "有幫助"},
   "chatHistory": {
     "moveToGroup": "移動到分組",
     "moveSelectedToGroup": "移動所選到分組",
@@ -20470,7 +20491,16 @@
     "hrMyTraining": "我的培訓",
     "hrMyExpense": "我的報銷",
     "financeGroup": "財務部"
-  },
+  ,
+    "aiHome": "AI 首頁",
+    "benefitsCenter": "福利中心",
+    "feed": "動態",
+    "fontSize": "字體大小",
+    "inviteFriends": "邀請好友",
+    "market": "AI應用商店",
+    "mine": "我的",
+    "moreAppearanceSettings": "更多外觀設定",
+    "upgradePlan": "升級方案"},
   "news": {
     "allCategories": "全部分類",
     "backToList": "返回資訊",
@@ -29681,7 +29711,13 @@
     "accentEmerald": "翠綠",
     "accentAmber": "琥珀",
     "accentRose": "玫瑰紅"
-  },
+  ,
+    "presetBuiltinPink": "內建粉色",
+    "themeSkinDefault": "預設",
+    "themeSkinLabel": "主題面板",
+    "themeSkinObsidian": "曜石",
+    "themeSkinPearl": "珍珠",
+    "presetBuiltinPinkDesc": "粉色內建主題"},
   "checkinAssistant": {
     "taskPanelTitle": "任務面板",
     "taskPanelNoAccount": "未綁定帳號",

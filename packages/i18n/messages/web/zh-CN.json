@@ -9092,7 +9092,14 @@
           "inspect": "查看详情"
         }
       }
-    },
+    ,
+      "catTaskMgmt": "任务管理",
+      "toolCall": {
+        "catTaskMgmt": "任务管理"
+      },
+      "toolSummaryDirectories": "涉及目录",
+      "toolSummaryEdits": "编辑文件",
+      "toolSummaryTerminalCommands": "终端命令"},
     "permissionConfirm": {
       "allow": "允许",
       "allowAllSession": "本次会话全部允许(后续不再弹窗)",
@@ -9685,7 +9692,14 @@
       "ckDownloadExportExport": "已触发生成/导出",
       "ckDownloadExportDownload": "下载已开始",
       "ckDownloadExportDone": "产物核对完成"
-    },
+    ,
+      "maximize": "最大化",
+      "restore": "还原",
+      "checkpointChatTitle": "浏览器操作需要确认",
+      "checkpointChatBody": "当前网页停在需要你确认的步骤，确认后会继续执行。",
+      "checkpointChatTimeout": "等待确认超时，本次操作已暂停。",
+      "checkpointChatMore": "查看详情",
+      "checkpointChatAction": "去确认"},
     "resizeFloatHint": "调整大小",
     "earlier": "更早"
   },
@@ -10450,7 +10464,8 @@
       "agenttasks": "运行任务",
       "unified": "任务中心",
       "atomicrollback": "整栈回滚"
-    },
+    ,
+      "masterConsole": "总管控制台"},
     "applied": "已应用",
     "apply": "应用",
     "hint": "可用 AI 工具",
@@ -10696,7 +10711,8 @@
       "integrations": "集成",
       "workspace": "工作区",
       "inspector": "检查器"
-    }
+    ,
+      "masterConsole": "总管控制台"}
   },
   "announcements": {
     "backToList": "返回公告列表",
@@ -11620,7 +11636,9 @@
       "bookmark": "收藏",
       "unbookmark": "取消收藏",
       "flagFailed": "标记保存失败"
-    },
+    ,
+      "moreActions": "更多操作",
+      "shareTurn": "分享对话"},
     "messageDeleted": "已删除消息",
     "modeAlreadyActive": "当前已是{mode}模式",
     "modeAsk": "问答",
@@ -12404,7 +12422,10 @@
     "predictiveEditDelete": "删除",
     "secretMaskShow": "显示凭据",
     "secretMaskHide": "隐藏凭据"
-  },
+  ,
+    "charCount": "{count} 字",
+    "feedbackDislike": "没帮助",
+    "feedbackLike": "有帮助"},
   "chatHistory": {
     "moveToGroup": "移动到分组",
     "moveSelectedToGroup": "移动所选到分组",
@@ -20738,7 +20759,16 @@
     "hrMyTraining": "我的培训",
     "hrMyExpense": "我的报销",
     "financeGroup": "财务部"
-  },
+  ,
+    "aiHome": "AI 首页",
+    "benefitsCenter": "福利中心",
+    "feed": "动态",
+    "fontSize": "字体大小",
+    "inviteFriends": "邀请好友",
+    "market": "AI应用商店",
+    "mine": "我的",
+    "moreAppearanceSettings": "更多外观设置",
+    "upgradePlan": "升级套餐"},
   "news": {
     "allCategories": "全部分类",
     "backToList": "返回资讯",
@@ -30099,7 +30129,13 @@
     "accentEmerald": "翠绿",
     "accentAmber": "琥珀",
     "accentRose": "玫红"
-  },
+  ,
+    "presetBuiltinPink": "内置粉色",
+    "themeSkinDefault": "默认",
+    "themeSkinLabel": "主题皮肤",
+    "themeSkinObsidian": "曜石",
+    "themeSkinPearl": "珍珠",
+    "presetBuiltinPinkDesc": "粉色内置主题"},
   "checkinAssistant": {
     "taskPanelTitle": "任务面板",
     "taskPanelNoAccount": "未绑定账号",
