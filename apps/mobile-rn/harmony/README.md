@@ -1,40 +1,60 @@
 <!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
 
 # 智汇AI 鸿蒙适配工程
 
-第一阶段（2026-11-30 起）：**可安装的 ArkTS WebView 壳**。
+当前阶段（2026-11-30）：**ArkTS ArkWeb 壳 + HarmonyOS Push Kit 原生桥**。这不是 RNOH 完成态，但推送、深链、登录态转交三条链路已经按可替换容器的方式定型。
 
-## 现状
+## 工程结构
 
-- 工程根：`apps/mobile-rn/harmony`
-- 包名：`zh.ai.sq.harmony`（正式上架前需在 AGC 建对应鸿蒙应用并改成审核通过的 bundleName）
-- 页面：`entry/src/main/ets/pages/Index.ets` 加载 `https://www.aizhs.top`
-- 权限：仅 `ohos.permission.INTERNET`
-- 构建：需要 DevEco Studio / hvigor（本机当前未安装，`node scripts/harmony-build.mjs --json` 会点名缺工具链）
+| 位置 | 作用 |
+| --- | --- |
+| `AppScope/app.json5` | bundleName `zh.ai.sq.harmony`，versionName 1.28.6 |
+| `entry/src/main/ets/pages/Index.ets` | ArkWeb 加载 `https://www.aizhs.top`，注入 Web 登录 token |
+| `entry/src/main/ets/entryability/EntryAbility.ets` | 申请通知权限、`pushService.getToken()`、解析通知点击 Want |
+| `entry/src/main/ets/push/PushBridge.ets` | 把 Harmony Push token + Web access token 登记到 `/push/devices/register` |
+| `entry/src/main/module.json5` | 网络权限、`ihui.push.open` / `ihui://push` 深链 |
 
-## 为什么先做 WebView 壳
+## 推送链路
 
-现有 RN 工程直接迁 RNOH 需要重编原生依赖（相机、文件、推送、微信支付等），在第一阶段先锁定：
-1. HarmonyOS 工程结构、包名、图标、网络权限；
-2. 页面可达性与安全区；
-3. AGC 鸿蒙应用/签名链路的落点。
+1. 鸿蒙侧 `pushService.getToken()` 拿 HarmonyOS Push token，存入 `AppStorage('ihui_push_token')`。
+2. Web 页面加载完成后，`Index.ets` 读取 `localStorage['ihui-auth']` 的 access token，通过 `window.IHUIHarmonyPush.register(token)` 交给原生桥。
+3. 原生桥以 `pushProvider='huawei-harmony'`、`deviceType='harmony'` 调用 `https://api.aizhs.top/push/devices/register`。
+4. 服务端 `push-provider.ts` 走华为 v3：`https://push-api.cloud.huawei.com/v3/{projectId}/messages:send`，`push-type: 0`，`notification.category='IM'`。
+5. 点击通知时，`clickAction={actionType:1, action:'ihui.push.open', uri:'ihui://push', data:{clickUrl}}`，`EntryAbility.onNewWant` 把 `clickUrl` 写入 `AppStorage`，WebView 加载对应页面。
+
+## 上架前必须补齐
+
+1. **AGC 鸿蒙应用**：当前账号 `186******08` 在 HarmonyOS 侧只有元服务「智汇AI社区」（APP ID `6917590713932983607`，包名 `com.atomicservice.6917590713932983607`），没有 bundleName 为 `zh.ai.sq.harmony` 的鸿蒙应用。需先创建鸿蒙应用，或在 AGC 把正式 bundleName 对齐后再构建；否则 Push Kit `getToken()` 会因 App ID/包名不匹配失败。
+2. **agconnect-services.json**：创建鸿蒙应用后从 AGC 下载，放到 `entry/src/main/resources/rawfile/agconnect-services.json`；该文件含 client_id/app_id，不进 Git。
+3. **签名材料**：DevEco 里配置 release 签名；当前 `build-profile.json5` 的 `signingConfigs` 为空。
+4. **DevEco / hvigor**：本机尚未安装，`node scripts/harmony-build.mjs --json` 会把「构建工具链」「RNOH 运行时」「签名材料」「商店端点」标为 missing。
+5. **自分类权益**：已在推送服务「配置」页提交「即时聊天 / 订阅 / 工作事项提醒」三类申请，状态审核中；通过前默认单应用每日每设备 2 条。
+6. **证书指纹**：AGC 已保存正式签名 SHA256 `62:b0:ff:...:25:14`，HMS Android 与鸿蒙 Push 共用同一套签名主体。
+
+## 构建（装好 DevEco 后）
+
+```powershell
+# 只做工程配置审计（无需 DevEco）
+node scripts/harmony-build.mjs --json
+
+# DevEco Studio 打开 apps/mobile-rn/harmony
+# Build > Build Hap(s)/APP(s) > Build Hap(s)
+```
+
+产物默认在 `entry/build/default/outputs/default/entry-default-signed.hap`。当前仓库没有 `.hap`，不能把 WebView 壳当作鸿蒙完成态。
 
 ## 下一阶段（RNOH）
 
-1. 在 `apps/mobile-rn/package.json` 接入 `react-native-harmony` / `@rnoh` 运行时；
+1. `apps/mobile-rn/package.json` 接入 `react-native-harmony` / `@rnoh` 运行时；
 2. 用 RNOH 容器替换 `pages/Index.ets`，复用 `src/` 业务代码；
-3. 按 `src/platform/*` 的适配点补 ArkTS 桥（推送、文件、相机、深链）；
-4. 产出 `.hap` 后登记 `app_versions` 的 `harmony` 平台。
+3. 保留 `PushBridge` 的 `huawei-harmony` 登记协议，只替换 UI 容器；
+4. 产出 `.hap` 后登记 `app_versions` 的 `harmony` 平台，并补商店端点探测。
 
-## 验证
+## 已知边界
 
-```powershell
-node scripts/harmony-build.mjs --json
-```
-
-当前预期：产物工程配置为 found；RNOH 运行时、DevEco/hvigor、签名材料、商店端点仍为 missing，需按脚本的 owner 表补齐。
-<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+- `zh.ai.sq.harmony` 是当前骨架包名，未在 AGC 注册；正式上架前必须换成审核通过的 bundleName。
+- `PushBridge` 的 Web token 读取依赖 Web 版 `ihui-auth` 结构；Web 改登录存储时必须同步改 `Index.ets` 的注入脚本。
+- 鸿蒙应用当前没有 `agconnect-services.json`，`getToken()` 只会在补齐配置后成功；不要用 Android 的 `agconnect-services.json` 冒充鸿蒙配置。
