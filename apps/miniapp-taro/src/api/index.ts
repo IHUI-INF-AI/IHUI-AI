@@ -1327,8 +1327,12 @@ export interface News {
   createTime: string
   views?: number
 }
-export const getNewsList = (params?: { page?: number; pageSize?: number; keyword?: string }) =>
-  get<{ list: News[]; total: number }>('/news/articles', params)
+export const getNewsList = (params?: {
+  page?: number
+  pageSize?: number
+  keyword?: string
+  categoryId?: string
+}) => get<{ list: News[]; total: number }>('/news/articles', params)
 export const getNewsDetail = (id: string | number) =>
   get<News>(`/news/articles/${encodeURIComponent(id)}`)
 /**
