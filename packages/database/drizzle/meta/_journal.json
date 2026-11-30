@@ -3133,35 +3133,35 @@
       "breakpoints": true
     },
     {
-      "idx": 451,
+      "idx": 450,
       "version": "7",
       "when": 1795470000000,
       "tag": "20261123190000_wechat_hub_automation",
       "breakpoints": true
     },
     {
-      "idx": 452,
+      "idx": 451,
       "version": "7",
       "when": 1795475400000,
       "tag": "20261123203000_codebase_edges_expires",
       "breakpoints": true
     },
     {
-      "idx": 453,
+      "idx": 452,
       "version": "7",
       "when": 1795476600000,
       "tag": "20261123210000_codebase_repos",
       "breakpoints": true
     },
     {
-      "idx": 454,
+      "idx": 453,
       "version": "7",
       "when": 1795480200000,
       "tag": "20261123220000_tenant_platform_apps",
       "breakpoints": true
     },
     {
-      "idx": 455,
+      "idx": 454,
       "version": "7",
       "when": 1795483800000,
       "tag": "20261124120000_connector_instances",
@@ -3169,233 +3169,240 @@
     },
     {
       "version": "7",
-      "idx": 456,
+      "idx": 455,
       "when": 1795484100000,
       "tag": "20261123090000_ai_model_chat_history_pinned",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 457,
+      "idx": 456,
       "when": 1795484400000,
       "tag": "20261123120000_ai_model_chat_history_folder",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 458,
+      "idx": 457,
       "when": 1795484700000,
       "tag": "20261123140000_ai_model_chat_history_title",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 459,
+      "idx": 458,
       "when": 1795492800000,
       "tag": "20261124120000_chat_conversation_source",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 460,
+      "idx": 459,
       "when": 1795496400000,
       "tag": "20261124180000_ai_model_chat_history_archived",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 461,
+      "idx": 460,
       "when": 1795496600000,
       "tag": "20261123170000_fin_filing_return",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 462,
+      "idx": 461,
       "when": 1795496700000,
       "tag": "0456_fin_gap_close",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 463,
+      "idx": 462,
       "when": 1795496800000,
       "tag": "0457_hr_gap_close",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 464,
+      "idx": 463,
       "when": 1795497000000,
       "tag": "20261124200000_fin_fixed_assets",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 465,
+      "idx": 464,
       "when": 1795498800000,
       "tag": "20261124210000_hr_expense_claim",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 466,
+      "idx": 465,
       "when": 1795500000000,
       "tag": "20261124220000_hr_job_grade",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 467,
+      "idx": 466,
       "when": 1795501200000,
       "tag": "20261124230000_hr_perf",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 468,
+      "idx": 467,
       "when": 1795502400000,
       "tag": "20261124240000_hr_training",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 469,
+      "idx": 468,
       "when": 1795503000000,
       "tag": "20261124250000_finance_ledger_permissions",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 470,
+      "idx": 469,
       "when": 1795503600000,
       "tag": "20261125120000_wechat_hub_moments",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 471,
+      "idx": 470,
       "when": 1795504200000,
       "tag": "20261125133000_publish_account_pool",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 472,
+      "idx": 471,
       "when": 1795509600000,
       "tag": "20261125150000_magi2_video_pricing",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 473,
+      "idx": 472,
       "when": 1795510200000,
       "tag": "20261125151000_wallet_points_exchange",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 475,
+      "idx": 473,
       "when": 1795552800000,
       "tag": "20261126030000_ai_points_settlement_idempotency",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 476,
+      "idx": 474,
       "when": 1795554000000,
       "tag": "20261126050000_media_settlement_idempotency",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 477,
+      "idx": 475,
       "when": 1795555200000,
       "tag": "20261126060000_ai_pricing_cost_unit_price",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 478,
+      "idx": 476,
       "when": 1795558800000,
       "tag": "20261126070000_points_hold_and_media_price_guard",
       "breakpoints": true
     },
     {
       "version": "7",
-      "idx": 479,
+      "idx": 477,
       "when": 1795560600000,
       "tag": "20261126090000_point_hold_pricing_snapshot",
       "breakpoints": true
     },
     {
-      "idx": 485,
+      "idx": 478,
       "version": "7",
       "when": 1795583400000,
       "tag": "20261126183000_block_free_model_publish",
       "breakpoints": true
     },
     {
-      "idx": 486,
+      "idx": 479,
       "version": "7",
       "when": 1795585200000,
       "tag": "20261126190000_blocklist_and_block_unpriced_insert",
       "breakpoints": true
     },
     {
-      "idx": 487,
+      "idx": 480,
       "version": "7",
       "when": 1795585800000,
       "tag": "20261126193000_normalize_blocklist_case",
       "breakpoints": true
     },
     {
-      "idx": 488,
+      "idx": 481,
       "version": "7",
       "when": 1795585800001,
       "tag": "20261125233000_device_task_execution",
       "breakpoints": true
     },
     {
-      "idx": 489,
+      "idx": 482,
       "version": "7",
       "when": 1795585800002,
       "tag": "20261126023000_device_task_approval",
       "breakpoints": true
     },
     {
-      "idx": 490,
+      "idx": 483,
       "version": "7",
       "when": 1795585800003,
       "tag": "20261126235000_guard_token_price_floor",
       "breakpoints": true
     },
     {
-      "idx": 491,
+      "idx": 484,
       "version": "7",
       "when": 1795585800004,
       "tag": "20261127120000_ai_cost_idempotency_key",
       "breakpoints": true
     },
     {
-      "idx": 492,
+      "idx": 485,
       "version": "7",
       "when": 1795585800005,
       "tag": "20261127120000_agent_registry",
       "breakpoints": true
     },
     {
-      "idx": 493,
+      "idx": 486,
       "version": "7",
       "when": 1796023800000,
       "tag": "20261130153000_company_history_archive",
       "breakpoints": true
     },
     {
-      "idx": 494,
+      "idx": 487,
       "version": "7",
       "when": 1796049906849,
       "tag": "20261130144506_edu_history_normalized",
+      "breakpoints": true
+    },
+    {
+      "idx": 488,
+      "version": "7",
+      "when": 1796086800000,
+      "tag": "20261201090000_edu_payment_record_amount_numeric",
       "breakpoints": true
     }
   ]

@@ -108,9 +108,9 @@ interface PaymentRecord {
 
 interface PaymentSummary {
   totalIncome: number
-  paidCount: number
-  unpaidCount: number
-  unpaidAmount: number
+  paidStudentCount: number
+  arrearsCount: number
+  arrearsTotal: number
 }
 
 /* 无归属缴费流水(GET /payment-record/unattributed):没挂到期次的钱,不计入任何期次已缴额 */
@@ -1733,7 +1733,7 @@ export default function FinancePage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-display font-bold">{summary?.paidCount ?? '-'}</p>
+                <p className="text-display font-bold">{summary?.paidStudentCount ?? '-'}</p>
               </CardContent>
             </Card>
             <Card>
@@ -1744,7 +1744,7 @@ export default function FinancePage() {
               </CardHeader>
               <CardContent>
                 <p className="text-display font-bold text-orange-500">
-                  {summary?.unpaidCount ?? '-'}
+                  {summary?.arrearsCount ?? '-'}
                 </p>
               </CardContent>
             </Card>
@@ -1756,7 +1756,7 @@ export default function FinancePage() {
               </CardHeader>
               <CardContent>
                 <p className="text-display font-bold text-red-500">
-                  {summary?.unpaidAmount?.toLocaleString() ?? '-'}
+                  {summary?.arrearsTotal?.toLocaleString() ?? '-'}
                 </p>
               </CardContent>
             </Card>

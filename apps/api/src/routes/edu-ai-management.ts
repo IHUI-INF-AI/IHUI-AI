@@ -5974,7 +5974,11 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
                  (SELECT count(*)::int FROM edu_attendance_record WHERE check_in_method = 'import' AND deleted_at IS NULL) AS records
         `),
         db.execute(sql`SELECT count(*)::int AS templates FROM edu_meal_template`),
-        db.execute(sql`SELECT count(*)::int AS issues FROM edu_import_issue WHERE status = 'open'`),
+        db.execute(sql`
+          SELECT count(*) FILTER (WHERE status = 'open')::int AS issues,
+                 count(*) FILTER (WHERE status = 'ignored')::int AS ignored_issues
+          FROM edu_import_issue
+        `),
         db.execute(sql`
           SELECT c.name AS class_name, count(e.*)::int AS enrollments,
                  COALESCE(sum(e.total_fee), 0) AS total_fee, COALESCE(sum(e.paid_amount), 0) AS paid_amount
@@ -6023,6 +6027,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
         attendanceRecords: Number(att.records ?? 0),
         mealTemplates: Number(meal.templates ?? 0),
         openIssues: Number(issue.issues ?? 0),
+        ignoredIssues: Number(issue.ignored_issues ?? 0),
         classes: historyRows(classRaw),
         categories: historyRows(categoryRaw),
         latestBatch: historyRows(batchRaw)[0] ?? null,
@@ -6271,18 +6276,20 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
       .object({
         code: z.string().trim().max(60).optional(),
         severity: z.enum(['warning', 'error']).optional(),
+        status: z.enum(['open', 'resolved', 'ignored', 'all']).default('open'),
       })
       .safeParse(request.query)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    const conds: SQL[] = [sql`i.status = 'open'`]
+    const conds: SQL[] = []
+    if (parsed.data.status !== 'all') conds.push(sql`i.status = ${parsed.data.status}`)
     if (parsed.data.code) conds.push(sql`i.code = ${parsed.data.code}`)
     if (parsed.data.severity) conds.push(sql`i.severity = ${parsed.data.severity}`)
-    const where = sql.join(conds, sql` AND `)
+    const where = conds.length ? sql.join(conds, sql` AND `) : sql`TRUE`
     const [listRaw, countRaw] = await Promise.all([
       db.execute(sql`
         SELECT i.id, i.source_sheet, i.source_row_no, i.entity, i.severity, i.code,
-               i.message, i.payload, i.created_at, s.category
+               i.message, i.payload, i.status, i.created_at, i.resolved_at, s.category
         FROM edu_import_issue i
         LEFT JOIN company_history_source s ON s.id = i.source_id
         WHERE ${where}
@@ -6322,13 +6329,15 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
     const params = z.object({ id: z.string().uuid() }).safeParse(request.params)
     if (!params.success)
       return reply.status(400).send(error(400, params.error.issues[0]?.message ?? '参数错误'))
-    const body = z.object({ status: z.enum(['resolved', 'ignored']) }).safeParse(request.body)
+    const body = z.object({ status: z.enum(['open', 'resolved', 'ignored']) }).safeParse(request.body)
     if (!body.success)
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     await db.execute(sql`
       UPDATE edu_import_issue
-      SET status = ${body.data.status}, resolved_by = ${request.userId ?? null}::uuid, resolved_at = now()
-      WHERE id = ${params.data.id}::uuid AND status = 'open'
+      SET status = ${body.data.status},
+          resolved_by = CASE WHEN ${body.data.status} = 'open' THEN NULL ELSE ${request.userId ?? null}::uuid END,
+          resolved_at = CASE WHEN ${body.data.status} = 'open' THEN NULL ELSE now() END
+      WHERE id = ${params.data.id}::uuid AND status <> ${body.data.status}
     `)
     return reply.send(success({ id: params.data.id, status: body.data.status }))
   })

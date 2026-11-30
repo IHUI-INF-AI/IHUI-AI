@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Database,
   Loader2,
+  RefreshCw,
   Search,
   Utensils,
   Users,
@@ -64,6 +65,7 @@ interface Overview {
   attendanceRecords: number
   mealTemplates: number
   openIssues: number
+  ignoredIssues: number
   classes: Array<{ class_name: string; enrollments: number; total_fee: string; paid_amount: string }>
   categories: Array<{ category: string; sources: number; physical_rows: number; nonempty_rows: number }>
   latestBatch: { id: string; status: string; finished_at: string | null; normalization_stats: Record<string, unknown> } | null
@@ -143,6 +145,8 @@ interface IssueRow {
   code: string
   message: string
   payload: Record<string, unknown>
+  status: string
+  resolved_at: string | null
 }
 
 interface MealWeek {
@@ -373,8 +377,17 @@ export default function PageClient() {
     },
   })
 
+  const ignoredIssuesQuery = useQuery({
+    queryKey: ['edu-history', 'issues', 'ignored'],
+    queryFn: async () => {
+      const r = await eduHistoryIssues<{ list: IssueRow[]; total: number }>({ status: 'ignored' })
+      if (!r.success) throw new Error(r.error)
+      return r.data
+    },
+  })
+
   const resolveMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: 'resolved' | 'ignored' }) => {
+    mutationFn: async ({ id, status }: { id: string; status: 'open' | 'resolved' | 'ignored' }) => {
       const r = await eduHistoryResolveIssue(id, status)
       if (!r.success) throw new Error(r.error)
       return r.data
@@ -446,7 +459,7 @@ export default function PageClient() {
           <StatCard
             label="待复核"
             value={String(overview?.openIssues ?? '—')}
-            hint={`涉及 ¥${money(overview?.pendingAmount)} 未确认金额`}
+            hint={`涉及 ¥${money(overview?.pendingAmount)} 未确认金额；另有 ${overview?.ignoredIssues ?? 0} 条仅归档`}
             icon={AlertTriangle}
           />
         </div>
@@ -612,7 +625,7 @@ export default function PageClient() {
                             <td className="px-3 py-2 text-right tabular-nums">¥{money(s.total_fee)}</td>
                             <td className="px-3 py-2 text-right tabular-nums">¥{money(s.paid_amount)}</td>
                             <td className="px-3 py-2 text-right tabular-nums">
-                              {s.attendanceRate == null ? '—' : `${s.attendanceRate}%`}
+                              {s.attendanceRate === null || s.attendanceRate === undefined ? '—' : `${s.attendanceRate}%`}
                               <span className="ml-1 text-xs text-muted-foreground">
                                 ({s.attendance_present}/{s.attendance_total})
                               </span>
@@ -984,6 +997,66 @@ export default function PageClient() {
                                   <XCircle className="mr-1 h-3.5 w-3.5" /> 忽略
                                 </Button>
                               </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </TableShell>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  仅归档说明（已忽略）
+                  {ignoredIssuesQuery.data?.total ? ` · ${ignoredIssuesQuery.data.total} 条` : ''}
+                </CardTitle>
+                <CardDescription>
+                  这些工作表或汇总行没有生成业务事实，只保留原始归档；列在这里是为了让“没进业务表”的原因可查，而不是静默消失。
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {ignoredIssuesQuery.isLoading ? (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" /> 加载中
+                  </div>
+                ) : (ignoredIssuesQuery.data?.list ?? []).length === 0 ? (
+                  <div className="text-sm text-muted-foreground">没有仅归档的忽略项</div>
+                ) : (
+                  <TableShell>
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/50">
+                        <tr>
+                          <th className="px-3 py-2 text-left">来源</th>
+                          <th className="px-3 py-2 text-left">仅归档原因</th>
+                          <th className="px-3 py-2 text-left">原文</th>
+                          <th className="px-3 py-2 text-right">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(ignoredIssuesQuery.data?.list ?? []).map((i) => (
+                          <tr key={i.id} className="border-t align-top">
+                            <td className="px-3 py-2 text-xs text-muted-foreground">
+                              {i.source_sheet} {i.source_row_no ? `#${i.source_row_no}` : ''}
+                            </td>
+                            <td className="px-3 py-2">
+                              <div className="font-medium">{i.message}</div>
+                              <div className="text-xs text-muted-foreground">{i.code}</div>
+                            </td>
+                            <td className="max-w-[360px] px-3 py-2 text-xs text-muted-foreground">
+                              <div className="line-clamp-2 break-all">{JSON.stringify(i.payload)}</div>
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={resolveMutation.isPending}
+                                onClick={() => resolveMutation.mutate({ id: i.id, status: 'open' })}
+                              >
+                                <RefreshCw className="mr-1 h-3.5 w-3.5" /> 重新打开
+                              </Button>
                             </td>
                           </tr>
                         ))}

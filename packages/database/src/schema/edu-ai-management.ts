@@ -8,6 +8,7 @@ import {
   varchar,
   text,
   integer,
+  numeric,
   boolean,
   jsonb,
   date,
@@ -673,7 +674,8 @@ export const eduEnrollment = pgTable(
       .notNull()
       .references(() => eduTerm.id, { onDelete: 'cascade' }),
     enrollDate: date('enroll_date').notNull(),
-    totalFee: integer('total_fee').notNull(),
+    /** 2026-12-01: integer → numeric(12,2)，与流水同精度，班级/学生汇总不再各自取整。 */
+    totalFee: numeric('total_fee', { precision: 12, scale: 2, mode: 'number' }).notNull(),
     /**
      * paidAmount 与 nextDueDate 都是**派生缓存**,不是账目真相源。
      * 唯一写入口 = apps/api/src/services/edu-ledger.ts(重算出口);真相源是
@@ -682,8 +684,11 @@ export const eduEnrollment = pgTable(
      * 逐次聚合要跨三张表 join;但缓存就必须有唯一写入口,否则就现在这样
      * "后台录了缴费流水、paidAmount 不动、第二天继续催缴"。
      * 禁止在任何端点/脚本里手工 set 这两列。
+     * 2026-12-01: integer → numeric(12,2)，与 totalFee/流水同精度。
      */
-    paidAmount: integer('paid_amount').default(0).notNull(),
+    paidAmount: numeric('paid_amount', { precision: 12, scale: 2, mode: 'number' })
+      .default(0)
+      .notNull(),
     nextDueDate: date('next_due_date'),
     status: varchar('status', { length: 20 }).default('enrolled').notNull(),
     remark: text('remark'),
@@ -755,7 +760,13 @@ export const eduPaymentRecord = pgTable(
       .notNull()
       .references(() => eduClass.id, { onDelete: 'cascade' }),
     feeId: uuid('fee_id').references(() => eduTuitionFee.id),
-    amount: integer('amount').notNull(),
+    /**
+     * 2026-12-01: integer → numeric(12,2)。
+     * 历史缴费原表存在 37.5、495.2 这类角分级金额，整数列逐笔四舍五入后
+     * 财务页与历史事实合计差 1.28 元（107931 vs 107929.72）。
+     * mode:'number' 保持 API/页面拿到 number，不再以字符串参与算术。
+     */
+    amount: numeric('amount', { precision: 12, scale: 2, mode: 'number' }).notNull(),
     paymentDate: date('payment_date').notNull(),
     paymentMethod: varchar('payment_method', { length: 30 }).notNull(),
     status: varchar('status', { length: 20 }).default('paid').notNull(),
@@ -896,8 +907,8 @@ export const eduFeeReminder = pgTable(
  * "自动分析缴费时间 / 到期前提醒 / 逾期分级"这些需求结构上算不出来。
  * 本表把"一期应缴"变成一行可挂到期日与状态的数据,催费才有分级依据。
  *
- * 金额单位与 eduEnrollment.totalFee / eduPaymentRecord.amount 一致 = **整数元**
- * (在线支付那边 order.amount 是分,入账时 Math.round(/100) 折成元)。
+ * 金额单位与 eduEnrollment.totalFee / eduPaymentRecord.amount 一致 = **元，两位小数**
+ * (2026-12-01 起这两个核心列均为 numeric(12,2)；在线支付那边 order.amount 是分，入账时折成元)。
  * paidAmount / refundAmount / status 是派生态,唯一写入口在 api 层账目出口,不得手工 set。
  */
 export const eduFeeSchedule = pgTable(

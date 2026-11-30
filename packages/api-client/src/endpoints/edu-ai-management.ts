@@ -78,7 +78,7 @@ export async function eduHistorySources<T = unknown>(): Promise<ApiResult<T>> {
 /** 复核/忽略导入问题 — POST /api/edu-ai-management/history/issues/:id/resolve */
 export async function eduHistoryResolveIssue<T = unknown>(
   id: string,
-  status: 'resolved' | 'ignored',
+  status: 'open' | 'resolved' | 'ignored',
 ): Promise<ApiResult<T>> {
   return fetchApi<T>(`/api/edu-ai-management/history/issues/${segment(id)}/resolve`, {
     method: 'POST',

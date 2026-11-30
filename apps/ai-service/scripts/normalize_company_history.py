@@ -1216,7 +1216,7 @@ def upsert_enrollments(cur, ctx: Context, student_ids: dict[str, str], class_ids
                 ON CONFLICT (id) DO UPDATE SET
                   total_fee=EXCLUDED.total_fee, paid_amount=EXCLUDED.paid_amount, remark=EXCLUDED.remark, updated_at=now()
                 """,
-                (eid, student_ids[student], cid, term_id, earliest, int(total), int(total), f"[历史归化:v1] {CLASSES[class_code][0]}"),
+                (eid, student_ids[student], cid, term_id, earliest, total, total, f"[历史归化:v1] {CLASSES[class_code][0]}"),
             )
     return enroll_ids
 
@@ -1270,7 +1270,7 @@ def write_facts(cur, ctx: Context, student_ids: dict[str, str], class_ids: dict[
                 ON CONFLICT (receipt_no) WHERE (receipt_no IS NOT NULL AND deleted_at IS NULL) DO NOTHING
                 """,
                 (
-                    sid, cid, eid, int(round(f["amount"])) if f["amount"] < 1e9 else 0,
+                    sid, cid, eid, round(f["amount"], 2) if f["amount"] < 1e9 else 0,
                     f["occurred_on"], receipt,
                     f"[历史归化:v1] 来源《{f['source_sheet']}》第{f['source_row_no']}行；原文日期:{f['raw_date_text'] or '无'}；原文金额:{f['raw_amount_text']}",
                 ),
@@ -1345,6 +1345,20 @@ def write_issues(cur, ctx: Context, batch_id: str) -> int:
             (all_source_ids,),
         )
     for i in ctx.issues[:2000]:
+        # 同一来源行/同一 code 已经存在（尤其是人工标成 ignored/resolved 的）就不重复插。
+        # 之前只清 open，重跑一次就多 8 条 ignored，页面“已忽略”会从 8 变 16、24。
+        cur.execute(
+            """
+            SELECT 1 FROM edu_import_issue
+            WHERE source_id = %s AND code = %s
+              AND source_sheet IS NOT DISTINCT FROM %s
+              AND source_row_no IS NOT DISTINCT FROM %s
+            LIMIT 1
+            """,
+            (i["source_id"], i["code"], i["source_sheet"], i["source_row_no"]),
+        )
+        if cur.fetchone():
+            continue
         cur.execute(
             """
             INSERT INTO edu_import_issue (batch_id, source_id, source_sheet, source_row_no, entity, severity, code, message, payload, status)
