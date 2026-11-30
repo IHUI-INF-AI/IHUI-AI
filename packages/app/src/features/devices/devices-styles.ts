@@ -221,6 +221,7 @@ export function createStyles(tokens: AppThemeTokens) {
     checkBoxOn: {
       backgroundColor: tokens.brand.cta,
       borderColor: tokens.brand.cta,
+      color: tokens.brand.ctaForeground,
     },
     diffFile: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['2xs'] },
     diffFileHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },

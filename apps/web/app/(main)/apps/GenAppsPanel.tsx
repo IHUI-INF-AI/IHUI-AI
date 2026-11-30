@@ -125,7 +125,7 @@ export function GenAppsPanel() {
           </button>
           <Link
             href="/chat"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground hover:opacity-90"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:bg-cta/90"
           >
             <Plus className="h-4 w-4" />
             用对话创建
@@ -198,7 +198,7 @@ export function GenAppsPanel() {
           <p className="mt-1 text-caption text-muted-foreground">
             打开对话，描述你要的表单、报名页或数据看板，AI 会直接生成并放进这里。
           </p>
-          <Link href="/chat" className="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-caption font-medium text-primary-foreground">
+          <Link href="/chat" className="mt-4 inline-flex h-9 items-center rounded-md bg-cta px-4 text-caption font-medium text-cta-foreground">
             去对话创建
           </Link>
         </div>
@@ -227,7 +227,7 @@ export function GenAppsPanel() {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Link
                   href={`/apps/${app.id}`}
-                  className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground hover:opacity-90"
+                  className="inline-flex h-8 items-center rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:bg-cta/90"
                 >
                   打开
                 </Link>
