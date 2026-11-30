@@ -1,0 +1,90 @@
+{
+  "_comment": "Function Call 基准基线：任何一次新跑的读数掉到基线以下超过 tolerance，守门脚本判红。更新基线必须写明原因，不许悄悄下降。",
+  "updatedAt": "2026-12-01",
+  "model": "baidu/ernie-5.5-flash-preview:free",
+  "tolerance": 0.03,
+  "entries": [
+    {
+      "key": "selfbuilt/examples",
+      "dataset": "selfbuilt",
+      "arm": "examples",
+      "protocol": "native",
+      "selection": 0.622,
+      "exact": 0.541,
+      "n": 40
+    },
+    {
+      "key": "selfbuilt/bare",
+      "dataset": "selfbuilt",
+      "arm": "bare",
+      "protocol": "native",
+      "selection": 0.556,
+      "exact": 0.5,
+      "n": 40
+    },
+    {
+      "key": "bfcl/simple_python",
+      "dataset": "simple_python",
+      "protocol": "native",
+      "selection": 1.0,
+      "exact": 0.9,
+      "n": 50
+    },
+    {
+      "key": "bfcl/multiple",
+      "dataset": "multiple",
+      "protocol": "native",
+      "selection": 0.98,
+      "exact": 0.9,
+      "n": 50
+    },
+    {
+      "key": "bfcl/parallel",
+      "dataset": "parallel",
+      "protocol": "native",
+      "selection": 0.94,
+      "exact": 0.7,
+      "n": 50
+    },
+    {
+      "key": "bfcl/live_simple",
+      "dataset": "live_simple",
+      "protocol": "native",
+      "selection": 0.84,
+      "exact": 0.58,
+      "n": 50
+    },
+    {
+      "key": "bfcl/live_multiple",
+      "dataset": "live_multiple",
+      "protocol": "native",
+      "selection": 0.92,
+      "exact": 0.8,
+      "n": 50
+    },
+    {
+      "key": "bfcl/live_parallel",
+      "dataset": "live_parallel",
+      "protocol": "native",
+      "selection": 0.875,
+      "exact": 0.3125,
+      "n": 16
+    },
+    {
+      "key": "bfcl/irrelevance",
+      "dataset": "irrelevance",
+      "protocol": "native",
+      "selection": 0.66,
+      "exact": 0.66,
+      "n": 50
+    },
+    {
+      "key": "bfcl/live_irrelevance",
+      "dataset": "live_irrelevance",
+      "protocol": "native",
+      "selection": 0.84,
+      "exact": 0.84,
+      "n": 50
+    }
+  ]
+}
