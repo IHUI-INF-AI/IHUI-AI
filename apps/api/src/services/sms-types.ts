@@ -35,6 +35,8 @@ export const SMS_NOTICE_TEMPLATE_KEYS = [
   'content-reject',
   'security-limit',
   'service-restore',
+  // 生成式应用活动通知（腾讯云 2791257，固定文案，2026-11-30 已生效）
+  'gen-app-activity',
 ] as const
 export type SmsNoticeTemplateKey = (typeof SMS_NOTICE_TEMPLATE_KEYS)[number]
 

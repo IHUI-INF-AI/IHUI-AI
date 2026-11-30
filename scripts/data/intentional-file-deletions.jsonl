@@ -864,3 +864,5 @@
 {"path":"packages/database/src/schema/coze-chat-history.ts","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"packages/shared/src/constants/coze.ts","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"packages/types/src/coze.ts","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"path":"apps/mobile-rn/assets/images/logo.svg","reason":"2026-11-30 品牌统一:带“智汇 AI”/“智汇AI社区”文字的组合锁彻底废弃,RN 登录改用纯图标 logo.png,仓库内 0 处运行时引用"}
+{"path":"apps/web/public/images/common/promotion-logo.svg","reason":"2026-11-30 品牌统一:带“智汇 AI”/“智汇AI社区”文字的组合锁彻底废弃,RN 登录改用纯图标 logo.png,仓库内 0 处运行时引用"}

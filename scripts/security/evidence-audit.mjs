@@ -35,7 +35,7 @@ const CHAIN_PATH = process.env.IHUI_EVIDENCE_CHAIN_PATH
   : join(ROOT, '.ihui-agent', 'state', 'evidence-chain.jsonl')
 
 export const AUDIT_STATE = Object.freeze({ OK: 'ok', BREACH: 'breach', STALE: 'stale', UNDETERMINED: 'undetermined' })
-export const AUDIT_DEFAULT_INTERVAL_MIN = 60
+export const AUDIT_DEFAULT_INTERVAL_MIN = 360
 export const AUDIT_DEFAULT_MAX_LAG = 2000
 export const AUDIT_STALE_FACTOR = 2
 

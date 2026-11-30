@@ -175,6 +175,11 @@
       "path": "scripts/tests/scrub-doc-numbers.test.mjs",
       "reason": "2026-11-21 随被测器物同批退役:scrub-doc-numbers.mjs(数字清偿器)是 check-doc-numbers.mjs 的写回侧配套,两者本枚一并删除,本测试只剩自指。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
+    },
+    {
+      "path": "apps/web/public/images/common/promotion-logo.svg",
+      "reason": "2026-11-30 品牌统一有意删除:该件是带“智汇 AI”底部文字的官方组合锁副本,RN 登录页已改用纯图标 logo.png,全仓无运行时消费者;门 99 本次唯一命中的引用方是 scripts/check-brand-logo.mjs 的废弃路径黑名单(防回潮判据,不是取图/渲染引用)。删除通知书已走 heal-worktree-tracked.mjs --declare-deletion 登记;问责复跑:node scripts/check-staged-deletions.mjs --staged 与 node scripts/check-brand-logo.mjs --staged。",
+      "until": null
     }
   ]
 }

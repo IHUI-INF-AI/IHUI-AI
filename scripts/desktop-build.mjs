@@ -49,6 +49,7 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DESKTOP = path.join(ROOT, 'apps', 'desktop')
 const ARTIFACT_HOOK = path.join(ROOT, 'scripts', 'desktop-artifact-single.mjs')
+const OFFLINE_SYNC_HOOK = path.join(DESKTOP, 'scripts', 'sync-offline-shell.mjs')
 const OFFLINE_BUILD_HOOK = path.join(DESKTOP, 'scripts', 'build-offline-page.mjs')
 /**
  * 收敛钩子要判的产物目录 —— **随档位走**,不写死 release。
@@ -364,6 +365,24 @@ async function main(argv = process.argv.slice(2)) {
     log: (m) => console.log(`[desktop-build] ${m}`),
     platform: process.platform,
   })
+
+  // 离线壳的“不漂移”闸门：构建前先按线上 CSS chunk 版本核对快照。
+  // 同版直接复用（可离线构建）；换版才开 Playwright 重抓真实 DOM/CSS；
+  // 线上暂不可达时保留已入仓快照并告警，绝不让一次网络抖动挡住本地编译。
+  const offlineSync = await runChild({
+    cmd: process.execPath,
+    args: [OFFLINE_SYNC_HOOK, '--auto'],
+    cwd: ROOT,
+    env: toolchain.env,
+    shell: false,
+  })
+  if (offlineSync.error) {
+    console.warn(
+      `[desktop-build] ⚠️ 离线壳版本核对没启动（${offlineSync.error.code ?? offlineSync.error.message}），沿用已入仓快照`,
+    )
+  } else if (offlineSync.code !== 0) {
+    console.warn(`[desktop-build] ⚠️ 离线壳版本核对失败（退出码 ${offlineSync.code}），沿用已入仓快照`)
+  }
 
   // 离线页不是手写副本：每次编译前都把 source 里的真实工作区快照组装成 index.html。
   // 快照由 sync-offline-shell.mjs 从主站真实渲染的 DOM/CSS 同步；这里只做确定性组装，
