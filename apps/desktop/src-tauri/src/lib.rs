@@ -2853,8 +2853,9 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         std::thread::spawn(move || {
             // 等窗口真正显示出来再结算。真机实测:restore 在页面加载前就被调用,而窗口是
             // page_load_finished 才 show 的,固定 2s 常常还没显示 —— 那一次 settle 会直接
-            // 空过(以前就因为这条,记忆值根本没被套上)。这里最多等 10s,每 0.5s 探一次。
-            for _ in 0..20 {
+            // 空过(以前就因为这条,记忆值根本没被套上)。网络慢时首屏可能十几秒才加载完,
+            // 所以这里最多等 5 分钟,每 0.5s 探一次(只在后台线程等,不挡任何界面操作)。
+            for _ in 0..600 {
                 std::thread::sleep(std::time::Duration::from_millis(500));
                 if win.is_visible().unwrap_or(false) {
                     break;
@@ -2863,7 +2864,7 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
             let win2 = win.clone();
             let _ = win.run_on_main_thread(move || {
                 if !win2.is_visible().unwrap_or(false) {
-                    log::info!("[desktop] 窗口 10s 内仍未显示,跳过启动结算");
+                    log::info!("[desktop] 窗口 5 分钟内仍未显示,跳过启动结算");
                     STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
                     return;
                 }
