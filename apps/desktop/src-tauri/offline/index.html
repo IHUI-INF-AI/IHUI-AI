@@ -30,11 +30,32 @@ html, body { height: 100%; }
 body { margin: 0; overflow: hidden; }
 button, a { -webkit-tap-highlight-color: transparent; }
 
-/* 两套真实快照按项目真实断点切换：<1280 用 1024 紧凑态，>=1280 用 1440 停靠态。 */
+/* 两套真实快照按界面真实可用宽度切换：
+   1024–1279 用 1440 真壳并保留真实 AI 面板（视口面板收窄到 272，面板靠右，
+   工作区仍有 586px），>=1280 恢复 1440 原生的 480px 停靠 AI 面板；
+   <1024 才退回 1024 紧凑快照（应用最小宽度为 1024，正常到不了这一档）。 */
 #offline-shell-wide { display: none; }
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   #offline-shell-compact { display: none !important; }
   #offline-shell-wide { display: flex !important; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  #offline-shell-wide [data-testid="ai-panel-root"] {
+    display: block !important;
+    width: 272px !important;
+    margin-right: 6px;
+  }
+  #offline-shell-wide [data-testid="ai-panel-root"] header .status-chip { display: none; }
+  #offline-shell-wide [data-testid="ai-panel-root"] header { padding-left: 12px; padding-right: 12px; }
+  #offline-shell-wide [data-testid="ai-panel-root"] h2 { font-size: 16px; line-height: 1.35; }
+  #offline-shell-wide [data-testid="ai-panel-root"] .flex.min-h-0.flex-1 { padding-left: 12px; padding-right: 12px; }
+  #offline-shell-wide .page-grid { grid-template-columns: minmax(0, 1fr); }
+  #offline-shell-wide .assure-card { justify-content: flex-start; gap: 8px; padding: 12px; }
+  #offline-shell-wide .assure-title { font-size: 11px; }
+  #offline-shell-wide .assure-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #offline-shell-wide .assure-list > div { gap: 8px; }
+  #offline-shell-wide .assure-list > div > div.min-w-0 > .mt-1 { display: none; }
+  #offline-shell-wide .assure-list .text-body { font-size: 12px; line-height: 1.35; }
 }
 
 /* 状态内容排版：沿用页面自己的间距节奏，不另造视觉语言。 */
