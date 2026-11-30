@@ -13638,8 +13638,8 @@
           "opencompass": "OpenCompass",
           "superclue": "SuperCLUE"
         },
-        "refresh": "Auto-refresh every 5 minutes",
-        "subtitle": "Real-time rankings from 5 authoritative leaderboards",
+        "refresh": "Auto-refresh every 6 hours",
+        "subtitle": "Rankings from 5 authoritative leaderboards, synced every 6 hours",
         "title": "Model Leaderboard"
       },
       "subtitle": "Explore AI applications and start your creative journey",

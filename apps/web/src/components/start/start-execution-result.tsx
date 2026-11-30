@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
-import type { StartExecutionKind } from '@ihui/shared/capabilities'
+import type { StartAutomationControlAction, StartExecutionKind } from '@ihui/shared/capabilities'
 
 import { apiOrThrow } from '@/lib/api'
 
@@ -358,6 +358,46 @@ function automationStatusLabel(status?: string): string {
   return status || '未知'
 }
 
+function normalizeAutomationMatch(value: string): string {
+  return value.toLowerCase().replace(/[：]/g, ':').replace(/\s+/g, '')
+}
+
+/** 把“每天9点”“每周一9点半”换成规则里的“每天09:00”“每周一09:30”，便于人话匹配。 */
+function canonicalAutomationTime(value: string): string {
+  let text = normalizeAutomationMatch(value)
+  text = text.replace(/(\d{1,2})点(半|\d{1,2}分?)?/g, (_match, hour, minuteRaw) => {
+    const hh = String(Number(hour)).padStart(2, '0')
+    const minute =
+      minuteRaw === '半'
+        ? '30'
+        : minuteRaw
+          ? String(Number(String(minuteRaw).replace('分', ''))).padStart(2, '0')
+          : '00'
+    return `${hh}:${minute}`
+  })
+  text = text.replace(/(\d{1,2}):(\d{1,2})/g, (_match, hour, minute) => {
+    return `${String(Number(hour)).padStart(2, '0')}:${String(Number(minute)).padStart(2, '0')}`
+  })
+  return text
+}
+
+function automationMatchesTarget(item: StartAutomationResult, target?: string | null): boolean {
+  if (!target) return true
+  const needle = canonicalAutomationTime(target)
+  if (!needle) return true
+  const candidates = [
+    item.name,
+    item.prompt,
+    automationRuleLabel(item),
+    automationStatusLabel(item.status),
+  ]
+    .filter((value): value is string => Boolean(value))
+    .map(canonicalAutomationTime)
+  return candidates.some(
+    (candidate) => candidate.includes(needle) || (needle.length >= 2 && needle.includes(candidate)),
+  )
+}
+
 function AutomationCard({
   data,
   scheduleLabel,
@@ -454,13 +494,33 @@ function AutomationCard({
 function AutomationListCard({
   data,
   onReset,
+  controlAction,
+  controlTarget,
 }: {
   data: StartAutomationListResult
   onReset: () => void
+  controlAction?: StartAutomationControlAction
+  controlTarget?: string | null
 }) {
   const [items, setItems] = React.useState<StartAutomationResult[]>(data.items ?? [])
+  const [total, setTotal] = React.useState(data.total ?? data.items?.length ?? 0)
+  const [actionDone, setActionDone] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [notice, setNotice] = React.useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null)
+
+  // 删除成功后退出“控制态”，把剩下的任务按普通列表展示，避免继续显示“匹配 0 条 / 共旧总数”。
+  const activeControlAction = actionDone ? undefined : controlAction
+  const activeControlTarget = actionDone ? null : controlTarget
+  const matchedItems = activeControlAction
+    ? items.filter((item) => automationMatchesTarget(item, activeControlTarget))
+    : items
+  const visibleItems =
+    activeControlAction && activeControlTarget && matchedItems.length === 0 ? items : matchedItems
+  const noExactMatch = Boolean(
+    activeControlAction && activeControlTarget && matchedItems.length === 0,
+  )
 
   const toggle = React.useCallback(
     async (item: StartAutomationResult) => {
@@ -468,6 +528,7 @@ function AutomationListCard({
       const nextStatus = item.status === 'active' ? 'paused' : 'active'
       setBusyId(item.id)
       setError(null)
+      setNotice(null)
       try {
         const updated = await apiOrThrow<StartAutomationResult>(
           `/api/automations/${encodeURIComponent(item.id)}`,
@@ -481,6 +542,9 @@ function AutomationListCard({
         setItems((current) =>
           current.map((row) => (row.id === item.id ? { ...row, ...updated } : row)),
         )
+        setNotice(
+          `${nextStatus === 'paused' ? '已暂停' : '已恢复'}「${item.name || '未命名任务'}」`,
+        )
       } catch (err) {
         setError((err as Error).message || '操作失败')
       } finally {
@@ -488,6 +552,55 @@ function AutomationListCard({
       }
     },
     [busyId],
+  )
+
+  const control = React.useCallback(
+    async (item: StartAutomationResult) => {
+      if (!item.id || busyId || !controlAction) return
+      if (controlAction === 'delete' && confirmDeleteId !== item.id) {
+        setConfirmDeleteId(item.id)
+        setNotice(null)
+        return
+      }
+      setBusyId(item.id)
+      setError(null)
+      setNotice(null)
+      try {
+        if (controlAction === 'delete') {
+          await apiOrThrow<{ id?: string }>(`/api/automations/${encodeURIComponent(item.id)}`, {
+            method: 'DELETE',
+            timeoutMs: 30_000,
+          })
+          setItems((current) => current.filter((row) => row.id !== item.id))
+          setTotal((current) => Math.max(0, current - 1))
+          setActionDone(true)
+          setNotice(`已删除「${item.name || '未命名任务'}」`)
+          setConfirmDeleteId(null)
+        } else {
+          const nextStatus = controlAction === 'pause' ? 'paused' : 'active'
+          const updated = await apiOrThrow<StartAutomationResult>(
+            `/api/automations/${encodeURIComponent(item.id)}`,
+            {
+              method: 'PATCH',
+              body: JSON.stringify({ status: nextStatus }),
+              headers: { 'Content-Type': 'application/json' },
+              timeoutMs: 30_000,
+            },
+          )
+          setItems((current) =>
+            current.map((row) => (row.id === item.id ? { ...row, ...updated } : row)),
+          )
+          setNotice(
+            `${controlAction === 'pause' ? '已暂停' : '已恢复'}「${item.name || '未命名任务'}」`,
+          )
+        }
+      } catch (err) {
+        setError((err as Error).message || '操作失败')
+      } finally {
+        setBusyId(null)
+      }
+    },
+    [busyId, confirmDeleteId, controlAction],
   )
 
   const runNow = React.useCallback(
@@ -516,70 +629,154 @@ function AutomationListCard({
     [busyId],
   )
 
+  const actionTitle =
+    activeControlAction === 'pause'
+      ? '要暂停哪一条自动化？'
+      : activeControlAction === 'resume'
+        ? '要恢复哪一条自动化？'
+        : activeControlAction === 'delete'
+          ? '要删除哪一条自动化？'
+          : '我的自动化任务'
+
   return (
     <div className="rounded-md border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-body font-medium">我的自动化任务</p>
+        <p className="text-body font-medium">{actionTitle}</p>
         <span className="text-caption text-muted-foreground">
-          共 {data.total ?? items.length} 条
+          {activeControlAction && activeControlTarget
+            ? `匹配 ${matchedItems.length} 条 / 共 ${total} 条`
+            : `共 ${total} 条`}
         </span>
       </div>
 
-      {items.length === 0 ? (
+      {activeControlAction && (
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {activeControlTarget
+            ? `匹配关键词：${activeControlTarget}`
+            : '没点名任务，下面每条都可以单独操作。'}
+          每次只动你点的那一条，不会批量处理。
+        </p>
+      )}
+      {noExactMatch && (
+        <p className="mt-2 rounded-md bg-amber-500/10 px-3 py-2 text-caption text-amber-700">
+          没找到精确匹配「{activeControlTarget}」的任务，下面是全部任务；点哪条就只操作哪条。
+        </p>
+      )}
+
+      {visibleItems.length === 0 ? (
         <p className="mt-3 rounded-md bg-muted/20 px-3 py-4 text-caption text-muted-foreground">
-          还没有自动化任务。说一句“每天早上9点自动整理AI新闻”就能建第一条。
+          {activeControlAction
+            ? '没有可操作的自动化任务。先去建一条，或者换一句更具体的任务名。'
+            : '还没有自动化任务。说一句“每天早上9点自动整理AI新闻”就能建第一条。'}
         </p>
       ) : (
         <div className="mt-3 space-y-2">
-          {items.map((item) => (
-            <div key={item.id ?? item.name} className="rounded-md border border-border p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="min-w-0 flex-1 truncate text-caption font-medium">
-                  {item.name || '未命名任务'}
+          {visibleItems.map((item) => {
+            const itemLabel = item.name || '未命名任务'
+            const controlDisabled =
+              !activeControlAction ||
+              !item.id ||
+              Boolean(busyId) ||
+              (activeControlAction === 'pause' && item.status !== 'active') ||
+              (activeControlAction === 'resume' && item.status !== 'paused')
+            const controlText =
+              activeControlAction === 'delete'
+                ? confirmDeleteId === item.id
+                  ? '确认删除'
+                  : '删除这条'
+                : activeControlAction === 'pause'
+                  ? item.status === 'active'
+                    ? '暂停这条'
+                    : '已暂停'
+                  : activeControlAction === 'resume'
+                    ? item.status === 'paused'
+                      ? '恢复这条'
+                      : '运行中'
+                    : null
+            return (
+              <div key={item.id ?? item.name} className="rounded-md border border-border p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 flex-1 truncate text-caption font-medium">{itemLabel}</p>
+                  <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                    {automationStatusLabel(item.status)}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {automationRuleLabel(item)}
+                  {item.nextRunAt ? ` · 下次 ${formatNextRun(item.nextRunAt)}` : ''}
                 </p>
-                <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                  {automationStatusLabel(item.status)}
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {automationRuleLabel(item)}
-                {item.nextRunAt ? ` · 下次 ${formatNextRun(item.nextRunAt)}` : ''}
-              </p>
-              {item.lastResult?.summary && (
-                <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">
-                  上次结果：{item.lastResult.summary}
-                </p>
-              )}
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void toggle(item)}
-                  disabled={!item.id || Boolean(busyId)}
-                >
-                  {busyId === item.id ? (
-                    <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden />
+                {item.lastResult?.summary && (
+                  <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">
+                    上次结果：{item.lastResult.summary}
+                  </p>
+                )}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {activeControlAction ? (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className={confirmDeleteId === item.id ? 'text-destructive' : undefined}
+                        onClick={() => void control(item)}
+                        disabled={controlDisabled}
+                      >
+                        {busyId === item.id ? (
+                          <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden />
+                        ) : null}
+                        {controlText}
+                      </Button>
+                      {confirmDeleteId === item.id && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setConfirmDeleteId(null)}
+                          disabled={Boolean(busyId)}
+                        >
+                          不删了
+                        </Button>
+                      )}
+                    </>
                   ) : (
-                    <Play className="mr-1 h-3 w-3" aria-hidden />
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void toggle(item)}
+                        disabled={!item.id || Boolean(busyId)}
+                      >
+                        {busyId === item.id ? (
+                          <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden />
+                        ) : (
+                          <Play className="mr-1 h-3 w-3" aria-hidden />
+                        )}
+                        {item.status === 'active' ? '暂停' : '恢复'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void runNow(item)}
+                        disabled={!item.id || Boolean(busyId)}
+                      >
+                        跑一次
+                      </Button>
+                    </>
                   )}
-                  {item.status === 'active' ? '暂停' : '恢复'}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => void runNow(item)}
-                  disabled={!item.id || Boolean(busyId)}
-                >
-                  跑一次
-                </Button>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
+      {notice && (
+        <p className="mt-2 rounded-md bg-primary/10 px-3 py-2 text-caption text-primary">
+          {notice}
+        </p>
+      )}
       {error && (
         <p className="mt-2 rounded-md bg-destructive/10 px-3 py-2 text-caption text-destructive">
           {error}
@@ -591,7 +788,7 @@ function AutomationListCard({
           <Link href="/automations">打开自动化中心</Link>
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onReset}>
-          再建一个
+          {controlAction ? '改一句' : '再建一个'}
         </Button>
       </div>
     </div>
@@ -603,12 +800,16 @@ export function StartExecutionResult({
   payload,
   brief,
   scheduleLabel,
+  controlAction,
+  controlTarget,
   onReset,
 }: {
   kind: StartExecutionKind
   payload: unknown
   brief?: string
   scheduleLabel?: string
+  controlAction?: StartAutomationControlAction
+  controlTarget?: string | null
   onReset: () => void
 }) {
   if (kind === 'draft') {
@@ -616,7 +817,14 @@ export function StartExecutionResult({
   }
 
   if (kind === 'automation-list') {
-    return <AutomationListCard data={payload as StartAutomationListResult} onReset={onReset} />
+    return (
+      <AutomationListCard
+        data={payload as StartAutomationListResult}
+        controlAction={controlAction}
+        controlTarget={controlTarget}
+        onReset={onReset}
+      />
+    )
   }
 
   if (kind === 'automation') {

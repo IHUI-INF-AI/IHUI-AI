@@ -329,6 +329,8 @@ export function StartCommandBar() {
             payload={phase.payload}
             brief={phase.plan.brief}
             scheduleLabel={phase.plan.automation?.scheduleLabel}
+            controlAction={phase.plan.automationAction}
+            controlTarget={phase.plan.automationTarget}
             onReset={reset}
           />
         </div>
