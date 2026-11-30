@@ -85,7 +85,7 @@ export function VipLevelsSection({
                   </Text>
                 ) : null}
                 {canPurchase ? (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={[styles.purchaseBtn, isPurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onPurchase?.(level)}
                     disabled={isPurchasing}

@@ -254,7 +254,10 @@ export function EduShopScreen({
         animationType="fade"
         onRequestClose={() => setCancelTarget(null)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setCancelTarget(null)}
+        >
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('eduShop.cancelConfirmTitle')}</Text>
             <Text style={styles.modalDesc}>

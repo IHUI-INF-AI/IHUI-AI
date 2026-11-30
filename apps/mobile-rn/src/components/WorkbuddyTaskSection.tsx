@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   warn: { fontSize: rnType.caption.size, color: tokens.warning.amberText },
   error: {
     fontSize: rnType.label.size,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
     backgroundColor: tokens.error.bg,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing['xs-loose'],

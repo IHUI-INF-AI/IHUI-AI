@@ -138,21 +138,21 @@ export function WalletScreen({
 
         {onAction && balance ? (
           <View style={styles.actions}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.rechargeBtn}
               onPress={() => onAction('recharge')}
               activeOpacity={0.7}
             >
               <Text style={styles.rechargeBtnText}>{t('wallet.recharge')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.withdrawBtn}
               onPress={() => onAction('withdraw')}
               activeOpacity={0.7}
             >
               <Text style={styles.withdrawBtnText}>{t('wallet.withdraw')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.withdrawBtn}
               onPress={() => onAction('income')}
               activeOpacity={0.7}

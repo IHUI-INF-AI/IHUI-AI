@@ -128,7 +128,7 @@ export function HrAttendanceScreen({
             onBlur={() => onFocusField(null)}
             autoCapitalize="none"
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.submit, !canCheckIn && styles.submitOff]}
             disabled={!canCheckIn}
             onPress={onCheckIn}

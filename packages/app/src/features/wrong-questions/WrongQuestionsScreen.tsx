@@ -269,7 +269,10 @@ export function WrongQuestionsScreen({
         animationType="slide"
         onRequestClose={onCloseExplanation}
       >
-        <View style={styles.overlay}>
+        <View style={styles.overlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseExplanation}
+        >
           <Tappable style={styles.mask} onPress={onCloseExplanation} />
           <View style={styles.sheet}>
             <View style={styles.sheetHead}>

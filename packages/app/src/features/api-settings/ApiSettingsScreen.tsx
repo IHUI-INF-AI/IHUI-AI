@@ -76,6 +76,7 @@ export function ApiSettingsScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.eyeBtn}
+            accessibilityLabel={showToken ? t('common.hide') : t('common.show')}
             onPress={onToggleShowToken}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
@@ -127,7 +128,7 @@ export function ApiSettingsScreen({
       </View>
 
       <View style={styles.btnRow}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.btn, styles.btnPrimary, saving && styles.btnDisabled]}
           onPress={onSave}
           disabled={saving}
@@ -137,7 +138,7 @@ export function ApiSettingsScreen({
             {saving ? t('common.loading') : t('apiSettings.save')}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.btn, styles.btnGhost]}
           onPress={onReset}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -150,7 +151,7 @@ export function ApiSettingsScreen({
         <Text style={styles.sectionTitle}>{t('apiSettings.diagnoseTitle')}</Text>
         <View style={styles.testRow}>
           <Text style={styles.testLabel}>{t('apiSettings.diagnose')}</Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.testBtn, testing === 'testing' && styles.testBtnRunning]}
             onPress={onTest}
             disabled={testing === 'testing'}

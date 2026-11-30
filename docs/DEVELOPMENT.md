@@ -88,6 +88,8 @@ Test-Path 'D:\caches\gradle\gradle.properties'
 
 ### 1.3 安卓工具链落位(2026-11-22 立)
 
+**机主定案(2026-11-30):Android 调试必须优先连真机,绝不使用安卓模拟器(资源占用过高)。下述 AVD 仅作为历史环境记录,不再用于调试或验收。**
+
 同日把 `.android`(原是指向 `D:\android` 的 junction)归位为 C 盘实体目录,并补齐 SDK 与 AVD;`D:\android` 已删除。**仍持有旧环境变量副本的进程(含桌面客户端)会把旧路径重新造出来,须重启后才彻底消失。**
 
 | 项 | 落位 | 装了什么 |
@@ -99,7 +101,7 @@ Test-Path 'D:\caches\gradle\gradle.properties'
 
 用户级变量:`ANDROID_HOME` / `ANDROID_USER_HOME` / `ANDROID_AVD_HOME` 三者全部指 C 盘;`ANDROID_SDK_ROOT` 与 `ANDROID_SDK_HOME` 已删除(有值时会与前者抢口径,导致工具各自解析到不同目录)。
 
-- AVD `ihui-rn`:`pixel_7` 机型 / x86_64 / 4 核 / 2GB RAM / 1080x2400 420dpi / Play Store 关闭。冷启动实测 `sys.boot_completed=1`(69.4s);加速走 AEHD 2.2(本机 WHPX/Hyper-V 关闭不影响)。
+- AVD `ihui-rn` 是历史遗留:pixel_7 / x86_64 / 4 核 / 2GB RAM / 1080x2400 420dpi / Play Store 关闭。**机主已定案绝不再用模拟器调试**;真机通过 USB 或无线 ADB 连接,`adb devices -l` 能看到 `device` 状态即可。
 - **跑 Gradle 必须用实体路径 `C:\IHUI-AI`**:经 `subst G:` 的盘符会报 `.gradle\9.3.1\fileChanges\last-build.bin` 找不到。
 - 仓库内取 adb 一律走单一源 `scripts/lib/android-toolchain.mjs` 的 `resolveAdb()`,不要在脚本里各自拼 `$env:ANDROID_HOME` 路径。
 
@@ -107,7 +109,7 @@ Test-Path 'D:\caches\gradle\gradle.properties'
 
 ```powershell
 $env:ANDROID_HOME; Test-Path "$env:ANDROID_HOME\platform-tools\adb.exe"
-& "$env:ANDROID_HOME\emulator\emulator.exe" -list-avds      # 期望输出 ihui-rn
+& "$env:ANDROID_HOME\platform-tools\adb.exe" devices -l   # 应显示在线真机;不得是 emulator-*
 Set-Location C:\IHUI-AI\apps\mobile-rn\android; .\gradlew.bat help | Select-String 'BUILD SUCCESSFUL'
 ```
 

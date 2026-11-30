@@ -147,7 +147,7 @@ export function NotificationSettingsScreen({
             </View>
           </View>
         ) : null}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
           onPress={onSave}
           disabled={saving}

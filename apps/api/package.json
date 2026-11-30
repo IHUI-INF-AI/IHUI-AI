@@ -20,6 +20,7 @@
     "verify:bank-card-db-lock": "tsx scripts/verify-bank-card-db-lock.ts",
     "seed:e2e-knowledge": "tsx scripts/seed-e2e-knowledge.ts",
     "seed:e2e-notifications": "tsx scripts/seed-e2e-notifications.ts",
+    "gen-app:prod-readiness": "node scripts/gen-app-prod-readiness.mjs",
     "seed:e2e-gen-ui-dict": "tsx scripts/seed-e2e-gen-ui-dict.ts",
     "seed:e2e-gen-ui-datetime": "tsx scripts/seed-e2e-gen-ui-datetime.ts",
     "seed:e2e-gen-ui-time": "tsx scripts/seed-e2e-gen-ui-time.ts",

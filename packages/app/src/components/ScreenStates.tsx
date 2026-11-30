@@ -198,6 +198,8 @@ export interface PressableCardProps {
   colorScheme?: Scheme
   style?: object
   testID?: string
+  /** 读屏名称；不传时由卡片内可见文字承担，纯图标卡片必须显式传。 */
+  accessibilityLabel?: string
 }
 
 export function PressableCard({
@@ -207,6 +209,7 @@ export function PressableCard({
   colorScheme = 'light',
   style,
   testID,
+  accessibilityLabel,
 }: PressableCardProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -228,6 +231,7 @@ export function PressableCard({
         onPress={onPress}
         testID={testID}
         accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
         style={[styles.pressCard, style]}
       >
         {children}

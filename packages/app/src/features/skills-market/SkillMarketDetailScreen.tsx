@@ -28,7 +28,7 @@ function RatingStars({ score, colorScheme }: { score: number; colorScheme: 'ligh
         <Star
           key={i}
           size={12}
-          color={i <= filled ? tk.warning.DEFAULT : tk.text.secondary}
+          color={i <= filled ? tk.warning.amberText : tk.text.secondary}
           fill={i <= filled ? tk.warning.DEFAULT : 'transparent'}
           strokeWidth={2}
         />

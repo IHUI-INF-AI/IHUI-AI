@@ -211,10 +211,14 @@ export function AiWorldScreen({
           {t('aiWorld.title')}
         </Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity onPress={onPressFavorites} hitSlop={HIT_SLOP}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onPressFavorites}
+            hitSlop={HIT_SLOP}
+          >
             <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={onPressHistory} hitSlop={HIT_SLOP}>
+          <TouchableOpacity accessibilityRole="button" onPress={onPressHistory} hitSlop={HIT_SLOP}>
             <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
           </TouchableOpacity>
         </View>
@@ -231,6 +235,7 @@ export function AiWorldScreen({
           const active = key === tab
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={key}
               style={[styles.tabChip, active ? styles.tabChipActive : null]}
               onPress={() => onSwitchTab(key)}
@@ -346,7 +351,11 @@ export function AiWorldScreen({
                 returnKeyType="search"
               />
               {filterActive || filterLoading ? (
-                <TouchableOpacity onPress={onClearFilter} hitSlop={HIT_SLOP}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={onClearFilter}
+                  hitSlop={HIT_SLOP}
+                >
                   <Text style={styles.cancelText}>{t('common.cancel')}</Text>
                 </TouchableOpacity>
               ) : null}
@@ -447,6 +456,7 @@ function Chip({
 }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       style={[styles.chip, active ? styles.chipActive : null]}
       onPress={onPress}
       activeOpacity={0.7}

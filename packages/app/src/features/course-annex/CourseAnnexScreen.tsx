@@ -66,7 +66,7 @@ export function CourseAnnexScreen({
                 </Text>
                 {/* 下载动作:仅在 wrapper 注入 onOpen 且本行有 url 时才可点;否则保持纯文案(与 web <a href={fileUrl}> 同语义)。 */}
                 {onOpen && item.url ? (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     onPress={() => onOpen(item.url)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >

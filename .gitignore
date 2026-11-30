@@ -1234,3 +1234,6 @@ apps/web/public/images/xiaofang-assets/
 !**/.env.template
 
 
+
+# HarmonyOS AGC config contains app keys; never commit
+apps/mobile-rn/harmony/entry/src/main/resources/rawfile/agconnect-services.json

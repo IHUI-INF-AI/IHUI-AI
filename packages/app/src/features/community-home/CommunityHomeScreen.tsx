@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   postsBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: rnSpacing['xs-loose'],
     borderWidth: 1,
     borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     height: rnControlHeight.regular,
     // 标题 24/32 的字形上缘比行盒低约 6px;按钮若贴行盒顶会显得浮在标题上方,
     // 统一下移 4px,让按钮视觉中心落到标题首行(web 同位置)。
-    marginTop: 4,
+    marginTop: rnSpacing.xs,
   },
   searchRow: {
     flexDirection: 'row',
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: rnSpacing['2xs'],
   },
   input: {
     height: rnControlHeight.medium,
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
     paddingLeft: 36,
-    paddingRight: 12,
+    paddingRight: rnSpacing.md,
     fontSize: rnType.body.size,
   },
   searchBtn: {
@@ -253,8 +253,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontSize: rnType.heading.size, lineHeight: 28, fontWeight: FONT_WEIGHTS.semibold },
   more: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
-  moreRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  bannerRow: { gap: rnSpacing.md, paddingVertical: 2 },
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+  bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
   banner: {
     borderRadius: rnRadius.lg,
     borderWidth: 1,
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     color: rnCssLight.white98,
   },
   bannerSubtitle: {
-    marginTop: 2,
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: rnCssLight.white85,
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: rnSpacing['xs-loose'],
     borderWidth: 1,
     borderColor: rnCssLight.strokeSubtle,
     borderRadius: rnRadius.md,
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     padding: rnSpacing.sm,
   },
   recentName: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.medium },
-  recentHintRow: { marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  recentHintRow: { marginTop: rnSpacing['2xs'], flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   recentHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
   grid: {
     flexDirection: 'row',
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: 6 },
+  cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
   vipBadge: {
     backgroundColor: rnCssLight.cta,
     color: rnCssLight.ctaForeground,
@@ -377,15 +377,15 @@ const styles = StyleSheet.create({
     top: 8,
     left: 8,
     borderRadius: rnRadius.md,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: rnSpacing['xs-loose'],
+    paddingVertical: rnSpacing['2xs'],
   },
   priceBadge: {
     alignSelf: 'flex-start',
     marginTop: 'auto',
     borderRadius: rnRadius.md,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: rnSpacing['xs-loose'],
+    paddingVertical: rnSpacing['2xs'],
   },
   cardName: {
     minWidth: 0,

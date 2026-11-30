@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
   confirmBtnDangerText: {
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   } as TextStyle,
 })
 

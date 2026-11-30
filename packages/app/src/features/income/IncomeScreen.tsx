@@ -140,7 +140,7 @@ export function IncomeScreen({
               <Text style={styles.summaryValue}>¥{formatPrice(data.withdrawnCommission)}</Text>
             </View>
           </View>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={onWithdraw}
             style={styles.withdrawBtn}
             activeOpacity={0.7}
@@ -161,7 +161,7 @@ export function IncomeScreen({
           {TABS.map((tab) => {
             const active = tab === activeTab
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={tab}
                 onPress={() => setActiveTab(tab)}
                 style={[styles.tab, active && styles.tabActive]}

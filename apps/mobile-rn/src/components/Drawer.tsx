@@ -1366,7 +1366,6 @@ export function Drawer(props: DrawerProps) {
             ) : null}
           </View>
         </Animated.View>
-
       {renameTarget ? (
         <View style={styles.renameOverlay}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
@@ -1484,7 +1483,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
   },
   renameInputFocused: {
-    borderColor: tokens.border.medium,
+    borderColor: tokens.text.secondary,
   },
   drawer: {
     position: 'absolute',

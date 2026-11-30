@@ -135,7 +135,7 @@ export function AutomationsScreen({
     ) : (
       <View style={styles.stateWrap}>
         <Text style={styles.errorText}>{text}</Text>
-        <TouchableOpacity style={styles.outlineBtn} onPress={onRefresh}>
+        <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
           <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
         </TouchableOpacity>
       </View>

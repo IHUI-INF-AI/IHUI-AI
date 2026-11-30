@@ -280,7 +280,7 @@ export function DistributionScreen({
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.withdrawBtn, !canWithdrawNow && styles.withdrawBtnDisabled]}
               onPress={onWithdraw}
               disabled={!canWithdrawNow}
@@ -360,7 +360,10 @@ export function DistributionScreen({
 
       {qrSheet?.visible ? (
         <Modal visible transparent animationType="fade" onRequestClose={qrSheet.onClose}>
-          <View style={styles.qrBackdrop}>
+          <View style={styles.qrBackdrop}
+            accessibilityViewIsModal
+            onAccessibilityEscape={qrSheet.onClose}
+          >
             <Tappable
               style={styles.qrBackdropFill}
               onPress={qrSheet.onClose}

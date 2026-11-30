@@ -4553,14 +4553,14 @@ const styles = StyleSheet.create({
   msgErrorTitle: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   msgErrorBody: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     fontSize: rnType.body.size,
     lineHeight: 21,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   msgErrorRetry: {
     flexDirection: 'row',
@@ -4574,7 +4574,7 @@ const styles = StyleSheet.create({
   },
   msgErrorRetryText: {
     fontSize: rnType.label.size,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   msgText: {
     fontSize: rnType.strong.size,

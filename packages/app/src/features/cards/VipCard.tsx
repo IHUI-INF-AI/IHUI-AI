@@ -112,7 +112,7 @@ export function VipCard({
           // 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
           // 整份内联样式静默消失。按钮盒含底色/圆角(有绘制),整盒下移到子 View 数组形态;
           // alignSelf flex-start 是纯布局档,留在外层槽位;宽度原本由内容决定,不补百分比宽。
-          <Pressable style={styles.purchaseBtnSlot} onPress={onPurchasePress}>
+          <Pressable accessibilityRole="button" style={styles.purchaseBtnSlot} onPress={onPurchasePress}>
             {({ pressed }) => (
               <View style={[styles.purchaseBtn, pressed && styles.pressed]}>{purchaseInner}</View>
             )}
@@ -130,7 +130,7 @@ export function VipCard({
     return (
       // 同上(守门 131 那一型):卡片盒含底色/描边/圆角(有绘制),整盒下移到子 View;
       // 改前宽度由使用方给定的整行宽撑出,故内层用 cardFace 显式把宽度还给盒子。
-      <Pressable onPress={onPress}>
+      <Pressable accessibilityRole="button" onPress={onPress}>
         {({ pressed }) => (
           <View style={[styles.cardFace, styles.card, pressed && styles.pressed]}>{inner}</View>
         )}

@@ -70,7 +70,7 @@ export function SearchHistoryScreen({
           <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
         </View>
         {rows.length > 0 && !loginRequiredText ? (
-          <TouchableOpacity style={styles.clearBtn} onPress={onClearAll} disabled={clearPending}>
+          <TouchableOpacity accessibilityRole="button" style={styles.clearBtn} onPress={onClearAll} disabled={clearPending}>
             <Trash2 size={14} color={tk.text.primary} />
             <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
           </TouchableOpacity>
@@ -100,7 +100,7 @@ export function SearchHistoryScreen({
                 <Text style={styles.rowQuery}>{item.query}</Text>
                 <Text style={styles.rowMeta}>{item.metaText}</Text>
               </View>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.deleteBtn}
                 onPress={() => onDelete(item.id)}
                 disabled={deletingId !== null}

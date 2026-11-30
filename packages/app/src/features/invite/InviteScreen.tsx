@@ -73,7 +73,7 @@ export function InviteScreen({
                       <Text style={styles.statLabel}>{t('invite.totalReward')}</Text>
                     </View>
                   </View>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     onPress={onShare}
                     style={styles.shareBtn}
                     activeOpacity={0.7}

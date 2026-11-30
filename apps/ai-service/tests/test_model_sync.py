@@ -1265,27 +1265,35 @@ class TestLocalFilesystemErrorIsNotProviderFault:
         assert health["failure_counters"].get("agnes", 0) == 0, "本地错误不得计入失败"
         assert "agnes" not in health["permanently_disabled"], "本地错误不得永久禁用"
 
-    def test_real_network_error_still_counts_as_failure(self) -> None:
-        """反向牙:真网络错误仍计入失败,不得被上面的静默逻辑误伤。"""
+    def test_network_error_is_environment_skip_not_failure(self) -> None:
+        """网络不可达按环境预期态跳过:不计失败、不永久禁用,恢复后自动重试。
+
+        2026-11-30 生产:gemini/huggingface/xai 在本机网络下稳定 ConnectError,
+        旧逻辑连续 3 轮就永久禁用;但它们并非厂商退役,只是出口不通。把网络
+        错误与 429 同列为 skipped,避免环境问题被误判成能力故障;5xx/404 仍按
+        真实故障处理(见上面的反向用例)。
+        """
         from unittest.mock import patch
 
         import httpx
 
         service = ModelSyncService()
         sem = asyncio.Semaphore(2)
-        net_err = httpx.ConnectError("connection refused")
+        net_err = httpx.ConnectError("All connection attempts failed")
 
         async def run() -> Any:
-            with patch.object(service, "_fetch_upstream_models", new=_AsyncRaise(net_err)):
+            with patch.object(service, "_fetch_upstream_models", new=_AsyncRaise(net_err)), \
+                    patch("app.services.model_sync._RETRY_BASE_DELAYS", (0.01, 0.01, 0.01)):
                 return await service._sync_single_provider(
                     sem, "openrouter", "https://example.invalid/v1", "sk-test"
                 )
 
         result = asyncio.run(run())
-        # 精确边界:本修复只让"本地文件错误"走 skipped。真网络错误不得被误判为
-        # 静默跳过(否则会吞掉真故障告警);其失败计数沿用既有重试/埋点逻辑。
-        assert result.skipped is False, "真网络错误不得走静默跳过路径"
-        assert "OSError" not in (result.error or "") and "FileNotFoundError" not in (result.error or "")
+        assert result.skipped is True, "网络不可达不得记成厂商故障"
+        assert result.error_type == "network"
+        health = service.get_health()
+        assert health["failure_counters"].get("openrouter", 0) == 0, "网络错误不得计入失败"
+        assert "openrouter" not in health["permanently_disabled"], "网络错误不得永久禁用"
 
 
 class TestRateLimitIsNotProviderFault:
@@ -1333,6 +1341,9 @@ class TestRateLimitIsNotProviderFault:
         assert _is_expected_skip_error(
             'column "max_output_tokens" is of type integer but expression is of type character varying'
         )
+        assert _is_expected_skip_error(
+            "ConnectError: All connection attempts failed"
+        ), "网络不可达是环境临时态,不得在重启恢复时算成厂商永久故障"
         assert not _is_expected_skip_error("HTTPStatusError: 500 Internal Server Error")
 
 

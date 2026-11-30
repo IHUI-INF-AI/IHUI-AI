@@ -116,7 +116,7 @@ export function CourseDetailScreen({
                 <Text style={styles.enrolledText}>{t('learn.signedUp')}</Text>
               </View>
             ) : (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.btn, enrolling && styles.btnDisabled]}
                 onPress={onEnroll}
                 disabled={enrolling}

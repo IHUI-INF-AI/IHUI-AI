@@ -115,7 +115,7 @@ export function RecruitmentScreen({
         {cardSegments.map((seg) => {
           if (seg.id === 'purchase') {
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={seg.id}
                 style={styles.buyBtn}
                 activeOpacity={0.85}

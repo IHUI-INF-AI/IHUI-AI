@@ -1,0 +1,462 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 生成式应用工作区宿主：固定壳之内的可替换工作区、最多 5 标签、全屏、真实路由。
+
+'use client'
+
+import * as React from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Copy,
+  Database,
+  ExternalLink,
+  LayoutGrid,
+  Loader2,
+  Lock,
+  Maximize2,
+  Minimize2,
+  Plus,
+  RefreshCw,
+  Rocket,
+  Settings2,
+  X,
+} from 'lucide-react'
+
+import type { GenAppSpec } from '@ihui/shared/gen-app'
+import { cn } from '@/lib/utils'
+import { AuthGatePrompt } from '@/components/common'
+import { useAuthGate } from '@/hooks/use-auth-gate'
+import type {
+  GenAppApiCollection,
+  GenAppDetail,
+  GenAppPublicPayload,
+} from './types'
+import { getGenApp, getPublicGenApp, listCollections } from './client'
+import { AppRenderer, AppNotFound } from './app-renderer'
+import { AppSettings } from './settings'
+import { AppDataManager } from './data-manager'
+import { parseGenAppPath, genAppHref } from './routes'
+import {
+  GEN_APP_MAX_TABS,
+  useGenAppWorkspace,
+  type GenAppTab,
+} from './workspace-store'
+
+function tabHref(tab: GenAppTab): string {
+  if (tab.mode === 'edit' && tab.appId) {
+    return tab.pagePath ? `/apps/${tab.appId}/${tab.pagePath}` : `/apps/${tab.appId}`
+  }
+  if (tab.code) {
+    return tab.pagePath ? `/s/${tab.code}/${tab.pagePath}` : `/s/${tab.code}`
+  }
+  return '/app-square'
+}
+
+function fallbackTabTarget(tab: GenAppTab | null): string {
+  if (!tab) return '/app-square'
+  return tabHref(tab)
+}
+
+function normalizeCollections(
+  spec: GenAppSpec,
+  remote: GenAppApiCollection[] | null,
+): GenAppApiCollection[] {
+  if (remote && remote.length > 0) return remote
+  return spec.collections.map((collection) => ({
+    id: collection.key,
+    tenantId: '',
+    appId: '',
+    key: collection.key,
+    name: collection.name,
+    description: collection.description,
+    schema: { fields: collection.fields },
+    indexes: collection.indexes,
+    version: 1,
+    createdAt: '',
+    updatedAt: '',
+  }))
+}
+
+function PublicPayloadToDetail(payload: GenAppPublicPayload): GenAppDetail {
+  return {
+    id: payload.app.id,
+    name: payload.app.name,
+    slug: payload.app.slug,
+    shortCode: payload.app.shortCode,
+    description: payload.app.description,
+    icon: payload.app.icon,
+    cover: payload.app.cover,
+    status: 'published',
+    spec: payload.app.spec,
+    publishedSpec: payload.app.spec,
+    version: payload.app.publishedVersion,
+    publishedVersion: payload.app.publishedVersion,
+    pageCount: payload.app.spec.pages.length,
+    collectionCount: payload.app.spec.collections.length,
+    publishedAt: payload.app.publishedAt,
+  }
+}
+
+export function GenAppWorkspaceHost() {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { ready, allow } = useAuthGate()
+  const route = React.useMemo(() => parseGenAppPath(pathname ?? ''), [pathname])
+  const scrollRef = React.useRef<HTMLDivElement | null>(null)
+  // 全局壳里服务端不知道登录态；先不在 SSR 画 AuthGate，挂载后再接管，避免 hydration 图标/布局抖变。
+  const [mounted, setMounted] = React.useState(false)
+  React.useEffect(() => setMounted(true), [])
+
+  // 切页/切标签/进设置或数据页时回到工作区顶部：两个应用页面的滚动位置不能互相继承。
+  React.useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0, left: 0 })
+  }, [route?.mode, route?.appId, route?.code, route?.pagePath, route?.section])
+
+  const [app, setApp] = React.useState<GenAppDetail | null>(null)
+  const [collections, setCollections] = React.useState<GenAppApiCollection[]>([])
+  const [role, setRole] = React.useState<'owner' | 'data_manager' | 'visitor'>('owner')
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [copied, setCopied] = React.useState(false)
+  const [refreshKey, setRefreshKey] = React.useState(0)
+
+  const tabs = useGenAppWorkspace((state) => state.tabs)
+  const activeKey = useGenAppWorkspace((state) => state.activeKey)
+  const limitOpen = useGenAppWorkspace((state) => state.limitOpen)
+  const registerTab = useGenAppWorkspace((state) => state.registerTab)
+  const activateTab = useGenAppWorkspace((state) => state.activateTab)
+  const closeTab = useGenAppWorkspace((state) => state.closeTab)
+  const setFullscreen = useGenAppWorkspace((state) => state.setFullscreen)
+  const setLimitOpen = useGenAppWorkspace((state) => state.setLimitOpen)
+  const activeTab = tabs.find((tab) => tab.key === activeKey) ?? null
+  const routeKey = route ? `${route.mode}:${route.appId ?? route.code ?? ''}` : null
+  const isFullscreen = Boolean(activeTab?.fullscreen && activeTab.key === routeKey)
+
+  const load = React.useCallback(async () => {
+    if (!route) {
+      setLoading(false)
+      setApp(null)
+      setError(null)
+      return
+    }
+    setLoading(true)
+    setError(null)
+    try {
+      if (route.mode === 'edit') {
+        const detail = await getGenApp(route.appId!)
+        setApp(detail)
+        setRole('owner')
+        try {
+          setCollections(await listCollections(detail.id))
+        } catch {
+          setCollections(normalizeCollections(detail.spec, null))
+        }
+      } else {
+        const payload = await getPublicGenApp(route.code!)
+        const detail = PublicPayloadToDetail(payload)
+        setApp(detail)
+        setRole(payload.viewer.role)
+        setCollections(normalizeCollections(detail.spec, payload.collections))
+      }
+    } catch (err) {
+      setApp(null)
+      setError(err instanceof Error ? err.message : '应用加载失败')
+      setCollections([])
+    } finally {
+      setLoading(false)
+    }
+  }, [route])
+
+  React.useEffect(() => {
+    if (!ready) return
+    if (!allow) {
+      setLoading(false)
+      return
+    }
+    void load()
+  }, [allow, load, ready, refreshKey])
+
+  React.useEffect(() => {
+    if (!route || !app) return
+    const input = {
+      mode: route.mode,
+      appId: route.appId,
+      code: route.mode === 'public' ? app.shortCode : undefined,
+      title: app.name,
+      shortCode: app.shortCode,
+      pagePath: route.pagePath,
+    }
+    const result = registerTab(input)
+    if (result.ok) activateTab(result.key)
+  }, [activateTab, app, registerTab, route])
+
+  React.useEffect(() => {
+    if (!isFullscreen) {
+      delete document.documentElement.dataset.workspaceFullscreen
+      return
+    }
+    document.documentElement.dataset.workspaceFullscreen = 'true'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && activeTab) setFullscreen(activeTab.key, false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      delete document.documentElement.dataset.workspaceFullscreen
+    }
+  }, [activeTab, isFullscreen, setFullscreen])
+
+  const refresh = React.useCallback(() => {
+    setRefreshKey((key) => key + 1)
+  }, [])
+
+  const copyShareLink = React.useCallback(async () => {
+    if (!app) return
+    const url = `${window.location.origin}/s/${app.shortCode}`
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      window.prompt('复制这个公开链接', url)
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1800)
+  }, [app])
+
+  if (!mounted) {
+    return null
+  }
+  if (!route) {
+    return null
+  }
+  if (!ready) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center gap-2 text-sm text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        加载登录态…
+      </div>
+    )
+  }
+  if (!allow) {
+    return <AuthGatePrompt message="请先登录后打开生成式应用" className="min-h-[60vh]" />
+  }
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-slate-500">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        正在打开应用工作区…
+      </div>
+    )
+  }
+  if (error || !app) {
+    return (
+      <div className="p-6">
+        <AppNotFound message={error || '应用不存在或还没有发布'} />
+        <div className="mt-4 flex justify-center gap-2">
+          <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700">
+            <RefreshCw className="h-4 w-4" />
+            重试
+          </button>
+          <Link href="/app-square" className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm text-white">
+            应用广场
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  const currentTabKey = `${route.mode}:${route.appId ?? route.code ?? ''}`
+  const tabPages = app.spec.pages
+  const currentPage = tabPages.find((page) => page.path.replace(/^\/+|\/+$/g, '') === route.pagePath.replace(/^\/+|\/+$/g, '')) ?? tabPages[0]
+  const baseHref = genAppHref(route.mode, route.mode === 'edit' ? app.id : app.shortCode)
+
+  const closeTabAndNavigate = (key: string) => {
+    const next = closeTab(key)
+    const nextTabs = useGenAppWorkspace.getState().tabs
+    const target = nextTabs.find((tab) => tab.key === next) ?? null
+    if (target) router.push(tabHref(target))
+    else router.push(fallbackTabTarget(nextTabs[nextTabs.length - 1] ?? null))
+  }
+
+  const closeForLimit = (key: string) => {
+    closeTab(key)
+    setLimitOpen(false)
+    const input = {
+      mode: route.mode,
+      appId: route.appId,
+      code: route.mode === 'public' ? app.shortCode : undefined,
+      title: app.name,
+      shortCode: app.shortCode,
+      pagePath: route.pagePath,
+    }
+    registerTab(input)
+  }
+
+  return (
+    <div className="relative flex h-full min-h-0 flex-col bg-slate-100">
+      {isFullscreen && (
+        <button
+          type="button"
+          aria-label="退出全屏"
+          onClick={() => activeTab && setFullscreen(activeTab.key, false)}
+          className="group fixed inset-x-0 top-0 z-[9999] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
+        >
+          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-slate-950/90 px-3 py-1 text-[11px] font-medium text-white opacity-0 transition group-hover:opacity-100">
+            <Minimize2 className="h-3 w-3" />
+            退出全屏 · Esc
+          </span>
+        </button>
+      )}
+
+      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+          {tabs.map((tab) => {
+            const active = tab.key === currentTabKey
+            return (
+              <div
+                key={tab.key}
+                className={cn(
+                  'group inline-flex max-w-[220px] shrink-0 items-center gap-1 rounded-t-lg border border-b-0 px-2.5 py-1.5 text-xs transition',
+                  active ? 'border-slate-200 bg-slate-50 text-slate-900' : 'border-transparent text-slate-500 hover:bg-slate-50',
+                )}
+              >
+                <button type="button" onClick={() => router.push(tabHref(tab))} className="inline-flex min-w-0 items-center gap-1.5">
+                  {tab.mode === 'public' ? <ExternalLink className="h-3.5 w-3.5 shrink-0" /> : <LayoutGrid className="h-3.5 w-3.5 shrink-0" />}
+                  <span className="truncate">{tab.title}</span>
+                  {tab.mode === 'public' && <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-500">公开</span>}
+                </button>
+                <button type="button" aria-label="关闭标签" onClick={() => closeTabAndNavigate(tab.key)} className="rounded p-0.5 opacity-40 hover:bg-slate-200 hover:opacity-100">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )
+          })}
+          <span className={cn('ml-1 inline-flex shrink-0 items-center gap-1 text-[11px]', tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400')} title="最多同时打开 5 个应用">
+            <Lock className="h-3 w-3" />
+            {tabs.length}/{GEN_APP_MAX_TABS}
+          </span>
+        </div>
+        <button type="button" onClick={() => router.push('/app-square')} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900">
+          <Plus className="h-3.5 w-3.5" />
+          广场
+        </button>
+      </div>
+
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
+        <Link href="/app-square" className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs text-slate-400 hover:text-slate-700">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          工作区
+        </Link>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">A</span>
+          <span className="max-w-[240px] truncate text-sm font-semibold text-slate-900">{app.name}</span>
+          <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-medium', app.status === 'published' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700')}>
+            {app.status === 'published' ? `已发布 v${app.publishedVersion}` : '草稿'}
+          </span>
+        </div>
+
+        {tabPages.length > 1 && (
+          <div className="relative">
+            <select
+              value={currentPage?.path ?? ''}
+              onChange={(event) => router.push(genAppHref(route.mode, route.mode === 'edit' ? app.id : app.shortCode, event.target.value))}
+              className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs text-slate-700 outline-none"
+            >
+              {tabPages.map((page) => (
+                <option key={page.id} value={page.path}>{page.title}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          </div>
+        )}
+
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          {route.mode === 'edit' && (
+            <>
+              <button type="button" onClick={() => router.push(`/apps/${app.id}/settings`)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900">
+                <Settings2 className="h-3.5 w-3.5" />
+                设置
+              </button>
+              <button type="button" onClick={() => router.push(`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900">
+                <Database className="h-3.5 w-3.5" />
+                数据
+              </button>
+              <button type="button" onClick={() => router.push(`/apps/${app.id}/settings`)} className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">
+                <Rocket className="h-3.5 w-3.5" />
+                发布
+              </button>
+            </>
+          )}
+          <button type="button" onClick={() => void copyShareLink()} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-50">
+            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? '已复制' : '分享'}
+          </button>
+          <button type="button" onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50" title={isFullscreen ? '退出全屏' : '全屏'}>
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {route.section === 'settings' && <AppSettings app={app} onRefresh={refresh} />}
+        {route.section === 'data' && route.collectionKey && (
+          <AppDataManager
+            app={app}
+            collectionKey={route.collectionKey}
+            onBack={() => router.push(baseHref)}
+          />
+        )}
+        {route.section === 'app' && (
+          <AppRenderer
+            app={app}
+            mode={route.mode}
+            role={role}
+            collections={collections}
+            pagePath={route.pagePath}
+          />
+        )}
+      </div>
+
+      {limitOpen && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">最多同时打开 5 个应用</h2>
+                <p className="mt-1 text-sm text-slate-500">先关掉一个旧标签，再打开当前应用。</p>
+              </div>
+              <button type="button" onClick={() => setLimitOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-2">
+              {tabs.map((tab) => (
+                <div key={tab.key} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                  <span className="truncate text-slate-700">{tab.title}</span>
+                  <button type="button" onClick={() => closeForLimit(tab.key)} className="shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-xs text-rose-700">
+                    关闭
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function GenAppTabBadge({ tab }: { tab: GenAppTab }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+      {tab.mode === 'edit' ? <LayoutGrid className="h-3 w-3" /> : <ExternalLink className="h-3 w-3" />}
+      {tab.title}
+    </span>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

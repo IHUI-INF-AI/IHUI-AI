@@ -216,7 +216,7 @@ export function createStyles(tokens: AppThemeTokens) {
       borderColor: tokens.border.medium,
       alignItems: 'center',
       justifyContent: 'center',
-      marginTop: 2,
+      marginTop: rnSpacing['2xs'],
     },
     checkBoxOn: {
       backgroundColor: tokens.brand.cta,

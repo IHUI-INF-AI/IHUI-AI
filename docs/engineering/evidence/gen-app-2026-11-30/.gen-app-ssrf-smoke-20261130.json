@@ -1,0 +1,9 @@
+file:///D:/IHUI-AI/apps/api/scripts/gen-app-ssrf-smoke.mjs:16
+if (!login.ok) throw new Error(`login failed: ${login.status}`)
+                     ^
+
+Error: login failed: 401
+    at file:///D:/IHUI-AI/apps/api/scripts/gen-app-ssrf-smoke.mjs:16:22
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+Node.js v22.23.2

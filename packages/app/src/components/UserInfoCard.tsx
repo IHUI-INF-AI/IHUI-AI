@@ -200,7 +200,7 @@ const textStyles = {
   roleText: (tk: AppThemeTokens, isVip: boolean): CSSProperties => ({
     fontSize: rnType.caption.size,
     fontWeight: FONT_WEIGHTS.medium,
-    color: isVip ? tk.warning.DEFAULT : tk.gray[600],
+    color: isVip ? tk.warning.amberText : tk.gray[600],
   }),
   tokenLabel: (tk: AppThemeTokens): CSSProperties => ({
     fontSize: rnType.label.size,

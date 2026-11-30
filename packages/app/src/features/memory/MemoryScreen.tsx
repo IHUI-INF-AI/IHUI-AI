@@ -169,7 +169,7 @@ export function MemoryScreen({
     const expanded = expandedId === item.id
     return (
       <View style={styles.card}>
-        <TouchableOpacity onPress={() => onToggleExpand(item.id)}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => onToggleExpand(item.id)}>
           <View style={styles.entryHeadRow}>
             <Text style={styles.categoryText} numberOfLines={1}>
               {item.category}
@@ -200,7 +200,7 @@ export function MemoryScreen({
               <Text style={styles.detailText}>{t('memory.detail')}</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.deleteBtn}
             onPress={() => onDelete(item)}
             disabled={deleting}
@@ -229,7 +229,7 @@ export function MemoryScreen({
       <View style={styles.headerRow}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('memory.title')}</Text>
-        <TouchableOpacity onPress={onOpenCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onOpenCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={styles.createText}>{t('memory.create')}</Text>
         </TouchableOpacity>
       </View>
@@ -316,11 +316,14 @@ export function MemoryScreen({
         transparent
         onRequestClose={onCloseCreate}
       >
-        <View style={styles.overlay}>
+        <View style={styles.overlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseCreate}
+        >
           <View style={styles.sheet}>
             <View style={styles.sheetHeaderRow}>
               <Text style={styles.sheetTitle}>{t('memory.createTitle')}</Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onCloseCreate}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
@@ -370,7 +373,7 @@ export function MemoryScreen({
                 />
               ))}
             </View>
-            <TouchableOpacity style={styles.saveBtn} onPress={onCreateSubmit} disabled={saving}>
+            <TouchableOpacity accessibilityRole="button" style={styles.saveBtn} onPress={onCreateSubmit} disabled={saving}>
               <Text style={styles.saveBtnText}>
                 {saving ? t('common.loading') : t('memory.save')}
               </Text>
@@ -396,7 +399,7 @@ function FilterChip({
   onPress: () => void
 }) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={[styles.chip, active ? styles.chipActive : styles.chipInactive]}
       onPress={onPress}
     >

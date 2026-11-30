@@ -147,8 +147,8 @@ export default function AssetsPage() {
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">资产</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <h1 className="text-display font-semibold tracking-tight">资产</h1>
+          <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
             账号、任务、素材、知识、记忆、收益 —— 你在这个平台攒下的东西,都在这。
             {loading ? ' 正在刷新…' : null}
           </p>
@@ -156,7 +156,7 @@ export default function AssetsPage() {
         <button
           type="button"
           onClick={exportSummary}
-          className="border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm"
+          className="font-[weight:inherit] border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
         >
           <Download className="h-4 w-4" />
           导出清单
@@ -171,7 +171,7 @@ export default function AssetsPage() {
               <Card className="hover:border-border h-full transition-colors">
                 <CardContent className="p-5 min-[640px]:p-5">
                   <div className="text-muted-foreground flex items-center justify-between">
-                    <span className="inline-flex items-center gap-2 text-sm">
+                    <span className="font-[weight:inherit] inline-flex items-center gap-2 text-body">
                       <Icon className="h-4 w-4" />
                       {card.title}
                     </span>
@@ -186,7 +186,7 @@ export default function AssetsPage() {
                   >
                     {card.value}
                   </div>
-                  <div className="text-muted-foreground mt-1.5 text-xs">{card.hint}</div>
+                  <div className="font-[weight:inherit] text-muted-foreground mt-1.5 text-label">{card.hint}</div>
                 </CardContent>
               </Card>
             </Link>
@@ -194,10 +194,11 @@ export default function AssetsPage() {
         })}
       </div>
 
-      <p className="text-muted-foreground mt-6 text-xs">
+      <p className="font-[weight:inherit] text-muted-foreground mt-6 text-label">
         数字来自各域接口的实时读数;显示「—」表示该接口本次没取到,不代表你没有。
         素材/知识/记忆的逐条导出在各自页面内完成。
       </p>
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

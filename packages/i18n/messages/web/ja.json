@@ -11594,7 +11594,6 @@
     "username": "ユーザー",
     "usernamePlaceholder": "ユーザー名を入力してください",
     "wechatLogin": "WeChat",
-    "linuxdoLogin": "Linux.do でログイン",
     "desktopSsoSuccess": "ログイン成功。デスクトップ版に同期しました",
     "desktopSsoOpenFailed": "ブラウザの起動に失敗しました。ネットワークを確認してください",
     "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください"
@@ -11781,6 +11780,7 @@
     "expiryDate": "有効期限"
   },
   "chat": {
+    "charCount": "{count} 文字",
     "attachRejectType": "形式がサポートされていないため、{count} 個のファイルをスキップしました：{names}",
     "attachRejectSize": "ファイルがサイズ上限（{max}MB）を超えているため、{count} 個のファイルをスキップしました：{names}",
     "attachRejectCount": "添付ファイルは最大 {max} 個までです。今回 {count} 個が拒否されました",

@@ -328,7 +328,6 @@
     }
   },
   "login": {
-    "platformLinuxdo": "LinuxDo",
     "platformWechat": "WeChat",
     "platformLark": "Lark",
     "platformDingTalk": "DingTalk",
@@ -1913,6 +1912,8 @@
     "loadFailed": "Failed to load comments"
   },
   "courseDetail": {
+    "learning": "In progress",
+    "locked": "Locked",
     "loadFailed": "Failed to load course details",
     "studentCount": "{count} learners",
     "instructor": "Instructor",
@@ -2576,6 +2577,7 @@
     }
   },
   "apiKeys": {
+    "copied": "Copied",
     "title": "API Keys",
     "createTitle": "Create key",
     "nameLabel": "Name",
@@ -3866,6 +3868,13 @@
     "title": "Activities"
   },
   "agentDetail": {
+    "capabilitiesTitle": "Upstream capabilities",
+    "capabilitiesPrologue": "Prologue",
+    "capabilitiesSuggested": "Suggested questions",
+    "capabilitiesPlugins": "Plugins",
+    "capabilitiesWorkflows": "Workflows",
+    "capabilitiesKnowledge": "Knowledge",
+    "capabilitiesShortcuts": "Shortcut commands",
     "creator": "Creator",
     "description": "Description",
     "free": "Free",
@@ -4621,15 +4630,6 @@
     "apps": "Apps",
     "news": "News",
     "rankings": "Rankings",
-    "papers": "Papers",
-    "projects": "Projects",
-    "benchmark": "Global Models",
-    "regionAll": "All",
-    "regionCn": "China",
-    "regionGlobal": "Global",
-    "stars": "Stars",
-    "benchmarkHint": "Global Models aggregates 624 models from 9 sources including AA, LMArena and OpenRouter. Open the full web view on mobile for the complete metrics.",
-    "openBenchmark": "Open full leaderboard",
     "searchPlaceholder": "Search AI tools / apps / news…",
     "categoryAll": "All",
     "rank": "Rank",

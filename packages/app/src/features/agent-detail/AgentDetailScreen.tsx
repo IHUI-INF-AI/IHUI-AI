@@ -156,7 +156,7 @@ export function AgentDetailScreen({
         </View>
       ) : null}
       {onStartChat ? (
-        <TouchableOpacity style={styles.cta} onPress={() => onStartChat(item.id, item.name)}>
+        <TouchableOpacity accessibilityRole="button" style={styles.cta} onPress={() => onStartChat(item.id, item.name)}>
           <Text style={styles.ctaText}>{t('agentDetail.startChat')}</Text>
         </TouchableOpacity>
       ) : null}

@@ -80,14 +80,14 @@ export function TopupSuccessScreen({
           ))}
         </View>
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.secondaryBtn} activeOpacity={0.7} onPress={onViewOrder}>
+          <TouchableOpacity accessibilityRole="button" style={styles.secondaryBtn} activeOpacity={0.7} onPress={onViewOrder}>
             <Text style={styles.secondaryText}>{secondaryLabel ?? '查看订单'}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.7} onPress={onGoHome}>
+          <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} activeOpacity={0.7} onPress={onGoHome}>
             <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
           </TouchableOpacity>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.faqLink}
               activeOpacity={0.7}
               onPress={() => onFaqVisibleChange(true)}
@@ -97,7 +97,7 @@ export function TopupSuccessScreen({
           )}
         </View>
         {footerLink ? (
-          <TouchableOpacity style={styles.footer} activeOpacity={0.7} onPress={footerLink.onPress}>
+          <TouchableOpacity accessibilityRole="button" style={styles.footer} activeOpacity={0.7} onPress={footerLink.onPress}>
             <View style={styles.footerMain}>
               <Text style={styles.footerTitle}>{footerLink.title}</Text>
               <Text style={styles.footerDesc}>{footerLink.desc}</Text>
@@ -132,7 +132,7 @@ function Row({
     </>
   )
   return onPress ? (
-    <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" style={styles.row} activeOpacity={0.7} onPress={onPress} accessibilityLabel={`${label} ${value}`}>
       {inner}
     </TouchableOpacity>
   ) : (
@@ -159,7 +159,7 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     body: { flex: 1, alignItems: 'center', padding: rnSpacing['2xl'], gap: rnSpacing.md },
     icon: { fontSize: GLYPH_BOX_SIZES.hero, marginTop: rnSpacing.md },
-    titleText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deep },
+    titleText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
     subtitle: { fontSize: rnType.body.size, color: tk.text.secondary, textAlign: 'center' },
     notice: {
       width: '100%',

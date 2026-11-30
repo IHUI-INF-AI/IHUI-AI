@@ -98,7 +98,7 @@ export function LettersScreen({
               keyExtractor={(item) => item.counterpartId}
               contentContainerStyle={styles.listContent}
               renderItem={({ item }) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.row}
                   onPress={() => onPressConversation(item.counterpartId, item.counterpartName)}
                 >

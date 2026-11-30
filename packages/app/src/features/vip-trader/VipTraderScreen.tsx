@@ -254,7 +254,7 @@ export function VipTraderScreen({
           <Text style={styles.footPrice}>{TRADER_PRICE.toLocaleString()}</Text>
           <Text style={styles.footHint}> {t('vipTrader.lifetime')}</Text>
         </View>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.buyBtn, opened && styles.buyBtnDone]}
           activeOpacity={0.8}
           onPress={onOpen}

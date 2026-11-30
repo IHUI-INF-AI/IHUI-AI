@@ -80,7 +80,7 @@ export function SecuritySettingsScreen(
                 // 只读形态渲染真实读数,绝不造"关掉再进来会回原值"的假开关;色调由端侧给。
                 const tone =
                   row.stateTone === 'success'
-                    ? tk.success.DEFAULT
+                    ? tk.success.deepText
                     : row.stateTone === 'danger'
                       ? tk.danger.DEFAULT
                       : tk.text.secondary

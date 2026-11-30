@@ -1,0 +1,8 @@
+[db] 受控出口(dbScoped/dbReadScoped)已切到 DATABASE_APP_URL 的应用角色连接;超级用户探针同样改测这条连接;db/dbRead 仍走主池,第一方链路不受影响
+[db] DATABASE_APP_URL 启动探测成功(SELECT 1),scoped-* 受控出口连接可用
+{
+  "to": "5***@qq.com",
+  "sent": true,
+  "stub": false,
+  "provider": "smtp"
+}

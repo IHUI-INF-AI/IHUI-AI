@@ -328,7 +328,6 @@
     }
   },
   "login": {
-    "platformLinuxdo": "LinuxDo",
     "platformWechat": "위챗",
     "platformLark": "페이스부(Lark)",
     "platformDingTalk": "딩톡",
@@ -1913,6 +1912,8 @@
     "loadFailed": "댓글 불러오기 실패"
   },
   "courseDetail": {
+    "learning": "학습 중",
+    "locked": "잠김",
     "loadFailed": "강좌 상세 로드 실패",
     "studentCount": "{count}명 학습",
     "instructor": "강사",
@@ -2576,6 +2577,7 @@
     }
   },
   "apiKeys": {
+    "copied": "복사됨",
     "title": "API 키",
     "createTitle": "키 만들기",
     "nameLabel": "이름",
@@ -3866,6 +3868,13 @@
     "title": "활동"
   },
   "agentDetail": {
+    "capabilitiesTitle": "업스트림 기능",
+    "capabilitiesPrologue": "오프닝",
+    "capabilitiesSuggested": "추천 질문",
+    "capabilitiesPlugins": "플러그인",
+    "capabilitiesWorkflows": "워크플로",
+    "capabilitiesKnowledge": "지식",
+    "capabilitiesShortcuts": "단축 명령",
     "creator": "제작자",
     "description": "소개",
     "free": "무료",
@@ -4621,15 +4630,6 @@
     "apps": "앱",
     "news": "뉴스",
     "rankings": "랭킹",
-    "papers": "논문",
-    "projects": "프로젝트",
-    "benchmark": "글로벌 모델 랭킹",
-    "regionAll": "전체",
-    "regionCn": "중국",
-    "regionGlobal": "해외",
-    "stars": "Stars",
-    "benchmarkHint": "글로벌 모델 랭킹은 AA, LMArena, OpenRouter 등 9개 소스의 624개 모델을 집계합니다. 자세한 지표는 웹 전체 화면에서 확인하세요.",
-    "openBenchmark": "전체 모델 랭킹 열기",
     "searchPlaceholder": "AI 도구 / 앱 / 뉴스 검색…",
     "categoryAll": "전체",
     "rank": "순위",

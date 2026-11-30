@@ -49,6 +49,7 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DESKTOP = path.join(ROOT, 'apps', 'desktop')
 const ARTIFACT_HOOK = path.join(ROOT, 'scripts', 'desktop-artifact-single.mjs')
+const OFFLINE_BUILD_HOOK = path.join(DESKTOP, 'scripts', 'build-offline-page.mjs')
 /**
  * 收敛钩子要判的产物目录 —— **随档位走**,不写死 release。
  *
@@ -363,6 +364,27 @@ async function main(argv = process.argv.slice(2)) {
     log: (m) => console.log(`[desktop-build] ${m}`),
     platform: process.platform,
   })
+
+  // 离线页不是手写副本：每次编译前都把 source 里的真实工作区快照组装成 index.html。
+  // 快照由 sync-offline-shell.mjs 从主站真实渲染的 DOM/CSS 同步；这里只做确定性组装，
+  // 保证 include_str! 编进 exe 的永远是当前已同步的那一版，不会漏掉生成步骤。
+  const offline = await runChild({
+    cmd: process.execPath,
+    args: [OFFLINE_BUILD_HOOK],
+    cwd: ROOT,
+    env: toolchain.env,
+    shell: false,
+  })
+  if (offline.error) {
+    console.error(
+      `[desktop-build] ❌ 未判定:离线页生成器根本没启动(${offline.error.code ?? offline.error.message})—— 不记绿`,
+    )
+    return 2
+  }
+  if (offline.code !== 0) {
+    console.error(`[desktop-build] ❌ 离线页生成失败,退出码原样透传:${offline.code}`)
+    return offline.code
+  }
 
   // pnpm 在本机是 .cmd shim(实测 `where pnpm` 只有 pnpm.cmd / 无扩展名 shim),
   // `spawn('pnpm', …, { shell: false })` 直接 ENOENT(实测)⇒ 执行器选择复用 scripts/lib/npm-execpath.mjs

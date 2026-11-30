@@ -97,7 +97,7 @@ export function InvitationsScreen({
         <Text style={styles.loginHint}>{loginRequiredText}</Text>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity style={styles.generateBtn} onPress={onGenerate} disabled={generating}>
+          <TouchableOpacity accessibilityRole="button" style={styles.generateBtn} onPress={onGenerate} disabled={generating}>
             {generating ? (
               <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
             ) : (
@@ -144,7 +144,7 @@ export function InvitationsScreen({
                     <Clock size={13} color={tk.text.secondary} />
                     <Text style={styles.metaRow}>{c.expiresText}</Text>
                   </View>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={c.status === 'unused' ? styles.copyBtn : styles.copyBtnDisabled}
                     onPress={() => onCopy(c.id, c.code)}
                     disabled={c.status !== 'unused'}
