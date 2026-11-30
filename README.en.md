@@ -99,6 +99,13 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 Chore/Other:RN 登录页弃用带文字组合锁,统一纯图标 logo.png (0c3ebd4ae8)
+- 🔧 Chore/Other:禁止纯文字图标,新增项目统一 Logo 提交守门 (c887e52626)
+- 🔧 Chore/Other:禁止纯文字图标,新增项目统一 Logo 提交守门 (a230003ff8)
+- 🐞 Fix:品牌 Logo 统一官方 IHUI 标,彻底清除“智”字占位图 (edc07e2514)
+- 🚀 Feature/Improvement:接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份 (beda526815)
+- 🐞 Fix:窄窗保留真实AI面板并让离线重试立即生效 (89ac4ccaca)
+- 🔧 Chore/Other:落仓自动演化后的桌面离线壳与多语文档更新 (0471a2d5f3)
 - 🐞 Fix:修正 HmsInstanceId 包名与阻塞式 token API (865aac474d)
 - 🐞 Fix:指标路由显式返回已发送响应 (8c56f0cc33)
 - 🔧 Chore/Other:棘轮基线抬到 rn 10 (fbb273342d)
