@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 📚 문서:补记蓝槽OOM恢复与六服务失败自动重启 (d60eaa4bf6)
+- 🐞 수정:require 4 consecutive failures to email (8b4ca6fb35)
 - 🐞 수정:anchor locally by default, no periodic anchor email (6d87e33e24)
 - 🐞 수정:treat overlap-refused and declared undetermined as non-fault (4cbda50cba)
 - 📚 문서:补记真实资产双云哈希复核与部署循环停用 (9295db5f57)

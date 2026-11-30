@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 📚 Docs:补记蓝槽OOM恢复与六服务失败自动重启 (d60eaa4bf6)
+- 🐞 Fix:require 4 consecutive failures to email (8b4ca6fb35)
 - 🐞 Fix:anchor locally by default, no periodic anchor email (6d87e33e24)
 - 🐞 Fix:treat overlap-refused and declared undetermined as non-fault (4cbda50cba)
 - 📚 Docs:补记真实资产双云哈希复核与部署循环停用 (9295db5f57)
