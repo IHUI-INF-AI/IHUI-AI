@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 Docs:独立自测包真机验证并存与深链 (d425e2e77)
 - 📚 Docs:记录色值同步更新 (b2b064757)
 - 🚀 Feature/Improvement: real brand logos, popular Chinese apps, and complete detail info for AI World (04e782b0e)
 - 🐞 Fix:彻底移除 LinuxDo 登录与全端残留 (3cad15686f)
