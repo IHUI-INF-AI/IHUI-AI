@@ -19,10 +19,10 @@
 {"path":"apps/desktop/src-tauri/icons/Square71x71Logo.png","reason":"HEAD 删除历史重建:apps/desktop/src-tauri/icons/Square71x71Logo.png 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/desktop/src-tauri/icons/Square89x89Logo.png","reason":"HEAD 删除历史重建:apps/desktop/src-tauri/icons/Square89x89Logo.png 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/desktop/src-tauri/icons/StoreLogo.png","reason":"HEAD 删除历史重建:apps/desktop/src-tauri/icons/StoreLogo.png 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/desktop/src-tauri/src/checkin_trae_web_login.rs","reason":"2026-11-06 远端收敛裁决:origin/main d050d90d10 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;src-tauri 侧 mod 声明已在对侧同批改写，合并树内 0 处运行时引用(旁路删除门逐路径实测)。"}
-{"path":"apps/desktop/src-tauri/src/embedded_browser_dock.rs","reason":"2026-11-06 远端收敛裁决:origin/main d050d90d10 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;src-tauri 侧 mod 声明已在对侧同批改写，合并树内 0 处运行时引用(旁路删除门逐路径实测)。"}
+{"path":"apps/desktop/src-tauri/src/checkin_trae_web_login.rs","reason":"2026-11-06 远端收敛裁决:origin/main d050d90d10 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;src-tauri 侧 mod 声明已在对侧同批改写，合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
+{"path":"apps/desktop/src-tauri/src/embedded_browser_dock.rs","reason":"2026-11-06 远端收敛裁决:origin/main d050d90d10 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;src-tauri 侧 mod 声明已在对侧同批改写，合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
 {"path":"apps/desktop/src/lib/approval-card.ts","reason":"HEAD 删除历史重建:apps/desktop/src/lib/approval-card.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/desktop/src/lib/task-receiver.ts","reason":"2026-11-04 盲区收口:零运行时 import 且装载机制已被逐条证伪(metro 无映射/无 script 调用/Tauri 直连线上),整文件删除"}
+{"path":"apps/desktop/src/lib/task-receiver.ts","reason":"2026-11-04 盲区收口:零运行时 import 且装载机制已被逐条证伪(metro 无映射/无 script 调用/Tauri 直连线上),整文件删除","until":null}
 {"path":"apps/miniapp-taro/probe-tmp/probe.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/probe-tmp/probe.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/probe-tmp/tsconfig.json","reason":"HEAD 删除历史重建:apps/miniapp-taro/probe-tmp/tsconfig.json 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/components/Avatar.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/components/Avatar.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
@@ -51,27 +51,27 @@
 {"path":"apps/miniapp-taro/src/components/WithdrawalRecords.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/components/WithdrawalRecords.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/hooks/use-load-more.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/hooks/use-load-more.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/hooks/use-pagination.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/hooks/use-pagination.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/miniapp-taro/src/pages/exam/review-list.tsx","reason":"内容域路由收敛:评审列表与设置分件已并入壳承载实现,合并树内零运行时 import"}
+{"path":"apps/miniapp-taro/src/pages/exam/review-list.tsx","reason":"内容域路由收敛:评审列表与设置分件已并入壳承载实现,合并树内零运行时 import","until":null}
 {"path":"apps/miniapp-taro/src/pages/exam/wrong-list/header.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pages/exam/wrong-list/header.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/miniapp-taro/src/pages/setting/parts.tsx","reason":"内容域路由收敛:评审列表与设置分件已并入壳承载实现,合并树内零运行时 import"}
-{"path":"apps/miniapp-taro/src/pkg-ai/ai/conversation-import-parts.tsx","reason":"会话历史合面:导入分件已被 ConversationHistoryScreen 单源取代,合并树内零运行时 import"}
+{"path":"apps/miniapp-taro/src/pages/setting/parts.tsx","reason":"内容域路由收敛:评审列表与设置分件已并入壳承载实现,合并树内零运行时 import","until":null}
+{"path":"apps/miniapp-taro/src/pkg-ai/ai/conversation-import-parts.tsx","reason":"会话历史合面:导入分件已被 ConversationHistoryScreen 单源取代,合并树内零运行时 import","until":null}
 {"path":"apps/miniapp-taro/src/pkg-ai/ai/permission-stamp.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-ai/ai/permission-stamp.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/miniapp-taro/src/pkg-ai/aigc/list.css","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。"}
-{"path":"apps/miniapp-taro/src/pkg-ai/aigc/publish-form.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。"}
-{"path":"apps/miniapp-taro/src/pkg-ai/aigc/publish-sections.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。"}
-{"path":"apps/miniapp-taro/src/pkg-ai/dev-enter/n8n-model/workflow-card.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动;唯一引用方 list-view.tsx 由对侧同批一并删除并同步登记,故合并树内 0 处运行时引用。"}
+{"path":"apps/miniapp-taro/src/pkg-ai/aigc/list.css","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
+{"path":"apps/miniapp-taro/src/pkg-ai/aigc/publish-form.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
+{"path":"apps/miniapp-taro/src/pkg-ai/aigc/publish-sections.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
+{"path":"apps/miniapp-taro/src/pkg-ai/dev-enter/n8n-model/workflow-card.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动;唯一引用方 list-view.tsx 由对侧同批一并删除并同步登记,故合并树内 0 处运行时引用。","until":null}
 {"path":"apps/miniapp-taro/src/pkg-content/news/news-mapper.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-content/news/news-mapper.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-content/news/news-state.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-content/news/news-state.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-learn/live/detail-sections.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-learn/live/detail-sections.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/miniapp-taro/src/pkg-learn/teacher/detail.css","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。"}
+{"path":"apps/miniapp-taro/src/pkg-learn/teacher/detail.css","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
 {"path":"apps/miniapp-taro/src/pkg-shop/token/token-balance-card.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-shop/token/token-balance-card.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-shop/token/token-filter-bar.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-shop/token/token-filter-bar.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-shop/token/token-packages.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-shop/token/token-packages.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-shop/token/token-record.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-shop/token/token-record.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-shop/wallet/commission/income-item.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-shop/wallet/commission/income-item.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-user/favorites/tabs.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-user/favorites/tabs.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/miniapp-taro/src/static/images/icons/minus.svg","reason":"2026-11-06 远端收敛裁决:origin/main bce2df19d4 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;该枚由“移除两枚死图标”裁决删除，LineIcon 入链面是内联注册表而非静态 svg，合并树内 0 处运行时引用(旁路删除门逐路径实测)。"}
-{"path":"apps/miniapp-taro/src/static/images/icons/triangle-alert.svg","reason":"2026-11-06 远端收敛裁决:origin/main bce2df19d4 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;该枚由“移除两枚死图标”裁决删除，LineIcon 入链面是内联注册表而非静态 svg，合并树内 0 处运行时引用(旁路删除门逐路径实测)。"}
+{"path":"apps/miniapp-taro/src/static/images/icons/minus.svg","reason":"2026-11-06 远端收敛裁决:origin/main bce2df19d4 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;该枚由“移除两枚死图标”裁决删除，LineIcon 入链面是内联注册表而非静态 svg，合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
+{"path":"apps/miniapp-taro/src/static/images/icons/triangle-alert.svg","reason":"2026-11-06 远端收敛裁决:origin/main bce2df19d4 相对共同基底整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;该枚由“移除两枚死图标”裁决删除，LineIcon 入链面是内联注册表而非静态 svg，合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
 {"path":"apps/miniapp-taro/src/utils/doubao-voice-api.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/utils/doubao-voice-api.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/utils/file-utils.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/utils/file-utils.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/utils/keyboard-height.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/utils/keyboard-height.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
@@ -79,10 +79,10 @@
 {"path":"apps/mobile-rn/src/api/payment.ts","reason":"HEAD 删除历史重建:apps/mobile-rn/src/api/payment.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/mobile-rn/src/api/plugin.ts","reason":"HEAD 删除历史重建:apps/mobile-rn/src/api/plugin.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/mobile-rn/src/components/CardWithList.tsx","reason":"HEAD 删除历史重建:apps/mobile-rn/src/components/CardWithList.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/mobile-rn/src/components/CourseCarousel.tsx","reason":"2026-11-04 盲区收口:零运行时 import 且装载机制已被逐条证伪(metro 无映射/无 script 调用/Tauri 直连线上),整文件删除"}
+{"path":"apps/mobile-rn/src/components/CourseCarousel.tsx","reason":"2026-11-04 盲区收口:零运行时 import 且装载机制已被逐条证伪(metro 无映射/无 script 调用/Tauri 直连线上),整文件删除","until":null}
 {"path":"apps/mobile-rn/src/components/Menu.tsx","reason":"HEAD 删除历史重建:apps/mobile-rn/src/components/Menu.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/mobile-rn/src/components/TaskApprovalCard.tsx","reason":"HEAD 删除历史重建:apps/mobile-rn/src/components/TaskApprovalCard.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"apps/mobile-rn/src/components/Toolbar.tsx","reason":"2026-11-04 盲区收口:零运行时 import 且装载机制已被逐条证伪(metro 无映射/无 script 调用/Tauri 直连线上),整文件删除"}
+{"path":"apps/mobile-rn/src/components/Toolbar.tsx","reason":"2026-11-04 盲区收口:零运行时 import 且装载机制已被逐条证伪(metro 无映射/无 script 调用/Tauri 直连线上),整文件删除","until":null}
 {"path":"apps/mobile-rn/src/components/UpdatePromptGate.tsx","reason":"HEAD 删除历史重建:apps/mobile-rn/src/components/UpdatePromptGate.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/mobile-rn/src/components/common/Default.tsx","reason":"HEAD 删除历史重建:apps/mobile-rn/src/components/common/Default.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/mobile-rn/src/hooks/use-paginated-list.ts","reason":"HEAD 删除历史重建:apps/mobile-rn/src/hooks/use-paginated-list.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
@@ -170,7 +170,6 @@
 {"path":"scripts/tests/check-grafana-metric-exists.test.mjs","reason":"HEAD 删除历史重建:scripts/tests/check-grafana-metric-exists.test.mjs 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"scripts/verify-grafana-logql-panels.mjs","reason":"HEAD 删除历史重建:scripts/verify-grafana-logql-panels.mjs 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"scripts/verify-grafana-panel-data.mjs","reason":"HEAD 删除历史重建:scripts/verify-grafana-panel-data.mjs 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
-{"path":"packages/database/drizzle/20261106213000_agent_meta_lessons_indexes.sql","reason":"origin/main（收敛目标）已删除该 drizzle 迁移文件，本次合并传播该删除；合并树内 0 引用（引用图核对通过），属安全删除。","until":null}
 {"path":"packages/database/drizzle/20261106213000_agent_meta_lessons_indexes.sql","reason":"2026-11-10 远端收敛裁决:origin/main 213ce88545 整文件删除该迁移件(理由=其 3 个索引已被 prod 件 20261106150000_fix_missing_indexes_fks.sql 逐条等价覆盖,无差异可留);本侧 blob 与共同基底 1a4f328008 逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)","until":null}
 {"path":"apps/miniapp-taro/tests/stubs/react-native.test.ts","reason":"远端 7c1f0ac0380 相对基底 55588ab98e8 删除该测试桩,本侧未改动此路径;合并树引用面 0 引用,零丢失由逐字同一 blob 证明,随本次合流一并退役。","until":null}
 {"path":"packages/database/scripts/realign-ledger-hashes.mjs","reason":"远端 7c1f0ac0380 相对基底 55588ab98e8 删除该一次性台账重算脚本,本侧未改动此路径;合并树引用面 0 引用,零丢失由逐字同一 blob 证明,随本次合流一并退役。","until":null}
@@ -371,85 +370,355 @@
 {"path":"apps/miniapp-taro/mobile-rn/assets/images/logo-dark.png","reason":"2026-11-11 收敛补录:origin/main 提交 c33dd54e9b(chore(repo): 移除 miniapp-taro 下误提交的 mobile-rn 资产副本 13MB 无任何引用)已推删除本文件;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/miniapp-taro/mobile-rn/assets/images/logo.png","reason":"2026-11-11 收敛补录:origin/main 提交 c33dd54e9b(chore(repo): 移除 miniapp-taro 下误提交的 mobile-rn 资产副本 13MB 无任何引用)已推删除本文件;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/miniapp-taro/mobile-rn/assets/images/logo.svg","reason":"2026-11-11 收敛补录:origin/main 提交 c33dd54e9b(chore(repo): 移除 miniapp-taro 下误提交的 mobile-rn 资产副本 13MB 无任何引用)已推删除本文件;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"path":"apps/api/src/db/coze-chat-queries.ts","reason":"2026-11-11 收敛补录:origin/main 提交 e9bf534933 重新落地 coze-chat-queries.ts 的有意删除(404 端点后的死查询层,2026-11-09 白名单),c13291363f 已清悬空 vi.mock 引用;本侧从未改动;删除随合并传播,合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL2RiL2NvemUtY2hhdC1xdWVyaWVzLnRz","reason":"2026-11-11 收敛补录:origin/main 提交 e9bf534933 重新落地 旧平台-chat-queries.ts 的有意删除(404 端点后的死查询层,2026-11-09 白名单),c13291363f 已清悬空 vi.mock 引用;本侧从未改动;删除随合并传播,合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/lib/relay-chat-stream.ts","reason":"2026-11-13 收敛补录:origin/main 提交 1b2184d99fdc(feat(cli): 接通两处断链 —— cost-approval 进预算闸、listWakeableTurns 进 turn/parked)已推删除本文件;本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/components/ai/__tests__/engine-mode-header-mount.test.ts","reason":"2026-11-16 收敛补录:origin/main 已推删除 AI 模式切换三件套(产品侧彻底取消 AI 模式切换,用户口径见 AGENTS),本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/components/chat/__tests__/engine-mode-control.test.tsx","reason":"2026-11-16 收敛补录:origin/main 已推删除 AI 模式切换三件套(产品侧彻底取消 AI 模式切换,用户口径见 AGENTS),本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/components/chat/engine-mode-button.tsx","reason":"2026-11-16 收敛补录:origin/main 已推删除 AI 模式切换三件套(产品侧彻底取消 AI 模式切换,用户口径见 AGENTS),本侧从未改动;删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"path":"apps/api/scripts/tmp-diag-trae-row.ts","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除"}
-{"path":"apps/api/scripts/tmp-diag-trae-token.ts","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除"}
-{"path":"apps/api/scripts/tmp-probe-exchg.ts","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除"}
-{"path":"apps/api/scripts/tmp-trae-cookie.ts","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除"}
-{"path":"apps/api/tmp-dev-align.mjs","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除"}
-{"path":"apps/api/tmp-dev-pool-check.mjs","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除"}
+{"path":"apps/api/scripts/tmp-diag-trae-row.ts","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除","until":null}
+{"path":"apps/api/scripts/tmp-diag-trae-token.ts","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除","until":null}
+{"path":"apps/api/scripts/tmp-probe-exchg.ts","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除","until":null}
+{"path":"apps/api/scripts/tmp-trae-cookie.ts","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除","until":null}
+{"path":"apps/api/tmp-dev-align.mjs","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除","until":null}
+{"path":"apps/api/tmp-dev-pool-check.mjs","reason":"临时诊断与取证脚本(tmp-diag/tmp-probe/tmp-cookie/tmp-dev),非产品代码;上游清理提交已删除,合并结果随之摘除","until":null}
 {"path":"apps/web/src/lib/import-analysis-catalog.generated.ts","reason":"2026-11-19 收敛补录:origin/main 已删本生成物(2026-10-03 下沉 packages/shared 的收尾),本侧相对基底未改动;knip.jsonc 里为它保留的旧 ignore 条目同笔摘除,删除随合并传播","until":null}
 {"path":"packages/database/drizzle-pending-review/20261106150000_fix_missing_indexes_fks.sql","reason":"2026-11-19 收敛补录:origin/main 已删本迁移审阅件(该迁移已并入正式迁移链),本侧相对基底未改动,删除随合并传播","until":null}
 {"path":"packages/app/src/features/post-detail/post-actions.contract.ts","reason":"2026-11-20 收敛补录:origin/main 已删本契约件(改为内联类型收口),本侧相对基底未改动;落地树 0 引用,删除随合并传播","until":null}
 {"path":"apps/api/src/routes/__tests__/helpers/drizzle-sql-strings.ts","reason":"2026-11-20 收敛补录:origin/main 已删本测试辅助件(全仓零 import),同笔已摘除 knip 陈旧 ignore 条目;落地树 0 引用,删除随合并传播","until":null}
-{"path":"apps/api/src/routes/admin/relay-switch-admin.ts","reason":"2026-11-21 收敛补录:origin/main 已按 F-519 删除该死路由与专属测试(引擎 core.ts 保留给 CLI);落地树唯一命中是 apps/api/tests 回归锁里以路径字面量断言其不存在,非真实 import"}
-{"path":"apps/api/src/routes/__tests__/relay-switch-admin.test.ts","reason":"2026-11-21 收敛补录:origin/main 已按 F-519 删除该死路由与专属测试(引擎 core.ts 保留给 CLI);落地树唯一命中是 apps/api/tests 回归锁里以路径字面量断言其不存在,非真实 import"}
-{"path":"apps/web/src/types/three-jsx.d.ts","reason":"本会话未推送的 R3F JSX 补丁撤回:改动落在 apps/web 内会牵动 web 存量类型债闭包,导致 push 门不许降级;改由后续单独清理 web 类型债时一并提交"}
-{"reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","path":"apps/ai-service/app/providers/legacy_aggregator_provider.py","until":null}
-{"reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","path":"apps/ai-service/app/services/legacy_aggregator_catalog.py","until":null}
-{"reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","path":"apps/ai-service/scripts/e2e_legacy_aggregator.py","until":null}
-{"reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","path":"apps/ai-service/scripts/smoke_legacy_aggregator_endpoints.py","until":null}
-{"reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","path":"apps/ai-service/tests/test_image_generation_save.py","until":null}
-{"reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","path":"apps/ai-service/tests/test_security_p1_media_local_path_ais050.py","until":null}
-{"reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","path":"apps/ai-service/tests/test_legacy_aggregator_provider.py","until":null}
-{"reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","path":"apps/ai-service/tests/test_voice_clone_owner_credit_ais050.py","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-bubble.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-chime.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-dingdong.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-doublebell.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-knock.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-marimba.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-tritone.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-waterdrop.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-chime.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-dingdong.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-doublebell.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-knock.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-marimba.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-tritone.wav","until":null}
-{"reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","path":"apps/miniapp-taro/src/static/sounds/ringtone-waterdrop.wav","until":null}
-{"path":"apps/ai-service/app/providers/token6688_provider.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/ai-service/app/services/token6688_catalog.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/ai-service/scripts/e2e_token6688.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/ai-service/scripts/smoke_token6688_endpoints.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/ai-service/tests/test_token6688_provider.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/footer/model/瀹瑰櫒 1354@1x.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/images/Dlogoedu.svg","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/images/edu-illustration.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/images/ihui-ai/bgtop.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/images/ihui-ai/featurebg.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/sys-mini/xtk/plaza_icon02.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/sys-mini/xtk/plaza_icon03.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/sys-mini/xtk/plaza_icon04.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/sys-mini/xtk/plaza_icon11.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/sys-mini/xtk/plaza_icon12.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/sys-mini/xtk/plaza_icon13.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/sys-mini/xtk/plaza_icon14.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/tabbar/ai_agent/WechatIMG032f010ce4ee6be32aca6623cde9de09.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/tabbar/ai_agent/鑳屾櫙鍜宭ogo.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/tabbar/coursePlanet/寰俊鍥剧墖_20250419152536.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/tabbar/home/second/hello1.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/tabbar/home/second/hello2.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/public/user/鍒犻櫎.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/src/lib/__tests__/tauri-bridge-install-timeout.test.ts","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/src/lib/__tests__/update-manifest-verify.test.ts","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用"}
-{"path":"apps/web/src/lib/update-manifest-verify.ts","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用;knip-baseline.json 陈旧路径已同笔摘除"}
+{"path":"apps/api/src/routes/admin/relay-switch-admin.ts","reason":"2026-11-21 收敛补录:origin/main 已按 F-519 删除该死路由与专属测试(引擎 core.ts 保留给 CLI);落地树唯一命中是 apps/api/tests 回归锁里以路径字面量断言其不存在,非真实 import","until":null}
+{"path":"apps/api/src/routes/__tests__/relay-switch-admin.test.ts","reason":"2026-11-21 收敛补录:origin/main 已按 F-519 删除该死路由与专属测试(引擎 core.ts 保留给 CLI);落地树唯一命中是 apps/api/tests 回归锁里以路径字面量断言其不存在,非真实 import","until":null}
+{"path":"apps/web/src/types/three-jsx.d.ts","reason":"本会话未推送的 R3F JSX 补丁撤回:改动落在 apps/web 内会牵动 web 存量类型债闭包,导致 push 门不许降级;改由后续单独清理 web 类型债时一并提交","until":null}
+{"path":"apps/ai-service/app/providers/legacy_aggregator_provider.py","reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","until":null}
+{"path":"apps/ai-service/app/services/legacy_aggregator_catalog.py","reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","until":null}
+{"path":"apps/ai-service/scripts/e2e_legacy_aggregator.py","reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","until":null}
+{"path":"apps/ai-service/scripts/smoke_legacy_aggregator_endpoints.py","reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","until":null}
+{"path":"apps/ai-service/tests/test_image_generation_save.py","reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","until":null}
+{"path":"apps/ai-service/tests/test_security_p1_media_local_path_ais050.py","reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","until":null}
+{"path":"apps/ai-service/tests/test_legacy_aggregator_provider.py","reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","until":null}
+{"path":"apps/ai-service/tests/test_voice_clone_owner_credit_ais050.py","reason":"2026-11-26 收敛补录:删除由有权席提交 de53023c 落地(远端 FETCH_HEAD 可达,正文带 intentional-delete trailer);删侧引用图已实测自证——de53023c 同批摘净全部活码引用,provider 在对方树 apps/packages/config 全域 0 命中;本侧相对基底对这些路径零改动,删除随合并传播零丢失;provider.py 的 2 处命中为 rescue 快照\"rel\"库存字段(非 import/require,不影响构建)","until":null}
+{"path":"apps/miniapp-taro/src/static/sounds/ringtone-bubble.wav","reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","until":null}
+{"path":"apps/miniapp-taro/src/static/sounds/ringtone-chime.wav","reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","until":null}
+{"path":"apps/miniapp-taro/src/static/sounds/ringtone-dingdong.wav","reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","until":null}
+{"path":"apps/miniapp-taro/src/static/sounds/ringtone-doublebell.wav","reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","until":null}
+{"path":"apps/miniapp-taro/src/static/sounds/ringtone-knock.wav","reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","until":null}
+{"path":"apps/miniapp-taro/src/static/sounds/ringtone-marimba.wav","reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","until":null}
+{"path":"apps/miniapp-taro/src/static/sounds/ringtone-tritone.wav","reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","until":null}
+{"path":"apps/miniapp-taro/src/static/sounds/ringtone-waterdrop.wav","reason":"2026-11-26 收敛补录:origin/main 已推 wav→mp3 音频格式迁移(同批提交改码 apps/miniapp-taro/src/lib/notification-ringtone.ts 与测试断言为 .mp3,并新增同 id 的 .mp3 资源);合并树内该 .wav 路径 0 处运行时引用,删除不丢任何一侧内容","until":null}
+{"path":"apps/ai-service/app/providers/token6688_provider.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/ai-service/app/services/token6688_catalog.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/ai-service/scripts/e2e_token6688.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/ai-service/scripts/smoke_token6688_endpoints.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/ai-service/tests/test_token6688_provider.py","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/footer/model/瀹瑰櫒 1354@1x.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/images/Dlogoedu.svg","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/images/edu-illustration.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/images/ihui-ai/bgtop.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/images/ihui-ai/featurebg.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/sys-mini/xtk/plaza_icon02.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/sys-mini/xtk/plaza_icon03.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/sys-mini/xtk/plaza_icon04.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/sys-mini/xtk/plaza_icon11.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/sys-mini/xtk/plaza_icon12.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/sys-mini/xtk/plaza_icon13.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/sys-mini/xtk/plaza_icon14.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/tabbar/ai_agent/WechatIMG032f010ce4ee6be32aca6623cde9de09.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/tabbar/ai_agent/鑳屾櫙鍜宭ogo.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/tabbar/coursePlanet/寰俊鍥剧墖_20250419152536.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/tabbar/home/second/hello1.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/tabbar/home/second/hello2.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/public/user/鍒犻櫎.png","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/src/lib/__tests__/tauri-bridge-install-timeout.test.ts","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/src/lib/__tests__/update-manifest-verify.test.ts","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用","until":null}
+{"path":"apps/web/src/lib/update-manifest-verify.ts","reason":"2026-11-26 收敛补录:origin/main 911173c07ed5352b3b56c13c02f53f8768e4324a 已删除该路径;本席相对共同基底 bbca4e0abfa965bd59ccfa2048f82e34a72be66b 未改动,删除随零丢失合并传播;落地树 0 真实引用;knip-baseline.json 陈旧路径已同笔摘除","until":null}
+{"path":"apps/miniapp-taro/src/pages/circle/detail.css","reason":"2026-11-28 收敛补录:origin/main 0fe1e59473(fix(miniapp): RN↔小程序 10 个手写页全部改壳承载)已删除该路径;本席相对共同基底 68201c4bffa 未改动,删除随零丢失合并传播;落地树 0 真实引用(grep detail.css 于 pages/circle 零命中)","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTE3ODA2MDQ4MzI5MDczMDUud2VicA==","reason":"2026-11-29 收敛补录:本侧与 origin/main 两侧相对基底 68201c4bffa 均已删除该 旧平台 智能体配图(同删,非单侧旁路删除),本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTE3OTk3NTE0MzIzMzk0NzUud2VicA==","reason":"2026-11-29 收敛补录:本侧与 origin/main 两侧相对基底 68201c4bffa 均已删除该 旧平台 智能体配图(同删,非单侧旁路删除),本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTE4MDIyMDU5MTgwMTk2MDMud2VicA==","reason":"2026-11-29 收敛补录:本侧与 origin/main 两侧相对基底 68201c4bffa 均已删除该 旧平台 智能体配图(同删,非单侧旁路删除),本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTE4MDQxMzI1MjE0NzYxNDYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTE4MTAxNDYwMzc1MTQyNDAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxMTQ1MjQ5MjU5ODQ3OTUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxMjIzMTU4MjAyMDQwNzUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxMzc5OTMwODM3NDg0MTUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxMzkyOTQ3MTUyMTU5MjYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxNDExODgzMjk3NTA1NzEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxNDQ4NjkyMDA2NTg0NTkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxNDYxODM5MTg0MzY0MTUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxNDgyMTIyMjA5MzYyMzUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxNTM3MTcyNzgzMTA0NjMud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTIxNTU4MjA5MTg0NTYzODMud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动下线旧 旧平台 平台智能体图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9fX3Rlc3RzX18vY296ZS1jYXJkLWNvbnZlcnQudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9fX3Rlc3RzX18vY296ZS1jaGF0LWhpc3RvcnktYXV0aHoudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLWVjb3N5c3RlbS50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLW9hdXRoLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLXRlc3QudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLXZhcmlhYmxlcy50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3JvdXRlcy9jb3plLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9hZ2VudHMvQ296ZUNvbmZpZ0RpYWxvZy50c3g=","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9hZ2VudHMvQ296ZUNvdmVyYWdlRGlhbG9nLnRzeA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9kZXZlbG9wZXIvRGV2ZWxvcGVyQ296ZURpYWxvZy50c3g=","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9kZXZlbG9wZXIvRGV2ZWxvcGVyQ296ZVRhYmxlLnRzeA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9hZG1pbi9kZXZlbG9wZXIvdXNlRGV2ZWxvcGVyQ296ZS50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/app/(main)/admin/variables/VariableDialog.tsx","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/app/(main)/admin/variables/VariableTable.tsx","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/app/(main)/admin/variables/helpers.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/app/(main)/admin/variables/page.tsx","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/app/(main)/admin/variables/types.ts","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvYXBwLyhtYWluKS9jb21wYXJlL2lodWktdnMtY296ZS9wYWdlLnRzeA==","reason":"2026-11-28 收敛补录:origin/main 该批提交主动退役旧 旧平台 生态代码与图标(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0ODUyMjgyNTI4ODIyNTU5MTAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0ODg2MzA0MDczOTE3NzI3MTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0ODg2MzA5MDA3NzYzMjEwNjUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0ODg3MDc5Nzg0NjQ0NjA4MTUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0OTM3OTk3Mjg1MzE0NTYwNDAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0OTYwMDIxNTk5MjMxMzQ0OTAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0OTYwMDM4Mzk5MTQxMTUxMTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0OTYwMDQzMTQzOTAxMzQ4MzQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0OTYwMDQzODA5MDM2MzY5OTIud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0OTYwMDQ5MzE0ODEyMDY4MTAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0OTYwMDUzMjMyMzc2MjE3Nzkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc0OTYwMDU1NjMxMTg1Njc0NzYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MDI0NDE1MDQ0MDk5OTMyMTYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MDcwOTE2MDA0MzkzNzc5NTcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MTA0ODU5MjU4ODE5NzA3MjUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjQ1MDk3NDA2MDU5ODA3MTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjQ2MTc5Mjg4MzE1MDAzMjkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjYwNjAxOTcxNDkzOTI5Mzkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjY4NTQwMjY4MTg3OTc2MTQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjY4Njg3MTE0NTg4NDg4MTAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjY4NzA2MTcwNTczMTI4MTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjcxMDU0MDI4MDc1ODI3NjMud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjkzNzIxMTg2Njk3NzA3OTQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MjkzNzIyMTk0MjExNDcxNjMud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1Mjk3NDAwMzE2MzI3MzYyOTkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1Mjk3NjczMDczODAzNDI4NDcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0NDk4MjAwNjI5MDg0Nzkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0NTU5MDgxODM4MzQ2NjQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0NjM3NzQ4NDAwNzgzNTUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0NzQxMDYwODk4MTYwOTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0Nzk1NDA0MTQ5NTU1MjAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0ODE0Njc3MTg1MTY3NDYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0ODE4MjUwMjI4MjAzOTgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0ODM3NTY0OTk5MTA2OTcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0ODczNjIwNjIxMjMwNTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0ODg2NDk5MzU1NTI1NDYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0ODkzMTI2NzM2OTM3NTAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA0OTAwNDIzMzU3MjM1NzQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MTMwMjk5OTAyMzYxNjkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MTU5MzYyMDY2MzUwMTgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MTcwNzIxMDM4MzM2NDIud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MTcxNDAwMzkyODY4MjAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MTg0NDU4ODk3NjU0MTcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MjEyMTE2MjYwNjE4MjQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MjY4OTQ1NDMxOTIwNzkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MjcwOTY0NDQ3NjQyMDMud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1Mjg2NTU4NzgwNzg0NzMud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1MzcyNjE5Mzk4MDIxNjQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1NTc4MzgzNjkyMjY3Nzgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1ODAzMzUxMDk5NjM4Mjcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1ODEyNzE5MTIxNTMxMzEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1ODE0NjEyNzY0MDk4OTUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA1ODI1ODAzMTI4NjY4MzUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzA4MzQ2NTQ4MzY4OTk4NzQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzI4NTE0Mjg1NTgyMDkwNTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxMzA1MzM5NzU1NzI0OTUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxMzI1MTI3MzQ4Mzg4MTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxNTEwNzQzNDIwOTI4MzQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxNTgxNDA1MjgzMTIzNjYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxNjM2MDAzMTIxMjM0MDcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxNjg1ODQ3MDE2MjQzMjAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxNzAzODg2OTY2NDU2NjYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxNzU0MTQyOTA4MjUyNDIud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzMxODMwMjQzOTQxNzQ1MDIud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzM1NTU2MjUwMjQ5MTM0NTgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzUwMDE5Nzk1NTk5MTk2MTYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzUwMjc3MjExNTcwNTA0MTQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzU3NTc1ODUzNzU4NTQ2MDcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzU3NjkxNTQzNjg5MTM0MjMud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzYxMDM2NDU2NTg3OTE5NzIud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzYxMTM4MTAyNzMyMDYyODcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzYxMzQ5NTkwNjU4OTA4NzAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzcyMTI1MzEyNDYwMDYyODIud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzcyMjQzNzA4NDc2MjkzNTQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzcyMzIxODg0NDI3NzE0NzEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzcyMzQ5MzEzNjI4MDc4NDcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzcyMzU1NTQ1ODU4NTM5Njcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzcyNDQyMjgyMDA4NzQwMjcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1MzcyNTQ0MTMwMTExNDA2Mjcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1Mzc1ODc0MTU1NTMxNDY5MjIud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1Mzc2MjM5NTc3MDE4MzY4MDAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1Mzg3MjczMjU0NTk0ODA1ODYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDA0ODgwNzM5MTQ4NDMxNzgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDEyNDg0ODkxMzc5OTU4MTQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDE1OTM4MDM3OTExMDYwOTkud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDY4ODEzNjkyMzg5NjIyMzAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDY5MTkxMDA3NDk1NjE4OTcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDY5MjExNTE4NDM5NTg4Mzgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDY5MjE2MzIyODAyOTc1MzUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDY5MjMzNTM1ODg4NDI0OTYud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDY5MjM1MjAzNjI4MDczMzAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NDc5MzAyOTAzNDY3NTQxMTEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NTAxNjYzNjg5Nzc0ODU4Njcud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NTUzOTA3NzQ2OTYzMjkyMzEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NTU0MTE5MDE4ODc5MjIyMTUud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NTg2ODc4ODA4Mzk4MDcwMTAud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NTkwNTYwOTYwOTA5OTY3ODgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1NzE2NzAwMjIyMjE5MjIzMzgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTE3MTMxMzkyMDYyNzUwNzgud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTE3ODE2NjU0MjE4NjkwOTQud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2FnZW50cy9jb3plLzc1OTE3OTA1MzkyMzA5ODYyODEud2VicA==","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvYWdlbnRzL0NvemVQdWJsaWNQYW5lbC50c3g=","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvYWkvY296ZS1hZ2VudC1wYW5lbC50c3g=","reason":"2026-11-28 收敛补录:origin/main 该批提交下线/迁移旧 旧平台 资产与组件(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc2NyaXB0cy9jb3plLXN5bmMtYWxsLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL2xpYi9jb3plLWJvdC1jb25maWcudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL2xpYi9jb3plLWludGVncmF0aW9uLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL2xpYi9jb3plLW9ubGluZS1pbmZvLnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3NlcnZpY2VzL19fdGVzdHNfXy9jb3plLWJvdC1jb25maWcudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3NlcnZpY2VzL2NvemUtYXV0aC11dGlscy50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3NlcnZpY2VzL2NvemUtYm90LXN5bmMudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvc3JjL3NlcnZpY2VzL2NvemUtb2F1dGgtYXBwcy50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvdGVzdHMvY296ZS1vbmxpbmUtaW5mby1tYXAudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvdGVzdHMvY296ZS12YXJpYWJsZXMtYWRtaW4tZ2F0ZS50ZXN0LnRz","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvdGVzdHMvZi0yMDMtY296ZS1iaWxsaW5nLnRlc3QudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvdGVzdHMvZi01NC1jb3plLWNoYXQtaGlzdG9yeS1vd25lcnNoaXAudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvdGVzdHMvZjI3MC1jb3plLXRva2VuLWNhY2hlLnRlc3QudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9hcGkvdGVzdHMvZjQ3NC1jb3plLXNzZS10aW1lb3V0LnRlc3QudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"YXBwcy9tb2JpbGUtcm4vc3JjL2FwaS9jb3plLnRz","reason":"2026-11-29 收敛补录:origin/main 在去旧平台命名重构中已删除该 旧平台 客户端封装,替代为 agent-platform.ts;落地树内 3 处所谓引用全是路径字面量(openapi 文档、测试 URL、admin-content 注释),无一处 import/require,删除不破构建","until":null}
+{"pathB64":"YXBwcy93ZWIvcHVibGljL2Zvb3Rlci9hd3NwL2NvemUucG5n","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvYXBpLWNsaWVudC9zcmMvZW5kcG9pbnRzL2NvemUudGVzdC50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvYXBpLWNsaWVudC9zcmMvZW5kcG9pbnRzL2NvemUudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvZGF0YWJhc2UvZHJpenpsZS8wMDQxX2FnZW50c19jb3plX2ZpZWxkcy5zcWw=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvZGF0YWJhc2UvZHJpenpsZS8yMDI2MTExNDAzMDAwMF9jb3plX3ZhcmlhYmxlc19ib3RfbmFtZV91bmlxLnNxbA==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvZGF0YWJhc2UvZHJpenpsZS8yMDI2MTExNDA5MTMwMF9jb3plX3ZhcmlhYmxlc19ib3RfbmFtZV91bmlxLnNxbA==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvZGF0YWJhc2UvZHJpenpsZS8yMDI2MTEyODAzMDAwMF9hZ2VudHNfY296ZV9mdWxsX2NvbmZpZy5zcWw=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvZGF0YWJhc2Uvc3JjL3NjaGVtYS9jb3plLWNoYXQtaGlzdG9yeS50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvc2hhcmVkL3NyYy9jb25zdGFudHMvY296ZS50cw==","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"pathB64":"cGFja2FnZXMvdHlwZXMvc3JjL2NvemUudHM=","reason":"2026-11-28 收敛补录:origin/main 该批提交把 旧平台 资产/路由整体迁移到 Agent 目录与新入口(本侧相对基底未改动、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7485228252882255910.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7488630407391772711.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7488630900776321065.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7488707978464460815.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7493799728531456040.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7496002159923134490.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7496003839914115111.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7496004314390134834.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7496004380903636992.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7496004931481206810.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7496005323237621779.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7496005563118567476.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7502441504409993216.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7507091600439377957.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7510485925881970725.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7524509740605980711.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7524617928831500329.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7526060197149392939.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7526854026818797614.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7526868711458848810.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7526870617057312811.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7527105402807582763.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7529372118669770794.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7529372219421147163.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7529740031632736299.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7529767307380342847.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530449820062908479.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530455908183834664.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530463774840078355.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530474106089816091.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530479540414955520.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530481467718516746.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530481825022820398.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530483756499910697.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530487362062123051.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530488649935552546.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530489312673693750.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530490042335723574.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530513029990236169.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530515936206635018.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530517072103833642.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530517140039286820.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530518445889765417.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530521211626061824.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530526894543192079.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530527096444764203.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530528655878078473.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530537261939802164.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530557838369226778.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530580335109963827.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530581271912153131.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530581461276409895.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530582580312866835.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7530834654836899874.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7532851428558209051.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533130533975572495.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533132512734838811.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533151074342092834.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533158140528312366.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533163600312123407.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533168584701624320.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533170388696645666.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533175414290825242.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533183024394174502.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7533555625024913458.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7535001979559919616.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7535027721157050414.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7535757585375854607.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7535769154368913423.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7536103645658791972.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7536113810273206287.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7536134959065890870.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537212531246006282.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537224370847629354.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537232188442771471.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537234931362807847.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537235554585853967.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537244228200874027.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537254413011140627.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537587415553146922.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7537623957701836800.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7538727325459480586.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7540488073914843178.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7541248489137995814.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7541593803791106099.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7546881369238962230.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7546919100749561897.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7546921151843958838.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7546921632280297535.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7546923353588842496.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7546923520362807330.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7547930290346754111.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7550166368977485867.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7555390774696329231.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7555411901887922215.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7558687880839807010.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7559056096090996788.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7571670022221922338.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7591713139206275078.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7591780604832907305.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7591781665421869094.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7591790539230986281.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7591799751432339475.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7591802205918019603.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7591804132521476146.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7591810146037514240.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592114524925984795.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592122315820204075.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592137993083748415.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592139294715215926.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592141188329750571.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592144869200658459.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592146183918436415.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592148212220936235.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592153717278310463.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/web/public/agents/agent/7592155820918456383.webp","reason":"2026-11-28 收敛补录:origin/main 本批把 旧平台 目录整体改名为 Agent 目录(资产逐字同名换路径、树内零引用),删除随合并传播,本侧零丢失","until":null}
+{"path":"apps/api/src/db/coze-chat-queries.ts","reason":"2026-11-11 收敛补录:origin/main 提交 e9bf534933 重新落地 coze-chat-queries.ts 的有意删除(404 端点后的死查询层,2026-11-09 白名单),c13291363f 已清悬空 vi.mock 引用;本侧从未改动;删除随合并传播,合并树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/api/src/routes/__tests__/coze-card-convert.test.ts","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/api/src/routes/coze-ecosystem.ts","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/api/src/routes/coze-test.ts","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/api/src/routes/coze.ts","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/api/src/services/__tests__/mcp-business-routes.test.ts","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/miniapp-taro/src/pages/circle/create.css","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"path":"apps/miniapp-taro/src/pages/circle/detail.css","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/miniapp-taro/src/pages/circle/index.css","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/app/(main)/admin/developer/DeveloperCozeDialog.tsx","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/app/(main)/admin/developer/DeveloperCozeTable.tsx","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/app/(main)/admin/developer/useDeveloperCoze.ts","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"path":"apps/web/app/(main)/admin/variables/page.tsx","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/public/agents/coze/7485228252882255910.webp","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/public/agents/coze/7488630407391772711.webp","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/public/agents/coze/7488630900776321065.webp","reason":"2026-11-30 收敛补录:origin/main 已删除该文件(远端 coze 生态与后台变量页下线、圈子样式改版等清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
@@ -585,10 +854,6 @@
 {"path":"apps/miniapp-taro/src/pkg-learn/course/__tests__/sign-toast.test.ts","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/mobile-rn/src/api/coze.ts","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/mobile-rn/tailwind.config.js","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"path":"apps/web/app/(main)/admin/variables/VariableDialog.tsx","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"path":"apps/web/app/(main)/admin/variables/VariableTable.tsx","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"path":"apps/web/app/(main)/admin/variables/helpers.ts","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
-{"path":"apps/web/app/(main)/admin/variables/types.ts","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/app/(main)/compare/ihui-vs-coze/page.tsx","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"apps/web/src/components/chat/__tests__/browser-checkpoint-notice.test.tsx","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
 {"path":"packages/api-client/src/endpoints/coze.ts","reason":"2026-11-30 收敛补录:origin/main 侧已删除该文件(coze 生态与后台变量页下线等远端清理),本侧从未改动,删除随合并传播;合并落地树内 0 处运行时引用由旁路删除门引用图复量","until":null}
