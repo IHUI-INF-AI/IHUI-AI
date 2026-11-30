@@ -13638,8 +13638,8 @@
           "opencompass": "OpenCompass 司南",
           "superclue": "SuperCLUE"
         },
-        "refresh": "5 分鐘自動刷新",
-        "subtitle": "5 大權威榜單實時排名",
+        "refresh": "每 6 小時自動重新整理",
+        "subtitle": "5 大權威榜單 · 每 6 小時同步",
         "title": "模型排行榜"
       },
       "subtitle": "探索 AI 應用，開啟智能創作之旅",

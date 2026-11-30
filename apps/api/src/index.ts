@@ -38,6 +38,7 @@ import { initOtel } from './plugins/otel.js'
 import { isWechatPayConfigured, isPlatformCertConfigured } from './services/wechat-pay.js'
 import {
   startAiWorldSyncScheduler,
+  startRankingScheduler,
   startTrendingScheduler,
   stopAiWorldSyncScheduler,
   stopRankingScheduler,
@@ -322,6 +323,8 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   if (process.env.ENABLE_AI_WORLD_SYNC !== 'false') {
     startAiWorldSyncScheduler()
     startTrendingScheduler()
+    // 五个模型榜单独立于 0/12 点全量同步运行(6/18 点),避免榜单数据整天不刷新。
+    startRankingScheduler()
   }
 
   // 权威榜单(LMArena / AA / OpenRouter)每 6 小时自动刷新,写 Redis 快照;
