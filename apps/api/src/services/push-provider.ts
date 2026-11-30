@@ -15,8 +15,12 @@
  * - FCM_PROJECT_ID: Firebase 项目 ID（启用 FCM 必填）
  * - FCM_SERVICE_ACCOUNT_KEY: Firebase 服务账号 JSON（base64 编码，启用 FCM 必填）
  * - GETUI_APP_ID / GETUI_APP_KEY / GETUI_MASTER_SECRET: 个推凭证（启用个推必填）
- * - HUAWEI_PUSH_APP_ID / HUAWEI_PUSH_APP_SECRET: 华为 Push V3 的应用级 OAuth 凭据
+ * - HUAWEI_PUSH_APP_ID / HUAWEI_PUSH_APP_SECRET: Android HMS Push 的应用级 OAuth 凭据
  *   （AGC 项目设置 -> 应用 -> OAuth 2.0 客户端；项目级 Client Secret 不能用于 Push）
+ * - HUAWEI_HARMONY_PUSH_APP_ID / HUAWEI_HARMONY_PUSH_APP_SECRET: HarmonyOS 应用
+ *   （智汇AI鸿蒙版 / zh.ai.sq.hm / 6917623203991477542）的独立 OAuth 凭据；
+ *   v3 下发必须用这一套，不能复用 Android 的 token。
+ * - HUAWEI_HARMONY_PUSH_PROJECT_ID: AGC 项目 ID（v3 路径 `/v3/{projectId}`）。
  *
  * 2026-11-26 补 Expo 直发腿：RN 客户端用 `getExpoPushTokenAsync()` 注册，拿到的是
  * `ExponentPushToken[...]` 形态，FCM v1 会直接拒收（token 不是 FCM registration token）。
@@ -449,6 +453,8 @@ const HUAWEI_PUSH_BASE = 'https://push-api.cloud.huawei.com/v1'
 const HUAWEI_TOKEN_REFRESH_AHEAD_MS = 60_000
 
 let cachedHuaweiAccessToken: { token: string; expireAt: number } | null = null
+/** HarmonyOS 应用与 Android 应用是两套 OAuth 凭据，不能共用 Android token。 */
+let cachedHuaweiHarmonyOAuthToken: { token: string; expireAt: number } | null = null
 
 /** 是否配置了华为 Push（不在日志中暴露 secret）。 */
 export function isHuaweiPushConfigured(): boolean {
@@ -483,6 +489,49 @@ async function getHuaweiAccessToken(): Promise<string | null> {
     if (!data.access_token) return null
     const expiresIn = Number(data.expires_in)
     cachedHuaweiAccessToken = {
+      token: data.access_token,
+      expireAt: now + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 - HUAWEI_TOKEN_REFRESH_AHEAD_MS,
+    }
+    return data.access_token
+  } catch {
+    return null
+  }
+}
+
+/**
+ * HarmonyOS 应用的 OAuth token。2026-11-30 在 AGC 新建 `智汇AI鸿蒙版`
+ * （App ID 6917623203991477542 / bundle zh.ai.sq.hm）后，HarmonyOS 与 Android
+ * 是两套应用级 secret；v3 必须用 HarmonyOS 自己的凭据换 token，不能拿 Android
+ * 的 `115751745` token 冒充，否则真机侧服务端鉴权会错配。
+ */
+async function getHuaweiHarmonyOAuthToken(): Promise<string | null> {
+  const now = Date.now()
+  if (cachedHuaweiHarmonyOAuthToken && cachedHuaweiHarmonyOAuthToken.expireAt > now) {
+    return cachedHuaweiHarmonyOAuthToken.token
+  }
+  const appId = env.HUAWEI_HARMONY_PUSH_APP_ID || env.HUAWEI_PUSH_APP_ID
+  const appSecret = env.HUAWEI_HARMONY_PUSH_APP_SECRET || env.HUAWEI_PUSH_APP_SECRET
+  if (!appId || !appSecret) return null
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: appId,
+      client_secret: appSecret,
+    })
+    const resp = await fetchWithTimeout(
+      HUAWEI_TOKEN_URL,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      },
+      20_000,
+    )
+    if (!resp.ok) return null
+    const data = (await resp.json()) as { access_token?: string; expires_in?: number }
+    if (!data.access_token) return null
+    const expiresIn = Number(data.expires_in)
+    cachedHuaweiHarmonyOAuthToken = {
       token: data.access_token,
       expireAt: now + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 - HUAWEI_TOKEN_REFRESH_AHEAD_MS,
     }
@@ -574,8 +623,8 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
 // =============================================================================
 
 /**
- * HarmonyOS 5+ 只接受 v3 + 服务账号 JWT，不能复用 Android 的应用级 OAuth
- * access token（2026-11-30 对照华为文档确认）。项目 ID 与 Android App ID
+ * HarmonyOS 5+ 的 v3 接口用 HarmonyOS 应用自己的应用级 OAuth token（AGC 应用
+ * `智汇AI鸿蒙版`），服务账号 JWT 仅作 fallback。项目 ID 与 Android App ID
  * 不是同一个值：v3 路径是 `v3/{projectId}`，不是 `v1/{appId}`。
  */
 const HUAWEI_HARMONY_PUSH_BASE = 'https://push-api.cloud.huawei.com/v3'
@@ -596,6 +645,7 @@ export function isHuaweiHarmonyPushConfigured(): boolean {
     env.HUAWEI_HARMONY_PUSH_PROJECT_ID &&
       (env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON ||
         env.HUAWEI_HARMONY_PUSH_TOKEN ||
+        (env.HUAWEI_HARMONY_PUSH_APP_ID && env.HUAWEI_HARMONY_PUSH_APP_SECRET) ||
         (env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)),
   )
 }
@@ -637,10 +687,8 @@ async function getHuaweiHarmonyAccessToken(): Promise<string | null> {
   if (cachedHuaweiHarmonyJwt && cachedHuaweiHarmonyJwt.expireAt > now) {
     return cachedHuaweiHarmonyJwt.token
   }
-  // 2026-11-30 实测：v3/{projectId}/messages:send 对应用级 OAuth access token
-  // 返回 200（空 category 报 80100003，假 token 报 tokenFormatError），说明当前
-  // AGC 项目可用同一枚应用级 token；优先走这条已验证链路。
-  const oauth = await getHuaweiAccessToken()
+  // 优先用 HarmonyOS 应用自己的 OAuth 凭据；v3 与 Android v1 的应用级 token 不能混用。
+  const oauth = await getHuaweiHarmonyOAuthToken()
   if (oauth) {
     cachedHuaweiHarmonyJwt = { token: oauth, expireAt: now + 55 * 60 * 1000 }
     return oauth

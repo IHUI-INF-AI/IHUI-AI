@@ -1,6 +1,7 @@
 <!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
 
 # 智汇AI 鸿蒙适配工程
@@ -11,7 +12,7 @@
 
 | 位置 | 作用 |
 | --- | --- |
-| `AppScope/app.json5` | bundleName `zh.ai.sq.harmony`，versionName 1.28.6 |
+| `AppScope/app.json5` | bundleName `zh.ai.sq.hm`（AGC APP ID `6917623203991477542`），versionName 1.28.6 |
 | `entry/src/main/ets/pages/Index.ets` | ArkWeb 加载 `https://www.aizhs.top`，注入 Web 登录 token |
 | `entry/src/main/ets/entryability/EntryAbility.ets` | 申请通知权限、`pushService.getToken()`、解析通知点击 Want |
 | `entry/src/main/ets/push/PushBridge.ets` | 把 Harmony Push token + Web access token 登记到 `/push/devices/register` |
@@ -27,7 +28,7 @@
 
 ## 上架前必须补齐
 
-1. **AGC 鸿蒙应用**：当前账号 `186******08` 在 HarmonyOS 侧只有元服务「智汇AI社区」（APP ID `6917590713932983607`，包名 `com.atomicservice.6917590713932983607`），没有 bundleName 为 `zh.ai.sq.harmony` 的鸿蒙应用。需先创建鸿蒙应用，或在 AGC 把正式 bundleName 对齐后再构建；否则 Push Kit `getToken()` 会因 App ID/包名不匹配失败。
+1. **AGC 鸿蒙应用**：已在当前账号 `186******08` 创建 `智汇AI鸿蒙版`（APP ID `6917623203991477542`，包名 `zh.ai.sq.hm`，项目 `智汇AI社区（IHUI AI）` / `461323198430636223`）。注意包名不能含保留词 `harmony`，旧骨架的 `zh.ai.sq.harmony` 已改掉；不要复用 Android `zh.ai.sq`，也不要用元服务 `com.atomicservice.6917590713932983607`。
 2. **agconnect-services.json**：创建鸿蒙应用后从 AGC 下载，放到 `entry/src/main/resources/rawfile/agconnect-services.json`；该文件含 client_id/app_id，不进 Git。
 3. **签名材料**：DevEco 里配置 release 签名；当前 `build-profile.json5` 的 `signingConfigs` 为空。
 4. **DevEco / hvigor**：本机尚未安装，`node scripts/harmony-build.mjs --json` 会把「构建工具链」「RNOH 运行时」「签名材料」「商店端点」标为 missing。
@@ -55,6 +56,7 @@ node scripts/harmony-build.mjs --json
 
 ## 已知边界
 
-- `zh.ai.sq.harmony` 是当前骨架包名，未在 AGC 注册；正式上架前必须换成审核通过的 bundleName。
+- `zh.ai.sq.hm` 是 AGC 已登记的 HarmonyOS 应用包名；Android 仍是 `zh.ai.sq`，两者不能相同。
 - `PushBridge` 的 Web token 读取依赖 Web 版 `ihui-auth` 结构；Web 改登录存储时必须同步改 `Index.ets` 的注入脚本。
 - 鸿蒙应用当前没有 `agconnect-services.json`，`getToken()` 只会在补齐配置后成功；不要用 Android 的 `agconnect-services.json` 冒充鸿蒙配置。
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

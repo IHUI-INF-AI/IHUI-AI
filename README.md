@@ -85,6 +85,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:Android 调试改为只认真机，删除自动起模拟器 (8ad023b780)
+- 🐞 修复:恢复态提示统一为已启用 (4a3a294f20)
+- 🐞 修复:自动化控制文案与状态对齐真实动作 (d850194b8d)
 - 📚 文档:同步最近更新记录 (4fa9eca575)
 - 📚 文档:补齐 Push Kit 与 AGC 应用前置说明 (1ce44557af)
 - 🔧 工程/其他:落仓部署链注入的水印与工作树同步 (a75983b0a6)

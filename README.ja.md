@@ -2227,6 +2227,9 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修正:Android 调试改为只认真机，删除自动起模拟器 (8ad023b780)
+- 🐞 修正:恢复态提示统一为已启用 (4a3a294f20)
+- 🐞 修正:自动化控制文案与状态对齐真实动作 (d850194b8d)
 - 📚 ドキュメント:同步最近更新记录 (4fa9eca575)
 - 📚 ドキュメント:补齐 Push Kit 与 AGC 应用前置说明 (1ce44557af)
 - 🔧 その他:落仓部署链注入的水印与工作树同步 (a75983b0a6)

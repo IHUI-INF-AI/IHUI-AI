@@ -16,6 +16,8 @@ const KEYS = [
   'HUAWEI_PUSH_APP_ID',
   'HUAWEI_PUSH_APP_SECRET',
   'HUAWEI_HARMONY_PUSH_PROJECT_ID',
+  'HUAWEI_HARMONY_PUSH_APP_ID',
+  'HUAWEI_HARMONY_PUSH_APP_SECRET',
   'HUAWEI_HARMONY_PUSH_TOKEN',
   'HUAWEI_PUSH_SERVICE_ACCOUNT_JSON',
 ] as const
@@ -140,6 +142,43 @@ describe('Huawei HarmonyOS Push Kit V3', () => {
     })
     expect((body.payload?.notification as { category?: string } | undefined)?.category).toBe('IM')
     expect(JSON.parse(body.payload?.extraData ?? '{}')).toMatchObject({ kind: 'course', id: 1 })
+  })
+
+  it('HarmonyOS 用独立应用级 OAuth 凭据换 token，不复用 Android', async () => {
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
+    env.HUAWEI_HARMONY_PUSH_APP_ID = '6917623203991477542'
+    env.HUAWEI_HARMONY_PUSH_APP_SECRET = 'harmony-app-secret'
+    delete env.HUAWEI_HARMONY_PUSH_TOKEN
+    delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+    const requests: Array<{ url: string; body?: string }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input)
+        requests.push({ url, body: String(init?.body ?? '') })
+        if (url.includes('/oauth2/v3/token')) {
+          return new Response(JSON.stringify({ access_token: 'harmony-oauth-at', expires_in: 3600 }), {
+            status: 200,
+          })
+        }
+        return new Response(JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'hr2' }), {
+          status: 200,
+        })
+      }),
+    )
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const result = await sendPush(
+      { token: 'harmony-token-2', provider: 'huawei-harmony' },
+      { title: 't', body: 'b' },
+    )
+    expect(result.success).toBe(true)
+    expect(requests[0]?.url).toContain('/oauth2/v3/token')
+    expect(requests[0]?.body).toContain('client_id=6917623203991477542')
+    expect(requests[0]?.body).toContain('client_secret=harmony-app-secret')
+    expect(requests[1]?.url).toBe(
+      'https://push-api.cloud.huawei.com/v3/461323198430636223/messages:send',
+    )
   })
 
   it('未配置项目 ID 时明确失败，不回落 Android v1', async () => {
