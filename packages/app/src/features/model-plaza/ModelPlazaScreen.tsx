@@ -144,7 +144,12 @@ export function ModelPlazaScreen({
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('modelPlaza.title')}</Text>
-        <TouchableOpacity style={styles.compareBtn} onPress={onPressCompare} activeOpacity={0.85}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.compareBtn}
+          onPress={onPressCompare}
+          activeOpacity={0.85}
+        >
           <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
         </TouchableOpacity>
       </View>
@@ -162,6 +167,7 @@ export function ModelPlazaScreen({
             const ic = providerIcon(p.id)
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={p.id}
                 style={[styles.providerTab, active && styles.providerTabActive]}
                 onPress={() => onSelectProvider(p.id)}
@@ -202,6 +208,7 @@ export function ModelPlazaScreen({
           const active = typeFilter === tab.id
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={tab.id}
               style={[styles.typeTab, active && styles.typeTabActive]}
               onPress={() => onSelectType(tab.id)}
@@ -313,7 +320,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
       backgroundColor: tk.surface.bg,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     compareBtn: {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
@@ -323,7 +334,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    compareText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
+    compareText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.DEFAULT,
+    },
     providerScroll: { maxHeight: 48, backgroundColor: 'transparent' },
     providerScrollContent: {
       paddingHorizontal: rnSpacing.md,
@@ -381,7 +396,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
       ...shadowCard,
     },
-    providerName: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    providerName: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     providerMeta: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.text.medium },
     providerDesc: {
       marginTop: rnSpacing['xs-loose'],
@@ -432,7 +451,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginBottom: rnSpacing.sm,
     },
-    modelName: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    modelName: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     typeBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 3,
@@ -448,7 +472,11 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
     },
     priceLabel: { fontSize: rnType.body.size, color: tk.text.medium },
-    priceValue: { fontSize: rnType.body.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
+    priceValue: {
+      fontSize: rnType.body.size,
+      color: tk.brand.DEFAULT,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     priceDivider: {
       fontSize: rnType.body.size,
       color: tk.border.medium,

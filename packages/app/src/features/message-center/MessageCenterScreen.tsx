@@ -331,7 +331,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     headerAction: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
@@ -386,12 +391,16 @@ function createStyles(tk: AppThemeTokens) {
       minWidth: 16,
       height: 16,
       borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.error.text,
+      backgroundColor: tk.error.onBg,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: rnSpacing['2xs'],
     },
-    badgeText: { fontSize: rnType.badge.size, color: tk.surface.light, fontWeight: FONT_WEIGHTS.bold },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      color: tk.surface.light,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -422,7 +431,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     convAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
-    convAvatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    convAvatarText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     convUnread: { position: 'absolute', top: -4, right: -4 },
     convContent: { flex: 1 },
     convHeader: {
@@ -431,7 +444,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    convName: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    convName: {
+      flex: 1,
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     convTime: { fontSize: rnType.label.size, color: tk.text.medium },
     convPreview: {
       marginTop: rnSpacing['2xs'],

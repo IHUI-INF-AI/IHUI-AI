@@ -139,6 +139,7 @@ export function ChatScreen({
 
       {showModelBar ? (
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => onPickerOpenChange(true)}
           style={styles.modelBar}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -167,9 +168,12 @@ export function ChatScreen({
         onRequestClose={() => onPickerOpenChange(false)}
       >
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.pickerOverlay}
           activeOpacity={1}
           onPress={() => onPickerOpenChange(false)}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => onPickerOpenChange(false)}
         >
           <View style={styles.pickerSheet}>
             <View style={styles.pickerHeader}>
@@ -322,7 +326,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     navRow: { flexDirection: 'row', gap: rnSpacing.md },
     navText: { fontSize: rnType.body.size, color: tk.text.secondary },
     modelBar: {
@@ -363,7 +371,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
     },
-    pickerTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    pickerTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     pickerItem: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.md },
     pickerItemName: { fontSize: rnType.body.size, color: tk.text.medium },
     pickerItemNameActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },

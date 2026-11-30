@@ -86,6 +86,7 @@ export function VipLevelsSection({
                 ) : null}
                 {canPurchase ? (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.purchaseBtn, isPurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onPurchase?.(level)}
                     disabled={isPurchasing}
@@ -131,14 +132,22 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    cardLevelName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardLevelName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     currentBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
       backgroundColor: VIP_GOLD,
     },
-    currentBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: VIP_GOLD_TEXT },
+    currentBadgeText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: VIP_GOLD_TEXT,
+    },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'flex-end',
@@ -161,7 +170,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     purchaseBtnDisabled: { opacity: 0.6 },
-    purchaseBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: VIP_GOLD_TEXT },
+    purchaseBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: VIP_GOLD_TEXT,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

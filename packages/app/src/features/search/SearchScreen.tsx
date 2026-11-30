@@ -57,7 +57,7 @@ export function SearchScreen({
           onSubmitEditing={onSearch}
           autoFocus
         />
-        <TouchableOpacity style={styles.searchBtn} onPress={onSearch}>
+        <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
           <Text style={styles.searchText}>{t('common.search')}</Text>
         </TouchableOpacity>
       </View>
@@ -75,6 +75,7 @@ export function SearchScreen({
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => (
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.card}
             onPress={() => onPressItem(item)}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -108,7 +109,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginBottom: rnSpacing.md,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -150,7 +156,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardSummary: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
   })
 }

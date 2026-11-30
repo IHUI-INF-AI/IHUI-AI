@@ -70,7 +70,12 @@ export function SearchHistoryScreen({
           <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
         </View>
         {rows.length > 0 && !loginRequiredText ? (
-          <TouchableOpacity style={styles.clearBtn} onPress={onClearAll} disabled={clearPending}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.clearBtn}
+            onPress={onClearAll}
+            disabled={clearPending}
+          >
             <Trash2 size={14} color={tk.text.primary} />
             <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
           </TouchableOpacity>
@@ -101,6 +106,7 @@ export function SearchHistoryScreen({
                 <Text style={styles.rowMeta}>{item.metaText}</Text>
               </View>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.deleteBtn}
                 onPress={() => onDelete(item.id)}
                 disabled={deletingId !== null}
@@ -131,7 +137,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     titleBox: { flex: 1 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subtitle: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.label.size,
@@ -147,7 +157,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.medium,
     },
-    clearText: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    clearText: {
+      fontSize: rnType.label.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
     centerBlock: {
       flexDirection: 'column',
@@ -174,7 +188,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
-    rowQuery: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    rowQuery: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     rowMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
     deleteBtn: { padding: rnSpacing.xs },
   })

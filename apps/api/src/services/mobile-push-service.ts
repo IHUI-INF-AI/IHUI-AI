@@ -19,7 +19,13 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { deviceTokens, notificationPreferences, type Notification } from '@ihui/database'
 import { db } from '../db/index.js'
 import { findUserPreferences, USER_PREFERENCE_GROUPS } from '../db/user-preferences-queries.js'
-import { sendPushBatch, type PushMessage, type PushResult } from './push-provider.js'
+import {
+  isHuaweiPushConfigured,
+  isHuaweiHarmonyPushConfigured,
+  sendPushBatch,
+  type PushMessage,
+  type PushResult,
+} from './push-provider.js'
 import {
   resolveAndroidNotificationTarget,
   type AndroidNotificationTarget,
@@ -350,7 +356,12 @@ export async function sendMobilePushToUser(input: MobilePushInput): Promise<Mobi
     }
 
     const tokens = await db
-      .select({ id: deviceTokens.id, token: deviceTokens.token, platform: deviceTokens.platform })
+      .select({
+        id: deviceTokens.id,
+        token: deviceTokens.token,
+        platform: deviceTokens.platform,
+        pushProvider: deviceTokens.pushProvider,
+      })
       .from(deviceTokens)
       .where(and(eq(deviceTokens.userId, input.userId), eq(deviceTokens.isActive, true)))
     if (tokens.length === 0) {
@@ -369,7 +380,15 @@ export async function sendMobilePushToUser(input: MobilePushInput): Promise<Mobi
     const message = buildMobilePushMessage(input, android)
 
     const results = await sendPushBatch(
-      tokens.map((t) => ({ token: t.token })),
+      tokens.map((t) => ({
+        token: t.token,
+        ...(t.pushProvider === 'huawei' && isHuaweiPushConfigured()
+          ? { provider: 'huawei' as const }
+          : {}),
+        ...(t.pushProvider === 'huawei-harmony' && isHuaweiHarmonyPushConfigured()
+          ? { provider: 'huawei-harmony' as const }
+          : {}),
+      })),
       message,
     )
 
@@ -383,7 +402,10 @@ export async function sendMobilePushToUser(input: MobilePushInput): Promise<Mobi
         result.provider === 'stub' ||
         err.includes('push_not_configured') ||
         err.includes('FCM_PROJECT_ID 未配置') ||
-        err.includes('GETUI_APP_ID 未配置')
+        err.includes('GETUI_APP_ID 未配置') ||
+        err.includes('HUAWEI_PUSH_APP_ID/SECRET 未配置') ||
+        err.includes('HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置') ||
+        err.includes('Huawei Harmony JWT 生成失败')
       ) {
         permanentNoChannel = true
         return

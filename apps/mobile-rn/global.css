@@ -131,14 +131,14 @@
   --color-warning-light: #fffbeb;
   --color-danger-light: #fee2e2;
   --color-danger-bright: #f87171;
-  --color-success-deep: #16a34a;
+  --color-success-deep: #15803d;
   --color-success-lighter: #d1fae5;
   --color-black: #000000;
   --color-screen-canvas: #171717;
   --color-surface-light: #ffffff;
   --color-warning-amber: #f59e0b;
   --color-track-active-bg: rgba(248, 249, 252, 0.65);
-  --color-model-type-text: #1888ee;
+  --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
   --color-model-type-image-bg: #fde8f5;
@@ -336,7 +336,7 @@
   --color-surface-light: #ffffff;
   --color-warning-amber: #fbbf24;
   --color-track-active-bg: rgba(248, 249, 252, 0.65);
-  --color-model-type-text: #1888ee;
+  --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
   --color-model-type-image-bg: #fde8f5;

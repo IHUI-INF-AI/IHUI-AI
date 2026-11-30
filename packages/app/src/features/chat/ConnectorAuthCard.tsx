@@ -214,7 +214,7 @@ function createStyles(tk: AppThemeTokens) {
     connectedLabel: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.medium,
-      color: tk.success.deep,
+      color: tk.success.deepText,
     },
     mutedLabel: {
       fontSize: rnType.label.size,

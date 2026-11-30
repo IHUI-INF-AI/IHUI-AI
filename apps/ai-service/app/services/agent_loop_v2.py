@@ -3269,13 +3269,11 @@ class AgentLoopV2:
         # 运行时状态(每次 run() 开始时重置)
         self._messages: list[dict[str, Any]] | None = None
         self._current_iteration: int = 0
-        # 首轮低信号空回(AI-2026-11-30):模型只回“好的！”却不调工具时,
-        # 下一轮临时强制 tool_choice=required 再试一次。只触发一次,且只对
-        # 明确的空回短语生效;普通短回答不重试。
-        self._force_tool_choice_retry: bool = False
         self._tool_state: dict[str, Any] = {}
         self._pause_requested: bool = False
         self._cancel_requested: bool = False
+        # AI-2026-11-30:首轮低信号空回是否已触发过临时 required 重试。
+        self._force_tool_choice_retry: bool = False
         # 批 44(turn/steer 对标,2026-09-19):运行中用户转向输入队列。
         # steer(text) 由引擎层在回合 running 时调用;主循环每次 LLM 调用前消费,
         # 把 steer 文本追加进消息历史 → 同一回合继续推理(非排队新回合)。
@@ -3346,8 +3344,8 @@ class AgentLoopV2:
         """每次 run/resume 开始前重置运行时状态。"""
         self._pause_requested = False
         self._cancel_requested = False
-        self._current_iteration = 0
         self._force_tool_choice_retry = False
+        self._current_iteration = 0
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
         self._tool_attempts = {}
@@ -5447,16 +5445,16 @@ class AgentLoopV2:
             # 任务级执行的第一轮必须产生一次真实工具调用:免费模型偶尔会直接回
             # “好的！”而不碰任何工具,后续再重试也救不回来(它已经自认为完成)。
             # 只约束第一轮,第二轮起回到 auto,模型仍可正常收尾。
-            _force_choice_env = os.environ.get(
-                "AGENT_FORCE_FIRST_TOOL_CHOICE", ""
-            ).strip().lower()
-            # 默认档=auto(保留自然聊天):只有显式 required/any/1/true 才在首轮
-            # 强制工具;retry 档只在低信号空回后补一次 required;off/auto 完全关闭。
-            _force_first = _force_choice_env in {"required", "any", "1", "true"}
-            _force_choice_now = self._force_tool_choice_retry or (
-                self._current_iteration == 1 and _force_first
-            )
-            if tools_schema and _force_choice_now:
+            if tools_schema and (
+                self._force_tool_choice_retry
+                or (
+                    self._current_iteration == 1
+                    and os.environ.get(
+                        "AGENT_FORCE_FIRST_TOOL_CHOICE", ""
+                    ).strip().lower()
+                    in {"required", "any", "1", "true"}
+                )
+            ):
                 _call_params.setdefault("tool_choice", "required")
                 self._force_tool_choice_retry = False
             if self._llm_accepts_var_kwargs:
@@ -6343,7 +6341,13 @@ class AgentLoopV2:
                         and not self._force_tool_choice_retry
                         and _retry_env
                         not in {"off", "auto", "0", "false", "never", "disabled"}
-                        and self._is_low_signal_first_reply(content)
+                        and (
+                            self._is_low_signal_first_reply(content)
+                            # required 档是显式部署决心:首轮即使回了完整句子,
+                            # 只要一个工具都没调,也补一次 required 重试。免费池
+                            # 偶发忽略 tool_choice,直接文字收尾会把任务做废。
+                            or _retry_env in {"required", "any", "1", "true"}
+                        )
                     ):
                         self._force_tool_choice_retry = True
                         iteration.end_time = datetime.now(UTC).isoformat()

@@ -114,6 +114,7 @@ export function FeedbackScreen({
           <View style={styles.typeRow}>
             {FEEDBACK_TYPES.map((tp) => (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={tp}
                 onPress={() => setType(tp)}
                 style={[styles.typeBtn, type === tp && styles.typeBtnActive]}
@@ -155,6 +156,7 @@ export function FeedbackScreen({
                   <View key={`${img}-${index}`} style={styles.imageItem}>
                     <Image source={{ uri: img }} style={styles.imageThumb} resizeMode="cover" />
                     <TouchableOpacity
+                      accessibilityRole="button"
                       onPress={() => handleRemoveImage(index)}
                       style={styles.imageRemove}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -166,6 +168,7 @@ export function FeedbackScreen({
                 ))}
                 {images.length < MAX_IMAGES ? (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={handlePickImages}
                     style={styles.imageAdd}
                     activeOpacity={0.7}
@@ -182,6 +185,7 @@ export function FeedbackScreen({
           {success ? <Text style={styles.successText}>{success}</Text> : null}
 
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={handleSubmit}
             disabled={submitting}
             style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
@@ -300,7 +304,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     submitBtnDisabled: { opacity: 0.6 },
-    submitText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brandAccent.foreground },
+    submitText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brandAccent.foreground,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

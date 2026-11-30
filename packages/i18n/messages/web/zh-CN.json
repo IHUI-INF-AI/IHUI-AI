@@ -11575,8 +11575,7 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "点击\"同意并继续\"表示您已阅读并同意以上协议",
     "agreementNoticeSafe": "我们重视您的隐私安全",
-    "agreementNoticeTitle": "用户协议",
-    "linuxdoLogin": "Linux.do 登录"
+    "agreementNoticeTitle": "用户协议"
   },
   "behavior": {
     "createdAt": "记录时间",
@@ -11760,6 +11759,7 @@
     "expiryDate": "到期日期"
   },
   "chat": {
+    "charCount": "{count} 字符",
     "truncation": {
       "maxLengthNotice": "本条回答在达到最大输出长度时被截断，内容不完整；发送“继续”可接着生成。"
     },

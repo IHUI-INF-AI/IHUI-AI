@@ -53,7 +53,7 @@
 //   node scripts/desktop-installer-assets.mjs            # 生成资产(输出 BMP + %TEMP% PNG 预览)
 //   node scripts/desktop-installer-assets.mjs --previews # 仅输出 PNG 预览到 %TEMP%,便于人工审阅
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +75,37 @@ if (process.platform !== 'win32') {
   console.log(
     `[desktop-installer-assets] 跳过:本脚本仅生成 Windows NSIS 安装器资产,当前平台 ${process.platform}`,
   );
+  process.exit(0);
+}
+
+// 构建期校验模式：只检查已提交的 5 档 BMP 与 NSH 是否齐全，不加载 sharp。
+// 立因：2026-11-29 本机 sharp/librsvg 的 fontconfig 在解析含中文 SVG 文本时崩溃
+// （exit -1073741819），安装器资产本身早已提交且完整；构建不应因“重新生成静态资产”
+// 被本机字体环境拖死。需要改视觉时才手工跑无参数的生成模式。
+if (process.argv.includes('--verify')) {
+  const expected = [
+    'welcome', 'dir', 'instfiles', 'finish', 'reinstall', 'unconfirm', 'uninstfiles', 'unfinish',
+    'bar-fill', 'splash', 'splash1', 'splash2', 'splash3', 'splash4', 'splash5', 'splash6',
+    'splash7', 'splash8', 'splash9', 'btn-start', 'btn-continue', 'btn-finish', 'btn-cancel',
+    'btn-browse', 'btn-toggle-on', 'btn-toggle-off', 'btn-close', 'btn-min',
+    'maint-radio-on', 'maint-radio-off',
+  ];
+  const missing = [];
+  for (const scale of [100, 125, 150, 175, 200]) {
+    for (const name of expected) {
+      const file = join(ASSETS, `assets-${scale}`, `${name}.bmp`);
+      if (!existsSync(file) || statSync(file).size === 0) missing.push(file);
+    }
+  }
+  const nsh = join(ROOT, 'apps/desktop/src-tauri/windows/ihui-assets-path.nsh');
+  if (!existsSync(nsh) || statSync(nsh).size === 0) missing.push(nsh);
+  if (missing.length) {
+    console.error(`[desktop-installer-assets] 资产缺失 ${missing.length} 个，拒绝继续构建：`);
+    for (const file of missing) console.error(`  - ${file}`);
+    console.error('请先运行 node scripts/desktop-installer-assets.mjs 重新生成。');
+    process.exit(1);
+  }
+  console.log(`[desktop-installer-assets] 校验通过：5 档 × ${expected.length} 个 BMP + ihui-assets-path.nsh`);
   process.exit(0);
 }
 

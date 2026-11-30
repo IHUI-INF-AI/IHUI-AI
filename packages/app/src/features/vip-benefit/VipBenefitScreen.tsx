@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
@@ -92,6 +99,7 @@ export function VipBenefitScreen({
               const EntryIcon = entry.icon ?? ENTRY_ICONS[entry.id] ?? Gem
               return (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={entry.id}
                   style={styles.entry}
                   onPress={entry.onPress}
@@ -162,7 +170,12 @@ export function VipBenefitScreen({
       </ScrollView>
       {upgrade ? (
         <View style={styles.bottomBar}>
-          <TouchableOpacity style={styles.upgradeBtn} onPress={upgrade.onPress} activeOpacity={0.7}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.upgradeBtn}
+            onPress={upgrade.onPress}
+            activeOpacity={0.7}
+          >
             <Text style={styles.upgradeText}>{upgrade.label}</Text>
           </TouchableOpacity>
         </View>
@@ -173,7 +186,11 @@ export function VipBenefitScreen({
           <View style={styles.popupCard}>
             <View style={styles.popupHead}>
               <Text style={styles.popupTitle}>{popup.title}</Text>
-              <TouchableOpacity onPress={popup.onClose}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={popup.onClose}
+                accessibilityLabel={t('common.close')}
+              >
                 <Text style={styles.popupClose}>×</Text>
               </TouchableOpacity>
             </View>
@@ -200,7 +217,11 @@ export function VipBenefitScreen({
                 </>
               )}
             </ScrollView>
-            <TouchableOpacity style={styles.popupAction} onPress={popup.onPrimary}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.popupAction}
+              onPress={popup.onPrimary}
+            >
               <Text style={styles.popupActionText}>{popup.primaryLabel}</Text>
             </TouchableOpacity>
           </View>
@@ -236,7 +257,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: VIP_GOLD,
     },
     levelBadgeClosed: { backgroundColor: tk.surface.muted },
-    levelBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    levelBadgeText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     levelHint: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
@@ -258,7 +283,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    entryLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    entryLabel: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     bottomBar: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
@@ -273,7 +302,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: VIP_GOLD,
     },
-    upgradeText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    upgradeText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     overlay: {
       position: 'absolute',
       top: 0,
@@ -338,7 +371,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: VIP_GOLD,
     },
-    popupActionText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    popupActionText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     card: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -355,7 +392,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     cardIconImage: { width: 48, height: 48, alignSelf: 'center', marginBottom: rnSpacing.xs },
-    cardTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    cardTitle: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     levelBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],

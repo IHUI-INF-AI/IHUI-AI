@@ -11594,7 +11594,6 @@
     "username": "사용자 이름",
     "usernamePlaceholder": "사사용자 이름을 입력하세요",
     "wechatLogin": "WeChat",
-    "linuxdoLogin": "Linux.do 로그인",
     "desktopSsoSuccess": "로그인 성공, 데스크톱에 동기화됨",
     "desktopSsoOpenFailed": "브라우저 열기 실패. 네트워크를 확인한 후 다시 시도하세요",
     "sessionLoggedOutHint": "로그인 세션이 종료되었습니다. 계속하려면 다시 로그인하세요"
@@ -11781,6 +11780,7 @@
     "expiryDate": "만료 날짜"
   },
   "chat": {
+    "charCount": "{count}자",
     "attachRejectType": "형식이 지원되지 않아 파일 {count}개를 건너뛰었습니다: {names}",
     "attachRejectSize": "파일이 크기 한도({max}MB)를 초과하여 파일 {count}개를 건너뛰었습니다: {names}",
     "attachRejectCount": "첨부 파일은 최대 {max}개까지 가능하며, 이번 요청에서 {count}개가 거부되었습니다",

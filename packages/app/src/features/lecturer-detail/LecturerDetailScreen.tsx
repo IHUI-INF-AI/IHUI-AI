@@ -280,7 +280,7 @@ export function LecturerDetailScreen({
                         <Star
                           key={i}
                           size={14}
-                          color={i < stars ? tk.vip.gold : tk.border.light}
+                          color={i < stars ? tk.vip.goldText : tk.border.light}
                           fill={i < stars ? tk.vip.gold : undefined}
                         />
                       ))}
@@ -462,7 +462,7 @@ function createStyles(tk: AppThemeTokens) {
     goldBadgeText: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.gray.black,
+      color: tk.text.primary,
     },
     title: {
       fontSize: rnType.bodySm.size,

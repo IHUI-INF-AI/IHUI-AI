@@ -38,9 +38,9 @@ export function CertificateScreen({
   const statusColor = (status: CertificateStatus): string => {
     switch (status) {
       case 'issued':
-        return tk.success.DEFAULT
+        return tk.success.deepText
       case 'expired':
-        return tk.warning.amber
+        return tk.warning.amberText
       case 'revoked':
         return tk.danger.DEFAULT
       default:
@@ -129,7 +129,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -149,7 +153,12 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       marginBottom: rnSpacing.sm,
     },
-    cardTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardCourse: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
     cardDate: { fontSize: rnType.caption.size, color: tk.text.medium, marginTop: rnSpacing.sm },
     statusBadge: {

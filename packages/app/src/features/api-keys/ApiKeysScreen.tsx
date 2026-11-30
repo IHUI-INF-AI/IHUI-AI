@@ -21,7 +21,14 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import {
   type ApiKeyInfo,
   type ApiKeyPermission,
@@ -217,6 +224,7 @@ export function ApiKeysScreen({
           </Text>
           <View style={styles.secretRow}>
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.button, styles.secretBtn]}
               onPress={() => onCopy?.(secret.value, 'secret')}
               activeOpacity={0.7}
@@ -224,6 +232,7 @@ export function ApiKeysScreen({
               <Text style={styles.buttonText}>{t('apiKeys.copySecret')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.button, styles.secretBtn, !canCloseSecret && styles.disabled]}
               onPress={() => canCloseSecret && onCloseSecret()}
               disabled={!canCloseSecret}
@@ -251,6 +260,7 @@ export function ApiKeysScreen({
           maxLength={100}
         />
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.permsHead}
           onPress={() => setPermsOpen((v) => !v)}
           activeOpacity={0.7}
@@ -272,6 +282,7 @@ export function ApiKeysScreen({
                 const checked = permissions.includes(opt.value)
                 return (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={opt.value}
                     onPress={() => togglePerm(opt.value)}
                     activeOpacity={0.7}
@@ -296,6 +307,7 @@ export function ApiKeysScreen({
         />
         {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.button, creating && styles.disabled]}
           onPress={() => void submitCreate()}
           disabled={creating}
@@ -319,7 +331,12 @@ export function ApiKeysScreen({
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
-            <TouchableOpacity style={styles.outlineButton} onPress={onReload} activeOpacity={0.7}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.outlineButton}
+              onPress={onReload}
+              activeOpacity={0.7}
+            >
               <Text style={styles.outlineText}>{t('apiKeys.retry')}</Text>
             </TouchableOpacity>
           </View>
@@ -341,7 +358,7 @@ export function ApiKeysScreen({
                     <Text
                       style={[
                         styles.badgeText,
-                        { color: active ? tk.success.DEFAULT : tk.text.secondary },
+                        { color: active ? tk.success.deepText : tk.text.secondary },
                       ]}
                     >
                       {active ? t('apiKeys.statusActive') : t('apiKeys.statusRevoked')}
@@ -353,6 +370,8 @@ export function ApiKeysScreen({
                     {visible[key.id] ? key.key : maskKey(key.key)}
                   </Text>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={visible[key.id] ? t('common.hide') : t('common.show')}
                     onPress={() => setVisible((v) => ({ ...v, [key.id]: !v[key.id] }))}
                     activeOpacity={0.7}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -364,6 +383,8 @@ export function ApiKeysScreen({
                     )}
                   </TouchableOpacity>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={t('apiKeys.copySecret')}
                     onPress={() => onCopy?.(key.key, 'key')}
                     activeOpacity={0.7}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -388,10 +409,15 @@ export function ApiKeysScreen({
                     : ''}
                 </Text>
                 <View style={styles.actions}>
-                  <TouchableOpacity onPress={() => void toggleUsage(key.id)} activeOpacity={0.7}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    onPress={() => void toggleUsage(key.id)}
+                    activeOpacity={0.7}
+                  >
                     <Text style={styles.link}>{t('apiKeys.usage')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={() => void askRotate(key)}
                     disabled={rotatingId === key.id}
                     activeOpacity={0.7}
@@ -399,6 +425,7 @@ export function ApiKeysScreen({
                     <Text style={styles.link}>{t('apiKeys.rotate')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={() => void askDelete(key)}
                     disabled={deletingId === key.id}
                     activeOpacity={0.7}
@@ -453,7 +480,11 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     subtitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary, marginTop: -rnSpacing.sm },
     card: {
       padding: rnSpacing.lg,
@@ -464,13 +495,25 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    label: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    label: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    emptyTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     input: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
@@ -558,7 +601,11 @@ function createStyles(tk: AppThemeTokens) {
     badgeOn: { borderColor: tk.success.DEFAULT },
     badgeOff: { borderColor: tk.border.medium },
     badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
-    mono: { fontFamily: RN_FONT_FAMILIES.mono, fontSize: rnType.label.size, color: tk.text.secondary },
+    mono: {
+      fontFamily: RN_FONT_FAMILIES.mono,
+      fontSize: rnType.label.size,
+      color: tk.text.secondary,
+    },
     monoSmall: {
       fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.caption.size,
@@ -582,9 +629,17 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.lg,
       marginTop: rnSpacing['2xs'],
     },
-    link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    link: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     trashRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    dangerLink: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    dangerLink: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     usageBox: {
       marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],

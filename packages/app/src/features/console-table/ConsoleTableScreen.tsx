@@ -70,7 +70,7 @@ export function ConsoleTableScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
   const toneColor = (tone?: ConsoleBadgeTone) =>
     tone === 'ok'
-      ? tk.success.DEFAULT
+      ? tk.success.deepText
       : tone === 'danger'
         ? tk.danger.DEFAULT
         : tone === 'warn'
@@ -183,7 +183,12 @@ function createStyles(tk: AppThemeTokens) {
     cellLabel: { flexShrink: 0, fontSize: rnType.label.size, color: tk.text.medium },
     cellValue: { flexShrink: 1, ...rnType.body, color: tk.text.primary, textAlign: 'right' },
     cellMono: { fontVariant: ['tabular-nums'] },
-    cellBadge: { flexShrink: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, textAlign: 'right' },
+    cellBadge: {
+      flexShrink: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      textAlign: 'right',
+    },
     moreBtn: {
       alignItems: 'center',
       justifyContent: 'center',

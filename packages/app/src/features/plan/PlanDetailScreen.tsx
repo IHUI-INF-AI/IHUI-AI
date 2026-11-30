@@ -156,7 +156,7 @@ export function PlanDetailScreen({
             accessibilityLabel={t('planPage.delete')}
             onPress={() => setConfirmOpen(true)}
           >
-            <Text style={[styles.headerBtnText, { color: tk.error.text }]}>
+            <Text style={[styles.headerBtnText, { color: tk.error.onBg }]}>
               {t('planPage.delete')}
             </Text>
           </TouchableOpacity>
@@ -262,7 +262,7 @@ export function PlanDetailScreen({
                 <Text style={styles.secondaryBtnText}>{t('planPage.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.primaryBtn, { backgroundColor: tk.error.text }]}
+                style={[styles.primaryBtn, { backgroundColor: tk.error.onBg }]}
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 onPress={() => {
@@ -541,7 +541,7 @@ export function PlanDetailScreen({
                           accessibilityLabel={t('planPage.removeStep')}
                           onPress={() => onRemoveStep(step.id)}
                         >
-                          <Trash2 size={14} color={tk.error.text} strokeWidth={2} />
+                          <Trash2 size={14} color={tk.error.onBg} strokeWidth={2} />
                         </TouchableOpacity>
                       </View>
                     ) : null}

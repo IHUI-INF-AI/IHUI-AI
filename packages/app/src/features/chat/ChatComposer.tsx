@@ -23,7 +23,14 @@ import {
   Settings,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnGeometry,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type {
   ChatScreenModel,
   MessageInputAgentVariable,
@@ -173,6 +180,7 @@ export function ChatComposer({
         <View style={styles.fullscreenHeader}>
           {onFullscreenToggle ? (
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={onFullscreenToggle}
               style={styles.fullscreenBackBtn}
               accessibilityLabel={t('messageInput.fullscreenBack')}
@@ -205,6 +213,7 @@ export function ChatComposer({
                 />
               ) : (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(index)}
                   activeOpacity={0.7}
@@ -252,6 +261,7 @@ export function ChatComposer({
                 )}
                 {onRemoveFile ? (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     hitSlop={8}
                     style={styles.fileRemove}
                     onPress={() => onRemoveFile(f.id)}
@@ -271,6 +281,7 @@ export function ChatComposer({
         <View style={styles.toggleRow}>
           {toggles.map((tg) => (
             <TouchableOpacity
+              accessibilityRole="tab"
               key={tg.key}
               style={[
                 styles.toggleChip,
@@ -294,7 +305,12 @@ export function ChatComposer({
       {models.length > 0 || currentModelName ? (
         <View style={styles.modelRow}>
           {onModelSelectOpen ? (
-            <TouchableOpacity style={styles.modelBtn} onPress={onModelSelectOpen} hitSlop={4}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.modelBtn}
+              onPress={onModelSelectOpen}
+              hitSlop={4}
+            >
               <Text style={styles.modelName} numberOfLines={1}>
                 {currentModelName}
               </Text>
@@ -307,6 +323,7 @@ export function ChatComposer({
           )}
           {onModelConfigOpen ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onModelConfigOpen}
               hitSlop={4}
@@ -325,6 +342,7 @@ export function ChatComposer({
       <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
         {onVoiceToggle ? (
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.iconBtn}
             onPress={onVoiceToggle}
             disabled={disabled}
@@ -341,6 +359,7 @@ export function ChatComposer({
 
         {voiceMode ? (
           <Pressable
+            accessibilityRole="button"
             style={styles.voiceBar}
             onLongPress={onVoiceStart}
             onPressOut={onVoiceEnd}
@@ -371,6 +390,7 @@ export function ChatComposer({
         <View style={styles.rightActions}>
           {isFocused && onFullscreenToggle ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onFullscreenToggle}
               hitSlop={4}
@@ -381,6 +401,7 @@ export function ChatComposer({
           ) : null}
           {!isFocused && onAddImage ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onAddImage}
               disabled={disabled}
@@ -392,6 +413,7 @@ export function ChatComposer({
           ) : null}
           {isFocused && onAddFile ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onAddFile}
               disabled={disabled}
@@ -403,6 +425,7 @@ export function ChatComposer({
           ) : null}
           {onClear && value.length > 0 && !loading ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onClear}
               hitSlop={4}
@@ -413,6 +436,7 @@ export function ChatComposer({
           ) : null}
           {onPlusToggle ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onPlusToggle}
               hitSlop={4}
@@ -425,6 +449,7 @@ export function ChatComposer({
           {/* 发送/停止二态互斥:loading 时只显示停止 */}
           {loading ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.sendBtn, styles.stopBtn]}
               onPress={onStop}
               accessibilityLabel={stopLabel || t('chat.stop')}
@@ -433,6 +458,7 @@ export function ChatComposer({
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={handleSubmit}
               disabled={!canSend}
@@ -452,8 +478,13 @@ export function ChatComposer({
           animationType="fade"
           onRequestClose={() => onModelSelectClose?.()}
         >
-          <View style={styles.pickerOverlay}>
+          <View
+            style={styles.pickerOverlay}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => onModelSelectClose?.()}
+          >
             <Pressable
+              accessibilityRole="button"
               style={styles.pickerMask}
               onPress={() => onModelSelectClose?.()}
               accessibilityLabel={t('common.close')}
@@ -462,6 +493,7 @@ export function ChatComposer({
               <ScrollView style={styles.pickerList}>
                 {models.map((m: ChatScreenModel) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={m.id}
                     style={[styles.pickerItem, m.id === modelId && styles.pickerItemActive]}
                     onPress={() => onModelChange?.(m.id)}

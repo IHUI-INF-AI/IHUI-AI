@@ -56,10 +56,12 @@ export type RnDangerTokens = {
   deepText: string
 }
 
-/** VIP 会员金色(对齐 miniapp-taro --color-vip-gold-start/end #ffd700/#ffaa00,明暗同值)。 */
+/** VIP 会员金色(对齐 miniapp-taro --color-vip-gold-start/end #ffd700/#ffaa00,明暗同值)。
+ *  goldText 是同一金色系在白/浅底上的可读文字档:亮色 #7A5B00(≥6.3:1),暗色仍用金 #FFD700。 */
 export type RnVipTokens = {
   gold: string
   goldEnd: string
+  goldText: string
 }
 
 /**
@@ -154,7 +156,7 @@ export const rnTokens = {
   },
   error: {
     bg: '#FFE5E5',
-    text: '#FF3333',
+    text: '#ff3333',
     onBg: '#C0392B',
   },
   overlay: {
@@ -168,7 +170,7 @@ export const rnTokens = {
   brandAccent: {
     light: '#eaf2f7',
     DEFAULT: '#8fb8cc',
-    deep: '#4a7a96',
+    deep: '#456f88',
     foreground: '#1e3a47',
     gradFrom: '#b8d4e3',
     gradTo: '#8fb8cc',
@@ -192,9 +194,9 @@ export const rnTokens = {
     lighter: '#d1fae5',
     light: '#ecfdf5',
     DEFAULT: '#22c55e',
-    deep: '#16a34a',
+    deep: '#15803D',
     deepText: '#065F46',
-    onGreen: '#065F46',
+    onGreen: '#052E16',
   } satisfies RnSuccessTokens,
   danger: {
     light: '#fee2e2',
@@ -205,10 +207,11 @@ export const rnTokens = {
   vip: {
     gold: '#FFD700',
     goldEnd: '#FFAA00',
+    goldText: '#7A5B00',
   } satisfies RnVipTokens,
   /* 模型广场类型徽章(明暗同值)—— 值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生,勿手改 */
   modelType: {
-    text: '#1888ee',
+    text: '#0B63B0',
     textBg: '#e8f4fd',
     image: '#c41e7a',
     imageBg: '#fde8f5',
@@ -374,7 +377,7 @@ export const rnLightTokens: RnThemeTokens = {
   brandAccent: {
     light: '#eaf2f7',
     DEFAULT: '#8fb8cc',
-    deep: '#4a7a96',
+    deep: '#456f88',
     foreground: '#1e3a47',
     gradFrom: '#b8d4e3',
     gradTo: '#8fb8cc',
@@ -397,15 +400,15 @@ export const rnLightTokens: RnThemeTokens = {
     lighter: '#d1fae5',
     light: '#ecfdf5',
     DEFAULT: '#22c55e',
-    deep: '#16a34a',
+    deep: '#15803D',
     deepText: '#065F46',
-    onGreen: '#065F46',
+    onGreen: '#052E16',
   },
   danger: { light: '#fee2e2', DEFAULT: '#dc2626', bright: '#f87171', deepText: '#b91c1c' },
-  vip: { gold: '#FFD700', goldEnd: '#FFAA00' },
+  vip: { gold: '#FFD700', goldEnd: '#FFAA00', goldText: '#7A5B00' },
   /* 值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-model-type-* / --color-agent-name),勿手改 */
   modelType: {
-    text: '#1888ee',
+    text: '#0B63B0',
     textBg: '#e8f4fd',
     image: '#c41e7a',
     imageBg: '#fde8f5',
@@ -480,7 +483,7 @@ export const rnDarkTokens: RnThemeTokens = {
     dark: '#171717',
     inputBg: '#262626',
     chrome: '#262626',
-    onBrand: '#FFFFFF',
+    onBrand: '#000000',
   },
   text: {
     primary: '#FAFAFA',
@@ -520,13 +523,13 @@ export const rnDarkTokens: RnThemeTokens = {
     DEFAULT: '#2dd269',
     deep: '#16a34a',
     deepText: '#86efac',
-    onGreen: '#065F46',
+    onGreen: '#052E16',
   },
   danger: { light: '#7f1d1d', DEFAULT: '#ef4444', bright: '#fca5a5', deepText: '#ff9e9e' },
-  vip: { gold: '#FFD700', goldEnd: '#FFAA00' },
+  vip: { gold: '#FFD700', goldEnd: '#FFAA00', goldText: '#FFD700' },
   /* 明暗同值档:暗档值同样由 scripts/sync-rn-tokens.mjs 派生(tokens.css .dark 里成对声明) */
   modelType: {
-    text: '#1888ee',
+    text: '#0B63B0',
     textBg: '#e8f4fd',
     image: '#c41e7a',
     imageBg: '#fde8f5',
@@ -646,7 +649,7 @@ export const rnCssLight = {
   wechatGreen: '#4cd964',
   chatBubbleUser: '#95ec69',
   brandAccentForeground: '#1e3a47',
-  brandAccentDeep: '#4a7a96',
+  brandAccentDeep: '#456f88',
   brandAccentGradFrom: '#b8d4e3',
   brandAccentGradTo: '#8fb8cc',
   notificationBg: '#fff8e1',
@@ -690,7 +693,7 @@ export const rnCssLight = {
   warningLight: '#fffbeb',
   dangerLight: '#fee2e2',
   dangerBright: '#f87171',
-  successDeep: '#16a34a',
+  successDeep: '#15803d',
   successLighter: '#d1fae5',
   infoText: '#09709f',
   successText: '#157a3a',
@@ -702,7 +705,7 @@ export const rnCssLight = {
   chrome: '#ffffff',
   warningAmber: '#f59e0b',
   trackActiveBg: 'rgba(248, 249, 252, 0.65)',
-  modelTypeText: '#1888ee',
+  modelTypeText: '#0b63b0',
   modelTypeTextBg: '#e8f4fd',
   modelTypeImage: '#c41e7a',
   modelTypeImageBg: '#fde8f5',
@@ -906,7 +909,7 @@ export const rnCssDark = {
   chrome: '#262626',
   warningAmber: '#fbbf24',
   trackActiveBg: 'rgba(248, 249, 252, 0.65)',
-  modelTypeText: '#1888ee',
+  modelTypeText: '#0b63b0',
   modelTypeTextBg: '#e8f4fd',
   modelTypeImage: '#c41e7a',
   modelTypeImageBg: '#fde8f5',

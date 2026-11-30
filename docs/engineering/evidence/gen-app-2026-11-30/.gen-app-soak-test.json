@@ -1,0 +1,100 @@
+{
+  "ok": false,
+  "base": "http://127.0.0.1:8900",
+  "pid": 0,
+  "minutes": 1,
+  "targetRps": 20,
+  "concurrency": 20,
+  "startedAt": "2026-11-30T01:56:13.879Z",
+  "endedAt": "2026-11-30T01:57:14.225Z",
+  "dispatched": 1200,
+  "completed": 1200,
+  "statuses": {
+    "200": 871,
+    "401": 3,
+    "429": 326
+  },
+  "errors": [
+    "401 {\"code\":401,\"message\":\"Token has been revoked\"}",
+    "401 {\"code\":401,\"message\":\"Token has been revoked\"}",
+    "401 {\"code\":401,\"message\":\"Token has been revoked\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}",
+    "429 {\"code\":429,\"message\":\"请求过于频繁,请稍后再试\"}"
+  ],
+  "latencyMs": {
+    "p50": 68.2,
+    "p95": 114.6,
+    "p99": 446.6,
+    "max": 785.1
+  },
+  "pool": {
+    "baseline": {
+      "active": 1,
+      "idle": 29,
+      "total": 30
+    },
+    "peakActive": 1,
+    "maxTotal": 48,
+    "end": {
+      "active": 1,
+      "idle": 47,
+      "total": 48
+    }
+  },
+  "rssMb": {
+    "baseline": null,
+    "peak": null,
+    "end": null
+  },
+  "samples": [
+    {
+      "at": "2026-11-30T01:56:13.879Z",
+      "elapsedSec": 0,
+      "pool": {
+        "active": 1,
+        "idle": 29,
+        "total": 30
+      },
+      "rssMb": null,
+      "completed": 0,
+      "dispatched": 1,
+      "p95": 0,
+      "statuses": {},
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T01:56:44.086Z",
+      "elapsedSec": 30,
+      "pool": {
+        "active": 1,
+        "idle": 47,
+        "total": 48
+      },
+      "rssMb": null,
+      "completed": 604,
+      "dispatched": 604,
+      "p95": 116.3,
+      "statuses": {
+        "200": 593,
+        "401": 3,
+        "429": 8
+      },
+      "errors": 11
+    }
+  ]
+}

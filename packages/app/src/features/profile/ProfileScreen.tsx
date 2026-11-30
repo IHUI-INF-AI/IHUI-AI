@@ -160,6 +160,7 @@ export function ProfileScreen({
             <View style={styles.menuCard}>
               {section.items.map((item) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={item.key}
                   style={styles.menuItem}
                   onPress={() => {
@@ -273,7 +274,7 @@ function realnameBadgeTone(tk: AppThemeTokens, status: RealnameStatus) {
   if (status === 'rejected') {
     return {
       container: { backgroundColor: tk.error.bg },
-      text: { color: tk.error.text },
+      text: { color: tk.error.onBg },
     }
   }
   return {
@@ -312,7 +313,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.error.bg,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.text },
+    errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
     body: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.lg,
@@ -416,7 +417,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     menuSection: { gap: rnSpacing.sm },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     menuCard: {
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
       backgroundColor: tk.surface.light,

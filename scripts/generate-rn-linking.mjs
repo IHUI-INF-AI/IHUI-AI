@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { injectText } from './watermark.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CONTRACT = join(ROOT, 'scripts/data/cross-end-route-contract.jsonl')
@@ -231,7 +232,9 @@ function main() {
   lines.push('export type LinkingScreenName = keyof typeof LINKING_SCREENS & keyof RootStackParamList')
   lines.push('')
 
-  const generated = lines.join('\n')
+  // 统一走水印注入：可见横幅 + L3 隐形载荷 + 末尾归位行，与其他 .generated.ts 同构。
+  // 之前这里只写一行 ©，导致 --check 与磁盘上已注入水印的产物恒不等（不是路由覆盖缺失）。
+  const generated = injectText(lines.join('\n'), { rel: relative(ROOT, OUTPUT) }).text
   const existing = existsSync(OUTPUT) ? readFileSync(OUTPUT, 'utf8') : ''
   const coverageJson = `${JSON.stringify(coverage, null, 2)}\n`
 

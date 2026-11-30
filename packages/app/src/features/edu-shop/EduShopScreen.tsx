@@ -6,7 +6,14 @@ import { useMemo, useState } from 'react'
 import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -254,7 +261,11 @@ export function EduShopScreen({
         animationType="fade"
         onRequestClose={() => setCancelTarget(null)}
       >
-        <View style={styles.modalOverlay}>
+        <View
+          style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setCancelTarget(null)}
+        >
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('eduShop.cancelConfirmTitle')}</Text>
             <Text style={styles.modalDesc}>
@@ -315,7 +326,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabOnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    tabOnText: {
+      fontSize: rnType.body.size,
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     body: { padding: rnSpacing.lg },
     list: { gap: rnSpacing.md },
     card: {
@@ -360,7 +375,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    buyBtnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    buyBtnText: {
+      fontSize: rnType.body.size,
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     moreBtn: {
       alignItems: 'center',
       height: rnControlHeight.regular,
@@ -390,7 +409,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.DEFAULT,
     },
-    dangerBtnText: { fontSize: rnType.body.size, color: tk.surface.onBrand, fontWeight: FONT_WEIGHTS.semibold },
+    dangerBtnText: {
+      fontSize: rnType.body.size,
+      color: tk.surface.onBrand,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     modalOverlay: {
       flex: 1,
       backgroundColor: rnCssLight.black50,

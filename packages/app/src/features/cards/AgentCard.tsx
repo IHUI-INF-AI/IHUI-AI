@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnHue, rnHueTintOnly, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnHue,
+  rnHueTintOnly,
+  rnRadius,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
@@ -148,7 +155,7 @@ export function AgentCard({
       // 卡面档(底色/描边/圆角/padding/gap)落到内层 View 的数组形态;gap 仍作用在同一批
       // 子元素上(内层 View 就是这些子元素的父),外层无档时由父容器给槽位,与下面那条纯
       // View 分支渲染出逐字节相同的盒子 —— 两条分支本来就同用 styles.card。
-      <Pressable onPress={onPress}>
+      <Pressable accessibilityRole="button" onPress={onPress}>
         {({ pressed }) => (
           <View style={[styles.card, pressed ? styles.pressed : null]}>{inner}</View>
         )}
@@ -182,7 +189,11 @@ function createStyles(tk: AppThemeTokens) {
     iconEmoji: { fontSize: rnType.display.size },
     iconImg: { width: 48, height: 48, borderRadius: rnRadius.xl },
     meta: { flex: 1, gap: rnSpacing.xs },
-    name: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    name: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     description: { fontSize: rnType.body.size, color: tk.text.secondary },
     tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     tag: {
@@ -194,16 +205,28 @@ function createStyles(tk: AppThemeTokens) {
     tagText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     footerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md, flexWrap: 'wrap' },
     footerText: { fontSize: rnType.caption.size, color: tk.text.medium },
-    ratingText: { fontSize: rnType.caption.size, color: tk.warning.amberText, fontWeight: FONT_WEIGHTS.semibold },
+    ratingText: {
+      fontSize: rnType.caption.size,
+      color: tk.warning.amberText,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     footerSpacer: { flex: 1, minWidth: 8 },
-    price: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.danger.deepText },
+    price: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.danger.deepText,
+    },
     freeTag: {
       backgroundColor: FREE_TINT,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    freeTagText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    freeTagText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
     footer: { marginTop: rnSpacing.sm },
   })
 }

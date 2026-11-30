@@ -76,6 +76,7 @@ export function ApiSettingsScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.eyeBtn}
+            accessibilityLabel={showToken ? t('common.hide') : t('common.show')}
             onPress={onToggleShowToken}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
@@ -128,6 +129,7 @@ export function ApiSettingsScreen({
 
       <View style={styles.btnRow}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.btn, styles.btnPrimary, saving && styles.btnDisabled]}
           onPress={onSave}
           disabled={saving}
@@ -138,6 +140,7 @@ export function ApiSettingsScreen({
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.btn, styles.btnGhost]}
           onPress={onReset}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -151,6 +154,7 @@ export function ApiSettingsScreen({
         <View style={styles.testRow}>
           <Text style={styles.testLabel}>{t('apiSettings.diagnose')}</Text>
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.testBtn, testing === 'testing' && styles.testBtnRunning]}
             onPress={onTest}
             disabled={testing === 'testing'}
@@ -255,7 +259,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    btnTextGhost: { color: tk.text.medium, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    btnTextGhost: {
+      color: tk.text.medium,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     testRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -269,7 +277,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     testBtnRunning: { opacity: 0.6 },
-    testBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    testBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     statusOk: { fontSize: rnType.body.size, color: tk.success.deepText, marginTop: rnSpacing.sm },
     statusErr: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.sm },
     toast: {

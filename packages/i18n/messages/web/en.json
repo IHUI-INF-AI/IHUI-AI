@@ -11563,7 +11563,6 @@
     "agreementNoticeEnterHint": "Click \"Agree and Continue\" to indicate you have read and agreed",
     "agreementNoticeSafe": "Your information is transmitted securely via an encrypted channel",
     "agreementNoticeTitle": "Please Agree to Continue",
-    "linuxdoLogin": "Sign in with Linux.do",
     "desktopSsoSuccess": "Login successful, synced to desktop",
     "desktopSsoOpenFailed": "Failed to open browser, check network and retry",
     "sessionLoggedOutHint": "Session ended, please log in again to continue"
@@ -11750,6 +11749,7 @@
     "expiryDate": "Expiry date"
   },
   "chat": {
+    "charCount": "{count} characters",
     "truncation": {
       "maxLengthNotice": "This reply was cut off at the maximum output length and is incomplete; send \"continue\" to keep generating."
     },

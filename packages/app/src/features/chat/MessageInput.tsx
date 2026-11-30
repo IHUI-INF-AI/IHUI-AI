@@ -93,6 +93,7 @@ export function MessageInput({
       {isFullscreen ? (
         <View style={styles.fullscreenHeader}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={onFullscreenToggle}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={styles.fullscreenBackBtn}
@@ -123,6 +124,7 @@ export function MessageInput({
                 />
               ) : (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(i)}
                   activeOpacity={0.7}
@@ -171,8 +173,10 @@ export function MessageInput({
                   </View>
                 )}
                 <TouchableOpacity
+                  accessibilityRole="button"
                   hitSlop={11}
                   style={styles.fileRemove}
+                  accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
                 >
                   <Text style={styles.fileRemoveText}>×</Text>
@@ -189,6 +193,7 @@ export function MessageInput({
         <TouchableOpacity
           accessibilityRole="button"
           style={styles.iconBtn}
+          accessibilityLabel={isVoiceMode ? '切换到键盘' : '切换到语音'}
           onPress={onVoiceToggle}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
@@ -202,6 +207,7 @@ export function MessageInput({
         {/* 文本输入区(语音模式下隐藏) */}
         {isVoiceMode ? (
           <Pressable
+            accessibilityRole="button"
             style={styles.voiceBarWrap}
             onPressIn={onVoiceStart}
             onPressOut={onVoiceEnd}
@@ -249,6 +255,7 @@ export function MessageInput({
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.iconBtn}
+              accessibilityLabel={isFullscreen ? '退出全屏' : '全屏'}
               onPress={onFullscreenToggle}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
@@ -263,6 +270,7 @@ export function MessageInput({
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.iconBtn}
+              accessibilityLabel="添加图片"
               onPress={onAddImage}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
@@ -273,6 +281,7 @@ export function MessageInput({
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.iconBtn}
+              accessibilityLabel={t('messageInput.addFile')}
               onPress={onAddFile}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
@@ -283,6 +292,7 @@ export function MessageInput({
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.iconBtn}
+              accessibilityLabel={t('common.clear')}
               onPress={onClear}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
@@ -290,7 +300,11 @@ export function MessageInput({
             </TouchableOpacity>
           ) : null}
           {isStreaming ? (
-            <TouchableOpacity style={[styles.sendBtn, styles.sendBtnStop]} onPress={onStop}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.sendBtn, styles.sendBtnStop]}
+              onPress={onStop}
+            >
               <Text style={styles.sendBtnText}>{t('messageInput.stop')}</Text>
             </TouchableOpacity>
           ) : isSending ? (
@@ -299,6 +313,7 @@ export function MessageInput({
             </View>
           ) : (
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={onSend}
               disabled={!canSend}
@@ -489,7 +504,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     sendBtnDisabled: { backgroundColor: tk.text.secondary },
-    sendBtnText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    sendBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     errorText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.danger.deepText },
   })
 }

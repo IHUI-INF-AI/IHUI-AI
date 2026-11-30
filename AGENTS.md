@@ -290,7 +290,7 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - **207 体积对账**:`check-agents-doc-size.mjs`(blocking,预算 96,000 字节,**无逃生舱**——超限只能裁剪,不得加回 skipEnv;runner 现读未设 skipEnv);阈值出处与定级以门体头注及 runner 现值为准。
 <!-- 2026-11-22 R4 门名全量补登说明:门名与档位一律以 runner 现值为准。 -->
 - **门名点名(R4)全量补登(2026-11-22,共 294 枚)**: 以下门名此前仅存在于 runner 注册表而未在本文件/README 露面(R4 红);一次补齐,门名一枚未减,判据与档位仍以 `scripts/guardian-runner.mjs` 现值为准。
-- check-aasa-public-health check-adapter-style-parity check-adapter-wiring check-admin-gate-consistency check-agent-engine-parity check-agent-event-parity check-agent-status-vocabulary-parity check-ai-panel-mount-guards
+- check-a11y-suite check-aasa-public-health check-adapter-style-parity check-adapter-wiring check-admin-gate-consistency check-agent-engine-parity check-agent-event-parity check-agent-status-vocabulary-parity check-ai-panel-mount-guards
 - check-ai-task-background-reference check-analytics-page-coverage check-api-client-utf8 check-api-credential-prefix check-api-endpoint-delta check-api-failure-throw check-api-key-leak check-api-key-permission-labels
 - check-api-migration-completeness check-api-route-uniqueness check-app-version-latest check-architecture-policy check-artifact-budget check-asset-path-health check-auth-cookie-domain-scope check-auth-handler-registration-parity
 - check-auth-refresh-singleton check-authorization-column-isolation check-background-task-type-parity check-baseline-freshness check-biz-day-single-source check-bpe-encoding-parity check-brand-email-channel check-brand-foreground

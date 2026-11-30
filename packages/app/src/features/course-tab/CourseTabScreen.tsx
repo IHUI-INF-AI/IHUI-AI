@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 
 import { useMemo } from 'react'
@@ -148,6 +155,7 @@ export function CourseTabScreen({
               <View style={styles.horizontalList}>
                 {paths.map((path) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={path.id}
                     style={styles.pathCard}
                     onPress={() => onPressPath(path.id)}
@@ -180,6 +188,7 @@ export function CourseTabScreen({
           <View style={styles.categoryGrid}>
             {COURSE_CATEGORIES.map((cat) => (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={cat.id}
                 style={styles.categoryItem}
                 onPress={() => onPressCategory(cat)}
@@ -202,6 +211,7 @@ export function CourseTabScreen({
           <View style={styles.popularGrid}>
             {popularItems.map((item) => (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={item.id}
                 style={styles.popularCard}
                 onPress={() => onPressCourse(item.id)}
@@ -258,7 +268,11 @@ export function CourseTabScreen({
                 // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,卡面底色/圆角/overflow
                 // 裁切静默消失。courseCard 在这份表里是纯视觉档(无 margin/flex/width),外层在
                 // courseList(column,默认 alignItems stretch)里横向撑满 ⇒ 整档下移后盒子逐像素不变。
-                <Pressable key={c.id} onPress={() => onPressCourse(c.id)}>
+                <Pressable
+                  accessibilityRole="button"
+                  key={c.id}
+                  onPress={() => onPressCourse(c.id)}
+                >
                   {({ pressed }) => (
                     <View style={[styles.courseCard, pressed ? styles.courseCardPressed : null]}>
                       {c.cover ? (

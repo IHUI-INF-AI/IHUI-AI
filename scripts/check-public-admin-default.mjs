@@ -50,6 +50,13 @@ export const INVALIDATION_MIGRATION =
   'packages/database/drizzle/20261022234000_invalidate_public_admin_password.sql'
 
 /**
+ * DB-38 常驻写侧守卫迁移:它必须**知道**历史公开散列才能拒绝写入,
+ * 因此是"防线本体",不是可登录口令的落点;与历史种子迁移同档允许。
+ */
+export const REPLAY_GUARD_MIGRATION =
+  'packages/database/drizzle/20261108160000_admin_password_replay_guard.sql'
+
+/**
  * 明文允许残留的精确清单(逐路径点名,不给目录口子):
  *  - 两份历史迁移:文件已公开且不可就地改写,删注释不改变"已泄露"事实,只会制造迁移台账漂移;
  *  - 两份历史计划台账:归档记录,不是运行面。
@@ -58,6 +65,8 @@ export const PLAINTEXT_HISTORY_ALLOWANCE = [
   ...HISTORICAL_MIGRATIONS,
   // 失效迁移的注释必须点名它要失效的是哪个口令;同样是已公开、不可改写的迁移文件。
   INVALIDATION_MIGRATION,
+  // DB-38 守卫必须点名并枚举历史散列,才能在建表/重放两条写路径上拒绝它们。
+  REPLAY_GUARD_MIGRATION,
   '.ihui-agent/archive/PROJECT_PLAN_2026-08-05_auto-archive.md',
   '.ihui-agent/archive/PROJECT_PLAN_ARCHIVE.md',
 ]
@@ -118,7 +127,7 @@ export function judge(input) {
       findings.push(`失效迁移未覆盖历史散列 ${h.slice(0, 12)}… ⇒ 新装/未轮换部署仍可被公开口令登录`)
     }
   }
-  const hashAllowance = [...HISTORICAL_MIGRATIONS, INVALIDATION_MIGRATION]
+  const hashAllowance = [...HISTORICAL_MIGRATIONS, INVALIDATION_MIGRATION, REPLAY_GUARD_MIGRATION]
   for (const p of hashPaths) {
     if (!hashAllowance.includes(p)) {
       findings.push(`已知 bcrypt 散列出现在非历史落点:${p}(不得把可登录口令的散列写进入库运行面)`)

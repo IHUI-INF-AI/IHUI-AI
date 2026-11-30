@@ -171,6 +171,9 @@ const BASE_GLYPH_NUDGE_Y: f32 = 1.5;
 #[cfg(target_os = "windows")]
 struct OverlayState {
     owner: HWND,
+    /// 窗口标签（main/admin）。实测顶栏深浅要按窗口落到同一条主题槽，
+    /// 离线页导航才能读到“用户眼前这块像素”的真实档，而不是过期上报。
+    label: String,
     btn_w: i32,
     btn_h: i32,
     gap: i32,
@@ -343,11 +346,20 @@ impl OverlayState {
         }
         // SAFETY: 调用方(render_overlay)已持有屏幕 DC,且 overlay/owner 均为本模块创建的存活句柄。
         match unsafe { sample_topbar_dark(dc, overlay, self.owner) } {
-            Some((dark, median)) => ThemePick {
-                dark,
-                source: THEME_SRC_SAMPLED,
-                median: Some(median),
-            },
+            Some((dark, median)) => {
+                // 像素实测比任何“上报/域名/系统”都更贴近用户眼前这块顶栏。
+                // 记到按窗口的实测槽，离线页导航时优先读它，避免旧浅色上报带出白页。
+                sampled_theme_slot(&self.label)
+                    .store(dark, std::sync::atomic::Ordering::Relaxed);
+                sampled_valid_slot(&self.label)
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                persist_theme_if_changed(&self.label, dark);
+                ThemePick {
+                    dark,
+                    source: THEME_SRC_SAMPLED,
+                    median: Some(median),
+                }
+            }
             None => ThemePick {
                 dark: self.dark_bg,
                 source: THEME_SRC_SLOT,
@@ -615,7 +627,7 @@ pub fn enable_native_caption_buttons<W: CaptionWindowOps>(window: &W) {
     // 写死 false 会把已上报的暗档冲回浅档 ⇒ 首帧又是一张"看不清"的脸。
     let dark_bg = theme_slot(&label).load(std::sync::atomic::Ordering::Relaxed);
     let theme_reported = reported_slot(&label).load(std::sync::atomic::Ordering::Relaxed);
-    let overlay = unsafe { create_overlay(owner, dark_bg, theme_reported) };
+    let overlay = unsafe { create_overlay(owner, dark_bg, theme_reported, label.clone()) };
     let Some(overlay) = overlay else {
         active_slot(&label).store(false, std::sync::atomic::Ordering::Relaxed);
         return;
@@ -747,6 +759,85 @@ fn reported_slot(label: &str) -> &'static std::sync::atomic::AtomicBool {
     }
 }
 
+/// 顶栏像素实测的深浅。它比网页上报更接近用户眼前的底色，尤其能纠正
+/// “网页已切暗色但上报没送达 / 上报仍是上一轮浅色”的陈旧档。
+#[cfg(target_os = "windows")]
+fn sampled_theme_slot(label: &str) -> &'static std::sync::atomic::AtomicBool {
+    static MAIN: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    static ADMIN: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    match label {
+        "admin" => ADMIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
+        _ => MAIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn sampled_valid_slot(label: &str) -> &'static std::sync::atomic::AtomicBool {
+    static MAIN: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    static ADMIN: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    match label {
+        "admin" => ADMIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
+        _ => MAIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn persisted_write_slot(label: &str) -> &'static std::sync::atomic::AtomicI8 {
+    static MAIN: std::sync::OnceLock<std::sync::atomic::AtomicI8> = std::sync::OnceLock::new();
+    static ADMIN: std::sync::OnceLock<std::sync::atomic::AtomicI8> = std::sync::OnceLock::new();
+    match label {
+        "admin" => ADMIN.get_or_init(|| std::sync::atomic::AtomicI8::new(-1)),
+        _ => MAIN.get_or_init(|| std::sync::atomic::AtomicI8::new(-1)),
+    }
+}
+
+/// 上一次真实工作区的明暗档落盘：进程重启后、项目尚未启动时，离线页也能
+/// 沿用用户熟悉的主题，而不是盲猜系统主题。
+#[cfg(target_os = "windows")]
+fn persisted_theme_path(label: &str) -> std::path::PathBuf {
+    let base = std::env::var_os("APPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    base.join("com.ihui.desktop")
+        .join(format!("ui-theme-{label}.json"))
+}
+
+#[cfg(target_os = "windows")]
+fn persist_theme(label: &str, dark: bool) {
+    let path = persisted_theme_path(label);
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let body = if dark {
+        "{\"dark\":true}"
+    } else {
+        "{\"dark\":false}"
+    };
+    let _ = std::fs::write(path, body);
+}
+
+#[cfg(target_os = "windows")]
+fn persisted_theme_is_dark(label: &str) -> Option<bool> {
+    let text = std::fs::read_to_string(persisted_theme_path(label)).ok()?;
+    if text.contains("\"dark\":true") {
+        Some(true)
+    } else if text.contains("\"dark\":false") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn persist_theme_if_changed(label: &str, dark: bool) {
+    let value = dark as i8;
+    let slot = persisted_write_slot(label);
+    if slot.load(std::sync::atomic::Ordering::Relaxed) != value {
+        slot.store(value, std::sync::atomic::Ordering::Relaxed);
+        persist_theme(label, dark);
+    }
+}
+
 /// 按加载 URL 判定顶栏深浅:壳自有页必须从 `?theme=` 取真实主题;
 /// 线上 `/` 为浅色顶栏只是缺省,最终仍以网页上报 / 顶栏像素实测为准。
 ///
@@ -784,11 +875,32 @@ pub fn reported_theme_is_dark(label: &str) -> Option<bool> {
     }
 }
 
+/// 最近一次顶栏像素实测的深浅;还没测到过返回 `None`。
+///
+/// 与 `reported_theme_is_dark` 分开:上报是网页“说的”,实测是窗口“长成的”。
+/// 离线页必须优先用后者,否则旧上报（例如浅色首帧）会把暗色工作区带成白页。
+#[cfg(target_os = "windows")]
+pub fn sampled_theme_is_dark(label: &str) -> Option<bool> {
+    if sampled_valid_slot(label).load(std::sync::atomic::Ordering::Relaxed) {
+        Some(sampled_theme_slot(label).load(std::sync::atomic::Ordering::Relaxed))
+    } else {
+        // 冷启动时进程内还没有像素样本，但上一次工作区的档位已落盘；
+        // 项目尚未启动就走离线页时，应以它为第一依据。
+        persisted_theme_is_dark(label)
+    }
+}
+
 /// 网页侧显式上报深浅(前端切主题时调用):记为"上报过"并重绘。
 #[cfg(target_os = "windows")]
 pub fn set_caption_theme(label: &str, dark_bg: bool) {
     theme_slot(label).store(dark_bg, std::sync::atomic::Ordering::Relaxed);
     reported_slot(label).store(true, std::sync::atomic::Ordering::Relaxed);
+    // 显式上报是当前页面的事实，同步写进实测槽：离线页优先读实测槽，
+    // 不能因为“上一轮还没采到像素”而回退到过期档。
+    sampled_theme_slot(label).store(dark_bg, std::sync::atomic::Ordering::Relaxed);
+    sampled_valid_slot(label).store(true, std::sync::atomic::Ordering::Relaxed);
+    persisted_write_slot(label).store(dark_bg as i8, std::sync::atomic::Ordering::Relaxed);
+    persist_theme(label, dark_bg);
     apply_theme_to_overlay(label, dark_bg, true);
 }
 
@@ -905,7 +1017,7 @@ fn ensure_overlay_class() -> bool {
 
 /// 创建分层透明宿主窗(初始定位,由主窗 WM_SHOWWINDOW 显示)。
 #[cfg(target_os = "windows")]
-unsafe fn create_overlay(owner: HWND, dark_bg: bool, theme_reported: bool) -> Option<HWND> {
+unsafe fn create_overlay(owner: HWND, dark_bg: bool, theme_reported: bool, label: String) -> Option<HWND> {
     if !ensure_overlay_class() {
         return None;
     }
@@ -932,6 +1044,7 @@ unsafe fn create_overlay(owner: HWND, dark_bg: bool, theme_reported: bool) -> Op
 
     let state = Box::new(OverlayState {
         owner,
+        label,
         btn_w: m.btn_w,
         btn_h: m.btn_h,
         gap: m.gap,

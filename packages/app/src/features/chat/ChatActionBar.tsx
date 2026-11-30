@@ -4,7 +4,14 @@
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ChevronDown, Maximize2, Scissors, Settings, Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnGeometry,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
 
@@ -150,6 +157,7 @@ export function ChatActionBar({
           </Tappable>
           {onShowModelConfig ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.configBtn}
               onPress={onShowModelConfig}
               hitSlop={4}
@@ -169,6 +177,7 @@ export function ChatActionBar({
               <Image source={{ uri: img.uri }} style={styles.imagePreviewImg} resizeMode="cover" />
               {onImageRemove ? (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={styles.imageRemove}
                   hitSlop={8}
                   onPress={() => onImageRemove(index)}
@@ -187,6 +196,7 @@ export function ChatActionBar({
         <View style={styles.row}>
           {visibleActions.map((a: ChatActionBarAction) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={a.key}
               style={[styles.actionBtn, a.disabled && styles.disabled]}
               onPress={() => handleActionPress(a)}
@@ -201,6 +211,7 @@ export function ChatActionBar({
           ))}
           {toggles.map((tg: ChatActionBarToggle) => (
             <TouchableOpacity
+              accessibilityRole="tab"
               key={tg.key}
               style={[
                 styles.toggleChip,
@@ -224,6 +235,7 @@ export function ChatActionBar({
       {onCompactContext ? (
         <View style={styles.row}>
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.actionBtn}
             onPress={onCompactContext}
             accessibilityLabel={t('messageInput.compactButton')}
@@ -241,6 +253,7 @@ export function ChatActionBar({
         <View style={styles.row}>
           {onFunctionHandle ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onFunctionHandle}
               accessibilityLabel={t('chat.fnTitle')}
@@ -250,6 +263,7 @@ export function ChatActionBar({
           ) : null}
           {onPlusToggle ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onPlusToggle}
               accessibilityLabel={t('common.more')}
@@ -259,6 +273,7 @@ export function ChatActionBar({
           ) : null}
           {onFangda ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onFangda}
               accessibilityLabel={t('bab.enlarge')}
@@ -268,6 +283,7 @@ export function ChatActionBar({
           ) : null}
           {onShowMyCreation ? (
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onShowMyCreation}
               accessibilityLabel={t('common.myCreation')}
@@ -283,6 +299,7 @@ export function ChatActionBar({
         <View style={styles.iconGroup}>
           {DEFAULT_ICON_ORDER.map((type: ChatActionBarIconType) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={type}
               style={styles.iconBtn}
               onPress={() => onIconClick(type)}

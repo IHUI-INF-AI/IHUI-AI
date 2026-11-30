@@ -1,0 +1,26 @@
+{
+  "url": "http://127.0.0.1:8900/api/public/gen-apps/zdb8ms",
+  "tenantId": "aizhihui",
+  "total": 2000,
+  "concurrency": 200,
+  "elapsedSeconds": 9.52,
+  "rps": 210.1,
+  "statuses": {
+    "200": 1785,
+    "401": 215
+  },
+  "latencyMs": {
+    "min": 73.3,
+    "p50": 973.8,
+    "p95": 1083,
+    "p99": 1093.5,
+    "max": 1107.6
+  },
+  "errorSamples": [
+    "401 {\"code\":401,\"message\":\"Token has been revoked\"}",
+    "401 {\"code\":401,\"message\":\"Token has been revoked\"}",
+    "401 {\"code\":401,\"message\":\"Token has been revoked\"}",
+    "401 {\"code\":401,\"message\":\"Token has been revoked\"}",
+    "401 {\"code\":401,\"message\":\"Token has been revoked\"}"
+  ]
+}

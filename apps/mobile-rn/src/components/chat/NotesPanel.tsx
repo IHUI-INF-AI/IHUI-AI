@@ -11,7 +11,14 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Mic, X } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  taroSpacing,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
@@ -123,7 +130,7 @@ const styles = StyleSheet.create({
     paddingTop: rpx(48),
     paddingBottom: rpx(16),
     fontSize: rnType.bodySm.size,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   retryBtn: {
     alignSelf: 'center',

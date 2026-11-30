@@ -15,7 +15,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 const SLATE = { bg: rnHue.slate.tintStrong, fg: rnHue.slate.fg, dot: rnHue.slate.dot }
 const BLUE = { bg: rnHue.blue.tintStrong, fg: rnHue.blue.fgStrong, dot: rnHue.blue.dot }
 const EMERALD = { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg, dot: rnHue.emerald.dot }
-const AMBER = { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amber }
+const AMBER = { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amberText }
 const ROSE = { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg, dot: rnHue.rose.dot }
 
 /** 计划状态 / 步骤状态 / 优先级 / diff 类型 → 语义色(键名与 @ihui/shared/plan 枚举一致)。 */
@@ -66,7 +66,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
     headerBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    heroTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     heroSubtitle: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -132,7 +136,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     progressFill: { height: '100%', borderRadius: rnRadius.md, backgroundColor: EMERALD.dot },
-    progressPct: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    progressPct: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     statRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -142,7 +150,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
     statItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     statDot: { width: 8, height: 8, borderRadius: rnRadius.md },
     statLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    statValue: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    statValue: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     statTotal: { fontSize: rnType.caption.size, color: tk.text.medium },
     tagRow: {
       flexDirection: 'row',
@@ -167,10 +179,18 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
     },
     footDate: { fontSize: rnType.caption.size, color: tk.text.medium },
-    linkBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brandAccent.deep },
+    linkBtnText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brandAccent.deep,
+    },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
-    fieldLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    fieldLabel: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     fieldContent: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
     emptyBox: {
       alignItems: 'center',
@@ -178,7 +198,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['3xl'],
       paddingHorizontal: rnSpacing.lg,
     },
-    emptyTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    emptyTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     emptyDesc: { fontSize: rnType.label.size, color: tk.text.secondary, textAlign: 'center' },
     primaryBtn: {
       alignSelf: 'center',
@@ -206,7 +230,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.light,
     },
-    secondaryBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    secondaryBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     btnDisabled: { opacity: 0.5 },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     input: {
@@ -223,7 +251,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     formErr: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.error.text,
+      color: tk.error.onBg,
       backgroundColor: tk.error.bg,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
@@ -247,8 +275,17 @@ export function createPlanStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.xs,
     },
-    stepIndexText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
-    stepTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    stepIndexText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
+    stepTitle: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     stepDesc: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -302,7 +339,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing['xs-loose'],
     },
-    diffChangeTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    diffChangeTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     diffChangeDetail: { fontSize: rnType.caption.size, color: tk.text.medium },
     diffChangeKind: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     confirmBox: {

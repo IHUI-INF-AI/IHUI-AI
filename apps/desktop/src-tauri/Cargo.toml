@@ -50,6 +50,9 @@ tauri-plugin-single-instance = "2.4"
 tauri-plugin-log = "2.9"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+# 2026-11-29: serde-untagged 只开 erased-serde 的 alloc feature，Rust 1.100 下
+# no_std 分支会报 `error::Error` 未实现 Display/Debug；显式开 std 统一 feature。
+erased-serde = { version = "0.4.10", features = ["std"] }
 # 2026-11-27:tool-host 输出解码。中文 Windows 的 cmd 输出 GBK，直接 from_utf8_lossy
 # 会把中文变成替换符；encoding_rs 已在依赖树里，加直接引用不新增编译副本。
 encoding_rs = "0.8"

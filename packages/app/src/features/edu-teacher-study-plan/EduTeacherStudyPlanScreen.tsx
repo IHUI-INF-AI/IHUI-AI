@@ -17,7 +17,14 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type {
   EduTeacherClass,
   EduTeacherPlanForm,
@@ -572,8 +579,13 @@ export function EduTeacherStudyPlanScreen({
         animationType="fade"
         onRequestClose={() => setPicker(null)}
       >
-        <View style={styles.modalRoot}>
+        <View
+          style={styles.modalRoot}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setPicker(null)}
+        >
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.modalScrim}
             activeOpacity={1}
             onPress={() => setPicker(null)}
@@ -630,8 +642,13 @@ export function EduTeacherStudyPlanScreen({
         animationType="fade"
         onRequestClose={() => setPicker(null)}
       >
-        <View style={styles.modalRoot}>
+        <View
+          style={styles.modalRoot}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setPicker(null)}
+        >
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.modalScrim}
             activeOpacity={1}
             onPress={() => setPicker(null)}
@@ -685,9 +702,10 @@ export function EduTeacherStudyPlanScreen({
 
       {/* ── 计划表单(受控:值在宿主,onFormChange 回写) ── */}
       <Modal visible={formOpen} transparent animationType="fade" onRequestClose={onCloseForm}>
-        <View style={styles.modalRoot}>
+        <View style={styles.modalRoot} accessibilityViewIsModal onAccessibilityEscape={onCloseForm}>
           {/* 遮罩绝对定位铺底:表单里的 TextInput 不被 scrim 包住,点击才不会被抢焦点 */}
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.modalScrim}
             activeOpacity={1}
             onPress={onCloseForm}
@@ -840,7 +858,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
     },
-    headerTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     headerSpacer: { width: 32 },
     subtitle: {
       fontSize: rnType.label.size,
@@ -856,7 +878,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.success.deepText,
     },
-    error: { marginTop: rnSpacing.sm, fontSize: rnType.label.size, color: tk.error.text },
+    error: { marginTop: rnSpacing.sm, fontSize: rnType.label.size, color: tk.error.onBg },
     /* 内联错误行:文案 + 重试(有数据时的错误不顶整屏,但必须能重试) */
     errorRow: {
       marginTop: rnSpacing.sm,
@@ -865,7 +887,7 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
     },
-    errorText: { flexShrink: 1, fontSize: rnType.label.size, color: tk.error.text },
+    errorText: { flexShrink: 1, fontSize: rnType.label.size, color: tk.error.onBg },
     errorRetry: {
       flexShrink: 0,
       paddingHorizontal: rnSpacing.sm,
@@ -874,7 +896,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.medium,
     },
-    errorRetryText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    errorRetryText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     /* 选择区 */
     filterCard: {
       marginTop: rnSpacing.md,
@@ -927,7 +953,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sectionCount: { fontSize: rnType.caption.size, color: tk.text.medium },
     emptyText: {
       marginTop: rnSpacing.sm,
@@ -1031,7 +1061,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
-    detailTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    detailTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     detailDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
@@ -1066,7 +1100,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    splitBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    splitBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     itemsLoading: { marginTop: rnSpacing.md },
     itemBlock: { marginTop: rnSpacing.xs },
     itemRow: {
@@ -1117,7 +1155,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.lg,
       paddingBottom: rnSpacing.xl,
     },
-    modalTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    modalTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     modalList: { marginTop: rnSpacing.sm, maxHeight: 320 },
     modalItem: {
       paddingVertical: rnSpacing.md,
