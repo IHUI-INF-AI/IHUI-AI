@@ -2227,6 +2227,9 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 수정:HarmonyOS 无 token 时明确提示 OAuth 凭据 (9db72dcfe1)
+- 🔧 기타:落仓离线壳同步脚本 (93cf39060c)
+- 🔧 기타:落仓鸿蒙推送与离线壳同步改动 (bd3fe84fc1)
 - 🐞 수정:Android 调试改为只认真机，删除自动起模拟器 (8ad023b780)
 - 🐞 수정:恢复态提示统一为已启用 (4a3a294f20)
 - 🐞 수정:自动化控制文案与状态对齐真实动作 (d850194b8d)

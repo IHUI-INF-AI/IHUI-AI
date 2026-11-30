@@ -1,0 +1,61 @@
+<main class="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+  <div class="hover-scroll flex h-full min-h-0 flex-col overflow-y-auto">
+    <div class="page-root">
+      <div class="flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-4">
+          <div class="min-w-0 flex-1 space-y-1">
+            <h1 class="truncate text-heading font-bold tracking-tight min-[640px]:text-display">服务状态</h1>
+            <p class="line-clamp-2 text-body text-muted-foreground">当前处于服务恢复状态，工作区会在连接恢复后自动继续。</p>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <span class="status-chip inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium leading-none">
+              <i class="status-dot" aria-hidden="true"></i>自动重试中
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-grid">
+        <section class="status-card rounded-xl border border-border bg-card" aria-labelledby="offline-heading">
+          <div class="status-top">
+            <div class="status-emblem">{{ICON:ShieldCheck:h-7 w-7}}</div>
+            <div class="status-context"><b>云端服务</b><span>·</span><strong style="font-weight:500;color:var(--status-color)">{{OFFLINE_REASON_LABEL}}</strong></div>
+            <h2 id="offline-heading" class="status-heading">{{OFFLINE_HEADING}}</h2>
+            <p class="status-detail">{{OFFLINE_DETAIL}}</p>
+            <div class="status-actions">
+              <a class="retry-btn" href="/retry?theme={{OFFLINE_THEME}}">{{ICON:RefreshCw:h-4 w-4}}重新连接</a>
+            </div>
+            <div class="retry-note">{{ICON:Clock:h-3.5 w-3.5}}<span>{{OFFLINE_RETRY_NOTE}}</span></div>
+          </div>
+        </section>
+
+        <aside class="assure-card rounded-xl border border-border bg-card" aria-label="恢复说明">
+          <div class="assure-title">恢复说明</div>
+          <div class="assure-list">
+            <div class="flex items-start gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">{{ICON:UserRoundCheck:h-4 w-4}}</span>
+              <div class="min-w-0">
+                <div class="text-body font-medium text-foreground">登录入口保持可用</div>
+                <div class="mt-1 text-label leading-relaxed text-muted-foreground">恢复后可直接用原账号登录，历史内容不受影响。</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">{{ICON:HardDrive:h-4 w-4}}</span>
+              <div class="min-w-0">
+                <div class="text-body font-medium text-foreground">内容已安全保存</div>
+                <div class="mt-1 text-label leading-relaxed text-muted-foreground">本次中断不会影响已经提交或保存的内容。</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">{{ICON:RefreshCw:h-4 w-4}}</span>
+              <div class="min-w-0">
+                <div class="text-body font-medium text-foreground">恢复后自动进入</div>
+                <div class="mt-1 text-label leading-relaxed text-muted-foreground">连接恢复后自动接回，无需刷新或重新打开。</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</main>

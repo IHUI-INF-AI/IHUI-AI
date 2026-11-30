@@ -85,6 +85,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:HarmonyOS 无 token 时明确提示 OAuth 凭据 (9db72dcfe1)
+- 🔧 工程/其他:落仓离线壳同步脚本 (93cf39060c)
+- 🔧 工程/其他:落仓鸿蒙推送与离线壳同步改动 (bd3fe84fc1)
 - 🐞 修复:Android 调试改为只认真机，删除自动起模拟器 (8ad023b780)
 - 🐞 修复:恢复态提示统一为已启用 (4a3a294f20)
 - 🐞 修复:自动化控制文案与状态对齐真实动作 (d850194b8d)
