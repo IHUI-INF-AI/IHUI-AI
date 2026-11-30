@@ -151,9 +151,10 @@ describe('parseStartAutomationControl', () => {
     })
   })
 
-  it('查列表 / 普通发布任务 → 不误判成控制', () => {
+  it('查列表 / 普通发布任务 / 含“删除”的任务描述 → 不误判成控制', () => {
     expect(parseStartAutomationControl('看看我的自动化任务')).toBeNull()
     expect(parseStartAutomationControl('删除一篇草稿')).toBeNull()
+    expect(parseStartAutomationControl('明天下午3点提醒我检查自动化删除验收')).toBeNull()
     expect(looksLikeStartAutomationControl('每天9点自动化任务')).toBe(false)
   })
 })

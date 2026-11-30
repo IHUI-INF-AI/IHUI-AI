@@ -387,12 +387,33 @@ export interface StartAutomationControl {
 
 const AUTOMATION_CONTROL_ACTION: ReadonlyArray<{
   action: StartAutomationControlAction
-  re: RegExp
+  words: string
 }> = [
-  { action: 'pause', re: /暂停|停止|停掉|停用|先别跑|别跑了|先停/ },
-  { action: 'resume', re: /恢复|启用|继续跑|重新跑|重启/ },
-  { action: 'delete', re: /删除|删掉|删了|移除|撤销|清理掉/ },
+  { action: 'pause', words: '暂停|停止|停掉|停用|先别跑|别跑了|先停' },
+  { action: 'resume', words: '恢复|启用|继续跑|重新跑|重启' },
+  { action: 'delete', words: '删除|删掉|删了|移除|撤销|清理掉' },
 ]
+
+const AUTOMATION_CONTROL_PREFIX = /^(?:(?:请|麻烦|帮我|帮忙|给我|把|将|替我|我要|我想|想要)+)?/u
+const AUTOMATION_CONTROL_TAIL = /(?:吧|了|呀|啊|嘛|哦|呢|。|！|？|!|\?)*$/u
+
+/**
+ * 动作必须出现在“话的开头”或“话的末尾”，不能是任务正文里的一个词。
+ * 反例：“明天下午3点提醒我检查自动化删除验收”是在建任务，里面的“删除”不是命令。
+ */
+function matchControlAction(input: string): {
+  action: StartAutomationControlAction
+  re: RegExp
+} | null {
+  for (const item of AUTOMATION_CONTROL_ACTION) {
+    const startRe = new RegExp(`^${AUTOMATION_CONTROL_PREFIX.source}(?:${item.words})`, 'u')
+    const endRe = new RegExp(`(?:${item.words})${AUTOMATION_CONTROL_TAIL.source}`, 'u')
+    if (startRe.test(input) || endRe.test(input)) {
+      return { action: item.action, re: new RegExp(item.words, 'gu') }
+    }
+  }
+  return null
+}
 
 function stripAutomationControlTarget(input: string, actionRe: RegExp): string | null {
   let target = input.replace(actionRe, ' ').trim()
@@ -421,11 +442,12 @@ export function parseStartAutomationControl(text: string): StartAutomationContro
   const input = text.trim()
   if (!input) return null
   if (!/自动化|定时任务|定时执行|工作流|机器人/.test(input)) return null
-  for (const item of AUTOMATION_CONTROL_ACTION) {
-    if (!item.re.test(input)) continue
-    return { action: item.action, target: stripAutomationControlTarget(input, item.re) }
+  const matched = matchControlAction(input)
+  if (!matched) return null
+  return {
+    action: matched.action,
+    target: stripAutomationControlTarget(input, matched.re),
   }
-  return null
 }
 
 /** 给 UI 的快速判定：这句话是不是在控制已有自动化。 */

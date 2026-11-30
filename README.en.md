@@ -99,6 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🚀 Feature/Improvement:自然语言暂停/恢复/删除自动化，更新提示不再常驻遮挡 (9c0da9903)
+- 🐞 Fix:顶栏置顶按钮底色纠偏（未置顶不再显示激活态） (7305575db)
+- 🐞 Fix:paginate every list and harden AIHOT direct fetch (d6c3f862e)
+- 🐞 Fix:冷启动豁免历史数据库类型错误恢复 (3b6e05ad4)
+- 🐞 Fix:修复模型同步占位符错位导致的厂商永久禁用 (dc22656a8)
+- 🐞 Fix:429 预期态同步落库并在冷启动恢复时豁免 (47a2b7abe)
 - 📚 Docs:A7 官方 1.28.6 真机分享掩码通过 (8cab5e1d4)
 
 **2026-11-29**

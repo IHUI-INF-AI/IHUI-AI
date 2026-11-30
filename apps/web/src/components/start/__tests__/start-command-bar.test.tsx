@@ -261,6 +261,14 @@ describe('StartCommandBar', () => {
     expect(await screen.findByText('已暂停')).toBeTruthy()
   })
 
+  it('任务正文里含“删除”不算删除命令 → 仍然走新建确认', async () => {
+    render(<StartCommandBar />)
+    typeAndSubmit('明天下午3点提醒我检查自动化删除验收')
+    expect(await screen.findByText('确认创建这条自动化')).toBeTruthy()
+    expect(screen.queryByText('要删除哪一条自动化？')).toBeNull()
+    expect(apiOrThrowMock).not.toHaveBeenCalled()
+  })
+
   it('一句话暂停指定自动化 → 先按时间匹配，再只暂停那一条', async () => {
     apiOrThrowMock.mockResolvedValueOnce({
       items: [
