@@ -8,9 +8,9 @@
       "platform": "both",
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
-      "count": 14,
-      "reason": "两端盒档读数差异 14 项全部只落在 RN 档(stylesheet px: 2/3/4/8/10/18/20/24/28/36/44/48/100/200),小程序侧该族零数值字面量 —— 其实现全走 rpx()/calc()/taroSpacing(见 apps/miniapp-taro/src/components/BottomActionBar.tsx:280 width:calc(25% - 12rpx)),门的 lang 读数亦为 miniapp=className / rn=stylesheet。属两种样式语言的结构性不可比,不是视觉分叉,故按实际读数 14 校准额度;到期前由 owner 复核(若小程序侧改为数值写法需重新对账)。",
-      "evidence": "check-cross-end-ui-parity --json: BottomActionBar diffCount=14(onlyMiniapp=0 / onlyRn=14);小程序侧取证 apps/miniapp-taro/src/components/BottomActionBar.tsx 全文件无数值 margin/padding/gap/width/height 字面量"
+      "count": 15,
+      "reason": "两端盒档读数差异全部只落在 RN 档(stylesheet px: 2/3/4/8/10/12/18/20/24/28/36/44/48/100/200),小程序侧该族零数值字面量 —— 其实现全走 rpx()/calc()/taroSpacing(见 apps/miniapp-taro/src/components/BottomActionBar.tsx:280 width:calc(25% - 12rpx)),门的 lang 读数亦为 miniapp=className / rn=stylesheet。属两种样式语言的结构性不可比,不是视觉分叉。2026-11-30 重锚 14→15:新增「仅 RN 12」= 行间距常量 apps/mobile-rn/src/components/BottomActionBar.tsx:236 ROW_GAP = 12,小程序侧同一条行间距写在 calc(25% - 12rpx) 里(12rpx 折 6px、不可拆成档),故该档两端结构上只有一端有数值载体;到期前由 owner 复核(若小程序侧改为数值写法需重新对账)。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-30,staged): BottomActionBar diffCount=15(onlyMiniapp=0 / onlyRn=15);新增档取证 apps/mobile-rn/src/components/BottomActionBar.tsx:236 ROW_GAP=12;小程序侧同文件:280 width:calc(25% - 12rpx) 无数值 margin/padding/gap 字面量"
     },
     {
       "component": "BottomActionBar",
@@ -28,9 +28,19 @@
       "platform": "both",
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
-      "count": 7,
-      "reason": "两端盒档读数仍有差;本批只登记为允许差异,不改 UI 结构与视觉取值;到期前必须由 owner 复核收敛或续期。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-28,HEAD): Carousel diffCount=7(onlyMiniapp=[2,26,30,44,46,88] / onlyRn=[12]); 小程序侧为 banner overlay 徽标定位/尺寸档(26px/30px/46px/88px 与 rpx(88)), RN 侧 text-xs 档 12 不是同一子元素 ⇒ 文件级档集合差,按平台展示差异登记;几何值未收敛留给 owner 到期前处理。"
+      "count": 9,
+      "reason": "两端盒档读数仍有差,登记为允许差异,不改 UI 结构与视觉取值。2026-11-30 收口一处真 bug 后重锚 7→9:小程序 Carousel 的 banner 无图兜底装饰符 ✦ 原本连着写了两份(一份 fontSize: toUnit(GLYPH_BOX_SIZES.lg)、一份写死 72rpx),两枚 ✦ 在同一坐标重叠、中间还夹一个裸逗号被 JSX 渲染成可见文本;已删掉写死的那份(72rpx 档随之读数消失,10→9),留下的定位档「仅小程序 9/18」= 该装饰符 right:36rpx / top:18rpx。RN 的 Carousel 组件不渲染这两圈环与 ✦(RN 侧 banner 装饰在共享屏 packages/app 的 CommunityHomeScreen,门按文件配不跨文件),故这些档两端结构上只有小程序一端有载体。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-30,staged): Carousel diffCount=9(onlyMiniapp=[2,9,18,26,30,44,46,88] / onlyRn=[12]);取证 apps/miniapp-taro/src/components/Carousel.tsx:231-294 无图兜底 ring large/small 与 ✦,重复块与裸逗号已删;RN 对照 apps/mobile-rn/src/components/Carousel.tsx 无 ring/sparkle 渲染"
+    },
+    {
+      "component": "ScreenStates",
+      "key": "geometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "同值不同表达,不是视觉分叉。小程序 side 在 ScreenStates.taro.css 写 font-size: var(--glyph-sm)(CSS 变量由 sync-css-tokens 从 typography.ts 的 GLYPH_BOX_SIZES.sm 生成 = 26px),RN side 在同一元素 stateGlyph 写 fontSize: GLYPH_BOX_SIZES.sm(packages/app/src/components/ScreenStates.tsx:291);两端取的是同一张字形盒表同一个 sm 档、同值 26,只是门能解 CSS 变量、解不到 RN 的 TS 常量引用,于是读成「仅小程序 26」。2026-11-30 同批把小程序空态 LineIcon 的 size={52}(52rpx=26px 的第二份真值)改成 toRpx(GLYPH_BOX_SIZES.sm),真源已收成一处;本条 1 处残差属判据读数不对称,待门 128 补上 TS 常量解值后应自然消失。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-30,staged): ScreenStates diffCount=1(onlyMiniapp=[26] / onlyRn=[]);小程序取证 apps/miniapp-taro/src/components/ScreenStates.taro.css font-size: var(--glyph-sm);RN 取证 packages/app/src/components/ScreenStates.tsx:291 fontSize: GLYPH_BOX_SIZES.sm;var(--glyph-sm) 与 GLYPH_BOX_SIZES.sm 均源 packages/design-tokens/src/typography.ts sm: 26"
     },
     {
       "component": "DrawerComponent",
@@ -58,9 +68,9 @@
       "platform": "both",
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
-      "count": 16,
-      "reason": "两端盒档读数仍有差;本批只登记为允许差异,不改 UI 结构与视觉取值;到期前必须由 owner 复核收敛或续期。",
-      "evidence": "check-cross-end-ui-parity --json: InputArea diffCount=18(onlyMiniapp=10 / onlyRn=8;2026-11-04 merge 面重读)；2026-11-13 复核收紧:额度 18→16(门现值 diffCount=16,白名单不超量防空壳),由 owner cross-end-ui 现读 check-cross-end-ui-parity 收口；2026-11-24 二度收紧 16→15:门 128 的 readGeometry 补上 min-*/max-* 四型后,原「仅 RN 40」消失(小程序把同值写在 min-h-* 类名里、判据读不到,是失明产物而非真分叉),现读 diffCount=15(onlyMiniapp 12 / onlyRn 3)；2026-11-24 三次重锚 15→16:同批修掉 NON_GEO_KEY 对 shadow 的漏拦(小程序 `boxShadow: '0 0 8px …, 0 0 22px …'` 的模糊半径被 `box` 子串当盒档收进集合),原「仅小程序 22」是纯假读数已消失,同时露出两条被它掩盖的单端档 ——「仅小程序 1」= 附件角标 `padding: '2rpx 10rpx'` 的上内衬、「仅 RN 8」= 放大态头部 `paddingBottom: rnSpacing.sm`,二者**分属不同元素**(角标 / 展开头),值集合口径判不出这种「另一端无同名元素」,硬凑同值反而是制造假分叉,故只重锚不取值;现读 diffCount=16(onlyMiniapp 12 / onlyRn 4)"
+      "count": 17,
+      "reason": "两端盒档读数仍有差,登记为允许差异,不改 UI 结构与视觉取值。2026-11-30 四次重锚 16→17:新增「仅 RN 160」= 模型名/当前选择条的截断宽度 maxWidth:160(apps/mobile-rn/src/components/InputArea.tsx:1123,同文件 :501/:1110 注释写明「模型名截断 160」)。小程序侧同类截断走 text-ellipsis 类名与百分比宽度、不落数值档集合 ⇒ 该档两端结构上只有 RN 一端有数值载体,属值集合口径读不出「另一端无同名元素」的老问题,硬凑同值反而制造假分叉,故只重锚不取值;到期前必须由 owner 复核收敛或续期。",
+      "evidence": "check-cross-end-ui-parity --json: InputArea diffCount=18(onlyMiniapp=10 / onlyRn=8;2026-11-04 merge 面重读)；2026-11-13 复核收紧:额度 18→16(门现值 diffCount=16,白名单不超量防空壳),由 owner cross-end-ui 现读 check-cross-end-ui-parity 收口；2026-11-24 二度收紧 16→15:门 128 的 readGeometry 补上 min-*/max-* 四型后,原「仅 RN 40」消失(小程序把同值写在 min-h-* 类名里、判据读不到,是失明产物而非真分叉),现读 diffCount=15(onlyMiniapp 12 / onlyRn 3)；2026-11-24 三次重锚 15→16:同批修掉 NON_GEO_KEY 对 shadow 的漏拦(小程序 `boxShadow: '0 0 8px …, 0 0 22px …'` 的模糊半径被 `box` 子串当盒档收进集合),原「仅小程序 22」是纯假读数已消失,同时露出两条被它掩盖的单端档 ——「仅小程序 1」= 附件角标 `padding: '2rpx 10rpx'` 的上内衬、「仅 RN 8」= 放大态头部 `paddingBottom: rnSpacing.sm`；2026-11-30 四次重锚 16→17(2026-11-30 staged 现读 diffCount=17,onlyMiniapp 12 / onlyRn 5):新增「仅 RN 160」= 模型名截断 maxWidth:160(apps/mobile-rn/src/components/InputArea.tsx:1123),小程序同类截断走 text-ellipsis 类名不入数值档 ⇒ 只重锚不取值"
     },
     {
       "component": "InputArea",

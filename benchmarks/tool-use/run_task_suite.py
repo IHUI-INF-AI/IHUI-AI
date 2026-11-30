@@ -30,6 +30,19 @@ DEFAULT_TOKEN_FILE = os.environ.get(
     "IHUI_E2E_TOKEN_FILE", r"C:\IHUI-AI\tmp_e2e_stub\token.txt"
 )
 
+BUDGET_HARD_STOP_MARKERS = (
+    "已达硬停止阈值",
+    "预算硬停",
+    "budget_exceeded",
+    "BUDGET_EXCEEDED",
+)
+
+
+def _is_budget_hard_stop(error: Any) -> bool:
+    """预算护栏拦截不是工具能力失败，评测里按基础设施失败排除。"""
+    text = str(error or "")
+    return any(marker in text for marker in BUDGET_HARD_STOP_MARKERS)
+
 
 def _token() -> str:
     token = os.environ.get("IHUI_E2E_TOKEN", "").strip()
@@ -132,6 +145,7 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
             for marker in ("RateLimitError", "LLM_ERROR", "Timeout", "Connection error")
         )
     )
+    out["infra_error"] = _is_budget_hard_stop(out["error"])
     steps_all = list(data.get("steps") or [])
     out["step_count"] = len(steps_all)
     out["step_types"] = [str(step.get("type") or "") for step in steps_all]
@@ -209,12 +223,17 @@ def main() -> None:
                 f"[{index}/{len(rows)}] {row['id']}: "
                 f"pass={result['task_pass']} status={result['status']} "
                 f"iters={result['iterations']} elapsed={result['elapsed_s']}s "
-                f"attempts={attempts} missing={result['missing']}",
+                f"attempts={attempts} infra={result.get('infra_error', False)} "
+                f"missing={result['missing']}",
                 flush=True,
             )
             time.sleep(2)
     total = len(results)
-    valid_results = [result for result in results if not result.get("transport_error")]
+    valid_results = [
+        result
+        for result in results
+        if not result.get("transport_error") and not result.get("infra_error")
+    ]
     valid_total = len(valid_results)
     passed = sum(1 for result in valid_results if result["task_pass"])
     raw_passed = sum(1 for result in results if result["task_pass"])
@@ -226,6 +245,8 @@ def main() -> None:
         "passed": passed,
         "pass_rate": round(passed / denominator, 4) if denominator else 0.0,
         "infra_failures": total - valid_total,
+        "transport_errors": sum(1 for result in results if result.get("transport_error")),
+        "budget_hard_stops": sum(1 for result in results if result.get("infra_error")),
         "raw_passed": raw_passed,
         "raw_pass_rate": round(raw_passed / total, 4) if total else 0.0,
         "avg_iterations": round(
@@ -243,7 +264,7 @@ def main() -> None:
     }
     domains: dict[str, dict[str, int]] = {}
     for result in results:
-        if result.get("transport_error"):
+        if result.get("transport_error") or result.get("infra_error"):
             continue
         domain = str(result.get("domain") or "unknown")
         stat = domains.setdefault(domain, {"total": 0, "passed": 0})

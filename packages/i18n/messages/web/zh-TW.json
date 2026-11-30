@@ -21574,6 +21574,14 @@
     "minutesAgo": "{min} 分鐘前"
   },
   "oAuthCallbackPage": {
+    "aiAssistAction": "讓 AI 接手",
+    "aiAssistDescription": "助手會帶著錯誤原文、渠道和時間進入對話，解釋原因並給出下一步。",
+    "aiAssistDone": "已交給 AI",
+    "aiAssistDrafted": "已帶入 AI 對話，傳送後即可分析。",
+    "aiAssistSent": "已發給 AI，正在分析這次失敗。",
+    "aiAssistTitle": "把這次失敗交給 AI",
+    "aiPrompt": "我在 IHUI AI 用{provider}登入時沒有成功。\n錯誤訊息：{message}\n時間：{time}\n請幫我判斷原因，並給出下一步該怎麼做。",
+    "backToHome": "返回首頁",
     "backToLogin": "返回登錄",
     "error": {
       "emptyData": "登錄返回數據為空",
@@ -21582,14 +21590,41 @@
       "missingPlatform": "缺少 platform 參數,請重新發起登錄",
       "network": "網絡錯誤,請檢查連接"
     },
+    "eyebrow": "第三方帳號授權",
+    "failedDescription": "第三方授權未完成，本次登錄沒有生效。",
     "failedTitle": "登錄失敗",
+    "footerCopyright": "© 2026 IHUI AI · 智匯AI",
+    "helpTip": "請在授權頁勾選同意使用者協議與隱私政策後，再點擊確認。",
     "loading": "正在處理{provider}登錄...",
+    "loadingDescription": "正在校驗來自{provider}的授權憑證，請稍候…",
+    "loadingTitle": "正在完成登錄",
+    "metaChannel": "渠道",
+    "metaTime": "時間",
+    "nextStepsTitle": "接下來可以",
+    "pageEyebrow": "認證中心",
+    "progressLabel": "登入進度",
     "provider": {
       "apple": "Apple",
       "google": "Google",
       "thirdParty": "第三方"
     },
-    "success": "登錄成功,即將跳轉..."
+    "reasonLabel": "失敗原因",
+    "secureChip": "安全連線",
+    "securityNote": "認證資訊全程加密傳輸，IHUI AI 不會讀取你的第三方帳號密碼。",
+    "statusDone": "已完成",
+    "statusFailed": "未完成",
+    "statusProcessing": "處理中",
+    "step1": "回到登錄頁，重新點擊第三方帳號登錄",
+    "step2": "在授權頁勾選同意使用者協議與隱私政策",
+    "step3": "還是不行就換手機號或其他方式登錄",
+    "stepAuthorize": "授權確認",
+    "stepEnter": "進入工作台",
+    "stepVerify": "校驗憑證",
+    "stillFailing": "還是無法登錄？",
+    "success": "登錄成功,即將跳轉...",
+    "successDescription": "身分已確認，AI 工作台正在開啟…",
+    "successTitle": "登錄成功",
+    "supportLink": "聯繫支援"
   },
   "oauth": {
     "approve": "授權",
