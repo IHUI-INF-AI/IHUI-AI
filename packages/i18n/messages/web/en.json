@@ -20772,6 +20772,11 @@
     "schedulerNextRun": "Next {time}"
   },
   "nav": {
+    "fontSize": "Text size",
+    "upgradePlan": "Upgrade plan",
+    "benefitsCenter": "Member benefits",
+    "inviteFriends": "Invite friends",
+    "moreAppearanceSettings": "More appearance settings",
     "workbench": "Workbench",
     "market": "AI Store",
     "aiHome": "IHUI AI",
