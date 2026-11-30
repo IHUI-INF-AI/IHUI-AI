@@ -341,6 +341,43 @@ describe('StartCommandBar', () => {
     expect(screen.getByText('我的自动化任务')).toBeTruthy()
   })
 
+  it('同一 tick 双击立即执行 → 只发一次 run-now，不会被 409 覆盖成功提示', async () => {
+    const runDeferred: { resolve?: (value: unknown) => void } = {}
+    apiOrThrowMock.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'auto-run',
+          name: '每天整理AI新闻',
+          prompt: '每天早上9点整理AI新闻',
+          scheduleType: 'recurring',
+          status: 'active',
+        },
+      ],
+      total: 1,
+    })
+    apiOrThrowMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          runDeferred.resolve = resolve
+        }),
+    )
+    render(<StartCommandBar />)
+    typeAndSubmit('立即执行 每天整理AI新闻 这条自动化')
+
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(1))
+    const runBtn = await screen.findByRole('button', { name: '立即执行这条' })
+    fireEvent.click(runBtn)
+    fireEvent.click(runBtn)
+
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(2))
+    expect(apiOrThrowMock.mock.calls[1]?.[0]).toBe('/api/automations/auto-run/run-now')
+    expect(screen.getByText('正在执行「每天整理AI新闻」…')).toBeTruthy()
+
+    runDeferred.resolve?.({ id: 'auto-run', summary: '已开始执行' })
+    expect(await screen.findByText('已触发「每天整理AI新闻」')).toBeTruthy()
+    expect(screen.getByText('我的自动化任务')).toBeTruthy()
+  })
+
   it('删除自动化 → 第二次确认才发 DELETE，删完从列表移除', async () => {
     apiOrThrowMock.mockResolvedValueOnce({
       items: [
