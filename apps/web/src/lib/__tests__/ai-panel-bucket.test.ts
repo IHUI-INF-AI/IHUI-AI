@@ -42,7 +42,7 @@ describe('getPanelBucket(形态档唯一真相源)', () => {
 })
 
 describe('getFloatSize', () => {
-  it('常规视口:360 × 600', () => {
+  it('常规视口:默认尺寸(2026-11-30 起 400 × 600)', () => {
     expect(getFloatSize(1280, 800)).toEqual({
       width: AI_FLOAT_DEFAULT_WIDTH,
       height: AI_FLOAT_DEFAULT_HEIGHT,
@@ -50,7 +50,7 @@ describe('getFloatSize', () => {
   })
 
   it('矮视口:高度按视口收小,四周留 8px', () => {
-    expect(getFloatSize(1280, 500)).toEqual({ width: 360, height: 500 - AI_FLOAT_MARGIN * 2 })
+    expect(getFloatSize(1280, 500)).toEqual({ width: AI_FLOAT_DEFAULT_WIDTH, height: 500 - AI_FLOAT_MARGIN * 2 })
   })
 
   it('窄视口:宽度按视口收小,不越界', () => {
@@ -91,7 +91,7 @@ describe('clampFloatPosition', () => {
   it('右下用**浮窗宽度**(360)收口,而不是停靠宽度', () => {
     // 1280 - 360 - 8 = 912;若误用停靠宽度 480 会得到 792(历史缺陷)
     const { x } = clampFloatPosition(5000, 0, 1280, 800)
-    expect(x).toBe(912)
+    expect(x).toBe(1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN)
   })
 
   it('右下的纵向用**面板高度**(600)收口,而不是只留 120px', () => {
@@ -119,7 +119,7 @@ describe('resolveFloatRect', () => {
 
   it('未初始化(-1)时从锚点向上展开:底边贴锚点', () => {
     const rect = resolveFloatRect({ x: -1, y: -1 }, anchor, 1280, 800)
-    expect(rect).toEqual({ x: 256, y: 184, width: 360, height: 600 })
+    expect(rect).toEqual({ x: 256, y: 184, width: AI_FLOAT_DEFAULT_WIDTH, height: 600 })
     expect(rect.y + rect.height).toBe(784)
   })
 
@@ -127,13 +127,13 @@ describe('resolveFloatRect', () => {
     expect(resolveFloatRect({ x: 500, y: 120 }, anchor, 1280, 800)).toEqual({
       x: 500,
       y: 120,
-      width: 360,
+      width: AI_FLOAT_DEFAULT_WIDTH,
       height: 600,
     })
     expect(resolveFloatRect({ x: 9999, y: 9999 }, anchor, 1280, 800)).toEqual({
-      x: 912,
+      x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN,
       y: 192,
-      width: 360,
+      width: AI_FLOAT_DEFAULT_WIDTH,
       height: 600,
     })
   })
@@ -167,7 +167,7 @@ describe('resizeFloatRect(八向拉伸)', () => {
     expect(resizeFloatRect(base, 's', 0, 50, vw, vh)).toEqual({
       x: 200,
       y: 100,
-      width: 360,
+      width: AI_FLOAT_MIN_WIDTH,
       height: 650,
     })
   })
@@ -178,7 +178,7 @@ describe('resizeFloatRect(八向拉伸)', () => {
     expect(west.x + west.width).toBe(base.x + base.width)
 
     const north = resizeFloatRect(base, 'n', 0, -80, vw, vh)
-    expect(north).toEqual({ x: 200, y: 20, width: 360, height: 680 })
+    expect(north).toEqual({ x: 200, y: 20, width: AI_FLOAT_MIN_WIDTH, height: 680 })
     expect(north.y + north.height).toBe(base.y + base.height)
   })
 
@@ -288,8 +288,8 @@ describe('snapFloatPosition(松手吸边)', () => {
   })
 
   it('右侧阈值内吸到右边距', () => {
-    // 1280 视口、浮窗 360 ⇒ 右边界 = 1280 - 360 - 8 = 912
-    expect(snapFloatPosition(895, 100, 1280, 800)).toEqual({ x: 912, y: 100 })
+    // 右边界 = 1280 - 浮窗默认宽 - 8
+    expect(snapFloatPosition(895, 100, 1280, 800)).toEqual({ x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN, y: 100 })
   })
 
   it('中间位置不动(不误吸)', () => {
@@ -297,7 +297,7 @@ describe('snapFloatPosition(松手吸边)', () => {
   })
 
   it('先钳制再吸附:越界坐标不会把面板吸出视口', () => {
-    expect(snapFloatPosition(9999, 9999, 1280, 800)).toEqual({ x: 912, y: 192 })
+    expect(snapFloatPosition(9999, 9999, 1280, 800)).toEqual({ x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN, y: 192 })
   })
 
   it('窄视口左右边距几乎重合时不吸附(避免来回抖)', () => {

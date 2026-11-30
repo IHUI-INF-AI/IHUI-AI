@@ -42,14 +42,19 @@ export function getPanelBucket(viewportWidth: number): AiPanelBucket {
   return 'docked'
 }
 
-/** 浮窗默认尺寸(与停靠宽度解耦),四周最少留 8px */
-export const AI_FLOAT_DEFAULT_WIDTH = 360
+/** 浮窗默认尺寸(与停靠宽度解耦),四周最少留 8px。
+ *  2026-11-30:宽度与最小档对齐 400(见下),避免"默认 360 却小于最小 400"这种自相矛盾档位。 */
+export const AI_FLOAT_DEFAULT_WIDTH = 400
 export const AI_FLOAT_DEFAULT_HEIGHT = 600
 export const AI_FLOAT_MARGIN = 8
-/** 浮窗可缩放的最小尺寸(2026-11-15):再小输入底栏与消息区就不可用;
- *  最小档必须小于默认档,否则用户只能放大不能缩小。 */
-export const AI_FLOAT_MIN_WIDTH = 320
-export const AI_FLOAT_MIN_HEIGHT = 280
+/** 浮窗可缩放的最小尺寸(2026-11-15 立,2026-11-30 上调):
+ *  320×280 那一档是照着"能跑起来"定的,但面板底栏是 8 个 icon-only 控件单行、
+ *  头部还有标题+模型+工具三组,缩到 320 宽时三组互相压,出现"文字叠字、按钮打架"。
+ *  2026-11-30 用户实报"悬浮态上下左右拉太窄,内容重叠错乱"后,把最小档对齐停靠位的
+ *  AI_PANEL_MIN_WIDTH(400,见 stores/ai-panel.ts —— 那条 400 就是底栏 icon-only 全量可点
+ *  的下限),高度提到 360 保证消息区至少还留 2~3 轮可见。最小档仍小于默认 360×600。 */
+export const AI_FLOAT_MIN_WIDTH = 400
+export const AI_FLOAT_MIN_HEIGHT = 360
 /** 松手吸边阈值:拖到距左右边距这么近时自动贴边(避免「差 3px 没贴住」的别扭观感) */
 export const AI_FLOAT_SNAP_DISTANCE = 24
 /** 桌面 FAB(最小化图标)直径,与组件里的 h-12 w-12 对齐;手机 56px 固定左下不参与拖拽 */
