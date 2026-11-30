@@ -62,9 +62,9 @@ def build_page() -> str:
     total = summary.get("total", len(SERVICES))
     last = (state.get("lastCheckAt") or "")[11:19] or "刚刚"
     page = (
-        source.replace("{{OFFLINE_REASON_LABEL}}", "项目启动中")
+        source.replace("{{OFFLINE_REASON_LABEL}}", "网络未就绪")
         .replace("{{OFFLINE_HEADING}}", "项目正在启动")
-        .replace("{{OFFLINE_DETAIL}}", "项目服务正在启动或短暂维护,启动完成后会自动进入工作区,不需要手动刷新。")
+        .replace("{{OFFLINE_DETAIL}}", "项目服务尚未就绪,或本机网络尚未连通;页面会自动重试,恢复后自动进入工作区。")
         .replace("{{OFFLINE_RETRY_NOTE}}", "每 30 秒自动检测一次;也可以点此立即检测,恢复后自动进入工作区")
         .replace("{{OFFLINE_SERVICE_ROWS}}", "".join(rows))
         .replace("{{OFFLINE_LAST_CHECK}}", last)
