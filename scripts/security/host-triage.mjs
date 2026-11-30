@@ -224,6 +224,16 @@ function readProcessNames() {
   return { map: new Map(), source: 'none', error: `tasklist: ${tl.error}; powershell: ${ps.error}` }
 }
 
+/**
+ * Windows 每用户服务(名字形如 `AarSvc_41e67c`、`BluetoothUserService_41e67c`)
+ * 是系统在登录/维护时自建的临时服务,不是持久化后门。它们若进基线,每次登录都会
+ * 变成一批「新增 service」,把主机侧告警刷成噪声(2026-11-30 实测一次 22 条)。
+ * 只排除这一种命名形态;真正装进用户目录的服务仍会被三查抓出来。
+ */
+function isPerUserWindowsService(name) {
+  return /_[0-9a-f]{4,8}$/i.test(String(name ?? '').trim())
+}
+
 function collectPersistence() {
   const items = []
   const errors = []
@@ -241,7 +251,7 @@ function collectPersistence() {
   if (svc.ok) {
     for (const line of svc.text.split(/\r?\n/)) {
       const m = /SERVICE_NAME:\s*(\S+)/i.exec(line)
-      if (m) items.push({ kind: 'service', name: m[1], path: '' })
+      if (m && !isPerUserWindowsService(m[1])) items.push({ kind: 'service', name: m[1], path: '' })
     }
   }
   const task = readTaskNames()

@@ -54,6 +54,15 @@ const DEFAULT_CDN_FAIL_THRESHOLD = 3
 /** 标记文件名形态:与 check-ops-patrol P8 同一条正则(两族生产者都盖住)。 */
 const UNDELIVERED_RE = /UNDELIVERED.*\.json$/i
 
+/**
+ * 不是「一枚告警的未送达标记」而是**欠账清偿台账**的文件(2026-11-30 立)。
+ * 台账长期存在是设计:它记录的是已经注销的历史欠账,不是当前有一封告警没送到。
+ * 原先把 `undelivered-debt-settlements.json` 也当标记,于是每 10 分钟一轮、冷却 1 小时
+ * 就重新告警一次「有告警从未到人:undelivered-debt-settlements.json」——一条永远
+ * 不会消失的元告警,两天刷了 24 封。台账不参与「未送达」扫描。
+ */
+const UNDELIVERED_LEDGER_FILES = new Set(['undelivered-debt-settlements.json'])
+
 export interface WatchFinding {
   /** 去重键:标记文件按文件名+内容指纹,CDN 按端点。 */
   key: string
@@ -224,7 +233,9 @@ export function scanUndeliveredDir(dir: string, stat: typeof statSync = statSync
   }
   let files: string[]
   try {
-    files = readdirSync(dir).filter((n) => UNDELIVERED_RE.test(n))
+    files = readdirSync(dir).filter(
+      (n) => UNDELIVERED_RE.test(n) && !UNDELIVERED_LEDGER_FILES.has(n.toLowerCase()),
+    )
   } catch (e) {
     return [
       {
