@@ -6343,7 +6343,13 @@ class AgentLoopV2:
                         and not self._force_tool_choice_retry
                         and _retry_env
                         not in {"off", "auto", "0", "false", "never", "disabled"}
-                        and self._is_low_signal_first_reply(content)
+                        and (
+                            self._is_low_signal_first_reply(content)
+                            # required 档是显式部署决心:首轮即使回了完整句子,
+                            # 只要一个工具都没调,也补一次 required 重试。免费池
+                            # 偶发忽略 tool_choice,直接文字收尾会把任务做废。
+                            or _retry_env in {"required", "any", "1", "true"}
+                        )
                     ):
                         self._force_tool_choice_retry = True
                         iteration.end_time = datetime.now(UTC).isoformat()

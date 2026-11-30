@@ -1362,6 +1362,39 @@ async def test_low_signal_first_reply_retries_with_required_tool_choice(monkeypa
     assert calls == 3
 
 
+async def test_required_first_tool_retry_on_substantive_text_without_tool(monkeypatch):
+    """required 档:首轮就算回了完整句子,只要没调工具也要补一次 required。"""
+    monkeypatch.setenv("AGENT_FORCE_FIRST_TOOL_CHOICE", "required")
+    seen: list[object] = []
+    calls = 0
+
+    async def mock_llm(messages, tools, **kwargs):
+        nonlocal calls
+        calls += 1
+        seen.append(kwargs.get("tool_choice"))
+        if calls == 1:
+            kwargs["_finish_reason_sink"]["finish_reason"] = "stop"
+            return {"content": "我直接回答，不查了。", "tool_calls": None}
+        if calls == 2:
+            kwargs["_finish_reason_sink"]["finish_reason"] = "tool_calls"
+            return {
+                "content": "先查天气",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        kwargs["_finish_reason_sink"]["finish_reason"] = "stop"
+        return {"content": "北京晴", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=5)
+    result = await loop.run(_default_messages())
+
+    assert result.success is True
+    assert result.final_response == "北京晴"
+    assert seen == ["required", "required", None]
+    assert calls == 3
+
+
 async def test_low_signal_first_reply_retry_can_be_disabled(monkeypatch):
     """AGENT_FORCE_FIRST_TOOL_CHOICE=off 时保持原行为,不额外重试。"""
     monkeypatch.setenv("AGENT_FORCE_FIRST_TOOL_CHOICE", "off")
