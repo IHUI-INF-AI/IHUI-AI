@@ -7647,6 +7647,7 @@
     "readyBody": "更新已下载完成，重启应用后生效",
     "installingHint": "应用会自动重启，通常只需几秒",
     "restartNow": "立即重启",
+    "later": "一会再说",
     "apkTitle": "发现新版本 {{version}}",
     "apkBody": "当前 {{current}} → 最新 {{latest}}",
     "apkAction": "下载并安装",

@@ -7638,6 +7638,7 @@
     "readyBody": "업데이트 다운로드가 완료되었습니다. 앱을 다시 시작하면 적용됩니다.",
     "installingHint": "앱이 자동으로 다시 시작되며 보통 몇 초면 됩니다.",
     "restartNow": "지금 다시 시작",
+    "later": "나중에",
     "apkTitle": "새 버전 {{version}} 사용 가능",
     "apkBody": "현재 {{current}} → 최신 {{latest}}",
     "apkAction": "다운로드 및 설치",
