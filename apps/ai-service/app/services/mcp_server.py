@@ -12077,8 +12077,9 @@ async def _tool_voice_tts(arguments: dict[str, Any]) -> dict[str, Any]:
         "tool": "voice_tts", "ok": True,
         "provider": "free-voice" if used_engine == "edge" else provider_name,
         "engine": used_engine,
-        "voice": voice, "text_chars": len(text), "file_size_bytes": file_size_bytes,
-        "audio_url": audio_url, "saved_path": saved_path,
+        "voice": voice, "text_chars": len(text),
+        "saved_path": saved_path, "file_size_bytes": file_size_bytes,
+        "audio_url": audio_url,
         "created_at": datetime.now(UTC).isoformat(),
         "message": "语音合成完成" + (f",saved={saved_path}" if saved_path else ""),
     }
