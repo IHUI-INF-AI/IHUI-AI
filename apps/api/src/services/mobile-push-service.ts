@@ -61,6 +61,12 @@ export interface MobilePushResult {
 /** 读取用户推送偏好；表不存在行时按"开启"处理（与 preferences 默认一致）。 */
 async function loadPushPreference(userId: string): Promise<{
   pushEnabled: boolean
+  types: string[] | null
+  quietHoursEnabled: boolean
+  quietHoursStart: string | null
+  quietHoursEnd: string | null
+  maxPerHour: number
+  maxPerDay: number
   ringtone: string | undefined
   soundEnabled: string | undefined
 }> {
@@ -69,6 +75,11 @@ async function loadPushPreference(userId: string): Promise<{
       .select({
         pushEnabled: notificationPreferences.pushEnabled,
         types: notificationPreferences.types,
+        quietHoursEnabled: notificationPreferences.quietHoursEnabled,
+        quietHoursStart: notificationPreferences.quietHoursStart,
+        quietHoursEnd: notificationPreferences.quietHoursEnd,
+        maxPerHour: notificationPreferences.maxPerHour,
+        maxPerDay: notificationPreferences.maxPerDay,
       })
       .from(notificationPreferences)
       .where(eq(notificationPreferences.userId, userId))
@@ -82,9 +93,87 @@ async function loadPushPreference(userId: string): Promise<{
   const byKey = new Map(userPrefs.list.map((p) => [p.key, p.value]))
   return {
     pushEnabled: prefs?.pushEnabled ?? true,
+    types: prefs?.types ?? null,
+    quietHoursEnabled: prefs?.quietHoursEnabled ?? false,
+    quietHoursStart: prefs?.quietHoursStart ?? null,
+    quietHoursEnd: prefs?.quietHoursEnd ?? null,
+    maxPerHour: prefs?.maxPerHour ?? 20,
+    maxPerDay: prefs?.maxPerDay ?? 100,
     ringtone: byKey.get('ringtone') ?? undefined,
     soundEnabled: byKey.get('soundEnabled') ?? undefined,
   }
+}
+
+/** "HH:mm" 解析成当天分钟数；非法值返回 null（坏配置不得误伤全量推送）。 */
+function parseClockMinutes(value: string | null | undefined): number | null {
+  if (!value) return null
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim())
+  if (!match) return null
+  return Number(match[1]) * 60 + Number(match[2])
+}
+
+/**
+ * 用户所在产品时区（中国）的当前分钟数。
+ * 服务端可能部署在任意时区，不能拿进程本地时间直接和用户设置的 "HH:mm" 比。
+ */
+function currentProductMinutes(): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Shanghai',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0')
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0')
+  return hour * 60 + minute
+}
+
+/** 静默时段支持跨午夜（22:00-07:00）；配置缺一端/非法即不启用。 */
+function isQuietHours(
+  prefs: Pick<
+    Awaited<ReturnType<typeof loadPushPreference>>,
+    'quietHoursEnabled' | 'quietHoursStart' | 'quietHoursEnd'
+  >,
+): boolean {
+  if (!prefs.quietHoursEnabled) return false
+  const start = parseClockMinutes(prefs.quietHoursStart)
+  const end = parseClockMinutes(prefs.quietHoursEnd)
+  if (start === null || end === null || start === end) return false
+  const now = currentProductMinutes()
+  return start < end ? now >= start && now < end : now >= start || now < end
+}
+
+/**
+ * 进程内滑动窗口频控（只记录真正发出成功的推送）。
+ * 不用 notifications.push_sent_at 统计：该字段对"无 token/用户关推/静默时段"同样落戳，
+ * 把它们算进额度会让一次静默直接把额度吃光，反而制造新的漏推。
+ * 蓝绿双实例同时在线时额度最多按实例数放宽，属于可接受的近似上限。
+ */
+const pushRateBuckets = new Map<string, number[]>()
+
+function isOverPushRateLimit(userId: string, maxPerHour: number, maxPerDay: number): boolean {
+  if (maxPerHour <= 0 && maxPerDay <= 0) return false
+  const now = Date.now()
+  const dayWindow = 24 * 60 * 60 * 1000
+  const hourWindow = 60 * 60 * 1000
+  const stamps = (pushRateBuckets.get(userId) ?? []).filter((t) => now - t < dayWindow)
+  if (stamps.length === 0) {
+    pushRateBuckets.delete(userId)
+  } else {
+    pushRateBuckets.set(userId, stamps)
+  }
+  if (maxPerDay > 0 && stamps.length >= maxPerDay) return true
+  if (maxPerHour > 0 && stamps.filter((t) => now - t < hourWindow).length >= maxPerHour) {
+    return true
+  }
+  return false
+}
+
+function recordPushSent(userId: string): void {
+  const now = Date.now()
+  const stamps = pushRateBuckets.get(userId) ?? []
+  stamps.push(now)
+  pushRateBuckets.set(userId, stamps)
 }
 
 /**
@@ -98,6 +187,15 @@ export async function sendMobilePushToUser(
     const prefs = await loadPushPreference(input.userId)
     if (!prefs.pushEnabled) {
       return { sent: false, skipped: true, reason: 'push_disabled', results: [], deactivated: 0 }
+    }
+    if (input.type && prefs.types && !prefs.types.includes(input.type)) {
+      return { sent: false, skipped: true, reason: 'type_disabled', results: [], deactivated: 0 }
+    }
+    if (isQuietHours(prefs)) {
+      return { sent: false, skipped: true, reason: 'quiet_hours', results: [], deactivated: 0 }
+    }
+    if (isOverPushRateLimit(input.userId, prefs.maxPerHour, prefs.maxPerDay)) {
+      return { sent: false, skipped: true, reason: 'rate_limited', results: [], deactivated: 0 }
     }
 
     const tokens = await db
@@ -177,6 +275,7 @@ export async function sendMobilePushToUser(
     }
 
     const sent = results.filter((r) => r.success).length
+    if (sent > 0) recordPushSent(input.userId)
     const failed = results.length - sent
     if (failed > 0) {
       logger.warn('mobile-push: 部分/全部未送达', {
