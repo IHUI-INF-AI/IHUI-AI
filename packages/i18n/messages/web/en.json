@@ -8894,6 +8894,10 @@
           "title": "Account is restricted",
           "action": "Contact the administrator"
         },
+        "TOOL_PLAN_TIMEOUT": {
+          "title": "Execution plan timed out",
+          "action": "Narrow the plan and retry"
+        },
         "INVALID_PLAN": {
           "title": "Invalid execution plan",
           "action": "Check the step count and tool names, then retry"

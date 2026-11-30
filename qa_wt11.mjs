@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process'
 const root = 'D:/IHUI-AI'
 const r = spawnSync('node', ['scripts/gate-registry-insert.mjs'], {
+  windowsHide: true,
   encoding: 'utf8',
   cwd: root,
   env: {

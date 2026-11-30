@@ -8894,6 +8894,10 @@
           "title": "账户受限",
           "action": "联系管理员"
         },
+        "TOOL_PLAN_TIMEOUT": {
+          "title": "执行计划超时",
+          "action": "缩小计划范围后重试"
+        },
         "INVALID_PLAN": {
           "title": "执行计划不合法",
           "action": "检查步骤数量和工具名后重试"

@@ -27,6 +27,7 @@ const GATES = [
 let passed = 0
 for (const [name, script, args] of GATES) {
   const run = spawnSync(process.execPath, [resolve(ROOT, script), ...args], {
+    windowsHide: true,
     cwd: ROOT,
     encoding: 'utf8',
   })

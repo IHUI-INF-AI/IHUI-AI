@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 Fix:依赖审计抬 webpack-dev-middleware 7.4.6、补 6 个 errorCode 与五语言词包、派生弹窗补 windowsHide、续期 mask-fade 豁免 (a5ce771a2)
 - 🔧 Chore/Other:快档第三波——韩语共享面 / 账本倒挂 / ruff / e2e skip (fa6aebe78)
 - 🔧 Chore/Other:清第一波基线门禁——BOM / 占位符 / 英文残留 / 日韩中文残留 (f5742f5c0)
 

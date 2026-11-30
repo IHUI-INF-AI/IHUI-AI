@@ -129,6 +129,12 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'SKIPPED_AFTER_FAILURE.action',
     category: 'runtimeException',
   },
+  // —— 守门 94(R1)补录:TOOL_PLAN_TIMEOUT 由 run_tool_plan 的总预算闸产出(计划总预算耗尽、后续步骤未执行)。
+  TOOL_PLAN_TIMEOUT: {
+    titleKey: 'TOOL_PLAN_TIMEOUT.title',
+    actionKey: 'TOOL_PLAN_TIMEOUT.action',
+    category: 'backendTimeout',
+  },
   // —— 守门 94(R1)补录:DELEGATE_REQUIRED 由 apps/ai-service/app/services/ops_content_tools.py
   //   的 _delegate_only_handler 产出 —— 该工具只能由浏览器端用户本人会话委托执行,本地直调
   //   没有委托面即拒绝。语义是"当前调用路径没有权限面"⇒ authForbidden;动作是改用网页端聊天。

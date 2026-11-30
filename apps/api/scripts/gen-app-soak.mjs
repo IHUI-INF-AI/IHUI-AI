@@ -116,7 +116,7 @@ function rssMb(pid) {
     const out = execFileSync(
       'powershell',
       ['-NoProfile', '-Command', `(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).WorkingSet64`],
-      { encoding: 'utf8', timeout: 8000 },
+      { windowsHide: true, encoding: 'utf8', timeout: 8000 },
     ).trim()
     return out ? Math.round((Number(out) / 1024 / 1024) * 10) / 10 : null
   } catch {
