@@ -21,6 +21,11 @@ const DATABASE_URL = process.env.DATABASE_URL ?? ''
 const PSQL = process.env.PSQL ?? 'D:\\DevEnv\\runtimes\\pgsql\\bin\\psql.exe'
 const OUT = process.env.SOAK_OUT ?? '.gen-app-soak-20261130.json'
 const SAMPLE_MS = Number(process.env.SOAK_SAMPLE_MS ?? 30000)
+// 开发档的 127.0.0.1 全局限流桶会被同一台机器上的其他调试会话共享。用固定的
+// SOAK_XFF 给 soak 一个独立桶；默认走本机调试地址，跨会话长稳时改公网测试段
+// （如 203.0.113.77，配合 3 RPS 低于反自动化 200/min）。真实公网 429 由
+// rate-limit-smoke 单独覆盖，不由本脚本证明。
+const XFF = process.env.SOAK_XFF ?? '127.0.0.1'
 
 if (!PASSWORD) throw new Error('SOAK_PASSWORD is required')
 if (!DATABASE_URL) throw new Error('DATABASE_URL is required')
@@ -45,7 +50,7 @@ let loginFailures = 0
 async function loginOnce() {
   const res = await fetch(`${BASE}/api/auth/login`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': XFF },
     body: JSON.stringify({ account: ACCOUNT, password: PASSWORD }),
     signal: AbortSignal.timeout(10000),
   })
@@ -171,6 +176,7 @@ async function one() {
         accept: 'application/json',
         authorization: `Bearer ${token}`,
         'x-tenant-id': TENANT,
+        'x-forwarded-for': XFF,
       },
       signal: AbortSignal.timeout(20000),
     })
