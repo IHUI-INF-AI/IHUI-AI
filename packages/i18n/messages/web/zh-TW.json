@@ -20923,6 +20923,11 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
+    "fontSize": "文字大小",
+    "upgradePlan": "升級計劃",
+    "benefitsCenter": "權益中心",
+    "inviteFriends": "邀請好友",
+    "moreAppearanceSettings": "更多外觀設定",
     "workbench": "工作臺",
     "market": "AI應用商店",
     "aiHome": "智匯AI",

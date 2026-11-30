@@ -20609,6 +20609,11 @@
     "none": "なし"
   },
   "nav": {
+    "fontSize": "文字サイズ",
+    "upgradePlan": "アップグレードプラン",
+    "benefitsCenter": "特典センター",
+    "inviteFriends": "友達を招待",
+    "moreAppearanceSettings": "外観設定をもっと見る",
     "workbench": "ワークベンチ",
     "market": "AIストア",
     "aiHome": "智匯AI",

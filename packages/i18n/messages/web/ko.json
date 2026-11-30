@@ -20609,6 +20609,11 @@
     "none": "없음"
   },
   "nav": {
+    "fontSize": "글자 크기",
+    "upgradePlan": "업그레이드 플랜",
+    "benefitsCenter": "혜택 센터",
+    "inviteFriends": "친구 초대",
+    "moreAppearanceSettings": "모양 설정 더 보기",
     "workbench": "워크벤치",
     "market": "AI 스토어",
     "aiHome": "IHUI AI",
