@@ -21,6 +21,7 @@ import { db } from '../db/index.js'
 import { findUserPreferences, USER_PREFERENCE_GROUPS } from '../db/user-preferences-queries.js'
 import {
   isHuaweiPushConfigured,
+  isHuaweiHarmonyPushConfigured,
   sendPushBatch,
   type PushMessage,
   type PushResult,
@@ -384,6 +385,9 @@ export async function sendMobilePushToUser(input: MobilePushInput): Promise<Mobi
         ...(t.pushProvider === 'huawei' && isHuaweiPushConfigured()
           ? { provider: 'huawei' as const }
           : {}),
+        ...(t.pushProvider === 'huawei-harmony' && isHuaweiHarmonyPushConfigured()
+          ? { provider: 'huawei-harmony' as const }
+          : {}),
       })),
       message,
     )
@@ -399,7 +403,9 @@ export async function sendMobilePushToUser(input: MobilePushInput): Promise<Mobi
         err.includes('push_not_configured') ||
         err.includes('FCM_PROJECT_ID 未配置') ||
         err.includes('GETUI_APP_ID 未配置') ||
-        err.includes('HUAWEI_PUSH_APP_ID/SECRET 未配置')
+        err.includes('HUAWEI_PUSH_APP_ID/SECRET 未配置') ||
+        err.includes('HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置') ||
+        err.includes('Huawei Harmony JWT 生成失败')
       ) {
         permanentNoChannel = true
         return

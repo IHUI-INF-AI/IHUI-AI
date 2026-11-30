@@ -99,6 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 Fix:离线页对齐真实工作区外壳几何 (7cebe28d5a)
+- 🚀 Feature/Improvement:接入华为 HMS Push 与鸿蒙工程骨架 (00b1bf6302)
+- 🐞 Fix:消除子 PowerShell 与浏览器启动壳的控制台窗口 (3c708722f0)
+- 📚 Docs:补齐零弹窗铁律的 GUI/模拟器条款 (3bc8cba15e)
+- 🔧 Chore/Other:锁定 AI 情报新接口与统一详情路由 (588d9aea2d)
+- 🔧 Chore/Other:锁定 AI 世界七页签、地域筛选与详情入口 (ef1778483e)
 - 🐞 Fix:离线兜底页复刻真实工作区外壳并锁定展开态宽度 (87634d6200)
 - 🐞 Fix:debug 构建也不再弹日志控制台 (18f09b4d63)
 - 🔧 Chore/Other:修正护栏测试桩类型以通过 API typecheck (fd4a55c982)

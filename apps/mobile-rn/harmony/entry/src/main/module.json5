@@ -22,6 +22,10 @@
           {
             "entities": ["entity.system.home"],
             "actions": ["action.system.home"]
+          },
+          {
+            "actions": ["ihui.push.open"],
+            "uris": ["ihui://push"]
           }
         ]
       }

@@ -26,7 +26,7 @@
  */
 
 import { env } from 'node:process'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomUUID, sign, constants } from 'node:crypto'
 
 /** P1 修复:fetch 加 AbortController 超时,防止网络异常时请求挂起耗尽连接池 */
 async function fetchWithTimeout(
@@ -47,7 +47,7 @@ async function fetchWithTimeout(
 // 类型定义
 // =============================================================================
 
-export type PushProvider = 'fcm' | 'getui' | 'expo' | 'huawei' | 'stub'
+export type PushProvider = 'fcm' | 'getui' | 'expo' | 'huawei' | 'huawei-harmony' | 'stub'
 
 export interface PushMessage {
   /** 推送标题 */
@@ -82,9 +82,10 @@ export interface PushTarget {
   /**
    * 显式厂商通道。HMS token 与 FCM token 都是长随机串，不能按形态区分；
    * 注册时把厂商写进 device_tokens.push_provider，发送时按这里路由。
+   * huawei = Android HMS / huawei-harmony = HarmonyOS NEXT Push Kit。
    * 不传 = 保持旧的 FCM/个推/Expo 自动分流。
    */
-  provider?: 'huawei'
+  provider?: 'huawei' | 'huawei-harmony'
 }
 
 export interface PushResult {
@@ -569,6 +570,178 @@ async function sendHuawei(target: PushTarget, message: PushMessage): Promise<Pus
 }
 
 // =============================================================================
+// 华为 HarmonyOS NEXT Push Kit（v3）
+// =============================================================================
+
+/**
+ * HarmonyOS 5+ 只接受 v3 + 服务账号 JWT，不能复用 Android 的应用级 OAuth
+ * access token（2026-11-30 对照华为文档确认）。项目 ID 与 Android App ID
+ * 不是同一个值：v3 路径是 `v3/{projectId}`，不是 `v1/{appId}`。
+ */
+const HUAWEI_HARMONY_PUSH_BASE = 'https://push-api.cloud.huawei.com/v3'
+const HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS = 60_000
+
+interface HuaweiServiceAccount {
+  key_id: string
+  private_key: string
+  sub_account: string
+  token_uri: string
+}
+
+let cachedHuaweiHarmonyJwt: { token: string; expireAt: number } | null = null
+
+/** 是否配置了 HarmonyOS Push（不在日志中暴露私钥）。 */
+export function isHuaweiHarmonyPushConfigured(): boolean {
+  return Boolean(
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID &&
+      (env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON ||
+        env.HUAWEI_HARMONY_PUSH_TOKEN ||
+        (env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)),
+  )
+}
+
+function decodeHuaweiServiceAccount(): HuaweiServiceAccount | null {
+  const raw = env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+  if (!raw) return null
+  try {
+    const json = isBase64(raw) ? Buffer.from(raw, 'base64').toString('utf8') : raw
+    const parsed = JSON.parse(json) as Partial<HuaweiServiceAccount>
+    if (!parsed.key_id || !parsed.private_key || !parsed.sub_account || !parsed.token_uri) return null
+    return parsed as HuaweiServiceAccount
+  } catch {
+    return null
+  }
+}
+
+/** 华为服务账号 JWT：PS256 + kid；aud 必须是凭据文件里的 token_uri。 */
+function signHuaweiJwtPS256(sa: HuaweiServiceAccount, nowMs: number): string {
+  const header = { alg: 'PS256', typ: 'JWT', kid: sa.key_id }
+  const payload = {
+    iss: sa.sub_account,
+    aud: sa.token_uri,
+    iat: Math.floor(nowMs / 1000),
+    exp: Math.floor(nowMs / 1000) + 3600,
+  }
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url').replace(/=/g, '')
+  const input = `${enc(header)}.${enc(payload)}`
+  const signature = sign('sha256', Buffer.from(input), {
+    key: sa.private_key,
+    padding: constants.RSA_PKCS1_PSS_PADDING,
+    saltLength: constants.RSA_PSS_SALTLEN_DIGEST,
+  })
+  return `${input}.${signature.toString('base64url').replace(/=/g, '')}`
+}
+
+async function getHuaweiHarmonyAccessToken(): Promise<string | null> {
+  const now = Date.now()
+  if (cachedHuaweiHarmonyJwt && cachedHuaweiHarmonyJwt.expireAt > now) {
+    return cachedHuaweiHarmonyJwt.token
+  }
+  // 2026-11-30 实测：v3/{projectId}/messages:send 对应用级 OAuth access token
+  // 返回 200（空 category 报 80100003，假 token 报 tokenFormatError），说明当前
+  // AGC 项目可用同一枚应用级 token；优先走这条已验证链路。
+  const oauth = await getHuaweiAccessToken()
+  if (oauth) {
+    cachedHuaweiHarmonyJwt = { token: oauth, expireAt: now + 55 * 60 * 1000 }
+    return oauth
+  }
+  // 静态 JWT / 服务账号只作 fallback（部分项目要求 5.x 服务账号鉴权）。
+  if (env.HUAWEI_HARMONY_PUSH_TOKEN) {
+    return env.HUAWEI_HARMONY_PUSH_TOKEN
+  }
+  const sa = decodeHuaweiServiceAccount()
+  if (!sa) return null
+  try {
+    const token = signHuaweiJwtPS256(sa, now)
+    cachedHuaweiHarmonyJwt = {
+      token,
+      expireAt: now + 3600 * 1000 - HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS,
+    }
+    return token
+  } catch {
+    return null
+  }
+}
+
+async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Promise<PushResult> {
+  const projectId = env.HUAWEI_HARMONY_PUSH_PROJECT_ID
+  if (!projectId) {
+    return { provider: 'huawei-harmony', success: false, error: 'HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置' }
+  }
+  const accessToken = await getHuaweiHarmonyAccessToken()
+  if (!accessToken) {
+    return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony JWT 生成失败（服务账号未配置）' }
+  }
+
+  // HarmonyOS 的点击行为：actionType=1 进入应用内页面，需要 module.json5 里
+  // 同时声明 action/uris；actionType=0 回首页。深链统一走 `ihui://push`，
+  // 页面收到的 Want.uri 里带 clickUrl，避免把 https URL 直接塞进 Want 匹配。
+  const clickAction = message.clickUrl
+    ? { actionType: 1, action: 'ihui.push.open', uri: 'ihui://push', data: { clickUrl: message.clickUrl } }
+    : { actionType: 0 }
+
+  const payload: Record<string, unknown> = {
+    payload: {
+      notification: {
+        // Harmony v3 强制 category；IM = 服务与通讯类，课程/审批/系统提醒都走这里。
+        category: env.HUAWEI_HARMONY_PUSH_CATEGORY || 'IM',
+        title: message.title,
+        body: message.body,
+        clickAction,
+      },
+      ...(message.data ? { extraData: JSON.stringify(message.data) } : {}),
+    },
+    target: {
+      token: [target.token],
+    },
+    pushOptions: {
+      ttl: 86400,
+    },
+  }
+
+  try {
+    const resp = await fetchWithTimeout(
+      `${HUAWEI_HARMONY_PUSH_BASE}/${projectId}/messages:send`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'push-type': '0',
+        },
+        body: JSON.stringify(payload),
+      },
+      20_000,
+    )
+    const text = await resp.text()
+    if (!resp.ok) {
+      return {
+        provider: 'huawei-harmony',
+        success: false,
+        error: `Huawei Harmony ${resp.status}: ${text.slice(0, 300)}`,
+      }
+    }
+    let data: { code?: string | number; msg?: string; requestId?: string } = {}
+    try {
+      data = JSON.parse(text) as typeof data
+    } catch {
+      return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony 响应不是 JSON' }
+    }
+    const code = String(data.code ?? '')
+    if (code !== '0' && code !== '80000000') {
+      return {
+        provider: 'huawei-harmony',
+        success: false,
+        error: `Huawei Harmony code=${code || 'unknown'}: ${data.msg ?? text.slice(0, 200)}`,
+      }
+    }
+    return { provider: 'huawei-harmony', success: true, messageId: data.requestId }
+  } catch (e) {
+    return { provider: 'huawei-harmony', success: false, error: (e as Error).message }
+  }
+}
+
+// =============================================================================
 // 统一入口
 // =============================================================================
 
@@ -576,6 +749,7 @@ export async function sendPush(target: PushTarget, message: PushMessage): Promis
   // 厂商显式优先：HMS token 与 FCM token 都是长随机串，只有注册时写入的
   // push_provider 能可靠区分；不能靠 token 形态猜。
   if (target.provider === 'huawei') return sendHuawei(target, message)
+  if (target.provider === 'huawei-harmony') return sendHuaweiHarmony(target, message)
   // 形态优先：Expo 形态的 token 不属于任何自持 provider，必须先分流（否则 FCM 直接拒收）。
   if (isExpoPushToken(target.token)) return sendExpo(target, message)
   const provider = detectPushProvider()

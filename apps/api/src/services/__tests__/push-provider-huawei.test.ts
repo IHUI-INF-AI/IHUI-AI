@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 华为 Push V3 服务端契约（2026-11-30 立）。
@@ -11,7 +12,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'node:process'
 
-const KEYS = ['HUAWEI_PUSH_APP_ID', 'HUAWEI_PUSH_APP_SECRET'] as const
+const KEYS = [
+  'HUAWEI_PUSH_APP_ID',
+  'HUAWEI_PUSH_APP_SECRET',
+  'HUAWEI_HARMONY_PUSH_PROJECT_ID',
+  'HUAWEI_HARMONY_PUSH_TOKEN',
+  'HUAWEI_PUSH_SERVICE_ACCOUNT_JSON',
+] as const
 const saved: Record<string, string | undefined> = {}
 for (const key of KEYS) saved[key] = env[key]
 
@@ -88,3 +95,63 @@ describe('Huawei Push V3', () => {
     expect(result.error).toContain('80300002')
   })
 })
+
+describe('Huawei HarmonyOS Push Kit V3', () => {
+  it('走 v3/{projectId}、push-type:0、Harmony notification 结构', async () => {
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID = '461323198430636223'
+    env.HUAWEI_HARMONY_PUSH_TOKEN = 'harmony-jwt'
+    delete env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+    const requests: Array<{ url: string; headers?: HeadersInit; body?: string }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        requests.push({ url: String(input), headers: init?.headers, body: String(init?.body ?? '') })
+        return new Response(JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'hr1' }), {
+          status: 200,
+        })
+      }),
+    )
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const result = await sendPush(
+      { token: 'harmony-token-1', provider: 'huawei-harmony' },
+      {
+        title: '课程提醒',
+        body: '今晚 19:00 开课',
+        clickUrl: 'https://www.aizhs.top/notifications',
+        data: { kind: 'course', id: 1 },
+      },
+    )
+    expect(result.success).toBe(true)
+    expect(result.provider).toBe('huawei-harmony')
+    expect(requests[0]?.url).toBe(
+      'https://push-api.cloud.huawei.com/v3/461323198430636223/messages:send',
+    )
+    expect(requests[0]?.headers).toMatchObject({ 'push-type': '0' })
+    const body = JSON.parse(requests[0]?.body ?? '{}') as {
+      payload?: { notification?: { clickAction?: Record<string, unknown> }; extraData?: string }
+      target?: { token?: string[] }
+    }
+    expect(body.target?.token).toEqual(['harmony-token-1'])
+    expect(body.payload?.notification?.clickAction).toMatchObject({
+      actionType: 1,
+      action: 'ihui.push.open',
+      uri: 'ihui://push',
+    })
+    expect((body.payload?.notification as { category?: string } | undefined)?.category).toBe('IM')
+    expect(JSON.parse(body.payload?.extraData ?? '{}')).toMatchObject({ kind: 'course', id: 1 })
+  })
+
+  it('未配置项目 ID 时明确失败，不回落 Android v1', async () => {
+    delete env.HUAWEI_HARMONY_PUSH_PROJECT_ID
+    vi.resetModules()
+    const { sendPush } = await import('../push-provider.js')
+    const result = await sendPush(
+      { token: 'harmony-token-1', provider: 'huawei-harmony' },
+      { title: 't', body: 'b' },
+    )
+    expect(result.success).toBe(false)
+    expect(result.error).toContain('HUAWEI_HARMONY_PUSH_PROJECT_ID')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

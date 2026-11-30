@@ -1,26 +1,54 @@
 import { webview } from '@kit.ArkWeb';
+import { PushBridge } from '../push/PushBridge';
+
+const WEB_BASE = 'https://www.aizhs.top';
 
 /**
- * 鸿蒙适配第一阶段：ArkTS WebView 壳。
+ * 鸿蒙适配第一阶段：ArkWeb 加载与五端同一套 Web 业务，原生 Push Kit 负责
+ * 系统通知；登录态仍由 Web 的 localStorage['ihui-auth'] 持有，原生只转交
+ * access token 给 PushBridge 完成设备登记。
  *
- * 边界：这不是 RNOH 完成态，只用于先把 HarmonyOS 工程、包名、网络权限和页面
- * 跑通；下一阶段把 RN 业务页接到 RNOH 容器后，本页会被替换。
+ * 下一阶段 RNOH：把本页替换成 React Native Harmony 容器后，PushBridge 的
+ * `huawei-harmony` 登记协议保持不变。
  */
 @Entry
 @Component
 struct Index {
   private controller: webview.WebviewController = new webview.WebviewController();
+  private bridge: PushBridge = new PushBridge();
   @State loading: boolean = true;
+  @StorageLink('ihui_pending_push_url') @Watch('onPendingPushUrlChanged') pendingPushUrl: string = '';
+
+  onPendingPushUrlChanged(): void {
+    if (!this.pendingPushUrl || !this.pendingPushUrl.startsWith('https://')) return;
+    this.controller.loadUrl(this.pendingPushUrl);
+    AppStorage.setOrCreate('ihui_pending_push_url', '');
+  }
+
+  onBackPress(): boolean {
+    if (this.controller.accessBackward()) {
+      this.controller.backward();
+      return true;
+    }
+    return false;
+  }
 
   build() {
     Stack() {
-      Web({ src: 'https://www.aizhs.top', controller: this.controller })
+      Web({ src: WEB_BASE, controller: this.controller })
         .width('100%')
         .height('100%')
         .javaScriptAccess(true)
         .domStorageAccess(true)
+        .javaScriptProxy({
+          object: this.bridge,
+          name: 'IHUIHarmonyPush',
+          methodList: ['register'],
+          controller: this.controller,
+        })
         .onPageEnd(() => {
           this.loading = false;
+          this.syncWebToken();
         })
         .onErrorReceive(() => {
           this.loading = false;
@@ -45,5 +73,26 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+  }
+
+  /**
+   * Web 版登录态是 zustand persist 的 ihui-auth；只在 token 存在时调用原生桥，
+   * 未登录/已登出时保持安静。桥内部再把 Push Kit token 登记到服务端。
+   */
+  private syncWebToken(): void {
+    this.controller.runJavaScript(`
+      (function () {
+        try {
+          var raw = localStorage.getItem('ihui-auth');
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          var state = parsed.state || parsed;
+          var token = state.token || '';
+          if (token && window.IHUIHarmonyPush && window.IHUIHarmonyPush.register) {
+            window.IHUIHarmonyPush.register(token);
+          }
+        } catch (e) {}
+      })();
+    `).catch(() => {});
   }
 }
