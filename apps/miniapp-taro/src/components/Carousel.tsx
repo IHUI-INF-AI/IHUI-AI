@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, ScrollView, Image, Text } from '@tarojs/components'
 import { useCallback, useMemo, useState } from 'react'
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, cn, TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { cn, TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   carouselDefaultHeightPx,
   carouselIndicatorWrapStyle,
@@ -259,22 +259,6 @@ export default function Carousel({
                       boxSizing: 'border-box',
                     }}
                   />
-                ) : null}
-                {!hasImg && variant === 'banner' ? (
-                  <Text
-                    style={{
-                      position: 'absolute',
-                      right: '36rpx',
-                      top: '18rpx',
-                      // @font-glyph: banner 角上的装饰符 ✦，不参与文字号阶。
-                      fontSize: toUnit(GLYPH_BOX_SIZES.lg),
-                      fontWeight: FONT_WEIGHTS.semibold,
-                      color: '#ffffff',
-                      opacity: 0.16,
-                    }}
-                  >
-                    ✦
-                  </Text>
                 ) : null}
                 {variant === 'banner' && (item.title || item.subtitle) ? (
                   // 社区 banner 与 web / RN 同形:文案压在底部左侧,不走默认变体的居中兜底。

@@ -7,6 +7,7 @@
 'use client'
 
 import * as React from 'react'
+import { toast } from 'sonner'
 import { AlertTriangle, Loader2, RefreshCw, Shield } from 'lucide-react'
 
 import type { GenAppBlock } from '@ihui/shared/gen-app'
@@ -207,9 +208,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           return
         }
         if (data.type === 'toast') {
-          window.dispatchEvent(
-            new CustomEvent('ihui:toast', { detail: String(payload.message ?? '') }),
-          )
+          toast(String(payload.message ?? ''))
           reply(id, true, { ok: true })
           return
         }

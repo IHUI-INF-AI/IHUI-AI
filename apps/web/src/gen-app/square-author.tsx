@@ -9,7 +9,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Heart, Loader2 } from 'lucide-react'
 
 import { getSquareAuthor, toggleFavorite } from './client'
 import type { GenAppSquareAuthor, GenAppSquareItem } from './types'
@@ -29,7 +29,7 @@ function AuthorAppCard({ item }: { item: GenAppSquareItem }) {
         <div className="flex items-start justify-between gap-2">
           <Link href={`/s/${item.shortCode}`} className="font-semibold text-slate-900 hover:text-emerald-700">{item.name}</Link>
           <button type="button" onClick={() => void toggleFavorite(item.id)} className="text-slate-300 hover:text-rose-500">
-            ♥
+            <Heart className="h-4 w-4" aria-hidden />
           </button>
         </div>
         {item.shortDescription && <p className="mt-2 line-clamp-2 text-sm text-slate-500">{item.shortDescription}</p>}
