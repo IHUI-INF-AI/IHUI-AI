@@ -13,7 +13,9 @@
  *   1) 官方 Logo 唯一源 = apps/web/public/images/logo.png 存在且非空;
  *   2) 项目自有品牌图标 SVG 必须内嵌同一张官方 Logo,且不得出现 <text> 文字标;
  *   3) 离线页成品官方 Logo ≥ 2 处(AI 面板头图 + 空态头像),且不得出现 <text> 元素;
- *   4) 移动端图标生成器必须读 images/logo.png,禁止回退 favicon.svg / logo-icon.svg。
+ *   4) 移动端图标生成器必须读 images/logo.png,禁止回退 favicon.svg / logo-icon.svg;
+ *   5) 带“智汇 AI”/“智汇AI社区”底部文字的组合锁已废弃:RN/Web 副本不得存在,
+ *      RN 登录页必须改用纯图标 assets/images/logo.png。
  * 取证面:默认 worktree;guardian 传 --staged / --head,统一走 scripts/lib/face-reader.mjs。
  * 退出码:0 = 全部合规;1 = 违规;2 = 官方 Logo 取不到(未判定)。
  */
@@ -89,6 +91,32 @@ try {
     }
     if (!text.includes(officialUri)) {
       failures.push(`${rel}: 未内嵌统一官方 Logo —— 禁止散装图标`)
+    }
+  }
+
+  const BANNED_BRAND_ASSETS = [
+    'apps/mobile-rn/assets/images/logo.svg',
+    'apps/web/public/images/common/promotion-logo.svg',
+  ]
+  for (const rel of BANNED_BRAND_ASSETS) {
+    if (readText(rel)) {
+      failures.push(`${rel}: 带文字组合 Logo 已废弃,必须删除,统一改用纯图标 logo.png`)
+    }
+  }
+
+  const LOGIN = 'apps/mobile-rn/src/screens/LoginScreen.tsx'
+  const login = readText(LOGIN)
+  if (!login) {
+    failures.push(`缺文件: ${LOGIN}`)
+  } else {
+    if (login.includes('assets/images/logo.svg') || login.includes('promotion-logo')) {
+      failures.push(`${LOGIN}: 仍引用已废弃的带文字组合 Logo`)
+    }
+    if (!login.includes("require('../../assets/images/logo.png')")) {
+      failures.push(`${LOGIN}: 页头未引用统一纯图标 assets/images/logo.png`)
+    }
+    if (!/logoNode=\{[\s\S]{0,160}<Image/.test(login)) {
+      failures.push(`${LOGIN}: logoNode 未改用纯图标 <Image>`)
     }
   }
 
