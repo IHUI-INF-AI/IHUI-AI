@@ -183,7 +183,7 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 - 生产 env 已设置 `GEN_APP_ASSET_SECRET`（64 hex，未打印），资产签名不再回退到 `JWT_SECRET`。
 - 生产迁移后已执行 `db:grant:gen-app`：14 张 `gen_app_*` 表四权限全 true，`ok=true`。
 - 短信：腾讯云模板 `2791257` 已生效；签名从错误的 `智汇人工智能` 改为已报备的 `吉林省爱智汇人工智能`（签名 ID 730042），真实发送成功 `requestId=a4544e43-8eb8-4c51-b468-907e7c6831d9`。
-- IM：钉钉走 `robot/oToMessages/batchSend`（robotCode=AppKey）已真实送达李春川；飞书走 `im/v1/messages` 按邮箱 `502319984@qq.com` 已真实送达；企业微信应用「AI丨智汇社」AgentId `1000014` 已真实送达，企业可信 IP 已加 `175.17.193.167`，`GEN_APP_IM_WECOM_TOUSER=LiChunChuan`，`message/send errcode=0`。企业仍未认证，不影响本次内部应用消息，后续可认证提升人数上限。
+- IM：钉钉走 `robot/oToMessages/batchSend`（robotCode=AppKey）已真实送达李春川；飞书走 `im/v1/messages` 按邮箱 `502319984@qq.com` 已真实送达；企业微信应用「AI丨智汇社」AgentId `1000014` 已真实送达，企业可信 IP 已加 `175.17.193.167`，`GEN_APP_IM_WECOM_TOUSER=LiChunChuan`，`message/send errcode=0`。企业认证为付费项（¥300/年），按项目零付费红线不办；现有免费内部应用发消息不受影响。
 - ClamAV：生产 `IHUI-CLAMAV` 常驻服务 Running，`GEN_APP_CLAMAV_HOST=::1`、`PORT=3310`、`REQUIRED=1` 已写入 env；真实上传 `scan_status=passed`、`avEngine=clamav`，标准 EICAR 返回 400 `Eicar-Test-Signature`，fail-closed 已实测。
 - 生产 8801/8802 已按本手册完成蓝绿切流与冒烟；所有生产命令均有执行记录与证据，不再是“仅预演”。
 - 2026-11-30 20:09 最终 Web 切流：干净构建 `QHXg7-NGg0_3pf94unOnW`（6.16GB/6206 文件）安装到 `.next-green`，8852 先完成 5/5 UI 冒烟后切 active=green；blue(8851) 已停止，回滚槽位保留。
