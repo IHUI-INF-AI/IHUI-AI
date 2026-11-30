@@ -18,6 +18,21 @@
 import { notifyLoginAnomaly } from './login-anomaly-notifier.js'
 import { logger } from '../utils/logger.js'
 
+/**
+ * 登录异常通知的用户级静音名单（2026-12-01 立）。
+ *
+ * 商店审核体验号 reviewer(18600001234) 会由华为云测试/应用市场审核设备从云机房
+ * 反复登录，每次新地区都会命中 R001_REMOTE_LOGIN；它不是真实用户被盗，也不该
+ * 让管理员收到站内信/邮件。名单走环境变量，避免把“测试账号”语义硬编码进风控规则。
+ */
+const IGNORED_LOGIN_ALERT_USER_IDS = new Set(
+  (process.env.LOGIN_ANOMALY_IGNORE_USER_IDS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+)
+
+
 // P0 资金安全修复(2026-09-06):风控命中持久化到 risk_hits 表。
 // 为避免服务/单测在 import 阶段强依赖 DB 连接(config 解析失败会 process.exit),
 // 采用函数内动态 import + try/catch 降级 —— 表不存在或 DB 暂不可用时回退内存 Map。
@@ -501,6 +516,8 @@ export function evaluateLoginRisk(ctx: RiskContext): RiskEvaluationResult {
 
   const userId = ctx.userId
   if (!userId) return result
+  // 测试/审核账号（reviewer）的云机房登录是预期行为，不产生任何登录异常通知。
+  if (IGNORED_LOGIN_ALERT_USER_IDS.has(userId)) return result
 
   const newDevice = ctx.newDevice === true
   const loginHit = result.hits.find((h) => LOGIN_ANOMALY_RULE_IDS.has(h.ruleId))
