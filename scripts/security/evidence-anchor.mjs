@@ -240,7 +240,7 @@ function sendAnchorMail(payload, hash) {
 
   const r = spawnSync(
     process.execPath,
-    [tsx, script, '--title', `证据链外锚 seq=${payload.seq} — ${payload.ts}`, '--severity', 'info', '--source', 'ihui/evidence-anchor', '--environment', 'production', '--message-file', msgPath, '--strict'],
+    [tsx, script, '--title', `[无视] 证据链外锚 seq=${payload.seq} — ${payload.ts}`, '--severity', 'info', '--source', 'ihui/evidence-anchor', '--environment', 'production', '--message-file', msgPath, '--plain', '--strict'],
     { cwd: ROOT, encoding: 'utf8', timeout: 120_000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 24 },
   )
   return {
