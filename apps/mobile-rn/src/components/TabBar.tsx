@@ -20,7 +20,7 @@ import { tokens } from '../theme/active-tokens'
 import { withAlpha } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import BottomFadeMask from './BottomFadeMask'
-import { TAB_BAR_FLOAT_GAP_BOTTOM_MIN, TAB_BAR_HEIGHT, tabBarStyleSheet } from './TabBar.styles'
+import { TAB_BAR_FLOAT_GAP_BOTTOM_MIN, tabBarHeightFor, tabBarStyleSheet } from './TabBar.styles'
 // 底栏图标的取源方式(2026-10-21 定档,刻意保留,不是遗留绕行):
 // 这族曾在 release 包里长期空白,当时的根因是 @react-native/assets-registry 被装成两份
 // (注册进 A、读取走 B ⇒ resolveAssetSource 吐 null),已由 metro.config.cjs 的单实例去重
@@ -59,6 +59,12 @@ export interface TabBarProps {
    * iOS/web 忽略此 prop(iOS UIVisualEffectView 无需 target,web 走 backdropFilter)。
    */
   blurTarget?: RefObject<View | null>
+  /**
+   * 占位式停靠(2026-11-30 用户实拍点名「标签栏容器与下方内容贴死/覆盖」):
+   * 为 true 时胶囊不再绝对浮在内容上,而是占一条底部布局高度,内容视口止于
+   * 胶囊上沿;主 Tab 屏用此模式。HomeScreen 的输入区停靠仍走默认悬浮模式。
+   */
+  docked?: boolean
 }
 
 const TABS: readonly TabBarItemConfig[] = [
@@ -95,7 +101,7 @@ const TABS: readonly TabBarItemConfig[] = [
   },
 ] as const
 
-export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabBarProps) {
+export default function TabBar({ activeTab, onChange, labels, blurTarget, docked = false }: TabBarProps) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const insets = useSafeAreaInsets()
@@ -103,6 +109,8 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
   /** 原生 2× 字号:5 等分每格约 74dp,「AI应用商店」只能显示「AI应用..」;
    *  改为横向滚动、每项按标签实际宽度撑开,和 Web 端同一收口口径。 */
   const tabBarScrollable = Platform.OS === 'web' || fontScale >= 1.5
+  // 2× 字号下胶囊同步加高,避免标签/图标贴住上下边;内容避让由 tabBarScrollReserve 同源放大。
+  const barHeight = tabBarHeightFor(fontScale)
 
   const handlePress = useCallback((key: TabBarKey) => () => onChange(key), [onChange])
 
@@ -111,7 +119,7 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
   // 恢复悬浮胶囊几何,材质仍用磨砂实底)
   const floatGap = Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insets.bottom * 0.5 + 4)
   // 胶囊顶沿距屏幕底的距离:淡出遮罩的底边就落在这一高度(遮罩在胶囊之上、接缝被胶囊盖住)。
-  const capsuleTopOffset = floatGap + TAB_BAR_HEIGHT
+  const capsuleTopOffset = floatGap + barHeight
 
   // Android 真模糊开关:拿到各屏 BlurTargetView 的 ref 才渲染 BlurView(dimezis),
   // 否则整层不渲染,由容器 0.88 磨砂实底兜底 —— 半吊子 BlurView 正是五稿实心白块的来源。
@@ -146,9 +154,15 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
   })
 
   return (
-    <View style={tabBarStyleSheet.root}>
-      {/* 底部平滑淡出遮罩:内容接近胶囊前无硬边地溶解进背景(层级在内容之上、胶囊之下) */}
-      <BottomFadeMask offsetFromBottom={capsuleTopOffset} />
+    <View
+      style={[
+        tabBarStyleSheet.root,
+        docked && { position: 'relative', height: barHeight + floatGap, flexShrink: 0 },
+      ]}
+    >
+      {/* 底部平滑淡出遮罩:内容接近胶囊前无硬边地溶解进背景(层级在内容之上、胶囊之下)。
+          占位式停靠时内容已止于胶囊上沿,不再需要这层遮罩。 */}
+      {docked ? null : <BottomFadeMask offsetFromBottom={capsuleTopOffset} />}
       <View style={[tabBarStyleSheet.wrapper, { marginBottom: floatGap }]}>
         {/* 悬浮玻璃胶囊:图标行 + 底部留距(悬浮)组成同一块磨砂玻璃。
           七稿(Android 真模糊补全,2026-10-28):六稿查明五稿白块真因 = expo-blur SDK 55+
@@ -160,6 +174,7 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
         <View
           style={[
             tabBarStyleSheet.container,
+            { height: barHeight },
             Platform.OS === 'android' && {
               backgroundColor: withAlpha(
                 resolvedTheme === 'dark' ? tokens.surface.dark : tokens.surface.light,

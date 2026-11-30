@@ -918,7 +918,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onClose={() => setSearchOverlayVisible(false)}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab);小程序承载时传 showTabBar=false,避免与端内原生 tabBar 重影 */}
-      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} /> : null}
+      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} docked /> : null}
     </View>
   )
 }
