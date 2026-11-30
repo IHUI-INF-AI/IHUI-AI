@@ -4,7 +4,11 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { looksLikeStartAutomation, parseStartAutomation } from '../start-automation'
+import {
+  looksLikeStartAutomation,
+  looksLikeStartAutomationList,
+  parseStartAutomation,
+} from '../start-automation'
 
 const NOW = new Date('2026-11-30T02:30:00+08:00')
 
@@ -101,6 +105,18 @@ describe('parseStartAutomation', () => {
   it('自定义间隔小时 → 明确拒绝，不假装支持', () => {
     const result = parseStartAutomation('每隔2小时检查一次', NOW)
     expect(result.blockedReason).toContain('暂不支持自定义间隔')
+  })
+})
+
+describe('looksLikeStartAutomationList', () => {
+  it('查询我的自动化 → 走列表', () => {
+    expect(looksLikeStartAutomationList('看看我的自动化任务')).toBe(true)
+    expect(looksLikeStartAutomationList('自动化任务有哪些')).toBe(true)
+  })
+
+  it('带时间的创建句 → 不误判成列表', () => {
+    expect(looksLikeStartAutomationList('每天9点自动化任务')).toBe(false)
+    expect(looksLikeStartAutomationList('每天早上9点自动整理AI新闻')).toBe(false)
   })
 })
 
