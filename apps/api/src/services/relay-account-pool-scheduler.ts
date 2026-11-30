@@ -29,7 +29,20 @@
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { and, eq, gt, gte, isNotNull, isNull, lt, lte, or, inArray, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  inArray,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { aiRelayAccountPool, type AiRelayAccountPool } from '@ihui/database'
 import {
@@ -1374,17 +1387,29 @@ async function refreshOneLocked(
       return false
     }
     if (enteringRemove) {
-      const lastRemoveAlertAt = keepaliveRemoveAlertAtOf(row)
-      const withinCooldown =
-        lastRemoveAlertAt !== null &&
-        failedAt.getTime() - lastRemoveAlertAt.getTime() < KEEPALIVE_REMOVE_ALERT_COOLDOWN_MS
-      if (withinCooldown) {
-        logger.info('[relay-account-pool] 同账号摘除告警在 24h 冷却内,本轮不重寄(台账已留痕)', {
+      /*
+       * 2026-11-30 二次收口:无 refreshToken 且无 cookies 的号是"永久刷不动",
+       * 自动摘除是预期结果,不是需要人到场的故障。过去每 24h 为它寄一封
+       * 「号池保活摘除」= 假报警(13:50 那两封就是这种号)。只留日志,不发信;
+       * 有可再生凭据却仍被摘的,才继续按 24h 冷却告警。
+       */
+      if (!hasRenewableCredentialOf(row)) {
+        logger.info('[relay-account-pool] 无任何可再生凭据,摘除属预期,不寄告警', {
           accountId: row.id,
           providerCode: row.providerCode,
-          lastAlertAt: lastRemoveAlertAt.toISOString(),
         })
       } else {
+        const lastRemoveAlertAt = keepaliveRemoveAlertAtOf(row)
+        const withinCooldown =
+          lastRemoveAlertAt !== null &&
+          failedAt.getTime() - lastRemoveAlertAt.getTime() < KEEPALIVE_REMOVE_ALERT_COOLDOWN_MS
+        if (withinCooldown) {
+          logger.info('[relay-account-pool] 同账号摘除告警在 24h 冷却内,本轮不重寄(台账已留痕)', {
+            accountId: row.id,
+            providerCode: row.providerCode,
+            lastAlertAt: lastRemoveAlertAt.toISOString(),
+          })
+        } else {
         try {
           const { pushAlertWithResult } = await import('./alert-notification-service.js')
           const sent = await pushAlertWithResult({
@@ -1427,6 +1452,7 @@ async function refreshOneLocked(
             err: alertErr instanceof Error ? alertErr.message.slice(0, 200) : '未知错误',
           })
         }
+      }
       }
     }
     return false

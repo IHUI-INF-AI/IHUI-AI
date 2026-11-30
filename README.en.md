@@ -101,6 +101,13 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 **2026-11-30**
 - 📚 Docs:小程序端首屏签收（miniapp 0 → 1） (51f8c9acd)
 - 📚 Docs:独立自测包真机验证并存与深链 (d425e2e77)
+- 📚 Docs:同步最近更新条目 (1e52e86bd1)
+- 🐞 Fix:补回合并丢失的 coze-compat 兼容出口 (27142edfc0)
+- 🚀 Feature/Improvement:内置浏览器 AI 自主操控执行面与真机自检 (f832d8afdc)
+- 🐞 Fix:第二轮告警降噪与采集任务收敛 (efcb80f23b)
+- 🐞 Fix:收敛部署告警误报并按严重度降噪 (2714a16f6d)
+- 🐞 Fix:删除已废弃的 Coze 兼容导出,修复 Web 构建类型断点 (3aa57b061b)
+- 🔧 Chore/Other:落仓生产签出自动演化改动并保持零付费红线 (29a6ae9be2)
 - 📚 Docs:记录色值同步更新 (b2b064757)
 - 🚀 Feature/Improvement: real brand logos, popular Chinese apps, and complete detail info for AI World (04e782b0e)
 - 🐞 Fix:彻底移除 LinuxDo 登录与全端残留 (3cad15686f)

@@ -2902,17 +2902,13 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       // 就会"豁免表里有、源码里收不到"⇒ 判红的是我这次的写法,不是判据太严。
       const costNote = `${cost.breaches.join(';')} | ${summary}`
       record({ mode: 'dispatch', action: 'cost-breaker-stop', note: costNote })
-      console.log(`⏸ 成本熔断:${cost.breaches.join(';')} ⇒ 本轮停转(软停机)`)
-      if (!escapeThrottled(undefined, 'auto-evolve:cost')) {
-        // 先寄后记:出口按 --alert-id 窗口 suppress 时 exit 0,寄前记 tick 会吞掉整段节流窗口。
-        const delivered = sendEscapeMail(
-          gates,
-          'auto-evolve:cost',
-          '[auto-evolve] 成本熔断停转',
-          `调度层会话额度越限:${cost.breaches.join(';')}(${summary})。停派至窗口回落;放量属人工阀 budget-cap-change,须人改 scripts/data/cost-caps.json。`,
-        )
-        if (delivered) markEscape(undefined, 'auto-evolve:cost')
-      }
+      /*
+       * 2026-11-30 二次收口:调度层会话额度越限 = 当日预算耗尽(软停机),
+       * 是**按设计发生的持续态**,不是故障。它过去每天寄一封 "[auto-evolve] 成本熔断停转",
+       * 收件人无法据此做任何新动作 = 假报警。只落台账/控制台。
+       * 真腿坏看下面的 cost-blocked(那才寄信)。
+       */
+      console.log(`⏸ 成本熔断:${cost.breaches.join(';')} ⇒ 本轮停转(软停机;已落 cost-breaker-stop 台账,不发信)`)
       return
     }
   }
@@ -3681,35 +3677,14 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         openFaceCount,
         why: `连续 ${stallNow.count} 轮同型供给断档(${stallNow.kind},门限 ${gates.supplyStallRounds})⇒ 轮级终局,已喊一次`,
       })
+      /*
+       * 2026-11-30 二次收口:供给断档(尤其 supply-mismatch)是**白名单政策面比票窄**
+       * 或"派单面真的空了",本函数下面的正文自己就写着"若确实见底,这不是故障"。
+       * 它过去经 sendEscapeMail 以 critical 寄到运维箱,是用户看到的假报警之一。
+       * 这里只落台账/控制台,不再发邮件;真正的腿坏仍有 runner-* / cost-blocked 逃生信。
+       */
       console.error(
-        `⛔ 供给断档终局:连续 ${stallNow.count} 轮 ${stallNow.kind} ⇒ 落 supply-stall-round 并喊人`,
-      )
-      sendEscapeMail(
-        gates,
-        `auto-evolve:supply-stall-round:${stallNow.kind}:${String(stallNow.sinceTs)}`,
-        `[auto-evolve] 供给断档:连续 ${stallNow.count} 轮 ${stallNow.kind}`,
-        [
-          `型:${stallNow.kind}(门限 ${gates.supplyStallRounds} 轮;现读调度节拍约 1 轮/小时 ⇒ 约 ${stallNow.count} 小时无票可派)。`,
-          `起止:${String(stallNow.sinceTs)} → ${String(stallNow.lastTs)}(计数单位=轮)。`,
-          `本轮派单面行数=${openFaceCount};白名单 ${whitelistCensus.length} 档中命中 ${whitelistCensus.filter((c) => c.hits > 0).length} 档。`,
-          `逐档命中:${whitelistCensus.map((c) => `${c.pattern}=${c.hits}`).join(' ')}`,
-          ...(stallNow.kind === 'supply-mismatch'
-            ? [
-                '',
-                `这一型是**政策面比票窄**:面上有行,但没有一档白名单认得它们。头 ${Math.min(3, openFaceCount)} 行原文:`,
-                ...(rows || [])
-                  .slice(0, 3)
-                  .map((tk) => '  · ' + String(tk?.text ?? '').slice(0, 120)),
-                '出路(二选一,都由台账席定):① 把这些票改写成能命中既有档的表述;② 在 auto-evolve-gates.json 的 ticketWhitelist 增加档 —— 加档前必须先问人工阀清单会不会把危险动作一起放进自动派发(阀在 observe 档只记账不拦)。',
-              ]
-            : [
-                '',
-                '这一型是**派单面真的空了**:台账里没有可派单行(结清即删的正常结果)。',
-                '出路:台账席补登下一批真工作;若确实见底,这不是故障。',
-              ]),
-          '读数面:node scripts/check-autonomy-leg-health.mjs 的 A13/A15 维;台账 action=supply-stall-round。',
-        ].join('\n'),
-        'critical',
+        `⛔ 供给断档终局:连续 ${stallNow.count} 轮 ${stallNow.kind} ⇒ 已落 supply-stall-round 台账(按"非故障"处理,不发信)`,
       )
     } else if (stall.count > 0) {
       console.log(`ℹ 供给断档未到门限:${stall.reason}`)
