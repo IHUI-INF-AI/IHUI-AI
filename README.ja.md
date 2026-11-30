@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🚀 機能/改善:真实品牌 Logo、国内热门应用与详情说明 (04e782b0e)
 - 🔧 その他:锁定 AI 情报新接口与统一详情路由 (588d9aea2)
 - 🐞 修正:debug 构建也不再弹日志控制台 (18f09b4d6)
 - 🐞 修正:更新链改本站分发并修复 minisign 双格式验签 (b2d35e979)

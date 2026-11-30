@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🚀 新功能/改进:真实品牌 Logo、国内热门应用与详情说明 (04e782b0e)
 - 🔧 工程/其他:锁定 AI 情报新接口与统一详情路由 (588d9aea2)
 - 🐞 修复:debug 构建也不再弹日志控制台 (18f09b4d6)
 - 🐞 修复:更新链改本站分发并修复 minisign 双格式验签 (b2d35e979)

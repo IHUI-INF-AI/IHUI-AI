@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🚀 Feature/Improvement:真实品牌 Logo、国内热门应用与详情说明 (04e782b0e)
 - 🔧 Chore/Other:锁定 AI 情报新接口与统一详情路由 (588d9aea2)
 - 🐞 Fix:debug 构建也不再弹日志控制台 (18f09b4d6)
 - 🐞 Fix:更新链改本站分发并修复 minisign 双格式验签 (b2d35e979)
