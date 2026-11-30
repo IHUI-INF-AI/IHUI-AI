@@ -164,6 +164,11 @@ _EXPECTED_SKIP_ERROR_HINTS = (
     "401", "403", "key", "权限",
     "filenotfounderror", "oserror", "no such file or directory",
     "429", "rate limit", "too many requests",
+    # Postgres 类型错误 = 本地 SQL/表结构问题,不是厂商健康故障。例如
+    # 'column "max_output_tokens" is of type integer but expression is of type
+    # character varying' 就是 UPDATE 占位符错位写错列导致的,必须修代码,
+    # 不能据此把 provider 永久禁用。
+    "is of type",
 )
 
 

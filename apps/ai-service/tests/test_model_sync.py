@@ -1330,6 +1330,9 @@ class TestRateLimitIsNotProviderFault:
             "HTTPStatusError: Client error '429 Too Many Requests' for url ..."
         )
         assert _is_expected_skip_error("rate limit exceeded")
+        assert _is_expected_skip_error(
+            'column "max_output_tokens" is of type integer but expression is of type character varying'
+        )
         assert not _is_expected_skip_error("HTTPStatusError: 500 Internal Server Error")
 
 
