@@ -12,7 +12,7 @@ import {
   syncHubInbox,
   type HubInboxView,
 } from '@ihui/api-client'
-import { PersonalHubScreen } from '@ihui/rn-app'
+import { PersonalHubScreen as SharedPersonalHubScreen } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -27,7 +27,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function PersonalHubScreenHost() {
+export function PersonalHubScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const navigation = useNavigation<NavigationProp>()
@@ -118,7 +118,7 @@ export function PersonalHubScreenHost() {
   )
 
   return (
-    <PersonalHubScreen
+    <SharedPersonalHubScreen
       t={t}
       view={view}
       loading={loading}
