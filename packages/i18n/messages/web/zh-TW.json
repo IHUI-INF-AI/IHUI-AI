@@ -31031,7 +31031,9 @@
     "themeSkinObsidian": "黑曜石",
     "presetBuiltinPink": "櫻花粉",
     "themeSkinLabel": "主題面板",
-    "presetBuiltinPinkDesc": "柔和的粉色點綴，介面更溫暖輕盈"
+    "presetBuiltinPinkDesc": "柔和的粉色點綴，介面更溫暖輕盈",
+    "presetBuiltinInk": "水墨山河",
+    "presetBuiltinInkDesc": "宣紙白牆、灰瓦墨山，一幅會呼吸的中國山水"
   },
   "checkinAssistant": {
     "taskPanelTitle": "任務面板",

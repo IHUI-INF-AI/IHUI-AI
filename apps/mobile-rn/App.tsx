@@ -12,7 +12,6 @@ import {
   Linking,
   NativeModules,
   LogBox,
-  NativeModules,
   Platform,
   Text,
   TextInput,
@@ -59,6 +58,7 @@ import { RN_FONT_FAMILIES, type RnThemeTokens } from '@ihui/design-tokens'
 import { isVideoImmersive, subscribeVideoImmersive } from './src/lib/video-immersive'
 import type { LoginResult } from '@ihui/api-client'
 import { GlobalFloatBox } from './src/components/GlobalFloatBox'
+import { InkBackdrop } from './src/components/InkBackdrop'
 import { HostToastLayer } from './src/host/HostToastLayer'
 import { PrivacyPolicyModal } from './src/components/PrivacyPolicyModal'
 import { AppConfirmHost } from './src/components/BottomPops'
@@ -487,7 +487,7 @@ async function applyOAuthResult(result: OAuthRedirectResult): Promise<void> {
 }
 
 function AppContent() {
-  const { resolvedTheme } = useTheme()
+  const { resolvedTheme, skin } = useTheme()
 
   // 初始化微信 SDK + OAuth deep link 监听(ihui://oauth/callback?platform=xxx&code=xxx&state=xxx)
   // 与 SSO deep link(ihui://sso/callback)互不干扰,后者由 AuthContext 监听
@@ -594,6 +594,9 @@ function AppContent() {
       className={resolvedTheme === 'dark' ? 'dark' : ''}
       style={{ flex: 1, backgroundColor: rootBackground }}
     >
+      {/* 水墨山河装饰层(2026-12-01):垫在根底色之上、全部页面之下。
+          只在该皮肤生效时挂载,其它主题不渲染(零成本);pointerEvents="none",不吃点击。 */}
+      <InkBackdrop active={skin === 'ink'} dark={resolvedTheme === 'dark'} />
       <SafeAreaProvider>
         <I18nProvider>
           <AuthProvider>

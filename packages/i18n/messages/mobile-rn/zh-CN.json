@@ -993,6 +993,7 @@
     "theme_light": "浅色",
     "theme_dark": "深色",
     "theme_system": "跟随系统",
+    "theme_ink": "水墨山河",
     "languageChanged": "语言已切换",
     "themeChanged": "主题已切换",
     "checkUpdateTitle": "检查更新",

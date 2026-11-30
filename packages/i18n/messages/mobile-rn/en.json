@@ -987,6 +987,7 @@
     "theme_light": "Light",
     "theme_dark": "Dark",
     "theme_system": "System",
+    "theme_ink": "Ink landscape",
     "languageChanged": "Language changed",
     "themeChanged": "Theme changed",
     "checkUpdateTitle": "Check Update",

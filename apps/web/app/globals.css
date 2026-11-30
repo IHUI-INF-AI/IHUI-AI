@@ -2369,3 +2369,149 @@ html:not([data-focus-ring='true'])
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: auto;
 }
+
+/* ==========================================================================
+   「水墨山河」主题皮肤装饰层(2026-12-01)
+   - 色板本体唯一真相源: packages/design-tokens/src/skins.ts(INK_SKIN / INK_MOTIF)
+     这里只是它的 CSS 投影,由 scripts/tests/ink-skin-parity.test.mjs 对账;
+     改色先改 skins.ts,再同步这里(不许只改一边)。
+   - 结构 = 视口两极各一笔:
+       上缘 200px 远山三叠(纯淡墨渐变,无硬线,压页头也不脏)
+       下缘 34px 灰瓦白墙檐口(瓦当弧 + 白墙 + 右端龙纹瓦当)
+       左下 山河版图水印(≤10% 不透明度)
+     正文区(中间)天然没有纹样 —— 不是靠蒙版遮,而是根本没画在那里。
+   - 指针穿透 + 负 z-index + aria-hidden:不挡点击、不挡读屏、不参与 Tab 序。
+   - 只在本皮肤生效时挂载(html[data-skin='ink']),其它主题零成本。
+   ========================================================================== */
+
+html[data-skin='ink'] {
+  --ink-ink: #2a322f;
+  --ink-paper: #f6f2e7;
+  --ink-wall: #fcfaf2;
+  --ink-tile: #707a7d;
+  --ink-vermilion: #9e3b2e;
+  --ink-jade: #4a7a67;
+  --ink-mist: #b9c7c2;
+
+  /* 宣纸底 + 两团淡墨湿气;钉在 html 上,body 让位给装饰层 */
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(
+      1200px 620px at 8% -10%,
+      color-mix(in srgb, var(--ink-mist) 22%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      980px 540px at 96% 8%,
+      color-mix(in srgb, var(--ink-jade) 12%, transparent),
+      transparent 70%
+    );
+  background-attachment: fixed;
+  isolation: isolate;
+}
+
+html[data-skin='ink'] body {
+  background-color: transparent;
+}
+
+/* 夜山水档:墨色翻成月白、瓦色压深,纹样改 screen 叠色(否则深底上根本看不见) */
+html.dark[data-skin='ink'] {
+  --ink-ink: #dcd6c8;
+  --ink-paper: #14181a;
+  --ink-wall: #1b2023;
+  --ink-tile: #6b7578;
+  --ink-vermilion: #c25a49;
+  --ink-jade: #5e8c79;
+  --ink-mist: #4b5a55;
+}
+
+html[data-skin='ink'] ::selection {
+  background: color-mix(in srgb, var(--ink-vermilion) 26%, transparent);
+}
+
+/* 装饰层根:贴视口、负层、不接事件、不外溢 */
+.ink-scenery {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.ink-scenery__plate {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ink-scenery__plate svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 上缘远山:只占顶部 200px,不下探到正文 */
+.ink-scenery__sky {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 200px;
+  opacity: 0.95;
+  mix-blend-mode: multiply;
+}
+
+/* 左下版图水印:避开左侧导航,压在正文左下(聊天输入条通常也避开这一角) */
+.ink-scenery__map {
+  left: 232px;
+  bottom: 40px;
+  width: 300px;
+  height: 212px;
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+}
+
+/* 下缘檐口:34px 一条,瓦当弧排开,自带白墙底色 */
+.ink-scenery__eave {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34px;
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+}
+
+html.dark .ink-scenery__sky,
+html.dark .ink-scenery__map,
+html.dark .ink-scenery__eave {
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+
+/* 深底上版图水印要再让一步,否则会读成一块灰斑 */
+html.dark .ink-scenery__map {
+  opacity: 0.3;
+}
+
+/* 窄屏:远山收一档、水印挪到左缘、檐口压低,保住正文主位 */
+@media (max-width: 640px) {
+  .ink-scenery__sky {
+    height: 132px;
+    opacity: 0.8;
+  }
+  .ink-scenery__map {
+    left: 8px;
+    bottom: 44px;
+    width: 168px;
+    height: 119px;
+  }
+  .ink-scenery__eave {
+    height: 24px;
+  }
+}
+
+/* 打印/导出:纹样一律不上纸,避免成品底纹干扰正文 */
+@media print {
+  .ink-scenery {
+    display: none;
+  }
+}
