@@ -56,9 +56,10 @@ import {
 import { materializeToolContent } from '../tools/result-envelope/tool-content.js';
 import {
   MAX_PARALLEL_TOOL_CALLS_ENV,
-  executeToolCallsWithReadWriteGate,
+  executeToolCallsWithDependencyGraph,
   resolveMaxParallelToolCalls,
 } from '../tools/tool-call-scheduler.js';
+import { classifyCallResources } from '../tools/tool-resources.js';
 import { toolCrashResult } from '../tools/tool-crash.js';
 import {
   buildNativeToolsBody,
@@ -99,7 +100,7 @@ import { CODEGRAPH_TOOLS, enableCodegraphIncremental, persistCodegraphCache } fr
 // 会被本函数首行 clearTools() 整族抹掉(2026-10-31 回归:tool-family-registration-after-setup)。
 import { LSP_TOOLS } from '../tools/lsp.js';
 import { MEMORY_TOOLS } from '../tools/memory.js';
-import { createSubagentTool } from '../tools/subagent.js';
+import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool } from '../tools/subagent.js';
 import { type DangerGate } from '../tools/danger-gate.js';
 import { createAuditedDangerGate } from '../tools/danger-gate-audit.js';
 import {
@@ -731,7 +732,7 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   // 不把「配置里写了但没连上」冒充成已加载能力。
   let mcpServers: string[] = [];
   if (opts.subagentParent) {
-    registerTools([createSubagentTool({
+    const subagentParentOpts = {
       modelId: opts.subagentParent.modelId,
       apiUrl: opts.subagentParent.apiUrl,
       apiKey: opts.subagentParent.apiKey,
@@ -744,7 +745,15 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
       worktreeFastPathEnabled: settings.worktreeFastPath?.enabled === true,
       hunkTracker: opts.subagentParent.hunkTracker,
       precedenceEnabled: settings.subagentPrecedence?.enabled === true,
-    })]);
+    };
+    registerTools([
+      createSubagentTool(subagentParentOpts),
+      // 2026-11-30：spawn_parallel 此前只有工厂、没有注册点 —— 模型面永远看不到它，
+      // 第三轮加进它的 tasks/任务板因此是"测试绿、生产不可达"。这里补上真实接线，
+      // 并同时注册双向消息工具 subagent_message（主 → 子追加指令）。
+      createSpawnParallelTool(subagentParentOpts),
+      createSubagentMessageTool(),
+    ]);
   }
   if (opts.enableMcp) {
     // P1-5 hub mcp-adapter:flag 启用时走 hub adapter 路径(MCP 工具注册到 hub remote registry);
@@ -3523,7 +3532,10 @@ async function runToolLoopInner(
       const mode = opts.ctx.permissionMode ?? 'default';
       // 读写分离（2026-11-30）：只读调用成批并行，非只读单独串行，
       // 且非只读必须等它之前的所有只读结束（读后写前提不再靠运气）。
-      const parallelResults = await executeToolCallsWithReadWriteGate(
+      // 资源依赖图调度（2026-11-30）：把"读写分离"从全局档位细化到同一份资源 ——
+      // 写 a 之后的读 a 必须等，写 a 与写 b 可并行，纯读之间一律并行；命令/git/浏览器
+      // 族记全局屏障键，与一切资源相交（保守串行，不做投机）。结果顺序与输入一致。
+      const parallelResults = await executeToolCallsWithDependencyGraph(
         toolCalls,
         () =>
           resolveMaxParallelToolCalls(
@@ -3609,13 +3621,8 @@ async function runToolLoopInner(
             return { call, result: toolCrashResult(call, error), durationMs: Date.now() - startTime };
           }
         },
-        // 只读判据与 worker 内的权限判据同源：本地 Tool 的 dangerLevel 优先，
-        // 查不到（remote/MCP）时沿用 hub 自述档位，末位缺省 read（与 G-401 口径一致）。
-        (call) => {
-          const tool = getTool(call.name);
-          const dangerLevel = tool?.dangerLevel ?? getHubRemoteToolDangerLevel(call.name) ?? 'read';
-          return dangerLevel === 'read';
-        },
+        // 资源指纹：危险等级判"能不能跑"（在 worker 内），资源键判"跟谁有顺序"（在这里）。
+        (call) => classifyCallResources(call),
       );
       for (const { call, result, durationMs } of parallelResults) {
         // 多段内容先落盘再进预算：图片/文档的 base64 不进上下文，只留相对路径说明。

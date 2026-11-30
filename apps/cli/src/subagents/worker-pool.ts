@@ -49,6 +49,7 @@ import { createWorktree, removeWorktree, type WorktreeInfo } from './worktree.js
 import { decodeWorkerLines } from './worker-protocol.js';
 import type {
   NetworkEgressPolicy,
+  SubagentProgressEvent,
   SubagentSpawnRequest,
   SubagentSpawnResponse,
   WorkerPoolConfig,
@@ -213,7 +214,17 @@ export function boundedRedactedTail(
 /** 子进程 → 父进程 IPC 消息 */
 type WorkerIPCMessage =
   | { type: 'heartbeat'; rss?: number; heapUsed?: number }
-  | { type: 'progress'; payload?: Record<string, unknown> };
+  | { type: 'progress'; tool?: string; call?: number; at?: number; payload?: Record<string, unknown> };
+
+/** 每个子代理保留的进度条数上限（任务板只需"最近在干什么"）。 */
+const SUBAGENT_PROGRESS_LOG_MAX = 12;
+
+/** 父进程 → 子进程的追加指令（双向消息，2026-11-30）。 */
+export interface FollowupIPCMessage {
+  type: 'followup';
+  /** 追加指令原文（子进程在轮次边界消费） */
+  text: string;
+}
 
 /** 父进程 → 子进程 IPC 消息 */
 interface StartIPCMessage {
@@ -282,6 +293,8 @@ interface WorkerEntry {
   terminationKind?: TerminationKind;
   /** G-998115:首因锁定 —— 首次 cleanup 写入归因后,后续幂等回收不得改写。 */
   terminationKindLocked: boolean;
+  /** 子代理上报的进度（有界 12 条，供任务板实时回填与终态摘要）。 */
+  progressLog: SubagentProgressEvent[];
 }
 
 // ───────────────────────────── SubagentWorkerPool ─────────────────────────────
@@ -357,6 +370,7 @@ export class SubagentWorkerPool {
     this.idleTimeoutMs = resolveSubagentIdleTimeoutMs(process.env[SUBAGENT_IDLE_TIMEOUT_ENV]);
     // 可观测:并发总量 = 各池 maxWorkers 之和,池数是那个"2×maxWorkers"放大倍数的来源
     notePoolCreated();
+    registerLivePool(this);
   }
 
   /**
@@ -611,6 +625,7 @@ export class SubagentWorkerPool {
     // 只数首次 shutdown(重复调用不得把 activePools 打成负数)
     if (!this.shutDown) notePoolClosed();
     this.shutDown = true;
+    dropLivePool(this);
     // P0-4 修复:shutdown 时先遍历 queue 调 resolve(failed) 再清空
     // 原实现直接 this.queue.length = 0 → 调用方 await pool.spawn(req) 永远 hang → Promise 泄漏
     // 在 spawnParallel 场景下 Promise.all 永不 resolve,调用方整个 await hang 住
@@ -786,6 +801,7 @@ export class SubagentWorkerPool {
     const entry: WorkerEntry = {
       subagentId,
       proc,
+      progressLog: [],
       startedAt,
       lastHeartbeatAt: startedAt,
       lastActivityAt: startedAt,
@@ -841,6 +857,19 @@ export class SubagentWorkerPool {
       } else if (msg.type === 'progress') {
         // progress IPC = 真实任务事件(状态变更),计活动
         this.markActivity(entry);
+        // 结构化进度（2026-11-30）：工具名 + 第几次调用。有界 12 条，超了丢最旧的一条
+        // —— 任务板只需要"最近在干什么"，不需要全量流水（全量在 stdout NDJSON 里）。
+        if (typeof msg.tool === 'string' && msg.tool !== '') {
+          const at = typeof msg.at === 'number' && msg.at > 0 ? msg.at : Date.now();
+          entry.progressLog.push({
+            id: subagentId,
+            phase: 'tool_call',
+            timestamp: new Date(at).toISOString(),
+            iteration: typeof msg.call === 'number' && msg.call > 0 ? msg.call : entry.progressLog.length + 1,
+            tool: msg.tool,
+          });
+          if (entry.progressLog.length > SUBAGENT_PROGRESS_LOG_MAX) entry.progressLog.shift();
+        }
       }
     });
 
@@ -1208,6 +1237,9 @@ export class SubagentWorkerPool {
                 : (boundedTail(entry.stderrBuf, WORKER_RESULT_CAPS.errorTailMaxChars.cap) || `exit code ${code} signal ${signal}`))
         : undefined,
       durationMs,
+      // 进度摘要随终态一起交出去（双向消息的「子 → 主」面）：任务板与调用方
+      // 都能看到"它跑到哪一步"，而不只是成/败。
+      ...(entry.progressLog.length > 0 ? { progress: [...entry.progressLog] } : {}),
     };
     if (entry.idleDetached) {
       this.detachedFinalResults.set(subagentId, resp);
@@ -1248,11 +1280,78 @@ export class SubagentWorkerPool {
       pid: w.proc.pid ?? 0,
       status,
       durationMs: Date.now() - w.startedAt,
+      ...(w.progressLog.length > 0 ? { progress: [...w.progressLog] } : {}),
     };
+  }
+
+  /**
+   * 向仍在运行的子代理追加指令（双向消息，2026-11-30）。
+   *
+   * 语义边界：子进程在**轮次边界**消费队列（见 worker-entry），不是抢占式中断 ——
+   * 一次工具循环不会被切开，追加指令最迟在它当前回合结束后生效。这样既保证工具
+   * 调用的原子性，又不必把 runAgent 的循环改成可插话状态机（那是另一票的工程量）。
+   *
+   * @returns `{ok:true}` = 已投递；`{ok:false, reason}` = 子代理不在本池 / 已退出 / IPC 断开
+   */
+  sendFollowup(subagentId: string, text: string): { ok: boolean; reason?: string } {
+    const trimmed = typeof text === 'string' ? text.trim() : '';
+    if (trimmed === '') return { ok: false, reason: '追加指令为空' };
+    const worker = this.workers.get(subagentId);
+    if (worker === undefined) return { ok: false, reason: `subagent ${subagentId} 不在本池（可能已退出）` };
+    if (worker.proc.exitCode !== null || worker.proc.killed) {
+      return { ok: false, reason: `subagent ${subagentId} 进程已退出` };
+    }
+    if (typeof worker.proc.send !== 'function' || !worker.proc.connected) {
+      return { ok: false, reason: `subagent ${subagentId} IPC 通道不可用` };
+    }
+    try {
+      worker.proc.send({ type: 'followup', text: trimmed } satisfies FollowupIPCMessage);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, reason: `投递失败: ${err instanceof Error ? err.message : String(err)}` };
+    }
   }
 }
 
 // ───────────────────────────── 辅助函数 ─────────────────────────────
+
+/**
+ * 活着的 worker 池注册表（2026-11-30）。
+ *
+ * 立因：池对象此前是 `spawn_parallel` 里的局部变量，`shutdown` 后连引用都不留 ——
+ * 主 agent 想给某个 subagentId 补一句话，只能靠"再 spawn 一个"，那不是双向消息。
+ * 这里只登记**活着的**池（构造即入、shutdown 即出），查找按 subagentId 精确命中，
+ * 不做前缀/模糊匹配（错发指令比不发更坏）。
+ */
+const LIVE_POOLS = new Set<SubagentWorkerPool>();
+
+export function registerLivePool(pool: SubagentWorkerPool): void {
+  LIVE_POOLS.add(pool);
+}
+
+export function dropLivePool(pool: SubagentWorkerPool): void {
+  LIVE_POOLS.delete(pool);
+}
+
+/** 按 subagentId 找到持有它的活池；没有则 undefined。 */
+export function findLiveSubagentPool(subagentId: string): SubagentWorkerPool | undefined {
+  for (const pool of LIVE_POOLS) {
+    if (pool.activeSubagentIds().includes(subagentId)) return pool;
+  }
+  return undefined;
+}
+
+/** 主 → 子追加指令的唯一出口（工具层只调它，不自己摸池）。 */
+export function sendSubagentFollowup(
+  subagentId: string,
+  text: string,
+): { ok: boolean; reason?: string } {
+  const pool = findLiveSubagentPool(subagentId);
+  if (pool === undefined) {
+    return { ok: false, reason: `没有存活的子代理持有 ${subagentId}（可能已完成或已回收）` };
+  }
+  return pool.sendFollowup(subagentId, text);
+}
 
 /** 生成子 agent ID */
 function generateSubagentId(): string {

@@ -50,6 +50,24 @@ interface StartMessage {
 
 const HEARTBEAT_INTERVAL_MS = 5_000;
 const API_BASE_URL = process.env.IHUI_API_URL || 'http://localhost:8803';
+
+/**
+ * 主进程在运行中追加的指令（双向消息，2026-11-30）。
+ *
+ * 只入队、不当场执行：子代理当前这一轮工具循环必须原子跑完，指令在**轮次边界**生效
+ * （见下方 `while (pendingFollowups.length > 0)`）。队列有界 4 条，超了丢最旧 ——
+ * 追加指令是"补一句话"，不是第二个任务队列。
+ */
+const pendingFollowups: string[] = [];
+const MAX_PENDING_FOLLOWUPS = 4;
+
+/** 追加指令续跑时，上一段结论带进新 prompt 的字符上限（超出带 truncated 标记）。 */
+const CARRY_MAX_CHARS = 3000;
+
+interface FollowupMessage {
+  type: 'followup';
+  text?: string;
+}
 const API_KEY = process.env.IHUI_API_KEY || '';
 let teardownNetworkBoundary: (() => Promise<void>) | null = null;
 // P1-3 修复:子进程 RSS 自限阈值(默认 512MB,可被 IPC resourceLimits.memoryMb 覆盖)
@@ -163,7 +181,16 @@ process.on('SIGTERM', () => {
   process.exit(2);
 });
 
-process.on('message', async (msg: StartMessage) => {
+process.on('message', async (msg: StartMessage | FollowupMessage) => {
+  // 双向消息（2026-11-30）：父进程可在运行中追加指令；只入队，轮次边界消费。
+  if (msg.type === 'followup') {
+    const text = typeof msg.text === 'string' ? msg.text.trim() : '';
+    if (text !== '') {
+      pendingFollowups.push(text);
+      if (pendingFollowups.length > MAX_PENDING_FOLLOWUPS) pendingFollowups.shift();
+    }
+    return;
+  }
   if (msg.type !== 'start') return;
   const { subagentId, task, workspacePath, model, maxIterations, budget, permissionMode, permissions } = msg;
 
@@ -227,30 +254,58 @@ process.on('message', async (msg: StartMessage) => {
       budget?.maxTurns === undefined
         ? maxIterations ?? 25
         : Math.min(maxIterations ?? 25, budget.maxTurns);
-    const result = await runAgent({
-      prompt: task,
-      modelId: model ?? 'default',
-      workspacePath,
-      apiUrl: API_BASE_URL,
-      apiKey: API_KEY || undefined,
-      maxIterations: effectiveMaxIterations,
-      jsonMode: true,
-      allowDangerous: false,
-      signal: budgetAbort.signal,
-      ...(permissionMode === undefined || permissionMode === 'inherit'
-        ? {}
-        : { permissionMode }),
-      ...(permissions !== undefined ? { permissions } : {}),
-      onToolCall: () => {
-        toolCalls += 1;
-        if (budget?.maxToolCalls !== undefined && toolCalls > budget.maxToolCalls) {
-          budgetExceeded = `tool-calls: ${toolCalls}/${budget.maxToolCalls}`;
-          // 抛错发生在**工具执行前**（runToolLoop 先 await onToolCall 再派发），
-          // 因此不会先多跑一次再中止；catch 会把它翻成预算终态。
-          throw new Error(`子 agent 预算耗尽(${budgetExceeded})`);
-        }
-      },
-    });
+    // 双向消息（2026-11-30）：每次工具调用向父进程上报结构化进度（工具名 + 第几次），
+    // 父进程据此把任务板从 "running" 更新成"跑到哪一步"。IPC 断开不影响执行（try 住）。
+    const runTurn = (prompt: string) =>
+      runAgent({
+        prompt,
+        modelId: model ?? 'default',
+        workspacePath,
+        apiUrl: API_BASE_URL,
+        apiKey: API_KEY || undefined,
+        maxIterations: effectiveMaxIterations,
+        jsonMode: true,
+        allowDangerous: false,
+        signal: budgetAbort.signal,
+        ...(permissionMode === undefined || permissionMode === 'inherit'
+          ? {}
+          : { permissionMode }),
+        ...(permissions !== undefined ? { permissions } : {}),
+        onToolCall: (name: string) => {
+          toolCalls += 1;
+          try {
+            process.send?.({ type: 'progress', tool: name, call: toolCalls, at: Date.now() });
+          } catch {
+            // IPC 已断：进度丢了不影响任务本身
+          }
+          if (budget?.maxToolCalls !== undefined && toolCalls > budget.maxToolCalls) {
+            budgetExceeded = `tool-calls: ${toolCalls}/${budget.maxToolCalls}`;
+            // 抛错发生在**工具执行前**（runToolLoop 先 await onToolCall 再派发），
+            // 因此不会先多跑一次再中止；catch 会把它翻成预算终态。
+            throw new Error(`子 agent 预算耗尽(${budgetExceeded})`);
+          }
+        },
+      });
+
+    let result = await runTurn(task);
+
+    // 追加指令（主 → 子）：在**轮次边界**消费，不切开正在跑的工具循环。
+    // 每轮把上一段的结论带进新 prompt（子代理是新会话，不带上下文就只能重头猜）。
+    while (pendingFollowups.length > 0) {
+      const followup = pendingFollowups.shift()!;
+      process.stdout.write(
+        encodeWorkerLine({ type: 'message_delta', text: `\n[followup] ${followup}\n` }),
+      );
+      const rawCarry = result.assistantText.trim();
+      // 结论带进新 prompt 时有界（3k 字符）+ 显式 truncated 位：截断不静默，
+      // 子代理自己能看见"上一段只给了摘要"。
+      const carryTruncated = rawCarry.length > CARRY_MAX_CHARS;
+      const carry = carryTruncated
+        ? `${rawCarry.slice(0, CARRY_MAX_CHARS)}…[truncated:true 原长 ${rawCarry.length}]`
+        : rawCarry;
+      const carryBlock = carry === '' ? '' : `\n\n[上一段已完成的结论]\n${carry}`;
+      result = await runTurn(`${task}\n\n[追加指令]\n${followup}${carryBlock}`);
+    }
 
     clearInterval(heartbeatTimer);
 

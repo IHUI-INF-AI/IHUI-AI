@@ -116,4 +116,95 @@ export async function executeToolCallsWithReadWriteGate<T, R>(
   }
   return results;
 }
+
+/** 依赖图调度的资源判据（与 `tool-resources.ts` 的指纹同形，此处不反向依赖它）。 */
+export interface SchedulerCallResources {
+  readonly read: readonly string[];
+  readonly write: readonly string[];
+}
+
+/** 全局屏障键：与任何资源键相交。 */
+const SCHEDULER_GLOBAL_KEY = '*';
+
+function intersects(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length === 0 || b.length === 0) return false;
+  for (const left of a) {
+    for (const right of b) {
+      if (left === right || left === SCHEDULER_GLOBAL_KEY || right === SCHEDULER_GLOBAL_KEY) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * 资源依赖图调度（2026-11-30）——把"读写分离"从全局档位细化到**同一份资源**。
+ *
+ * 立因：`executeToolCallsWithReadWriteGate` 的两个档位太粗。一次 `write_file a.ts`
+ * 会把同批的 `edit_file b.ts`、`run_tests` 全串起来；而它真正需要保序的只是
+ * "之后对 a.ts 的读"。多文件并行编辑是最常见的批量场景，全串行等于白扔并发。
+ *
+ * 语义：
+ *  - 只有**涉及写**且资源键有交集的两条调用之间建边（i < j，边 i → j 保证先 i 后 j）；
+ *  - 纯读 × 纯读永不建边（读不改状态，任意并行）；
+ *  - 命令 / git / 浏览器族用全局键 `*`，与一切资源相交（保守串行，不做投机）；
+ *  - 拓扑分层执行，层内并行受 `getLimit()` 约束；结果顺序与 `calls` 一致。
+ *
+ * 为什么一定无环：边只从下标小的指向下标大的（i < j），任何环都要求出边回溯下标，
+ * 不可能成立；因此 Kahn 分层不会卡死，卡死即代码缺陷（抛错而不是静默死锁）。
+ */
+export async function executeToolCallsWithDependencyGraph<T, R>(
+  calls: readonly T[],
+  getLimit: () => number,
+  worker: (call: T, index: number) => Promise<R>,
+  resources: (call: T, index: number) => SchedulerCallResources,
+): Promise<R[]> {
+  const total = calls.length;
+  const dependencies: number[][] = new Array<number[]>(total).fill([]).map(() => []);
+  const fingerprints = calls.map((call, index) => resources(call, index));
+
+  for (let earlier = 0; earlier < total; earlier += 1) {
+    const a = fingerprints[earlier]!;
+    for (let later = earlier + 1; later < total; later += 1) {
+      const b = fingerprints[later]!;
+      // 纯读 × 纯读：无副作用，任意并行，不建边。
+      if (a.write.length === 0 && b.write.length === 0) continue;
+      const conflict =
+        intersects(a.write, b.read) ||
+        intersects(a.write, b.write) ||
+        intersects(a.read, b.write);
+      if (conflict) dependencies[later]!.push(earlier);
+    }
+  }
+
+  const results = new Array<R>(total);
+  const done = new Set<number>();
+  const started = new Set<number>();
+  let guard = 0;
+  while (done.size < total) {
+    guard += 1;
+    if (guard > total + 1) {
+      throw new Error('tool-call-scheduler: 依赖图推进失败（环或状态不一致）');
+    }
+    const limit = batchLimit(getLimit());
+    const ready: number[] = [];
+    for (let index = 0; index < total; index += 1) {
+      if (done.has(index) || started.has(index)) continue;
+      if (dependencies[index]!.every((dependency) => done.has(dependency))) ready.push(index);
+    }
+    if (ready.length === 0) {
+      throw new Error('tool-call-scheduler: 依赖图无就绪节点（环或状态不一致）');
+    }
+    const batch = ready.slice(0, limit);
+    for (const index of batch) started.add(index);
+    const batchResults = await Promise.all(batch.map((index) => worker(calls[index]!, index)));
+    batchResults.forEach((result, offset) => {
+      const index = batch[offset]!;
+      results[index] = result;
+      done.add(index);
+    });
+  }
+  return results;
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

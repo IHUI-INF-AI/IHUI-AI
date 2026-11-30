@@ -898,6 +898,61 @@ import {
   settleTeamTask,
   type TeamTaskBoard,
 } from '../subagents/shared-task-board.js';
+import { sendSubagentFollowup } from '../subagents/worker-pool.js';
+
+/**
+ * 创建 subagent_message 工具 —— 双向消息的「主 → 子」那一半（2026-11-30）。
+ *
+ * 语义边界（不冒充实时插话）：指令投递到子进程 IPC 队列，在它的**轮次边界**消费，
+ * 不会切开正在跑的工具循环。子代理会把上一段的结论带进新一轮，所以是"接着干"，
+ * 不是"重头再来"。目标 id 已退出时明确报错，不静默丢弃。
+ */
+export function createSubagentMessageTool(): Tool {
+  return {
+    name: 'subagent_message',
+    description:
+      '给仍在运行的子代理追加一条指令(双向消息)。子代理会在当前回合结束后带着上一段结论继续执行;目标已退出/不存在会明确报错。',
+    dangerLevel: 'write',
+    contract: {
+      shape: { visibleToProvider: true, input: { type: 'object' } },
+      permission: {
+        permissionKey: 'agent.messageSubagent',
+        reason: '向运行中的子代理追加指令,改变其后续动作',
+        riskLevel: 'write',
+        effectScope: 'none',
+        requiresApproval: false,
+      },
+      resultBudget: {
+        inlineLimitBytes: 2048,
+        providerVisibleLimitBytes: 1024,
+        policy: 'truncate',
+        preview: { bytes: 512, lines: 8, from: 'head' },
+      },
+    },
+    parameters: {
+      subagentId: {
+        type: 'string',
+        description: '目标子代理 id(spawn_parallel / dispatch_subagent 返回的那个)',
+      },
+      text: { type: 'string', description: '追加指令原文(一句话交代要补什么)' },
+    },
+    required: ['subagentId', 'text'],
+    async execute(args): Promise<ToolResult> {
+      const subagentId = typeof args.subagentId === 'string' ? args.subagentId.trim() : '';
+      const text = typeof args.text === 'string' ? args.text.trim() : '';
+      if (subagentId === '') return { success: false, output: '', error: '缺少 subagentId' };
+      if (text === '') return { success: false, output: '', error: '缺少 text(追加指令不能为空)' };
+      const sent = sendSubagentFollowup(subagentId, text);
+      if (!sent.ok) {
+        return { success: false, output: '', error: sent.reason ?? '投递失败' };
+      }
+      return {
+        success: true,
+        output: `已向 ${subagentId} 投递追加指令(轮次边界生效): ${text}`,
+      };
+    },
+  };
+}
 
 /**
  * 创建 spawn_parallel 工具 — 让 Agent 能并行 fork N 个子进程跑子 agent。
@@ -1088,11 +1143,18 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
         if (taskBoard !== undefined) {
           results.forEach((r, index) => {
             assignTeamTask(taskBoard!, index, r.subagentId);
+            // 备注优先级：失败原因 > 进度摘要（进度来自子进程 IPC，双向消息的「子 → 主」面）。
+            const lastTool = r.progress?.[r.progress.length - 1]?.tool;
+            const note =
+              r.error ??
+              (r.progress !== undefined && r.progress.length > 0
+                ? `进度 ${r.progress.length} 步${lastTool === undefined ? '' : `，最后 ${lastTool}`}`
+                : undefined);
             settleTeamTask(
               taskBoard!,
               index,
               r.status === 'completed' ? 'completed' : 'failed',
-              r.error,
+              note,
             );
           });
         }
