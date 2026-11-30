@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   },
   toolRowStatusRunning: { color: tokens.text.secondary },
   toolRowStatusSuccess: { color: tokens.success.deepText },
-  toolRowStatusError: { color: tokens.error.text },
+  toolRowStatusError: { color: tokens.error.onBg },
   toolDiffBlock: {
     marginTop: rpx(2),
     padding: rpx(8),

@@ -10,6 +10,7 @@ import { AppsClient } from './AppsClient'
 export const metadata: Metadata = {
   title: '我的应用',
   description: 'AI 生成的声明式应用:保存即生效,直接在程序内打开使用',
+  robots: { index: false, follow: false, nocache: true },
 }
 
 export default function AppsPage() {

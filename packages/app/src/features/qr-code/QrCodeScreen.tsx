@@ -68,7 +68,7 @@ export function QrCodeScreen({
           </View>
           <Text style={styles.tip}>{t('qrCode.scanTip')}</Text>
           <Text style={styles.code}>{info.inviteCode}</Text>
-          <TouchableOpacity style={styles.shareBtn} onPress={onShare}>
+          <TouchableOpacity accessibilityRole="button" style={styles.shareBtn} onPress={onShare}>
             <Text style={styles.shareText}>{t('qrCode.share')}</Text>
           </TouchableOpacity>
         </View>

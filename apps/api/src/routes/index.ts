@@ -130,6 +130,7 @@ import { genTableRoutes } from './gen-table.js'
 import { genDataRoutes } from './gen-data.js'
 import { genUiGenerateRoutes } from './gen-ui.js'
 import { genUiSpecEventsRoutes } from './gen-ui-spec-events.js'
+import { genUiSpecTokenRoutes } from './gen-ui-spec-token.js'
 import { liveGiftsRoutes } from './live-gifts.js'
 import { tboxPointsRoutes } from './tbox-points.js'
 import stockRoutes from './stock.js'
@@ -211,6 +212,15 @@ import aiEducationRoutes from './ai-education.js'
 import eduAiManagementRoutes from './edu-ai-management.js'
 import { hrAttendanceRoutes } from './hr-attendance.js'
 import { capabilityAppsRoutes } from './capability-apps.js'
+// 生成式应用平台(2026-11-29 补挂载):此前 7 个路由文件全在、API 未注册,
+// 生产重启即 404;运行中的旧进程只是尚未重启才看着正常。
+import { genAppRoutes } from './gen-apps.js'
+import { genAppAiRoutes } from './gen-apps-ai.js'
+import { genAppDataRoutes } from './gen-apps-data.js'
+import { genAppAssetRoutes, publicGenAppAssetRoutes } from './gen-app-assets.js'
+import { publicGenAppRoutes } from './public-gen-apps.js'
+import { appSquareRoutes } from './app-square.js'
+import { genAppAdminRoutes } from './gen-app-admin.js'
 import { reasoningTranslationRoutes } from './reasoning-translation.js'
 import { hrJobRoutes } from './hr-jobs.js'
 import { hrDailyRoutes } from './hr-daily.js'
@@ -883,6 +893,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(genUiGenerateRoutes, { prefix: '/api/gen-ui' })
   // 生成式 UI 发布事件（仅管理员，追加式）：/api/gen-ui/spec-events
   server.register(genUiSpecEventsRoutes, { prefix: '/api/gen-ui' })
+  // 生成式 UI 写页令牌（仅管理员）：/api/gen-ui/spec-token
+  server.register(genUiSpecTokenRoutes, { prefix: '/api/gen-ui' })
   // 直播打赏：/api/live-gifts/*
   server.register(liveGiftsRoutes, { prefix: '/api' })
   // TBox 积分：/api/tbox-points/*
@@ -1638,6 +1650,25 @@ export function registerRoutes(server: FastifyInstance) {
 
   // 补齐"路由写好却没挂载"的两条(2026-11-17):此前都是孤儿文件 —— 文件在、鉴权在、服务在,
   // 唯独没进这张挂载表 ⇒ 前端调过去全是 404(门 8 报的 BP 腿新增死调用即由此而来)。
+  // 生成式应用平台:工作区、AI、数据、资产、公开页、广场、管理员审核。
+  // 2026-11-29 收口:此前报告宣称的 GEN_APP_PLATFORM_ENABLED 开关在代码里并不存在,
+  // 这里补成真实路由级开关；默认开启,只有显式 "false"/"0" 才整体不挂载,用于上线止血。
+  const genAppPlatformEnabled = !['false', '0'].includes(
+    (process.env.GEN_APP_PLATFORM_ENABLED ?? 'true').trim().toLowerCase(),
+  )
+  if (genAppPlatformEnabled) {
+    server.register(genAppRoutes, { prefix: '/api/gen-apps' })
+    server.register(genAppAiRoutes, { prefix: '/api/gen-apps' })
+    server.register(genAppDataRoutes, { prefix: '/api/gen-apps' })
+    server.register(genAppAssetRoutes, { prefix: '/api/gen-apps' })
+    server.register(publicGenAppRoutes, { prefix: '/api/public/gen-apps' })
+    server.register(publicGenAppAssetRoutes, { prefix: '/api/public/gen-app-assets' })
+    server.register(appSquareRoutes, { prefix: '/api/app-square' })
+    server.register(genAppAdminRoutes, { prefix: '/api/admin/gen-apps' })
+  } else {
+    server.log.warn('[gen-app] GEN_APP_PLATFORM_ENABLED=false，生成式应用路由整体未挂载')
+  }
+
   server.register(capabilityAppsRoutes, { prefix: '/api/capability-apps' })
   server.register(reasoningTranslationRoutes, { prefix: '/api/ai/reasoning' })
 }

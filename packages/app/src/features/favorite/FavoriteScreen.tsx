@@ -88,7 +88,7 @@ export function FavoriteScreen({
         {TABS.map((tab) => {
           const active = tab === activeTab
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tab}
               onPress={() => onSelectTab(tab)}
               style={[styles.tab, active && styles.tabActive]}
@@ -157,7 +157,7 @@ export function FavoriteScreen({
                 {item.targetType} · {t('favorite.collected_at')} {item.createdAt}
               </Text>
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => onDelete(item)}
               style={styles.deleteBtn}
               activeOpacity={0.7}

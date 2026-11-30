@@ -119,9 +119,9 @@ export function AgentRuntimePanel({
         ) : null}
         {status === 'running' ? <Loading size="sm" style={{ marginLeft: rnSpacing.sm }} /> : null}
         {status === 'completed' ? <Check size={12} color={tk.success.deep} /> : null}
-        {status === 'failed' ? <X size={12} color={tk.danger.bright} /> : null}
+        {status === 'failed' ? <X size={12} color={tk.danger.DEFAULT} /> : null}
         <View className="flex-1" style={{ flex: 1 }} />
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={handleClear}
           disabled={status === 'running'}
           className="rounded-md px-2 py-1 active:opacity-60"
@@ -281,7 +281,7 @@ export function AgentRuntimePanel({
             <Text
               className="mb-1 text-xs font-medium"
               style={{
-                color: tk.error.text,
+                color: tk.error.onBg,
                 fontSize: rnType.label.size,
                 lineHeight: rnType.label.lineHeight,
                 fontWeight: FONT_WEIGHTS.medium,
@@ -293,7 +293,7 @@ export function AgentRuntimePanel({
             <Text
               className="text-xs"
               style={{
-                color: tk.error.text,
+                color: tk.error.onBg,
                 fontSize: rnType.label.size,
                 lineHeight: rnType.label.lineHeight,
               }}
@@ -348,7 +348,7 @@ export function AgentRuntimePanel({
             }}
           />
           {status === 'running' ? (
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={handleStop}
               className="ml-2 h-9 items-center justify-center rounded-md bg-red-500 px-3 active:opacity-60"
               style={{
@@ -373,7 +373,7 @@ export function AgentRuntimePanel({
               </Text>
             </Pressable>
           ) : (
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={handleSend}
               disabled={!input.trim()}
               className="ml-2 h-9 items-center justify-center rounded-md bg-orange-500 px-3 disabled:opacity-40 active:opacity-60"

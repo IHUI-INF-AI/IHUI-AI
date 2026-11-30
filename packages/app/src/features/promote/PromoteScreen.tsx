@@ -109,12 +109,12 @@ export function PromoteScreen({
               {info.referralLink}
             </Text>
             <View style={styles.linkActions}>
-              <TouchableOpacity style={[styles.linkBtn, styles.copyBtn]} onPress={onCopy}>
+              <TouchableOpacity accessibilityRole="button" style={[styles.linkBtn, styles.copyBtn]} onPress={onCopy}>
                 <Text style={styles.copyBtnText}>
                   {copied ? t('promote.copySuccess') : t('promote.copyLink')}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.linkBtn, styles.shareBtn]} onPress={onShare}>
+              <TouchableOpacity accessibilityRole="button" style={[styles.linkBtn, styles.shareBtn]} onPress={onShare}>
                 <Text style={styles.linkBtnText}>{t('promote.shareBtn')}</Text>
               </TouchableOpacity>
             </View>

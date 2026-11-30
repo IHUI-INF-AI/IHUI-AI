@@ -74,7 +74,7 @@ export function ReferrerScreen({
             />
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
             {success ? <Text style={styles.successText}>{success}</Text> : null}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.submitBtn, submitting && styles.submitDisabled]}
               onPress={onSubmit}
               disabled={submitting}

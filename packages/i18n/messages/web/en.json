@@ -11750,6 +11750,7 @@
     "expiryDate": "Expiry date"
   },
   "chat": {
+    "charCount": "{count} characters",
     "truncation": {
       "maxLengthNotice": "This reply was cut off at the maximum output length and is incomplete; send \"continue\" to keep generating."
     },

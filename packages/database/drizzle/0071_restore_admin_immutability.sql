@@ -71,6 +71,10 @@ $$;
 
 -- 2) 重置 admin 密码为正确的 admin123 哈希
 --    临时禁用触发器以允许修改 password_hash
+--    2026-11-29 从零库演练修复:0067 结尾恢复了 FORCE RLS,而本迁移以表 owner(非超级
+--    用户)执行时,未带租户上下文的 admin 查询会被 RLS 过滤成 0 行,进而误报
+--    "admin account not found"。这里按 0067 同样先摘 FORCE,查询/更新完再恢复。
+ALTER TABLE "users" NO FORCE ROW LEVEL SECURITY;
 DO $$
 DECLARE
   v_correct_hash text := '$2a$10$npl.CXEg8eRL8hNrf1dYKO5fYPNGJDAzt9PtaX44185OwxdNSnFtm';
@@ -100,6 +104,7 @@ BEGIN
 
   RAISE NOTICE 'admin password reset to correct admin123 hash';
 END$$;
+ALTER TABLE "users" FORCE ROW LEVEL SECURITY;
 
 -- 3) 重新绑定触发器(幂等)
 DROP TRIGGER IF EXISTS "users_system_admin_immutable_update" ON "users";

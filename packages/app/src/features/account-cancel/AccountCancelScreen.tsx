@@ -98,7 +98,7 @@ export function AccountCancelScreen({
               keyboardType="number-pad"
               maxLength={6}
             />
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.smsBtn, countdown > 0 && styles.smsBtnDisabled]}
               onPress={onSendSms}
               disabled={countdown > 0}
@@ -122,7 +122,7 @@ export function AccountCancelScreen({
           />
         </View>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.submitBtn, submitDisabled && styles.btnDisabled]}
           onPress={onSubmit}
           disabled={submitDisabled}
@@ -144,15 +144,18 @@ export function AccountCancelScreen({
         animationType="fade"
         onRequestClose={onCloseModal}
       >
-        <View style={styles.modalOverlay}>
+        <View style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseModal}
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{t('settings.accountDeletionConfirmTitle')}</Text>
             <Text style={styles.modalBody}>{t('settings.accountDeletionWarning')}</Text>
             <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.modalCancel} onPress={onCloseModal}>
+              <TouchableOpacity accessibilityRole="button" style={styles.modalCancel} onPress={onCloseModal}>
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalConfirm, confirmCountdown > 0 && styles.modalConfirmDisabled]}
                 onPress={onSubmit}
                 disabled={confirmCountdown > 0}

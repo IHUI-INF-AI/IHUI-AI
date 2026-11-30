@@ -191,7 +191,7 @@ export function ChatRoomScreen({
                 <Image source={{ uri: mediaUrl }} style={styles.messageImage} />
               </TouchableOpacity>
             ) : media === 'video' && mediaUrl ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
                 activeOpacity={0.7}
@@ -200,7 +200,7 @@ export function ChatRoomScreen({
                 <Text style={styles.mediaLink}>视频消息,点击播放</Text>
               </TouchableOpacity>
             ) : media === 'audio' && mediaUrl ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
                 activeOpacity={0.7}
@@ -209,7 +209,7 @@ export function ChatRoomScreen({
                 <Text style={styles.mediaLink}>音频消息,点击播放</Text>
               </TouchableOpacity>
             ) : media === 'file' && mediaUrl ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
                 activeOpacity={0.7}
@@ -251,10 +251,14 @@ export function ChatRoomScreen({
           animationType="fade"
           onRequestClose={() => setPreviewUrl(null)}
         >
-          <View style={styles.previewOverlay}>
+          <View style={styles.previewOverlay}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => setPreviewUrl(null)}
+          >
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.previewClose}
+              accessibilityLabel="关闭图片预览"
               onPress={() => setPreviewUrl(null)}
               activeOpacity={0.8}
             >
@@ -291,7 +295,7 @@ export function ChatRoomScreen({
         data={filteredRooms}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.roomItem}
             onPress={() => onOpenRoom(item)}
             activeOpacity={0.7}
@@ -336,7 +340,7 @@ function Header({
 }) {
   return (
     <View style={styles.headerBar}>
-      <TouchableOpacity style={styles.headerBackBtn} onPress={onBack} activeOpacity={0.7}>
+      <TouchableOpacity accessibilityRole="button" style={styles.headerBackBtn} onPress={onBack} activeOpacity={0.7} accessibilityLabel="返回">
         <ChevronLeft size={22} color={styles.headerIcon.color} />
       </TouchableOpacity>
       <Text style={styles.headerTitle} numberOfLines={1}>

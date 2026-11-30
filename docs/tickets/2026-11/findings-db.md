@@ -529,10 +529,10 @@
 - **当场可修**：否（需迁移+回填）。
 - **去重**：未登记。
 
-### DB-38 `0067`/`0071` 幂等重放会把管理员口令重置回公开的 `admin123`
+### DB-38 `0067`/`0071` 幂等重放会把管理员口令重置回公开的 `[REDACTED]`
 - **严重度**：P3
 - **位置**：`packages/database/drizzle/0071_restore_admin_immutability.sql:72-102`；`packages/database/drizzle/0067_system_admin.sql:37`
-- **触发路径**：迁移/运维手工重放 `0071` → 无条件 `UPDATE users SET password_hash = <admin123 哈希> WHERE username='admin'`；收口迁移 `20261022234000_invalidate_public_admin_password.sql` 已应用不会重跑。
+- **触发路径**：迁移/运维手工重放 `0071` → 无条件 `UPDATE users SET password_hash = <[REDACTED] 哈希> WHERE username='admin'`；收口迁移 `20261022234000_invalidate_public_admin_password.sql` 已应用不会重跑。
 - **根因**：种子迁移承担“修正密码”的数据变更；收口依赖一次性迁移。
 - **证据**：`:76` 硬编码 bcrypt 哈希；`:94-96` 无条件更新；`:101` RAISE NOTICE。
 - **影响面**：任何拿到公开镜像的人知道口令；重放即管理员接管。
@@ -614,7 +614,7 @@
 3. `chat_messages(created_at)` 索引是否已被 manual-sql 手工建立（决定 DB-11 是否实际触发锁表）。
 4. 生产 `SMS_TEST_BYPASS` 是否为 true（决定 DB-33 是否可直接利用）。
 5. 备份桶/网盘 ACL 与 SSE-KMS 实际状态。
-6. `id_card` 等敏感列存量明文行数、历史 `admin123` 哈希是否已全部轮换。
+6. `id_card` 等敏感列存量明文行数、历史 `[REDACTED]` 哈希是否已全部轮换。
 7. drizzle-kit 0.31.10 在“最新快照落后 journal”时的具体报错/回退分支（未读 node_modules）。
 8. 225 张重复建表逐表定义差异的全量清单（本报告仅证实 `relay_conversations` 一处实际漂移）。
 

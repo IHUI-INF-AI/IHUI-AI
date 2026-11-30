@@ -57,7 +57,7 @@ export function SearchScreen({
           onSubmitEditing={onSearch}
           autoFocus
         />
-        <TouchableOpacity style={styles.searchBtn} onPress={onSearch}>
+        <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
           <Text style={styles.searchText}>{t('common.search')}</Text>
         </TouchableOpacity>
       </View>
@@ -74,7 +74,7 @@ export function SearchScreen({
         keyExtractor={(item) => `${item.type}_${item.id}`}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.card}
             onPress={() => onPressItem(item)}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

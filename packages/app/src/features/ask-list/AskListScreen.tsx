@@ -61,7 +61,7 @@ export function AskListScreen({
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('askList.title')}</Text>
-        <TouchableOpacity onPress={onCreate}>
+        <TouchableOpacity accessibilityRole="button" onPress={onCreate} accessibilityLabel={t('common.add')}>
           <Text style={styles.action}>+</Text>
         </TouchableOpacity>
       </View>

@@ -65,7 +65,7 @@ export function AgentChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
@@ -124,7 +124,7 @@ export function AgentChatScreen({
           placeholderTextColor={tk.text.secondary}
         />
         {streaming === true && onStopStreaming ? (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.stopBtn}
             onPress={onStopStreaming}
             accessibilityLabel={t('agentChat.stop')}
@@ -132,7 +132,7 @@ export function AgentChatScreen({
             <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
             onPress={onSend}
             disabled={!input.trim() || sending}
@@ -210,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
     stopBtnText: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     sendError: {
       fontSize: rnType.caption.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
       marginBottom: rnSpacing.xs,
     },
     center: {
@@ -222,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: {
       fontSize: rnType.body.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
       textAlign: 'center',
       marginBottom: rnSpacing.sm,
     },

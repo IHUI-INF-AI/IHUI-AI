@@ -78,7 +78,7 @@ export function BookmarkScreen({
             loadingMore ? (
               <Text style={styles.loadMoreText}>{t('bookmark.loadingMore')}</Text>
             ) : hasMore ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.loadMoreBtn}
                 onPress={() => {
                   if (canLoadMore) onLoadMore!()
@@ -91,7 +91,7 @@ export function BookmarkScreen({
           }
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.cardBody}
                 onPress={() => onPressItem(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -104,7 +104,7 @@ export function BookmarkScreen({
                   {item.title}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.removeBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => onRemove(item)}

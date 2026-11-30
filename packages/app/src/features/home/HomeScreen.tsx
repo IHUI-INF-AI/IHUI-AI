@@ -83,7 +83,7 @@ export function HomeScreen({
         <Text style={styles.sectionTitle}>{t('menu.sectionDiscover')}</Text>
         <View style={styles.menuGrid}>
           {menuItems.map((m) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={m.key}
               onPress={() => onPressMenu(m.key)}
               activeOpacity={0.7}
@@ -122,7 +122,7 @@ export function HomeScreen({
             style={[styles.dot, connected ? styles.dotOn : styles.dotOff]}
             accessibilityLabel={connected ? 'connected' : 'disconnected'}
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={onOpenNotifications}
             style={styles.bellBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -170,7 +170,7 @@ export function HomeScreen({
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('home.learningProgress')}</Text>
             {firstProgress ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => onPressProgress(firstProgress.courseId)}
                 activeOpacity={0.7}
               >
@@ -221,7 +221,7 @@ export function HomeScreen({
               />
             ) : (
               lives.map((l) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={l.id}
                   onPress={() => onPressLive(l.id)}
                   style={styles.cardSpacing}
@@ -268,7 +268,7 @@ export function HomeScreen({
               />
             ) : (
               recommends.map((c) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={c.id}
                   onPress={() => onPressCourse(c.id)}
                   style={styles.cardSpacing}
@@ -351,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: '#FFFFFF' },
+    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tk.surface.onBrand },
     errorWrap: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.DEFAULT,
     },
-    errorRetryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: '#FFFFFF' },
+    errorRetryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.onBrand },
     section: { paddingHorizontal: HOME_PAGE_GUTTER_X_PX, marginTop: rnSpacing['2xl'] },
     // 「发现」是入口区里唯一没有卡片底的板块，和下方 AI 卡/进度卡读成两层底；
     // 这里给它同款 surface.card 白底与圆角，标题和 3×3 宫格一起收进卡内。
@@ -416,7 +416,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagLive: { backgroundColor: tk.danger.DEFAULT },
     tagUpcoming: { backgroundColor: tk.warning.DEFAULT },
-    tagText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: '#FFFFFF' },
+    tagText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.onBrand },
     // 直播标签红底(#dc2626)压白字;预告标签黄底(#f59e0b)上白字对比不足,
     // 用专为 amber 底校准的 onAmber(#5c230e,明暗同值,对比≥4.5),不再硬编码近黑。
     tagUpcomingText: { color: tk.warning.onAmber },

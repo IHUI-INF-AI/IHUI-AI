@@ -79,7 +79,7 @@ export function AiAssistantScreen({
         {categories.map((c) => {
           const active = category === c.id
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={c.id}
               style={[styles.catItem, active && styles.catItemActive]}
               onPress={() => onCategoryChange(c.id)}

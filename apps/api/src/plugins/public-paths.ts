@@ -163,6 +163,9 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   // RP-40 超工 webhook 回调落账:同为机器回调(HMAC 验签),只放该端点前缀,
   // 不顺带放过 /api/super-agent/ 其余需登录面。
   '/api/super-agent/webhook-callback/',
+  // 生成式应用资产签名下载:公开页/广场的 <img> 标签无法带自定义租户头,
+  // 身份由 assetId + exp + HMAC 签名自证;路由只按 assetId 读私有对象,不再查租户。
+  '/api/public/gen-app-assets/',
   '/api/tbox/events',
   // 客户端启动即调的版本检查:小程序/Web 冷启动在登录前就要读 check-update,调用方不带租户头。
   // 该前缀已同时列于 AUTH_PUBLIC_PREFIX_PATHS(免登录);此处补免租户,否则 TENANT_STRICT_MODE

@@ -199,7 +199,7 @@ export function RepoWikiScreen({
               <Text style={styles.detailTitle} numberOfLines={2}>
                 {truncatedName}
               </Text>
-              <TouchableOpacity style={styles.outlineBtn} onPress={handleBack} activeOpacity={0.7}>
+              <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} onPress={handleBack} activeOpacity={0.7}>
                 <Text style={styles.outlineBtnText}>{t('repoWiki.backToList')}</Text>
               </TouchableOpacity>
             </View>
@@ -228,7 +228,7 @@ export function RepoWikiScreen({
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.primaryBtn, loading && styles.disabled]}
                 disabled={loading}
                 onPress={() => {

@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     paddingTop: rpx(48),
     paddingBottom: rpx(16),
     fontSize: rnType.bodySm.size,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   retryBtn: {
     alignSelf: 'center',

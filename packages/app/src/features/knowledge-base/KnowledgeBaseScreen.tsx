@@ -132,7 +132,7 @@ export function KnowledgeBaseScreen({
               ) : null}
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity style={styles.cardBody} onPress={onPress}>
+          <TouchableOpacity accessibilityRole="button" style={styles.cardBody} onPress={onPress}>
             <Text style={styles.cardTitle} numberOfLines={1}>
               {item.title}
             </Text>
@@ -167,7 +167,7 @@ export function KnowledgeBaseScreen({
       <View style={styles.headerBar}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
-        <TouchableOpacity onPress={onCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={styles.addText}>{t('knowledgeBase.add')}</Text>
         </TouchableOpacity>
       </View>

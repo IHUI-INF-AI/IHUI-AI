@@ -82,7 +82,7 @@ export function CheckInScreen({
                 <Text style={styles.statsLabel}>{t('checkIn.totalDays')}</Text>
               </View>
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
               onPress={onSign}
               disabled={info.todaySigned || signing}

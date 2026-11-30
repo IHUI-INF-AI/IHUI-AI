@@ -215,6 +215,9 @@ module.exports = ({ config }) => {
       // FCM 后台点击原生桥：android/ 不入仓，必须由 config plugin 在 prebuild 时生成。
       // 2026-11-30 从 c0f59ac 恢复：主分支曾漏合该提交，导致 clean build 会丢失原生桥。
       './plugins/withPushClick.cjs',
+      // HMS Push：华为设备用 HMS token，其它 Android 保持 FCM；appId 不是 secret，
+      // 不把应用级 Client Secret 写进仓库或 manifest。
+      ['./plugins/withHuaweiPush.cjs', { appId: process.env.EXPO_PUBLIC_HUAWEI_PUSH_APP_ID || '115751745' }],
       // Gradle 内存:android/ 不入仓,1G 默认堆在 CI 两档 ABI 构建后会 OOM(2026-11-29 实测)。
       './plugins/withGradleMemory.cjs',
       ...(config.plugins || []),

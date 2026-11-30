@@ -110,7 +110,7 @@ export function LiveChatScreen({
           placeholder={t('liveChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.sendBtn, (!input.trim() || sending) && styles.sendDisabled]}
           onPress={onSend}
           disabled={!input.trim() || sending}

@@ -149,7 +149,7 @@ export function CourseCard({
       // 卡面档(底色/描边/圆角/overflow)落到内层 View 的数组形态;封面 Image 的 width 100%
       // 仍相对该内层盒解析,外层无档时由父容器给槽位,与下面那条纯 View 分支渲染出逐字节
       // 相同的盒子 —— 两条分支本来就同用 styles.card。
-      <Pressable onPress={onPress}>
+      <Pressable accessibilityRole="button" onPress={onPress}>
         {({ pressed }) => (
           <View style={[styles.card, pressed ? styles.pressed : null]}>{inner}</View>
         )}

@@ -70,7 +70,7 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       overflow: 'hidden',
     },
-    badgeOn: { color: tk.success.deep, backgroundColor: tk.success.light },
+    badgeOn: { color: tk.success.deepText, backgroundColor: tk.success.light },
     badgePending: { color: tk.warning.amberText, backgroundColor: tk.warning.light },
     summary: {
       fontSize: rnType.body.size,

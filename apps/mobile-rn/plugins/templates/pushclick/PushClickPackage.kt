@@ -14,6 +14,7 @@ class PushClickPackage : ReactPackage {
     listOf(
       PushClickModule(reactContext),
       NotificationDiagnosticsModule(reactContext),
+      HuaweiPushModule(reactContext),
     )
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =

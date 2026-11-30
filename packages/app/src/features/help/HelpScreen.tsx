@@ -134,7 +134,7 @@ export function HelpScreen({
                 multiline
               />
               <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[
                   styles.feedbackBtn,
                   feedbackStatus === 'submitting' && styles.feedbackBtnOff,
@@ -172,7 +172,7 @@ export function HelpScreen({
         }
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <TouchableOpacity style={styles.question} onPress={() => onToggle(item.id)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.question} onPress={() => onToggle(item.id)}>
               <Text style={styles.questionText} numberOfLines={2}>
                 {item.question}
               </Text>

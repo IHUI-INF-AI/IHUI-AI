@@ -58,7 +58,7 @@ export function createUserFansStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.xs,
     },
-    followedText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deep },
+    followedText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
     followBtn: {
       flexDirection: 'row',
       alignItems: 'center',

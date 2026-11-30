@@ -259,7 +259,7 @@ export function SetNeedScreen({
             函数形态声明会被展开成空对象,整颗提交钮的底色/圆角/内边距静默消失。marginTop 是外层在
             scrollContent(column)里占槽位的布局档,故留外层;面档随 pressed 落内层,内层在同一 column
             里默认 stretch 撑满宽度 ⇒ 按钮仍通栏、间距不变。 */}
-        <Pressable onPress={onSubmit} style={styles.submitBtnBox}>
+        <Pressable accessibilityRole="button" onPress={onSubmit} style={styles.submitBtnBox}>
           {({ pressed }) => (
             <View style={[styles.submitBtn, pressed ? styles.submitBtnPressed : null]}>
               <Text style={styles.submitBtnText}>{submitting ? '提交中...' : '提交需求'}</Text>

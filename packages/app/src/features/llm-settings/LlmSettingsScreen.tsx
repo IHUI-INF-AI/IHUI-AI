@@ -145,7 +145,10 @@ export function LlmSettingsScreen({
       </ScrollView>
 
       <Modal visible={wizardOpen} animationType="slide" onRequestClose={onWizardClose}>
-        <View style={styles.wizardContainer}>
+        <View style={styles.wizardContainer}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onWizardClose}
+        >
           <View style={styles.header}>
             <Text style={styles.title}>{t('byok.title')}</Text>
             <Tappable

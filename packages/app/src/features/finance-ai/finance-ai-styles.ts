@@ -32,7 +32,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.xs,
     },
-    headerIcon: { color: tk.brandAccent.DEFAULT },
+    headerIcon: { color: tk.brandAccent.deep },
     headerTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -54,7 +54,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    cardIcon: { color: tk.brandAccent.DEFAULT },
+    cardIcon: { color: tk.brandAccent.deep },
     cardTitle: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -114,7 +114,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     note: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
     },
 
     // 进度回显
@@ -126,7 +126,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       width: 6,
       height: 6,
       borderRadius: 3,
-      backgroundColor: tk.text.tertiary,
+      backgroundColor: tk.text.secondary,
     },
     stepDotActive: { backgroundColor: FINANCE_AI_PALETTE.emerald.fg },
     stepText: {
@@ -137,7 +137,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     },
     emptyText: {
       fontSize: rnType.body.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
       paddingVertical: rnSpacing.sm,
     },
   })

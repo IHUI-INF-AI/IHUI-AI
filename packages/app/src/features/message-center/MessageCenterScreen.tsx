@@ -386,7 +386,7 @@ function createStyles(tk: AppThemeTokens) {
       minWidth: 16,
       height: 16,
       borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.error.text,
+      backgroundColor: tk.error.onBg,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: rnSpacing['2xs'],

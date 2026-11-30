@@ -128,8 +128,9 @@
    * subtle 嵌套内区 · default 卡片/面板/表格/分隔线 · field 输入控件
    * strong 弹层/菜单/选中候选 · inverse 玻璃/深色浮层
    * focus 聚焦(墨档,唯一例外位,2px outline) · selected 选中/强调容器 · danger 错误态容器 */
-  /* 注:default/focus/selected/danger 仍与 --color-border / --color-foreground /
-     --color-brand-accent-deep / --color-danger 同值;strong/field 是 2.0 主动取值
+  /* 注:default/focus/danger 仍与 --color-border / --color-foreground /
+     --color-danger 同值;selected 保留旧档 #4a7a96,与 2026-11-30 调深的品牌强调文字档
+     --color-brand-accent-deep(#456f88)分离;strong/field 是 2.0 主动取值
      (strong 18% 不再等于 legacy --color-border-medium 16%;field 14% 与 legacy --color-input
      同值,兼容层不得产生第二档)。必须写字面值:门 93 不解析 var() 链。 */
   --color-stroke-subtle: rgba(0, 0, 0, 0.06);
@@ -249,8 +250,10 @@
   /* 高级灰蓝底上的深色前景(2026-09-14 用户改选浅灰蓝 #8fb8cc,亮度高白字不可读,
    * 前景改深蓝灰 #1e3a47,对比度约 6.5:1 过 WCAG AA) */
   --color-brand-accent-foreground: #1e3a47;
-  /* 强调色"文字/图标"变体:灰蓝浅底做正文色对比不足,表面文字/图标/链接用此深档 */
-  --color-brand-accent-deep: #4a7a96;
+  /* 强调色"文字/图标"变体:灰蓝浅底做正文色对比不足,表面文字/图标/链接用此深档。
+   * 2026-11-30 由 #4a7a96 调深至 #456f88:旧值在 surface.muted(#EBEBEB) 只有 3.9,
+   * 作正文不过 AA;新值在 #F5F5F5 / #FFF / #EBEBEB 分别 4.96 / 5.41 / 4.54。 */
+  --color-brand-accent-deep: #456f88;
   /* 品牌灰蓝渐变(2026-09-07 立,复刻旧App渐变主按钮形态,仅作CTA/头部"局部渐变点缀",
    * 主按钮仍用纯色 --color-brand-accent。dark 覆盖见 .dark 块) */
   --color-brand-accent-grad-from: #b8d4e3;
@@ -333,8 +336,9 @@
   --color-danger-light: #fee2e2;
   /* RN danger.bright 强调红(RN danger.bright,购买/薪资强调 CTA;dark 取 rnDarkTokens) */
   --color-danger-bright: #f87171;
-  /* RN success.deep(green-600,充值/开通成功结果页图标与标题;dark 覆盖见 .dark 块 #16a34a) */
-  --color-success-deep: #16a34a;
+  /* RN success.deep(green-700,充值/开通成功结果页图标与标题;dark 覆盖见 .dark 块 #16a34a)
+   * 2026-11-30 由 #16a34a 调深至 #15803D:旧值在 surface.muted(#EBEBEB) 仅 2.76,图形门槛 3.0 不过 */
+  --color-success-deep: #15803D;
   /* RN success.lighter(green-100 #d1fae5,live/detail 已订阅卡片底色;dark 覆盖见 .dark 块 #064e3b) */
   --color-success-lighter: #d1fae5;
   /* ── 状态色「文字」角色档(2026-10-21 立)──────────────────────────────
@@ -373,7 +377,7 @@
   /* 分类弹层激活态底色(RN AgentScreen trackBtnActive,明暗同值;dark 覆盖见 .dark 块) */
   --color-track-active-bg: rgba(248, 249, 252, 0.65);
   /* 模型广场类型徽章(RN SharedModelPlazaScreen typeBadge,明暗同值;dark 覆盖见 .dark 块) */
-  --color-model-type-text: #1888ee;
+  --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
   --color-model-type-image-bg: #fde8f5;
@@ -904,7 +908,7 @@ select:-webkit-autofill:focus {
   /* 分类弹层激活态底色(与上方 @theme 亮色值成对,RN AgentScreen trackBtnActive,明暗同值) */
   --color-track-active-bg: rgba(248, 249, 252, 0.65);
   /* 模型广场类型徽章暗色覆盖(与上方 @theme 亮色值成对,RN typeBadge 明暗同值) */
-  --color-model-type-text: #1888ee;
+  --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
   --color-model-type-image-bg: #fde8f5;
