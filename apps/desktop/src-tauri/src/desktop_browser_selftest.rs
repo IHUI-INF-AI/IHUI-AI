@@ -167,11 +167,18 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
         .map(|c| c.value().to_string())
         .filter(|v| !v.is_empty())
         .ok_or_else(|| "主窗没有 auth_token(当前不是真实登录态,端到端自检不冒充)".to_string())?;
-    let origin = main
+    let mut origin = main
         .url()
         .map_err(|e| format!("读取主窗 URL 失败: {e}"))?
         .origin()
         .ascii_serialization();
+    // 生产主域走 EdgeOne，Bearer 头在边缘会被折叠；自检可用独立 API 域直连同一绿色实例。
+    if let Ok(v) = std::env::var("IHUI_DESKTOP_BROWSER_SELFTEST_API_ORIGIN") {
+        let v = v.trim().trim_end_matches('/');
+        if !v.is_empty() {
+            origin = v.to_string();
+        }
+    }
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(35))
@@ -215,6 +222,10 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
             "desktop 端上报的 desktopBrowserActions={actions}(期望 ≥15,说明能力上报没带上新字段)"
         ));
     }
+
+    // 刚启动的壳能力上报会先于 WebSocket 握手到达；等连接落定再 execute，
+    // 否则服务端择端时看到的是“有端点、无连接”，必然 30s TIMEOUT。
+    tokio::time::sleep(Duration::from_secs(10)).await;
 
     let request_id = format!(
         "selftest-{}",
