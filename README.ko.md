@@ -2227,6 +2227,9 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 수정:final log-only title gate for pool/SLO/anchor/self-test (c8cc82a2f3)
+- 📚 문서:补记SLO预算告警抑制与最终15cdc发布 (e129d82ac2)
+- 🐞 수정:SLO budget alerts are log-only, never email (288c1ba400)
 - 📚 문서:同步API路由热修与最终发布e49d (94ec85bf5c)
 - 🐞 수정:fall back to other color when state file has duplicate ports (ac8297b6b2)
 - 📚 문서:补记蓝槽OOM恢复与六服务失败自动重启 (d60eaa4bf6)

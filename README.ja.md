@@ -2227,6 +2227,9 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 修正:final log-only title gate for pool/SLO/anchor/self-test (c8cc82a2f3)
+- 📚 ドキュメント:补记SLO预算告警抑制与最终15cdc发布 (e129d82ac2)
+- 🐞 修正:SLO budget alerts are log-only, never email (288c1ba400)
 - 📚 ドキュメント:同步API路由热修与最终发布e49d (94ec85bf5c)
 - 🐞 修正:fall back to other color when state file has duplicate ports (ac8297b6b2)
 - 📚 ドキュメント:补记蓝槽OOM恢复与六服务失败自动重启 (d60eaa4bf6)

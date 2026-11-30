@@ -2434,10 +2434,18 @@ html[data-skin='ink'] ::selection {
 .ink-scenery {
   position: fixed;
   inset: 0;
-  z-index: -1;
   overflow: hidden;
   pointer-events: none;
   isolation: isolate;
+}
+
+/* 纸纹在前(罩住不透明面板),画心在后(只从底缝露出) */
+.ink-scenery--front {
+  z-index: 30;
+}
+
+.ink-scenery--back {
+  z-index: -1;
 }
 
 .ink-scenery__plate {
@@ -2451,10 +2459,10 @@ html[data-skin='ink'] ::selection {
   inset: 0;
   background-size: cover;
   background-position: center top;
-  opacity: 0.26;
+  opacity: 0.11;
   mix-blend-mode: multiply;
-  -webkit-mask-image: linear-gradient(#000 56%, rgba(0, 0, 0, 0.35) 82%, transparent 100%);
-  mask-image: linear-gradient(#000 56%, rgba(0, 0, 0, 0.35) 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(#000 0%, #000 42%, rgba(0, 0, 0, 0.45) 68%, transparent 92%);
+  mask-image: linear-gradient(#000 0%, #000 42%, rgba(0, 0, 0, 0.45) 68%, transparent 92%);
 }
 
 /* 2) 下缘瓦墙:苏州白墙灰瓦 + 龙纹瓦当 + 松枝,上缘与左右渐隐 */
@@ -2462,10 +2470,10 @@ html[data-skin='ink'] ::selection {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 200px;
+  height: 110px;
   background-size: cover;
-  background-position: center 84%;
-  opacity: 0.58;
+  background-position: 100% 84%;
+  opacity: 0.45;
   mix-blend-mode: multiply;
   -webkit-mask-image:
     linear-gradient(transparent 0%, rgba(0, 0, 0, 0.5) 24%, #000 58%),
@@ -2479,10 +2487,10 @@ html[data-skin='ink'] ::selection {
 
 /* 3) 左下版图线稿 */
 .ink-scenery__map {
-  left: 250px;
-  bottom: 300px;
-  width: 250px;
-  height: 177px;
+  left: 182px;
+  bottom: 92px;
+  width: 150px;
+  height: 106px;
 }
 
 .ink-scenery__map svg {
@@ -2493,12 +2501,12 @@ html[data-skin='ink'] ::selection {
 
 /* 暗档:深底不能相乘,改 screen;瓦墙也降一档 */
 html.dark .ink-scenery__scroll {
-  opacity: 0.16;
+  opacity: 0.07;
   mix-blend-mode: screen;
 }
 
 html.dark .ink-scenery__wall {
-  opacity: 0.26;
+  opacity: 0.3;
   mix-blend-mode: screen;
 }
 

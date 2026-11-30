@@ -85,6 +85,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 修复:final log-only title gate for pool/SLO/anchor/self-test (c8cc82a2f3)
+- 📚 文档:补记SLO预算告警抑制与最终15cdc发布 (e129d82ac2)
+- 🐞 修复:SLO budget alerts are log-only, never email (288c1ba400)
 - 📚 文档:同步API路由热修与最终发布e49d (94ec85bf5c)
 - 🐞 修复:fall back to other color when state file has duplicate ports (ac8297b6b2)
 - 📚 文档:补记蓝槽OOM恢复与六服务失败自动重启 (d60eaa4bf6)
