@@ -38,25 +38,51 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 /** 后端 notifications 偏好键值记录(任意 string 键,GET 整体返回)。 */
 type NotificationSettingsMap = Record<string, unknown>
 
+/** 与 /notifications/preferences 真正生效的渠道开关字段对齐。 */
+interface ChannelSettings {
+  pushEnabled: boolean
+  inAppEnabled: boolean
+  emailEnabled: boolean
+  smsEnabled: boolean
+}
+
+/** 服务端无行时的默认偏好（与 API /notifications/preferences 的默认返回同口径）。 */
+const DEFAULT_CHANNEL_SETTINGS: ChannelSettings = {
+  pushEnabled: true,
+  inAppEnabled: true,
+  emailEnabled: true,
+  smsEnabled: false,
+}
+
 interface ChannelRow {
-  key: string
+  key: keyof ChannelSettings
   labelKey: string
 }
 
-/** 渠道开关行(与原共享屏 items 同口径)。 */
+/** 渠道开关行(只保留真正会写进 notification_preferences 的字段)。 */
 const CHANNEL_ROWS: ChannelRow[] = [
   { key: 'pushEnabled', labelKey: 'notificationSettings.push' },
-  { key: 'messageEnabled', labelKey: 'notificationSettings.message' },
+  { key: 'inAppEnabled', labelKey: 'notificationSettings.message' },
   { key: 'emailEnabled', labelKey: 'settings.emailNotif' },
   { key: 'smsEnabled', labelKey: 'settings.smsNotif' },
-  { key: 'marketingEnabled', labelKey: 'notificationSettings.marketing' },
 ]
+
+function toBoolean(value: unknown, fallback: boolean): boolean {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    if (normalized === 'true' || normalized === '1') return true
+    if (normalized === 'false' || normalized === '0') return false
+  }
+  if (typeof value === 'number') return value !== 0
+  return fallback
+}
 
 export function NotificationSettingsScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [settings, setSettings] = useState<NotificationSettingsMap | null>(null)
+  const [settings, setSettings] = useState<ChannelSettings | null>(null)
   const [soundEnabledState, setSoundEnabledState] = useState(true)
   const [ringtoneId, setRingtoneId] = useState<RingtoneId>(getStoredRingtoneIdSync())
   const [loading, setLoading] = useState(true)
@@ -66,7 +92,7 @@ export function NotificationSettingsScreen() {
   const [reloadKey, setReloadKey] = useState(0)
   const reload = () => setReloadKey((key) => key + 1)
 
-  // 进页面先回源本地缓存,再以服务端值校正;服务端缺键时保留本地/默认。
+  // 进页面:渠道开关读 /notifications/preferences(真正决定推送),提示音/铃声仍读 /settings/notifications。
   useEffect(() => {
     let cancelled = false
     void (async () => {
@@ -74,24 +100,27 @@ export function NotificationSettingsScreen() {
       setError('')
       try {
         await hydrateRingtoneSettings()
-        const res = await fetchApi<{ settings?: NotificationSettingsMap }>(
-          '/settings/notifications',
-        )
+        const [prefRes, localRes] = await Promise.all([
+          fetchApi<Partial<ChannelSettings>>('/notifications/preferences'),
+          fetchApi<{ settings?: NotificationSettingsMap }>('/settings/notifications'),
+        ])
         if (cancelled) return
-        if (!res.success) {
-          setError(res.error || t('notificationSettings.loadFailed'))
+        if (!prefRes.success) {
+          setError(prefRes.error || t('notificationSettings.loadFailed'))
           return
         }
-        const raw = res.data?.settings ?? {}
-        setSettings(raw)
+        const pref = prefRes.data ?? {}
+        setSettings({
+          pushEnabled: toBoolean(pref.pushEnabled, DEFAULT_CHANNEL_SETTINGS.pushEnabled),
+          inAppEnabled: toBoolean(pref.inAppEnabled, DEFAULT_CHANNEL_SETTINGS.inAppEnabled),
+          emailEnabled: toBoolean(pref.emailEnabled, DEFAULT_CHANNEL_SETTINGS.emailEnabled),
+          smsEnabled: toBoolean(pref.smsEnabled, DEFAULT_CHANNEL_SETTINGS.smsEnabled),
+        })
+        const raw = localRes.success ? (localRes.data?.settings ?? {}) : {}
         const serverRingtone = typeof raw.ringtone === 'string' ? raw.ringtone : null
         if (serverRingtone !== null) persistRingtoneId(serverRingtone)
         setRingtoneId(getStoredRingtoneIdSync())
-        const serverSound = raw.soundEnabled
-        const soundOn =
-          typeof serverSound === 'string'
-            ? serverSound !== '0' && serverSound !== 'false'
-            : isSoundEnabled()
+        const soundOn = toBoolean(raw.soundEnabled, isSoundEnabled())
         persistSoundEnabled(soundOn)
         setSoundEnabledState(soundOn)
       } catch {
@@ -106,7 +135,8 @@ export function NotificationSettingsScreen() {
   }, [t, reloadKey])
 
   const handleChannelToggle = useCallback((key: string, value: boolean) => {
-    setSettings((prev) => (prev ? { ...prev, [key]: value } : prev))
+    if (!(key in DEFAULT_CHANNEL_SETTINGS)) return
+    setSettings((prev) => (prev ? ({ ...prev, [key]: value } as ChannelSettings) : prev))
   }, [])
 
   // 提示音开关:本地镜像先改(关闭立即静音,不等刷新),再同步后端;后端失败回滚本地。
@@ -149,16 +179,23 @@ export function NotificationSettingsScreen() {
     setError('')
     setSuccess('')
     try {
-      const res = await fetchApi('/settings/notifications', {
+      const channelRes = await fetchApi('/notifications/preferences', {
+        method: 'PUT',
+        body: JSON.stringify(settings),
+      })
+      if (!channelRes.success) {
+        setError(channelRes.error || t('notificationSettings.saveFailed'))
+        return
+      }
+      const localRes = await fetchApi('/settings/notifications', {
         method: 'PUT',
         body: JSON.stringify({
-          ...settings,
           soundEnabled: soundEnabledState ? 'true' : 'false',
           ringtone: ringtoneId,
         }),
       })
-      if (!res.success) {
-        setError(res.error || t('notificationSettings.saveFailed'))
+      if (!localRes.success) {
+        setError(localRes.error || t('notificationSettings.saveFailed'))
         return
       }
       setSuccess(t('notificationSettings.saved'))
@@ -183,7 +220,7 @@ export function NotificationSettingsScreen() {
   return (
     <View style={styles.container}>
       <NavChrome>
-        <NavBar title={t('notificationSettings')} onBack={() => navigation.goBack()} />
+        <NavBar title={t('menu.notificationSettings')} onBack={() => navigation.goBack()} />
       </NavChrome>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {loading ? (
