@@ -410,6 +410,17 @@ async def main() -> int:
         },
         "leads": lead_counts,
     }
+    try:
+        manifest["git_commit"] = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        ).stdout.strip()
+    except Exception:
+        manifest["git_commit"] = ""
 
     if args.dry_run:
         manifest["database"] = "dry-run"
@@ -457,6 +468,7 @@ async def main() -> int:
         f"- 生成时间：{started_at.strftime('%Y-%m-%d %H:%M:%S')}",
         "- 数据来源：吉林省爱智汇人工智能科技有限公司飞书知识库",
         f"- 目标数据库：{'仅统计，未写库' if args.dry_run else 'ihui_agent_test_fresh'}",
+        f"- 代码提交：{manifest.get('git_commit') or '未记录'}",
         "",
         "## 原始表归档",
         "",
@@ -464,9 +476,10 @@ async def main() -> int:
         "| --- | --- | --- | ---: | ---: | --- |",
     ]
     for item in source_manifest:
+        status_text = "已归档" if item["status"] == "cached" else "读取失败"
         report_lines.append(
             f"| {item['category']} | {item['workbook']} | {item['sheet']} | "
-            f"{item.get('physical_rows', 0)} | {item.get('nonempty_rows', 0)} | {item['status']} |"
+            f"{item.get('physical_rows', 0)} | {item.get('nonempty_rows', 0)} | {status_text} |"
         )
     report_lines += [
         "",
@@ -477,8 +490,9 @@ async def main() -> int:
         f"- 有效姓名+电话行：{lead_counts['rows_with_name_and_phone']}",
         f"- 重复行：{lead_counts['duplicate_rows']}",
         f"- 去重后线索：{lead_counts['unique_keys']}（唯一电话 {lead_counts['unique_phones']} 个）",
-        f"- 新写入 edu_lead：{manifest['leads'].get('inserted', 0)}",
-        f"- 已存在跳过：{manifest['leads'].get('existing', 0)}",
+        f"- 本次运行新写入 edu_lead：{manifest['leads'].get('inserted', 0)}",
+        f"- 本次运行已存在跳过：{manifest['leads'].get('existing', 0)}",
+        f"- 当前库中线索总数：{manifest.get('edu_lead', {}).get('total', 0)}",
         "",
         "## 边界说明",
         "",
