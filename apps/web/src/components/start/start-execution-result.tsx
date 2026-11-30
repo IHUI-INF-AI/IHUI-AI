@@ -351,7 +351,9 @@ function automationRuleLabel(item: StartAutomationResult): string {
 }
 
 function automationStatusLabel(status?: string): string {
-  if (status === 'active') return '运行中'
+  // active 的语义是“已启用、到点会跑”，不是“此刻正在执行”；写成“运行中”会让用户误以为
+  // 有任务卡在执行。创建成功卡片同一状态已用“已启用”，两处必须一致。
+  if (status === 'active') return '已启用'
   if (status === 'paused') return '已暂停'
   if (status === 'completed') return '已完成'
   if (status?.startsWith('failed')) return '失败'
@@ -713,7 +715,7 @@ function AutomationListCard({
                     : activeControlAction === 'resume'
                       ? item.status === 'paused'
                         ? '恢复这条'
-                        : '运行中'
+                        : '已启用'
                       : null
             return (
               <div key={item.id ?? item.name} className="rounded-md border border-border p-3">

@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 문서:同步最近更新记录 (4fa9eca575)
+- 📚 문서:补齐 Push Kit 与 AGC 应用前置说明 (1ce44557af)
 - 🔧 기타:落仓部署链注入的水印与工作树同步 (a75983b0a6)
 - 🚀 기능/개선:HarmonyOS Push Kit v3 与 ArkWeb 原生桥 (1cbe1eaa24)
 - 🐞 수정:工具调用默认档与网络预期态收口 (791b467fb7)

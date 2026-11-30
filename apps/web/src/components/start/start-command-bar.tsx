@@ -73,6 +73,27 @@ function loadingLabel(plan: StartExecutionPlan): string {
   return '正在读账号池'
 }
 
+/**
+ * “识别为”必须说当前真正要做的事。
+ *
+ * 自动化控制（列表/立即执行/暂停/恢复/删除）都复用创建能力的 capabilityId 进入执行计划，
+ * 不能把内部工具名 tool.automation.create 原样展示成“自动化创建”。只有真正的新建计划
+ * 才显示能力 id；控制类只显示人话动作，避免用户看到“要立即执行”却写着“创建”。
+ */
+function planIntentLabel(plan: StartExecutionPlan): { title: string; id?: string } {
+  if (plan.kind === 'automation-list') {
+    if (plan.automationAction === 'run') return { title: '立即执行自动化' }
+    if (plan.automationAction === 'pause') return { title: '暂停自动化' }
+    if (plan.automationAction === 'resume') return { title: '恢复自动化' }
+    if (plan.automationAction === 'delete') return { title: '删除自动化' }
+    return { title: '自动化列表' }
+  }
+  const capability = getCapability(plan.capabilityId)
+  return capability
+    ? { title: capability.title, id: capability.id }
+    : { title: '自动化创建', id: plan.capabilityId }
+}
+
 export function StartCommandBar() {
   const router = useRouter()
   const [value, setValue] = React.useState('')
@@ -253,8 +274,7 @@ export function StartCommandBar() {
     setResolution(null)
   }, [])
 
-  const planCapability =
-    'plan' in phase && phase.plan ? getCapability(phase.plan.capabilityId) : null
+  const intentLabel = 'plan' in phase && phase.plan ? planIntentLabel(phase.plan) : null
   const pickerPlatforms = React.useMemo(() => {
     if (phase.kind !== 'platforms') return []
     const set = new Set<string>()
@@ -310,9 +330,10 @@ export function StartCommandBar() {
         ))}
       </div>
 
-      {phase.kind !== 'idle' && planCapability && (
+      {phase.kind !== 'idle' && intentLabel && (
         <p className="mt-3 text-[11px] text-muted-foreground">
-          识别为：{planCapability.title} · {planCapability.id}
+          识别为：{intentLabel.title}
+          {intentLabel.id ? ` · ${intentLabel.id}` : ''}
         </p>
       )}
 

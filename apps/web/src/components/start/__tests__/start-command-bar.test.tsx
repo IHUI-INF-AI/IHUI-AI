@@ -203,6 +203,7 @@ describe('StartCommandBar', () => {
     typeAndSubmit('每天早上9点自动整理AI新闻并发到公众号')
 
     expect(screen.getByText('确认创建这条自动化')).toBeTruthy()
+    expect(screen.getByText('识别为：自动化创建 · tool.automation.create')).toBeTruthy()
     expect(screen.getByText('每天 09:00 · 时区 Asia/Shanghai')).toBeTruthy()
     expect(apiOrThrowMock).not.toHaveBeenCalled()
 
@@ -250,7 +251,8 @@ describe('StartCommandBar', () => {
     expect(String(apiOrThrowMock.mock.calls[0]?.[0])).toBe('/api/automations?limit=20')
     expect(await screen.findByText('我的自动化任务')).toBeTruthy()
     expect(screen.getByText('每天整理AI新闻')).toBeTruthy()
-    expect(screen.getByText('运行中')).toBeTruthy()
+    expect(screen.getByText('已启用')).toBeTruthy()
+    expect(screen.getByText('识别为：自动化列表')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '暂停' }))
     await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(2))
@@ -299,6 +301,7 @@ describe('StartCommandBar', () => {
     expect(String(apiOrThrowMock.mock.calls[0]?.[0])).toBe('/api/automations?limit=20')
     expect(await screen.findByText('要暂停哪一条自动化？')).toBeTruthy()
     expect(screen.getByText('匹配 1 条 / 共 2 条')).toBeTruthy()
+    expect(screen.getByText('识别为：暂停自动化')).toBeTruthy()
     expect(screen.getByText('每天整理AI新闻')).toBeTruthy()
     expect(screen.queryByText('每周复盘发布数据')).toBeNull()
 
@@ -309,6 +312,39 @@ describe('StartCommandBar', () => {
     expect((options as RequestInit).method).toBe('PATCH')
     expect(JSON.parse(String((options as RequestInit).body))).toEqual({ status: 'paused' })
     expect(await screen.findByText('已暂停「每天整理AI新闻」')).toBeTruthy()
+  })
+
+  it('一句话恢复指定自动化 → 恢复成功后状态显示已启用，不再写“运行中”', async () => {
+    apiOrThrowMock.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'auto-paused',
+          name: '每天整理AI新闻',
+          prompt: '每天9点整理AI新闻',
+          scheduleType: 'recurring',
+          rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0',
+          status: 'paused',
+        },
+      ],
+      total: 1,
+    })
+    apiOrThrowMock.mockResolvedValueOnce({ id: 'auto-paused', status: 'active' })
+    render(<StartCommandBar />)
+    typeAndSubmit('恢复每天9点的自动化')
+
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('要恢复哪一条自动化？')).toBeTruthy()
+    expect(screen.getByText('识别为：恢复自动化')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '恢复这条' }))
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(2))
+    const [url, options] = apiOrThrowMock.mock.calls[1] ?? []
+    expect(String(url)).toBe('/api/automations/auto-paused')
+    expect((options as RequestInit).method).toBe('PATCH')
+    expect(JSON.parse(String((options as RequestInit).body))).toEqual({ status: 'active' })
+    expect(await screen.findByText('已恢复「每天整理AI新闻」')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '已启用' })).toBeTruthy()
+    expect(screen.queryByText('运行中')).toBeNull()
   })
 
   it('立即执行某条自动化 → 先精确匹配，再 POST run-now', async () => {
@@ -331,6 +367,8 @@ describe('StartCommandBar', () => {
     await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(1))
     expect(await screen.findByText('要立即执行哪一条自动化？')).toBeTruthy()
     expect(screen.getByText('匹配 1 条 / 共 1 条')).toBeTruthy()
+    expect(screen.getByText('识别为：立即执行自动化')).toBeTruthy()
+    expect(screen.queryByText(/识别为：自动化创建/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '立即执行这条' }))
     await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(2))
@@ -430,6 +468,7 @@ describe('StartCommandBar', () => {
 
     await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(1))
     expect(await screen.findByText('要删除哪一条自动化？')).toBeTruthy()
+    expect(screen.getByText('识别为：删除自动化')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '删除这条' }))
     expect(apiOrThrowMock).toHaveBeenCalledTimes(1)
