@@ -68,6 +68,7 @@ import {
 } from '../tools/native-tools-body.js';
 import { createNativeToolExecutor, type ToolExecutor, type ToolExecutorKind } from '../tools/tool-executor.js';
 import { createToolSearchTool, noteRevealedToolUsage } from '../tools/tool-search.js';
+import { createToolEmbedder } from '../tools/tool-embedding.js';
 import { composeSystemPrompt } from '../prompts/compose.js';
 import { parseWelcomeMode, parseInteractionMode } from '../prompts/mode-matrix.js';
 import { BUILTIN_TOOLS } from '../tools/builtins.js';
@@ -718,12 +719,17 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   // revealed 必须是**会话局部**:tool_search 命中后写入,新会话重新开始,且不落盘。
   // 放模块级 Set 会让同进程两个会话互相污染工具面。
   const revealedTools = new Set<string>();
+  // 语义向量通道（第五轮）：三要素（端点/密钥/模型）齐了才构造，缺一即 null ⇒ 纯词法。
+  // 配置只在环境变量里（IHUI_TOOL_EMBED_ENDPOINT / _KEY / _MODEL），不在命令行参数、
+  // 不落任何文件；这样"默认零网络"，谁配了谁享受。
+  const toolEmbedder = createToolEmbedder();
   registerTools([createToolSearchTool({
     revealed: revealedTools,
     // 受限模式也要能"按需揭示",但只能揭示**本模式白名单内**的工具:
     // 直接把全量 listTools 当检索源,会让只读档通过检索拿到 write_file/run_command 的 schema
     // (条款上仍不可执行,但"看不到"的边界已经被捅破)。
     tools: () => applyCodeMode(listTools(), opts.codeMode).allowed,
+    ...(toolEmbedder === null ? {} : { embed: toolEmbedder }),
   })]);
   // 会话级 worktree 隔离(enter_worktree / exit_worktree):与子代理隔离腿同一套创建/回收实现。
   // 无条件注册:是否真的需要隔离由模型按任务决定,注册面不能替它预判(与 git 族同档)。

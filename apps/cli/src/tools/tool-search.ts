@@ -18,6 +18,14 @@ import { listTools, type Tool, type ToolResult, type ToolContext } from './index
 import { renderToolSchema } from './tool-surface.js';
 import { shouldDeferTool } from './defer-policy.js';
 import { suggestToolNames } from './tool-name-resolve.js';
+import type { ToolEmbedder } from './tool-embedding.js';
+import {
+  TOOL_VECTOR_NEIGHBOR_MIN_COSINE,
+  TOOL_VECTOR_NEIGHBOR_RELATIVE,
+  cosineSimilarity,
+  toolEmbeddingsEnabled,
+  vectorScoreForCosine,
+} from './tool-vectors.js';
 
 const TOOL_SEARCH_TOOL_NAME = 'tool_search';
 
@@ -90,6 +98,8 @@ export interface ToolSearchOptions {
   tools?: () => readonly Tool[];
   /** 揭示预算(字节);缺省 `REVEAL_BUDGET_BYTES`。测试用注入，生产不传。 */
   revealBudgetBytes?: number;
+  /** 语义向量通道（第五轮）；不注入＝纯词法，零网络、零行为变化。 */
+  embed?: ToolEmbedder;
 }
 
 export interface ToolSearchHit {
@@ -555,13 +565,51 @@ function bm25Scores(
  */
 const RELEVANCE_FLOOR_RATIO = 0.5;
 
+/**
+ * 语义向量的输入（2026-11-30，第五轮）。
+ *
+ * 只吃**已经算好的数字**：向量从哪来（远端 embedding 服务 / 测试桩）不归检索层管，
+ * 这样 `searchTools` 保持纯函数、可复现、可离线测；网络与缓存都在 `tool-embedding.ts`。
+ */
+export interface ToolSearchVectors {
+  /** 查询向量（一条，通常由多条 queries 拼接而成） */
+  queryVector?: readonly number[];
+  /** 工具名 → 工具语料向量 */
+  toolVectors?: ReadonlyMap<string, readonly number[]>;
+}
+
+/** 逐工具余弦；没有完整输入时返回 null（不猜、不补零）。 */
+function vectorCosines(
+  tools: readonly Tool[],
+  vectors: ToolSearchVectors | undefined,
+): Map<string, number> | null {
+  const query = vectors?.queryVector;
+  const toolVectors = vectors?.toolVectors;
+  if (query === undefined || query.length === 0 || toolVectors === undefined) return null;
+  const result = new Map<string, number>();
+  for (const tool of tools) {
+    const vector = toolVectors.get(tool.name);
+    if (vector === undefined || vector.length === 0) continue;
+    result.set(tool.name, cosineSimilarity(query, vector));
+  }
+  return result;
+}
+
 /** 纯检索:查询串与精确名并集打分,按分数降序、同分按名字升序(结果可复现)。
- *  查询命中低于 `RELEVANCE_FLOOR_RATIO × 最高分` 者丢弃;名字命中不设下限。 */
+ *  查询命中低于 `RELEVANCE_FLOOR_RATIO × 最高分` 者丢弃;名字命中不设下限。
+ *
+ *  向量支路（第五轮）两种用法，互斥：
+ *   - **全空接管**：词法一条都没命中时（整句大白话的场景），直接按余弦取 top-k，
+ *     门槛 `TOOL_VECTOR_MIN_COSINE`。这条不占地板规则 —— 地板是为"词法命中里筛掉噪声"
+ *     设的，全空时没有词法最高分可比。
+ *   - **近分微调**：词法有命中时，只给余弦达标的命中工具加 `≤20` 分，
+ *     不改变"谁命中"的集合，只调整同档内的先后。 */
 export function searchTools(
   tools: readonly Tool[],
   queries: readonly string[],
   toolNames: readonly string[],
   topK: number,
+  vectors?: ToolSearchVectors,
 ): ToolSearchHit[] {
   const hits = new Map<string, ToolSearchHit & { viaName?: boolean }>();
   const pick = (tool: Tool, score: number, viaName = false): void => {
@@ -589,6 +637,20 @@ export function searchTools(
     }
   }
 
+  const cosines = vectorCosines(tools, vectors);
+  if (cosines !== null) {
+    // 近分微调：只加不减、上限 20，低于地板（0.5×最高分 ≈ 30）——
+    // 结构上不会把纯向量分抬进榜，只让"既词法命中、语义也像"的工具往前站。
+    // "空结果 + 向量"不走这里：那由 `semanticNeighbors` 以**低置信参考**的形式单独给出，
+    // 不进主结果、不占揭示预算 —— 拒答基线（无关输入不硬塞工具）因此不受影响。
+    for (const [name, cosine] of cosines) {
+      const hit = hits.get(name);
+      if (hit === undefined) continue;
+      const bonus = vectorScoreForCosine(cosine);
+      if (bonus > 0) hit.score += bonus;
+    }
+  }
+
   const ranked = Array.from(hits.values());
 
   ranked.sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name));
@@ -598,6 +660,39 @@ export function searchTools(
     .filter((hit) => hit.viaName === true || hit.score >= floor)
     .slice(0, topK)
     .map(({ tool, score }) => ({ tool, score }));
+}
+
+/**
+ * 语义近邻（第五轮）—— 只在主检索**空结果**时给出的低置信参考。
+ *
+ * 为什么不并进主结果：拒答基线（无关输入不硬塞工具，9/10）与"整句大白话召回"
+ * 是两条反向指标。硬把低相似度候选塞进 hits 会把拒答打回原形；而完全不给落点，
+ * 模型只能改词重试。折中是把它当"参考区"：不进 hits、不占 top_k、不写 revealed，
+ * 只报"接近度"，让模型自己决定要不要按名调用（按名调用不需要 schema 也合法）。
+ *
+ * 门槛双条件：接近度 ≥ `TOOL_VECTOR_NEIGHBOR_MIN_COSINE`（挡纯噪声）
+ * 且 ≥ 本轮最高 × `TOOL_VECTOR_NEIGHBOR_RELATIVE`（只留第一梯队）。
+ */
+export interface SemanticNeighbor {
+  name: string;
+  cosine: number;
+}
+
+export function semanticNeighbors(
+  tools: readonly Tool[],
+  vectors: ToolSearchVectors | undefined,
+  limit = 5,
+): SemanticNeighbor[] {
+  const cosines = vectorCosines(tools, vectors);
+  if (cosines === null || cosines.size === 0) return [];
+  const ranked = Array.from(cosines.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const top = ranked[0]![1];
+  if (top < TOOL_VECTOR_NEIGHBOR_MIN_COSINE) return [];
+  const floor = Math.max(TOOL_VECTOR_NEIGHBOR_MIN_COSINE, top * TOOL_VECTOR_NEIGHBOR_RELATIVE);
+  return ranked
+    .filter(([, cosine]) => cosine >= floor)
+    .slice(0, limit)
+    .map(([name, cosine]) => ({ name, cosine }));
 }
 
 function readStringList(value: unknown): string[] {
@@ -696,15 +791,35 @@ export function createToolSearchTool(opts: ToolSearchOptions): Tool {
           output: `未提供检索条件。可检索的延迟工具:\n${availableDeferredNames(tools, opts.revealed).join('\n') || '(当前没有可检索的延迟工具)'}`,
         };
       }
-      const hits = searchTools(tools, queries, toolNames, topK);
+      // 语义向量（第五轮）：只在注入 embedder、且有查询词时才尝试。
+      // 任何一步失败（没配端点 / 服务不可达 / 维度漂移）都退回纯词法，检索永不因向量挂掉。
+      let searchVectors: ToolSearchVectors | undefined;
+      if (opts.embed !== undefined && queries.length > 0 && toolEmbeddingsEnabled()) {
+        const toolVectors = await opts.embed.prepare(tools);
+        if (toolVectors !== null) {
+          const queryVector = await opts.embed.embedQuery(queries.join(' '));
+          if (queryVector !== null) searchVectors = { queryVector, toolVectors };
+        }
+      }
+      const hits = searchTools(tools, queries, toolNames, topK, searchVectors);
       if (hits.length === 0) {
         // 空结果也要给落点:光列 113 个名字,模型改不出一个"看起来对"的词;
         // 用同一套相似度（含错拼档）给 3 个近名,它下一句就能改对。
         const near = suggestToolNames(toolNames[0] ?? queries[0] ?? '', tools.map((tool) => tool.name), 3);
         const nearNote = near.length === 0 ? '' : `\n\n最接近的名字:${near.join(', ')}(可直接按名调用)`;
+        // 语义近邻（第五轮）：词法一字不中时，给"接近度"级别的低置信参考。
+        // 刻意不进 hits、不写 revealed、不占 top_k —— 拒答语义（不硬塞工具）不变，
+        // 只是让模型知道"这几个可能沾边，可以按名试"。
+        const neighbors = searchVectors === undefined ? [] : semanticNeighbors(tools, searchVectors, 5);
+        const neighborNote =
+          neighbors.length === 0
+            ? ''
+            : `\n\n语义近邻(低置信参考,未验证;可按名直接调用试):\n${neighbors
+                .map((item) => `- ${item.name}(接近度 ${Math.round(item.cosine * 100)}%)`)
+                .join('\n')}`;
         return {
           success: true,
-          output: `未命中任何工具。可检索的延迟工具:\n${availableDeferredNames(tools, opts.revealed).join('\n') || '(当前没有可检索的延迟工具)'}${nearNote}`,
+          output: `未命中任何工具。可检索的延迟工具:\n${availableDeferredNames(tools, opts.revealed).join('\n') || '(当前没有可检索的延迟工具)'}${nearNote}${neighborNote}`,
         };
       }
       // 重复检索保护:已经在本会话前缀里的工具不再整段返回 schema。
