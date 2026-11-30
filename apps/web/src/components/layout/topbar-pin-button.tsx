@@ -73,7 +73,20 @@ export function TopBarPinButton() {
         className={cn(
           TOPBAR_BTN_BASE,
           TOPBAR_BTN_W9,
-          pinned ? 'bg-accent text-foreground' : 'dark:bg-shell-panel',
+          // 底色必须盖掉 TOPBAR_BTN_BASE 的 bg-card（2026-11-30 用户实报"未置顶却显示激活态
+          // 背景，正好反了"）。根因不是状态位，是**亮档配色**：亮档 bg-card = 纯白 #fff，
+          // 压在本就是 #f5f5f5 的顶栏上就是一块比周围都亮的白片；而紧挨着的 Min/Max/Close
+          // 三枚原生钮静止态是**近乎全透明**（window_chrome.rs Palette::light hit_invisible
+          // = 0x01 黑）。于是四钮一排里唯独图钉带一块白底 ⇒ 未置顶（划掉图钉）被读成"选中"，
+          // 已置顶（bg-accent #f2f2f2，几乎等于顶栏底色）反而像关掉的 —— 视觉正好反过来。
+          // 另注：暗档 bg-shell-panel #1a1a1a 同理也是一块实底，一起改成透明。
+          'bg-transparent',
+          // 静止态跟原生三钮一致（透明）；hover/焦点取原生 Palette 的 hover 实值：
+          // 亮档 #E0E0E0 ≈ foreground 8% 压 #f5f5f5，暗档 #3D3D3D ≈ foreground 8% 压 #242424。
+          // 已置顶（锁存态）再深一档，hover 再深一档，保证"on"看得出、且比 hover 更沉。
+          pinned
+            ? 'bg-foreground/12 text-foreground hover:bg-foreground/16 focus-visible:bg-foreground/16'
+            : 'hover:bg-foreground/8 focus-visible:bg-foreground/8',
           pending && 'opacity-60',
         )}
       >
