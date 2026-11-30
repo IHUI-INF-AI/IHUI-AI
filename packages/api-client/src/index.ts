@@ -30,6 +30,8 @@ export * from './endpoints/news-category.js'
 export * from './endpoints/news.js'
 export * from './endpoints/search-history.js'
 export * from './endpoints/super-agent.js'
+// 个人中枢端点(2026-11-30 立,批次 1c):收件箱读/同步 + 统一入口
+export * from './endpoints/hub.js'
 export * from './endpoints/sign-ups.js'
 
 export {

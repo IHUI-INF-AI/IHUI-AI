@@ -26,6 +26,7 @@ import {
   useSuperAgentPanel,
   useSuperAgentTicketDetail,
 } from './use-super-agent-panel'
+import { HubInboxPanel } from '@/components/hub/hub-inbox-panel'
 
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
@@ -143,6 +144,9 @@ export default function SuperAgentPanelPage() {
           {panel.isFetching ? t('refreshing') : t('refresh')}
         </Button>
       </div>
+
+      {/* 个人中枢:统一入口 + 四档收件箱。放在工单面板之上,因为「说一句话」比「看工单」更靠前。 */}
+      <HubInboxPanel />
 
       <p className="text-caption text-muted-foreground" data-testid="panel-poll-hint">
         {t('pollHint', { seconds: SUPER_AGENT_PANEL_POLL_MS / 1000 })}
