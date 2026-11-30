@@ -367,7 +367,15 @@ fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
 
 /** 主上游优先，另一色兜底（某色进程挂了也不至于全站 502）。 */
 function upstreams() {
-  return [state[state.active], state[state.active] === 'blue' ? state.green : state.blue]
+  const primary = state[state.active]
+  const secondary = state[state.active] === 'blue' ? state.green : state.blue
+  if (secondary && secondary !== primary) return [primary, secondary]
+  /* 2026-12-01:状态文件若在切色途中写坏两色同端口,旧实现只重试同一个死端口,
+     8801 会 502 五分钟(svc-web-router.log 实测 primary=8851 secondary=8851)。
+     此时用环境基线里的另一色端口兜底,绝不让热切换窗口变成全站故障。 */
+  const defaultSecondary = state[state.active] === 'blue' ? DEFAULT_PORTS.green : DEFAULT_PORTS.blue
+  if (defaultSecondary && defaultSecondary !== primary) return [primary, defaultSecondary]
+  return [primary, secondary].filter(Boolean)
 }
 
 function sendJson(res, status, body) {
