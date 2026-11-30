@@ -322,6 +322,29 @@ _SYSTEM_BROWSER_CANDIDATES = (
 )
 
 
+def _resolve_locator(page: Any, selector: str) -> Any:
+    """把裸 ID 写法(`site-search`)解析成 `#site-search`，其余选择器原样使用。
+
+    模型有时会漏掉 CSS 的 `#`；若直接按标签选择器查会超时 30 秒。这里先
+    用 count() 快速判断同名 ID 是否存在，存在则优先用 ID，不存在再按原样查。
+    """
+    text = str(selector or "").strip()
+    if (
+        text
+        and text[0] not in "#.[:*"
+        and " " not in text
+        and ">" not in text
+        and "[" not in text
+    ):
+        try:
+            id_locator = page.locator("#" + text)
+            if id_locator.count() > 0:
+                return id_locator.first
+        except Exception:  # noqa: BLE001 - 纯探测，失败就回退原选择器
+            pass
+    return page.locator(text).first
+
+
 def _find_chromium_executable() -> str | None:
     """查找可用的 Chromium 可执行文件路径。
 
@@ -1282,6 +1305,15 @@ class BrowserSession:
             return self._page.screenshot(type="png", full_page=full_page)
         return await self._run_sync(_sync)
 
+    async def screenshot_selector(self, selector: str, *, timeout: int = 30000) -> bytes:
+        """按 CSS 选择器截取单个元素;失败抛异常,由调用方转成具名错误。"""
+        def _sync() -> bytes:
+            locator = _resolve_locator(self._page, selector)
+            locator.wait_for(state="visible", timeout=timeout)
+            return locator.screenshot(type="png", timeout=timeout)
+
+        return await self._run_sync(_sync)
+
     async def execute_js(self, script: str) -> Any:
         def _sync() -> Any:
             return self._page.evaluate(script)
@@ -2023,6 +2055,89 @@ class BrowserSession:
                     "text": char,
                 })
         await self._run_sync(_sync)
+
+    # ---- 选择器级动作(本地 agent 回退用) ----
+    async def click_selector(
+        self, selector: str, *, timeout: int = 30000, button: str = "left", click_count: int = 1
+    ) -> dict[str, Any]:
+        """按 CSS 选择器点击元素;失败返回具名错误,不向上抛。"""
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="visible", timeout=timeout)
+                locator.click(button=button, click_count=max(1, int(click_count)), timeout=timeout)
+                return {"ok": True, "url": self._page.url, "title": self._page.title()}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECTOR_NOT_FOUND"}
+
+        return await self._run_sync(_sync)
+
+    async def fill_selector(
+        self, selector: str, text: str, *, timeout: int = 30000, clear: bool = True
+    ) -> dict[str, Any]:
+        """按 CSS 选择器填写输入框;clear=False 时追加到现有值。"""
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="visible", timeout=timeout)
+                if clear:
+                    locator.fill(text, timeout=timeout)
+                else:
+                    locator.focus(timeout=timeout)
+                    locator.press_sequentially(text, timeout=timeout)
+                return {
+                    "ok": True,
+                    "url": self._page.url,
+                    "title": self._page.title(),
+                    "value": locator.input_value(timeout=timeout),
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECTOR_NOT_FOUND"}
+
+        return await self._run_sync(_sync)
+
+    async def hover_selector(self, selector: str, *, timeout: int = 30000) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="visible", timeout=timeout)
+                locator.hover(timeout=timeout)
+                return {"ok": True, "url": self._page.url, "title": self._page.title()}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECTOR_NOT_FOUND"}
+
+        return await self._run_sync(_sync)
+
+    async def wait_for_selector(
+        self, selector: str, *, state: str = "visible", timeout: int = 30000
+    ) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state=state, timeout=timeout)
+                return {"ok": True, "url": self._page.url, "title": self._page.title()}
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "WAIT_TIMEOUT"}
+
+        return await self._run_sync(_sync)
+
+    async def get_attribute_selector(
+        self, selector: str, attribute: str, *, timeout: int = 30000
+    ) -> dict[str, Any]:
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="attached", timeout=timeout)
+                return {
+                    "ok": True,
+                    "value": locator.get_attribute(attribute, timeout=timeout),
+                    "url": self._page.url,
+                    "title": self._page.title(),
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECTOR_NOT_FOUND"}
+
+        return await self._run_sync(_sync)
 
     def _ensure_cdp(self) -> Any:
         """获取或创建 CDP session(必须在 executor 线程调用)。"""

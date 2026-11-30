@@ -7171,6 +7171,222 @@ def _screenshot_b64_from_agent_result(data: Any) -> str:
     return ""
 
 
+_BROWSER_HUB_FALLBACK_ACTIONS = frozenset({
+    "navigate",
+    "screenshot",
+    "click_element",
+    "type_text",
+    "hover",
+    "wait_for_element",
+    "get_attribute",
+    "console_messages",
+    "network_requests",
+})
+
+
+async def _browser_hub_fallback(
+    action: str,
+    params: dict[str, Any],
+    caller_uid: str,
+    chat_session_id: str | None = None,
+) -> dict[str, Any] | None:
+    """浏览器扩展未连接时的本地 BrowserHub 回退。
+
+    只接导航、截图、选择器点击/输入等动作面；会话按登录主体归属，创建即登记。
+    其它动作返回 None，让调用方保留扩展侧的真实错误，避免把“未实现”伪装成成功。
+    """
+    if action not in _BROWSER_HUB_FALLBACK_ACTIONS:
+        return None
+
+    import base64 as _base64
+
+    from .browser_hub import hub
+
+    session_id = f"mcp-browser-{caller_uid}"
+    session = hub.get_session(session_id, caller_uid)
+    if session is None:
+        try:
+            session = await hub.create_session(
+                session_id=session_id,
+                owner_user_id=caller_uid,
+                chat_session_id=chat_session_id,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "tool": f"browser_{action}", "ok": False, "category": "browser",
+                "action": action, "fallback": "browser_hub",
+                "error": f"本地 BrowserHub 会话创建失败: {str(exc)[:250]}",
+                "errorCode": "HUB_SESSION_FAILED",
+            }
+    assert session is not None
+
+    tool_name = f"browser_{action}"
+    try:
+        if action == "navigate":
+            url = str(params.get("url") or "").strip()
+            if not url:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 url 参数", "errorCode": "MISSING_PARAMS",
+                }
+            wait_raw = str(params.get("waitUntil") or "load").strip()
+            wait_until = "networkidle" if wait_raw.startswith("networkidle") else wait_raw
+            if wait_until not in ("commit", "domcontentloaded", "load", "networkidle"):
+                wait_until = "load"
+            timeout = int(params.get("timeout") or 30000)
+            res = await session.navigate(url, wait_until=wait_until, timeout=timeout)
+            if res.get("error"):
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "sessionId": session_id, "result": {"success": False, "fallback": "browser_hub", "sessionId": session_id, **res},
+                    "error": res["error"], "errorCode": res.get("errorCode") or "NAVIGATE_FAILED",
+                }
+            return {
+                "tool": tool_name, "ok": True, "category": "browser",
+                "action": action, "fallback": "browser_hub",
+                "sessionId": session_id,
+                "result": {"success": True, "fallback": "browser_hub", "sessionId": session_id, **res},
+            }
+
+        if action == "screenshot":
+            area = str(params.get("area") or "viewport").strip()
+            selector = str(params.get("selector") or "").strip()
+            if area == "element":
+                if not selector:
+                    return {
+                        "tool": tool_name, "ok": False, "category": "browser",
+                        "action": action, "fallback": "browser_hub",
+                        "error": "area=element 时必须传 selector",
+                        "errorCode": "MISSING_PARAMS",
+                    }
+                raw = await session.screenshot_selector(selector)
+            else:
+                raw = await session.screenshot(full_page=area == "fullpage")
+            payload: dict[str, Any] = {
+                "tool": tool_name, "ok": True, "category": "browser",
+                "action": action, "fallback": "browser_hub",
+                "sessionId": session_id,
+                "result": {
+                    "success": True, "area": area, "selector": selector or None,
+                    "fallback": "browser_hub", "sessionId": session_id,
+                },
+            }
+            if area != "element":
+                payload["width"] = session.viewport.get("width", 0)
+                payload["height"] = session.viewport.get("height", 0)
+            _deliver_inline_image(
+                payload,
+                raw_b64=_base64.b64encode(raw).decode("ascii"),
+                label="browser:screenshot",
+                name="screenshot.png",
+            )
+            return payload
+
+        if action == "click_element":
+            selector = str(params.get("selector") or "").strip()
+            if not selector:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.click_selector(
+                selector,
+                timeout=int(params.get("timeout") or 30000),
+                button=str(params.get("button") or "left"),
+                click_count=int(params.get("count") or 1),
+            )
+        elif action == "type_text":
+            selector = str(params.get("selector") or "").strip()
+            if not selector:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.fill_selector(
+                selector,
+                str(params.get("text") or ""),
+                timeout=int(params.get("timeout") or 30000),
+                clear=bool(params.get("clear", True)),
+            )
+        elif action == "hover":
+            selector = str(params.get("selector") or "").strip()
+            if not selector:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.hover_selector(
+                selector, timeout=int(params.get("timeout") or 30000)
+            )
+        elif action == "wait_for_element":
+            selector = str(params.get("selector") or "").strip()
+            if not selector:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.wait_for_selector(
+                selector,
+                state=str(params.get("state") or "visible"),
+                timeout=int(params.get("timeout") or 30000),
+            )
+        elif action == "get_attribute":
+            selector = str(params.get("selector") or "").strip()
+            attribute = str(params.get("attribute") or "").strip()
+            if not selector or not attribute:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 或 attribute 参数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.get_attribute_selector(
+                selector, attribute, timeout=int(params.get("timeout") or 30000)
+            )
+        elif action == "console_messages":
+            res = await session.console_messages(
+                level=str(params.get("level") or "all"),
+                limit=int(params.get("limit") or 50),
+                text_contains=str(params.get("textContains") or ""),
+            )
+            res = {"ok": True, **res}
+        elif action == "network_requests":
+            res = await session.network_requests(
+                limit=int(params.get("limit") or 50),
+                url_contains=str(params.get("urlContains") or ""),
+                method=str(params.get("method") or ""),
+                status_min=int(params["statusMin"]) if params.get("statusMin") not in (None, "") else None,
+                failed_only=bool(params.get("failedOnly")),
+            )
+            res = {"ok": True, **res}
+        else:
+            return None
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "tool": tool_name, "ok": False, "category": "browser",
+            "action": action, "fallback": "browser_hub",
+            "sessionId": session_id,
+            "error": f"本地 BrowserHub 执行失败: {str(exc)[:250]}",
+            "errorCode": "HUB_ACTION_FAILED",
+        }
+
+    ok = bool(res.get("ok"))
+    res = {**res, "fallback": "browser_hub", "sessionId": session_id}
+    payload = {
+        "tool": tool_name, "ok": ok, "category": "browser", "action": action,
+        "fallback": "browser_hub", "sessionId": session_id, "result": res,
+    }
+    if not ok:
+        payload["error"] = res.get("error") or "浏览器动作失败"
+        payload["errorCode"] = res.get("errorCode") or "BROWSER_ACTION_FAILED"
+    return payload
+
+
 async def _tool_agent_control(
     category: str, action: str, arguments: dict[str, Any]
 ) -> dict[str, Any]:
@@ -7241,6 +7457,21 @@ async def _tool_agent_control(
                 "category": category,
                 "result": data,
             }
+            if (
+                category == "browser"
+                and not data.get("success", False)
+                and str(data.get("errorCode") or "") in ("TARGET_NOT_CONNECTED", "EXECUTION_FAILED")
+            ):
+                fallback_result = await _browser_hub_fallback(
+                    action, params, caller_uid, str(arguments.get("__session_id") or "") or None
+                )
+                if fallback_result is not None:
+                    if not fallback_result.get("ok"):
+                        fallback_result["extensionError"] = {
+                            "error": data.get("error"),
+                            "errorCode": data.get("errorCode"),
+                        }
+                    return fallback_result
             if action in ("screenshot", "screenshot_screen"):
                 # 截图 base64 不能留在 tool 正文:8000 token 截断会把它截成无效串。
                 # 取出 → 有界暂存 → 元数据交付(agent loop 追加 user 多模态消息)。
@@ -7260,6 +7491,16 @@ async def _tool_agent_control(
                     )
             return result
     except httpx.TimeoutException:
+        if category == "browser":
+            fallback_result = await _browser_hub_fallback(
+                action, params, caller_uid, str(arguments.get("__session_id") or "") or None
+            )
+            if fallback_result is not None:
+                fallback_result.setdefault("extensionError", {
+                    "error": f"控制调用超时({timeout_ms}ms)",
+                    "errorCode": "TIMEOUT",
+                })
+                return fallback_result
         return {
             "tool": tool_name,
             "ok": False,
@@ -7268,6 +7509,17 @@ async def _tool_agent_control(
         }
     except Exception as e:
         err_type = type(e).__name__
+        if category == "browser":
+            fallback_result = await _browser_hub_fallback(
+                action, params, caller_uid, str(arguments.get("__session_id") or "") or None
+            )
+            if fallback_result is not None:
+                fallback_result.setdefault("extensionError", {
+                    "error": str(e)[:200],
+                    "errorCode": "EXECUTION_FAILED",
+                    "message": f"控制调用失败: {err_type}",
+                })
+                return fallback_result
         return {
             "tool": tool_name,
             "ok": False,

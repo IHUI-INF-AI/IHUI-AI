@@ -113,3 +113,22 @@ async def test_call_dispatches_to_mcp_with_identity(monkeypatch: pytest.MonkeyPa
 
 def test_master_whitelist_contains_tool_pack() -> None:
     assert "tool_pack" in MASTER_TOOL_NAMES
+
+
+async def test_call_normalizes_common_browser_alias(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services.mcp_server import mcp_server
+
+    captured: dict[str, object] = {}
+
+    async def fake_call(tool, arguments, *, user_id, session_id, user_role):
+        captured["tool"] = tool
+        return {"ok": True, "tool": tool}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await master_tool_pack.handle(
+        {"action": "call", "pack": "browser", "tool": "screenshot", "arguments": {}},
+        user_id="u-1",
+        user_role=1,
+    )
+    assert result == {"ok": True, "tool": "browser_screenshot"}
+    assert captured["tool"] == "browser_screenshot"
