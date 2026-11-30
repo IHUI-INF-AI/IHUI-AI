@@ -570,6 +570,14 @@ def _sync_env_file_to_os() -> None:
              "_SECRET_ID", "_SECRET_KEY", "_ACCESS_KEY")
         ) or key in (
             "AGENT_EXECUTOR",
+            # 2026-11-30 首轮强制工具调用:agent_loop_v2 以 os.environ.get 直读,
+            # 不在白名单则 .env 配置静默失效,首轮又退回 auto,免费模型会只回
+            # “好的”而不产生工具调用。与 AGENT_EXECUTOR 同型,必须显式同步。
+            "AGENT_FORCE_FIRST_TOOL_CHOICE",
+            # 工具工作区白名单:mcp_server._workspace_roots 以 os.environ 直读;
+            # .env 里配了根目录但不在白名单会静默回落 cwd,路径类工具随即被
+            # 白名单拦掉。与 AGENT_FORCE_FIRST_TOOL_CHOICE 同型,一并同步。
+            "MCP_WORKSPACE_ROOTS",
             # 2026-09-12 2-3 自愈产品化:自愈三键由 routers/self_healing.py、
             # services/agent_loop_v2.py、services/self_healing_llm.py 以
             # os.environ.get 直读,不在白名单则 .env 配置静默失效(门控恒 off)。
