@@ -861,7 +861,7 @@ export function ProfileScreen() {
                         <View style={styles.membershipLevelBadge}>
                           <Crown
                             size={16}
-                            color={user?.isVip === 1 ? tokens.vip.gold : tokens.text.secondary}
+                            color={user?.isVip === 1 ? tokens.vip.goldText : tokens.text.secondary}
                           />
                           <Text
                             style={[
@@ -2395,7 +2395,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   membershipLevelTextVip: {
-    color: tokens.vip.gold,
+    color: tokens.vip.goldText,
   },
   membershipUpgradeLink: {
     flexDirection: 'row',

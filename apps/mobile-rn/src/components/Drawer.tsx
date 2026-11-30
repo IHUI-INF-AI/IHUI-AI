@@ -1483,9 +1483,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
   },
   renameInputFocused: {
-    borderColor: tokens.border.medium,
-  },
-  renameInputFocused: {
     borderColor: tokens.text.secondary,
   },
   drawer: {

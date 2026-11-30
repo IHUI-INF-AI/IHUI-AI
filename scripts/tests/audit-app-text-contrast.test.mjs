@@ -124,12 +124,13 @@ describe('audit-app-text-contrast: 现读结论稳定', () => {
     assert.equal(j.allFail, true)
   })
 
-  it('danger.DEFAULT 作文字时浅底也差 0.07 ⇒ 判确定缺陷;作图时只是窄位', () => {
+  it('danger.DEFAULT 作文字只在纯白卡达标,不得当默认正文;作图在全部承载面达标', () => {
     const asText = kit.judge('danger.DEFAULT', 'text', light, dark)
-    assert.equal(asText.allFail, true, 'danger.DEFAULT 作文字在浅底 4.43 < 4.5,应判缺陷')
+    assert.equal(asText.allFail, false, 'danger.DEFAULT 在纯白卡 4.83 ≥ 4.5,不应判"全承载面失败"')
+    assert.equal(asText.someFail, true, 'danger.DEFAULT 作文字在灰底/暗底不达标,应进窄位预警')
     const asGraphic = kit.judge('danger.DEFAULT', 'graphic', light, dark)
-    assert.equal(asGraphic.allFail, false, 'danger.DEFAULT 作图在浅底过 3.0,不该判红灯')
-    assert.equal(asGraphic.someFail, true, 'danger.DEFAULT 作图在深底不达标,应进窄位预警')
+    assert.equal(asGraphic.allFail, false, 'danger.DEFAULT 作图在全部承载面 ≥ 3.0,不该判红灯')
+    assert.equal(asGraphic.someFail, false, 'danger.DEFAULT 作图在全部承载面达标,不该进窄位')
   })
 })
 

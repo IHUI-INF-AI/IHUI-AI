@@ -38,9 +38,9 @@ export function CertificateScreen({
   const statusColor = (status: CertificateStatus): string => {
     switch (status) {
       case 'issued':
-        return tk.success.DEFAULT
+        return tk.success.deepText
       case 'expired':
-        return tk.warning.amber
+        return tk.warning.amberText
       case 'revoked':
         return tk.danger.DEFAULT
       default:

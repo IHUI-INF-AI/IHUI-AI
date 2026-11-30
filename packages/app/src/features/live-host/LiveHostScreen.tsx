@@ -25,7 +25,7 @@ export type { LiveHostProduct, LiveHostStatus, LiveHostStreamData, LiveHostScree
 function statusBadgeColor(status: LiveHostStatus, tk: AppThemeTokens): string {
   switch (status) {
     case 'active':
-      return tk.success.DEFAULT
+      return tk.success.deepText
     case 'inactive':
       return tk.gray[400]
     default:

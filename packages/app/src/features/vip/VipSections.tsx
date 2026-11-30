@@ -48,7 +48,7 @@ export function VipBenefitsSection({
           <View key={item.key} style={styles.benefitCard}>
             <View style={styles.benefitIcon}>
               {Icon ? (
-                <Icon size={16} color={baseTokens.vip.gold} />
+                <Icon size={16} color={tk.vip.goldText} />
               ) : (
                 <Check size={16} color={tk.success.deepText} />
               )}
@@ -221,7 +221,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    planPriceActive: { color: baseTokens.vip.gold },
+    planPriceActive: { color: tk.vip.goldText },
     planPeriod: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.caption.size,
@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
     manageLink: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     memberDesc: {
       marginTop: rnSpacing.lg,

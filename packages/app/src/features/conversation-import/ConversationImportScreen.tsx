@@ -578,7 +578,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fileLine: { fontSize: rnType.label.size, color: tk.text.medium },
     errorText: { fontSize: rnType.label.size, color: tk.danger.deepText },
-    doneText: { fontSize: rnType.label.size, color: tk.success.deep },
+    doneText: { fontSize: rnType.label.size, color: tk.success.deepText },
     card: {
       padding: rnSpacing.md,
       gap: rnSpacing.sm,

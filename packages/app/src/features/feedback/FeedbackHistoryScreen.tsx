@@ -27,9 +27,9 @@ export function FeedbackHistoryScreen({
 
   const statusColor = (status: FeedbackStatus | string) =>
     status === 'resolved'
-      ? tk.success.DEFAULT
+      ? tk.success.deepText
       : status === 'pending'
-        ? tk.warning.amber
+        ? tk.warning.amberText
         : tk.text.secondary
 
   return (

@@ -119,7 +119,7 @@ export function AgentRuntimePanel({
         ) : null}
         {status === 'running' ? <Loading size="sm" style={{ marginLeft: rnSpacing.sm }} /> : null}
         {status === 'completed' ? <Check size={12} color={tk.success.deep} /> : null}
-        {status === 'failed' ? <X size={12} color={tk.danger.bright} /> : null}
+        {status === 'failed' ? <X size={12} color={tk.danger.DEFAULT} /> : null}
         <View className="flex-1" style={{ flex: 1 }} />
         <Pressable
           onPress={handleClear}

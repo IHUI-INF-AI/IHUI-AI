@@ -40,7 +40,7 @@ export function PromotionScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const statusColor = (status: PromotionCouponStatus): string => {
-    if (status === 'available') return tk.success.DEFAULT
+    if (status === 'available') return tk.success.deepText
     if (status === 'used') return tk.text.secondary
     return tk.danger.DEFAULT
   }

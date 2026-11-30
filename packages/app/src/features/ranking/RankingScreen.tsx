@@ -61,7 +61,7 @@ export function RankingScreen({
   const formatAmount = amountFormatter ?? ((value: number) => String(value))
 
   const rankColor = (rank: number) => {
-    if (rank === 1) return tk.warning.amber
+    if (rank === 1) return tk.warning.amberText
     if (rank === 2) return tk.text.secondary
     if (rank === 3) return tk.warning.amberText
     return tk.text.secondary

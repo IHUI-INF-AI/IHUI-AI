@@ -341,7 +341,7 @@ export function ApiKeysScreen({
                     <Text
                       style={[
                         styles.badgeText,
-                        { color: active ? tk.success.DEFAULT : tk.text.secondary },
+                        { color: active ? tk.success.deepText : tk.text.secondary },
                       ]}
                     >
                       {active ? t('apiKeys.statusActive') : t('apiKeys.statusRevoked')}

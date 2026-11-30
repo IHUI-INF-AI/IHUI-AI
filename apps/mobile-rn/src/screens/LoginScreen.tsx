@@ -61,7 +61,6 @@ import {
   rnType,
   taroSpacing,
   rnControlHeight,
-  GLYPH_BOX_SIZES,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
@@ -1490,9 +1489,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
   },
   carrierWebClose: {
-    fontSize: GLYPH_BOX_SIZES.sm,
-    fontSize: 26,
-    // 2026-11-28:fontSize 26 不在 rnType 档(display 24 / displayXl 28),取就近上档 displayXl
+    // 2026-11-28:字号取 rnType.displayXl(28),与关闭按钮同档。
     fontSize: rnType.displayXl.size,
     lineHeight: rnType.headline.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,

@@ -302,7 +302,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     membershipHead: {
       flexDirection: 'row',
@@ -313,7 +313,7 @@ function createStyles(tk: AppThemeTokens) {
     introduceLink: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     featuresSection: {
       marginHorizontal: rnSpacing.lg,
@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     viewBenefitsText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     checkbox: {
       width: 18,
@@ -382,13 +382,13 @@ function createStyles(tk: AppThemeTokens) {
     buyPriceSymbol: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
       marginBottom: rnSpacing.xs,
     },
     buyPriceNumber: {
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     buyBtn: {
       minWidth: 140,
@@ -450,7 +450,7 @@ function createStyles(tk: AppThemeTokens) {
     overlayPlanPrice: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: baseTokens.vip.gold,
+      color: tk.vip.goldText,
     },
     overlayPlanMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
     overlayPlanStrike: {

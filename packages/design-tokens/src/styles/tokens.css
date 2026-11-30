@@ -373,7 +373,7 @@
   /* 分类弹层激活态底色(RN AgentScreen trackBtnActive,明暗同值;dark 覆盖见 .dark 块) */
   --color-track-active-bg: rgba(248, 249, 252, 0.65);
   /* 模型广场类型徽章(RN SharedModelPlazaScreen typeBadge,明暗同值;dark 覆盖见 .dark 块) */
-  --color-model-type-text: #1888ee;
+  --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
   --color-model-type-image-bg: #fde8f5;
@@ -904,7 +904,7 @@ select:-webkit-autofill:focus {
   /* 分类弹层激活态底色(与上方 @theme 亮色值成对,RN AgentScreen trackBtnActive,明暗同值) */
   --color-track-active-bg: rgba(248, 249, 252, 0.65);
   /* 模型广场类型徽章暗色覆盖(与上方 @theme 亮色值成对,RN typeBadge 明暗同值) */
-  --color-model-type-text: #1888ee;
+  --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
   --color-model-type-image-bg: #fde8f5;

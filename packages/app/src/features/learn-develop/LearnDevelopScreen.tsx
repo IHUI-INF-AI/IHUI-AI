@@ -258,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
     detailsButtonText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.gray.black,
+      color: tk.text.primary,
     } as TextStyle,
     sectionTitle: {
       fontSize: rnType.title.size,

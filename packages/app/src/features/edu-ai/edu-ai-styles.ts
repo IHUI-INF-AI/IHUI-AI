@@ -24,7 +24,7 @@ export const EDU_AI_PALETTE = {
   blue: { bg: rnHue.blue.tint, fg: rnHue.blue.fg },
   purple: { bg: rnHue.purple.tint, fg: rnHue.purple.fg },
   slate: { bg: rnHue.zinc.tintStrong, fg: rnHue.zinc.fg },
-  star: { bg: rnHue.amber.tintStrong, fg: rnTokens.warning.amber },
+  star: { bg: rnHue.amber.tintStrong, fg: rnTokens.warning.amberText },
 } as const
 
 export type EduAiTone = keyof typeof EDU_AI_PALETTE

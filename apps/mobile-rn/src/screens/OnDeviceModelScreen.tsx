@@ -192,7 +192,7 @@ export default function OnDeviceModelScreen() {
           activeOpacity={0.8}
         >
           {busy && progress > 0 ? (
-            <ActivityIndicator color={tokens.brandAccent.onBrand} />
+            <ActivityIndicator color={tokens.surface.onBrand} />
           ) : (
             <Text style={styles.primaryText}>
               {present ? '模型已下载' : '下载模型（约 1.06GB）'}
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     ...rnType.body,
-    color: tokens.brandAccent.onBrand,
+    color: tokens.surface.onBrand,
     fontWeight: FONT_WEIGHTS.semibold,
   },
   secondaryBtn: {
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   disabledBtn: { opacity: 0.45 },
   footnote: {
     ...rnType.caption,
-    color: tokens.text.tertiary,
+    color: tokens.text.secondary,
     lineHeight: 20,
     marginTop: rnSpacing.sm,
   },

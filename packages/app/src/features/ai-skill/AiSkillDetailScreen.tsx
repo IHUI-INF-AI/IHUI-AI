@@ -332,7 +332,7 @@ export function AiSkillDetailScreen({
                           >
                             <Star
                               size={22}
-                              color={star <= rating ? tk.warning.amber : tk.text.secondary}
+                              color={star <= rating ? tk.warning.amberText : tk.text.secondary}
                               fill={star <= rating ? tk.warning.amber : 'transparent'}
                             />
                           </Tappable>
