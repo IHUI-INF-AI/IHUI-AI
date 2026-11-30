@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-30T12:10:37.9826458+08:00",
+  "generatedAt": "2026-11-30T07:54:08.959Z",
   "screens": [
     {
       "key": "home",
@@ -17,8 +17,13 @@
           "url": "http://localhost:8801/"
         },
         "rn": {
-          "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "status": "signed",
+          "file": "shots/rn/home-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 335110,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -41,8 +46,13 @@
           "url": "http://localhost:8801/community"
         },
         "rn": {
-          "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "status": "signed",
+          "file": "shots/rn/community-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 268627,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -65,8 +75,13 @@
           "url": "http://localhost:8801/articles"
         },
         "rn": {
-          "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "status": "signed",
+          "file": "shots/rn/articles-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 477375,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -90,7 +105,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "why": "admin 登录态已在 Android 模拟器(ihui-rn)生效(智汇值 20015/钱包 8.93 为真实数据),本轮已签 7 屏;该屏未在 RN 底部五签导航直接暴露,需按应用内路由补齐入口后再签"
         },
         "miniapp": {
           "status": "pending",
@@ -114,7 +129,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "why": "admin 登录态已在 Android 模拟器(ihui-rn)生效(智汇值 20015/钱包 8.93 为真实数据),本轮已签 7 屏;该屏未在 RN 底部五签导航直接暴露,需按应用内路由补齐入口后再签"
         },
         "miniapp": {
           "status": "pending",
@@ -137,8 +152,13 @@
           "url": "http://localhost:8801/agents"
         },
         "rn": {
-          "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "status": "signed",
+          "file": "shots/rn/agents-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 505266,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -156,8 +176,13 @@
           "why": "未登录访问落「请先登录后查看钱包」门页;仓库未存 E2E 口令,无法自动取得登录态"
         },
         "rn": {
-          "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "status": "signed",
+          "file": "shots/rn/wallet-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 195929,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -175,8 +200,13 @@
           "why": "未登录访问落「请先登录」门页;需登录后再截,不可拿门页冒充会员页"
         },
         "rn": {
-          "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "status": "signed",
+          "file": "shots/rn/vip-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 225912,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -199,8 +229,13 @@
           "url": "http://localhost:8801/settings"
         },
         "rn": {
-          "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "status": "signed",
+          "file": "shots/rn/settings-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 373707,
+          "url": "android://zh.ai.sq"
         },
         "miniapp": {
           "status": "pending",
@@ -224,7 +259,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
+          "why": "admin 登录态已在 Android 模拟器(ihui-rn)生效(智汇值 20015/钱包 8.93 为真实数据),本轮已签 7 屏;该屏未在 RN 底部五签导航直接暴露,需按应用内路由补齐入口后再签"
         },
         "miniapp": {
           "status": "pending",
