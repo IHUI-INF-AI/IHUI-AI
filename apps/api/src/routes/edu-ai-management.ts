@@ -5508,13 +5508,14 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
     })
 
     const ledger = await recomputeEnrollment(enrollment.id)
+    const planTotal = Math.round(plan.reduce((s, p) => s + p.amountDue * 100, 0)) / 100
     return reply.status(201).send(
       success({
         createdCount: created.length,
         replaced: existing.length > 0,
         ledger,
-        // 摊派自证:逐期相加必须恰好等于应缴额,少 1 元末期就永远"差一点缴清"
-        planTotal: plan.reduce((s, p) => s + p.amountDue, 0),
+        // 摊派自证:逐期相加必须恰好等于应缴额,少 1 分末期就永远"差一点缴清"
+        planTotal,
         amountTotal: enrollment.totalFee,
       }),
     )

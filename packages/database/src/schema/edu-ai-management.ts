@@ -720,7 +720,8 @@ export const eduTuitionFee = pgTable(
       .notNull()
       .references(() => eduTerm.id, { onDelete: 'cascade' }),
     feeName: varchar('fee_name', { length: 100 }).notNull(),
-    amount: integer('amount').notNull(),
+    /** 定价标准(元,两位小数)。2026-12-01 由 integer 改为 numeric,与实收金额同精度。 */
+    amount: numeric('amount', { precision: 12, scale: 2, mode: 'number' }).notNull(),
     billingCycle: varchar('billing_cycle', { length: 30 }).default('term').notNull(), // term/monthly/yearly
     effectiveDate: date('effective_date').notNull(),
     /**
@@ -838,7 +839,7 @@ export const eduRefundRecord = pgTable(
     enrollmentId: uuid('enrollment_id').references(() => eduEnrollment.id, {
       onDelete: 'set null',
     }),
-    amount: integer('amount').notNull(),
+    amount: numeric('amount', { precision: 12, scale: 2, mode: 'number' }).notNull(),
     refundDate: date('refund_date').notNull(),
     refundMethod: varchar('refund_method', { length: 30 }),
     reason: text('reason').notNull(),
@@ -930,9 +931,13 @@ export const eduFeeSchedule = pgTable(
     dueDate: date('due_date').notNull(),
     /** 到期后宽限天数,宽限期内不算 overdue(0 = 到期即逾期) */
     graceDays: integer('grace_days').default(0).notNull(),
-    amountDue: integer('amount_due').notNull(),
-    paidAmount: integer('paid_amount').default(0).notNull(),
-    refundAmount: integer('refund_amount').default(0).notNull(),
+    amountDue: numeric('amount_due', { precision: 12, scale: 2, mode: 'number' }).notNull(),
+    paidAmount: numeric('paid_amount', { precision: 12, scale: 2, mode: 'number' })
+      .default(0)
+      .notNull(),
+    refundAmount: numeric('refund_amount', { precision: 12, scale: 2, mode: 'number' })
+      .default(0)
+      .notNull(),
     /** pending 未缴 / partial 部分 / paid 已缴清 / overdue 逾期 / cancelled 已取消 */
     status: varchar('status', { length: 20 }).default('pending').notNull(),
     lastRemindedAt: timestamp('last_reminded_at', { withTimezone: true }),
