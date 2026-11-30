@@ -46,7 +46,10 @@ function renderIcons(html) {
 const logoLight = dataUri(path.join(WEB, 'public', 'images', 'logo.svg'), 'image/svg+xml')
 const logoDark = dataUri(path.join(WEB, 'public', 'images', 'logo-dark.svg'), 'image/svg+xml')
 const logoPng = dataUri(path.join(WEB, 'public', 'images', 'logo.png'), 'image/png')
-const logoIcon = dataUri(path.join(WEB, 'public', 'images', 'logo-icon.svg'), 'image/svg+xml')
+// 品牌图唯一来源 = 官方方形 Logo(logo.png:黑底蝴蝶 + IHUI INF)。
+// 2026-11-30 根治:离线页 AI 面板头图/空态头像曾读 logo-icon.svg(绿底“智”字占位图),
+// 每次重建都会把占位图重新编进 exe,造成“智”图标反复出现。此处起禁止再引用任何“智”字占位图。
+const logoIcon = logoPng
 
 const font400 = dataUri(path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-400.woff2'), 'font/woff2')
 const font500 = dataUri(path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-500.woff2'), 'font/woff2')
@@ -206,6 +209,18 @@ ${wide}
 </body>
 </html>
 `
+
+// 品牌回归闸门(2026-11-30 根治):离线页不得再出现任何“智”字 SVG 占位标
+// (旧 logo-icon.svg / favicon.svg / icon.svg / ai-world ihui-ai.svg 同款),
+// 且官方方形 Logo 必须真实注入头图与空态头像两处。
+const zhiGlyphMark = /<text[^>]*>\s*智\s*<\/text>/
+if (zhiGlyphMark.test(html)) {
+  throw new Error('离线页仍在渲染“智”字占位 Logo —— 品牌图只能来自 apps/web/public/images/logo.png')
+}
+const officialLogoUses = html.split(`src="${logoPng}"`).length - 1
+if (officialLogoUses < 2) {
+  throw new Error(`离线页官方 Logo 注入数量异常:${officialLogoUses}(预期 ≥2)`)
+}
 
 for (const marker of [
   '{{OFFLINE_THEME}}',
