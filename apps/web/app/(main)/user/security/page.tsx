@@ -19,8 +19,8 @@ import { BackButton } from '@/components/common'
 import { PasswordSection } from './PasswordSection'
 import { PhoneSection } from './PhoneSection'
 import { DevicesSection } from './DevicesSection'
-import { phoneRegex, createDateFmt } from './helpers'
-import type { Device, FormMsg } from './types'
+import { phoneRegex, createDateFmt, describeUserAgent } from './helpers'
+import type { FormMsg } from './types'
 
 export default function SecurityPage() {
   const t = useTranslations('user.security')
@@ -42,9 +42,26 @@ export default function SecurityPage() {
   const { data: devices, isLoading: devicesLoading } = useQuery({
     queryKey: ['user', 'security', 'devices', user?.id],
     queryFn: async () => {
-      const r = await fetchApi<Device[]>(`/api/users/${user?.id}/devices`)
+      // 服务端 GET /api/users/:id/devices 返回 { devices: rows },字段是
+      // userAgent/ip/lastSeenAt(没有 name/lastActive/current)。原实现把整个
+      // 对象当数组用,登录后渲染必崩;这里按真实契约映射成展示模型。
+      const r = await fetchApi<{
+        devices: Array<{
+          id: string
+          userAgent: string | null
+          ip: string | null
+          lastSeenAt: string
+        }>
+      }>(`/api/users/${user?.id}/devices`)
       if (!r.success) throw new Error(r.error)
-      return r.data
+      const selfUa = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+      return (r.data.devices ?? []).map((d) => ({
+        id: d.id,
+        name: describeUserAgent(d.userAgent),
+        ip: d.ip ?? '—',
+        lastActive: d.lastSeenAt,
+        current: Boolean(selfUa) && d.userAgent === selfUa,
+      }))
     },
     enabled: allow && !!user?.id,
   })

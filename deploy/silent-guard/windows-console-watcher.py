@@ -187,8 +187,10 @@ def why_target(pid):
     exe = get_exe(pid).lower()
     base = os.path.basename(exe)
     why = ''
-    if base in ('python.exe', 'node.exe'):
-        # 用户口径：Python / Node 的控制台窗口一律不许出现，不再按命令行挑。
+    if base in ('python.exe', 'node.exe', 'emulator.exe'):
+        # 用户口径：Python / Node / Android emulator 的控制台窗口一律不许出现，不再按命令行挑。
+        # emulator.exe 是控制台程序，会自建一个 ConsoleWindowClass；真正画面在 qemu 的 GUI 窗口，
+        # 那个控制台只在刷启动日志，用户看到的就是“代码窗口”。
         why = 'proc=%s' % base
     elif base in ('pwsh.exe', 'powershell.exe', 'cmd.exe'):
         # 交互终端绝不能被吞。只有命令行确实指向本项目的批处理式 shell 才压制：
@@ -197,7 +199,9 @@ def why_target(pid):
         # 本项目标识：仓库路径，或 monorepo 包作用域 @ihui/。
         # 2026-11-28 实测补：某会话用 `pnpm --filter @ihui/api exec tsx src/index.ts` 起 api，
         # 命令行里只有 @ihui/api 与沙箱路径、没有 ihui-ai 字样 ⇒ 旧判据漏掉，弹了一个 cmd 黑框。
-        is_ours = ('ihui-ai' in cmd) or ('@ihui/' in cmd)
+        # 2026-11-30 补：D:\IHUI-Work\ma-api 的 pwsh 计划任务不含 ihui-ai 字样，
+        # 旧判据漏掉 ⇒ 登录时弹 PowerShell。项目路径族一并认定为“自己人”。
+        is_ours = ('ihui-ai' in cmd) or ('@ihui/' in cmd) or ('ihui-work' in cmd) or ('ma-api' in cmd)
         # 只认"批处理式"调用；用户手开的交互终端（命令行无这些特征）永远不匹配。
         batchy = (
             '-file' in cmd or '-command' in cmd or

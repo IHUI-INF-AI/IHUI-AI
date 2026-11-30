@@ -24,7 +24,7 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { randomBytes } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import {
   signAccessToken,
   signRefreshToken,
@@ -38,6 +38,7 @@ import { userPasskeys } from '@ihui/database'
 import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { setAuthCookies } from '../utils/auth-cookies.js'
+import { verifyPassword } from '../utils/password-crypto.js'
 import { findUserById, saveRefreshToken } from '../db/queries.js'
 import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js'
 // ihui_auth_jwt_issued_total:passkey 副本 buildTokenPair 与 auth-extended 同口径打点
@@ -61,6 +62,8 @@ import type {
 
 const CHALLENGE_TTL_SECONDS = 300 // 5 分钟
 const CHALLENGE_KEY_PREFIX = 'passkey:challenge:'
+/** 单账号通行密钥上限:防止无限登记撑爆表,也限制凭证被批量囤积的风险面。 */
+const MAX_PASSKEYS_PER_USER = 10
 
 interface StoredChallenge {
   challenge: string
@@ -71,6 +74,15 @@ interface StoredChallenge {
 // ============================================================
 // Zod schemas
 // ============================================================
+
+const registerOptionsSchema = z.object({
+  /**
+   * 口令二次确认:只有"已登录"不够 —— 被盗的 access token(默认 15 分钟)
+   * 也能直接调本端点给自己登记一把永久通行密钥,等于把临时入侵升级成长期后门。
+   * 添加强凭据必须用户在场,故要求当场输入当前口令。
+   */
+  password: z.string().min(1, '请输入当前密码'),
+})
 
 const registerVerifySchema = z.object({
   challengeId: z.string().min(1),
@@ -173,12 +185,20 @@ const authPasskeyRoutes: FastifyPluginAsync = async (server) => {
       config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
     },
     async (request, reply) => {
+      const parsed = registerOptionsSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
       const userId = request.userId!
       const user = await findUserById(userId)
       if (!user) return reply.status(404).send(error(404, '用户不存在'))
       if (user.status !== 1) return reply.status(403).send(error(403, '账号已被禁用'))
       if (!user.email)
         return reply.status(400).send(error(400, '当前账号未绑定邮箱,无法注册 Passkey'))
+      if (!user.passwordHash)
+        return reply.status(409).send(error(409, '当前账号没有可用的密码验证方式'))
+      if (!(await verifyPassword(parsed.data.password, user.passwordHash)))
+        return reply.status(403).send(error(403, '当前密码不正确'))
 
       // 查询用户已有 Passkey(用于 excludeCredentials,防止重复注册同一设备)
       const existing = await db
@@ -285,6 +305,17 @@ const authPasskeyRoutes: FastifyPluginAsync = async (server) => {
         .limit(1)
       if (existingCred.length > 0) {
         return reply.status(409).send(error(409, '该 Passkey 凭证已存在,请勿重复注册'))
+      }
+
+      // 单账号数量上限:超限时提示先删除不再使用的通行密钥
+      const ownedCount = await db
+        .select({ id: userPasskeys.id })
+        .from(userPasskeys)
+        .where(eq(userPasskeys.userId, userId))
+      if (ownedCount.length >= MAX_PASSKEYS_PER_USER) {
+        return reply
+          .status(409)
+          .send(error(409, `最多登记 ${MAX_PASSKEYS_PER_USER} 个通行密钥,请先删除不用的`))
       }
 
       // 存 credential 到 DB
@@ -466,6 +497,59 @@ const authPasskeyRoutes: FastifyPluginAsync = async (server) => {
           },
         }),
       )
+    },
+  )
+
+  // ------------------------------------------------------------
+  // 5. GET /auth/passkey/credentials — 列出当前用户已登记的通行密钥
+  //    只回展示字段(名称/类型/时间),绝不下发 publicKey/counter/credentialId,
+  //    避免把可用于伪造断言的材料送到前端。
+  // ------------------------------------------------------------
+  server.get(
+    '/auth/passkey/credentials',
+    {
+      preHandler: [authenticate],
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+    },
+    async (request, reply) => {
+      const rows = await db
+        .select({
+          id: userPasskeys.id,
+          name: userPasskeys.name,
+          deviceType: userPasskeys.deviceType,
+          createdAt: userPasskeys.createdAt,
+          lastUsedAt: userPasskeys.lastUsedAt,
+        })
+        .from(userPasskeys)
+        .where(eq(userPasskeys.userId, request.userId!))
+        .orderBy(desc(userPasskeys.createdAt))
+      return reply.send(success({ credentials: rows }))
+    },
+  )
+
+  // ------------------------------------------------------------
+  // 6. DELETE /auth/passkey/credentials/:id — 吊销/删除单条通行密钥
+  //    设备丢失或换机时的自助撤销通道;同时限定 userId,防越权删他人。
+  // ------------------------------------------------------------
+  server.delete(
+    '/auth/passkey/credentials/:id',
+    {
+      preHandler: [authenticate],
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+    },
+    async (request, reply) => {
+      const parsed = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, '参数错误'))
+      }
+      const deleted = await db
+        .delete(userPasskeys)
+        .where(and(eq(userPasskeys.id, parsed.data.id), eq(userPasskeys.userId, request.userId!)))
+        .returning({ id: userPasskeys.id })
+      if (deleted.length === 0) {
+        return reply.status(404).send(error(404, '通行密钥不存在或已删除'))
+      }
+      return reply.send(success({ deleted: true }))
     },
   )
 }

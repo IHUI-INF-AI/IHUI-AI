@@ -41,11 +41,17 @@ import {
   LOGIN_HISTORY_STORAGE_KEY,
   REMEMBERED_ACCOUNT_STORAGE_KEY,
 } from '@ihui/shared/constants/storage-keys'
+import { clearRememberedPassword as clearVaultPassword } from './remembered-password-vault'
 import {
-  clearRememberedPassword as clearVaultPassword,
-  getRememberedPasswordForAccount as getVaultPasswordForAccount,
-  hasRememberedPasswordForAccount as hasVaultPasswordForAccount,
-  saveRememberedPasswordForAccount as saveVaultPasswordForAccount,
+  getRememberedPasswordForAccount as readVaultPassword,
+  hasRememberedPasswordForAccount as vaultHasPassword,
+  saveRememberedPasswordForAccount as writeVaultPassword,
+} from './remembered-password-vault'
+
+export {
+  clearRememberedPassword,
+  hasAnyRememberedPassword,
+  purgeRememberedPasswordVault,
 } from './remembered-password-vault'
 
 export interface RememberedCredentials {
@@ -54,10 +60,9 @@ export interface RememberedCredentials {
 }
 
 /**
- * 用户**显式勾选"记住密码"**时才写入的口令。口令不再进 localStorage 明文 key,
- * 统一交给 `remembered-password-vault.ts` 的 AES-GCM 保险箱;不勾选时只留账号。
- * 换号登录且未勾选时会被 `saveRememberedCredentials` 清空口令记录,避免把上一个
- * 账号的口令填进新账号。
+ * 口令策略(2026-11-30 显式 opt-in):默认不保存任何可解回的口令;
+ * 只有用户在登录页勾选「记住密码，自动填充」并登录成功,才把口令交给 AES-GCM
+ * 保险箱加密保存。账号与登录历史照旧,不因口令策略变化。
  */
 
 /** 解出历史传输形态 `btoa(unescape(encodeURIComponent(text)))`;非 base64 ⇒ null。 */
@@ -98,40 +103,34 @@ export function saveRememberedCredentials(account: string, _password: string): v
 }
 
 /**
- * 勾选"记住密码"后的写入路径:账号照旧走"只含账号"的 key(历史下拉 / 回填数据源
- * 不变),口令进 AES-GCM 保险箱。返回是否成功落盘(WebCrypto/IndexedDB 不可用 ⇒ false,
- * 不退回明文)。
+ * 用户显式勾选「记住密码，自动填充」时的写入路径:
+ * 账号照旧落盘,口令交给 `remembered-password-vault.ts` 做 AES-GCM 加密,
+ * 只有密文落盘成功才返回 true。WebCrypto / IndexedDB 不可用时返回 false,
+ * **绝不退回明文**。
  */
-export async function saveRememberedCredentialsWithPassword(
+export function saveRememberedCredentialsWithPassword(
   account: string,
   password: string,
 ): Promise<boolean> {
   persistRememberedAccount(account)
-  if (!password) {
-    clearVaultPassword()
-    return false
-  }
-  return saveVaultPasswordForAccount(account, password)
+  return writeVaultPassword(account, password)
 }
 
-/** 同步判断某账号是否有加密口令记录(不解密,用于勾选框默认态)。 */
+/** 某账号是否有可解回的口令记录(只判断存在,不解密)。 */
 export function hasRememberedPasswordForAccount(account: string): boolean {
-  return hasVaultPasswordForAccount(account)
+  return vaultHasPassword(account)
 }
 
-/**
- * 读回某账号对应的口令(异步解密);账号不匹配 / 无记录 / 解密失败一律返回 ''
- * (换号不回吐旧口令)。历史明文记录会在此处迁移到保险箱并删除明文。
- */
+/** 读回某账号的加密口令;没有记录、账号不匹配或解密失败一律返回 ''。 */
 export function getRememberedPasswordForAccount(account: string): Promise<string> {
-  return getVaultPasswordForAccount(account)
+  return readVaultPassword(account)
 }
 
 /**
- * 读回记住的账号;读到旧形态(带口令的记录或 base64 传输)时**就地抹掉口令**。
+ * 读回记住的账号;读到旧形态(带口令的账号记录或 base64 传输)时**就地抹掉明文口令**。
  *
- * 返回值的 `password` 恒为 '' —— 口令已改为 AES-GCM 保险箱,无法同步解密;
- * 需要口令的调用方用下面的 `loadRememberedCredentialsWithPassword()`。
+ * 返回值的 `password` 恒为 '' —— 账号记录结构上没有口令字段;需要口令时由
+ * `loadRememberedCredentialsWithPassword()` 异步从 AES-GCM 保险箱解出。
  */
 export function loadRememberedCredentials(
   _options: { keepPassword?: boolean } = {},

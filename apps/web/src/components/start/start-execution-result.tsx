@@ -605,7 +605,15 @@ function AutomationListCard({
           )
         }
       } catch (err) {
-        setError((err as Error).message || '操作失败')
+        // 立即执行是“触发”语义：服务端 409 表示这条已被调度器或上一次请求认领，
+        // 此刻它确实在跑。把它当失败会让并发/网络重试反过来盖掉真正的成功反馈。
+        if (controlAction === 'run' && (err as Error & { status?: number }).status === 409) {
+          setActionDone(true)
+          setNotice(`已触发「${item.name || '未命名任务'}」，正在执行中`)
+        } else {
+          setNotice(null)
+          setError((err as Error).message || '操作失败')
+        }
       } finally {
         busyRef.current = null
         setBusyId(null)

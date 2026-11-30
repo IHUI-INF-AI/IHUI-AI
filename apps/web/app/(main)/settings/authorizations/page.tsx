@@ -7,7 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { KeyRound, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react'
+import { useAuthStore } from '@/stores/auth'
+import { KeyRound, ChevronLeft, ChevronRight, ShieldCheck, LogOut } from 'lucide-react'
 
 import {
   Card,
@@ -53,6 +54,8 @@ export default function AuthorizationsPage() {
   const [error, setError] = React.useState('')
   const [confirmId, setConfirmId] = React.useState<string | null>(null)
   const [revoking, setRevoking] = React.useState(false)
+  const [logoutAllOpen, setLogoutAllOpen] = React.useState(false)
+  const [logoutAllBusy, setLogoutAllBusy] = React.useState(false)
   const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
@@ -143,15 +146,46 @@ export default function AuthorizationsPage() {
     }
   }
 
+  /**
+   * 退出所有设备:吊销该账号全部未过期 refresh token(含本机),再走本地登出收口。
+   * 与逐条撤销的区别是"一次清空",用于丢设备/怀疑泄露的应急场景。
+   */
+  const handleConfirmLogoutAll = async () => {
+    if (logoutAllBusy) return
+    setLogoutAllBusy(true)
+    try {
+      const res = await fetchApi<{ revoked: boolean }>('/api/auth/logout-all', {
+        method: 'POST',
+      })
+      if (!res.success) {
+        setToast({ type: 'error', msg: t('sessionLogoutAllFailed') })
+        return
+      }
+      setToast({ type: 'success', msg: t('sessionLogoutAllDone') })
+      useAuthStore.getState().logout()
+    } catch {
+      setToast({ type: 'error', msg: t('sessionLogoutAllFailed') })
+    } finally {
+      setLogoutAllBusy(false)
+      setLogoutAllOpen(false)
+    }
+  }
+
   return (
     <div className="px-4 space-y-4 py-4">
       <BackButton />
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <KeyRound className="h-4 w-4" />
             {t('authorizationsTitle')}
           </CardTitle>
+          {allow && !loading && !error && sessions.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setLogoutAllOpen(true)}>
+              <LogOut className="h-4 w-4" />
+              {t('sessionLogoutAll')}
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           {!allow ? (
@@ -259,6 +293,32 @@ export default function AuthorizationsPage() {
               {tc('cancel')}
             </Button>
             <Button onClick={handleConfirmRevoke} disabled={revoking}>
+              {tc('confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={logoutAllOpen}
+        onOpenChange={(o) => {
+          if (!o && !logoutAllBusy) setLogoutAllOpen(false)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('sessionLogoutAll')}</DialogTitle>
+          </DialogHeader>
+          <p className="text-body text-muted-foreground">{t('sessionLogoutAllDesc')}</p>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setLogoutAllOpen(false)}
+              disabled={logoutAllBusy}
+            >
+              {tc('cancel')}
+            </Button>
+            <Button variant="destructive" onClick={handleConfirmLogoutAll} disabled={logoutAllBusy}>
               {tc('confirm')}
             </Button>
           </DialogFooter>
