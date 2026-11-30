@@ -578,7 +578,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - **API**：active=green(8843)，运行最新源码；blue(8842) 仍运行旧代码，保留作回滚。`api-bluegreen.json` 仍为 `{"green":8843,"blue":8842,"active":"green"}`；8802、8843、8842 的 `/api/health` 均 200。
 - **公网**：`https://aizhs.top/`、`/login`、`/api/health` 与 `https://api.aizhs.top/api/health` 全部 200；本机 8801/8851/8802/8843 健康全 200。
 - **生产签出与发布记录**：最终把自动演化剩余 15 个文件落仓为 `395177eda6`，工作树 clean；`release/gen-app-20261130` 本地移动到 `395177eda6`，新增附注 tag `prod-genapp-20261130-final` 与 `prod-genapp-20261130-web-1cjV`。旧 tag `prod-genapp-20261130`(480f)、`prod-genapp-20261130-head`(beda) 保留作历史，不移动。最终 release 分支/tag 未推远端，避免用 force push 覆盖仍在推进的远端主线。
-- **自动化抢写处置**：最终构建/切流窗口内，`IHUI-AI auto-evolve` 已禁用；另有一条 `ihui-deploy.ps1 -deployLatest`（PID 17316，0:41 起）在后台构建并准备部署，已连同其子进程树中止，防止把最新提交重建到另一色后覆盖在线蓝槽。该中止不是生产服务中断，Web/API 在线槽位未受影响。
+- **自动化抢写处置**：最终构建/切流窗口内，`IHUI-AI auto-evolve` 已禁用；另有一条 `ihui-deploy.ps1 -deployLatest`（PID 17316，0:41 起）在后台构建并准备部署，已连同其子进程树中止，防止把最新提交重建到另一色后覆盖在线蓝槽。1:29 又出现 `run-deploy-fast.cmd` 拉起的同一部署脚本，产生 `cd4f21f06b`/`2d30115a8d` 两个 merge 与 320 文件回退暂存；已再次中止进程树，并把生产 `main` 硬恢复到 `395177eda6`、清掉 rollback stage，工作树恢复 clean。两次中止都不是生产服务中断，Web/API 在线槽位未受影响。
 - **24h 口径**：用户明确不等 24 小时；最终样本 PID 28880 于 23:01:13 停止，1207/1207 全 200、0 错误、p95 11.2ms。只作低载观察样本，不写成“24h 通过”，也不作为上线阻塞门。
 - **零付费边界**：企业微信 ¥300/年认证不做；短信模板 `2791257` 已生效但未加入该应用默认通知配置，避免默认触发计费短信；生产通知分发展测只走 email + dingtalk + feishu + wechat，`DISPATCH_OK`、零成本。
 - **仍存的边界**：Web 绿槽保留旧构建，若蓝槽故障可 `active=green` 回滚；API 蓝槽旧代码仍在运行，回滚只需 `active=blue`。企业微信可信 IP 仍为 `175.17.193.167`，出口 IP 变化会再次报 `60020`，需重新加可信 IP。COS/R2 仅完成探针与通道验证，生产资产目录 0 文件，尚无真实资产备份样本。自动演化已暂停，后续是否恢复由机主决定；恢复后常规部署环可能重建并切到另一色，属正常发布行为，但会替换当前构建。

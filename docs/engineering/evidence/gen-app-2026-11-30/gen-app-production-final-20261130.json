@@ -287,7 +287,7 @@
   "releaseBranchPushNote": "release/gen-app-20261130 已本地移动到 395177eda6；该最终提交尚未推送远端，远端仍保留旧 beda 快照。",
   "productionCheckoutHeadObserved": "395177eda6",
   "productionCheckoutHeadSubject": "chore(sync): 收敛自动演化改动并锁定 gen-app 生产发布",
-  "productionCheckoutNote": "最终收尾时自动演化仍在本机产生提交；已在最终构建/切流窗口停止自动演化与自动部署进程，将剩余 15 个文件落仓为 395177eda6，避免继续漂移。Web 运行面以 BUILD_ID 1cjV-4tzOzTN2ajDXUfpk 和 5/5 UI 烟测为准。",
+  "productionCheckoutNote": "最终收尾时自动演化仍在本机产生提交；已在最终构建/切流窗口停止自动演化，并两次中止后台自动部署进程（0:41、1:29），第二次已产生 merge 与 320 文件回退暂存，已硬恢复生产 main 到 395177eda6 并清理 rollback stage，工作树 clean。Web 运行面以 BUILD_ID 1cjV-4tzOzTN2ajDXUfpk 和 5/5 UI 烟测为准。",
   "buildBaselineHead": "3aa57b061b",
   "buildBaselineSubject": "fix(types): 删除已废弃的 Coze 兼容导出,修复 Web 构建类型断点",
   "buildBaselineCoverageNote": "Web 构建在 3aa57b061b 类型修复后启动；构建期间自动演化又推进了若干提交，最终已全部落仓 395177eda6。构建产物与运行验收以 BUILD_ID 1cjV 为准，不以源码 HEAD 推断。",
@@ -367,5 +367,19 @@
     "uiSmoke": "5/5",
     "publicProbe": "all 200",
     "soak": "stopped_by_user_no_wait 1207/1207"
-  }
+  },
+  "automationInterventions": [
+    {
+      "at": "2026-12-01T00:41:00+08:00",
+      "process": "ihui-deploy.ps1 -deployLatest",
+      "action": "stopped process tree",
+      "reason": "防止自动部署把最新提交重建到另一色并覆盖在线蓝槽"
+    },
+    {
+      "at": "2026-12-01T01:29:54+08:00",
+      "process": "run-deploy-fast.cmd -> ihui-deploy.ps1 -deployLatest",
+      "action": "stopped process tree; production main hard-reset to 395177eda6; removed rollback stage dirs",
+      "reason": "二次抢写产生 cd4f21f06b/2d30115a8d 两个 merge 与 320 文件回退暂存，已恢复最终发布快照"
+    }
+  ]
 }
