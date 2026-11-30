@@ -1,19 +1,25 @@
 # 启动「本机豆包账号 → IHUI AI 对话」本地栈。
 #
 # 只负责补缺失进程，不杀已有实例：
+#   8812  本地测试 API（apps/api，测试库 ihui_agent_test_fresh）
+#   8813  Web 控制台（apps/web，webpack 模式；Turbopack 在本机会报 next 包解析失败）
 #   8808  豆包桥（apps/ai-service/scripts/local_doubao_bridge.py）
 #   8825  专用 ai-service（D:\IHUI-Work\ma-api，加载 doubao-web/豆包）
 #   8824  UI→AI 鉴权桥（apps/ai-service/scripts/local_ui_auth_bridge.py，指向 8825）
 #   8826  UI→API 鉴权桥（同一脚本，指向 8812；总管产物面板/会话列表走这条）
 #
-# 前提：8802（C:\IHUI-AI API，账号池）与 8813（Web）已存在；本脚本不启动它们。
+# 前提：8802（C:\IHUI-AI API，账号池）需存在；本脚本不启动它。
 # 依赖 PostgreSQL：pg 服务未运行时会先拉起。
 $ErrorActionPreference = 'Stop'
 
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $AiDir = Join-Path $Root 'apps\ai-service'
+$ApiDir = Join-Path $Root 'apps\api'
+$WebDir = Join-Path $Root 'apps\web'
 $Python = Join-Path $AiDir '.venv\Scripts\python.exe'
 $PythonW = Join-Path $AiDir '.venv\Scripts\pythonw.exe'
+$Node = (Get-Command node -ErrorAction SilentlyContinue).Source
+if (-not $Node) { $Node = 'C:\Program Files\nodejs\node.exe' }
 $LogDir = Join-Path $Root '.tmp'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
@@ -47,8 +53,24 @@ for ($i = 0; $i -lt 30; $i++) {
 }
 
 if (-not (Test-Port 8802)) { Write-Warning '8802 (C:\IHUI-AI API 账号池) 未运行，豆包桥会 502' }
-if (-not (Test-Port 8812)) { Write-Warning '8812 (D:\IHUI-Work API) 未运行，总管工具面不可用' }
-if (-not (Test-Port 8813)) { Write-Warning '8813 (Web) 未运行，UI 无法验收' }
+
+# 8812 本地测试 API（总管工具面 / 产物面板依赖它）
+if (-not (Test-Port 8812)) {
+    Start-Process -FilePath $Node -ArgumentList @(
+        '--env-file=.env.e2e-local', '--import', 'tsx', 'src/index.ts'
+    ) -WorkingDirectory $ApiDir -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $LogDir 'api-8812-auto.log') `
+        -RedirectStandardError (Join-Path $LogDir 'api-8812-auto.err.log')
+}
+
+# 8813 Web 控制台（必须显式 webpack；Next 16 默认 Turbopack 在本机解析不到 next 包）
+if (-not (Test-Port 8813)) {
+    Start-Process -FilePath $Node -ArgumentList @(
+        'node_modules\next\dist\bin\next', 'dev', '--webpack', '-p', '8813'
+    ) -WorkingDirectory $WebDir -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $LogDir 'web-8813-auto.log') `
+        -RedirectStandardError (Join-Path $LogDir 'web-8813-auto.err.log')
+}
 
 # 8808 豆包桥
 if (-not (Test-Port 8808)) {
@@ -106,6 +128,10 @@ if (-not (Test-Port 8826)) {
 }
 
 Start-Sleep -Seconds 3
-foreach ($p in 8808, 8825, 8824, 8826) {
+for ($i = 0; $i -lt 30; $i++) {
+    if ((Test-Port 8812) -and (Test-Port 8813)) { break }
+    Start-Sleep -Seconds 1
+}
+foreach ($p in 8812, 8813, 8808, 8825, 8824, 8826) {
     if (Test-Port $p) { Write-Output ("{0} listening" -f $p) } else { Write-Output ("{0} NOT listening" -f $p) }
 }
