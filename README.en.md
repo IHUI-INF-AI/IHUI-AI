@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 Chore/Other:服务恢复页改为整页分栏布局并修正高 DPI 下窗口超出屏幕 (cacf540e48)
+- 🔧 Chore/Other:disable expo-updates native debug for simulator build (d5d452e670)
 - 🔧 Chore/Other:include husky hooks and add iOS simulator profile (ae87520d2b)
 - 🔧 Chore/Other:重排服务恢复页并用账号与内容安抚降低等待焦虑 (6de8ba6e5e)
 - 🔧 Chore/Other:连接失败页改为服务恢复状态，不再向用户展示本机巡检 (108a5fb24e)

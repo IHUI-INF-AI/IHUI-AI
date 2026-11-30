@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 기타:服务恢复页改为整页分栏布局并修正高 DPI 下窗口超出屏幕 (cacf540e48)
+- 🔧 기타:disable expo-updates native debug for simulator build (d5d452e670)
 - 🔧 기타:include husky hooks and add iOS simulator profile (ae87520d2b)
 - 🔧 기타:重排服务恢复页并用账号与内容安抚降低等待焦虑 (6de8ba6e5e)
 - 🔧 기타:连接失败页改为服务恢复状态，不再向用户展示本机巡检 (108a5fb24e)
