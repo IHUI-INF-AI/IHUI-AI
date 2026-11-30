@@ -102,7 +102,7 @@ export function BenchmarkTable() {
               key={b}
               type="button"
               onClick={() => setActive(b)}
-              className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs transition-colors ${
+              className={`font-[weight:inherit] inline-flex items-center rounded-md px-2.5 py-1 text-label transition-colors ${
                 active === b
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'

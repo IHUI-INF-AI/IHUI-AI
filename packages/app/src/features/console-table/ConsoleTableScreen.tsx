@@ -70,7 +70,7 @@ export function ConsoleTableScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
   const toneColor = (tone?: ConsoleBadgeTone) =>
     tone === 'ok'
-      ? tk.success.DEFAULT
+      ? tk.success.deepText
       : tone === 'danger'
         ? tk.danger.DEFAULT
         : tone === 'warn'

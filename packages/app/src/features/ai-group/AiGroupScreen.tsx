@@ -125,7 +125,7 @@ export function AiGroupScreen({
             <Text style={styles.previewTextMine}>{t('aiGroup.previewMine')}</Text>
           </View>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.enterBtn}
             onPress={() => onEnterChat(selectedItem)}
             activeOpacity={0.85}
@@ -196,7 +196,7 @@ export function AiGroupScreen({
         {TABS.map((it) => {
           const active = tab === it.id
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={it.id}
               style={[styles.tabItem, active && styles.tabItemActive]}
               onPress={() => onTabChange(it.id)}

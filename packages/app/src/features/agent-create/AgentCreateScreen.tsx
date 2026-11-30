@@ -102,14 +102,14 @@ export function AgentCreateScreen({
         textAlignVertical="top"
       />
       {variant === 'market' ? (
-        <TouchableOpacity style={styles.publicToggle} onPress={onTogglePublic}>
+        <TouchableOpacity accessibilityRole="button" style={styles.publicToggle} onPress={onTogglePublic}>
           <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
           <Text style={styles.publicValue}>
             {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
           </Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
         onPress={onSubmit}
         disabled={saving}
@@ -143,7 +143,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    error: { marginBottom: rnSpacing.sm, fontSize: rnType.body.size, color: tk.error.text },
+    error: { marginBottom: rnSpacing.sm, fontSize: rnType.body.size, color: tk.error.onBg },
     label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.secondary },
     input: {
       marginTop: rnSpacing.sm,

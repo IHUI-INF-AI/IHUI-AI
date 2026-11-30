@@ -148,7 +148,10 @@ export function ImportAnalysisSheet({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View style={styles.backdrop}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+      >
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('conversationImport.analysisTitle')}</Text>

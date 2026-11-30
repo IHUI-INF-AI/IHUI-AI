@@ -57,7 +57,7 @@ export function HistoryScreen({
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('history.title')}</Text>
-        <TouchableOpacity onPress={onRefresh} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onRefresh} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={styles.refreshText}>{t('history.refresh')}</Text>
         </TouchableOpacity>
       </View>

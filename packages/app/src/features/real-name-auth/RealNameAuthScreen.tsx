@@ -94,7 +94,7 @@ export function RealNameAuthScreen({
               placeholderTextColor={tk.text.secondary}
             />
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={onSubmit}
               disabled={submitting}

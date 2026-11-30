@@ -123,7 +123,7 @@ export function ContextScreen({
       <View style={styles.headerBar}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.titleText}>{t('context.title')}</Text>
-        <TouchableOpacity onPress={onRetry} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onRetry} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={styles.retryText}>{t('common.retry')}</Text>
         </TouchableOpacity>
       </View>

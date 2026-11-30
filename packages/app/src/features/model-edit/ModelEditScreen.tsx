@@ -80,7 +80,7 @@ export function ModelEditScreen({
     <View style={styles.container}>
       <View style={styles.header}>
         {showCancel ? (
-          <TouchableOpacity onPress={onCancel} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={onCancel} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Text style={styles.backText}>{t('common.cancel')}</Text>
           </TouchableOpacity>
         ) : (
@@ -122,7 +122,7 @@ export function ModelEditScreen({
           {categoryOptions.map((c) => {
             const active = fields.categories.includes(c.id)
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={c.id}
                 style={[
                   styles.chip,
@@ -148,7 +148,7 @@ export function ModelEditScreen({
           {deptOptions.map((d) => {
             const active = fields.dept === d.id
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={d.id}
                 style={[
                   styles.chip,
@@ -171,7 +171,7 @@ export function ModelEditScreen({
           {SALE_TYPE_OPTIONS.map((opt) => {
             const active = fields.saleType === opt.id
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={opt.id}
                 style={[styles.chip, active && styles.chipActive]}
                 onPress={() => onChange('saleType', opt.id)}
@@ -195,7 +195,7 @@ export function ModelEditScreen({
               {cycleOptions.map((c) => {
                 const active = fields.cycle === c.value
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={c.value}
                     style={[
                       styles.chip,
@@ -237,7 +237,7 @@ export function ModelEditScreen({
                   {freeDurations.map((d) => {
                     const active = fields.freeDur === d
                     return (
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button"
                         key={d}
                         style={[
                           styles.chip,
@@ -264,7 +264,7 @@ export function ModelEditScreen({
               {discountOptions.map((d) => {
                 const active = fields.discount === d.id
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={d.id}
                     style={[
                       styles.chip,
@@ -298,7 +298,7 @@ export function ModelEditScreen({
           {audienceOptions.map((a) => {
             const active = fields.audience === a.value
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={a.value}
                 style={[
                   styles.chip,
@@ -316,7 +316,7 @@ export function ModelEditScreen({
           })}
         </View>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.btn, submitting && styles.btnDisabled]}
           onPress={onSave}
           disabled={submitting}

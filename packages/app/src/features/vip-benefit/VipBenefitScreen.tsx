@@ -91,7 +91,7 @@ export function VipBenefitScreen({
             {entries.map((entry) => {
               const EntryIcon = entry.icon ?? ENTRY_ICONS[entry.id] ?? Gem
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={entry.id}
                   style={styles.entry}
                   onPress={entry.onPress}
@@ -162,7 +162,7 @@ export function VipBenefitScreen({
       </ScrollView>
       {upgrade ? (
         <View style={styles.bottomBar}>
-          <TouchableOpacity style={styles.upgradeBtn} onPress={upgrade.onPress} activeOpacity={0.7}>
+          <TouchableOpacity accessibilityRole="button" style={styles.upgradeBtn} onPress={upgrade.onPress} activeOpacity={0.7}>
             <Text style={styles.upgradeText}>{upgrade.label}</Text>
           </TouchableOpacity>
         </View>
@@ -173,7 +173,7 @@ export function VipBenefitScreen({
           <View style={styles.popupCard}>
             <View style={styles.popupHead}>
               <Text style={styles.popupTitle}>{popup.title}</Text>
-              <TouchableOpacity onPress={popup.onClose}>
+              <TouchableOpacity accessibilityRole="button" onPress={popup.onClose} accessibilityLabel={t('common.close')}>
                 <Text style={styles.popupClose}>×</Text>
               </TouchableOpacity>
             </View>
@@ -200,7 +200,7 @@ export function VipBenefitScreen({
                 </>
               )}
             </ScrollView>
-            <TouchableOpacity style={styles.popupAction} onPress={popup.onPrimary}>
+            <TouchableOpacity accessibilityRole="button" style={styles.popupAction} onPress={popup.onPrimary}>
               <Text style={styles.popupActionText}>{popup.primaryLabel}</Text>
             </TouchableOpacity>
           </View>

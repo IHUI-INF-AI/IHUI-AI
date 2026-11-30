@@ -82,7 +82,7 @@ export function FollowScreen({
         {TABS.map((tab) => {
           const active = tab === activeTab
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tab}
               onPress={() => onSelectTab(tab)}
               style={[styles.tab, active && styles.tabActive]}
@@ -166,7 +166,7 @@ export function FollowScreen({
                 <Text style={styles.cardMeta}>{item.followedAt}</Text>
               </View>
               {activeTab === 'following' ? (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => onUnfollow(item)}
                   style={styles.unfollowBtn}
                   activeOpacity={0.7}

@@ -1913,6 +1913,8 @@
     "loadFailed": "댓글 불러오기 실패"
   },
   "courseDetail": {
+    "learning": "학습 중",
+    "locked": "잠김",
     "loadFailed": "강좌 상세 로드 실패",
     "studentCount": "{count}명 학습",
     "instructor": "강사",
@@ -2576,6 +2578,7 @@
     }
   },
   "apiKeys": {
+    "copied": "복사됨",
     "title": "API 키",
     "createTitle": "키 만들기",
     "nameLabel": "이름",
@@ -3866,6 +3869,13 @@
     "title": "활동"
   },
   "agentDetail": {
+    "capabilitiesTitle": "업스트림 기능",
+    "capabilitiesPrologue": "오프닝",
+    "capabilitiesSuggested": "추천 질문",
+    "capabilitiesPlugins": "플러그인",
+    "capabilitiesWorkflows": "워크플로",
+    "capabilitiesKnowledge": "지식",
+    "capabilitiesShortcuts": "단축 명령",
     "creator": "제작자",
     "description": "소개",
     "free": "무료",

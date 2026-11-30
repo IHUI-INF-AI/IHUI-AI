@@ -1,0 +1,58 @@
+{
+  "ok": true,
+  "mode": "post-migration",
+  "identity": {
+    "current_user": "ihui_migrator",
+    "is_superuser": false
+  },
+  "vector": "0.8.6",
+  "appRole": {
+    "rolname": "ihui_app",
+    "rolcanlogin": true,
+    "rolsuper": false,
+    "rolbypassrls": false
+  },
+  "schema": {
+    "tables": 14,
+    "policies": 56,
+    "forced_rls_tables": 14,
+    "migrationsApplied": 499
+  },
+  "checks": [
+    {
+      "name": "current_user_not_app_role",
+      "ok": true,
+      "detail": "current_user=ihui_migrator"
+    },
+    {
+      "name": "vector_extension",
+      "ok": true,
+      "detail": "0.8.6"
+    },
+    {
+      "name": "app_role_exists",
+      "ok": true,
+      "detail": "login=true super=false bypassrls=false"
+    },
+    {
+      "name": "app_role_not_superuser",
+      "ok": true,
+      "detail": "rolsuper=false rolbypassrls=false"
+    },
+    {
+      "name": "gen_app_table_count_14",
+      "ok": true,
+      "detail": 14
+    },
+    {
+      "name": "gen_app_policy_count_56",
+      "ok": true,
+      "detail": 56
+    },
+    {
+      "name": "gen_app_forced_rls_14",
+      "ok": true,
+      "detail": 14
+    }
+  ]
+}

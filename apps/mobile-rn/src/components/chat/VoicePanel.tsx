@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   realtimeErrorText: {
     marginTop: rpx(6),
     fontSize: rnType.bodySm.size,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   realtimeBtn: {
     marginTop: rpx(10),

@@ -1,0 +1,80 @@
+{
+  "ok": true,
+  "base": "http://127.0.0.1:8900",
+  "pid": 18692,
+  "minutes": 1,
+  "targetRps": 5,
+  "concurrency": 5,
+  "startedAt": "2026-11-30T03:41:25.376Z",
+  "endedAt": "2026-11-30T03:42:38.154Z",
+  "dispatched": 300,
+  "completed": 300,
+  "errorCount": 0,
+  "statuses": {
+    "200": 300
+  },
+  "errors": [],
+  "login": {
+    "attempts": 1,
+    "failures": 0
+  },
+  "latencyMs": {
+    "p50": 83.7,
+    "p95": 5323.9,
+    "p99": 5709,
+    "max": 9068.9
+  },
+  "pool": {
+    "baseline": {
+      "active": 1,
+      "idle": 41,
+      "total": 42
+    },
+    "peakActive": 1,
+    "maxTotal": 77,
+    "end": {
+      "active": 1,
+      "idle": 76,
+      "total": 77
+    }
+  },
+  "rssMb": {
+    "baseline": 466,
+    "peak": 466,
+    "end": 466
+  },
+  "samples": [
+    {
+      "at": "2026-11-30T03:41:25.376Z",
+      "elapsedSec": 0,
+      "pool": {
+        "active": 1,
+        "idle": 41,
+        "total": 42
+      },
+      "rssMb": null,
+      "completed": 0,
+      "dispatched": 1,
+      "p95": 0,
+      "statuses": {},
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T03:42:04.242Z",
+      "elapsedSec": 39,
+      "pool": {
+        "active": 1,
+        "idle": 76,
+        "total": 77
+      },
+      "rssMb": 466,
+      "completed": 195,
+      "dispatched": 195,
+      "p95": 5434.6,
+      "statuses": {
+        "200": 195
+      },
+      "errors": 0
+    }
+  ]
+}

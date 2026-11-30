@@ -82,7 +82,7 @@ export function SubscriptionsScreen({
               </View>
             ) : null}
           </View>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.cancelBtn}
             onPress={() => onCancel(item)}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -119,7 +119,7 @@ export function SubscriptionsScreen({
           </Text>
           <Text style={styles.createdAt}>{item.createdAt}</Text>
         </View>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.cancelBtn}
           onPress={() => onCancel(item)}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

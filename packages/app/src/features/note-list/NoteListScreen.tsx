@@ -44,7 +44,7 @@ export function NoteListScreen({
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('noteList.title')}</Text>
         {onCreate ? (
-          <TouchableOpacity onPress={onCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={onCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel={t('common.add')}>
             <Text style={styles.createText}>+</Text>
           </TouchableOpacity>
         ) : null}

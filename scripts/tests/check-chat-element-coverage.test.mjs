@@ -693,7 +693,8 @@ test('装车锁(2026-10-16 新语义):ledger 兜底 / 两源皆空仍 enumerated
   assert.equal(typeof ledgerCorpus, 'function', '源脚本必须把 ledgerCorpus 作为具名导出交出来(测试只 import,不复制)')
   // ① 面上 0 份 ⇒ 同一面取 ledger,绝不回落磁盘
   assert.match(srcText, /if \(files\.length === 0\) \{/, '面上没有归档件时必须显式走兜底分支')
-  assert.match(srcText, /const l = ledgerCorpus\(got\.get\(specs\[0\]\)/, 'ledger 内容必须经 catBatch 从被审面取(磁盘副本不构成凭据)')
+  assert.match(srcText, /const ledgerSpec =/, 'ledger 必须与被审面同面取(不能按磁盘读)')
+  assert.match(srcText, /const l = ledgerCorpus\(ledgerGot\.get\(ledgerSpec\)/, 'ledger 内容必须经 catBatch 从被审面取(磁盘副本不构成凭据)')
   assert.doesNotMatch(srcText, /ledgerCorpus\((readFileSync|existsSync)/, '不得按磁盘读 ledger 当被审内容')
   assert.match(srcText, /source: 'retirement-ledger'/, '取到 ledger ⇒ 来源必须显式报名')
   assert.match(srcText, /source: 'ledger-broken'/, '形状坏必须单独一档,不得静默当"没有那份"')
@@ -704,7 +705,11 @@ test('装车锁(2026-10-16 新语义):ledger 兜底 / 两源皆空仍 enumerated
   // ③ 射程只由凭据形状决定,且取不到数就回落绝对式
   assert.match(srcText, /if \(mode === 'face'\) return absolute\(\)/, 'face 档必须原样沿用绝对式')
   assert.match(srcText, /if \(els === null \|\| gapCount === null \|\| elementFloor === null\) return absolute\(\)/, '输入取不到必须回落绝对式')
-  assert.match(srcText, /mode: archives\.length > 0 && archives\.every\(\(a\) => a\.ledger === true\) \? 'retirement-ledger' : 'face'/, 'mode 必须由凭据形状推出,不是文案开关')
+  assert.match(
+    srcText,
+    /mode:\s*archives\.length > 0 &&\s*archives\.every\(\s*\(a\) => a\.ledger === true \|\| \(ledgerPresent &&/,
+    'mode 必须由凭据形状推出:面档带 D 行=face;面档只有清理留痕且 ledger 在场=retirement-ledger',
+  )
   assert.match(srcText, /const codeSide = entryCount - gapCount/, '拆半档必须真算代码侧')
   // ④ note 必须被打印出去(静默的绿与恒红门同样是本仓记过最多次的坑)
   assert.match(srcText, /res\.inventoryNotes[\s\S]{0,400}console\.error\(/, 'inventoryNotes 必须打印')

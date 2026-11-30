@@ -82,7 +82,7 @@ export function CertDetailScreen({
             </>
           ) : null}
         </View>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.verifyBtn}
           onPress={() => onVerify?.(item.certNo)}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}

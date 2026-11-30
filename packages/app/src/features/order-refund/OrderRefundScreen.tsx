@@ -105,7 +105,7 @@ export function OrderRefundScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.outlineBtn} onPress={onRefresh}>
+          <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
             <Text style={styles.outlineBtnText}>{t('orderRefund.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -183,7 +183,7 @@ export function OrderRefundScreen({
                   />
                   {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
                   <View style={styles.formActions}>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       style={[
                         styles.formBtn,
                         styles.formPrimaryBtn,
@@ -196,7 +196,7 @@ export function OrderRefundScreen({
                         {submitting ? t('common.loading') : t('orderRefund.submit')}
                       </Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       style={[styles.formBtn, styles.formOutlineBtn]}
                       onPress={onCancel}
                       disabled={submitting}
@@ -207,7 +207,7 @@ export function OrderRefundScreen({
                 </View>
               ) : (
                 <View style={styles.applyRow}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={[styles.formBtn, styles.formOutlineBtn, styles.applyBtn]}
                     onPress={() => onSelectOrder(item.id)}
                   >

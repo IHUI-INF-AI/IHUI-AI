@@ -113,7 +113,7 @@ export function FeedbackScreen({
           <Text style={styles.label}>{t('feedback.type')}</Text>
           <View style={styles.typeRow}>
             {FEEDBACK_TYPES.map((tp) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={tp}
                 onPress={() => setType(tp)}
                 style={[styles.typeBtn, type === tp && styles.typeBtnActive]}
@@ -154,7 +154,7 @@ export function FeedbackScreen({
                 {images.map((img, index) => (
                   <View key={`${img}-${index}`} style={styles.imageItem}>
                     <Image source={{ uri: img }} style={styles.imageThumb} resizeMode="cover" />
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       onPress={() => handleRemoveImage(index)}
                       style={styles.imageRemove}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -165,7 +165,7 @@ export function FeedbackScreen({
                   </View>
                 ))}
                 {images.length < MAX_IMAGES ? (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     onPress={handlePickImages}
                     style={styles.imageAdd}
                     activeOpacity={0.7}
@@ -181,7 +181,7 @@ export function FeedbackScreen({
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={handleSubmit}
             disabled={submitting}
             style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}

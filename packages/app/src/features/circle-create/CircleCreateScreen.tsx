@@ -70,7 +70,7 @@ export function CircleCreateScreen({
         multiline
         textAlignVertical="top"
       />
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.submitBtn, saving && styles.submitDisabled]}
         onPress={onSubmit}
         disabled={saving}

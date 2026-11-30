@@ -92,7 +92,7 @@ export function CourseFilterScreen({
           <Text style={styles.axisNotice}>{t('courseFilter.noCategories')}</Text>
         ) : (
           <View style={styles.chipRow}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => onCategoryChange(ALL_CATEGORIES)}
               style={[styles.chip, categoryId === ALL_CATEGORIES && styles.chipActive]}
             >
@@ -103,7 +103,7 @@ export function CourseFilterScreen({
               </Text>
             </TouchableOpacity>
             {categories.map((c) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={c.id}
                 onPress={() => onCategoryChange(c.id)}
                 style={[styles.chip, categoryId === c.id && styles.chipActive]}
@@ -119,7 +119,7 @@ export function CourseFilterScreen({
         <Text style={styles.filterLabel}>{t('courseFilter.difficultyRange')}</Text>
         <View style={styles.chipRow}>
           {DIFFICULTY_TABS.map((d) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={d}
               onPress={() => onDifficultyTabChange(d)}
               style={[styles.chip, difficultyTab === d && styles.chipActive]}
@@ -134,7 +134,7 @@ export function CourseFilterScreen({
         <Text style={styles.filterLabel}>{t('courseFilter.priceRange')}</Text>
         <View style={styles.chipRow}>
           {PRICE_TABS.map((p) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={p}
               onPress={() => onPriceTabChange(p)}
               style={[styles.chip, priceTab === p && styles.chipActive]}
@@ -147,10 +147,10 @@ export function CourseFilterScreen({
         </View>
 
         <View style={styles.actionRow}>
-          <TouchableOpacity style={[styles.actionBtn, styles.resetBtn]} onPress={onReset}>
+          <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, styles.resetBtn]} onPress={onReset}>
             <Text style={styles.resetText}>{t('courseFilter.reset')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.actionBtn, styles.applyBtn]} onPress={onApply}>
+          <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, styles.applyBtn]} onPress={onApply}>
             <Text style={styles.applyText}>{t('courseFilter.apply')}</Text>
           </TouchableOpacity>
         </View>
@@ -159,7 +159,7 @@ export function CourseFilterScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity onPress={onRefresh}>
+          <TouchableOpacity accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('courseFilter.retry')}</Text>
           </TouchableOpacity>
         </View>

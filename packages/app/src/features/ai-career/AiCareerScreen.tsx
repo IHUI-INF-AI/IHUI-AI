@@ -75,7 +75,7 @@ export function AiCareerScreen({
                 const active = formData[q.key] === opt.value
                 if (q.type === 'score') {
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={opt.value}
                       style={[styles.scoreItem, active && styles.optionItemActive]}
                       onPress={() => onSelectOption(q.key, opt.value)}
@@ -88,7 +88,7 @@ export function AiCareerScreen({
                   )
                 }
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={opt.value}
                     style={[styles.optionItem, active && styles.optionItemActive]}
                     onPress={() => onSelectOption(q.key, opt.value)}
@@ -122,7 +122,7 @@ export function AiCareerScreen({
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <View style={styles.submitContainer}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.submitBtn}
           onPress={onSubmit}
           disabled={submitting}
@@ -139,7 +139,7 @@ export function AiCareerScreen({
           <View style={styles.reportHeader}>
             <Text style={styles.reportTitle}>AI 学业建议</Text>
             {onExport ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.exportBtn, (!result || exporting) && styles.exportBtnDisabled]}
                 onPress={onExport}
                 disabled={!result || exporting}
@@ -162,7 +162,7 @@ export function AiCareerScreen({
               {REPORT_FORMATS.map((item) => {
                 const active = format === item.value
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={item.value}
                     style={[styles.formatChip, active && styles.formatChipActive]}
                     onPress={() => onFormatChange(item.value)}
