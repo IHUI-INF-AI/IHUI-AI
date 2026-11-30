@@ -226,6 +226,8 @@ export * from './resource-context.js'
 export * from './redemption-codes.js'
 // 模型映射表(2026-07-31 立,P0-4 降本神器:全局/用户/Key 三级映射,gpt-4o → deepseek-chat)
 export * from './ai-model-mappings.js'
+// 缺价/停用模型黑名单(2026-11-26 手写迁移建表、一直没进 schema,导致空库重放 ③ 常红;2026-11-30 补齐)
+export * from './ai-model-blocklist.js'
 // 优惠券表(2026-07-31 立,折扣券/满减券/裂变券三合一:admin 批量生成 + 用户领券/核销/裂变奖励)
 export * from './coupons.js'
 // 阶梯计价规则表(2026-08-01 立,用得越多越便宜:月度用量达阈值自动降价)

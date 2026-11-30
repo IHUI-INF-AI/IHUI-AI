@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:补回合并丢失的 coze-compat 兼容出口 (3a9c405d4)
 - 🚀 新功能/改进:个人中枢批次1c——web 面板接上统一入口与四档收件箱 (796999ef7)
 - 🚀 新功能/改进:个人中枢批次1b——四档去向分流(规则表,零模型) (cbc13099f)
 - 🚀 新功能/改进:个人中枢批次1a——统一入口 POST /hub/turn (2a8c5c7b9)
