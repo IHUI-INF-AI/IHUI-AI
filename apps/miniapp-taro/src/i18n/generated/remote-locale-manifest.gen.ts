@@ -8,7 +8,7 @@
 // 与 src/assets/remote-locales/<locale>.b64.txt(CDN 部署),三者同批派生、同钉对账。
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: 46e6f2d886a996989ef25399fa0b107edb4b5063
+// sourceCommit: d186547e1b8a87b0ec0158b16cdcb10e8a579c6f
 // inputsSha256: 876d5f39d584eea01913a720a9b97d122f280d9edae35d069695c15445585cb7
 // input: packages/i18n/messages/miniapp-taro/en.json 255feb39bf739d96cbf2927abd7747c938597291939c2aaa6316512bcb1e1ade
 // input: packages/i18n/messages/miniapp-taro/ja.json a0ac363bba22719210b34e13b4fac6d2f93a6e01f858ca12306a09e3a5e1c3d1
@@ -23,14 +23,14 @@
 // input: packages/i18n/messages/shared/ko.json bf076d6ff2c683fd98a0bf244a25e58737466f22194885f280e79e1416ea0e57
 // input: packages/i18n/messages/shared/zh-TW.json e9fa13b7bdbc9379ef30949ddae4f85d636222c3328ac7c3df4c10bb82637f8d
 // carried: present
-// carriedKeys: en=1425 ja=1425 ko=1425 zh-TW=1425
-// generatedAt: 2026-11-30T08:14:57.898Z
+// carriedKeys: en=1432 ja=1432 ko=1432 zh-TW=1432
+// generatedAt: 2026-11-30T08:26:33.498Z
 // IHUI-GEN-PIN-END
 export type RemoteLocale = 'en' | 'ja' | 'ko' | 'zh-TW'
 export const REMOTE_LOCALE_MANIFEST: Record<RemoteLocale, { version: string; bytes: number }> = {
-  en: { version: '5681f380bca6e0b21b81b1eb320781ed6cdc8c527299597e77dad7ab60c1f992', bytes: 188612 },
-  ja: { version: 'd318143938f10dea80d956a0cd97b8555cf9df804b38c501255ca206471fe37b', bytes: 217656 },
-  ko: { version: 'd328210b709f44ef0e0d7f495ba089411e5a6801a37b7d77397c250e3b53f4be', bytes: 207084 },
-  'zh-TW': { version: '32073788dda084d8015177fad3d8083dad98266abd6ae2547edcea553f7af2e6', bytes: 197628 },
+  en: { version: '5788d1efc97380c7a6277f5b375751c5ebcf6683b5b5d53946f45ef9cc343110', bytes: 188804 },
+  ja: { version: '803210cbb98995021c86830c685e2f96925dbd3a1c6ae08391c0fb793481f997', bytes: 217876 },
+  ko: { version: 'c52109f66efbe54cdc5f89e351b324081c1e21fd34789e06d564427290b3d84d', bytes: 207292 },
+  'zh-TW': { version: '3827814c3d3c2d132cdab56af60144b4311684143073a7a528400b18c8ac8a73', bytes: 197860 },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
