@@ -291,6 +291,9 @@ export const useAiPanelStore = create<AiPanelState>()(
         floatSize: s.floatSize,
         // 会话级工作区映射持久化(2026-09-04):刷新后各对话绑定关系保留
         conversationWorkspaces: s.conversationWorkspaces,
+        // 总管会话 ID 持久化(2026-11-30):刷新后能回读同一会话历史与产物，
+        // 不在刷新时把用户扔回空白总管。新建任务会 setMasterSessionId(null) 清掉。
+        masterSessionId: s.masterSessionId,
       })),
       // rehydrate 覆盖(2026-11-11 整理,逐条写清「为什么」):
       // - open=true:"AI 对话框默认弹出"规则(2026-07-20 用户确认),旧 localStorage 残留 open=false 也覆盖。

@@ -12,9 +12,10 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from ...agents.master_profile import (
@@ -27,6 +28,7 @@ from ...core.default_model import default_chat_model
 from ...core.jwt_auth import DEV_ANONYMOUS_PRINCIPAL, require_request_user_id
 from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers, scan_output
 from ...services.conversation import SessionOwnershipError, conversation_service
+from ...services.memory import memory_store
 
 router = APIRouter()
 
@@ -55,7 +57,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
         result = await conversation_service.chat(
             user_input=req.message,
             session_id=req.session_id,
-            model=req.model or default_chat_model(),
+            model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
             allowed_tools=list(MASTER_TOOL_NAMES),
             max_iterations=req.max_iterations,
             user_id=user_id,
@@ -90,3 +92,61 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
         raise
     except Exception as exc:  # noqa: BLE001 - 与通用 chat 一致：结构化 500，不吐栈
         raise HTTPException(status_code=500, detail=f"总管对话失败: {type(exc).__name__}") from exc
+
+
+def _history_timestamp(value: Any) -> str | None:
+    """memory_store 的时间戳是 naive UTC；补 Z 后交给浏览器按本地时区显示。"""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if not text.endswith("Z") and "+" not in text:
+        return f"{text}Z"
+    return text
+
+
+@router.get("/chat/history")
+async def master_chat_history(
+    request: Request,
+    session_id: str = Query(..., min_length=1, max_length=200),
+    limit: int = Query(60, ge=1, le=100),
+) -> dict[str, Any]:
+    """按会话 ID 读取总管历史，供刷新后回放气泡与工具卡。
+
+    只返回 user/assistant 两类消息；工具调用从 assistant 消息 metadata 取，
+    没有 metadata 的旧会话仍能正常回放文字。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    if user_id and ":" in session_id:
+        head = session_id.split(":", 1)[0].strip()
+        if head and head != user_id:
+            raise HTTPException(status_code=403, detail="session_id 不属于当前用户")
+    scoped_user_id = memory_store.scope_user_id(session_id, user_id)
+    try:
+        rows = await memory_store.get(session_id, limit=limit, user_id=scoped_user_id)
+    except Exception as exc:  # noqa: BLE001 - 历史读取失败给结构化 500，不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管历史读取失败: {type(exc).__name__}"
+        ) from exc
+
+    messages: list[dict[str, Any]] = []
+    for row in rows:
+        role = str(row.get("role") or "")
+        if role not in ("user", "assistant"):
+            continue
+        metadata = row.get("metadata")
+        raw_calls = metadata.get("tool_calls") if isinstance(metadata, dict) else None
+        tool_calls = raw_calls if isinstance(raw_calls, list) else []
+        messages.append(
+            {
+                "role": role,
+                "content": str(row.get("content") or ""),
+                "created_at": _history_timestamp(row.get("timestamp")),
+                "tool_calls": tool_calls,
+            }
+        )
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"session_id": session_id, "messages": messages},
+    }

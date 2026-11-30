@@ -45,10 +45,18 @@ class OpenAIProvider(BaseProvider):
         return f"{self.base_url}{suffix}"
 
     def _headers(self) -> dict[str, str]:
-        return {
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json",
-        }
+        # IHUI 本地 API 的双因子凭据形态：`ihui_xxx.sk_yyy`。
+        # Authorization 只放 key（满足 CSRF 的 ihui_ 验真豁免），secret 单独走
+        # X-Api-Secret，避免把 `key.secret` 整串当 Bearer 导致 CSRF 403。
+        key = str(self.api_key or "")
+        headers = {"Content-Type": "application/json"}
+        if key.startswith("ihui_") and "." in key:
+            api_key, secret = key.split(".", 1)
+            headers["Authorization"] = f"Bearer {api_key}"
+            headers["X-Api-Secret"] = secret
+        else:
+            headers["Authorization"] = f"Bearer {key}"
+        return headers
 
     def _build_payload(
         self,

@@ -27,7 +27,7 @@ import {
   Video,
 } from 'lucide-react'
 
-import type { DeliverableKind } from '@ihui/shared/artifact'
+import type { ArtifactStatus, DeliverableKind } from '@ihui/shared/artifact'
 import { fetchAiServiceJson } from '@ihui/api-client'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -38,6 +38,9 @@ interface ConversationArtifact {
   name: string
   version: number
   created_at: string
+  /** v2 更新后的真实时间；缺省兼容旧数据时回退 created_at。 */
+  updated_at?: string
+  status?: ArtifactStatus
   session_id: string
   payload_ref: string
   agent_name: string
@@ -313,7 +316,18 @@ function ArtifactCard({
             <span className="rounded-md bg-[#f1ede6] px-1.5 py-0.5 text-[11px] tabular-nums text-[#7c7468]">
               v{item.version}
             </span>
-            <span className="text-[11px] text-[#aaa298]">{timeText(item.created_at)}</span>
+            <span
+              className={`rounded-md px-1.5 py-0.5 text-[11px] ${
+                item.status === 'final'
+                  ? 'bg-[#e9f3e8] text-[#4f7448]'
+                  : 'bg-[#f7f0e2] text-[#8a6129]'
+              }`}
+            >
+              {item.status === 'final' ? '定稿' : '草稿'}
+            </span>
+            <span className="text-[11px] text-[#aaa298]">
+              {timeText(item.updated_at ?? item.created_at)}
+            </span>
           </div>
           <p className="mt-2 truncate text-[11px] text-[#8d8579]" title={item.agent_name}>
             由 {item.agent_name} 产出

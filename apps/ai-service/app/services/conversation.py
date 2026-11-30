@@ -557,6 +557,41 @@ class ConversationResult:
     trace: list[dict[str, Any]] = field(default_factory=list)
 
 
+def _safe_tool_payload(value: Any, *, max_chars: int = 4000) -> Any:
+    """工具参数/结果落历史前做一次可序列化快照。
+
+    master 四件套的结果都是普通 dict；这里仍兜一层，避免第三方工具把 Path/异常对象
+    写进 Redis 后，历史接口 JSON 序列化直接 500。超长文本截断，防止单条消息把会话撑爆。
+    """
+    try:
+        json.dumps(value, ensure_ascii=False)
+        return value
+    except (TypeError, ValueError):
+        text = str(value)
+        return {"text": text[:max_chars]}
+
+
+def _tool_calls_metadata(tool_calls: list[ToolCallRecord]) -> dict[str, Any] | None:
+    """把本轮真实工具调用压成 assistant 消息 metadata，供刷新后回放工具卡。
+
+    只留 UI 需要的五字段；最多 8 条（与文本桥单轮上限一致），不把内部 trace 写进历史。
+    """
+    if not tool_calls:
+        return None
+    return {
+        "tool_calls": [
+            {
+                "tool": record.tool,
+                "arguments": _safe_tool_payload(record.arguments),
+                "result": _safe_tool_payload(record.result),
+                "ok": bool(record.ok),
+                "duration_ms": float(record.duration_ms or 0.0),
+            }
+            for record in tool_calls[:8]
+        ]
+    }
+
+
 # ---------------------------------------------------------------------------
 # Service
 # ---------------------------------------------------------------------------
@@ -1167,7 +1202,13 @@ class ConversationService:
             # 支路用中断标注补一条形状不同的记录 —— 把完整回答标成中断是新的事实错误。
             assistant_written = True
             try:
-                await memory_store.add(sid, "assistant", final_response, user_id=memory_user_id)
+                await memory_store.add(
+                    sid,
+                    "assistant",
+                    final_response,
+                    metadata=_tool_calls_metadata(tool_calls),
+                    user_id=memory_user_id,
+                )
             except Exception as e:
                 logger.warning("memory_store.add assistant 响应失败: %s", e)
             # 6.1 媒体产物记忆延续(2026-09-09 全模态深度适配):

@@ -12,7 +12,7 @@ from starlette.requests import Request
 
 from app.agents.master_profile import MASTER_SYSTEM_PROMPT, MASTER_TOOL_NAMES
 from app.api.v1 import master_chat as module
-from app.api.v1.master_chat import MasterChatRequest, master_chat
+from app.api.v1.master_chat import MasterChatRequest, master_chat, master_chat_history
 
 
 @pytest.mark.asyncio
@@ -113,3 +113,55 @@ async def test_master_chat_applies_custom_display_name(monkeypatch: pytest.Monke
 async def test_master_chat_rejects_empty_message() -> None:
     with pytest.raises(ValueError):
         MasterChatRequest(message="")
+
+
+@pytest.mark.asyncio
+async def test_master_history_returns_text_and_tool_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_get(
+        session_id: str, *, limit: int, user_id: str | None
+    ) -> list[dict[str, Any]]:
+        assert session_id == "conv-history-1"
+        assert limit == 60
+        assert user_id == "user-1"
+        return [
+            {
+                "role": "user",
+                "content": "查一下健康",
+                "timestamp": "2026-11-30T00:48:56.381Z",
+            },
+            {
+                "role": "assistant",
+                "content": "健康检查完成",
+                "timestamp": "2026-11-30T00:48:57.381",
+                "metadata": {
+                    "tool_calls": [
+                        {
+                            "tool": "agent_ops",
+                            "arguments": {"action": "health"},
+                            "result": {"ok": True},
+                            "ok": True,
+                            "duration_ms": 16.0,
+                        }
+                    ]
+                },
+            },
+            {"role": "system", "content": "不应返回", "timestamp": "2026-11-30T00:48:58"},
+        ]
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/history"})
+    body = await master_chat_history(
+        request=request, session_id="conv-history-1", limit=60
+    )
+
+    messages = body["data"]["messages"]
+    assert [item["role"] for item in messages] == ["user", "assistant"]
+    assert messages[1]["content"] == "健康检查完成"
+    assert messages[1]["created_at"] == "2026-11-30T00:48:57.381Z"
+    assert messages[1]["tool_calls"][0]["tool"] == "agent_ops"
+    assert messages[1]["tool_calls"][0]["duration_ms"] == 16.0

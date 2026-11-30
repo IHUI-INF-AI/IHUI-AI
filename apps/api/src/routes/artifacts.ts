@@ -78,14 +78,18 @@ const listQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 })
 
-/** 枚举端投影行:白名单式点名字段(不下发 checksum/size/mime/updated_at);
- *  payload_ref 是签名预览链的指针(ai-service /api/artifacts/token?file=...)。 */
+/** 枚举端投影行:白名单式点名字段(不下发 checksum/size/mime);
+ *  payload_ref 是签名预览链的指针(ai-service /api/artifacts/token?file=...)。
+ *  updated_at/status 供总管「当前对话产物」显示真实更新时间和草稿/定稿状态。 */
 interface ArtifactListItem {
   id: string
   kind: Artifact['kind']
   name: string
   version: number
   created_at: string
+  /** 仅在 includeAudit=true 时下发（总管当前对话产物面板需要真实更新时间/状态）。 */
+  updated_at?: string
+  status?: Artifact['status']
   session_id: string
   payload_ref: string
 }
@@ -101,6 +105,7 @@ async function readOwnedArtifact(
   dirName: string,
   userId: string,
   allowedSessionIds?: ReadonlySet<string>,
+  includeAudit = false,
 ): Promise<ArtifactListItem | null> {
   const dir = join(root, dirName)
   let parsed
@@ -130,6 +135,9 @@ async function readOwnedArtifact(
     name: record.title,
     version: record.version,
     created_at: record.created_at,
+    ...(includeAudit
+      ? { updated_at: record.updated_at, status: record.status }
+      : {}),
     session_id: record.session_id,
     payload_ref: record.payload_ref,
   }
@@ -164,6 +172,7 @@ export async function collectOwnedArtifacts(
   root: string,
   userId: string,
   allowedSessionIds?: ReadonlySet<string>,
+  options?: { includeAudit?: boolean },
 ): Promise<ArtifactListItem[]> {
   let entries: Dirent[]
   try {
@@ -173,7 +182,7 @@ export async function collectOwnedArtifacts(
   }
   const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
   const rows = await mapWithConcurrency(names, SCAN_CONCURRENCY, (name) =>
-    readOwnedArtifact(root, name, userId, allowedSessionIds),
+    readOwnedArtifact(root, name, userId, allowedSessionIds, options?.includeAudit === true),
   )
   return rows.filter((row): row is ArtifactListItem => row !== null)
 }

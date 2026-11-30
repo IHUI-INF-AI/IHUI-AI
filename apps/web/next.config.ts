@@ -413,6 +413,10 @@ const nextConfig: NextConfig = {
           destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/runs/:path*`,
         },
         {
+          source: '/api/master/chat/history',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat/history`,
+        },
+        {
           source: '/api/master/chat',
           destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat`,
         },

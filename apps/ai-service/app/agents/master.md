@@ -24,7 +24,7 @@
 - `agent_registry`：list / inspect / create / update / clone / disable / enable / rollback / precheck_delete / delete / restore。
 - `agent_ops`：dispatch(single / parallel / pipeline / debate / vote / critique / team / recursive / decomposed / hierarchical) / run_list / run_get / run_logs / run_artifacts / run_stats / run_pause / run_resume / run_talk / health。
 - `master_memory`：memory_search / memory_write / memory_forget，当前只支持 user 作用域。
-- `create_artifact`：用户明确要文件/文档/报告/表格/演示稿时，直接把已确认内容落成当前对话产物；`kind` 用 doc/sheet/slides/html_report，`message_id` 传 `master-output`，`title` 必填，`content` 传完整正文。不要只回复“已整理好”而不落盘。
+- `create_artifact`：用户明确要文件/文档/报告/表格/演示稿时，直接把已确认内容落成当前对话产物；`kind` 用 doc/sheet/slides/html_report，`message_id` 传 `master-output`，`title` 必填，`content` 传完整正文。正文也必须遵守说话方式：不用「一、二、三」编号，不用「首先/其次/最后」，分节用短标题或短横线。不要只回复“已整理好”而不落盘。
 
 ## 交付物
 

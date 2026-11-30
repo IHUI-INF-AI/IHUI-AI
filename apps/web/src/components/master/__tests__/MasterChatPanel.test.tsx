@@ -90,7 +90,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderPanel() {
+function renderPanel(initialSessionId?: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -98,7 +98,7 @@ function renderPanel() {
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <MasterChatPanel />
+          <MasterChatPanel initialSessionId={initialSessionId} />
         </TooltipProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,
@@ -144,6 +144,51 @@ describe('MasterChatPanel', () => {
         session_id: 'conv-master-1',
       })
     })
+  })
+
+  it('刷新后按 session_id 回放历史消息和工具卡', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        calls.push(String(url))
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: {
+                session_id: 'conv-history-1',
+                messages: [
+                  { role: 'user', content: '查一下健康', created_at: '2026-11-30T00:48:56.381Z' },
+                  {
+                    role: 'assistant',
+                    content: '健康检查完成',
+                    created_at: '2026-11-30T00:48:57.381Z',
+                    tool_calls: [
+                      {
+                        tool: 'agent_ops',
+                        arguments: { action: 'health' },
+                        result: { ok: true },
+                        ok: true,
+                        duration_ms: 16,
+                      },
+                    ],
+                  },
+                ],
+              },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel('conv-history-1')
+
+    await screen.findByText('健康检查完成')
+    expect(screen.getByText('查一下健康')).toBeTruthy()
+    expect(calls.some((url) => url.includes('/api/master/chat/history?session_id=conv-history-1'))).toBe(
+      true,
+    )
   })
 
   it('失败时显示错误码，不伪造成功', async () => {

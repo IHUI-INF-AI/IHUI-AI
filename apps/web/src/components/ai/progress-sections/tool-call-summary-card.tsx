@@ -268,7 +268,6 @@ type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface CategoryCardProps {
   run: CategoryRun
-  t: TFn
   tStatus: TFn
   toolDisplayKeyFn: (toolName: string) => string | null
 }
@@ -286,8 +285,9 @@ interface CategoryCardProps {
  * 现改为经它解析,优先级:**用户折叠模式 > 类目档位 > 自适应**。
  * 用户一旦亲手点过,`userToggledRef` 立即接管、策略不再覆盖。
  */
-function CategoryCard({ run, t, tStatus, toolDisplayKeyFn }: CategoryCardProps) {
+function CategoryCard({ run, tStatus, toolDisplayKeyFn }: CategoryCardProps) {
   const { track } = useAnalytics()
+  const tToolCall = useTranslations('ai.toolCall')
   // D21 用户配置:与 MessageItem 同源(readFoldPolicyMode),变更经 FOLD_POLICY_EVENT 广播
   const [foldPolicyMode, setFoldPolicyMode] = React.useState<FoldPolicyMode>(() =>
     readFoldPolicyMode(),
@@ -343,9 +343,11 @@ function CategoryCard({ run, t, tStatus, toolDisplayKeyFn }: CategoryCardProps) 
   }
 
   // 词包键缺失时(主会话统一入库前)回退到类目键,避免 next-intl 抛错中断渲染
+  // 2026-11-30:类目标签在 ai.toolCall 下(catTaskMgmt/catOther...),此前用 ai.pane
+  // 取词会命中缺失键,界面只剩「文案暂不可用」。
   let title: string
   try {
-    title = t(run.labelKey)
+    title = tToolCall(run.labelKey)
   } catch {
     title = run.categoryKey
   }
@@ -607,7 +609,6 @@ export const ToolCallSummaryCard = React.memo(function ToolCallSummaryCard({
                 <CategoryCard
                   key={run.groupKey}
                   run={run}
-                  t={t}
                   tStatus={tStatus}
                   toolDisplayKeyFn={toolDisplayKey}
                 />

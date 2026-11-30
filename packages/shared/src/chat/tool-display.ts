@@ -59,6 +59,11 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   hr_my_payroll_periods: 'toolHrMyPayrollPeriodsCard',
   hr_my_attendance: 'toolHrMyAttendanceCard',
   hr_my_leaves: 'toolHrMyLeavesCard',
+  // 总管工具族(2026-11-30 立):本机豆包会话接管后,总管会真实调用这三枚;
+  // 缺映射时工具卡与轨迹回放会退化成裸码名/缺词兜底。
+  agent_registry: 'toolAgentRegistry',
+  agent_ops: 'toolAgentOps',
+  master_memory: 'toolMasterMemory',
   // G3 Beyond-Coding 泛化(2026-10-30 立):统一交付物工具
   create_artifact: 'toolCreateArtifact',
   // G2 Automations 产品闭环(2026-10-30 立):对话式创建定时自动化

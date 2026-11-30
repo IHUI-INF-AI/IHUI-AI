@@ -96,6 +96,8 @@ async function readConversationArtifacts(
     name: string
     version: number
     created_at: string
+    updated_at: string
+    status: string
     session_id: string
     payload_ref: string
     agent_name: string
@@ -115,16 +117,15 @@ async function readConversationArtifacts(
     runBySession.set(run.sessionId, run)
   }
 
-  const items = await collectOwnedArtifacts(artifactsRootDir(), actor.userId, sessionIds)
-  items.sort((a, b) =>
-    a.created_at !== b.created_at
-      ? a.created_at < b.created_at
-        ? 1
-        : -1
-      : a.id < b.id
-        ? 1
-        : -1,
-  )
+  const items = await collectOwnedArtifacts(artifactsRootDir(), actor.userId, sessionIds, {
+    includeAudit: true,
+  })
+  // 同一产物 v2 更新后时间会变；按 updated_at 倒序才能把刚改过的排在最前。
+  items.sort((a, b) => {
+    const aTime = a.updated_at ?? a.created_at
+    const bTime = b.updated_at ?? b.created_at
+    return aTime !== bTime ? (aTime < bTime ? 1 : -1) : a.id < b.id ? 1 : -1
+  })
   return {
     items: items.map((item) => {
       const run = runBySession.get(item.session_id)
@@ -134,6 +135,8 @@ async function readConversationArtifacts(
         name: item.name,
         version: item.version,
         created_at: item.created_at,
+        updated_at: item.updated_at ?? item.created_at,
+        status: item.status ?? 'draft',
         session_id: item.session_id,
         payload_ref: item.payload_ref,
         agent_name: run?.definitionName ?? '总管',

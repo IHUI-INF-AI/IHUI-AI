@@ -19,12 +19,34 @@ import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 
+interface MasterToolCallRecord {
+  tool?: string
+  arguments?: Record<string, unknown>
+  result?: unknown
+  ok?: boolean
+  duration_ms?: number
+}
+
 interface MasterReply {
   final_response?: string
   session_id?: string
   display_name?: string
   model?: string
+  tool_calls?: MasterToolCallRecord[]
   trace?: unknown[]
+}
+
+interface MasterHistoryMessage {
+  role?: string
+  content?: string
+  created_at?: string | null
+  tool_calls?: MasterToolCallRecord[]
+}
+
+interface MasterHistoryReply {
+  code?: number
+  message?: string
+  data?: { session_id?: string; messages?: MasterHistoryMessage[] }
 }
 
 interface MasterChatPanelProps {
@@ -38,6 +60,43 @@ interface MasterChatPanelProps {
 /** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
 const MASTER_CHAT_PANE_ID = 'master-chat-panel'
 
+/** 总管工具记录 → 共用消息组件的工具卡数据；让用户在气泡里看到真实调用，而不是只看到总结。 */
+function toMasterToolCalls(
+  records: MasterToolCallRecord[] | undefined,
+): NonNullable<ChatMessage['toolCalls']> {
+  return (records ?? []).map((record, index) => {
+    const status: 'success' | 'error' = record.ok ? 'success' : 'error'
+    return {
+      id: `master-tool-${index}-${record.tool ?? 'tool'}`,
+      toolName: record.tool ?? 'unknown',
+      args: record.arguments ?? {},
+      result: record.result,
+      status,
+      isError: !record.ok,
+      iteration: index + 1,
+      durationMs: record.duration_ms,
+      serverSource: 'builtin',
+    }
+  })
+}
+
+/** 后端历史 → 共用消息形状；旧会话没有 metadata 时只回放文字。 */
+function historyMessageToChat(
+  row: MasterHistoryMessage,
+  index: number,
+): ChatMessage | null {
+  if (row.role !== 'user' && row.role !== 'assistant') return null
+  const toolCalls = toMasterToolCalls(Array.isArray(row.tool_calls) ? row.tool_calls : undefined)
+  const parsed = row.created_at ? Date.parse(row.created_at) : Number.NaN
+  return {
+    id: `master-history-${row.role}-${index}`,
+    role: row.role,
+    content: row.content ?? '',
+    createdAt: Number.isFinite(parsed) ? parsed : Date.now() + index,
+    ...(toolCalls.length > 0 ? { toolCalls } : {}),
+  }
+}
+
 export function MasterChatPanel({
   masterName = '总管',
   initialSessionId,
@@ -50,14 +109,59 @@ export function MasterChatPanel({
   const sendingRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
   const idRef = useRef(0)
+  const messagesRef = useRef<ChatMessage[]>(messages)
+  const previousInitialSessionRef = useRef<string | undefined>(initialSessionId)
+  messagesRef.current = messages
+
+  useEffect(() => {
+    const previous = previousInitialSessionRef.current
+    previousInitialSessionRef.current = initialSessionId
+    if (initialSessionId) {
+      setSessionId(initialSessionId)
+      return
+    }
+    // 「新建任务」会把 store 里的 masterSessionId 置空；此时必须清掉已显示的历史，
+    // 否则用户点了新建，画面还停在上一轮。
+    if (previous) {
+      setSessionId(undefined)
+      setMessages([])
+    }
+  }, [initialSessionId])
+
+  useEffect(() => {
+    if (!initialSessionId) return
+    if (messagesRef.current.length > 0) return
+
+    let alive = true
+    void (async () => {
+      try {
+        const response = await fetch(
+          `/api/master/chat/history?session_id=${encodeURIComponent(initialSessionId)}`,
+        )
+        const payload = (await response.json().catch(() => ({}))) as MasterHistoryReply
+        if (!alive || !response.ok || payload.code !== 0 || !payload.data) return
+        const restored = (payload.data.messages ?? [])
+          .map((row, index) => historyMessageToChat(row, index))
+          .filter((message): message is ChatMessage => message !== null)
+        if (restored.length > 0) {
+          setMessages((prev) => (prev.length > 0 ? prev : restored))
+        }
+      } catch {
+        // 历史读取失败不阻断继续对话；用户仍可在同一 session 上发下一条。
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [initialSessionId])
+
+  useEffect(() => {
+    return () => abortRef.current?.abort()
+  }, [])
 
   const nextMessageId = useCallback((role: ChatMessage['role']) => {
     idRef.current += 1
     return `master-${role}-${Date.now()}-${idRef.current}`
-  }, [])
-
-  useEffect(() => {
-    return () => abortRef.current?.abort()
   }, [])
 
   const stop = useCallback(() => {
@@ -124,6 +228,7 @@ export function MasterChatPanel({
             setSessionId(payload.data.session_id)
             onSessionIdChange?.(payload.data.session_id)
           }
+          const toolCalls = toMasterToolCalls(payload.data?.tool_calls)
           setMessages((prev) => [
             ...prev,
             {
@@ -133,6 +238,7 @@ export function MasterChatPanel({
                 payload.data?.final_response || `（${masterName}没有返回文本）`,
               createdAt: Date.now(),
               model: payload.data?.model,
+              ...(toolCalls.length > 0 ? { toolCalls } : {}),
             },
           ])
         } catch (err) {

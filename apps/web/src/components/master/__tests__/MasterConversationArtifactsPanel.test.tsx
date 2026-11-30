@@ -19,6 +19,8 @@ const artifact = {
   name: 'AI 教育周报',
   version: 2,
   created_at: '2026-11-29T02:00:00.000Z',
+  updated_at: '2026-11-29T03:14:00.000Z',
+  status: 'final',
   session_id: 'sess-1',
   payload_ref: 'tmp/artifacts/f47ac10b-58cc-4372-a567-0e02b2c3d479/v2.md',
   agent_name: '内容智能体',
@@ -55,6 +57,7 @@ describe('MasterConversationArtifactsPanel', () => {
     await screen.findByText('AI 教育周报')
     expect(screen.getByText('文档')).toBeTruthy()
     expect(screen.getByText('v2')).toBeTruthy()
+    expect(screen.getByText('定稿')).toBeTruthy()
     expect(screen.getByText(/由 内容智能体 产出/)).toBeTruthy()
     expect(screen.getByText(/下载/)).toBeTruthy()
 
