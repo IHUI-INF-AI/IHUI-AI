@@ -88,6 +88,14 @@ jobs:
           node-version: 22
           cache: 'pnpm'
 
+      # 无障碍十门(2026-11-30 立):纯 node/fs 读源码,不依赖 pnpm install 与 packages 构建。
+      # 放在依赖安装前的只读位,失败即 gate-analyse 红 ⇒ 聚合器 lint-typecheck-test 红。
+      # 这里不使用 pnpm check:a11y,避免在 install 之前依赖 pnpm 的 script 解析;
+      # 与 package.json 的命令指向同一入口脚本,不造第二份门清单。
+      - name: Accessibility gates (10 gates)
+        id: a11y-gates
+        run: node scripts/check-a11y-suite.mjs
+
       # ═════════════════ 构建真值门(2026-09-24 立)═════════════════
       # 立因:origin/main 一天内两次携带"本地全绿、生产构建必炸"的缺陷,而 typecheck / lint /
       # 单测 / 约 110 道本地守门全部判绿,部署环停摆 1.5h+。这两枚缺陷只有下面这些步骤能抓:
@@ -255,10 +263,12 @@ jobs:
         if: failure()
         env:
           TRIAGE_WORKFLOW_FILE: .github/workflows/ci.yml
-          TRIAGE_IDS: checkout install-pnpm setup-node mobile-app-json-fresh install build-shared-deps shared-typecheck build-database build-auth build-api-client build-ext-deps wxt-prepare typecheck schema-drift migration-bookkeeping hand-migration-snapshot api-routes port-registry version-drift lint
+          TRIAGE_IDS: checkout install-pnpm setup-node a11y-gates app-version-fresh mobile-app-json-fresh install build-shared-deps shared-typecheck build-database build-auth build-api-client build-ext-deps wxt-prepare typecheck schema-drift migration-bookkeeping hand-migration-snapshot api-routes port-registry version-drift lint
           O_CHECKOUT: ${{ steps.checkout.outcome }}
           O_INSTALL_PNPM: ${{ steps.install-pnpm.outcome }}
           O_SETUP_NODE: ${{ steps.setup-node.outcome }}
+          O_A11Y_GATES: ${{ steps.a11y-gates.outcome }}
+          O_APP_VERSION_FRESH: ${{ steps.app-version-fresh.outcome }}
           O_MOBILE_APP_JSON_FRESH: ${{ steps.mobile-app-json-fresh.outcome }}
           O_INSTALL: ${{ steps.install.outcome }}
           O_BUILD_SHARED_DEPS: ${{ steps.build-shared-deps.outcome }}
