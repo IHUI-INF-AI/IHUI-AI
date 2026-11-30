@@ -182,6 +182,12 @@ describe('parseCliArgs', () => {
     expect(t.safeAlertTitle('部署失败 — production', 'ihui-deployloop', 'production', 'zh')).toBe(
       '部署失败 — production',
     )
+    expect(t.safeAlertTitle('部署失败 — production', 'prod-bundle-compose', 'production', 'zh')).toBe(
+      '部署失败 — production',
+    )
+    expect(t.safeAlertTitle('部署失败 — production', 'ihui/unknown-alert-source', 'production', 'zh')).toBe(
+      '系统告警 — production',
+    )
     expect(t.safeAlertTitle('[IHUI 配置面] breach', 'ihui/service-baseline', 'production', 'zh')).toBe(
       '[IHUI 配置面] breach',
     )
@@ -500,7 +506,7 @@ describe('runCore(端到端,零网络)', () => {
     expect(o.sent).toBe(false)
     expect(o.channel).toBe('smtp')
     // 收件人 op***@example.com 属海外 ⇒ 缺省标题也走英文
-    expect(o.subject).toBe('[CRITICAL] Deploy failed — production')
+    expect(o.subject).toBe('[CRITICAL] System alert — production')
     expect(o.htmlBytes).toBeGreaterThan(0)
     expect(o.htmlHasDispatchBanner).toBe(true)
     expect(o.toMasked).toEqual(['op***@example.com'])
@@ -576,12 +582,12 @@ describe('runCore(端到端,零网络)', () => {
     expect(smtpCalls).toHaveLength(2)
     // zh 组在前:国内收件人拿全中文版面
     expect(must(smtpCalls[0], 'smtpCalls[0]').mail.to).toBe('a@qq.com')
-    expect(must(smtpCalls[0], 'smtpCalls[0]').mail.subject).toBe('[严重] 部署失败 — production')
+    expect(must(smtpCalls[0], 'smtpCalls[0]').mail.subject).toBe('[严重] 系统告警 — production')
     expect(must(smtpCalls[0], 'smtpCalls[0]').mail.html).toContain('严重级别')
     // 海外收件人拿全英文版面(含主题:标题也按语言生成,不再半中半英)
     expect(must(smtpCalls[1], 'smtpCalls[1]').mail.to).toBe('b@example.com')
     expect(must(smtpCalls[1], 'smtpCalls[1]').mail.subject).toBe(
-      '[CRITICAL] Deploy failed — production',
+      '[CRITICAL] System alert — production',
     )
     expect(must(smtpCalls[1], 'smtpCalls[1]').mail.html).toContain('SEVERITY')
     expect(o.sent).toBe(true)
@@ -601,7 +607,7 @@ describe('runCore(端到端,零网络)', () => {
       { ...SMTP_ENV, ALERT_EMAIL_TO: 'ops@example.com' },
       en.deps,
     )
-    expect(oEn.subject).toBe('[CRITICAL] Deploy failed — production')
+    expect(oEn.subject).toBe('[CRITICAL] System alert — production')
     expect(oEn.subject).not.toMatch(/[\u4e00-\u9fa5]/)
     expect(must(en.smtpCalls[0], 'en.smtpCalls[0]').mail.subject).not.toMatch(/[\u4e00-\u9fa5]/)
 
@@ -611,9 +617,9 @@ describe('runCore(端到端,零网络)', () => {
       { ...SMTP_ENV, ALERT_EMAIL_TO: 'ops@qq.com' },
       zh.deps,
     )
-    expect(oZh.subject).toBe('[严重] 部署失败 — production')
+    expect(oZh.subject).toBe('[严重] 系统告警 — production')
     expect(must(zh.smtpCalls[0], 'zh.smtpCalls[0]').mail.subject).toBe(
-      '[严重] 部署失败 — production',
+      '[严重] 系统告警 — production',
     )
   })
 
@@ -643,7 +649,7 @@ describe('runCore(端到端,零网络)', () => {
     const { deps, smtpCalls } = makeDeps()
     // SMTP_ENV 的收件人是 ops@example.com(海外)⇒ 缺省标题走英文,与 [WARNING] 同语言
     const o = await t.runCore(['--severity', 'emergency', '--message', 'm'], SMTP_ENV, deps)
-    expect(o.subject).toBe('[WARNING] Deploy failed — production')
+    expect(o.subject).toBe('[WARNING] System alert — production')
     const o2 = await t.runCore(
       [
         '--environment',
@@ -1007,3 +1013,4 @@ describe('台账落点:生产默认不变,IHUI_MAIL_SEND_LEDGER 可把演练账�
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

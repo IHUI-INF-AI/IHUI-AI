@@ -60,7 +60,12 @@ function isFlagValueToken(token: unknown): token is string {
 type Severity = 'info' | 'warning' | 'critical'
 const SEVERITIES: readonly Severity[] = ['info', 'warning', 'critical']
 
-const DEFAULT_SOURCE = 'github-actions/blue-green-deploy'
+/**
+ * 缺省来源**必须是中性**。2026-11-30 二次收口:原值是 `github-actions/blue-green-deploy`,
+ * 一旦调用方漏传 `--source`,safeAlertTitle 会把"部署失败"当成合法来源放行 —— 这正是
+ * 假"部署失败"的最后一条暗道。改中性后,漏传来源的告警只会得到"系统告警",不会冒充部署。
+ */
+const DEFAULT_SOURCE = 'ihui/unknown-alert-source'
 /**
  * 发件人显示名统一为「智汇AI」(2026-11-10 机主定案)。
  * 此前这里是「智汇AI官方」,而 SMTP 侧 .env 写「智汇AI」、CI secrets 里又可能是别的形态 ⇒
@@ -349,7 +354,7 @@ function normalizeSeverity(raw: string | undefined): Severity {
  */
 function safeAlertTitle(title: string, source: string, environment: string, locale: MailLocale): string {
   const looksDeployFailed = /部署失败|deploy\s*failed/i.test(title)
-  const fromDeployChain = /(^|[\/_.-])(deploy|deployloop|deploy-loop|compose-deploy)([\/_.-]|$)/i.test(source)
+  const fromDeployChain = /(^|[\/_.-])(deploy|deployloop|deploy-loop|compose-deploy|prod-bundle-compose|compose)([\/_.-]|$)/i.test(source)
   if (!looksDeployFailed || fromDeployChain) return title
   return locale === 'en' ? `System alert — ${environment}` : `系统告警 — ${environment}`
 }

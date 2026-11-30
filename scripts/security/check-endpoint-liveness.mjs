@@ -206,7 +206,14 @@ async function main() {
     for (const h of healed) console.log(`   ⟳ ${h}`)
   }
 
-  if (alert && result.state !== LIVENESS_STATE.OK) sendAlert(result, remediation)
+  /*
+   * 2026-11-30 二次收口:连续两轮失败才发信。
+   *
+   * 首轮 dead/5xx 已经 1.5 秒重试过;仍失败只是"这一格没答",可能是部署切流、
+   * 上游瞬断、证书重载。单轮就寄信 = 假报警。`consecutiveFail` 由台账跨轮累计,
+   * 到 2 说明不是单点抖动,这时才到人。
+   */
+  if (alert && result.state !== LIVENESS_STATE.OK && result.consecutiveFail >= 2) sendAlert(result, remediation)
 
   /* 与调度哨兵同一口径:--alert 档退出码恒 0,不让监控器替被监控者背失败。 */
   if (alert) return 0

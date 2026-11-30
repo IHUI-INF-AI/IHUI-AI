@@ -183,10 +183,12 @@ function main() {
   const seen = Array.isArray(state.seen) ? state.seen.slice() : []
   for (const f of fresh) seen.push(f.fp)
 
-  // 邮件只送「高可疑」新增项:改动/新增一个正常软件的服务或计划任务通常是 medium,
-  // 它仍然进报告和台账,但不再冒充严重告警把人半夜叫醒。webshell/C2/可疑路径是 high,
-  // 照常立即告警 —— 过滤的是噪声,不是防线。
-  const isMailWorthy = (f) => String(f?.finding?.severity ?? '').toLowerCase() === 'high'
+  // 邮件只送「高可疑 + 已确认攻击形态」:webshell 落地与 C2 外连是实打实的入口/通道,
+  // 照常立即告警;新增服务/计划任务(host-persistence,含 high)只是状态变化,可能是本人
+  // 装的正常软件 —— 只进报告和台账,不再冒充严重告警。过滤的是噪声,不是防线。
+  const isMailWorthy = (f) =>
+    String(f?.finding?.severity ?? '').toLowerCase() === 'high' &&
+    (f?.finding?.type === 'host-webshell' || f?.finding?.type === 'host-c2')
   const pendingPrev = (state.pending ?? []).filter((p) => isMailWorthy(p))
   const mailWorthy = fresh.filter((f) => isMailWorthy(f))
   const pending = [...pendingPrev, ...mailWorthy.map((f) => ({ fp: f.fp, finding: f.finding, at: new Date().toISOString() }))]

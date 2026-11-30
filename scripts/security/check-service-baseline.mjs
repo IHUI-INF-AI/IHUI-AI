@@ -256,7 +256,14 @@ function main() {
     for (const s of remediation) console.log(`   → ${s}`)
   }
 
-  if (alert && result.state !== SERVICE_STATE.OK) sendAlert(result, remediation)
+  /*
+   * 2026-11-30 二次收口:只有**消失**才发信。
+   *
+   * 新增服务/端口/环境变量是"配置发生变化",不等于"被入侵":装一个正常软件、开一个
+   * 开发端口都会命中。把它按 critical 寄出去就是假报警。新增只进台账和 --json,
+   * 由人按需查;删除(防守面被削)才立即到人。
+   */
+  if (alert && result.state !== SERVICE_STATE.OK && result.removedAll.length > 0) sendAlert(result, remediation)
   if (alert) return 0
   if (result.state === SERVICE_STATE.OK) return 0
   if (result.state === SERVICE_STATE.BREACH) return 1

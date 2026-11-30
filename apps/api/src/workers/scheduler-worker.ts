@@ -730,7 +730,10 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
             // P0 修复：采集存在失败源时主动告警，避免"靠人发现故障"。
             // 一旦某源连续失败需人工介入调整；全量或超半数失败按 critical 升级。
             // 按身份去重见上方 decideAiFeedCollectAlert(同一源在窗口内只喊一次,新坏源即时到人)。
-            if (failed.length > 0) {
+            // 2026-11-30 二次收口:单个源失败(且不是全量/过半)只落日志,不寄信。
+            // 42 个源里 1 个源抖一下是常态,按 warning 寄出去就是假报警;两个以上
+            // 或全量失败才是需要人介入的采集故障。
+            if (failed.length > 0 && (failed.length >= 2 || failed.length === result.fetchedSources)) {
               const ratio = failed.length / Math.max(result.fetchedSources || failed.length, 1)
               const severity =
                 ratio >= 0.5 || failed.length === result.fetchedSources ? 'critical' : 'warning'
