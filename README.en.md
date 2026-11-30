@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🚀 Feature/Improvement:个人中枢批次1c——web 面板接上统一入口与四档收件箱 (796999ef7)
+- 🚀 Feature/Improvement:个人中枢批次1b——四档去向分流(规则表,零模型) (cbc13099f)
 - 🚀 Feature/Improvement:个人中枢批次1a——统一入口 POST /hub/turn (2a8c5c7b9)
 - 📚 Docs:同步最近更新区块(钩子自动生成,非手改) (111f0d469)
 - 🚀 Feature/Improvement:个人中枢批次0.5——work_admission_tickets 收编进迁移账本 (c0fbb861d)

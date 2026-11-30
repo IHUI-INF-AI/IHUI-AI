@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🚀 新功能/改进:个人中枢批次1c——web 面板接上统一入口与四档收件箱 (796999ef7)
+- 🚀 新功能/改进:个人中枢批次1b——四档去向分流(规则表,零模型) (cbc13099f)
 - 🚀 新功能/改进:个人中枢批次1a——统一入口 POST /hub/turn (2a8c5c7b9)
 - 📚 文档:同步最近更新区块(钩子自动生成,非手改) (111f0d469)
 - 🚀 新功能/改进:个人中枢批次0.5——work_admission_tickets 收编进迁移账本 (c0fbb861d)
