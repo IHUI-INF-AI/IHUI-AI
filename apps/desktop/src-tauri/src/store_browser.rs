@@ -1497,9 +1497,11 @@ fn launch_in_system_browser(url: &str) -> Result<(), String> {
             .map_err(|e| format!("启动 Chrome 失败:{e}"))?;
         return Ok(());
     }
-    std::process::Command::new("cmd")
-        .args(["/c", "start", "", url])
-        .spawn()
+    let mut cmd = std::process::Command::new("cmd");
+    cmd.args(["/c", "start", "", url]);
+    #[cfg(windows)]
+    hide_console_window(&mut cmd);
+    cmd.spawn()
         .map_err(|e| format!("启动默认浏览器失败:{e}"))?;
     Ok(())
 }
@@ -1535,12 +1537,21 @@ fn launch_in_system_browser_many(urls: &[&str]) -> Result<(), String> {
         return Ok(());
     }
     for u in urls {
-        std::process::Command::new("cmd")
-            .args(["/c", "start", "", u])
-            .spawn()
+        let mut cmd = std::process::Command::new("cmd");
+        cmd.args(["/c", "start", "", u]);
+        #[cfg(windows)]
+        hide_console_window(&mut cmd);
+        cmd.spawn()
             .map_err(|e| format!("启动默认浏览器失败:{e}"))?;
     }
     Ok(())
+}
+
+/// Windows 下拉起 `cmd /c start` 只用于唤起浏览器,不能附带黑色控制台。
+#[cfg(windows)]
+fn hide_console_window(cmd: &mut std::process::Command) {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000);
 }
 
 fn store_login_visible(provider_code: &str) -> bool {

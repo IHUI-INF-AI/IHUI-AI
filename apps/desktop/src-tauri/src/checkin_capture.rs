@@ -588,6 +588,8 @@ fn dpapi_unprotect_powershell(data: &[u8]) -> Result<Vec<u8>, String> {
     );
     let mut cmd = std::process::Command::new("powershell");
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    #[cfg(windows)]
+    creation_flags_if_windows(&mut cmd, 0x0800_0000);
     let out = run_command_bounded(cmd, std::time::Duration::from_secs(20))
         .map_err(|e| format!("powershell 解保护失败: {e}"))?;
     if !out.status.success() {
@@ -1236,9 +1238,11 @@ fn reset_layer_machine_guid() -> ResetLayerReport {
              -ArgumentList @('add','HKLM\\SOFTWARE\\Microsoft\\Cryptography','/v',\
              'MachineGuid','/t','REG_SZ','/d','{guid}','/f')"
         );
-        match std::process::Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-            .output()
+        let mut ps = std::process::Command::new("powershell");
+        ps.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+        #[cfg(windows)]
+        creation_flags_if_windows(&mut ps, 0x0800_0000);
+        match ps.output()
         {
             Ok(out) if out.status.success() => {
                 machine_guid_ok = true;
@@ -1320,9 +1324,11 @@ fn write_sqm_machine_id(guid: &str) -> Result<String, String> {
          -ArgumentList @('add','HKLM\\SOFTWARE\\Microsoft\\SQMClient','/v',\
          'MachineId','/t','REG_SZ','/d','{guid}','/f')"
     );
-    match std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-        .output()
+    let mut ps = std::process::Command::new("powershell");
+    ps.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    #[cfg(windows)]
+    creation_flags_if_windows(&mut ps, 0x0800_0000);
+    match ps.output()
     {
         Ok(out) if out.status.success() => Ok("提权 reg add".into()),
         Ok(out) => Err(format!("UAC 被拒或 reg add 失败, exit={:?}", out.status.code())),
@@ -2408,9 +2414,11 @@ foreach ($a in $adapters) {
 $backup | Set-Content -Path '__BACKUP_PATH__' -Encoding utf8
 Write-Output "RESULT changed=$($script:changed) failed=$($script:failed) adapters=$($adapters.Count)"
 "#.replace("__BACKUP_PATH__", &backup_path);
-    match std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-        .output()
+    let mut ps = std::process::Command::new("powershell");
+    ps.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    #[cfg(windows)]
+    creation_flags_if_windows(&mut ps, 0x0800_0000);
+    match ps.output()
     {
         Ok(out) => {
             let stdout = String::from_utf8_lossy(&out.stdout);

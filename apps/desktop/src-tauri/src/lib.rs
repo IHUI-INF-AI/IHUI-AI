@@ -6162,9 +6162,8 @@ pub fn run() {
         // 2026-07-29: 替代裸 println!/eprintln!,线上问题可追溯 + 设置项可一键导出
         // 12546(2026-09-28):上一版只有 .level(Info) 而**没声明任何 target** —— 本行注释
         // 说的"写文件"从未成立(实测本机无任何 desktop 日志文件),"卡死但不退出"这类事后
-        // 只能靠读 runtime 源码定性(台账 12546 的立因)。现把注释兑现:显式三 target,
-        // Stdout(壳进程 stdout,保留插件原默认面)+ Webview(开发控制台)+
-        // LogDir(插件原生写文件 target,append 打开)。
+        // 只能靠读 runtime 源码定性(台账 12546 的立因)。现把注释兑现:显式两 target,
+        // Webview(开发控制台)+ LogDir(插件原生写文件 target,append 打开);GUI 进程禁止 Stdout/Stderr。
         // 落点与依据:LogDir = tauri app_log_dir ⇒ Windows 解析为
         // %LOCALAPPDATA%\com.ihui.desktop\logs\ihui-desktop.log(identifier 见
         // tauri.conf.json)。§15b 复核(2026-10-25/票 L7645):该目录在本机是 junction,
@@ -6178,7 +6177,6 @@ pub fn run() {
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
                 .targets([
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
                     tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview),
                     tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir {
                         // 2026-10-21(票 L7220 P1):文件名取 `APP_LOG_FILE_STEM` 单源 ——
