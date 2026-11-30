@@ -224,6 +224,7 @@ export default defineAppConfig({
         'subagents/index',
         'my-papers/index',
         'models-prompts/index',
+        'personal-hub/index',
       ],
     },
     {
