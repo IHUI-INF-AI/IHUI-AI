@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 기타:锁定 AI 情报新接口与统一详情路由 (588d9aea2)
+- 🐞 수정:debug 构建也不再弹日志控制台 (18f09b4d6)
 - 🐞 수정:更新链改本站分发并修复 minisign 双格式验签 (b2d35e979)
 - 📚 문서:RN 七屏真机态签收,登录走原生客户端通道 (bea84b5a3)
 - 🐞 수정:自动化名称只清句尾对象词，保留任务正文里的自动化/删除 (2d11e4807)

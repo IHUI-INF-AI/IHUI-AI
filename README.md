@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 工程/其他:锁定 AI 情报新接口与统一详情路由 (588d9aea2)
+- 🐞 修复:debug 构建也不再弹日志控制台 (18f09b4d6)
 - 🐞 修复:更新链改本站分发并修复 minisign 双格式验签 (b2d35e979)
 - 📚 文档:RN 七屏真机态签收,登录走原生客户端通道 (bea84b5a3)
 - 🐞 修复:自动化名称只清句尾对象词，保留任务正文里的自动化/删除 (2d11e4807)

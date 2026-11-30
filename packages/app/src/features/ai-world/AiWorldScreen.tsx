@@ -5,7 +5,6 @@
 import { useMemo } from 'react'
 import {
   FlatList,
-  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -22,6 +21,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { AiWorldBrandImage } from './AiWorldBrandImage'
 
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
@@ -479,7 +479,7 @@ function EntryCard({
   const body = (
     <View style={styles.entryRow}>
       {item.coverImage ? (
-        <Image source={{ uri: item.coverImage }} style={styles.entryCover} />
+        <AiWorldBrandImage uri={item.coverImage} style={styles.entryCover} resizeMode="contain" />
       ) : (
         <View style={[styles.entryCoverFallback, styles.entryCoverBg]}>
           <Text style={styles.coverFallbackText}>{t('aiWorld.kindLabel')}</Text>
