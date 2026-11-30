@@ -203,6 +203,7 @@ import { CouponScreen } from '../screens/CouponScreen'
 import { PointsMallScreen } from '../screens/PointsMallScreen'
 import { PointsRecordScreen } from '../screens/PointsRecordScreen'
 import { TaskCenterScreen } from '../screens/TaskCenterScreen'
+import { PersonalHubScreenHost } from '../screens/PersonalHubScreen'
 import { CheckInScreen } from '../screens/CheckInScreen'
 import { ScanLoginScreen } from '../screens/ScanLoginScreen'
 import CheckinAssistantScreen from '../screens/CheckinAssistantScreen'
@@ -491,6 +492,7 @@ export type RootStackParamList = {
   PointsMall: undefined
   PointsRecord: undefined
   TaskCenter: undefined
+  PersonalHub: undefined
   CheckIn: undefined
   CheckinAssistant: undefined
   AccountPool: undefined
@@ -1106,6 +1108,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PointsMall" component={PointsMallScreen} />
             <RootStack.Screen name="PointsRecord" component={PointsRecordScreen} />
             <RootStack.Screen name="TaskCenter" component={TaskCenterScreen} />
+            <RootStack.Screen name="PersonalHub" component={PersonalHubScreenHost} />
             <RootStack.Screen name="CheckIn" component={CheckInScreen} />
             <RootStack.Screen name="ScanLogin" component={ScanLoginScreen} />
             <RootStack.Screen name="CheckinAssistant" component={CheckinAssistantScreen} />
