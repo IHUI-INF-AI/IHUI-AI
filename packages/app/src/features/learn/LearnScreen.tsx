@@ -123,7 +123,7 @@ export function LearnScreen({
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View style={styles.horizontalList}>
                   {paths.map((path) => (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={path.id}
                       style={styles.pathCard}
                       onPress={() => onOpenCourse(path.id)}
@@ -154,7 +154,7 @@ export function LearnScreen({
             {renderSectionHeader('课程分类', onOpenBrowse)}
             <View style={styles.categoryGrid}>
               {(categories && categories.length > 0 ? categories : CATEGORIES).map((cat) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={cat.id}
                   style={styles.categoryItem}
                   onPress={() => onOpenCategory(cat)}
@@ -185,7 +185,7 @@ export function LearnScreen({
                   const level = difficultyLabel(item.difficulty)
                   const duration = formatCourseDuration(item.duration)
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={item.id}
                       style={styles.courseCard}
                       onPress={() => onOpenCourse(item.id)}

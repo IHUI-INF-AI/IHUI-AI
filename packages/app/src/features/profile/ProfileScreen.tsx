@@ -159,7 +159,7 @@ export function ProfileScreen({
             <Text style={styles.sectionTitle}>{section.title}</Text>
             <View style={styles.menuCard}>
               {section.items.map((item) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={item.key}
                   style={styles.menuItem}
                   onPress={() => {

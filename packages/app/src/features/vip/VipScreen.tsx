@@ -129,7 +129,7 @@ export function VipScreen({
                 <Text style={styles.membershipLevel}>{membership.levelName}</Text>
               </View>
               {introduce ? (
-                <TouchableOpacity onPress={introduce.onPress} activeOpacity={0.7}>
+                <TouchableOpacity accessibilityRole="button" onPress={introduce.onPress} activeOpacity={0.7}>
                   <Text style={styles.introduceLink}>{introduce.label}</Text>
                 </TouchableOpacity>
               ) : null}
@@ -162,7 +162,7 @@ export function VipScreen({
               )
             })}
             {viewBenefits ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.viewBenefits}
                 onPress={viewBenefits.onPress}
                 activeOpacity={0.7}
@@ -195,7 +195,7 @@ export function VipScreen({
             <Text style={styles.buyPriceSymbol}>¥</Text>
             <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
           </View>
-          <TouchableOpacity style={styles.buyBtn} onPress={buyBar.onPress} activeOpacity={0.7}>
+          <TouchableOpacity accessibilityRole="button" style={styles.buyBtn} onPress={buyBar.onPress} activeOpacity={0.7}>
             <Text style={styles.buyBtnText}>{buyBar.label}</Text>
           </TouchableOpacity>
         </View>
@@ -208,7 +208,7 @@ export function VipScreen({
             <View style={styles.overlayHead}>
               <Text style={styles.overlayTitle}>{overlay.title}</Text>
               {overlay.onClose ? (
-                <TouchableOpacity onPress={overlay.onClose}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={overlay.onClose}>
                   <Text style={styles.overlayClose}>×</Text>
                 </TouchableOpacity>
               ) : null}
@@ -252,7 +252,7 @@ export function VipScreen({
               </View>
             ))}
             {overlay.agree ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.agreeRow}
                 onPress={overlay.agree.onToggle}
                 activeOpacity={0.7}
@@ -266,7 +266,7 @@ export function VipScreen({
             {overlay.methods && overlay.methods.length > 0 ? (
               <View style={styles.methods}>
                 {overlay.methods.map((method) => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={method.id}
                     style={[styles.methodCard, method.active && styles.methodCardActive]}
                     onPress={method.onPress}
@@ -280,7 +280,7 @@ export function VipScreen({
                 ))}
               </View>
             ) : null}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.overlayPrimary}
               onPress={overlay.onPrimary}
               activeOpacity={0.7}

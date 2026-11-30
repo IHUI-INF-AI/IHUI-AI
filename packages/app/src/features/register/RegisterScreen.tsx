@@ -161,7 +161,7 @@ export function RegisterScreen({
             maxLength={6}
             autoCapitalize="none"
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[
               styles.codeBtn,
               (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
@@ -257,7 +257,7 @@ export function RegisterScreen({
             ) : null}
           </View>
         ) : null}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.submitBtn, loading && styles.btnDisabled]}
           onPress={onRegister}
           disabled={loading}

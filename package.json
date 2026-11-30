@@ -140,6 +140,7 @@
     "check:nav-dead-links": "node scripts/check-nav-dead-links.mjs",
     "check:popover-trigger-data-state": "node scripts/check-popover-trigger-data-state.mjs",
     "check:rn-parity": "node scripts/check-mobile-rn-style-parity.mjs",
+    "check:a11y": "node scripts/check-a11y-suite.mjs",
     "check:horizontal-gutter": "node scripts/check-horizontal-gutter.mjs",
     "check:cross-end-tokens": "node scripts/check-cross-end-tokens.mjs",
     "check:control-height": "node scripts/check-control-height-tokens.mjs",

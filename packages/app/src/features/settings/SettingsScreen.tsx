@@ -197,12 +197,12 @@ export function SettingsScreen({
         </Section>
 
         <Section title={t('settings.account')} styles={styles}>
-          <TouchableOpacity style={styles.plainRow} onPress={openPwdModal}>
+          <TouchableOpacity accessibilityRole="button" style={styles.plainRow} onPress={openPwdModal}>
             <Text style={styles.rowLabel}>{t('settings.changePassword')}</Text>
             <ChevronRight size={20} color={tk.text.secondary} />
           </TouchableOpacity>
           {menuItems.map((item) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={item.key}
               style={styles.plainRow}
               onPress={() => onMenuPress(item.key)}
@@ -213,7 +213,7 @@ export function SettingsScreen({
           ))}
         </Section>
 
-        <TouchableOpacity style={styles.logoutBtn} onPress={onLogoutPress}>
+        <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={onLogoutPress}>
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>
         </TouchableOpacity>
 
@@ -255,14 +255,14 @@ export function SettingsScreen({
               colorScheme={colorScheme}
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnSecondary]}
                 onPress={() => setPwdModalVisible(false)}
                 disabled={changingPwd}
               >
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
                 disabled={changingPwd}
@@ -380,7 +380,7 @@ function SelectRow({
 }) {
   const Glyph = icon ? THEME_GLYPHS[icon] : null
   return (
-    <TouchableOpacity style={styles.plainRow} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" style={styles.plainRow} onPress={onPress}>
       {Glyph ? (
         <View style={styles.rowLead}>
           <Glyph

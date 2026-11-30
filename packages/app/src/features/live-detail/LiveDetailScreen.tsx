@@ -173,7 +173,7 @@ export function LiveDetailScreen({
             </View>
           </View>
         ) : (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
             onPress={onSubscribe}
             disabled={subscribing}
@@ -235,7 +235,7 @@ export function LiveDetailScreen({
           returnKeyType="send"
           onSubmitEditing={onSend}
         />
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.btnPrimary,
             styles.sendBtn,

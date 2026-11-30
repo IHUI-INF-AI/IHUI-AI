@@ -83,7 +83,7 @@ export function HomeScreen({
         <Text style={styles.sectionTitle}>{t('menu.sectionDiscover')}</Text>
         <View style={styles.menuGrid}>
           {menuItems.map((m) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={m.key}
               onPress={() => onPressMenu(m.key)}
               activeOpacity={0.7}
@@ -122,7 +122,7 @@ export function HomeScreen({
             style={[styles.dot, connected ? styles.dotOn : styles.dotOff]}
             accessibilityLabel={connected ? 'connected' : 'disconnected'}
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={onOpenNotifications}
             style={styles.bellBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -170,7 +170,7 @@ export function HomeScreen({
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('home.learningProgress')}</Text>
             {firstProgress ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => onPressProgress(firstProgress.courseId)}
                 activeOpacity={0.7}
               >
@@ -221,7 +221,7 @@ export function HomeScreen({
               />
             ) : (
               lives.map((l) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={l.id}
                   onPress={() => onPressLive(l.id)}
                   style={styles.cardSpacing}
@@ -268,7 +268,7 @@ export function HomeScreen({
               />
             ) : (
               recommends.map((c) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={c.id}
                   onPress={() => onPressCourse(c.id)}
                   style={styles.cardSpacing}
