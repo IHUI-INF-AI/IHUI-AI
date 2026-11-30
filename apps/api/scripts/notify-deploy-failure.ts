@@ -324,6 +324,11 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
         args.forceAlert = true
         break
       default:
+        // 静默丢弃未知旗标会把「传错参数名」伪装成「默认部署失败」——2026-11-30 的
+        // 假「部署失败」邮件就是这么来的。不改退出码(兼容既有调用),但必须留痕。
+        if (String(argv[i] ?? '').startsWith('--')) {
+          process.stderr.write(`未知参数 ${String(argv[i])} 已忽略(检查调用方旗标拼写)\n`)
+        }
         break
     }
   }
