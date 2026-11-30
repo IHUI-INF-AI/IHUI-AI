@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: ca28515798000134581bacc759ac3ec8825f5940
-// inputsSha256: abbb1d960db88cb29ec7c58e0de8fb14af3fb9e7b98cc1282e85be8d1cd7ea8f
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d2f1b415fd9a6178cf64ff5a205a1c81af6e1787566f65523a1d5db5ebcae2b9
+// sourceCommit: 3ad323111a34d15ab3c362c02fdd46ef68e9d863
+// inputsSha256: 5958bfe359e03f51ade9ecaf1fbdb7e391febd863a146d65648c6305424cd963
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx ae2b97975731eee6d62794cebb6b118391e57717c9629441bbffdddbbccab9ea
 // input: apps/mobile-rn/src/navigation/linking.ts f4219801005ce562d341818dc2eb7566d56d44093a635b23f9187099caae16bb
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-11-30T02:05:12.750Z
+// generatedAt: 2026-11-30T05:28:46.644Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 351 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 352 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -207,6 +207,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Invite', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'QrCode', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'NotificationSettings', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'NotificationDiagnostics', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentReviewList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentReviewDetail', tab: false, requiresParams: true, requiredParams: ['item'] },
   { name: 'AgentStat', tab: false, requiresParams: false, requiredParams: [] },

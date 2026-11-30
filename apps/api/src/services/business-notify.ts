@@ -22,7 +22,7 @@ import {
   createNotification,
   createNotificationIdempotent,
   markNotificationPushSent,
-  releaseNotificationPushClaim,
+  recordNotificationPushFailure,
 } from '../db/notification-queries.js'
 import { notificationToMobilePush, sendMobilePushToUser } from './mobile-push-service.js'
 import { logger } from '../utils/logger.js'
@@ -107,6 +107,16 @@ export interface NotificationPushDelivery {
   transient: boolean
 }
 
+/** 最多尝试 5 次；退避 1/5/15/60/180 分钟，超过后落终态并留错误供看板排查。 */
+const PUSH_RETRY_MAX_ATTEMPTS = 5
+const PUSH_RETRY_BACKOFF_MINUTES = [1, 5, 15, 60, 180] as const
+
+function nextPushRetryAt(attempt: number, now = Date.now()): Date {
+  const index = Math.max(0, Math.min(PUSH_RETRY_BACKOFF_MINUTES.length - 1, attempt - 1))
+  const minutes = PUSH_RETRY_BACKOFF_MINUTES[index] ?? 180
+  return new Date(now + minutes * 60_000)
+}
+
 /**
  * 对一条已落库通知执行移动推送。DB 条件更新抢占出口：
  * - 已送达/别的实例在飞 ⇒ attempted=false，零副作用；
@@ -121,10 +131,11 @@ export async function deliverNotificationPush(
     return { attempted: false, sent: false, reason: 'already_sent_or_in_flight', transient: false }
   }
 
+  const attempt = Math.max(0, notification.pushAttempts ?? 0) + 1
   const result = await sendMobilePushToUser(notificationToMobilePush(notification))
   if (result.skipped) {
-    // 无 token / 用户关闭推送：标记已尝试，避免每次重投都重新扫一遍。
-    await markNotificationPushSent(notification.id).catch(() => {})
+    // 无 token / 用户关闭推送 / 免打扰 / 频控：标记已尝试，避免每次重投都重新扫一遍。
+    await markNotificationPushSent(notification.id, { reason: result.reason }).catch(() => {})
     return {
       attempted: true,
       sent: false,
@@ -136,12 +147,27 @@ export async function deliverNotificationPush(
   if (result.reason === 'push_not_configured' || result.reason === 'all_tokens_unregistered') {
     // 上游通道没配置 / 所有 token 已被上游判定失效：重试不会变好，
     // 和邮件 stub 同口径标记已尝试，不制造无限重试。
-    await markNotificationPushSent(notification.id).catch(() => {})
+    await markNotificationPushSent(notification.id, { reason: result.reason }).catch(() => {})
     return { attempted: true, sent: false, reason: result.reason, transient: false }
   }
 
   if (!result.sent) {
-    await releaseNotificationPushClaim(notification.id).catch(() => {})
+    const error = result.error ?? result.reason ?? 'all_targets_failed'
+    if (attempt >= PUSH_RETRY_MAX_ATTEMPTS) {
+      await markNotificationPushSent(notification.id, {
+        reason: `retry_exhausted: ${error}`,
+      }).catch(() => {})
+      return {
+        attempted: true,
+        sent: false,
+        reason: 'retry_exhausted',
+        transient: false,
+      }
+    }
+    // 失败不再只留在内存：写最后错误 + 下次可重试时间，进程重启/蓝绿切换后仍能补发。
+    await recordNotificationPushFailure(notification.id, error, nextPushRetryAt(attempt)).catch(
+      () => {},
+    )
     return {
       attempted: true,
       sent: false,
@@ -150,7 +176,7 @@ export async function deliverNotificationPush(
     }
   }
 
-  await markNotificationPushSent(notification.id).catch(() => {})
+  await markNotificationPushSent(notification.id, { delivered: true }).catch(() => {})
   return { attempted: true, sent: true, transient: false }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

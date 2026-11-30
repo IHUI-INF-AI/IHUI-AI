@@ -358,6 +358,9 @@ monitoring/alertmanager/alertmanager.rendered.yml
 # 连带把全部守门废掉。放例外 = 回到正常跟踪态,不动判据也不摘跟踪。
 !apps/mobile-rn/metro.config.cjs
 # NativeWind 只接受 .cjs 配置才能绕过 `"type":"module"` 下的 jiti 加载链；这是构建真相源，必须入库。
+# 构建期 Node 钩子：官方出包脚本以 `--require` 加载它，缺文件会直接中止；它不属于插件目录，
+# 单独放行这一个文件，避免把 scripts/ 下其他临时 .cjs 一并放进仓。
+!scripts/expo-node-hooks/ts-require-hook.cjs
 !apps/mobile-rn/tailwind.config.cjs
 !apps/api/ecosystem.config.cjs
 # 同一条 `*.cjs` 还吞着两份已入库的告警桥真相源(G-926 台账 A 档):守门 104
