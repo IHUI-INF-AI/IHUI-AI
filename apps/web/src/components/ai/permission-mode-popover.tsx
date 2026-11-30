@@ -620,7 +620,7 @@ export function PermissionModePopover({
                         {tierText.title}
                       </span>
                       {opt.risk === 'high' && (
-                        <span className="rounded-md bg-amber-500/10 px-1 py-px text-[9px] font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                        <span className="rounded-md bg-amber-500/10 px-1 py-px text-[10px] font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
                           {t('highRisk')}
                         </span>
                       )}
@@ -694,21 +694,21 @@ export function PermissionModePopover({
 
           {/* 键盘提示(2026-07-25 深化):底部小字,提醒用户可用 ↑/↓/Enter/1-3 键盘操作 */}
           <div className="flex items-center gap-1.5 px-1 pt-0.5 text-[10px] text-muted-foreground">
-            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[10px]">
               ↑
             </kbd>
-            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[10px]">
               ↓
             </kbd>
             <span>{t('kbdNavigate')}</span>
             <span className="ml-auto inline-flex items-center gap-0.5">
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[10px]">
                 1
               </kbd>
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[10px]">
                 2
               </kbd>
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[9px]">
+              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-[10px]">
                 3
               </kbd>
             </span>

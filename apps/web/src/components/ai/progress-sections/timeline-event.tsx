@@ -538,7 +538,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
           )}
           aria-hidden
         />
-        <span className="shrink-0 text-[9px] tabular-nums text-muted-foreground/50">
+        <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/50">
           {formatRelativeTime(event.timestamp, nowMs)}
         </span>
       </button>
@@ -600,7 +600,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                   className="overflow-hidden rounded-md border border-stroke-subtle"
                   data-testid="timeline-evidence-diff"
                 >
-                  <div className="truncate bg-muted/30 px-1.5 py-0.5 text-[9px] text-muted-foreground/60">
+                  <div className="truncate bg-muted/30 px-1.5 py-0.5 text-[10px] text-muted-foreground/60">
                     {evidence!.diff.path}
                   </div>
                   <div className="grid grid-cols-2 font-mono text-[10px] leading-snug">

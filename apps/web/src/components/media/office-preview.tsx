@@ -160,9 +160,10 @@ const OFFICE_REVIEW_MAX_BLOCK_PARAGRAPHS = 8
  * DOCX 段落 → 可定位 block。docx-preview 没有页码,段落序号就是它与正文、pin 的唯一共同坐标。
  * 相邻短段落合并成一个 block,避免 30 段小标题把 20 个 block 名额吃光;anchor 记录首尾段。
  */
-export function buildDocxReviewBlocks(
-  paragraphs: readonly string[],
-): { blocks: AiReviewBlock[]; truncated: boolean } {
+export function buildDocxReviewBlocks(paragraphs: readonly string[]): {
+  blocks: AiReviewBlock[]
+  truncated: boolean
+} {
   const blocks: AiReviewBlock[] = []
   let start = 0
   let buffer: string[] = []
@@ -239,7 +240,9 @@ export function buildXlsxReviewBlocks(
   const flush = (): void => {
     const text = buffer.join('\n').trim()
     if (text.length >= 10 && sheet) {
-      const lastCol = xlsxColumnRef(Math.max(0, ...buffer.map((line) => line.split(' | ').length - 1)))
+      const lastCol = xlsxColumnRef(
+        Math.max(0, ...buffer.map((line) => line.split(' | ').length - 1)),
+      )
       blocks.push({
         anchor: {
           kind: 'xlsx',
@@ -275,7 +278,9 @@ export function buildXlsxReviewBlocks(
     }
   }
   if (buffer.length) flush()
-  const coveredEnd = Number(/([1-9]\d*)$/.exec(String(blocks[blocks.length - 1]?.anchor.range ?? ''))?.[1] ?? 0)
+  const coveredEnd = Number(
+    /([1-9]\d*)$/.exec(String(blocks[blocks.length - 1]?.anchor.range ?? ''))?.[1] ?? 0,
+  )
   let truncated =
     stoppedEarly ||
     (lastNonEmptyRow >= 0 && coveredEnd < lastNonEmptyRow + 1) ||
@@ -304,9 +309,10 @@ export interface XlsxReviewSheet {
  * 工作簿 → 跨 sheet 的预审 blocks。AI 必须知道每个结论落在哪张表哪段行,
  * 所以这里按 sheet 分块,而不是把多张表拼成一段无坐标的文本。
  */
-export function buildXlsxWorkbookReviewBlocks(
-  sheets: readonly XlsxReviewSheet[],
-): { blocks: AiReviewBlock[]; truncated: boolean } {
+export function buildXlsxWorkbookReviewBlocks(sheets: readonly XlsxReviewSheet[]): {
+  blocks: AiReviewBlock[]
+  truncated: boolean
+} {
   const blocks: AiReviewBlock[] = []
   let truncated = false
   let totalChars = 0
@@ -777,7 +783,7 @@ function XlsxGrid({
         onAnnotationSelect?.(pin.id)
       }}
       className={cn(
-        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-violet-500/60 bg-violet-100 text-[9px] leading-none text-violet-700',
+        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-violet-500/60 bg-violet-100 text-[10px] leading-none text-violet-700',
         pin.id === focusedAnnotationId && 'ring-2 ring-violet-500/50',
       )}
     >

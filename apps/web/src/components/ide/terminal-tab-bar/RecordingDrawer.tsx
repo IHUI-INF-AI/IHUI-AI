@@ -55,7 +55,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
         </button>
       </Tooltip>
       {recordings.length > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-accent px-0.5 text-[9px] font-medium text-accent-foreground">
+        <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-accent px-0.5 text-[10px] font-medium text-accent-foreground">
           {recordings.length > 99 ? '99+' : recordings.length}
         </span>
       )}

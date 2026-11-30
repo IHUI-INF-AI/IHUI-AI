@@ -203,7 +203,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                       draggable
                       onDragStart={() => setDraggedId(task.id)}
                       className={cn(
-                        'flex items-center gap-1 truncate rounded-md bg-muted/40 px-1 py-0.5 text-[9px]',
+                        'flex items-center gap-1 truncate rounded-md bg-muted/40 px-1 py-0.5 text-[10px]',
                         STATUS_BADGE[task.status],
                       )}
                     >
@@ -214,7 +214,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                     </div>
                   ))}
                   {dayTasks.length > 3 && (
-                    <div className="text-[9px] text-muted-foreground">+{dayTasks.length - 3}</div>
+                    <div className="text-[10px] text-muted-foreground">+{dayTasks.length - 3}</div>
                   )}
                 </div>
               </div>

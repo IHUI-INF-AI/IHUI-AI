@@ -7,7 +7,7 @@
 // 起因:用户反馈"流式对话框内的内容、样式跟 Qoder / Trae / Codex 差太多,不一致"。
 // 根因是各过程区段(工具卡/计划步骤/终端/子代理/思考)各写各的字号、圆角、配色,并且
 // 行内只有功能名没有对象。现已统一到底层基元,本 spec 是防回潮闸:
-//   1. 活动行字号/行高必须全一致(唯一 13px / 24px),任何再手写 text-[9px] 档位都会红;
+//   1. 活动行字号/行高必须全一致(唯一 13px / 24px),任何再手写 text-[10px] 档位都会红;
 //      2026-11-21 用户口径:过程行再压小一档(16→13px),头行 28px、无底色无描边;
 //   2. 界面禁止出现英文工具码名(read_file 等),必须显示本地化功能名 + 对象 + 结果度量;
 //   3. 过程信息收在 StreamGroup 里(可展开,组头带步数与用时)。
@@ -277,7 +277,9 @@ test.describe('消息流活动区设计系统', () => {
     const rail = await group.locator(':scope > span[aria-hidden="true"]').first().boundingBox()
     if (rail) {
       const railRight = rail.x + rail.width
-      expect(probe.rows.filter((r) => r.iconLeft !== null && r.iconLeft - railRight < 2)).toEqual([])
+      expect(probe.rows.filter((r) => r.iconLeft !== null && r.iconLeft - railRight < 2)).toEqual(
+        [],
+      )
     }
   })
 

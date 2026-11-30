@@ -733,7 +733,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                         <span className="text-[10px] leading-tight">{t(`topBar.${item.key}`)}</span>
                         {/* 快捷键角标(仅"设置"项):右上角小标,不占格子主空间 */}
                         {item.shortcut && (
-                          <span className="absolute right-1 top-1 text-[9px] opacity-40">
+                          <span className="absolute right-1 top-1 text-[10px] opacity-40">
                             {item.shortcut}
                           </span>
                         )}

@@ -225,8 +225,8 @@ function Marker({ n, tone = 'light' }: { n: number; tone?: 'light' | 'onBlue' })
       aria-hidden="true"
       className={
         tone === 'onBlue'
-          ? 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/25 text-[9px] font-bold text-white'
-          : 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[9px] font-bold text-amber-950'
+          ? 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/25 text-[10px] font-bold text-white'
+          : 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[10px] font-bold text-amber-950'
       }
     >
       {n}

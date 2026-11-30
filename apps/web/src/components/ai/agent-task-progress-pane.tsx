@@ -1873,7 +1873,7 @@ export function AgentTaskProgressPane() {
             >
               {SHORTCUT_GROUPS.map((group) => (
                 <div key={group.i18nKey} role="listitem" className="space-y-0.5">
-                  <div className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground/60">
+                  <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
                     {t(group.i18nKey)}
                   </div>
                   <ul className="space-y-0.5">
@@ -1883,7 +1883,7 @@ export function AgentTaskProgressPane() {
                         className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground/80"
                       >
                         <span>{t(item.i18nKey)}</span>
-                        <kbd className="inline-flex h-4 shrink-0 items-center rounded-md border border-stroke-subtle bg-background px-1 font-mono text-[9px] font-medium text-foreground/80 shadow-elevation-sm">
+                        <kbd className="inline-flex h-4 shrink-0 items-center rounded-md border border-stroke-subtle bg-background px-1 font-mono text-[10px] font-medium text-foreground/80 shadow-elevation-sm">
                           {item.keys}
                         </kbd>
                       </li>

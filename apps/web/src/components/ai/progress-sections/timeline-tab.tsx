@@ -359,7 +359,7 @@ export const TimelineTab = React.memo(function TimelineTab({
                 <span>{safeT(t, f.key, f.fallback)}</span>
                 <span
                   className={cn(
-                    'shrink-0 rounded-md px-0.5 text-[9px]',
+                    'shrink-0 rounded-md px-0.5 text-[10px]',
                     active
                       ? 'bg-accent/40 text-foreground/80'
                       : 'bg-muted text-muted-foreground/70',

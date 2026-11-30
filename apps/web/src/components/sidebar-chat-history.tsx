@@ -980,7 +980,7 @@ export function SidebarChatHistory({
             {/* D179:已绑定 Issue 的行内徽章(竞品 highlights.linkedIssue;跳转挂载在监控区条与对话框) */}
             {issueBinding && <LinkedIssueBadge binding={issueBinding} />}
             {orgMeta.folder && (
-              <span className="inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-[9px] leading-4 text-muted-foreground">
+              <span className="inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-[10px] leading-4 text-muted-foreground">
                 <FolderOpen className="h-2.5 w-2.5 shrink-0" />
                 <span className="min-w-0 truncate">{orgMeta.folder}</span>
               </span>
@@ -988,13 +988,13 @@ export function SidebarChatHistory({
             {/* 2026-11-24:来源端徽章 —— 本端(web)录入不标,只标手机/小程序录入的会话,
                 让「这条从哪个端操作来的」一眼可分,又不给全 web 的侧栏添噪声 */}
             {item.source === 'rn' && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-[9px] leading-4 text-muted-foreground">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-[10px] leading-4 text-muted-foreground">
                 <Smartphone className="h-2.5 w-2.5 shrink-0" aria-hidden />
                 <span>{t('sourceApp')}</span>
               </span>
             )}
             {item.source === 'miniapp' && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-[9px] leading-4 text-muted-foreground">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-[10px] leading-4 text-muted-foreground">
                 <AppWindow className="h-2.5 w-2.5 shrink-0" aria-hidden />
                 <span>{t('sourceMiniApp')}</span>
               </span>
@@ -1002,13 +1002,13 @@ export function SidebarChatHistory({
             {orgTags.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="inline-flex min-w-0 max-w-[64px] shrink-0 items-center rounded-md bg-primary/10 px-1 text-[9px] leading-4 text-primary"
+                className="inline-flex min-w-0 max-w-[64px] shrink-0 items-center rounded-md bg-primary/10 px-1 text-[10px] leading-4 text-primary"
               >
                 <span className="min-w-0 truncate">{tag}</span>
               </span>
             ))}
             {orgTags.length > 2 && (
-              <span className="shrink-0 whitespace-nowrap text-[9px] leading-4 tabular-nums text-muted-foreground">
+              <span className="shrink-0 whitespace-nowrap text-[10px] leading-4 tabular-nums text-muted-foreground">
                 +{orgTags.length - 2}
               </span>
             )}

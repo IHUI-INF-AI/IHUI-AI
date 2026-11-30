@@ -498,7 +498,7 @@ export function SwarmTopologyView({
 
           {/* 图例(右上角,显示状态色 + 计数) */}
           {statusCounts.size > 0 && (
-            <div className="absolute right-1 top-1 flex flex-col gap-0.5 rounded-md border border-stroke-strong bg-popover/80 px-1.5 py-1 text-[9px] backdrop-blur-sm">
+            <div className="absolute right-1 top-1 flex flex-col gap-0.5 rounded-md border border-stroke-strong bg-popover/80 px-1.5 py-1 text-[10px] backdrop-blur-sm">
               {Array.from(statusCounts.entries()).map(([status, count]) => {
                 const s = DISPATCH_STATUS_STYLE[status]
                 return (
@@ -562,12 +562,12 @@ export function SwarmTopologyView({
           <div className="mb-1 flex items-center gap-1 font-medium text-foreground">
             <span>{selectedNode.label}</span>
             {selectedNode.isArbiter && (
-              <span className="rounded-md bg-purple-500/10 px-1 text-[9px] text-purple-600">
+              <span className="rounded-md bg-purple-500/10 px-1 text-[10px] text-purple-600">
                 {t('arbiterBadge')}
               </span>
             )}
             {selectedNode.isDagNode && (
-              <span className="rounded-md bg-cyan-500/10 px-1 text-[9px] text-cyan-600">
+              <span className="rounded-md bg-cyan-500/10 px-1 text-[10px] text-cyan-600">
                 {t('dagBadge')}
               </span>
             )}
@@ -605,7 +605,7 @@ export function SwarmTopologyView({
               </div>
             )}
           </div>
-          <div className="mt-1 text-[9px] text-muted-foreground/60">{t('clickToCancel')}</div>
+          <div className="mt-1 text-[10px] text-muted-foreground/60">{t('clickToCancel')}</div>
         </PortalPanel>
       )}
 
@@ -839,16 +839,16 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
               {/* 消息内容 */}
               <div className="flex-1 pb-1.5">
                 <div className="flex items-center gap-1 text-[10px]">
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[9px]">
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
                     {msg.from}
                   </code>
                   <span className="text-muted-foreground">→</span>
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[9px]">
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
                     {msg.to}
                   </code>
                   <span
                     className={cn(
-                      'rounded-md px-1 py-0.5 text-[9px] font-medium',
+                      'rounded-md px-1 py-0.5 text-[10px] font-medium',
                       style.bg,
                       style.color,
                     )}
@@ -977,7 +977,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
       <div className="space-y-1.5">
         {layers.map((layer, layerIdx) => (
           <div key={layerIdx} className="flex items-center gap-2">
-            <span className="w-8 shrink-0 text-[9px] text-muted-foreground/60">
+            <span className="w-8 shrink-0 text-[10px] text-muted-foreground/60">
               L{layerIdx + 1}
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -1017,7 +1017,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
           {plan.topologyStats.map((s, i) => (
             <span
               key={i}
-              className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground"
+              className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
             >
               {s.orchestration}: {Math.round(s.successRate * 100)}%({s.sampleSize})
             </span>
@@ -1121,10 +1121,10 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
                   {v.version}
                 </code>
               </div>
-              <div className="mt-0.5 text-[9px] text-muted-foreground/60">
+              <div className="mt-0.5 text-[10px] text-muted-foreground/60">
                 {formatDateOnly(v.createdAt)}
               </div>
-              <div className="mt-0.5 line-clamp-2 text-[9px] text-muted-foreground">
+              <div className="mt-0.5 line-clamp-2 text-[10px] text-muted-foreground">
                 {v.changes.length > 0
                   ? t('patchCount', { count: v.changes.length })
                   : t('initialVersion')}

@@ -654,7 +654,7 @@ function MeterRow({
   return (
     <div className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1">
       <span className="min-w-0 truncate text-[10px] text-foreground">{label}</span>
-      {note ? <span className="shrink-0 text-[9px] text-muted-foreground">{note}</span> : null}
+      {note ? <span className="shrink-0 text-[10px] text-muted-foreground">{note}</span> : null}
       <span
         className={cn(
           'wb-num ml-auto shrink-0 text-[10px]',
@@ -1552,7 +1552,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               <h1 className="wb-display truncate text-[15px] leading-tight font-bold tracking-[0.16em] text-foreground">
                 {t('title')}
               </h1>
-              <p className="truncate text-[9px] tracking-[0.24em] text-muted-foreground uppercase">
+              <p className="truncate text-[10px] tracking-[0.24em] text-muted-foreground uppercase">
                 {t('subtitle')}
               </p>
             </div>
@@ -1617,7 +1617,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
               <LiveClock />
               <div
                 className={cn(
-                  'text-[9px] tracking-[0.2em]',
+                  'text-[10px] tracking-[0.2em]',
                   dataStale ? 'text-warning-text/90' : 'text-muted-foreground',
                 )}
               >
@@ -2079,7 +2079,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       {/* severity 不能只靠圆点颜色区分(色盲不可辨),补文字徽章;复用最近告警那三档文案。 */}
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border px-1 text-[9px]',
+                          'shrink-0 rounded-md border px-1 text-[10px]',
                           a.severity === 'critical'
                             ? 'border-destructive/40 bg-destructive/10 text-danger-text'
                             : a.severity === 'info'
@@ -2095,7 +2095,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       </span>
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border px-1 text-[9px]',
+                          'shrink-0 rounded-md border px-1 text-[10px]',
                           a.state === 'active'
                             ? 'border-destructive/30 bg-destructive/10 text-danger-text'
                             : 'border-warning/30 bg-warning/10 text-warning-text',
@@ -2107,7 +2107,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                             ? t('alertStateUnprocessed')
                             : t('alertStateActive')}
                       </span>
-                      <span className="ml-auto shrink-0 text-[9px] text-muted-foreground">
+                      <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
                         {fmtAgo(a.since)}
                       </span>
                     </div>
@@ -2151,7 +2151,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                       <Dot tone={a.status === 'firing' ? 'bad' : 'ok'} />
                       <span
                         className={cn(
-                          'shrink-0 rounded-md border px-1 text-[9px]',
+                          'shrink-0 rounded-md border px-1 text-[10px]',
                           a.severity === 'critical'
                             ? 'border-destructive/30 bg-destructive/10 text-danger-text'
                             : a.severity === 'info'
@@ -2170,7 +2170,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                         {fmtAgo(a.firedAt)}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[9px] text-muted-foreground">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
                       <span className="shrink-0 text-info-text/70">{a.source}</span>
                       {a.resolvedAt ? (
                         <span className="truncate text-success-text/80">
@@ -2220,10 +2220,10 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                               : 'ok'
                         }
                       />
-                      <span className="shrink-0 text-[9px] tracking-[0.12em] text-info-text/80 uppercase">
+                      <span className="shrink-0 text-[10px] tracking-[0.12em] text-info-text/80 uppercase">
                         {e.type}
                       </span>
-                      <span className="ml-auto shrink-0 text-[9px] text-muted-foreground">
+                      <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
                         {fmtStamp(e.createdAt)}
                       </span>
                     </div>
@@ -2363,7 +2363,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                     className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1"
                   >
                     <span className="wb-num w-4 text-[10px] text-muted-foreground">{i + 1}</span>
-                    <span className="shrink-0 rounded-md border border-info/25 px-1 text-[9px] text-info-text/90">
+                    <span className="shrink-0 rounded-md border border-info/25 px-1 text-[10px] text-info-text/90">
                       {e.method}
                     </span>
                     <Tooltip content={e.path}>
@@ -2419,7 +2419,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                 </div>
               </div>
               <div className="relative mt-2">
-                <div className="mb-0.5 text-[9px] tracking-[0.12em] text-muted-foreground">
+                <div className="mb-0.5 text-[10px] tracking-[0.12em] text-muted-foreground">
                   {t('userGrowth14d')}
                 </div>
                 <EChart
@@ -2464,7 +2464,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                   />
                 </div>
                 <div className="relative mt-1.5">
-                  <div className="mb-0.5 text-[9px] tracking-[0.12em] text-muted-foreground">
+                  <div className="mb-0.5 text-[10px] tracking-[0.12em] text-muted-foreground">
                     {t('signIn7d')}
                   </div>
                   <EChart option={signInOption} height={62} merge ariaLabel={t('signIn7d')} />
@@ -2855,7 +2855,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                             </div>
                           )}
                           {dwellSec === null ? null : (
-                            <span className="shrink-0 text-[9px] text-muted-foreground">
+                            <span className="shrink-0 text-[10px] text-muted-foreground">
                               {t('avgDwellSec', { s: dwellSec })}
                             </span>
                           )}

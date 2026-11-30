@@ -596,7 +596,7 @@ export function Leaderboard({ entries }: Props) {
                 {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 下拉菜单遮罩点击外部关闭;键盘用户通过 Escape/菜单项提供等价交互 */}
                 <div className="fixed inset-0 z-overlay" onClick={() => setShowColMenu(false)} />
                 <div className="absolute right-0 top-full z-popover mt-1 w-40 rounded-md border border-stroke-strong bg-popover p-1 shadow-elevation-md">
-                  <p className="px-2 py-1 text-[9px] uppercase tracking-wide text-muted-foreground">
+                  <p className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
                     {t('leaderboard.colVisibilityHint')}
                   </p>
                   {HIDABLE_COLS.map((field) => {
@@ -755,7 +755,7 @@ export function Leaderboard({ entries }: Props) {
                               {entry.arenaScore}
                             </span>
                             {entry.scoreCi ? (
-                              <span className="text-[9px] text-muted-foreground">
+                              <span className="text-[10px] text-muted-foreground">
                                 ±{entry.scoreCi}
                               </span>
                             ) : null}

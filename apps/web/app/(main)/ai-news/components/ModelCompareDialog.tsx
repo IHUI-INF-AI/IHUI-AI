@@ -250,7 +250,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
                     >
                       {row.render(e)}
                       {row.hl?.(e) ? (
-                        <span className="ml-1 text-[9px] text-emerald-500">
+                        <span className="ml-1 text-[10px] text-emerald-500">
                           {t('compare.cheapest')}
                         </span>
                       ) : null}

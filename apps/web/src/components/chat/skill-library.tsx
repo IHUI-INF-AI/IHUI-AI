@@ -737,7 +737,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5">
                       <span className="min-w-0 truncate text-label font-medium">{skill.name}</span>
-                      <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+                      <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
                         {categoryLabel(skill.category)}
                       </span>
                     </div>
@@ -882,11 +882,11 @@ function CustomSkillItem({
         <div className="flex-1 min-w-0 space-y-0.5">
           <div className="flex items-center gap-1.5">
             <span className="min-w-0 truncate text-label font-medium">{skill.name}</span>
-            <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
               {scenarioLabel}
             </span>
             {!skill.enabled && (
-              <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+              <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
                 {t('disabled')}
               </span>
             )}
@@ -1073,12 +1073,12 @@ function AiSkillItem({ skill, onPick }: AiSkillItemProps) {
       <div className="flex-1 min-w-0 space-y-0.5">
         <div className="flex items-center gap-1.5">
           <span className="min-w-0 truncate text-label font-medium">{skill.name}</span>
-          <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+          <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
             {categoryLabel}
           </span>
           <span
             className={cn(
-              'rounded-md px-1 text-[9px]',
+              'rounded-md px-1 text-[10px]',
               skill.available
                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                 : 'bg-muted text-muted-foreground',
@@ -1138,7 +1138,7 @@ export function AiSkillInvokeDialog({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-medium text-foreground">{skill.name}</span>
-            <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
               {t('statusComingSoon')}
             </span>
           </div>
@@ -1207,7 +1207,7 @@ export function AiSkillInvokeDialog({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] font-medium text-foreground">{skill.name}</span>
-          <span className="rounded-md bg-emerald-500/10 px-1 text-[9px] text-emerald-600 dark:text-emerald-400">
+          <span className="rounded-md bg-emerald-500/10 px-1 text-[10px] text-emerald-600 dark:text-emerald-400">
             {t('statusAvailable')}
           </span>
         </div>
@@ -1233,7 +1233,7 @@ export function AiSkillInvokeDialog({
             >
               {td(labelKey)}
               {isMissing && (
-                <span className="ml-1 text-[9px] text-destructive">*{t('invokeRequired')}</span>
+                <span className="ml-1 text-[10px] text-destructive">*{t('invokeRequired')}</span>
               )}
             </label>
             {long ? (
@@ -1345,11 +1345,11 @@ export function AiSkillResultDialog({
             {t('invokeResult')} · {result.skillId}
           </span>
           {result.model && (
-            <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+            <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
               {result.model}
             </span>
           )}
-          <span className="rounded-md bg-muted px-1 text-[9px] text-muted-foreground">
+          <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
             {result.duration_ms}ms
           </span>
         </div>

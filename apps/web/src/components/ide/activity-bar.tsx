@@ -72,7 +72,7 @@ export function ActivityBar() {
                 )}
                 <item.icon className="h-5 w-5" />
                 {showBadge && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-md bg-cta px-1 text-[9px] font-semibold leading-none text-cta-foreground">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-md bg-cta px-1 text-[10px] font-semibold leading-none text-cta-foreground">
                     {badgeCount > 99 ? '99+' : badgeCount}
                   </span>
                 )}

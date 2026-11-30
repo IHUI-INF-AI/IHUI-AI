@@ -769,7 +769,7 @@ function BudgetTab() {
                       />
                     </Tooltip>
                   </div>
-                  <span className="text-[9px] text-muted-foreground">
+                  <span className="text-[10px] text-muted-foreground">
                     {p.date ? String(p.date).slice(5) : ''}
                   </span>
                 </div>
@@ -949,7 +949,7 @@ function TelemetryTab() {
                         .map(([mk, mv]) => (
                           <div
                             key={mk}
-                            className="flex justify-between text-[9px] text-muted-foreground"
+                            className="flex justify-between text-[10px] text-muted-foreground"
                           >
                             <span className="truncate">{mk}</span>
                             <span className="shrink-0 tabular-nums">{String(mv)}</span>

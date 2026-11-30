@@ -924,12 +924,12 @@ export function CdpBrowserView({
             <div className="mb-1.5 text-[10px] font-medium text-muted-foreground">
               {t('consoleLogs')}
             </div>
-            <pre className="thin-scroll max-h-32 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-[9px] leading-relaxed text-muted-foreground">
+            <pre className="thin-scroll max-h-32 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground">
               {consoleLogs.length === 0 ? t('noLogsHint') : consoleLogs.join('\n')}
             </pre>
             {droppedLogs > 0 ? (
               // G-641:溢出丢弃必须可见 —— 残缺的控制台日志不得伪装成完整
-              <div data-testid="cdp-console-dropped" className="text-[9px] text-muted-foreground">
+              <div data-testid="cdp-console-dropped" className="text-[10px] text-muted-foreground">
                 {droppedNotice(droppedLogs)}
               </div>
             ) : null}
@@ -952,7 +952,7 @@ export function CdpBrowserView({
               {t('run')}
             </button>
             {jsResult && (
-              <pre className="thin-scroll mt-1.5 max-h-24 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-[9px] leading-relaxed text-foreground">
+              <pre className="thin-scroll mt-1.5 max-h-24 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-[10px] leading-relaxed text-foreground">
                 {jsResult}
               </pre>
             )}

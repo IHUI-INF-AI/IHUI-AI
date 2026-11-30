@@ -111,7 +111,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                     x={x}
                     y="8"
                     textAnchor="middle"
-                    className="fill-muted-foreground text-[9px]"
+                    className="fill-muted-foreground text-[10px]"
                   >
                     {b.name.slice(0, 8)}
                   </text>

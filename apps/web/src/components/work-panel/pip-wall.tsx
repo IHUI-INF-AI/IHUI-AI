@@ -41,13 +41,13 @@ export function PipWall({
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-white/[0.07] px-3 text-[10px] text-slate-400">
         <LayoutGrid className="h-3 w-3 text-slate-500" />
         <span className="font-medium tracking-wide text-slate-200">{t('monitorWall')}</span>
-        <span className="rounded-md border border-stroke-subtle bg-white/[0.04] px-1.5 py-0.5 text-[9px]">
+        <span className="rounded-md border border-stroke-subtle bg-white/[0.04] px-1.5 py-0.5 text-[10px]">
           {t('monitorWallCount', { count })}
         </span>
         <span className="hidden truncate text-slate-500 md:inline" title={t('monitorWallHint')}>
           {t('monitorWallHint')}
         </span>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-white/[0.04] px-1.5 py-0.5 text-[9px] text-slate-300">
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-subtle bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-300">
           <Lock className="h-2.5 w-2.5" />
           {t('readOnly')}
         </span>
@@ -62,7 +62,7 @@ export function PipWall({
               className="flex min-h-[160px] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#080b10]"
             >
               <div className="flex h-6 shrink-0 items-center gap-1.5 border-b border-white/[0.07] px-2 text-[10px] text-slate-400">
-                <span className="font-mono text-[9px] text-slate-500">
+                <span className="font-mono text-[10px] text-slate-500">
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <span className="truncate" title={session.title || session.url}>

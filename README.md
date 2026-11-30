@@ -84,6 +84,7 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:三枚跨端同名键五语种同值收敛,昵称上限三处同数 (3f96189fb)
 - 🐞 修复:社区 banner 装饰几何三端收口同一源，修正入口维 pending 口径 (5e89bf921)
 
 **2026-11-28**

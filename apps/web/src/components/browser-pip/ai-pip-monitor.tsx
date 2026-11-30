@@ -793,7 +793,7 @@ export function AiPipMonitor({
       )}
 
       {tooSmall && (
-        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-full border border-amber-400/30 bg-amber-950/75 px-2 py-0.5 text-[9px] text-amber-200 backdrop-blur-md">
+        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-full border border-amber-400/30 bg-amber-950/75 px-2 py-0.5 text-[10px] text-amber-200 backdrop-blur-md">
           {labels.tooSmall}
         </div>
       )}
@@ -821,7 +821,7 @@ export function AiPipMonitor({
           </span>
         </div>
         <div className="flex flex-none items-center gap-0.5">
-          <span className="inline-flex h-5 items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-1.5 text-[9px] text-slate-300">
+          <span className="inline-flex h-5 items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-1.5 text-[10px] text-slate-300">
             <Lock className="h-2.5 w-2.5" />
             {labels.readOnly}
           </span>
@@ -916,7 +916,7 @@ export function AiPipMonitor({
                   </span>
                 )}
               </span>
-              <span className="flex-none text-[9px] tabular-nums text-slate-400">
+              <span className="flex-none text-[10px] tabular-nums text-slate-400">
                 {labels.checkpointProgress(taskView.done, taskView.total)}
               </span>
               <ChevronDown className="h-3 w-3 flex-none text-slate-400" />
@@ -933,7 +933,7 @@ export function AiPipMonitor({
                 >
                   {taskView.task.goal}
                 </span>
-                <span className="flex-none text-[9px] tabular-nums text-slate-500">
+                <span className="flex-none text-[10px] tabular-nums text-slate-500">
                   {labels.checkpointProgress(taskView.done, taskView.total)}
                 </span>
                 <button
@@ -957,7 +957,7 @@ export function AiPipMonitor({
                   {taskView.task.requirements.join(' · ')}
                 </div>
               )}
-              <div className="mt-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap text-[9px] leading-none">
+              <div className="mt-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap text-[10px] leading-none">
                 {taskView.task.checkpoints.map((cp) => {
                   const text = checkpointText(cp.label, cp.labelKey)
                   const icon = cp.status === 'done' ? '✓' : cp.status === 'active' ? '●' : '○'

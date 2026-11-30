@@ -130,7 +130,7 @@ const MenuItem = React.memo(function MenuItem({
       </span>
       <span className="flex-1 truncate">{item.label}</span>
       {item.shortcut && (
-        <span className="shrink-0 text-[9px] tabular-nums text-muted-foreground/50">
+        <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/50">
           {item.shortcut}
         </span>
       )}

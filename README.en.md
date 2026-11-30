@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 Fix:三枚跨端同名键五语种同值收敛,昵称上限三处同数 (3f96189fb)
 - 🐞 Fix:社区 banner 装饰几何三端收口同一源，修正入口维 pending 口径 (5e89bf921)
 
 **2026-11-28**

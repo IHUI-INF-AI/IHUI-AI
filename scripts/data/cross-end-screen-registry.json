@@ -1300,6 +1300,11 @@
       "shared": "packages/app/src/features/hr-attendance/HrAttendanceScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/HrAttendanceScreen.tsx",
       "miniapp": "pkg-hr/hr-attendance/index"
+    },
+    {
+      "shared": "packages/app/src/features/community-home/CommunityHomeScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/CommunityMainScreen.tsx",
+      "miniapp": "pages/community/index"
     }
   ]
 }

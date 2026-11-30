@@ -260,7 +260,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
                     <span className="text-muted-foreground/60">·</span>
                     <code className="font-mono">{tpl.apiFormat}</code>
                     {tpl.isOfficial && (
-                      <span className="rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                      <span className="rounded bg-emerald-100 px-1 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
                         {t('quickKey.official')}
                       </span>
                     )}

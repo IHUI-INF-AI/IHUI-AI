@@ -265,7 +265,7 @@ export function DocumentAnnotationsPanel({
             >
               <Sparkles className="h-3.5 w-3.5" />
               全部交给主 AI
-              <span className="rounded-full bg-violet-500/10 px-1 text-[9px]">{aiRoots.length}</span>
+              <span className="rounded-full bg-violet-500/10 px-1 text-[10px]">{aiRoots.length}</span>
             </Button>
           ) : null}
           <Button
