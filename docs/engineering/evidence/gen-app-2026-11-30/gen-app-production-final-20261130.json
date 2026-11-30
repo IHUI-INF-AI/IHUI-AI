@@ -411,7 +411,7 @@
   },
   "generatedAt": "2026-12-01T02:22:00+08:00",
   "status": "production_live_final_closed_verified",
-  "summary": "gen-app 已完成最终生产收尾：Web 构建 1cjV-4tzOzTN2ajDXUfpk 已切 active=blue(8851)，旧 QHXg7 保留 green(8852) 回滚；API active=green(8843)，blue(8842) 健康回滚。UI 5/5、consoleErrors=0；本机与公网核心入口全 200。真实品牌资产已上传到生产应用，COS/R2 双云备份回读 SHA-256 完全一致；每日 03:30 备份任务下次运行 2026-12-01 03:30。钉钉、飞书、企微三家应用直发终检全部 ok。24h 按用户明确不等而停止，1207/1207 全 200、0 错误、p95 11.2ms，只作观察。生产 checkout 15cdc07e8a clean（395177 快照 + API 路由双端口兜底 + SLO 预算告警抑制），release 与 prod-genapp-20261201-closed 对齐；auto-evolve 与 IHUI-DEPLOYLOOP 均已停止/禁用，防止再次抢写。",
+  "summary": "gen-app 已完成最终生产收尾：Web 构建 1cjV-4tzOzTN2ajDXUfpk 已切 active=blue(8851)，旧 QHXg7 保留 green(8852) 回滚；API active=green(8843)，blue(8842) 健康回滚。UI 5/5、consoleErrors=0；本机与公网核心入口全 200。真实品牌资产已上传到生产应用，COS/R2 双云备份回读 SHA-256 完全一致；每日 03:30 备份任务下次运行 2026-12-01 03:30。钉钉、飞书、企微三家应用直发终检全部 ok。24h 按用户明确不等而停止，1207/1207 全 200、0 错误、p95 11.2ms，只作观察。gen-app 相关文件 clean 于 15cdc07e8a（395177 快照 + API 路由双端口兜底 + SLO 预算告警抑制），release 与 prod-genapp-20261201-closed 对齐；并发移动端/调试工作流未入仓改动未纳入；auto-evolve 与 IHUI-DEPLOYLOOP 均已停止/禁用，防止再次抢写。",
   "automationInterventions": [
     {
       "at": "2026-12-01T00:41:00+08:00",
