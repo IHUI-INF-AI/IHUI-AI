@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import re
+import textwrap
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -2199,6 +2200,16 @@ _TEXT_TOOL_BLOCK_PATTERNS = (
         r"\bTOOL_CALL\b[^\n]*\n\s*```[^\n]*\n(.*?)```",
         re.DOTALL | re.IGNORECASE,
     ),
+    # 2026-11-30 深度内测:豆包还会省掉双方括号和代码块，直接写成
+    #   TOOL_CALL
+    #   name: master_memory
+    #   arguments:
+    #   {...}
+    #   TOOL_CALL
+    # 这类裸标签块必须能解析；否则模型会把工具调用原文当最终答复返回。
+    re.compile(
+        r"(?ims)^[ \t]*TOOL_CALL[ \t]*\r?\n(.*?)\r?\n[ \t]*TOOL_CALL[ \t]*(?=\r?\n|$)"
+    ),
 )
 _TEXT_TOOL_FENCED_BLOCK_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 
@@ -2241,8 +2252,68 @@ def _build_text_tool_protocol(tools: list[dict[str, Any]]) -> str:
         "2. 不需要工具时，直接正常回答，不要输出标记块。\n"
         "3. 工具执行结果会以「[工具结果]」开头的用户消息回灌；拿到结果后直接给最终答复，"
         "不要重复调用已经成功的工具。\n"
-        "4. 不要自己编造工具执行结果，也不要把标记块写进最终答复。"
+        "4. 标记块必须严格使用双方括号 [[TOOL_CALL]] 和 [[/TOOL_CALL]]；"
+        "不要省略闭合标记，不要把 name/arguments 写成 YAML 文本，也不要只输出裸 TOOL_CALL 行。\n"
+        "5. 不要自己编造工具执行结果，也不要把标记块写进最终答复。"
     )
+
+
+def _text_tool_result_summary(name: str, content: str) -> str:
+    """给文本协议的工具结果加一行可读摘要。
+
+    2026-11-30 深度内测：模型拿到 memory_search 的嵌套 JSON 后，实际结果第一条
+    已经命中，却在最终答复里说「未命中」。原始 JSON 对 doubao_web 来说信息密度
+    太低，这里先把 ok/action/条数/前几条正文提炼出来，再附完整 JSON；不改变工具
+    结果本身，也不替模型判断相关性。
+    """
+    try:
+        payload = json.loads(content)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+
+    bits: list[str] = []
+    ok = payload.get("ok")
+    if isinstance(ok, bool):
+        bits.append("ok=true" if ok else "ok=false")
+    action = payload.get("action")
+    if isinstance(action, str) and action:
+        bits.append(f"action={action}")
+    error = payload.get("error")
+    if isinstance(error, dict) and error.get("code"):
+        bits.append(f"error={error.get('code')}")
+    data = payload.get("data")
+    if isinstance(data, dict):
+        items = data.get("items")
+        if isinstance(items, list):
+            bits.append(f"items={len(items)}")
+            if name == "master_memory" and action == "memory_search":
+                shown: list[str] = []
+                for index, item in enumerate(items[:5], start=1):
+                    entry = item.get("entry") if isinstance(item, dict) else None
+                    text = ""
+                    if isinstance(entry, dict):
+                        text = str(entry.get("content") or "")
+                    elif isinstance(item, dict):
+                        text = str(item.get("content") or "")
+                    if not text:
+                        continue
+                    score = item.get("score") if isinstance(item, dict) else None
+                    suffix = f"，score={score}" if score is not None else ""
+                    shown.append(f"{index}.{text[:100]}{suffix}")
+                if shown:
+                    bits.append("命中：" + "；".join(shown))
+        total = data.get("total")
+        if isinstance(total, int):
+            bits.append(f"total={total}")
+        for key in ("runId", "run_id", "status", "id"):
+            value = data.get(key)
+            if isinstance(value, (str, int)) and value:
+                bits.append(f"{key}={value}")
+    if not bits:
+        return ""
+    return "摘要：" + "，".join(bits)
 
 
 def _text_tool_messages(
@@ -2267,9 +2338,9 @@ def _text_tool_messages(
         elif role == "tool":
             name = str(message.get("name") or "工具")
             content = str(message.get("content") or "")
-            converted.append(
-                {"role": "user", "content": f"[工具结果：{name}]\n{content}"}
-            )
+            summary = _text_tool_result_summary(name, content)
+            hint = f"[工具结果：{name}]\n{summary}\n{content}" if summary else f"[工具结果：{name}]\n{content}"
+            converted.append({"role": "user", "content": hint})
         else:
             converted.append(dict(message))
 
@@ -2333,7 +2404,7 @@ def _parse_text_tool_payload_text(
             return _coerce_text_tool_payload(payload, allowed_names)
 
     name_match = re.search(
-        r"(?im)^\s*(?:name|tool_name)\s*:\s*[\"']?([A-Za-z_][\w.\-]*)[\"']?",
+        r"(?im)^[ \t]*(?:name|tool_name)[ \t]*[:\s][ \t]*[\"']?([A-Za-z_][\w.\-]*)[\"']?",
         text,
     )
     if not name_match:
@@ -2341,10 +2412,13 @@ def _parse_text_tool_payload_text(
     name = name_match.group(1)
     if name not in allowed_names:
         return []
-    args_match = re.search(r"(?is)\b(?:arguments|args)\s*:\s*", text)
+    args_match = re.search(
+        r"(?im)^[ \t]*(?:arguments|args)[ \t]*(?::[ \t]*|[ \t]*\r?\n|[ \t]*)",
+        text,
+    )
     if not args_match:
         return [(name, {})]
-    raw_args = text[args_match.end():].strip()
+    raw_args = textwrap.dedent(text[args_match.end():]).strip()
     if raw_args.startswith("`") and raw_args.endswith("`"):
         raw_args = raw_args.strip("`").strip()
     if not raw_args:
@@ -2352,6 +2426,17 @@ def _parse_text_tool_payload_text(
     try:
         args_obj, _ = json.JSONDecoder().raw_decode(raw_args)
     except (json.JSONDecodeError, ValueError):
+        # 2026-11-30 深度内测:豆包还会把 arguments 写成纯 YAML 映射，
+        # 例如 `action: memory_search\nscope: user\nquery: 豆包链路`。
+        # 这不是 JSON，但语义完整；用 safe_load 解析，避免把整次工具调用丢掉。
+        try:
+            import yaml  # type: ignore[import-not-found]
+
+            loaded = yaml.safe_load(raw_args)
+        except Exception:  # noqa: BLE001 - 缺 PyYAML 或 YAML 非法都落回失败
+            loaded = None
+        if isinstance(loaded, dict):
+            return [(name, {str(k): v for k, v in loaded.items()})]
         return []
     if not isinstance(args_obj, dict):
         return []

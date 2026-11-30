@@ -1557,6 +1557,7 @@ class ConversationService:
                     "arguments": tc.arguments,
                     "ok": tc.ok,
                     "duration_ms": tc.duration_ms,
+                    "result": _safe_tool_payload(tc.result),
                     "result_preview": str(tc.result)[:300],
                 }
                 for tc in result.tool_calls

@@ -16,6 +16,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import re
 import time
 import uuid
 from typing import Any
@@ -110,6 +111,14 @@ INPUT_SCHEMA: dict[str, Any] = {
             ],
         },
         "goal": {"type": "string", "maxLength": 8000},
+        "permissionMode": {
+            "type": "string",
+            "enum": ["default", "acceptEdits"],
+            "description": (
+                "可选权限档。默认 default（高危工具逐个审批）；开发类派发可显式用 "
+                "acceptEdits 让写文件等编辑动作走安全自动批准，不开放 bypassPermissions。"
+            ),
+        },
         "maxRounds": {"type": "integer", "minimum": 1, "maximum": 6, "description": "debate/critique 轮次"},
         "maxConversationTasks": {
             "type": "integer",
@@ -1166,11 +1175,21 @@ class AgentOpsTool:
                 details={"mode": mode},
             )
         ref = str(payload.get("definitionId") or payload.get("name") or "").strip()
+        # 2026-11-30 真实派发复测：模型很自然地把 single 的 agent 写进 agents[0]，
+        # 而 single 的契约是顶层 definitionId/name。只接受一个参与者时做一次兼容，
+        # 避免总管明明给出了合法定义却被判成「缺 definitionId」。
+        if not ref:
+            agents = payload.get("agents")
+            if isinstance(agents, list) and len(agents) == 1 and isinstance(agents[0], dict):
+                ref = str(agents[0].get("definitionId") or agents[0].get("name") or "").strip()
         goal = str(payload.get("goal") or "").strip()
+        # 2026-11-30 真实豆包派发复测：模型把 goal 误写成 "$1完成后..." 的模板占位符，
+        # 子智能体只看到占位符、直接反问。去掉开头的 $1/$2 占位，避免空转。
+        goal = re.sub(r"^\$[0-9]+\s*", "", goal).strip()
         if not ref or not goal:
             raise OpsToolError(
                 "AGENT_DISPATCH_INPUT_MISSING",
-                "dispatch 需要 definitionId 或 name，以及 goal",
+                "single dispatch 需要顶层 definitionId 或 name，以及 goal（也兼容 agents 里只放一个参与者）",
             )
 
         client = AgentRegistryClient(
@@ -1239,7 +1258,13 @@ class AgentOpsTool:
         try:
             try:
                 result = await orchestrator.invoke(
-                    definition.name, goal, session_id=session_id, run_id=run_id
+                    definition.name,
+                    goal,
+                    session_id=session_id,
+                    run_id=run_id,
+                    permission_mode=(
+                        str(payload.get("permissionMode") or "").strip() or None
+                    ),
                 )
             except asyncio.CancelledError:
                 # 硬取消走的是 task.cancel()，这条路径不能落成 failed；落 canceled。
@@ -1310,6 +1335,13 @@ class AgentOpsTool:
         goal = str(payload.get("goal") or "").strip()
         items_key = "steps" if mode == "pipeline" else "agents"
         items = payload.get(items_key)
+        # 2026-11-30 真实编排复测：模型很自然把 pipeline 的两个步骤写成
+        # agents:[{definitionId,goal}]，而契约要求 steps+inputTemplate。
+        # 单步模板可由 {input} 兜底，因此 agents 非空时兼容成 pipeline 步骤。
+        if mode == "pipeline" and (not isinstance(items, list) or not items):
+            fallback_items = payload.get("agents")
+            if isinstance(fallback_items, list) and fallback_items:
+                items = fallback_items
         if not isinstance(items, list) or not items:
             raise OpsToolError(
                 "AGENT_DISPATCH_INPUT_MISSING",

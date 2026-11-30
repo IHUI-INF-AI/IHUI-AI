@@ -66,6 +66,85 @@ def test_tool_call_label_with_fenced_yaml_is_parsed() -> None:
     assert json.loads(calls[0]["function"]["arguments"]) == {"action": "list", "limit": 20}
 
 
+def test_bare_tool_call_with_open_close_labels_and_yaml_without_colons_is_parsed() -> None:
+    """2026-11-30 深度内测：豆包会输出裸 TOOL_CALL + 无代码块 + 无冒号 YAML。
+
+    这种块若不解析，会把工具调用原文当成最终答复返回给用户。这里钉住
+    「name 空格值 + arguments 换行 + JSON」这一实际形态。
+    """
+    text = (
+        "TOOL_CALL\n"
+        "name master_memory\n"
+        "arguments\n"
+        "{\n"
+        '  "action": "memory_search",\n'
+        '  "scope": "user",\n'
+        '  "query": "豆包链路"\n'
+        "}\n"
+        "TOOL_CALL"
+    )
+    cleaned, calls = _parse_text_tool_calls(text, {"master_memory"})
+    assert cleaned == ""
+    assert len(calls) == 1
+    assert calls[0]["function"]["name"] == "master_memory"
+    assert json.loads(calls[0]["function"]["arguments"]) == {
+        "action": "memory_search",
+        "scope": "user",
+        "query": "豆包链路",
+    }
+
+
+def test_bare_tool_call_with_yaml_arguments_without_braces_is_parsed() -> None:
+    """2026-11-30 复测：豆包把 arguments 写成纯 YAML 映射，没有 JSON 花括号。"""
+    text = (
+        "TOOL_CALL\n"
+        "name: master_memory\n"
+        "arguments:\n"
+        "  action: memory_search\n"
+        "  scope: user\n"
+        "  query: 豆包链路\n"
+        "TOOL_CALL"
+    )
+    cleaned, calls = _parse_text_tool_calls(text, {"master_memory"})
+    assert cleaned == ""
+    assert calls[0]["function"]["name"] == "master_memory"
+    assert json.loads(calls[0]["function"]["arguments"]) == {
+        "action": "memory_search",
+        "scope": "user",
+        "query": "豆包链路",
+    }
+
+
+def test_bare_tool_call_with_colons_is_parsed() -> None:
+    text = (
+        "TOOL_CALL\n"
+        "name: agent_registry\n"
+        'arguments: {"action": "list", "limit": 20}\n'
+        "TOOL_CALL"
+    )
+    cleaned, calls = _parse_text_tool_calls(text, ALLOWED)
+    assert cleaned == ""
+    assert calls[0]["function"]["name"] == "agent_registry"
+    assert json.loads(calls[0]["function"]["arguments"]) == {"action": "list", "limit": 20}
+
+
+def test_bare_tool_call_preserves_text_before_and_after() -> None:
+    text = (
+        "先查一下。\n"
+        "TOOL_CALL\n"
+        "name agent_registry\n"
+        "arguments\n"
+        '{"action": "list"}\n'
+        "TOOL_CALL\n"
+        "查完再答。"
+    )
+    cleaned, calls = _parse_text_tool_calls(text, ALLOWED)
+    assert "TOOL_CALL" not in cleaned
+    assert "先查一下。" in cleaned
+    assert "查完再答。" in cleaned
+    assert calls[0]["function"]["name"] == "agent_registry"
+
+
 def test_unlabelled_fence_with_yaml_is_parsed_only_for_known_tools() -> None:
     text = "```\nname: create_artifact\narguments: {\"kind\":\"doc\"}\n```"
     cleaned, calls = _parse_text_tool_calls(text, ALLOWED)
@@ -76,6 +155,35 @@ def test_unlabelled_fence_with_yaml_is_parsed_only_for_known_tools() -> None:
     cleaned, calls = _parse_text_tool_calls(plain, ALLOWED)
     assert calls == []
     assert "rm_rf" in cleaned
+
+
+def test_memory_search_tool_result_gets_human_readable_summary() -> None:
+    payload = {
+        "ok": True,
+        "action": "memory_search",
+        "data": {
+            "items": [
+                {
+                    "entry": {"content": "总管内测：两步记忆链可用"},
+                    "score": 0.5164,
+                }
+            ]
+        },
+    }
+    converted = _text_tool_messages(
+        [
+            {"role": "system", "content": "你是总管"},
+            {
+                "role": "tool",
+                "tool_call_id": "call_1",
+                "name": "master_memory",
+                "content": json.dumps(payload, ensure_ascii=False),
+            },
+        ],
+        [{"type": "function", "function": {"name": "master_memory", "parameters": {"type": "object"}}}],
+    )
+    assert "摘要：ok=true，action=memory_search，items=1" in converted[1]["content"]
+    assert "1.总管内测：两步记忆链可用，score=0.5164" in converted[1]["content"]
 
 
 def test_native_tool_messages_are_converted_for_text_protocol() -> None:

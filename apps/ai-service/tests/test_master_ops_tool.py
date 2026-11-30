@@ -805,6 +805,53 @@ async def test_dispatch_single_creates_run_and_executes(monkeypatch: pytest.Monk
 
 
 @pytest.mark.asyncio
+async def test_dispatch_single_accepts_one_participant_in_agents(monkeypatch: pytest.MonkeyPatch) -> None:
+    """2026-11-30 真实豆包派发复测：模型会把 single 的 agent 放进 agents[0]。"""
+    from app.services.agent_orchestrator import AgentOrchestrator, AgentStepResult
+
+    raw_definition = _raw_definition("11111111-1111-4111-8111-111111111111", "single-agent")
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content) if request.content else {}
+        calls.append((request.method, request.url.path, payload))
+        if request.url.path.endswith("/snapshot"):
+            return httpx.Response(
+                200,
+                json={"code": 0, "data": {"items": [raw_definition], "version": 1732788000000}},
+            )
+        if request.url.path.endswith("/runs") and request.method == "POST":
+            return httpx.Response(
+                201, json={"code": 0, "data": {"run": {"id": payload["runId"]}, "created": True}}
+            )
+        if "/runs/" in request.url.path:
+            return httpx.Response(200, json={"code": 0, "data": {"ok": True}})
+        return httpx.Response(404, json={"code": 404, "message": "not found"})
+
+    async def fake_run(self, agent, user_input, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return AgentStepResult(
+            agent_name=agent.name, input=user_input, output="完成", status="completed"
+        )
+
+    monkeypatch.setattr(AgentOrchestrator, "_run_agent", fake_run)
+    envelope = await _tool(handler).handle(
+        {
+            "action": "dispatch",
+            "mode": "single",
+            "goal": "$1做一个单点检查",
+            "agents": [{"definitionId": raw_definition["id"]}],
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["status"] == "completed"
+    create_call = next(c for c in calls if c[0] == "POST" and c[1].endswith("/runs"))
+    assert create_call[2]["mode"] == "single"
+    assert create_call[2]["goal"] == "做一个单点检查"
+
+
+@pytest.mark.asyncio
 async def test_run_pause_rejects_multi_mode() -> None:
     def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(
