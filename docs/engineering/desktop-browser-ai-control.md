@@ -153,6 +153,22 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 
 证据:同目录 JSON + 同名 `.png`(截图里能直接看到输入值与"结果:"文本)。
 
+**生产端到端绿证(2026-12-01,真实线上包 + 真实登录态)**:
+
+`ok=true`,全程 28,943ms;十五项全过,其中最关键的是最后一条
+
+| 步骤 | 结果 | 耗时 |
+|---|---|---|
+| 十四项浏览器动作(含 IPC/挂起唤醒/标签页) | 全 ok | 18,000ms 级 |
+| **api_chain_probe**(`origin=https://api.aizhs.top`) | ok,`desktopBrowserActions=15`,`success=true`,`executedBy=desktop`,回执 37ms | 12,687ms(含 10s 等 WS 落定) |
+
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-01.json` 与同名
+`.png`(154,989 字节);另有同目录 `desktop-browser-ai-manual-2026-12-01.png`,是直接对
+线上 `/execute` 下发 `navigate https://aizhs.top` 后由桌面 WebView2 真机截回的整窗画面。
+
+这一轮同时修复了导致 524 的部署分裂:`api.aizhs.top` 与 `aizhs.top` 现在落到**同一个
+绿色 API 实例**(同一 uptime),桌面 WebSocket 和 REST `/execute` 不再各连各的实例。
+
 ## 发布边界(必须知道)
 
 桌面壳是薄壳,主窗加载 `https://aizhs.top/`,所以这条通路要**四个面同时更新**才在生产可用:
@@ -180,9 +196,12 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 发布后复验用的:它用主窗真实 `auth_token` 走 JWT,先查 `/status` 断言
 `desktopBrowserActions≥15`,再发一条 `category='desktop_browser'` 的 `state`,
 断言回执 `success=true` 且 `executedBy='desktop'`。
+生产主域走 EdgeOne 时 Bearer 头会被边缘折叠,复验可加
+`IHUI_DESKTOP_BROWSER_SELFTEST_API_ORIGIN=https://api.aizhs.top`,让探针直连同一
+绿色 API 实例;自检内部还会等 10 秒让 WebSocket 握手落定,避免“有端点、无连接”的假超时。
 
 > 2026-11-30 本机实测:该探针在**生产前端未发布**时如实报
 > `desktopBrowserActions=0` 而失败 —— 这是发布边界,不是代码缺陷。
-> 发布 web 后重跑同一命令即可拿到端到端绿证。
+> 2026-12-01 生产 web/api 上线后重跑,已拿到 `success=true`、`executedBy=desktop` 的绿证。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
