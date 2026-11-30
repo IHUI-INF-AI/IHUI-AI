@@ -7,7 +7,7 @@ const root = 'D:/IHUI-AI'
 const gate = 'scripts/check-worktree-dev-banned.mjs'
 // 1) 自检
 try {
-  const out = execFileSync('node', [gate, '--self-test'], { encoding: 'utf8', cwd: root })
+  const out = execFileSync('node', [gate, '--self-test'], { windowsHide: true, encoding: 'utf8', cwd: root })
   console.log('SELF-TEST:', out.trim())
 } catch (e) {
   const out = `${e.stdout || ''}${e.stderr || ''}`
@@ -16,7 +16,7 @@ try {
 }
 // 2) 普通审判(应对合规状态 exit 0)
 try {
-  const out = execFileSync('node', [gate], { encoding: 'utf8', cwd: root })
+  const out = execFileSync('node', [gate], { windowsHide: true, encoding: 'utf8', cwd: root })
   console.log('GATE exit=0:', out.trim())
 } catch (e) {
   const out = `${e.stdout || ''}${e.stderr || ''}`
@@ -25,7 +25,7 @@ try {
 }
 // 3) --json
 try {
-  const out = execFileSync('node', [gate, '--json'], { encoding: 'utf8', cwd: root })
+  const out = execFileSync('node', [gate, '--json'], { windowsHide: true, encoding: 'utf8', cwd: root })
   const j = JSON.parse(out)
   console.log('JSON keys:', Object.keys(j))
   for (const [k, v] of Object.entries(j)) {

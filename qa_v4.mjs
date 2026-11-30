@@ -4,7 +4,7 @@
 
 import { spawnSync } from 'node:child_process'
 const root = 'D:/IHUI-AI'
-const run = (args, t = 60000) => spawnSync('node', args, { encoding: 'utf8', cwd: root, timeout: t })
+const run = (args, t = 60000) => spawnSync('node', args, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: t })
 // 1) AGENTS 体积门
 let r = run(['scripts/check-agents-doc-size.mjs'])
 console.log('AGENTS-SIZE-GATE status=', r.status)

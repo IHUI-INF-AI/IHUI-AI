@@ -8894,6 +8894,30 @@
           "title": "账户受限",
           "action": "联系管理员"
         },
+        "INVALID_PLAN": {
+          "title": "执行计划不合法",
+          "action": "检查步骤数量和工具名后重试"
+        },
+        "INVALID_PLAN_ARGUMENTS": {
+          "title": "执行计划的参数有误",
+          "action": "按工具参数要求修正后重试"
+        },
+        "TOOL_NOT_VISIBLE": {
+          "title": "工具当前不可见",
+          "action": "改用当前会话可见的工具"
+        },
+        "TOOL_NOT_PLANNABLE": {
+          "title": "该工具不支持计划调用",
+          "action": "直接单独调用该工具"
+        },
+        "TOOL_PLAN_ERROR": {
+          "title": "工具计划执行失败",
+          "action": "查看失败步骤后重试或改用单步调用"
+        },
+        "SKIPPED_AFTER_FAILURE": {
+          "title": "前序步骤失败已跳过",
+          "action": "先修复首个失败步骤再重跑计划"
+        },
         "API_BRIDGE_ERROR": {
           "title": "接口桥接调用失败",
           "action": "稍后重试"

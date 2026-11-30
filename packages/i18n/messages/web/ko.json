@@ -8925,6 +8925,30 @@
           "title": "계정이 제한되었습니다",
           "action": "관리자에게 문의"
         },
+        "INVALID_PLAN": {
+          "title": "실행 계획이 올바르지 않습니다",
+          "action": "단계 수와 도구 이름을 확인한 뒤 다시 시도하세요"
+        },
+        "INVALID_PLAN_ARGUMENTS": {
+          "title": "단계 인자가 올바르지 않습니다",
+          "action": "도구 스키마에 맞게 수정한 뒤 다시 시도하세요"
+        },
+        "TOOL_NOT_VISIBLE": {
+          "title": "현재 세션에서 이 도구를 사용할 수 없습니다",
+          "action": "현재 세션에서 볼 수 있는 도구로 바꾸세요"
+        },
+        "TOOL_NOT_PLANNABLE": {
+          "title": "이 도구는 계획 실행을 지원하지 않습니다",
+          "action": "도구를 단독으로 직접 호출하세요"
+        },
+        "TOOL_PLAN_ERROR": {
+          "title": "도구 계획 실행에 실패했습니다",
+          "action": "실패한 단계를 확인한 뒤 다시 시도하거나 단독 호출로 전환하세요"
+        },
+        "SKIPPED_AFTER_FAILURE": {
+          "title": "선행 단계 실패로 건너뛰었습니다",
+          "action": "먼저 실패한 단계를 고친 뒤 계획을 다시 실행하세요"
+        },
         "API_BRIDGE_ERROR": {
           "title": "API 브리지 호출이 실패했습니다",
           "action": "나중에 재시도"

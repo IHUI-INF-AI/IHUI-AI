@@ -368,7 +368,7 @@ overrides:
   systeminformation@<5.33.16: ^5.33.16
   tmp@<0.2.7: ^0.2.7
   terser@<5.0.0: ^5.50.0
-  webpack-dev-middleware@<7.4.5: ^7.4.5
+  webpack-dev-middleware@<7.4.6: ^7.4.6
 
 # 原 package.json pnpm.peerDependencyRules 迁移至此:
 peerDependencyRules:

@@ -93,6 +93,42 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'TOOL_AUTO_REVIEW_DENIED.action',
     category: 'authForbidden',
   },
+  // —— 守门 94(R1)补录:INVALID_PLAN 由 apps/ai-service/app/routers/agents.py 的 run_tool_plan 产出(执行计划(步骤数组)不合约:空、超过 8 步、步骤不是对象、arguments 不是对象)。
+  INVALID_PLAN: {
+    titleKey: 'INVALID_PLAN.title',
+    actionKey: 'INVALID_PLAN.action',
+    category: 'invalidResponse',
+  },
+  // —— 守门 94(R1)补录:INVALID_PLAN_ARGUMENTS 由 apps/ai-service/app/routers/agents.py 的 run_tool_plan 产出(单步参数没过工具 schema 校验)。
+  INVALID_PLAN_ARGUMENTS: {
+    titleKey: 'INVALID_PLAN_ARGUMENTS.title',
+    actionKey: 'INVALID_PLAN_ARGUMENTS.action',
+    category: 'invalidResponse',
+  },
+  // —— 守门 94(R1)补录:TOOL_NOT_VISIBLE 由 apps/ai-service/app/routers/agents.py 的 run_tool_plan 产出(步骤里的工具不在当前会话/角色可见面)。
+  TOOL_NOT_VISIBLE: {
+    titleKey: 'TOOL_NOT_VISIBLE.title',
+    actionKey: 'TOOL_NOT_VISIBLE.action',
+    category: 'authForbidden',
+  },
+  // —— 守门 94(R1)补录:TOOL_NOT_PLANNABLE 由 apps/ai-service/app/routers/agents.py 的 run_tool_plan 产出(元工具或高风险工具不允许经 run_tool_plan 调用)。
+  TOOL_NOT_PLANNABLE: {
+    titleKey: 'TOOL_NOT_PLANNABLE.title',
+    actionKey: 'TOOL_NOT_PLANNABLE.action',
+    category: 'capabilityNotOffered',
+  },
+  // —— 守门 94(R1)补录:TOOL_PLAN_ERROR 由 apps/ai-service/app/routers/agents.py 的 run_tool_plan 产出(计划内单步执行抛错)。
+  TOOL_PLAN_ERROR: {
+    titleKey: 'TOOL_PLAN_ERROR.title',
+    actionKey: 'TOOL_PLAN_ERROR.action',
+    category: 'runtimeException',
+  },
+  // —— 守门 94(R1)补录:SKIPPED_AFTER_FAILURE 由 apps/ai-service/app/routers/agents.py 的 run_tool_plan 产出(fail_fast 下前序失败导致后续步骤跳过)。
+  SKIPPED_AFTER_FAILURE: {
+    titleKey: 'SKIPPED_AFTER_FAILURE.title',
+    actionKey: 'SKIPPED_AFTER_FAILURE.action',
+    category: 'runtimeException',
+  },
   // —— 守门 94(R1)补录:DELEGATE_REQUIRED 由 apps/ai-service/app/services/ops_content_tools.py
   //   的 _delegate_only_handler 产出 —— 该工具只能由浏览器端用户本人会话委托执行,本地直调
   //   没有委托面即拒绝。语义是"当前调用路径没有权限面"⇒ authForbidden;动作是改用网页端聊天。

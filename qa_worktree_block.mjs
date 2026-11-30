@@ -12,7 +12,7 @@ let fail = 0
 
 for (const rel of scripts) {
   try {
-    execFileSync('node', ['--check', join(root, rel)], { encoding: 'utf8' })
+    execFileSync('node', ['--check', join(root, rel)], { windowsHide: true, encoding: 'utf8' })
     console.log(`PASS syntax: ${rel}`)
   } catch (e) {
     fail++
@@ -29,7 +29,7 @@ const createChecks = [
 
 for (const { cmd, expectRefuse } of createChecks) {
   try {
-    const out = execFileSync('node', cmd, { encoding: 'utf8', cwd: root })
+    const out = execFileSync('node', cmd, { windowsHide: true, encoding: 'utf8', cwd: root })
     const refused = /拒绝创建|已停用/.test(out)
     if (expectRefuse) {
       fail++

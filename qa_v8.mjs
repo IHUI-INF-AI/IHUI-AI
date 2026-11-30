@@ -4,7 +4,7 @@
 
 import { spawnSync } from 'node:child_process'
 const root = 'D:/IHUI-AI'
-const run = (a, t = 90000) => spawnSync('node', a, { encoding: 'utf8', cwd: root, timeout: t })
+const run = (a, t = 90000) => spawnSync('node', a, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: t })
 // 镜像 3 个 CLI 用例失败原因
 let r = run(['--test', 'scripts/tests/check-worktree-dev-banned.test.mjs'])
 console.log('=== MIRROR fails ===')

@@ -3652,6 +3652,30 @@
           "title": "帳戶受限",
           "action": "聯絡管理員"
         },
+        "INVALID_PLAN": {
+          "title": "執行計畫不合法",
+          "action": "檢查步驟數量與工具名稱後重試"
+        },
+        "INVALID_PLAN_ARGUMENTS": {
+          "title": "執行計畫的參數有誤",
+          "action": "依工具參數要求修正後重試"
+        },
+        "TOOL_NOT_VISIBLE": {
+          "title": "工具目前不可見",
+          "action": "改用目前工作階段可見的工具"
+        },
+        "TOOL_NOT_PLANNABLE": {
+          "title": "此工具不支援計畫呼叫",
+          "action": "直接單獨呼叫此工具"
+        },
+        "TOOL_PLAN_ERROR": {
+          "title": "工具計畫執行失敗",
+          "action": "查看失敗步驟後重試或改用單步呼叫"
+        },
+        "SKIPPED_AFTER_FAILURE": {
+          "title": "前序步驟失敗已跳過",
+          "action": "先修復首個失敗步驟再重跑計畫"
+        },
         "PROVIDER_BUSY": {
           "title": "服務提供商繁忙",
           "action": "請稍後重試"
