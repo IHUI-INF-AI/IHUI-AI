@@ -452,7 +452,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     searchInput: {
-      height: rnControlHeight.regular, // h-9
+      minHeight: rnControlHeight.regular, // h-9
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -601,7 +601,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     categoryInput: {
       marginTop: rnSpacing.sm,
-      height: rnControlHeight.regular,
+      minHeight: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

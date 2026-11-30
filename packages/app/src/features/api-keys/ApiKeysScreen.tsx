@@ -474,7 +474,7 @@ function createStyles(tk: AppThemeTokens) {
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     emptyTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     input: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

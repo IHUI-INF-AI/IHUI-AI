@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchGrow: { flex: 1 },
     searchInput: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

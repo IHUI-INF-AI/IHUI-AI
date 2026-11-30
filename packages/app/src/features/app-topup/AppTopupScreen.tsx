@@ -323,7 +323,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

@@ -475,7 +475,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardSubtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     input: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -579,7 +579,7 @@ function createStyles(tk: AppThemeTokens) {
     memberRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
     memberInput: {
       flex: 1,
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

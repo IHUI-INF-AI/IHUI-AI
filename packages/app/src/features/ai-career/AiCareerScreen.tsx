@@ -256,7 +256,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     scoreText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
     inputField: {
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,

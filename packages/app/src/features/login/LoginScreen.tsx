@@ -1708,7 +1708,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
     },
     input: {
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       borderWidth: 1,
       borderColor: inputBorder,
       borderRadius: rnRadius.md,

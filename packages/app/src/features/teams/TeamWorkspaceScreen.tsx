@@ -529,7 +529,7 @@ function createStyles(tk: AppThemeTokens) {
     formTitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     fieldLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
     input: {
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,

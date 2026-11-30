@@ -473,7 +473,7 @@ function createStyles(tk: AppThemeTokens) {
     field: { gap: rnSpacing['2xs'], marginBottom: rnSpacing['xs-loose'] },
     fieldLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
     input: {
-      height: rnControlHeight.regular,
+      minHeight: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.sm,
       fontSize: rnType.label.size,
       color: tk.text.primary,

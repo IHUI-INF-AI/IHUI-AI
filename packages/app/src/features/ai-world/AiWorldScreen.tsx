@@ -524,7 +524,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     searchInput: {
-      height: rnControlHeight.regular,
+      minHeight: rnControlHeight.regular,
       flex: 1,
       borderRadius: rnRadius.md,
       borderWidth: 1,

@@ -155,7 +155,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchInput: {
       flex: 1,
-      height: rnControlHeight.touch,
+      minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

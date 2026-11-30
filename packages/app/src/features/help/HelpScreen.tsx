@@ -204,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
     },
     searchInput: {
-      height: rnControlHeight.regular,
+      minHeight: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
@@ -260,7 +260,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fieldInput: {
       marginTop: rnSpacing.xs,
-      height: rnControlHeight.medium,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
