@@ -11757,6 +11757,7 @@
     "expiryDate": "到期日期"
   },
   "chat": {
+    "charCount": "{count} 字符",
     "truncation": {
       "maxLengthNotice": "本条回答在达到最大输出长度时被截断，内容不完整；发送“继续”可接着生成。"
     },
