@@ -51,5 +51,35 @@
       "semantics": "媒体端口只承载选图/预览：pickImage 取消返回 null，pickImages 取消返回空数组（不抛）；previewImage 空列表安全返回；pickFile 为可选能力，两端当前未实现即显式缺省，不拿 noop 冒充文件选择。RN 走 expo-image-picker，小程序走 Taro.chooseImage/Taro.previewImage。",
       "evidence": "apps/mobile-rn/src/screens/AskCreateScreen.tsx::useMediaPort() + apps/miniapp-taro/src/host/ask-create-ports.ts::createAskMediaPort()"
     }
+  ],
+  "reserved": [
+    {
+      "port": "onSession",
+      "type": "SessionPort",
+      "status": "capability-off",
+      "reason": "SessionPort 类型与运行时键已声明，但共享屏当前没有任何 onSession 消费方，RN/小程序宿主壳也未注入登录态端口；显式记为 capability-off。未来屏要用登录态，必须先落两端真实实现并转为 ports 条目，禁止用空实现冒充。",
+      "evidence": "2026-11-30 全仓检索：SessionPort 仅出现在 packages/types/src/app-host-ports.ts、packages/app/src/host/ports.ts 与其单测；共享屏无 onSession 调用方。"
+    },
+    {
+      "port": "onKv",
+      "type": "KvPort",
+      "status": "capability-off",
+      "reason": "同步 KvPort 当前无共享屏消费方；问一问草稿已改用 AsyncKvPort，避免把 RN AsyncStorage 硬套成假同步实现。显式记为 capability-off，未来接入必须先落两端实现并转为 ports 条目。",
+      "evidence": "2026-11-30 全仓检索：KvPort 仅出现在 packages/types/src/app-host-ports.ts 与 packages/app/src/host/ports.ts；实际草稿消费是 AsyncKvPort（ask-draft.tsx / ask-create-ports.ts / AskCreateScreen.tsx）。"
+    },
+    {
+      "port": "onUi",
+      "type": "UiPort",
+      "status": "capability-off",
+      "reason": "UiPort（confirm/actionSheet/loading/clipboard/haptic）当前无共享屏消费方，各端仍用自有 UI 原语。显式记为 capability-off，未来接入需两端实现 + 证据后转为 ports 条目。",
+      "evidence": "2026-11-30 全仓检索：UiPort 仅出现在 packages/types/src/app-host-ports.ts 与 packages/app/src/host/ports.ts；无共享屏调用方。"
+    },
+    {
+      "port": "onList",
+      "type": "ListPort",
+      "status": "capability-off",
+      "reason": "ListPort（下拉刷新/触底加载）当前无共享屏消费方，列表分页仍由各屏自己管理。显式记为 capability-off，未来接入需两端实现 + 证据后转为 ports 条目。",
+      "evidence": "2026-11-30 全仓检索：ListPort 仅出现在 packages/types/src/app-host-ports.ts 与 packages/app/src/host/ports.ts；无共享屏调用方。"
+    }
   ]
 }

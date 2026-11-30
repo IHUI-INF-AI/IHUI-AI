@@ -12,7 +12,9 @@
  *    （onNavigate→OnNavigate / onToast→OnToast / onAudio→AudioPort …）；
  * 3. 两端实现文件真实存在（相对仓库根）；
  * 4. semantics / evidence 非空；
- * 5. 必覆盖 onNavigate / onToast / onAudio；types 里若新增未登记的 Port 类型也判红。
+ * 5. 必覆盖 onNavigate / onToast / onAudio；types 里若新增未登记的 Port 类型也判红；
+ * 6. 每个已映射端口类型必须有归宿：真实实现（ports）或显式 capability-off（reserved）；
+ *    reserved 条目必须 status=capability-off 且 reason/evidence 非空，不能与真实实现重复。
  *
  * 只读：不写盘、不改树。缺项 exit 1。
  *
@@ -32,6 +34,9 @@ export const DEFAULT_TABLE = join(REPO, 'scripts', 'data', 'host-port-equivalenc
 const TYPES_FILE = join(REPO, 'packages', 'types', 'src', 'app-host-ports.ts')
 
 const ENTRY_KEYS = ['port', 'rnImpl', 'miniappImpl', 'semantics', 'evidence']
+/** 显式 capability-off 的保留端口条目：类型与运行时键已声明，但当前没有真实消费/实现。 */
+const RESERVED_KEYS = ['port', 'type', 'status', 'reason', 'evidence']
+const RESERVED_STATUS = 'capability-off'
 
 /** port 运行时键 → types 包里的端口类型声明名 */
 export const PORT_TYPE_DECLARATIONS = {
@@ -146,8 +151,13 @@ export function validateHostPortEquivalence(options = {}) {
     }
   }
 
+  if (table.reserved !== undefined && !Array.isArray(table.reserved)) {
+    issues.push(issue('table-shape', 'reserved 必须是数组'))
+  }
   const entries = table.ports
+  const reservedEntries = Array.isArray(table.reserved) ? table.reserved : []
   const portKeys = new Set()
+  const reservedPortKeys = new Set()
 
   entries.forEach((entry, index) => {
     const label = `ports[${index}]`
@@ -194,6 +204,70 @@ export function validateHostPortEquivalence(options = {}) {
     }
   })
 
+  reservedEntries.forEach((entry, index) => {
+    const label = `reserved[${index}]`
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      issues.push(issue('reserved-shape', `${label} 必须是对象`))
+      return
+    }
+    const keys = Object.keys(entry).sort()
+    const expected = [...RESERVED_KEYS].sort()
+    if (keys.length !== expected.length || !keys.every((key, i) => key === expected[i])) {
+      issues.push(
+        issue(
+          'reserved-shape',
+          `${label} 键集合必须恰为 ${RESERVED_KEYS.join(' / ')}（实际：${keys.join(' / ')}）`,
+        ),
+      )
+      return
+    }
+
+    const { port, type, status, reason, evidence } = entry
+    if (typeof port !== 'string' || !port.trim()) {
+      issues.push(issue('reserved-shape', `${label}.port 不能为空`))
+      return
+    }
+    reservedPortKeys.add(port)
+
+    if (portKeys.has(port)) {
+      issues.push(
+        issue('reserved-port-implemented', `${label}.port=${port} 已有真实实现条目，不能再标 capability-off`),
+      )
+    }
+    const mappedType = PORT_TYPE_DECLARATIONS[port]
+    if (!mappedType) {
+      issues.push(issue('unknown-reserved-port', `${label}.port=${port} 不是 app-host-ports.ts 的端口键`))
+    } else if (type !== mappedType) {
+      issues.push(
+        issue('reserved-type-mismatch', `${label}.type=${type} 与映射 ${mappedType} 不一致`),
+      )
+    }
+    if (status !== RESERVED_STATUS) {
+      issues.push(
+        issue('invalid-reserved-status', `${label}.status 必须为 ${RESERVED_STATUS}（实际：${status}）`),
+      )
+    }
+    if (typeof reason !== 'string' || !reason.trim()) {
+      issues.push(issue('empty-reason', `${label}.reason 不能为空`))
+    }
+    if (typeof evidence !== 'string' || !evidence.trim()) {
+      issues.push(issue('empty-evidence', `${label}.evidence 不能为空`))
+    }
+  })
+
+  // 每个已映射的端口类型都必须有归宿：要么真实实现（ports），要么显式 capability-off（reserved）。
+  // 不允许"类型声明了腿、表里既没实现也没标缺"的悬空状态。
+  for (const [port, typeName] of Object.entries(PORT_TYPE_DECLARATIONS)) {
+    if (!portKeys.has(port) && !reservedPortKeys.has(port)) {
+      issues.push(
+        issue(
+          'uncovered-port-type',
+          `${typeName}（${port}）既没有真实实现条目，也没有 capability-off 保留条目`,
+        ),
+      )
+    }
+  }
+
   for (const port of REQUIRED_PORTS) {
     if (!portKeys.has(port)) {
       issues.push(issue('missing-port-coverage', `等价表缺少必覆盖端口：${port}`))
@@ -203,8 +277,10 @@ export function validateHostPortEquivalence(options = {}) {
   return {
     ok: issues.length === 0,
     entries: entries.length,
+    reserved: reservedEntries.length,
     issues,
     portKeys: [...portKeys].sort(),
+    reservedPortKeys: [...reservedPortKeys].sort(),
     declaredTypes: declaredForReport,
   }
 }
@@ -213,12 +289,12 @@ export function formatReport(result) {
   const lines = []
   if (result.ok) {
     lines.push(
-      `[host-port-equivalence] ✅ entries=${result.entries} ports=${result.portKeys.join(',')}`,
+      `[host-port-equivalence] ✅ entries=${result.entries} reserved=${result.reserved ?? 0} ports=${result.portKeys.join(',')} capability-off=${result.reservedPortKeys.join(',') || '(none)'}`,
     )
     return lines.join('\n')
   }
   lines.push(
-    `[host-port-equivalence] ❌ entries=${result.entries} issues=${result.issues.length} ports=${result.portKeys.join(',') || '(none)'}`,
+    `[host-port-equivalence] ❌ entries=${result.entries} reserved=${result.reserved ?? 0} issues=${result.issues.length} ports=${result.portKeys.join(',') || '(none)'}`,
   )
   for (const item of result.issues) {
     lines.push(`  - ${item.code}: ${item.detail}`)
@@ -226,7 +302,7 @@ export function formatReport(result) {
   return lines.join('\n')
 }
 
-export const SUMMARY = { REQUIRED_PORTS, ENTRY_KEYS }
+export const SUMMARY = { REQUIRED_PORTS, ENTRY_KEYS, RESERVED_KEYS, RESERVED_STATUS }
 
 export const __test__ = {
   validateHostPortEquivalence,
@@ -260,8 +336,8 @@ if (isMain) {
   } else if (options.gate) {
     process.stdout.write(
       result.ok
-        ? `[host-port-equivalence] ✅ entries=${result.entries} issues=0\n`
-        : `[host-port-equivalence] ❌ entries=${result.entries} issues=${result.issues.length}\n`,
+        ? `[host-port-equivalence] ✅ entries=${result.entries} reserved=${result.reserved ?? 0} issues=0\n`
+        : `[host-port-equivalence] ❌ entries=${result.entries} reserved=${result.reserved ?? 0} issues=${result.issues.length}\n`,
     )
     if (!result.ok) {
       for (const item of result.issues) process.stderr.write(`  - ${item.code}: ${item.detail}\n`)
