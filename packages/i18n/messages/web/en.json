@@ -28823,6 +28823,8 @@
     "radarUnpriced": "Unpriced",
     "radarMonth": "Claimed this month",
     "radarUnitItem": "offers",
+    "radarEndedGroup": "Ended",
+    "radarEndedTag": "Ended",
     "radarRefreshAt": "Next refresh",
     "radarFilterAll": "All",
     "radarFilterOnce": "One-time",

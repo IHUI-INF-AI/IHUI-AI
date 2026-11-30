@@ -28697,6 +28697,8 @@
     "radarUnpriced": "금액 환산 불가",
     "radarMonth": "이번 달 받음",
     "radarUnitItem": "건",
+    "radarEndedGroup": "종료됨",
+    "radarEndedTag": "종료",
     "radarRefreshAt": "다음 갱신",
     "radarFilterAll": "전체",
     "radarFilterOnce": "1회성",

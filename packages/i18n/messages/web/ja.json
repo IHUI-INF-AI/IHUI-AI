@@ -28697,6 +28697,8 @@
     "radarUnpriced": "金額換算不可",
     "radarMonth": "今月受け取り済み",
     "radarUnitItem": "件",
+    "radarEndedGroup": "終了済み",
+    "radarEndedTag": "終了",
     "radarRefreshAt": "次回更新",
     "radarFilterAll": "すべて",
     "radarFilterOnce": "単発",

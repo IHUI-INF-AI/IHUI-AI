@@ -28974,6 +28974,8 @@
     "radarUnpriced": "折不出金額",
     "radarMonth": "本月已領",
     "radarUnitItem": "項",
+    "radarEndedGroup": "已結束",
+    "radarEndedTag": "已結束",
     "radarRefreshAt": "下次重新整理",
     "radarFilterAll": "全部",
     "radarFilterOnce": "一次性",

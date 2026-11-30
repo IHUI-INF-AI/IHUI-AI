@@ -28984,6 +28984,8 @@
     "radarUnpriced": "折不出金额",
     "radarMonth": "本月已领",
     "radarUnitItem": "项",
+    "radarEndedGroup": "已结束",
+    "radarEndedTag": "已结束",
     "radarRefreshAt": "下次刷新",
     "radarFilterAll": "全部",
     "radarFilterOnce": "一次性",
