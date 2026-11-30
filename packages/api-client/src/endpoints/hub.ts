@@ -114,3 +114,22 @@ export function sendHubTurn(input: HubTurnInput): Promise<HubTurnResult> {
     body: JSON.stringify(input),
   })
 }
+
+/** 标记已读的返回:被改的那一行 + 最新读数(端上不用再拉一次全量)。 */
+export interface HubMarkReadResult {
+  item: HubWorkItem
+  counts: HubInboxCounts
+}
+
+/**
+ * 把一条工作项标为已读(POST /api/hub/items/:id/read)。
+ *
+ * 只改 unread,不改 stage —— 人看过了,不等于这件事结束了。
+ * 不是自己的行会拿到 404,端上按 status 分支,别按文案分支。
+ */
+export function markHubItemRead(itemId: string): Promise<HubMarkReadResult> {
+  return api<HubMarkReadResult>(`/api/hub/items/${encodeURIComponent(itemId)}/read`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}

@@ -32756,6 +32756,7 @@
     "channelIm": "訊息",
     "channelCron": "定時",
     "channelGithub": "倉庫",
-    "channelApi": "介面"
+    "channelApi": "介面",
+    "markRead": "標為已讀"
   }
 }

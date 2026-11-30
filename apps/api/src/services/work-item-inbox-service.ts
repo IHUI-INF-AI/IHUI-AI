@@ -158,3 +158,23 @@ export async function createNoteWorkItem(input: NoteWorkItemInput): Promise<Work
   if (!existing) throw new Error('note work item vanished after conflict')
   return existing
 }
+
+/**
+ * 把一条工作项标为已读。归属条件落在 SQL 上(id + owner 同时命中才更新),
+ * 别人的行改不动,也读不出"存不存在"的差异 —— 路由统一回 404,不泄露归属。
+ *
+ * 只改 unread 与 updatedAt,不动 stage/endedAt:已读是"人看过了",
+ * 不是"这件事结束了",两码事不能混在一个字段里。
+ */
+export async function markWorkItemRead(
+  ownerUserId: string,
+  itemId: string,
+  now: number = Date.now(),
+): Promise<WorkItem | null> {
+  const [row] = await db
+    .update(workItems)
+    .set({ unread: false, updatedAt: new Date(now) })
+    .where(and(eq(workItems.id, itemId), eq(workItems.ownerUserId, ownerUserId)))
+    .returning()
+  return row ?? null
+}

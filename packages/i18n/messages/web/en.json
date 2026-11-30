@@ -32756,6 +32756,7 @@
     "channelIm": "Chat",
     "channelCron": "Schedule",
     "channelGithub": "Repo",
-    "channelApi": "API"
+    "channelApi": "API",
+    "markRead": "Mark read"
   }
 }

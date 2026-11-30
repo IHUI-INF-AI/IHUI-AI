@@ -32756,6 +32756,7 @@
     "channelIm": "메시지",
     "channelCron": "예약",
     "channelGithub": "저장소",
-    "channelApi": "API"
+    "channelApi": "API",
+    "markRead": "읽음으로 표시"
   }
 }

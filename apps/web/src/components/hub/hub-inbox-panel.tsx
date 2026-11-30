@@ -21,7 +21,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import type { HubTurnResult, HubWorkItem } from '@ihui/api-client'
 
-import { hubHttpStatus, useHubInbox, useHubSyncInbox, useHubTurn } from './use-hub-inbox'
+import { hubHttpStatus, useHubInbox, useHubMarkRead, useHubSyncInbox, useHubTurn } from './use-hub-inbox'
 
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
@@ -74,6 +74,7 @@ export function HubInboxPanel(): React.ReactElement {
   const inbox = useHubInbox()
   const sync = useHubSyncInbox()
   const turn = useHubTurn()
+  const markRead = useHubMarkRead()
 
   const [text, setText] = React.useState('')
   const [feedback, setFeedback] = React.useState<string | null>(null)
@@ -215,6 +216,17 @@ export function HubInboxPanel(): React.ReactElement {
                           {item.resultSummary ? ` · ${item.resultSummary}` : ''}
                         </span>
                       </span>
+                      {item.unread ? (
+                        <button
+                          type="button"
+                          className="ml-auto shrink-0 text-caption underline underline-offset-2 disabled:opacity-50"
+                          onClick={() => markRead.mutate(item.id)}
+                          disabled={markRead.isPending}
+                          data-testid="hub-mark-read"
+                        >
+                          {t('markRead')}
+                        </button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

@@ -30,6 +30,7 @@ vi.mock('@ihui/api-client', () => ({
   })),
   syncHubInbox: vi.fn(),
   sendHubTurn: vi.fn(),
+  markHubItemRead: vi.fn(),
 }))
 
 import type { SuperAgentPanelTicket, SuperAgentPanelView } from '@ihui/api-client'

@@ -10,7 +10,7 @@
 // 没必要跟引擎同频;人手动提交后会 invalidate,即时性靠动作兜,不靠高频轮询。
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getHubInbox, sendHubTurn, syncHubInbox } from '@ihui/api-client'
+import { getHubInbox, markHubItemRead, sendHubTurn, syncHubInbox } from '@ihui/api-client'
 import type { HubTurnInput, HubTurnResult } from '@ihui/api-client'
 
 export const HUB_INBOX_POLL_MS = 20_000
@@ -61,6 +61,17 @@ export function useHubTurn() {
   const queryClient = useQueryClient()
   return useMutation<HubTurnResult, unknown, HubTurnInput>({
     mutationFn: (input) => sendHubTurn(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['hub'] })
+    },
+  })
+}
+
+/** 标记已读。只改未读点,不改档位;失败时不改列表(下一次轮询会自洽)。 */
+export function useHubMarkRead() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (itemId: string) => markHubItemRead(itemId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['hub'] })
     },

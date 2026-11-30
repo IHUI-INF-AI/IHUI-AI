@@ -28,7 +28,12 @@ import { error, success } from '../utils/response.js'
 import { buildResponseSchema } from '../utils/api-schemas.js'
 import { dispatchStartedWork, superAgentHost } from '../services/super-agent-pump-service.js'
 import { groupInbox } from '../services/work-item-projector.js'
-import { listOwnerWorkItems, createNoteWorkItem, syncOwnerWorkItems } from '../services/work-item-inbox-service.js'
+import {
+  listOwnerWorkItems,
+  createNoteWorkItem,
+  markWorkItemRead,
+  syncOwnerWorkItems,
+} from '../services/work-item-inbox-service.js'
 import {
   HUB_TURN_CHANNELS,
   HUB_TURN_CLIENT_ID_MAX,
@@ -208,6 +213,36 @@ export const hubRoutes: FastifyPluginAsync = async (server) => {
           dispatched,
         }),
       )
+    },
+  )
+
+  // POST /items/:id/read - 标记已读。
+  //
+  // 只动 unread:读数是对"人看过了"记账,不是把这件事判结束。
+  // 归属条件写在 SQL 里(id + 主体同时命中),别人的行更新不到,统一回 404 不泄露归属。
+  server.post(
+    '/items/:id/read',
+    {
+      schema: {
+        summary: '把一条工作项标为已读',
+        tags: ['hub'],
+        response: buildResponseSchema(400, 401, 404),
+      },
+    },
+    async (request, reply) => {
+      const ownerUserId = request.userId!
+      const params = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!params.success) {
+        return reply.status(400).send(error(400, '参数错误'))
+      }
+
+      const item = await markWorkItemRead(ownerUserId, params.data.id)
+      if (!item) {
+        return reply.status(404).send(error(404, '工作项不存在'))
+      }
+
+      const rows = await listOwnerWorkItems(ownerUserId)
+      return reply.send(success({ item, counts: groupInbox(rows).counts }))
     },
   )
 }

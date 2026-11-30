@@ -32756,6 +32756,7 @@
     "channelIm": "メッセージ",
     "channelCron": "スケジュール",
     "channelGithub": "リポジトリ",
-    "channelApi": "API"
+    "channelApi": "API",
+    "markRead": "既読にする"
   }
 }

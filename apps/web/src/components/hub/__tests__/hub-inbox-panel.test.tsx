@@ -20,14 +20,16 @@ vi.mock('@ihui/api-client', () => ({
   getHubInbox: vi.fn(),
   syncHubInbox: vi.fn(),
   sendHubTurn: vi.fn(),
+  markHubItemRead: vi.fn(),
 }))
 
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
-import { getHubInbox, sendHubTurn } from '@ihui/api-client'
+import { getHubInbox, markHubItemRead, sendHubTurn } from '@ihui/api-client'
 import { HubInboxPanel } from '../hub-inbox-panel'
 
 const mockedInbox = vi.mocked(getHubInbox)
 const mockedTurn = vi.mocked(sendHubTurn)
+const mockedMarkRead = vi.mocked(markHubItemRead)
 
 function item(overrides: Partial<HubWorkItem> = {}): HubWorkItem {
   return {
@@ -145,6 +147,21 @@ describe('HubInboxPanel', () => {
 
     const feedback = await screen.findByTestId('hub-feedback')
     expect(feedback.textContent).toContain('cloudUnavailable')
+  })
+
+  it('点"标为已读"只发那一条的 id,不动档位', async () => {
+    mockedInbox.mockResolvedValue(
+      view({
+        working: [item({ id: 'wi-r', title: '跑回归', stage: 'working', unread: true })],
+        counts: { needsPerson: 0, working: 1, idle: 0, ended: 0, unread: 1, total: 1 },
+      }),
+    )
+    renderPanel()
+    const markButton = await screen.findByTestId('hub-mark-read')
+    fireEvent.click(markButton)
+    await waitFor(() => expect(mockedMarkRead).toHaveBeenCalledWith('wi-r'))
+    // 档位仍是在跑:已读不是"这件事结束了"。
+    expect(screen.getByTestId('hub-group-working')).toBeDefined()
   })
 
   it('读失败且没有旧数据时画错误态,输入框仍在(人能重试)', async () => {
