@@ -95,7 +95,12 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
           onClick={() => setSecretsRevealed((value) => !value)}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label leading-none text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         >
-          {secretsRevealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {/* 图标描述**当前状态**，不描述"点下去会怎样"（2026-11-30 修，同型见
+              components/common/pin-toggle-icon 与 scripts/check-toggle-icon-semantics.mjs）：
+              这枚按钮带 aria-pressed，读屏读到的是开关状态；若真值支画划眼的 EyeOff，
+              视觉读法就变成"当前是遮住的"，与正文已经展开的事实、与 aria-pressed=true 全反。
+              文字仍用动作式（显示凭据/隐藏凭据），图标用状态式，两者与顶栏图钉按钮同一口径。 */}
+          {secretsRevealed ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           <span>{secretsRevealed ? secretMaskLabels.hide : secretMaskLabels.show}</span>
         </button>
       ) : null}
