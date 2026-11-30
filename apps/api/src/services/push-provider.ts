@@ -718,7 +718,7 @@ async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Prom
   }
   const accessToken = await getHuaweiHarmonyAccessToken()
   if (!accessToken) {
-    return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony JWT 生成失败（服务账号未配置）' }
+    return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony access token 获取失败（检查 HarmonyOS 应用 OAuth 凭据）' }
   }
 
   // HarmonyOS 的点击行为：actionType=1 进入应用内页面，需要 module.json5 里
