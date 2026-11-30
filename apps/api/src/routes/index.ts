@@ -46,6 +46,7 @@ import { socialRoutes } from './social.js'
 import { interactionsRoutes } from './interactions.js'
 import { promotionRoutes, adminPromotionRoutes } from './promotions.js'
 import { gamificationRoutes } from './gamification.js'
+import { freeTokensRoutes } from './free-tokens.js'
 import accountPoolRoutes from './account-pool.js'
 import { creditsUsageRoutes } from './credits-usage.js'
 import { desktopPrefsRoutes } from './desktop-prefs.js'
@@ -688,6 +689,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(deployDiagnosisRoutes, { prefix: '/api/admin' })
   // 积分 / 等级 / 签到：/api/points /api/sign-in /api/levels /api/leaderboard
   server.register(gamificationRoutes, { prefix: '/api' })
+  // 免费额度雷达(2026-11-30):列表/汇总/标记领取/撤销/我的收集册
+  server.register(freeTokensRoutes, { prefix: '/api/free-tokens' })
   server.register(accountPoolRoutes)
   // 按日积分消耗聚合（只读，需登录）：/api/credits/usage/daily
   server.register(creditsUsageRoutes, { prefix: '/api/credits' })

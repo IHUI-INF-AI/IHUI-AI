@@ -1,0 +1,483 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 免费额度雷达 —— 领域规则库（纯函数，不碰 IO，全部可单测）。
+ *
+ * 这一层决定了整个功能的可信度：抓取只是体力活，判定才是护城河。
+ * 规则分四组：
+ *   1. 预筛词网(prefilter)      —— 故意撒宽，宁可多放进一条便宜的模型调用，也不漏掉活动
+ *   2. 硬毙规则(classifyReject) —— 返利/中转/二手/接码/仅付费/先充值/营销合并，一律不进池
+ *   3. 门槛标记(detectFlags)    —— 不毙，但必须写在条目上，让用户自己判断值不值得折腾
+ *   4. 折算与等级(parseAmountCny / levelFor) —— 金额一律折算到整数分，等级按累计领取次数算
+ *
+ * 折价口径（对外必须能复述，否则用户会怀疑数字是编的）：
+ *   - 赠金、代金券按面值折算，1 美元约 6.65 元
+ *   - 积分按厂商自己的积分单独售价折算；找不到单价的，标注不折价，不硬猜
+ *   - 赠送 Token 需要模型官方价才能折算，暂不折算，留给人工补 basis
+ *   - 多个模型各送一份的只计一份，绝不把「各送 100 万」相加写成「送 7000 万」
+ */
+
+import { createHash } from 'node:crypto'
+import { toZone } from '../../utils/timezone-utils.js'
+
+/** 业务时区：所有「今天」「本周」「本月」的边界都按北京时间算。 */
+export const BIZ_TZ = 'Asia/Shanghai'
+
+/** 1 美元折人民币。厂商改价或汇率大动时改这里一处即可。 */
+export const USD_TO_CNY = 6.65
+
+/** 免费额度的领取节奏。 */
+export type Cadence = 'daily' | 'weekly' | 'monthly' | 'once'
+
+/** 一次性福利的分类。 */
+export type Category = 'newcomer' | 'limited_free' | 'long_free' | 'other'
+
+/** 卡牌等级。paper=未点亮（只用于展示，不落库），lit=点亮未变色。 */
+export type CardLevel = 'paper' | 'lit' | 'blue' | 'gold' | 'rainbow'
+
+// =============================================================================
+// 1. 预筛词网
+// =============================================================================
+
+/**
+ * 撒网关键词。命中任意一个就送进模型判定，不做二次筛选。
+ * 故意收得不精确：多放进一条只多花一次极短的模型调用，漏掉一条活动就再也找不回来。
+ */
+export const PREFILTER_TERMS: readonly string[] = [
+  // 中文
+  '免费',
+  '白嫖',
+  '薅',
+  '羊毛',
+  '额度',
+  '赠金',
+  '签到',
+  '限免',
+  '赠送',
+  '新人',
+  '礼包',
+  '代金券',
+  '体验金',
+  '试用',
+  '福利',
+  '送',
+  '积分',
+  '优惠',
+  '限时',
+  // 英文（大小写不敏感）
+  'free',
+  'credits',
+  'credit',
+  'trial',
+  'bonus',
+  'coupon',
+  'voucher',
+  'gift',
+  'giveaway',
+  'promo',
+  'quota',
+]
+
+/** 预筛结果。terms 用于回溯误判，落库到 prefilter_terms。 */
+export interface PrefilterResult {
+  hit: boolean
+  terms: string[]
+}
+
+/**
+ * 关键词预筛。大小写不敏感；返回命中的词（原样，便于人工核对）。
+ */
+export function prefilter(text: string): PrefilterResult {
+  const haystack = (text ?? '').toLowerCase()
+  if (!haystack) return { hit: false, terms: [] }
+  const terms: string[] = []
+  for (const term of PREFILTER_TERMS) {
+    if (haystack.includes(term.toLowerCase())) terms.push(term)
+  }
+  return { hit: terms.length > 0, terms }
+}
+
+// =============================================================================
+// 2. 硬毙规则
+// =========================================================================
+
+/**
+ * 硬毙规则。命中任意一条，这条线索永远不上架。
+ * 每一条都是踩过坑写下来的，改之前先想清楚：它挡住的是「领不到」还是「不值得领」。
+ */
+export const REJECT_RULES: readonly { code: string; label: string; pattern: RegExp }[] = [
+  {
+    // 中转站：把别人的 API 转一手卖钱，额度随时跑路
+    code: 'relay_station',
+    label: 'API 中转站',
+    pattern: /中转站|中轉站|api\s*中转|one-?api|new-?api|接口站|代理站点|转发站/i,
+  },
+  {
+    // 返利与邀请：本质是拉人头，用户领不到真额度
+    code: 'referral',
+    label: '返利或邀请链接',
+    pattern: /返利|返佣|邀请码|邀请链接|\breferral\b|\baffiliate\b|\baff\s*code\b/i,
+  },
+  {
+    // 二手与共享：账号安全说不清，随时被封
+    code: 'resale_shared',
+    label: '二手积分或共享账号',
+    pattern: /二手|共享账号|拼车|合租|接码|多开|号商|卡商|养号/i,
+  },
+  {
+    // 只给付费用户：要已经掏钱的人才领得到，对「省下第一笔钱」的人没意义
+    code: 'paid_only',
+    label: '仅限付费用户',
+    pattern:
+      /仅限付费|付费用户专享|会员专享|订阅专享|付费套餐内|需开通\s*(pro|plus|会员)|pro\s*会员专享/i,
+  },
+  {
+    // 先充值才送：羊毛在羊身上，不是福利
+    code: 'prepay',
+    label: '需先充值才赠送',
+    pattern: /首充|充值送|充值后赠|充\s*\d+\s*送|满\s*\d+\s*元\s*送|消费满\s*\d+/i,
+  },
+  {
+    // 营销合并：把各模型各送的额度相加，写成一个大数字
+    code: 'bundle_math',
+    label: '多份额度相加夸大总额',
+    pattern: /合计赠送|累计送|共送|加起来送|叠加赠送|总价值\s*[¥￥]?\s*\d|最高可领\s*\d/i,
+  },
+  {
+    // 高门槛实名：企业认证、绑卡、海外银行卡，绝大多数人走不到最后一步
+    code: 'kyc_heavy',
+    label: '需企业认证或绑卡',
+    pattern: /需企业认证|需营业执照|需绑定银行卡|需信用卡|需海外银行卡|需海外手机号|需美国手机号/i,
+  },
+]
+
+/** 硬毙判定结果。 */
+export interface RejectVerdict {
+  code: string
+  label: string
+}
+
+/** 命中的第一条硬毙规则；都不命中返回 null。 */
+export function classifyReject(text: string): RejectVerdict | null {
+  const haystack = text ?? ''
+  if (!haystack) return null
+  for (const rule of REJECT_RULES) {
+    if (rule.pattern.test(haystack)) {
+      return { code: rule.code, label: rule.label }
+    }
+  }
+  return null
+}
+
+/**
+ * 老模型名单。只能用在很老的模型上的额度，等于没有价值。
+ * 判定口径：提到了老模型，且全文没有任何新模型名，才判定「只有老模型」。
+ */
+export const OLD_MODEL_PATTERN =
+  /glm-?4(?:\.\d+)?|deepseek[- ]?v3(?!\.\d)|deepseek[- ]?r1|gpt-3\.5|qwen[- ]?2(?:\.\d+)?|claude[- ]?2(?:\.\d+)?|llama[- ]?2|gemini[- ]?1\.5|文心一言|通义千问\s*2/i
+
+/** 新模型名单，只要出现一个，就不再判定「只有老模型」。 */
+export const NEW_MODEL_PATTERN =
+  /glm-?5|deepseek[- ]?v4|gpt-?5|gpt-?4\.\d|claude[- ]?(?:3|4|sonnet|opus)|qwen[- ]?3|kimi[- ]?k\d|gemini[- ]?(?:2|3)|doubao|豆包|seedance|seedream/i
+
+/** 是否「只有老模型可用」——是则毙掉，理由是领了也没意义。 */
+export function onlyOldModels(text: string): boolean {
+  const haystack = text ?? ''
+  return OLD_MODEL_PATTERN.test(haystack) && !NEW_MODEL_PATTERN.test(haystack)
+}
+
+// =============================================================================
+// 3. 门槛标记（不毙，但要写清楚）
+// =============================================================================
+
+/** 门槛标记。落库到 threshold 字段，展示在条目上。 */
+export const FLAG_RULES: readonly { code: string; label: string; pattern: RegExp }[] = [
+  {
+    code: 'product_only',
+    label: '限产品内使用',
+    pattern: /限产品内|产品内使用|仅可在.{0,12}内使用|不能当通用/i,
+  },
+  { code: 'manual_claim', label: '需手动签到领取', pattern: /手动签到|手动领取|需签到|每日签到/i },
+  { code: 'registration', label: '需报名或参赛', pattern: /需报名|需参赛|报名后|赛事/i },
+  { code: 'app_only', label: '需客户端操作', pattern: /客户端|需下载|App 内|App内/i },
+  { code: 'region', label: '有地区限制', pattern: /仅限海外|仅限美国|仅限欧洲|需美国/i },
+  { code: 'new_user', label: '仅限新用户', pattern: /仅限新用户|新用户专享|首次注册|新人专享/i },
+]
+
+/** 提取门槛标签（去重，保序）。 */
+export function detectFlags(text: string): string[] {
+  const haystack = text ?? ''
+  const labels: string[] = []
+  for (const rule of FLAG_RULES) {
+    if (rule.pattern.test(haystack) && !labels.includes(rule.label)) labels.push(rule.label)
+  }
+  return labels
+}
+
+// =============================================================================
+// 4. 折价
+// =============================================================================
+
+/** 折价结果。cents=0 且 basis 为 null 表示「算不出来」，页面要显示原文额度而不是乱折。 */
+export interface AmountParsed {
+  cents: number
+  basis: string | null
+}
+
+/** 提取第一个数字（容忍千分位逗号）。 */
+function firstNumber(text: string): number | null {
+  const m = text.match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/)
+  if (!m) return null
+  const n = Number((m[1] ?? '').replace(/,/g, ''))
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * 把额度文案折成人民币整数分。
+ *
+ * 优先级：人民币面值 > 美元面值 > 积分（需能从 basis 推出单价）> 算不出（0 分）。
+ * 绝不为了「看起来数字大」而硬折：算不出就老实返回 0，让前端展示原文额度。
+ */
+export function parseAmountCny(amountText: string, basisText?: string | null): AmountParsed {
+  const amount = amountText ?? ''
+  const basis = basisText ?? ''
+
+  // —— 正文面值优先：正文里的「元 / $」才是这项额度本身值多少 ——
+
+  const cny = amount.match(/(?:[¥￥]\s*)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/)
+  if (cny) {
+    const n = Number((cny[1] ?? '').replace(/,/g, ''))
+    if (Number.isFinite(n) && n > 0) {
+      return { cents: Math.round(n * 100), basis: `按面值 ${n} 元折算` }
+    }
+  }
+  const cnyUnit = amount.match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:元|块钱)/)
+  if (cnyUnit) {
+    const n = Number((cnyUnit[1] ?? '').replace(/,/g, ''))
+    if (Number.isFinite(n) && n > 0) {
+      return { cents: Math.round(n * 100), basis: `按面值 ${n} 元折算` }
+    }
+  }
+
+  // 美元面值
+  const usd =
+    amount.match(/(?:\$\s*)(\d+(?:\.\d+)?)/) ?? amount.match(/(\d+(?:\.\d+)?)\s*(?:美元|美金|USD)/i)
+  if (usd) {
+    const n = Number(usd[1])
+    if (Number.isFinite(n) && n > 0) {
+      const yuan = n * USD_TO_CNY
+      return {
+        cents: Math.round(yuan * 100),
+        basis: `按 ${n} 美元面值、1 美元约 ${USD_TO_CNY} 元折算`,
+      }
+    }
+  }
+
+  // —— 积分：正文说数量，basis 说单价；读不到单价就不硬折 ——
+
+  const points = amount.match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*积分/)
+  if (points) {
+    const qty = Number((points[1] ?? '').replace(/,/g, ''))
+    const unit = basis.match(/(\d+(?:\.\d+)?)\s*元\s*(?:买|购|兑换|充值)\s*(\d+(?:\.\d+)?)\s*积分/)
+    if (unit) {
+      const yuan = Number(unit[1])
+      const buyQty = Number(unit[2])
+      if (buyQty > 0 && yuan > 0) {
+        const cents = (qty / buyQty) * yuan * 100
+        return {
+          cents: Math.round(cents),
+          basis: `按官方 ${yuan} 元买 ${buyQty} 积分折算`,
+        }
+      }
+    }
+    return { cents: 0, basis: null }
+  }
+
+  // —— 正文压根没写金额，才回退看 basis；否则「10 元买 2000 积分」会被误当额度面值 ——
+
+  const basisCny =
+    basis.match(/(?:[¥￥]\s*)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/) ??
+    basis.match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:元|块钱)/)
+  if (basisCny) {
+    const n = Number((basisCny[1] ?? '').replace(/,/g, ''))
+    if (Number.isFinite(n) && n > 0) {
+      return { cents: Math.round(n * 100), basis: `按依据里的面值 ${n} 元折算` }
+    }
+  }
+  const basisUsd =
+    basis.match(/(?:\$\s*)(\d+(?:\.\d+)?)/) ?? basis.match(/(\d+(?:\.\d+)?)\s*(?:美元|美金|USD)/i)
+  if (basisUsd) {
+    const n = Number(basisUsd[1])
+    if (Number.isFinite(n) && n > 0) {
+      return {
+        cents: Math.round(n * USD_TO_CNY * 100),
+        basis: `按依据里 ${n} 美元面值、1 美元约 ${USD_TO_CNY} 元折算`,
+      }
+    }
+  }
+
+  return { cents: 0, basis: null }
+}
+
+/** 额度文案里有数量但折不出来时，提醒运营补折价依据。 */
+export function needsManualBasis(amountText: string, parsed: AmountParsed): boolean {
+  if (parsed.cents > 0) return false
+  if (!firstNumber(amountText ?? '')) return false
+  return /积分|token|tokens|次|条|张/i.test(amountText ?? '')
+}
+
+// =============================================================================
+// 5. 卡牌等级
+// =============================================================================
+
+/** 升级门槛：累计有效领取次数达到第 1 档变蓝、第 2 档变金、第 3 档变闪。 */
+export const LEVEL_THRESHOLDS: Readonly<Record<Cadence, readonly [number, number, number]>> = {
+  daily: [7, 15, 30],
+  weekly: [2, 4, 8],
+  monthly: [1, 2, 3],
+  once: [1, 1, 1],
+}
+
+/** 一次性卡按领取当时的金额定级：10 元起蓝、50 元起金、100 元起闪。 */
+export const ONCE_AMOUNT_THRESHOLDS = {
+  blue: 1000,
+  gold: 5000,
+  rainbow: 10000,
+} as const
+
+/** levelFor 入参。 */
+export interface LevelInput {
+  cadence: Cadence
+  /** 累计有效领取次数（撤销会回退，所以用「当前有效」而不是历史峰值） */
+  streakCount: number
+  /** 一次性卡按金额定级时用，整数分 */
+  amountCents?: number
+  /** 是否已经领过至少一次 */
+  claimed: boolean
+  /** 活动是否已结束（绝版不降级，等级由 bestLevel 决定） */
+  ended?: boolean
+}
+
+/**
+ * 按规则算卡牌等级。
+ * 未领取 → paper；领过一次但没到升级门槛 → lit；之后按门槛升蓝/金/闪。
+ */
+export function levelFor(input: LevelInput): CardLevel {
+  const { cadence, streakCount, amountCents = 0, claimed } = input
+  if (!claimed || streakCount <= 0) return 'paper'
+
+  if (cadence === 'once') {
+    if (amountCents >= ONCE_AMOUNT_THRESHOLDS.rainbow) return 'rainbow'
+    if (amountCents >= ONCE_AMOUNT_THRESHOLDS.gold) return 'gold'
+    if (amountCents >= ONCE_AMOUNT_THRESHOLDS.blue) return 'blue'
+    return 'lit'
+  }
+
+  const [blueAt, goldAt, rainbowAt] = LEVEL_THRESHOLDS[cadence]
+  if (streakCount >= rainbowAt) return 'rainbow'
+  if (streakCount >= goldAt) return 'gold'
+  if (streakCount >= blueAt) return 'blue'
+  return 'lit'
+}
+
+/** 未领状态的展示等级：一次性按金额预判能亮到什么色，其余一律纸卡。 */
+export function baseLevelFor(cadence: Cadence, amountCents: number): CardLevel {
+  if (cadence !== 'once') return 'paper'
+  if (amountCents >= ONCE_AMOUNT_THRESHOLDS.rainbow) return 'rainbow'
+  if (amountCents >= ONCE_AMOUNT_THRESHOLDS.gold) return 'gold'
+  if (amountCents >= ONCE_AMOUNT_THRESHOLDS.blue) return 'blue'
+  return 'paper'
+}
+
+/** 等级权重，用于卡册排序（越亮越靠前）。 */
+export const LEVEL_WEIGHT: Readonly<Record<CardLevel, number>> = {
+  rainbow: 1000,
+  gold: 500,
+  blue: 200,
+  lit: 100,
+  paper: 0,
+}
+
+/**
+ * 卡册排序键：闪 > 金 > 蓝 > 点亮 > 未领 > 绝版。
+ * 绝版统一垫底（卡兹克那套是「活动没了，但是卡还会在」，所以绝版保留等级但不参与高位排序）。
+ */
+export function cardSortKey(level: CardLevel, ended: boolean, amountCents = 0): number {
+  if (ended) return -1000 + LEVEL_WEIGHT[level] / 10000
+  return LEVEL_WEIGHT[level] * 10000 + Math.min(amountCents, 999999)
+}
+
+// =============================================================================
+// 6. 周期键与标识
+// =============================================================================
+
+/** 两位补零。 */
+function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+/** 按北京时间取 ISO 周（周一为一周开始），返回 2026-W48 形式。 */
+export function isoWeekKey(now: Date = new Date()): string {
+  const zoned = toZone(now, BIZ_TZ)
+  // 用北京墙钟日期构造 UTC 日期，再做 ISO 周换算，避免本地时区干扰
+  const t = new Date(Date.UTC(zoned.year, zoned.month - 1, zoned.day))
+  const day = t.getUTCDay() || 7
+  t.setUTCDate(t.getUTCDate() + 4 - day)
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
+  const week = Math.ceil(((t.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
+  return `${t.getUTCFullYear()}-W${pad2(week)}`
+}
+
+/**
+ * 周期键。决定「今天已领」的幂等边界：
+ *   daily → 2026-11-30 / weekly → 2026-W48 / monthly → 2026-11 / once → once
+ */
+export function cycleKeyFor(cadence: Cadence, now: Date = new Date()): string {
+  if (cadence === 'once') return 'once'
+  const zoned = toZone(now, BIZ_TZ)
+  if (cadence === 'daily') {
+    return `${zoned.year}-${pad2(zoned.month)}-${pad2(zoned.day)}`
+  }
+  if (cadence === 'monthly') {
+    return `${zoned.year}-${pad2(zoned.month)}`
+  }
+  return isoWeekKey(now)
+}
+
+/** 下一次刷新的时间点（北京时间次日 0 点），前端倒计时用。 */
+export function nextRefreshAt(now: Date = new Date()): Date {
+  const zoned = toZone(now, BIZ_TZ)
+  const nextMidnightUtc = Date.UTC(zoned.year, zoned.month - 1, zoned.day + 1, 0, 0, 0)
+  // 北京 0 点 = UTC 前一日 16 点，用偏移量回推
+  return new Date(nextMidnightUtc - zoned.offsetMinutes * 60_000)
+}
+
+/** 文本归一化：压空白、去零宽字符，便于 hash 比对与去重。 */
+export function normalizeText(text: string): string {
+  return (text ?? '')
+    .replace(/[\u200b-\u200f\u2028-\u202f\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+/** 稳定 hash（sha256 前 32 位十六进制），用于线索去重与原话比对。 */
+export function hashText(text: string): string {
+  return createHash('sha256').update(normalizeText(text)).digest('hex').slice(0, 32)
+}
+
+/**
+ * 条目稳定标识：同一家厂商、同一节奏、同一标题摘要，跨抓取命中同一行。
+ * 不加时间戳，避免每次抓取都生成新行把库撑爆。
+ */
+export function offerSlug(provider: string, cadence: Cadence, title: string): string {
+  const base = normalizeText(`${provider}|${cadence}|${title}`)
+    .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80)
+  return `${base}-${hashText(base).slice(0, 8)}`
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
