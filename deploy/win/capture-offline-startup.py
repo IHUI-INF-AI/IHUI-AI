@@ -8,15 +8,12 @@ Run with the ai-service venv Python because Playwright is installed there.
 """
 from __future__ import annotations
 
-import html
-import json
 import pathlib
 
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(r"D:\DevEnv\ihui-prod")
 SOURCE = ROOT / "apps" / "desktop" / "src-tauri" / "offline" / "index.html"
-GUARD = pathlib.Path(r"D:\DevEnv\state\production-guard.json")
 OUT_HTML = pathlib.Path(r"D:\DevEnv\logs\offline-preview-real.html")
 OUT_HTML_DARK = pathlib.Path(r"D:\DevEnv\logs\offline-preview-real-dark.html")
 OUT_1440 = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1440.png")
@@ -25,63 +22,19 @@ OUT_WIDE = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-wide.png")
 OUT_SHORT = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1440-short.png")
 OUT_NARROW = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1000.png")
 
-SERVICES = [
-    ("postgres", "数据库"),
-    ("api", "接口服务"),
-    ("web", "网页服务"),
-    ("api-router", "接口路由"),
-    ("web-router", "网页路由"),
-    ("ai", "智能服务"),
-    ("tunnel", "公网隧道"),
-    ("deploy-loop", "自动部署"),
-]
-
-
-def esc(value: str) -> str:
-    return html.escape(value, quote=True)
-
-
-def service_row(name: str, detail: str, status: str) -> str:
-    css = {"ok": "ok", "warn": "warn", "fail": "fail"}.get(status, "starting")
-    return (
-        f'<div class="service {css}"><span class="service-dot"></span>'
-        f'<div class="service-body"><div class="service-name">{esc(name)}</div>'
-        f'<div class="service-state">{esc(detail)}</div></div></div>'
-    )
-
 
 def build_page(theme: str) -> str:
     source = SOURCE.read_text(encoding="utf-8")
-    state = json.loads(GUARD.read_text(encoding="utf-8"))
-    checks = {item.get("key"): item for item in state.get("checks", [])}
-    rows = []
-    for key, fallback_name in SERVICES:
-        item = checks.get(key)
-        if item:
-            rows.append(service_row(
-                item.get("name") or fallback_name,
-                item.get("detail") or "状态未知",
-                item.get("status") or "starting",
-            ))
-        else:
-            rows.append(service_row(fallback_name, "等待新一轮巡检", "starting"))
-    summary = state.get("summary", {})
-    ok = summary.get("ok", 0)
-    total = summary.get("total", len(SERVICES)) or 1
-    last = (state.get("lastCheckAt") or "")[11:19] or "刚刚"
-    progress = min(100, int(ok * 100 / total))
     page = (
         source.replace("{{OFFLINE_THEME}}", theme)
         .replace("{{OFFLINE_STATE_TONE}}", "warn")
-        .replace("{{OFFLINE_REASON_LABEL}}", "网络未就绪")
-        .replace("{{OFFLINE_HEADING}}", "正在连接服务器")
-        .replace("{{OFFLINE_DETAIL}}", "云端服务暂时不可达，可能仍在启动，或本机网络尚未就绪。")
-        .replace("{{OFFLINE_NEXT_ACTION}}", "检查本机网络或代理，恢复后会自动进入工作区。")
-        .replace("{{OFFLINE_RETRY_NOTE}}", "自动检测中；也可以立即重新检测")
-        .replace("{{OFFLINE_SERVICE_ROWS}}", "".join(rows))
-        .replace("{{OFFLINE_LAST_CHECK}}", last)
-        .replace("{{OFFLINE_SUMMARY}}", f"{ok} / {total} 项正常")
-        .replace("{{OFFLINE_PROGRESS_PERCENT}}", str(progress))
+        .replace("{{OFFLINE_REASON_LABEL}}", "暂时无法连接")
+        .replace("{{OFFLINE_HEADING}}", "正在恢复服务")
+        .replace(
+            "{{OFFLINE_DETAIL}}",
+            "云端服务暂时不可用，系统已自动重试。恢复后会直接进入工作区，无需操作。",
+        )
+        .replace("{{OFFLINE_RETRY_NOTE}}", "每 15 秒自动重试，也可以立即重新连接")
     )
     # Keep the preview stable: do not let the embedded refresh reload mid-capture.
     page = page.replace('<meta http-equiv="refresh" content="15" />', '')

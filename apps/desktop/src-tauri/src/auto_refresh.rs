@@ -107,27 +107,27 @@ impl ProbeOutcome {
     pub(crate) fn notice_body(&self) -> String {
         match self {
             Self::Healthy => "连接正常".to_string(),
-            Self::Unreachable => "网络连接不可用,已切换离线页并自动重连".to_string(),
-            Self::ServerError(s) => format!("服务端暂时不可用(HTTP {s}),已切换离线页并自动重连"),
-            Self::GateDenied => "出站访问被拒绝,已切换离线页;请检查代理或出口策略".to_string(),
+            Self::Unreachable => "云端服务暂不可用,已切换到连接页并自动重试".to_string(),
+            Self::ServerError(_) => "云端服务正在恢复,已切换到连接页并自动重试".to_string(),
+            Self::GateDenied => "云端服务连接暂时受限,已切换到连接页并自动重试".to_string(),
         }
     }
 
     pub(crate) fn title_suffix(&self) -> &'static str {
         match self {
             Self::Healthy => "在线",
-            Self::Unreachable => "连接中,自动重试",
-            Self::ServerError(_) => "启动中,自动进入工作区",
-            Self::GateDenied => "网络受限,自动重试",
+            Self::Unreachable | Self::ServerError(_) | Self::GateDenied => {
+                "服务恢复中,自动重试"
+            }
         }
     }
 
     pub(crate) fn page_reason_label(&self) -> &'static str {
         match self {
-            Self::Healthy => "连接正常",
-            Self::Unreachable => "网络未就绪",
-            Self::ServerError(_) => "项目启动中",
-            Self::GateDenied => "网络受限",
+            Self::Healthy => "运行正常",
+            Self::Unreachable => "暂时无法连接",
+            Self::ServerError(_) => "服务恢复中",
+            Self::GateDenied => "连接暂时受限",
         }
     }
 
@@ -143,29 +143,26 @@ impl ProbeOutcome {
 
     pub(crate) fn page_detail(&self) -> String {
         match self {
-            Self::Healthy => "健康检查已通过，工作区可正常访问。".to_string(),
-            Self::Unreachable => "云端服务暂时不可达，可能仍在启动，或本机网络尚未就绪。".to_string(),
-            Self::ServerError(_) => "项目服务正在启动或处于短暂维护。".to_string(),
-            Self::GateDenied => "当前网络策略拦截了连接。".to_string(),
-        }
-    }
-
-    /// 主状态区只给一个“下一步”，避免把原因、建议、恢复说明堆成重复文案。
-    pub(crate) fn page_next_action(&self) -> &'static str {
-        match self {
-            Self::Healthy => "无需其他操作。",
-            Self::Unreachable => "检查本机网络或代理，恢复后会自动进入工作区。",
-            Self::ServerError(_) => "服务启动完成后会自动进入工作区，无需反复刷新。",
-            Self::GateDenied => "请检查代理或防火墙策略，放行后页面会自动重试。",
+            Self::Healthy => "云端服务连接正常，正在进入工作区。".to_string(),
+            Self::Unreachable => {
+                "云端服务暂时不可用，系统已自动重试。恢复后会直接进入工作区，无需操作。"
+                    .to_string()
+            }
+            Self::ServerError(_) => {
+                "云端服务正在恢复，系统会自动重试。恢复后会直接进入工作区，无需操作。"
+                    .to_string()
+            }
+            Self::GateDenied => {
+                "当前无法连接云端服务，系统会自动重试。恢复后会直接进入工作区，无需操作。"
+                    .to_string()
+            }
         }
     }
 
     pub(crate) fn page_heading(&self) -> &'static str {
         match self {
-            Self::Healthy => "工作区已连接",
-            Self::Unreachable => "正在连接服务器",
-            Self::ServerError(_) => "项目正在启动",
-            Self::GateDenied => "网络访问受限",
+            Self::Healthy => "服务已恢复",
+            Self::Unreachable | Self::ServerError(_) | Self::GateDenied => "正在恢复服务",
         }
     }
 }
@@ -195,24 +192,17 @@ pub(crate) fn render_offline_page(theme: &str) -> String {
     let detail = outcome.page_detail();
     let theme = normalize_offline_theme(Some(theme));
     let retry_note = if take_retry_ack() {
-        "已触发检测；连接恢复后自动进入工作区"
+        "已重新连接；恢复后自动进入工作区"
     } else {
-        "自动检测中；也可以立即重新检测"
+        "每 15 秒自动重试，也可以立即重新连接"
     };
-    let (service_rows, last_check, summary, progress) = offline_service_snapshot();
-    let progress_text = progress.to_string();
     include_str!("../offline/index.html")
         .replace("{{OFFLINE_THEME}}", theme)
         .replace("{{OFFLINE_STATE_TONE}}", outcome.page_tone())
         .replace("{{OFFLINE_REASON_LABEL}}", outcome.page_reason_label())
         .replace("{{OFFLINE_HEADING}}", outcome.page_heading())
         .replace("{{OFFLINE_DETAIL}}", detail.as_str())
-        .replace("{{OFFLINE_NEXT_ACTION}}", outcome.page_next_action())
         .replace("{{OFFLINE_RETRY_NOTE}}", retry_note)
-        .replace("{{OFFLINE_SERVICE_ROWS}}", service_rows.as_str())
-        .replace("{{OFFLINE_LAST_CHECK}}", last_check.as_str())
-        .replace("{{OFFLINE_SUMMARY}}", summary.as_str())
-        .replace("{{OFFLINE_PROGRESS_PERCENT}}", progress_text.as_str())
 }
 
 const OFFLINE_SERVICES: [(&str, &str); 8] = [
@@ -2256,10 +2246,11 @@ mod tests {
     #[test]
     fn server_error_notice_must_not_blame_network() {
         let body = ProbeOutcome::ServerError(503).notice_body();
-        assert!(body.contains("服务端"), "ServerError 通知必须点明服务端: {body}");
-        assert!(!body.contains("网络连接不可用"), "ServerError 不得误报成断网: {body}");
-        assert!(!body.contains("检查网线"), "ServerError 不得误导查网线: {body}");
-        assert!(body.contains("503"), "通知应带上 HTTP 状态码: {body}");
+        assert!(body.contains("云端服务"), "通知应指向云端服务: {body}");
+        assert!(!body.contains("网络连接不可用"), "不得误报成断网: {body}");
+        assert!(!body.contains("本机网络"), "不得让用户检查本机网络: {body}");
+        assert!(!body.contains("代理"), "不得把服务故障甩给代理设置: {body}");
+        assert!(!body.contains("503"), "通知不得暴露 HTTP 状态码: {body}");
     }
 
     #[test]
