@@ -2187,6 +2187,60 @@ class BrowserSession:
 
         return await self._run_sync(_sync)
 
+    async def extract_dom(
+        self,
+        selector: str = "",
+        *,
+        attributes: list[str] | None = None,
+        max_nodes: int = 100,
+    ) -> dict[str, Any]:
+        """提取页面节点；selector 空=body 可见节点，all=全文档，其它=CSS 选择器。"""
+        attrs = list(attributes or ["text", "href", "src", "value"])
+        limit = max(1, min(int(max_nodes or 100), 500))
+
+        def _sync() -> dict[str, Any]:
+            try:
+                result = self._page.evaluate(
+                    """(args) => {
+                        const selector = args.selector || '';
+                        let nodes;
+                        if (selector === 'all') {
+                            nodes = Array.from(document.querySelectorAll('*'));
+                        } else if (selector) {
+                            const root = document.querySelector(selector);
+                            nodes = root ? [root, ...root.querySelectorAll('*')] : [];
+                        } else {
+                            nodes = Array.from(document.body ? document.body.querySelectorAll('*') : []);
+                        }
+                        const total = nodes.length;
+                        const out = nodes.slice(0, args.maxNodes).map((el) => {
+                            const item = { tag: el.tagName.toLowerCase() };
+                            if (args.attributes.includes('text')) {
+                                item.text = (el.innerText || el.textContent || '').trim().slice(0, 500);
+                            }
+                            for (const attr of args.attributes) {
+                                if (attr === 'text') continue;
+                                if (attr === 'value') {
+                                    item.value = el.value || '';
+                                } else {
+                                    const value = el.getAttribute(attr);
+                                    if (value !== null) item[attr] = value;
+                                }
+                            }
+                            return item;
+                        });
+                        return { ok: true, count: total, truncated: total > args.maxNodes, nodes: out };
+                    }""",
+                    {"selector": selector, "attributes": attrs, "maxNodes": limit},
+                )
+                result["url"] = self._page.url
+                result["title"] = self._page.title()
+                return result
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "EXTRACT_DOM_FAILED"}
+
+        return await self._run_sync(_sync)
+
     def _ensure_cdp(self) -> Any:
         """获取或创建 CDP session(必须在 executor 线程调用)。"""
         if self._cdp is None:

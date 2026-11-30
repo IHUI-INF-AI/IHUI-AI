@@ -65,6 +65,14 @@ class _FakeSession:
         self.calls.append(("select", selector, value, kwargs))
         return {"ok": True, "selected": [value], "url": "https://aihot.news/", "title": "AIHOT"}
 
+    async def extract_dom(self, selector, **kwargs):
+        self.calls.append(("extract_dom", selector, kwargs))
+        return {
+            "ok": True, "count": 2, "truncated": False,
+            "nodes": [{"tag": "a", "text": "AIHOT"}],
+            "url": "https://aihot.news/", "title": "AIHOT",
+        }
+
 
 class _FakeHub:
     def __init__(self, session=None):
@@ -159,3 +167,13 @@ async def test_browser_hub_fallback_select_option(fake_hub):
     )
     assert out is not None and out["ok"] is True
     assert fake_hub.session.calls[-1][0] == "select"
+
+
+@pytest.mark.asyncio
+async def test_browser_hub_fallback_extract_dom(fake_hub):
+    out = await mcp_server._browser_hub_fallback(
+        "extract_dom", {"selector": "body", "maxNodes": 10}, "user-1"
+    )
+    assert out is not None and out["ok"] is True
+    assert out["result"]["count"] == 2
+    assert fake_hub.session.calls[-1][0] == "extract_dom"

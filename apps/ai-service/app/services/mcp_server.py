@@ -7181,6 +7181,7 @@ _BROWSER_HUB_FALLBACK_ACTIONS = frozenset({
     "select_option",
     "wait_for_element",
     "get_attribute",
+    "extract_dom",
     "console_messages",
     "network_requests",
 })
@@ -7398,6 +7399,16 @@ async def _browser_hub_fallback(
                 }
             res = await session.get_attribute_selector(
                 selector, attribute, timeout=int(params.get("timeout") or 30000)
+            )
+        elif action == "extract_dom":
+            selector = str(params.get("selector") or "").strip()
+            attributes = params.get("attributes")
+            if not isinstance(attributes, list):
+                attributes = ["text", "href", "src", "value"]
+            res = await session.extract_dom(
+                selector,
+                attributes=[str(item) for item in attributes],
+                max_nodes=int(params.get("maxNodes") or 100),
             )
         elif action == "console_messages":
             res = await session.console_messages(
