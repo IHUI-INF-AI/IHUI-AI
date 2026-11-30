@@ -793,7 +793,7 @@ wheels = [
 
 [[package]]
 name = "edge-tts"
-version = "7.2.8"
+version = "7.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -801,9 +801,9 @@ dependencies = [
     { name = "tabulate" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3f/60/afbf548b43c78355e03926c6b1fff7500303a2da4d84db9e1324119e21ae/edge_tts-7.2.8.tar.gz", hash = "sha256:fcf185a0d527a0d2d003f9d5841facc1d5e0e7b3b88d5df9c32990402c6b8cd0", size = 27875, upload-time = "2026-03-22T19:57:50.962Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/19/b1/4ff92ee9d3a87dac5b21ba9aa1c5c49fbbbd5aec5c0058a6b81c98ca228d/edge_tts-7.4.1.tar.gz", hash = "sha256:1dcd5ae21c56ece759e1f846d7bbd56054fc61c4660b88dd7748e7f61b040133", size = 54753, upload-time = "2026-11-29T13:36:10.96Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8c/2b/a8cb687b92a2690d2ad171f0c2fd1c8f18690363cca7618bab2bbe4cdf2b/edge_tts-7.2.8-py3-none-any.whl", hash = "sha256:361fe48ce7ef613adbe30f664e3765dd71029c6cb57427279eff8ad6df2eb211", size = 31026, upload-time = "2026-03-22T19:57:49.672Z" },
+    { url = "https://files.pythonhosted.org/packages/67/78/6694c82f7920e3850d03c2c9c4b46086b5c235df7d4eaf53ee2118c4b341/edge_tts-7.4.1-py3-none-any.whl", hash = "sha256:0b1a4a7c4ad7e23ae29d685dd67c61c00bd27a904c388fe58c60413fd48a79f8", size = 51258, upload-time = "2026-11-29T13:36:09.737Z" },
 ]
 
 [[package]]
@@ -1495,7 +1495,7 @@ requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "croniter", specifier = ">=6.2.0" },
     { name = "cryptography", specifier = ">=50.0.0" },
-    { name = "edge-tts", specifier = ">=7.2.0" },
+    { name = "edge-tts", specifier = ">=7.3.1" },
     { name = "fakeredis", marker = "extra == 'dev'", specifier = ">=2.37.0" },
     { name = "fastapi", specifier = ">=0.141.0" },
     { name = "faster-whisper", specifier = ">=1.2.0" },

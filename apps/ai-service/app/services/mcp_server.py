@@ -10802,6 +10802,12 @@ _AUDIO_EXTENSIONS = (".mp3", ".wav", ".ogg", ".flac")
 _MAX_AUDIO_BYTES = 50 * 1024 * 1024  # 50MB(Suno 风格成曲一般 3~8MB)
 
 
+def _media_save_path_error(code: str) -> str:
+    """媒体 save_path 失败文案:相对路径额外给出可执行修正提示。"""
+    hint = "；save_path 必须是工作区内的绝对路径" if code == "PATH_NOT_ABSOLUTE" else ""
+    return f"save_path 校验失败: {code}{hint}"
+
+
 def _validate_video_save_path(save_path: str) -> tuple[bool, str, str | None]:
     """校验视频 save_path:工作区白名单 + 后缀(.mp4)。"""
     if not save_path or not isinstance(save_path, str):
@@ -10809,6 +10815,8 @@ def _validate_video_save_path(save_path: str) -> tuple[bool, str, str | None]:
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _VIDEO_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    if not os.path.isabs(save_path):
+        return False, "", "PATH_NOT_ABSOLUTE"
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
@@ -10855,7 +10863,7 @@ async def _persist_video_for_save_path(
         return None, 0, {
             "tool": "video_generation", "ok": False, "prompt": prompt,
             "provider": provider, "video_url": None, "errorCode": err_code,
-            "message": f"save_path 校验失败: {err_code}",
+            "message": _media_save_path_error(err_code),
         }
     vid_bytes = await _download_media_bytes(video_url, httpx)
     if vid_bytes is None:
@@ -10883,6 +10891,8 @@ def _validate_audio_save_path(save_path: str) -> tuple[bool, str, str | None]:
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _AUDIO_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    if not os.path.isabs(save_path):
+        return False, "", "PATH_NOT_ABSOLUTE"
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
@@ -10918,6 +10928,8 @@ def _validate_image_save_path(save_path: str) -> tuple[bool, str, str | None]:
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _IMAGE_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    if not os.path.isabs(save_path):
+        return False, "", "PATH_NOT_ABSOLUTE"
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
@@ -11153,7 +11165,7 @@ async def _tool_image_generation(arguments: dict[str, Any]) -> dict[str, Any]:
                 "tool": "image_generation", "ok": False, "prompt": prompt,
                 "provider": provider or "auto", "saved_path": None,
                 "errorCode": err_code,
-                "message": f"save_path 校验失败: {err_code}",
+                "message": _media_save_path_error(err_code),
             }
 
     # 高消耗审批:宿主盖过的余额/批准才算数。拒绝发生在选 provider 之前,
@@ -11444,7 +11456,7 @@ async def _tool_image_generation_native(
                 "tool": "image_generation", "ok": False, "prompt": prompt,
                 "provider": provider, "saved_path": None,
                 "errorCode": err_code,
-                "message": f"save_path 校验失败: {err_code}",
+                "message": _media_save_path_error(err_code),
             }
         img_bytes = await _fetch_image_bytes({"url": image_url}, image_url, httpx)
         if img_bytes is None:
@@ -11893,14 +11905,87 @@ async def _tool_music_generation(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def _tts_engine_chain(engine: str, voice: str) -> list[str]:
-    """TTS 引擎链(仅 edge-tts 免费通道)。"""
-    return ["edge"]
+    """TTS 引擎链:显式引擎优先;auto = edge 免费通道 → StepFun 付费兜底。"""
+    del voice
+    if engine in ("edge", "stepfun"):
+        return [engine]
+    chain = ["edge"]
+    if (os.environ.get("STEPFUN_API_KEY") or "").strip():
+        chain.append("stepfun")
+    return chain
+
+
+async def _stepfun_tts_once(
+    text: str, arguments: dict[str, Any]
+) -> tuple[bytes, str, str, str, dict[str, Any] | None]:
+    """StepFun TTS 单次合成(OpenAI 兼容 /v1/audio/speech)。"""
+    import httpx
+
+    api_key = (os.environ.get("STEPFUN_API_KEY") or "").strip()
+    if not api_key:
+        return b"", "", "cixingnansheng", "stepfun", {
+            "ok": False, "provider": "stepfun", "error": "STEPFUN_API_KEY 未配置",
+            "errorCode": "PROVIDER_NOT_CONFIGURED", "audio_url": None,
+        }
+    if len(text) > 1000:
+        return b"", "", "cixingnansheng", "stepfun", {
+            "ok": False, "provider": "stepfun", "error": "StepFun TTS 单次最多 1000 字符",
+            "errorCode": "TEXT_TOO_LONG", "audio_url": None,
+        }
+    base = (
+        os.environ.get("STEPFUN_API_BASE") or "https://api.stepfun.com/v1"
+    ).rstrip("/")
+    model = str(
+        arguments.get("model") or os.environ.get("STEPFUN_TTS_MODEL") or "step-tts-mini"
+    ).strip()
+    requested_voice = str(arguments.get("voice") or "").strip()
+    # edge 的音色名（zh-CN-...Neural）不能直接用于 StepFun；未显式给 StepFun 音色时用磁性男声。
+    if not requested_voice or requested_voice.lower().startswith("zh-") or "neural" in requested_voice.lower():
+        requested_voice = os.environ.get("STEPFUN_TTS_VOICE", "cixingnansheng")
+    payload: dict[str, Any] = {
+        "model": model,
+        "input": text,
+        "voice": requested_voice,
+        "response_format": "mp3",
+        "sample_rate": 24000,
+        "text_normalization": "enhanced",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(
+                f"{base}/audio/speech",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json=payload,
+            )
+    except Exception as exc:  # noqa: BLE001
+        return b"", "", requested_voice, "stepfun", {
+            "ok": False, "provider": "stepfun", "error": f"StepFun TTS 请求失败: {exc}"[:300],
+            "errorCode": "ENGINE_ERROR", "audio_url": None,
+        }
+    if resp.status_code != 200:
+        body = resp.text[:200].replace("\n", " ")
+        code = "QUOTA_EXCEEDED" if resp.status_code == 402 else "ENGINE_ERROR"
+        return b"", "", requested_voice, "stepfun", {
+            "ok": False, "provider": "stepfun",
+            "error": f"StepFun TTS HTTP {resp.status_code}: {body}",
+            "errorCode": code, "audio_url": None,
+        }
+    audio = resp.content
+    if not audio or len(audio) < 1024:
+        return b"", "", requested_voice, "stepfun", {
+            "ok": False, "provider": "stepfun", "error": "StepFun TTS 返回空音频",
+            "errorCode": "EMPTY_RESULT", "audio_url": None,
+        }
+    return audio, "audio/mpeg", requested_voice, "stepfun", None
 
 
 async def _tts_once(
     engine: str, text: str, arguments: dict[str, Any]
 ) -> tuple[bytes, str, str, str, dict[str, Any] | None]:
-    """单引擎合成一次(edge-tts)。返回 (audio, content_type, voice, provider_name, err)。"""
+    """单引擎合成一次。返回 (audio, content_type, voice, provider_name, err)。"""
+    if engine == "stepfun":
+        return await _stepfun_tts_once(text, arguments)
+
     from ..providers.free_voice_provider import FreeVoiceProvider, VoiceProviderError
 
     used_voice = str(arguments.get("voice") or "zh-CN-XiaoxiaoNeural")
@@ -11926,10 +12011,10 @@ async def _tool_voice_tts(arguments: dict[str, Any]) -> dict[str, Any]:
             "errorCode": "PROVIDER_UNAVAILABLE",
         }
     engine = str(arguments.get("engine") or "auto").strip().lower()
-    if engine not in ("auto", "edge"):
+    if engine not in ("auto", "edge", "stepfun"):
         return {
             "tool": "voice_tts", "ok": False, "audio_url": None,
-            "error": f"不支持的 engine: {engine}(仅支持 auto/edge)",
+            "error": f"不支持的 engine: {engine}(仅支持 auto/edge/stepfun)",
             "errorCode": "BAD_PARAMS",
         }
     text = arguments.get("text", "")
@@ -11946,12 +12031,36 @@ async def _tool_voice_tts(arguments: dict[str, Any]) -> dict[str, Any]:
         if not ok_path:
             return {
                 "tool": "voice_tts", "ok": False, "errorCode": err_code,
-                "error": f"save_path 校验失败: {err_code}", "audio_url": None,
+                "error": _media_save_path_error(err_code), "audio_url": None,
                 "saved_path": None, "save_path": str(save_path),
             }
-    audio, content_type, voice, _provider_name, err = await _tts_once("edge", text, arguments)
-    if err is not None:
-        return {"tool": "voice_tts", "audio_url": None, **err}
+    chain = _tts_engine_chain(engine, str(arguments.get("voice") or ""))
+    audio = b""
+    content_type = ""
+    voice = ""
+    provider_name = ""
+    used_engine = ""
+    attempts: list[dict[str, Any]] = []
+    for candidate in chain:
+        audio, content_type, voice, provider_name, err = await _tts_once(
+            candidate, text, arguments
+        )
+        if err is None:
+            used_engine = candidate
+            break
+        attempts.append({"engine": candidate, **err})
+    if not used_engine:
+        if len(attempts) == 1:
+            return {"tool": "voice_tts", "audio_url": None, **attempts[0]}
+        reasons = "；".join(
+            f"{item.get('engine')}: {item.get('error', '')}" for item in attempts
+        )
+        return {
+            "tool": "voice_tts", "ok": False, "audio_url": None,
+            "error": f"TTS 所有引擎均失败: {reasons}"[:600],
+            "errorCode": "ALL_ENGINES_FAILED", "attempts": attempts,
+            "saved_path": None,
+        }
     saved_path: str | None = None
     file_size_bytes = len(audio)
     if resolved_save:
@@ -11965,7 +12074,9 @@ async def _tool_voice_tts(arguments: dict[str, Any]) -> dict[str, Any]:
         saved_path, file_size_bytes = sp, sz
     audio_url = f"data:{content_type or 'audio/mpeg'};base64,{_base64.b64encode(audio).decode()}"
     return {
-        "tool": "voice_tts", "ok": True, "provider": "free-voice", "engine": "edge",
+        "tool": "voice_tts", "ok": True,
+        "provider": "free-voice" if used_engine == "edge" else provider_name,
+        "engine": used_engine,
         "voice": voice, "text_chars": len(text), "file_size_bytes": file_size_bytes,
         "audio_url": audio_url, "saved_path": saved_path,
         "created_at": datetime.now(UTC).isoformat(),
@@ -15970,20 +16081,26 @@ _TOOLS: list[MCPTool] = [
         name="voice_tts",
         description=(
             "文本转语音/朗读/配音(对话内直接出音频,前端内嵌播放器可播)。"
-            "使用微软 edge-tts 免费通道,零 key 零成本,中文推荐 zh-CN-XiaoxiaoNeural。"
-            "同步接口无任务轮询;text≤2000 字符同步直出。"
-            "支持 save_path 落地(.mp3/.wav/.ogg/.flac,工作区白名单,50MB 上限)。"
+            "优先微软 edge-tts 免费通道;失败自动切 StepFun TTS(需 STEPFUN_API_KEY 且有额度)。"
+            "text≤2000 字符同步直出。"
+            "支持 save_path 落地(.mp3/.wav/.ogg/.flac,工作区白名单,50MB 上限,必须绝对路径)。"
         ),
         input_schema={
             "type": "object",
             "properties": {
                 "text": {
                     "type": "string",
-                    "description": "要合成的文本(≤2000 字符同步直出)",
+                    "description": "要合成的文本(≤2000 字符同步直出;StepFun 单次≤1000)",
+                },
+                "engine": {
+                    "type": "string",
+                    "enum": ["auto", "edge", "stepfun"],
+                    "description": "引擎:auto=edge→stepfun 自动互备;edge=免费通道;stepfun=付费兜底",
+                    "default": "auto",
                 },
                 "voice": {
                     "type": "string",
-                    "description": "音色:edge 白名单音色(默认 zh-CN-XiaoxiaoNeural)",
+                    "description": "音色:edge 默认 zh-CN-XiaoxiaoNeural;stepfun 默认 cixingnansheng",
                 },
                 "speed": {
                     "type": "number",
