@@ -2371,17 +2371,18 @@ html:not([data-focus-ring='true'])
 }
 
 /* ==========================================================================
-   「水墨山河」主题皮肤装饰层(2026-12-01)
+   「水墨山河」主题皮肤装饰层(2026-12-01,同日三改:改用水墨长卷底纹)
    - 色板本体唯一真相源: packages/design-tokens/src/skins.ts(INK_SKIN / INK_MOTIF)
      这里只是它的 CSS 投影,由 scripts/tests/ink-skin-parity.test.mjs 对账;
      改色先改 skins.ts,再同步这里(不许只改一边)。
-   - 结构 = 视口两极各一笔:
-       上缘 200px 远山三叠(纯淡墨渐变,无硬线,压页头也不脏)
-       下缘 34px 灰瓦白墙檐口(瓦当弧 + 白墙 + 右端龙纹瓦当)
-       左下 山河版图水印(≤10% 不透明度)
-     正文区(中间)天然没有纹样 —— 不是靠蒙版遮,而是根本没画在那里。
+   - 三层:
+       长卷底纹 ink-scroll.jpg  满幅 cover,正片叠底 26%,下缘渐隐   ==> 宣纸水墨山水
+       下缘瓦墙 ink-wall.jpg    贴底 200px,上缘渐隐               ==> 苏州白墙灰瓦 + 龙纹瓦当 + 松枝
+       左下版图  矢量线稿                                     ==> 中国地图意象
+     正文区(中间)不画纹样 —— 不是靠蒙版遮,而是根本没画在那里。
+   - 暗档不能用 multiply(深底相乘只会发黑),改 screen 16% = 月下淡墨。
    - 指针穿透 + 负 z-index + aria-hidden:不挡点击、不挡读屏、不参与 Tab 序。
-   - 只在本皮肤生效时挂载(html[data-skin='ink']),其它主题零成本。
+   - 只在本皮肤生效时挂载(html[data-skin='ink']),其它主题零成本(连图都不请求)。
    ========================================================================== */
 
 html[data-skin='ink'] {
@@ -2414,7 +2415,7 @@ html[data-skin='ink'] body {
   background-color: transparent;
 }
 
-/* 夜山水档:墨色翻成月白、瓦色压深,纹样改 screen 叠色(否则深底上根本看不见) */
+/* 夜山水档:墨色翻成月白、瓦色压深 */
 html.dark[data-skin='ink'] {
   --ink-ink: #dcd6c8;
   --ink-paper: #14181a;
@@ -2442,70 +2443,80 @@ html[data-skin='ink'] ::selection {
 .ink-scenery__plate {
   position: absolute;
   pointer-events: none;
+  background-repeat: no-repeat;
 }
 
-.ink-scenery__plate svg {
+/* 1) 长卷底纹:满幅宣纸水墨,下缘渐隐进正文 */
+.ink-scenery__scroll {
+  inset: 0;
+  background-size: cover;
+  background-position: center top;
+  opacity: 0.26;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(#000 56%, rgba(0, 0, 0, 0.35) 82%, transparent 100%);
+  mask-image: linear-gradient(#000 56%, rgba(0, 0, 0, 0.35) 82%, transparent 100%);
+}
+
+/* 2) 下缘瓦墙:苏州白墙灰瓦 + 龙纹瓦当 + 松枝,上缘与左右渐隐 */
+.ink-scenery__wall {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 200px;
+  background-size: cover;
+  background-position: center 84%;
+  opacity: 0.58;
+  mix-blend-mode: multiply;
+  -webkit-mask-image:
+    linear-gradient(transparent 0%, rgba(0, 0, 0, 0.5) 24%, #000 58%),
+    linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image:
+    linear-gradient(transparent 0%, rgba(0, 0, 0, 0.5) 24%, #000 58%),
+    linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* 3) 左下版图线稿 */
+.ink-scenery__map {
+  left: 250px;
+  bottom: 300px;
+  width: 250px;
+  height: 177px;
+}
+
+.ink-scenery__map svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* 上缘远山:只占顶部 200px,不下探到正文 */
-.ink-scenery__sky {
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 200px;
-  opacity: 0.95;
-  mix-blend-mode: multiply;
-}
-
-/* 左下版图水印:避开左侧导航,压在正文左下(聊天输入条通常也避开这一角) */
-.ink-scenery__map {
-  left: 232px;
-  bottom: 40px;
-  width: 300px;
-  height: 212px;
-  opacity: 0.9;
-  mix-blend-mode: multiply;
-}
-
-/* 下缘檐口:34px 一条,瓦当弧排开,自带白墙底色 */
-.ink-scenery__eave {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 34px;
-  opacity: 0.9;
-  mix-blend-mode: multiply;
-}
-
-html.dark .ink-scenery__sky,
-html.dark .ink-scenery__map,
-html.dark .ink-scenery__eave {
+/* 暗档:深底不能相乘,改 screen;瓦墙也降一档 */
+html.dark .ink-scenery__scroll {
+  opacity: 0.16;
   mix-blend-mode: screen;
-  opacity: 0.55;
 }
 
-/* 深底上版图水印要再让一步,否则会读成一块灰斑 */
+html.dark .ink-scenery__wall {
+  opacity: 0.26;
+  mix-blend-mode: screen;
+}
+
 html.dark .ink-scenery__map {
   opacity: 0.3;
 }
 
-/* 窄屏:远山收一档、水印挪到左缘、檐口压低,保住正文主位 */
+/* 窄屏:长卷不动(cover 自适配),瓦墙压低,版图缩到左缘 */
 @media (max-width: 640px) {
-  .ink-scenery__sky {
-    height: 132px;
-    opacity: 0.8;
+  .ink-scenery__wall {
+    height: 136px;
+    opacity: 0.5;
   }
   .ink-scenery__map {
-    left: 8px;
-    bottom: 44px;
-    width: 168px;
-    height: 119px;
-  }
-  .ink-scenery__eave {
-    height: 24px;
+    left: 12px;
+    bottom: 150px;
+    width: 156px;
+    height: 110px;
   }
 }
 
