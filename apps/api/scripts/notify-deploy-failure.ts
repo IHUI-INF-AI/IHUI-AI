@@ -60,7 +60,12 @@ function isFlagValueToken(token: unknown): token is string {
 type Severity = 'info' | 'warning' | 'critical'
 const SEVERITIES: readonly Severity[] = ['info', 'warning', 'critical']
 
-const DEFAULT_SOURCE = 'github-actions/blue-green-deploy'
+/**
+ * 缺省来源**必须是中性**。2026-11-30 二次收口:原值是 `github-actions/blue-green-deploy`,
+ * 一旦调用方漏传 `--source`,safeAlertTitle 会把"部署失败"当成合法来源放行 —— 这正是
+ * 假"部署失败"的最后一条暗道。改中性后,漏传来源的告警只会得到"系统告警",不会冒充部署。
+ */
+const DEFAULT_SOURCE = 'ihui/unknown-alert-source'
 /**
  * 发件人显示名统一为「智汇AI」(2026-11-10 机主定案)。
  * 此前这里是「智汇AI官方」,而 SMTP 侧 .env 写「智汇AI」、CI secrets 里又可能是别的形态 ⇒
@@ -338,6 +343,20 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
 function normalizeSeverity(raw: string | undefined): Severity {
   if (raw === undefined) return 'critical'
   return (SEVERITIES as readonly string[]).includes(raw) ? (raw as Severity) : 'warning'
+}
+
+/**
+ * 非部署来源绝不允许出现「部署失败」标题(2026-11-30 立)。
+ *
+ * 默认标题是「部署失败 — production」,调用方漏传/拼错标题时,安全哨兵的邮件就会
+ * 冒充部署失败 —— 这是 2026-11-30 假警报风暴的直接成因。这里按来源兜底:
+ * 只有 source 明确属于部署链时才保留「部署失败」字样,其余一律降成中性「系统告警」。
+ */
+function safeAlertTitle(title: string, source: string, environment: string, locale: MailLocale): string {
+  const looksDeployFailed = /部署失败|deploy\s*failed/i.test(title)
+  const fromDeployChain = /(^|[\/_.-])(deploy|deployloop|deploy-loop|compose-deploy|prod-bundle-compose|compose)([\/_.-]|$)/i.test(source)
+  if (!looksDeployFailed || fromDeployChain) return title
+  return locale === 'en' ? `System alert — ${environment}` : `系统告警 — ${environment}`
 }
 
 /** 极简 dotenv 解析(不引第三方):KEY=VALUE 一行一个,容忍 export 前缀、引号包裹、CRLF */
@@ -1392,7 +1411,7 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
       renderAlertEmail({
         severity,
         source,
-        title: args.title ?? defaultAlertTitle(environment, g.locale),
+        title: safeAlertTitle(args.title ?? defaultAlertTitle(environment, g.locale), source, environment, g.locale),
         message,
         plain: args.plain,
         time,
@@ -1818,6 +1837,7 @@ if (isDirectRun) {
 export const __test__ = {
   parseCliArgs,
   normalizeSeverity,
+  safeAlertTitle,
   parseDotenv,
   fillMissingEnv,
   splitRecipients,
