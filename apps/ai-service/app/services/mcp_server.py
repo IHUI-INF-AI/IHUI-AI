@@ -7515,6 +7515,14 @@ async def _tool_agent_control(
     # 内部服务密钥从 env 读取(2026-07-22 修复:原硬编码 "internal-service")
     # api 层用 secrets.compare_digest 校验,密钥未配置时拒绝调用(fail-closed)
     if not _get_agent_control_secret():
+        if category == "computer":
+            fallback = await _computer_local_fallback(action, params)
+            if fallback is not None:
+                fallback["desktopError"] = {
+                    "error": "AGENT_CONTROL_INTERNAL_SECRET 未配置，桌面转发不可用",
+                    "errorCode": "MISSING_SECRET",
+                }
+                return fallback
         return {
             "tool": tool_name,
             "ok": False,
@@ -7554,6 +7562,19 @@ async def _tool_agent_control(
                             "errorCode": data.get("errorCode"),
                         }
                     return fallback_result
+            if (
+                category == "computer"
+                and not data.get("success", False)
+                and str(data.get("errorCode") or "")
+                in ("TARGET_NOT_CONNECTED", "EXECUTION_FAILED", "TIMEOUT")
+            ):
+                fallback_result = await _computer_local_fallback(action, params)
+                if fallback_result is not None:
+                    fallback_result["desktopError"] = {
+                        "error": data.get("error"),
+                        "errorCode": data.get("errorCode"),
+                    }
+                    return fallback_result
             if action in ("screenshot", "screenshot_screen"):
                 # 截图 base64 不能留在 tool 正文:8000 token 截断会把它截成无效串。
                 # 取出 → 有界暂存 → 元数据交付(agent loop 追加 user 多模态消息)。
@@ -7583,6 +7604,14 @@ async def _tool_agent_control(
                     "errorCode": "TIMEOUT",
                 })
                 return fallback_result
+        if category == "computer":
+            fallback_result = await _computer_local_fallback(action, params)
+            if fallback_result is not None:
+                fallback_result.setdefault("desktopError", {
+                    "error": f"控制调用超时({timeout_ms}ms)",
+                    "errorCode": "TIMEOUT",
+                })
+                return fallback_result
         return {
             "tool": tool_name,
             "ok": False,
@@ -7602,6 +7631,15 @@ async def _tool_agent_control(
                     "message": f"控制调用失败: {err_type}",
                 })
                 return fallback_result
+        if category == "computer":
+            fallback_result = await _computer_local_fallback(action, params)
+            if fallback_result is not None:
+                fallback_result.setdefault("desktopError", {
+                    "error": str(e)[:200],
+                    "errorCode": "EXECUTION_FAILED",
+                    "message": f"控制调用失败: {err_type}",
+                })
+                return fallback_result
         return {
             "tool": tool_name,
             "ok": False,
@@ -7609,6 +7647,68 @@ async def _tool_agent_control(
             "errorCode": "EXECUTION_FAILED",
             "message": f"控制调用失败: {err_type}",
         }
+
+
+async def _computer_local_fallback(
+    action: str, params: dict[str, Any]
+) -> dict[str, Any] | None:
+    """桌面端未连接时的本机 Python 回退（零外部费用）。
+
+    只处理 computer 包的十个动作；截图沿用浏览器截图的图片交付通道，
+    避免 base64 撑爆工具输出。失败时返回真实错误，不伪装成功。
+    """
+    from . import local_computer
+
+    if not local_computer.is_available():
+        return {
+            "tool": f"computer_{action}",
+            "ok": False,
+            "category": "computer",
+            "action": action,
+            "fallback": "local_python",
+            "error": "桌面端未连接，且本机缺少 pyautogui，无法本地回退",
+            "errorCode": "LOCAL_COMPUTER_UNAVAILABLE",
+        }
+
+    raw = await asyncio.to_thread(local_computer.execute, action, params)
+    if not raw.get("ok"):
+        return {
+            "tool": f"computer_{action}",
+            "ok": False,
+            "category": "computer",
+            "action": action,
+            "fallback": "local_python",
+            "error": str(raw.get("error") or "本地桌面操作失败")[:300],
+            "errorCode": str(raw.get("errorCode") or "LOCAL_COMPUTER_FAILED"),
+        }
+
+    image_b64 = ""
+    if action == "screenshot_screen":
+        image_b64 = str(raw.pop("screenshot", "") or "")
+    elif action == "clipboard_get" and raw.get("format") == "image":
+        image_b64 = str(raw.pop("image", "") or "")
+
+    result: dict[str, Any] = {
+        "tool": f"computer_{action}",
+        "ok": True,
+        "category": "computer",
+        "action": action,
+        "fallback": "local_python",
+        "result": {
+            "success": True,
+            "fallback": "local_python",
+            "executedBy": "local-python",
+            **raw,
+        },
+    }
+    if image_b64:
+        _deliver_inline_image(
+            result,
+            raw_b64=image_b64,
+            label=f"computer:{action}",
+            name="screenshot.png",
+        )
+    return result
 
 
 def _make_agent_control_handler(category: str, action: str) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
