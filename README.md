@@ -85,13 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
-- 🐞 修复:自动化控制文案与状态对齐真实动作 (d850194b8)
-- 📚 文档:RN 七屏真机态签收,登录走原生客户端通道 (bea84b5a3)
-- 🐞 修复:首轮强制工具调用，避免免费模型空回 (32f60a882)
-- 🐞 修复:口令零留存并补齐通行密钥与会话撤销闭环 (4b293f535)
-- 🐞 修复:补齐口令零留存与通行密钥管理词条 (c0b435bd3)
-- 📚 文档:RN 运行态旁证入库 + 补登门名,消 R4 文档隐形红 (8c0a91a1a)
 - 🐞 修复:更新链改本站分发并修复 minisign 双格式验签 (b2d35e979)
+- 📚 文档:RN 七屏真机态签收,登录走原生客户端通道 (bea84b5a3)
 - 🐞 修复:自动化名称只清句尾对象词，保留任务正文里的自动化/删除 (2d11e4807)
 - 🐞 修复:自然语言控制只清句尾对象词，保留任务名中的自动化/删除 (3ce397ccd)
 - 🐞 修复:无更新时不再弹应用更新卡片 (f99b366a9)

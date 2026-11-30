@@ -17,10 +17,14 @@ import { AccountHistoryInput } from './account-history-input'
 import type { ApiResult, LoginApiClient, LoginResult } from './types'
 import {
   saveRememberedCredentials,
+  saveRememberedCredentialsWithPassword,
   loadRememberedCredentials,
   loadAutoLogin,
   saveAutoLogin,
   saveLoginHistory,
+  hasRememberedPasswordForAccount,
+  getRememberedPasswordForAccount,
+  clearRememberedPassword,
 } from '../../lib/remember-credentials'
 
 export interface PasswordLoginFormProps {
@@ -111,18 +115,23 @@ export function PasswordLoginForm({
   forgotPasswordHref,
   enableCredentialPersistence = false,
 }: PasswordLoginFormProps) {
-  // 2026-11-30 口令零留存:账号同步预读;password 恒从空串开始,任何入口都不再从
-  // 本地解回口令(保险箱已下线,只保留清除能力)。勾选框语义随之变成"保持登录"
-  // ——它只决定 refresh token 的寿命,不代表本地存了一份可复原的口令。
+  // 账号同步预读;password 初始为空。只有用户显式勾选「记住密码，自动填充」时,
+  // 下方 effect 才会从 AES-GCM 保险箱异步解出口令并回填。
+  // 「保持登录」与「记住密码」是两个独立选择:前者决定 refresh token 寿命,
+  // 后者决定本机是否保存一份加密口令用于下次回填。
   const remembered = React.useMemo(
     () => (enableCredentialPersistence ? loadRememberedCredentials() : null),
     [enableCredentialPersistence],
   )
   const [account, setAccount] = React.useState(remembered?.account ?? '')
   const [password, setPassword] = React.useState('')
-  // 「保持登录」默认态 = 上次勾选过的持久标志;不再看"有没有密文"。
+  // 「保持登录」默认态 = 上次勾选过的持久标志。
   const [rememberPassword, setRememberPassword] = React.useState(
     remembered?.account ? loadAutoLogin() : false,
+  )
+  // 「记住密码，自动填充」默认态 = 该账号是否有一份可解回的口令记录。
+  const [savePassword, setSavePassword] = React.useState(
+    remembered?.account ? hasRememberedPasswordForAccount(remembered.account) : false,
   )
   const [showPassword, setShowPassword] = React.useState(false)
   const [captcha, setCaptcha] = React.useState('')
@@ -132,10 +141,37 @@ export function PasswordLoginForm({
   const [submitting, setSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const formRef = React.useRef<HTMLFormElement>(null)
+  /** 上一次 effect 看到的账号,用来区分"换号"与"只是重渲染" */
+  const previousAccountRef = React.useRef(remembered?.account?.trim() ?? '')
+  /** 口令来源:stored=保险箱回填,user=用户手输;用户手输后不再被自动覆盖 */
+  const passwordSourceRef = React.useRef<'stored' | 'user' | ''>('')
+  /** 异步解密请求序号:账号快速切换时,旧结果不得覆盖新账号 */
+  const passwordRequestRef = React.useRef(0)
 
-  // 2026-11-30 口令零留存:这里原来有两段"从保险箱异步解密并回填口令"的 effect 与
-  // 它们的请求序号/来源标记,全部删除 —— 口令不再本地保存,password 恒为空,
-  // 由用户本次输入。账号回填与账号历史不受影响(它们是另一条存储线)。
+  React.useEffect(() => {
+    if (!enableCredentialPersistence || !savePassword) return
+    const normalized = account.trim()
+    if (!normalized) return
+    if (previousAccountRef.current !== normalized) {
+      previousAccountRef.current = normalized
+      if (passwordSourceRef.current === 'stored') {
+        passwordSourceRef.current = ''
+        setPassword('')
+      }
+    }
+    if (passwordSourceRef.current === 'user') return
+    const requestId = ++passwordRequestRef.current
+    let cancelled = false
+    void getRememberedPasswordForAccount(normalized).then((stored) => {
+      if (cancelled || requestId !== passwordRequestRef.current) return
+      if (!stored) return
+      passwordSourceRef.current = 'stored'
+      setPassword(stored)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [account, enableCredentialPersistence, savePassword])
 
   // 加载图形验证码
   const refreshCaptcha = React.useCallback(async () => {
@@ -196,16 +232,19 @@ export function PasswordLoginForm({
       }
       // 记住账号(口令与账号分离):
       // - 每次登录成功都写账号历史(ihui-login-history,含去重/置顶/截断)
-      // - 勾选"记住密码":账号 + 口令交给 AES-GCM 保险箱;只有加密落盘成功才把
-      //   「保持登录」改为记录 refresh token 的寿命;不再有"下次用口令自动提交"这条路径
-      // - 不勾选:只记账号,并清掉旧口令记录;自动登录由 refresh token 静默续期承担
+      // - 勾选「记住密码，自动填充」:账号 + 口令交给 AES-GCM 保险箱;
+      //   只有密文落盘成功才保持勾选,失败不退化成明文
+      // - 未勾选:只记账号,并清掉旧口令记录
+      // - 「保持登录」独立决定 refresh token 的寿命
       if (enableCredentialPersistence) {
         saveLoginHistory(account)
-        // 2026-11-30 口令零留存:勾选「保持登录」只决定 refresh token 的寿命;
-        // 账号照旧落盘,口令一个字节都不写。保险箱已下线(只保留清除能力),
-        // 因此这里不再有"写入口令"的分支 —— 未来若要免填口令,走 passkey / 系统密码库。
-        saveRememberedCredentials(account, '')
         saveAutoLogin(!!rememberPassword)
+        if (savePassword) {
+          const saved = await saveRememberedCredentialsWithPassword(account, password)
+          if (!saved) setSavePassword(false)
+        } else {
+          saveRememberedCredentials(account, '')
+        }
       }
       await onSuccess?.(result.data)
     } catch {
@@ -309,6 +348,7 @@ export function PasswordLoginForm({
             className={cn('h-10 pr-10', inputClassName)}
             value={password}
             onChange={(e) => {
+              passwordSourceRef.current = 'user'
               setPassword(e.target.value)
             }}
             disabled={submitting}
@@ -425,6 +465,75 @@ export function PasswordLoginForm({
             {t('auth.rememberPassword')}
           </span>
         </label>
+      )}
+
+      {enableCredentialPersistence && (
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              data-testid="save-password-checkbox"
+              className="group flex cursor-pointer items-center gap-2 select-none rounded-md"
+            >
+              <span
+                role="checkbox"
+                aria-checked={savePassword}
+                aria-label={t('auth.rememberPasswordAutoFill')}
+                tabIndex={0}
+                data-testid="save-password-checkbox-box"
+                onClick={(e) => {
+                  e.preventDefault()
+                  setSavePassword((v) => !v)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === ' ') {
+                    e.preventDefault()
+                    setSavePassword((v) => !v)
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault()
+                    const form = e.currentTarget.closest('form')
+                    if (form instanceof HTMLFormElement) form.requestSubmit()
+                  }
+                }}
+                className={cn(
+                  'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border outline-none transition-all duration-200',
+                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                  savePassword
+                    ? 'border-transparent bg-cta text-cta-foreground'
+                    : 'border-stroke-field bg-background group-hover:border-foreground/60',
+                )}
+              >
+                {savePassword && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}
+              </span>
+              <input
+                type="checkbox"
+                className="sr-only"
+                tabIndex={-1}
+                checked={savePassword}
+                onChange={(e) => setSavePassword(e.target.checked)}
+              />
+              <span className="text-xs leading-5 text-muted-foreground">
+                {t('auth.rememberPasswordAutoFill')}
+              </span>
+            </label>
+            {savePassword && (
+              <button
+                type="button"
+                className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
+                onClick={() => {
+                  clearRememberedPassword()
+                  passwordSourceRef.current = ''
+                  setSavePassword(false)
+                  setPassword('')
+                }}
+              >
+                {t('auth.clearSavedPassword')}
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] leading-4 text-muted-foreground/80">
+            {t('auth.rememberPasswordAutoFillHint')}
+          </p>
+        </div>
       )}
 
       <AgreementCheckbox
