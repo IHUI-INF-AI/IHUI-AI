@@ -46,6 +46,10 @@ export const WEB_UTILITY_ENTRY_REL = 'apps/web/app/globals.css'
 export const WEB_UTILITY_CLOSURE_EXTRA = [
   'packages/design-tokens/src/styles/tokens.css',
   'packages/design-tokens/src/styles/base.css',
+  // 2026-11-30:globals.css 的 @import 闭包多出这份(git: apps/web/app/globals.css:40),旧清单没跟
+  // ⇒ 门 128 的 web 工具类模型整轮不可用("样式源闭包缺件" ⇒ available:false ⇒ 逐枚未判定),
+  // 连带把 CategoryBar / BusinessFormCard 两族折成"仅小程序几何"的假分叉。同 2026-11-23 那次同型漂移。
+  'packages/design-tokens/src/styles/tailwind-text-aliases.css',
   'packages/ui-react/src/styles/auth-shell.css',
   'packages/ui-react/src/styles/login-form.css',
 ]

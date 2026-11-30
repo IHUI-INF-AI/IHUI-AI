@@ -276,22 +276,6 @@ export default function Carousel({
                     ✦
                   </Text>
                 ) : null}
-,
-                {!hasImg && variant === 'banner' ? (
-                  <Text
-                    style={{
-                      position: 'absolute',
-                      right: '36rpx',
-                      top: '18rpx',
-                      fontSize: '72rpx',
-                      fontWeight: 600,
-                      color: '#ffffff',
-                      opacity: 0.16,
-                    }}
-                  >
-                    ✦
-                  </Text>
-                ) : null}
                 {variant === 'banner' && (item.title || item.subtitle) ? (
                   // 社区 banner 与 web / RN 同形:文案压在底部左侧,不走默认变体的居中兜底。
                   // 图存在时同样叠这一层 —— 否则小程序有图 banner 会连标题一起消失。

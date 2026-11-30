@@ -18,6 +18,8 @@
 import {
   looksLikeStartAutomationList,
   parseStartAutomation,
+  parseStartAutomationControl,
+  type StartAutomationControlAction,
   type StartAutomationDraft,
 } from './start-automation'
 
@@ -51,6 +53,10 @@ export interface StartExecutionPlan {
   readonly automation?: StartAutomationDraft
   /** 自动化列表条数上限（kind=automation-list 时存在） */
   readonly automationLimit?: number
+  /** 控制已有自动化：立即执行 / 暂停 / 恢复 / 删除（kind=automation-list 时可有） */
+  readonly automationAction?: StartAutomationControlAction
+  /** 控制哪一条：任务名/时间/说明关键词；null=没点名，UI 列出来让用户选 */
+  readonly automationTarget?: string | null
   /** 自动化缺时间计划，需要用户补一句 */
   readonly needsSchedule?: boolean
   /** 写操作：UI 必须先让用户确认，再创建 */
@@ -220,6 +226,18 @@ export function buildStartExecution(input: {
     }
   }
   if (kind === 'automation') {
+    // “暂停/恢复/删除某条自动化”是控制已有任务，不能拿去做新建计划。
+    const control = parseStartAutomationControl(text)
+    if (control) {
+      return {
+        capabilityId: input.capabilityId,
+        kind: 'automation-list',
+        automationLimit: 20,
+        automationAction: control.action,
+        automationTarget: control.target,
+        requiresConfirmation: true,
+      }
+    }
     // “看看我的自动化/定时任务”是读操作，不要去猜时间、更不要阻塞成“补时间”。
     if (looksLikeStartAutomationList(text)) {
       return {

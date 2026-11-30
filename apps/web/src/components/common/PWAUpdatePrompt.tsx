@@ -12,6 +12,19 @@ import { isTauri } from '@/lib/tauri-bridge'
 /** Service Worker 侧"新版本已就绪"事件名(PwaUpdateWatcher 派发,此处消费)。 */
 export const PWA_UPDATE_AVAILABLE_EVENT = 'pwa-update-available'
 
+/** 同一浏览器标签页内只提示一次:连续部署时 sw.js 每次都变,不压住就会反复弹。 */
+const PWA_UPDATE_SUPPRESS_KEY = 'ihui:pwa-update-suppressed'
+/** 用户没点也自动收起,避免顶部横幅长期遮挡导航和页面按钮。 */
+const PWA_UPDATE_AUTO_DISMISS_MS = 10_000
+
+function suppressPwaUpdateForSession(): void {
+  try {
+    window.sessionStorage.setItem(PWA_UPDATE_SUPPRESS_KEY, '1')
+  } catch {
+    // 隐私模式/禁用存储时忽略:最多再弹一次,不能因此阻断页面。
+  }
+}
+
 interface PWAUpdatePromptProps {
   onUpdate?: () => void
   className?: string
@@ -41,16 +54,36 @@ export function PWAUpdatePrompt({ onUpdate, className }: PWAUpdatePromptProps) {
   const [leaving, setLeaving] = React.useState(false)
 
   React.useEffect(() => {
-    const handler = () => setVisible(true)
+    const handler = () => {
+      try {
+        if (window.sessionStorage.getItem(PWA_UPDATE_SUPPRESS_KEY) === '1') return
+      } catch {
+        // 读不到存储就按首次处理
+      }
+      setVisible(true)
+    }
     window.addEventListener(PWA_UPDATE_AVAILABLE_EVENT, handler)
     return () => window.removeEventListener(PWA_UPDATE_AVAILABLE_EVENT, handler)
   }, [])
 
+  React.useEffect(() => {
+    if (!visible || leaving) return
+    const timer = window.setTimeout(() => {
+      suppressPwaUpdateForSession()
+      setLeaving(true)
+    }, PWA_UPDATE_AUTO_DISMISS_MS)
+    return () => window.clearTimeout(timer)
+  }, [visible, leaving])
+
   // 点更新直接交给调用方(web 侧通常是整页 reload 应用新 SW),无需先播退场动画
   const handleUpdate = () => {
+    suppressPwaUpdateForSession()
     onUpdate?.()
   }
-  const handleClose = () => setLeaving(true)
+  const handleClose = () => {
+    suppressPwaUpdateForSession()
+    setLeaving(true)
+  }
   const handleAnimationEnd = () => {
     if (leaving) {
       setVisible(false)

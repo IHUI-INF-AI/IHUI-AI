@@ -13638,8 +13638,8 @@
           "opencompass": "OpenCompass",
           "superclue": "SuperCLUE"
         },
-        "refresh": "Auto-refresh every 5 minutes",
-        "subtitle": "Real-time rankings from 5 authoritative leaderboards",
+        "refresh": "Auto-refresh every 6 hours",
+        "subtitle": "Rankings from 5 authoritative leaderboards, synced every 6 hours",
         "title": "Model Leaderboard"
       },
       "subtitle": "Explore AI applications and start your creative journey",
@@ -20772,6 +20772,11 @@
     "schedulerNextRun": "Next {time}"
   },
   "nav": {
+    "fontSize": "Text size",
+    "upgradePlan": "Upgrade plan",
+    "benefitsCenter": "Member benefits",
+    "inviteFriends": "Invite friends",
+    "moreAppearanceSettings": "More appearance settings",
     "workbench": "Workbench",
     "market": "AI Store",
     "aiHome": "IHUI AI",
@@ -21423,6 +21428,14 @@
     "minutesAgo": "{min} minutes ago"
   },
   "oAuthCallbackPage": {
+    "aiAssistAction": "Let AI take over",
+    "aiAssistDescription": "The assistant picks up the exact error, channel and time, explains what happened, and gives you the next step.",
+    "aiAssistDone": "Handed to AI",
+    "aiAssistDrafted": "Added to the AI chat — send it to get an analysis.",
+    "aiAssistSent": "Sent to AI. Analyzing this failure…",
+    "aiAssistTitle": "Hand this failure to AI",
+    "aiPrompt": "My {provider} sign-in to IHUI AI didn't go through.\nError: {message}\nTime: {time}\nPlease help me work out why and tell me what to do next.",
+    "backToHome": "Back to home",
     "backToLogin": "Back to login",
     "error": {
       "emptyData": "Login response data is empty",
@@ -21431,14 +21444,41 @@
       "missingPlatform": "Missing platform parameter, please restart login",
       "network": "Network error, please check connection"
     },
+    "eyebrow": "Third-party authorization",
+    "failedDescription": "The third-party authorization didn't complete, so this sign-in didn't take effect.",
     "failedTitle": "Login failed",
+    "footerCopyright": "© 2026 IHUI AI · IHUI",
+    "helpTip": "On the authorization page, tick the Terms and Privacy Policy before you confirm.",
     "loading": "Processing {provider} login...",
+    "loadingDescription": "Verifying the authorization code from {provider}. Please wait…",
+    "loadingTitle": "Completing sign-in",
+    "metaChannel": "Channel",
+    "metaTime": "Time",
+    "nextStepsTitle": "What you can do",
+    "pageEyebrow": "Auth center",
+    "progressLabel": "Sign-in progress",
     "provider": {
       "apple": "Apple",
       "google": "Google",
       "thirdParty": "Third-party"
     },
-    "success": "Login successful, redirecting..."
+    "reasonLabel": "Why it failed",
+    "secureChip": "Secure connection",
+    "securityNote": "Authorization data is encrypted in transit. IHUI AI never sees your third-party password.",
+    "statusDone": "Completed",
+    "statusFailed": "Not completed",
+    "statusProcessing": "Processing",
+    "step1": "Go back to the sign-in page and start third-party sign-in again",
+    "step2": "On the authorization page, tick the Terms and Privacy Policy",
+    "step3": "If it still fails, sign in with your phone number or another method",
+    "stepAuthorize": "Authorization",
+    "stepEnter": "Workspace",
+    "stepVerify": "Verifying",
+    "stillFailing": "Still can't sign in?",
+    "success": "Login successful, redirecting...",
+    "successDescription": "Identity confirmed. Opening your AI workspace…",
+    "successTitle": "Signed in",
+    "supportLink": "Contact support"
   },
   "oauth": {
     "approve": "Approve",

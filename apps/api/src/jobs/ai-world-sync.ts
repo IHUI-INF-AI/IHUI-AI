@@ -2674,11 +2674,11 @@ export async function syncTrendingMetrics(): Promise<SyncSourceResult[]> {
 let rankingScheduledTask: ScheduledTask | null = null
 let trendingScheduledTask: ScheduledTask | null = null
 
-/** 启动模型排行榜定时任务(每日 6 点,模型榜单更新慢) */
+/** 启动模型排行榜定时任务(6/18 点,与 0/12 点全量同步合并后每 6 小时一轮) */
 export function startRankingScheduler(): void {
   if (rankingScheduledTask) return
   rankingScheduledTask = cron.schedule(
-    '0 6 * * *',
+    '0 6,18 * * *',
     async () => {
       try {
         const results = await syncRankings()
@@ -2694,7 +2694,7 @@ export function startRankingScheduler(): void {
       timezone: 'Asia/Shanghai',
     },
   )
-  logger.info('[ai-world-sync] ranking scheduler started (cron: 0 6 * * * Asia/Shanghai)')
+  logger.info('[ai-world-sync] ranking scheduler started (cron: 0 6,18 * * * Asia/Shanghai)')
 }
 
 /** 停止模型排行榜定时任务 */

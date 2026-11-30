@@ -112,6 +112,15 @@ describe('AppVersionGatePrompt:强更决策必须真的渲染出阻塞弹窗', (
     expect(screen.queryByText('title')).toBeNull()
   })
 
+  it('hasUpdate=false 但服务端仍回 latestVersion ⇒ 不渲染“应用更新”卡片', async () => {
+    // 线上契约：latestVersion 是“当前平台最新版本号”，不代表“你有更新”。
+    // 旧渲染端只看 latestVersion !== null，导致每次启动都弹一张永远点不掉的更新卡。
+    await renderWithDecision({ hasUpdate: false, forceUpdate: false, latestVersion: '1.28.1' })
+    await waitFor(() => expect(mockedCheck).toHaveBeenCalled())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.queryByText('title')).toBeNull()
+  })
+
   it('端点失败(fail-open)⇒ 不拦用户,不渲染任何东西', async () => {
     // 走"端点返回 success=false"这条 fail-open 分支(与抛错分支同归 kind='error',
     // 抛错分支的 catch 行为由 lib 单测钉住);渲染端对两者的反应必须一致:什么都不渲染。

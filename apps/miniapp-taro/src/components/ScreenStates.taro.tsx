@@ -4,7 +4,7 @@
 
 import type { CSSProperties } from 'react'
 import { View, Text } from '@tarojs/components'
-import { rnRadius, taroType } from '@ihui/design-tokens'
+import { GLYPH_BOX_SIZES, rnRadius, taroType } from '@ihui/design-tokens'
 import { SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
 import LineIcon, { type IconName } from './LineIcon'
 import './ScreenStates.taro.css'
@@ -151,7 +151,9 @@ export function EmptyState({
       style={{ minHeight: toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX) }}
     >
       <View className="ihui-state-glyph-circle">
-        <LineIcon name={icon} size={52} color="var(--color-text-tertiary)" />
+        {/* 图标尺寸走字形盒单源 GLYPH_BOX_SIZES.sm(26px),与 RN 端 stateGlyph 同值;
+            原先写死 52rpx 是第二份真值,门读 RN 的常量引用读不到 ⇒ 长期报「仅小程序 26」 */}
+        <LineIcon name={icon} size={toRpx(GLYPH_BOX_SIZES.sm)} color="var(--color-text-tertiary)" />
       </View>
       {/* 标题字号/行高同 RN 端 rnType.strong —— 两端共同消费 TYPE_STEPS 单源,端内不再手写 */}
       <Text

@@ -25,7 +25,35 @@ const { withAppBuildGradle } = require('expo/config-plugins')
 const MARKER = '// [IHUI signing-unify]'
 const TARGET = 'signingConfig signingConfigs.debug'
 const REPLACEMENT =
-  "signingConfig(project.hasProperty('IHUI_RELEASE_STORE_FILE') ? signingConfigs.release : signingConfigs.debug)"
+  "signingConfig((project.hasProperty('IHUI_RELEASE_STORE_FILE') && signingConfigs.findByName('release')?.storeFile != null) ? signingConfigs.release : signingConfigs.debug)"
+
+/**
+ * 2026-11-30 实测缺陷(本机 assembleDebug 直接崩):
+ *   `IHUI_RELEASE_STORE_FILE` 等属性在 ~/.gradle/gradle.properties 里**存在**,但 Expo 模板的
+ *   `signingConfigs` 块里**只有 debug**,`signingConfigs.release` 从未被定义 ⇒ 三目求值直接抛
+ *   `Could not get unknown property 'release'`,构建 1m41s 后失败。
+ *   插件头注释承诺"凭据缺失时回退 debug,不阻断构建",实现的却是"属性在但配置不在就崩"——承诺没兑现。
+ *
+ * 补法:由本插件**自己定义** release 配置(源就是 IHUI_RELEASE_* 属性),再用 `storeFile != null`
+ * 判断是否真的可用。这样三种情况都对:有 keystore ⇒ debug 与 release 同 key(一把身份);
+ * 无 keystore ⇒ 退回 debug.keystore 照常构建;属性有但文件缺 ⇒ storeFile 为空,同样退回。
+ */
+const RELEASE_BLOCK = [
+  '    signingConfigs {',
+  '        release {',
+  "            if (project.hasProperty('IHUI_RELEASE_STORE_FILE')) {",
+  "                def f = project.property('IHUI_RELEASE_STORE_FILE').toString().replace('file://', '')",
+  '                def kf = file(f)',
+  '                if (kf.exists()) {',
+  '                    storeFile kf',
+  "                    storePassword project.property('IHUI_RELEASE_STORE_PASSWORD')",
+  "                    keyAlias project.property('IHUI_RELEASE_KEY_ALIAS')",
+  "                    keyPassword project.property('IHUI_RELEASE_KEY_PASSWORD')",
+  '                }',
+  '            }',
+  '        }',
+  '    }',
+].join('\n')
 
 module.exports = function withAndroidSigning(config) {
   return withAppBuildGradle(config, (cfg) => {
@@ -51,7 +79,15 @@ module.exports = function withAndroidSigning(config) {
       `${indent}${REPLACEMENT}`,
     ].join('\n')
 
-    cfg.modResults.contents = contents.slice(0, lineStart) + patchedLines + contents.slice(lineEnd)
+    let base = contents.slice(0, lineStart) + patchedLines + contents.slice(lineEnd)
+    // 把 release 签名配置补进 signingConfigs(插在 buildTypes 之前,与模板原有块并列)
+    const bt = base.indexOf('buildTypes {')
+    if (bt < 0) {
+      throw new Error('[withAndroidSigning] build.gradle 中找不到 `buildTypes {`:无法补 release 签名配置,拒绝半套签名')
+    }
+    base = base.slice(0, bt) + RELEASE_BLOCK + '\n' + base.slice(bt)
+
+    cfg.modResults.contents = base
 
     // 只告警不阻断:applicationId 由 app.json 派生,若已被人手工改过,
     // 说明"名不同"那条老毛病又回来了,但本次构建仍应按配置产出一个可用包。
