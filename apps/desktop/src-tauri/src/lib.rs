@@ -2716,6 +2716,31 @@ fn apply_monitor_memory(window: &tauri::WebviewWindow, label: &str) -> Option<bo
     Some(pos.is_some())
 }
 
+/// 在窗口**显示之前**把"这台显示器的记忆尺寸/位置"套上去(2026-11-30 立)。
+///
+/// 立因:此前的顺序是"先按全局几何 show → 再 settle 套每屏记忆",首帧会先以旧位置/旧
+/// 尺寸亮一下再跳到记忆值(慢机器上肉眼可见)。窗口在 show 前就可以拿到 current_monitor
+/// 时才敢提前做 —— 拿不到(None)就返回,交给显示后的 settle 线程,绝不用 primary 猜。
+fn settle_before_show(window: &tauri::WebviewWindow) {
+    use std::sync::atomic::Ordering;
+    if STARTUP_SETTLED.load(Ordering::SeqCst) {
+        return;
+    }
+    let Some(_) = window.current_monitor().ok().flatten() else {
+        return; // 显示器还没就绪,交给显示后的 settle
+    };
+    if window.is_minimized().unwrap_or(false) || window.is_maximized().unwrap_or(false) {
+        STARTUP_SETTLED.store(true, Ordering::SeqCst);
+        return;
+    }
+    let _ = reclamp_to_current_monitor(window, true);
+    STARTUP_SETTLED.store(true, Ordering::SeqCst);
+    log::info!(
+        "[desktop] 显示前已按当前显示器记忆落定:outer={:?}",
+        window.outer_size().ok()
+    );
+}
+
 /// 记忆里"当时这块屏的可用区"与当前可用区是否还算同一套配置(差 ≤2%)。
 /// 分辨率或缩放变过(比如 1280 逻辑宽改成 2293)时,旧记忆就不再代表"用户在这块屏上
 /// 想要的尺寸",应当按当前屏重算,而不是把窗口一直卡在旧的小尺寸上。
@@ -3154,6 +3179,10 @@ static PERSIST_GEN: std::sync::LazyLock<std::sync::atomic::AtomicU64> =
 /// 上一次看到的显示器身份键,用于判断"是不是真的换了屏"。
 static LAST_MONITOR_KEY: std::sync::LazyLock<std::sync::Mutex<Option<String>>> =
     std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
+/// 上一次看到的"最大化"状态:用于识别"最大化 → 还原"翻转。
+/// 还原出来的尺寸是最大化之前记的,可能来自另一块屏/另一套缩放,必须按当前屏再夹一次。
+static LAST_MAXIMIZED: std::sync::LazyLock<std::sync::Mutex<Option<bool>>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
 /// 启动结算(按当前显示器恢复尺寸/位置)是否已完成。
 /// 为什么需要:启动瞬间窗口会先按 conf 的默认值/全局几何显示出来,这次显示会触发
 /// Resized → 600ms 去抖落盘。如果这次落盘跑在结算之前,它会把"还没套上记忆"的中间态
@@ -3287,8 +3316,13 @@ fn enforce_work_area(window: &tauri::WebviewWindow) -> Result<(), String> {
     Ok(())
 }
 
-/// 清掉已经不在场的显示器留下的尺寸记忆(远程桌面会话改名 DISPLAY1/DISPLAY5、
-/// 外接屏拔掉都会产生这种孤儿键)。只保留当前真实存在的显示器键,避免存储无限增长。
+/// 清理显示器记忆里的**会话残留键**(2026-11-30 改进)。
+///
+/// 旧行为:启动时把"不在场的显示器"的键全删掉。问题是硬件 ID 键代表**真实用过的显示器**,
+/// 临时拔掉外接屏/远程桌面断开再插回来,记忆就被删了 —— 这正是"每台显示器各记一份"的
+/// 意义所在(回到家插上外接屏应该回到原来的尺寸位置)。
+/// 现在改成:硬件 ID 键(MONITOR_ 开头)一律保留;只删"显示名/分辨率+坐标"这类会随会话
+/// 变化的键(如 DISPLAY5),它们留着只会随会话改名不断长出新键。
 fn prune_monitor_memory(
     store: &tauri_plugin_store::Store<tauri::Wry>,
     label: &str,
@@ -3314,14 +3348,23 @@ fn prune_monitor_memory(
             changed = true;
             continue;
         };
-        if ident.is_empty() || !valid.contains(ident) {
+        if ident.is_empty() {
+            store.delete(&k);
+            changed = true;
+            continue;
+        }
+        // 硬件 ID 键 = 真实用过的显示器,拔掉也留着(插回来还能回到原尺寸/位置)
+        if ident.starts_with("MONITOR_") {
+            continue;
+        }
+        if !valid.contains(ident) {
             store.delete(&k);
             changed = true;
         }
     }
     if changed {
         let _ = store.save();
-        log::info!("[desktop] 已清理不在场的显示器尺寸记忆,label={label}");
+        log::info!("[desktop] 已清理会话残留的显示器尺寸记忆(硬件ID记忆保留),label={label}");
     }
 }
 
@@ -6154,6 +6197,8 @@ pub fn run() {
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                 if let Some(win) = wv.app_handle().get_webview_window("main") {
                     log::info!("[window-show] site=page_load_finished trigger=主文档加载完成 ⇒ 点亮(chrome 第一帧可见,替代探活点亮)");
+                    // 先套好这台显示器的记忆再点亮,避免首帧闪一下再跳尺寸/位置。
+                    settle_before_show(&win);
                     let _ = win.show();
                 }
             }
@@ -6329,7 +6374,23 @@ pub fn run() {
                     match event {
                         tauri::WindowEvent::ScaleFactorChanged { .. } => schedule_reclamp(&win),
                         tauri::WindowEvent::Moved(_) => on_moved_check_monitor(&win),
-                        tauri::WindowEvent::Resized(_) => schedule_persist_geometry(&win),
+                        tauri::WindowEvent::Resized(_) => {
+                            // 最大化 → 还原:Windows 还原的是"最大化之前的尺寸",那可能是
+                            // 在另一块屏/另一套缩放下的值。翻转这一刻按当前屏重夹一次。
+                            let maxed = win.is_maximized().unwrap_or(false);
+                            let was = {
+                                let mut last = LAST_MAXIMIZED
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner());
+                                let was = *last;
+                                *last = Some(maxed);
+                                was
+                            };
+                            if was == Some(true) && !maxed {
+                                schedule_reclamp(&win);
+                            }
+                            schedule_persist_geometry(&win);
+                        }
                         _ => {}
                     }
                 }
