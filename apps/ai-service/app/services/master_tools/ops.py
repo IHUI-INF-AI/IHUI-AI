@@ -584,6 +584,17 @@ class AgentOpsTool:
         message = str(payload.get("message") or "").strip()
         if not message:
             raise OpsToolError("AGENT_MESSAGE_REQUIRED", "run_talk 需要 message")
+        run_status = str(run.get("status") or "") if isinstance(run, dict) else ""
+        if run_status in {"succeeded", "failed", "canceled", "timeout", "blocked"}:
+            # 2026-11-30 深测：终态 run 没有在飞会话，wake_session 会返回内层
+            # unknown_session，而工具信封仍是 ok=true，调用方会把“投递失败”
+            # 当成成功。终态必须在入口直接拒绝，不能等到唤醒阶段才暴露。
+            raise OpsToolError(
+                "AGENT_RUN_ALREADY_TERMINAL",
+                f"run {run_id} 状态为 {run_status}，不能继续 run_talk",
+                details={"runId": run_id, "runStatus": run_status},
+                suggestion="run_talk 只适用于 running/paused 的 run",
+            )
         if request_local_steer(run_id, message):
             return {
                 "runId": run_id,
@@ -592,7 +603,6 @@ class AgentOpsTool:
                 "changed": True,
                 "delivery": "next_iteration",
             }
-        run_status = str(run.get("status") or "") if isinstance(run, dict) else ""
         if run_status == "running" and await request_remote_steer(run_id, message):
             # 请求落在没有该 run 控制句柄的实例：写 Redis 队列，由执行实例的
             # watcher 在下一轮 LLM 前注入。这里如实回报 queued，不冒充已注入。
