@@ -26,6 +26,15 @@ describe('parseStartAutomation', () => {
     expect(result.draft?.name).toContain('整理AI新闻')
   })
 
+  it('任务名中间含“自动化/删除” → 只去时间，不破坏正文', () => {
+    const result = parseStartAutomation('明天下午3点提醒我检查自动化删除验收', NOW)
+    expect(result.draft).toMatchObject({
+      scheduleType: 'once',
+      name: '提醒我检查自动化删除验收',
+      scheduledAt: '2026-12-01T07:00:00.000Z',
+    })
+  })
+
   it('每周多天 + 晚上时间 → WEEKLY rrule', () => {
     const result = parseStartAutomation('每周一、周三晚上8点复盘发布数据', NOW)
     expect(result.draft).toMatchObject({

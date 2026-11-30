@@ -183,7 +183,11 @@ function cleanAutomationName(text: string): string {
   name = name.replace(/每月?\s*\d{1,2}\s*[号日]/gu, ' ')
   name = name.replace(/\d{1,2}\s*[号日]/gu, ' ')
   name = name.replace(/最后一天|月末|月底/gu, ' ')
-  name = name.replace(/(自动化|定时任务|定时|任务|工作流|机器人|自动执行|自动跑|执行|到点)+/gu, ' ')
+  // 只在句尾去掉“自动化/任务”这类对象词；任务名中间的“自动化/任务”是内容，不能吃掉。
+  name = name.replace(
+    /(?:的)?\s*(?:这个|那个|这条|那条|这项|那项)?\s*(?:自动化任务|自动化|定时任务|定时|任务|工作流|机器人|自动执行|自动跑|执行|到点)\s*$/u,
+    ' ',
+  )
   name = name.replace(/[，。！？、,.!?;；:：\s]+/gu, ' ').trim()
   if (!name) return 'AI 自动化任务'
   return name.slice(0, 40)
