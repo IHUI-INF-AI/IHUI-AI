@@ -144,6 +144,13 @@ describe('parseStartAutomationControl', () => {
     })
   })
 
+  it('任务名中间含“自动化/删除” → 命令只去掉句尾对象词，不破坏任务名', () => {
+    expect(parseStartAutomationControl('把提醒我检查自动化删除验收的自动化删掉')).toEqual({
+      action: 'delete',
+      target: '提醒我检查自动化删除验收',
+    })
+  })
+
   it('没点名任务 → target 为空，交给 UI 列候选', () => {
     expect(parseStartAutomationControl('暂停一个自动化任务')).toEqual({
       action: 'pause',

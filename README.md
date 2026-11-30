@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:无更新时不再弹应用更新卡片 (f99b366a9)
 - 🐞 修复:删除动作只在句首/句尾生效，避免任务正文误判 (53a451796)
 - 🚀 新功能/改进:自然语言暂停/恢复/删除自动化，更新提示不再常驻遮挡 (9c0da9903)
 - 🐞 修复:顶栏置顶按钮底色纠偏（未置顶不再显示激活态） (7305575db)

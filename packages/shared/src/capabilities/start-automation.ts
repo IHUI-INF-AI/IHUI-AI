@@ -403,28 +403,38 @@ const AUTOMATION_CONTROL_TAIL = /(?:吧|了|呀|啊|嘛|哦|呢|。|！|？|!|\?
  */
 function matchControlAction(input: string): {
   action: StartAutomationControlAction
+  position: 'start' | 'end'
   re: RegExp
 } | null {
   for (const item of AUTOMATION_CONTROL_ACTION) {
     const startRe = new RegExp(`^${AUTOMATION_CONTROL_PREFIX.source}(?:${item.words})`, 'u')
     const endRe = new RegExp(`(?:${item.words})${AUTOMATION_CONTROL_TAIL.source}`, 'u')
-    if (startRe.test(input) || endRe.test(input)) {
-      return { action: item.action, re: new RegExp(item.words, 'gu') }
+    if (startRe.test(input)) {
+      return { action: item.action, position: 'start', re: startRe }
+    }
+    if (endRe.test(input)) {
+      return { action: item.action, position: 'end', re: endRe }
     }
   }
   return null
 }
 
-function stripAutomationControlTarget(input: string, actionRe: RegExp): string | null {
-  let target = input.replace(actionRe, ' ').trim()
-  target = target.replace(/^(请|麻烦|帮我|帮忙|给我|把|将|替我|我要|我想|想要)+/u, '')
-  target = target.replace(/^(一个|一条|一项|某个|某条|一下|下|那个|这个|这条|那条)+/u, '')
+function stripAutomationControlTarget(
+  input: string,
+  matched: { position: 'start' | 'end'; re: RegExp },
+): string | null {
+  // 只删“被识别为命令”的那一处动作，不能把任务名里的“删除/自动化”也一起吃掉。
+  let target = input.replace(matched.re, ' ').trim()
+  if (matched.position === 'end') {
+    target = target.replace(/^(请|麻烦|帮我|帮忙|给我|把|将|替我|我要|我想|想要)+/u, '').trim()
+  }
+  // 只清掉句尾的对象词：“每天9点的自动化”→“每天9点”；任务名中间的“自动化”保留。
   target = target.replace(
-    /(这个|那个|这条|那条)?(自动化任务|自动化|定时任务|定时执行|工作流|机器人|任务|计划)/gu,
-    ' ',
+    /(?:的)?\s*(?:这个|那个|这条|那条|这项|那项)?\s*(?:自动化任务|自动化|定时任务|定时执行|工作流|机器人|任务|计划)\s*$/u,
+    '',
   )
+  target = target.replace(/^(一个|一条|一项|某个|某条|一下|下)+/u, '')
   target = target.replace(/[的地得]\s*$/u, '')
-  target = target.replace(/^(的|了)\s*/u, '')
   target = target.replace(/[吧了呀啊嘛哦呢]\s*$/u, '')
   target = target.replace(/[「」『』“”"']/gu, '')
   target = target.replace(/[，。！？、,.!?;；:：\s]+/gu, ' ').trim()
@@ -446,7 +456,7 @@ export function parseStartAutomationControl(text: string): StartAutomationContro
   if (!matched) return null
   return {
     action: matched.action,
-    target: stripAutomationControlTarget(input, matched.re),
+    target: stripAutomationControlTarget(input, matched),
   }
 }
 
