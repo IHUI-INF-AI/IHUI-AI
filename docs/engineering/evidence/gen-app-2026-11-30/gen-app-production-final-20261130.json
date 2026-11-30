@@ -294,7 +294,11 @@
       "cosReadbackSha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
       "r2ReadbackSha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
       "schedule": "每日 03:30，下次 2026-12-01 03:30",
-      "note": "真实品牌 logo 已通过生产上传接口落库并触发双云备份；rclone 下载回读哈希与本地/上传响应完全一致，不再是空目录探针。"
+      "note": "真实品牌 logo 已通过生产上传接口落库并触发双云备份；rclone 下载回读哈希与本地/上传响应完全一致，不再是空目录探针。",
+      "scheduledLastRun": "2026-12-01T02:01:05+08:00",
+      "scheduledLastResult": 0,
+      "scheduledStatus": "Ready",
+      "scheduledResult": "ok=true files=1 bytes=53954 COS 1.8s/R2 3.1s"
     }
   },
   "excluded": [
@@ -395,10 +399,10 @@
     "uiSmoke": "5/5",
     "publicProbe": "all 200",
     "soak": "stopped_by_user_no_wait 1207/1207",
-    "assetBackup": "verified: 1 real asset, COS/R2 readback SHA-256 match",
+    "assetBackup": "verified: 1 real asset, COS/R2 readback SHA-256 match, scheduled task Last Result=0",
     "deployLoop": "IHUI-DEPLOYLOOP Stopped/Disabled；auto-evolve Disabled"
   },
-  "generatedAt": "2026-12-01T02:00:00+08:00",
+  "generatedAt": "2026-12-01T02:15:00+08:00",
   "status": "production_live_final_closed_verified",
   "summary": "gen-app 已完成最终生产收尾：Web 构建 1cjV-4tzOzTN2ajDXUfpk 已切 active=blue(8851)，旧 QHXg7 保留 green(8852) 回滚；API active=green(8843)，blue(8842) 健康回滚。UI 5/5、consoleErrors=0；本机与公网核心入口全 200。真实品牌资产已上传到生产应用，COS/R2 双云备份回读 SHA-256 完全一致；每日 03:30 备份任务下次运行 2026-12-01 03:30。钉钉、飞书、企微三家应用直发终检全部 ok。24h 按用户明确不等而停止，1207/1207 全 200、0 错误、p95 11.2ms，只作观察。生产 checkout 395177eda6 clean，release 与 tag 对齐；auto-evolve 与 IHUI-DEPLOYLOOP 均已停止/禁用，防止再次抢写。",
   "automationInterventions": [
@@ -420,5 +424,60 @@
       "action": "Stop-Service + Set-Service Disabled; killed child build tree; production main restored to 395177eda6",
       "reason": "60 秒轮询再次产生 merge 与 320 文件回退暂存，必须永久停用才能避免覆盖在线蓝槽"
     }
-  ]
+  ],
+  "assetBackup": {
+    "assetId": "8cc9e80d-2f06-4cac-a009-a7d7cb8f383f",
+    "size": 53954,
+    "mime": "image/png",
+    "sha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
+    "storageKey": "17568535-5479-4a7e-9402-5fb0659a6a94/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/bed68bce-3c59-4a1d-adaf-59eb2e062a83.png",
+    "scan": "ClamAV passed",
+    "manualRun": {
+      "timestamp": "2026-12-01T01:55:16+08:00",
+      "ok": true,
+      "files": 1,
+      "bytes": 53954,
+      "cosExit": 0,
+      "r2Exit": 0
+    },
+    "scheduledTask": {
+      "name": "IHUI-GENAPP-ASSET-BACKUP",
+      "lastRunTime": "2026-12-01T02:01:05+08:00",
+      "lastResult": 0,
+      "status": "Ready",
+      "result": {
+        "timestamp": "2026-12-01T02:01:12+08:00",
+        "ok": true,
+        "files": 1,
+        "bytes": 53954,
+        "cosSeconds": 1.8,
+        "r2Seconds": 3.1
+      }
+    },
+    "readback": "COS/R2 downloaded SHA-256 both equal local"
+  },
+  "postClosureIncident": {
+    "detectedAt": "2026-12-01T02:06:00+08:00",
+    "startedAt": "2026-12-01T02:01:02+08:00",
+    "service": "IHUI-WEB-BLUE",
+    "port": 8851,
+    "symptom": "8851 connection refused; 8801 and https://aizhs.top/login returned 502; green 8852 still 200",
+    "rootCause": "Node FATAL ERROR: Zone Allocation failed - process out of memory; system commit peak about 49.6GB/60.5GB during build + pnpm install",
+    "evidence": "D:\\DevEnv\\logs\\svc-web-blue-nssm-err.log line 74073",
+    "recovery": "active=green 8852 -> 8801/login/public login 200; Start-Service IHUI-WEB-BLUE -> 8851 200; active=blue -> 8801/login/public all 200",
+    "final": "active=blue:8851; green:8852 standby; all core endpoints 200"
+  },
+  "serviceRecovery": {
+    "services": [
+      "IHUI-WEB-BLUE",
+      "IHUI-WEB-GREEN",
+      "IHUI-WEB-ROUTER",
+      "IHUI-API-GREEN",
+      "IHUI-API-BLUE",
+      "IHUI-API-ROUTER"
+    ],
+    "actions": "restart/5000ms, restart/10000ms, restart/30000ms",
+    "resetPeriodSeconds": 86400,
+    "verified": "sc qfailure confirms RESET_PERIOD=86400 and three RESTART actions"
+  }
 }
