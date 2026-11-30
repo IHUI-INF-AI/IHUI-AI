@@ -74,8 +74,8 @@ export function PayResultScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const statusBg: Record<PayResultStatus, string> = {
-    pending: tk.warning.amber,
-    paid: tk.success.DEFAULT,
+    pending: tk.warning.amberText,
+    paid: tk.success.deepText,
     failed: tk.danger.DEFAULT,
   }
 

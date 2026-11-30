@@ -130,7 +130,7 @@ export type Database = ReturnType<typeof createDb>
 | `payment-callbacks.ts` | `payment_callbacks` |
 | `wechat-pay-contracts.ts` | `wechat_pay_contracts`(周期扣款签约) |
 
-### 2.3 AI 能力与配置(ai-capabilities / ai-config / ai-vendor-configs / ai-cost / ai-feed / ai-world / agents-extended / agent-tasks / agent-context / agent-reviews / agent-rule / agent-commerce / agent-billings / clawdbot / crew)
+### 2.3 AI 能力与配置(ai-capabilities / ai-config / ai-vendor-configs / ai-cost / ai-feed / ai-world / agents-extended / agent-tasks / agent-context / agent-reviews / agent-rule / agent-commerce / agent-billings / clawdbot / crew / free-tokens)
 
 | 文件 | 代表表 |
 |------|--------|
@@ -152,6 +152,7 @@ export type Database = ReturnType<typeof createDb>
 | `crew.ts` | 多智能体 Crew 会话 / 任务 / Artifacts |
 | `model-leaderboard.ts` | `model_leaderboard`(大模型排行榜) |
 | `llm-call-logs.ts` | `llm_call_logs` |
+| `free-tokens.ts` | `free_token_sources` / `free_token_candidates` / `free_token_offers` / `free_token_claims` / `free_token_cards`（免费额度雷达与卡册，金额统一整数分，周期键按北京时区） |
 
 ### 2.4 聊天与对话(chat / agent-chat-history / message / message-templates / notifications / email-logs)
 

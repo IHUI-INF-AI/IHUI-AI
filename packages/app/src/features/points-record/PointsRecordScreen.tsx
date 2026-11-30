@@ -70,6 +70,7 @@ export function PointsRecordScreen({
           const active = tab === activeTab
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={tab}
               onPress={() => onSelectTab(tab)}
               style={[styles.tab, active && styles.tabActive]}
@@ -135,7 +136,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     balanceCard: {
       marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],

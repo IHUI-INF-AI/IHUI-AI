@@ -15,7 +15,14 @@ import {
   View,
 } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -217,8 +224,14 @@ export function ImageGenTemplatesScreen({
         animationType="fade"
         onRequestClose={onClosePreview}
       >
-        <Pressable style={styles.overlay} onPress={onClosePreview}>
-          <Pressable style={styles.sheet} onPress={() => undefined}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.overlay}
+          onPress={onClosePreview}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClosePreview}
+        >
+          <Pressable accessibilityRole="button" style={styles.sheet} onPress={() => undefined}>
             <View style={styles.sheetHead}>
               <Text style={styles.sheetTitle} numberOfLines={2}>
                 {preview?.name ?? t('imageGenTemplates.previewTitle')}
@@ -288,7 +301,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.sm,
     },
-    title: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
     column: { gap: rnSpacing['sm-loose'] },
     listHeader: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
@@ -301,7 +319,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     chipActive: { backgroundColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.secondary,
+    },
     chipActiveText: { color: tk.brand.ctaForeground },
     errorBox: {
       paddingVertical: rnSpacing.lg,
@@ -332,7 +354,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      flex: 1,
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardDesc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -373,7 +400,12 @@ function createStyles(tk: AppThemeTokens) {
       maxHeight: '80%',
     },
     sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
-    sheetTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sheetTitle: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sheetDesc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -400,7 +432,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     buttonDisabled: { opacity: 0.5 },
-    buttonText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    buttonText: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     secondaryButton: {
       backgroundColor: 'transparent',
       borderWidth: 1,

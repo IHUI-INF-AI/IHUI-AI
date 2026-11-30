@@ -34,7 +34,12 @@ export function CourseCommentScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity style={styles.btn} onPress={onBack} accessibilityLabel={t('common.back')}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.btn}
+          onPress={onBack}
+          accessibilityLabel={t('common.back')}
+        >
           <ChevronLeft size={16} color={tk.brand.ctaForeground} />
         </TouchableOpacity>
       </View>
@@ -113,7 +118,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    user: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    user: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     rating: { fontSize: rnType.label.size, color: tk.success.deepText },
     content: {
       marginTop: rnSpacing['xs-loose'],

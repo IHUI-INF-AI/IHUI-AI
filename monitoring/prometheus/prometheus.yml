@@ -23,6 +23,8 @@ rule_files:
   # 入口探测/伪装爬虫组(2026-10-23):阈值不是拍的,是按 api_logs 6 天现读的
   # 15 分钟档峰值线定的(见该文件头注的量表);此前这类命中只 logger.warn,零到人出口
   - 'alerts-security.yml'
+  # SLO 预算与多窗口燃烧率(2026-11-30 Q1-D1):只换算预算,不替代即时宕机红线
+  - 'slo.yml'
 
 # Prometheus → Alertmanager 告警路由通知
 # Alertmanager 负责分组/抑制/路由,出口唯一:webhook → 本机 alert-webhook-bridge(9096) → 品牌邮件
@@ -237,7 +239,6 @@ scrape_configs:
         labels:
           service: 'promtail'
           layer: 'infra'
-
 
   # RSSHub(自建国内媒体 RSS 聚合器,IHUI-RSSHUB 服务,监听 127.0.0.1:12000,LISTEN_INADDR_ANY=false)
   # 消费方:apps/api jobs/ai-world-sync 的 RSS_FEEDS_CHINA 五个国内源(每日 0/12 点)。

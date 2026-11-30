@@ -124,6 +124,7 @@ export function LearnScreen({
                 <View style={styles.horizontalList}>
                   {paths.map((path) => (
                     <TouchableOpacity
+                      accessibilityRole="button"
                       key={path.id}
                       style={styles.pathCard}
                       onPress={() => onOpenCourse(path.id)}
@@ -155,6 +156,7 @@ export function LearnScreen({
             <View style={styles.categoryGrid}>
               {(categories && categories.length > 0 ? categories : CATEGORIES).map((cat) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={cat.id}
                   style={styles.categoryItem}
                   onPress={() => onOpenCategory(cat)}
@@ -186,6 +188,7 @@ export function LearnScreen({
                   const duration = formatCourseDuration(item.duration)
                   return (
                     <TouchableOpacity
+                      accessibilityRole="button"
                       key={item.id}
                       style={styles.courseCard}
                       onPress={() => onOpenCourse(item.id)}

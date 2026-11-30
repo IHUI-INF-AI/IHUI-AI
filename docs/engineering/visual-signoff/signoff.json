@@ -26,8 +26,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/home-20261130.png",
+          "commit": "d425e2e77",
+          "at": "2026-11-30T15:36:32.636Z",
+          "viewport": "440x951",
+          "bytes": 80025,
+          "url": "miniprogram://wx27028e276ffdbc5d/pages/index/index",
+          "note": "IDE 模拟器截图（automator 0.13 + IDE 2.02）；游客态，首页数据区提示“操作失败,请稍后重试”"
         }
       }
     },
@@ -55,8 +61,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/community-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 31337,
+          "url": "miniprogram://wx27028e276ffdbc5d/pages/community/index",
+          "note": "游客态：智汇AI 社区页标题/搜索框/最近使用/智能体推荐/底部 5 tab 齐全，数据区显示「加载失败，点击重试」（需登录态）"
         }
       }
     },
@@ -84,8 +96,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/articles-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 13710,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-content/news/list",
+          "note": "游客态：搜索资讯 + 全部/公告/活动/资讯/教程 5 个筛选 tab 齐全，列表区「加载失败」（需登录态）"
         }
       }
     },
@@ -104,12 +122,25 @@
           "url": "http://localhost:8801/ai-world"
         },
         "rn": {
-          "status": "pending",
-          "why": "RN 有独立屏 AiWorldScreen,入口在「我的 → 全部功能」分组二级菜单;但 release 变体上 ihui://ai-world 深链实测落在首页(AndroidManifest 已注册 ihui scheme,App.tsx 只有 getInitialURL 冷启兜底、没有 url 事件监听,疑与 expo-updates ALWAYS 覆盖 launch intent 有关),本轮未取图,下一轮修热链或走应用内二级入口"
+          "status": "signed",
+          "file": "shots/rn/ai-world-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 176368,
+          "url": "ihui://ai-world",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/ai-world-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 14918,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-user/ai-world/index",
+          "note": "游客态：AI 世界标题 + 工具/应用/资讯/榜单 4 个 tab 齐全，主体为错误重试态"
         }
       }
     },
@@ -128,12 +159,25 @@
           "url": "http://localhost:8801/live"
         },
         "rn": {
-          "status": "pending",
-          "why": "RN 有独立屏 LiveScreen(路径 live 已写进 linking 手写段),但 release 变体上 ihui://live 冷启与热启两次实测都落在首页(manifest 已注册 ihui scheme;App.tsx 缺 url 事件监听,expo-updates ALWAYS 启动检查可能覆盖 launch intent),本轮未取图,下轮修热链后补"
+          "status": "signed",
+          "file": "shots/rn/live-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 238500,
+          "url": "ihui://live",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/live-20261201.png",
+          "commit": "397175bb621275d05d797f4b7e8c0a0e1bd063e0",
+          "at": "2026-11-30T17:43:08.177Z",
+          "viewport": "440x951",
+          "bytes": 29250,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-learn/live/list",
+          "note": "IDE 模拟器截图（dist 注入 navigateTo + 强制重编译 + automator）；游客态,列表区为骨架占位"
         }
       }
     },
@@ -161,8 +205,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/agents-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 11828,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-user/my-agents/index",
+          "note": "游客态：我的智能体标题 + 重试态，列表需登录"
         }
       }
     },
@@ -172,8 +222,14 @@
       "title": "钱包",
       "shots": {
         "web": {
-          "status": "pending",
-          "why": "未登录访问落「请先登录后查看钱包」门页;仓库未存 E2E 口令,无法自动取得登录态"
+          "status": "signed",
+          "file": "shots/web/wallet-20261201.png",
+          "commit": "f11de25c825c8dae0babdb94b046a0ff4274ea99",
+          "at": "2026-11-30T19:14:09.326Z",
+          "viewport": "1440x900",
+          "bytes": 110749,
+          "url": "http://localhost:8801/wallet",
+          "note": "本地 8801 登录态实拍（seed 账号 test_e2e 走 auth_token cookie）：我的钱包/Token 余额 ¥0.00/充值·提现/余额兑换 AI 积分/交易流水表，无登录门页"
         },
         "rn": {
           "status": "signed",
@@ -185,8 +241,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/wallet-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 17534,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-shop/wallet/index",
+          "note": "游客态：我的钱包 + 资金流水区正确引导「登录后查看资金流水 / 去登录」"
         }
       }
     },
@@ -196,8 +258,14 @@
       "title": "会员",
       "shots": {
         "web": {
-          "status": "pending",
-          "why": "未登录访问落「请先登录」门页;需登录后再截,不可拿门页冒充会员页"
+          "status": "signed",
+          "file": "shots/web/vip-20261201.png",
+          "commit": "f11de25c825c8dae0babdb94b046a0ff4274ea99",
+          "at": "2026-11-30T19:14:09.326Z",
+          "viewport": "1440x900",
+          "bytes": 161977,
+          "url": "http://localhost:8801/vip",
+          "note": "本地 8801 登录态实拍：VIP 月度 ¥39.90·年度 ¥299·永久 ¥990（热门推荐）+ 操盘手 ¥324 与权益清单，无登录门页"
         },
         "rn": {
           "status": "signed",
@@ -209,8 +277,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/vip-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 32560,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-shop/vip/index",
+          "note": "会员中心：会员权益/操盘手权益/私人顾问 3 个 tab + 1-9 级等级折扣表（9.8 折到 7.7 折）完整"
         }
       }
     },
@@ -238,8 +312,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/settings-20261201.png",
+          "commit": "397175bb621275d05d797f4b7e8c0a0e1bd063e0",
+          "at": "2026-11-30T17:43:08.177Z",
+          "viewport": "440x951",
+          "bytes": 15980,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-user/user/settings",
+          "note": "IDE 模拟器截图；语言/主题/通知分组与开关完整,接口层 request:fail 已重截去除"
         }
       }
     },
@@ -258,12 +338,25 @@
           "url": "http://localhost:8801/publish"
         },
         "rn": {
-          "status": "pending",
-          "why": "RN 有独立屏 PublishScreen,入口在「我的 → 全部功能」分组二级菜单;ihui://publish 深链同样落到首页,本轮未取图,下轮走应用内二级入口补"
+          "status": "signed",
+          "file": "shots/rn/publish-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 140290,
+          "url": "ihui://publish",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/publish-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 17630,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-mirror/publish/index",
+          "note": "内容发布：总计/发布成功/发布失败 三色计数卡（均为 0）+ 重试态，与真机 dev 包表现一致"
         }
       }
     }

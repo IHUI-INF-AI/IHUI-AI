@@ -189,7 +189,7 @@ export function FileViewerDialog({ target, onClose }: Props) {
             <div className="min-w-0 space-y-1">
               <DialogTitle className="break-words">{target?.name ?? ''}</DialogTitle>
               {target ? (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                <div className="font-[weight:inherit] flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
                   <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
                     {extOf(target.name)}
                   </span>
@@ -214,7 +214,9 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   className="gap-1.5"
                 >
                   <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="hidden text-xs sm:inline">{t('aiAnalyze')}</span>
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">
+                    {t('aiAnalyze')}
+                  </span>
                 </Button>
               ) : null}
               {aiAvailable ? (
@@ -228,7 +230,9 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   className="gap-1.5"
                 >
                   <Wand2 className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="hidden text-xs sm:inline">{t('aiRevise')}</span>
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">
+                    {t('aiRevise')}
+                  </span>
                 </Button>
               ) : null}
               {target?.fileId ? (
@@ -241,7 +245,9 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   className="gap-1.5"
                 >
                   <History className="h-4 w-4" />
-                  <span className="hidden text-xs sm:inline">{t('versionHistory')}</span>
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">
+                    {t('versionHistory')}
+                  </span>
                 </Button>
               ) : null}
               {aiAvailable ? (
@@ -255,7 +261,9 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   className="gap-1.5"
                 >
                   <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                  <span className="hidden text-xs sm:inline">{t('aiContinueChat')}</span>
+                  <span className="font-[weight:inherit] hidden text-label sm:inline">
+                    {t('aiContinueChat')}
+                  </span>
                 </Button>
               ) : null}
               <Button

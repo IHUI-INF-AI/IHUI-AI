@@ -255,6 +255,7 @@ export function VipTraderScreen({
           <Text style={styles.footHint}> {t('vipTrader.lifetime')}</Text>
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.buyBtn, opened && styles.buyBtnDone]}
           activeOpacity={0.8}
           onPress={onOpen}
@@ -294,7 +295,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.warning.amberText,
     },
-    heroPrice: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.warning.amberText },
+    heroPrice: {
+      fontSize: rnType.display.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.warning.amberText,
+    },
     heroDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -337,7 +342,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sectionCount: { fontSize: rnType.caption.size, color: tk.text.medium },
     featureList: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing['sm-loose'] },
     featureGap: { height: 12 },
@@ -382,7 +391,11 @@ function createStyles(tk: AppThemeTokens) {
       shadowOffset: { width: 0, height: -4 },
     },
     footLeft: { flexDirection: 'row', alignItems: 'baseline' },
-    footSymbol: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    footSymbol: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     footPrice: {
       flexShrink: 0,
       fontSize: rnType.heading.size,
@@ -399,7 +412,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     buyBtnDone: { backgroundColor: tk.text.secondary },
-    buyBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    buyBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

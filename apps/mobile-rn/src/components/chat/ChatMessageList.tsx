@@ -155,14 +155,14 @@ const styles = StyleSheet.create({
   msgErrorTitle: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   msgErrorBody: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     fontSize: rnType.body.size,
     lineHeight: 21,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   msgErrorRetry: {
     flexDirection: 'row',
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   },
   msgErrorRetryText: {
     fontSize: rnType.label.size,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   msgText: {
     fontSize: rnType.strong.size,
@@ -470,7 +470,7 @@ export function ChatMessageItem({
             // miniapp 同一形态,跨端一致:失败不产出内容,也不能看起来像一次正常回答。
             <View testID={`message-error-card-${item.id}`} style={styles.msgErrorCard}>
               <View style={styles.msgErrorHeader}>
-                <AlertTriangle size={14} color={tokens.error.text} />
+                <AlertTriangle size={14} color={tokens.error.onBg} />
                 <Text testID={`message-error-title-${item.id}`} style={styles.msgErrorTitle}>
                   {errorView?.title ?? t('chatAlert.errorTitle')}
                 </Text>
@@ -491,7 +491,7 @@ export function ChatMessageItem({
                   accessibilityRole="button"
                   accessibilityLabel={t('chatAlert.errorRetry')}
                 >
-                  <RefreshCw size={14} color={tokens.error.text} />
+                  <RefreshCw size={14} color={tokens.error.onBg} />
                   <Text style={styles.msgErrorRetryText}>{t('chatAlert.errorRetry')}</Text>
                 </TouchableOpacity>
               ) : null}

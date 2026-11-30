@@ -70,6 +70,7 @@ export function CoursePlanetScreen({
     isFree: boolean
   }) => (
     <TouchableOpacity
+      accessibilityRole="button"
       key={course.id}
       style={styles.courseCard}
       onPress={() => onCoursePress(course.id)}
@@ -121,6 +122,7 @@ export function CoursePlanetScreen({
           <View style={styles.typeTabsRow}>
             {TYPE_TABS.map((tab) => (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={tab.key}
                 style={[styles.typeTab, selectedType === tab.key && styles.typeTabActive]}
                 onPress={() => onTypeChange(tab.key)}
@@ -209,7 +211,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     scroll: { flex: 1 },
     bannerWrap: {
       paddingHorizontal: rnSpacing['sm-loose'],

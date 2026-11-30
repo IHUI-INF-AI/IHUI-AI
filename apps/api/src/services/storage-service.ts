@@ -361,6 +361,33 @@ export function getOssConfig(): OssConfig | null {
   }
 }
 
+export interface OssObjectConfig {
+  accessKeyId: string
+  accessKeySecret: string
+  bucket: string
+  region: string
+  endpoint: string
+}
+
+/**
+ * 服务端对象读写配置（不要求 STS RoleArn）。
+ * 生成式应用资产在 OSS 模式下复用它，避免为了落一个文件去申请临时凭证。
+ */
+export function getOssObjectConfig(): OssObjectConfig | null {
+  const accessKeyId = env.OSS_ACCESS_KEY_ID
+  const accessKeySecret = env.OSS_ACCESS_KEY_SECRET
+  const bucket = env.OSS_BUCKET
+  const region = env.OSS_REGION ?? 'oss-cn-hangzhou'
+  if (!accessKeyId || !accessKeySecret || !bucket) return null
+  return {
+    accessKeyId,
+    accessKeySecret,
+    bucket,
+    region,
+    endpoint: env.OSS_ENDPOINT ?? `${region}.aliyuncs.com`,
+  }
+}
+
 export interface StsCredentialsResult {
   AccessKeyId: string
   AccessKeySecret: string
@@ -638,12 +665,14 @@ interface OssCallOptions {
   headers?: Record<string, string>
   body?: Buffer
   contentType?: string
+  timeoutMs?: number
 }
 
 interface OssCallResult {
   status: number
   headers: Record<string, string>
   body: string
+  bodyBuffer: Buffer
 }
 
 /** OSS v1 HMAC-SHA1 签名并发起 HTTP 请求。 */
@@ -652,8 +681,9 @@ async function callOss(
   key: string,
   options: OssCallOptions = {},
 ): Promise<OssCallResult> {
-  const config = getOssConfig()
-  if (!config) throw new Error('OSS 配置缺失')
+  const config = getOssObjectConfig()
+  if (!config)
+    throw new Error('OSS 对象存储配置缺失(OSS_ACCESS_KEY_ID/OSS_ACCESS_KEY_SECRET/OSS_BUCKET)')
 
   const queryParams = options.queryParams ?? {}
   const resource = `/${config.bucket}/${key}`
@@ -723,21 +753,48 @@ async function callOss(
     method,
     headers,
     body: options.body,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
   })
 
   const respHeaders: Record<string, string> = {}
   resp.headers.forEach((v, k) => {
     respHeaders[k] = v
   })
-  const respBody = await resp.text()
+  const bodyBuffer = Buffer.from(await resp.arrayBuffer())
+  const respBody = bodyBuffer.toString('utf8')
 
   if (resp.status >= 400) {
     // F-545:OSS 错误体可能很大,截断后再进错误消息,避免内存/日志放大。
     throw new Error(`OSS ${method} ${key} 失败: ${resp.status} ${respBody.slice(0, 2048)}`)
   }
 
-  return { status: resp.status, headers: respHeaders, body: respBody }
+  return { status: resp.status, headers: respHeaders, body: respBody, bodyBuffer }
+}
+
+/** 生成式应用资产在 OSS 中的对象前缀。 */
+export const GEN_APP_ASSET_OSS_PREFIX = 'gen-app-assets'
+
+/** 服务端直写 OSS 对象（单次 PUT，适合 50MB 以内的应用资产）。 */
+export async function putOssObject(key: string, body: Buffer, contentType?: string): Promise<void> {
+  await callOss('PUT', key, {
+    body,
+    contentType,
+    timeoutMs: 60_000,
+  })
+}
+
+/** 服务端读取 OSS 对象；不存在或网络失败抛错。 */
+export async function getOssObject(key: string): Promise<Buffer> {
+  const result = await callOss('GET', key, { timeoutMs: 30_000 })
+  if (result.status === 404 || result.bodyBuffer.length === 0) {
+    throw new Error(`OSS 对象不存在: ${key}`)
+  }
+  return result.bodyBuffer
+}
+
+/** 删除 OSS 对象；调用方按需使用。 */
+export async function deleteOssObject(key: string): Promise<void> {
+  await callOss('DELETE', key, { timeoutMs: 15_000 })
 }
 
 // =============================================================================

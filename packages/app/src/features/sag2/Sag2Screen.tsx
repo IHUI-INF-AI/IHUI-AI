@@ -159,6 +159,7 @@ function SearchPanel({
       {/* 模式切换:快速 = 离线 BM25;深度 = 多跳 + 引用锚点 */}
       <View style={styles.modeRow}>
         <Pressable
+          accessibilityRole="button"
           style={({ pressed }) => [
             styles.modeBtn,
             mode === 'quick' && styles.modeBtnActive,
@@ -171,6 +172,7 @@ function SearchPanel({
           </Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           style={({ pressed }) => [
             styles.modeBtn,
             mode === 'deep' && styles.modeBtnActive,
@@ -194,6 +196,7 @@ function SearchPanel({
         multiline
       />
       <Pressable
+        accessibilityRole="button"
         style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed]}
         onPress={onSearch}
         disabled={loading}
@@ -235,6 +238,7 @@ function SearchPanel({
       {mode === 'deep' && deepRows.length > 0 ? (
         <View style={styles.fuseBlock}>
           <Pressable
+            accessibilityRole="button"
             style={({ pressed }) => [styles.fuseBtn, pressed && styles.fuseBtnPressed]}
             onPress={onFuse}
           >

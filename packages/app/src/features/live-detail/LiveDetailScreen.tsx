@@ -58,10 +58,10 @@ function chatStatusLabelKey(status: LiveDetailChatStatus): string {
 function chatStatusDotColor(status: LiveDetailChatStatus, tk: AppThemeTokens): string {
   switch (status) {
     case 'open':
-      return tk.success.DEFAULT
+      return tk.success.deepText
     case 'connecting':
     case 'reconnecting':
-      return tk.warning.amber
+      return tk.warning.amberText
     case 'error':
       return tk.danger.DEFAULT
     default:
@@ -174,6 +174,7 @@ export function LiveDetailScreen({
           </View>
         ) : (
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
             onPress={onSubscribe}
             disabled={subscribing}
@@ -236,6 +237,7 @@ export function LiveDetailScreen({
           onSubmitEditing={onSend}
         />
         <TouchableOpacity
+          accessibilityRole="button"
           style={[
             styles.btnPrimary,
             styles.sendBtn,
@@ -261,7 +263,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
     },
-    btnPrimaryText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    btnPrimaryText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     btnDisabled: { opacity: 0.5 },
     header: {
       paddingHorizontal: rnSpacing['sm-loose'],

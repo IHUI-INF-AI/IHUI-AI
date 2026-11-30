@@ -1,0 +1,19 @@
+{
+  "url": "http://127.0.0.1:8900/api/public/gen-apps/zdb8ms",
+  "tenantId": "aizhihui",
+  "total": 2000,
+  "concurrency": 100,
+  "elapsedSeconds": 10.96,
+  "rps": 182.4,
+  "statuses": {
+    "200": 2000
+  },
+  "latencyMs": {
+    "min": 157.7,
+    "p50": 513.5,
+    "p95": 663.7,
+    "p99": 1265.4,
+    "max": 3196.8
+  },
+  "errorSamples": []
+}

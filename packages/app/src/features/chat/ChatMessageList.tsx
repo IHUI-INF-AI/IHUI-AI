@@ -188,6 +188,7 @@ export function ChatMessageBubble({
   return (
     <View style={isUser ? styles.rowUser : styles.rowAi}>
       <TouchableOpacity
+        accessibilityRole="button"
         activeOpacity={0.9}
         delayLongPress={500}
         onLongPress={onLongPress}
@@ -225,6 +226,7 @@ export function ChatMessageBubble({
                     </TouchableOpacity>
                   ) : null}
                   <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={() => setOpenCode((prev) => ({ ...prev, [i]: !expanded }))}
                   >
                     <Text style={styles.codeAction}>
@@ -267,6 +269,8 @@ export function ChatMessageBubble({
             onPress={() => setPreviewUri(null)}
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => setPreviewUri(null)}
           >
             <Image
               source={{ uri: previewUri }}

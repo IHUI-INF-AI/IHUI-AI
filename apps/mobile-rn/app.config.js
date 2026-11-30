@@ -126,6 +126,29 @@ function resolveRuntimeVersion(pkgVersion = pkg.version) {
   return String(value)
 }
 
+/**
+ * google-services.json 里是否登记了这个包名(2026-11-30 立)。
+ * 立因:FCM 的 client 表按包名索引,换包名做自测包时如果照样注入该文件,
+ * :app:processReleaseGoogleServices 会以 "No matching client found for package name"
+ * 直接让整个 release 构建失败。缺文件或解析失败一律按"不注入"处理(与旧行为同构)。
+ */
+function hasGoogleServicesClient(packageName) {
+  if (!existsSync('./google-services.json')) return false
+  try {
+    const raw = JSON.parse(require('node:fs').readFileSync('./google-services.json', 'utf8'))
+    const clients = Array.isArray(raw.client) ? raw.client : []
+    return clients.some(
+      (c) =>
+        c &&
+        c.client_info &&
+        c.client_info.android_client_info &&
+        c.client_info.android_client_info.package_name === packageName,
+    )
+  } catch {
+    return false
+  }
+}
+
 module.exports = ({ config }) => {
   // 统一从 process.env 读取(单一数据源),fallback 到 app.json extra(向后兼容)
   // eslint 兼容 EAS:WX_APP_APPID 已在 eas.json production env 注入(非 EXPO_PUBLIC_ 前缀,
@@ -197,11 +220,19 @@ module.exports = ({ config }) => {
     },
     android: {
       ...config.android,
+      // 包名与微信支付插件同源(2026-11-30 补):此前 env 口 WX_ANDROID_PACKAGE 只喂给
+      // withWechat/withCarrier,applicationId 恒取 app.json 的 zh.ai.sq ⇒ 本地自测包装到
+      // 装了商店版的手机上必然 INSTALL_FAILED_UPDATE_INCOMPATIBLE,只能卸载(本地数据全丢)。
+      // 现在同一 env 口同时改 applicationId:设 zh.ai.sq.dev 即可与商店版并存、互不降级。
+      package: androidPackage,
       versionCode: buildNumber,
       // FCM 客户端配置：本机由 scripts/mobile/fetch-firebase-android-config.mjs 从
       // Firebase Management API 生成（不进仓）。缺文件时不硬塞路径，避免 prebuild 直接崩；
       // 真正出带推送的原生包时由 scripts 先行生成，再把路径交给 expo prebuild/EAS。
-      ...(existsSync('./google-services.json')
+      // 2026-11-30:再加一道包名匹配——FCM 的 client 表里只有商店包名，换包名(如
+      // zh.ai.sq.dev)自测时强行塞文件会让 :app:processReleaseGoogleServices 直接失败
+      // ("No matching client found for package name");不匹配就不注入,该变体没有推送属预期。
+      ...(hasGoogleServicesClient(androidPackage)
         ? { googleServicesFile: './google-services.json' }
         : {}),
     },
@@ -215,6 +246,12 @@ module.exports = ({ config }) => {
       // FCM 后台点击原生桥：android/ 不入仓，必须由 config plugin 在 prebuild 时生成。
       // 2026-11-30 从 c0f59ac 恢复：主分支曾漏合该提交，导致 clean build 会丢失原生桥。
       './plugins/withPushClick.cjs',
+      // HMS Push：华为设备用 HMS token，其它 Android 保持 FCM；appId 不是 secret，
+      // 不把应用级 Client Secret 写进仓库或 manifest。
+      [
+        './plugins/withHuaweiPush.cjs',
+        { appId: process.env.EXPO_PUBLIC_HUAWEI_PUSH_APP_ID || '115751745' },
+      ],
       // Gradle 内存:android/ 不入仓,1G 默认堆在 CI 两档 ABI 构建后会 OOM(2026-11-29 实测)。
       './plugins/withGradleMemory.cjs',
       ...(config.plugins || []),

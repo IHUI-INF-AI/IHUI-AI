@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
 import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
+import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
 
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
@@ -109,6 +110,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           <GlobalErrorBanner />
           {/* 2026-10-18 票85③ 连通性横幅:四态各画各的格,在线/没结论时不出现 */}
           <ConnectivityBanner />
+          <GenAppWorkspaceHost />
           {children}
         </main>
       </div>

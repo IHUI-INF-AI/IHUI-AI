@@ -32,6 +32,8 @@ apps/desktop 的 Tauri 打包产物（不含前端资源）
 
 薄壳不内嵌业务前端，**AI 对话、模型调用与会话同步都依赖线上服务，离线无法进行 AI 对话** —— 这是架构约束，不是换壳能解决的（模型与 API 在服务端）。壳侧的降级链已实现在 `src-tauri/src/auto_refresh.rs`，兜底页为 `src-tauri/offline/index.html`：
 
+离线页的**外壳不再手写第二套**。`src-tauri/offline/source/` 保存的是主站真实渲染出来的工作区 DOM 和当时实际加载的 CSS：`shell-compact.html`（1024×567，真实 AI 最小化 FAB，仅作 <1024 兜底）、`shell-wide.html`（1440×900，真实 480px 停靠 AI 面板）、`shell.css`。构建器在 1024–1279 使用宽屏真壳并把 AI 面板收窄到 272px、保留在工作区左侧，让窄窗也始终有真实 AI 面板和工作区；>=1280 恢复 1440 原生的 480px 面板。`scripts/sync-offline-shell.mjs` 从线上 `/` 重新抓取这三份源；`scripts/build-offline-page.mjs` 只把服务状态内容填入真实壳的主区/AI 面板插槽，并内联字体、品牌图和 CSS。`desktop-build.mjs` 每次 `tauri build` / `tauri dev` 前会先跑 `sync-offline-shell.mjs --auto`：按线上实际加载的 CSS chunk 版本核对快照，同版直接复用（可离线构建），换版才重抓真实 DOM/CSS，线上暂不可达则沿用已入仓快照并告警。因此侧栏、顶栏、工作区卡和 AI 面板不会再有第二份实现可漂移。手动强制刷新：`pnpm --filter @ihui/desktop offline:sync`。
+
 - 启动探活决定首屏：窗口以 `visible: false` 创建，在线由 `page_load_finished` 点亮，离线直接切内置 `http://offline.localhost/index.html`，不白屏。
 - 稳态每 30 秒 HEAD `/api/health`，同轮重试 2 次，**连续 3 轮全失败**才切页（≈90s 滞回，2026-09-22 抖动事故后立）；恢复只需单次成功。
 - 切页前 emit `desktop-before-close` 通知前端存草稿（G-379），并记下 `resume_url`；恢复后回到离线前地址，而非一律回首页。
@@ -41,7 +43,7 @@ apps/desktop 的 Tauri 打包产物（不含前端资源）
 本次并行改造落地（2026-11-12，与 `auto_refresh.rs` / `lib.rs` / `offline/index.html` / 新增的 Windows-only `webview2_runtime.rs` 一致）：
 
 - **探活结果分级**：`auto_refresh.rs` 新增 `ProbeOutcome { Healthy, Unreachable, ServerError(u16), GateDenied }`。`probe_health` 不再把非 2xx / 出口门拒绝折叠成 `false`；`probe_health_with_retry` 用单一纯函数 `merge_probe_outcomes` 合并失败档，优先级 `ServerError > GateDenied > Unreachable`。`should_go_offline` / `should_recover` 的签名与滞回语义**不变**（连续 3 轮失败才切、单次成功即恢复、每 30s）。通知文案与窗口标题按档分级，服务端 5xx 不再被报成「网络连接不可用」。
-- 离线页分级信息**不是**通过改导航 URL 传的：导航点仍是 6 个、`OFFLINE_URL` 不变（守住 `lib.rs` 的 `assert_eq!(nav_sites, 6)` 与守门 G8/G9）；改由 `auto_refresh.rs` 的进程内探针状态 + `render_offline_page()` 对 HTML 四个占位符 `{{OFFLINE_HEADING}}` / `{{OFFLINE_REASON_LABEL}}` / `{{OFFLINE_DETAIL}}` / `{{OFFLINE_RETRY_NOTE}}` 做替换，`lib.rs` 的 offline 协议 handler 直接返回渲染结果。四个占位符必须全部替换，Rust 单测 `render_offline_page_has_no_unreplaced_marker` 钉住「渲染后不得残留 `{{`」。
+- 离线页分级信息**不是**通过改导航 URL 传的：导航点仍是 6 个、`OFFLINE_URL` 不变（守住 `lib.rs` 的 `assert_eq!(nav_sites, 6)` 与守门 G8/G9）；改由 `auto_refresh.rs` 的进程内探针状态 + `render_offline_page()` 对 HTML 六个占位符 `{{OFFLINE_THEME}}` / `{{OFFLINE_STATE_TONE}}` / `{{OFFLINE_HEADING}}` / `{{OFFLINE_REASON_LABEL}}` / `{{OFFLINE_DETAIL}}` / `{{OFFLINE_RETRY_NOTE}}` 做替换，`lib.rs` 的 offline 协议 handler 直接返回渲染结果。六个占位符必须全部替换，Rust 单测 `render_offline_page_has_no_unreplaced_marker` 钉住「渲染后不得残留 `{{`」。
 - **立即重新检测**：离线页新增 `<a href="/retry">`，`lib.rs` 协议 handler 对 `/retry` 调用 `request_immediate_probe()` 并 302 回离线页（`?retry=1`），常驻循环把本轮 30s 等待置 0 立即探活；`RETRY_ACK` 让页面给一句一次性回执（再刷新回默认提示），避免用户点了没反馈。恢复仍由既有恢复分支导航（不新增导航点、不直接 302 到线上前端 —— 否则未恢复会卡在 `chrome-error://`）。离线页保持纯 HTML/CSS 无脚本，CSP 不变。
 - **WebView2 Runtime 最低版本门槛**：新增 `webview2_runtime.rs`（仅 Windows 编译），启动期用 `GetAvailableCoreWebView2BrowserVersionString` + `CompareBrowserVersions` 读版本，与 `MIN_WEBVIEW2_RUNTIME`（`114.0.1823.32`，出处 `embedded_browser.rs:496` 的内存档位 API 最低版本注释）比较；`Ok` 记 info、`BelowMinimum` 记 warn 并提示用户、`Unknown` 明确写「未能判定」（不判绿也不冒红）。
 
@@ -82,7 +84,7 @@ IPC 授权说明：dev 构建下窗口 origin 与 `devUrl` 同源 ⇒ Tauri 判�
 ## 构建
 
 ```bash
-pnpm --filter @ihui/desktop build          # = node ../../scripts/desktop-build.mjs（注入 MSVC 后 tauri build + 单一产物收敛）
+pnpm --filter @ihui/desktop build          # = node ../../scripts/desktop-build.mjs（注入 MSVC 后 tauri build + 单一产物收敛；先核对/同步真实壳，再由 build-offline-page.mjs 生成离线页）
 pnpm --filter @ihui/desktop build:debug    # 调试版，同一入口加 --debug
 pnpm --filter @ihui/desktop dev            # = desktop-build.mjs --dev（tauri dev，同样注入 MSVC）
 pnpm build:desktop:saas                    # 根目录入口：注入 NEXT_PUBLIC_* 线上后端地址后走同一条链

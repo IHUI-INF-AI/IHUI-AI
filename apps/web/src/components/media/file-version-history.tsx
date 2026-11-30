@@ -89,7 +89,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
 
   if (failed) {
     return (
-      <div className="flex flex-col items-center gap-3 py-10 text-sm text-muted-foreground">
+      <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-10 text-body text-muted-foreground">
         <span>{t('versionLoadFailed')}</span>
         <button
           type="button"
@@ -109,7 +109,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
 
   if (rows === null) {
     return (
-      <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+      <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -117,19 +117,26 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
   }
 
   if (rows.length === 0) {
-    return <p className="py-10 text-center text-sm text-muted-foreground">{t('versionEmpty')}</p>
+    return (
+      <p className="font-[weight:inherit] py-10 text-center text-body text-muted-foreground">
+        {t('versionEmpty')}
+      </p>
+    )
   }
 
   return (
     <ul className="divide-y rounded-lg border" data-testid="file-version-list">
       {rows.map((row) => (
-        <li key={row.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-          <span className="shrink-0 rounded bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+        <li
+          key={row.id}
+          className="font-[weight:inherit] flex items-center gap-3 px-4 py-3 text-body"
+        >
+          <span className="shrink-0 rounded bg-violet-100 px-2 py-0.5 text-label font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
             v{row.version}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate">{row.changeLog || '—'}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
               {formatBytes(row.size)} · {new Date(row.createdAt).toLocaleString()}
             </p>
           </div>

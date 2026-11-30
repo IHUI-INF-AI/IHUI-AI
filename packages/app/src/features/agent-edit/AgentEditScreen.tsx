@@ -219,8 +219,14 @@ export function AgentEditScreen({
         <KeyboardAvoidingView
           style={styles.modalAvoid}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setPicker(null)}
         >
-          <TouchableOpacity style={styles.modalScrim} onPress={() => setPicker(null)}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.modalScrim}
+            onPress={() => setPicker(null)}
+          >
             <View style={styles.modalPanel}>
               <Text style={styles.modalTitle}>
                 {picker === 'status'
@@ -231,6 +237,7 @@ export function AgentEditScreen({
                 {picker === 'status'
                   ? statusOptions.map((s) => (
                       <TouchableOpacity
+                        accessibilityRole="button"
                         key={s}
                         onPress={() => {
                           onChange('status', s)
@@ -253,6 +260,7 @@ export function AgentEditScreen({
                     ))
                   : categories.map((c) => (
                       <TouchableOpacity
+                        accessibilityRole="button"
                         key={c.id}
                         style={[
                           styles.modalItem,
@@ -274,7 +282,11 @@ export function AgentEditScreen({
                       </TouchableOpacity>
                     ))}
               </ScrollView>
-              <TouchableOpacity style={styles.modalCancel} onPress={() => setPicker(null)}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.modalCancel}
+                onPress={() => setPicker(null)}
+              >
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
             </View>
@@ -303,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.error.text },
+    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.error.onBg },
     label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.secondary },
     input: {
       marginTop: rnSpacing.sm,
@@ -348,7 +360,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     toggleLabel: { fontSize: rnType.title.size, color: tk.text.primary },
-    toggleValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
+    toggleValue: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.DEFAULT,
+    },
     submitBtn: {
       marginTop: rnSpacing.xl,
       height: rnControlHeight.touch,

@@ -130,10 +130,14 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
     },
-    permName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    permName: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     tagRequired: {
       fontSize: rnType.caption.size,
-      color: tk.error.text,
+      color: tk.error.onBg,
       backgroundColor: tk.error.bg,
       borderRadius: rnRadius.xs,
       paddingHorizontal: rnSpacing.sm,
@@ -157,7 +161,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     statusGranted: { color: tk.brandAccent.deep, backgroundColor: tk.brandAccent.light },
-    statusDenied: { color: tk.error.text, backgroundColor: tk.error.bg },
+    statusDenied: { color: tk.error.onBg, backgroundColor: tk.error.bg },
     statusUnknown: { color: tk.text.medium, backgroundColor: tk.surface.muted },
     settingButton: {
       flexShrink: 0,
@@ -181,7 +185,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    openAllText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    openAllText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     footer: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,

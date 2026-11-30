@@ -28,7 +28,12 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['xs-loose'],
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     addBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -38,7 +43,11 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    addBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    addBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -75,7 +84,12 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    cardTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     badgeArchived: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
@@ -138,7 +152,7 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
     },
     input: { marginBottom: rnSpacing['sm-loose'], fontSize: rnType.body.size } as TextStyle,
     inputMultiline: {
-      height: 120,
+      minHeight: 120,
       marginBottom: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
     } as TextStyle,
@@ -161,7 +175,11 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    saveBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    saveBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

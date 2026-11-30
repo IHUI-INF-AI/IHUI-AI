@@ -28,6 +28,21 @@ const DEFAULT_TTL_SEC = 86400
 // 平台下次重试可重新获取锁处理;completed 缓存仍保持 24h(支付争议周期)。
 const PROCESSING_TTL_SEC = 600
 
+/**
+ * 损坏记录恢复:只有「当前值还是那条损坏原文」时才原子替换成 processing。
+ * 不能用 DEL + SET NX:两个并发请求都读到损坏值时,后一个的 DEL 会把前一个刚拿到的
+ * processing 锁删掉,于是两个都判 new ⇒ 重复处理。Lua 在 Redis 单线程内比较并写入,
+ * 天然排掉这个窗口。
+ */
+const RECOVER_CORRUPT_LUA = `
+local current = redis.call('GET', KEYS[1])
+if current == ARGV[1] then
+  redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3]))
+  return 1
+end
+return 0
+`
+
 export type IdempotencyStatus = 'new' | 'processing' | 'completed' | 'unknown'
 
 export interface IdempotencyResult {
@@ -106,14 +121,15 @@ const paymentIdempotencyPlugin: FastifyPluginAsync = async (server) => {
             { paymentId, idemKey, raw },
             'payment idempotency corrupted record, recovering',
           )
-          const recoveredCorrupt = await server.redis.set(
+          const recoveredCorrupt = await server.redis.eval(
+            RECOVER_CORRUPT_LUA,
+            1,
             key,
+            raw,
             JSON.stringify({ status: 'processing', ts: now } satisfies IdemRecord),
-            'EX',
-            Math.min(ttlSec, PROCESSING_TTL_SEC),
-            'NX',
+            String(Math.min(ttlSec, PROCESSING_TTL_SEC)),
           )
-          if (recoveredCorrupt === 'OK') return { status: 'new', retryAfterMs: 0 }
+          if (Number(recoveredCorrupt) === 1) return { status: 'new', retryAfterMs: 0 }
           return { status: 'processing', retryAfterMs: 1000 }
         }
         if (parsed.status === 'processing') {

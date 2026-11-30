@@ -114,7 +114,7 @@ export function UserInfoCard({
           // 按压态样式**不得写在 Pressable 的 style 上**(守门 131 那一型):Pressable 注册过
           // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,整份内联样式静默消失。
           // 外层在 statsRow(row + alignItems center)里只 hug 内容,盒子尺寸由内层决定 ⇒ 同尺寸。
-          <Pressable onPress={onFollowPress}>
+          <Pressable accessibilityRole="button" onPress={onFollowPress}>
             {({ pressed }) => (
               <View
                 style={[
@@ -140,7 +140,7 @@ export function UserInfoCard({
       // 同上:卡面档(底色/描边/圆角/padding/gap)落到内层 View 的数组形态。
       // gap 仍作用在同一批子元素上(内层 View 就是这些子元素的父),外层是 Pressable 时
       // 与下面那条纯 View 分支渲染出逐字节相同的盒子 —— 两条分支本来就同用 styles.card。
-      <Pressable onPress={onPress}>
+      <Pressable accessibilityRole="button" onPress={onPress}>
         {({ pressed }) => (
           <View style={[styles.card, pressed ? styles.pressed : null]}>{inner}</View>
         )}
@@ -175,9 +175,17 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     avatarImg: { width: 48, height: 48, borderRadius: rnRadius['2xl'] },
-    avatarText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.surface.light },
+    avatarText: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.surface.light,
+    },
     userMeta: { flex: 1, gap: rnSpacing.xs },
-    nickname: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    nickname: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     bio: { fontSize: rnType.body.size, color: tk.text.secondary },
     contactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.lg },
     contactItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
@@ -185,7 +193,11 @@ function createStyles(tk: AppThemeTokens) {
     contactValue: { fontSize: rnType.body.size, color: tk.text.primary },
     statsRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xl'] },
     statCell: { gap: rnSpacing.xs },
-    statValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    statValue: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     statLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
     statSpacer: { flex: 1 },
     followBtn: {
@@ -204,8 +216,16 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing['xs-loose'],
     },
-    followBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
-    followBtnOutlineText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    followBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
+    followBtnOutlineText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     footer: { marginTop: rnSpacing.sm },
   })
 }

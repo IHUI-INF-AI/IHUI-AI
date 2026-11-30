@@ -64,9 +64,14 @@ export function ChatPanels({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <View style={styles.overlay} accessibilityViewIsModal onAccessibilityEscape={onClose}>
         {/* 半透明遮罩:点击关闭 */}
-        <Pressable style={styles.mask} onPress={onClose} accessibilityLabel={t('common.close')} />
+        <Pressable
+          accessibilityRole="button"
+          style={styles.mask}
+          onPress={onClose}
+          accessibilityLabel={t('common.close')}
+        />
         {/* 底部面板:静态位移,无动画 */}
         <View style={[styles.panel, { paddingBottom: bottomInset }]}>
           <View style={styles.header}>
@@ -78,6 +83,7 @@ export function ChatPanels({
               <View style={styles.titleSpacer} />
             )}
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.closeBtn}
               hitSlop={4}
               onPress={onClose}
@@ -91,6 +97,7 @@ export function ChatPanels({
             {items.map((item: ChatPanelItem) => (
               <View key={item.key} style={styles.cell}>
                 <TouchableOpacity
+                  accessibilityRole="tab"
                   style={[
                     styles.cellBtn,
                     item.active && styles.cellBtnActive,

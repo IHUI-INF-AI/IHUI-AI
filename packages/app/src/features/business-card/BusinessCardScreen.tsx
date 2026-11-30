@@ -91,26 +91,38 @@ export function BusinessCardScreen({
       ) : null}
 
       <View style={styles.actionRow}>
-        <TouchableOpacity style={styles.actionBtn} onPress={onShare}>
+        <TouchableOpacity accessibilityRole="button" style={styles.actionBtn} onPress={onShare}>
           <Text style={styles.actionBtnText}>发送好友</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.actionBtn} onPress={onSave}>
+        <TouchableOpacity accessibilityRole="button" style={styles.actionBtn} onPress={onSave}>
           <Text style={styles.actionBtnText}>{saved ? '已保存' : '保存相册'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.actionPrimary} onPress={onEdit}>
+        <TouchableOpacity accessibilityRole="button" style={styles.actionPrimary} onPress={onEdit}>
           <Text style={styles.actionPrimaryText}>编辑名片</Text>
         </TouchableOpacity>
       </View>
 
       {/* 追加按钮区:定制入口 + 微信/朋友圈分享(对齐原项目 business-card/index.vue) */}
       <View style={styles.customActionRow}>
-        <TouchableOpacity style={styles.customizeBtn} onPress={onCustomize}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.customizeBtn}
+          onPress={onCustomize}
+        >
           <Text style={styles.customizeBtnText}>定制名片</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.actionBtn} onPress={onShareWechat}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.actionBtn}
+          onPress={onShareWechat}
+        >
           <Text style={styles.actionBtnText}>微信好友</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.actionBtn} onPress={onShareMoments}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.actionBtn}
+          onPress={onShareMoments}
+        >
           <Text style={styles.actionBtnText}>朋友圈</Text>
         </TouchableOpacity>
       </View>
@@ -128,7 +140,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     card: {
       marginHorizontal: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
@@ -146,9 +162,17 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.brand.cta,
     },
-    avatarText: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.surface.light },
+    avatarText: {
+      fontSize: rnType.display.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.surface.light,
+    },
     headerInfo: { marginLeft: rnSpacing.md, flex: 1 },
-    name: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    name: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     position: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
     company: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     bio: {
@@ -206,7 +230,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       backgroundColor: tk.brand.cta,
     },
-    actionPrimaryText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    actionPrimaryText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     customActionRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
@@ -223,7 +251,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.surface.light,
     },
-    customizeBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
+    customizeBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.DEFAULT,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

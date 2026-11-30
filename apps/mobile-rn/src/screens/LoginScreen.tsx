@@ -14,6 +14,7 @@ import {
 } from 'react'
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -117,8 +118,7 @@ import { Tappable } from '@ihui/ui-native'
  * - 注入 3 tab:email/phone/password(2026-08-04 移除 qr:App 端自己就是手机,无法扫自己)
  * - email/phone 验证码登录:本地 state 管理 + 调 @ihui/api-client 新增的 loginByEmailCode
  *   + 现有 loginBySms / sendEmailCode / sendSmsCode 方法
- * - 第三方登录区:9 平台配置(wechat/google/github/feishu/dingtalk/enterpriseWechat/alipay/apple
- *   + linuxdo;linuxdo 无原生 SDK,按下方「引导走网页端 SSO」那一档处理),
+ * - 第三方登录区:8 平台配置(wechat/google/github/feishu/dingtalk/enterpriseWechat/alipay/apple,
  *   apple forceDisabled(对齐 web use-third-party-config)
  * - 协议同意:onAgreedChange + onOpenTerms(onNavigate('Agreement')) + onOpenPrivacy(navigate('Privacy'))
  * - 忘记密码:WebView 复用 web `/forgot-password`(XUI-068 起不再跳改密屏 —— 改密屏要旧密码,是死环)
@@ -131,10 +131,11 @@ import { Tappable } from '@ihui/ui-native'
 
 // ===== 资源注入 =====
 
-// logo 取源:2026-09-29 起改走 SVG 节点通道(见下方 LOGO_NODE 与守门同批的飞书对照实验)。
-// ⚠️ 但 assets/images/logo.png 与 logo-dark.png **不得删除** —— 前者是
+// logo 取源:项目统一纯图标 assets/images/logo.png(黑底蝴蝶 + IHUI INF 弧形,
+// 无底部“智汇 AI”/右侧“智汇AI社区”文字)。带文字组合锁已废弃并删除,禁止回潮。
+// ⚠️ assets/images/logo.png 与 logo-dark.png **不得删除** —— 前者是
 // scripts/regen-app-icons.py 的 SRC(App 图标与开屏源资源由它生成),删它等于断掉图标流水线。
-// 暗色版不再需要:官方矢量 promotion-logo.svg 自带黑底 + 白字,深浅两档通用。
+// logo-dark.png 仍供 Drawer 深色主题使用。
 
 // welcome 品牌文字图(对齐 web AuthShell /images/welcome.svg + /images/baiwelcome.svg)
 // 像素艺术 "IHUI INF.AI" 文字,浅色主题用黑字(welcome),深色主题用白字(baiwelcome)
@@ -193,13 +194,11 @@ const THIRD_PARTY_ICON_NODES: Partial<Record<ThirdPartyPlatform, ReactNode>> = {
   feishu: svgIconNode(require('../../assets/images/common/feishu.svg')),
 }
 /**
- * 页头 logo —— 官方矢量组合锁,与 apps/web/public/images/common/promotion-logo.svg
- * 逐字相同(sha256 前缀 37ff855f9f1c36425f117896,23,234 B;本仓对品牌标的既有惯例就是
- * 每端各存一份逐字相同副本,与 dingtalk.svg 同型)。
- * 取 53dp 是沿用原 logoImage 档位(见 packages/app 的 imageStyles.logoImage),
- * 不裁 viewBox:实测 path 0 是铺满 4000x4000 的背景块,裁高度会切掉它下方圆角。
+ * 页头 logo —— 项目统一纯图标 assets/images/logo.png(与 web AuthShell /images/logo.png 同源资产,
+ * 黑底蝴蝶 + IHUI INF 弧形,无底部“智汇 AI”/右侧“智汇AI社区”文字)。
+ * 取 53dp 沿用 packages/app 的 imageStyles.logoImage 档位;带文字组合锁已删除,禁止回潮。
  */
-const LOGO_NODE = svgIconNode(require('../../assets/images/logo.svg'), 53)
+const LOGO_IMAGE = require('../../assets/images/logo.png')
 /**
  * 单色图标按主题选择:GitHub/Apple 的官方标是单色 Logo,深色背景下用白色、
  * 浅色背景下用黑色(官方在两种底色上的标准用法),不能像彩色标一样一份走天下。
@@ -274,19 +273,6 @@ function buildThirdPartyOptions(
       iconNode: THIRD_PARTY_ICON_NODES.alipay,
       enabled: true,
       brandColor: OAUTH_BRAND_COLORS.alipay,
-    },
-    // LinuxDo(2026-11-07 立,国内可达的 Discourse 社区):后端只有 GET
-    // /api/auth/oauth/linuxdo/{redirect,callback} 这一条**浏览器闭环**(state 与 httpOnly cookie
-    // 都由后端接管,回跳固定落 `${webOrigin}/sso/login?sso=linuxdo`),不会把 code 交回 App,
-    // 所以 RN 不能像 GitHub 那样自构造授权 URL —— 走本文件下方「其余未知平台:引导走网页端 SSO」
-    // 那一档(login.sdkPending + 前往网页端),那条路是真的能登进来的,不是死按钮。
-    // 图标暂不给 iconNode(本机无网络取不到官方标,§4「品牌图标必须官方真实图标 + 人工目检」
-    // 禁止伪造厂商标)⇒ 共享层按 label 首字母 + 中性底兜底渲染;OAUTH_BRAND_COLORS 同样
-    // 不加未取证的档位,等官方素材到位再同批改。
-    {
-      platform: 'linuxdo',
-      label: t('login.platformLinuxdo'),
-      enabled: true,
     },
   ]
   // Apple 登录仅 iOS 提供(expo-apple-authentication 原生能力):
@@ -1202,7 +1188,14 @@ export function LoginScreen() {
           // (点下去必被本文件 ssoLogin 的 web 分支拒绝);原生端保持现有 SSO 链路。
           onSsoLogin={Platform.OS === 'web' ? undefined : form.ssoLoginAction}
           colorScheme={resolvedTheme}
-          logoNode={LOGO_NODE}
+          logoNode={
+            <Image
+              source={LOGO_IMAGE}
+              style={styles.logoImage}
+              resizeMode="contain"
+              accessibilityLabel="IHUI AI"
+            />
+          }
           // welcome 品牌文字图(对齐 web AuthShell,替代纯文字 "IHUI AI")
           // 2026-09-29 收档:原 287×43 使页头内容宽 = logo 53 + gap 10 + 287 = 350dp,而实测
           // 视口 360dp、页面内容宽 330dp(装机截图量 tab 容器 x 15..345dp)+ header 左右外扩 10
@@ -1427,6 +1420,12 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
+  // 页头纯图标:53dp,与 packages/app imageStyles.logoImage 同档;
+  // 官方 PNG 自带黑底圆角,不再叠加 borderRadius 裁剪。
+  logoImage: {
+    width: 53,
+    height: 53,
+  },
   devFillBtn: {
     position: 'absolute',
     left: 6,
@@ -1476,7 +1475,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
   },
   carrierWebClose: {
-    // 2026-11-28:fontSize 26 不在 rnType 档(display 24 / displayXl 28),取就近上档 displayXl
+    // 2026-11-28:字号取 rnType.displayXl(28),与关闭按钮同档。
     fontSize: rnType.displayXl.size,
     lineHeight: rnType.headline.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,

@@ -119,6 +119,7 @@ export function TokenValueScreen({
             >
               {PACKAGES.map((p) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={p.id}
                   style={[styles.pkgCard, p.popular && styles.pkgCardPopular]}
                   onPress={() => onRecharge(p)}
@@ -220,7 +221,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     balanceCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
@@ -266,7 +271,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    popularText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    popularText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     pkgTokens: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -289,7 +298,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    pkgPrice: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    pkgPrice: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     tabRow: { flexDirection: 'row', gap: rnSpacing.sm, marginBottom: rnSpacing.md },
     errorText: { color: tk.brandAccent.deep, fontSize: rnType.body.size },
     footerText: {
@@ -317,9 +330,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     recordIconGreen: { backgroundColor: tk.success.light },
     recordIconGray: { backgroundColor: tk.surface.muted },
-    recordIconText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    recordIconText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     recordMain: { flex: 1 },
-    recordTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    recordTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     recordTime: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     recordAmount: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
     amountGreen: { color: tk.success.deepText },

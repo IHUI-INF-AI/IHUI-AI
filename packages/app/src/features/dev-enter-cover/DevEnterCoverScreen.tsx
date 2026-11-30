@@ -35,6 +35,7 @@ export function DevEnterCoverScreen({
           <Text style={styles.planLabel}>选择入驻方案</Text>
           <View style={styles.planList}>
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.planCard, planType === 'month' && styles.planCardActive]}
               onPress={() => onSelectPlan('month')}
             >
@@ -46,6 +47,7 @@ export function DevEnterCoverScreen({
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.planCard, planType === 'year' && styles.planCardActive]}
               onPress={() => onSelectPlan('year')}
             >
@@ -59,6 +61,7 @@ export function DevEnterCoverScreen({
           </View>
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.submitBtn, loading && styles.btnDisabled]}
           onPress={onNavigate}
           disabled={loading}

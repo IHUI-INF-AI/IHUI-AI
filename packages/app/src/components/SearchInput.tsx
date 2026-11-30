@@ -57,6 +57,8 @@ export interface SearchInputProps {
   value: string
   onChangeText: (text: string) => void
   placeholder?: string
+  /** 读屏名称；缺省用 placeholder，纯图标/无占位场景必须显式传。 */
+  accessibilityLabel?: string
   onSubmit?: () => void
   onFocus?: () => void
   onBlur?: () => void
@@ -94,6 +96,7 @@ export function SearchInput({
   value,
   onChangeText,
   placeholder,
+  accessibilityLabel,
   onSubmit,
   onFocus,
   onBlur,
@@ -208,6 +211,7 @@ export function SearchInput({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
+          accessibilityLabel={accessibilityLabel ?? placeholder}
           placeholderTextColor={tokens.text.secondary}
           onFocus={ff.onFocus}
           onBlur={ff.onBlur}

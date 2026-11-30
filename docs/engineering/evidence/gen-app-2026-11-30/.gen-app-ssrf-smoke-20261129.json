@@ -1,0 +1,100 @@
+{
+  "api": "http://127.0.0.1:8900",
+  "app": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+  "ok": true,
+  "results": [
+    {
+      "name": "IPv4 loopback",
+      "url": "http://127.0.0.1:8900/health",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "IPv6 loopback",
+      "url": "http://[::1]:8900/health",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "IPv4-mapped IPv6",
+      "url": "http://[::ffff:127.0.0.1]:8900/health",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "private 10/8",
+      "url": "http://10.0.0.1/",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "private 172.16/12",
+      "url": "http://172.16.0.1/",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "private 192.168/16",
+      "url": "http://192.168.1.1/",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "link-local metadata",
+      "url": "http://169.254.169.254/latest/meta-data/",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "localhost name",
+      "url": "http://localhost:8900/health",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "DNS rebinding name",
+      "url": "http://127.0.0.1.nip.io:8900/health",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "不允许访问内网地址"
+    },
+    {
+      "name": "non-http protocol",
+      "url": "file:///etc/passwd",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "message": "只允许 http/https"
+    },
+    {
+      "name": "public control",
+      "url": "http://example.com/",
+      "expected": 200,
+      "status": 200,
+      "ok": true,
+      "message": "success"
+    },
+    {
+      "name": "cleanup control request",
+      "status": 200,
+      "ok": true
+    }
+  ]
+}

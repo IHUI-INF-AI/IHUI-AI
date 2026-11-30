@@ -102,8 +102,18 @@ export function ChatDrawer({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.panel} onPress={(event) => event.stopPropagation()}>
+      <Pressable
+        accessibilityRole="button"
+        style={styles.overlay}
+        onPress={onClose}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+      >
+        <Pressable
+          accessibilityRole="button"
+          style={styles.panel}
+          onPress={(event) => event.stopPropagation()}
+        >
           <View style={styles.header}>
             <Text style={styles.headerTitle}>{t('drawer.history')}</Text>
             <TouchableOpacity
@@ -158,6 +168,7 @@ export function ChatDrawer({
           <TouchableOpacity
             style={styles.newChat}
             activeOpacity={0.7}
+            accessibilityLabel={t('drawer.newChat')}
             onPress={onCreateNewChat}
             accessibilityRole="button"
           >

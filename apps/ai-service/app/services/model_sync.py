@@ -164,6 +164,10 @@ _EXPECTED_SKIP_ERROR_HINTS = (
     "401", "403", "key", "权限",
     "filenotfounderror", "oserror", "no such file or directory",
     "429", "rate limit", "too many requests",
+    # 网络不可达/连接被拒是环境侧临时故障(本机被墙、出口断开),不是厂商退役。
+    # 旧逻辑连续 3 轮就把 provider 记成永久禁用,重启后仍不回来;按预期态跳过,
+    # 保留健康样本,网络恢复后下一轮自动重试。5xx/404 仍按真实故障处理。
+    "connecterror", "all connection attempts failed", "networkerror",
     # Postgres 类型错误 = 本地 SQL/表结构问题,不是厂商健康故障。例如
     # 'column "max_output_tokens" is of type integer but expression is of type
     # character varying' 就是 UPDATE 占位符错位写错列导致的,必须修代码,
@@ -861,6 +865,7 @@ class ModelSyncService:
                 # F1.2 重试循环(只重试网络/超时/5xx 错误,4xx 不重试)
                 expected_key_skip = False
                 expected_rate_limit_skip = False
+                expected_network_skip = False
                 for attempt, delay in enumerate(_RETRY_BASE_DELAYS, start=1):
                     try:
                         upstream_models, skip_upsert = await self._fetch_upstream_models(
@@ -972,9 +977,22 @@ class ModelSyncService:
 
                 latency_ms = int((datetime.now(UTC) - start).total_seconds() * 1000)
                 latency_s = latency_ms / 1000.0
+                if last_exc is not None and last_error_type == SyncErrorType.NETWORK.value:
+                    expected_network_skip = True
 
                 if last_exc is not None:
                     SYNC_LATENCY_SECONDS.labels(provider_code).observe(latency_s)
+                    if expected_network_skip:
+                        # 网络不可达是环境侧临时故障,不是厂商健康故障:按预期态
+                        # 跳过,不递增失败计数、不改变 health,恢复后下一轮自动重试。
+                        SYNC_OPERATIONS_TOTAL.labels(provider_code, "skipped").inc()
+                        PROVIDER_HEALTH.labels(provider_code).set(1)
+                        return SyncResult(
+                            provider_code=provider_code, success=False,
+                            error=f"{type(last_exc).__name__}: {str(last_exc)[:200]}",
+                            latency_ms=latency_ms, skipped=True,
+                            error_type=last_error_type,
+                        )
                     if expected_rate_limit_skip:
                         # 429 预期态:不递增失败计数、不告警、不改变 health。
                         # 指标记 skipped,与 304/401/403 同口径;下一轮同步自动重试。

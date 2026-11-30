@@ -1497,9 +1497,14 @@ fn launch_in_system_browser(url: &str) -> Result<(), String> {
             .map_err(|e| format!("启动 Chrome 失败:{e}"))?;
         return Ok(());
     }
-    std::process::Command::new("cmd")
-        .args(["/c", "start", "", url])
-        .spawn()
+    let mut cmd = std::process::Command::new("cmd");
+    cmd.args(["/c", "start", "", url]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW：不让浏览器启动壳闪黑框
+    }
+    cmd.spawn()
         .map_err(|e| format!("启动默认浏览器失败:{e}"))?;
     Ok(())
 }
@@ -1535,9 +1540,14 @@ fn launch_in_system_browser_many(urls: &[&str]) -> Result<(), String> {
         return Ok(());
     }
     for u in urls {
-        std::process::Command::new("cmd")
-            .args(["/c", "start", "", u])
-            .spawn()
+        let mut cmd = std::process::Command::new("cmd");
+        cmd.args(["/c", "start", "", u]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW：不让浏览器启动壳闪黑框
+        }
+        cmd.spawn()
             .map_err(|e| format!("启动默认浏览器失败:{e}"))?;
     }
     Ok(())

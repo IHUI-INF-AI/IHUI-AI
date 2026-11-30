@@ -12,13 +12,13 @@
 //!    构建指纹(Next16 随机 chunk 命名,部署后必变、不含时间戳,零误报)。
 //!    指纹变化 → 若窗口聚焦则挂起 pending,失焦后自动 `location.reload()`,
 //!    不打断正在进行的对话;防抖 10 分钟防反复部署干扰。
-//! 3. [断网守卫] 每 30 秒 HEAD 健康检查;同轮内最多重试 2 次(间隔 2s),
-//!    仅当**连续 3 轮**(≈90s)全部失败才切 offline 页;恢复只需单次成功,
+//! 3. [断网守卫] 每 15 秒 HEAD 健康检查;同轮内最多重试 2 次(间隔 2s),
+//!    仅当**连续 3 轮**(≈45s)全部失败才切 offline 页;恢复只需单次成功,
 //!    且优先回跳「切离线前用户所在地址」而非一律回首页。
 //! 4. [通知] 离线/恢复/热刷新经系统通知告知(tauri_plugin_notification)。
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
@@ -27,12 +27,12 @@ use tauri_plugin_updater::UpdaterExt;
 /// 离线兜底页地址(与后端基址无关,任何窗口 origin 下都加载它)
 const OFFLINE_URL: &str = "http://offline.localhost/index.html";
 /// 健康检查间隔(秒)
-const HEALTH_SECS: u64 = 30;
+const HEALTH_SECS: u64 = 15;
 /// 单轮探活的最大尝试次数:瞬时抖动多为单次失败,同轮重试一次即可滤掉绝大多数
 const PROBE_ATTEMPTS: u32 = 2;
 /// 单轮内两次尝试之间的间隔(秒)
 const PROBE_RETRY_GAP_SECS: u64 = 2;
-/// 连续失败阈值:连续 N 轮探活全部失败才判定离线(3 × 30s ≈ 90s)。
+/// 连续失败阈值:连续 N 轮探活全部失败才判定离线(3 × 15s ≈ 45s)。
 ///
 /// 2026-09-22 修复「页面反复抖动」:
 /// 原实现是「单次失败即切离线页」——真机日志
@@ -41,8 +41,8 @@ const PROBE_RETRY_GAP_SECS: u64 = 2;
 /// 各测 8 次均 200 / ≤1.04s,证明底层只是低概率抖动),却把用户整页替换掉
 /// (未发送内容、当前会话路由全部丢失)。改为滞回判定:单次失败只计数不动页面。
 const OFFLINE_AFTER_FAILS: u32 = 3;
-/// 每 N 轮健康检查做一次构建指纹轮询(6 × 30s = 3 分钟)
-const REFRESH_EVERY_ROUNDS: u32 = 6;
+/// 每 N 轮健康检查做一次构建指纹轮询(12 × 15s = 3 分钟)
+const REFRESH_EVERY_ROUNDS: u32 = 12;
 /// 热刷新防抖(秒):两次 reload 至少间隔 10 分钟
 const RELOAD_DEBOUNCE_SECS: u64 = 600;
 /// 前端指纹抓取的响应体上限(字节,512 KB)。
@@ -107,27 +107,27 @@ impl ProbeOutcome {
     pub(crate) fn notice_body(&self) -> String {
         match self {
             Self::Healthy => "连接正常".to_string(),
-            Self::Unreachable => "网络连接不可用,已切换离线页并自动重连".to_string(),
-            Self::ServerError(s) => format!("服务端暂时不可用(HTTP {s}),已切换离线页并自动重连"),
-            Self::GateDenied => "出站访问被拒绝,已切换离线页;请检查代理或出口策略".to_string(),
+            Self::Unreachable => "云端服务暂不可用,已切换到连接页并自动重试".to_string(),
+            Self::ServerError(_) => "云端服务正在恢复,已切换到连接页并自动重试".to_string(),
+            Self::GateDenied => "云端服务连接暂时受限,已切换到连接页并自动重试".to_string(),
         }
     }
 
     pub(crate) fn title_suffix(&self) -> &'static str {
         match self {
             Self::Healthy => "在线",
-            Self::Unreachable => "连接中,自动重试",
-            Self::ServerError(_) => "启动中,自动进入工作区",
-            Self::GateDenied => "网络受限,自动重试",
+            Self::Unreachable | Self::ServerError(_) | Self::GateDenied => {
+                "服务恢复中,自动重试"
+            }
         }
     }
 
     pub(crate) fn page_reason_label(&self) -> &'static str {
         match self {
-            Self::Healthy => "连接正常",
-            Self::Unreachable => "网络未就绪",
-            Self::ServerError(_) => "项目启动中",
-            Self::GateDenied => "网络受限",
+            Self::Healthy => "运行正常",
+            Self::Unreachable => "暂时无法连接",
+            Self::ServerError(_) => "服务恢复中",
+            Self::GateDenied => "连接暂时受限",
         }
     }
 
@@ -143,29 +143,23 @@ impl ProbeOutcome {
 
     pub(crate) fn page_detail(&self) -> String {
         match self {
-            Self::Healthy => "健康检查已通过，工作区可正常访问。".to_string(),
-            Self::Unreachable => "云端服务暂时不可达，可能仍在启动，或本机网络尚未就绪。".to_string(),
-            Self::ServerError(_) => "项目服务正在启动或处于短暂维护。".to_string(),
-            Self::GateDenied => "当前网络策略拦截了连接。".to_string(),
-        }
-    }
-
-    /// 主状态区只给一个“下一步”，避免把原因、建议、恢复说明堆成重复文案。
-    pub(crate) fn page_next_action(&self) -> &'static str {
-        match self {
-            Self::Healthy => "无需其他操作。",
-            Self::Unreachable => "检查本机网络或代理，恢复后会自动进入工作区。",
-            Self::ServerError(_) => "服务启动完成后会自动进入工作区，无需反复刷新。",
-            Self::GateDenied => "请检查代理或防火墙策略，放行后页面会自动重试。",
+            Self::Healthy => "云端服务连接正常，正在进入工作区。".to_string(),
+            Self::Unreachable => {
+                "云端服务暂时不可用，系统正在自动恢复，请稍候。".to_string()
+            }
+            Self::ServerError(_) => {
+                "云端服务正在恢复，系统会自动重试，请稍候。".to_string()
+            }
+            Self::GateDenied => {
+                "当前无法连接云端服务，系统会自动重试，请稍候。".to_string()
+            }
         }
     }
 
     pub(crate) fn page_heading(&self) -> &'static str {
         match self {
-            Self::Healthy => "工作区已连接",
-            Self::Unreachable => "正在连接服务器",
-            Self::ServerError(_) => "项目正在启动",
-            Self::GateDenied => "网络访问受限",
+            Self::Healthy => "服务已恢复",
+            Self::Unreachable | Self::ServerError(_) | Self::GateDenied => "正在恢复服务",
         }
     }
 }
@@ -195,24 +189,17 @@ pub(crate) fn render_offline_page(theme: &str) -> String {
     let detail = outcome.page_detail();
     let theme = normalize_offline_theme(Some(theme));
     let retry_note = if take_retry_ack() {
-        "已触发检测；连接恢复后自动进入工作区"
+        "已重新连接；恢复后自动进入工作区"
     } else {
-        "自动检测中；也可以立即重新检测"
+        "每 15 秒自动重试，也可以立即重新连接"
     };
-    let (service_rows, last_check, summary, progress) = offline_service_snapshot();
-    let progress_text = progress.to_string();
     include_str!("../offline/index.html")
         .replace("{{OFFLINE_THEME}}", theme)
         .replace("{{OFFLINE_STATE_TONE}}", outcome.page_tone())
         .replace("{{OFFLINE_REASON_LABEL}}", outcome.page_reason_label())
         .replace("{{OFFLINE_HEADING}}", outcome.page_heading())
         .replace("{{OFFLINE_DETAIL}}", detail.as_str())
-        .replace("{{OFFLINE_NEXT_ACTION}}", outcome.page_next_action())
         .replace("{{OFFLINE_RETRY_NOTE}}", retry_note)
-        .replace("{{OFFLINE_SERVICE_ROWS}}", service_rows.as_str())
-        .replace("{{OFFLINE_LAST_CHECK}}", last_check.as_str())
-        .replace("{{OFFLINE_SUMMARY}}", summary.as_str())
-        .replace("{{OFFLINE_PROGRESS_PERCENT}}", progress_text.as_str())
 }
 
 const OFFLINE_SERVICES: [(&str, &str); 8] = [
@@ -382,9 +369,14 @@ pub(crate) fn resolved_offline_theme(query: Option<&str>) -> &'static str {
     current_offline_theme()
 }
 
-/// 当前工作区的主题:优先用网页最近一次显式上报,其次读 Windows 系统的
-/// `AppsUseLightTheme`。启动探活发生在线上页加载之前时,只能拿到系统档。
+/// 当前工作区的主题:优先用窗口顶栏像素实测（用户眼前的真实档），其次网页最近一次
+/// 显式上报，最后读 Windows 系统的 `AppsUseLightTheme`。启动探活发生在线上页加载之前时，
+/// 可能只有系统档；像素实测能纠正"上报仍是上一轮浅色"的过期值。
 pub(crate) fn current_offline_theme() -> &'static str {
+    #[cfg(target_os = "windows")]
+    if let Some(dark) = crate::window_chrome::sampled_theme_is_dark("main") {
+        return if dark { "dark" } else { "light" };
+    }
     #[cfg(target_os = "windows")]
     if let Some(dark) = crate::window_chrome::reported_theme_is_dark("main") {
         return if dark { "dark" } else { "light" };
@@ -1738,9 +1730,18 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                     }
                 }
             }
-            // 离线页的立即重新检测只把等待时长置 0,不新增循环结构
+            // 离线页的「立即重新连接」必须能打断当前 15 秒等待，而不是等这一觉睡完
+            // 才把 IMMEDIATE_PROBE 读走。按 200ms 粒度看守闩锁，点击后下一轮立即探活。
             let wait_secs = if take_immediate_probe_request() { 0 } else { HEALTH_SECS };
-            tokio::time::sleep(Duration::from_secs(wait_secs)).await;
+            if wait_secs > 0 {
+                let deadline = Instant::now() + Duration::from_secs(wait_secs);
+                while Instant::now() < deadline {
+                    if take_immediate_probe_request() {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(LOOP_ADMISSION_POLL_MS)).await;
+                }
+            }
         }
     });
 }
@@ -2251,10 +2252,11 @@ mod tests {
     #[test]
     fn server_error_notice_must_not_blame_network() {
         let body = ProbeOutcome::ServerError(503).notice_body();
-        assert!(body.contains("服务端"), "ServerError 通知必须点明服务端: {body}");
-        assert!(!body.contains("网络连接不可用"), "ServerError 不得误报成断网: {body}");
-        assert!(!body.contains("检查网线"), "ServerError 不得误导查网线: {body}");
-        assert!(body.contains("503"), "通知应带上 HTTP 状态码: {body}");
+        assert!(body.contains("云端服务"), "通知应指向云端服务: {body}");
+        assert!(!body.contains("网络连接不可用"), "不得误报成断网: {body}");
+        assert!(!body.contains("本机网络"), "不得让用户检查本机网络: {body}");
+        assert!(!body.contains("代理"), "不得把服务故障甩给代理设置: {body}");
+        assert!(!body.contains("503"), "通知不得暴露 HTTP 状态码: {body}");
     }
 
     #[test]

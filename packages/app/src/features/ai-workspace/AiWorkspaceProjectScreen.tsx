@@ -22,7 +22,14 @@ import {
   Users,
   X,
 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -314,7 +321,7 @@ export function AiWorkspaceProjectScreen({
                         accessibilityRole="button"
                         activeOpacity={0.7}
                       >
-                        <Trash2 size={13} color={tk.error.text} strokeWidth={2} />
+                        <Trash2 size={13} color={tk.error.onBg} strokeWidth={2} />
                         <Text style={[styles.actionBtnText, styles.actionBtnDanger]}>
                           {removing ? t('aiWorkspace.removing') : t('common.delete')}
                         </Text>
@@ -502,7 +509,7 @@ function createStyles(tk: AppThemeTokens) {
     errorText: {
       fontSize: rnType.caption.size,
       lineHeight: 17,
-      color: tk.error.text,
+      color: tk.error.onBg,
     },
     filesErrorBox: {
       gap: rnSpacing.sm,
@@ -546,7 +553,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     actionBtnDanger: {
-      color: tk.error.text,
+      color: tk.error.onBg,
     },
     /* 转换结果 */
     closeBtn: {

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { Notifications } from '@/platform/push'
 import * as Device from '@/platform/device'
+import { getHuaweiPushToken } from '@/platform/huawei-push'
 import { fetchApi } from '@ihui/api-client'
 import { buildAndroidChannelSpecs } from '@/lib/notification-channels'
 import { APP_VERSION } from '@/lib/config'
@@ -94,19 +95,31 @@ export function usePush() {
           }
         }
       }
-      // Android 直接拿 FCM 原生 token:服务端用 Firebase Admin 直发,
-      // 不依赖 Expo 项目上的 FCM server key(该 key 缺失时 Expo 会直接拒绝整个项目)。
-      // iOS 仍走 Expo token(APNs 由 Expo 托管),服务端按 token 形态分流。
-      const deviceToken =
-        Platform.OS === 'android'
-          ? (await Notifications.getDevicePushTokenAsync()).data
-          : (await Notifications.getExpoPushTokenAsync()).data
+      // Android 优先走 HMS：华为设备没有 GMS 时 FCM 拿不到 token；HMS Core 不在
+      // 或取 token 失败时再回落 FCM，保证非华为 ROM 仍能注册。
+      // iOS 仍走 Expo token（APNs 由 Expo 托管），服务端按 token 形态分流。
+      let deviceToken: string
+      let pushProvider: 'huawei' | 'fcm' | 'expo'
+      if (Platform.OS === 'android') {
+        const huaweiToken = await getHuaweiPushToken()
+        if (huaweiToken) {
+          deviceToken = huaweiToken
+          pushProvider = 'huawei'
+        } else {
+          deviceToken = (await Notifications.getDevicePushTokenAsync()).data
+          pushProvider = 'fcm'
+        }
+      } else {
+        deviceToken = (await Notifications.getExpoPushTokenAsync()).data
+        pushProvider = 'expo'
+      }
       const regRes = await fetchApi<{ registered: boolean }>('/push/devices/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           deviceToken,
           deviceType: Platform.OS,
+          pushProvider,
           manufacturer: Device.manufacturer ?? undefined,
           deviceModel: Device.modelName ?? undefined,
           osVersion: Device.osVersion ?? undefined,

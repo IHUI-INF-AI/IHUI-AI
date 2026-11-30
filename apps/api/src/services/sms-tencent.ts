@@ -69,6 +69,8 @@ export const TENCENT_NOTICE_TEMPLATE_ENV_KEYS: Record<SmsNoticeTemplateKey, stri
   'security-limit': 'TENCENT_SMS_TEMPLATE_NOTICE_SECURITY_LIMIT',
   // 2759160 服务恢复
   'service-restore': 'TENCENT_SMS_TEMPLATE_NOTICE_SERVICE_RESTORE',
+  // 2791257 生成式应用活动通知（固定文案，2026-11-30 已生效）
+  'gen-app-activity': 'TENCENT_SMS_TEMPLATE_NOTICE_GEN_APP',
 }
 
 /** 营销类模板 → env 键(文案结尾均已带「拒收请回复R」,发送前还要过退订黑名单)。

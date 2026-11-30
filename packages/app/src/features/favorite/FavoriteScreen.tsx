@@ -89,6 +89,7 @@ export function FavoriteScreen({
           const active = tab === activeTab
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={tab}
               onPress={() => onSelectTab(tab)}
               style={[styles.tab, active && styles.tabActive]}
@@ -158,6 +159,7 @@ export function FavoriteScreen({
               </Text>
             </View>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => onDelete(item)}
               style={styles.deleteBtn}
               activeOpacity={0.7}
@@ -182,7 +184,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     statsText: { marginLeft: 'auto', fontSize: rnType.caption.size, color: tk.text.secondary },
     tabs: {
       flexDirection: 'row',
@@ -228,7 +234,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     coverEmoji: { fontSize: rnType.display.size },
     cardInfo: { flex: 1, marginLeft: rnSpacing.md },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     deleteBtn: {
       paddingHorizontal: rnSpacing.md,

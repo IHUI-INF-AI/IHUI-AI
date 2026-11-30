@@ -86,7 +86,7 @@ export function WithdrawScreen({
           <View style={styles.labelRow}>
             <Text style={styles.label}>{tx.amountLabel ?? t('wallet.withdrawAmount')}</Text>
             {seg.showFillAll ? (
-              <TouchableOpacity onPress={onFillAll}>
+              <TouchableOpacity accessibilityRole="button" onPress={onFillAll}>
                 <Text style={styles.fillAll}>{tx.fillAll ?? '全部提现'}</Text>
               </TouchableOpacity>
             ) : null}
@@ -107,6 +107,7 @@ export function WithdrawScreen({
               <View style={styles.methodRow}>
                 {methods.map((m) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={m.id}
                     style={[styles.methodItem, method === m.id && styles.methodItemActive]}
                     onPress={() => onMethodChange?.(m.id)}
@@ -128,6 +129,7 @@ export function WithdrawScreen({
                   const active = card.id === selectedBankCardId
                   return (
                     <TouchableOpacity
+                      accessibilityRole="button"
                       key={card.id}
                       style={[styles.bankCardItem, active && styles.bankCardItemActive]}
                       onPress={() => onSelectBankCard(card.id)}
@@ -140,6 +142,7 @@ export function WithdrawScreen({
                 })}
                 {selectedBankCardId ? (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     style={styles.bankCardItem}
                     onPress={() => onSelectBankCard('')}
                   >
@@ -181,6 +184,7 @@ export function WithdrawScreen({
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.submitBtn, busy && styles.btnDisabled]}
             onPress={onSubmit}
             disabled={busy}
@@ -193,7 +197,11 @@ export function WithdrawScreen({
           </TouchableOpacity>
           <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
           {seg.showRecords ? (
-            <TouchableOpacity onPress={onRecords} style={styles.recordsRow}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onRecords}
+              style={styles.recordsRow}
+            >
               <Text style={styles.recordsText}>{recordsLabel}</Text>
             </TouchableOpacity>
           ) : null}

@@ -74,7 +74,7 @@ export function TagsScreen({
       <View style={styles.container}>
         {header}
         <View style={[styles.card, styles.errorBox]}>
-          <AlertTriangle size={28} color={tk.error.text} strokeWidth={2} />
+          <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
             <TouchableOpacity

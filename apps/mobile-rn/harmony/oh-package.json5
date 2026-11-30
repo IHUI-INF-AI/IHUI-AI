@@ -1,0 +1,11 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "ihui-harmony",
+  "version": "1.28.6",
+  "description": "智汇AI 鸿蒙适配工程（第一阶段：ArkTS WebView 壳）",
+  "main": "",
+  "author": "吉林省爱智汇人工智能科技有限公司",
+  "license": "Apache-2.0",
+  "dependencies": {},
+  "devDependencies": {}
+}

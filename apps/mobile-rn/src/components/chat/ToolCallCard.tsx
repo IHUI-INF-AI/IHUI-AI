@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   },
   toolRowStatusRunning: { color: tokens.text.secondary },
   toolRowStatusSuccess: { color: tokens.success.deepText },
-  toolRowStatusError: { color: tokens.error.text },
+  toolRowStatusError: { color: tokens.error.onBg },
   toolDiffBlock: {
     marginTop: rpx(2),
     padding: rpx(8),
@@ -71,7 +71,11 @@ const styles = StyleSheet.create({
     fontSize: rnType.badge.size,
     lineHeight: rpx(16),
     color: tokens.text.secondary,
-    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
+    fontFamily: Platform.select({
+      ios: RN_FONT_FAMILIES.monoIos,
+      android: RN_FONT_FAMILIES.mono,
+      default: RN_FONT_FAMILIES.mono,
+    }),
   },
 })
 

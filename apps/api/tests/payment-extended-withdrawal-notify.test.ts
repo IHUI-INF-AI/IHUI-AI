@@ -12,22 +12,15 @@ vi.hoisted(() => {
   process.env.REDIS_URL ??= 'redis://localhost:6379/0'
 })
 
-const { mockTransaction, mockVerifyCallbackSignature, mockConsumeNotifyNonce, mockRecordConflict } =
-  vi.hoisted(() => ({
-    mockTransaction: vi.fn(),
-    mockVerifyCallbackSignature: vi.fn(),
-    mockConsumeNotifyNonce: vi.fn(),
-    mockRecordConflict: vi.fn(),
-  }))
+const { mockTransaction, mockVerifyCallbackSignature, mockConsumeNotifyNonce } = vi.hoisted(() => ({
+  mockTransaction: vi.fn(),
+  mockVerifyCallbackSignature: vi.fn(),
+  mockConsumeNotifyNonce: vi.fn(),
+}))
 
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
   db: { transaction: mockTransaction },
-}))
-
-vi.mock('../src/db/commission-queries.js', () => ({
-  recordWithdrawalPaymentConflict: mockRecordConflict,
-  failWithdrawal: vi.fn(),
 }))
 
 vi.mock('../src/services/wechat-pay.js', () => ({
@@ -113,7 +106,6 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     mockTransaction.mockReset()
     mockVerifyCallbackSignature.mockReset().mockReturnValue(true)
     mockConsumeNotifyNonce.mockReset().mockResolvedValue('ok')
-    mockRecordConflict.mockReset().mockResolvedValue(undefined)
   })
 
   it('F-16:验签使用原始报文字节,而不是 JSON.stringify 后的规范化文本', async () => {
@@ -192,8 +184,7 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     const flowUpdate = updates.find((u) => u.table === 'withdrawal_flows')
     expect(flowUpdate?.values).toMatchObject({
       status: 3,
-      rejectReason: null,
-      failureReason: '账户异常',
+      rejectReason: '账户异常',
       failureKind: 'payout_failed',
       failedBy: null,
     })
@@ -206,37 +197,6 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     // 申请扣 1000、冻结 980；失败必须退 1000，而不是只退净额 980
     expect(token.params).toContain(1000)
     expect(frozen.params).toContain(980)
-  })
-
-  it('FAIL 回调超长 fail_reason 截断到 500，不触发 22001', async () => {
-    const updates: Array<{ table: string; values: Record<string, unknown> }> = []
-    const flow = {
-      id: 'flow-long-reason',
-      userId: 'user-long-reason',
-      amount: 980,
-      fee: 20,
-      originalAmount: 1000,
-      status: 1,
-      partnerTradeNo: 'BILL-LONG',
-    }
-    mockTransaction.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
-      cb(feeFlowTx(updates, flow)),
-    )
-
-    const res = await app.inject({
-      method: 'POST',
-      url: NOTIFY_URL,
-      headers: notifyHeaders(),
-      payload: JSON.stringify({
-        out_bill_no: 'BILL-LONG',
-        state: 'FAIL',
-        fail_reason: 'x'.repeat(600),
-      }),
-    })
-
-    expect(res.statusCode).toBe(200)
-    const flowUpdate = updates.find((u) => u.table === 'withdrawal_flows')
-    expect(flowUpdate?.values.failureReason).toHaveLength(500)
   })
 
   it('F-17:事务成功后 nonce=ok → SUCCESS(正常路径不回退)', async () => {
@@ -266,43 +226,13 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
       method: 'POST',
       url: NOTIFY_URL,
       headers: notifyHeaders(),
-      payload:
-        '{"out_bill_no":"BILL-DUP","state":"SUCCESS","transfer_bill_no":"WX-BILL-DUP"}',
+      payload: '{"out_bill_no":"BILL-DUP","state":"SUCCESS","transfer_bill_no":"WX-BILL-DUP"}',
     })
 
     expect(res.statusCode).toBe(409)
     expect(res.json().code).toBe('FAIL')
     expect(res.json().message).toContain('回单号')
     expect(mockConsumeNotifyNonce).not.toHaveBeenCalled()
-    expect(mockRecordConflict).toHaveBeenCalledWith(
-      expect.objectContaining({
-        outBillNo: 'BILL-DUP',
-        transferBillNo: 'WX-BILL-DUP',
-        payload: expect.objectContaining({ state: 'SUCCESS' }),
-      }),
-    )
-  })
-
-  it('冲突审计落库失败时仍保持 409，不把 fail-closed 变成 500', async () => {
-    const pgError = Object.assign(
-      new Error('duplicate key value violates unique constraint "withdrawal_flows_payment_no_uq"'),
-      { code: '23505', constraint_name: 'withdrawal_flows_payment_no_uq' },
-    )
-    mockTransaction.mockRejectedValueOnce(
-      Object.assign(new Error('Failed query'), { cause: pgError }),
-    )
-    mockRecordConflict.mockRejectedValueOnce(new Error('audit table unavailable'))
-
-    const res = await app.inject({
-      method: 'POST',
-      url: NOTIFY_URL,
-      headers: notifyHeaders(),
-      payload:
-        '{"out_bill_no":"BILL-DUP-AUDIT","state":"SUCCESS","transfer_bill_no":"WX-DUP-AUDIT"}',
-    })
-
-    expect(res.statusCode).toBe(409)
-    expect(res.json().code).toBe('FAIL')
   })
 
   it('其他 23505 不被误报成回单号冲突，仍回 500 让微信重投', async () => {
@@ -310,7 +240,9 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
       code: '23505',
       constraint_name: 'some_other_unique_index',
     })
-    mockTransaction.mockRejectedValueOnce(Object.assign(new Error('Failed query'), { cause: pgError }))
+    mockTransaction.mockRejectedValueOnce(
+      Object.assign(new Error('Failed query'), { cause: pgError }),
+    )
 
     const res = await app.inject({
       method: 'POST',

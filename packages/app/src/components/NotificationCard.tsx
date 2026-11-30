@@ -76,6 +76,8 @@ export function NotificationCard({
       onPress={() => onPress(item)}
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       style={styles.rowMain}
+      accessibilityRole="button"
+      accessibilityLabel={item.title}
     >
       {inner}
     </TouchableOpacity>
@@ -91,6 +93,9 @@ export function NotificationCard({
           onPress={onAction}
           disabled={actionPending === true}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          accessibilityState={{ disabled: actionPending === true }}
         >
           <Text style={styles.actionText}>{actionLabel}</Text>
         </TouchableOpacity>
@@ -170,7 +175,7 @@ export function createCardStyles(tk: AppThemeTokens) {
     statusDestructive: {
       // D195 ⑧:失败态必须取 danger 主档,与在飞态的次要文字档拉开色阶。
       // 用 deepText 时两态在暗色主题下几乎同形,回显等于没有(判据锁 notification-list-archive ⑧)。
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
     },
     action: {
       alignSelf: 'center',

@@ -137,7 +137,12 @@ export function DeveloperScreen({
           {displayName}
         </Text>
         {statusText ? <Text style={styles.statusText}>{statusText}</Text> : null}
-        <TouchableOpacity style={styles.ctaBtn} onPress={onBecomeDeveloper} activeOpacity={0.8}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.ctaBtn}
+          onPress={onBecomeDeveloper}
+          activeOpacity={0.8}
+        >
           <Text style={styles.ctaBtnText}>
             {t(subscribed ? 'devSpace.renew' : 'developer.becomeDeveloper')}
           </Text>
@@ -158,6 +163,7 @@ export function DeveloperScreen({
       <View style={styles.entryRow}>
         {visibleEntries.map((entry) => (
           <TouchableOpacity
+            accessibilityRole="button"
             key={entry.id}
             style={styles.entryItem}
             onPress={() => onEntryPress(entry.id)}
@@ -205,6 +211,7 @@ export function DeveloperScreen({
       {/* ⑤ 屏底主操作(进入广场/继续接单,由端侧数据源决定文案与落点) */}
       {footerAction ? (
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.footerBtn}
           onPress={footerAction.onPress}
           activeOpacity={0.8}
@@ -230,7 +237,7 @@ function InfoRow({ styles, label, value, lines = 1, danger = false, action = nul
         {value}
       </Text>
       {action ? (
-        <TouchableOpacity onPress={action.onPress} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
           <Text style={[styles.infoAction, danger && styles.dangerText]}>{action.label}</Text>
         </TouchableOpacity>
       ) : null}
