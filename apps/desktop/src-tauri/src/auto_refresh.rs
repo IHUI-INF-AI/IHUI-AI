@@ -382,9 +382,14 @@ pub(crate) fn resolved_offline_theme(query: Option<&str>) -> &'static str {
     current_offline_theme()
 }
 
-/// 当前工作区的主题:优先用网页最近一次显式上报,其次读 Windows 系统的
-/// `AppsUseLightTheme`。启动探活发生在线上页加载之前时,只能拿到系统档。
+/// 当前工作区的主题:优先用窗口顶栏像素实测（用户眼前的真实档），其次网页最近一次
+/// 显式上报，最后读 Windows 系统的 `AppsUseLightTheme`。启动探活发生在线上页加载之前时，
+/// 可能只有系统档；像素实测能纠正"上报仍是上一轮浅色"的过期值。
 pub(crate) fn current_offline_theme() -> &'static str {
+    #[cfg(target_os = "windows")]
+    if let Some(dark) = crate::window_chrome::sampled_theme_is_dark("main") {
+        return if dark { "dark" } else { "light" };
+    }
     #[cfg(target_os = "windows")]
     if let Some(dark) = crate::window_chrome::reported_theme_is_dark("main") {
         return if dark { "dark" } else { "light" };
