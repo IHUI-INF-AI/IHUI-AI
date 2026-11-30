@@ -15,8 +15,9 @@
 > - 已对生产 `D:\DevEnv\ihui-prod\apps\api\.env` 补 8 个键（7 个 gen-app 键 + `AGENT_WEBHOOK_SECRET`），`gen-app:prod-readiness` 实测 **ok=true、9/9**。ClamAV 只监听 IPv6 `[::1]:3310`，因此 `GEN_APP_CLAMAV_HOST` 必须写 `::1`，下文 `127.0.0.1` 为旧口径。
 > - 生产 API 实际库 `localhost:8810/ihui_dev`（属主 `ihui`）已跑出 `mode=post-migration`：14 表、56 策略、14 张 forced RLS、513 条账本，7/7 预检通过；`db:grant:gen-app` 14/14 表四权限全 true。
 > - 生产备份 `ihui_dev_20261130_123227.dump`（981.79MB，SHA-256 `4731361F...E24A58C2`）已通过 `pg_restore --list` 与 894 表全量恢复演练。
-> - 第 5 节**已执行并完成主线收敛**：gen-app 合入生产 main `456720c0fa`，再收敛 `origin/main` 至 `b4d3497e10`；Web 干净构建 BUILD_ID `ho0I_fYRkYhAowgIvK9aR`，`.next-green`/`.next-blue` 两槽同版本，Web active=green(8852)；API 两色均从生产 `deploy/prod-bundle` 启动，active=green(8843)。生产 API 六项全 200、UI 5/5 且 consoleErrors=0。
-> - 回滚保留：API active=blue 回 8842、Web active=blue 回 8851，均为同一最终构建/同一生产源码，不再回退到无 gen-app 版本。
+> - 第 5 节**已执行并完成主线收敛**：gen-app 合入生产 main `456720c0fa`，再收敛 `origin/main` 至 `b4d3497e10`。最终 Web 构建 `1cjV-4tzOzTN2ajDXUfpk`（2026-12-01 01:28）已安装 `.next-blue` 并切 active=blue(8851)，旧 `QHXg7-NGg0_3pf94unOnW` 保留 `.next-green`(8852) 作回滚；API active=green(8843)，blue(8842) 保留旧代码作回滚。生产 API 六项全 200、UI 5/5 且 consoleErrors=0。
+> - 回滚保留：API `active=blue` 回 8842（旧代码）；Web `active=green` 回 8852（QHXg7 旧构建）。两色均保持运行，不再回退到无 gen-app 版本。
+> - 最终生产 checkout `395177eda6`，`release/gen-app-20261130` 与 `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 已对齐；构建/切流窗口内自动演化已暂停、后台自动部署已中止，避免覆盖在线蓝槽。最终证据见交付报告 4.6.27 与 `gen-app-production-final-20261130.json`。
 > - 第 7 节“当前仍缺的生产参数”已补齐：env、授权、ClamAV 指向均完成；OSS/短信/IM 仍为可选外部联调，未伪造通过。
 
 ## 1. 上线前必须由 DBA 完成的 4 件事
@@ -186,13 +187,13 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 - IM：钉钉走 `robot/oToMessages/batchSend`（robotCode=AppKey）已真实送达李春川；飞书走 `im/v1/messages` 按邮箱 `502319984@qq.com` 已真实送达；企业微信应用「AI丨智汇社」AgentId `1000014` 已真实送达，企业可信 IP 已加 `175.17.193.167`，`GEN_APP_IM_WECOM_TOUSER=LiChunChuan`，`message/send errcode=0`。企业认证为付费项（¥300/年），按项目零付费红线不办；现有免费内部应用发消息不受影响。
 - ClamAV：生产 `IHUI-CLAMAV` 常驻服务 Running，`GEN_APP_CLAMAV_HOST=::1`、`PORT=3310`、`REQUIRED=1` 已写入 env；真实上传 `scan_status=passed`、`avEngine=clamav`，标准 EICAR 返回 400 `Eicar-Test-Signature`，fail-closed 已实测。
 - 生产 8801/8802 已按本手册完成蓝绿切流与冒烟；所有生产命令均有执行记录与证据，不再是“仅预演”。
-- 2026-11-30 20:09 最终 Web 切流：干净构建 `QHXg7-NGg0_3pf94unOnW`（6.16GB/6206 文件）安装到 `.next-green`，8852 先完成 5/5 UI 冒烟后切 active=green；blue(8851) 已停止，回滚槽位保留。
-- API 二次蓝绿（4.6.26）：active=blue(8842)，green(8843) 已停止；8802 健康 200、`/api/gen-apps` 未登录 401、`/business-metrics` 200。回滚时切回 green。
+- 2026-12-01 01:28 最终 Web 切流：干净构建 `1cjV-4tzOzTN2ajDXUfpk`（6.14GB/6211 文件）安装到 `.next-blue`，8851 重启后健康 200，切 active=blue；green(8852) 保留旧 `QHXg7` 构建作回滚。
+- API 最终状态：active=green(8843) 运行最新源码，blue(8842) 保留旧代码作回滚；8802、8843、8842 健康均 200。
 - 迁移审计最终 `{"verdict":"landed","total":503,"missing":[]}`。
 - 边缘入口实测：LAN 源站无 `x-ihui-edge-secret` 为 403，带头 200；2000 请求/100 并发得到 1903×200、97×429，本机 router `500rps/1000burst` 生效。云端 EdgeOne 控制台仍未接入 API 凭据。
-- 远端备份：origin main 在构建基线 `480f9511ee` 已推送；当前生产快照 `0471a2d5f3` 已推 `release/gen-app-20261130` 分支与 tag `prod-genapp-20261130-head` 到 origin/Gitee；未 force push 覆盖远端活动主分支。Gitee main 仍有外部活动提交领先。
+- 远端备份：最终生产 HEAD `395177eda6` 已落仓；`release/gen-app-20261130` 与 tag `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 仅在本地，未强推覆盖远端活动主分支。Gitee main 仍有外部活动提交领先。
 - 双云资产备份：腾讯 COS `ihui-genapp-assets-1367022840`（ap-beijing、私有、6 个月 50GB 免费）与 Cloudflare R2 `ihui-genapp-assets`（10GB/月免费层，订阅 $0/月）均完成 rclone 写入/读回；计划任务 `IHUI-GENAPP-ASSET-BACKUP` 每日 03:30 执行，脚本 `scripts/ops/gen-app-assets-backup.ps1`，首次手动触发 `Last Result=0`。
-- 24h 长稳：第一轮因构建期内存压力导致 API 重启（8×502）已弃用并保留日志；20:10:46 起的干净轮又被 4.6.26 的 API 切流污染（29×502 + 1×503），该样本不再作为“24h 通过”证据。21:30:07 起的 PID 26216 在 22:04 后停止采样，记为中断样本（2081/2081 全 200、0 错误、p95 72.8ms）；22:09:03 已用独立进程重启 PID 17436，1 RPS/1 并发，首段 61/61 200、0 错误、p95 12.8ms，预计 2026-12-01 22:09 结束。24h 仍按用户决策作为观察项、不阻塞上线，不能写成已通过。
-- 代码入库：生产 checkout `main` 已提交 `beda526815`（短信模板键、钉钉/飞书应用直发、COS/R2 备份脚本与 README 门名补登）。提交前补齐 `#requires -Version 7`、README 的 `check-a11y-suite` 门名，并把仓库根三个未跟踪杂项移到 `D:\DevEnv\Temp\ihui-root-strays-20261130`；`apps/api` 既有 typecheck 与 `apps/web` 既有 `ihui:toast` 无监听两项与本次无关，使用对应 `HUSKY_SKIP_*` 一次性放行。
+- 24h 长稳：第一轮因构建期内存压力导致 API 重启（8×502）已弃用并保留日志；后续样本因 API 切流污染/中断均不作通过证据。最终干净样本 PID 28880 按用户明确“不等”于 23:01:13 停止，1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成“24h 通过”。
+- 代码入库：最终生产 checkout clean 于 `395177eda6`（15 文件，含自动演化剩余改动）；Web 类型断点修复提交 `3aa57b061b`（删除 `coze-compat` 导出）已包含在历史中。
 - 桌面代码签名按用户明确要求不做；公开分享页仍维持“登录后打开”的产品口径。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

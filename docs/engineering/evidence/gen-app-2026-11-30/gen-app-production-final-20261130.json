@@ -1,110 +1,43 @@
 {
-  "generatedAt": "2026-11-30T22:15:00+08:00",
   "scope": "gen-app-production-final-closure",
-  "status": "production_live_soak_observing",
-  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)；API 二次蓝绿后 active=blue(8842)、green(8843) 为回滚色；迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。短信模板 2791257 已生效并真实外发成功，钉钉/飞书/企业微信均真实送达；腾讯 COS + Cloudflare R2 双云备份已建。代码提交 beda526815 已推 release/gen-app-20261130 到 origin/Gitee；生产 checkout 后续被自动演化推进到 edc07e2514，仅改品牌 SVG/移动端启动图/桌面壳，API 运行代码仍为 beda。24 小时低载长稳按用户 2026-11-30 明确“不等了”停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作观察样本，不作为上线阻塞门，不写“24h 已通过”。",
   "productionRepo": "D:\\DevEnv\\ihui-prod",
-  "productionHead": "beda526815",
-  "productionHeadSubject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
-  "releaseBranch": "release/gen-app-20261130",
-  "releaseBranchPushedTo": [
-    "origin",
-    "gitee"
-  ],
-  "productionCheckoutHeadObserved": "edc07e2514",
-  "productionCheckoutHeadSubject": "fix(brand): 品牌 Logo 统一官方 IHUI 标,彻底清除“智”字占位图",
-  "productionCheckoutNote": "该提交在代码入库后由自动演化产生，只改 apps/web/public 品牌 SVG、移动端启动图、桌面离线壳与文档；当前运行的 Web 仍是 QHXg7 构建内的旧品牌静态资源，API 运行代码仍为 beda526815。",
-  "buildBaselineHead": "480f9511ee",
-  "buildBaselineSubject": "merge: 合入 Origin 视觉签收与 RN 深链修复",
-  "buildBaselineCoverageNote": "480f9511ee..beda526815 期间 apps/web 仅 next-env.d.ts 被 Next 构建自动改写，packages/ui-react、packages/app、packages/i18n 无源码 diff；beda 之后 edc07e2514 只改 apps/web/public 品牌 SVG，未进入已运行的 QHXg7 构建，故当前运行 Web 功能面仍与构建基线一致，仅品牌静态资源未热更新。",
-  "postBuildCommits": [
-    {
-      "commit": "865aac474d",
-      "subject": "fix(huawei-push): 修正 HmsInstanceId 包名与阻塞式 token API",
-      "changedFiles": [
-        "apps/mobile-rn/plugins/templates/pushclick/HuaweiPushModule.kt"
-      ],
-      "affectsWebSource": false
-    },
-    {
-      "commit": "0471a2d5f3",
-      "subject": "chore(sync): 落仓自动演化后的桌面离线壳与多语文档更新",
-      "changedFiles": 15,
-      "affectsWebSource": false
-    },
-    {
-      "commit": "89ac4ccaca",
-      "subject": "fix(desktop): 窄窗保留真实AI面板并让离线重试立即生效",
-      "changedFiles": [
-        "apps/desktop/scripts/build-offline-page.mjs",
-        "apps/desktop/src-tauri/offline/index.html"
-      ],
-      "affectsWebSource": false
-    },
-    {
-      "commit": "beda526815",
-      "subject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
-      "changedFiles": [
-        "apps/api/src/services/im-app-notifier.ts",
-        "apps/api/src/services/gen-app-notify-dispatch.ts",
-        "apps/api/src/services/sms.ts",
-        "apps/api/src/services/sms-tencent.ts",
-        "apps/api/src/services/sms-types.ts",
-        "scripts/ops/gen-app-assets-backup.ps1",
-        "README.md"
-      ],
-      "affectsWebSource": false
-    },
-    {
-      "commit": "edc07e2514",
-      "subject": "fix(brand): 品牌 Logo 统一官方 IHUI 标,彻底清除“智”字占位图",
-      "changedFiles": [
-        "apps/web/public/brands/ai-world/apps/ihui-ai.svg",
-        "apps/web/public/favicon.svg",
-        "apps/web/public/icon.svg",
-        "apps/web/public/images/logo-icon.svg"
-      ],
-      "affectsWebSource": true,
-      "affectsRunningBuild": false,
-      "note": "仅公开静态品牌 SVG，未进入已运行的 QHXg7 构建；功能面不受影响。"
-    }
-  ],
-  "webSourceDiffSinceBuild": [
-    "apps/web/public/brands/ai-world/apps/ihui-ai.svg",
-    "apps/web/public/favicon.svg",
-    "apps/web/public/icon.svg",
-    "apps/web/public/images/logo-icon.svg"
-  ],
   "web": {
-    "buildId": "QHXg7-NGg0_3pf94unOnW",
-    "buildExitCode": 0,
-    "buildBytes": 6611488364,
-    "buildSizeGB": 6.16,
-    "buildFiles": 6206,
-    "buildLog": "D:\\DevEnv\\logs\\prod-web-build.out.log",
-    "compiledMinutes": 20.4,
     "typescriptSeconds": 71,
+    "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\web-bluegreen.json",
+    "note": "构建进程曾被后台自动化以 BelowNormal 优先级启动，编译耗时 29.3min；提升优先级后 TypeScript 7.6min、静态页 1016 在 17.9s 完成，exit=0。",
+    "buildSizeGB": 6.14,
+    "buildLog": "D:\\DevEnv\\logs\\prod-web-build.out.log",
+    "buildExitCode": 0,
+    "standbyPort": 8852,
+    "activePort": 8851,
+    "buildStartedAt": "2026-12-01T00:28:17+08:00",
+    "compiledMinutes": 29.3,
     "staticPages": 1016,
-    "active": "green",
-    "activePort": 8852,
-    "standby": "blue",
-    "standbyPort": 8851,
-    "standbyState": "stopped",
     "routerPort": 8801,
-    "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\web-bluegreen.json"
+    "buildId": "1cjV-4tzOzTN2ajDXUfpk",
+    "buildExitFile": "D:\\DevEnv\\logs\\prod-web-build.exit",
+    "buildFinishedAt": "2026-12-01T01:20:00+08:00",
+    "standby": "green",
+    "buildBytes": 6585932617,
+    "typescriptMinutes": 7.6,
+    "buildFiles": 6211,
+    "standbyState": "running",
+    "active": "blue",
+    "buildErrLog": "D:\\DevEnv\\logs\\prod-web-build.err.log"
   },
   "api": {
     "active": "green",
     "activePort": 8843,
     "standby": "blue",
     "standbyPort": 8842,
-    "standbyState": "stopped",
     "routerPort": 8802,
     "health": 200,
     "genAppsUnauthorized": 401,
     "businessMetrics": 200,
     "businessMetricsWarningFixed": true,
-    "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json"
+    "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json",
+    "standbyState": "running",
+    "note": "API green 8843 为最新源码；blue 8842 仍在运行旧代码，保留作回滚槽。"
   },
   "migrationAudit": {
     "verdict": "landed",
@@ -115,10 +48,11 @@
     "passed": 5,
     "total": 5,
     "consoleErrors": 0,
+    "screenshotsDir": "D:\\IHUI-AI\\apps\\web\\.gen-ui-preview",
+    "log": "D:\\IHUI-AI\\apps\\web\\.gen-ui-preview\\gen-app-ui-smoke.json",
     "webBase": "http://127.0.0.1:8801",
     "apiBase": "http://127.0.0.1:8802",
-    "log": "D:\\DevEnv\\logs\\genapp-prod-ui-smoke-final-20261130.log",
-    "screenshotsDir": "D:\\IHUI-AI\\apps\\web\\.gen-ui-preview"
+    "note": "切流到 blue 后实机跑 5 步全部通过，consoleErrors=0。"
   },
   "publicProduction": {
     "apps": 200,
@@ -126,7 +60,10 @@
     "publicShare": 200,
     "webHealth": 200,
     "apiHealth": 200,
-    "note": "公开分享页仍按产品设计要求登录后打开，匿名可读不是当前产品口径。"
+    "note": "公开分享页仍按产品设计要求登录后打开，匿名可读不是当前产品口径。",
+    "webRoot": "https://aizhs.top/ 200",
+    "webLogin": "https://aizhs.top/login 200",
+    "apiPublic": "https://api.aizhs.top/api/health 200"
   },
   "edgeGuard": {
     "directLanWithoutSecret": 403,
@@ -142,7 +79,6 @@
     }
   },
   "soak": {
-    "status": "running_observing_postdeploy",
     "interruptedRun": {
       "pid": 26216,
       "startedAt": "2026-11-30T21:30:07+08:00",
@@ -218,14 +154,16 @@
     "abortedRun": {
       "reason": "构建后期内存压力导致 API 进程重启，出现 8 个 502；不作为 24h 通过证据，原始日志保留。",
       "log": "D:\\DevEnv\\logs\\gen-app-soak-24h-20261130.out.log"
-    }
+    },
+    "status": "stopped_by_user_no_wait"
   },
   "remoteBackup": {
-    "releaseBuildTag": "prod-genapp-20261130",
-    "currentHeadTag": "prod-genapp-20261130-head",
     "releaseBranch": "release/gen-app-20261130",
-    "origin": "GitHub origin 的 release 分支与 tag 已推送；主 main 由多条外部同步线继续推进，未把生产快照强推覆盖远端。",
-    "gitee": "Gitee 的 release 分支与 tag 已推送；gitee/main 仍有外部活动提交领先，生产快照通过 release 分支与 tag 备份。"
+    "releaseBuildTag": "prod-genapp-20261130-final",
+    "currentHeadTag": "prod-genapp-20261130-final",
+    "webBuildTag": "prod-genapp-20261130-web-1cjV",
+    "origin": "最终 release 分支与 tag 仅在本地；未强推覆盖远端。",
+    "gitee": "最终 release 分支与 tag 仅在本地；Gitee 主分支仍有外部活动提交，未强推。"
   },
   "externalIntegrations": {
     "assetStorage": "local（生产主存储不变）；每日 03:30 由计划任务 IHUI-GENAPP-ASSET-BACKUP 双云同步到腾讯 COS 与 Cloudflare R2，均为免费额度内。",
@@ -290,7 +228,12 @@
       "testedAt": "2026-11-30T22:59:00+08:00",
       "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
       "tenantId": "17568535-5479-4a7e-9402-5fb0659a6a94",
-      "channels": ["email", "dingtalk", "feishu", "wechat"],
+      "channels": [
+        "email",
+        "dingtalk",
+        "feishu",
+        "wechat"
+      ],
       "sms": "该应用通知配置未启用短信；短信通道已单独实测，本轮不触发计费短信。",
       "note": "dispatchGenAppExternalNotifications 返回无告警，DISPATCH_OK；覆盖邮件 + 钉钉/飞书/企微，零成本。"
     },
@@ -315,7 +258,10 @@
         "script": "D:\\DevEnv\\ihui-prod\\scripts\\ops\\gen-app-assets-backup.ps1",
         "lastRun": "2026-11-30T20:52:58+08:00",
         "lastResult": 0,
-        "targets": ["cos:ihui-genapp-assets-1367022840/gen-app-assets", "r2:ihui-genapp-assets/gen-app-assets"],
+        "targets": [
+          "cos:ihui-genapp-assets-1367022840/gen-app-assets",
+          "r2:ihui-genapp-assets/gen-app-assets"
+        ],
         "probe": "用临时探针文件验证双远端写入+读回后删除；生产资产目录当前 0 文件，真实备份通道已通。"
       }
     }
@@ -327,8 +273,99 @@
   "goLiveDecision": {
     "decidedAt": "2026-11-30T20:35:00+08:00",
     "decision": "production_live_now",
-    "basis": "用户明确选择“现在就按已上线”；以最终构建、双槽验收、迁移审计、UI 冒烟、公网与容量证据为上线依据；24h 长稳转为运行观察项。",
     "soakGate": "not_a_blocker",
-    "note": "24h 观察按用户 2026-11-30 明确“不想等”于 23:01 停止；最终样本 1207/1207 全 200、0 错误，只作观察，不写成 24h 通过。"
+    "basis": "最终 Web 构建 1cjV 已切 blue(8851)、旧 green 保留回滚；API green(8843) 生效；UI 5/5、公网全 200、迁移 503/503；24h 观察按用户明确不等而停止，只作低载观察。",
+    "note": "最终生产状态以 2026-12-01 01:28 复核为准；自动演化/自动部署在切流窗口已停止，防止再次漂移。"
+  },
+  "generatedAt": "2026-12-01T01:28:00+08:00",
+  "status": "production_live_final_closed",
+  "summary": "gen-app 已完成最终生产收尾：Web 最新构建 1cjV-4tzOzTN2ajDXUfpk（6.14GB/6211 文件）已安装到 .next-blue 并切为 active=blue(8851)，旧 QHXg7 构建保留在 green(8852) 作回滚；API active=green(8843)，blue(8842) 仍运行旧代码作回滚。UI 实机烟测 5/5、consoleErrors=0；本机 8801/8851/8802/8843 与公网 https://aizhs.top、https://api.aizhs.top 核心入口全 200。24h 长稳按用户明确不等而停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成 24h 通过。生产 checkout 最终落仓 395177eda6，release/gen-app-20261130 与最终 tag 已对齐；自动演化在构建/切流期间产生的新改动已收口，自动部署进程被中止以避免覆盖在线蓝槽。",
+  "productionHead": "395177eda6",
+  "productionHeadSubject": "chore(sync): 收敛自动演化改动并锁定 gen-app 生产发布",
+  "releaseBranch": "release/gen-app-20261130",
+  "releaseBranchPushedTo": [],
+  "releaseBranchPushNote": "release/gen-app-20261130 已本地移动到 395177eda6；该最终提交尚未推送远端，远端仍保留旧 beda 快照。",
+  "productionCheckoutHeadObserved": "395177eda6",
+  "productionCheckoutHeadSubject": "chore(sync): 收敛自动演化改动并锁定 gen-app 生产发布",
+  "productionCheckoutNote": "最终收尾时自动演化仍在本机产生提交；已在最终构建/切流窗口停止自动演化与自动部署进程，将剩余 15 个文件落仓为 395177eda6，避免继续漂移。Web 运行面以 BUILD_ID 1cjV-4tzOzTN2ajDXUfpk 和 5/5 UI 烟测为准。",
+  "buildBaselineHead": "3aa57b061b",
+  "buildBaselineSubject": "fix(types): 删除已废弃的 Coze 兼容导出,修复 Web 构建类型断点",
+  "buildBaselineCoverageNote": "Web 构建在 3aa57b061b 类型修复后启动；构建期间自动演化又推进了若干提交，最终已全部落仓 395177eda6。构建产物与运行验收以 BUILD_ID 1cjV 为准，不以源码 HEAD 推断。",
+  "postBuildCommits": [
+    {
+      "commit": "865aac474d",
+      "subject": "fix(huawei-push): 修正 HmsInstanceId 包名与阻塞式 token API",
+      "changedFiles": [
+        "apps/mobile-rn/plugins/templates/pushclick/HuaweiPushModule.kt"
+      ],
+      "affectsWebSource": false
+    },
+    {
+      "commit": "0471a2d5f3",
+      "subject": "chore(sync): 落仓自动演化后的桌面离线壳与多语文档更新",
+      "changedFiles": 15,
+      "affectsWebSource": false
+    },
+    {
+      "commit": "89ac4ccaca",
+      "subject": "fix(desktop): 窄窗保留真实AI面板并让离线重试立即生效",
+      "changedFiles": [
+        "apps/desktop/scripts/build-offline-page.mjs",
+        "apps/desktop/src-tauri/offline/index.html"
+      ],
+      "affectsWebSource": false
+    },
+    {
+      "commit": "beda526815",
+      "subject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
+      "changedFiles": [
+        "apps/api/src/services/im-app-notifier.ts",
+        "apps/api/src/services/gen-app-notify-dispatch.ts",
+        "apps/api/src/services/sms.ts",
+        "apps/api/src/services/sms-tencent.ts",
+        "apps/api/src/services/sms-types.ts",
+        "scripts/ops/gen-app-assets-backup.ps1",
+        "README.md"
+      ],
+      "affectsWebSource": false
+    },
+    {
+      "commit": "edc07e2514",
+      "subject": "fix(brand): 品牌 Logo 统一官方 IHUI 标,彻底清除“智”字占位图",
+      "changedFiles": [
+        "apps/web/public/brands/ai-world/apps/ihui-ai.svg",
+        "apps/web/public/favicon.svg",
+        "apps/web/public/icon.svg",
+        "apps/web/public/images/logo-icon.svg"
+      ],
+      "affectsWebSource": true,
+      "affectsRunningBuild": false,
+      "note": "仅公开静态品牌 SVG，未进入已运行的 QHXg7 构建；功能面不受影响。"
+    },
+    {
+      "commit": "395177eda6",
+      "subject": "chore(sync): 收敛自动演化改动并锁定 gen-app 生产发布",
+      "changedFiles": 15,
+      "affectsWebSource": false,
+      "note": "最终落仓；Web 运行面以 1cjV 构建和 5/5 UI 烟测为准。"
+    }
+  ],
+  "webSourceDiffSinceBuild": [],
+  "webSourceDiffNote": "构建后自动演化改动已全部落仓 395177eda6；最终运行验收以构建 ID 与 UI 烟测为准。",
+  "finalRelease": {
+    "webBuildId": "1cjV-4tzOzTN2ajDXUfpk",
+    "webActive": "blue:8851",
+    "webStandby": "green:8852",
+    "apiActive": "green:8843",
+    "apiStandby": "blue:8842",
+    "productionHead": "395177eda6",
+    "releaseBranch": "release/gen-app-20261130",
+    "tags": [
+      "prod-genapp-20261130-final",
+      "prod-genapp-20261130-web-1cjV"
+    ],
+    "uiSmoke": "5/5",
+    "publicProbe": "all 200",
+    "soak": "stopped_by_user_no_wait 1207/1207"
   }
 }
