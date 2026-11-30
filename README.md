@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 修复:清除 alpha 角色叠层描边，边框门归零 (c259e6a12)
 - 🐞 修复:boot-status 分隔线改用 stroke-subtle 角色色 (abe28f165)
 - 🐞 修复:登记表改用 satisfies 保留生成器锚点 (374ba78b8)
 - 🐞 修复:审计账本类型收窄、tokens 源文件回归 TS 并同步全仓路径引用 (e785e5029)
