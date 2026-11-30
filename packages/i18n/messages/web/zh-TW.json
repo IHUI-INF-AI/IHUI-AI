@@ -11565,8 +11565,7 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "點擊\"同意並繼續\"表示您已閱讀並同意以上協議",
     "agreementNoticeSafe": "我們重視您的隱私安全",
-    "agreementNoticeTitle": "用戶協議",
-    "linuxdoLogin": "Linux.do 登入"
+    "agreementNoticeTitle": "用戶協議"
   },
   "behavior": {
     "createdAt": "記錄時間",

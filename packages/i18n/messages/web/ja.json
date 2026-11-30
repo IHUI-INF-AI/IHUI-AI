@@ -11594,7 +11594,6 @@
     "username": "ユーザー",
     "usernamePlaceholder": "ユーザー名を入力してください",
     "wechatLogin": "WeChat",
-    "linuxdoLogin": "Linux.do でログイン",
     "desktopSsoSuccess": "ログイン成功。デスクトップ版に同期しました",
     "desktopSsoOpenFailed": "ブラウザの起動に失敗しました。ネットワークを確認してください",
     "sessionLoggedOutHint": "ログイン状態が終了しました。続行するには再ログインしてください"
