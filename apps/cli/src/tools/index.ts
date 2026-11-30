@@ -659,9 +659,10 @@ export interface ToolContext {
    *
    * 为什么不是可选形参了还留 `?`:`commands/agent.ts` 构造 ctx 的那一处(以及 hub 适配器、
    * server/agent-core 等 4 处构造点)不在本票文件清单内,收紧成必填会在别人的文件上产红。
-   * 所以本票装的是"接收端 + 下发端"两段,父级注入那一行由主会话补;在补上之前,
-   * **墙钟预算仍然生效**(它不依赖父信号),即挂死已被收口,只有"取消能走多深"这一半待接线。
-   * 该缺口由守门 `scripts/check-tool-exec-budget.mjs` 的 S2 按 HEAD 棘轮点名,不会静默。
+   * 所以本票装的是"接收端 + 下发端"两段；父级注入那一行已由 `commands/agent.ts#runToolLoop`
+   * 补上（G-424：`opts.signal` 派生进 ToolContext）。没传 signal 的调用点（部分 headless /
+   * 服务端宿主）仍靠墙钟预算兜底 —— 它不依赖父信号，挂死已被收口。
+   * 守门 `scripts/check-tool-exec-budget.mjs` 的 S2 继续按 HEAD 棘轮点名，不会静默。
    */
   signal?: AbortSignal;
   /**

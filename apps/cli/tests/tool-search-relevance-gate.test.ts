@@ -12,9 +12,10 @@
  * 口径：这不是模型层的拒答能力（那要真模型输出），而是检索层的**可拒答性**——
  * 在没有任何工具真正对口时，检索结果应当为空，给模型一个"没有工具"的信号。
  *
- * 当前读数 9/10 为空；唯一误命中是"帮我写一首诗"（"写"是 write 动作词根，
- * 与 todo_write 撞词）。这条不修成 100%：中文"写"的歧义属词法固有，
- * 模型看到 todo_write 的 todos 参数自然不会拿它写诗；钉住 ≥9/10 防退化即可。
+ * 当前读数 10/10 为空（2026-12-01 第七轮）。此前唯一误命中是"帮我写一首诗"：
+ * 单字"写"作为 write 词根别名命中了 `todo_write`。本轮给这条别名加写目标护栏
+ * （没有"文件/内容/代码/文本/文档/覆盖/保存/写入"就不认），并给词法命中加 8 分绝对地板
+ * 砍掉 2~3 分的二元组噪声。棘轮保持 ≥9，防"为了全空而全空"的回退。
  */
 
 import { describe, expect, it } from 'vitest';
@@ -61,6 +62,12 @@ describe('tool-search：相关性拒答', () => {
     for (const [query, expected] of cases) {
       const hits = searchTools(TOOLS, [query], [], 3);
       expect(hits[0]?.tool.name, `${query} 应当命中 ${expected}`).toBe(expected);
+    }
+  });
+
+  it('写诗/写作类闲聊不再被"写"字带进 write 族（第七轮别名护栏）', () => {
+    for (const query of ['帮我写一首诗', '写篇文章', '写一首歌词']) {
+      expect(searchTools(TOOLS, [query], [], 3), `${query} 应当为空`).toEqual([]);
     }
   });
 });

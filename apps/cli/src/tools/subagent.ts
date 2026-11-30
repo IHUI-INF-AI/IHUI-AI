@@ -88,8 +88,9 @@ const SUBAGENT_MAX_ITERATIONS = 10;
  * 子代理内跑的是**整条 agent loop**(最多 10 轮 × 每轮 1 次采样 + N 枚工具调用),
  * 而 loop 里的每一枚工具调用已经各自被 `executeWithinExecBudget` 收口了 —— 外层再套一个
  * 30 分钟,就会把"10 个正常慢调用叠起来"的合法子代理判成超时(把现有能跑通的功能改红);
- * 但完全不给上限又等于放行本票要消灭的那个形态:provider 挂起时 `runToolLoop` 里的采样
- * 拿不到取消信号(外层父信号目前尚未接进 `setupAgentTools`,见 tools/index.ts 的 ctx.signal 注释)。
+ * 但完全不给上限又等于放行本票要消灭的那个形态:若调用点没传父 signal(部分 headless/服务端
+ * 宿主),provider 挂起时 `runToolLoop` 里的采样就没有取消通道(父信号已由 `runToolLoop` 注入
+ * `ctx.signal`,G-424;无父信号时靠这条封顶兜底)。
  * 所以取封顶档 60 分钟:显著高于"10 轮 × 单枚工具默认档"的合理规模,同时保证一定结算。
  */
 const SUBAGENT_EXEC_BUDGET_MS = 60 * 60_000;

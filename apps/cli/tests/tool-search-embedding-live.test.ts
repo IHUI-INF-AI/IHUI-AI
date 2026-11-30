@@ -149,17 +149,20 @@ describe('e2e embedding', () => {
     // 155 枚面不同口径），真正要守的是"接管不许把关联网灌成工具"——见 irrelevantTakeover。
     let irrelevantNonEmpty = 0
     let irrelevantTakeover = 0
+    let irrelevantLexicalEmpty = 0
     for (const q of IRRELEVANT) {
       const queryVector = await embedder.embedQuery(q)
       const off = searchTools(TOOLS as never, [q], [], 3)
+      if (off.length === 0) irrelevantLexicalEmpty += 1
       const hits = searchTools(TOOLS as never, [q], [], 3, { queryVector: queryVector ?? [], toolVectors })
       if (hits.length > 0) irrelevantNonEmpty += 1
       if (off.length === 0 && hits.length > 0) {
         irrelevantTakeover += 1
         console.log(`IRRELEVANT-TAKEOVER ${q} → ${hits.map((h) => `${h.tool.name}:${h.score}`).join(',')}`)
       }
+      if (off.length > 0) console.log(`IRRELEVANT-LEXICAL ${q} → ${off.map((h) => `${h.tool.name}:${h.score.toFixed(1)}`).join(',')}`)
     }
-    console.log(`\n汇总: 词法全空 ${lexicalEmpty}/${CASES.length}，接管含期望 ${takeoverHit}/${CASES.length}，参考区含期望 ${neighborHit}/${CASES.length}，无关非空 ${irrelevantNonEmpty}/${IRRELEVANT.length}（其中接管越界 ${irrelevantTakeover}），总耗时 ${Date.now() - started}ms`)
+    console.log(`\n汇总: 词法全空 ${lexicalEmpty}/${CASES.length}，接管含期望 ${takeoverHit}/${CASES.length}，参考区含期望 ${neighborHit}/${CASES.length}，无关非空 ${irrelevantNonEmpty}/${IRRELEVANT.length}（词法空 ${irrelevantLexicalEmpty}，接管越界 ${irrelevantTakeover}），总耗时 ${Date.now() - started}ms`)
     // 棘轮：只许往上。空结果下参考区必须真的给出正确落点，否则这条能力等于没做。
     expect(toolVectors?.size ?? 0).toBeGreaterThan(150)
     // 2026-12-01 复核读数 9/12；棘轮取 8 留一条余量（换模型/缓存抖动时只降一条不误红）
@@ -170,6 +173,9 @@ describe('e2e embedding', () => {
     expect(takeoverHit).toBeGreaterThanOrEqual(1)
     // 接管的安全底线：10 条无关输入一条都不许被接管（余弦天花板 0.165，门槛 0.30 留 13.5pp）
     expect(irrelevantTakeover).toBe(0)
+    // 词法拒答（2026-12-01 第七轮）：8 分绝对地板 + 单字"写"护栏上线后，185 枚真实工具面下
+    // 无关输入从 7/10 空升到 10/10 空。棘轮取 8：换模型/工具面扩充时只降两条不误红。
+    expect(irrelevantLexicalEmpty).toBeGreaterThanOrEqual(8)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

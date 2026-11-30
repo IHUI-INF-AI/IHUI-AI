@@ -377,11 +377,17 @@ function cjkBigrams(token: string): string[] {
   return grams;
 }
 
+/** 单字"写"的歧义护栏（第七轮）：闲聊"帮我写一首诗/写篇文章"里"写"只是动词，
+ *  不该把 write 族当成对口工具灌进 hits；只有查询里出现写目标（文件/内容/代码/文本/
+ *  文档/正文/覆盖/保存/写入/写到/写进）时才认这条别名。 */
+const WRITE_TARGET = /(文件|内容|代码|文本|文档|正文|覆盖|保存|写入|写到|写进)/;
+
 /** 中文 token 命中的英文词根(去重);纯英文 token 返回空(它自己就是词根)。 */
 function aliasTermsFor(token: string): string[] {
   if (!CJK_CHAR.test(token)) return [];
   const terms: string[] = [];
   for (const [zh, en] of CJK_NAME_ALIASES) {
+    if (zh === '写' && !WRITE_TARGET.test(token)) continue;
     if (token.includes(zh)) terms.push(...en);
   }
   return Array.from(new Set(terms));
@@ -568,6 +574,19 @@ function bm25Scores(
 const RELEVANCE_FLOOR_RATIO = 0.5;
 
 /**
+ * 词法命中的**绝对地板**（2026-12-01，第七轮）：分数低于它的查询命中直接丢弃。
+ *
+ * 立因：相对地板只管"别被最高分甩太远"，管不住"最高分本身只有 2~3 分"的噪声 ——
+ * 全量工具面（185 枚）下实测三条闲聊被硬塞："你叫什么名字"→`ai_delete` 3.0 /
+ * `hr_job_list` 3.0 / `subagent_message` 2.0、"解释一下什么是熵"→`subagent_message` 2.0。
+ * 这些分数来自零散中文二元组撞词，模型拿去只会多一次无效往返。
+ *
+ * 定 8 的依据：49 条 golden 的期望工具**最低分实测 13.0**（"打标签"→`git_tag_create`），
+ * 余量 5 分；而噪声簇在 2~3 分。名字命中（`viaName`）不受此限 —— 那是模型点名。
+ */
+const MIN_LEXICAL_SCORE = 8;
+
+/**
  * 语义向量的输入（2026-11-30，第五轮）。
  *
  * 只吃**已经算好的数字**：向量从哪来（远端 embedding 服务 / 测试桩）不归检索层管，
@@ -677,7 +696,7 @@ export function searchTools(
   const top = ranked[0]?.score ?? 0;
   const floor = top * RELEVANCE_FLOOR_RATIO;
   return ranked
-    .filter((hit) => hit.viaName === true || hit.score >= floor)
+    .filter((hit) => hit.viaName === true || (hit.score >= floor && hit.score >= MIN_LEXICAL_SCORE))
     .slice(0, topK)
     .map(({ tool, score }) => ({ tool, score }));
 }
