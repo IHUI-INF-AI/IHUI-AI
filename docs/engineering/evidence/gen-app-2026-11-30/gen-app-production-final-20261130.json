@@ -157,23 +157,40 @@
       "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy-20261130.out.log",
       "note": "进程在 22:04 后不再写出采样，已记录为中断样本；不作为 24h 通过证据。"
     },
-    "postDeployRun": {
+    "priorPostDeployRun": {
       "pid": 17436,
       "startedAt": "2026-11-30T22:09:03+08:00",
-      "expectedEndAt": "2026-12-01T22:09:03+08:00",
+      "status": "polluted_by_wecom_env_restart",
+      "lastSampleAt": "2026-11-30T22:40:11+08:00",
+      "completed": 1868,
+      "dispatched": 1868,
+      "statuses": {
+        "200": 1821,
+        "401": 1,
+        "502": 29,
+        "503": 1,
+        "ERR": 16
+      },
+      "errors": 20,
+      "p95Ms": 10,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy2-20261130.out.log",
+      "note": "企微 env 收件人写入后重启 API 蓝槽，导致该样本被 502/ERR 污染；已停，不作为 24h 通过证据。"
+    },
+    "postDeployRun": {
+      "pid": 28880,
+      "startedAt": "2026-11-30T22:40:38+08:00",
+      "expectedEndAt": "2026-12-01T22:40:38+08:00",
       "minutes": 1440,
       "rps": 1,
       "concurrency": 1,
-      "lastSampleAt": "2026-11-30T22:10:03+08:00",
-      "completed": 61,
-      "dispatched": 61,
-      "statuses": {
-        "200": 61
-      },
+      "lastSampleAt": "2026-11-30T22:40:38+08:00",
+      "completed": 0,
+      "dispatched": 1,
+      "statuses": {},
       "errors": 0,
-      "p95Ms": 12.8,
-      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy2-20261130.out.log",
-      "note": "以 Start-Process 独立进程重启；不阻塞上线，只作观察。"
+      "p95Ms": 0,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy3-20261130.out.log",
+      "note": "最终 env 生效后以 Start-Process 独立进程重启；不阻塞上线，只作观察。"
     },
     "preDeployRun": {
       "pid": 8136,
@@ -255,6 +272,11 @@
           "errmsg": "ok",
           "msgid": "jhZt76-OKxuSsy1WHWyOYwCymrBGPTEtec-PaY1rOpQJLOo4i70aJ2ik8QEB2fciKvaoLHxEBMu08ZdhMnd37hntdaeC2wu0nXlH8SYbjhkq9XT6J__Foo1IDDjCUbmtg",
           "testedAt": "2026-11-30T22:33:00+08:00"
+        },
+        "moduleTest": {
+          "ok": true,
+          "testedAt": "2026-11-30T22:37:00+08:00",
+          "note": "用生产 .env 载入 `src/services/im-app-notifier.ts`，sendImAppMessage('wechat', ...) 返回 {\"ok\":true}。"
         },
         "note": "此前 60020 是登错企微账号导致误判；正确账号的自建应用已存在，添加可信 IP 后真实送达。企业仍未认证，不影响本次内部应用消息，建议后续认证提升人数上限。"
       }
