@@ -73,6 +73,18 @@ class _FakeSession:
             "url": "https://aihot.news/", "title": "AIHOT",
         }
 
+    async def new_tab(self, url=None):
+        self.calls.append(("new_tab", url))
+        return {"ok": True, "activeIndex": 1, "total": 2}
+
+    async def switch_tab(self, index):
+        self.calls.append(("switch_tab", index))
+        return {"ok": True, "activeIndex": index, "total": 2}
+
+    async def close_active_tab(self):
+        self.calls.append(("close_tab",))
+        return {"ok": False, "errorCode": "LAST_TAB"}
+
 
 class _FakeHub:
     def __init__(self, session=None):
@@ -128,8 +140,28 @@ async def test_browser_hub_fallback_click_and_type(fake_hub):
 
 @pytest.mark.asyncio
 async def test_browser_hub_fallback_returns_none_for_unsupported_action(fake_hub):
-    out = await mcp_server._browser_hub_fallback("switch_tab", {}, "user-1")
+    out = await mcp_server._browser_hub_fallback("foo_bar", {}, "user-1")
     assert out is None
+
+
+@pytest.mark.asyncio
+async def test_browser_hub_fallback_new_switch_close_tab(fake_hub):
+    new_tab = await mcp_server._browser_hub_fallback(
+        "new_tab", {"url": "https://aihot.news/hot"}, "user-1"
+    )
+    assert new_tab is not None and new_tab["ok"] is True
+    assert fake_hub.session.calls[-1] == ("new_tab", "https://aihot.news/hot")
+
+    switched = await mcp_server._browser_hub_fallback(
+        "switch_tab", {"index": 0}, "user-1"
+    )
+    assert switched is not None and switched["ok"] is True
+    assert fake_hub.session.calls[-1] == ("switch_tab", 0)
+
+    closed = await mcp_server._browser_hub_fallback("close_tab", {}, "user-1")
+    assert closed is not None and closed["ok"] is False
+    assert closed["errorCode"] == "LAST_TAB"
+    assert fake_hub.session.calls[-1] == ("close_tab",)
 
 
 @pytest.mark.asyncio

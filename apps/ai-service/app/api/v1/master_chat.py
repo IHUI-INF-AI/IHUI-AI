@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from typing import Any
 
@@ -51,6 +52,61 @@ class MasterChatRequest(BaseModel):
     )
 
 
+def _iter_tool_result_dicts(value: Any) -> list[dict[str, Any]]:
+    """把 tool_calls 里 dict / JSON 字符串两种 result 形状都摊成 dict。"""
+    if isinstance(value, dict):
+        return [value]
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except Exception:  # noqa: BLE001
+            return []
+        return [parsed] if isinstance(parsed, dict) else []
+    return []
+
+
+def _tool_call_used_browser_hub_fallback(call: Any) -> bool:
+    if not isinstance(call, dict):
+        return False
+    for payload in _iter_tool_result_dicts(call.get("result")):
+        if payload.get("fallback") == "browser_hub":
+            return True
+        nested = payload.get("result")
+        if isinstance(nested, dict) and nested.get("fallback") == "browser_hub":
+            return True
+    return False
+
+
+def _enforce_browser_fallback_notice(data: dict[str, Any]) -> dict[str, Any]:
+    """服务端兜底：工具回执明确是 BrowserHub 回退时，最终答复不能反着说扩展成功。
+
+    模型偶尔会无视回执里的 `fallback=browser_hub`，把“扩展未连接”说成“扩展调用成功”。
+    这里在出口做确定性校正：先替换反事实短语，再确保答复里出现回退说明。
+    """
+    calls = data.get("tool_calls") or []
+    if not any(_tool_call_used_browser_hub_fallback(call) for call in calls):
+        return data
+    text = str(data.get("final_response") or "")
+    replacements = (
+        ("未触发本地回退", "已触发本地 BrowserHub 回退"),
+        ("没有触发本地回退", "已触发本地 BrowserHub 回退"),
+        ("无 browser_hub 回退", "已使用 browser_hub 回退"),
+        ("无 fallback", "fallback=browser_hub"),
+        ("扩展调用成功", "本地 BrowserHub 回退执行（扩展未连接）"),
+        ("扩展成功", "本地 BrowserHub 回退"),
+    )
+    for old, new in replacements:
+        text = text.replace(old, new)
+    notice = (
+        "浏览器扩展未连接，本次浏览器操作已使用本地 BrowserHub 回退"
+        "（fallback=browser_hub）。"
+    )
+    if "BrowserHub" not in text and "browser_hub" not in text:
+        text = f"{notice}\n\n{text}" if text else notice
+    data["final_response"] = text
+    return data
+
+
 @router.post("/chat")
 async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any]:
     """总管对话：固定人格 + 编排四工具 + tool_pack，仍是同一套 tool loop。"""
@@ -69,6 +125,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             system_prompt=build_master_system_prompt(display_name),
         )
         data = conversation_service.result_to_dict(result)
+        data = _enforce_browser_fallback_notice(data)
         response_text = str(data.get("final_response", "") or "")
         check = scan_output(response_text) if response_text else None
         if check is not None:

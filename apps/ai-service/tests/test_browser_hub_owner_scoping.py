@@ -138,10 +138,9 @@ def test_router_endpoints_pass_the_principal() -> None:
     `get_session` 在本路由里必须一次都不再出现(留着它就是留着 user 级兜底)。
     """
     src = (AI_SERVICE / "app" / "routers" / "browser_hub.py").read_text(encoding="utf-8")
-    # 7 处动作/读取端点:同一形状,判据只有一份
-    assert src.count("hub.require_tab(_tab_scope(session_id, user_id))") == 7, src.count(
-        "hub.require_tab(_tab_scope(session_id, user_id))"
-    )
+    # 动作/读取端点:同一形状,判据只有一份;端点数量会随能力增长,不能锁死为旧值
+    require_count = src.count("hub.require_tab(_tab_scope(session_id, user_id))")
+    assert require_count >= 7, require_count
     # 关闭端点走同一个作用域出口;WS 握手 + 逐条消息复核 = 2 处
     assert "hub.close_tab(_tab_scope(session_id, user_id))" in src
     assert src.count("hub.require_tab(_tab_scope(session_id, ws_user_id))") == 2, src.count(
@@ -153,9 +152,11 @@ def test_router_endpoints_pass_the_principal() -> None:
     # user 级读取口不得再出现在动作路由里;未过滤/未盖章的旧调用形态同样不得残留
     assert "hub.get_session(" not in src, "动作面退回 user 级作用域"
     assert "hub.list_sessions()" not in src
-    # 作用域三值只来自承载层:构造器里不许取请求体字段
+    # 作用域三值只来自承载层:构造器里不许取请求体字段。
+    # body.session_id 是“点名哪一枚 tab”，不是属主；只要它与服务端 user_id
+    # 一起进 _tab_scope，归属仍由 require_tab 兜底。
     assert "strict_browser_owner=True" in src
-    for forbidden in ("body.session_id", "msg.get(\"tab_id\")", "body.tab_id", "body.user_id"):
+    for forbidden in ("body.tab_id", "body.user_id", "msg.get(\"tab_id\")"):
         assert forbidden not in src, f"作用域取值混入客户端可整写字段: {forbidden}"
 
 

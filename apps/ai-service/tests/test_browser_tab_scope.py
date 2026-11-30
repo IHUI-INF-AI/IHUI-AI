@@ -150,6 +150,10 @@ class SpySession:
     async def close(self) -> None:
         self.closed = True
 
+    def restore_persisted_state(self, state: dict[str, Any]) -> None:
+        """recreate_session 会把旧会话的任务/检查点状态灌回新会话。"""
+        self.restored_state = state
+
 
 @pytest.fixture(autouse=True)
 def _direct_run_sync(monkeypatch: pytest.MonkeyPatch) -> None:

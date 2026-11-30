@@ -7184,6 +7184,9 @@ _BROWSER_HUB_FALLBACK_ACTIONS = frozenset({
     "extract_dom",
     "console_messages",
     "network_requests",
+    "new_tab",
+    "switch_tab",
+    "close_tab",
 })
 
 
@@ -7410,6 +7413,23 @@ async def _browser_hub_fallback(
                 attributes=[str(item) for item in attributes],
                 max_nodes=int(params.get("maxNodes") or 100),
             )
+        elif action == "new_tab":
+            res = await session.new_tab(
+                str(params.get("url") or "").strip() or None
+            )
+        elif action == "switch_tab":
+            raw_index = params.get("index", params.get("tabIndex", 0))
+            try:
+                tab_index = int(raw_index)
+            except (TypeError, ValueError):
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "index 必须是整数", "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.switch_tab(tab_index)
+        elif action == "close_tab":
+            res = await session.close_active_tab()
         elif action == "console_messages":
             res = await session.console_messages(
                 level=str(params.get("level") or "all"),
@@ -15818,8 +15838,20 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        name="browser_new_tab",
+        description=(
+            "新建浏览器标签页并切过去。浏览器扩展未连接时自动回退本地 BrowserHub 的无头 Edge。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "可选，新建后直接打开的 URL"}
+            },
+        },
+    ),
+    MCPTool(
         name="browser_switch_tab",
-        description="切换浏览器标签页(按索引)",
+        description="切换浏览器标签页(按 0-based 索引)；扩展未连接时回退本地 BrowserHub。",
         input_schema={
             "type": "object",
             "properties": {"index": {"type": "integer", "description": "0-based 标签页索引"}},
@@ -15828,7 +15860,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_close_tab",
-        description="关闭当前浏览器标签页",
+        description="关闭当前浏览器标签页；只剩一个标签页时拒绝关闭；扩展未连接时回退本地 BrowserHub。",
         input_schema={"type": "object", "properties": {}},
     ),
     # ===== 浏览器运行时观测(2026-11-08,后端 Browser Hub + CDP)=====
@@ -19906,6 +19938,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "browser_get_attribute": _make_agent_control_handler("browser", "get_attribute"),
     "browser_hover": _make_agent_control_handler("browser", "hover"),
     "browser_select_option": _make_agent_control_handler("browser", "select_option"),
+    "browser_new_tab": _make_agent_control_handler("browser", "new_tab"),
     "browser_switch_tab": _make_agent_control_handler("browser", "switch_tab"),
     "browser_close_tab": _make_agent_control_handler("browser", "close_tab"),
     # ===== 浏览器运行时观测(2026-11-08,后端 Browser Hub + CDP;非 extension 动作面)=====

@@ -109,6 +109,7 @@ PACKS: dict[str, tuple[str, ...]] = {
         "browser_hover",
         "browser_scroll",
         "browser_select_option",
+        "browser_new_tab",
         "browser_switch_tab",
         "browser_close_tab",
         "browser_screenshot",
