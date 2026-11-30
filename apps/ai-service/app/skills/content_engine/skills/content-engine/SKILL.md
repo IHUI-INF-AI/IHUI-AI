@@ -384,11 +384,12 @@ validate.py衡量"算法友好度"，不是"读者想不想点"。选题天花�
 > **信源注册表（2026-07-16 全网扩展·与口播稿共用同一份）**：`lib/all_sources.py`（共 88 个信源、9 大类：X官方/国内官方/国际国内媒体/开发者社区/论文/中文热榜/视频平台/聚合）。更新须同步复制至 `口播稿/koubo/工具脚本/all_sources.py`，两份同一份信源。
 
 ```powershell
-$UA = "Mozilla/5.0 aihot-skill/0.2.0"
-$headers = @{"User-Agent" = $UA}
-$resp = Invoke-RestMethod -Uri "https://aihot.virxact.com/api/public/items?mode=selected&take=80" -Headers $headers
-$resp.items | ForEach-Object { "$($_.publishedAt) | $($_.source) | $($_.title)" }
+$UA = "aihot-skill/2.0.0 (+https://aihot.news/aihot-skill/)"
+$resp = Invoke-WebRequest -Uri "https://aihot.news/api/v1/agent/latest?window=7d&limit=30" -Headers @{"User-Agent" = $UA} -UseBasicParsing
+$resp.Content
 ```
+
+> AIHOT 旧 `https://aihot.virxact.com/api/public/items` 已于 2026-11-30 停用，v2 返回 Markdown，不再返回 JSON；口播稿侧用 `工具脚本/aihot_feed.py` 解析，公众号侧直接读 Markdown。
 
 > X 官方/国内官方/媒体/中文热榜/视频平台真实动态需经 WebFetch 抓官方账号（Python 直连被 Cloudflare/登录墙挡），见 `lib/all_sources.py` 各信源 `url`。
 
