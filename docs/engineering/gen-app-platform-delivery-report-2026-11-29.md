@@ -443,6 +443,14 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 第三轮 24 小时 2026-11-30 11:49 启动，3 RPS/3 并发、固定公网测试 XFF，日志 `.gen-app-soak-24h-20261130c.log`；截至 11:52 已 506/506 全 200、0 错误。共用 8900 上仍有其他会话，当前 p95 约 2s，最终以收口 JSON 为准。
 - 第三轮 ETA 2026-12-01 11:49；未到点前不能写“24 小时通过”。
 
+### 4.6.17 影子库迁移预检与授权复跑
+
+重新拉起本机 8899 `pgtest` 影子库后，对 `shadow_owner` 复跑迁移前后门：
+
+- `preflight-gen-app-migration.mjs` 7/7 通过：属主不是 `ihui_app`、`vector 0.8.6` 已装、`ihui_app` 可登录且非 super/bypassrls、14 张 `gen_app_*` 表、56 条策略、14 张 forced RLS。证据 `evidence/gen-app-2026-11-30/preflight-shadow-20261130.json`。
+- `grant-gen-app-privileges.mjs ihui_app` 14/14 表 SELECT/INSERT/UPDATE/DELETE 全 true，`ok=true`。证据 `evidence/gen-app-2026-11-30/grant-shadow-20261130.json`。
+- 这只证明迁移产物与授权脚本本身可用；生产库仍未迁移，需 DBA/维护窗口，不能拿影子库结果替代生产执行。
+
 ## 5. 关键文件与接口
 
 ### 5.1 契约与数据库
