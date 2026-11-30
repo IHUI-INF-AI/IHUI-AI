@@ -141,6 +141,11 @@ config.resolver.unstable_onDemandFilesystem = 'UNSTABLE_ALLOW_ALL'
 config.resolver.nodeModulesPaths = [
   ...config.resolver.nodeModulesPaths,
   require('path').resolve(__dirname, '../../node_modules/.pnpm/node_modules'),
+  'C:\\Users\\Administrator\\IHUI-deploy-build\\clean-build-wt\\node_modules',
+]
+config.watchFolders = [
+  ...(config.watchFolders || []),
+  'C:\\Users\\Administrator\\IHUI-deploy-build\\clean-build-wt\\node_modules',
 ]
 
 config.resolver.blockList = [
@@ -347,6 +352,28 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     console.error(
       `[resolveRequest] moduleName=${moduleName} origin=${context.originModulePath} platform=${platform}`,
     )
+  }
+  // query-string 互操作修复(2026-11-30):
+  // @react-navigation/core 的 getPathFromState 用 `import * as queryString` 取 stringify,
+  // 但 pnpm 隔离解析可能把它指向只有 default 的 query-string 9.x(Esposure/Metro 生成
+  // `{ default }` 包装),一旦导航带 params 就抛 "e.stringify is not a function"。
+  // core 自己声明的是 query-string ^7.1.3(CJS,有命名 stringify);这里只对
+  // @react-navigation/core 内部的 query-string 请求,强制解析到 core 自己隔离目录的 7.x,
+  // 不触碰 @lobehub/ui / @tarojs 使用的 9.x。
+  if (
+    moduleName === 'query-string' &&
+    context.originModulePath.replace(/\\/g, '/').includes('@react-navigation/core')
+  ) {
+    try {
+      const coreDir = path.dirname(context.originModulePath)
+      const qsPath = require.resolve('query-string', { paths: [coreDir] })
+      if (process.env.METRO_DEBUG_RESOLVE) {
+        console.error(`[query-string-fix] ${qsPath}`)
+      }
+      return { type: 'sourceFile', filePath: realpathOrNull(qsPath) }
+    } catch (_e) {
+      // 解析不到时落回默认链(不静默吞错)
+    }
   }
   // web 平台原生模块 stub(2026-09-04):expo-media-library 为纯原生模块,
   // web 端 import 即抛 "Cannot find native module 'ExpoMediaLibraryNext'" → 整页白屏。
