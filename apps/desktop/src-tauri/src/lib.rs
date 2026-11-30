@@ -2628,16 +2628,12 @@ fn clamp_window_size(
 /// 197,底部输入区被任务栏吃掉;放到 1366x768/100% 则宽高双溢出。所以默认值改为
 /// 由**当前显示器逻辑尺寸**推导,而不是常量。
 ///
-/// 取值口径(纯讨论过的那套,已按项目区域尺寸校核):
-/// - 宽 = 屏幕逻辑宽 * 0.90,夹在 [1280, 1920]。1280 是停靠档硬门槛
+/// 取值口径(按项目区域尺寸校核,详见 adaptive_logical_from_screen):
+/// - 宽 = 可用屏宽 * 0.90,夹在 [min(1280,可用宽), 1920];1280 是停靠档硬门槛
 ///   (AI_PANEL_BREAKPOINTS.floatMax=1279,低于它面板只能浮窗,用户会觉"固定不住");
 ///   1920 以上再宽对 160 侧栏 + 480 面板布局没有增量。
-/// - 高 = 屏幕逻辑高 * 0.88,夹在 [720, 1100]。720 = 面板最小高 360 + 底栏 + 内容区
-///   的最小可用高;1100 以上留白过多反而难用。
-/// - 任何情况下不超过显示器逻辑尺寸的 96%,也不小于 conf 的 minWidth/minHeight;
-///   屏幕逻辑宽本身就不到 1280 时(投影/平板),不硬撑 1280,退到 96% 屏幕宽,
-///   让形态档自然落进浮窗,而不是开出一个比屏幕还宽的窗口。
-/// 返回物理像素(与 set_size 的口径一致)。
+/// - 高 = 可用屏高 * 0.92,夹在 [min(720,可用高), 1100];可用高 = 屏高 - 48 任务栏预留。
+/// 返回物理像素(与 set_size 的口径一致);取不到显示器时退回 conf 的最小尺寸。
 fn adaptive_default_size(window: &tauri::WebviewWindow) -> tauri::PhysicalSize<u32> {
     let scale = window.scale_factor().unwrap_or(1.0);
     let monitor = window
@@ -2675,25 +2671,129 @@ fn adaptive_default_size(window: &tauri::WebviewWindow) -> tauri::PhysicalSize<u
 /// 自适应默认尺寸的纯函数部分(逻辑像素,便于单测):
 /// 输入屏幕逻辑尺寸,输出窗口该开的逻辑宽高。
 ///
-/// 小屏特例:屏幕逻辑宽 ≤1280 时不再留 4% 边距,直接取满屏宽。理由:1280 是停靠档
-/// 的硬门槛,若在 1280 的屏上按 96% 取 1229,面板会掉回浮窗档 —— 用户感知就是
-/// "面板又固定不住了"。宁可窗口贴满屏宽,也不要跨过断点。
+/// 为什么不是简单乘个比例:
+/// - 屏幕逻辑尺寸含任务栏,直接按 88% 取,1080p/150%(1280×720)上算出来 720,
+///   再加标题栏就和任务栏叠住。这里先扣 48 逻辑像素的任务栏预留再算。
+/// - 小屏(≤1280 宽 / 或可用高 ≤800)不留 4% 边距,直接取满 —— 1280 是停靠档硬门槛,
+///   按 96% 会算出 1229,面板掉回浮窗档,用户感知就是"面板又固定不住了"。
+/// - 下限(停靠宽 1280 / 面板最小高 720)本身也可能比屏幕大,所以下限取
+///   min(1280, 可用宽) 与 min(720, 可用高):宁可窗口贴满屏,也不开出一个比屏幕还大的窗。
 fn adaptive_logical_from_screen(screen_w: f64, screen_h: f64) -> (f64, f64) {
-    let cap_w = if screen_w <= 1280.0 { screen_w } else { screen_w * 0.96 };
-    let cap_h = if screen_h <= 800.0 { screen_h } else { screen_h * 0.96 };
-    let want_w = (screen_w * 0.90).clamp(1280.0, 1920.0).min(cap_w);
-    let want_h = (screen_h * 0.88).clamp(720.0, 1100.0).min(cap_h);
+    const TASKBAR_RESERVE: f64 = 48.0;
+    let usable_w = screen_w.max(320.0);
+    let usable_h = (screen_h - TASKBAR_RESERVE).max(480.0);
+    let floor_w = 1280.0_f64.min(usable_w);
+    let floor_h = 720.0_f64.min(usable_h);
+    let cap_w = if usable_w <= 1280.0 { usable_w } else { usable_w * 0.96 };
+    let cap_h = if usable_h <= 800.0 { usable_h } else { usable_h * 0.96 };
+    let want_w = (usable_w * 0.90).clamp(floor_w, 1920.0).min(cap_w.max(floor_w));
+    let want_h = (usable_h * 0.92).clamp(floor_h, 1100.0).min(cap_h.max(floor_h));
     (want_w.round(), want_h.round())
+}
+
+/// 跨屏 / 改缩放后的重夹兜底(2026-11-30 立)。
+///
+/// 场景:窗口从 4K(150%) 拖到 1080p(100%)、或系统设置里把缩放从 125% 改到 150%、
+/// 或外接屏拔掉。此时**物理尺寸没变但逻辑尺寸变了** —— 150% 下 1920 逻辑宽,到
+/// 200% 只剩 960 逻辑宽,AI 面板直接掉出停靠档;反过来说 100% 的窗口拖到
+/// 200% 屏上又可能超出可用区。这里在事件后 300ms 重夹一次:只"夹"不"扩"到默认值,
+/// 用户自己调的尺寸只在越界时才被修正。
+fn reclamp_to_current_monitor(window: &tauri::WebviewWindow) -> Result<(), String> {
+    let Some(m) = monitor_of(window) else {
+        return Ok(());
+    };
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let screen_w = m.size().width as f64 / scale as f64;
+    let screen_h = m.size().height as f64 / scale as f64;
+    sync_min_size(window, screen_w, screen_h);
+    let cur = window.outer_size().map_err(|e| e.to_string())?;
+    let (cw, ch) = clamp_dynamic(window, cur.width, cur.height);
+    if cw != cur.width || ch != cur.height {
+        window
+            .set_size(tauri::PhysicalSize::new(cw, ch))
+            .map_err(|e| e.to_string())?;
+        log::info!(
+            "[desktop] 跨屏重夹:{}x{} -> {}x{}(屏幕逻辑 {}x{})",
+            cur.width,
+            cur.height,
+            cw,
+            ch,
+            screen_w,
+            screen_h
+        );
+    }
+    Ok(())
+}
+
+/// 去抖用的代数计数:连续 Moved 只让最后一次真正执行。
+static RECLAMP_GEN: std::sync::LazyLock<std::sync::atomic::AtomicU64> =
+    std::sync::LazyLock::new(|| std::sync::atomic::AtomicU64::new(0));
+/// 上一次看到的显示器矩形,用于判断"是不是真的换了屏"。
+static LAST_MONITOR_RECT: std::sync::LazyLock<std::sync::Mutex<Option<(i32, i32, u32, u32)>>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
+
+/// 300ms 去抖地重夹一次窗口(不扩到默认值,只修正越界)。
+fn schedule_reclamp(window: &tauri::WebviewWindow) {
+    use std::sync::atomic::Ordering;
+    let gen = RECLAMP_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let win = window.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        if RECLAMP_GEN.load(Ordering::SeqCst) != gen {
+            return; // 有更新的一次排进来了,本次作废
+        }
+        let win2 = win.clone();
+        let _ = win.run_on_main_thread(move || {
+            if RECLAMP_GEN.load(Ordering::SeqCst) != gen {
+                return;
+            }
+            let _ = reclamp_to_current_monitor(&win2);
+        });
+    });
+}
+
+/// 窗口 Moved 时:只有真的换了显示器才触发重夹(同屏拖动不该被改尺寸)。
+fn on_moved_check_monitor(window: &tauri::WebviewWindow) {
+    let Some(m) = monitor_of(window) else {
+        return;
+    };
+    let rect = (
+        m.position().x,
+        m.position().y,
+        m.size().width,
+        m.size().height,
+    );
+    let changed = {
+        let mut last = LAST_MONITOR_RECT.lock().unwrap_or_else(|e| e.into_inner());
+        let changed = last.map(|l| l != rect).unwrap_or(true);
+        *last = Some(rect);
+        changed
+    };
+    if changed {
+        schedule_reclamp(window);
+    }
+}
+
+/// 该屏幕下窗口允许的最小逻辑尺寸(与自适应同源,不再信 conf 的静态 minWidth):
+/// 宽 = min(1280, 可用宽),高 = min(720, 可用高)。小屏上不会再出现
+/// "最小值比屏幕还大 ⇒ 窗口被 OS 裁到屏外"这种情况。
+fn adaptive_min_logical(screen_w: f64, screen_h: f64) -> (f64, f64) {
+    const TASKBAR_RESERVE: f64 = 48.0;
+    let usable_w = screen_w.max(320.0);
+    let usable_h = (screen_h - TASKBAR_RESERVE).max(480.0);
+    (1280.0_f64.min(usable_w), 720.0_f64.min(usable_h))
 }
 
 #[cfg(test)]
 mod adaptive_size_tests {
-    use super::adaptive_logical_from_screen;
+    use super::{adaptive_logical_from_screen, adaptive_min_logical};
 
-    /// 常见屏幕矩阵:物理分辨率 ÷ 缩放 = 逻辑尺寸,窗口必须在屏幕内且不跨过停靠断点。
+    const TASKBAR: f64 = 48.0;
+
+    /// 屏幕矩阵:物理分辨率 ÷ 缩放 = 逻辑尺寸。三条硬约束逐台校核:
+    /// ① 不超屏;② 不压任务栏(高度 ≤ 逻辑高-48);③ 宽够就不得掉到停靠断点以下。
     #[test]
     fn 各种屏幕的默认尺寸都能装下() {
-        // (逻辑宽, 逻辑高, 屏幕描述)
         let screens = [
             (1366.0, 768.0, "1366x768@100%"),
             (1280.0, 720.0, "1920x1080@150%"),
@@ -2702,22 +2802,26 @@ mod adaptive_size_tests {
             (1707.0, 960.0, "2560x1440@150%"),
             (2032.0, 1355.0, "3048x2032@150%(本机)"),
             (1920.0, 1080.0, "3840x2160@200%"),
+            (1080.0, 1920.0, "竖屏 1080x1920"),
+            (3440.0, 1440.0, "带鱼屏 3440x1440"),
         ];
         for (w, h, name) in screens {
             let (win_w, win_h) = adaptive_logical_from_screen(w, h);
+            assert!(win_w <= w, "{name}: 窗口宽 {win_w} 超出屏幕 {w}");
             assert!(
-                win_w <= w,
-                "{name}: 窗口宽 {win_w} 超出屏幕 {w}"
-            );
-            assert!(
-                win_h <= h,
-                "{name}: 窗口高 {win_h} 超出屏幕 {h}"
+                win_h <= (h - TASKBAR) + 0.5,
+                "{name}: 窗口高 {win_h} 会压到任务栏(可用高 {})",
+                h - TASKBAR
             );
             assert!(
                 win_w >= 1280.0 || w < 1280.0,
                 "{name}: 屏幕够宽但窗口掉到停靠断点以下({win_w})"
             );
-            assert!(win_h >= 720.0 || h < 720.0, "{name}: 窗口高 {win_h} 低于可用下限");
+            assert!(win_w > 0.0 && win_h > 0.0, "{name}: 尺寸非正");
+            // 最小尺寸必须≤默认尺寸,否则 OS 会把窗口顶到最小值
+            let (min_w, min_h) = adaptive_min_logical(w, h);
+            assert!(min_w <= win_w + 0.5, "{name}: 最小宽 {min_w} > 默认宽 {win_w}");
+            assert!(min_h <= win_h + 0.5, "{name}: 最小高 {min_h} > 默认高 {win_h}");
         }
     }
 
@@ -2732,32 +2836,89 @@ mod adaptive_size_tests {
     fn 一零八零p_150_正好卡在停靠断点() {
         // 1920x1080 @150% → 逻辑 1280x720:窗口宽必须 ≥1280,否则面板回落到浮窗档
         let (w, h) = adaptive_logical_from_screen(1280.0, 720.0);
-        assert!(w >= 1280.0, "宽度 {w} 会让面板掉出停靠档");
-        assert!(h <= 720.0);
+        assert_eq!(w, 1280.0, "宽度 {w} 会让面板掉出停靠档");
+        assert!(h <= 720.0 - TASKBAR + 0.5);
     }
 
     #[test]
     fn 本机_3048x2032_150_的推导值() {
         let (w, h) = adaptive_logical_from_screen(2032.0, 1355.0);
-        assert_eq!(w, 1829.0); // 2032 * 0.9 向下取整对齐
-        assert_eq!(h, 1100.0); // 1355 * 0.88 = 1192,被 1100 上限截住
+        assert_eq!(w, 1829.0); // 2032 * 0.9 = 1828.8
+        assert_eq!(h, 1100.0); // 可用高 1307 * 0.92 = 1202,被 1100 上限截住
+    }
+
+    #[test]
+    fn 竖屏不会开出一个比屏幕还宽的窗() {
+        let (w, _) = adaptive_logical_from_screen(1080.0, 1920.0);
+        assert!(w <= 1080.0);
+        let (min_w, min_h) = adaptive_min_logical(1080.0, 1920.0);
+        assert_eq!(min_w, 1080.0, "竖屏最小宽应贴屏宽,不是 1280");
+        assert_eq!(min_h, 720.0);
     }
 }
 
 /// 启动时把窗口尺寸适配到屏幕(2026-09-01 立;2026-11-30 改为自适应默认尺寸)。
 /// 无持久化窗口状态(首次安装/重置后)时不再沿用 conf 的写死默认值,改为按当前
 /// 显示器推导(见 adaptive_default_size),再夹进 [min, 可用区] 区间并居中。
-/// 有持久化状态时由 restore_window_state 恢复(其内部同样 clamp)。
+/// 同时把**最小尺寸**也按屏幕收紧:conf 的 minWidth=1280 在 1280x720 这种屏上
+/// 等于满屏,OS 会允许窗口超出可用区;这里改成 min(1280, 可用宽) 后重新 set_min_size。
 fn adapt_window_to_screen(window: &tauri::WebviewWindow) -> Result<(), String> {
     let current = window.outer_size().map_err(|e| e.to_string())?;
+    let scale = window.scale_factor().unwrap_or(1.0);
+    // 先按屏幕收紧最小尺寸(小屏上 1280 的静态最小值本身就是溢出来源)
+    if let Some(m) = monitor_of(window) {
+        let screen_w = m.size().width as f64 / scale as f64;
+        let screen_h = m.size().height as f64 / scale as f64;
+        sync_min_size(window, screen_w, screen_h);
+    }
     let target = adaptive_default_size(window);
-    let (cw, ch) = clamp_window_size(window, target.width, target.height);
+    let (cw, ch) = clamp_dynamic(window, target.width, target.height);
     if cw != current.width || ch != current.height {
         window.set_size(tauri::PhysicalSize::new(cw, ch)).map_err(|e| e.to_string())?;
         let _ = window.center();
         log::info!("[desktop] window adapted to screen: {}x{} -> {}x{}", current.width, current.height, cw, ch);
     }
     Ok(())
+}
+
+/// 取窗口当前所在显示器(按 current → primary 顺序,都没有返回 None)。
+fn monitor_of(window: &tauri::WebviewWindow) -> Option<tauri::Monitor> {
+    window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten())
+}
+
+/// 按屏幕把窗口最小尺寸收紧到 min(1280, 可用宽) × min(720, 可用高)。
+fn sync_min_size(window: &tauri::WebviewWindow, screen_w: f64, screen_h: f64) {
+    let (min_w, min_h) = adaptive_min_logical(screen_w, screen_h);
+    let _ = window.set_min_size(Some(tauri::Size::Logical(tauri::LogicalSize::new(
+        min_w, min_h,
+    ))));
+}
+
+/// 用**按屏幕推导的下限**做 clamp(与 sync_min_size 同一口径)。
+/// 与 clamp_window_size 的区别:后者读的是 conf 里静态的 minWidth/minHeight,
+/// 那个 1280 在 1280×720 的屏上等于满屏宽 —— 会让窗口被顶到屏外。
+fn clamp_dynamic(window: &tauri::WebviewWindow, w: u32, h: u32) -> (u32, u32) {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let Some(m) = monitor_of(window) else {
+        return (w, h);
+    };
+    let mw = m.size().width as f64;
+    let mh = m.size().height as f64;
+    let screen_w = mw / scale as f64;
+    let screen_h = mh / scale as f64;
+    let (min_w_l, min_h_l) = adaptive_min_logical(screen_w, screen_h);
+    let min_w = ((min_w_l * scale) as u32).max(1);
+    let min_h = ((min_h_l * scale) as u32).max(1);
+    let cap_w = (mw * 0.96) as u32;
+    let cap_h = (mh * 0.96) as u32;
+    (
+        w.clamp(min_w, cap_w.max(min_w)),
+        h.clamp(min_h, cap_h.max(min_h)),
+    )
 }
 
 /// WebView2 数据目录里**删了就丢用户数据**的名字(2026-09-25 立)。
@@ -5437,6 +5598,19 @@ pub fn run() {
                     // 且 debounce 300ms 窗口内最后一次 Moved 位置可能被跳过 → 落点漏存。
                     let app = window.app_handle().clone();
                     let _ = save_window_state(Some(label.clone()), app);
+                }
+            }
+            // 跨屏 / 改缩放后重夹(2026-11-30 立):物理尺寸不变但逻辑尺寸会变,
+            // 150%→200% 时同样的物理宽只剩六成多的逻辑宽,AI 面板会掉出停靠档;
+            // 反向则可能超出可用区。只在 main 上做,admin 是工具窗不参与。
+            if label == "main" {
+                // on_window_event 给的是 tauri::Window,重夹逻辑吃 WebviewWindow,这里换一次句柄。
+                if let Some(win) = window.app_handle().get_webview_window("main") {
+                    match event {
+                        tauri::WindowEvent::ScaleFactorChanged { .. } => schedule_reclamp(&win),
+                        tauri::WindowEvent::Moved(_) => on_moved_check_monitor(&win),
+                        _ => {}
+                    }
                 }
             }
             // 窗口焦点变化推给前端(2026-09-22 立):窗口 decorations:false,标题栏与
