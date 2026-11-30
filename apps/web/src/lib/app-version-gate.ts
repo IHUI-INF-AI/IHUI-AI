@@ -96,6 +96,8 @@ export interface AppVersionGateInput {
 export interface AppVersionGateDecision {
   /** true = 强更会话:六终态机接管,skip/cancel 侧门锁死,manual/quit 恒可用(active 态经 confirm-close)。 */
   required: boolean
+  /** 服务端是否真的判定有更新;false 时渲染端不得因为 latestVersion 有值就弹“应用更新”。 */
+  hasUpdate: boolean
   /** required 会话的起点恒为 'checking',由下游沿六终态机推进;非强更 = 'idle',判定失败 = 'error'(fail-open)。 */
   kind: AppVersionGateUiState
   /** 结论为什么是这样(人在控制台能直接读;放行也留痕,同服务端哲学)。 */
@@ -115,6 +117,7 @@ export interface AppVersionGateDecision {
  */
 export function appVersionGate(input: AppVersionGateInput): AppVersionGateDecision {
   const base = {
+    hasUpdate: input.hasUpdate === true,
     currentVersion: input.currentVersion,
     latestVersion: input.latestVersion ?? null,
     downloadUrl: input.downloadUrl ?? null,
@@ -288,6 +291,7 @@ export function isTrustedAppVersion(version: string): boolean {
 function failOpen(reason: string, currentVersion = WEB_APP_VERSION): AppVersionGateDecision {
   return {
     required: false,
+    hasUpdate: false,
     kind: 'error',
     cause: 'none',
     reason,

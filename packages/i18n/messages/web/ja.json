@@ -13669,8 +13669,8 @@
           "opencompass": "OpenCompass",
           "superclue": "SuperCLUE"
         },
-        "refresh": "5分自動更新",
-        "subtitle": "5つの権威あるランキングのリアルタイム順位",
+        "refresh": "6時間ごとに自動更新",
+        "subtitle": "5つの権威あるランキング・6時間ごとに同期",
         "title": "モデルランキング"
       },
       "subtitle": "ai アプリをし、クリエイティブなをめましょう",
