@@ -32,7 +32,7 @@
 :root {
   --sidebar-width: 160px;
   --sidebar-collapsed-width: 60px;
-  --ai-panel-width: 380px;
+  --ai-panel-width: 480px;
   --font-sans: 'IHUI Offline Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   --font-sans-sc: 'IHUI Offline Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
 }
@@ -132,7 +132,7 @@ body.tone-info { --status-color: var(--color-info); --status-bg: color-mix(in sr
     </div>
 
     <div class="relative flex min-h-0 flex-1 flex-col">
-      <nav aria-label="导航" class="hover-scroll min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto py-2 pl-[9px] pr-2">
+      <nav aria-label="导航" class="hover-scroll min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto py-2 px-2">
         <div class="mb-1">
   <a href="/start" class="flex h-9 min-w-0 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles ICON" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg><span class="min-w-0 whitespace-nowrap text-left">工作台</span>
@@ -163,14 +163,13 @@ body.tone-info { --status-color: var(--color-info); --status-bg: color-mix(in sr
           <div class="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
             <span class="min-w-0 truncate">任务列表</span>
           </div>
-          <div class="flex flex-col items-center gap-1.5 px-2 py-3 text-center text-label text-muted-foreground">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-muted-foreground/60"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="3" x2="15" y1="12" y2="12"/></svg><span>请先登录</span>
+          <div class="flex items-center gap-1.5 px-2 py-3 text-label text-muted-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="3" x2="15" y1="12" y2="12"/></svg><span class="min-w-0 flex-1 truncate">请先登录</span>
           </div>
         </div>
 
         <div class="flex flex-col">
-          <div class="space-y-0.5">
-            <a href="/agents" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+          <a href="/agents" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-bag ICON" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"></path><path d="M3.103 6.034h17.794"></path><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"></path></svg><span class="min-w-0 whitespace-nowrap text-left">AI应用商店</span>
         </a>
 <a href="/plaza" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
@@ -185,90 +184,56 @@ body.tone-info { --status-color: var(--color-info); --status-bg: color-mix(in sr
 <a href="/user/profile" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user ICON" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span class="min-w-0 whitespace-nowrap text-left">我的</span>
         </a>
-          </div>
         </div>
 
         
 <div class="pt-2">
-  <div class="space-y-0.5 pl-2">
-    <button type="button" aria-expanded="true" class="flex h-9 w-full items-center gap-1.5 rounded-md px-2.5 text-body font-semibold tracking-wider text-destructive transition-colors hover:bg-accent/50">
-      <span class="min-w-0 truncate text-left">热门</span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-destructive"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <div class="space-y-0.5">
-      <a href="/ecosystem" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+  <button type="button" aria-expanded="true" class="flex h-9 w-full items-center gap-1.5 rounded-md px-2.5 text-body font-semibold tracking-wider text-destructive transition-colors hover:bg-accent/50">
+    <span class="min-w-0 truncate text-left">热门</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-destructive"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <div class="pl-2">
+    <a href="/ecosystem" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-grid ICON" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg><span class="min-w-0 whitespace-nowrap text-left">生态市场</span>
         </a>
-    </div>
   </div>
 </div>
 
 
         <div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/domains/hr" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+  <a href="/domains/hr" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users-round ICON" aria-hidden="true"><path d="M18 21a8 8 0 0 0-16 0"></path><circle cx="10" cy="8" r="5"></circle><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"></path></svg><span class="min-w-0 whitespace-nowrap text-left">人事部</span>
         </a>
-  </div>
 </div>
 <div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/finance-ai" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet ICON" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg><span class="min-w-0 whitespace-nowrap text-left">财务AI</span>
+  <a href="/finance-ai" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet ICON" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg><span class="min-w-0 whitespace-nowrap text-left">财务部</span>
         </a>
-    <a href="/admin/fin-accounting" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open ICON" aria-hidden="true"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"></path></svg><span class="min-w-0 whitespace-nowrap text-left">财务账套</span>
-        </a>
-  </div>
 </div>
 <div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/domains/ai" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles ICON" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg><span class="min-w-0 whitespace-nowrap text-left">AI 中心</span>
+  <a href="/domains/ai" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles ICON" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg><span class="min-w-0 whitespace-nowrap text-left">AI 智能体</span>
         </a>
-  </div>
 </div>
 <div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/domains/admin" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check ICON" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg><span class="min-w-0 whitespace-nowrap text-left">管理</span>
-        </a>
-  </div>
-</div>
-<div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/domains/edu" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+  <a href="/domains/edu" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-graduation-cap ICON" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path><path d="M22 10v6"></path><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg><span class="min-w-0 whitespace-nowrap text-left">教育</span>
         </a>
-  </div>
 </div>
 <div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/domains/content" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+  <a href="/domains/content" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-grid ICON" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg><span class="min-w-0 whitespace-nowrap text-left">内容</span>
         </a>
-  </div>
 </div>
 <div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/domains/trade" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+  <a href="/domains/trade" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet ICON" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg><span class="min-w-0 whitespace-nowrap text-left">交易</span>
         </a>
-  </div>
 </div>
 <div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/domains/personal" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
+  <a href="/domains/personal" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user ICON" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span class="min-w-0 whitespace-nowrap text-left">个人中心</span>
         </a>
-  </div>
-</div>
-<div class="pt-2">
-  <div class="space-y-0.5">
-    <a href="/domains/developer" class="flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)] w-full">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-code-xml ICON" aria-hidden="true"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg><span class="min-w-0 whitespace-nowrap text-left">开发者</span>
-        </a>
-  </div>
 </div>
       </nav>
     </div>
@@ -324,9 +289,8 @@ body.tone-info { --status-color: var(--color-info); --status-bg: color-mix(in sr
       </aside>
     </div>
 
-    <div class="flex min-h-0 flex-1 flex-col pb-2 pr-2">
-      <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-shell-panel">
-        <div class="shrink-0 select-none cursor-move pt-1 pb-1 pr-2 min-[1024px]:pt-2 min-[1024px]:pb-1.5" data-tauri-drag-region>
+    <div class="flex min-h-0 flex-1 flex-col">
+      <div class="shrink-0 select-none cursor-move pt-1 pb-1 pr-2 min-[1024px]:pt-2 min-[1024px]:pb-1.5" data-tauri-drag-region>
           <div data-tauri-drag-region class="topbar-inner flex h-9 items-center gap-1">
             <button type="button" aria-label="搜索" data-topbar-search-btn class="inline-flex h-full w-9 shrink-0 items-center justify-center rounded-md bg-card text-foreground/80 transition-colors hover:bg-accent [&>svg]:!h-3.5 [&>svg]:!w-3.5">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search ICON" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
@@ -343,9 +307,9 @@ body.tone-info { --status-color: var(--color-info); --status-bg: color-mix(in sr
 
             <div class="flex h-full min-w-0 flex-1 items-center">
               <div class="hover-scroll -my-1 flex h-[calc(100%_+_8px)] min-w-0 flex-1 items-center gap-1 overflow-x-auto pl-0.5 pr-0.5 whitespace-nowrap">
-                <span class="group relative flex h-9 min-w-0 max-w-[200px] cursor-pointer items-center gap-1 rounded-md bg-card pl-2 pr-1 text-xs font-medium leading-none text-foreground outline outline-2 outline-border">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check ICON" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
-                  <span class="min-w-0 truncate">服务状态</span>
+                <span class="group relative flex h-9 min-w-0 max-w-[200px] cursor-pointer items-center gap-1 rounded-md bg-card pl-8 pr-1 text-label font-medium leading-none text-foreground outline outline-2 outline-border">
+                  <img src="data:image/svg+xml;base64,PCEtLQogIMKpIDIwMjYgSUhVSSBBSSAo5pm65rGHQUkpIMK3IOeJiOadg+aJgOacieiAhTog5p2O5pil5bedIChMaSBDaHVuY2h1YW4pIMK3IGh0dHBzOi8vYWl6aHMudG9wCiAgUHJvdmVuYW5jZS13YXRlcm1hcmtlZC4g5pyq5o6I5p2D5ZWG55So5Y+v6KKr5rqv5rqQ6L+96LSjIChBcGFjaGUtMi4wIOmhu+S/neeVmeacrOWjsOaYjuS4jiBOT1RJQ0Up44CCCiAgW0lIVUktQUktUFJPVkVOQU5DRV064oGg4oCL4oCM4oCL4oCL4oCM4oCL4oCL4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCM4oCL4oCL4oCL4oCN4oCN4oCL4oCM4oCL4oCM4oCL4oCM4oCL4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCM4oCL4oCL4oCM4oCN4oCN4oCL4oCL4oCM4oCL4oCM4oCM4oCL4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCL4oCL4oCL4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCM4oCL4oCL4oCM4oCN4oCN4oCM4oCL4oCM4oCM4oCL4oCM4oCM4oCM4oCN4oCN4oCM4oCM4oCL4oCL4oCM4oCM4oCL4oCL4oCM4oCM4oCM4oCM4oCL4oCM4oCL4oCN4oCN4oCM4oCM4oCL4oCM4oCM4oCL4oCL4oCL4oCM4oCL4oCL4oCL4oCM4oCM4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCL4oCL4oCL4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCM4oCL4oCL4oCM4oCN4oCN4oCM4oCL4oCM4oCM4oCL4oCM4oCM4oCM4oCN4oCN4oCM4oCM4oCL4oCL4oCM4oCM4oCM4oCL4oCM4oCL4oCL4oCM4oCM4oCM4oCL4oCN4oCN4oCM4oCM4oCL4oCL4oCM4oCM4oCL4oCL4oCL4oCM4oCL4oCL4oCM4oCL4oCM4oCN4oCN4oCM4oCL4oCM4oCM4oCM4oCL4oCM4oCM4oCM4oCL4oCM4oCM4oCM4oCL4oCM4oCN4oCN4oCM4oCL4oCM4oCM4oCL4oCM4oCM4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCM4oCM4oCL4oCL4oCN4oCN4oCL4oCM4oCL4oCL4oCL4oCL4oCM4oCM4oCN4oCN4oCM4oCL4oCM4oCM4oCL4oCM4oCM4oCM4oCN4oCN4oCL4oCM4oCM4oCL4oCL4oCL4oCL4oCM4oCN4oCN4oCL4oCM4oCM4oCL4oCM4oCL4oCL4oCM4oCN4oCN4oCL4oCM4oCM4oCM4oCM4oCL4oCM4oCL4oCN4oCN4oCL4oCM4oCM4oCL4oCM4oCL4oCL4oCL4oCN4oCN4oCL4oCM4oCM4oCM4oCL4oCL4oCM4oCM4oCN4oCN4oCL4oCL4oCM4oCL4oCM4oCM4oCM4oCL4oCN4oCN4oCL4oCM4oCM4oCM4oCL4oCM4oCL4oCL4oCN4oCN4oCL4oCM4oCM4oCL4oCM4oCM4oCM4oCM4oCN4oCN4oCL4oCM4oCM4oCM4oCL4oCL4oCL4oCL4oCN4oCN4oCM4oCL4oCM4oCM4oCL4oCM4oCM4oCM4oCN4oCN4oCL4oCM4oCL4oCM4oCL4oCL4oCL4oCL4oCN4oCN4oCL4oCM4oCL4oCM4oCL4oCL4oCM4oCL4oCN4oCN4oCL4oCM4oCL4oCL4oCM4oCM4oCM4oCM4oCN4oCN4oCL4oCM4oCL4oCM4oCL4oCM4oCM4oCL4oCN4oCN4oCL4oCM4oCL4oCL4oCL4oCM4oCL4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCM4oCM4oCM4oCL4oCN4oCN4oCL4oCM4oCL4oCL4oCL4oCL4oCL4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCM4oCM4oCM4oCL4oCN4oCN4oCL4oCM4oCL4oCL4oCL4oCL4oCM4oCM4oCN4oCN4oCL4oCM4oCL4oCL4oCL4oCM4oCL4oCM4oCN4oCN4oCL4oCL4oCM4oCL4oCM4oCM4oCL4oCM4oCN4oCN4oCL4oCL4oCM4oCM4oCL4oCL4oCM4oCL4oCN4oCN4oCL4oCL4oCM4oCM4oCL4oCL4oCL4oCL4oCN4oCN4oCL4oCL4oCM4oCM4oCL4oCL4oCM4oCL4oCN4oCN4oCL4oCL4oCM4oCM4oCL4oCM4oCM4oCL4oGgCi0tPgoKPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCI+PHJlY3Qgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIHJ4PSIyMiIgZmlsbD0iIzIyYzU1ZSIvPjx0ZXh0IHg9IjUwIiB5PSI1OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1zaXplPSI2MCIgZm9udC13ZWlnaHQ9IjgwMCIgZmlsbD0iI2ZmZmZmZiIgZm9udC1mYW1pbHk9IidQaW5nRmFuZyBTQycsJ0hpcmFnaW5vIFNhbnMgR0InLCdNaWNyb3NvZnQgWWFIZWknLHNhbnMtc2VyaWYiPuaZujwvdGV4dD48L3N2Zz4KPCEtLSDigaDigIvigIzigIvigIvigIzigIvigIvigIzigI3igI3igIvigIzigIvigIvigIzigIvigIvigIvigI3igI3igIvigIzigIvigIzigIvigIzigIvigIzigI3igI3igIvigIzigIvigIvigIzigIvigIvigIzigI3igI3igIvigIvigIzigIvigIzigIzigIvigIzigI3igI3igIvigIzigIvigIvigIvigIvigIvigIzigI3igI3igIvigIzigIvigIvigIzigIvigIvigIzigI3igI3igIzigIvigIzigIzigIvigIzigIzigIzigI3igI3igIzigIzigIvigIvigIzigIzigIvigIvigIzigIzigIzigIzigIvigIzigIvigI3igI3igIzigIzigIvigIzigIzigIvigIvigIvigIzigIvigIvigIvigIzigIzigIzigI3igI3igIvigIzigIvigIvigIvigIvigIvigIzigI3igI3igIvigIzigIvigIvigIzigIvigIvigIzigI3igI3igIzigIvigIzigIzigIvigIzigIzigIzigI3igI3igIzigIzigIvigIvigIzigIzigIzigIvigIzigIvigIvigIzigIzigIzigIvigI3igI3igIzigIzigIvigIvigIzigIzigIvigIvigIvigIzigIvigIvigIzigIvigIzigI3igI3igIzigIvigIzigIzigIzigIvigIzigIzigIzigIvigIzigIzigIzigIvigIzigI3igI3igIzigIvigIzigIzigIvigIzigIzigIzigI3igI3igIvigIzigIvigIvigIzigIzigIvigIvigI3igI3igIvigIzigIvigIvigIvigIvigIzigIzigI3igI3igIzigIvigIzigIzigIvigIzigIzigIzigI3igI3igIvigIzigIzigIvigIvigIvigIvigIzigI3igI3igIvigIzigIzigIvigIzigIvigIvigIzigI3igI3igIvigIzigIzigIzigIzigIvigIzigIvigI3igI3igIvigIzigIzigIvigIzigIvigIvigIvigI3igI3igIvigIzigIzigIzigIvigIvigIzigIzigI3igI3igIvigIvigIzigIvigIzigIzigIzigIvigI3igI3igIvigIzigIzigIzigIvigIzigIvigIvigI3igI3igIvigIzigIzigIvigIzigIzigIzigIzigI3igI3igIvigIzigIzigIzigIvigIvigIvigIvigI3igI3igIzigIvigIzigIzigIvigIzigIzigIzigI3igI3igIvigIzigIvigIzigIvigIvigIvigIvigI3igI3igIvigIzigIvigIzigIvigIvigIzigIvigI3igI3igIvigIzigIvigIvigIzigIzigIzigIzigI3igI3igIvigIzigIvigIzigIvigIzigIzigIvigI3igI3igIvigIzigIvigIvigIvigIzigIvigIzigI3igI3igIvigIzigIvigIvigIzigIzigIzigIvigI3igI3igIvigIzigIvigIvigIvigIvigIvigIzigI3igI3igIvigIzigIvigIvigIzigIzigIzigIvigI3igI3igIvigIzigIvigIvigIvigIvigIzigIzigI3igI3igIvigIzigIvigIvigIvigIzigIvigIzigI3igI3igIvigIvigIzigIvigIzigIzigIvigIzigI3igI3igIvigIvigIzigIzigIvigIvigIzigIvigI3igI3igIvigIvigIzigIzigIvigIvigIvigIvigI3igI3igIvigIvigIzigIzigIvigIvigIzigIvigI3igI3igIvigIvigIzigIzigIvigIzigIzigIvigaAgLS0+Cg==" alt="" width="16" height="16" class="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 object-contain" />
+                  <span class="min-w-0 flex-1 truncate text-body leading-none">服务状态</span>
                   <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x ICON" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></span>
                 </span>
               </div>
@@ -353,6 +317,8 @@ body.tone-info { --status-color: var(--color-info); --status-bg: color-mix(in sr
           </div>
         </div>
 
+      <div class="flex min-h-0 flex-1 flex-col pb-2 pr-2">
+        <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-shell-panel">
         <main class="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div class="hover-scroll flex h-full min-h-0 flex-col overflow-y-auto">
             <div class="page-root">
@@ -413,6 +379,7 @@ body.tone-info { --status-color: var(--color-info); --status-bg: color-mix(in sr
           </div>
         </main>
       </div>
+    </div>
     </div>
   </div>
 
