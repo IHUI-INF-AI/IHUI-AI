@@ -295,10 +295,20 @@ function main() {
     return 0
   }
   try {
-    const sent = sendAnchorMail(payload, hash)
-    if (!sent.ok) {
-      console.log(`⚠️ [evidence-anchor] 未判定:锚邮件未发出(${sent.reason})—— 不写台账`)
-      return 2
+    /*
+     * 2026-12-01 最终收口:默认只写本机锚台账,不再寄「证据链外锚」邮件。
+     * 该邮件不是故障、不是安全事件,却每 6 小时一封(4 封/天),是用户长期投诉的
+     * 噪音源之一。需要外部时间戳存证时,显式设置 IHUI_EVIDENCE_ANCHOR_MAIL=1 开回;
+     * 链仍按原有 SHA-256 规则逐条落盘,evidence-audit 仍可校验,不产生假告警。
+     */
+    if (process.env.IHUI_EVIDENCE_ANCHOR_MAIL === '1') {
+      const sent = sendAnchorMail(payload, hash)
+      if (!sent.ok) {
+        console.log(`⚠️ [evidence-anchor] 未判定:锚邮件未发出(${sent.reason})—— 不写台账`)
+        return 2
+      }
+    } else {
+      console.log('· [evidence-anchor] 本机模式:外锚邮件已关闭,只写本地锚台账(需要外部时间戳时设 IHUI_EVIDENCE_ANCHOR_MAIL=1)')
     }
     mkdirSync(dirname(ANCHOR_PATH), { recursive: true })
     appendFileSync(ANCHOR_PATH, `${JSON.stringify({ payload, anchorHash: hash })}\n`, 'utf8')
