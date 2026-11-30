@@ -198,7 +198,7 @@ function DailyBrief({
   }
 
   return (
-    <div className="grid gap-3 min-[1024px]:grid-cols-[1.45fr_0.55fr]">
+    <div className="grid items-start gap-3 min-[1024px]:grid-cols-[1.45fr_0.55fr]">
       {daily ? (
         <Card className="overflow-hidden border-0 bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 text-slate-100">
           <CardContent className="space-y-4 p-5">
@@ -222,6 +222,13 @@ function DailyBrief({
                 </p>
               )}
             </div>
+
+            {daily.highlights.length === 0 && (
+              <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3 text-[12px] leading-relaxed text-slate-300">
+                今日暂无新的 AI 大事。情报台仍按 10 分钟频率捕捉 24
+                小时增量,可在下方实时流继续查看最新原文。
+              </div>
+            )}
 
             {daily.highlights.length > 0 && (
               <div className="grid gap-2 min-[640px]:grid-cols-3">
@@ -447,7 +454,7 @@ export function NewsFeed() {
       <Stats facets={facets} />
 
       {briefLoading ? (
-        <div className="grid gap-3 min-[1024px]:grid-cols-[1.45fr_0.55fr]">
+        <div className="grid items-start gap-3 min-[1024px]:grid-cols-[1.45fr_0.55fr]">
           <div className="h-56 animate-pulse rounded-xl bg-muted" />
           <div className="h-56 animate-pulse rounded-xl bg-muted" />
         </div>

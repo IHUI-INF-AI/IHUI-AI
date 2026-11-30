@@ -5,6 +5,7 @@
 // AIHOT v1 情报接入:精选/实时/热点/日报。旧 /api/public 已下线,本文件只使用 /api/v1。
 
 import { sql } from 'drizzle-orm'
+import { Agent, fetch as undiciFetch } from 'undici'
 import { db } from '../db/index.js'
 import { aiWorldItems } from '@ihui/database'
 
@@ -14,6 +15,13 @@ const AIHOT_API_BASE = (process.env.AIHOT_API_BASE ?? 'https://aihot.news/api/v1
 )
 const AIHOT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+
+// AIHOT 是国内可直连的一手源。生产 API 默认把全局 fetch 挂在出站代理上,
+// 代理一挂就会把日报/热点一起拖黑;这里用独立直连 dispatcher,不依赖进程级代理配置。
+const aihotDispatcher = new Agent({
+  connect: { timeout: 12_000 },
+  keepAliveTimeout: 60_000,
+})
 
 export type AihotMode = 'all' | 'selected'
 export type AihotWindow = '24h' | '7d' | '30d'
@@ -108,9 +116,10 @@ async function aihotGet<T>(path: string, params?: Record<string, string | number
     if (value !== undefined && value !== null && value !== '') qs.set(key, String(value))
   }
   const url = `${AIHOT_API_BASE}${path}${qs.size ? `?${qs.toString()}` : ''}`
-  const res = await fetch(url, {
+  const res = await undiciFetch(url, {
     headers: { 'User-Agent': AIHOT_UA, Accept: 'application/json' },
     signal: timeout(12_000),
+    dispatcher: aihotDispatcher,
   })
   if (!res.ok) throw new Error(`AIHOT ${path} HTTP ${res.status}`)
   return (await res.json()) as T
@@ -141,11 +150,20 @@ export async function fetchAihotItemsPage(opts: {
   }
 }
 
+const DAILY_CACHE_TTL = 6 * 60 * 60_000
+const TOPICS_CACHE_TTL = 60 * 60_000
+
+// 上游偶发抖动时,继续展示最近一次成功拿到的日报/热点,避免整块情报头版变空。
+let lastDaily: { data: AihotDailyReport; at: number } | null = null
+let lastTopics: { data: AihotHotTopic[]; at: number } | null = null
+
 export async function fetchAihotDaily(): Promise<AihotDailyReport | null> {
   try {
     const data = await aihotGet<{ report?: AihotDailyReport | null }>('/dailies/latest')
+    if (data.report) lastDaily = { data: data.report, at: Date.now() }
     return data.report ?? null
   } catch {
+    if (lastDaily && Date.now() - lastDaily.at < DAILY_CACHE_TTL) return lastDaily.data
     return null
   }
 }
@@ -153,8 +171,11 @@ export async function fetchAihotDaily(): Promise<AihotDailyReport | null> {
 export async function fetchAihotHotTopics(limit = 10): Promise<AihotHotTopic[]> {
   try {
     const data = await aihotGet<{ items?: AihotHotTopic[] }>('/hot-topics')
-    return (data.items ?? []).slice(0, Math.max(1, Math.min(limit, 20)))
+    const items = (data.items ?? []).slice(0, Math.max(1, Math.min(limit, 20)))
+    if (items.length > 0) lastTopics = { data: items, at: Date.now() }
+    return items
   } catch {
+    if (lastTopics && Date.now() - lastTopics.at < TOPICS_CACHE_TTL) return lastTopics.data
     return []
   }
 }
