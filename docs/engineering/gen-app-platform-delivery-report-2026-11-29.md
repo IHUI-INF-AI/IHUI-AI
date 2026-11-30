@@ -25,7 +25,7 @@
 
 2026-11-30 晚间续修把生产“依赖面”全部打通：生产库 7/7 预检 + 14/14 授权、8 个 gen-app env 键 + 9/9 就绪门、981.79MB 备份 + 894 表全量恢复演练、Prometheus 15/15 targets、真实告警邮件、5.0% 灰度与 forced 回滚。随后把 gen-app 合入生产主线（`456720c0fa`），并收敛 `origin/main`（`b4d3497e10`），Web/API 双槽全部改从生产 checkout 运行：生产 API `/api/gen-apps`、`/api/app-square`、公开页与后台举报接口均 200，生产 UI 5 步（我的应用/工作区/设置/公开页/广场）全绿且零控制台错误。发布证据见 4.6.22、4.6.24 与 `gen-app-production-mainline-closure-20261130.json`。
 
-2026-12-01 01:28 最终收尾：生产 Web 以最新干净构建 `1cjV-4tzOzTN2ajDXUfpk`（6.14GB/6211 文件）安装到 `.next-blue` 并切为 active=blue(8851)，旧 `QHXg7-NGg0_3pf94unOnW` 保留 green(8852) 作回滚；API active=green(8843)，blue(8842) 保留旧代码作回滚。切流后 UI 实机烟测 5/5、`consoleErrors=[]`；本机 8801/8851/8802/8843 与公网 `https://aizhs.top`、`https://api.aizhs.top` 核心入口全 200。24h 长稳按用户明确“不等”于 23:01 停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成“24h 通过”。生产 checkout 剩余自动演化改动已落仓 `395177eda6`，`release/gen-app-20261130` 与最终 tag 已对齐；构建/切流窗口内自动部署被中止，避免覆盖在线蓝槽。完整证据见 4.6.27 与 `gen-app-production-final-20261130.json`。
+2026-12-01 02:16 最终收尾：生产 Web 以最新干净构建 `1cjV-4tzOzTN2ajDXUfpk`（6.14GB/6211 文件）安装到 `.next-blue` 并切为 active=blue(8851)，旧 `QHXg7-NGg0_3pf94unOnW` 保留 green(8852) 作回滚；API active=green(8843)，blue(8842) 保留旧代码作回滚。切流后 UI 实机烟测 5/5、`consoleErrors=[]`；本机 8801/8851/8802/8843 与公网 `https://aizhs.top`、`https://api.aizhs.top` 核心入口全 200。02:01 蓝槽曾因系统提交内存峰值 OOM，已先切 green 恢复、重启蓝槽并切回 blue，六个核心服务已配失败自动重启；02:14 API 路由双端口兜底补丁落仓 `e49d785bd1`，重启路由后 8802/8843/8842 全 200。24h 长稳按用户明确“不等”于 23:01 停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成“24h 通过”。生产 checkout clean 于 `e49d785bd1`，`release/gen-app-20261130` 与新 tag `prod-genapp-20261201-final` 已对齐；构建/切流窗口内自动部署被中止，避免覆盖在线蓝槽。完整证据见 4.6.27/4.6.28/4.6.29 与 `gen-app-production-final-20261130.json`。
 
 ## 2. 18 周交付对照
 
@@ -591,6 +591,11 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - **恢复**：先把 `web-bluegreen.json` 原子切到 `active=green`，8801、`/login`、公网 `/login` 立即恢复 200；随后 `Start-Service IHUI-WEB-BLUE`，8851 恢复 200，再原子切回 `active=blue`；8801、8801/login、`https://aizhs.top/`、`https://aizhs.top/login` 全部 200，最终仍是新构建承载，green 保留回滚。
 - **加固**：对 `IHUI-WEB-BLUE/GREEN/ROUTER` 与 `IHUI-API-GREEN/BLUE/ROUTER` 六个核心服务配置 SCM 失败恢复：首次 5s、二次 10s、三次 30s 自动重启，86400 秒重置计数。即使单槽再因系统提交内存峰值退出，也不会长期停在 502。
 
+### 4.6.29 API 路由双端口兜底热修与最终发布对齐（2026-12-01 02:16）
+
+- **热修**：生产 checkout 在收尾后发现 `deploy/win/ihui-api-router.mjs` 有一处未入仓兜底逻辑：当状态文件在切色途中把两色写成同端口时，旧逻辑会只重试同一个死端口，导致 8801 持续 502；新逻辑按环境基线取另一色端口兜底。`node --check` 退出 0，按用户“生产签出未入仓改动直接落仓”偏好提交 `e49d785bd1`，并重启 `IHUI-API-ROUTER`；8802、8843、8842 `/api/health` 全部 200。
+- **发布对齐**：`release/gen-app-20261130` 移到 `e49d785bd1`，新增附注 tag `prod-genapp-20261201-final` 与 `prod-genapp-20261201-api-router`；旧 tag `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 保留在 `395177eda6` 作历史，不移动、不覆盖。
+
 ## 5. 关键文件与接口
 
 ### 5.1 契约与数据库
@@ -681,7 +686,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 ## 8. 交付说明
 
-本报告对应的 gen-app 代码已提交到 `D:\IHUI-AI` main（`fa7fe2e46b` 及前序提交），并已合入生产 checkout `D:\DevEnv\ihui-prod` main（`456720c0fa`、`b4d3497e10`）；当前生产工作树另有华为推送相关在途改动，属于其他工作流，未纳入本报告、也未代为提交。生产 8801/8802 的 gen-app 已不依赖 worktree：最终生产 HEAD 为 `395177eda6`，`release/gen-app-20261130` 与 `prod-genapp-20261130-final` 已对齐；Web `.next-blue` 为 BUILD_ID `1cjV-4tzOzTN2ajDXUfpk` 并 active=blue(8851)，`.next-green` 保留旧 `QHXg7-NGg0_3pf94unOnW` 作回滚（8852）；API active=green(8843)、blue(8842) 保留旧代码，生产 API/UI 冒烟全部通过（4.6.27）。隔离 API 本轮验收运行在开发档 `127.0.0.1:8900`，启动参数 `ENABLE_VENDOR_INIT=false`、`ENABLE_WORKER=false`、`NODE_ENV=development`、`ZCODE_RUNTIME_ENV=development`，不代表生产档限流/安全配置。
+本报告对应的 gen-app 代码已提交到 `D:\IHUI-AI` main（`fa7fe2e46b` 及前序提交），并已合入生产 checkout `D:\DevEnv\ihui-prod` main（`456720c0fa`、`b4d3497e10`）；当前生产工作树 clean。生产 8801/8802 的 gen-app 已不依赖 worktree：最终生产 HEAD 为 `e49d785bd1`（`395177eda6` 最终快照 + API 路由双端口兜底），`release/gen-app-20261130` 与 `prod-genapp-20261201-final` 已对齐；Web `.next-blue` 为 BUILD_ID `1cjV-4tzOzTN2ajDXUfpk` 并 active=blue(8851)，`.next-green` 保留旧 `QHXg7-NGg0_3pf94unOnW` 作回滚（8852）；API active=green(8843)、blue(8842) 保留旧代码，生产 API/UI 冒烟全部通过（4.6.27）。隔离 API 本轮验收运行在开发档 `127.0.0.1:8900`，启动参数 `ENABLE_VENDOR_INIT=false`、`ENABLE_WORKER=false`、`NODE_ENV=development`、`ZCODE_RUNTIME_ENV=development`，不代表生产档限流/安全配置。
 
 本机已用 NSSM 注册 ClamAV 常驻服务 `IHUI-CLAMAV`（Automatic，`clamd --foreground`，服务 Running，进程 PID 6668，只监听 IPv6 `[::1]:3310`，`127.0.0.1:3310` 拒连），并建每日 03:30 的 `IHUI-CLAMAV-Freshclam` 计划任务用于病毒库更新；服务 stdout/stderr 写 `C:\Program Files\ClamAV\clamd-service.out.log` / `.err.log`。这是本机验证与常驻化，不是生产部署。Web 开发档 `http://localhost:3005` 本轮已启动并完成 UI 验收（监听 pid 19276，验收结束后已退出；UI 验收必须用 `localhost` 而不是 `127.0.0.1`，否则会因前端 API 基地址与 Cookie 域不一致而跨源失败），截图与烟测结果在 `apps/web/.gen-ui-preview`。独立 PostgreSQL 测试集群 `127.0.0.1:8899` 上的影子库 `shadow_owner` 在本轮迁移/RLS 复核时运行（数据目录 `D:\DevEnv\data\pgtest` 保留，当前进程已退出，可再次 `pg_ctl` 启动），不影响本地开发库 `ihui_dev`。
 

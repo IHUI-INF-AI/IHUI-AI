@@ -17,7 +17,7 @@
 > - 生产备份 `ihui_dev_20261130_123227.dump`（981.79MB，SHA-256 `4731361F...E24A58C2`）已通过 `pg_restore --list` 与 894 表全量恢复演练。
 > - 第 5 节**已执行并完成主线收敛**：gen-app 合入生产 main `456720c0fa`，再收敛 `origin/main` 至 `b4d3497e10`。最终 Web 构建 `1cjV-4tzOzTN2ajDXUfpk`（2026-12-01 01:28）已安装 `.next-blue` 并切 active=blue(8851)，旧 `QHXg7-NGg0_3pf94unOnW` 保留 `.next-green`(8852) 作回滚；API active=green(8843)，blue(8842) 保留旧代码作回滚。生产 API 六项全 200、UI 5/5 且 consoleErrors=0。
 > - 回滚保留：API `active=blue` 回 8842（旧代码）；Web `active=green` 回 8852（QHXg7 旧构建）。两色均保持运行，不再回退到无 gen-app 版本。
-> - 最终生产 checkout `395177eda6`，`release/gen-app-20261130` 与 `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 已对齐；构建/切流窗口内自动演化已暂停、后台自动部署已中止，避免覆盖在线蓝槽。最终证据见交付报告 4.6.27 与 `gen-app-production-final-20261130.json`。
+> - 最终生产 checkout `e49d785bd1`（`395177eda6` + API 路由双端口兜底），`release/gen-app-20261130` 与 `prod-genapp-20261201-final` 已对齐；旧 `prod-genapp-20261130-final` 保留在 `395177eda6` 作历史。构建/切流窗口内自动演化已暂停、后台自动部署已中止，避免覆盖在线蓝槽。最终证据见交付报告 4.6.27/4.6.28/4.6.29 与 `gen-app-production-final-20261130.json`。
 > - 第 7 节“当前仍缺的生产参数”已补齐：env、授权、ClamAV 指向均完成；OSS/短信/IM 仍为可选外部联调，未伪造通过。
 
 ## 1. 上线前必须由 DBA 完成的 4 件事
@@ -191,11 +191,11 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 - API 最终状态：active=green(8843) 运行最新源码，blue(8842) 保留旧代码作回滚；8802、8843、8842 健康均 200。
 - 迁移审计最终 `{"verdict":"landed","total":503,"missing":[]}`。
 - 边缘入口实测：LAN 源站无 `x-ihui-edge-secret` 为 403，带头 200；2000 请求/100 并发得到 1903×200、97×429，本机 router `500rps/1000burst` 生效。云端 EdgeOne 控制台仍未接入 API 凭据。
-- 远端备份：最终生产 HEAD `395177eda6` 已落仓；`release/gen-app-20261130` 与 tag `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 仅在本地，未强推覆盖远端活动主分支。Gitee main 仍有外部活动提交领先。
+- 远端备份：最终生产 HEAD `e49d785bd1` 已落仓；`release/gen-app-20261130` 与 tag `prod-genapp-20261201-final`、`prod-genapp-20261201-api-router` 仅在本地，未强推覆盖远端活动主分支。旧 tag `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 保留在 `395177eda6`。Gitee main 仍有外部活动提交领先。
 - 双云资产备份：腾讯 COS `ihui-genapp-assets-1367022840`（ap-beijing、私有、6 个月 50GB 免费）与 Cloudflare R2 `ihui-genapp-assets`（10GB/月免费层，订阅 $0/月）均完成 rclone 同步。2026-12-01 01:55 用真实品牌资产（53,954 字节，SHA-256 `d18de0af...29998`）验证，COS/R2 下载回读哈希与本地一致；02:01 计划任务实测 `Last Result=0`，下次 03:30。
 - 蓝槽 OOM 复盘：02:01 `IHUI-WEB-BLUE` 因 Node `Zone Allocation failed - process out of memory` 退出（系统提交内存峰值约 49.6/60.5GB），8801 与公网 `/login` 短暂 502；已先切 `active=green` 恢复，再启动蓝槽并切回 `active=blue`，最终全 200。六个核心 Web/API 服务已配置 SCM 失败自动重启（5s/10s/30s，86400s 重置）。
-- 自动化封口：`IHUI-AI auto-evolve` 与 `IHUI-DEPLOYLOOP` 均已停止/禁用；`IHUI-DEPLOYLOOP` 启动类型已由 Manual 改为 Disabled，防止 60 秒轮询再次 merge/回退暂存并覆盖在线蓝槽。生产 `main` 已恢复 `395177eda6` clean。
+- 自动化封口：`IHUI-AI auto-evolve` 与 `IHUI-DEPLOYLOOP` 均已停止/禁用；`IHUI-DEPLOYLOOP` 启动类型已由 Manual 改为 Disabled，防止 60 秒轮询再次 merge/回退暂存并覆盖在线蓝槽。生产 `main` 已恢复到 `e49d785bd1` clean。
 - 24h 长稳：第一轮因构建期内存压力导致 API 重启（8×502）已弃用并保留日志；后续样本因 API 切流污染/中断均不作通过证据。最终干净样本 PID 28880 按用户明确“不等”于 23:01:13 停止，1207/1207 全 200、0 错误、p95 11.2ms，只作低载观察，不写成“24h 通过”。
-- 代码入库：最终生产 checkout clean 于 `395177eda6`（15 文件，含自动演化剩余改动）；Web 类型断点修复提交 `3aa57b061b`（删除 `coze-compat` 导出）已包含在历史中。
+- 代码入库：最终生产 checkout clean 于 `e49d785bd1`（`395177eda6` 快照 + API 路由双端口兜底，后者 `node --check` 0 并已重启路由验证 8802/8843/8842 全 200）；Web 类型断点修复提交 `3aa57b061b`（删除 `coze-compat` 导出）已包含在历史中。
 - 桌面代码签名按用户明确要求不做；公开分享页仍维持“登录后打开”的产品口径。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
