@@ -184,6 +184,7 @@ const EXACT_MAP: Readonly<Record<string, CategoryKey>> = {
   open_preview: 'preview',
   browser_open: 'preview',
   browser_navigate: 'preview',
+  desktop_browser: 'preview',
   // 网页搜索
   web_search: 'web_search',
   search_web: 'web_search',

@@ -18,6 +18,7 @@ import { logger } from '../utils/logger.js'
 import { sendEmail } from './email-service.js'
 import { sendSmsMessage } from './sms.js'
 import { sendWebhookNotification } from './webhook-notifier.js'
+import { sendImAppMessage, type ImAppProvider } from './im-app-notifier.js'
 import type { ChannelConfig } from '@ihui/types'
 
 type NotifyRole = 'owner' | 'data_manager' | 'visitor'
@@ -188,7 +189,12 @@ export async function dispatchGenAppExternalNotifications(event: GenAppNotifyEve
               .map(normalizePhone)
       const content = `${event.title}\n${event.body}`.slice(0, 200)
       for (const phone of recipients) {
-        const result = await sendSmsMessage(phone, content).catch((err: unknown) => ({
+        const result = await sendSmsMessage(phone, content, {
+          category: 'notice',
+          templateKey: 'gen-app-activity',
+          bizType: 'gen-app-notify',
+          bizId: `${event.appId}:${event.type}:${event.resourceId ?? ''}`,
+        }).catch((err: unknown) => ({
           success: false,
           error: String(err),
         }))
@@ -205,29 +211,60 @@ export async function dispatchGenAppExternalNotifications(event: GenAppNotifyEve
     }
 
     if (config.channel === 'im') {
-      const provider = String(raw.provider ?? 'dingtalk')
-      const url = String(raw.url ?? raw.webhookUrl ?? '')
-      if (!url || !['dingtalk', 'feishu', 'wechat'].includes(provider)) {
-        logger.warn('生成式应用 IM 通知配置不完整，已跳过', { appId: event.appId, provider })
+      const rawProviders = Array.isArray(raw.providers)
+        ? raw.providers
+        : [raw.provider ?? 'dingtalk']
+      const providers = rawProviders
+        .map((item) => String(item).trim())
+        .filter((item): item is ImAppProvider => ['dingtalk', 'feishu', 'wechat'].includes(item))
+      if (providers.length === 0) {
+        logger.warn('生成式应用 IM 通知提供方不支持，已跳过', {
+          appId: event.appId,
+          providers: rawProviders,
+        })
         return
       }
-      const channelConfig: ChannelConfig = {
-        channel: provider as 'dingtalk' | 'feishu' | 'wechat',
-        webhookUrl: url,
-        secret: typeof raw.secret === 'string' ? raw.secret : undefined,
+      const url = String(raw.url ?? raw.webhookUrl ?? '')
+
+      // 有群机器人 webhook 时优先走 webhook（只认单个 provider）；没有 webhook 时
+      // 把 providers 列表逐个走自建应用直发，三家都接不依赖任何群机器人人工建群。
+      if (url) {
+        const provider = providers[0]!
+        const channelConfig: ChannelConfig = {
+          channel: provider,
+          webhookUrl: url,
+          secret: typeof raw.secret === 'string' ? raw.secret : undefined,
+        }
+        const result = await sendWebhookNotification(
+          channelConfig,
+          `${event.title}\n${event.body}\n应用：${app.name}`,
+          event.title,
+        ).catch((err: unknown) => ({ ok: false, error: String(err) }))
+        if (!result.ok) {
+          logger.warn('生成式应用 IM Webhook 通知未发出', {
+            appId: event.appId,
+            type: event.type,
+            provider,
+            error: result.error,
+          })
+        }
+        return
       }
-      const result = await sendWebhookNotification(
-        channelConfig,
-        `${event.title}\n${event.body}\n应用：${app.name}`,
-        event.title,
-      ).catch((err: unknown) => ({ ok: false, error: String(err) }))
-      if (!result.ok) {
-        logger.warn('生成式应用 IM 通知未发出', {
-          appId: event.appId,
-          type: event.type,
+
+      for (const provider of providers) {
+        const result = await sendImAppMessage(
           provider,
-          error: result.error,
-        })
+          `${event.title}\n${event.body}\n应用：${app.name}`,
+          event.title,
+        ).catch((err: unknown) => ({ ok: false, error: String(err) }))
+        if (!result.ok) {
+          logger.warn('生成式应用 IM 应用直发未发出', {
+            appId: event.appId,
+            type: event.type,
+            provider,
+            error: result.error,
+          })
+        }
       }
     }
   })

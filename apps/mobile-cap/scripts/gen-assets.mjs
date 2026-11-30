@@ -6,7 +6,9 @@
 /**
  * 生成 Android 壳的品牌资源(启动图标 + 自适应前景 + 启动屏)。
  *
- * 源:apps/web/public/favicon.svg(矢量,任意尺寸无损渲染)
+ * 源:apps/web/public/images/logo.png(官方方形 Logo,单一品牌来源)
+ *     2026-11-30 根治:原以 favicon.svg 为源,而 favicon.svg 是绿/蓝底“智”字占位图,
+ *     每次重生成 Android 图标都会把“智”图标带进安装包。品牌源只认 logo.png。
  * 输出:覆盖 android/app/src/main/res/ 下模板默认资源(幂等,可重复跑)。
  * 规范:
  *  - 自适应图标(foreground):1.5x 画布,logo 占画布 ~55%(安全圆 = 66.7%)
@@ -20,16 +22,16 @@ import sharp from 'sharp'
 
 const capRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const resDir = path.join(capRoot, 'android', 'app', 'src', 'main', 'res')
-const svgPath = path.join(capRoot, '..', 'web', 'public', 'favicon.svg')
+const logoPath = path.join(capRoot, '..', 'web', 'public', 'images', 'logo.png')
 
-if (!existsSync(svgPath)) {
-  console.error('[gen-assets] 错误: favicon.svg 不存在:', svgPath)
+if (!existsSync(logoPath)) {
+  console.error('[gen-assets] 错误: 官方 Logo 不存在:', logoPath)
   process.exit(1)
 }
-const svgBuf = readFileSync(svgPath)
+const logoSource = readFileSync(logoPath)
 
 async function renderLogo(px) {
-  return sharp(svgBuf, { density: 72 * Math.ceil(px / 24) })
+  return sharp(logoSource)
     .resize(px, px, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toBuffer()

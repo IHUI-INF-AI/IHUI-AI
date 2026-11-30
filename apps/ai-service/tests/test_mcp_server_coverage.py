@@ -27,7 +27,9 @@ import pytest
 from app.services.mcp_server import (
     MCPServer,
     SamplingHandler,
+    _DESKTOP_BROWSER_ACTIONS,
     _tool_agent_control,
+    _tool_desktop_browser,
     _tool_file_edit,
     _tool_screenshot_url,
     mcp_server,
@@ -1021,4 +1023,60 @@ class TestMcpServerCoverageAdminPermissions:
         assert out.get("errorCode") != "PERMISSION_DENIED"
         # 副作用:screenshot_length 字段存在(证明 handler 被执行)
         assert "screenshot_length" in out
+
+
+class TestDesktopBrowserTool:
+    """desktop_browser(2026-11-30 立):动作白名单与两个超时的语义拆开。"""
+
+    async def test_unknown_action_rejected_before_side_effect(self):
+        called = False
+
+        async def _boom(*args, **kwargs):
+            nonlocal called
+            called = True
+            return {}
+
+        with patch("app.services.mcp_server._tool_agent_control", _boom):
+            out = await _tool_desktop_browser({"action": "rm -rf /"})
+
+        assert out["ok"] is False
+        assert out["errorCode"] == "UNSUPPORTED_ACTION"
+        assert out["tool"] == "desktop_browser"
+        # 白名单外动作不得产生一次端侧往返
+        assert called is False
+        assert "state" in out["supported"]
+        assert set(out["supported"]) == set(_DESKTOP_BROWSER_ACTIONS)
+
+    async def test_wait_ms_is_wait_ceiling_not_service_timeout(self):
+        captured: dict = {}
+
+        async def _fake(category, action, arguments):
+            captured.update(category=category, action=action, arguments=dict(arguments))
+            return {"ok": True}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            out = await _tool_desktop_browser(
+                {
+                    "action": "wait_for_element",
+                    "selector": "#kw",
+                    "waitMs": 20000,
+                    "timeout": 30000,
+                }
+            )
+
+        assert out["ok"] is True
+        assert captured["category"] == "desktop_browser"
+        assert captured["action"] == "wait_for_element"
+        # 端侧拿到的等待上限仍是 waitMs
+        assert captured["arguments"]["waitMs"] == 20000
+        # 整单超时必须比等待上限更长,否则 API 会先于端侧判 TIMEOUT
+        assert captured["arguments"]["timeout"] >= 25000
+
+    async def test_invalid_wait_ms_fails_fast(self):
+        out = await _tool_desktop_browser(
+            {"action": "wait_for_element", "selector": "#kw", "waitMs": "abc"}
+        )
+        assert out["ok"] is False
+        assert out["errorCode"] == "INVALID_ARGUMENT"
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -745,6 +745,16 @@ impl BrowserManager {
     pub fn reset(&self) {
         self.with(|s| *s = Session::default());
     }
+
+    /// 按 0-based 序号取标签 id(AI 执行面用:模型只看到 state 里的顺序)。
+    pub fn tab_id_at(&self, index: usize) -> Option<u64> {
+        self.with(|s| s.tabs.get(index).map(|t| t.id))
+    }
+
+    /// 标签是否仍在账上(建 webview 失败被 release 的幽灵标签不算)。
+    pub fn has_tab(&self, id: u64) -> bool {
+        self.with(|s| s.tabs.iter().any(|t| t.id == id))
+    }
 }
 
 impl Session {
@@ -1475,7 +1485,10 @@ pub(crate) async fn activate_tab(app: AppHandle, id: u64) {
 // ==================== 哨兵动作处理 ====================
 
 /// 处理工具条动作。跑在工作线程上(可安全调用 `add_child`/`hide`/`show`)。
-async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
+///
+/// 2026-11-30:`pub(crate)` 开放给 `embedded_browser_agent`(AI 执行面的标签动作
+/// 复用同一条状态机,不另写一份 hide/show/reserve 逻辑)。
+pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
     let Some(window) = app.get_window(BROWSER_WINDOW_LABEL) else {
         return;
     };

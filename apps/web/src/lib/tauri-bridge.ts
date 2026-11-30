@@ -1054,6 +1054,26 @@ export async function getEmbeddedBrowserState(): Promise<EmbeddedBrowserState | 
   }
 }
 
+/**
+ * AI 操控内置浏览器(2026-11-30 立,Rust `embedded_browser_agent` 对齐)。
+ *
+ * 动作面:`state / navigate / click / type / extract_dom / scroll /
+ * wait_for_element / screenshot / new_tab / switch_tab / close_tab /
+ * back / forward / reload / home`。
+ *
+ * 与 Browser Hub(服务端 Chromium)不同:这里操作的是**用户自己登录过的**
+ * 那个原生内置浏览器窗口,所以只允许桌面端调用,且 Rust 侧
+ * `IHUI_DESKTOP_BROWSER_CONTROL=0` 可关(默认开启)。结果统一是结构化对象;
+ * 失败会以 rejected promise 返回人话(不是静默 true)。
+ */
+export async function embeddedBrowserAgent(
+  action: string,
+  params: Record<string, unknown> = {},
+): Promise<Record<string, unknown>> {
+  if (!isTauri()) throw new Error('内置浏览器 AI 控制仅在桌面端可用')
+  return await invokeIpc<Record<string, unknown>>('embedded_browser_agent', { action, params })
+}
+
 /** 在内嵌浏览器里新建标签页(不传 url 则去主页;窗口不在则直接开窗)。 */
 export async function openEmbeddedBrowserTab(url?: string): Promise<string | null> {
   if (!isTauri()) {

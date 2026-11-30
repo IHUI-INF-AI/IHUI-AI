@@ -29,7 +29,20 @@
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { and, eq, gt, gte, isNotNull, isNull, lt, lte, or, inArray, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  inArray,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { aiRelayAccountPool, type AiRelayAccountPool } from '@ihui/database'
 import {
@@ -90,6 +103,26 @@ export function refreshAheadMs(env: NodeJS.ProcessEnv = process.env): number {
 }
 /** 连续刷新失败摘除阈值 */
 const REFRESH_FAILURE_LIMIT = 3
+/**
+ * 同一账号「保活摘除」邮件冷却 24h(2026-11-30 立)。
+ *
+ * 账号被同步腿重新入池后再次刷新失败,会再次走摘除分支;若每轮都寄一封,
+ * 同一枚死号一天能刷十几封(实测 minimax/auto:1b0 两天内重复 5 次)。
+ * 摘除是 warning 级运维事实,不是需要每分钟催一次的故障:同一账号 24h 内
+ * 只寄首封,后续只落日志;换账号/换 provider 仍各寄各的。
+ */
+const KEEPALIVE_REMOVE_ALERT_COOLDOWN_MS = 24 * 60 * 60 * 1000
+
+function keepaliveRemoveAlertAtOf(row: { extraMetadata?: unknown }): Date | null {
+  const meta = row.extraMetadata
+  if (!meta || typeof meta !== 'object') return null
+  const keepalive = (meta as Record<string, unknown>).keepalive
+  if (!keepalive || typeof keepalive !== 'object') return null
+  const raw = (keepalive as Record<string, unknown>).lastAlertAt
+  if (typeof raw !== 'string' && typeof raw !== 'number') return null
+  const t = new Date(raw).getTime()
+  return Number.isFinite(t) ? new Date(t) : null
+}
 /**
  * refresh token 绝对寿命提前预警:池内最早 refresh_expires_at 距今 < 7 天即告急。
  * WorkBuddy 的 refresh 绝对寿命 60 天(refreshExpiresIn≈5183999),refresh 窗口虽滑动,
@@ -1354,32 +1387,72 @@ async function refreshOneLocked(
       return false
     }
     if (enteringRemove) {
-      try {
-        const { pushAlertWithResult } = await import('./alert-notification-service.js')
-        await pushAlertWithResult({
-          title: `号池保活摘除: ${row.providerCode}/${String(row.uid).slice(0, 8)}`,
-          message: [
-            `账号: ${row.name ?? '-'}`,
-            `provider/uid: ${row.providerCode}/${row.uid}`,
-            `连续刷新失败: ${failures}/${REFRESH_FAILURE_LIMIT}`,
-            `最近原因: ${reason.slice(0, 200)}`,
-            '',
-            '该号已自动摘除、不再参与选路;台账已写入 extraMetadata.keepalive。',
-            '复核: node scripts/relay-account-keepalive.mjs --status',
-          ].join('\n'),
-          severity: 'warning',
-          source: 'relay-account-pool-scheduler',
-          metadata: {
-            poolAccountId: row.id,
-            providerCode: row.providerCode,
-            failureCount: failures,
-          },
-        })
-      } catch (alertErr) {
-        logger.warn('[relay-account-pool] 保活摘除告警投递失败(台账已留痕)', {
+      /*
+       * 2026-11-30 二次收口:无 refreshToken 且无 cookies 的号是"永久刷不动",
+       * 自动摘除是预期结果,不是需要人到场的故障。过去每 24h 为它寄一封
+       * 「号池保活摘除」= 假报警(13:50 那两封就是这种号)。只留日志,不发信;
+       * 有可再生凭据却仍被摘的,才继续按 24h 冷却告警。
+       */
+      if (!hasRenewableCredentialOf(row)) {
+        logger.info('[relay-account-pool] 无任何可再生凭据,摘除属预期,不寄告警', {
           accountId: row.id,
-          err: alertErr instanceof Error ? alertErr.message.slice(0, 200) : '未知错误',
+          providerCode: row.providerCode,
         })
+      } else {
+        const lastRemoveAlertAt = keepaliveRemoveAlertAtOf(row)
+        const withinCooldown =
+          lastRemoveAlertAt !== null &&
+          failedAt.getTime() - lastRemoveAlertAt.getTime() < KEEPALIVE_REMOVE_ALERT_COOLDOWN_MS
+        if (withinCooldown) {
+          logger.info('[relay-account-pool] 同账号摘除告警在 24h 冷却内,本轮不重寄(台账已留痕)', {
+            accountId: row.id,
+            providerCode: row.providerCode,
+            lastAlertAt: lastRemoveAlertAt.toISOString(),
+          })
+        } else {
+        try {
+          const { pushAlertWithResult } = await import('./alert-notification-service.js')
+          const sent = await pushAlertWithResult({
+            title: `号池保活摘除: ${row.providerCode}/${String(row.uid).slice(0, 8)}`,
+            message: [
+              `账号: ${row.name ?? '-'}`,
+              `provider/uid: ${row.providerCode}/${row.uid}`,
+              `连续刷新失败: ${failures}/${REFRESH_FAILURE_LIMIT}`,
+              `最近原因: ${reason.slice(0, 200)}`,
+              '',
+              '该号已自动摘除、不再参与选路;台账已写入 extraMetadata.keepalive。',
+              '复核: node scripts/relay-account-keepalive.mjs --status',
+            ].join('\n'),
+            severity: 'warning',
+            source: 'relay-account-pool-scheduler',
+            metadata: {
+              poolAccountId: row.id,
+              providerCode: row.providerCode,
+              failureCount: failures,
+            },
+          })
+          if (Object.values(sent).some(Boolean)) {
+            try {
+              await db
+                .update(aiRelayAccountPool)
+                .set({
+                  extraMetadata: sql`jsonb_set(coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb), '{keepalive,lastAlertAt}', to_jsonb(${failedAt.toISOString()}::text), true)`,
+                })
+                .where(eq(aiRelayAccountPool.id, row.id))
+            } catch (markErr) {
+              logger.warn('[relay-account-pool] 摘除告警冷却时刻落库失败(下轮可能重寄一次)', {
+                accountId: row.id,
+                err: markErr instanceof Error ? markErr.message.slice(0, 200) : '未知错误',
+              })
+            }
+          }
+        } catch (alertErr) {
+          logger.warn('[relay-account-pool] 保活摘除告警投递失败(台账已留痕)', {
+            accountId: row.id,
+            err: alertErr instanceof Error ? alertErr.message.slice(0, 200) : '未知错误',
+          })
+        }
+      }
       }
     }
     return false
