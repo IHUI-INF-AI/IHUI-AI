@@ -12,6 +12,7 @@ import * as api from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 // 屏幕状态四件套的小程序镜像件(对齐 RN 端 packages/app/src/components/ScreenStates.tsx)
 import { EmptyState, ErrorState, ScreenSkeleton } from '@/components/ScreenStates.taro'
+import { WEB_BASE_URL } from '@/constants/web-portal'
 
 /** AI 工具榜单条目(后端字段命名不统一,pick 函数兼容多命名) */
 interface ToolItem {
@@ -163,9 +164,27 @@ export default function RankingIndex() {
     <View className="min-h-screen bg-background pb-[48rpx]">
       {/* header 对齐 RN RankingScreen header(返回键由微信原生导航栏承担 / 标题 48rpx/700,页底色无卡片底) */}
       <View className="flex flex-col px-[20rpx] pt-[24rpx] pb-[16rpx]">
-        <Text className="text-display font-bold text-foreground">
-          {tt('ranking.listTitle', 'AI榜单')}
-        </Text>
+        <View className="flex flex-row items-center justify-between">
+          <Text className="text-display font-bold text-foreground">
+            {tt('ranking.listTitle', 'AI榜单')}
+          </Text>
+          <View
+            className="inline-flex items-center justify-center py-[10rpx] px-[20rpx] rounded-xl bg-card"
+            onClick={() => {
+              const title = tt('aiWorld.title', 'AI 世界')
+              Taro.navigateTo({
+                url: `/pages/webview/index?url=${encodeURIComponent(
+                  `${WEB_BASE_URL}/ai-world`,
+                )}&title=${encodeURIComponent(title)}`,
+              })
+            }}
+            hoverClass="opacity-60"
+          >
+            <Text className="text-label text-muted-foreground">
+              {tt('aiWorld.fullWorld', '完整 AI 世界')}
+            </Text>
+          </View>
+        </View>
       </View>
 
       {/* 搜索框(圆角输入井,引用共享 SearchBar) */}
