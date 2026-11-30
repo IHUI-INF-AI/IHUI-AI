@@ -480,7 +480,7 @@ function AutomationCard({
           ) : (
             <Play className="mr-1 h-3.5 w-3.5" aria-hidden />
           )}
-          {runPending ? '正在跑一次' : '立即跑一次'}
+          {runPending ? '正在执行' : '立即执行'}
         </Button>
         <Button size="sm" variant="outline" asChild>
           <Link href="/automations">打开自动化中心</Link>
@@ -785,7 +785,7 @@ function AutomationListCard({
                         onClick={() => void runNow(item)}
                         disabled={!item.id || Boolean(busyId)}
                       >
-                        跑一次
+                        立即执行
                       </Button>
                     </>
                   )}

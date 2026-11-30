@@ -252,6 +252,8 @@ describe('StartCommandBar', () => {
     expect(await screen.findByText('我的自动化任务')).toBeTruthy()
     expect(screen.getByText('每天整理AI新闻')).toBeTruthy()
     expect(screen.getByText('已启用')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '立即执行' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '跑一次' })).toBeNull()
     expect(screen.getByText('识别为：自动化列表')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '暂停' }))
