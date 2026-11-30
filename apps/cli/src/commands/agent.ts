@@ -166,6 +166,7 @@ import { SKILL_TOOLS } from '../tools/skill-tool.js';
 import { frameSystemReminder, neutralizeBoundaries } from '../utils/prompt-boundary.js';
 import { injectHostSection, injectReminderSection } from '../utils/prompt-injection-registry.js';
 import { loadMemoryForPrompt, type MemoryEntry } from '../memory/index.js';
+import { DEFAULT_MEMORY_PROMPT_MAX_BYTES } from '../memory-budget.js';
 import { auditLog } from '../audit.js';
 import { loadHooks, runSessionStartHooks, runSessionEndHooks, runHook, onHookRunEvent } from '../hooks/index.js';
 import { loadSettings, type SamplerSettings, type Settings } from './settings.js';
@@ -912,7 +913,11 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   if (skills.length > 0 && !opts.silent) {
     console.info(chalk.dim(`  📚 已加载 ${skills.length} 个 skill(/skills 查看,/skill <name> 调用)`));
   }
-  const memoryPrompt = loadMemoryForPrompt(opts.workspacePath, 'session-start');
+  // 记忆注入带上字节预算（2026-12-01）：MEMORY.md 涨到几百条时不允许整段撑大系统提示；
+  // 超出部分由 formatMemoryForPrompt 的预算档整条省略并留一行说明（不静默丢）。
+  const memoryPrompt = loadMemoryForPrompt(opts.workspacePath, 'session-start', {
+    maxPromptBytes: DEFAULT_MEMORY_PROMPT_MAX_BYTES,
+  });
   if (memoryPrompt.reasons.includes('text-unreadable') && !opts.silent) {
     console.info(chalk.yellow('memory 读不到,不能把它说成没有条目'));
   }

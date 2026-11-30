@@ -9,12 +9,17 @@
  * 同 key 去重（层高 > 更新 > 权重）、预算裁剪逐条留痕、单条超长时截断带 truncated 标记。
  */
 
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MEMORY_PROMPT_MAX_BYTES,
   planMemoryInjection,
   type MemoryCandidate,
 } from '../src/memory-budget.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
 
 function bytes(text: string): number {
   return Buffer.byteLength(text, 'utf8');
@@ -120,6 +125,15 @@ describe('planMemoryInjection', () => {
       { text: '高优先', source: 'project', category: '同组', priority: 9 },
     ]);
     expect(plan.included[0]?.text).toBe('高优先');
+  });
+
+  it('源码守门：agent 的 session-start 记忆注入真的带了预算（不是只造了预算器）', () => {
+    const src = readFileSync(join(here, '../src/commands/agent.ts'), 'utf8');
+    expect(src).toMatch(/loadMemoryForPrompt\(opts\.workspacePath, 'session-start', \{[\s\S]{0,120}maxPromptBytes: DEFAULT_MEMORY_PROMPT_MAX_BYTES/);
+    // 记忆层自己的注入也有预算档，且超预算时留一行说明（不得静默丢条）
+    const memSrc = readFileSync(join(here, '../src/memory/index.ts'), 'utf8');
+    expect(memSrc).toMatch(/formatMemoryForPrompt\([\s\S]{0,80}\{\s*maxBytes/);
+    expect(memSrc).toContain('超出记忆预算');
   });
 });
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
