@@ -127,8 +127,8 @@ export function AskImageField({
             accessibilityLabel={removeLabel ? removeLabel(index + 1) : undefined}
             // 命中区补足(2026-11-13):视觉尺寸是 18×18(缩略图角标,刻意做小),
             // 但触控下限是 36 ⇒ 缺 hitSlop 时实得只有 18,拇指点不中(反而易误触缩略图)。
-            // 补 (36-18)/2 = 9,实得 18+18=36,视觉不变。
-            hitSlop={9}
+            // 补 (44-18)/2 = 13,实得 18+26=44,视觉不变;36 只够旧下限,44 才是拇指可靠命中区。
+            hitSlop={13}
           >
             <Text style={styles.delText}>×</Text>
           </TouchableOpacity>

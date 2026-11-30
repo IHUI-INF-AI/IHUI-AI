@@ -175,7 +175,7 @@ export function AigcPublishScreen({
               <View key={f.id} style={styles.fileItem}>
                 <Image source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
                 <TouchableOpacity accessibilityRole="button"
-                  hitSlop={7}
+                  hitSlop={11}
                   style={styles.fileRemove}
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}

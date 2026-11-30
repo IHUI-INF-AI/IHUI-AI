@@ -92,7 +92,7 @@ jobs:
       # 放在依赖安装前的只读位,失败即 gate-analyse 红 ⇒ 聚合器 lint-typecheck-test 红。
       # 这里不使用 pnpm check:a11y,避免在 install 之前依赖 pnpm 的 script 解析;
       # 与 package.json 的命令指向同一入口脚本,不造第二份门清单。
-      - name: Accessibility gates (11 gates)
+      - name: Accessibility gates (12 gates)
         id: a11y-gates
         run: node scripts/check-a11y-suite.mjs
 

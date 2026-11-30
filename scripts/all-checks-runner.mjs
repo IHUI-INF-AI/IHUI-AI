@@ -77,6 +77,9 @@ export const CHECK_ALL_STEPS = Object.freeze([
   // 2026-10-31 补接 G-21:装机资产逐文件 sha256 对账(judge HEAD blob 面,不读工作树)。
   // 刻意不进提交链(§12e:资产改动与提交内容无关时它是恒红门),全量档是它唯一的自动调度点。
   'node scripts/check-installed-asset-catalog.mjs',
+  // Q2-A3 补接:十二门无障碍一键套件。造好只挂 CI 不够 —— `check:all` 是本地全量档,
+  // 不装车就等于本地永远看不到无障碍漂移(同 §0.9)。放在末条 benchmark 之前,不挪 A9 锚。
+  'pnpm check:a11y',
   'pnpm check:benchmark-delivery',
 ])
 
@@ -450,12 +453,15 @@ function runSelfTest() {
       })(),
     ],
     [
-      'A7 子步骤清单是 29 条且含那条死链上的第 18 步',
+      'A7 子步骤清单是 31 条且含那条死链上的第 19 步',
       (() =>
         // 28 → 29:2026-11-12 补接 `check:shadow-single-source`(插在 cross-end-tokens 之后)。
+        // 29 → 30 的注释早已滞后:本轮实测补接前基线是 30 条,补 `check:a11y` 后为 31 条。
         // 计数是"集合不得静默增删"的闸,补接必须同时改这里并写明来由,不许只加行不改数。
-        CHECK_ALL_STEPS.length === 29 &&
-        CHECK_ALL_STEPS[17] === 'node scripts/scan-dead-i18n-keys.mjs --target all --exit 1')(),
+        // 位置锚同步到实际下标 18(1-based 第 19 步):此前写 17 已指到 killer-parity,
+        // 自检长期假红,本轮一并校正。
+        CHECK_ALL_STEPS.length === 31 &&
+        CHECK_ALL_STEPS[18] === 'node scripts/scan-dead-i18n-keys.mjs --target all --exit 1')(),
     ],
     [
       'A8 空清单判死而不是记绿(main 侧的判据面)',

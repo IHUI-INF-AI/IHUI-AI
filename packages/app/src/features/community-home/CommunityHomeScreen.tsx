@@ -486,6 +486,7 @@ export function CommunityHomeScreen({
                 {onVoiceHint ? (
                   <TouchableOpacity
                     style={styles.glyphBtn}
+                    hitSlop={{ top: 2, bottom: 2, left: 6, right: 6 }}
                     onPress={onVoiceHint}
                     accessibilityRole="button"
                     accessibilityLabel={labels.voiceHint}
@@ -496,6 +497,7 @@ export function CommunityHomeScreen({
                 {onImageHint ? (
                   <TouchableOpacity
                     style={styles.glyphBtn}
+                    hitSlop={{ top: 2, bottom: 2, left: 6, right: 6 }}
                     onPress={onImageHint}
                     accessibilityRole="button"
                     accessibilityLabel={labels.imageHint}
