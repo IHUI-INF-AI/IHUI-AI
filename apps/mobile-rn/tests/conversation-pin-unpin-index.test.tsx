@@ -46,6 +46,7 @@ vi.mock('@react-navigation/native', async () => {
   // apps/miniapp-taro/src/rn-compat/navigation.tsx 的 useFocusEffect(useEffect 跑 effect + 卸载调 cleanup)。
   const { useEffect } = await import('react')
   return {
+    createNavigationContainerRef: () => ({ isReady: () => false, getRootState: () => undefined, navigate: vi.fn(), dispatch: vi.fn(), addListener: vi.fn(() => () => {}) }),
     useNavigation: () => ({ navigate: apiMocks.navigate, goBack: apiMocks.goBack }),
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {

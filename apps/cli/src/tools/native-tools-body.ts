@@ -43,10 +43,12 @@ export const NATIVE_TOOLS_RETRY_INTERVAL = 5
 export function buildNativeToolsBody(
   schemas: readonly ProviderToolSchemaLike[],
   toolChoice?: ToolChoice,
+  parallelToolCalls?: boolean,
 ): Record<string, unknown> | undefined {
   if (schemas.length === 0) return undefined
   const body: Record<string, unknown> = { tools: [...schemas] }
   if (toolChoice !== undefined) body.tool_choice = toolChoice
+  if (parallelToolCalls !== undefined) body.parallel_tool_calls = parallelToolCalls
   return body
 }
 

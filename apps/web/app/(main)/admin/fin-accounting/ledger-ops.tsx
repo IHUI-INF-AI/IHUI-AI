@@ -109,7 +109,7 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
           ))}
         </select>
         {base && (
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className="text-size-caption text-muted-foreground tabular-nums">
             {t('currentPeriodLabel')} {base.currentPeriod} · {t('startPeriodLabel')}{' '}
             {base.startPeriod}
           </span>

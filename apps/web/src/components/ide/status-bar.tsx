@@ -106,7 +106,7 @@ export function StatusBar() {
         <button className="relative flex items-center gap-0.5 hover:opacity-80">
           <Bell className="h-3 w-3" />
           {notifications > 0 && (
-            <span className="ml-0.5 rounded bg-background px-1 text-[10px] leading-tight text-foreground">
+            <span className="ml-0.5 rounded bg-background px-1 text-size-badge leading-tight text-foreground">
               {notifications}
             </span>
           )}

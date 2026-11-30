@@ -12,6 +12,7 @@ import {
   integer,
   timestamp,
   decimal,
+  jsonb,
   index,
   unique,
   uniqueIndex,
@@ -24,9 +25,9 @@ import {
  * isVipExclusive=true 时为 VIP 会员专享智能体（对齐旧架构 zhs_agent_category.group==1），非 VIP 用户无权购买/访问。
  * workspaceId 关联工作空间（外部约定，非 DB 外键）。
  *
- * Coze 配置字段（H-3 补齐）：agentVersion/botId/botName/agentPrompt/agentModel/
+ * Agent 配置字段（H-3 补齐）：agentVersion/botId/botName/agentPrompt/agentModel/
  * agentTemperature/agentMaxTokens/agentVariables/publishChannel/usageCount/
- * likeCount/shareCount/cozeAccountId 等，用于本地缓存 Coze 配置与离线管理。
+ * likeCount/shareCount/agentAccountId 等，用于本地缓存 Agent 配置与离线管理。
  */
 export const agents = pgTable(
   'agents',
@@ -48,16 +49,87 @@ export const agents = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
     remark: text('remark'),
-    // Coze 配置字段（H-3 补齐，等价自旧架构 agent_models.py）
+    // Agent 配置字段（H-3 补齐，等价自旧架构 agent_models.py；2026-11-28 扩到 BotInfo 全量）
     agentVersion: varchar('agent_version', { length: 32 }),
     botId: varchar('bot_id', { length: 64 }),
     botIdStr: varchar('bot_id_str', { length: 64 }),
     botName: varchar('bot_name', { length: 200 }),
     agentPrompt: text('agent_prompt'),
+    /** 提示词模式：standard / prefix */
+    agentPromptMode: varchar('agent_prompt_mode', { length: 32 }),
+    /** 前缀缓存模式下的 prefix_prompt / dynamic_prompt */
+    agentPrefixPrompt: jsonb('agent_prefix_prompt').$type<Record<string, unknown>>(),
+    /** 本项目可路由模型名（与 Agent 展示名解耦，避免把 Agent model_name 写进路由） */
     agentModel: varchar('agent_model', { length: 100 }),
-    agentTemperature: integer('agent_temperature'),
+    /** Agent 模型数字 ID */
+    agentModelId: varchar('agent_model_id', { length: 64 }),
+    /** Agent 模型展示名 */
+    agentModelName: varchar('agent_model_name', { length: 200 }),
+    /** 生成随机性 0~2，保留三位小数 */
+    agentTemperature: decimal('agent_temperature', { precision: 4, scale: 3 }),
     agentMaxTokens: integer('agent_max_tokens'),
     agentVariables: text('agent_variables'),
+    /** 变量原样 JSON，避免 text 编码丢失结构 */
+    agentVariablesRaw: jsonb('agent_variables_raw').$type<unknown[]>(),
+    /** 采样候选集大小 */
+    agentTopK: integer('agent_top_k'),
+    /** Top P 采样 0~1 */
+    agentTopP: decimal('agent_top_p', { precision: 4, scale: 3 }),
+    /** 携带上下文轮数 */
+    agentContextRound: integer('agent_context_round'),
+    /** text / markdown / json */
+    agentResponseFormat: varchar('agent_response_format', { length: 32 }),
+    /** 重复主题惩罚 */
+    agentPresencePenalty: decimal('agent_presence_penalty', { precision: 4, scale: 3 }),
+    /** 重复语句惩罚 */
+    agentFrequencyPenalty: decimal('agent_frequency_penalty', { precision: 4, scale: 3 }),
+    /** model_info.parameters / cache_type / api_mode 等扩展参数 */
+    agentModelParameters: jsonb('agent_model_parameters').$type<Record<string, unknown>>(),
+    /** 0 单 Agent；1 多 Agent */
+    agentBotMode: integer('agent_bot_mode'),
+    /** text / voice / call */
+    agentDefaultUserInputType: varchar('agent_default_user_input_type', { length: 20 }),
+    /** onboarding_info 完整对象（含兼容的 PascalCase 字段） */
+    agentOnboarding: jsonb('agent_onboarding').$type<Record<string, unknown>>(),
+    /** 开场白（从 onboarding_info.prologue 提取） */
+    agentPrologue: text('agent_prologue'),
+    /** plugin_info_list */
+    agentPlugins: jsonb('agent_plugins').$type<unknown[]>(),
+    /** workflow_info_list */
+    agentWorkflows: jsonb('agent_workflows').$type<unknown[]>(),
+    /** knowledge.knowledge_infos */
+    agentKnowledge: jsonb('agent_knowledge').$type<unknown[]>(),
+    /** shortcut_commands */
+    agentShortcutCommands: jsonb('agent_shortcut_commands').$type<unknown[]>(),
+    /** voice_info_list（兼容 voice_data_list） */
+    agentVoices: jsonb('agent_voices').$type<unknown[]>(),
+    /** media_config */
+    agentMediaConfig: jsonb('agent_media_config').$type<Record<string, unknown>>(),
+    /** background_image_info */
+    agentBackgroundImage: jsonb('agent_background_image').$type<Record<string, unknown>>(),
+    /** suggest_reply_info */
+    agentSuggestReply: jsonb('agent_suggest_reply').$type<Record<string, unknown>>(),
+    /** 所属 Agent 文件夹 */
+    agentFolderId: varchar('agent_folder_id', { length: 64 }),
+    /** Agent 创建者用户 ID */
+    agentOwnerUserId: varchar('agent_owner_user_id', { length: 64 }),
+    /** Agent 原始图标地址（签名 URL 会过期，只作溯源，不覆盖 avatar） */
+    agentIconUrl: text('agent_icon_url'),
+    /** Agent 远端描述（与本地运营 description 解耦） */
+    agentDescription: text('agent_description'),
+    /** Agent 创建/更新时间（Unix 秒） */
+    agentCreateTime: bigint('agent_create_time', { mode: 'number' }),
+    agentUpdateTime: bigint('agent_update_time', { mode: 'number' }),
+    /** 完整原始 payload，未知字段也永久保留 */
+    agentConfigRaw: jsonb('agent_config_raw').$type<Record<string, unknown>>(),
+    /** get_bot_config / get_online_info / legacy_cache */
+    agentConfigSource: varchar('agent_config_source', { length: 32 }),
+    /** never / synced / partial / error / not_found / skipped_no_token */
+    agentConfigStatus: varchar('agent_config_status', { length: 20 }).default('never').notNull(),
+    agentConfigError: text('agent_config_error'),
+    agentConfigSyncedAt: timestamp('agent_config_synced_at', { withTimezone: true }),
+    agentConfigVersion: varchar('agent_config_version', { length: 64 }),
+    agentConfigHash: varchar('agent_config_hash', { length: 64 }),
     publishChannel: varchar('publish_channel', { length: 50 }),
     usageCount: bigint('usage_count', { mode: 'number' }).default(0).notNull(),
     likeCount: bigint('like_count', { mode: 'number' }).default(0).notNull(),
@@ -65,7 +137,7 @@ export const agents = pgTable(
     collectCount: bigint('collect_count', { mode: 'number' }).default(0).notNull(),
     publishStatus: varchar('publish_status', { length: 20 }).default('published'),
     suggestedQuestions: text('suggested_questions'),
-    cozeAccountId: varchar('coze_account_id', { length: 64 }),
+    agentAccountId: varchar('agent_account_id', { length: 64 }),
     /** 智能体创建者用户名 (P0-5 补齐,冗余字段用于查询,避免 JOIN users 表) */
     userName: varchar('user_name', { length: 100 }),
   },
@@ -73,8 +145,39 @@ export const agents = pgTable(
     userIdx: index('agents_user_idx').on(t.userId),
     categoryIdx: index('agents_category_idx').on(t.categoryId),
     statusIdx: index('agents_status_idx').on(t.status),
+    agentSyncIdx: index('agents_agent_sync_idx').on(t.agentConfigStatus, t.agentConfigSyncedAt),
   }),
 )
+
+/**
+ * Agent BotInfo 每次拉取的全量快照。
+ *
+ * `agents.agent_config_raw` 只保留最新一版；本表按 `(agent_id, payload_hash)` 去重，
+ * 保留每次版本变化的完整 payload，便于回溯 Agent 侧提示词/模型/插件/工作流/变量的历史差异。
+ */
+export const agentBotSnapshots = pgTable(
+  'agent_bot_snapshots',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    agentId: uuid('agent_id').notNull(),
+    botId: varchar('bot_id', { length: 64 }).notNull(),
+    /** get_bot_config / get_online_info */
+    source: varchar('source', { length: 32 }).notNull(),
+    isPublished: boolean('is_published'),
+    version: varchar('version', { length: 64 }),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    payloadHash: varchar('payload_hash', { length: 64 }).notNull(),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    agentVersionIdx: uniqueIndex('agent_bot_snapshots_agent_hash_uniq').on(t.agentId, t.payloadHash),
+    agentFetchedIdx: index('agent_bot_snapshots_agent_fetched_idx').on(t.agentId, t.fetchedAt),
+  }),
+)
+
+export type AgentBotSnapshot = typeof agentBotSnapshots.$inferSelect
+export type NewAgentBotSnapshot = typeof agentBotSnapshots.$inferInsert
 
 /**
  * 智能体分类表。

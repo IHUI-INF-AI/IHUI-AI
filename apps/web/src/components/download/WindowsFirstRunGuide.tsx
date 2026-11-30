@@ -61,7 +61,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-size-caption font-medium text-sky-700 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300">
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('downloadWinGuideEyebrow')}
                 <span aria-hidden="true" className="h-1 w-1 rounded-full bg-sky-500/60" />
@@ -69,7 +69,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
               </span>
               <h2
                 id="windows-first-run-title"
-                className="mt-3 text-lg font-semibold text-foreground sm:text-xl"
+                className="mt-3 text-lg font-semibold text-foreground sm:text-heading"
               >
                 {t('downloadWinGuideTitle')}
               </h2>
@@ -87,18 +87,18 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
             {/* 左:SmartScreen 弹窗示意图(真实控件位置,非伪造截图) */}
             <div className="rounded-lg border border-black/10 bg-white p-3 text-slate-900 dark:border-white/15">
               <div className="flex items-center justify-between gap-2 border-b border-black/5 pb-2">
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1 text-size-badge font-medium text-slate-500">
                   <ShieldAlert className="h-3 w-3" aria-hidden="true" />
                   Windows SmartScreen
                 </span>
                 {/* Windows 标题栏按钮:刻意用极简字形,不画 macOS 红绿灯 */}
                 <span
                   aria-hidden="true"
-                  className="inline-flex items-center gap-2 text-[10px] text-slate-400"
+                  className="inline-flex items-center gap-2 text-size-badge text-slate-400"
                 >
                   <span className="inline-block h-px w-2 bg-slate-400" />
                   <span className="inline-block h-1.5 w-1.5 border border-slate-400" />
-                  <span className="text-[11px] leading-none">×</span>
+                  <span className="text-size-caption leading-none">×</span>
                 </span>
               </div>
 
@@ -108,31 +108,31 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                     <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-semibold leading-snug">
+                    <p className="flex flex-wrap items-center gap-1.5 text-size-body font-semibold leading-snug">
                       {t('downloadWinDialogTitle')}
                       <Marker n={1} />
                     </p>
-                    <p className="mt-1 text-[12px] leading-relaxed text-slate-600">
+                    <p className="mt-1 text-size-label leading-relaxed text-slate-600">
                       {t('downloadWinDialogBody')}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-3 rounded border border-black/10 bg-[#f8fafc] px-2 py-1.5 text-[11px] leading-relaxed text-slate-500">
+                <div className="mt-3 rounded border border-black/10 bg-[#f8fafc] px-2 py-1.5 text-size-caption leading-relaxed text-slate-500">
                   <p className="truncate">{t('downloadWinDialogApp')}</p>
                   <p className="truncate">{t('downloadWinDialogPublisher')}</p>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0067c0] underline decoration-dotted underline-offset-2">
+                  <span className="inline-flex items-center gap-1 text-size-label font-medium text-[#0067c0] underline decoration-dotted underline-offset-2">
                     <Marker n={2} />
                     {t('downloadWinDialogMore')}
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="inline-flex items-center rounded border border-black/15 bg-white px-2.5 py-1 text-[11px] text-slate-700">
+                    <span className="inline-flex items-center rounded border border-black/15 bg-white px-2.5 py-1 text-size-caption text-slate-700">
                       {t('downloadWinDialogDontRun')}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded bg-[#0067c0] px-3 py-1.5 text-[12px] font-medium text-white">
+                    <span className="inline-flex items-center gap-1 rounded bg-[#0067c0] px-3 py-1.5 text-size-label font-medium text-white">
                       <Marker n={3} tone="onBlue" />
                       {t('downloadWinDialogRun')}
                     </span>
@@ -140,7 +140,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                 </div>
               </div>
 
-              <p className="mt-2 border-t border-black/5 pt-2 text-center text-[11px] text-slate-400">
+              <p className="mt-2 border-t border-black/5 pt-2 text-center text-size-caption text-slate-400">
                 {t('downloadWinMockCaption')}
               </p>
             </div>
@@ -150,9 +150,9 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
               {steps.map((step, index) => (
                 <li
                   key={step.title}
-                  className="flex gap-2.5 rounded-lg border border-border/70 bg-background/60 p-2.5"
+                  className="flex gap-2.5 rounded-lg border border-stroke-default bg-background/60 p-2.5"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[11px] font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-size-caption font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -189,7 +189,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
             </ul>
           </div>
 
-          <details className="group mt-3 rounded-lg border border-border/70 bg-background/60 p-3">
+          <details className="group mt-3 rounded-lg border border-stroke-default bg-background/60 p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-body font-medium text-foreground [&::-webkit-details-marker]:hidden">
               <Info className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
               {t('downloadWinWhyTitle')}
@@ -225,8 +225,8 @@ function Marker({ n, tone = 'light' }: { n: number; tone?: 'light' | 'onBlue' })
       aria-hidden="true"
       className={
         tone === 'onBlue'
-          ? 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/25 text-[9px] font-bold text-white'
-          : 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[9px] font-bold text-amber-950'
+          ? 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/25 text-size-badge font-bold text-white'
+          : 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-size-badge font-bold text-amber-950'
       }
     >
       {n}

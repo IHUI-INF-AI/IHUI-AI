@@ -21,16 +21,30 @@ interface Props {
   pageSize?: number
   showSearch?: boolean
   showOrder?: boolean
+  defaultOrder?: OrderKey
   emptyHint?: string
 }
 
 type OrderKey = 'latest' | 'hot' | 'published' | 'trending'
+type RegionKey = 'all' | 'cn' | 'global'
+
+const REGION_OPTIONS: Array<{ key: RegionKey; label: string }> = [
+  { key: 'all', label: '全部' },
+  { key: 'cn', label: '国内' },
+  { key: 'global', label: '海外' },
+]
 
 const ORDER_OPTIONS: Array<{ key: OrderKey; label: string }> = [
   { key: 'latest', label: '最新' },
   { key: 'hot', label: '热门' },
   { key: 'published', label: '发布时间' },
   { key: 'trending', label: '热度榜' },
+]
+
+const TOOL_ORDER_OPTIONS: Array<{ key: OrderKey; label: string }> = [
+  { key: 'trending', label: 'Star 榜' },
+  { key: 'latest', label: '最新收录' },
+  { key: 'hot', label: '热门' },
 ]
 
 export function ItemList({
@@ -40,23 +54,33 @@ export function ItemList({
   pageSize = 12,
   showSearch = true,
   showOrder = true,
+  defaultOrder = 'latest',
   emptyHint = '暂无数据',
 }: Props) {
   const [search, setSearch] = React.useState('')
-  const [order, setOrder] = React.useState<OrderKey>('latest')
+  const [order, setOrder] = React.useState<OrderKey>(defaultOrder)
+  const [region, setRegion] = React.useState<RegionKey>('all')
   const [offset, setOffset] = React.useState(0)
 
-  // 切换 kind/category 时重置分页
+  // 切换 kind/category/地域时重置分页
   React.useEffect(() => {
     setOffset(0)
-  }, [kind, category, search, order])
+  }, [kind, category, search, order, region])
+
+  React.useEffect(() => {
+    setOrder(defaultOrder)
+  }, [defaultOrder, kind])
+
+  const orderOptions = kind === 'tool' ? TOOL_ORDER_OPTIONS : ORDER_OPTIONS
+  const showRegion = kind === 'app' || kind === 'tool'
 
   const { data, isLoading, error, isFetching } = useQuery({
-    queryKey: ['ai-world-items', kind, category, search, order, offset, pageSize],
+    queryKey: ['ai-world-items', kind, category, region, search, order, offset, pageSize],
     queryFn: () =>
       fetchAiWorldItems({
         kind,
         category,
+        region: region === 'all' ? undefined : region,
         offset,
         limit: pageSize,
         search: search.trim() || undefined,
@@ -67,10 +91,24 @@ export function ItemList({
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const hasMore = offset + items.length < total
+  const latestAt = items.reduce((latest, item) => {
+    const value = item.trendingUpdatedAt ?? item.fetchedAt
+    if (!value) return latest
+    const time = new Date(value).getTime()
+    return Number.isFinite(time) && time > latest ? time : latest
+  }, 0)
+  const latestLabel = latestAt
+    ? new Intl.DateTimeFormat('zh-CN', {
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(latestAt))
+    : '-'
 
   return (
     <div className="space-y-3">
-      {(showSearch || showOrder) && (
+      {(showSearch || showOrder || showRegion) && (
         <div className="flex flex-wrap items-center gap-2">
           {showSearch && (
             <SearchInput
@@ -83,13 +121,28 @@ export function ItemList({
           )}
           {showOrder && (
             <div className="flex items-center gap-1 ui-card rounded-lg border bg-card p-0.5">
-              {ORDER_OPTIONS.map((opt) => (
+              {orderOptions.map((opt) => (
                 <Button
                   key={opt.key}
                   variant={order === opt.key ? 'secondary' : 'ghost'}
                   size="xs"
                   className="px-2.5 text-label"
                   onClick={() => setOrder(opt.key)}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          )}
+          {showRegion && (
+            <div className="flex items-center gap-1 ui-card rounded-lg border bg-card p-0.5">
+              {REGION_OPTIONS.map((opt) => (
+                <Button
+                  key={opt.key}
+                  variant={region === opt.key ? 'secondary' : 'ghost'}
+                  size="xs"
+                  className="px-2.5 text-label"
+                  onClick={() => setRegion(opt.key)}
                 >
                   {opt.label}
                 </Button>
@@ -114,6 +167,14 @@ export function ItemList({
         </div>
       ) : (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+            <span>
+              共 {total} {kind === 'tool' ? '个工具' : '条'}
+            </span>
+            <span>
+              {kind === 'tool' ? 'GitHub Stars' : '数据'} 更新于 {latestLabel}
+            </span>
+          </div>
           <div
             className={
               layout === 'grid'
@@ -121,8 +182,13 @@ export function ItemList({
                 : 'space-y-2'
             }
           >
-            {items.map((item) => (
-              <ItemCard key={item.id} item={item} layout={layout} />
+            {items.map((item, index) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                layout={layout}
+                rank={kind === 'tool' && order === 'trending' ? offset + index + 1 : undefined}
+              />
             ))}
           </div>
           {hasMore && (

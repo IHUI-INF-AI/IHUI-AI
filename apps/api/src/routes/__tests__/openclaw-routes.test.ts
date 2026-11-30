@@ -13,7 +13,7 @@ vi.hoisted(() => {
 
 // 鉴权插件 mock:保留其余导出,仅替换 authenticate,便于注入 userId 或模拟 401。
 vi.mock('../../plugins/auth.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../plugins/auth.js')>()
+  const actual = (await importOriginal()) as Record<string, unknown>
   return { ...actual, authenticate: vi.fn() }
 })
 

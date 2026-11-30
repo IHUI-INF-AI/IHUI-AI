@@ -48,6 +48,12 @@ const historyQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 
+const createHistorySchema = z.object({
+  query: z.string().trim().min(1, '关键词不能为空').max(255),
+  filters: z.record(z.string(), z.unknown()).optional(),
+  resultsCount: z.number().int().min(0).max(100000).optional(),
+})
+
 const suggestionsQuerySchema = z.object({
   q: z.string().trim().min(1, '关键词不能为空').max(255),
   limit: z.coerce.number().int().min(1).max(20).default(10),
@@ -200,6 +206,23 @@ export const searchRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success({ q, suggestions }))
     },
   )
+
+  // POST /search/history - 显式记录一次搜索(I-07)
+  // Web/RN 的全局搜索由 GET /search 顺带落库;小程序等端内本地筛选没有全局搜索请求,
+  // 需要用一个与平台无关的写入端点,避免"本端历史只存在本机"。
+  server.post('/search/history', async (request, reply) => {
+    const parsed = createHistorySchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    await addSearchHistory({
+      userId: request.userId!,
+      query: parsed.data.query,
+      filters: parsed.data.filters,
+      resultsCount: parsed.data.resultsCount ?? 0,
+    })
+    return reply.status(201).send(success({ query: parsed.data.query }))
+  })
 
   // GET /search/history - 当前用户搜索历史
   server.get(

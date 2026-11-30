@@ -27,12 +27,10 @@
 
 from __future__ import annotations
 
-import json
 import logging
-import os
 import time
 import uuid
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 import jwt as pyjwt
 from pydantic import BaseModel
@@ -106,7 +104,6 @@ async def _asgi_call(
     params: dict[str, Any] | None = None, body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """进程内自调用 ai-service 端点,带真实主体 token。"""
-    from urllib.parse import quote
 
     from httpx import ASGITransport, AsyncClient
 
@@ -229,7 +226,8 @@ async def _write_capabilities_handler(args: dict[str, Any]) -> dict[str, Any]:
         if not bool(rec.get("enabled")) or not bool(rec.get("configured")):
             continue
         # 连接器 spec.allow_write 未开启 ⇒ 该连接器任何写操作都不可执行
-        spec = rec.get("spec") if isinstance(rec.get("spec"), dict) else {}
+        raw_spec = rec.get("spec")
+        spec: dict[str, Any] = raw_spec if isinstance(raw_spec, dict) else {}
         if not bool(spec.get("allow_write")):
             continue
         for op in rec.get("operations") or []:

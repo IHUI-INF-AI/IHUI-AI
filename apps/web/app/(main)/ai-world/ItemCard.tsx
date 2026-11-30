@@ -44,10 +44,22 @@ const KIND_LABEL: Record<ItemKind, string> = {
 interface Props {
   item: AiWorldItem
   layout?: 'grid' | 'list'
+  rank?: number
 }
 
-export function ItemCard({ item, layout = 'grid' }: Props) {
+function rankStyle(rank: number): string {
+  if (rank === 1) return 'bg-amber-400 text-amber-950'
+  if (rank === 2) return 'bg-slate-300 text-slate-900'
+  if (rank === 3) return 'bg-orange-400 text-orange-950'
+  return 'bg-background/90 text-foreground'
+}
+
+export function ItemCard({ item, layout = 'grid', rank }: Props) {
   const locale = useLocale()
+  const [coverError, setCoverError] = React.useState(false)
+  React.useEffect(() => {
+    setCoverError(false)
+  }, [item.coverImage])
   const dateFmt = React.useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -65,13 +77,18 @@ export function ItemCard({ item, layout = 'grid' }: Props) {
 
   const KindIcon = KIND_ICON[item.kind] ?? Sparkles
   const date = fmt(item.publishedAt ?? item.fetchedAt)
+  const metadata = item.metadata ?? {}
+  const trendingMetrics = item.trendingMetrics ?? {}
   const stars =
-    item.metadata && typeof item.metadata === 'object' && 'stars' in item.metadata
-      ? Number(item.metadata.stars) || 0
-      : 0
-  const detailHref = `/ai-world/items/${item.id}`
+    Number(metadata.githubStars ?? trendingMetrics.githubStars ?? metadata.stars ?? 0) || 0
+  const isLogoCover = item.kind === 'app' || item.kind === 'tool'
+  const starsLabel =
+    stars > 0
+      ? Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(stars)
+      : ''
+  const detailHref = `/ai-world/${item.id}`
   const externalHref = item.url ?? item.sourceUrl ?? '#'
-  const isExternal = item.kind === 'project' || item.kind === 'news' || item.kind === 'paper'
+  const isExternal = item.kind === 'project' || item.kind === 'paper'
 
   const Cover = (
     <div
@@ -79,19 +96,48 @@ export function ItemCard({ item, layout = 'grid' }: Props) {
         layout === 'grid' ? 'relative h-32 w-full bg-muted' : 'relative h-16 w-16 shrink-0 bg-muted'
       }
     >
-      {item.coverImage ? (
-        <Image
-          fill
-          src={item.coverImage}
-          alt={item.title}
-          className="h-full w-full object-cover"
-          sizes={layout === 'grid' ? '(max-width: 768px) 100vw, 33vw' : '64px'}
-        />
+      {item.coverImage && !coverError ? (
+        isLogoCover ? (
+          <div className="flex h-full w-full items-center justify-center bg-white p-4">
+            <div className={layout === 'grid' ? 'relative h-16 w-16' : 'relative h-10 w-10'}>
+              <Image
+                fill
+                src={item.coverImage}
+                alt={item.title}
+                className="object-contain"
+                sizes={layout === 'grid' ? '64px' : '40px'}
+                onError={() => setCoverError(true)}
+              />
+            </div>
+          </div>
+        ) : (
+          <Image
+            fill
+            src={item.coverImage}
+            alt={item.title}
+            className="h-full w-full object-cover"
+            sizes={layout === 'grid' ? '(max-width: 768px) 100vw, 33vw' : '64px'}
+            onError={() => setCoverError(true)}
+          />
+        )
+      ) : isLogoCover ? (
+        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sky-500/25 via-violet-500/15 to-amber-500/25">
+          <span className="text-xl font-semibold tracking-tight text-foreground">
+            {item.title.slice(0, 2)}
+          </span>
+        </div>
       ) : (
         <div className="flex h-full items-center justify-center">
           <KindIcon className="h-5 w-5 text-muted-foreground/50" />
         </div>
       )}
+      {rank ? (
+        <span
+          className={`absolute left-2 top-2 z-10 rounded-md px-2 py-0.5 text-xs font-semibold shadow-sm ${rankStyle(rank)}`}
+        >
+          #{rank}
+        </span>
+      ) : null}
     </div>
   )
 
@@ -108,7 +154,7 @@ export function ItemCard({ item, layout = 'grid' }: Props) {
       {stars > 0 && (
         <span className="inline-flex items-center gap-1">
           <Star className="h-3 w-3" />
-          {stars}
+          {starsLabel}
         </span>
       )}
       {date && (

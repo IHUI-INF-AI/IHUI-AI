@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { useConfirm } from '@/hooks/use-confirm'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 
@@ -211,7 +212,7 @@ function StatCard(props: {
             {props.label}
           </div>
           {props.hint ? (
-            <div className="truncate text-[10px] text-muted-foreground/70">{props.hint}</div>
+            <div className="truncate text-size-badge text-muted-foreground/70">{props.hint}</div>
           ) : null}
         </div>
       </CardContent>
@@ -221,6 +222,8 @@ function StatCard(props: {
 
 export default function PricingConsolePage() {
   const qc = useQueryClient()
+  // 2026-11-28:window.confirm → 项目标准 useConfirm(§4 禁原生提示窗;scope-card 同型)
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [q, setQ] = React.useState('')
   const [provider, setProvider] = React.useState('')
   const [onlyProblems, setOnlyProblems] = React.useState(true)
@@ -472,9 +475,11 @@ export default function PricingConsolePage() {
       )
       if (!preview.success) throw new Error(preview.error)
       const p = preview.data
-      const confirmed = window.confirm(
-        `缺成本模型 ${p.distinctModels} 个：将下架非聊天/free ${p.disabled} 个，取消公开 ${p.unpublished} 个，剩余待补价聊天模型 ${p.pendingPricingChat} 个。确认执行？`,
-      )
+      const confirmed = await confirm({
+        title: '下架缺成本模型',
+        description: `缺成本模型 ${p.distinctModels} 个：将下架非聊天/free ${p.disabled} 个，取消公开 ${p.unpublished} 个，剩余待补价聊天模型 ${p.pendingPricingChat} 个。确认执行？`,
+        variant: 'destructive',
+      })
       if (!confirmed) return null
       const applied = await fetchApi<MissingCostQuarantineResult>(
         `${BASE}/missing-costs/quarantine`,
@@ -680,7 +685,7 @@ export default function PricingConsolePage() {
           <CardTitle className="font-[weight:inherit] text-body">
             积分冻结健康
             {holdHealth.data ? (
-              <span className="ml-2 text-[10px] font-normal text-muted-foreground">
+              <span className="ml-2 text-size-badge font-normal text-muted-foreground">
                 更新于 {new Date(holdHealth.data.asOf).toLocaleTimeString('zh-CN')}
               </span>
             ) : null}
@@ -729,7 +734,7 @@ export default function PricingConsolePage() {
               </div>
               {holdHealth.data.bySource.filter((r) => r.status === 'held').length > 0 ? (
                 <div className="space-y-1">
-                  <div className="font-[weight:inherit] text-[10px] text-muted-foreground">
+                  <div className="font-[weight:inherit] text-size-badge text-muted-foreground">
                     在途冻结按来源(前 6)
                   </div>
                   {holdHealth.data.bySource
@@ -1004,7 +1009,7 @@ export default function PricingConsolePage() {
                   : ''}
               </div>
 
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-size-badge text-muted-foreground">
                 成本按模型采购价反推。「定价前调用」= 模型定价生效之前发生的调用(当时价格为 0,
                 系统按 0 记账,不是免费);「应计未计」按当前售价重算这些调用的应收金额,
                 即漏计费敞口。BYOK 与缓存命中不计上游成本。
@@ -1041,7 +1046,7 @@ export default function PricingConsolePage() {
                           {r.zeroRevenueCalls > 0 ? (
                             <>
                               {r.zeroRevenueCalls}
-                              <span className="text-[10px] text-muted-foreground">
+                              <span className="text-size-badge text-muted-foreground">
                                 ({fmtYuan(r.zeroRevenueCostCents)})
                               </span>
                             </>
@@ -1156,7 +1161,7 @@ export default function PricingConsolePage() {
                           <div className="truncate font-medium" title={m.modelId}>
                             {m.displayName || m.modelId}
                           </div>
-                          <div className="truncate text-[10px] text-muted-foreground/70">
+                          <div className="truncate text-size-badge text-muted-foreground/70">
                             {m.modelId}
                           </div>
                         </td>
@@ -1171,7 +1176,7 @@ export default function PricingConsolePage() {
                           ) : (
                             <>
                               {fmt(m.inputPricePer1k)}
-                              <span className="block text-[10px] text-muted-foreground/70">
+                              <span className="block text-size-badge text-muted-foreground/70">
                                 ¥{fmt(m.inputPerMillion)}/M
                               </span>
                             </>
@@ -1187,7 +1192,7 @@ export default function PricingConsolePage() {
                           ) : (
                             <>
                               {fmt(m.outputPricePer1k)}
-                              <span className="block text-[10px] text-muted-foreground/70">
+                              <span className="block text-size-badge text-muted-foreground/70">
                                 ¥{fmt(m.outputPerMillion)}/M
                               </span>
                             </>
@@ -1309,16 +1314,16 @@ export default function PricingConsolePage() {
                       {a.old_input_per_1k ?? '—'}/{a.old_output_per_1k ?? '—'} →{' '}
                       {a.new_input_per_1k}/{a.new_output_per_1k}
                     </span>
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge">
                       {a.change_source}
                     </span>
                     {a.change_tier ? (
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-size-badge text-muted-foreground">
                         {tierLabel[a.change_tier] ?? a.change_tier}
                       </span>
                     ) : null}
                     {a.note ? (
-                      <span className="text-[10px] text-muted-foreground">{a.note}</span>
+                      <span className="text-size-badge text-muted-foreground">{a.note}</span>
                     ) : null}
                   </li>
                 ))}
@@ -1327,6 +1332,8 @@ export default function PricingConsolePage() {
           </CardContent>
         </Card>
       ) : null}
+      {/* useConfirm 的弹窗必须挂载到组件树中(参照 CheckpointRewindPanel),Dialog 走 portal */}
+      <ConfirmDialogRenderer />
     </div>
   )
 }

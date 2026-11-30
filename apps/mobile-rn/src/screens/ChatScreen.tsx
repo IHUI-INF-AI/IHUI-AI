@@ -62,6 +62,7 @@ import { captureRef } from 'react-native-view-shot'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { tokens } from '../theme/active-tokens'
+import { prepareOutbound } from '../lib/on-device/facade'
 import { dialogContentHeightStyle } from '../lib/dialog-geometry'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import {
@@ -209,7 +210,9 @@ import {
   applyAssistantExecutionFrame,
   applyInjectionFrame,
   appendSteerFrames,
+  buildAssistantExecutionViz,
   foldElementPackFrames,
+  readAssistantExecutionVizFromMetadata,
   readSteerAppliedFromMetadata,
   type AssistantExecutionFrame,
   type AssistantExecutionViz,
@@ -252,12 +255,13 @@ import { useChatInput } from '../hooks/useChatInput'
 // D153b / D154(2026-09-30 立)per-user 广播消费面:会话元数据覆盖 + MCP 状态行。
 // 跨端判据在 @ihui/shared/chat/user-broadcast-store,本端只做接线与 FloatBox 提示出口适配。
 import { useUserBroadcastSync } from '../hooks/use-user-broadcast-sync'
+import { useChatDraftSync } from '../hooks/use-chat-draft-sync'
 // 票 #71(2026-10-31):chat 消息面广播 → 共享 store → 本页消息列表。
 // 幂等/四态裁定在 @ihui/shared/chat 的 chat-sync-store(本屏只订阅 + 投影,不复制判据)。
 import { useRemoteChatSyncMessages } from '../stores/chat-sync'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab } from '../navigation/tab-utils'
-import { uiControlToolsFor } from '../lib/ui-control-tools'
+import { useOnDeviceIntent } from '../lib/on-device/use-on-device-intent'
 import { useUiTextField } from '../lib/use-ui-text-field'
 // D135:额度分档告警一行措辞(两屏共用同一份,键挂 common.*)
 import { budgetNoteText, nextBudgetLevel } from '../utils/budget-note'
@@ -284,7 +288,16 @@ import { rpx } from '../utils/rpx'
 import { parseMessageContent } from '../utils/message-parse'
 import { API_BASE_URL } from '../lib/config'
 
-import { rnGeometry, rnRadius, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import {
+  rnControlHeight,
+  rnGeometry,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  taroSpacing,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+} from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
@@ -343,6 +356,8 @@ type ChatMessageWithSteer = ChatMessage & {
   steerNotices?: SteerNotice[]
   /** D64⑤ 历史回放:metadata.elementPack 读回后的归并视图(流式消息无此字段) */
   elementPack?: SubagentReplayItem[]
+  /** 历史/远端同步的执行面快照;渲染统一走 executionVizById,该字段只作投影源。 */
+  executionViz?: AssistantExecutionViz
 }
 
 /**
@@ -655,6 +670,8 @@ export function ChatScreen() {
     route.params?.conversationId ?? null,
   )
   const [prompt, setPrompt] = useState('')
+  // I-03:输入草稿三端共享(本端 AsyncStorage 保底 + /api/chat/drafts 跨端)
+  useChatDraftSync({ conversationId, value: prompt, setValue: setPrompt })
   useUiTextField({
     label: t('chat.inputPlaceholder'),
     value: prompt,
@@ -701,6 +718,9 @@ export function ChatScreen() {
   const [fangdaVisible, setFangdaVisible] = useState(false)
   // 输入框键盘焦点状态(handleInputFocus/handleInputBlur 维护,供 SharedChatScreen isInputFocused 等 UI 调整)
   const [inputFocused, setInputFocused] = useState(false)
+  // 端侧模型(2026-11-28):输入停顿期预热意图分类,发送时同步读判据 —— 发送链零 await,
+  // 不会把端侧推理的耗时加到首字延迟上;模型不可用时内部自动回落关键词。
+  const onDeviceIntent = useOnDeviceIntent()
   // 功能面板/来源面板占位弹窗(对齐 Uniapp function-handle / source-handle,后续任务对接真实面板)
   const [functionPanelVisible, setFunctionPanelVisible] = useState<boolean>(false)
   /** 输入区滑出面板(对齐 Uniapp isShowIcon:辅助按钮行 + 图标按钮组,默认隐藏,
@@ -1035,18 +1055,38 @@ export function ChatScreen() {
   const [executionVizById, setExecutionVizById] = useState<Record<string, AssistantExecutionViz>>(
     {},
   )
+
+  // 消息行上的执行面投影与本地流式帧快照合并。
+  // 历史消息 metadata 里的 toolCalls/planSteps 仍由上游水合入口映射,本屏不复制 N8n 私有实现;
+  // 本地流式帧优先:同一消息正在本端生成时,SSE 帧是这一格的权威;其余消息读服务端面。
+  const derivedExecutionVizById = useMemo(() => {
+    const map: Record<string, AssistantExecutionViz> = {}
+    for (const message of messages) {
+      const direct = (message as ChatMessageWithSteer).executionViz
+      if (direct) {
+        map[message.id] = direct
+        continue
+      }
+      const viz = buildAssistantExecutionViz({
+        ...(Array.isArray(message.toolCalls) ? { toolCalls: message.toolCalls } : {}),
+        ...(Array.isArray(message.planSteps) ? { planSteps: message.planSteps } : {}),
+        ...(Array.isArray(message.terminalTasks) ? { terminalTasks: message.terminalTasks } : {}),
+      })
+      if (viz) map[message.id] = viz
+    }
+    return map
+  }, [messages])
+
+  const effectiveExecutionVizById = useMemo(
+    () => ({ ...derivedExecutionVizById, ...executionVizById }),
+    [derivedExecutionVizById, executionVizById],
+  )
   // D135 交互帧(AI 提问 / 业务表单)
   //
   // 2026-11-13 修:提问卡此前是**纯只读** —— `<Text>` 渲染 prompt 与选项、无任何 onPress,
   // 注释还写着「刻意只做可见,不造假可交互控件」。但那不是"不造假",是**半个功能**:
   // 用户看到 AI 在问,却无处作答,而服务端那条流挂着等到超时(阻塞式提问)。
   // 现在补齐作答闭环:选中态 + 提交 + 撤回,走共享判据与 api-client 统一传输封装。
-  /**
-   * 会话模式(2026-11-13 立):ChatMode 5 态。null = 不传(后端按默认)。
-   * **通道在先、控件另票**:本端暂无模式选择 UI,但链路必须通 —— 否则将来加控件时
-   * 才发现请求体根本没这个字段(与 miniapp 的 plan_mode 同一条纪律)。
-   */
-  const [chatMode] = useState<string | null>(null)
   const [pendingQuestions, setPendingQuestions] = useState<PendingQuestionEntry[]>([])
   /** 当前展开作答的提问 id(同时只展开一条:手机上多卡并排会互相挤压) */
   const [answeringQuestionId, setAnsweringQuestionId] = useState<string | null>(null)
@@ -1175,7 +1215,7 @@ export function ChatScreen() {
     }
   }, [])
 
-  // ── Agent 列表加载(对齐 Uniapp getCozeApiList → AgentList) ──
+  // ── Agent 列表加载(对齐 Uniapp getAgentApiList → AgentList) ──
   useEffect(() => {
     let cancelled = false
     getAgents({ status: 'published' })
@@ -1406,7 +1446,7 @@ export function ChatScreen() {
       .map((m) => ({ role: m.role, content: m.content }))
     // AI 操控本端(2026-09-21):只对"这一句"做意图判定,system/历史不参与 ——
     // 否则提示词里的"打开/进入"字样会让每次请求都带上工具,打字机流式首字延迟被拖进 tool 往返。
-    const agentTools = uiControlToolsFor(text)
+    const agentTools = onDeviceIntent.resolveTools(text)
     // 票 68:把 payload 交出去之前复核一次档位 —— streamChat 在触达网关前仍有 await,这期间用户
     // 换了档就得跟到新档(而不是拿入口快照发新一轮);最新档为空(回填中间态)则退回入口档。
     const roundModel = resolveRoundModel(model, modelRef.current)
@@ -1425,9 +1465,9 @@ export function ChatScreen() {
       //    与本端首帧 onDelta 已证明的事同义反复(台账禁止接进没有信息量的出口)。
       // 会话主键取本屏的会话 id:无会话(纯本地新聊)时不补 —— 那时服务端也无从配对。
       inputId: roundInputId,
-      // 2026-11-13:会话模式通道(与 web extraBody.mode 同键)。通道在先,控件另票 ——
-      // 与 miniapp 的 plan_mode 同一条纪律:先把链路打通,不让 UI 缺位把通道也堵死。
-      ...(chatMode ? { mode: chatMode } : {}),
+      // 2026-11-16 Web 用户定档:ChatMode 手动切换已全部移除,发送链固定 build
+      // (全工具开放,由 AI 自主决定是否用工具)。与 Web 同键同值,走 extraBody。
+      extraBody: { mode: 'build' },
       ...(conversationId ? { metadata: { conversationId } } : {}),
       // 不命中意图时连字段都不出现,请求体与改造前逐字节一致
       ...(agentTools.length > 0 ? { agentTools } : {}),
@@ -2418,7 +2458,7 @@ export function ChatScreen() {
   const handleExportMessages = async (): Promise<void> => {
     setFunctionPanelVisible(false)
     try {
-      await Share.share({ message: formatMessagesText() })
+      await Share.share({ message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text })
       void maybeTriggerFirstShareReward()
     } catch {
       // 用户取消分享,静默处理
@@ -2429,7 +2469,7 @@ export function ChatScreen() {
   const handleShareChat = async (): Promise<void> => {
     setFunctionPanelVisible(false)
     try {
-      await Share.share({ message: formatMessagesText() })
+      await Share.share({ message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text })
       void maybeTriggerFirstShareReward()
     } catch {
       // 用户取消分享,静默处理
@@ -2633,7 +2673,8 @@ export function ChatScreen() {
       }
       const title =
         msg.role === 'user' ? t('chatAlert.longPress.myTitle') : t('chatAlert.longPress.aiTitle')
-      const shareText = uri ? { url: uri, message: msg.content } : { message: msg.content }
+      const outboundText = prepareOutbound(msg.content, { maskPhone: true }).text
+      const shareText = uri ? { url: uri, message: outboundText } : { message: outboundText }
       appAlert(title, t('chatAlert.longPress.message'), [
         {
           text: t('chatAlert.longPress.shareBtn'),
@@ -2731,7 +2772,7 @@ export function ChatScreen() {
         setExpandedCodeBlocks={setExpandedCodeBlocks}
         expandedThinking={expandedThinking}
         setExpandedThinking={setExpandedThinking}
-        executionVizById={executionVizById}
+        executionVizById={effectiveExecutionVizById}
         maybeTriggerFirstShareReward={maybeTriggerFirstShareReward}
         showToast={showToast}
         onLongPressMessage={handleLongPressMessage}
@@ -2758,7 +2799,7 @@ export function ChatScreen() {
       isStreaming,
       expandedCodeBlocks,
       expandedThinking,
-      executionVizById,
+      effectiveExecutionVizById,
       maybeTriggerFirstShareReward,
       showToast,
       handleLongPressMessage,
@@ -3125,11 +3166,11 @@ export function ChatScreen() {
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     // square/share 是 RootStack 路由(非 Main),直接 navigate 到根路由
     if (tab === 'square') {
-      navigation.navigate('Plaza')
+      navigation.navigate('Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      navigation.navigate('News')
+      navigation.navigate('Main', { screen: 'NewsMain' })
       return
     }
     // home/ai/mine 是 MainStack 路由,通过 Main navigator 跳转
@@ -3208,6 +3249,10 @@ export function ChatScreen() {
           // D64⑤ 收口:元素包历史读回 —— 收窄守卫在 shared(parseElementPackFrames,
           // 坏形态按空数组处理),归并在本端 foldElementPackFrames;无帧不写字段
           const elementPack = foldElementPackFrames(parseElementPackFrames(meta))
+          // 执行面历史读回(D24 同源):toolCalls/planSteps/terminalTasks 已由回调落库在
+          // metadata;此前本屏只覆盖流式帧,重进会话执行卡整段消失。守卫/归一在
+          // chat-render-model 的 buildAssistantExecutionViz,坏条目单条丢弃。
+          const executionViz = readAssistantExecutionVizFromMetadata(m.metadata)
           return {
             id: `${m.id}-${idx}`,
             role: m.role,
@@ -3223,6 +3268,7 @@ export function ChatScreen() {
             ...(injections && injections.length > 0 ? { injections } : {}),
             ...(steerNotices && steerNotices.length > 0 ? { steerNotices } : {}),
             ...(elementPack.length > 0 ? { elementPack } : {}),
+            ...(executionViz ? { executionViz } : {}),
           }
         })
         setMessages(loaded)
@@ -3231,9 +3277,8 @@ export function ChatScreen() {
         noticeReadyKeyRef.current = null
         setPrompt('')
         setMaterialCards([])
-        // D135:切会话,执行帧快照整体清。历史回放缺口被点名,而不是被读成"已还原":
-        // 历史消息 metadata 里的 toolCalls/planSteps 落库读回(映射)目前是 N8n 屏私有实现,
-        // 本屏 executionVizById 只覆盖流式帧 —— 重进历史会话看不到执行卡,是已知缺口不是已接。
+        // 切会话:只清流式帧快照;历史/远端执行面已随 messages.executionViz 投影,
+        // 由下方 derivedExecutionVizById 合并(重进会话工具卡/计划/终端不再消失)。
         setExecutionVizById({})
         // 记录当前对话 DB id(供收藏 batchOperateConversations 使用)
         setConversationId(id)
@@ -3454,7 +3499,7 @@ export function ChatScreen() {
     [models],
   )
 
-  // ── AgentList items(由 agents 派生,对齐 Uniapp getCozeApiList → AgentList) ──
+  // ── AgentList items(由 agents 派生,对齐 Uniapp getAgentApiList → AgentList) ──
   const agentListItems: AgentListItem[] = agents.map((a) => ({
     id: a.agentId,
     name: a.name,
@@ -3482,11 +3527,11 @@ export function ChatScreen() {
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i]
       if (m?.role !== 'assistant') continue
-      const viz = executionVizById[m.id]
+      const viz = effectiveExecutionVizById[m.id]
       if ((viz?.planSteps?.length ?? 0) > 0) return viz
     }
     return undefined
-  }, [messages, executionVizById])
+  }, [messages, effectiveExecutionVizById])
 
   // ── 共享组件数据准备 ──
   const sharedModels: ChatScreenModel[] = models.map(toChatScreenModel)
@@ -4359,7 +4404,7 @@ const styles = StyleSheet.create({
     marginBottom: rpx(8),
   },
   tishiBtnText: {
-    fontSize: rpx(13),
+    fontSize: rnType.badge.size,
     color: tokens.text.secondary,
   },
   tishiCardWrap: {
@@ -4374,13 +4419,13 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   compactionTitle: {
-    fontSize: rpx(13),
-    fontWeight: '600',
+    fontSize: rnType.badge.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     marginBottom: rpx(4),
   },
   compactionMessage: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.secondary,
   },
   // ── D135 执行/交互帧最小可视态 ──
@@ -4389,7 +4434,7 @@ const styles = StyleSheet.create({
     gap: rpx(4),
   },
   execRowText: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.medium,
   },
   interactionCard: {
@@ -4416,7 +4461,7 @@ const styles = StyleSheet.create({
   },
   questionSubmitText: {
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     fontSize: rnType.label.size,
   },
   questionWithdraw: { paddingVertical: rpx(8), paddingHorizontal: rpx(taroSpacing.xs) },
@@ -4434,12 +4479,12 @@ const styles = StyleSheet.create({
     gap: rpx(4),
   },
   interactionTitle: {
-    fontSize: rpx(13),
-    fontWeight: '600',
+    fontSize: rnType.badge.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   interactionMeta: {
-    fontSize: rpx(12),
+    fontSize: rnType.badge.size,
     color: tokens.text.secondary,
   },
   // ── 消息列表 ──
@@ -4507,7 +4552,7 @@ const styles = StyleSheet.create({
   },
   msgErrorTitle: {
     fontSize: rnType.label.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.error.text,
   },
   msgErrorBody: {
@@ -4574,7 +4619,7 @@ const styles = StyleSheet.create({
     // 代码块恒用暗底(gray[800]/gray[700],不随主题翻面),语言标签取固定语法高亮蓝。
     // 原为内联散写 hex,现收敛为语义常量(全仓唯一一处,见文件顶部 CODE_BLOCK_* 区)。
     color: CODE_BLOCK_LANG_COLOR,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     flexShrink: 1,
     marginRight: rnSpacing.sm,
   },
@@ -4598,7 +4643,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: 17,
     color: tokens.gray['200'],
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({ ios: RN_FONT_FAMILIES.monoIos, android: RN_FONT_FAMILIES.mono, default: RN_FONT_FAMILIES.mono }),
   },
   // ── 消息富内容:思考过程(推理 reasoning,对齐 ai_index2 thinking-process) ──
   // 用浅灰/中性色区分代码块(深色底):思考过程是半成品,别和最终代码混淆
@@ -4617,7 +4662,7 @@ const styles = StyleSheet.create({
   },
   thinkingTitle: {
     fontSize: rnType.label.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     flexShrink: 1,
   },
@@ -4710,7 +4755,7 @@ const styles = StyleSheet.create({
   materialCardTitle: {
     fontSize: rnType.label.size,
     color: tokens.text.primary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   materialCardPreview: {
     fontSize: rnType.caption.size,
@@ -4760,7 +4805,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(12),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.card,
-    height: 30,
+    height: rnControlHeight.compact,
     minWidth: 100,
   },
   modelTypeBtnActive: {
@@ -4774,7 +4819,7 @@ const styles = StyleSheet.create({
   },
   modelTypeLabelActive: {
     color: tokens.brand.DEFAULT,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   // ── 功能开关组(ToggleButtonGroup 容器) ──
   toggleGroupWrap: {
@@ -4851,7 +4896,7 @@ const styles = StyleSheet.create({
   },
   qrCodeTitle: {
     fontSize: rnType.title.size,
-    fontWeight: 'bold',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rpx(20),
   },
@@ -4859,7 +4904,7 @@ const styles = StyleSheet.create({
     padding: rpx(8),
   },
   qrCodeHintText: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   // ── 列表弹窗(ModelList / AgentList 共用容器) ──
@@ -4879,8 +4924,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   listDialogTitle: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '600',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   listDialogClose: {
@@ -4906,13 +4951,13 @@ const styles = StyleSheet.create({
   },
   detailDialogFieldLabel: {
     width: rpx(140),
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.medium,
   },
   detailDialogFieldValue: {
     flex: 1,
-    fontSize: rnGeometry.textBody,
-    lineHeight: rnGeometry.textBody + 4,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.size + 4,
     color: tokens.text.primary,
   },
   detailDialogErrorWrap: {
@@ -4921,7 +4966,7 @@ const styles = StyleSheet.create({
     gap: rpx(16),
   },
   detailDialogErrorText: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   detailDialogRetryBtn: {
@@ -4931,9 +4976,9 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brand.cta,
   },
   detailDialogRetryText: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
   panelItem: {
@@ -4958,13 +5003,13 @@ const styles = StyleSheet.create({
   panelItemText: {
     flex: 1,
     // 入口行走 geometry 的正文档(原 16 不在档上,与 MaterialList 行标题同归 textBody)
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.primary,
   },
   panelCancelBtn: {
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: 48,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -4975,7 +5020,7 @@ const styles = StyleSheet.create({
   panelCancelBtnSlot: {
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: 48,
+    height: rnControlHeight.touch,
   },
   panelCancelBtnFace: {
     width: '100%',
@@ -4986,8 +5031,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   panelCancelText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '500',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   // ── 放大输入区弹窗(对齐 Uniapp fangdaVisible) ──
@@ -5006,7 +5051,7 @@ const styles = StyleSheet.create({
   },
   fangdaTitle: {
     fontSize: rnType.subtitle.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   fangdaCloseBtn: {
@@ -5033,7 +5078,7 @@ const styles = StyleSheet.create({
   },
   fangdaSendBtnText: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   // ── P1.1 转语音 Modal ──
@@ -5043,7 +5088,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ttsLoadingText: {
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.secondary,
   },
   ttsOptions: {
@@ -5062,7 +5107,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ttsOptionText: {
-    fontSize: rnGeometry.textStrong,
+    fontSize: rnType.strong.size,
     color: tokens.text.primary,
   },
   ttsCancelBtn: {
@@ -5079,7 +5124,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(20),
     borderRadius: rnRadius.lg,
     backgroundColor: tokens.surface.muted,
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.primary,
   },
   urlInputConfirmBtn: {
@@ -5089,8 +5134,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   urlInputConfirmText: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '500',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
   // ── P1.5 文件上传 Modal ──
@@ -5099,9 +5144,9 @@ const styles = StyleSheet.create({
     gap: rpx(24),
   },
   fileUploadDesc: {
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.primary,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   fileUploadTypeList: {
     flexDirection: 'row',
@@ -5115,11 +5160,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   fileUploadTypeText: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   fileUploadHint: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.medium,
   },
   fileUploadConfirmBtn: {
@@ -5130,8 +5175,8 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
   },
   fileUploadConfirmText: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '500',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
 })

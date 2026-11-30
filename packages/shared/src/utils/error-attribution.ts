@@ -90,7 +90,7 @@ const RULES: readonly AttributionRule[] = [
     resolve: () => ({ errorSource: 'storage', failureReason: 'invalid-identifier' }),
   },
   {
-    // 配置缺失(apps/api coze-oauth 等):400 档,不是 500,更不是"再试一次"
+    // 配置缺失(apps/api agent-oauth 等):400 档,不是 500,更不是"再试一次"
     id: 'config.missing',
     needles: ['未配置'],
     resolve: () => ({ errorSource: 'config', failureReason: 'not-configured' }),

@@ -49,6 +49,7 @@ export type ScheduledJobName =
   | 'ai-feed-collect'
   | 'ai-feed-process'
   | 'ai-feed-drain'
+  | 'aihot-news-sync'
   | 'budget-alert-check'
   | 'edu-arrear-remind-daily'
   | 'llm-call-log-purge-daily'
@@ -120,7 +121,8 @@ export const SCHEDULED_JOBS: ScheduledJobDef[] = [
     // 2026-11-17 修正:原 `0 2 * * *` 实际落在**北京 10:00**,与「每日凌晨自动跑」的运维预期错位;
     // UTC 18:00 才是北京次日 02:00。
     pattern: '0 18 * * *',
-    description: '考勤 IM 同步（每日北京02:00；开关=systemConfigs sync:attendance:enabled 改库热生效）',
+    description:
+      '考勤 IM 同步（每日北京02:00；开关=systemConfigs sync:attendance:enabled 改库热生效）',
   },
   {
     name: 'relay-auth-session-poll',
@@ -153,7 +155,7 @@ export const SCHEDULED_JOBS: ScheduledJobDef[] = [
     pattern: '0 3 * * *',
     description: '连续包月委托扣款扫描（每日03:00）',
   },
-  // 以下 3 项迁移自旧架构 coze_zhs_py / ZHS (M-Token 2026-07-20 P0 补齐)
+  // 以下 3 项迁移自旧架构 agent_zhs_py / ZHS (M-Token 2026-07-20 P0 补齐)
   // 3 个第三方平台 Token 刷新:企业微信/微信公众号/钉钉 access_token(7200s 过期)
   // 每 100 分钟一次(留 20 分钟冗余),无配置时静默 no-op
   {
@@ -191,6 +193,11 @@ export const SCHEDULED_JOBS: ScheduledJobDef[] = [
     name: 'ai-feed-drain',
     pattern: '15 */2 * * *',
     description: 'AI 资讯 LLM 存量积压抽干（错峰分批,每2小时）',
+  },
+  {
+    name: 'aihot-news-sync',
+    pattern: '*/10 * * * *',
+    description: 'AIHOT v1 精选 + 24h 实时资讯同步（每10分钟）',
   },
   // P0-3e 预算告警扫描：每 30 分钟聚合 aiBudgets(scope='user') 用户的今日 token / 本月成本,
   // 命中 80% warning / 100% critical 阈值时通过 notificationQueue 推站内信 + sendEmail 发邮件,

@@ -111,7 +111,7 @@ export default function SearchPage() {
       ) : submitted ? (
         result && result.items.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-size-caption text-muted-foreground">
               {t('common.all')}: {result.total}
             </div>
             {result.items.map((it) => (
@@ -124,7 +124,7 @@ export default function SearchPage() {
                   <div className="flex items-center gap-1.5">
                     <Badge
                       variant="secondary"
-                      className="text-[10px] px-1.5 py-0 whitespace-nowrap"
+                      className="text-size-badge px-1.5 py-0 whitespace-nowrap"
                     >
                       {enumLabel(it.type, TYPE_LABEL_KEY, t)}
                     </Badge>

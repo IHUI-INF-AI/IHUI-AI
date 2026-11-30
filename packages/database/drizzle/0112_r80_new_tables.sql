@@ -3,7 +3,7 @@
 -- [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 -- 0112_r80_new_tables.sql
--- R80 补齐: D 盘 coze_zhs_py/models 2 张缺失表 + zhs_developer_link 7 字段 + zhs_agent_settlement issue_no
+-- R80 补齐: D 盘 agent_zhs_py/models 2 张缺失表 + zhs_developer_link 7 字段 + zhs_agent_settlement issue_no
 -- 1. video_generation_tasks (D 盘 video_task_models.py 1:1 迁移)
 -- 2. simple_bot_configs (D 盘 simple_bot_config.py 1:1 迁移)
 -- 3. zhs_developer_link 7 字段 (R80 补齐)
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS "simple_bot_configs" (
   "updated_at" timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- zhs_developer_link 补齐 7 字段 (D 盘 coze_zhs_py/models/agent_models.py:449 DeveloperLink)
+-- zhs_developer_link 补齐 7 字段 (D 盘 agent_zhs_py/models/agent_models.py:449 DeveloperLink)
 ALTER TABLE "zhs_developer_link"
   ADD COLUMN IF NOT EXISTS "expires_at" timestamptz,
   ADD COLUMN IF NOT EXISTS "field1" varchar(500),

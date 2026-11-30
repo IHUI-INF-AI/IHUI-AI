@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { Clock, ListChecks, Plus, Workflow, Zap } from 'lucide-react-native'
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -346,7 +346,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     createBtn: {
@@ -360,12 +360,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     createBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
       backgroundColor: tk.surface.light,
@@ -384,11 +384,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       justifyContent: 'center',
       backgroundColor: tk.brandAccent.light,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '700', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     cardTitleText: {
       flex: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     descText: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 17 },
@@ -397,7 +397,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: 3,
       borderRadius: rnRadius.md,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' },
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     badgeActive: { backgroundColor: tk.success.light },
     badgeTextActive: { color: tk.success.deepText },
     badgeInactive: { backgroundColor: tk.surface.muted },
@@ -408,7 +408,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     formDesc: { fontSize: rnType.label.size, color: tk.text.secondary },
     fieldLabel: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
       marginTop: rnSpacing.xs,
     },
@@ -426,7 +426,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     stepsInput: {
       minHeight: 96,
       textAlignVertical: 'top',
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.label.size,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
@@ -440,7 +440,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     formErr: { fontSize: rnType.label.size, color: tk.danger.deepText },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
@@ -452,7 +452,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     secondaryBtn: {

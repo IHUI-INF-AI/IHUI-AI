@@ -54,7 +54,11 @@ export function usePush() {
   }, [])
 
   const register = useCallback(async () => {
-    if (!Device.isDevice) {
+    // Android 模拟器在具备 GMS 时同样能取到 FCM token,是验收推送落窗/点击深链的唯一
+    // 低成本环境;这里不能按 isDevice 一刀切,否则 QA 包永远注册不上。iOS 模拟器没有
+    // APNs,仍按原逻辑拒绝。
+    const pushCapable = Device.isDevice || Platform.OS === 'android'
+    if (!pushCapable) {
       setState({ token: null, permission: 'unknown', error: '仅真机支持推送', registered: false })
       return
     }
@@ -89,9 +93,13 @@ export function usePush() {
           }
         }
       }
-      const t = await Notifications.getExpoPushTokenAsync()
-      const deviceToken = t.data
-      // 注册到后端,否则后端 edu_notification_device 表无此设备记录,推送链路断裂
+      // Android 直接拿 FCM 原生 token:服务端用 Firebase Admin 直发,
+      // 不依赖 Expo 项目上的 FCM server key(该 key 缺失时 Expo 会直接拒绝整个项目)。
+      // iOS 仍走 Expo token(APNs 由 Expo 托管),服务端按 token 形态分流。
+      const deviceToken =
+        Platform.OS === 'android'
+          ? (await Notifications.getDevicePushTokenAsync()).data
+          : (await Notifications.getExpoPushTokenAsync()).data
       const regRes = await fetchApi<{ registered: boolean }>('/push/devices/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -108,6 +116,7 @@ export function usePush() {
       }
       setState({ token: deviceToken, permission: finalStatus, error: null, registered: true })
     } catch (err) {
+      console.warn('[push] register failed', err)
       setState({
         token: null,
         permission: 'unknown',

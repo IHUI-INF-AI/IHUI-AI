@@ -189,7 +189,7 @@ function CapabilityCard({
   const hb = healthBadge(cap.health)
 
   return (
-    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20">
+    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong">
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Icon className="h-5 w-5" />
@@ -207,7 +207,7 @@ function CapabilityCard({
                   : t('kindPrompt')}
             </Badge>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span>
               {t('category')}: {cap.category}
             </span>
@@ -239,7 +239,7 @@ function CapabilityCard({
       <p className="line-clamp-2 text-label leading-relaxed text-muted-foreground">
         {cap.description}
       </p>
-      <div className="text-[11px] text-muted-foreground">
+      <div className="text-size-caption text-muted-foreground">
         {cap.params.length > 0 ? t('paramCount', { count: cap.params.length }) : t('noParams')}
       </div>
       <Button

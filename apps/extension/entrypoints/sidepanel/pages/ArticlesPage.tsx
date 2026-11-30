@@ -106,7 +106,7 @@ export default function ArticlesPage() {
               {a.summary ? (
                 <CardContent className="px-3 pb-2 -mt-1">
                   <p className="m-0 text-xs text-muted-foreground line-clamp-2">{a.summary}</p>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+                  <div className="mt-1.5 flex items-center justify-between text-size-caption text-muted-foreground gap-2">
                     <span className="truncate">
                       {[a.authorName, a.categoryName].filter(Boolean).join(' · ') || '—'}
                     </span>
@@ -117,7 +117,7 @@ export default function ArticlesPage() {
                 </CardContent>
               ) : (
                 <CardContent className="px-3 pb-2 -mt-1">
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+                  <div className="flex items-center justify-between text-size-caption text-muted-foreground gap-2">
                     <span className="truncate">
                       {[a.authorName, a.categoryName].filter(Boolean).join(' · ') || '—'}
                     </span>

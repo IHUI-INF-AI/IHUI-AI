@@ -67,7 +67,7 @@ export function QuotaCard({ slug }: QuotaCardProps) {
           <span className="min-w-0 truncate">{t('title')}</span>
           {data.placeholder ? (
             <Tooltip content={data.expectedFrom}>
-              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-700 dark:text-amber-400">
                 <Info className="h-3 w-3 shrink-0" />
                 {t('placeholder')}
               </span>

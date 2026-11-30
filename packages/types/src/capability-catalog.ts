@@ -575,7 +575,7 @@ export const CAPABILITY_CATALOG: readonly CapabilityEntry[] = [
     thirdPartyEligible: true,
     idempotencyRequired: true,
     description: '工作流实例执行(可能触发外部动作)',
-    routes: ['POST /v1/workflows/instances', 'POST /v1/workflows/coze/run'],
+    routes: ['POST /v1/workflows/instances'],
   }),
   // ===== Stats / Billing =====
   c({
@@ -1108,6 +1108,20 @@ export const CAPABILITY_CATALOG: readonly CapabilityEntry[] = [
     description: '内容发布到第三方社媒 —— 对外可见行为,仅自有账号体系可用',
     routes: ['POST /api/publish/*'],
     tools: ['publish_article'],
+  }),
+  c({
+    scope: 'publish:submit',
+    domain: 'platform',
+    dataClass: 'scoped-write',
+    risk: 'high',
+    // 发布任务会占用账号池与平台配额，按“成功创建任务”计量；免费期价格为 0，
+    // 但计费标记必须先为 true，否则审计流水永远记 capabilityBillable=false。
+    billable: true,
+    thirdPartyEligible: true,
+    idempotencyRequired: true,
+    description: '以 API Key 归属人的自有账号提交发布任务;只返回任务状态,不暴露账号凭据;按任务创建次数计量',
+    routes: ['POST /api/publish/tasks', 'GET /api/publish/tasks/:taskId'],
+    tools: [],
   }),
   c({
     scope: 'oauth:manage',

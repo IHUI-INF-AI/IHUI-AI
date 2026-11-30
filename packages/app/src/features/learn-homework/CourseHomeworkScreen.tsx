@@ -14,7 +14,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { ClipboardList, Clock, Upload } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CourseHomeworkItem, CourseHomeworkScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -257,7 +257,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     headerSpacer: {
@@ -307,7 +307,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     cardDesc: {
@@ -396,7 +396,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cancelBtn: {
-      minHeight: 36,
+      minHeight: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       alignItems: 'center',
       justifyContent: 'center',
@@ -411,7 +411,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.xs,
-      minHeight: 36,
+      minHeight: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -421,7 +421,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

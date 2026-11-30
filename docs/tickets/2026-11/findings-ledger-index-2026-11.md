@@ -572,7 +572,7 @@
 | 134G | F-134 | apps/api/src/routes/orchestration.ts:298-306 | P1 | 入册 |
 | 135G | F-135 | apps/api/src/routes/agent-extended.ts:575-581 | P1 | 入册 |
 | 136G | F-136 | apps/api/src/routes/agent-extended.ts:667-695 | P1 | 入册 |
-| 137G | F-137 | apps/api/src/routes/coze-variables.ts:57-119 | P2 | 入册 |
+| 137G | F-137 | apps/api/src/routes/agent-variables.ts:57-119 | P2 | 入册 |
 | 138G | F-138 | apps/api/src/routes/agent-extended.ts:1576-1601 | P3 | 入册 |
 | 139G | F-139 | apps/api/src/services/knowledge-rag-service.ts:174-205 | P1 | 入册 |
 | 140G | F-140 | apps/api/src/services/knowledge-rag-service.ts:435-471 | P1 | 入册 |
@@ -705,7 +705,7 @@
 | 267G | F-267 | apps/api/src/services/self-healing.ts:252-276 | P2 | 入册 |
 | 268G | F-268 | apps/api/src/services/refresh-replay-policy.ts:56-70 | P1 | 入册 |
 | 269G | F-269 | apps/api/src/services/purge-user-pii.ts:62-102 | P1 | 入册 |
-| 270G | F-270 | apps/api/src/services/coze-auth-utils.ts:30-31 | P2 | 入册 |
+| 270G | F-270 | apps/api/src/services/agent-auth-utils.ts:30-31 | P2 | 入册 |
 | 271G | F-271 | apps/api/src/services/oauth-providers.ts:406-422 | P2 | 入册 |
 | 272G | F-272 | apps/api/src/routes/auth-extended.ts:3703-3709 | P2 | 入册 |
 | 273G | F-273 | apps/api/src/services/geoip.ts:234-246 | P2 | 入册 |
@@ -909,7 +909,7 @@
 | 471G | F-471 | packages/database/src/schema/commission.ts:63 | P3 | 入册 |
 | 472G | F-472 | routes/ai-tutor-routes.ts:54 | P2 | 入册 |
 | 473G | F-473 | routes/auth-extended.ts:3109 | P2 | 入册 |
-| 474G | F-474 | routes/coze.ts:165-211 | P2 | 入册 |
+| 474G | F-474 | routes/agent.ts:165-211 | P2 | 入册 |
 | 475G | F-475 | routes/chat-models.ts:386 | P2 | 入册 |
 | 476G | F-476 | services/risk-engine-service.ts:264 | P3 | 入册 |
 | 477G | F-477 | routes/design.ts:42 | P3 | 入册 |

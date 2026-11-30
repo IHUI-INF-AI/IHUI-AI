@@ -93,7 +93,7 @@ async function main() {
 
   process.env.NEXT_PUBLIC_API_BASE_URL = apiBase
   process.env.NEXT_PUBLIC_STREAM_API_BASE_URL = process.env.NEXT_PUBLIC_STREAM_API_BASE_URL || apiBase
-  // WS 默认走 api 子域:主域 aizhs.top 对 /cozeZhsApi/*、/v1/ai/capabilities/* 的 WebSocket
+  // WS 默认走 api 子域:主域 aizhs.top 对 /agentZhsApi/*、/v1/ai/capabilities/* 的 WebSocket
   // 升级失败(000),api.aizhs.top 全路径 101(见 apps/web/src/lib/ws-url.ts 注释)。
   process.env.NEXT_PUBLIC_WS_BASE_URL = process.env.NEXT_PUBLIC_WS_BASE_URL || 'https://api.aizhs.top'
   process.env.NEXT_PUBLIC_AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL || apiBase

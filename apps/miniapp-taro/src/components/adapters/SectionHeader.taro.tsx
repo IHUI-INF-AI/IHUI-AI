@@ -10,6 +10,7 @@ import {
   TARO_RPX_PER_PX,
   type RnThemeTokens,
   type RnThemeMode,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import {
   SECTION_HEADER_ARROW_MARGIN_LEFT_PX,
@@ -75,7 +76,7 @@ const containerStyle = (): CSSProperties => ({
 const textStyles = {
   title: (tk: RnThemeTokens): CSSProperties => ({
     fontSize: SECTION_HEADER_TITLE_FONT_PX,
-    fontWeight: 700,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tk.text.primary,
     overflow: 'hidden',
     textOverflow: 'ellipsis',

@@ -32,7 +32,7 @@ import {
   listKnowledgeDocs,
   type KnowledgeDocSummary,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   header: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   input: {
-    height: 42,
+    height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadius.md,
     borderWidth: 1,
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   },
   dangerButtonText: {
     fontSize: rnType.label.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.danger.deepText,
   },
   buttonDisabled: { opacity: 0.5 },
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
   },
   rowMain: { flex: 1, gap: rnSpacing.xs },
-  title: { fontSize: rnType.strong.size, fontWeight: '500', color: tokens.text.primary },
+  title: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
   badge: {
     fontSize: rnType.caption.size,

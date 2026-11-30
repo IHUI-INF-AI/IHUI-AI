@@ -4,6 +4,8 @@
 
 'use client'
 
+// 2026-11-28 恢复:复盘改回 overview.topContent 直取,避免 monitor 逐篇超时
+
 /**
  * 数据分析页 — period 切换 + 组合 AnalyticsDashboard 组件。
  * 调用 /api/publish/analytics/* 端点获取聚合数据。
@@ -21,8 +23,14 @@ import {
   AnalyticsDashboard,
   type AnalyticsPeriod,
   type AnalyticsOverview,
+  type AnalyticsMetricsSummary,
   type AccountHealth,
 } from '@/components/publish/AnalyticsDashboard'
+import {
+  dedupeContent,
+  rankTopContent,
+  type ContentPerformance,
+} from '@/lib/publish/top-content'
 
 interface OverviewResponse {
   totalPublished: number
@@ -32,6 +40,8 @@ interface OverviewResponse {
   trend: ReadonlyArray<{ date: string; count: number }>
   platformDistribution: ReadonlyArray<{ platform: string; count: number; color: string }>
   failureReasons: ReadonlyArray<{ reason: string; count: number }>
+  metrics?: AnalyticsMetricsSummary | null
+  topContent?: ReadonlyArray<ContentPerformance>
 }
 
 export default function AnalyticsPage() {
@@ -40,6 +50,7 @@ export default function AnalyticsPage() {
   const [period, setPeriod] = React.useState<AnalyticsPeriod>('30d')
   const [overview, setOverview] = React.useState<AnalyticsOverview | null>(null)
   const [accounts, setAccounts] = React.useState<AccountHealth[]>([])
+  const [topContent, setTopContent] = React.useState<ContentPerformance[]>([])
   const [loading, setLoading] = React.useState(true)
 
   const load = React.useCallback(
@@ -63,9 +74,12 @@ export default function AnalyticsPage() {
             trend: ovRes.trend,
             platformDistribution: ovRes.platformDistribution,
             failureReasons: ovRes.failureReasons,
+            metrics: ovRes.metrics ?? null,
           })
+          setTopContent(rankTopContent(dedupeContent(ovRes.topContent ?? []), 5))
         } else {
           setOverview(null)
+          setTopContent([])
         }
         setAccounts(acRes)
       } catch (e) {
@@ -98,9 +112,11 @@ export default function AnalyticsPage() {
           onPeriodChange={setPeriod}
           overview={overview}
           accounts={accounts}
+          topContent={topContent}
         />
       )}
     </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

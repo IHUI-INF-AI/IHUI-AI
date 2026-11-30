@@ -4,8 +4,8 @@
 
 import { useState, type ComponentPropsWithRef } from 'react'
 import { TextInput, type StyleProp, type TextStyle } from 'react-native'
-import { rnRadiusFor } from '@ihui/design-tokens'
-import { INPUT_HEIGHT_PX, INPUT_PADDING_X_PX } from '@ihui/shared/ui/input-spec'
+import { rnRadius } from '@ihui/design-tokens'
+import { INPUT_HEIGHT_PX, INPUT_PADDING_X_PX, INPUT_RADIUS_TIER } from '@ihui/shared/ui/input-spec'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 
 /**
@@ -54,13 +54,17 @@ export type TextFieldProps = Omit<
 const RESTING_BORDER: TextStyle = {
   borderWidth: 1,
   // 以下三档几何此前完全缺失(输入区文字贴边框、方角与全站 rounded-sm..2xl 体系不协调)。
-  // 高度/横向内边距读 @ihui/shared/ui/input-spec,与 web 壳(ui-react)和 RN 规范壳(ui-native)
-  // 同一份常量;圆角按组件角色归位到 rnRadiusFor.control(2026-11-27 角色门立),
-  // 不再由本组件另定一套,也不再运行时按 step 字面量取档(AGENTS §0.6 单一真相源 + UI_GUIDELINES §3.1)。
+  // 取值一律读 @ihui/shared/ui/input-spec —— 与 web 壳(ui-react)和 RN 规范壳(ui-native)
+  // 同一份常量,不再由本组件另定一套(AGENTS §0.6 单一真相源)。
   // 纵向内边距按 spec 的口径「不下沉」:高度已由 INPUT_HEIGHT_PX 单点定档。
   minHeight: INPUT_HEIGHT_PX,
-  paddingHorizontal: INPUT_PADDING_X_PX,
-  borderRadius: rnRadiusFor.control,
+  // 横向内边距必须写成左右两个长属性:RN Web 里 `paddingHorizontal` 与调用方
+  // 的 `paddingLeft` 同时存在时,CSS 类顺序会让简写压过后者(社区搜索框实测
+  // paddingLeft 36 被 12 覆盖,放大镜压住占位文字)。拆成同名单属性后调用方
+  // 的覆盖才稳定生效。
+  paddingLeft: INPUT_PADDING_X_PX,
+  paddingRight: INPUT_PADDING_X_PX,
+  borderRadius: rnRadius[INPUT_RADIUS_TIER],
   borderColor: 'transparent',
   // RN Web 的 TextInput 在 :focus-visible 上自带浏览器 outline(默认 auto 深色),
   // 会与下面自绘的聚焦描边叠成第二圈 —— 全屏展开态里就是那圈被读成"黑色描边"的线。

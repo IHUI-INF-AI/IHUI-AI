@@ -67,7 +67,7 @@ import {
   setVoiceNoteArchived,
   updateVoiceNote,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { VoiceNoteGroupFacet } from '@ihui/types'
 import {
   formatVoiceNoteDuration,
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: rnSpacing.sm,
   },
-  panelTitle: { fontSize: rnType.bodySm.size, fontWeight: '500', color: tokens.text.primary },
+  panelTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
   phaseBadge: {
     flexDirection: 'row',
     alignItems: 'center',

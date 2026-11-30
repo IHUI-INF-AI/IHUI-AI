@@ -111,6 +111,9 @@
      2.0 的 field 档等于白加;且 8% 比卡片 default(10%)还虚,正是用户报的"输入框比卡片淡"。
      新代码仍应写 `border-stroke-field`,本档只作兼容兜底。 */
   --color-input: rgba(0, 0, 0, 0.14);
+  /* 聚焦环兼容档:旧 `ring-ring` / `outline-ring` 调用点仍按本变量取色。
+     2026-11-28 补:此前只有 input/border,ring 缺定义 ⇒ 聚焦环在部分浏览器透明。 */
+  --color-ring: rgba(0, 0, 0, 0.24);
 
   /* ===== AI 输入卡聚焦紫辉光(2026-11-23 用户定档) =====
    * 唯一效果源:近/远两层同色紫光,web / RN / 小程序只引用本组 token。
@@ -497,10 +500,33 @@
   --text-display-lg: 30px;
   --text-display-lg--line-height: 38px;
   --text-display-lg--font-weight: 700;
+  --text-hero-sm: 36px;
+  --text-hero-sm--line-height: 44px;
+  --text-hero-sm--font-weight: 700;
+  --text-hero: 48px;
+  --text-hero--line-height: 56px;
+  --text-hero--font-weight: 700;
+  --text-hero-lg: 60px;
+  --text-hero-lg--line-height: 68px;
+  --text-hero-lg--font-weight: 700;
+  --font-weight-light: 300;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  /* 字形盒档(源:typography.ts 的 GLYPH_BOX_SIZES)→ glyph-md / glyph-hero;非文字排版,页面正文禁用 */
+  --glyph-xs: 22px;
+  --glyph-sm: 26px;
+  --glyph-md: 32px;
+  --glyph-lg: 36px;
+  --glyph-xl: 40px;
+  --glyph-2xl: 48px;
+  --glyph-3xl: 56px;
+  --glyph-4xl: 60px;
+  --glyph-hero: 64px;
+  --glyph-decor-sm: 120px;
+  --glyph-decor-lg: 160px;
   /* 阴影档(源:elevation.ts 的 ELEVATION_CSS)→ shadow-elevation-md */
   --shadow-elevation-none: none;
   --shadow-elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -756,6 +782,8 @@ select:-webkit-autofill:focus {
      描边是引导用户视线聚焦的辅助线,亮一点反而让输入框"凸出"在卡片之上,
      避免用户找不到光标位置)。2026-11-15:改为 16% 白 alpha,随暗色表面自适应。 */
   --color-input: rgba(255, 255, 255, 0.16);
+  /* 聚焦环暗色档:亮色 24% 黑 → 暗色 28% 白,在 #242424 卡面上仍可见。 */
+  --color-ring: rgba(255, 255, 255, 0.28);
   /* 容器描边角色层暗色覆盖:与亮色同一顺序 subtle < default < field < strong,
      白 alpha 比黑 alpha 更柔和,避免"粉笔描边" */
   --color-stroke-subtle: rgba(255, 255, 255, 0.08);
@@ -1000,8 +1028,8 @@ select:-webkit-autofill:focus {
   --header-dropdown-shadow: none;
   --header-dropdown-z-index: var(--z-max);
   --header-dropdown-item-padding: 6px 16px;
-  --header-dropdown-item-font-size: 14px;
-  --header-dropdown-item-font-weight: 500;
+  --header-dropdown-item-font-size: var(--text-body);
+  --header-dropdown-item-font-weight: var(--font-weight-medium);
   --header-dropdown-item-border-radius: var(--global-border-radius);
   --header-dropdown-item-color: var(--el-text-color-primary);
   --header-dropdown-item-bg: transparent;

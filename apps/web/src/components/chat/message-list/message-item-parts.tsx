@@ -216,7 +216,9 @@ export function UsageBreakdown({ usage, model }: { usage: unknown; model?: strin
           {t('sessionUsage.completionTokens')}:{' '}
           <span className="font-medium text-foreground">{completion}</span>
           {estimated && (
-            <span className="ml-1 text-[10px] text-muted-foreground">{t('usageEstimated')}</span>
+            <span className="ml-1 text-size-badge text-muted-foreground">
+              {t('usageEstimated')}
+            </span>
           )}
         </span>
       )}

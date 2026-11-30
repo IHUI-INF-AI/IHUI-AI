@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { t as tStatic } from '../i18n'
-import { rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 
 /**
  * ShareScreen 分享页(mobile-rn 端)
@@ -127,11 +127,11 @@ export function ShareScreen() {
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     setDrawerVisible(false)
     if (tab === 'square') {
-      navigation.navigate('Plaza')
+      navigation.navigate('Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      navigation.navigate('News')
+      navigation.navigate('Main', { screen: 'NewsMain' })
       return
     }
     navigateDrawerTab(navigation, tab)
@@ -483,7 +483,7 @@ function createStyles(tk: RnThemeTokens) {
     } as ViewStyle,
     sectionTitle: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     voiceText: {
@@ -531,7 +531,7 @@ function createStyles(tk: RnThemeTokens) {
       top: 4,
       right: 4,
       width: 24,
-      height: 24,
+      height: rnControlHeight.mini,
     } as ViewStyle,
     clearBtnFace: {
       width: '100%',
@@ -555,7 +555,7 @@ function createStyles(tk: RnThemeTokens) {
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
     shareBtn: {
-      height: 46,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -566,7 +566,7 @@ function createStyles(tk: RnThemeTokens) {
     } as ViewStyle,
     shareBtnText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     } as TextStyle,
   })

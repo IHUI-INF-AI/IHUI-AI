@@ -67,7 +67,7 @@ export function HotRanking({ items, sources }: Props) {
       <div className="flex items-center gap-2 bg-orange-500/5 px-5 py-3">
         <Flame className="h-4 w-4 text-orange-500" />
         <h2 className="text-body font-semibold">{t('hotRanking.title')}</h2>
-        <span className="ml-auto text-[10px] text-muted-foreground">
+        <span className="ml-auto text-size-badge text-muted-foreground">
           {t('hotRanking.subtitle')}
         </span>
       </div>
@@ -86,7 +86,7 @@ export function HotRanking({ items, sources }: Props) {
               className="group flex items-center gap-3 bg-card px-5 py-2.5 transition duration-200 hover:bg-accent/40"
             >
               <span
-                className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold tabular-nums ${rankColor(idx)}`}
+                className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-size-badge font-bold tabular-nums ${rankColor(idx)}`}
               >
                 {idx + 1}
               </span>
@@ -94,7 +94,7 @@ export function HotRanking({ items, sources }: Props) {
                 {it.title}
               </span>
               {sourceName ? (
-                <span className="shrink-0 text-[10px] text-muted-foreground">{sourceName}</span>
+                <span className="shrink-0 text-size-badge text-muted-foreground">{sourceName}</span>
               ) : null}
               {hot ? (
                 <span className="flex shrink-0 items-center gap-0.5 text-label font-bold tabular-nums text-orange-600 dark:text-orange-400">
@@ -102,7 +102,7 @@ export function HotRanking({ items, sources }: Props) {
                   {hot}
                 </span>
               ) : rank !== null && rank > 0 ? (
-                <span className="flex shrink-0 items-center gap-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                <span className="flex shrink-0 items-center gap-0.5 text-size-badge font-medium tabular-nums text-muted-foreground">
                   #{rank}
                 </span>
               ) : null}

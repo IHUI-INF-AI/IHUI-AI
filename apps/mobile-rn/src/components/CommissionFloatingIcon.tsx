@@ -26,7 +26,7 @@ import {
 import { tokens as tk } from '../theme/active-tokens'
 import { Banknote } from 'lucide-react-native'
 
-import { rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
 export interface CommissionFloatingIconProps {
@@ -37,8 +37,8 @@ export interface CommissionFloatingIconProps {
 const CONTAINER_PADDING_H = rnSpacing.md
 const CONTAINER_PADDING_V = 8
 const TEXT_WRAP_MARGIN_LEFT = rnSpacing['xs-loose']
-const LABEL_FONT_SIZE = 10
-const AMOUNT_FONT_SIZE = 14
+const LABEL_FONT_SIZE = rnType.badge.size
+const AMOUNT_FONT_SIZE = rnType.body.size
 const AMOUNT_MARGIN_TOP = 2
 const BOTTOM_OFFSET = 80
 const RIGHT_OFFSET = 16
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   amount: {
     marginTop: AMOUNT_MARGIN_TOP,
     fontSize: AMOUNT_FONT_SIZE,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tk.brand.ctaForeground,
   } as TextStyle,
 })

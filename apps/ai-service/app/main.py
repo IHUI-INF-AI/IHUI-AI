@@ -8,7 +8,7 @@
 
 ASGI 拓扑:
 - FastAPI 处理所有 HTTP 路由(/api/* /health /metrics 等)
-- Socket.IO 处理 /socket.io/* 路径(兼容历史 coze_zhs_py 客户端)
+- Socket.IO 处理 /socket.io/* 路径(兼容历史 agent_zhs_py 客户端)
 - 根 ASGI app = socketio.ASGIApp(sio, other_asgi_app=fastapi_app)
   /socket.io/* → sio,其余 → fastapi_app(含中间件栈)
 """
@@ -36,6 +36,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app import __version__
 from app.api.v1.router import api_v1_router
+from app.core.background_tasks import spawn
 from app.core.config import settings
 from app.core.conn_guard import WsConnGuardMiddleware, ws_conn_gate
 from app.core.jwt_auth import JWTAuthMiddleware
@@ -495,12 +496,11 @@ async def lifespan(app: FastAPI) -> Any:
     # 没人调 /publish/cookie-refresh 端点就永远不跑,"自动保活"等于没开)。
     # 随 lifespan 挂载,由 COOKIE_REFRESH_ENABLED 控制(默认 false,显式开启才跑),
     # 间隔 COOKIE_REFRESH_INTERVAL_HOURS 小时(默认 6)。未开启时本调用是 no-op。
-    from app.services.publish.cookie_refresh_daemon import cookie_daemon
-
     # 发布账号会话守护(2026-11-25 立):把"保活"从"cookie 名还在不在"升级成
     # adapter 真实登录态校验 + 失效告警 + 定点重登回池。必须先于 keepalive 中心启动:
     # 中心构造探针集合时会看 is_active(),据此让出发布线,避免两处同时访问同一账号。
     from app.services.publish import session_keeper as _session_keeper
+    from app.services.publish.cookie_refresh_daemon import cookie_daemon
     try:
         _keeper_on = await _session_keeper.start()
         logger.info("[session-keeper] 启动=%s status=%s", _keeper_on, _session_keeper.snapshot())
@@ -960,6 +960,22 @@ async def lifespan(app: FastAPI) -> Any:
             logger.info("[connector] 启动注册连接器工具(2 读 + 2 写): %d 个", _n_conn)
     except Exception as e:
         logger.error("[connector] 启动注册异常(降级不阻断): %s", e)
+    # 运营内容工具(G-17,2026-11-28 立):公告/轮播 CRUD 接入对话 tool loop。
+    # 执行形态是浏览器委托(见 ops_content_tools.py 模块 docstring 的安全边界),
+    # 本地 handler 只是委托兜底态;审批由 llm.py::_TOOL_DANGER_LEVELS(high)承载。
+    try:
+        from app.services.ops_content_tools import setup_ops_content_tools
+
+        _n_ops = setup_ops_content_tools()
+        if _n_ops == 0:
+            logger.error(
+                "[ops-content] 运营内容 6 枚工具全部注册失败(0/6):本进程对话无运营内容能力; "
+                "服务降级但继续启动,请检查 register_external_tool 同名冲突或上方 warning"
+            )
+        else:
+            logger.info("[ops-content] 启动注册运营内容工具(2 读 + 4 写): %d 个", _n_ops)
+    except Exception as e:
+        logger.error("[ops-content] 启动注册异常(降级不阻断): %s", e)
     try:
         from app.services.ui_action_bridge import (
             register_app_ui_tools,
@@ -1010,7 +1026,7 @@ async def lifespan(app: FastAPI) -> Any:
         except Exception as exc:  # noqa: BLE001
             logger.warning("[browser_hub] 开机恢复失败(忽略,首次使用会再启动): %s", exc)
 
-    asyncio.create_task(_restore_browser_sessions())
+    spawn(_restore_browser_sessions(), name="restore-browser-sessions")
 
     yield
     # P0 修复(2026-08-02):移除 yield 后的 shutdown_telemetry() 重复调用,
@@ -1669,7 +1685,7 @@ fastapi_app = create_app()
 register_handlers(sio)
 
 # 根 ASGI app: /socket.io/* → sio,其余 → fastapi_app(中间件栈保留)
-# 兼容历史 coze_zhs_py 客户端通过 Socket.IO 协议连接新 ai-service。
+# 兼容历史 agent_zhs_py 客户端通过 Socket.IO 协议连接新 ai-service。
 #
 # 2026-10-28 DDoS 加固:fastapi_app 外面包一层按 IP 的 WebSocket 闸门。
 # 包在这一层而不是逐个 handler 改,是因为现成的限流中间件(input_sanitizer)只管 HTTP,

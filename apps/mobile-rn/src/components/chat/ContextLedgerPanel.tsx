@@ -16,7 +16,7 @@
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnGeometry, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import type { ContextLedger, ContextLedgerCategory } from '@ihui/shared'
 import { formatTokenCount } from '@ihui/shared/utils/format'
 import {
@@ -127,16 +127,16 @@ const styles = StyleSheet.create({
     gap: rpx(4),
   },
   title: {
-    fontSize: rnGeometry.textCaption,
-    fontWeight: '600',
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   summary: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   toggle: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.brandAccent.deep,
   },
   body: {
@@ -155,22 +155,22 @@ const styles = StyleSheet.create({
   },
   label: {
     flex: 1,
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.primary,
   },
   tokens: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   percent: {
     minWidth: rpx(80),
     textAlign: 'right',
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   warn: {
     marginTop: rpx(4),
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.warning.amberText,
   },
 })

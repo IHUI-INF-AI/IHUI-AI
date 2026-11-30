@@ -50,7 +50,7 @@ export function CoverageProbeSummary({ catalog }: { catalog: CoverageCatalog }) 
           className="flex items-center gap-1.5 rounded-md border border-stroke-subtle bg-muted/20 px-2.5 py-1.5"
         >
           <span className="text-body font-semibold tabular-nums text-foreground">{item.value}</span>
-          <span className="text-[11px] text-muted-foreground">{item.label}</span>
+          <span className="text-size-caption text-muted-foreground">{item.label}</span>
           {item.state ? (
             <Badge variant={COVERAGE_STATE_META[item.state].badge}>{item.label}</Badge>
           ) : null}

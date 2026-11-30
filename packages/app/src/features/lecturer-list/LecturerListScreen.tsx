@@ -21,7 +21,7 @@ import type { TFunction } from '@ihui/types'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -241,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       textAlign: 'center',
     },
@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm, // rpx(16)
       margin: rnSpacing.md, // rpx(24)
       paddingHorizontal: rnSpacing.md, // rpx(24)
-      height: 36, // rpx(72)
+      height: rnControlHeight.regular, // rpx(72)
       borderRadius: rnRadius.md, // 搜索框是控件 ⇒ control 档 sm(项目不允许胶囊)
       backgroundColor: tk.surface.card,
     },
@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarFallbackText: {
       fontSize: rnType.headline.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
     cardBody: {
@@ -306,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     name: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       flexShrink: 1,
     },

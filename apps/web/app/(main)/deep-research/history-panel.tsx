@@ -93,7 +93,7 @@ export function HistoryPanel({ activeId, onSelect }: HistoryPanelProps) {
               )}
             >
               <span className="line-clamp-1 font-medium">{it.query}</span>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-size-badge text-muted-foreground">
                 {new Intl.DateTimeFormat(undefined, {
                   month: '2-digit',
                   day: '2-digit',

@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { FileAudio, Mic, Upload, X } from 'lucide-react-native'
 import { voiceSttFromReactNative } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   },
   fileHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
   fileMain: { flex: 1, gap: rnSpacing['2xs'] },
-  fileName: { fontSize: rnType.body.size, fontWeight: '500', color: tokens.text.primary },
+  fileName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
   fileSize: { fontSize: rnType.caption.size, color: tokens.text.medium },
   uploadBox: {
     alignItems: 'center',
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     backgroundColor: tokens.surface.bg,
   },
-  uploadTitle: { fontSize: rnType.body.size, fontWeight: '500', color: tokens.text.primary },
+  uploadTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
   uploadHint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   field: { gap: 5 },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
@@ -305,9 +305,9 @@ const styles = StyleSheet.create({
   },
   chipSelected: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
   chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: '600' },
+  chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   primaryBtn: {
-    height: 44,
+    height: rnControlHeight.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   disabled: { opacity: 0.5 },
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.danger.light,
   },
   errorText: { flex: 1, fontSize: rnType.label.size, color: tokens.danger.deepText },
-  retryText: { fontSize: rnType.label.size, fontWeight: '600', color: tokens.danger.deepText },
+  retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
   stateBox: {
     alignItems: 'center',
     justifyContent: 'center',

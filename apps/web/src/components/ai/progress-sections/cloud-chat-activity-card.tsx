@@ -155,7 +155,7 @@ export function CloudChatActivityCard({
             {group.map((entry, index) => (
               <li
                 key={`${entry.session ?? ''}-${entry.phase}-${index}`}
-                className="flex items-center gap-1.5 text-[11px]"
+                className="flex items-center gap-1.5 text-size-caption"
               >
                 {entry.phase === 'active' && (
                   <Loader2

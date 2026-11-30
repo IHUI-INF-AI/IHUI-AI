@@ -22,6 +22,7 @@ import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
+import { deliverNotificationPush } from './business-notify.js'
 import { AppError } from '../errors/AppError.js'
 import {
   hrEmployee,
@@ -262,9 +263,10 @@ export async function markPayoutSubmitted(batchId: string) {
   if (batch.status !== 'exported') {
     throw new AppError('只有已导出的批次可以标记交银行', 409, 'PAYROLL_BATCH_NOT_EXPORTED')
   }
+  const changed = { status: 'submitted', submittedAt: new Date() }
   const [row] = await db
     .update(hrPayrollPayout)
-    .set({ status: 'submitted', submittedAt: new Date(), updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrPayrollPayout.id, batchId))
     .returning()
   return row!
@@ -280,16 +282,20 @@ export async function markPayoutPaid(batchId: string, paidAt?: string | undefine
   const when = paidAt ? new Date(`${paidAt}T00:00:00Z`) : new Date()
   if (Number.isNaN(when.getTime()))
     throw new AppError('paidAt 必须是 YYYY-MM-DD', 400, 'PAYROLL_BAD_DATE')
+  const changed = { status: 'paid' as const, paidAt: when }
   const [row] = await db
     .update(hrPayrollPayout)
-    .set({ status: 'paid', paidAt: when, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrPayrollPayout.id, batchId))
     .returning()
   // 到账后同步把薪资周期置 paid(仅当仍为 approved)
-  await db
-    .update(hrPayrollPeriod)
-    .set({ status: 'paid', closedAt: when, updatedAt: new Date() })
-    .where(and(eq(hrPayrollPeriod.id, batch.periodId), eq(hrPayrollPeriod.status, 'approved')))
+  {
+    const changed = { status: 'paid' as const, closedAt: when }
+    await db
+      .update(hrPayrollPeriod)
+      .set({ ...changed, updatedAt: new Date() })
+      .where(and(eq(hrPayrollPeriod.id, batch.periodId), eq(hrPayrollPeriod.status, 'approved')))
+  }
   return row!
 }
 
@@ -425,7 +431,7 @@ export async function pushPayslips(periodMonth: string, channel = 'inapp') {
 
   for (const r of deliverable) {
     const netPay = (r.snapshot as { netPay?: unknown } | null)?.netPay
-    await createNotificationIdempotent({
+    const res = await createNotificationIdempotent({
       userId: r.userId!,
       type: 'hr.payslip',
       title: `${periodMonth} 工资条已发布`,
@@ -436,12 +442,14 @@ export async function pushPayslips(periodMonth: string, channel = 'inapp') {
       data: { periodMonth, payslipId: r.id, kind: 'payslip' },
       idempotencyKey: `payslip:${r.id}:pushed`,
     })
+    await deliverNotificationPush(res.notification)
   }
 
   if (deliverable.length > 0) {
+    const changed = { status: 'pushed' as const, channel, pushedAt: new Date() }
     await db
       .update(hrPayslip)
-      .set({ status: 'pushed', channel, pushedAt: new Date(), updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(
         inArray(
           hrPayslip.id,

@@ -8,7 +8,7 @@ import { XCircle } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupFailScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -70,10 +70,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     body: { flex: 1, alignItems: 'center', padding: rnSpacing['2xl'], gap: rnSpacing.md },
-    icon: { fontSize: 64, marginTop: rnSpacing.md },
-    titleText: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.danger.deepText },
+    icon: { fontSize: GLYPH_BOX_SIZES.hero, marginTop: rnSpacing.md },
+    titleText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.danger.deepText },
     card: {
       width: '100%',
       backgroundColor: tk.danger.light,
@@ -84,15 +84,15 @@ function createStyles(tk: AppThemeTokens) {
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
     primaryBtn: {
       borderRadius: rnRadius.md,
-      height: 50,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.brand.cta,
     },
-    primaryText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.surface.light },
+    primaryText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
     secondaryBtn: {
       borderRadius: rnRadius.md,
-      height: 44,
+      height: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.card,

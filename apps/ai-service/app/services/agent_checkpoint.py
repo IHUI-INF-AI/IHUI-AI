@@ -43,7 +43,7 @@ DEFAULT_MAX_IN_MEMORY = 1000
 try:
     import redis.asyncio as aioredis
 except ImportError:
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 # 软依赖 psycopg(D26:主链路 checkpoint 落 PG 持久层)。
 # 缺失时降级为「内存+redis」模式,保证模块可导入。

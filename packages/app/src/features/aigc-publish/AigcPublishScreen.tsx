@@ -16,7 +16,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     subtitle: {
@@ -293,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     typeChipActive: { backgroundColor: primary },
-    typeChipText: { fontSize: rnType.body.size, color: tk.text.medium, fontWeight: '600' },
+    typeChipText: { fontSize: rnType.body.size, color: tk.text.medium, fontWeight: FONT_WEIGHTS.semibold },
     typeChipTextActive: { color: tk.surface.light },
     typeChipDesc: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, color: tk.text.medium },
     typeChipDescActive: { color: tk.surface.light },
@@ -331,7 +331,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: primary,
     },
-    urlAddText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: '600' },
+    urlAddText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     pickerBtn: {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
@@ -348,11 +348,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.text.secondary,
     },
     pickerBtnInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    pickerBtnText: { color: primary, fontSize: rnType.body.size, fontWeight: '600' },
+    pickerBtnText: { color: primary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     pickerBtnTextUploading: {
       color: tk.surface.light,
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     progressTrack: {
       height: 4,
@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
     fileRemoveText: {
       color: tk.surface.light,
       fontSize: rnType.body.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       lineHeight: 14,
     },
     fileAdd: {
@@ -424,7 +424,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     submitDisabled: { backgroundColor: tk.text.secondary },
-    submitText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: '600' },
+    submitText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

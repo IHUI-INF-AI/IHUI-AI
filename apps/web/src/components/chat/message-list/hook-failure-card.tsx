@@ -176,7 +176,7 @@ export function HookFailureCard({
       data-testid="hook-failure-card"
       data-hook-failure-count={records.length}
     >
-      <span className="px-1 text-[11px] text-muted-foreground" data-hook-card-title>
+      <span className="px-1 text-size-caption text-muted-foreground" data-hook-card-title>
         {t(HOOK_FAILURE_CARD_TITLE_KEY)}
       </span>
       {records.map((record, index) => (
@@ -228,7 +228,7 @@ function HookFailureRow({
           {t(view.titleKey)}
         </span>
         {view.hintKey ? (
-          <span className="text-[11px] text-muted-foreground/80" data-hook-hint>
+          <span className="text-size-caption text-muted-foreground/80" data-hook-hint>
             {t(view.hintKey)}
           </span>
         ) : null}
@@ -243,7 +243,7 @@ function HookFailureRow({
           (无法确认成败、不要当作已通过)—— 不重复标题与 hint 已说过的话。 */}
       {view.evidenceMissing ? (
         <p
-          className="text-[11px] leading-relaxed text-muted-foreground"
+          className="text-size-caption leading-relaxed text-muted-foreground"
           data-testid="hook-failure-evidence-missing"
           data-hook-evidence-missing-note
         >
@@ -252,7 +252,7 @@ function HookFailureRow({
       ) : null}
 
       {view.showsEvidence && view.attachment ? (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[11px]">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-size-caption">
           {HOOK_EVIDENCE_FIELDS.map((field) => {
             const value = evidenceText(view.attachment!, field)
             if (!value) return null
@@ -280,7 +280,7 @@ function HookFailureRow({
             onClick={() => onAction(knownAction, record)}
             data-testid="hook-failure-action"
             data-hook-action={knownAction}
-            className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Wrench className="h-3 w-3" aria-hidden="true" />
             <span>{t(`action.${knownAction}`)}</span>

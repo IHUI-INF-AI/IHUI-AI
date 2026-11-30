@@ -117,7 +117,7 @@ import Tiangong from '@lobehub/icons/es/Tiangong/components/Mono'
 import InternLM from '@lobehub/icons/es/InternLM/components/Mono'
 // === 集团 ===
 import ByteDance from '@lobehub/icons/es/ByteDance/components/Mono'
-import Coze from '@lobehub/icons/es/Coze/components/Mono'
+import AgentVoice from '@lobehub/icons/es/AgentVoice/components/Mono'
 import Qingyan from '@lobehub/icons/es/Qingyan/components/Mono'
 import ChatGLM from '@lobehub/icons/es/ChatGLM/components/Mono'
 import AgnesAI from '@lobehub/icons/es/AgnesAI/components/Mono'
@@ -138,6 +138,7 @@ import Qoder from '@lobehub/icons/es/Qoder/components/Mono'
 // === 无 lobehub 真实矢量的 provider:lucide 语义化兜底(语义同 web 端) ===
 //   Server=云服务 / Cpu=本地算力 / Globe=网络服务 / Boxes=聚合平台 / AppWindow=Chrome / Video=视频
 import { AppWindow, Boxes, Cpu, Globe, Server, Video } from 'lucide-react-native'
+import { FONT_WEIGHTS } from '@ihui/design-tokens'
 
 /**
  * 图标组件类型(VENDOR_COMPONENTS 的值类型)
@@ -259,7 +260,7 @@ const VENDOR_COMPONENTS = {
   internlm: InternLM,
   // 集团
   bytedance: ByteDance,
-  coze: Coze,
+  agent: AgentVoice,
   tongyi: Qwen, // 通义 = Qwen 同厂商
   qingyan: Qingyan,
   chatglm: ChatGLM,
@@ -332,7 +333,7 @@ export function BrandIcon({ vendor, size = 16, color }: BrandIconProps): React.R
         style={{
           fontSize: Math.max(10, Math.round(size * 0.8)),
           color: color ?? tokens.text.secondary,
-          fontWeight: '600',
+          fontWeight: FONT_WEIGHTS.semibold,
         }}
       >
         {letter}

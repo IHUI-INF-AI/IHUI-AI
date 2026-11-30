@@ -55,7 +55,7 @@
 20. a2a agent to agent protocol
 21. open source alternative to dify
 22. open source alternative to langflow
-23. open source alternative to cozye coze
+23. open source alternative to cozye agent
 24. open source cursor alternative
 25. open source claude code alternative
 26. ai education platform open source
@@ -101,7 +101,7 @@
 2. ihui ai vs fastgpt
 3. ihui ai vs langflow
 4. ihui ai vs ragflow
-5. ihui ai vs coze
+5. ihui ai vs agent
 6. ihui ai vs langchain
 7. ihui ai vs claude code
 8. ihui ai vs cursor

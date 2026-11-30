@@ -168,7 +168,7 @@ export default function RelayOverviewPage() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-label font-medium">或使用自己的 API Key(BYOK)</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-size-caption text-muted-foreground">
                 自带大厂 API Key(OpenAI/DeepSeek/智谱等),平台只收 5-20% 服务费。Cloudflare/GitHub
                 Models/HuggingFace 等免费 provider 不收费。
               </p>

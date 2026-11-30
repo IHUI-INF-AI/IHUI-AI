@@ -14,7 +14,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from typing import Any
 
 import pytest
@@ -24,7 +23,6 @@ from app.core.config import settings
 from app.routers import a2a as a2a_router
 from app.routers import connectors as connectors_router
 from app.services import a2a_service, connector_store, scheduler_service, screenshot_service
-from tests._connector_fake import FakeSession
 from app.services.a2a_service import (
     A2AAgent,
     A2AServer,
@@ -33,6 +31,7 @@ from app.services.a2a_service import (
 )
 from app.services.capability_gate import Principal
 from app.services.tenant_scope import ConnectorScope
+from tests._connector_fake import FakeSession
 
 
 def _principal(sub: str | None = "user-1", *, role: int = 0) -> Principal:

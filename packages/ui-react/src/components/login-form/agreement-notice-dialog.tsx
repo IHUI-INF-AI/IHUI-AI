@@ -190,7 +190,7 @@ export function AgreementNoticeDialog({
         </div>
 
         {/* 安全提示条 */}
-        <div className="mt-4 flex items-center gap-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 text-[11px] leading-none text-muted-foreground">
+        <div className="mt-4 flex items-center gap-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 text-size-caption leading-none text-muted-foreground">
           <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>{t('auth.agreementNoticeSafe')}</span>
         </div>
@@ -220,7 +220,7 @@ export function AgreementNoticeDialog({
             {t('auth.agreementNoticeAgree')}
           </Button>
         </div>
-        <p className="mt-3 text-center text-[11px] leading-none text-muted-foreground">
+        <p className="mt-3 text-center text-size-caption leading-none text-muted-foreground">
           {t('auth.agreementNoticeEnterHint')}
         </p>
       </DialogContent>

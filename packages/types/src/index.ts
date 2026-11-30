@@ -18,6 +18,9 @@ export * from './message-repair.js'
 // 落库工具结果元数据的版本化契约(G-719:schemaVersion + 内层 strict + 外层 passthrough + 唯一剥离卡点)
 export * from './tool-result-metadata.js'
 export * from './agent-runtime.js'
+// 账户/银行卡跨端契约(2026-11-27):BankCardItem / BankCardInput 由共享账户屏引用,
+// 必须在包入口导出,子路径不对外暴露时否则 @ihui/app 会报"无此成员"。
+export * from './app-account.js'
 export * from './workspace.js'
 // 插件市场跨端类型契约(2026-07-22 立,复用 user_preferences 表)
 export * from './plugin.js'
@@ -131,8 +134,8 @@ export * from './registry.js'
 export * from './app.js'
 export * from './app-ai.js'
 
-// Coze 平台 API 跨端契约(2026-07-27 立,PAT 直连 Coze 官方 API,chat/workflow/bot/dataset)
-export * from './coze.js'
+// Agent 平台 API 跨端契约(2026-07-27 立,PAT 直连 Agent 官方 API,chat/workflow/bot/dataset)
+export * from './agent-platform.js'
 
 // 跨端支付参数类型(2026-07-28 立,从 miniapp-taro 下沉:PayPlatform/WxPayParams/AliPayParams/AnyPayParams)
 export * from './pay.js'

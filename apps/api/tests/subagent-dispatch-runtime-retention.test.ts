@@ -59,6 +59,14 @@ vi.mock('@ihui/database', () => ({
       (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
   }),
   agentTasks: { id: 'agent_tasks_id' },
+  userPreferences: {
+    id: 'id',
+    userId: 'userId',
+    group: 'group',
+    key: 'key',
+    value: 'value',
+    updatedAt: 'updatedAt',
+  },
   chatConversations: { id: 'chat_conversations_id' },
 }))
 
@@ -329,7 +337,10 @@ describe('F-255 ① 终态记录不再无界', () => {
     const internals = internalsOf(service)
     const now = Date.now()
     for (let i = 0; i < 199; i += 1) {
-      internals.runtimes.set(`fresh-${i}`, makeRuntime(`fresh-${i}`, { lastUsedAt: now, terminalAt: now - i * 1000 }))
+      internals.runtimes.set(
+        `fresh-${i}`,
+        makeRuntime(`fresh-${i}`, { lastUsedAt: now, terminalAt: now - i * 1000 }),
+      )
     }
     internals.runtimes.set(
       'stale-1',
@@ -457,8 +468,7 @@ describe('F-255 ⑤ Redis 终态键 TTL', () => {
     const r = await service.dispatch({ ...baseInput, goal: 'ttl', ownerUserId: 'u-ttl' })
     const id = r.dispatch!.id
     await waitFor(
-      () =>
-        fake.expires.has(`${KEY_DISPATCH}${id}`) && fake.expires.has(`${KEY_LOGS}${id}`),
+      () => fake.expires.has(`${KEY_DISPATCH}${id}`) && fake.expires.has(`${KEY_LOGS}${id}`),
     )
     expect(fake.expires.get(`${KEY_DISPATCH}${id}`)).toBe(1800)
     expect(fake.expires.get(`${KEY_LOGS}${id}`)).toBe(1800)
@@ -480,7 +490,10 @@ describe('F-255 ⑤ Redis 终态键 TTL', () => {
 
     expect(fake.hashes.get(`${KEY_DISPATCH}${id}`)?.status).toBe('cancelled')
     expect(fake.hashes.get(`${KEY_DISPATCH}${id}`)?.terminalAt).toBeTruthy()
-    const runtime = internalsOf(service).runtimes.get(id) as { terminalAt?: number; terminalPersisted?: boolean }
+    const runtime = internalsOf(service).runtimes.get(id) as {
+      terminalAt?: number
+      terminalPersisted?: boolean
+    }
     expect(runtime.terminalAt).toBeTypeOf('number')
     expect(runtime.terminalPersisted).toBe(true)
     // checkpoint 键不参与终态 TTL(它由 resume 生命周期管理)

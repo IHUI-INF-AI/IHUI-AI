@@ -56,7 +56,7 @@ export function AgentInputArea({
         没有对照物可判。这里只负责把它喂给 hard_criteria,判定权在 ai-service 的闸门。
       */}
       <label className="block space-y-1">
-        <span className="text-[10px] font-medium text-muted-foreground">
+        <span className="text-size-badge font-medium text-muted-foreground">
           {t('agentPane.criteriaLabel')}
         </span>
         <textarea

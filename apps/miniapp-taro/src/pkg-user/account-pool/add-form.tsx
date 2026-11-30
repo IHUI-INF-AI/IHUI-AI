@@ -26,7 +26,7 @@ export interface AddFormProps {
 }
 
 // 圆角走档(见 §4 守门 77)；其余尺寸用 var 派生态
-const INPUT_STYLE = `height:88rpx;background:var(--color-muted);padding:0 24rpx;font-size:28rpx;color:var(--color-foreground);width:100%;box-sizing:border-box;`
+const INPUT_STYLE = `height:88rpx;background:var(--color-muted);padding:0 24rpx;font-size:var(--text-body);color:var(--color-foreground);width:100%;box-sizing:border-box;`
 
 const labelCls = 'mt-[20rpx] block text-label leading-[normal] text-muted-foreground'
 const firstLabelCls = 'block text-label leading-[normal] text-muted-foreground'

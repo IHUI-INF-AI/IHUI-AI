@@ -30,8 +30,10 @@ const BRIDGE_BUDGET = 20
 function gitGrepLines(pattern, paths) {
   try {
     return execFileSync('git', ['grep', '-n', '-E', pattern, '--', ...paths], {
+      windowsHide: true,
       cwd: ROOT,
       encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
       .split(/\r?\n/)
       .filter(Boolean)
@@ -46,7 +48,7 @@ function commandExistsInRust(name) {
     const out = execFileSync(
       'git',
       ['grep', '-l', '-F', `fn ${name}`, '--', 'apps/desktop/src-tauri/src'],
-      { cwd: ROOT, encoding: 'utf8' },
+      { cwd: ROOT, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
     )
     return out.trim().length > 0
   } catch (error) {

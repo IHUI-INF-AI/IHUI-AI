@@ -4,7 +4,7 @@
 
 /**
  * 其他 API
- * 合并迁移自旧架构：mcp, openclaw, n8n, tbox, openrouter-proxy, coze
+ * 合并迁移自旧架构：mcp, openclaw, n8n, tbox, openrouter-proxy, agent
  */
 import type { ApiResult } from '@ihui/types'
 
@@ -98,8 +98,8 @@ export interface OpenRouterModel {
   [key: string]: unknown
 }
 
-/** Coze 智能*/
-export interface CozeAgent {
+/** Agent 智能*/
+export interface AgentAgent {
   id: string
   name: string
   description?: string
@@ -112,8 +112,8 @@ export interface CozeAgent {
   [key: string]: unknown
 }
 
-/** Coze 对话参数 */
-export interface CozeChatParams {
+/** Agent 对话参数 */
+export interface AgentChatParams {
   botId: string
   message: string
   conversationId?: string
@@ -294,63 +294,63 @@ export async function getOpenRouterModels(): Promise<ApiResult<OpenRouterModel[]
   return fetchApi<OpenRouterModel[]>('/api/openrouter-proxy/models')
 }
 
-// ===================== coze =====================
+// ===================== agent =====================
 
-/** 获取 Coze 智能体列*/
-export async function getCozeAgents(
+/** 获取 Agent 智能体列*/
+export async function getAgentAgents(
   query: PageQuery & { category?: string; isPublic?: boolean } = {},
-): Promise<ApiResult<PageData<CozeAgent>>> {
-  return fetchApi<PageData<CozeAgent>>(`/api/coze/bot/list${buildQs(query)}`)
+): Promise<ApiResult<PageData<AgentAgent>>> {
+  return fetchApi<PageData<AgentAgent>>(`/api/agent-platform/bot/list${buildQs(query)}`)
 }
 
-/** 获取 Coze 智能体详*/
-export async function getCozeAgentDetail(id: string): Promise<ApiResult<CozeAgent>> {
-  return fetchApi<CozeAgent>(`/api/coze/bot/get?bot_id=${encodeURIComponent(id)}`)
+/** 获取 Agent 智能体详*/
+export async function getAgentAgentDetail(id: string): Promise<ApiResult<AgentAgent>> {
+  return fetchApi<AgentAgent>(`/api/agent-platform/bot/get?bot_id=${encodeURIComponent(id)}`)
 }
 
-/** 创建 Coze 智能*/
-export async function createCozeAgent(input: Partial<CozeAgent>): Promise<ApiResult<CozeAgent>> {
-  return fetchApi<CozeAgent>('/api/coze/bot/create', {
+/** 创建 Agent 智能*/
+export async function createAgentAgent(input: Partial<AgentAgent>): Promise<ApiResult<AgentAgent>> {
+  return fetchApi<AgentAgent>('/api/agent-platform/bot/create', {
     method: 'POST',
     body: JSON.stringify(input),
   })
 }
 
-/** 更新 Coze 智能*/
-export async function updateCozeAgent(
+/** 更新 Agent 智能*/
+export async function updateAgentAgent(
   id: string,
-  input: Partial<CozeAgent>,
-): Promise<ApiResult<CozeAgent>> {
-  return fetchApi<CozeAgent>('/api/coze/bot/update', {
+  input: Partial<AgentAgent>,
+): Promise<ApiResult<AgentAgent>> {
+  return fetchApi<AgentAgent>('/api/agent-platform/bot/update', {
     method: 'POST',
     body: JSON.stringify({ ...input, bot_id: id }),
   })
 }
 
-/** 删除 Coze 智能*/
-export async function deleteCozeAgent(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>('/api/coze/bot/delete', {
+/** 删除 Agent 智能*/
+export async function deleteAgentAgent(id: string): Promise<ApiResult<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>('/api/agent-platform/bot/delete', {
     method: 'POST',
     body: JSON.stringify({ bot_id: id }),
   })
 }
 
-/** Coze 对话 */
-export async function cozeChat(params: CozeChatParams): Promise<ApiResult<unknown>> {
-  return fetchApi<unknown>('/api/ai/coze/chat', {
+/** Agent 对话 */
+export async function agentChat(params: AgentChatParams): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>('/api/ai/agent/chat', {
     method: 'POST',
     body: JSON.stringify(params),
   })
 }
 
-/** 获取 Coze 对话历史 */
-export async function getCozeChatHistory(
+/** 获取 Agent 对话历史 */
+export async function getAgentChatHistory(
   botId: string,
   conversationId: string,
   query: PageQuery = {},
 ): Promise<ApiResult<PageData<unknown>>> {
   return fetchApi<PageData<unknown>>(
-    `/api/coze/chat/history/${botId}/${conversationId}${buildQs(query)}`,
+    `/api/agent-platform/chat/history/${botId}/${conversationId}${buildQs(query)}`,
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

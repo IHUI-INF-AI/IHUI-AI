@@ -99,7 +99,7 @@ function McpStatusRow({ entry }: { entry: McpStatusEntry }): React.JSX.Element {
   }, [entry.server, pending, t])
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] leading-snug text-muted-foreground">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-size-caption leading-snug text-muted-foreground">
       <PlugZap className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{sentence}</span>
       {/* 动作件用原生 <button>(与 connector-auth-card / high-risk-warning-banner 同档:
@@ -111,7 +111,7 @@ function McpStatusRow({ entry }: { entry: McpStatusEntry }): React.JSX.Element {
         data-testid="mcp-status-retry"
         className={cn(
           'inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 px-1.5 py-0.5',
-          'text-[11px] text-foreground transition-colors hover:bg-muted',
+          'text-size-caption text-foreground transition-colors hover:bg-muted',
           pending && 'opacity-60',
         )}
       >
@@ -122,7 +122,7 @@ function McpStatusRow({ entry }: { entry: McpStatusEntry }): React.JSX.Element {
         type="button"
         onClick={() => router.push(MCP_SETTINGS_PATH)}
         data-testid="mcp-status-open-settings"
-        className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="shrink-0 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <span>{t('mcp.action.openSettings')}</span>
       </button>

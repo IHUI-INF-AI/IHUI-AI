@@ -399,7 +399,7 @@ export function FileMentionPopover({
             return (
               <React.Fragment key={`wrap-${item.kind}-${item.id}`}>
                 {showHeading && (
-                  <li className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <li className="px-2.5 py-1 text-size-caption font-semibold uppercase tracking-wide text-muted-foreground">
                     {item.kind === 'semantic' ? t('groupSemantic') : t('groupDir')}
                   </li>
                 )}
@@ -433,7 +433,7 @@ export function FileMentionPopover({
                       <span className="truncate text-body font-medium leading-tight">
                         {item.name}
                       </span>
-                      <span className="truncate font-mono text-[10px] leading-snug text-muted-foreground">
+                      <span className="truncate font-mono text-size-badge leading-snug text-muted-foreground">
                         {item.kind === 'semantic' ? (item.desc ?? item.path) : item.path}
                       </span>
                     </div>
@@ -444,23 +444,23 @@ export function FileMentionPopover({
           })
         )}
       </ul>
-      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-[10px] text-muted-foreground">
+      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-[9px] leading-none">
+          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
             ↑↓
           </kbd>
           {t('hintSelect')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-[9px] leading-none">
+          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
             Enter
           </kbd>
           {t('hintConfirm')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-[9px] leading-none">
+          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
             ESC
           </kbd>
           {t('hintClose')}

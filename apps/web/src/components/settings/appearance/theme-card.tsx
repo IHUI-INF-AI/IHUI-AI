@@ -7,8 +7,8 @@
 /**
  * ThemeCard — 主题(2026-11-27 三字主题色版)
  *
- * 主题色 = 随系统 / 珍珠白 / 曜石黑 / 芭比粉,一行选完:前三个是中性皮肤的明暗档
- * (随系统跟随设备、珍珠白固定浅色、曜石黑固定深色),芭比粉 = 粉色皮肤(固定亮色,CTA 随主色)。
+ * 主题色 = 随系统 / 珍珠白 / 曜石黑 / 樱花粉,一行选完:前三个是中性皮肤的明暗档
+ * (随系统跟随设备、珍珠白固定浅色、曜石黑固定深色),樱花粉 = 粉色皮肤(亮暗自适应)。
  * 主题色走既有 customTheme 通道(粉色 = 亮/暗两套色板),不新增第二套主题系统。
  * 细调仍走下方「自定义主题」。
  */
@@ -87,7 +87,7 @@ export function ThemeCard() {
       swatch: (
         <span
           className="block h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
-          style={{ background: 'linear-gradient(135deg, #ffd6e8, #e0218a)' }}
+          style={{ background: 'linear-gradient(135deg, #f9a8c8, #c23a72)' }}
           aria-hidden="true"
         />
       ),
@@ -112,7 +112,7 @@ export function ThemeCard() {
               aria-checked={skin.active}
               onClick={skin.onClick}
               data-testid={`appearance-skin-${skin.id}`}
-              className={`flex items-center gap-2 rounded-md border px-2 py-2 text-body transition-colors ${skin.active ? BTN.active : BTN.idle}`}
+              className={`flex items-center gap-2 rounded-md border border-stroke-subtle px-2 py-2 text-body transition-colors ${skin.active ? BTN.active : BTN.idle}`}
             >
               {skin.swatch}
               <span className="whitespace-nowrap font-medium">{skin.label}</span>
@@ -138,7 +138,7 @@ export function ThemeCard() {
             { value: 'rounded', label: t('radiusRounded') },
           ]}
         />
-        <div className="flex justify-center rounded-lg border bg-muted/30 p-2">
+        <div className="flex justify-center rounded-sm border bg-muted/30 p-2">
           <div
             className="h-10 w-24 bg-primary/15 ring-1 ring-stroke-selected/30"
             style={{ borderRadius: 'var(--radius-lg)' }}

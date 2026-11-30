@@ -344,7 +344,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
         <span
           data-testid="mermaid-zoom-level"
           aria-label={t('mermaidZoomLevel')}
-          className="min-w-9 text-center text-[11px] tabular-nums text-muted-foreground"
+          className="min-w-9 text-center text-size-caption tabular-nums text-muted-foreground"
         >
           {Math.round(zoom * 100)}%
         </span>

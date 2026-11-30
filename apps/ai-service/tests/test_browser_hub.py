@@ -1285,7 +1285,6 @@ async def test_build_session_no_url_skips_challenge_check():
 
 
 async def test_capture_storage_state_returns_cookie_snapshot():
-    loop = asyncio.get_running_loop()
     context = FakeContext()
     context.storage_state_result = {
         "cookies": [{"name": "sid", "value": "secret"}],

@@ -25,7 +25,6 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, fireEvent } from '@testing-library/react'
 
 import { TextField } from '../src/components/TextField'
-import { CourseScreen } from '../src/features/course-screen/CourseScreen'
 import { AgentChatScreen } from '../src/features/agent-chat/AgentChatScreen'
 
 vi.mock('lucide-react-native', () => ({
@@ -199,48 +198,6 @@ describe('迁屏回归:屏幕经 TextField 拿到墨档聚焦态(G-978007)', () 
   const t = (k: string) => k
   const inputOf = (c: { container: HTMLElement }) =>
     c.container.querySelector('[data-testid="rn-textinput"]') as HTMLElement
-
-  it('CourseScreen 浅色:聚焦描边逐字 #000000,换色不换宽', () => {
-    const r = render(
-      createElement(CourseScreen, {
-        t,
-        items: [],
-        keyword: '',
-        loading: false,
-        page: 1,
-        totalPages: 1,
-        onKeywordChange: () => {},
-        onPageChange: () => {},
-        onPressItem: () => {},
-        colorScheme: 'light',
-      } as never),
-    )
-    const input = inputOf(r)
-    expect(input).toBeTruthy()
-    fireEvent.focus(input)
-    const s = styleOf(input)
-    expect(s.borderColor).toBe('#000000')
-    expect(s.borderWidth).toBe(1)
-  })
-
-  it('CourseScreen 深色:聚焦描边逐字 #FFFFFF', () => {
-    const r = render(
-      createElement(CourseScreen, {
-        t,
-        items: [],
-        keyword: '',
-        loading: false,
-        page: 1,
-        totalPages: 1,
-        onKeywordChange: () => {},
-        onPageChange: () => {},
-        onPressItem: () => {},
-        colorScheme: 'dark',
-      } as never),
-    )
-    fireEvent.focus(inputOf(r))
-    expect(styleOf(inputOf(r)).borderColor).toBe('#FFFFFF')
-  })
 
   it('AgentChatScreen 浅色:输入行走 TextField,聚焦墨档生效', () => {
     const r = render(

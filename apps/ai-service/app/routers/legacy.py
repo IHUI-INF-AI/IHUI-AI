@@ -2,7 +2,7 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""历史项目迁移补齐：集中实现 coze_zhs_py 缺失的端点。"""
+"""历史项目迁移补齐：集中实现 agent_zhs_py 缺失的端点。"""
 from __future__ import annotations
 
 import json
@@ -16,7 +16,7 @@ from app.core.config import settings
 try:
     import redis.asyncio as aioredis
 except ImportError:
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 router = APIRouter(prefix="/api/legacy", tags=["legacy"])
 
@@ -54,7 +54,7 @@ async def socketio_status() -> dict[str, Any]:
 # ============ 卡片转换工具 ============
 @router.post("/card/convert")
 async def convert_card(data: dict[str, Any]) -> dict[str, Any]:
-    """Coze 卡片数据格式转换。将 Coze 卡片结构转换为前端展示格式。"""
+    """Agent 卡片数据格式转换。将 Agent 卡片结构转换为前端展示格式。"""
     card_data = data.get("card", {})
     display_format = {
         "type": card_data.get("type", "default"),
@@ -123,13 +123,13 @@ async def ws_audio_status() -> dict[str, Any]:
     }
 
 
-# ============ Coze 兼容提示 ============
-@router.get("/coze/compat")
-async def coze_compat() -> dict[str, Any]:
-    """Coze 兼容接口提示。"""
+# ============ Agent 兼容提示 ============
+@router.get("/agent/compat")
+async def agent_compat() -> dict[str, Any]:
+    """Agent 兼容接口提示。"""
     return {
         "supported": True,
-        "message": "Coze 兼容层已集成到新架构,请使用 /api/agents 相关端点",
+        "message": "Agent 兼容层已集成到新架构,请使用 /api/agents 相关端点",
         "alternative": "/api/agents",
     }
 

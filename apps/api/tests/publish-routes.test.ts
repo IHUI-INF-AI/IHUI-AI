@@ -266,7 +266,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       }
     })
 
-    it('requiresCredentials 非空数组(每个平台至少 1 个凭据字段)', () => {
+    it('非浏览器平台至少 1 个凭据字段;浏览器平台由 Cookie 捕获提供', () => {
       const allIds = [
         'wordpress',
         'medium',
@@ -285,7 +285,11 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       ]
       for (const id of allIds) {
         const entry = findPlatformEntry(id) as PlatformRegistryEntry
-        expect(entry.requiresCredentials.length, `${id} 应至少 1 个凭据`).toBeGreaterThan(0)
+        if (entry.status === 'needs_browser') {
+          expect(entry.needsBrowser, `${id} 浏览器平台必须走 Cookie 捕获`).toBe(true)
+        } else {
+          expect(entry.requiresCredentials.length, `${id} 应至少 1 个凭据`).toBeGreaterThan(0)
+        }
       }
     })
   })
@@ -357,10 +361,10 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
           payload.data.summary.needsOauth +
           payload.data.summary.needsSdk,
       ).toBe(14)
-      // 验证 implemented > 0(至少有 wordpress/medium/bilibili/wechat/toutiao/douyin/kuaishou/weibo)
-      expect(payload.data.summary.implemented).toBeGreaterThanOrEqual(8)
-      // 验证 needsBrowser >= 5(zhihu/csdn/juejin/xiaohongshu/shipinhao)
-      expect(payload.data.summary.needsBrowser).toBeGreaterThanOrEqual(5)
+      // 验证 implemented >= 7(至少有 wordpress/medium/bilibili/wechat/toutiao/douyin/kuaishou)
+      expect(payload.data.summary.implemented).toBeGreaterThanOrEqual(7)
+      // 验证 needsBrowser >= 6(weibo/zhihu/csdn/juejin/xiaohongshu/shipinhao)
+      expect(payload.data.summary.needsBrowser).toBeGreaterThanOrEqual(6)
       // 验证 needsOauth >= 1(youtube)
       expect(payload.data.summary.needsOauth).toBeGreaterThanOrEqual(1)
 
@@ -481,6 +485,36 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       const unknown = payload.data.results.find((r) => r.platformId === 'unknown-xyz')!
       expect(unknown.status).toBe('needs_sdk')
       expect(unknown.canPublish).toBe(false)
+    })
+
+    it('PATCH 草稿编辑透传 taskId、body 与鉴权头', async () => {
+      const { server, handlers } = buildMockServer()
+      await publishRoutes(server, {})
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Map([['content-type', 'application/json']]),
+        text: async () => JSON.stringify({ code: 0, data: { taskId: 'task-9', status: 'draft' } }),
+      } as unknown as Response)
+
+      const handler = handlers.get('PATCH /publish/tasks/:taskId/draft')
+      const reply = makeReply()
+      const req = makeRequest({ title: '改后的标题' }, {}, { authorization: 'Bearer jwt-xxx' })
+      req.params = { taskId: 'task-9' }
+      req.method = 'PATCH'
+
+      await handler!(req, reply)
+
+      expect(mockFetch).toHaveBeenCalledTimes(1)
+      const [url, opts] = mockFetch.mock.calls[0]!
+      expect(url).toContain('/api/publish/tasks/task-9/draft')
+      expect((opts as { method: string }).method).toBe('PATCH')
+      expect((opts as { body: string }).body).toBe(JSON.stringify({ title: '改后的标题' }))
+      expect((opts as { headers: { authorization: string } }).headers.authorization).toBe(
+        'Bearer jwt-xxx',
+      )
+      expect((reply.sentPayload as { data: { status: string } }).data.status).toBe('draft')
     })
 
     it('非 dryRun 请求正常转发 ai-service(调用 fetch)', async () => {

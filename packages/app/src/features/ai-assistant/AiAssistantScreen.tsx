@@ -15,7 +15,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiAssistantScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -163,11 +163,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.xs,
       paddingBottom: rnSpacing.sm,
     },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },
     searchInput: {
-      height: 50,
+      height: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
@@ -188,7 +188,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     catItemActive: { backgroundColor: tk.brand.cta },
     catText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    catTextActive: { color: tk.brand.ctaForeground, fontWeight: '600' },
+    catTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     catMore: {
       paddingHorizontal: rnSpacing['md-loose'],
       height: 32,
@@ -221,9 +221,9 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginRight: rnSpacing['sm-loose'],
     },
-    avatarText: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    avatarText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardMain: { flex: 1 },
-    name: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    name: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     desc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -253,13 +253,13 @@ function createStyles(tk: AppThemeTokens) {
     ctaBtn: {
       marginLeft: 'auto',
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 30,
+      height: rnControlHeight.compact,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    ctaText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    ctaText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

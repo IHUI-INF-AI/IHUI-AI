@@ -99,7 +99,7 @@ export function CreditsHeatmapCard({
               data-heatmap-tab={m}
               onClick={() => setMode(m)}
               className={cn(
-                'rounded-md px-1.5 py-0.5 text-[11px] transition-colors',
+                'rounded-md px-1.5 py-0.5 text-size-caption transition-colors',
                 mode === m ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-muted',
               )}
             >
@@ -124,7 +124,7 @@ export function CreditsHeatmapCard({
                   aria-label={t('dayTitle', { date: key })}
                   onClick={() => setSelectedDay((prev) => (prev === key ? null : key))}
                   className={cn(
-                    'h-6 min-w-6 rounded-md px-1 text-[10px] tabular-nums transition-colors hover:opacity-75',
+                    'h-6 min-w-6 rounded-md px-1 text-size-badge tabular-nums transition-colors hover:opacity-75',
                     TONE_CLASS[heatmapBucketTone(bucket)],
                   )}
                 >
@@ -133,7 +133,7 @@ export function CreditsHeatmapCard({
               )
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span>{t('legendLabel')}</span>
             {HEATMAP_BUCKETS.map((bucket) => (
               <span
@@ -147,7 +147,7 @@ export function CreditsHeatmapCard({
           </div>
           {detail ? (
             <div
-              className="rounded-md bg-muted/40 px-2 py-1.5 text-[11px]"
+              className="rounded-md bg-muted/40 px-2 py-1.5 text-size-caption"
               data-day-detail={detail.dateKey}
               data-day-bucket={detail.bucket}
             >
@@ -158,7 +158,7 @@ export function CreditsHeatmapCard({
       ) : (
         <div className="flex flex-col gap-1" data-testid="credits-session-list">
           {sessionEntries.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground" data-session-empty>
+            <p className="text-size-caption text-muted-foreground" data-session-empty>
               {t('sessionsEmpty')}
             </p>
           ) : (
@@ -166,7 +166,7 @@ export function CreditsHeatmapCard({
               <div
                 key={key}
                 data-session-row={key}
-                className="flex items-center justify-between rounded-md bg-muted/30 px-2 py-1 text-[11px]"
+                className="flex items-center justify-between rounded-md bg-muted/30 px-2 py-1 text-size-caption"
               >
                 <span className="min-w-0 truncate">{key}</span>
                 <span className="tabular-nums text-muted-foreground">{count}</span>

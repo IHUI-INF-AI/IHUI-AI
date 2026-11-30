@@ -204,7 +204,7 @@ export default async function BillingPage() {
                 }
               >
                 {p.highlighted && (
-                  <span className="absolute -top-2 left-4 inline-flex items-center rounded bg-cta px-2 py-0.5 text-[10px] font-semibold text-cta-foreground">
+                  <span className="absolute -top-2 left-4 inline-flex items-center rounded bg-cta px-2 py-0.5 text-size-badge font-semibold text-cta-foreground">
                     {t('billing.packages.recommended')}
                   </span>
                 )}
@@ -266,8 +266,8 @@ export default async function BillingPage() {
                         <span
                           className={
                             tx.type === 'recharge'
-                              ? 'inline-flex items-center rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'
-                              : 'inline-flex items-center rounded bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground'
+                              ? 'inline-flex items-center rounded bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400'
+                              : 'inline-flex items-center rounded bg-muted px-2 py-0.5 text-size-badge font-medium text-muted-foreground'
                           }
                         >
                           {t(BILLING_TX_TYPE_KEY[tx.type] ?? 'billing.transactions.types.unknown')}
@@ -288,7 +288,7 @@ export default async function BillingPage() {
                       </td>
                       <td className="px-4 py-2.5 text-muted-foreground">{tx.time}</td>
                       <td className="px-4 py-2.5">
-                        <span className="inline-flex items-center rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                        <span className="inline-flex items-center rounded bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400">
                           {t(
                             BILLING_TX_STATUS_KEY[tx.status] ??
                               'billing.transactions.statusLabels.unknown',

@@ -9,7 +9,7 @@
 .income-page {
   min-height: 100vh;
   background: var(--color-background);
-  font-family: 'AlimamaFangYuanTi', sans-serif;
+  font-family: var(--font-brand);
 }
 
 /* 顶部导航 — 对齐 RN header(row/gap 12/paddingH 10/paddingV 12) */
@@ -21,7 +21,7 @@
 }
 .income-title {
   font-size: var(--text-heading);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 
@@ -54,7 +54,7 @@
 }
 .income-acc-value {
   font-size: var(--text-subtitle);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   margin-right: var(--spacing-xs);
 }
@@ -65,7 +65,7 @@
 }
 .income-withdraw-btn {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-cta-foreground);
   background: var(--color-cta);
   padding: var(--spacing-xs-loose) var(--spacing-sm-loose);
@@ -90,7 +90,7 @@
   display: block;
   margin-top: var(--spacing-sm);
   font-size: var(--text-subtitle);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 
@@ -110,7 +110,7 @@
 }
 .income-card-bottom .income-stat-value {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* 平台不收费提示行 — 对齐 RN tip(marginH 10/marginTop 10/fontSize 11/tertiary) */
@@ -145,7 +145,7 @@
 .income-tab.active {
   background-color: var(--color-surface-light);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .dark .income-tab.active {
   color: var(--color-background);
@@ -169,7 +169,7 @@
   display: block;
   font-size: var(--text-title);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin-bottom: var(--spacing-xs);
 }
 .income-item-time {
@@ -179,13 +179,13 @@
 .income-item-amount {
   font-size: var(--text-title);
   color: var(--color-success);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   margin-bottom: var(--spacing-xs);
 }
 /* 状态徽章 — 对齐 RN cardStatus(纯彩色文字,无底色):settled=success/pending=warning */
 .income-item-badge {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   padding: 0;
   border-radius: 0;
 }
@@ -247,7 +247,7 @@
 }
 .income-popup-title {
   font-size: var(--text-subtitle);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .income-popup-sub {

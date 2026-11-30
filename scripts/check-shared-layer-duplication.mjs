@@ -167,6 +167,13 @@ const WHITELIST = [
       'RN 薄封装:re-export @ihui/shared/notifications/notification-store;另在 addFromWs 上只过滤 agent-control 指令帧(agent.action),其余字段原样透传。属 AGENTS.md §3 允许的"re-export wrapper + 平台 adapter",非端内独立实现;本守门的 re-export 判定只看 export 那一行有没有 from,故函数型 wrapper 必须显式登记。',
     reviewBy: '2027-03-31',
   },
+  {
+    app: 'miniapp-taro',
+    name: 'useAuth',
+    reason:
+      '小程序 rn-compat 壳:从端内唯一身份源 stores/user 读 user/token,并把登录动作委托给「我的」页;shared useAuth 是依赖注入抽象,小程序不能注入 RN AuthContext,属平台 adapter。',
+    reviewBy: '2027-03-31',
+  },
 ]
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/

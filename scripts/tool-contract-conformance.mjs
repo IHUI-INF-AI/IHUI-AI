@@ -33,7 +33,7 @@ if (!existsSync(path.join(root, GATE))) {
 }
 
 function runGate(extraArgs) {
-  const r = spawnSync(process.execPath, [GATE, ...extraArgs], {
+  const r = spawnSync(process.execPath, [GATE, ...extraArgs], { windowsHide: true,
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,

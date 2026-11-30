@@ -29,8 +29,9 @@ import logging
 import re
 import socket
 import time
-from typing import Any, Callable
-from urllib.parse import quote, urlparse, urlsplit
+from collections.abc import Callable
+from typing import Any
+from urllib.parse import urlparse, urlsplit
 
 import httpx
 
@@ -96,9 +97,7 @@ def _is_blocked_ip(raw_ip: str) -> bool:
     if ip.is_reserved or ip.is_unspecified:
         return True
     # 云元数据常见地址(部分落在 link-local 之外的历史别名)
-    if str(ip) in {"100.100.100.200", "169.254.169.254", "fd00:ec2::254"}:
-        return True
-    return False
+    return str(ip) in {"100.100.100.200", "169.254.169.254", "fd00:ec2::254"}
 
 
 async def validate_outbound_url(url: str, *, allow_private_hosts: bool = False) -> None:

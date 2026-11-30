@@ -256,14 +256,14 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
                       <td className={`${td} space-x-2 whitespace-nowrap`}>
                         {acting?.kind === 'reverse' && acting.id === v.id ? (
                           <button
-                            className="text-[11px] text-destructive underline"
+                            className="text-size-caption text-destructive underline"
                             onClick={() => reverseMut.mutate(v.id)}
                           >
                             {t('confirmReverse')}
                           </button>
                         ) : acting?.kind === 'delete' && acting.id === v.id ? (
                           <button
-                            className="text-[11px] text-destructive underline"
+                            className="text-size-caption text-destructive underline"
                             onClick={() => deleteMut.mutate(v.id)}
                           >
                             {t('confirmDelete')}
@@ -271,7 +271,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
                         ) : (
                           <>
                             <button
-                              className="text-[11px] underline"
+                              className="text-size-caption underline"
                               onClick={() =>
                                 setEditing({
                                   id: v.id,
@@ -283,14 +283,14 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
                               {t('edit')}
                             </button>
                             <button
-                              className="inline-flex items-center gap-0.5 text-[11px] underline"
+                              className="inline-flex items-center gap-0.5 text-size-caption underline"
                               onClick={() => setActing({ kind: 'reverse', id: v.id })}
                             >
                               <RotateCcw className="h-3 w-3" />
                               {t('reverse')}
                             </button>
                             <button
-                              className="inline-flex items-center gap-0.5 text-[11px] underline"
+                              className="inline-flex items-center gap-0.5 text-size-caption underline"
                               onClick={() => setActing({ kind: 'delete', id: v.id })}
                             >
                               <Trash2 className="h-3 w-3" />
@@ -335,7 +335,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
               </div>
             )}
             {countable.length === 0 && vouchers.length > 0 && (
-              <p className="mt-2 text-[11px] text-muted-foreground">{t('allPostedHint')}</p>
+              <p className="mt-2 text-size-caption text-muted-foreground">{t('allPostedHint')}</p>
             )}
           </Card>
         </>

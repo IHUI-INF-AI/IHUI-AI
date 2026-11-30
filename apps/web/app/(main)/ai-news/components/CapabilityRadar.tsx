@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { TYPE_STEPS } from '@ihui/design-tokens'
 import { useTranslations } from 'next-intl'
 
 /** 能力雷达图 5 维评分(0-100) */
@@ -125,7 +126,7 @@ export function CapabilityRadar({ capabilities, size = 200 }: Props) {
               textAnchor={anchor}
               dominantBaseline="middle"
               className="fill-muted-foreground"
-              fontSize={9}
+              fontSize={TYPE_STEPS.badge.size}
               fontWeight={500}
             >
               {t(l.labelKey)}
@@ -136,7 +137,7 @@ export function CapabilityRadar({ capabilities, size = 200 }: Props) {
               textAnchor={anchor}
               dominantBaseline="middle"
               className="fill-foreground"
-              fontSize={8}
+              fontSize={TYPE_STEPS.badge.size}
               fontWeight={600}
             >
               {capabilities[l.key]}

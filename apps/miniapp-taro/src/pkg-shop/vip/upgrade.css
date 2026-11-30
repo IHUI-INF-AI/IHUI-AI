@@ -26,7 +26,7 @@
 }
 .banner-title {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .banner-desc {
@@ -72,7 +72,7 @@
   display: block;
   font-size: var(--text-heading);
   color: var(--color-danger);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   margin: var(--spacing-xs-loose) 0;
 }
 .plan-orig {
@@ -91,7 +91,7 @@
 }
 .rights-title {
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-md);
 }
@@ -134,7 +134,7 @@
   color: var(--color-cta-foreground);
   border-radius: var(--radius-md);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border: none;
 }
 .btn::after {

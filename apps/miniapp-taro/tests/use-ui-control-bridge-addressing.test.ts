@@ -43,6 +43,10 @@ vi.mock('@ihui/api-client', () => ({
   createNotificationClient: vi.fn(() => ({ connect: vi.fn(), disconnect: vi.fn() })),
 }))
 
+vi.mock('@/api', () => ({
+  getNotificationSettingsKv: vi.fn(async () => ({ settings: {} })),
+}))
+
 vi.mock('@/lib/ui-action-registry', () => ({
   configureTaroUiBridge: vi.fn(),
   resetTaroUiBridge: vi.fn(),

@@ -8,7 +8,7 @@ import { Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentDetailScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -74,13 +74,87 @@ export function AgentDetailScreen({
         <Text style={styles.label}>{t('agentDetail.rating')}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Star size={14} color={tk.warning.amberText} fill={tk.warning.amberText} />
-          <Text style={styles.value}>{item.rating.toFixed(1)}</Text>
+          <Text style={styles.value}>
+            {(typeof item.rating === 'number' && Number.isFinite(item.rating)
+              ? item.rating
+              : 0
+            ).toFixed(1)}
+          </Text>
         </View>
         <Text style={styles.label}>{t('agent.fieldPrice')}</Text>
         <Text style={styles.price}>
-          {item.isFree ? t('agentDetail.free') : `¥${item.price.toFixed(2)}`}
+          {item.isFree
+            ? t('agentDetail.free')
+            : `¥${(typeof item.price === 'number' && Number.isFinite(item.price) ? item.price : 0).toFixed(2)}`}
         </Text>
       </View>
+      {item.agentPublic ? (
+        <View style={styles.capabilitiesCard}>
+          <Text style={styles.capabilitiesTitle}>{t('agentDetail.capabilitiesTitle')}</Text>
+          {item.agentPublic.prologue ? (
+            <>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesPrologue')}</Text>
+              <Text style={styles.capabilitiesValue}>{item.agentPublic.prologue}</Text>
+            </>
+          ) : null}
+          {item.agentPublic.suggestedQuestions?.length ? (
+            <>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesSuggested')}</Text>
+              <View style={styles.chipRow}>
+                {item.agentPublic.suggestedQuestions.map((q) => (
+                  <View key={q} style={styles.chip}>
+                    <Text style={styles.chipText}>{q}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+          {item.agentPublic.plugins?.length ? (
+            <>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesPlugins')}</Text>
+              {item.agentPublic.plugins.map((p, idx) => (
+                <Text key={`${p.name ?? 'plugin'}-${idx}`} style={styles.capabilitiesValue}>
+                  {p.name ?? '—'}
+                  {p.tools.length > 0
+                    ? ` · ${p.tools.map((tool) => tool.name).filter(Boolean).join(', ')}`
+                    : ''}
+                </Text>
+              ))}
+            </>
+          ) : null}
+          {item.agentPublic.workflows?.length ? (
+            <>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesWorkflows')}</Text>
+              {item.agentPublic.workflows.map((w, idx) => (
+                <Text key={`${w.name ?? 'workflow'}-${idx}`} style={styles.capabilitiesValue}>
+                  {w.name ?? '—'}
+                </Text>
+              ))}
+            </>
+          ) : null}
+          {item.agentPublic.knowledge?.length ? (
+            <>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesKnowledge')}</Text>
+              {item.agentPublic.knowledge.map((k, idx) => (
+                <Text key={`${k.name ?? 'knowledge'}-${idx}`} style={styles.capabilitiesValue}>
+                  {k.name ?? '—'}
+                </Text>
+              ))}
+            </>
+          ) : null}
+          {item.agentPublic.shortcutCommands?.length ? (
+            <>
+              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesShortcuts')}</Text>
+              {item.agentPublic.shortcutCommands.map((s, idx) => (
+                <Text key={`${s.command ?? s.name ?? 'shortcut'}-${idx}`} style={styles.capabilitiesValue}>
+                  {s.command ? `/${s.command}` : (s.name ?? '—')}
+                  {s.description ? ` · ${s.description}` : ''}
+                </Text>
+              ))}
+            </>
+          ) : null}
+        </View>
+      ) : null}
       {onStartChat ? (
         <TouchableOpacity style={styles.cta} onPress={() => onStartChat(item.id, item.name)}>
           <Text style={styles.ctaText}>{t('agentDetail.startChat')}</Text>
@@ -110,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
     headMain: { flex: 1, flexShrink: 1 },
     editBtn: {
       flexShrink: 0,
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -121,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     editBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
-    name: { fontSize: rnType.display.size, fontWeight: '700', color: tk.text.primary },
+    name: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     category: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
     card: {
       padding: rnSpacing['md-loose'],
@@ -130,23 +204,44 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
+    capabilitiesCard: {
+      marginTop: rnSpacing.md,
+      padding: rnSpacing['md-loose'],
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.border.medium,
+      backgroundColor: tk.surface.light,
+      gap: rnSpacing.sm,
+    },
+    capabilitiesTitle: { fontSize: rnType.body.size, fontWeight: '700', color: tk.text.primary },
+    capabilitiesLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
+    capabilitiesValue: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
+    chipRow: { marginTop: rnSpacing.sm, flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
+    chip: {
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.medium,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.sm,
+    },
+    chipText: { fontSize: rnType.caption.size, color: tk.text.primary },
     label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     value: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
     price: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
     cta: {
       marginTop: rnSpacing.lg,
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.xl,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    ctaText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: '600' },
+    ctaText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

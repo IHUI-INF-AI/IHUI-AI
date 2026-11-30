@@ -149,7 +149,7 @@ export function StreamInspector() {
           <Trash2 className="h-3.5 w-3.5" aria-hidden />
           <span>{t('clear')}</span>
         </button>
-        <span className="ml-auto text-[10px] text-muted-foreground tabular-nums">
+        <span className="ml-auto text-size-badge text-muted-foreground tabular-nums">
           {t('count', { total: String(total), shown: String(visible.length) })}
         </span>
       </div>
@@ -159,7 +159,7 @@ export function StreamInspector() {
           {on ? t('waiting') : t('hint')}
         </p>
       ) : (
-        <ul className="flex flex-col gap-0.5 font-mono text-[11px] leading-relaxed">
+        <ul className="flex flex-col gap-0.5 font-mono text-size-caption leading-relaxed">
           {visible.map((f) => {
             const isOpen = expandedSeq === f.seq
             return (
@@ -200,7 +200,7 @@ export function StreamInspector() {
                   </span>
                 </button>
                 {isOpen && (
-                  <pre className="mx-1.5 mb-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-background p-1.5 text-[10px]">
+                  <pre className="mx-1.5 mb-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-background p-1.5 text-size-badge">
                     {f.raw.length > RAW_PREVIEW_CAP ? `${f.raw.slice(0, RAW_PREVIEW_CAP)}…` : f.raw}
                   </pre>
                 )}
@@ -210,7 +210,7 @@ export function StreamInspector() {
         </ul>
       )}
       {total > RENDER_CAP && (
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-size-badge text-muted-foreground">
           {t('truncated', { total: String(total) })}
         </p>
       )}

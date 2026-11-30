@@ -16,7 +16,6 @@ const read = (p: string) => readFileSync(join(APP_ROOT, p), 'utf8')
 
 const SHELLS: Array<[string, string]> = [
   ['news-list', 'src/pkg-content/news/list.tsx'],
-  ['vip-index', 'src/pkg-shop/vip/index.tsx'],
   ['live-subscribe', 'src/pkg-learn/live/subscribe.tsx'],
 ]
 
@@ -37,6 +36,17 @@ describe('XUI-066 组2b:壳必须把加载失败上抛', () => {
       expect(src).toContain("setLoadError('')")
       expect(src).toMatch(/setLoadError\((?:t|tt)\('common\.loadFailed'/)
     }
+  })
+
+  it('vip-index 已转共享 VipScreen:加载失败仍以 error 态上抛,不写死空串', () => {
+    const src = readFileSync(
+      join(__dirname, '../../../../../apps/mobile-rn/src/screens/VipScreen.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('const [error, setError] = useState(')
+    expect(src).toContain('error={error}')
+    expect(src).toMatch(/setError\(\s*apiFailureToText\(/)
+    expect(src).not.toContain("error={''}")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

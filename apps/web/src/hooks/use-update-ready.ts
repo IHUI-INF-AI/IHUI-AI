@@ -36,7 +36,8 @@ const EMPTY: UpdateV2Status = {
  * 常驻更新胶囊的唯一状态源。
  *
  * 关键取舍：
- * - 检查/暂存都在后台，界面**没有下载进度**；只有 ready 才出胶囊。
+ * - 检查/暂存都在后台自动进行；下载阶段只把后端已 emit 的百分比接到一条细进度条上，
+ *   不弹窗、不抢焦点；只有 ready 才出“立即重启”胶囊。
  * - 每次挂载先读本地 ready（WebView 重载不丢），再联网校准。
  * - 可用更新自动 stage（用户不用点“下载”），stage 成功后仍只等用户点重启。
  * - 点击重启先广播 desktop-before-close 给工作区保存草稿，再交棒给 Launcher。
@@ -45,6 +46,10 @@ export function useUpdateReady() {
   const [status, setStatus] = React.useState<UpdateV2Status>(EMPTY)
   const [restarting, setRestarting] = React.useState(false)
   const [rollbackNotice, setRollbackNotice] = React.useState<UpdateV2RollbackNotice | null>(null)
+  // 下载进度（0-100）：仅在后台下载阶段由 update-v2 download 事件驱动。
+  // 下载完成后（verify/stage/ready）置回 null —— 进度条只在“正在下载”时出现，
+  // 一旦就绪就只剩“立即重启”胶囊，绝不两块 UI 同时挂。
+  const [downloadPercent, setDownloadPercent] = React.useState<number | null>(null)
   const mounted = React.useRef(true)
   const lastReadyProbe = React.useRef(0)
 
@@ -104,11 +109,23 @@ export function useUpdateReady() {
       unlisten = await listen<UpdateV2Event>('update-v2', (event) => {
         const payload = event.payload
         if (payload.phase === 'ready') {
+          if (mounted.current) setDownloadPercent(null)
           void refreshLocal()
+          return
+        }
+        if (payload.phase === 'download') {
+          // 后台下载进行中：更新细进度条，不弹窗、不抢焦点。
+          if (mounted.current) setDownloadPercent(payload.percent ?? null)
+          return
+        }
+        if (payload.phase === 'verify' || payload.phase === 'stage') {
+          // 下载已结束，进入校验/暂存：进度条退场（这几个阶段很快，不值得单独展示）。
+          if (mounted.current) setDownloadPercent(null)
           return
         }
         if (payload.phase === 'error') {
           // 这里只留诊断日志：失败不打扰用户，也不在界面上制造“更新失败”红条。
+          if (mounted.current) setDownloadPercent(null)
           const noisy = payload.code === 'rollout' || payload.code === 'up-to-date'
           if (!noisy) {
             console.warn(`[update-v2] ${payload.code ?? 'error'}: ${payload.message ?? ''}`)
@@ -165,6 +182,14 @@ export function useUpdateReady() {
     setRollbackNotice(null)
   }, [])
 
-  return { status, restarting, restart, prepareRollback, rollbackNotice, dismissRollbackNotice }
+  return {
+    status,
+    restarting,
+    restart,
+    prepareRollback,
+    rollbackNotice,
+    dismissRollbackNotice,
+    downloadPercent,
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

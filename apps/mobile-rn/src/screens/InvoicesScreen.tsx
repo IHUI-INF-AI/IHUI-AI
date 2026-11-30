@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -327,14 +327,14 @@ function makeStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
     },
     applyBtnText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     card: {
@@ -345,11 +345,11 @@ function makeStyles() {
       backgroundColor: tokens.surface.card,
       gap: rnSpacing['xs-loose'],
     },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tokens.text.primary },
+    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     label: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tokens.text.secondary },
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {
-      height: 32,
+      height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -362,9 +362,9 @@ function makeStyles() {
       backgroundColor: tokens.brandAccent.light,
     },
     typeChipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    typeChipTextActive: { color: tokens.brandAccent.deep, fontWeight: '600' },
+    typeChipTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -374,7 +374,7 @@ function makeStyles() {
       backgroundColor: tokens.surface.bg,
     },
     submitBtn: {
-      height: 42,
+      height: rnControlHeight.medium,
       marginTop: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tokens.brand.cta,
@@ -384,7 +384,7 @@ function makeStyles() {
     btnDisabled: { opacity: 0.5 },
     submitBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
     stateBox: {
@@ -394,12 +394,12 @@ function makeStyles() {
       paddingVertical: rnSpacing['5xl'],
     },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
     muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     amount: {
       fontSize: rnType.title.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tokens.text.primary,
       flexShrink: 0,
     },
@@ -409,7 +409,7 @@ function makeStyles() {
       borderRadius: rnRadius.md,
       backgroundColor: tokens.surface.muted,
     },
-    statusText: { fontSize: rnType.caption.size, fontWeight: '600', color: tokens.text.secondary },
+    statusText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.secondary },
     rowMeta: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
     metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
     pager: {
@@ -422,7 +422,7 @@ function makeStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      height: 34,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,

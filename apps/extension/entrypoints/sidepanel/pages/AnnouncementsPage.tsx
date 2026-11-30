@@ -97,7 +97,7 @@ export default function AnnouncementsPage() {
                 >
                   <div className="flex items-center gap-1.5">
                     {a.isPinned ? (
-                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                      <Badge variant="secondary" className="text-size-badge px-1.5 py-0">
                         {t('announcement.pinned')}
                       </Badge>
                     ) : null}
@@ -105,7 +105,7 @@ export default function AnnouncementsPage() {
                       {a.title}
                     </CardTitle>
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+                  <div className="mt-1 flex items-center justify-between text-size-caption text-muted-foreground gap-2">
                     <span>{a.category || '—'}</span>
                     <span className="whitespace-nowrap">
                       {fmtDate(a.publishTime || a.createdAt)}
@@ -126,7 +126,7 @@ export default function AnnouncementsPage() {
                     <button
                       type="button"
                       onClick={() => openItemInWeb(`/announcements/${encodeURIComponent(a.id)}`)}
-                      className="text-[11px] text-primary cursor-pointer hover:underline bg-transparent border-none p-0"
+                      className="text-size-caption text-primary cursor-pointer hover:underline bg-transparent border-none p-0"
                     >
                       {t('apps.openInWeb')} ↗
                     </button>

@@ -8,7 +8,7 @@
  * 验证上轮 P0 修复的资金守恒四象限 + 提现审批状态机:
  * - 场景 1(Bug B1):支付成功后 token 充值进账(orderType=2/3 才充;membership 不充;saga 幂等)
  * - 场景 2(Bug B2):退款退还 token(用 refund:<orderNo> 幂等键,不与充值冲突)
- * - 场景 3(Bug A1):提现驳回退冻结(tokenQuantity += amount,frozenQuantity -= amount)
+ * - 场景 3(Bug A1):提现驳回退冻结(tokenQuantity += 毛额,frozenQuantity -= 净额)
  * - 场景 4(Bug A3):佣金入账(createCommissionFlow 事务内 UPSERT userMargins)
  * - 场景 5(Bug A2):approveWithdrawal 状态机 0→1(processing,不是 0→2)
  *

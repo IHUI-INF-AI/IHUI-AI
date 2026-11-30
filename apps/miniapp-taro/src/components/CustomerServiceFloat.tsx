@@ -8,6 +8,7 @@ import LineIcon from '@/components/LineIcon'
 import { useState, useEffect, useRef, type CSSProperties } from 'react'
 import Taro from '@tarojs/taro'
 import { getSystemInfoCompat } from '@/utils/system-info'
+import { taroType } from '@ihui/design-tokens'
 
 export interface CustomerServiceFloatProps {
   visible?: boolean
@@ -220,7 +221,7 @@ export default function CustomerServiceFloat({
           {typeof commissionAmount === 'number' && (
             <Text
               className="text-primary-foreground"
-              style={{ fontSize: '9px', lineHeight: 1, marginTop: '2px' }}
+              style={{ fontSize: taroType.badge.fontSize, lineHeight: 1, marginTop: '2px' }}
             >
               ¥{commissionAmount.toFixed(2)}
             </Text>

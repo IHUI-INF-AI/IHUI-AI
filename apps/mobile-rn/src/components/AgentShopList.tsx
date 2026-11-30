@@ -26,7 +26,7 @@ import {
   type ListRenderItem,
 } from 'react-native'
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
 /** 单个 Agent 条目(与 AgentList 弹出选择列表共用契约) */
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   },
   avatarFallbackText: {
     fontSize: rnType.heading.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   cardBody: {
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   newBadge: {
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   },
   reactionTextActive: {
     color: tokens.brand.DEFAULT,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   empty: {
     paddingVertical: rnSpacing['5xl'],

@@ -16,7 +16,7 @@ import { ChevronLeft, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LivePlaybackScreenItem, LivePlaybackScreenProps } from '../../types'
 
-import { rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { GLYPH_BOX_SIZES, rnCssLight, rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -152,7 +152,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
@@ -172,7 +172,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
     },
@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     playBtnDisabled: { backgroundColor: tk.border.medium },
-    playBtnText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: '600' },
+    playBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: '600' },
     modalOverlay: {
       flex: 1,
       backgroundColor: tk.overlay.modal,
@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -226,7 +226,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    playerIcon: { fontSize: 36, color: rnCssLight.white95 },
+    playerIcon: { fontSize: GLYPH_BOX_SIZES.lg, color: rnCssLight.white95 },
     playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.surface.onBrand },
     playerUrl: {
       marginTop: rnSpacing.sm,

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTt, useI18n } from '@/i18n'
+import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens'
 import { View, Text, Input, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState, useMemo, useRef, useEffect, useCallback, type ReactNode } from 'react'
@@ -441,7 +442,7 @@ export default function Login() {
                   className="login-input"
                   type="text"
                   placeholder={tt('login.emailPlaceholder', '请输入邮箱')}
-                  placeholderStyle="color: var(--color-muted-foreground);font-size: 28rpx;font-weight: normal;"
+                  placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
                   value={email}
                   onInput={onAccountInput}
                   onFocus={() => setIsEmailFocused(true)}
@@ -469,7 +470,7 @@ export default function Login() {
                   type="number"
                   maxlength={6}
                   placeholder={t('login.codePlaceholder')}
-                  placeholderStyle="color: var(--color-muted-foreground);font-size: 28rpx;font-weight: normal;"
+                  placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
                   value={emailCode}
                   onInput={(e) => setEmailCode(e.detail.value)}
                 />
@@ -515,7 +516,7 @@ export default function Login() {
                   type="number"
                   maxlength={11}
                   placeholder={t('login.phonePlaceholder')}
-                  placeholderStyle="color: var(--color-muted-foreground);font-size: 28rpx;font-weight: normal;"
+                  placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
                   value={phone}
                   onInput={onAccountInput}
                   onFocus={() => {
@@ -546,7 +547,7 @@ export default function Login() {
                   type="number"
                   maxlength={6}
                   placeholder={t('login.codePlaceholder')}
-                  placeholderStyle="color: var(--color-muted-foreground);font-size: 28rpx;font-weight: normal;"
+                  placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
                   value={code}
                   onInput={(e) => setCode(e.detail.value)}
                 />
@@ -584,7 +585,7 @@ export default function Login() {
                   className="login-input"
                   type="text"
                   placeholder={tt('login.accountPlaceholder', '手机号 / 邮箱 / 账号')}
-                  placeholderStyle="color: var(--color-muted-foreground);font-size: 28rpx;font-weight: normal;"
+                  placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
                   value={form.account}
                   onInput={(e) => {
                     form.setAccount(e.detail.value)
@@ -623,7 +624,7 @@ export default function Login() {
                   className="login-input login-password-input"
                   password={!showPwd}
                   placeholder={t('login.passwordPlaceholder')}
-                  placeholderStyle="color: var(--color-muted-foreground);font-size: 28rpx;font-weight: normal;"
+                  placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
                   value={form.password}
                   onInput={(e) => form.setPassword(e.detail.value)}
                 />

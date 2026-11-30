@@ -47,7 +47,7 @@ export default function MyExpensePage() {
 
   if (!ready) {
     return (
-      <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
+      <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t('loading')}
       </div>
@@ -60,7 +60,7 @@ export default function MyExpensePage() {
   return (
     <FeaturePageShell title={t('myExpenseTitle')}>
       {rosterQ.isError ? (
-        <p className="mb-3 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+        <p className="font-[weight:inherit] mb-3 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-label text-destructive">
           {(rosterQ.error as Error).message}
         </p>
       ) : null}
@@ -71,14 +71,14 @@ export default function MyExpensePage() {
       />
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{t('expMyList')}</h2>
+        <h2 className="text-body font-semibold">{t('expMyList')}</h2>
         <Button size="sm" variant="outline" onClick={() => listQ.refetch()}>
           <RefreshCw className="mr-1 h-3 w-3" />
           {t('refresh')}
         </Button>
       </div>
       {listQ.isLoading ? (
-        <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="font-[weight:inherit] mt-2 flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
           {t('loading')}
         </div>

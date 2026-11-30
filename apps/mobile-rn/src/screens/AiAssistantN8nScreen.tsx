@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 /**
@@ -59,6 +60,7 @@ import {
 } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { dialogContentHeightStyle } from '../lib/dialog-geometry'
+import { prepareOutbound, tryOfflineReply } from '../lib/on-device/facade'
 import Clipboard from '@react-native-clipboard/clipboard'
 import * as FileSystem from '@/platform/fs'
 import * as MediaLibrary from '@/platform/media-library'
@@ -123,6 +125,9 @@ import {
   rnType,
   rnCssLight,
   taroSpacing,
+  rnControlHeight,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import {
   CitationList,
@@ -761,8 +766,8 @@ function MessageBubble({
   // 分享回答(对齐 Uniapp share + onShareAppMessage,RN 用 Share API 分享 content)
   const handleShare = (): void => {
     if (!message.content) return
-    void Share.share({ message: message.content }).catch(() =>
-      onToast('error', t('profile.n8nShareFail')),
+    void Share.share({ message: prepareOutbound(message.content, { maskPhone: true }).text }).catch(
+      () => onToast('error', t('profile.n8nShareFail')),
     )
   }
 
@@ -1483,6 +1488,30 @@ export default function AiAssistantN8nScreen() {
     [currentConversationId, openConversationForBranch, showToast, t],
   )
 
+  const isOfflineWorthyError = (message: string): boolean =>
+    /network|fetch failed|unknownhost|econn|etimedout|timeout|litellm\.|openai|internalserver|bad gateway|502|503|504/i.test(
+      message,
+    )
+
+  const appendOfflineReply = useCallback(
+    (failedText: string) => {
+      void (async () => {
+        const reply = await tryOfflineReply(failedText)
+        console.warn('[on-device] offline append', { hasReply: !!reply })
+        if (!reply) return
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: nextId(),
+            role: 'assistant',
+            content: '【' + t('agentChat.offlineReply') + '】\n' + reply,
+          },
+        ])
+        scrollToEnd()
+      })()
+    },
+    [t],
+  )
   const onSend = async (text: string): Promise<void> => {
     if (!text || sending) return
     setInput('')
@@ -1761,6 +1790,8 @@ export default function AiAssistantN8nScreen() {
         onError: (err, info) => {
           // info 透传:errorCode 是"厂商账号额度耗尽"等稳定码的唯一判据(HTTP 仍回落默认 502)
           const formatted = formatSSEError(new Error(err), info)
+          const offlineRaw = typeof err === 'string' ? err : ''
+          if (isOfflineWorthyError(offlineRaw)) appendOfflineReply(text)
           setSending(false)
           abortRef.current = null
           // 失败轮:标 error + 仅在正文为空时写错误文案(共享层同一标记规则,与 ChatScreen / web 一致)。
@@ -1794,6 +1825,8 @@ export default function AiAssistantN8nScreen() {
     } catch (err) {
       // 与上方 onError 同款错误状态处理(2026-09-04 吞错修复 Fix B 兜底)
       const formatted = formatSSEError(err)
+      const offlineRaw = err instanceof Error ? err.message : String(err)
+      if (isOfflineWorthyError(offlineRaw)) appendOfflineReply(text)
       setSending(false)
       abortRef.current = null
       setMessages((prev) =>
@@ -1838,11 +1871,11 @@ export default function AiAssistantN8nScreen() {
   const closeDrawer = (): void => setDrawerVisible(false)
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     if (tab === 'square') {
-      navigation.navigate('Plaza')
+      navigation.navigate('Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      navigation.navigate('News')
+      navigation.navigate('Main', { screen: 'NewsMain' })
       return
     }
     // DrawerTab('mine'等)必须先映射成 RN Tab 路由名('ProfileMain'),直接 cast 会静默跳转失败
@@ -2246,7 +2279,7 @@ const styles = StyleSheet.create({
   /** 纯图标设置键：40×40 固定命中盒(与全仓纯图标按钮同档)；文字标签删除后不再参与布局 */
   modelConfigBtn: {
     width: 40,
-    height: 40,
+    height: rnControlHeight.medium,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: rnRadius.md,
@@ -2322,7 +2355,11 @@ const bubbleStyles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     backgroundColor: tokens.danger.light,
   },
-  errorTitle: { fontSize: rnType.label.size, fontWeight: '500', color: tokens.error.text },
+  errorTitle: {
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.error.text,
+  },
   errorBody: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
@@ -2406,7 +2443,7 @@ const bubbleStyles = StyleSheet.create({
   },
   blockTitle: {
     fontSize: rnType.caption.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.medium,
   },
   blockHint: {
@@ -2432,7 +2469,11 @@ const bubbleStyles = StyleSheet.create({
     flex: 1,
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({
+      ios: RN_FONT_FAMILIES.monoIos,
+      android: RN_FONT_FAMILIES.mono,
+      default: RN_FONT_FAMILIES.mono,
+    }),
   },
   cardMeta: { fontSize: rnType.badge.size, color: tokens.text.medium },
   cardBody: {
@@ -2440,18 +2481,30 @@ const bubbleStyles = StyleSheet.create({
     paddingBottom: rpx(10),
     gap: rpx(6),
   },
-  sectionLabel: { fontSize: rnType.badge.size, fontWeight: '600', color: tokens.text.medium },
+  sectionLabel: {
+    fontSize: rnType.badge.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.medium,
+  },
   sectionGap: { marginTop: rpx(6) },
   // 等宽文本(工具参数/输出、终端命令与输出)
   monoText: {
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({
+      ios: RN_FONT_FAMILIES.monoIos,
+      android: RN_FONT_FAMILIES.mono,
+      default: RN_FONT_FAMILIES.mono,
+    }),
     fontSize: rnType.caption.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
   },
   terminalCommand: {
     flex: 1,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: Platform.select({
+      ios: RN_FONT_FAMILIES.monoIos,
+      android: RN_FONT_FAMILIES.mono,
+      default: RN_FONT_FAMILIES.mono,
+    }),
     fontSize: rnType.caption.size,
     color: tokens.text.primary,
   },
@@ -2478,7 +2531,7 @@ const bubbleStyles = StyleSheet.create({
     paddingVertical: rpx(2),
     borderRadius: rnRadius.md,
   },
-  badgeText: { fontSize: rnType.badge.size, fontWeight: '600' },
+  badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
   badgePending: { backgroundColor: tokens.gray[200] },
   badgePendingText: { color: tokens.text.secondary },
   badgeActive: { backgroundColor: tokens.warning.amberLight },
@@ -2510,7 +2563,7 @@ const pickerStyles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   close: {

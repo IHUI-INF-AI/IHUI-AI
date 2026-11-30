@@ -10,7 +10,7 @@ import { useI18n, t as tStatic } from '../../i18n'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Loader2, Mic, X } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnGeometry, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { Tappable } from '@ihui/ui-native'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
@@ -62,8 +62,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   listDialogTitle: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '600',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   listDialogClose: {
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ttsLoadingText: {
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     color: tokens.text.secondary,
   },
   ttsOptions: {
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ttsOptionText: {
-    fontSize: rnGeometry.textStrong,
+    fontSize: rnType.strong.size,
     color: tokens.text.primary,
   },
   // ── FF(D126)实时语音对话区 ──
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   realtimeBtnText: {
-    fontSize: rnGeometry.textStrong,
+    fontSize: rnType.strong.size,
     color: tokens.text.primary,
   },
   // ── D126 语音回合「按住说话」──
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   panelCancelBtn: {
     marginHorizontal: rpx(taroSpacing.lg),
     marginTop: rpx(16),
-    height: 48,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -169,8 +169,8 @@ const styles = StyleSheet.create({
     marginBottom: rpx(32),
   },
   panelCancelText: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '500',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
 })

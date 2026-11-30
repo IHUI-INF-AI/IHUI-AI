@@ -7,10 +7,14 @@ import type {
   DeviceApprovalDecision,
   DeviceTaskApprovalRecord,
   DeviceTaskApprovalRequest,
+  DeviceTaskDiffSummary,
   DeviceTaskExecutionPayload,
   DeviceTaskProgress,
+  PlanStep,
   RegisterDeviceTokenInput,
   RegisterDeviceTokenResponse,
+  TerminalTask,
+  ToolCall,
 } from '@ihui/types'
 
 import { fetchApi, normalizeUrlPublic } from '../client.js'
@@ -207,6 +211,7 @@ export async function delegateSession(
         ...(payload?.mode !== undefined ? { mode: payload.mode } : {}),
         ...(payload?.autoApprove !== undefined ? { auto_approve: payload.autoApprove } : {}),
         ...(payload?.model !== undefined ? { model: payload.model } : {}),
+        ...(payload?.reviewDiff !== undefined ? { review_diff: payload.reviewDiff } : {}),
       }),
     },
   )
@@ -231,6 +236,17 @@ interface Envelope<T> {
 }
 
 /** 设备面统一请求:Bearer deviceToken,解析 {code:0,data} 信封;204 → data=null */
+/**
+ * 设备请求绑定指纹:服务端 G1b 起对每个设备请求校验 `X-Device-Fingerprint`
+ * 与配对时落库的指纹一致。CLI 在执行器启动时设置一次,所有 device API 自动携带;
+ * 不放进函数参数是为了不把指纹透传到十几个调用点(漏一处就是一次 403)。
+ */
+let deviceRequestFingerprint: string | null = null
+
+export function setDeviceClientFingerprint(fingerprint: string | null): void {
+  deviceRequestFingerprint = fingerprint && fingerprint.trim() ? fingerprint.trim() : null
+}
+
 async function fetchDeviceApi<T>(
   deviceToken: string,
   path: string,
@@ -241,6 +257,7 @@ async function fetchDeviceApi<T>(
     Authorization: `Bearer ${deviceToken}`,
     'X-Requested-With': 'XMLHttpRequest',
   }
+  if (deviceRequestFingerprint) headers['X-Device-Fingerprint'] = deviceRequestFingerprint
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
   const response = await getTransport()(url, { method: init.method, headers, body: init.body })
   const text = await response.text().catch(() => '')
@@ -363,6 +380,17 @@ export async function deviceTaskStream(
     textDelta?: string
     content?: string
     progress?: DeviceTaskProgress
+    /** 思考过程全量(设备端累积后上报;服务端写 reasoning 列,三端历史可回放) */
+    reasoning?: string
+    /** 执行计划全量快照(步骤状态整体替换,不是增量) */
+    planSteps?: Array<PlanStep | Record<string, unknown>>
+    /**
+     * 执行面全量快照(工具卡/终端任务)。与正文并行上报:
+     * 设备端 AgentCore 的 tool_call/tool_result 折叠成卡片,服务端落 metadata 并广播给同账号三端。
+     * 缺省 = 本次没有执行面变化,服务端保留既有值。
+     */
+    toolCalls?: Array<ToolCall | Record<string, unknown>>
+    terminalTasks?: Array<TerminalTask | Record<string, unknown>>
   },
 ): Promise<ApiResult<{ message_id: string; rev: number }>> {
   return fetchDeviceApi<{ message_id: string; rev: number }>(
@@ -375,6 +403,10 @@ export async function deviceTaskStream(
         ...(input.textDelta !== undefined ? { text_delta: input.textDelta } : {}),
         ...(input.content !== undefined ? { content: input.content } : {}),
         ...(input.progress ? { progress: input.progress } : {}),
+        ...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
+        ...(input.planSteps ? { plan_steps: input.planSteps } : {}),
+        ...(input.toolCalls ? { tool_calls: input.toolCalls } : {}),
+        ...(input.terminalTasks ? { terminal_tasks: input.terminalTasks } : {}),
       }),
     },
   )
@@ -391,6 +423,8 @@ export async function deviceTaskLease(
     lease_expires_at: string
     agent_session_id: string | null
     approval_decision: DeviceApprovalDecision | null
+    /** G4:kind='diff' 的逐文件裁决;缺省 = 全收下/全回退(按 decision 定) */
+    approval_accepted_paths: string[] | null
   }>
 > {
   return fetchDeviceApi<{
@@ -398,17 +432,24 @@ export async function deviceTaskLease(
     lease_expires_at: string
     agent_session_id: string | null
     approval_decision: DeviceApprovalDecision | null
+    approval_accepted_paths: string[] | null
   }>(deviceToken, `/api/devices/tasks/${encodeURIComponent(taskId)}/lease`, {
     method: 'POST',
     body: JSON.stringify({ ...(progress ? { progress } : {}) }),
   })
 }
 
-/** 设备交付 plan 档方案摘要(只许一次;人批完前执行端停在这里续租等) */
+/** 设备交付 plan/diff 审批(只许一次;人批完前执行端停在这里续租等) */
 export async function deviceTaskRequestApproval(
   deviceToken: string,
   taskId: string,
-  input: { preview: string; messageId?: string; iterations?: number },
+  input: {
+    preview: string
+    messageId?: string
+    iterations?: number
+    /** kind='diff' 时必传;服务端按 DEVICE_DIFF_* 预算校验 */
+    diff?: DeviceTaskDiffSummary
+  },
 ): Promise<ApiResult<{ task_id: string; stage: string }>> {
   return fetchDeviceApi<{ task_id: string; stage: string }>(
     deviceToken,
@@ -419,6 +460,7 @@ export async function deviceTaskRequestApproval(
         preview: input.preview,
         ...(input.messageId ? { message_id: input.messageId } : {}),
         ...(input.iterations !== undefined ? { iterations: input.iterations } : {}),
+        ...(input.diff ? { diff: input.diff } : {}),
       }),
     },
   )
@@ -439,14 +481,22 @@ export async function getDeviceTaskApproval(taskId: string): Promise<
   }>(`/api/devices/tasks/${encodeURIComponent(taskId)}/approval`, { method: 'GET' })
 }
 
-/** 用户批准/拒绝 plan 档方案(决策只写一次,执行端从租约读到后继续/收口) */
+/** 用户批准/拒绝审批(决策只写一次,执行端从租约读到后继续/收口) */
 export async function decideDeviceTaskApproval(
   taskId: string,
   decision: DeviceApprovalDecision,
+  /** kind='diff':逐文件收下的路径;缺省按 decision 定(approved=全收,rejected=全退) */
+  acceptedPaths?: string[],
 ): Promise<ApiResult<{ decision: DeviceApprovalDecision; status: string }>> {
   return fetchApi<{ decision: DeviceApprovalDecision; status: string }>(
     `/api/devices/tasks/${encodeURIComponent(taskId)}/approval/decision`,
-    { method: 'POST', body: JSON.stringify({ decision }) },
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        decision,
+        ...(acceptedPaths ? { accepted_paths: acceptedPaths } : {}),
+      }),
+    },
   )
 }
 

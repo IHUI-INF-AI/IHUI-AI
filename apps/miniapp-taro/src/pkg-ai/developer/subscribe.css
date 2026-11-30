@@ -37,7 +37,7 @@
 }
 .dev-avatar-text {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
 }
 .dev-info {
@@ -49,7 +49,7 @@
 }
 .dev-name {
   font-size: var(--text-title-lg);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .dev-bio {
@@ -100,7 +100,7 @@
 }
 .dev-stat-num {
   font-size: var(--text-subtitle);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
 }
 .dev-stat-label {
@@ -115,7 +115,7 @@
 .dev-section-title {
   display: block;
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-sm);
 }
@@ -149,7 +149,7 @@
   align-items: center;
   justify-content: center;
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
 }
 .dev-model-info {
@@ -167,7 +167,7 @@
 }
 .dev-model-name {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .dev-model-uses {
@@ -223,7 +223,7 @@
 .dev-post-title {
   display: block;
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
 .dev-post-content {

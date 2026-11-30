@@ -24,18 +24,6 @@
       "reason": "结论(复裁 2026-10-23):裸根 /api/registry 从不被单独 fetch ⇒ 非调用点。不可裁原因:要出桶只能改 api-registry.ts 或给守门加基址常量判据,两者都不在本席允许清单(原 owner 记的『提取器持有人』那一格也需该席拍)。等对应持有人处置;子路径迁移时同步改档。 〔窗档 2026-10-24 收窗(批8,票 G-962 续作):本条前席已收到 2026-11-27,窗档不变,此处只补齐同族理由。为什么是这个窗:human-review 等的是端持有人动手(改 apps/** / packages/** 源文件,或给提取器加基址常量判据),本席与门都代做不了,所以比 dead 略长一档才不至于到期即无人能续;但「静态判据天然失明」这一格必须按月被重问,取 34 天 = 与本族已被前席收窗的两条(2026-11-27)同档,不放宽既有最严的一档。〕〔错峰 2026-10-24 批10(同日引爆收形,覆盖上一条批8 的档期):reviewBy 2026-11-27 ⇒ **2026-12-03**(自 2026-10-24 起 40 天)。为什么排中段:本条 owner 是守门 8 的提取器持有人,复裁的前置是提取器侧长出「拼接型 URL 基址常量」判据(否则改 api-registry.ts 只是替判据失明打补丁);而现读 `scripts/check-api-routes.mjs` 正被另一席重构 ⇒ 在那一版落地之前重问,读到的还是旧判据、结论必然无效,落地太久不问则重构早已改完却无人复核 ⇒ 取中段既避开在飞窗口又留一次复核机会。〕",
       "owner": "守门 8 提取器持有人(拼接型 URL 基址形态判据)",
       "reviewBy": "2026-12-03"
-    },
-    {
-      "leg": "main",
-      "method": "ANY",
-      "path": "/api/agent-ext/withdrawal",
-      "file": "packages/api-client/src/endpoints/agent.ts",
-      "site": "packages/api-client/src/endpoints/agent.ts:177",
-      "verdict": "human-review",
-      "evidence": "现读(2026-10-23):packages/api-client/src/endpoints/agent.ts:177 `const WITHDRAWAL_BASE = '/api/agent-ext/withdrawal'`(提取器按 isPathConstDecl 判 ANY);子路径后端均在册:GET /list [apps/api/src/routes/agent-extended.ts:644] | /summary [664] | POST /create [688] | GET /:id [712] | /stats/overview [870],挂载前缀 /api/agent-ext(routes/index.ts:789)",
-      "reason": "结论(复裁 2026-10-23):裸根从不单独 fetch(全部 ${WITHDRAWAL_BASE}/...),且该组导出全仓源码零消费方(只有 packages/api-client/dist/*.d.ts 构建产物留名;src/index.ts:242 仍 export *)⇒ 非调用点、无 404 风险。不可裁原因:零消费方的正解是摘导出,但 agent.ts 不在本席允许清单。等 packages/api-client 端点持有人摘除或补消费方时复裁。 〔窗档 2026-10-24 收窗(批8,票 G-962 续作):reviewBy 2027-01-22(+约 90 天) ⇒ 2026-11-27(自 2026-10-24 起 34 天)。为什么是这个窗:human-review 等的是端持有人动手(改 apps/** / packages/** 源文件,或给提取器加基址常量判据),本席与门都代做不了,所以比 dead 略长一档才不至于到期即无人能续;但「静态判据天然失明」这一格必须按月被重问,取 34 天 = 与本族已被前席收窗的两条(2026-11-27)同档,不放宽既有最严的一档。〕",
-      "owner": "packages/api-client 端点持有人(票 G-962 续作代裁,复裁归该端)",
-      "reviewBy": "2026-11-27"
     }
   ],
   "resolved": [

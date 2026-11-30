@@ -115,13 +115,25 @@ vi.mock('../src/db/index.js', async () => {
     update: (table: unknown) => ({
       set: (values: Record<string, unknown>) => ({
         where: (condition: unknown) => {
-          const rows =
-            tableName(table) === 'user_margins' ? applyMarginUpdate(values, condition) : []
+          const name = tableName(table)
+          let rows: unknown[] = []
+          if (name === 'user_margins') rows = applyMarginUpdate(values, condition)
+          if (name === 'withdrawal_flows') {
+            const ids = stringsIn(condition)
+            const nums = numbersIn(condition)
+            const flow = H.flows.find(
+              (f) => ids.includes(f.id as string) && nums.includes(f.status as number),
+            )
+            if (flow) {
+              Object.assign(flow, values)
+              rows = [{ ...flow }]
+            }
+          }
           const pending = Promise.resolve(rows) as Promise<unknown[]> & {
             returning: (selector?: unknown) => Promise<unknown[]>
           }
           pending.returning = async (selector?: unknown) => {
-            if (tableName(table) !== 'user_margins' || !selector) return rows
+            if (name !== 'user_margins' || !selector) return rows
             return rows.map((r) => ({
               tokenQuantity: (r as { tokenQuantity: number }).tokenQuantity,
             }))
@@ -162,7 +174,7 @@ vi.mock('../src/db/index.js', async () => {
   return { db, dbRead: db, dbClient: {} }
 })
 
-import { adminShopRoutes } from '../src/routes/admin-shop-routes.js'
+import { adminShopRoutes, withdrawalStatusForAdmin } from '../src/routes/admin-shop-routes.js'
 
 const AUTH = { authorization: 'Bearer admin-token' }
 
@@ -323,5 +335,188 @@ describe('F-455 管理端新增/删除提现单必须与资金动作对称', () 
     expect(res.json().code).toBe(409)
     expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 300 })
     expect(H.flows).toHaveLength(1)
+  })
+
+  it('⑦ 驳回 pending:按毛额(到账额+手续费)退款,手续费不蒸发', async () => {
+    // 申请 306：可用扣 306，冻结 300，手续费 6；驳回必须退 306，而不是只退 300。
+    H.margin = { tokenQuantity: 694, frozenQuantity: 300 }
+    H.flows = [
+      {
+        id: '66666666-6666-4666-8666-666666666666',
+        userId: H.userId,
+        amount: 300,
+        fee: 6,
+        originalAmount: 306,
+        status: 0,
+      },
+    ]
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/admin/shop/withdrawals/66666666-6666-4666-8666-666666666666/reject',
+      headers: AUTH,
+      payload: { notes: '账户异常' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toMatchObject({ status: 'rejected' })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
+    expect(H.flows[0]!.status).toBe(3)
+    expect(H.flows[0]!.rejectReason).toBe('账户异常')
+    expect(H.flows[0]!.failureKind).toBe('rejected')
+    expect(H.flows[0]!.failedBy).toBe(H.adminId)
+    expect(H.flows[0]!.failedAt).toBeInstanceOf(Date)
+  })
+
+  it('⑧ 已审批登记失败:按毛额退回可用余额,不再动已释放的冻结', async () => {
+    // 审批后 frozen 已释放：可用 694、冻结 0；失败应退回 306，而不是只退 300。
+    H.margin = { tokenQuantity: 694, frozenQuantity: 0 }
+    H.flows = [
+      {
+        id: '77777777-7777-4777-8777-777777777777',
+        userId: H.userId,
+        amount: 300,
+        fee: 6,
+        originalAmount: 306,
+        status: 1,
+      },
+    ]
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/admin/shop/withdrawals/77777777-7777-4777-8777-777777777777/fail',
+      headers: AUTH,
+      payload: { reason: '银行退回', returnReference: 'BANK-RET-20261129-001' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toMatchObject({
+      status: 'failed',
+      reason: '银行退回',
+      failureReason: '银行退回',
+      returnReference: 'BANK-RET-20261129-001',
+    })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
+    expect(H.flows[0]!.status).toBe(3)
+    expect(H.flows[0]!.rejectReason).toBeNull()
+    expect(H.flows[0]!.failureReason).toBe('银行退回')
+    expect(H.flows[0]!.failureKind).toBe('payout_failed')
+    expect(H.flows[0]!.returnReference).toBe('BANK-RET-20261129-001')
+    expect(H.flows[0]!.failedBy).toBe(H.adminId)
+    expect(H.flows[0]!.failedAt).toBeInstanceOf(Date)
+  })
+
+  it('⑨ 失败登记幂等,不重复退款;已完成单 409', async () => {
+    H.margin = { tokenQuantity: 694, frozenQuantity: 0 }
+    H.flows = [
+      {
+        id: '88888888-8888-4888-8888-888888888888',
+        userId: H.userId,
+        amount: 300,
+        fee: 6,
+        originalAmount: 306,
+        status: 1,
+      },
+    ]
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/api/admin/shop/withdrawals/88888888-8888-4888-8888-888888888888/fail',
+          headers: AUTH,
+          payload: { reason: '渠道拒绝', returnReference: 'CH-RET-20261129-001' },
+        })
+      ).statusCode,
+    ).toBe(200)
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
+
+    const again = await app.inject({
+      method: 'POST',
+      url: '/api/admin/shop/withdrawals/88888888-8888-4888-8888-888888888888/fail',
+      headers: AUTH,
+      payload: { reason: '渠道拒绝' },
+    })
+    expect(again.statusCode).toBe(200)
+    expect(again.json().data).toMatchObject({
+      idempotent: true,
+      status: 'failed',
+      returnReference: 'CH-RET-20261129-001',
+    })
+    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
+
+    H.margin = { tokenQuantity: 700, frozenQuantity: 0 }
+    H.flows = [
+      {
+        id: '99999999-9999-4999-8999-999999999999',
+        userId: H.userId,
+        amount: 300,
+        fee: 6,
+        originalAmount: 306,
+        status: 2,
+      },
+    ]
+    const completed = await app.inject({
+      method: 'POST',
+      url: '/api/admin/shop/withdrawals/99999999-9999-4999-8999-999999999999/fail',
+      headers: AUTH,
+      payload: { reason: '银行退回' },
+    })
+    expect(completed.statusCode).toBe(409)
+    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 0 })
+    expect(H.flows[0]!.status).toBe(2)
+  })
+
+  it('⑩ 失败原因过短、额外字段或待审核单均拒绝,零退款', async () => {
+    H.margin = { tokenQuantity: 694, frozenQuantity: 300 }
+    H.flows = [
+      {
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        userId: H.userId,
+        amount: 300,
+        fee: 6,
+        originalAmount: 306,
+        status: 0,
+      },
+    ]
+    const url = '/api/admin/shop/withdrawals/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/fail'
+    const short = await app.inject({
+      method: 'POST',
+      url,
+      headers: AUTH,
+      payload: { reason: 'ab' },
+    })
+    expect(short.statusCode).toBe(400)
+    const extra = await app.inject({
+      method: 'POST',
+      url,
+      headers: AUTH,
+      payload: { reason: '银行退回', status: 'completed' },
+    })
+    expect(extra.statusCode).toBe(400)
+    const badRef = await app.inject({
+      method: 'POST',
+      url,
+      headers: AUTH,
+      payload: { reason: '银行退回', returnReference: 'ab' },
+    })
+    expect(badRef.statusCode).toBe(400)
+    const pending = await app.inject({
+      method: 'POST',
+      url,
+      headers: AUTH,
+      payload: { reason: '银行退回' },
+    })
+    expect(pending.statusCode).toBe(409)
+    expect(H.margin).toEqual({ tokenQuantity: 694, frozenQuantity: 300 })
+    expect(H.flows[0]!.status).toBe(0)
+  })
+
+  it('⑪ 同为 status=3 时，后台按 failureKind 区分失败与驳回', () => {
+    expect(withdrawalStatusForAdmin(3, 'payout_failed')).toBe('failed')
+    expect(withdrawalStatusForAdmin(3, 'rejected')).toBe('rejected')
+    // 旧数据没有 failure_kind，继续按历史驳回展示，避免把老单误标成“失败”
+    expect(withdrawalStatusForAdmin(3, null)).toBe('rejected')
+    expect(withdrawalStatusForAdmin(4, null)).toBe('rejected')
+    expect(withdrawalStatusForAdmin(2, null)).toBe('completed')
   })
 })

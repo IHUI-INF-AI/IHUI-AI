@@ -70,12 +70,19 @@ import {
   findAgentByAgentId,
   unpublishAgentByAgentId,
   findAgentSuggestions,
-  updateAgentDetails,
   type UpdateAgentInput,
   type CreateSettlementInput,
   type UpdateExamineInput,
 } from '../db/agents-queries.js'
-import { mapCozeOnlineInfo, type CozeOnlineInfoData } from '../lib/coze-online-info.js'
+import { toAgentPublicCapabilities } from '../lib/agent-bot-config.js'
+import { UPSTREAM_API_BASE } from '../lib/upstream-config.js'
+import {
+  getAgentAgentConfigView,
+  getAgentCoverage,
+  syncAgentAgentConfig,
+  syncManyAgentAgents,
+  AgentSyncError,
+} from '../services/agent-bot-sync.js'
 import { listOAuthApps, findAuditLogList, findAuditLogStats } from '../db/oauth-queries.js'
 import {
   findOAuthAppByClientId,
@@ -166,7 +173,7 @@ const PUBLIC_AGENT_KEYS = [
  * 本地身份字段:任何情况下都不得进公开面。
  *
  * 判据不是"看着敏感",而是"**能不能拿它去定位到某个账号或某个工作区**" —— 能就是身份字段。
- * botId/cozeAccountId/publishChannel 是第三方账号侧标识,workspaceId 是内部工作区,
+ * botId/agentAccountId/publishChannel 是第三方账号侧标识,workspaceId 是内部工作区,
  * userId 是创建者的账号主键。
  *
  * ⚠️ userId 是本次收口**新摘掉**的一格:旧黑名单没盖它,所以游客列表/详情一直能看到
@@ -177,7 +184,7 @@ const PUBLIC_AGENT_KEYS = [
 const LOCAL_IDENTITY_AGENT_KEYS = [
   'userId',
   'workspaceId',
-  'cozeAccountId',
+  'agentAccountId',
   'botId',
   'botIdStr',
   'botName',
@@ -337,9 +344,9 @@ export const buyRecordIdParam = z.object({ buyRecordId: z.string().uuid() })
 export const agentsRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     // 2026-07-21 安全审计加固:/callback/* 走 HMAC 签名校验,不走 JWT 鉴权
-    // 原因:Coze / 第三方 webhook 由对方服务器回调,无 JWT 凭据,必须按签名验证身份
+    // 原因:Agent / 第三方 webhook 由对方服务器回调,无 JWT 凭据,必须按签名验证身份
     const url = request.url.split('?')[0] ?? request.url
-    if (url.startsWith('/api/callback/') || url.startsWith('/cozeZhsApi/agents/callback/coze')) {
+    if (url.startsWith('/api/callback/') || url.startsWith('/agentZhsApi/agents/callback/agent')) {
       return // 跳过 requireAuth,由路由内部 verifyHmacSignature 处理
     }
     // 2026-08-12:市场统计公开(agents/stats 未登录可浏览),与 /agents 列表一致
@@ -500,7 +507,9 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     // (不含 agentPrompt/agentVariables/remark/suggestedQuestions/botId 等私有字段)。
     // 草稿/待审/驳回一律 404,不暴露资源存在性(与「非属主不暴露」同口径)。
     if (agent.status !== 'published') return reply.status(404).send(error(404, '智能体不存在'))
-    return reply.send(success(sanitizePublicAgent(agent)))
+    const publicAgent = sanitizePublicAgent(agent)
+    const agentPublic = toAgentPublicCapabilities(agent)
+    return reply.send(success(agentPublic ? { ...publicAgent, agentPublic } : publicAgent))
   })
 
   // POST /agents/create - 创建代理
@@ -862,7 +871,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
 
   // -------------------------------------------------------------------------
   // categories/cache 分类缓存(Redis,key 前缀:agent:category:cache:*)
-  // 对应 coze_zhs_py agent_category_cache_api.py 的 9 个端点
+  // 对应 agent_zhs_py agent_category_cache_api.py 的 9 个端点
   // -------------------------------------------------------------------------
 
   const CACHE_PREFIX = 'agent:category:cache:'
@@ -1935,63 +1944,102 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  server.post('/:agentId/fetch-details', async (request, reply) => {
-    const { id: agentId } = idParam.parse(request.params)
-    const agent = await findAgentByAgentId(agentId)
-    if (!agent) {
-      return reply.status(404).send(error(404, '智能体不存在'))
+  // -------------------------------------------------------------------------
+  // Agent BotInfo 全量同步（2026-11-28）
+  // 解决旧 `/:agentId/fetch-details` 的三个断点：路径不在 /agents 下、路径参数名写错
+  // （idParam 读 id、实际是 agentId）、只映射 prompt/version/max_tokens/variables 四列。
+  // -------------------------------------------------------------------------
+  const agentSyncBodySchema = z.object({
+    agentIds: z.array(z.string().uuid()).min(1).max(100).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+    isPublished: z.boolean().optional(),
+    allowDraft: z.boolean().optional(),
+    concurrency: z.number().int().min(1).max(8).optional(),
+  })
+
+  function agentErrorReply(reply: FastifyReply, err: unknown) {
+    const e =
+      err instanceof AgentSyncError
+        ? err
+        : new AgentSyncError('AGENT_API_ERROR', err instanceof Error ? err.message : String(err))
+    return reply.status(e.statusCode).send(error(e.statusCode, e.message))
+  }
+
+  server.get('/agents/agent/status', async (request, reply) => {
+    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+      return reply.status(403).send(error(403, '需要系统管理员权限'))
     }
-    const cozeToken = process.env.COZE_API_KEY || ''
-    if (!cozeToken || !agent.botId) {
-      return reply.send(
-        success({
-          agentId,
-          message: '未配置 COZE_API_KEY 或 botId，跳过远程获取',
-          details: null,
-        }),
-      )
+    // 管理端可信读数：credentials.envName / status.skipped_no_token 含敏感词，
+    // 必须跳过全局响应脱敏，否则会被改写成 "***" 破坏类型。
+    request.skipResponseSanitization = true
+    return reply.send(success(await getAgentCoverage()))
+  })
+
+  server.post('/agents/agent/sync', async (request, reply) => {
+    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+      return reply.status(403).send(error(403, '需要系统管理员权限'))
+    }
+    request.skipResponseSanitization = true
+    const parsed = agentSyncBodySchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     try {
-      const res = await fetch(
-        `https://api.coze.cn/v1/bot/get_online_info?bot_id=${encodeURIComponent(agent.botId)}`,
-        { headers: { Authorization: `Bearer ${cozeToken}` } },
-      )
-      const body = (await res.json()) as { code: number; msg?: string; data?: CozeOnlineInfoData }
-      if (body.code !== 0) {
-        return reply.send(
-          success({
-            agentId,
-            message: `Coze API 返回: ${body.msg ?? '未知错误'}`,
-            details: null,
-          }),
-        )
-      }
-      // 映射面收窄:avatar / agent_model / agent_temperature 三列刻意不写(逐条理由见映射源头注)
-      const patch = mapCozeOnlineInfo(body.data)
-      const updated = Object.keys(patch)
-      if (updated.length === 0) {
-        return reply.send(
-          success({
-            agentId,
-            message: 'Coze 未返回可刷新的详情字段，本地记录未改动',
-            details: { updated: [] as string[] },
-          }),
-        )
-      }
-      await updateAgentDetails(agentId, patch)
-      return reply.send(
-        success({
-          agentId,
-          message: '智能体详情获取并更新成功',
-          details: { updated },
-        }),
-      )
-    } catch (e) {
-      return reply.status(500).send(error(500, `获取智能体详情失败: ${toUserFriendlyMessage(e)}`))
+      return reply.send(success(await syncManyAgentAgents(parsed.data)))
+    } catch (err) {
+      return agentErrorReply(reply, err)
     }
   })
 
-  const cozeCallbackSchema = z.object({
+  server.get('/agents/:agentId/agent/config', async (request, reply) => {
+    const { agentId } = agentIdParam.parse(request.params)
+    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+      return reply.status(403).send(error(403, '需要系统管理员权限'))
+    }
+    request.skipResponseSanitization = true
+    const agent = await findAgentByAgentId(agentId)
+    if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
+    return reply.send(success(await getAgentAgentConfigView(agent)))
+  })
+
+  server.post('/agents/:agentId/agent/sync', async (request, reply) => {
+    const { agentId } = agentIdParam.parse(request.params)
+    if (!isSystemAdmin(request, { includeInternalChannel: false })) {
+      return reply.status(403).send(error(403, '需要系统管理员权限'))
+    }
+    request.skipResponseSanitization = true
+    const agent = await findAgentByAgentId(agentId)
+    if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
+    try {
+      return reply.send(success(await syncAgentAgentConfig(agent, request.body ?? {})))
+    } catch (err) {
+      return agentErrorReply(reply, err)
+    }
+  })
+
+  // 兼容旧调用：属主或管理员可刷新自己的智能体；实际执行新全量同步。
+  server.post('/agents/:agentId/fetch-details', async (request, reply) => {
+    const { agentId } = agentIdParam.parse(request.params)
+    const agent = await findAgentByAgentId(agentId)
+    if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
+    const isAdmin = isSystemAdmin(request, { includeInternalChannel: false })
+    const isOwner = Boolean(request.userId) && agent.userId === request.userId
+    if (!isAdmin && !isOwner) return reply.status(403).send(error(403, '无权刷新该智能体'))
+    try {
+      const result = await syncAgentAgentConfig(agent, request.body ?? {})
+      return reply.send(
+        success({
+          agentId,
+          message: result.message,
+          details: { updated: result.updatedFields, variables: result.variables },
+        }),
+      )
+    } catch (err) {
+      return agentErrorReply(reply, err)
+    }
+  })
+
+  const agentCallbackSchema = z.object({
     event_type: z.string().optional(),
     bot_id: z.string().optional(),
     space_id: z.string().optional(),
@@ -2000,8 +2048,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     data: z.record(z.string(), z.unknown()).optional(),
   })
 
-  server.post('/callback/coze', async (request, reply) => {
-    // 2026-07-21 安全审计加固:Coze webhook 必须校验 HMAC 签名,严禁任何人
+  server.post('/callback/agent', async (request, reply) => {
+    // 2026-07-21 安全审计加固:Agent webhook 必须校验 HMAC 签名,严禁任何人
     // POST 任意 payload 篡改智能体发布状态。签名头:X-Signature / X-Timestamp,
     // 签名串:HMAC-SHA256(timestamp + '.' + rawBody, runtimeWebhookSecret)
     const sigHeader = request.headers['x-signature']
@@ -2022,11 +2070,11 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     // 比较出口收敛到 secretsEqual(定长散列,无长度泄漏)。
     const providedHex = Buffer.from(sigHeader, 'hex').toString('hex')
     if (!secretsEqual(expected, providedHex)) {
-      request.log.warn({ ip: request.ip }, 'Coze webhook 签名验证失败')
+      request.log.warn({ ip: request.ip }, 'Agent webhook 签名验证失败')
       return reply.status(401).send(error(401, 'webhook 签名验证失败'))
     }
 
-    const parsed = cozeCallbackSchema.safeParse(request.body)
+    const parsed = agentCallbackSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, '回调数据格式错误'))
     }
@@ -2060,7 +2108,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   server.get('/callback/health', async (_request, reply) => {
     return reply.send({
       status: 'healthy',
-      endpoint: '/agents/callback/coze',
+      endpoint: '/agents/callback/agent',
       timestamp: new Date().toISOString(),
     })
   })
@@ -2110,12 +2158,12 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ===========================================================================
-  // R80 补齐: D 盘 coze_zhs_py/api/agents.py 15 端点迁移 (前缀 /cozeZhsApi/agents)
+  // R80 补齐: D 盘 agent_zhs_py/api/agents.py 15 端点迁移 (前缀 /agentZhsApi/agents)
   // 8 真实 + 7 Stub (Stub 端点已加 R81 真实实现)
   // ===========================================================================
 
-  // 1. POST /cozeZhsApi/agents/callback/test - 真实生成测试回调
-  server.post('/cozeZhsApi/agents/callback/test', async (request, reply) => {
+  // 1. POST /agentZhsApi/agents/callback/test - 真实生成测试回调
+  server.post('/agentZhsApi/agents/callback/test', async (request, reply) => {
     try {
       const parsed = z
         .object({
@@ -2140,7 +2188,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         success({
           eventId,
           payload,
-          message: '测试回调事件已生成, 可用于 Coze 回调联调',
+          message: '测试回调事件已生成, 可用于 Agent 回调联调',
           timestamp: new Date().toISOString(),
         }),
       )
@@ -2149,8 +2197,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 2. GET /cozeZhsApi/agents/callback/test - 返回最近回调记录
-  server.get('/cozeZhsApi/agents/callback/test', async (_request, reply) => {
+  // 2. GET /agentZhsApi/agents/callback/test - 返回最近回调记录
+  server.get('/agentZhsApi/agents/callback/test', async (_request, reply) => {
     try {
       const records = await dbRead
         .select()
@@ -2169,12 +2217,12 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 3. GET /cozeZhsApi/agents/test/auth-config - 真实读取 env
-  server.get('/cozeZhsApi/agents/test/auth-config', async (_request, reply) => {
-    const token = process.env.COZE_API_TOKEN ?? process.env.COZE_PAT_TOKEN ?? ''
-    const clientId = process.env.COZE_OAUTH_CLIENT_ID ?? ''
-    const clientSecret = process.env.COZE_OAUTH_CLIENT_SECRET ?? ''
-    const baseUrl = process.env.COZE_API_BASE_URL ?? 'https://api.coze.cn'
+  // 3. GET /agentZhsApi/agents/test/auth-config - 真实读取 env
+  server.get('/agentZhsApi/agents/test/auth-config', async (_request, reply) => {
+    const token = process.env.AGENT_API_TOKEN ?? process.env.AGENT_PAT_TOKEN ?? ''
+    const clientId = process.env.AGENT_OAUTH_CLIENT_ID ?? ''
+    const clientSecret = process.env.AGENT_OAUTH_CLIENT_SECRET ?? ''
+    const baseUrl = process.env.AGENT_API_BASE_URL ?? UPSTREAM_API_BASE
     return reply.send(
       success({
         isTokenConfigured: Boolean(token),
@@ -2187,8 +2235,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  // 4. POST /cozeZhsApi/agents/test/fetch-details - 真实 Coze API + 本地
-  server.post('/cozeZhsApi/agents/test/fetch-details', async (request, reply) => {
+  // 4. POST /agentZhsApi/agents/test/fetch-details - 真实 Agent API + 本地
+  server.post('/agentZhsApi/agents/test/fetch-details', async (request, reply) => {
     try {
       const parsed = z.object({ bot_id: z.string().min(1) }).safeParse(request.body)
       if (!parsed.success) {
@@ -2198,10 +2246,10 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
       }
       const { bot_id } = parsed.data
       const local = await dbRead.select().from(agents).where(eq(agents.botId, bot_id)).limit(1)
-      const token = process.env.COZE_API_TOKEN ?? process.env.COZE_PAT_TOKEN ?? ''
-      const baseUrl = process.env.COZE_API_BASE_URL ?? 'https://api.coze.cn'
+      const token = process.env.AGENT_API_TOKEN ?? process.env.AGENT_PAT_TOKEN ?? ''
+      const baseUrl = process.env.AGENT_API_BASE_URL ?? UPSTREAM_API_BASE
       let remote: Record<string, unknown> | null = null
-      let cozeError: string | null = null
+      let agentError: string | null = null
       if (token) {
         try {
           const resp = await fetch(
@@ -2213,18 +2261,18 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
             },
           )
           if (resp.ok) remote = (await resp.json()) as Record<string, unknown>
-          else cozeError = `Coze API ${resp.status} ${resp.statusText}`
+          else agentError = `Agent API ${resp.status} ${resp.statusText}`
         } catch (err) {
-          cozeError = toUserFriendlyMessage(err)
+          agentError = toUserFriendlyMessage(err)
         }
       } else {
-        cozeError = '未配置 COZE_API_TOKEN, 仅返回本地查询'
+        agentError = '未配置 AGENT_API_TOKEN, 仅返回本地查询'
       }
       return reply.send(
         success({
           local: local[0] ?? null,
           remote,
-          cozeError,
+          agentError,
           hasRemote: remote !== null,
           botId: bot_id,
           timestamp: new Date().toISOString(),
@@ -2237,8 +2285,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 5. GET /cozeZhsApi/agents/manage - 真实返回 admin 跳转
-  server.get('/cozeZhsApi/agents/manage', async (_request, reply) => {
+  // 5. GET /agentZhsApi/agents/manage - 真实返回 admin 跳转
+  server.get('/agentZhsApi/agents/manage', async (_request, reply) => {
     const adminUrl = process.env.ADMIN_WEB_URL ?? '/admin/agents'
     return reply.send(
       success({
@@ -2249,8 +2297,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  // 6. GET /cozeZhsApi/agents/Alllist - 真实查 agents 表全量
-  server.get('/cozeZhsApi/agents/Alllist', async (request, reply) => {
+  // 6. GET /agentZhsApi/agents/Alllist - 真实查 agents 表全量
+  server.get('/agentZhsApi/agents/Alllist', async (request, reply) => {
     try {
       const q = z
         .object({
@@ -2274,8 +2322,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 7. GET /cozeZhsApi/agents/billings/:id - 真实查 agentBillings by billingId
-  server.get('/cozeZhsApi/agents/billings/:id', async (request, reply) => {
+  // 7. GET /agentZhsApi/agents/billings/:id - 真实查 agentBillings by billingId
+  server.get('/agentZhsApi/agents/billings/:id', async (request, reply) => {
     try {
       const { id } = z.object({ id: z.string().min(1) }).parse(request.params)
       const rows = await dbRead
@@ -2292,8 +2340,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 8. GET /cozeZhsApi/agents/:id/details - 真实关联查 agents + agentBillings
-  server.get('/cozeZhsApi/agents/:id/details', async (request, reply) => {
+  // 8. GET /agentZhsApi/agents/:id/details - 真实关联查 agents + agentBillings
+  server.get('/agentZhsApi/agents/:id/details', async (request, reply) => {
     try {
       const { id } = z.object({ id: z.string().min(1) }).parse(request.params)
       const agentRows = await dbRead.select().from(agents).where(eq(agents.agentId, id)).limit(1)
@@ -2317,8 +2365,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 9. GET /cozeZhsApi/agents/callbacks - 真实查 agentBillings 当作回调记录
-  server.get('/cozeZhsApi/agents/callbacks', async (request, reply) => {
+  // 9. GET /agentZhsApi/agents/callbacks - 真实查 agentBillings 当作回调记录
+  server.get('/agentZhsApi/agents/callbacks', async (request, reply) => {
     try {
       const q = z
         .object({
@@ -2346,30 +2394,30 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 10. POST /cozeZhsApi/agents/config/webhook-secret - 真实写入运行时变量
+  // 10. POST /agentZhsApi/agents/config/webhook-secret - 真实写入运行时变量
   // 2026-07-21 安全审计加固:
   // 1. 移除弱默认 'your_webhook_secret_here' — 攻击者可枚举 → 必须强制配置
   // 2. POST 端点要求 admin 权限 — 防止普通用户篡改运行时密钥绕过 webhook 验签
-  let runtimeWebhookSecret = process.env.COZE_WEBHOOK_SECRET ?? ''
+  let runtimeWebhookSecret = process.env.AGENT_WEBHOOK_SECRET ?? ''
   // G-998138:生产守卫档位经 config 唯一出口(fail-safe:部署链漏设 NODE_ENV 时旧写法把
   // 这道"未配密钥拒绝启动"静默跳过;旧测试 mock 的 config 缺 isProductionGuard ⇒ 旧判据回退)
   if (!runtimeWebhookSecret && (config.isProductionGuard ?? config.NODE_ENV === 'production')) {
     throw new Error(
-      'CRITICAL: COZE_WEBHOOK_SECRET 未配置,生产环境禁止使用默认值,系统拒绝启动以防 webhook 伪造',
+      'CRITICAL: AGENT_WEBHOOK_SECRET 未配置,生产环境禁止使用默认值,系统拒绝启动以防 webhook 伪造',
     )
   }
   if (!runtimeWebhookSecret) {
     // DEV 环境:自动生成运行时密钥(进程级,不持久化)
     runtimeWebhookSecret = randomBytes(32).toString('hex')
     server.log.warn(
-      `[agents] COZE_WEBHOOK_SECRET 未配置,DEV 自动生成进程级密钥(重启失效): ${runtimeWebhookSecret.slice(0, 8)}...${runtimeWebhookSecret.slice(-4)}`,
+      `[agents] AGENT_WEBHOOK_SECRET 未配置,DEV 自动生成进程级密钥(重启失效): ${runtimeWebhookSecret.slice(0, 8)}...${runtimeWebhookSecret.slice(-4)}`,
     )
   }
   // 启动期生成,运行期可能被 POST /config/webhook-secret 修改
   let runtimeWebhookSecretOverridden = false
   // 注意:此 POST 端点也受 preHandler 鉴权(除 /callback/* 外),
   // 此处额外要求 admin 角色 (roleId >= 1)
-  server.post('/cozeZhsApi/agents/config/webhook-secret', async (request, reply) => {
+  server.post('/agentZhsApi/agents/config/webhook-secret', async (request, reply) => {
     try {
       // 2026-07-21 安全审计加固:仅 admin 可改运行时 webhook 密钥
       // 防止普通用户伪造 webhook 验签(可任意改密钥绕过验签,或制造 401 风暴)
@@ -2392,7 +2440,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
           isConfigured: true,
           secretPreview: `${runtimeWebhookSecret.slice(0, 8)}...${runtimeWebhookSecret.slice(-4)}`,
           message:
-            'Webhook 密钥已更新(运行时变量, 重启后失效, 建议同步设置 process.env.COZE_WEBHOOK_SECRET)',
+            'Webhook 密钥已更新(运行时变量, 重启后失效, 建议同步设置 process.env.AGENT_WEBHOOK_SECRET)',
         }),
       )
     } catch (e) {
@@ -2402,8 +2450,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 11. GET /cozeZhsApi/agents/config/webhook-secret - 真实读取
-  server.get('/cozeZhsApi/agents/config/webhook-secret', async (request, reply) => {
+  // 11. GET /agentZhsApi/agents/config/webhook-secret - 真实读取
+  server.get('/agentZhsApi/agents/config/webhook-secret', async (request, reply) => {
     // 与 POST 同闸:密钥预览(前 8 + 后 4 位)只向系统管理员开放。
     // 非管理员一律 404,不暴露该资源存在性(403 会把「密钥配置存在」泄露给任意登录用户)。
     if (!isSystemAdmin(request, { includeInternalChannel: false })) {
@@ -2426,8 +2474,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  // 12. POST /cozeZhsApi/agents/test/coze-subscription - 真实生成测试事件
-  server.post('/cozeZhsApi/agents/test/coze-subscription', async (request, reply) => {
+  // 12. POST /agentZhsApi/agents/test/agent-subscription - 真实生成测试事件
+  server.post('/agentZhsApi/agents/test/agent-subscription', async (request, reply) => {
     try {
       const parsed = z
         .object({
@@ -2450,18 +2498,18 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(
         success({
           eventPayload,
-          message: `已生成 ${parsed.data.event_type} 测试事件, 可投递到 /cozeZhsApi/agents/callback/coze 验证处理逻辑`,
+          message: `已生成 ${parsed.data.event_type} 测试事件, 可投递到 /agentZhsApi/agents/callback/agent 验证处理逻辑`,
         }),
       )
     } catch (e) {
       return reply
         .status(500)
-        .send(error(500, `生成 Coze 订阅测试事件失败: ${toUserFriendlyMessage(e)}`))
+        .send(error(500, `生成 Agent 订阅测试事件失败: ${toUserFriendlyMessage(e)}`))
     }
   })
 
-  // 13. POST /cozeZhsApi/agents/test/signature-verification - 真实 HMAC-SHA256 验证
-  server.post('/cozeZhsApi/agents/test/signature-verification', async (request, reply) => {
+  // 13. POST /agentZhsApi/agents/test/signature-verification - 真实 HMAC-SHA256 验证
+  server.post('/agentZhsApi/agents/test/signature-verification', async (request, reply) => {
     try {
       const parsed = z
         .object({
@@ -2498,7 +2546,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  // 14. PUT /cozeZhsApi/agents/token/balance/:userUuid - 真实 UPDATE
+  // 14. PUT /agentZhsApi/agents/token/balance/:userUuid - 真实 UPDATE
   //
   // 2026-10-31 安全强化第 10 批 R10：**加 admin 闸**。此前本路由只有插件级 `checkAuth`
   // —— 任意登录用户 PUT 自己的 uuid 与 `balance: 1e9` 即可凭空造币。该余额正是直播
@@ -2507,7 +2555,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   // 判据走 `requireAdmin`（resolveAdminRoleId + includeInternalChannel:false 单源，
   // 与 admin 面同一条；内部密钥 + 伪造 X-User-Id 不构成 admin 提权）。
   server.put(
-    '/cozeZhsApi/agents/token/balance/:userUuid',
+    '/agentZhsApi/agents/token/balance/:userUuid',
     { preHandler: requireAdmin },
     async (request, reply) => {
       try {
@@ -2557,8 +2605,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // 15. POST /cozeZhsApi/agents/user/billing - 真实查 agentBillings + 统计
-  server.post('/cozeZhsApi/agents/user/billing', async (request, reply) => {
+  // 15. POST /agentZhsApi/agents/user/billing - 真实查 agentBillings + 统计
+  server.post('/agentZhsApi/agents/user/billing', async (request, reply) => {
     try {
       const parsed = z
         .object({
@@ -2688,7 +2736,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // 5. GET /callbacks - 回调记录列表 (当前用户)
-  // 复用 agentBillings 表作为回调记录 (与现有 /cozeZhsApi/agents/callbacks 一致)
+  // 复用 agentBillings 表作为回调记录 (与现有 /agentZhsApi/agents/callbacks 一致)
   server.get('/callbacks', async (request, reply) => {
     const q = z
       .object({

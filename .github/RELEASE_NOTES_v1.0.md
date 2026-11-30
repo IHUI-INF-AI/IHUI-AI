@@ -63,7 +63,7 @@ Claude Code · OpenAI Codex · Gemini CLI · Cursor · Windsurf · GitHub Copilo
 
 ### 2. AI 应用平台
 
-Dify · FastGPT · Langflow · RAGFlow · Coze(扣子)· OpenAI ChatGPT · Anthropic Claude · Google Gemini · Microsoft Copilot · 字节豆包 · 百度文心 · 阿里通义 · 腾讯混元 · DeepSeek · 月之暗面 Kimi · 智谱清言
+Dify · FastGPT · Langflow · RAGFlow · Agent(智能体)· OpenAI ChatGPT · Anthropic Claude · Google Gemini · Microsoft Copilot · 字节豆包 · 百度文心 · 阿里通义 · 腾讯混元 · DeepSeek · 月之暗面 Kimi · 智谱清言
 
 ### 3. Agent 框架
 

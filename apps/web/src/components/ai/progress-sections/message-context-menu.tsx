@@ -94,7 +94,7 @@ const MenuItem = React.memo(function MenuItem({
       <div className="space-y-0.5">
         <div
           className={cn(
-            'flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-muted-foreground/70',
+            'flex items-center gap-1.5 rounded-md px-2 py-1 text-size-caption text-muted-foreground/70',
             depth > 0 && 'pl-4',
           )}
         >
@@ -118,7 +118,7 @@ const MenuItem = React.memo(function MenuItem({
       data-testid={`message-context-menu-item-${item.action ?? item.id}`}
       data-action={item.action ?? item.id}
       className={cn(
-        'flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] transition-colors',
+        'flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-size-caption transition-colors',
         'hover:bg-accent/50 hover:text-foreground focus-visible:bg-accent/50 focus-visible:outline-none',
         item.disabled && 'cursor-not-allowed opacity-50',
         item.danger && 'text-destructive hover:bg-destructive/10 hover:text-destructive',
@@ -130,7 +130,7 @@ const MenuItem = React.memo(function MenuItem({
       </span>
       <span className="flex-1 truncate">{item.label}</span>
       {item.shortcut && (
-        <span className="shrink-0 text-[9px] tabular-nums text-muted-foreground/50">
+        <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/50">
           {item.shortcut}
         </span>
       )}
@@ -230,7 +230,7 @@ export const MessageContextMenu = React.memo(function MessageContextMenu({
       }}
     >
       {items.length === 0 ? (
-        <div className="flex items-center gap-1.5 px-2 py-1.5 text-[11px] text-muted-foreground/60">
+        <div className="flex items-center gap-1.5 px-2 py-1.5 text-size-caption text-muted-foreground/60">
           <Check className="h-3 w-3" aria-hidden />
           无可用操作
         </div>
@@ -346,39 +346,43 @@ export const MessageSearchBar = React.memo(function MessageSearchBar({
         wrapperClassName="w-44"
       />
       <span
-        className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70"
+        className="shrink-0 text-size-badge tabular-nums text-muted-foreground/70"
         data-testid="message-search-result-count"
         aria-live="polite"
       >
         {resultLabel}
       </span>
       <Tooltip content={t('searchPrev')}>
-        <IconButton
-          onClick={handlePrev}
-          disabled={prevDisabled}
-          aria-label={t('searchPrev')}
-          data-testid="message-search-prev"
-          className={cn(
-            prevDisabled &&
-              'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
-          )}
-        >
-          <ChevronUp aria-hidden />
-        </IconButton>
+        <span className="inline-flex">
+          <IconButton
+            onClick={handlePrev}
+            disabled={prevDisabled}
+            aria-label={t('searchPrev')}
+            data-testid="message-search-prev"
+            className={cn(
+              prevDisabled &&
+                'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
+            )}
+          >
+            <ChevronUp aria-hidden />
+          </IconButton>
+        </span>
       </Tooltip>
       <Tooltip content={t('searchNext')}>
-        <IconButton
-          onClick={handleNext}
-          disabled={nextDisabled}
-          aria-label={t('searchNext')}
-          data-testid="message-search-next"
-          className={cn(
-            nextDisabled &&
-              'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
-          )}
-        >
-          <ChevronDown aria-hidden />
-        </IconButton>
+        <span className="inline-flex">
+          <IconButton
+            onClick={handleNext}
+            disabled={nextDisabled}
+            aria-label={t('searchNext')}
+            data-testid="message-search-next"
+            className={cn(
+              nextDisabled &&
+                'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted-foreground',
+            )}
+          >
+            <ChevronDown aria-hidden />
+          </IconButton>
+        </span>
       </Tooltip>
       <Tooltip content={t('searchClose')}>
         <CloseButton

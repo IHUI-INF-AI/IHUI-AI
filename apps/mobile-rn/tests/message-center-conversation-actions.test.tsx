@@ -21,10 +21,15 @@ vi.mock('@ihui/rn-app/features/message-center/MessageCenterScreen', () => ({
   },
 }))
 vi.mock('@ihui/api-client', () => ({
-  fetchApi: vi.fn(async () => ({ success: true, data: { list: [], total: 0 } })),
+  // 通知列表走 fetchApi；会话列表走 listConversations（/api/chat/conversations）。
+  // 两个出口都喂一条数据，既覆盖槽位真传，又不依赖已下线的直调路径。
+  fetchApi: vi.fn(async () => ({
+    success: true,
+    data: { list: [{ id: 'n1', title: '通知A', content: 'hi' }], total: 1 },
+  })),
   listConversations: vi.fn(async () => ({
     success: true,
-    data: { conversations: [{ id: 'c1', title: '会话A', lastMessage: 'hi' }] },
+    data: { conversations: [{ id: 'c1', title: '会话A', lastMessage: 'hi' }], total: 1 },
   })),
   deleteConversation: vi.fn(async () => ({ success: true })),
   markMessageRead: vi.fn(async () => ({ success: true })),

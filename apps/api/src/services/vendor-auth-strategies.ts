@@ -12,7 +12,7 @@
  * 并通过 AuthStrategyFactory 注册，无需修改 routes 路由文件。
  *
  * 鉴权类型（与 ai_vendor_configs.authType 字段对应）：
- * - bearer          大多数厂商（Dashscope/Doubao/Suno/Sora2/Coze/Bailian/N8N）
+ * - bearer          大多数厂商（Dashscope/Doubao/Suno/Sora2/Agent/Bailian/N8N）
  * - tencent_tc3     腾讯云 TC3-HMAC-SHA256 签名（Tencent 混元 / ARC）
  * - volcengine_v4   火山引擎 HMAC-SHA256 V4 签名（即梦 / 字节豆包企业版）
  * - custom_headers  通用自定义头兜底（Hume/Inworld/Gladia/Bria/Freepik 等，复用 V1 VENDORS.authHeader）
@@ -57,7 +57,7 @@ export interface AuthStrategy {
 
 /**
  * Bearer Token 鉴权策略。
- * 适用于：Dashscope / Doubao / Suno / Sora2 / Coze / Bailian / N8N
+ * 适用于：Dashscope / Doubao / Suno / Sora2 / Agent / Bailian / N8N
  * 特殊变体（Gemini 用 x-goog-api-key header）由 buildHeaders 通过 ctx.config 区分。
  */
 export class BearerAuthStrategy implements AuthStrategy {

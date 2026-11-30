@@ -14,7 +14,7 @@
  */
 import { t as tStatic } from '../../i18n'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnGeometry, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
 import { formatTokenCount } from '@ihui/shared/utils/format'
 import type { ChatBudgetStopRow } from '../../api/chat-ledger'
@@ -90,24 +90,24 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.warning.amber,
   },
   title: {
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '600',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   reason: {
     marginTop: rpx(8),
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
     lineHeight: rpx(36),
     color: tokens.text.primary,
   },
   usage: {
     marginTop: rpx(6),
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   meta: {
     marginTop: rpx(4),
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.medium,
   },
 })

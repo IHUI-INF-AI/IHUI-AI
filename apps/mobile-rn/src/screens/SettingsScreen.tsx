@@ -197,6 +197,7 @@ export default function SettingsScreen() {
     { key: 'BusinessLicense', label: t('menu.businessLicense') },
     { key: 'IcpRecord', label: t('menu.icpRecord') },
     { key: 'ModelRecord', label: t('menu.modelRecord') },
+    { key: 'OnDeviceModel', label: '端侧模型' },
     { key: 'Announcement', label: t('announcement.title') },
     { key: 'Status', label: t('statusPage.title') },
     { key: 'About', label: t('menu.about') },
@@ -233,7 +234,8 @@ export default function SettingsScreen() {
     { key: 'BusinessLicense', label: t('menu.businessLicense'), icon: Landmark },
     { key: 'IcpRecord', label: t('menu.icpRecord'), icon: Globe },
     { key: 'ModelRecord', label: t('menu.modelRecord'), icon: Bot },
-    // API 设置(对齐原项目 pagesA/settings/api-settings.vue:Coze PAT/Base URL 配置)
+    { key: 'OnDeviceModel', label: '端侧模型', icon: Bot },
+    // API 设置(对齐原项目 pagesA/settings/api-settings.vue:Agent PAT/Base URL 配置)
     { key: 'ApiSettings', label: t('menu.apiSettings'), icon: Plug },
     { key: 'Announcement', label: t('announcement.title'), icon: Megaphone },
     { key: 'Status', label: t('statusPage.title'), icon: Activity },
@@ -289,6 +291,11 @@ export default function SettingsScreen() {
   }
 
   const onMenuPress = (key: string) => {
+    // 端侧模型管理(2026-11-28):下载/导入/删除 GGUF,不把 1.1GB 塞进安装包
+    if (key === 'OnDeviceModel') {
+      navigation.navigate('OnDeviceModel')
+      return
+    }
     // 自动安装权限(2026-11-06 常驻入口):跳转与引导卡共用同一出口;
     // 2026-11-23 起受限风险时先送应用信息页(那里才有"允许受限制的设置")
     if (key === 'AutoInstallPermission') {

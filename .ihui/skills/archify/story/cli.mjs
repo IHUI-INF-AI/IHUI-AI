@@ -31,7 +31,7 @@ const CHOREO_ACTIONS = new Set(['validate', 'svg', 'stage', 'video']);
 const VALUE_FLAGS = new Set(['--repo-root', '--theme', '--preset', '--quality', '--format', '--fps', '--start', '--seconds']);
 
 function runGit(repoRoot, args) {
-  return spawnSync('git', ['--no-replace-objects', '-C', repoRoot, ...args], {
+  return spawnSync('git', ['--no-replace-objects', '-C', repoRoot, ...args], { windowsHide: true,
     encoding: 'utf8',
     maxBuffer: 16 * 1024 * 1024,
     env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' },
@@ -91,7 +91,7 @@ function renderDiagramToHtml({ type, input, out, env = {} }) {
     });
   }
   const renderer = path.join(skillRoot, 'renderers', type, `render-${type}.mjs`);
-  const result = spawnSync(process.execPath, [renderer, input, out], {
+  const result = spawnSync(process.execPath, [renderer, input, out], { windowsHide: true,
     encoding: 'utf8',
     stdio: 'pipe',
     maxBuffer: 64 * 1024 * 1024,

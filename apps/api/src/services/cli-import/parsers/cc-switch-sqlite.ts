@@ -48,7 +48,10 @@ async function getSqlJs(): Promise<SqlJsStatic> {
   if (!sqlPromise) {
     // sql.js wasm 路径:从 node_modules 解析
     const wasmPath = require.resolve('sql.js/dist/sql-wasm.wasm')
-    sqlPromise = initSqlJs({ locateFile: () => wasmPath })
+    sqlPromise = initSqlJs({
+      locateFile: (_url: string, _scriptDirectory: string) => wasmPath,
+      useOldExtensionFunctions: true,
+    } as unknown as Parameters<typeof initSqlJs>[0])
   }
   return sqlPromise
 }

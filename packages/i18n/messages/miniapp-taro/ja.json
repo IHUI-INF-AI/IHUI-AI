@@ -449,7 +449,16 @@
     "totalRecharge": "累計チャージ",
     "totalWithdraw": "累計出金",
     "withdraw": "出金",
-    "points": "トークン"
+    "points": "トークン",
+    "flowRecharge": "チャージ",
+    "flowDeduct": "減算",
+    "flowExpire": "期限切れ",
+    "flowRefund": "返金取消",
+    "flowRelayRecharge": "APIキーへ振替",
+    "flowAdminAdjust": "管理者調整",
+    "flowQuota": "クォータ変更",
+    "flowPointsExchange": "AIポイントに交換",
+    "flowOther": "その他"
   },
   "community": {
     "posts": "投稿",
@@ -2134,9 +2143,9 @@
       "resetTip": "デフォルト値にリセットしました",
       "testSuccess": "接続成功",
       "testFailed": "接続失敗",
-      "cozeTitle": "Coze API設定",
+      "capabilitiesTitle": "エージェント API 設定",
       "apiToken": "APIトークン(Token)",
-      "tokenPlaceholder": "Coze APIトークンを入力してください",
+      "tokenPlaceholder": "エージェント APIトークンを入力してください",
       "workflowId": "ワークフローID(Workflow ID)",
       "workflowPlaceholder": "ワークフローIDを入力してください",
       "saveBtn": "設定を保存",
@@ -2144,7 +2153,7 @@
       "diagnoseTitle": "ネットワーク診断",
       "copied": "コピーしました",
       "title": "API 設定",
-      "tokenHint": "ヒント: Coze プラットフォームから API トークンとワークフロー ID を取得できます"
+      "tokenHint": "ヒント: エージェント プラットフォームから API トークンとワークフロー ID を取得できます"
     },
     "copyright": "© 2026 IHUI AI. All rights reserved."
   },
@@ -3680,7 +3689,18 @@
     },
     "questionNoSession": "セッションを特定できないため回答できません",
     "questionFailed": "送信に失敗しました。再試行してください",
-    "hookFailureTitle": "Hook の実行に失敗:{name}"
+    "hookFailureTitle": "Hook の実行に失敗:{name}",
+    "modeAsk": "質問",
+    "modeAskDesc": "AIは質問にのみ回答し、ツールを実行しません",
+    "modeBuild": "ビルド",
+    "modeBuildDesc": "AIが全ツールを有効にして正常実行します",
+    "modePlan": "計画",
+    "modePlanDesc": "AIがツールを実行せず計画のみ行います",
+    "modeReview": "レビュー",
+    "modeReviewDesc": "AIがコードを読取専用でレビューします",
+    "modeSpec": "スペック",
+    "modeSpecDesc": "AIがコードから spec ドキュメントを逆方向生成します",
+    "modeSwitcherLabel": "AI モード切替"
   },
   "tabBar": {
     "community": "コミュニティ",
@@ -4450,6 +4470,11 @@
     "loadFailed": "読み込み失敗"
   },
   "webViewPortal": {
+    "agentCreate": "エージェント作成",
+    "learnHome": "学習センター",
+    "publishAccountPool": "配信アカウントプール",
+    "publishAccountPool": "公開アカウントプール",
+    "publishAiDraft": "AI ドラフト",
     "hrMyPerf": "自分の評価",
     "hrMyTraining": "自分の研修",
     "hrMyExpense": "自分の経費精算",
@@ -4629,7 +4654,8 @@
     "hrLeave": "自分の休暇",
     "hrPayroll": "給与明細",
     "settingsAppearance": "外観とタイポグラフィ",
-    "appsStudio": "AI アプリスタジオ"
+    "appsStudio": "AI アプリスタジオ",
+    "publishAiDraft": "AI ドラフト"
   },
   "accountPool": {
     "title": "マイアカウントプール",
@@ -4991,6 +5017,8 @@
     "confirmBtn": "確定",
     "empty": "表紙がありません",
     "loadFailed": "読み込みに失敗しました",
+    "saved": "表紙を更新しました",
+    "saveFailed": "表紙の更新に失敗しました",
     "subtitle": "表紙を選択または生成",
     "title": "表紙",
     "workTitleDefault": "名称未設定の作品"
@@ -5032,7 +5060,25 @@
     "empty": "銀行カードはまだありません",
     "default": "デフォルト",
     "holder": "カード名義人",
-    "loadFailed": "銀行口座の読み込みに失敗"
+    "loadFailed": "銀行口座の読み込みに失敗",
+    "add": "銀行カードを追加",
+    "bankName": "銀行名",
+    "bankNamePlaceholder": "例：招商銀行",
+    "number": "カード番号",
+    "numberPlaceholder": "12〜19桁のカード番号",
+    "holderPlaceholder": "カード名義人",
+    "setDefault": "デフォルトに設定",
+    "formDefault": "デフォルトカードに設定",
+    "formIncomplete": "銀行名・名義人・カード番号を入力してください",
+    "invalidNumber": "有効な12〜19桁のカード番号を入力してください",
+    "addFailed": "追加に失敗しました。カード番号または重複を確認してください",
+    "deleteFailed": "削除に失敗しました。再試行してください",
+    "setDefaultFailed": "デフォルト設定に失敗しました。再試行してください",
+    "deleteConfirm": "この銀行カードを削除しますか？",
+    "deleting": "削除中...",
+    "saving": "保存中...",
+    "readOnly": "読み取り専用",
+    "readOnlyHint": "過去の出金口座のため表示のみ"
   },
   "bookmark": {
     "empty": "しおりがありません",
@@ -5423,7 +5469,10 @@
     "notFound": "メッセージが見つからないか、削除されました",
     "from": "送信者",
     "createdAt": "時間",
-    "loadFailed": "メッセージ詳細の読み込みに失敗"
+    "viewSession": "会話を表示",
+    "loadFailed": "メッセージ詳細の読み込みに失敗",
+    "copy": "コピー",
+    "copied": "コピー済み"
   },
   "messageDirect": {
     "empty": "ダイレクトメッセージなし",
@@ -6714,14 +6763,14 @@
   },
   "apiSettings": {
     "title": "API設定",
-    "cozeTitle": "Coze 設定",
+    "capabilitiesTitle": "エージェント設定",
     "apiToken": "API Token",
     "tokenPlaceholder": "API Token を入力してください",
     "baseUrl": "エンドポイント",
     "botId": "Bot ID",
     "botIdPlaceholder": "Bot ID を入力してください",
     "timeout": "タイムアウト(秒)",
-    "tokenHint": "Coze のインターフェースを呼び出すためのアクセストークン",
+    "tokenHint": "エージェント のインターフェースを呼び出すためのアクセストークン",
     "save": "保存",
     "reset": "リセット",
     "diagnoseTitle": "接続性診断",
@@ -6938,7 +6987,14 @@
     "loadFailed": "エージェント詳細の読み込みに失敗",
     "price": "価格",
     "rating": "評価",
-    "uses": "利用回数"
+    "uses": "利用回数",
+    "capabilitiesTitle": "上流機能",
+    "capabilitiesPrologue": "開始メッセージ",
+    "capabilitiesSuggested": "候補質問",
+    "capabilitiesPlugins": "プラグイン",
+    "capabilitiesWorkflows": "ワークフロー",
+    "capabilitiesKnowledge": "ナレッジ",
+    "capabilitiesShortcuts": "ショートカット"
   },
   "articleDetail": {
     "loadFailed": "記事の読み込みに失敗",
@@ -7021,7 +7077,9 @@
     "title": "メッセージ",
     "type": {
       "course": "コース",
-      "order": "注文"
+      "order": "注文",
+      "social": "ソーシャル",
+      "system": "システム"
     }
   },
   "modelEdit": {
@@ -7420,7 +7478,7 @@
   "devices": {
     "title": "デバイス管理",
     "pairTitle": "ペアリングコード",
-    "pairHint": "ログイン状態のないマシン(CLI / サーバー)専用です。対象マシンで ihui device pair <コード> を実行してください。この PC のデスクトップアプリはコード不要で、上の「ワンクリック有効化」を押すだけです。",
+    "pairHint": "ログイン状態のないマシン(CLI / サーバー)専用です。対象マシンで ihui device pair 「コード」 を実行してください。この PC のデスクトップアプリはコード不要で、上の「ワンクリック有効化」を押すだけです。",
     "pairGenerate": "コードを生成",
     "pairRegenerate": "再生成",
     "pairFailed": "コードの生成に失敗しました",
@@ -7474,21 +7532,93 @@
     "executorUnpaired": "この PC はまだ接続されていません。「ワンクリック有効化」で許可してください(ペアリングコード不要)。",
     "executorNeedLogin": "ログイン状態が失効しました。再ログインしてから有効化してください。",
     "executorChangeWorkspace": "ワークスペースを変更",
-    "executorUnsupported": "ローカル実行機は Windows デスクトップ版のみ対応しています。",
+    "executorUnsupported": "ローカル実行機は Windows / macOS デスクトップ版のみ対応しています。",
     "executorTaskRegistered": "ログイン時の自動起動を登録済み",
     "approvalTitle": "実行計画",
     "approvalClose": "閉じる",
     "approvalApprove": "実行を承認",
     "approvalReject": "拒否",
     "approvalEmpty": "実行側は計画本文を残していません",
+    "reviewDiffToggle": "変更を事前確認(実行後にファイル単位で確認)",
+    "reviewDiffHint": "有効にすると、実行後にファイル単位の diff がここに届きます。チェックを外した変更は実行前に戻せます",
+    "diffTitle": "変更レビュー",
+    "diffHint": "残すファイルにチェック。未チェックの戻せるファイルは実行前の状態に戻します",
+    "diffReviewOpen": "変更を確認",
+    "diffAcceptSelected": "選択した{count}件を残す",
+    "diffRejectAll": "すべて戻す",
+    "diffShowPatch": "diff を見る",
+    "diffHidePatch": "diff を閉じる",
+    "diffNotRevertable": "戻せません(実行前に未コミットの変更あり)",
+    "diffTruncated": "ファイルが多いため先頭 80 件のみ表示",
+    "diffStatus_modified": "変更",
+    "diffStatus_added": "追加",
+    "diffStatus_deleted": "削除",
     "noOnlineHint": "現在オンラインのデバイスはありません。送信したタスクは、いずれかのデバイスがオンラインになるまで待機します。そのデバイスがご自身のパソコンなら、デスクトップ版の「設定 → デバイス管理」で「ワンクリックで有効化」を押してください。",
     "offlineHint": "このデバイスはオフラインです。送信したタスクは待機し、オンラインになった時点で自動実行されます。",
     "delegateOfflineHint": "現在オフラインのため、タスクはオンラインになった時点で自動的に開始されます。"
   },
   "uiText": {
-    "nicknameLengthHint": "2〜16文字"
+    "nicknameLengthHint": "2〜20文字"
   },
   "commission": {
     "myLabel": "マイコミッション"
+  },
+  "addresses": {
+    "title": "配送先住所"
+  },
+  "invoices": {
+    "title": "請求書"
+  },
+  "dataRights": {
+    "title": "データの権利"
+  },
+  "subagents": {
+    "title": "サブエージェント"
+  },
+  "myPapersPage": {
+    "title": "マイ試験用紙"
+  },
+  "deepResearch": {
+    "title": "ディープリサーチ"
+  },
+  "modelsPrompts": {
+    "title": "プロンプトライブラリ"
+  },
+  "purchase": {
+    "title": "購入"
+  },
+  "slashCmd": {
+    "paletteTitle": "スラッシュコマンド",
+    "paletteEmpty": "一致するコマンドがありません",
+    "new": "新しい会話",
+    "newDesc": "新しい会話を開始します",
+    "clear": "クリア",
+    "clearDesc": "現在の入力とコンテキストを消去します",
+    "model": "モデル切替",
+    "modelDesc": "モデル一覧を開いてモデルを切り替えます",
+    "compact": "コンテキスト圧縮",
+    "compactDesc": "この会話履歴を圧縮してコンテキストを節約します",
+    "status": "セッション状態",
+    "statusDesc": "現在のモデル・メッセージ数・生成状態を表示します",
+    "help": "ヘルプ",
+    "helpDesc": "利用可能なスラッシュコマンドと使い方を確認します",
+    "summary": "要約",
+    "summaryDesc": "指定された内容を要約します",
+    "translate": "翻訳",
+    "translateDesc": "内容を英語に翻訳します",
+    "explain": "解説",
+    "explainDesc": "指定された内容を説明します",
+    "code": "コード",
+    "codeDesc": "要件を実装するコードを作成します",
+    "polish": "推敲",
+    "polishDesc": "指定されたテキストを推敲します",
+    "wechatArticle": "公式アカウント記事",
+    "wechatArticleDesc": "WeChat 公式記事を作成します",
+    "kouboScript": "ナレーション原稿",
+    "kouboScriptDesc": "ナレーション原稿を作成します",
+    "helpPrefix": "利用可能なコマンド: {list}",
+    "statusToast": "モデル {model} · メッセージ {count} 件 · {state}",
+    "stateIdle": "待機中",
+    "stateStreaming": "生成中"
   }
 }

@@ -73,6 +73,22 @@ export interface WalletBalance {
   totalWithdraw: number
 }
 
+/**
+ * 统一账户总览：把钱包余额之外的佣金/提现口径并入同一视图。
+ *
+ * 金额单位与后端一致，全部为「分」；共享屏统一用 formatPrice 转元展示。
+ * - commissionTotalCents：历史已发放佣金总额（status=1）
+ * - withdrawableCents：当前可提现佣金（佣金总额 - 在途/已完成提现毛额）
+ * - withdrawalPendingCents：审核中 + 处理中的提现金额
+ * - withdrawnCents：已完成提现金额
+ */
+export interface WalletOverview {
+  commissionTotalCents: number
+  withdrawableCents: number
+  withdrawalPendingCents: number
+  withdrawnCents: number
+}
+
 /** 钱包记录类型(与后端 /api/wallet/records 契约对齐) */
 export type WalletRecordType =
   'recharge' | 'withdraw' | 'consume' | 'refund' | 'commission' | string
@@ -124,11 +140,13 @@ export interface WalletScreenProps {
   loading: boolean
   error: string
   onRefresh: () => void
-  /** 点击充值/提现等操作回调,平台注入导航跳转 */
-  onAction?: (action: 'recharge' | 'withdraw') => void
+  /** 点击充值/提现/收益明细等操作回调,平台注入导航跳转 */
+  onAction?: (action: 'recharge' | 'withdraw' | 'income') => void
   onBack: () => void
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
+  /** 统一账户总览;undefined/null ⇒ 不渲染(旧行为) */
+  overview?: WalletOverview | null
   /** 资金流水分区;undefined ⇒ 不渲染(旧行为) */
   flows?: WalletFlowsState
   /** 流水首屏/重试失败后的重试回调;undefined ⇒ 分区只显示错误文本 */
@@ -224,6 +242,13 @@ export interface WithdrawMethodOption {
   icon?: string
 }
 
+/** 提现页可选的已绑定银行卡（只暴露掩码，完整卡号由服务端按 id 解密）。 */
+export interface WithdrawBankCardOption {
+  id: string
+  label: string
+  isDefault?: boolean
+}
+
 /** 提现屏文案覆盖(web/小程序注入 i18n;未传时回落到既有 key) */
 export interface WithdrawScreenTexts {
   title?: string
@@ -260,6 +285,13 @@ export interface WithdrawScreenProps {
   methods?: WithdrawMethodOption[]
   method?: string
   onMethodChange?: (id: string) => void
+  /**
+   * 已绑定银行卡选择(web 注入)：选中后提交 bankCardId，由服务端按 id 解密完整卡号，
+   * 客户端不再需要手输完整卡号；未注入时保持原 accountInfo 输入。
+   */
+  bankCards?: WithdrawBankCardOption[]
+  selectedBankCardId?: string
+  onSelectBankCard?: (id: string) => void
   /** 第三方账户(微信/支付宝/银行卡),与 methods 搭配 */
   accountInfo?: string
   onAccountInfoChange?: (text: string) => void

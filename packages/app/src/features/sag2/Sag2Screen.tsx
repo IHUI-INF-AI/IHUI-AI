@@ -30,7 +30,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { BackChevron } from '../../components/BackChevron'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -159,7 +159,11 @@ function SearchPanel({
       {/* 模式切换:快速 = 离线 BM25;深度 = 多跳 + 引用锚点 */}
       <View style={styles.modeRow}>
         <Pressable
-          style={[styles.modeBtn, mode === 'quick' && styles.modeBtnActive]}
+          style={({ pressed }) => [
+            styles.modeBtn,
+            mode === 'quick' && styles.modeBtnActive,
+            pressed && styles.modeBtnPressed,
+          ]}
           onPress={() => onModeChange('quick')}
         >
           <Text style={[styles.modeText, mode === 'quick' && styles.modeTextActive]}>
@@ -167,7 +171,11 @@ function SearchPanel({
           </Text>
         </Pressable>
         <Pressable
-          style={[styles.modeBtn, mode === 'deep' && styles.modeBtnActive]}
+          style={({ pressed }) => [
+            styles.modeBtn,
+            mode === 'deep' && styles.modeBtnActive,
+            pressed && styles.modeBtnPressed,
+          ]}
           onPress={() => onModeChange('deep')}
         >
           <Text style={[styles.modeText, mode === 'deep' && styles.modeTextActive]}>
@@ -185,7 +193,11 @@ function SearchPanel({
         placeholderTextColor={styles.meta.color}
         multiline
       />
-      <Pressable style={styles.primaryBtn} onPress={onSearch} disabled={loading}>
+      <Pressable
+        style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed]}
+        onPress={onSearch}
+        disabled={loading}
+      >
         <Text style={styles.primaryBtnText}>
           {loading ? t('sag2Lexical.loading') : t(mode === 'quick' ? 'quick' : 'deep')}
         </Text>
@@ -222,7 +234,10 @@ function SearchPanel({
       {/* 融合:只在深度结果非空时可触发 */}
       {mode === 'deep' && deepRows.length > 0 ? (
         <View style={styles.fuseBlock}>
-          <Pressable style={styles.fuseBtn} onPress={onFuse}>
+          <Pressable
+            style={({ pressed }) => [styles.fuseBtn, pressed && styles.fuseBtnPressed]}
+            onPress={onFuse}
+          >
             <Text style={styles.fuseBtnText}>{t('sag2Lexical.fuse')}</Text>
           </Pressable>
           {fused ? (
@@ -374,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     navTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     body: { flex: 1 } as ViewStyle,
@@ -389,7 +404,7 @@ function createStyles(tk: AppThemeTokens) {
     header: { gap: rnSpacing.xs } as ViewStyle,
     title: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     subtitle: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -408,7 +423,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     badgeReady: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta } as ViewStyle,
     badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.border.medium } as ViewStyle,
-    badgeText: { fontSize: rnType.caption.size, fontWeight: '600' } as TextStyle,
+    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
     meta: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -436,8 +451,9 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
+    modeBtnPressed: { opacity: 0.7 } as ViewStyle,
     modeText: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
-    modeTextActive: { color: tk.brandAccent.deep, fontWeight: '600' } as TextStyle,
+    modeTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     input: {
       borderWidth: 1,
       borderColor: tk.border.medium,
@@ -458,9 +474,10 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     primaryBtnText: {
       color: tk.brand.ctaForeground,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       fontSize: rnType.body.size,
     } as TextStyle,
+    primaryBtnPressed: { opacity: 0.85 } as ViewStyle,
     modelCalls: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
     judgeOff: {
       backgroundColor: tk.surface.muted,
@@ -481,7 +498,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     resultPath: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     hit: { backgroundColor: tk.surface.muted, color: tk.text.primary } as TextStyle,
@@ -499,15 +516,16 @@ function createStyles(tk: AppThemeTokens) {
     fuseBtnText: {
       color: tk.text.primary,
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
+    fuseBtnPressed: { opacity: 0.7 } as ViewStyle,
     fuseResult: { gap: rnSpacing.xs } as ViewStyle,
     fuseRow: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
 
     section: { gap: rnSpacing.xs, marginTop: rnSpacing.xs } as ViewStyle,
     sectionTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     citation: {
@@ -519,7 +537,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     citationTitle: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     citationPassage: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -531,7 +549,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     traceHopTitle: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
   })

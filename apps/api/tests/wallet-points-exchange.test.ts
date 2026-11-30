@@ -20,6 +20,7 @@ describe('钱包 → 积分兑换桥', () => {
   const route = read('apps/api/src/routes/wallet.ts')
   const migration = read('packages/database/drizzle/20261125151000_wallet_points_exchange.sql')
   const web = read('apps/web/app/(main)/wallet/page.tsx')
+  const webMessages = read('packages/i18n/messages/web/zh-CN.json')
 
   it('服务层:行锁 + 余额条件扣款 + 1:1 加积分', () => {
     expect(service).toContain(".for('update')")
@@ -53,7 +54,7 @@ describe('钱包 → 积分兑换桥', () => {
 
   it('前端:钱包页有兑换入口,并带幂等键', () => {
     expect(web).toContain('/api/wallet/convert-to-points')
-    expect(web).toContain('钱包余额兑换 AI 积分')
+    expect(webMessages).toContain('"convertTitle": "钱包余额兑换 AI 积分"')
     expect(web).toContain('idempotencyKey')
     expect(web).toContain("invalidateQueries({ queryKey: ['wallet'] })")
   })

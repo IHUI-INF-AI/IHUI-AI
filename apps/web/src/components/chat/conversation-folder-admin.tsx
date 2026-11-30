@@ -164,7 +164,7 @@ export function ConversationFolderAdmin() {
               ) : (
                 <>
                   <span className="min-w-0 flex-1 truncate text-label">{f.name}</span>
-                  <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
+                  <span className="shrink-0 tabular-nums text-size-caption text-muted-foreground">
                     {t('folderCount', { count: f.conversationCount })}
                   </span>
                   <button
@@ -214,14 +214,14 @@ export function ConversationFolderAdmin() {
       {Object.keys(rowError).length > 0 && (
         <ul className="space-y-0.5" data-testid="org-admin-errors">
           {Object.entries(rowError).map(([id, msg]) => (
-            <li key={id} className="text-[11px] text-destructive">
+            <li key={id} className="text-size-caption text-destructive">
               {folders.find((f) => f.id === id)?.name ?? id}: {msg}
             </li>
           ))}
         </ul>
       )}
 
-      <p className="text-[11px] text-muted-foreground">{t('adminDeleteHint')}</p>
+      <p className="text-size-caption text-muted-foreground">{t('adminDeleteHint')}</p>
     </div>
   )
 }

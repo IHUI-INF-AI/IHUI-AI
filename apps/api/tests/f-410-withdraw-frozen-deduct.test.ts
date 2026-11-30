@@ -14,7 +14,7 @@
  * 本文件用状态化假事务驱动真实路由/真实服务(不连 PG):
  *   ① 申请:tokenQuantity -= amount、frozenQuantity += amount,流水 balanceAfter = 扣后余额;
  *   ② 余额不足:400,零写库(冻结额不可再被申请);
- *   ③ 驳回:tokenQuantity += amount、frozenQuantity -= amount,只退一次;
+ *   ③ 驳回:tokenQuantity += 毛额(amount + fee)、frozenQuantity -= amount,只退一次;
  *   ④ 成功确认:只清 frozenQuantity,tokenQuantity 不再二次扣减;
  *   ⑤ relay 钱包充值:可用额度 = tokenQuantity(已扣冻结),frozenQuantity 不可消费。
  */
@@ -30,7 +30,16 @@ const H = vi.hoisted(() => ({
   adminId: '22222222-2222-4222-8222-222222222222',
   apiKeyId: '33333333-3333-4333-8333-333333333333',
   margin: { tokenQuantity: 0, frozenQuantity: 0 },
-  flow: null as null | { id: string; userId: string | null; amount: number; status: number },
+  flow: null as null | {
+    id: string
+    userId: string | null
+    amount: number
+    fee?: number
+    status: number
+    failureKind?: string
+    failedAt?: Date
+    failedBy?: string | null
+  },
   apiKey: { id: '33333333-3333-4333-8333-333333333333', tokenBalance: 0, costBalanceCents: 0 },
   inserts: [] as Array<{ table: string; values: Record<string, unknown> }>,
 }))
@@ -206,7 +215,7 @@ vi.mock('../src/db/index.js', async () => {
       if (!H.flow) return []
       const guard = numbersIn(condition)
       if (guard.length > 0 && !guard.includes(H.flow.status)) return []
-      H.flow.status = Number(values.status)
+      Object.assign(H.flow, values)
       return [{ ...H.flow }]
     }
     if (table === 'developer_api_keys') {
@@ -306,9 +315,10 @@ describe('F-410 提现冻结必须从可用余额扣除(申请/驳回/成功/rel
     expect(H.inserts).toHaveLength(0)
   })
 
-  it('③ 驳回:按申请额退回到可用余额并释放冻结(只退一次)', async () => {
-    H.margin = { tokenQuantity: 700, frozenQuantity: 300 }
-    H.flow = { id: 'w-1', userId: H.userId, amount: 300, status: 0 }
+  it('③ 驳回:按毛额(到账额+手续费)退回到可用余额并释放冻结(只退一次)', async () => {
+    // 申请 306：可用扣 306，冻结 300，手续费 6；驳回必须退 306，而不是只退 300。
+    H.margin = { tokenQuantity: 694, frozenQuantity: 300 }
+    H.flow = { id: 'w-1', userId: H.userId, amount: 300, fee: 6, status: 0 }
 
     const res = await adminApp.inject({
       method: 'POST',
@@ -318,6 +328,7 @@ describe('F-410 提现冻结必须从可用余额扣除(申请/驳回/成功/rel
     expect(res.statusCode).toBe(200)
     expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
     expect(H.flow.status).toBe(3)
+    expect(H.flow.failureKind).toBe('rejected')
   })
 
   it('④ 成功确认:只清冻结,tokenQuantity 不再二次扣减', async () => {

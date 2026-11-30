@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace aizhs.top;
 
 /// <summary>
-/// 工作流运行请求(POST /v1/workflows/instances / coze/run / n8n/run)。
+/// 工作流运行请求(POST /v1/workflows/instances / agent/run / n8n/run)。
 /// </summary>
 public class WorkflowRequest
 {

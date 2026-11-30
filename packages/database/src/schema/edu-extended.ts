@@ -110,7 +110,7 @@ export type NewEduUploadedPaper = typeof eduUploadedPapers.$inferInsert
 
 /**
  * 班级课程表 (R81 补建)。
- * D 盘 coze_zhs_py/models 暂未找到对应表(迁移目标: edu_classes_schedules 班级课程排期)。
+ * D 盘 agent_zhs_py/models 暂未找到对应表(迁移目标: edu_classes_schedules 班级课程排期)。
  * 字段说明:
  *  - classId: 班级 ID(可对应 lessons/team 等)
  *  - lessonId: 课程 ID(关联 lessons 表)

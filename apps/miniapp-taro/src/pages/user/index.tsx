@@ -36,6 +36,8 @@ import { beginMiniappSso, getSsoLoginUrl, SSO_REDIRECT_URI } from '@/utils/sso'
 // subPackages 里 —— 微信分包规则下主包不能依赖分包,该导出解析为 undefined,
 // 运行期一点网页功能就是「链接缺失 无法打开网页」。出口已抽到主包 utils。
 import { navigateToWebView } from '@/utils/webview-nav'
+import { openAuthedWebView } from '@/utils/webview-auth-nav'
+import { WEB_BASE_URL } from '@/constants/web-portal'
 import StudyBar from '@/components/StudyBar'
 import { FloatBox, VideoPlayer } from '@/components'
 import { rpx } from '@/utils/rpx'
@@ -45,7 +47,7 @@ import aiIconLocal from '@/assets/remote-images/ai-icon.svg'
 import courseIconLocal from '@/assets/remote-images/course-icon.svg'
 import vipActIconLocal from '@/assets/remote-images/user-vip-act.svg'
 
-import { rnRadius, getRnTokens, taroSpacing, taroType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, getRnTokens, taroSpacing, taroType } from '@ihui/design-tokens'
 const dingdanIcon = aizhsUrl('remote-images/dingdan.jpg')
 const gerenIcon = aizhsUrl('remote-images/geren-icon.png')
 const shezhiIcon = aizhsUrl('remote-images/shezhi.png')
@@ -102,11 +104,25 @@ const quickEntries = [
 
 // 功能列表项:fallback 可选 — i18n key 尚未入库时用中文兜底(key 后补即自动切换,
 // 与 membershipBenefits 同一模式)。学习中心/考试中心此前无任何入口(G-978071)。
-const menus: ReadonlyArray<{ icon: string; key: string; path: string; fallback?: string }> = [
+const menus: ReadonlyArray<{
+  icon: string
+  key: string
+  path?: string
+  webPath?: string
+  fallback?: string
+}> = [
   // 学习中心(pages/study,含学习计划/排行/考试入口)与考试列表此前只能手敲 URL 到达
   { icon: 'book-open', key: 'study.centerTitle', fallback: '学习中心', path: '/pages/study/index' },
   { icon: 'file-text', key: 'exam.title', path: '/pages/exam/list' },
   { icon: courseIconLocal, key: 'nav.courses', path: '/pkg-learn/course/list' },
+  // 圈子广场:对齐 web /circles 与 RN CircleIndex;此前小程序只有无入口的
+  // pages/circle/index 旧帖子流,圈子(group)共享壳链完全没有可达入口。
+  {
+    icon: 'users',
+    key: 'circlePostPage.title',
+    fallback: '圈子',
+    path: '/pkg-user/circle-index/index',
+  },
   { icon: aiIconLocal, key: 'toolbar.ai', path: '/pkg-ai/ai/chat' },
   // PDF 工具台(2026-10-29):web /tools/pdf 三路由的端内承载(壳承载页,渲染共享屏)。
   // 此前该页在小程序端**根本不存在**,而 RN 侧已有完整链路却也没有入口 ⇒ 两端都是死的。
@@ -156,6 +172,57 @@ const menus: ReadonlyArray<{ icon: string; key: string; path: string; fallback?:
     icon: 'users',
     key: 'eduParent.title',
     path: '/pkg-user/edu-parent/index',
+  },
+  // 2026-11-26 三端一致性补齐:以下 9 页 Web/RN 均有独立屏,小程序此前零入口。
+  // 2026-11-27 复核:地址/发票/数据权利/深度研究/子智能体/试卷/提示词 7 页已改为壳承载页
+  // (渲染 RN 原生屏);Spec 已有原生壳 pkg-mirror3/spec,直接改指过去;
+  // 购买页因 RN 屏依赖 react-native-qrcode-svg 且小程序支付走 JSAPI(平台差异真实存在),
+  // 继续按 C 方案走已登录 WebView。
+  {
+    icon: 'file-text',
+    key: 'addresses.title',
+    path: '/pkg-user/addresses/index',
+  },
+  {
+    icon: 'file-text',
+    key: 'invoices.title',
+    path: '/pkg-user/invoices/index',
+  },
+  {
+    icon: 'wallet',
+    key: 'purchase.title',
+    webPath: '/purchase',
+  },
+  {
+    icon: 'users',
+    key: 'subagents.title',
+    path: '/pkg-user/subagents/index',
+  },
+  {
+    icon: 'book-open',
+    key: 'deepResearch.title',
+    path: '/pkg-ai/deep-research/index',
+  },
+  {
+    icon: 'file-text',
+    key: 'myPapersPage.title',
+    path: '/pkg-user/my-papers/index',
+  },
+  {
+    icon: 'settings',
+    key: 'modelsPrompts.title',
+    path: '/pkg-user/models-prompts/index',
+  },
+  // 规范模板库:小程序已有共享屏壳 pkg-mirror3/spec(渲染 RN SpecScreen),不再走 WebView。
+  {
+    icon: 'file-text',
+    key: 'spec.title',
+    path: '/pkg-mirror3/spec/index',
+  },
+  {
+    icon: 'shield-check',
+    key: 'dataRights.title',
+    path: '/pkg-user/data-rights/index',
   },
   // 扫一扫:PC 端「App 扫码登录」的移动端一半(扫 ticket → /auth/qr/confirm)。
   // path 用伪协议 'scan-login' 走本页 handler,不新开页面;ticket 判据走 @ihui/shared。
@@ -217,7 +284,7 @@ function renderMarkdown(content: string): ReactNode {
             <Text
               style={{
                 fontSize: taroType.label.fontSize,
-                fontFamily: 'monospace',
+                fontFamily: RN_FONT_FAMILIES.mono,
                 color: 'var(--color-foreground)',
               }}
             >
@@ -242,7 +309,7 @@ function renderMarkdown(content: string): ReactNode {
           >
             {boldParts.map((part, i) =>
               i % 2 === 1 ? (
-                <Text key={i} style={{ fontWeight: 'bold' }}>
+                <Text key={i} style={{ fontWeight: FONT_WEIGHTS.bold }}>
                   {part}
                 </Text>
               ) : (
@@ -510,6 +577,16 @@ export default function UserIndex() {
       url: path,
       fail: () => onToast(t('common.failed'), { kind: 'error' }),
     })
+  }
+
+  /** 菜单行:原生页走 goPage;Web 能力页走已登录 WebView(先取 sso_code)。 */
+  function goMenu(item: { path?: string; webPath?: string; key: string; fallback?: string }) {
+    if (item.webPath) {
+      const title = item.fallback ? tt(item.key, item.fallback) : t(item.key)
+      void openAuthedWebView(`${WEB_BASE_URL}${item.webPath}`, title)
+      return
+    }
+    if (item.path) goPage(item.path)
   }
 
   function handleLogout() {
@@ -1392,12 +1469,12 @@ export default function UserIndex() {
         <View className="mx-[20rpx] my-[24rpx] overflow-hidden">
           {menus.map((item, idx) => (
             <View
-              key={item.path}
+              key={item.path ?? item.webPath}
               className={`flex items-center px-[32rpx] py-[32rpx] ${
                 idx < menus.length - 1 ? 'mb-[8rpx]' : ''
               }`}
               hoverClass="opacity-60"
-              onClick={() => goPage(item.path)}
+              onClick={() => goMenu(item)}
             >
               {renderIcon(item.icon, 'text-[length:40rpx]', 'w-[40rpx] h-[40rpx]')}
               <Text className="flex-1 ml-[20rpx] text-strong text-foreground">
@@ -1461,8 +1538,8 @@ export default function UserIndex() {
                 <CoverView
                   style={{
                     color: 'var(--color-white-98)',
-                    fontSize: '60rpx',
-                    fontWeight: 'bold',
+                    fontSize: taroType.displayLg.fontSize,
+                    fontWeight: FONT_WEIGHTS.bold,
                     lineHeight: '80rpx',
                     textAlign: 'center',
                   }}

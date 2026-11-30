@@ -24,7 +24,7 @@ interface HookRunDetailProps {
 export function HookRunDetail({ run, t }: HookRunDetailProps) {
   return (
     <div className="mx-2 mt-1.5" data-testid="pane-runtime-hook-runs">
-      <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+      <div className="flex items-center gap-1 text-size-badge text-muted-foreground">
         <Webhook className="h-3 w-3 shrink-0" aria-hidden />
         <span>{t('runtimeHookRunTitle')}</span>
         <span className="min-w-0 truncate font-mono opacity-70">
@@ -34,7 +34,7 @@ export function HookRunDetail({ run, t }: HookRunDetailProps) {
           })}
         </span>
       </div>
-      <div className="mt-0.5 space-y-0.5 text-[10px] leading-4">
+      <div className="mt-0.5 space-y-0.5 text-size-badge leading-4">
         {run.hooks.map((hook, i) => (
           <div
             key={`${hook.name}-${i}`}
@@ -44,15 +44,11 @@ export function HookRunDetail({ run, t }: HookRunDetailProps) {
             <span className={cn('shrink-0', statusTone(hook.status))}>
               {statusLabel(hook.status, t)}
             </span>
-            <span className="min-w-0 truncate font-mono text-foreground/80">
-              {hook.name}
-            </span>
+            <span className="min-w-0 truncate font-mono text-foreground/80">{hook.name}</span>
             <span className="shrink-0 text-muted-foreground opacity-70 tabular-nums">
               {hook.durationMs}ms
             </span>
-            {hook.error && (
-              <span className="min-w-0 truncate text-red-500/80">{hook.error}</span>
-            )}
+            {hook.error && <span className="min-w-0 truncate text-red-500/80">{hook.error}</span>}
           </div>
         ))}
       </div>
@@ -60,10 +56,7 @@ export function HookRunDetail({ run, t }: HookRunDetailProps) {
   )
 }
 
-function statusLabel(
-  status: 'ok' | 'timeout' | 'error',
-  t: HookReadoutTranslate,
-): string {
+function statusLabel(status: 'ok' | 'timeout' | 'error', t: HookReadoutTranslate): string {
   return status === 'timeout'
     ? t('runtimeHookRunTimeout')
     : status === 'error'

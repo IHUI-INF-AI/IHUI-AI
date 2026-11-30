@@ -22,7 +22,7 @@ import type {
   ToolApprovalReasonCode,
 } from '@ihui/api-client'
 import { postToolApprovalResponse } from '@ihui/api-client'
-import { rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import type { ToolApprovalScope } from '@ihui/types'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -639,7 +639,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   description: {
@@ -659,13 +659,13 @@ const styles = StyleSheet.create({
   },
   toolName: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   // 批次 2:结构化审批摘要(压在 argsPreview 之上,用户先读人话再看原始参数)。
   summaryText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   preview: {
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   },
   scopeTextActive: {
     fontSize: rnType.label.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   // 规则开关复用档位 chip 的半径/描边,只加行内排布(不另立一份控件档圆角)
@@ -761,7 +761,7 @@ const styles = StyleSheet.create({
   },
   approveText: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
   // 常驻在面板外的那张记录卡:card 角色 ⇒ rnRadius.lg(守门 150 的档名即角色)
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
   },
   trayTitle: {
     fontSize: rnType.label.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.secondary,
   },
   trayRow: {

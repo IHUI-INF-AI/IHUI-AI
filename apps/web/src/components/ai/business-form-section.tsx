@@ -176,7 +176,10 @@ export function BusinessFormSection({ messageId, className }: BusinessFormSectio
             }}
           />
           {entry.status === 'failed' ? (
-            <span className="text-[11px] text-destructive" data-form-send-failed={entry.requestId}>
+            <span
+              className="text-size-caption text-destructive"
+              data-form-send-failed={entry.requestId}
+            >
               {tForm('status.failed')}
             </span>
           ) : null}

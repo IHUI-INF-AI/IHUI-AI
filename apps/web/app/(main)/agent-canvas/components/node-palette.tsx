@@ -68,7 +68,7 @@ export function NodePalette({ onAdd }: NodePaletteProps) {
                   {t(type === 'agent' ? 'typeAgent' : type === 'tool' ? 'typeTool' : 'typeReview')}
                 </span>
               </div>
-              <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+              <p className="mt-1.5 text-size-caption leading-snug text-muted-foreground">
                 {t(
                   type === 'agent'
                     ? 'typeAgentDesc'
@@ -81,7 +81,7 @@ export function NodePalette({ onAdd }: NodePaletteProps) {
           )
         })}
       </div>
-      <p className="mt-auto px-3 pb-3 text-[11px] leading-snug text-muted-foreground/80">
+      <p className="mt-auto px-3 pb-3 text-size-caption leading-snug text-muted-foreground/80">
         {t('paletteHint')}
       </p>
     </div>

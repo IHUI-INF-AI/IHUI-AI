@@ -4,8 +4,8 @@
 
 import { useMemo } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { Download, Star, Wand2 } from 'lucide-react-native'
-import { rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { Download, ShoppingBag, Star, Wand2 } from 'lucide-react-native'
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -50,6 +50,7 @@ export function SkillMarketListScreen({
   onTagChange,
   onPageChange,
   onSelect,
+  onOpenPurchases,
   onBack,
   onRetry,
   colorScheme = 'light',
@@ -69,6 +70,16 @@ export function SkillMarketListScreen({
           <View style={styles.countBadge}>
             <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
           </View>
+        ) : null}
+        {onOpenPurchases ? (
+          <TouchableOpacity
+            style={styles.purchasesLink}
+            onPress={onOpenPurchases}
+            accessibilityRole="button"
+          >
+            <ShoppingBag size={13} color={tk.brandAccent.deep} strokeWidth={2} />
+            <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
+          </TouchableOpacity>
         ) : null}
       </View>
       <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
@@ -268,7 +279,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flexShrink: 1,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     countBadge: {
@@ -280,6 +291,22 @@ function createStyles(tk: AppThemeTokens) {
     },
     countText: {
       fontSize: rnType.caption.size,
+      color: tk.brandAccent.deep,
+    },
+    purchasesLink: {
+      marginLeft: 'auto',
+      flexShrink: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.chip,
+      backgroundColor: tk.brandAccent.light,
+    },
+    purchasesLinkText: {
+      fontSize: rnType.caption.size,
+      fontWeight: '600',
       color: tk.brandAccent.deep,
     },
     subtitle: {
@@ -297,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      height: 44,
+      height: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
@@ -307,7 +334,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     searchBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -316,7 +343,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     tagRow: {
@@ -345,7 +372,7 @@ function createStyles(tk: AppThemeTokens) {
       /* 选中底改浅档后文字必须跟着换:brand.foreground 是墨底反色(亮模式白字),
          落在浅蓝底上等于看不见 —— 与同批 statusChipTextActive 同档(墨色文字 + 加粗) */
       color: tk.text.primary,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     listContent: {
       paddingHorizontal: rnSpacing.lg,
@@ -370,7 +397,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     cardDesc: {
@@ -428,7 +455,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     pagerBtn: {
-      minHeight: 36,
+      minHeight: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,

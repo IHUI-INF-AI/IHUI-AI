@@ -6,20 +6,31 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Wrench, AppWindow, Newspaper, FileText, Code, Sparkles, Trophy } from 'lucide-react'
+import {
+  Wrench,
+  AppWindow,
+  Newspaper,
+  FileText,
+  Code,
+  Sparkles,
+  Trophy,
+  BarChart3,
+} from 'lucide-react'
 
 import { fetchAiWorld } from './helpers'
 import { ItemList } from './ItemList'
+import { NewsFeed } from './NewsFeed'
 import { CategorySidebar } from './CategorySidebar'
 import { HotAppsCard } from './HotAppsCard'
 import { RankingTable } from './RankingTable'
+import { AuthoritativeBenchmark } from './AuthoritativeBenchmark'
 import { BackButton } from '@/components/common'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import type { ItemKind } from './types'
 
-type TabKey = 'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings'
+type TabKey = 'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
 
 interface TabDef {
   key: TabKey
@@ -31,7 +42,8 @@ interface TabDef {
 }
 
 const TABS: TabDef[] = [
-  { key: 'tools', label: '工具集', icon: Wrench, kind: 'tool', layout: 'grid', hasSidebar: true },
+  { key: 'benchmark', label: '模型榜', icon: BarChart3, layout: 'list', hasSidebar: false },
+  { key: 'tools', label: '工具榜', icon: Wrench, kind: 'tool', layout: 'grid', hasSidebar: true },
   { key: 'apps', label: '应用集', icon: AppWindow, kind: 'app', layout: 'grid', hasSidebar: true },
   { key: 'news', label: '资讯', icon: Newspaper, kind: 'news', layout: 'list', hasSidebar: false },
   {
@@ -53,16 +65,32 @@ const TABS: TabDef[] = [
   { key: 'rankings', label: '模型排行', icon: Trophy, layout: 'list', hasSidebar: false },
 ]
 
+/** 工具榜/应用集只展示各自有数据的分类，避免「AI 资讯/论文」等空分类混进侧栏 */
+const TAB_CATEGORY_SLUGS: Partial<Record<TabKey, string[]>> = {
+  tools: ['image', 'video', 'audio', 'code', 'framework', 'platform'],
+  apps: ['chat', 'search', 'code', 'productivity', 'image', 'video', 'audio', 'platform'],
+}
+
+const HOT_APPS: Array<{ id: string; name: string; href: string; hot?: boolean }> = [
+  { id: 'ihui-ai', name: '智汇AI', href: '/chat', hot: true },
+  { id: 'chatgpt', name: 'ChatGPT', href: 'https://chatgpt.com' },
+  { id: 'claude', name: 'Claude', href: 'https://claude.ai' },
+  { id: 'gemini', name: 'Gemini', href: 'https://gemini.google.com' },
+  { id: 'deepseek', name: 'DeepSeek', href: 'https://chat.deepseek.com' },
+  { id: 'kimi', name: 'Kimi', href: 'https://kimi.moonshot.cn' },
+]
+
 // 白名单:仅允许 TABS 已声明的 key,防 XSS
 const TAB_KEYS: ReadonlySet<string> = new Set(TABS.map((tab) => tab.key))
 
 export default function AiWorldPage() {
   const t = useTranslations('common.aiWorld')
+  const router = useRouter()
   const searchParams = useSearchParams()
-  // 首次挂载读 ?tab= query,白名单内则用之,否则 fallback 'tools'
+  // 首次挂载读 ?tab= query,白名单内则用之,否则默认进入模型榜
   const [activeTab, setActiveTab] = React.useState<TabKey>(() => {
     const q = searchParams?.get('tab')
-    return q && TAB_KEYS.has(q) ? (q as TabKey) : 'tools'
+    return q && TAB_KEYS.has(q) ? (q as TabKey) : 'benchmark'
   })
   const [activeCategory, setActiveCategory] = React.useState<string | null>(null)
   const openPanel = useAiPanelStore((s) => s.openPanel)
@@ -73,13 +101,26 @@ export default function AiWorldPage() {
   })
 
   const categories = data?.categories ?? []
-  const hotApps = (data?.apps ?? []).slice(0, 6).map((a) => ({
-    id: a.id,
-    name: a.title,
-    href: a.url ?? `/ai-world/items/${a.id}`,
+  const allowedCategorySlugs = TAB_CATEGORY_SLUGS[activeTab]
+  const visibleCategories = allowedCategorySlugs
+    ? categories.filter((category) => allowedCategorySlugs.includes(category.slug))
+    : categories
+  const hotApps = HOT_APPS.map((app) => ({
+    id: app.id,
+    name: app.name,
+    href: app.href,
+    hot: app.hot ?? false,
   }))
 
   const activeTabDef = TABS.find((tab) => tab.key === activeTab)!
+
+  function handleHotAppNavigate(href: string) {
+    if (/^https?:\/\//.test(href)) {
+      window.open(href, '_blank', 'noopener,noreferrer')
+      return
+    }
+    router.push(href)
+  }
 
   // 切换 Tab 时重置分类
   React.useEffect(() => {
@@ -94,9 +135,7 @@ export default function AiWorldPage() {
         <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {hotApps.length > 0 && (
-        <HotAppsCard hotApps={hotApps} onNavigate={() => setActiveTab('apps')} />
-      )}
+      {hotApps.length > 0 && <HotAppsCard hotApps={hotApps} onNavigate={handleHotAppNavigate} />}
 
       {/* Tab 切换 */}
       <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-card p-1">
@@ -131,13 +170,17 @@ export default function AiWorldPage() {
       </div>
 
       {/* 主内容区 */}
-      {activeTab === 'rankings' ? (
+      {activeTab === 'news' ? (
+        <NewsFeed />
+      ) : activeTab === 'rankings' ? (
         <RankingTable />
+      ) : activeTab === 'benchmark' ? (
+        <AuthoritativeBenchmark />
       ) : activeTabDef.hasSidebar ? (
         <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[200px_1fr]">
           <aside className="rounded-lg border bg-card p-2">
             <CategorySidebar
-              categories={categories}
+              categories={visibleCategories}
               activeCategory={activeCategory}
               onChange={setActiveCategory}
             />
@@ -147,6 +190,7 @@ export default function AiWorldPage() {
             category={activeCategory ?? undefined}
             layout="grid"
             pageSize={12}
+            defaultOrder={activeTabDef.key === 'tools' ? 'trending' : 'latest'}
             emptyHint="该分类暂无数据,等待下次同步"
           />
         </div>

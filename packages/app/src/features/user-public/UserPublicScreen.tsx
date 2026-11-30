@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -246,7 +246,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.sm,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
@@ -256,27 +256,27 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.sm,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    followBtnText: { ...rnType.body, color: tk.brand.ctaForeground, fontWeight: '600' },
-    followBtnTextOn: { ...rnType.body, color: tk.text.secondary, fontWeight: '600' },
+    followBtnText: { ...rnType.body, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    followBtnTextOn: { ...rnType.body, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.semibold },
     messageBtn: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.sm,
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    messageBtnText: { ...rnType.body, color: tk.text.primary, fontWeight: '600' },
+    messageBtnText: { ...rnType.body, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     btnDisabled: { opacity: 0.6 },
     btnPressed: { opacity: 0.8 },
   })

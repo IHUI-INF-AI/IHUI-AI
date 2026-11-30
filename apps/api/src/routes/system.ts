@@ -30,6 +30,7 @@ import {
 } from '../db/system-queries.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { withPublicEdgeCache } from '../utils/public-edge-cache.js'
+import { isSpecEventConfigKey } from '../utils/spec-audit.js'
 
 // =============================================================================
 // Zod schemas
@@ -348,6 +349,11 @@ export const adminSystemRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
+    if (isSpecEventConfigKey(parsed.data.key)) {
+      return reply
+        .status(403)
+        .send(error(403, '审计事件 key 为保留 key，只能由 gen-ui 审计路由追加，不能通过 configs 写入'))
+    }
     const existing = await findConfigByKey(parsed.data.key)
     if (existing) {
       return reply.status(409).send(error(409, '配置 key 已存在'))
@@ -373,6 +379,11 @@ export const adminSystemRoutes: FastifyPluginAsync = async (server) => {
     if (!existing) {
       return reply.status(404).send(error(404, '配置不存在'))
     }
+    if (isSpecEventConfigKey(existing.key)) {
+      return reply
+        .status(403)
+        .send(error(403, '审计事件 key 为保留 key，不能通过 configs 修改'))
+    }
     const config = await updateConfig(parsedParams.data.id, {
       ...parsedBody.data,
       updatedBy: request.userId,
@@ -389,6 +400,11 @@ export const adminSystemRoutes: FastifyPluginAsync = async (server) => {
     const existing = await findConfigById(parsedParams.data.id)
     if (!existing) {
       return reply.status(404).send(error(404, '配置不存在'))
+    }
+    if (isSpecEventConfigKey(existing.key)) {
+      return reply
+        .status(403)
+        .send(error(403, '审计事件 key 为保留 key，不能通过 configs 删除'))
     }
     await deleteConfig(parsedParams.data.id)
     return reply.send(success({ id: parsedParams.data.id }))

@@ -307,7 +307,7 @@ export default function ModelsDocsPage() {
                     <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">{status}</td>
                     <td className="p-3 whitespace-nowrap">
                       <span
-                        className={`inline-flex h-4 items-center justify-center rounded-md px-1 text-[10px] font-semibold leading-none ${STATUS_TONE_CLASS[tone]}`}
+                        className={`inline-flex h-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none ${STATUS_TONE_CLASS[tone]}`}
                       >
                         {label}
                       </span>

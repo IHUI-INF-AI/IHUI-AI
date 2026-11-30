@@ -14,6 +14,7 @@ import { useCallback } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { HostNavigateOptions, OnNavigate, OnToast } from '@ihui/types'
 import { showHostToast } from '@ihui/shared/utils/host-toast'
+import { navigationRef } from '../navigation/navigation-ref'
 
 /**
  * `useNavigation()` 的静态类型绑定到 RootParamList 的某个具体导航器,
@@ -104,6 +105,18 @@ function useHostNavigate(): OnNavigate {
         options,
       )
       if (outcome.status === 'unregistered') {
+        // tab screens resolve useNavigation() to the tab navigator; RootStack targets
+        // look unregistered there. Fall back to the root container ref (never replace).
+        if (options?.replace !== true) {
+          const rootRouteNames = navigationRef.isReady()
+            ? (navigationRef.getRootState()?.routeNames ?? [])
+            : []
+          if (rootRouteNames.includes(target)) {
+            if (params === undefined) (navigationRef.navigate as (name: string) => void)(target)
+            else (navigationRef.navigate as (name: string, p: object) => void)(target, params)
+            return
+          }
+        }
         if (__DEV__) throw new Error(`[host-port] ${outcome.detail}`)
         reportHostPortError(outcome.detail)
         return

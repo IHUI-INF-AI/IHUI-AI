@@ -70,7 +70,7 @@ import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { type LucideIcon, Bot, Film, LayoutGrid, Palette, Search } from 'lucide-react-native'
 
-import { rnRadius, rnCssLight, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnCssLight, rnType, taroSpacing } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
@@ -166,7 +166,7 @@ function buildModelGroups(models: AiModel[], otherVendorLabel: string): ModelLis
 const AGENT_FETCH_LIMIT = 200
 const AGENT_PAGE_STEP = 24
 
-export function AgentScreen() {
+export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}) {
   const { onNavigate } = useHostPorts()
   const { t } = useI18n()
   const { token, user } = useAuth()
@@ -374,7 +374,11 @@ export function AgentScreen() {
             (res.data.list ?? [])
               .filter((a) => Boolean(a.avatar))
               .slice(0, 5)
-              .map((a) => ({ img: resolveWebAssetUrl(a.avatar) ?? '', title: a.name, link: a.agentId })),
+              .map((a) => ({
+                img: resolveWebAssetUrl(a.avatar) ?? '',
+                title: a.name,
+                link: a.agentId,
+              })),
           )
         }
       } catch {
@@ -667,10 +671,14 @@ export function AgentScreen() {
         rootNav?.navigate('Main', { screen: 'HomeMain' })
         break
       case 'plaza':
-        rootNav?.navigate('Plaza')
+        // 2026-11-29:原来 navigate('Plaza') 指向不存在的 root 路由(RootStackParamList
+        // 无 Plaza,PlazaScreen 实际挂在 MainTabs.PlazaMain),点击静默失效 → 广场 Tab 打不开。
+        rootNav?.navigate('Main', { screen: 'PlazaMain' })
         break
       case 'news':
-        rootNav?.navigate('News')
+        // 2026-11-29:RootStack 无 News 路由(NewsScreen 挂在 MainTabs.NewsMain),
+        // 原 navigate('News') 同样静默失效 → 动态 Tab 打不开。
+        rootNav?.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
         rootNav?.navigate('Main', { screen: 'ProfileMain' })
@@ -909,8 +917,8 @@ export function AgentScreen() {
         visible={searchOverlayVisible}
         onClose={() => setSearchOverlayVisible(false)}
       />
-      {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="aiShop" onChange={handleTabChange} />
+      {/* 底部导航(对齐原 customTabBar 5 主 Tab);小程序承载时传 showTabBar=false,避免与端内原生 tabBar 重影 */}
+      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} /> : null}
     </View>
   )
 }
@@ -970,7 +978,7 @@ const styles = StyleSheet.create({
   tabTextActive: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.primary,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   viewport: { minHeight: 400, paddingHorizontal: rpx(taroSpacing['sm-loose']) },
   // 已选模型操作条(模型选择视图下方,消费 selectedModelIds)
@@ -999,7 +1007,7 @@ const styles = StyleSheet.create({
   modelStartBtnText: {
     fontSize: rnType.bodySm.size,
     color: tokens.brand.ctaForeground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   loadMoreBtn: {
     marginTop: rpx(12),
@@ -1010,7 +1018,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.card,
   },
-  loadMoreText: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tokens.text.primary },
+  loadMoreText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
   // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
   // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
   trackOverlay: { flex: 1, backgroundColor: rnCssLight.black50 },

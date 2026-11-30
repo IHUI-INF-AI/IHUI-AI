@@ -30,11 +30,11 @@ function AbTestSide({
   return (
     <div className="space-y-1.5 rounded-md border border-border bg-background p-2.5">
       <div className="flex items-center gap-1.5">
-        <span className="text-[10px] text-muted-foreground">{label}</span>
+        <span className="text-size-badge text-muted-foreground">{label}</span>
         <span className="truncate text-label font-medium">{data.name}</span>
         <span
           className={cn(
-            'shrink-0 rounded-md px-1 py-0 text-[10px]',
+            'shrink-0 rounded-md px-1 py-0 text-size-badge',
             data.matched ? 'bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground',
           )}
         >
@@ -42,11 +42,11 @@ function AbTestSide({
         </span>
       </div>
       {data.output ? (
-        <pre className="thin-scroll max-h-40 overflow-auto rounded-md bg-muted/50 p-1.5 text-[10px] leading-relaxed text-muted-foreground">
+        <pre className="thin-scroll max-h-40 overflow-auto rounded-md bg-muted/50 p-1.5 text-size-badge leading-relaxed text-muted-foreground">
           {data.output}
         </pre>
       ) : (
-        <p className="text-[10px] text-muted-foreground">{t('noMatchNoOutput')}</p>
+        <p className="text-size-badge text-muted-foreground">{t('noMatchNoOutput')}</p>
       )}
     </div>
   )
@@ -97,7 +97,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
 
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label htmlFor="rule-cmp-a" className="text-[10px] text-muted-foreground">
+            <label htmlFor="rule-cmp-a" className="text-size-badge text-muted-foreground">
               {t('ruleA')}
             </label>
             <select
@@ -115,7 +115,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
             </select>
           </div>
           <div className="space-y-1">
-            <label htmlFor="rule-cmp-b" className="text-[10px] text-muted-foreground">
+            <label htmlFor="rule-cmp-b" className="text-size-badge text-muted-foreground">
               {t('ruleB')}
             </label>
             <select
@@ -135,7 +135,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="rule-cmp-msg" className="text-[10px] text-muted-foreground">
+          <label htmlFor="rule-cmp-msg" className="text-size-badge text-muted-foreground">
             {t('testMessage')}
           </label>
           <textarea

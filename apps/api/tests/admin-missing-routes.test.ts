@@ -534,7 +534,7 @@ describe('admin-missing-routes', () => {
       { method: 'GET', url: '/api/admin/api-usage/day' },
       { method: 'GET', url: '/api/admin/api-usage/stats' },
       { method: 'GET', url: '/api/admin/api-usage/top' },
-      { method: 'GET', url: '/api/admin/developer/coze' },
+      { method: 'GET', url: '/api/admin/developer/agent' },
       { method: 'GET', url: '/api/admin/oauth/apps' },
       { method: 'GET', url: '/api/admin/oauth-audit/stats' },
       { method: 'GET', url: '/api/admin/oss/files' },

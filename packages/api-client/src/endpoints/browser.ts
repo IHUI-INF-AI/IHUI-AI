@@ -12,7 +12,7 @@
 
 import type { ApiResult } from '@ihui/types'
 
-import { fetchApi } from '../client.js'
+import { fetchApi, fetchWithAuthRefresh } from '../client.js'
 
 /** 截图请求(契约与 @ihui/types ScreenshotRequest 一致) */
 export interface ScreenshotRequest {
@@ -75,5 +75,58 @@ export async function probeEmbed(url: string): Promise<ApiResult<ProbeEmbedRespo
  */
 export function buildEmbedProxyUrl(targetUrl: string): string {
   return `/api/embed-proxy/raw?url=${encodeURIComponent(targetUrl)}`
+}
+
+/**
+ * PIP 会话状态/截图/检查点/MJPEG 走的是会话级 `pipToken`(不是登录 access token)。
+ * 因此用 `fetchWithAuthRefresh` 的“调用方自带 Authorization 即尊重”分支,并把 URL 收在
+ * api-client 内 —— 端内不再出现直连后端的 fetch 字面量,换传输层时只改这里。
+ */
+export function getBrowserSessionState(sessionId: string, pipToken: string): Promise<Response> {
+  return fetchWithAuthRefresh(`/api/browser/sessions/${encodeURIComponent(sessionId)}/state`, {
+    headers: { Authorization: `Bearer ${pipToken}` },
+    cache: 'no-store',
+  })
+}
+
+export function getBrowserSessionScreenshot(
+  sessionId: string,
+  pipToken: string,
+): Promise<Response> {
+  return fetchWithAuthRefresh(`/api/browser/sessions/${encodeURIComponent(sessionId)}/screenshot`, {
+    headers: { Authorization: `Bearer ${pipToken}` },
+    cache: 'no-store',
+  })
+}
+
+export function getBrowserSessionMjpeg(
+  sessionId: string,
+  pipToken: string,
+  options: { fps?: number; signal?: AbortSignal } = {},
+): Promise<Response> {
+  const fpsQuery = options.fps && options.fps >= 1 && options.fps <= 30 ? `&fps=${options.fps}` : ''
+  return fetchWithAuthRefresh(
+    `/api/browser/sessions/${encodeURIComponent(sessionId)}/mjpeg?token=${encodeURIComponent(pipToken)}${fpsQuery}`,
+    {
+      headers: { Authorization: `Bearer ${pipToken}` },
+      cache: 'no-store',
+      signal: options.signal,
+    },
+  )
+}
+
+export function resumeBrowserSessionCheckpoint(
+  sessionId: string,
+  pipToken: string,
+  checkpointId: string,
+): Promise<Response> {
+  return fetchWithAuthRefresh(`/api/browser/sessions/${encodeURIComponent(sessionId)}/checkpoint`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${pipToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ action: 'resume', checkpoint_id: checkpointId }),
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

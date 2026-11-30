@@ -809,13 +809,17 @@ function chatHeaders(cookieHeader) {
   }
 }
 
-/** 回放文本 → chat/completion 信封(need_create_conversation ⇒ 服务端新建会话) */
-function buildReplayEnvelope(text) {
+/**
+ * 回放文本 → chat/completion 信封。
+ * conversationId 为空 ⇒ need_create_conversation:true(服务端新建会话);
+ * 非空 ⇒ 续发同一会话(分块回放第 2..N 块),服务端把消息落进既有会话。
+ */
+function buildReplayEnvelope(text, conversationId = '') {
   const now = Date.now()
   return {
     client_meta: {
       local_conversation_id: `local_${now}`,
-      conversation_id: '',
+      conversation_id: conversationId,
       bot_id: '7338286299411103781',
       last_section_id: '',
       last_message_index: null,
@@ -848,7 +852,7 @@ function buildReplayEnvelope(text) {
       tts_switch: false,
       need_deep_think: 0,
       is_audio: false,
-      need_create_conversation: true,
+      need_create_conversation: conversationId === '',
       conversation_init_option: { need_ack_conversation: true },
       conversation_init_ext: { model_item_key: '0', reasoning_effort: '5', mode_id: '1' },
       model_config: { model_item_key: '0', model_extra_params: {}, reasoning_effort: 5 },
@@ -912,14 +916,19 @@ function replayLine(m) {
  *  服务端上限疑为 262144(256K);取 200K 留足余量。 */
 export const REPLAY_TEXT_MAX_CHARS = 200_000
 
+/** 旧对话 → 回放行数组(user/assistant 非空消息;图片/语音占位)。单条消息超 10 万字符再截单行。 */
+function replayTurns(messages) {
+  return (messages ?? [])
+    .filter((m) => (m.role === 'user' || m.role === 'assistant') && String(m.content ?? '').trim() !== '')
+    .map(replayLine)
+}
+
 /**
  * 旧对话 → 单条回放文本(结构清晰,供新会话里 AI/人共同读)。
  * 2026-11-11 实证:1962 条大 会话全文 1.53MB,单条消息超服务端上限报 common invalid param。
  */
 export function buildReplayText(conv, messages) {
-  const turns = (messages ?? [])
-    .filter((m) => (m.role === 'user' || m.role === 'assistant') && String(m.content ?? '').trim() !== '')
-    .map(replayLine)
+  const turns = replayTurns(messages)
   const name = String(conv?.name ?? '').trim() || '(未命名)'
   const header = [
     '【对话迁移】以下为旧账号的历史对话记录,请作为上下文保留:',
@@ -956,6 +965,72 @@ export function buildReplayText(conv, messages) {
     body = [...headLines, `【...中间省略 ${omitted} 条消息,完整记录见原归档...】`, ...tailLines]
   }
   return [...header, ...body, ...footer].join('\n')
+}
+
+/**
+ * 旧对话 → 分块回放文本(2026-11-28 立,机主要求「所有对话记录完整迁移」)。
+ *
+ * 单块装得下 ⇒ 返回 [buildReplayText 同款单块],与旧链路输出逐字一致;
+ * 装不下 ⇒ 按行贪心切成 N 块(每块 ≤ maxChars,块头自述第 x/N 部分),回放腿
+ * 第 1 块建会话、后续块带 conversation_id 续发同一会话 ⇒ 大会话不再截断丢中段。
+ * 单行超长(单条 AI 回复 30 万字符)时按字符硬切,绝不超服务端上限。
+ */
+export const REPLAY_CHUNK_BUDGET = 400 // 每块头尾标注预留
+
+export function buildReplayChunks(conv, messages, maxChars = REPLAY_TEXT_MAX_CHARS) {
+  const turns = replayTurns(messages)
+  const name = String(conv?.name ?? '').trim() || '(未命名)'
+  // 判"装不装得下"必须用未截断全文:buildReplayText 自带截断,拿它的输出判会恒判单块
+  const singleHeader = [
+    '【对话迁移】以下为旧账号的历史对话记录,请作为上下文保留:',
+    `会话名:${name}`,
+    `消息数:${turns.length}`,
+    '--- 原始对话开始 ---',
+  ]
+  const single = [...singleHeader, ...turns, '--- 原始对话结束 ---'].join('\n')
+  if (single.length <= maxChars) return [single]
+  const tailText = '--- 原始对话结束 ---'
+  // 先按行贪心切成"裸块"(预算扣掉头尾),块数定了再回填 1/N 头
+  const rawChunks = []
+  let cur = []
+  let used = 0
+  for (const line of turns) {
+    // 单行超预算且当前块空 ⇒ 按字符硬切成若干片,防止单行永远进不了任何块
+    if (line.length + 1 > maxChars - REPLAY_CHUNK_BUDGET) {
+      if (cur.length) {
+        rawChunks.push(cur)
+        cur = []
+        used = 0
+      }
+      const pieces = Math.ceil(line.length / (maxChars - REPLAY_CHUNK_BUDGET - 8))
+      for (let p = 0; p < pieces; p++) {
+        rawChunks.push([line.slice(p * (maxChars - REPLAY_CHUNK_BUDGET - 8), (p + 1) * (maxChars - REPLAY_CHUNK_BUDGET - 8))])
+      }
+      continue
+    }
+    if (used + line.length + 1 > maxChars - REPLAY_CHUNK_BUDGET) {
+      rawChunks.push(cur)
+      cur = [line]
+      used = line.length
+    } else {
+      cur.push(line)
+      used += line.length + 1
+    }
+  }
+  if (cur.length) rawChunks.push(cur)
+  const n = rawChunks.length
+  return rawChunks.map((lines, i) => {
+    const header =
+      n === 1
+        ? ['【对话迁移】以下为旧账号的历史对话记录,请作为上下文保留:', `会话名:${name}`, `消息数:${lines.length}`, '--- 原始对话开始 ---']
+        : [
+            `【对话迁移·第 ${i + 1}/${n} 部分】会话名:${name}(分 ${n} 部分按序发送,请按序拼合)`,
+            `本部分含 ${lines.length} 条消息`,
+            '--- 原始对话继续 ---',
+          ]
+    const footer = i === n - 1 ? [tailText] : [`--- 第 ${i + 1} 部分结束,后续消息在下一部分 ---`]
+    return [...header, ...lines, ...footer].join('\n')
+  })
 }
 
 /** 会话指纹:同一归档重复回放防重(comversationId+createTime+消息数+首末消息 id) */
@@ -999,33 +1074,23 @@ export function pickNewConversationId(sseText) {
 }
 
 /**
- * 单会话回放:POST /chat/completion,body 不带 conversation_id +
- * need_create_conversation:true ⇒ 服务端新建会话。响应是 SSE,整段读完用
+ * 单块发送:POST /chat/completion。conversationId 为空 ⇒ 新建会话;
+ * 非空 ⇒ 续发既有会话(分块回放)。响应是 SSE,整段读完用
  * res.text()(避免流式状态机),从中抽 conversation_id 作为回放落点。
  *
  * @param {object} opts
  * @param {string} [opts.deviceId] 本机 device_id(实测缺了会被风控 710022004)
  * @returns {Promise<{code:string, newConversationId:string, message?:string}>}
- *   code: 'ok' | 'cookie-missing' | 'login-invalid' | 'send-failed' | 'rate-limited' | 'no-new-conversation'
+ *   code: 'cookie-missing' | 'login-invalid' | 'send-failed' | 'rate-limited' | 'no-new-conversation'
  */
-export async function replayConversation({
-  cookieHeader,
-  conv,
-  messages,
-  fetchImpl = globalThis.fetch,
-  // chat/completion 的 query 面与 /samantha/* 不同(2026-11-11 实证),commonParams 不再透传,保留占位兼容旧调用
-  commonParams: _commonParams = {},
-  deviceId = DOUBAO_FALLBACK_DEVICE_ID,
-} = {}) {
-  if (!cookieHeader) return { code: 'cookie-missing', newConversationId: '', message: '缺少 cookie' }
-  const text = buildReplayText(conv, messages)
+async function postReplayChunk({ cookieHeader, text, conversationId = '', deviceId, fetchImpl = globalThis.fetch }) {
   const url = chatQueryUrl(deviceId)
   let res
   try {
     res = await fetchImpl(url, {
       method: 'POST',
       headers: chatHeaders(cookieHeader),
-      body: JSON.stringify(buildReplayEnvelope(text)),
+      body: JSON.stringify(buildReplayEnvelope(text, conversationId)),
     })
   } catch (e) {
     return { code: 'send-failed', newConversationId: '', message: e instanceof Error ? e.message : String(e) }
@@ -1067,6 +1132,53 @@ export async function replayConversation({
     return { code: 'no-new-conversation', newConversationId: '', message: 'SSE 里抽不到 conversation_id(响应形状可能已变,需复核)' }
   }
   return { code: 'ok', newConversationId: newId }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/** 分块回放块间/会话间节流(2026-11-28):连发过频实测触发风控 710022004,给每块留间隔 */
+export const REPLAY_CHUNK_INTERVAL_MS = 2500
+
+/**
+ * 单会话回放:按 buildReplayChunks 分块 —— 第 1 块 need_create_conversation 建会话,
+ * 后续块带 conversation_id 续发同一会话(大会话全文进新号,不再截断丢中段)。
+ *
+ * @returns {Promise<{code:string, newConversationId:string, chunks:number, message?:string}>}
+ *   code: 'ok' | 'cookie-missing' | 'login-invalid' | 'send-failed' | 'rate-limited' | 'no-new-conversation'
+ */
+export async function replayConversation({
+  cookieHeader,
+  conv,
+  messages,
+  fetchImpl = globalThis.fetch,
+  // chat/completion 的 query 面与 /samantha/* 不同(2026-11-11 实证),commonParams 不再透传,保留占位兼容旧调用
+  commonParams: _commonParams = {},
+  deviceId = DOUBAO_FALLBACK_DEVICE_ID,
+  chunkIntervalMs = REPLAY_CHUNK_INTERVAL_MS,
+} = {}) {
+  if (!cookieHeader) return { code: 'cookie-missing', newConversationId: '', chunks: 0, message: '缺少 cookie' }
+  const chunks = buildReplayChunks(conv, messages)
+  let newId = ''
+  for (let i = 0; i < chunks.length; i++) {
+    const r = await postReplayChunk({
+      cookieHeader,
+      text: chunks[i],
+      conversationId: newId,
+      deviceId,
+      fetchImpl,
+    })
+    if (r.code !== 'ok') {
+      return {
+        code: r.code,
+        newConversationId: newId,
+        chunks: chunks.length,
+        message: `第 ${i + 1}/${chunks.length} 块失败:${r.message ?? r.code}`,
+      }
+    }
+    if (!newId) newId = r.newConversationId
+    if (i < chunks.length - 1) await sleep(chunkIntervalMs)
+  }
+  return { code: 'ok', newConversationId: newId, chunks: chunks.length }
 }
 
 /**
@@ -1148,10 +1260,13 @@ export async function replayArchive({
         conversationId: c.conversationId,
         name: c.name ?? '',
         newConversationId: r.newConversationId,
+        chunks: r.chunks ?? 1,
         at: new Date().toISOString(),
       }
       writeReplayLog(archiveDir, log)
-      onProgress?.({ phase: 'done', conv: c, newConversationId: r.newConversationId, done: i + 1, total: planned.length })
+      onProgress?.({ phase: 'done', conv: c, newConversationId: r.newConversationId, chunks: r.chunks, done: i + 1, total: planned.length })
+      // 会话间节流:上一会话发完立即开下一会话实测易触发风控,留出间隔
+      if (i < planned.length - 1) await sleep(REPLAY_CHUNK_INTERVAL_MS)
     } else {
       failed += 1
       onProgress?.({ phase: 'failed', conv: c, code: r.code, message: r.message })
@@ -1196,6 +1311,10 @@ export const __test__ = {
   apiErrorCode,
   decryptCookieRow,
   fileNameFor,
+  buildReplayEnvelope,
+  buildReplayChunks,
+  buildReplayText,
+  postReplayChunk,
   DOUBAO_BASE_URL,
   DEFAULT_COMMON_PARAMS,
   LOGIN_INVALID_CODE,

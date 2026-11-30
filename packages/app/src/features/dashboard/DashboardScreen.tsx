@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { darkTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -179,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
     section: {},
     sectionTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
@@ -202,7 +202,7 @@ function createStyles(tk: AppThemeTokens) {
     cardValue: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     cardHint: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tk.text.secondary },

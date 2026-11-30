@@ -38,14 +38,24 @@ export default function GlobalError({
             gap: '24px',
             padding: '16px',
             textAlign: 'center',
+            // @font-fallback — 独立错误页不加载 globals,系统字体兜底
             fontFamily: 'system-ui, -apple-system, sans-serif',
           }}
         >
           <AlertCircle size={48} color="var(--color-destructive)" />
+          {/* @font-fallback — 错误页兜底字重 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <h1 style={{ fontSize: '20px', fontWeight: 600, margin: 0 }}>应用发生严重错误</h1>
+            <h1 style={{ fontSize: 'var(--text-heading)', fontWeight: 600, margin: 0 }}>
+              应用发生严重错误
+            </h1>
             {/* 2026-08-01 错误中文化:不直接渲染 error.message(可能英文),始终显示中文兜底 */}
-            <p style={{ fontSize: '14px', color: 'var(--color-muted-foreground)', margin: 0 }}>
+            <p
+              style={{
+                fontSize: 'var(--text-body)',
+                color: 'var(--color-muted-foreground)',
+                margin: 0,
+              }}
+            >
               请刷新页面或联系管理员
             </p>
           </div>
@@ -60,7 +70,7 @@ export default function GlobalError({
               border: '1px solid var(--color-border)',
               background: '#fff',
               cursor: 'pointer',
-              fontSize: '14px',
+              fontSize: 'var(--text-body)',
             }}
           >
             <RefreshCw size={16} />

@@ -7,7 +7,7 @@ import { ScrollView, Text, TouchableOpacity, View, StyleSheet } from 'react-nati
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertVerifyScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 
@@ -103,7 +103,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -127,7 +127,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     btnDisabled: { backgroundColor: tk.text.secondary },
-    verifyText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: '600' },
+    verifyText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     muted: {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,
@@ -143,13 +143,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     validCard: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
     invalidCard: { borderColor: tk.danger.DEFAULT, backgroundColor: tk.danger.light },
-    resultTitle: { fontSize: rnType.subtitle.size, fontWeight: '600' },
+    resultTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold },
     validText: { color: tk.success.deepText },
     invalidText: { color: tk.danger.deepText },
     resultName: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     resultLine: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },

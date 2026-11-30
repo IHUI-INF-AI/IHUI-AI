@@ -1116,7 +1116,7 @@ describe('G3 plan 档跨端审批', () => {
   })
 
   it('拒绝:决策为 rejected,lease 读回后执行端收口', async () => {
-    const { deviceToken, deviceId, session, taskId } = await setupPlanTask()
+    const { deviceToken, session, taskId } = await setupPlanTask()
     store.chat_messages!.push({ id: randomUUID(), sessionId: session, content: '方案正文' })
     const asked = await asDevice('POST', `/api/devices/tasks/${taskId}/approval`, deviceToken, {
       preview: '方案正文',

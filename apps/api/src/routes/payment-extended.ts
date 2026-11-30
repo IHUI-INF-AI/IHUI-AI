@@ -42,6 +42,16 @@ import {
 } from '../services/wechat-pay.js'
 import { isAlipayConfigured, buildSignedUrl } from '../services/alipay.js'
 import { config } from '../config/index.js'
+import { recordWithdrawalPaymentConflict } from '../db/commission-queries.js'
+import { isUniqueViolationOn } from '../utils/db-errors.js'
+
+/**
+ * 只认 payment_no 相关的 23505；其他唯一冲突仍走通用 500，
+ * 避免把别的问题误报成回单号占用。
+ */
+function isPaymentNoConflict(error: unknown): boolean {
+  return isUniqueViolationOn(error, 'payment_no')
+}
 
 // =============================================================================
 // Zod schemas
@@ -191,23 +201,32 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
             }
           } else if (state === 'FAIL') {
             // 转账失败:更新状态为 failed(3),记录失败原因
-            const failReason = (body.fail_reason as string) ?? '转账失败'
+            const rawFailReason =
+              typeof body.fail_reason === 'string' && body.fail_reason.trim()
+                ? body.fail_reason.trim()
+                : '转账失败'
+            const failReason = rawFailReason.slice(0, 500)
             await tx
               .update(withdrawalFlows)
               .set({
                 status: 3,
-                rejectReason: failReason,
+                rejectReason: null,
+                failureReason: failReason,
+                failureKind: 'payout_failed',
+                failedAt: new Date(),
+                failedBy: null,
                 processedAt: new Date(),
                 updatedAt: new Date(),
               })
               .where(eq(withdrawalFlows.id, flow.id))
-            // P0 资金守恒(2026-08-02 修正):applyWithdrawal 申请时已 token -= amount + frozen += amount,
-            // 失败回调必须退还 token(token += amount)+ 释放冻结(frozen -= amount),否则用户余额被锁死。
+            // P0 资金守恒(2026-08-02 修正):applyWithdrawal 申请时已 token -= 毛额(amount + fee) + frozen += amount,
+            // 失败回调必须按毛额退还 token(token += amount + fee)+ 释放冻结(frozen -= amount),否则手续费被吞。
             if (flow.userId) {
+              const refundGross = flow.amount + (flow.fee ?? 0)
               await tx
                 .update(userMargins)
                 .set({
-                  tokenQuantity: sql`token_quantity + ${flow.amount}`,
+                  tokenQuantity: sql`token_quantity + ${refundGross}`,
                   frozenQuantity: sql`frozen_quantity - ${flow.amount}`,
                   updatedAt: new Date(),
                 })
@@ -230,6 +249,44 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
 
         return reply.send({ code: 'SUCCESS', message: 'OK' })
       } catch (e) {
+        // payment_no 是跨单唯一索引:同一渠道回单号落到两张提现单时必须 fail-closed,
+        // 不能回 500 让微信无限重投,也不能 ACK SUCCESS 把流水留在中间态。
+        if (isPaymentNoConflict(e)) {
+          const body = (request.body ?? {}) as Record<string, unknown>
+          const callbackBillNo =
+            typeof body.out_bill_no === 'string' ? body.out_bill_no.trim() : ''
+          const transferBillNo =
+            typeof body.transfer_bill_no === 'string' ? body.transfer_bill_no.trim() : ''
+          request.log.error(
+            { err: e, outBillNo: callbackBillNo, transferBillNo },
+            'withdrawal notify duplicate payment_no, manual reconcile required',
+          )
+          // 409 之前原业务事务已经回滚；冲突记录必须另起一次写入，否则会跟着回滚消失。
+          // 这里是审计旁路，写失败不能把 409 变成 500（否则微信会继续无脑重投）。
+          if (callbackBillNo && transferBillNo) {
+            try {
+              await recordWithdrawalPaymentConflict({
+                outBillNo: callbackBillNo,
+                transferBillNo,
+                payload: {
+                  out_bill_no: callbackBillNo,
+                  transfer_bill_no: transferBillNo,
+                  state: body.state,
+                  fail_reason: body.fail_reason,
+                },
+                errorMessage: e instanceof Error ? e.message : String(e),
+              })
+            } catch (recordErr) {
+              request.log.error(
+                { err: recordErr, outBillNo: callbackBillNo, transferBillNo },
+                'withdrawal payment conflict audit write failed',
+              )
+            }
+          }
+          return reply
+            .code(409)
+            .send({ code: 'FAIL', message: '渠道回单号已被其他提现单占用，需人工核对' })
+        }
         request.log.error({ err: e }, 'withdrawal notify processing failed')
         // F-17:处理失败必须让微信重投(非 SUCCESS)。回复 SUCCESS 等于替微信关掉了重试,
         // 资金流水会永久停在中间态;事务回滚后重投可安全重放。

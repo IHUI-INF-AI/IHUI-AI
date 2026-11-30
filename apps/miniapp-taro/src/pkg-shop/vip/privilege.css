@@ -23,7 +23,7 @@
 .header-title {
   display: block;
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .header-level-row {
@@ -38,7 +38,7 @@
   background: var(--color-muted);
   color: var(--color-foreground);
   font-size: var(--text-badge);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   border-radius: var(--radius-md);
 }
 .level-badge.closed {
@@ -93,7 +93,7 @@
 .entry-title {
   font-size: var(--text-body);
   color: var(--color-foreground);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-align: center;
 }
 
@@ -101,7 +101,7 @@
 .section-title {
   display: block;
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   padding: var(--spacing-lg) var(--spacing-md-loose) var(--spacing-sm);
 }
@@ -136,7 +136,7 @@
 .privilege-title {
   display: block;
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .privilege-desc {
@@ -171,7 +171,7 @@
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-md);
   border: none;
   text-align: center;
@@ -211,7 +211,7 @@
 }
 .popup-title {
   font-size: var(--text-title-lg);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 .popup-close {
@@ -238,7 +238,7 @@
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-md);
   border: none;
   text-align: center;
@@ -272,12 +272,12 @@
   font-size: var(--text-label);
 }
 .matrix-cell.level-cell {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-warning);
 }
 .matrix-cell.highlight {
   color: var(--color-warning);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .matrix-desc {
   display: block;

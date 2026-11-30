@@ -175,7 +175,7 @@ export default function AgentTeamsPage() {
                         {d.goal || d.id}
                       </span>
                     </div>
-                    <div className="mt-0.5 pl-4 text-[10px] text-muted-foreground">
+                    <div className="mt-0.5 pl-4 text-size-badge text-muted-foreground">
                       {[d.agentRole, d.orchestration, d.updatedAt].filter(Boolean).join(' · ')}
                     </div>
                   </button>

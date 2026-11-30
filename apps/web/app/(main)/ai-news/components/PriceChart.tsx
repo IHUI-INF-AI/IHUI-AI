@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CHART_BLUE, CHART_ORANGE, rnRadius } from '@ihui/design-tokens'
+import { CHART_BLUE, CHART_ORANGE, rnRadius, TYPE_STEPS } from '@ihui/design-tokens'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { parseNumeric } from './text-utils'
 
@@ -86,7 +86,7 @@ export function PriceChart({ entries }: Props) {
               textAnchor="end"
               dominantBaseline="middle"
               className="fill-muted-foreground"
-              fontSize={8}
+              fontSize={TYPE_STEPS.badge.size}
             >
               {v.toFixed(v >= 10 ? 0 : 1)}
             </text>
@@ -133,7 +133,7 @@ export function PriceChart({ entries }: Props) {
               y={PAD_T + plotH + 13}
               textAnchor="middle"
               className="fill-muted-foreground"
-              fontSize={8}
+              fontSize={TYPE_STEPS.badge.size}
             >
               {d.name}
             </text>
@@ -143,11 +143,21 @@ export function PriceChart({ entries }: Props) {
       {/* 图例 */}
       <g>
         <rect x={PAD_L} y={2} width={8} height={8} fill={CHART_BLUE} rx={rnRadius.xs} />
-        <text x={PAD_L + 12} y={9} className="fill-muted-foreground" fontSize={8}>
+        <text
+          x={PAD_L + 12}
+          y={9}
+          className="fill-muted-foreground"
+          fontSize={TYPE_STEPS.badge.size}
+        >
           {t('priceChart.legendInput')}
         </text>
         <rect x={PAD_L + 44} y={2} width={8} height={8} fill={CHART_ORANGE} rx={rnRadius.xs} />
-        <text x={PAD_L + 56} y={9} className="fill-muted-foreground" fontSize={8}>
+        <text
+          x={PAD_L + 56}
+          y={9}
+          className="fill-muted-foreground"
+          fontSize={TYPE_STEPS.badge.size}
+        >
           {t('priceChart.legendOutput')}
         </text>
       </g>

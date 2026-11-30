@@ -230,7 +230,7 @@ async function rawList(
  * zhs_developer_link 的归属闸(2026-11-01 安全强化)。
  *
  * 这一族此前**只按 id 取行**:任何登录用户拿别人的 id 就能读/改/删他人的开发者绑定
- * (coze 账号、到期时间、状态),而 `GET /developer/list?user_id=X` 还把"查谁的"交给查询串。
+ * (agent 账号、到期时间、状态),而 `GET /developer/list?user_id=X` 还把"查谁的"交给查询串。
  * 表自带 `user_id`(packages/database/src/schema/zhs-full.ts:168 notNull)⇒ 不需要迁移就能收。
  *
  * 三条口径:

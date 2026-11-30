@@ -38,11 +38,16 @@ import { initOtel } from './plugins/otel.js'
 import { isWechatPayConfigured, isPlatformCertConfigured } from './services/wechat-pay.js'
 import {
   startAiWorldSyncScheduler,
+  startTrendingScheduler,
   stopAiWorldSyncScheduler,
   stopRankingScheduler,
   stopTrendingScheduler,
 } from './jobs/ai-world-sync.js'
 import { startHotWordsScheduler, stopHotWordsScheduler } from './jobs/hot-words-sync.js'
+import {
+  startAuthoritativeLeaderboardScheduler,
+  stopAuthoritativeLeaderboardScheduler,
+} from './jobs/authoritative-leaderboard.js'
 import { startSourceProbeScheduler, stopSourceProbeScheduler } from './jobs/portal-source-probe.js'
 import {
   startPiiRetentionScheduler,
@@ -105,6 +110,8 @@ import {
 } from './services/agent-automation-scheduler.js'
 // G2 结果推送(2026-10-30):把 server.pushNotification 注入自动化通知出口(调度器本身无 server)
 import { setAutomationNotificationPusher } from './services/automations/goal-loop.js'
+import { deliverNotificationPush } from './services/business-notify.js'
+import type { Notification } from '@ihui/database'
 import { startPatrolScheduler, stopPatrolScheduler } from './services/patrol-scheduler.js'
 import { startQoderBridge, stopQoderBridge } from './services/qoder-bridge-client.js'
 import { routineManager } from './services/workspace-ai-service.js'
@@ -311,10 +318,15 @@ async function waitForSchedulerOwnership(log: {
  * (蓝绿活跃色独占),内容与顺序逐字保留 —— 这些 stop* 在 shutdown 相位里的顺序与之对应。
  */
 function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer>>): void {
-  // 启动 AI World 数据同步定时任务(每 12 小时一次,默认开启,ENABLE_AI_WORLD_SYNC=false 禁用)
+  // 启动 AI World 数据同步定时任务(全量每 12 小时;工具 stars 每 4 小时单独刷新)
   if (process.env.ENABLE_AI_WORLD_SYNC !== 'false') {
     startAiWorldSyncScheduler()
+    startTrendingScheduler()
   }
+
+  // 权威榜单(LMArena / AA / OpenRouter)每 6 小时自动刷新,写 Redis 快照;
+  // 页面读快照,不依赖重新构建。ENABLE_AUTHORITATIVE_LEADERBOARD=false 可禁用。
+  startAuthoritativeLeaderboardScheduler(server.redis, server.log)
 
   // 启动热搜词采集定时任务(每 3 小时一次,默认开启,ENABLE_HOT_WORDS_SYNC=false 禁用)
   if (process.env.ENABLE_HOT_WORDS_SYNC !== 'false') {
@@ -399,7 +411,16 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   // 启动用户侧 Agent 定时自动化调度器(60s tick,到点执行 active 的自动化任务)
   // G2 结果推送(2026-10-30):先注 WS 出口再起调度器 —— 终态通知落库后同步推 WS,
   // Web 侧栏 NotificationCenter 才能即时收到并带出「查看会话」深链(侧栏不读 REST 列表)。
-  setAutomationNotificationPusher((userId, payload) => server.pushNotification(userId, payload))
+  // G2 结果推送 + 移动系统推送：自动化终态既有 createNotification 落库，
+  // 这里同时补 WS 站内信与手机系统通知（两者共用同一条通知 id 去重）。
+  setAutomationNotificationPusher((userId, payload) => {
+    server.pushNotification(userId, payload)
+    const id = typeof payload.id === 'string' ? payload.id : null
+    if (!id) return
+    void deliverNotificationPush(payload as unknown as Notification).catch((err) =>
+      logger.warn('automation mobile push failed', { err, userId, notificationId: id }),
+    )
+  })
   startAgentAutomationScheduler()
 
   // 启动主动巡逻调度器(P3 #40,60s tick,到点执行 active 的巡检任务)
@@ -494,6 +515,7 @@ async function start() {
         run: () => stopMcpLoopbackBootstrap(mcpLoopback),
       },
       syncStopPhase('stopAiWorldSyncScheduler', stopAiWorldSyncScheduler),
+      syncStopPhase('stopAuthoritativeLeaderboardScheduler', stopAuthoritativeLeaderboardScheduler),
       syncStopPhase('stopRankingScheduler', stopRankingScheduler),
       syncStopPhase('stopTrendingScheduler', stopTrendingScheduler),
       syncStopPhase('stopSourceProbeScheduler', stopSourceProbeScheduler),

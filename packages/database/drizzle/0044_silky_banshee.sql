@@ -901,8 +901,8 @@ CREATE TABLE "zhs_course_video_temp" (
 CREATE TABLE "zhs_developer_link" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"user_id" varchar(64) NOT NULL,
-	"coze_account_id" varchar(64),
-	"coze_account_name" varchar(200),
+	"agent_account_id" varchar(64),
+	"agent_account_name" varchar(200),
 	"status" integer DEFAULT 1 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

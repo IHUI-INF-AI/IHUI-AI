@@ -7,7 +7,7 @@ import Fastify, { type FastifyInstance } from 'fastify'
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
   process.env.JWT_SECRET ??= 'test-jwt-secret-for-vitest-at-least-32-chars'
-  process.env.COZE_API_KEY ??= 'test-coze-key'
+  process.env.AGENT_API_KEY ??= 'test-agent-key'
   process.env.NODE_ENV = 'test'
 })
 
@@ -163,7 +163,7 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
   })
 
   it('客户端 metadata.userId/provider 不能覆盖服务端身份', async () => {
-    const conn = await connect(app, '/cozeZhsApi/ws/qwen/stream?token=token-a')
+    const conn = await connect(app, '/agentZhsApi/ws/qwen/stream?token=token-a')
     await conn.waitFor((frames) => frames.some((f) => f.includes('"event":"ready"')))
     conn.ws.send(
       JSON.stringify({
@@ -185,8 +185,8 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
     expect(metadata.trace).toBe('t1')
   })
 
-  it('Coze chat.start 的 user_id 固定为服务端身份', async () => {
-    const conn = await connect(app, '/ws/coze/chat?token=token-a&bot_id=bot-1')
+  it('Agent chat.start 的 user_id 固定为服务端身份', async () => {
+    const conn = await connect(app, '/ws/agent/chat?token=token-a&bot_id=bot-1')
     await conn.waitFor((frames) => frames.some((f) => f.includes('"event":"ready"')))
     conn.ws.send(JSON.stringify({ type: 'chat.start', user_id: 'victim-user' }))
     const frames = await conn.waitFor((next) =>
@@ -198,21 +198,23 @@ describe('F-112 ws-ai 客户端身份覆盖', () => {
     expect(JSON.parse(created).data.user_id).toBe(USER_A)
   })
 
-  it('Coze chat.message 不向 Coze 透传客户端 user_id', async () => {
-    const conn = await connect(app, '/ws/coze/chat?token=token-a&bot_id=bot-1')
+  it('Agent chat.message 不向 Agent 透传客户端 user_id', async () => {
+    const conn = await connect(app, '/ws/agent/chat?token=token-a&bot_id=bot-1')
     await conn.waitFor((frames) => frames.some((f) => f.includes('"event":"ready"')))
     conn.ws.send(JSON.stringify({ type: 'chat.message', content: 'hi', user_id: 'victim-user' }))
     const deadline = Date.now() + 2_000
-    while (fetchMock.mock.calls.length === 0 && Date.now() < deadline) {
+    while (streamBodies.length === 0 && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 20))
     }
     conn.ws.close()
 
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    const call = fetchMock.mock.calls[0] as unknown as [unknown, { body?: string }]
-    const init = call[1]
-    const body = JSON.parse(init.body!) as Record<string, unknown>
-    expect(body.user_id).toBe(USER_A)
-    expect(body.user_id).not.toBe('victim-user')
+    // 2026-11-28 起 /ws/agent/chat 走本地 LLM,身份只由连接态注入 metadata;
+    // 客户端传来的 user_id 既不进 body,也不进 metadata。
+    expect(aiServiceFetchStream).toHaveBeenCalledTimes(1)
+    const body = streamBodies[0]!
+    expect(body).not.toHaveProperty('user_id')
+    const metadata = body.metadata as Record<string, unknown>
+    expect(metadata.userId).toBe(USER_A)
+    expect(metadata.userId).not.toBe('victim-user')
   })
 })

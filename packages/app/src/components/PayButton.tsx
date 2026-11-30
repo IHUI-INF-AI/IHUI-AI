@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens, type AppThemeMode } from '../theme/toke
 import type { TFunction, AppIcon } from '@ihui/types'
 import { Crown, Gift, Clock, CreditCard, Check, X, Minus, Plus, Bot } from 'lucide-react'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 /**
  * 支付按钮 — 跨端共享层。
@@ -118,7 +118,7 @@ const viewStyles = {
     opacity: disabled ? 0.5 : 1,
     cursor: disabled ? 'not-allowed' : 'pointer',
     fontSize: rnType.label.size,
-    fontWeight: 500,
+    fontWeight: FONT_WEIGHTS.medium,
     border: 'none',
   }),
   modal: (tk: AppThemeTokens): CSSProperties => ({
@@ -183,7 +183,7 @@ const viewStyles = {
     textAlign: 'center',
     backgroundColor: tk.brand.cta,
     color: tk.brand.ctaForeground,
-    fontWeight: 500,
+    fontWeight: FONT_WEIGHTS.medium,
     border: 'none',
     cursor: 'pointer',
   }),
@@ -205,7 +205,7 @@ const textStyles = {
   productName: (tk: AppThemeTokens): CSSProperties => ({
     display: 'block',
     fontSize: rnType.body.size,
-    fontWeight: 500,
+    fontWeight: FONT_WEIGHTS.medium,
     color: tk.text.primary,
   }),
   productTip: (tk: AppThemeTokens): CSSProperties => ({

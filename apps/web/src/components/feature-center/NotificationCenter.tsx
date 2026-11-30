@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   XCircle,
   ArrowUpRight,
+  Trash2,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -47,6 +48,8 @@ export interface PendingDecisionView {
 export interface NotificationCenterProps {
   items: NoticeItem[]
   onMarkAllRead?: () => void
+  /** 一键删除当前列表全部通知;不传则不渲染入口(只读场景不提供破坏性动作) */
+  onDeleteAll?: () => void
   onClose?: () => void
   onItemClick?: (item: NoticeItem) => void
   /** D193:「我的待决策」聚合(传 undefined = 整区隐藏;传数组 = 展示,含空态) */
@@ -56,8 +59,10 @@ export interface NotificationCenterProps {
   onSessionLinkClick?: (sessionId: string) => void
 }
 
-/** 消息类型视觉档:飞书式列表行左侧的圆形类型图标(底色 + 图标色)。 */
-const TYPE_META: Record<NoticeItem['type'], { icon: LucideIcon; tone: string }> = {
+/** 消息类型视觉档:飞书式列表行左侧的圆形类型图标(底色 + 图标色)。
+ *  2026-11-27 导出供 NoticeDetailDialog 复用 —— 详情头部与列表行必须同一套图标/色阶,
+ *  端内再抄一份就会在新增类型时漂移。 */
+export const NOTICE_TYPE_META: Record<NoticeItem['type'], { icon: LucideIcon; tone: string }> = {
   info: { icon: Info, tone: 'bg-primary/10 text-primary' },
   success: { icon: CheckCircle2, tone: 'bg-green-500/10 text-green-600 dark:text-green-400' },
   warning: { icon: AlertTriangle, tone: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400' },
@@ -69,6 +74,7 @@ const TYPE_META: Record<NoticeItem['type'], { icon: LucideIcon; tone: string }> 
 export function NotificationCenter({
   items,
   onMarkAllRead,
+  onDeleteAll,
   onClose,
   onItemClick,
   pendingDecisions,
@@ -76,6 +82,7 @@ export function NotificationCenter({
   onSessionLinkClick,
 }: NotificationCenterProps) {
   const t = useTranslations('nav')
+  const tm = useTranslations('messageDetail')
   const unreadCount = items.filter((n) => !n.read).length
 
   const decisionTypeLabel = (type: string) => {
@@ -93,7 +100,7 @@ export function NotificationCenter({
           <Bell className="h-4 w-4 text-primary" />
           <span className="text-body font-semibold">通知中心</span>
           {unreadCount > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium leading-none tabular-nums text-muted-foreground">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1.5 text-size-caption font-medium leading-none tabular-nums text-muted-foreground">
               {unreadCount}
             </span>
           )}
@@ -103,6 +110,18 @@ export function NotificationCenter({
             <Button variant="ghost" size="sm" className="text-label" onClick={onMarkAllRead}>
               <CheckCheck className="mr-1 h-3.5 w-3.5" />
               全部已读
+            </Button>
+          )}
+          {onDeleteAll && items.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-label text-destructive hover:text-destructive"
+              onClick={onDeleteAll}
+              data-testid="notification-center-delete-all"
+            >
+              <Trash2 className="mr-1 h-3.5 w-3.5" />
+              {tm('deleteAll')}
             </Button>
           )}
           {onClose && (
@@ -123,7 +142,7 @@ export function NotificationCenter({
               {t('myPendingDecisions')}
             </span>
             {pendingDecisions.length > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold leading-none tabular-nums text-primary">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1.5 text-size-badge font-semibold leading-none tabular-nums text-primary">
                 {pendingDecisions.length}
               </span>
             )}
@@ -182,7 +201,7 @@ export function NotificationCenter({
         ) : (
           <div className="space-y-0.5">
             {items.map((item) => {
-              const Meta = TYPE_META[item.type]
+              const Meta = NOTICE_TYPE_META[item.type]
               const Icon = Meta.icon
               return (
                 <div
@@ -220,7 +239,7 @@ export function NotificationCenter({
                       >
                         {item.title}
                       </p>
-                      <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                      <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
                         {formatDate(item.createdAt)}
                       </span>
                     </div>
@@ -241,7 +260,7 @@ export function NotificationCenter({
                         }}
                         className="mt-1 inline-flex items-center gap-0.5 rounded-md text-label font-medium text-primary hover:underline"
                       >
-                        {t('viewConversation')}
+                        {tm('viewSession')}
                         <ArrowUpRight className="h-3 w-3" />
                       </button>
                     )}

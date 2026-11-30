@@ -39,6 +39,7 @@ vi.mock('@react-navigation/native', async () => {
   // apps/miniapp-taro/src/rn-compat/navigation.tsx 的 useFocusEffect(useEffect 跑 effect + 卸载调 cleanup)。
   const { useEffect } = await import('react')
   return {
+    createNavigationContainerRef: () => ({ isReady: () => false, getRootState: () => undefined, navigate: vi.fn(), dispatch: vi.fn(), addListener: vi.fn(() => () => {}) }),
     useNavigation: () => ({ navigate: apiMocks.navigate, goBack: apiMocks.goBack }),
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
@@ -260,7 +261,7 @@ describe('MessageCenterScreen 消息中心', () => {
     })
   })
 
-  it('点击会话跳 MessageChat(peerId/name)', async () => {
+  it('点击会话跳 Chat(conversationId/title)', async () => {
     const { container } = render(<MessageCenterScreen />)
 
     await waitFor(() => {
@@ -271,9 +272,9 @@ describe('MessageCenterScreen 消息中心', () => {
     fireEvent.click(conversations[0]!.querySelector('button') as HTMLButtonElement)
 
     await waitFor(() => {
-      expect(apiMocks.navigate).toHaveBeenCalledWith('MessageChat', {
-        peerId: 'c1',
-        name: 'AI客服',
+      expect(apiMocks.navigate).toHaveBeenCalledWith('Chat', {
+        conversationId: 'c1',
+        title: 'AI客服',
       })
     })
   })

@@ -157,6 +157,26 @@ FAILURE_THRESHOLD = 3
 # 3 轮 = 18h;24h 留了余量又不至于把几天前的历史脏数据当成"当前仍坏"来误报。
 _RESTORE_WINDOW_HOURS = 24
 
+# 预期态错误:认证缺失(401/403)、本地基础设施自伤(venv/SSL CA 缺失)、
+# 上游限流(429)。这些都不是厂商健康故障,运行期应 skipped,启动恢复
+# 也不得据此把 provider 标成 unhealthy/永久禁用。
+_EXPECTED_SKIP_ERROR_HINTS = (
+    "401", "403", "key", "权限",
+    "filenotfounderror", "oserror", "no such file or directory",
+    "429", "rate limit", "too many requests",
+    # Postgres 类型错误 = 本地 SQL/表结构问题,不是厂商健康故障。例如
+    # 'column "max_output_tokens" is of type integer but expression is of type
+    # character varying' 就是 UPDATE 占位符错位写错列导致的,必须修代码,
+    # 不能据此把 provider 永久禁用。
+    "is of type",
+)
+
+
+def _is_expected_skip_error(err: str) -> bool:
+    """判断一条同步错误是否属于预期态(不该计入厂商失败)。"""
+    text = (err or "").lower()
+    return any(hint in text for hint in _EXPECTED_SKIP_ERROR_HINTS)
+
 # F4.8 增量同步:429 长退避时间(秒)
 _RATE_LIMIT_BACKOFF_S = 60.0
 
@@ -824,9 +844,9 @@ class ModelSyncService:
         """同步单个 provider:拉取 /v1/models → 比对 DB → 注册新增/下架移除。
 
         F1.2 失败重试:网络/超时错误指数退避 3 次(1s/2s/4s),4xx 不重试。
-        F4.3 错误分类:401/403/404/429/5xx 分别处理,404 永久禁用,429 长退避。
+        F4.3 错误分类:401/403/404/429/5xx 分别处理,404 永久禁用,429 长退避后按预期态跳过。
         F4.6 Prometheus metrics:成功/失败/latency/health 埋点。
-        F4.7 连续失败计数:成功清零,失败累加,>= 阈值标记 unhealthy。
+        F4.7 连续失败计数:成功清零,真实故障累加,>= 阈值标记 unhealthy(429 不计)。
         F4.8 增量同步:304 Not Modified 跳过 upsert。
         """
         # F4.7 provider 级别并发锁(确保同一 provider 同时只允许一个同步)
@@ -840,6 +860,7 @@ class ModelSyncService:
 
                 # F1.2 重试循环(只重试网络/超时/5xx 错误,4xx 不重试)
                 expected_key_skip = False
+                expected_rate_limit_skip = False
                 for attempt, delay in enumerate(_RETRY_BASE_DELAYS, start=1):
                     try:
                         upstream_models, skip_upsert = await self._fetch_upstream_models(
@@ -903,7 +924,11 @@ class ModelSyncService:
                                 await asyncio.sleep(_RATE_LIMIT_BACKOFF_S)
                                 continue
                             else:
-                                self._bump_failure(provider_code)
+                                # 429 是上游配额/速率限制,不是厂商故障。不能计入
+                                # unhealthy —— 免费池经常 429,旧逻辑连续 3 轮就永久
+                                # 禁用,重启后仍跳过同步,导致 agnes 等 provider 长期
+                                # 被标成不可用。按预期态静默跳过,下一轮自动重试。
+                                expected_rate_limit_skip = True
                                 break
                         elif last_error_type == SyncErrorType.SERVER_ERROR.value:
                             # 5xx:服务端错误,沿用指数退避重试
@@ -950,6 +975,17 @@ class ModelSyncService:
 
                 if last_exc is not None:
                     SYNC_LATENCY_SECONDS.labels(provider_code).observe(latency_s)
+                    if expected_rate_limit_skip:
+                        # 429 预期态:不递增失败计数、不告警、不改变 health。
+                        # 指标记 skipped,与 304/401/403 同口径;下一轮同步自动重试。
+                        SYNC_OPERATIONS_TOTAL.labels(provider_code, "skipped").inc()
+                        PROVIDER_HEALTH.labels(provider_code).set(1)
+                        return SyncResult(
+                            provider_code=provider_code, success=False,
+                            error=f"{type(last_exc).__name__}: {str(last_exc)[:200]}",
+                            latency_ms=latency_ms, skipped=True,
+                            error_type=last_error_type,
+                        )
                     if expected_key_skip:
                         # 预期状态(key 失效/过期):静默跳过,不计入 unhealthy、不触发告警。
                         # 指标记 skipped(与 304 增量跳过同口径),health 保持 1。
@@ -1175,17 +1211,9 @@ class ModelSyncService:
                 # 2026-10-26:认证失败(401/403 key 失效/过期)属**预期状态**,
                 # 不计入连续失败、不置 unhealthy、不触发 LlmProviderUnhealthy 告警。
                 # 补充有效 key 后下一轮同步即自动恢复为健康。
-                if (
-                    "401" in err
-                    or "403" in err
-                    or "key" in err.lower()
-                    or "权限" in err
-                    # 本地基础设施自伤(venv/SSL CA 缺失等 FileNotFoundError/OSError)
-                    # 不是厂商健康故障,同样不得在重启后恢复成 unhealthy 失败态。
-                    or "FileNotFoundError" in err
-                    or "OSError" in err
-                    or "No such file or directory" in err
-                ):
+                # 2026-11-30:429 限流同样是预期态,历史日志里带 429 的失败不得
+                # 在重启后恢复成 unhealthy;否则修好运行期仍会被旧记录永久禁用。
+                if _is_expected_skip_error(err):
                     break
                 streak += 1
             # 关键:无论恢复出几,都给 gauge 打点 —— 这样重启后序列立刻有样本,
@@ -2324,7 +2352,15 @@ class ModelSyncService:
         if tags_column_exists:
             update_parts.append("tags = $7")
         # F4.5 新字段的 ON CONFLICT UPDATE
-        update_idx = 8 if tags_column_exists else 7
+        # 关键:UPDATE 占位符必须按 INSERT 实际参数顺序推进。tags 占 $7 后,
+        # points_multiplier 占下一个位;若漏算它,后面 vendor/max_output_tokens
+        # 会整体错位一位 —— 生产表现为 varchar 的 vendor 写入 integer 的
+        # max_output_tokens,每轮同步都报类型错误,连续 3 轮把 provider 永久禁用。
+        update_idx = 7
+        if tags_column_exists:
+            update_idx += 1
+        if columns.get("points_multiplier", False):
+            update_idx += 1
         for col_name, _param_value in f4_5_fields:
             if columns.get(col_name, False):
                 update_parts.append(
@@ -2539,12 +2575,17 @@ class ModelSyncService:
     ) -> None:
         """F1.3 写入同步历史到 ai_model_sync_log 表(表不存在时静默跳过)。"""
         # 2026-10-26:认证失败(401/403=key 失效/过期)属"用户侧待补 key"的预期状态,
+        # 2026-11-30:429 限流属上游配额状态,都不是厂商故障。
         # 落库记为 success=True(跳过态),不计入连续失败、不触发 LlmProviderUnhealthy 告警、
-        # 启动恢复也不据此永久禁用。补 key 后下一轮同步自动恢复。
+        # 启动恢复也不据此永久禁用。补 key/等配额恢复后下一轮同步自动恢复。
         db_success = bool(result.success) or (
             bool(result.skipped)
             and result.error_type
-            in (SyncErrorType.INVALID_KEY.value, SyncErrorType.FORBIDDEN.value)
+            in (
+                SyncErrorType.INVALID_KEY.value,
+                SyncErrorType.FORBIDDEN.value,
+                SyncErrorType.RATE_LIMIT.value,
+            )
         )
         try:
             pool = await get_shared_pool()

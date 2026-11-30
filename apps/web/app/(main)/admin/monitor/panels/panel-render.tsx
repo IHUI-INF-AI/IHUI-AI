@@ -18,7 +18,15 @@ import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { EChart } from '@/components/charts/EChart'
 import { Tooltip } from '@/components/feedback'
-import { CHART_PALETTE, chartText, chartAxis, chartBg, withAlpha } from '@ihui/design-tokens'
+import {
+  CHART_PALETTE,
+  chartText,
+  chartAxis,
+  chartBg,
+  TYPE_STEPS,
+  FONT_WEIGHTS,
+  withAlpha,
+} from '@ihui/design-tokens'
 import type { NativeDashboard, NativePanel, PanelTarget } from './dashboard-config.generated'
 
 // ---------- 数据形状(与 /api/admin/monitor-panels/query 响应对齐) ----------
@@ -179,20 +187,20 @@ function baseTimeOption(
       trigger: 'axis',
       backgroundColor: colors.tooltipBg,
       borderColor: colors.tooltipBorder,
-      textStyle: { color: colors.tooltipText, fontSize: 11 },
+      textStyle: { color: colors.tooltipText, fontSize: TYPE_STEPS.caption.size },
       valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), unit),
     },
     xAxis: {
       type: 'time',
       axisLine: { lineStyle: { color: colors.axis } },
-      axisLabel: { color: colors.text, fontSize: 10, hideOverlap: true },
+      axisLabel: { color: colors.text, fontSize: TYPE_STEPS.badge.size, hideOverlap: true },
       splitLine: { show: false },
     },
     yAxis: {
       type: 'value',
       axisLabel: {
         color: colors.text,
-        fontSize: 10,
+        fontSize: TYPE_STEPS.badge.size,
         // 统一走 fmtValue:percentunit 自动 ×100,bytes/duration/速率族全部同源
         formatter: (v: number) => fmtValue(v, unit),
       },
@@ -235,11 +243,11 @@ function PanelCard({
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="h-3 w-[3px] shrink-0 rounded-full bg-info/70" />
-          <h3 className="truncate text-[13px] font-medium text-foreground">{panel.title}</h3>
+          <h3 className="truncate text-size-body-sm font-medium text-foreground">{panel.title}</h3>
         </div>
         {errs.length > 0 && (
           <Tooltip content={errs.join('; ')}>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-warning-text">
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-size-badge text-warning-text">
               <AlertTriangle className="h-3 w-3" />
               查询异常
             </span>
@@ -259,7 +267,7 @@ function PanelCard({
 
 function PanelPlaceholder({ text }: { text: string }) {
   return (
-    <div className="flex h-[180px] flex-col items-center justify-center gap-2 rounded-md bg-muted/30 text-[11px] text-muted-foreground">
+    <div className="flex h-[180px] flex-col items-center justify-center gap-2 rounded-md bg-muted/30 text-size-caption text-muted-foreground">
       <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
       {text}
     </div>
@@ -319,7 +327,7 @@ function PanelBody({
       type: 'scroll',
       top: 0,
       left: 'right',
-      textStyle: { color: colors.text, fontSize: 10 },
+      textStyle: { color: colors.text, fontSize: TYPE_STEPS.badge.size },
       itemWidth: 12,
       itemHeight: 8,
       pageIconColor: infoColor(isDark),
@@ -362,7 +370,7 @@ function StatBody({
       <div className={cn('grid gap-2', cols)}>
         {shown.map((s, i) => (
           <div key={i} className="rounded-lg bg-muted/60 px-3 py-2">
-            <div className="truncate text-[11px] text-muted-foreground">{s.name}</div>
+            <div className="truncate text-size-caption text-muted-foreground">{s.name}</div>
             <div className="mt-0.5 font-mono text-display font-semibold tabular-nums text-info-text">
               {fmtValue(s.value, unit)}
             </div>
@@ -370,7 +378,9 @@ function StatBody({
         ))}
       </div>
       {stats.length > 6 && (
-        <div className="text-[10px] text-muted-foreground">共 {stats.length} 项，仅显示前 6 项</div>
+        <div className="text-size-badge text-muted-foreground">
+          共 {stats.length} 项，仅显示前 6 项
+        </div>
       )}
     </div>
   )
@@ -459,15 +469,15 @@ function GaugeBody({
                     show: true,
                     offsetCenter: [0, '70%'],
                     color: chartText(isDark),
-                    fontSize: 10,
+                    fontSize: TYPE_STEPS.badge.size,
                   },
                   detail: {
                     valueAnimation: false,
                     offsetCenter: [0, '35%'],
                     formatter: () => fmtValue(g.value, unit),
                     color: infoColor(isDark),
-                    fontSize: 18,
-                    fontWeight: 600,
+                    fontSize: TYPE_STEPS.subtitle.size,
+                    fontWeight: FONT_WEIGHTS.semibold,
                   },
                   data: [{ value: g.value, name: g.name }],
                 },
@@ -513,7 +523,7 @@ function PieBody({
             trigger: 'item',
             backgroundColor: colors.tooltipBg,
             borderColor: colors.tooltipBorder,
-            textStyle: { color: colors.tooltipText, fontSize: 11 },
+            textStyle: { color: colors.tooltipText, fontSize: TYPE_STEPS.caption.size },
             valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), panel.unit),
           },
           legend: {
@@ -521,7 +531,7 @@ function PieBody({
             right: 4,
             top: 'middle',
             type: 'scroll',
-            textStyle: { color: colors.text, fontSize: 10 },
+            textStyle: { color: colors.text, fontSize: TYPE_STEPS.badge.size },
             itemWidth: 10,
             itemHeight: 7,
             pageIconColor: infoColor(isDark),
@@ -567,7 +577,7 @@ function TableBody({
   rows.sort((a, b) => (b.raw ?? -Infinity) - (a.raw ?? -Infinity))
   return (
     <div className="max-h-[220px] overflow-auto">
-      <table className="w-full text-left text-[11px]">
+      <table className="w-full text-left text-size-caption">
         <thead>
           <tr className="text-muted-foreground">
             <th className="px-2 py-1 font-normal">序列</th>
@@ -626,7 +636,7 @@ function LogsBody({
   lines.sort((a, b) => b.ts - a.ts)
   const t0 = new Date(lines[0]!.ts)
   return (
-    <div className="max-h-[240px] space-y-0.5 overflow-auto font-mono text-[11px] leading-relaxed">
+    <div className="max-h-[240px] space-y-0.5 overflow-auto font-mono text-size-caption leading-relaxed">
       {lines.slice(0, 120).map((l, i) => {
         const d = new Date(l.ts)
         const sameDay = d.toDateString() === t0.toDateString()

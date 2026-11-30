@@ -6,7 +6,7 @@
  * 后端静态素材路径 → 小程序可渲染 URL。
  *
  * 与 `apps/mobile-rn/src/lib/web-asset-url.ts` 同源语义：后端 `agents.avatar` 等字段常返回
- * 站内相对路径（如 `/agents/coze/x.webp`）。在小程序 `<Image src>` 里相对路径会按小程序
+ * 站内相对路径（如 `/agents/agent/x.webp`）。在小程序 `<Image src>` 里相对路径会按小程序
  * 自身域名解析 ⇒ 404 静默白块，必须拼到 Web 站点底座（静态资源由站点根直出）。
  *
  * 其它同族约定：绝对 URL / data: / 已带 scheme 的原样透传；空白视为"无图"返回 undefined，

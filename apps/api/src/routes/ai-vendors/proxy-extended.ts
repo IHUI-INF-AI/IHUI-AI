@@ -43,6 +43,7 @@ import {
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import { UPSTREAM_API_BASE } from '../../lib/upstream-config.js'
 
 const hunyuan3dSubmitBody = z.object({
   Prompt: z.string().optional(),
@@ -599,7 +600,7 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
         gemini: 'https://generativelanguage.googleapis.com/v1beta/models',
         suno: 'https://api.suno.ai/v1/models',
         sora2: `${VENDORS.sora2!.baseUrl}/v1/models`,
-        coze: 'https://api.coze.cn/v1/models',
+        agent: `${UPSTREAM_API_BASE}/v1/models`,
         volcengine: 'https://visual.volcengineapi.com/',
         jimeng4: 'https://visual.volcengineapi.com/',
       }

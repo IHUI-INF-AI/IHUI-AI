@@ -327,7 +327,7 @@ export function TrainingTab() {
                 {t('enrollBtn')}
               </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground tabular-nums">
+            <p className="text-size-caption text-muted-foreground tabular-nums">
               {`${t('trProgressTitle')}: enrolled=${progress.enrolled ?? 0} completed=${progress.completed ?? 0} dropped=${progress.dropped ?? 0}`}
             </p>
           </Card>

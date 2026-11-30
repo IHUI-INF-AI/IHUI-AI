@@ -14,6 +14,7 @@ import {
   type AppVersionGateDecision,
   type AppVersionGateUiState,
 } from '@/lib/app-version-gate'
+import { isTauri } from '@/lib/tauri-bridge'
 import { UpdateNoticeCard } from './UpdateNoticeCard'
 
 /**
@@ -57,6 +58,23 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
 
   const required = decision?.required === true
   const hasUpdate = decision !== null && decision.latestVersion !== null
+
+  // 2026-11-29:桌面端把「换 web bundle」这件事做成**自动**的,不再要人点。
+  // 判定落后 ⇒ 静默 location.reload() 一次(10 分钟节流,sessionStorage 记时,防渲染端
+  // 因服务端版本行领先部署而反复自刷)。壳侧 auto_refresh 的双段指纹是第一道;
+  // 这里只是兜底:指纹抓取被出口门/网络挡住时,闸门也能自己把用户带到新 bundle。
+  React.useEffect(() => {
+    if (!hasUpdate || required || !isTauri()) return
+    const KEY = 'ihui:desktop-bundle-autoreload'
+    try {
+      const last = Number(window.sessionStorage.getItem(KEY) ?? '0')
+      if (Number.isFinite(last) && Date.now() - last < 10 * 60 * 1000) return
+      window.sessionStorage.setItem(KEY, String(Date.now()))
+    } catch {
+      return
+    }
+    window.location.reload()
+  }, [hasUpdate, required])
 
   const handleUpdate = React.useCallback(() => {
     if (!decision) return
@@ -102,6 +120,12 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
   if (!required && dismissed) return null
 
   if (!required) {
+    // 2026-11-29 桌面端不再渲染这张「应用更新 / 立即更新」手动卡片。
+    // 桌面是薄壳:bundle 由壳侧 auto_refresh 指纹比对自动换页;客户端本体更新走
+    // update_v2(后台自动下载 + 细进度条 + 「重启生效」胶囊)。这张卡片在桌面里
+    // 既给不出下载进度,又把「换 web bundle」和「换客户端」混成一件事,用户看到
+    // 的就是「每次都要我点立即更新」。强更(required)分支不受影响,照旧拦截。
+    if (isTauri()) return null
     return (
       <UpdateNoticeCard
         title={t('title')}

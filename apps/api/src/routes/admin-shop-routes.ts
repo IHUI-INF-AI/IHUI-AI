@@ -10,13 +10,19 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { eq, or, ilike, desc, sql, and, inArray, type SQL } from 'drizzle-orm'
+import { eq, or, ilike, desc, sql, and, inArray, ne, type SQL, isNull } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { db } from '../db/index.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { toSafeCount } from '../utils/safe-count.js'
 import { isUuidString } from '../utils/uuid.js'
 import { TOKEN_FLOW_OP } from '../services/relay-billing-service.js'
+import { failWithdrawal, recordWithdrawalPaymentConflict } from '../db/commission-queries.js'
+import { isUniqueViolationOn } from '../utils/db-errors.js'
+import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
+import { isAppError } from '../errors/AppError.js'
+import { extractWithdrawalReturnReceipt } from '../services/withdrawal-receipt-ai.js'
 // DB-35:email/phone 列存密文;提现列表的 user 筛选降级为 lookup 精确匹配
 import { contactLookupForSearch } from '../utils/user-contact.js'
 import {
@@ -24,11 +30,15 @@ import {
   tokenFlows,
   zhsProduct,
   withdrawalFlows,
+  withdrawalPaymentConflicts,
   developerApiKeys,
   users,
   type ZhsProduct,
   type WithdrawalFlow,
 } from '@ihui/database'
+
+/** 审核/失败操作人展示：与申请人 users join 分开别名，避免同表两次 join 冲突。 */
+const operatorUsers = alias(users, 'operator_users')
 
 const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -68,6 +78,17 @@ const withdrawalStatusFromInt = (s: number): WithdrawalStatus => {
   if (s === 3 || s === 4) return 'rejected'
   return 'pending'
 }
+/**
+ * 后台展示状态：status=3 同时承载审核驳回与审批后打款失败，必须结合 failureKind 细分。
+ * 旧数据没有 failureKind，保持历史“已驳回”展示，避免把老回调失败单改错。
+ */
+export const withdrawalStatusForAdmin = (
+  status: number,
+  failureKind: string | null,
+): WithdrawalStatus => {
+  if (status === 3 && failureKind === 'payout_failed') return 'failed'
+  return withdrawalStatusFromInt(status)
+}
 
 function mapProduct(r: ZhsProduct) {
   return {
@@ -91,6 +112,8 @@ type WithdrawalSelectRow = {
   w: WithdrawalFlow
   username: string | null
   nickname: string | null
+  reviewerUsername?: string | null
+  reviewerNickname?: string | null
 }
 
 function mapWithdrawal(r: WithdrawalSelectRow) {
@@ -105,12 +128,21 @@ function mapWithdrawal(r: WithdrawalSelectRow) {
     amount: r.w.amount,
     channel,
     account: accountInfo?.account ?? '',
-    status: withdrawalStatusFromInt(r.w.status),
+    status: withdrawalStatusForAdmin(r.w.status, r.w.failureKind ?? null),
     createdAt: r.w.createdAt.toISOString(),
-    reviewer: undefined,
+    reviewer: r.reviewerNickname ?? r.reviewerUsername ?? undefined,
     reviewerTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
     outBillNo: r.w.partnerTradeNo ?? undefined,
-    notes: r.w.rejectReason ?? undefined,
+    paymentNo: r.w.paymentNo ?? undefined,
+    notes:
+      r.w.failureKind === 'payout_failed'
+        ? (r.w.failureReason ?? r.w.rejectReason ?? undefined)
+        : (r.w.rejectReason ?? undefined),
+    failureKind: r.w.failureKind ?? undefined,
+    failureReason: r.w.failureReason ?? undefined,
+    failedAt: r.w.failedAt ? r.w.failedAt.getTime() : undefined,
+    failedBy: r.w.failedBy ?? undefined,
+    returnReference: r.w.returnReference ?? undefined,
     weChatMsg: undefined,
     withdrawalTime: r.w.processedAt ? r.w.processedAt.getTime() : undefined,
     auditAmount: r.w.originalAmount,
@@ -338,17 +370,59 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
     account: z.string().min(1).max(255),
     channel: z.enum(['alipay', 'wechat', 'bank']).optional(),
   })
+  // 线下出款回单登记：只接受已审批(approved)单，登记后置 completed。
+  const withdrawalCompleteSchema = z.strictObject({
+    paymentNo: z.string().trim().min(4).max(64),
+  })
+  const withdrawalFailSchema = z.strictObject({
+    reason: z.string().trim().min(4).max(200),
+    returnReference: z
+      .string()
+      .trim()
+      .min(4)
+      .max(64)
+      .regex(/^[A-Za-z0-9._:/-]+$/)
+      .optional(),
+  })
+  // AI 回单识别只接收图片 data URI；不落盘、不写库，识别后由管理员确认再提交失败。
+  const withdrawalAiReceiptSchema = z.strictObject({
+    image: z
+      .string()
+      .min(100)
+      .max(12 * 1024 * 1024),
+  })
+  // 回单号跨单冲突审计：列表只按 open/resolved 过滤，关键字命中商户单号/渠道回单号/被占用单号。
+  const withdrawalConflictQuerySchema = paginationSchema.extend({
+    status: z.enum(['open', 'resolved', 'all']).default('open'),
+  })
+  const withdrawalConflictResolveSchema = z.strictObject({
+    note: z.string().trim().max(200).optional(),
+  })
 
   server.get('/shop/withdrawals', async (request: FastifyRequest, reply: FastifyReply) => {
     const q = withdrawalQuerySchema.safeParse(request.query)
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
-    const { page, pageSize, status, user, outBillNo, userName, minAmount, maxAmount } = q.data
+    const { page, pageSize, status, user, outBillNo, reviewer, userName, minAmount, maxAmount } =
+      q.data
     const conds: (SQL | undefined)[] = []
     if (status && isWithdrawalStatus(status)) {
-      // F-457:rejected/failed 都是同一终态(3),筛选须同时覆盖历史 4,否则旧驳回单仍查不到
-      if (status === 'rejected' || status === 'failed')
-        conds.push(inArray(withdrawalFlows.status, [...WITHDRAWAL_REJECTED_INTS]))
-      else conds.push(eq(withdrawalFlows.status, WITHDRAWAL_INT[status]))
+      // F-457:rejected/failed 都是同一终态(3),筛选须同时覆盖历史 4。
+      // 新增 failure_kind 后，两类必须真分开：失败只查 payout_failed，驳回查 rejected 或无标记的历史单。
+      if (status === 'failed') {
+        conds.push(
+          and(
+            inArray(withdrawalFlows.status, [...WITHDRAWAL_REJECTED_INTS]),
+            eq(withdrawalFlows.failureKind, 'payout_failed'),
+          ),
+        )
+      } else if (status === 'rejected') {
+        conds.push(
+          and(
+            inArray(withdrawalFlows.status, [...WITHDRAWAL_REJECTED_INTS]),
+            or(eq(withdrawalFlows.failureKind, 'rejected'), isNull(withdrawalFlows.failureKind)),
+          ),
+        )
+      } else conds.push(eq(withdrawalFlows.status, WITHDRAWAL_INT[status]))
     }
     if (outBillNo) conds.push(ilike(withdrawalFlows.partnerTradeNo, `%${outBillNo}%`))
     if (minAmount !== undefined) conds.push(sql`${withdrawalFlows.amount} >= ${minAmount}`)
@@ -369,11 +443,26 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       )
     }
     if (userName) conds.push(ilike(users.nickname, `%${userName}%`))
+    if (reviewer) {
+      conds.push(
+        or(
+          ilike(operatorUsers.username, `%${reviewer}%`),
+          ilike(operatorUsers.nickname, `%${reviewer}%`),
+        ),
+      )
+    }
     const where = conds.length ? and(...conds) : undefined
     const listRows = await db
-      .select({ w: withdrawalFlows, username: users.username, nickname: users.nickname })
+      .select({
+        w: withdrawalFlows,
+        username: users.username,
+        nickname: users.nickname,
+        reviewerUsername: operatorUsers.username,
+        reviewerNickname: operatorUsers.nickname,
+      })
       .from(withdrawalFlows)
       .leftJoin(users, eq(users.id, withdrawalFlows.userId))
+      .leftJoin(operatorUsers, eq(operatorUsers.id, withdrawalFlows.updatedBy))
       .where(where)
       .orderBy(desc(withdrawalFlows.createdAt))
       .limit(pageSize)
@@ -384,20 +473,134 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .select({ c: sql<number>`count(*)::int` })
           .from(withdrawalFlows)
           .leftJoin(users, eq(users.id, withdrawalFlows.userId))
+          .leftJoin(operatorUsers, eq(operatorUsers.id, withdrawalFlows.updatedBy))
           .where(where)
       )[0]?.c ?? 0
     const list = listRows.map(mapWithdrawal)
     return reply.send(success({ list, total }))
   })
 
+  // 微信 SUCCESS 回调撞 payment_no 唯一索引后，事务回滚、回调 409；
+  // 冲突记录单独落库，在这里给财务/运营一个可检索、可标记已核对的入口。
+  server.get(
+    '/shop/withdrawals/payment-conflicts',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const q = withdrawalConflictQuerySchema.safeParse(request.query)
+      if (!q.success) return reply.status(400).send(error(400, '参数错误'))
+      const { page, pageSize, status, search } = q.data
+      const conds: SQL[] = []
+      if (status !== 'all') conds.push(eq(withdrawalPaymentConflicts.status, status))
+      if (search) {
+        conds.push(
+          or(
+            ilike(withdrawalPaymentConflicts.outBillNo, `%${search}%`),
+            ilike(withdrawalPaymentConflicts.transferBillNo, `%${search}%`),
+            ilike(withdrawalPaymentConflicts.ownerPartnerTradeNo, `%${search}%`),
+          ) as SQL,
+        )
+      }
+      const where = conds.length ? and(...conds) : undefined
+      const rows = await db
+        .select()
+        .from(withdrawalPaymentConflicts)
+        .where(where)
+        .orderBy(desc(withdrawalPaymentConflicts.lastSeenAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize)
+      const total =
+        (
+          await db
+            .select({ c: sql<number>`count(*)::int` })
+            .from(withdrawalPaymentConflicts)
+            .where(where)
+        )[0]?.c ?? 0
+      const list = rows.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        outBillNo: r.outBillNo,
+        transferBillNo: r.transferBillNo,
+        ownerFlowId: r.ownerFlowId,
+        ownerPartnerTradeNo: r.ownerPartnerTradeNo,
+        status: r.status,
+        attemptCount: r.attemptCount,
+        firstSeenAt: r.firstSeenAt.toISOString(),
+        lastSeenAt: r.lastSeenAt.toISOString(),
+        lastError: r.lastError,
+        payload: r.payload,
+        resolvedAt: r.resolvedAt?.toISOString() ?? null,
+        resolvedBy: r.resolvedBy,
+        resolutionNote: r.resolutionNote,
+      }))
+      return reply.send(success({ list, total }))
+    },
+  )
+
+  server.post(
+    '/shop/withdrawals/payment-conflicts/:id/resolve',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const p = idParamSchema.safeParse(request.params)
+      if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+      if (!isUuidString(p.data.id)) return reply.status(404).send(error(404, '记录不存在'))
+      const b = withdrawalConflictResolveSchema.safeParse(request.body ?? {})
+      if (!b.success) return reply.status(400).send(error(400, '参数错误'))
+      const [existing] = await db
+        .select({
+          id: withdrawalPaymentConflicts.id,
+          status: withdrawalPaymentConflicts.status,
+        })
+        .from(withdrawalPaymentConflicts)
+        .where(eq(withdrawalPaymentConflicts.id, p.data.id))
+        .limit(1)
+      if (!existing) return reply.status(404).send(error(404, '记录不存在'))
+      if (existing.status === 'resolved') {
+        return reply.send(success({ id: existing.id, status: 'resolved', idempotent: true }))
+      }
+      const updated = await db
+        .update(withdrawalPaymentConflicts)
+        .set({
+          status: 'resolved',
+          resolvedAt: new Date(),
+          resolvedBy: request.userId ?? null,
+          resolutionNote: b.data.note || null,
+        })
+        .where(
+          and(
+            eq(withdrawalPaymentConflicts.id, p.data.id),
+            eq(withdrawalPaymentConflicts.status, 'open'),
+          ),
+        )
+        .returning({ id: withdrawalPaymentConflicts.id })
+      if (!updated[0]) {
+        // 并发下另一个人刚标记完：按幂等成功返回，不把已核对单报成失败。
+        const [again] = await db
+          .select({ status: withdrawalPaymentConflicts.status })
+          .from(withdrawalPaymentConflicts)
+          .where(eq(withdrawalPaymentConflicts.id, p.data.id))
+          .limit(1)
+        if (again?.status === 'resolved') {
+          return reply.send(success({ id: p.data.id, status: 'resolved', idempotent: true }))
+        }
+        return reply.status(409).send(error(409, '记录状态已变化，请刷新重试'))
+      }
+      return reply.send(success({ id: updated[0].id, status: 'resolved' }))
+    },
+  )
+
   server.get('/shop/withdrawals/:id', async (request: FastifyRequest, reply: FastifyReply) => {
     const p = idParamSchema.safeParse(request.params)
     if (!p.success) return reply.status(400).send(error(400, '参数错误'))
     if (!isUuidString(p.data.id)) return reply.status(404).send(error(404, '记录不存在'))
     const [row] = await db
-      .select({ w: withdrawalFlows, username: users.username, nickname: users.nickname })
+      .select({
+        w: withdrawalFlows,
+        username: users.username,
+        nickname: users.nickname,
+        reviewerUsername: operatorUsers.username,
+        reviewerNickname: operatorUsers.nickname,
+      })
       .from(withdrawalFlows)
       .leftJoin(users, eq(users.id, withdrawalFlows.userId))
+      .leftJoin(operatorUsers, eq(operatorUsers.id, withdrawalFlows.updatedBy))
       .where(eq(withdrawalFlows.id, p.data.id))
       .limit(1)
     if (!row) return reply.status(404).send(error(404, '记录不存在'))
@@ -486,7 +689,9 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
         ...(b.data.channel ? { method: b.data.channel } : {}),
         updatedAt: new Date(),
       })
-      .where(and(eq(withdrawalFlows.id, p.data.id), eq(withdrawalFlows.status, WITHDRAWAL_INT.pending)))
+      .where(
+        and(eq(withdrawalFlows.id, p.data.id), eq(withdrawalFlows.status, WITHDRAWAL_INT.pending)),
+      )
       .returning()
     if (!row) return reply.status(409).send(error(409, '提现单不存在或已不是待审状态'))
     return reply.send(success({ id: row.id }))
@@ -567,6 +772,7 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .set({
             status: WITHDRAWAL_INT.approved,
             processedAt: new Date(),
+            updatedBy: request.userId ?? null,
             updatedAt: new Date(),
           })
           .where(
@@ -604,6 +810,314 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  // 线下出款回单登记：已审批(1) → 已完成(2)。不重复扣冻结、不再动余额；
+  // 只登记真实转账回单号，避免运营线下打款后系统仍显示“待打款”而被重复打一次。
+  server.post(
+    '/shop/withdrawals/:id/complete',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const p = idParamSchema.safeParse(request.params)
+      if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+      if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
+      const b = withdrawalCompleteSchema.safeParse(request.body)
+      if (!b.success) return reply.status(400).send(error(400, '回单号需为 4-64 位'))
+
+      const paymentNo = b.data.paymentNo
+      // 同一回单号不能被两笔提现共用；否则对账时会把两次出款合并成一次。
+      const [used] = await db
+        .select({ id: withdrawalFlows.id })
+        .from(withdrawalFlows)
+        .where(
+          and(
+            eq(withdrawalFlows.paymentNo, paymentNo),
+            eq(withdrawalFlows.status, WITHDRAWAL_INT.completed),
+            ne(withdrawalFlows.id, p.data.id),
+          ),
+        )
+        .limit(1)
+      if (used) return reply.status(409).send(error(409, '该回单号已被其他提现单使用'))
+
+      let updated: { id: string } | undefined
+      try {
+        const rows = await db
+          .update(withdrawalFlows)
+          .set({
+            status: WITHDRAWAL_INT.completed,
+            paymentNo,
+            processedAt: new Date(),
+            updatedBy: request.userId ?? null,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(withdrawalFlows.id, p.data.id),
+              eq(withdrawalFlows.status, WITHDRAWAL_INT.approved),
+            ),
+          )
+          .returning()
+        updated = rows[0]
+      } catch (err) {
+        // 存储层唯一索引兜底：另一笔并发登记抢先写入同一回单号时，转成可读 409 而不是 500。
+        // drizzle 0.45 会把 PostgresError 包进 cause，必须沿链取 SQLSTATE；同时补一条冲突审计。
+        if (isUniqueViolationOn(err, 'payment_no')) {
+          let outBillNo = p.data.id
+          try {
+            const [target] = await db
+              .select({ partnerTradeNo: withdrawalFlows.partnerTradeNo })
+              .from(withdrawalFlows)
+              .where(eq(withdrawalFlows.id, p.data.id))
+              .limit(1)
+            if (target?.partnerTradeNo) outBillNo = target.partnerTradeNo
+          } catch (lookupErr) {
+            request.log.error({ err: lookupErr }, '手工完成冲突占用单查询失败')
+          }
+          try {
+            await recordWithdrawalPaymentConflict({
+              kind: 'manual_payment_no',
+              outBillNo,
+              transferBillNo: paymentNo,
+              payload: {
+                source: 'admin_complete',
+                flowId: p.data.id,
+                paymentNo,
+                operatorId: request.userId ?? null,
+              },
+              errorMessage: err instanceof Error ? err.message : String(err),
+            })
+          } catch (auditErr) {
+            request.log.error({ err: auditErr }, '手工完成回单冲突审计写入失败')
+          }
+          return reply.status(409).send(error(409, '该回单号已被其他提现单使用'))
+        }
+        throw err
+      }
+      if (updated) {
+        return reply.send(
+          success({ id: updated.id, status: 'completed', paymentNo, idempotent: false }),
+        )
+      }
+
+      const [current] = await db
+        .select({
+          id: withdrawalFlows.id,
+          status: withdrawalFlows.status,
+          paymentNo: withdrawalFlows.paymentNo,
+        })
+        .from(withdrawalFlows)
+        .where(eq(withdrawalFlows.id, p.data.id))
+        .limit(1)
+      if (!current) return reply.status(404).send(error(404, '记录不存在'))
+      // 已用同一回单号登记过：幂等返回，允许运营重复点击/网络重试。
+      if (current.status === WITHDRAWAL_INT.completed && current.paymentNo === paymentNo) {
+        return reply.send(
+          success({ id: current.id, status: 'completed', paymentNo, idempotent: true }),
+        )
+      }
+      return reply
+        .status(409)
+        .send(error(409, '仅已审批待打款的提现单可登记回单；已完成单不可换号'))
+    },
+  )
+
+  // AI 退回回单识别：只回填表单，不提交失败、不触发退款。
+  // 图片先走本机 OCR（不依赖视觉模型额度），再把文字交文本模型结构化；原图不落盘。
+  server.post(
+    '/shop/withdrawals/:id/ai-return-receipt',
+    { bodyLimit: MEDIA_BASE64_BODY_LIMIT },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const p = idParamSchema.safeParse(request.params)
+      if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+      if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
+      const b = withdrawalAiReceiptSchema.safeParse(request.body)
+      if (!b.success) return reply.status(400).send(error(400, '请上传 PNG/JPG/WebP 退回回单截图'))
+
+      const [flow] = await db
+        .select({
+          id: withdrawalFlows.id,
+          status: withdrawalFlows.status,
+          amount: withdrawalFlows.amount,
+          fee: withdrawalFlows.fee,
+          originalAmount: withdrawalFlows.originalAmount,
+          partnerTradeNo: withdrawalFlows.partnerTradeNo,
+        })
+        .from(withdrawalFlows)
+        .where(eq(withdrawalFlows.id, p.data.id))
+        .limit(1)
+      if (!flow) return reply.status(404).send(error(404, '记录不存在'))
+      if (flow.status !== WITHDRAWAL_INT.approved) {
+        return reply.status(409).send(error(409, '仅已审批待打款的提现单可识别退回回单'))
+      }
+
+      const expectedAmountCents = flow.originalAmount || flow.amount + flow.fee
+      let extraction
+      try {
+        extraction = await extractWithdrawalReturnReceipt(b.data.image, expectedAmountCents)
+      } catch (err) {
+        if (isAppError(err)) {
+          return reply.status(err.statusCode).send(error(err.statusCode, err.message))
+        }
+        request.log.error({ err }, 'AI 退回回单识别失败')
+        return reply.status(502).send(error(502, 'AI 识别失败，请手动填写退回凭证号'))
+      }
+
+      let duplicate: {
+        flowId: string
+        outBillNo: string | null
+      } | null = null
+      if (extraction.returnReference) {
+        const [used] = await db
+          .select({
+            id: withdrawalFlows.id,
+            partnerTradeNo: withdrawalFlows.partnerTradeNo,
+          })
+          .from(withdrawalFlows)
+          .where(
+            and(
+              eq(withdrawalFlows.returnReference, extraction.returnReference),
+              ne(withdrawalFlows.id, flow.id),
+            ),
+          )
+          .limit(1)
+        if (used) {
+          duplicate = {
+            flowId: used.id,
+            outBillNo: used.partnerTradeNo ?? null,
+          }
+        }
+      }
+
+      const amountMatches =
+        extraction.amount === null
+          ? null
+          : Math.abs(Math.round(extraction.amount * 100) - expectedAmountCents) <= 1
+
+      return reply.send(
+        success({
+          extraction,
+          checks: {
+            expectedAmountCents,
+            amountMatches,
+            duplicate: Boolean(duplicate),
+            duplicateFlowId: duplicate?.flowId ?? null,
+            duplicateOutBillNo: duplicate?.outBillNo ?? null,
+            confidenceLow: extraction.confidence < 70,
+          },
+          outBillNo: flow.partnerTradeNo ?? null,
+        }),
+      )
+    },
+  )
+
+  // 线下出款失败登记：已审批(1) → 失败(3)，按毛额退回作者可用余额。
+  // 审批时已释放冻结，所以这里只加回 token，不再动 frozen；只在确认渠道已退回后登记。
+  server.post(
+    '/shop/withdrawals/:id/fail',
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const p = idParamSchema.safeParse(request.params)
+      if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+      if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
+      const b = withdrawalFailSchema.safeParse(request.body)
+      if (!b.success)
+        return reply
+          .status(400)
+          .send(error(400, '失败原因需为 4-200 字；退回凭证号需为 4-64 位字母、数字或 . _ : / -'))
+
+      let row
+      try {
+        row = await failWithdrawal(
+          p.data.id,
+          b.data.reason,
+          request.userId ?? null,
+          b.data.returnReference ?? null,
+        )
+      } catch (e) {
+        const statusCode = (e as { statusCode?: number }).statusCode ?? 500
+        if (statusCode < 500) {
+          return reply.status(statusCode).send(error(statusCode, (e as Error).message))
+        }
+        // 退回凭证号已登记到另一笔提现：事务已回滚，退款没有发生；补一条审计并回可读 409。
+        if (b.data.returnReference && isUniqueViolationOn(e, 'return_reference')) {
+          let outBillNo = p.data.id
+          try {
+            const [target] = await db
+              .select({ partnerTradeNo: withdrawalFlows.partnerTradeNo })
+              .from(withdrawalFlows)
+              .where(eq(withdrawalFlows.id, p.data.id))
+              .limit(1)
+            if (target?.partnerTradeNo) outBillNo = target.partnerTradeNo
+          } catch (lookupErr) {
+            request.log.error({ err: lookupErr }, '退回凭证冲突占用单查询失败')
+          }
+          try {
+            await recordWithdrawalPaymentConflict({
+              kind: 'return_reference',
+              outBillNo,
+              transferBillNo: b.data.returnReference,
+              payload: {
+                source: 'admin_fail',
+                flowId: p.data.id,
+                returnReference: b.data.returnReference,
+                reason: b.data.reason,
+                operatorId: request.userId ?? null,
+              },
+              errorMessage: e instanceof Error ? e.message : String(e),
+            })
+          } catch (auditErr) {
+            request.log.error({ err: auditErr }, '退回凭证冲突审计写入失败')
+          }
+          return reply.status(409).send(error(409, '该退回凭证号已登记到其他提现单，需核对'))
+        }
+        request.log.error(e)
+        return reply.status(500).send(error(500, '登记打款失败'))
+      }
+      if (row) {
+        return reply.send(
+          success({
+            id: row.id,
+            status: 'failed',
+            reason: b.data.reason,
+            failureReason: row.failureReason ?? null,
+            returnReference: row.returnReference ?? null,
+            idempotent: false,
+          }),
+        )
+      }
+
+      const [current] = await db
+        .select({
+          id: withdrawalFlows.id,
+          status: withdrawalFlows.status,
+          rejectReason: withdrawalFlows.rejectReason,
+          failureReason: withdrawalFlows.failureReason,
+          returnReference: withdrawalFlows.returnReference,
+        })
+        .from(withdrawalFlows)
+        .where(eq(withdrawalFlows.id, p.data.id))
+        .limit(1)
+      if (!current) return reply.status(404).send(error(404, '记录不存在'))
+      if (current.status === WITHDRAWAL_INT.completed)
+        return reply.status(409).send(error(409, '该提现已完成打款，不能登记失败'))
+      // 已用同一失败原因登记过：幂等返回，避免网络重试再报错；不会再退一次款。
+      if (
+        current.status === WITHDRAWAL_INT.rejected &&
+        (current.failureReason ?? current.rejectReason) === b.data.reason
+      ) {
+        return reply.send(
+          success({
+            id: current.id,
+            status: 'failed',
+            reason: b.data.reason,
+            failureReason: current.failureReason ?? current.rejectReason ?? null,
+            returnReference: current.returnReference ?? null,
+            idempotent: true,
+          }),
+        )
+      }
+      return reply
+        .status(409)
+        .send(error(409, '仅已审批待打款的提现单可登记失败；待审核单请走驳回'))
+    },
+  )
+
   server.post(
     '/shop/withdrawals/:id/reject',
     async (request: FastifyRequest, reply: FastifyReply) => {
@@ -612,14 +1126,20 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
       const b = z.object({ notes: z.string().max(500).optional() }).safeParse(request.body)
       if (!b.success) return reply.status(400).send(error(400, '参数错误'))
       // P1 修复(2026-08-06): 驳回只改 status 不退还冻结,导致用户余额永久卡死。
-      // 事务内:① 条件 UPDATE pending→rejected(防并发重复驳回) ② 解冻回退(frozen -= amount, token += amount)。
+      // F-406 口径:申请时余额按毛额扣减(amount + fee),冻结只记净额;驳回必须按毛额退回,
+      // 否则 2% 手续费会在失败/驳回时凭空蒸发。
       const row = await db.transaction(async (tx) => {
         const [flow] = await tx
           .update(withdrawalFlows)
           .set({
             status: WITHDRAWAL_INT.rejected,
             rejectReason: b.data.notes ?? null,
+            failureReason: null,
+            failureKind: 'rejected',
+            failedAt: new Date(),
+            failedBy: request.userId ?? null,
             processedAt: new Date(),
+            updatedBy: request.userId ?? null,
             updatedAt: new Date(),
           })
           .where(
@@ -631,10 +1151,11 @@ export const adminShopRoutes: FastifyPluginAsync = async (server) => {
           .returning()
         if (!flow) return undefined // 已被处理或不存在
         if (flow.userId) {
+          const refundGross = flow.amount + (flow.fee ?? 0)
           const [margin] = await tx
             .update(userMargins)
             .set({
-              tokenQuantity: sql`${userMargins.tokenQuantity} + ${flow.amount}`,
+              tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
               frozenQuantity: sql`${userMargins.frozenQuantity} - ${flow.amount}`,
               updatedAt: new Date(),
             })

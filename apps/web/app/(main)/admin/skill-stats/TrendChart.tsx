@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadius, TYPE_STEPS } from '@ihui/design-tokens'
 import type { TrendDataPoint, TrendRange } from './types'
 
 interface TrendChartProps {
@@ -43,7 +43,7 @@ export function TrendChart({ data, range, onRangeChange }: TrendChartProps) {
             key={r.key}
             type="button"
             onClick={() => onRangeChange(r.key)}
-            className={`rounded-md px-2 py-0.5 text-[11px] transition-colors ${
+            className={`rounded-md px-2 py-0.5 text-size-caption transition-colors ${
               range === r.key
                 ? 'bg-primary/10 text-primary font-medium'
                 : 'text-muted-foreground hover:text-foreground'
@@ -80,7 +80,7 @@ export function TrendChart({ data, range, onRangeChange }: TrendChartProps) {
                 y={y + 3}
                 textAnchor="end"
                 className="fill-muted-foreground"
-                fontSize={9}
+                fontSize={TYPE_STEPS.badge.size}
               >
                 {Math.round(maxCount * ratio)}
               </text>
@@ -108,7 +108,7 @@ export function TrendChart({ data, range, onRangeChange }: TrendChartProps) {
                 y={CHART_HEIGHT + 14}
                 textAnchor="end"
                 className="fill-muted-foreground"
-                fontSize={8}
+                fontSize={TYPE_STEPS.badge.size}
                 transform={`rotate(-45, ${x + barWidth / 2}, ${CHART_HEIGHT + 14})`}
               >
                 {d.label}

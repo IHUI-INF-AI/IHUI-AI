@@ -31,10 +31,10 @@ from ..services.connectors import (
     coverage,
     coverage_probe,
     custom_http,
+    get_connector,
     managed,
     openapi_import,
 )
-from ..services.connectors import get_connector
 from ..services.connectors.base import (
     CAPABILITIES,
     CONNECTOR_MODES,
@@ -287,7 +287,7 @@ def _safe_spec(rec: dict[str, Any]) -> dict[str, Any] | None:
             "allow_write": bool(merged.get("allow_write")),
             "allow_private_hosts": bool(merged.get("allow_private_hosts")),
         }
-    headers = {name: "" for name in spec.headers}
+    headers = dict.fromkeys(spec.headers, "")
     return {
         "base_url": spec.base_url,
         "auth_kind": spec.auth_kind,
@@ -515,7 +515,7 @@ async def oauth_callback(
     state: str = "",
     error: str = "",
     error_description: str = "",
-) -> JSONResponse:
+) -> JSONResponse | RedirectResponse:
     """平台 OAuth 回调:校验 state → 用 code 换 user_access_token → 加密落库。
 
     回调是浏览器跳转(无 JWT body),归属靠签名 state 里的 owner。code 只在回调里

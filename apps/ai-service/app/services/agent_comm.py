@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 try:
     import redis.asyncio as aioredis
 except ImportError:  # pragma: no cover
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 # 类型别名(对齐 packages/types/src/agent-runtime.ts P3-3 契约)
 AgentMessageType = Literal["request", "response", "notification", "broadcast", "handoff"]

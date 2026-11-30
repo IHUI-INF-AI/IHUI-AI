@@ -88,7 +88,7 @@ export default function NewsPage() {
                 {n.summary ? (
                   <p className="m-0 text-xs text-muted-foreground line-clamp-2">{n.summary}</p>
                 ) : null}
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+                <div className="mt-1.5 flex items-center justify-between text-size-caption text-muted-foreground gap-2">
                   <span className="truncate">
                     {[n.authorName, n.categoryName].filter(Boolean).join(' · ') || '—'}
                   </span>

@@ -58,17 +58,22 @@ export { NotificationListScreen } from './features/notification/NotificationList
 export { HistoryScreen } from './features/history/HistoryScreen'
 export { CertificateScreen } from './features/certificate/CertificateScreen'
 export { MessageCenterScreen } from './features/message-center/MessageCenterScreen'
+/** 2026-11-27 三端统一:站内消息全文抽屉,RN 与小程序共用同一份(Taro 侧直渲本组件) */
+export { NoticeDetailSheet } from './features/message-center/NoticeDetailSheet'
 /** 2026-11-06 门 6 还账:会话历史共享屏此前只走深路径,barrel 补出口供 RN 薄壳直取 */
 export { ConversationHistoryScreen } from './features/chat/ConversationHistoryScreen'
 export type { ConversationHistoryGroup } from './features/chat/ConversationHistoryScreen'
 export { OrderScreen } from './features/order/OrderScreen'
 export { StudyPlanScreen } from './features/study-plan/StudyPlanScreen'
 export { WalletScreen } from './features/wallet/WalletScreen'
+export type { WalletOverview } from './features/wallet/WalletScreen'
 export { CourseCatalogScreen } from './features/course-catalog/CourseCatalogScreen'
 export { PointHistoryScreen } from './features/point-history/PointHistoryScreen'
 export { NoteListScreen } from './features/note-list/NoteListScreen'
 export { NoteDetailScreen } from './features/note-detail/NoteDetailScreen'
 export { ArticleListScreen } from './features/article-list/ArticleListScreen'
+export { CircleIndexScreen } from './features/circle-index/CircleIndexScreen'
+export type { CircleListItem, CircleListScreenProps } from './features/circle-index/CircleIndexScreen'
 export { AnnouncementScreen } from './features/announcement/AnnouncementScreen'
 export { LivePlaybackListScreen } from './features/live-playback/LivePlaybackListScreen'
 export { RefundHistoryScreen } from './features/refund-history/RefundHistoryScreen'
@@ -272,6 +277,11 @@ export type {
 } from './features/skills-market/SkillMarketDetailScreen'
 export { SkillMarketListScreen } from './features/skills-market/SkillMarketListScreen'
 export type { SkillMarketListScreenProps } from './features/skills-market/SkillMarketListScreen'
+export { SkillMarketPurchasesScreen } from './features/skills-market/SkillMarketPurchasesScreen'
+export type {
+  SkillMarketPurchasesScreenProps,
+  SkillMyPurchaseView,
+} from './features/skills-market/SkillMarketPurchasesScreen'
 /** 批次 16(2026-07-29):考试历史/考试结果/模型收益/Token 价值 */
 export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
 export { ExamResultScreen } from './features/exam-result/ExamResultScreen'
@@ -346,7 +356,6 @@ export { CourseCommentScreen } from './features/course-comment/CourseCommentScre
 export { CircleChatScreen } from './features/circle-chat/CircleChatScreen'
 export { CircleCreateScreen } from './features/circle-create/CircleCreateScreen'
 export { CircleDetailScreen } from './features/circle-detail/CircleDetailScreen'
-export { CircleIndexScreen } from './features/circle-index/CircleIndexScreen'
 export { CircleMemberScreen } from './features/circle-member/CircleMemberScreen'
 /** 批次 26-28(2026-07-29):分销/考试/财务/首页/实名/推广/招募/推荐/团队/视频/权益(12 屏迁移自 mobile-rn) */
 export { DistributionScreen } from './features/distribution/DistributionScreen'
@@ -785,6 +794,7 @@ export type {
   AgentReviewDetailItem,
   AgentReviewDetailScreenProps,
   BankCardItem,
+  BankCardInput,
   BankCardScreenProps,
   BusinessCardItem,
   BusinessCardScreenProps,
@@ -851,11 +861,9 @@ export type {
   /** 批次 24(2026-07-29):Circle 系(圈子)4 屏 */
   CircleMemberItem,
   CircleMemberScreenProps,
-  CircleListItem,
-  CircleListScreenProps,
+  CirclePostItem,
   CircleDetailItem,
   CircleDetailScreenProps,
-  CirclePostItem,
   CircleCreateScreenProps,
   CircleChatMessage,
   CircleChatScreenProps,

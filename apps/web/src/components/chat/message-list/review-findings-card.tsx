@@ -154,7 +154,7 @@ export function ReviewFindingsCard({
             <header className="flex items-center gap-1.5 text-label">
               <span
                 className={cn(
-                  'shrink-0 rounded px-1 py-0.5 text-[10px] font-semibold leading-none',
+                  'shrink-0 rounded px-1 py-0.5 text-size-badge font-semibold leading-none',
                   SEVERITY_STYLES[severity],
                 )}
               >
@@ -202,7 +202,7 @@ export function ReviewFindingsCard({
                         onClick={() => onDispatchFix(finding)}
                         className={cn(
                           'mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5',
-                          'text-[10px] text-muted-foreground/80 transition-colors',
+                          'text-size-badge text-muted-foreground/80 transition-colors',
                           'hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:outline-none',
                         )}
                       >

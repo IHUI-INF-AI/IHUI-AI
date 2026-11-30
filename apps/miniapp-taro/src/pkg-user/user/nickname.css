@@ -29,14 +29,14 @@
 }
 .nick-label {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-muted-foreground);
 }
 .nick-value {
   flex: 1;
   text-align: right;
   font-size: var(--text-body);
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
   color: var(--color-foreground);
 }
 .nick-input-head {
@@ -86,7 +86,7 @@
   display: block;
   margin-bottom: var(--spacing-sm);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-muted-foreground);
 }
 .nick-rules-line {
@@ -104,7 +104,7 @@
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-xl);
   padding: 0;
 }

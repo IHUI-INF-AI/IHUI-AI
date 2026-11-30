@@ -4,7 +4,7 @@
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ChevronDown, Maximize2, Scissors, Settings, Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
 
@@ -358,7 +358,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.onBrand,
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
     },
     row: {
       flexDirection: 'row',
@@ -405,7 +405,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    toggleTextActive: { color: tk.text.primary, fontWeight: '600' },
+    toggleTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     iconGroup: {
       flexDirection: 'row',
       alignItems: 'center',

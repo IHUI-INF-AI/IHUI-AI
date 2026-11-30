@@ -103,7 +103,7 @@ export function StudyIndexScreen() {
     [search, activeCategory],
   )
 
-  // 模型列表加载(对齐 Uniapp getCozeApiList,复用 fetchModels)
+  // 模型列表加载(对齐 Uniapp getAgentApiList,复用 fetchModels)
   useEffect(() => {
     let cancelled = false
     fetchModels()

@@ -55,7 +55,7 @@ import {
   AgentProgressShortcutHost,
 } from '@/components/ai/agent-progress-trigger'
 import { SamplingParamsButton, SamplingParamsPanel } from '@/components/chat/sampling-params-panel'
-import { ToolsPanelToggle } from '@/components/chat/tools-panel-toggle'
+import { TaskCenterToggle, ToolsPanelToggle } from '@/components/chat/tools-panel-toggle'
 // D130(2026-09-30 立):推理强度第三轴 —— 输入区的档位控件。摘掉下面 JSX 里那一行挂载,
 // 档位就永远进不了请求(展示件、store、发送链全都还在,typecheck/lint 一路绿),
 //  apps/web/src/components/chat/__tests__/reasoning-effort-axis-mount.test.tsx 的①③正是守这一行。
@@ -138,6 +138,8 @@ import {
 } from '@ihui/shared/chat/queue-interactions'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useFileHandoffStore } from '@/stores/file-handoff'
+import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
+import { ChatRevisionDialog } from '@/components/chat/chat-revision-dialog'
 import { getMessages } from '@ihui/api-client'
 import { MARKET_PLUGINS, PROJECT_PLUGINS, getPluginIntegration } from '@ihui/shared/plugins-data'
 
@@ -225,7 +227,7 @@ export function PromptPolishEntry({
       >
         <Wand2 className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{t('entryLabel')}</span>
-        <span className="shrink-0 text-[10px] text-muted-foreground">
+        <span className="shrink-0 text-size-badge text-muted-foreground">
           {phaseLabel[state.phase]}
         </span>
       </button>
@@ -380,7 +382,12 @@ export function MessageInput({
     removeReference,
     resetReferences,
     detachReferences,
+    getPendingFile,
   } = useMessageReferences()
+  // AI finding handoff: 引用 chip 落位后自动发送，避免“交给主 AI”只停在输入框。
+  // 值放在 ref，等 references 真正更新后再提交，确保 submit 闭包拿到新增引用；同一事件只发一次。
+  const autoSendAfterReference = React.useRef<string | null>(null)
+  const referencesBeforeAutoSend = React.useRef(references.length)
   // 强制加载工作区所有 agent 规则文件(AGENTS.md/CLAUDE.md 等,任意层级)作为可见参考块(2026-08-29)
   const agentMdRefs = useAgentMdReference()
   // 被用户手动移除的 agent 参考块 id(仅隐藏展示,不影响 workspaceContext 注入)
@@ -409,6 +416,21 @@ export function MessageInput({
     removeReference(last.id)
     return true
   }, [references, removeReference])
+  /**
+   * 对话 → 文档修订(2026-11-28 立):附件卡上的「AI 修订」。
+   * 指令取输入区当次正文(用户正在写的"把付款条款改成 30 天"这句话),
+   * 空则交给修订面板用默认指令;原始 File 从引用 hook 的 pendingFiles 取,
+   * 上传失败/未上传也照样能修订(不依赖 serverUrl)。
+   */
+  const handleReviseReference = React.useCallback(
+    (id: string) => {
+      const file = getPendingFile(id)
+      if (!file) return
+      useChatDocRevisionStore.getState().open(file, value)
+    },
+    [getPendingFile, value],
+  )
+  const chatRevisionRequest = useChatDocRevisionStore((s) => s.request)
 
   // D124:位图标注目标(按 id 跟随 references,附件被移除时对话框自动关闭)
   const [annotateTargetId, setAnnotateTargetId] = React.useState<string | null>(null)
@@ -743,15 +765,40 @@ export function MessageInput({
   // 派发 ihui:add-text-reference,输入框统一消费转成文本引用 chip
   React.useEffect(() => {
     const onAddTextRef = (e: Event) => {
-      const detail = (e as CustomEvent<{ text?: string; paneId?: string | null }>).detail
+      const detail = (
+        e as CustomEvent<{
+          text?: string
+          paneId?: string | null
+          autoSend?: boolean
+          autoSendPrompt?: string
+        }>
+      ).detail
       if (!matchesPaneEvent(detail?.paneId, paneId)) return
       const text = detail?.text
-      if (text) addTextReference(text)
+      if (text) {
+        if (detail?.autoSend) {
+          autoSendAfterReference.current =
+            detail.autoSendPrompt?.trim() || '请处理这条 AI 预审结论。'
+        }
+        addTextReference(text)
+      }
     }
     window.addEventListener('ihui:add-text-reference', onAddTextRef as EventListener)
     return () =>
       window.removeEventListener('ihui:add-text-reference', onAddTextRef as EventListener)
   }, [addTextReference, paneId])
+  // 自动发送 effect 需要“当前渲染”的 submit 闭包(其中 references 已包含新 chip),
+  // 但不应因为函数每次换身份而重跑 effect;这里保留最新引用,effect 只观察 references 数量。
+  const submitLatestRef = React.useRef(submitAndDismissLinkPreview)
+  submitLatestRef.current = submitAndDismissLinkPreview
+  React.useEffect(() => {
+    const prompt = autoSendAfterReference.current
+    if (prompt !== null && references.length > referencesBeforeAutoSend.current) {
+      autoSendAfterReference.current = null
+      void submitLatestRef.current(prompt)
+    }
+    referencesBeforeAutoSend.current = references.length
+  }, [references.length])
   // D184(2026-09-29 立,对齐竞品 chatSession.selectionActions):选中文本作为附件 ——
   // MessageItem「作为附件添加」按钮派发 ihui:add-selection-attachment,此处包装为
   // "选中的文本.txt" 附件文件走 addFileReferences 三档校验(G-833)通道;容量满(max_files)
@@ -1282,6 +1329,7 @@ export function MessageInput({
           onRemoveReference={handleRemoveReference}
           onRetryReference={retryReference}
           onAnnotateReference={setAnnotateTargetId}
+          onReviseReference={handleReviseReference}
           tools={selectedToolItems}
           onRemoveTool={removeSelectedTool}
           quoted={quotedMessage}
@@ -1303,6 +1351,12 @@ export function MessageInput({
           imageUrl={annotateTarget?.thumbnail ?? null}
           onClose={() => setAnnotateTargetId(null)}
           onApply={handleApplyAnnotation}
+        />
+        {/* 对话侧「AI 修订」对话框:附件卡点魔棒 → 带输入区正文自动出一版修订稿,
+            双栏 diff / 逐处接受驳回 / 导出都复用文档中心那一份 AiRevisionPanel */}
+        <ChatRevisionDialog
+          request={chatRevisionRequest}
+          onClose={() => useChatDocRevisionStore.getState().close()}
         />
         {/* D166 链接预览卡(2026-10-02 接线):粘贴 URL 的可达性三态提示 —— 竞品
             previewLoading / previewUnavailable 之外补"未判定"态(需登录/超时/内网,
@@ -1664,6 +1718,7 @@ export function MessageInput({
                         />
                         <AgentPicker variant="row" />
                         <ToolsPanelToggle disabled={isStreaming} />
+                        <TaskCenterToggle disabled={isStreaming} />
                       </div>
                     </div>
                   }
@@ -1883,9 +1938,11 @@ export function MessageInput({
           </div>
         </div>
         {/* AI 免责提示行放输入卡片外(2026-09-30 用户指定:对齐 ChatGPT "can make mistakes" 在框外,
-            不进圆角描边卡内;字号 text-[9px] + muted;上下间距对称各 1px:上方 mt-px(卡→字),
+            不进圆角描边卡内;字号 text-size-badge + muted;上下间距对称各 1px:上方 mt-px(卡→字),
             下方由 wrapper pb-px 承担(字→底),2026-09-30 用户指定 6px→1px) */}
-        <p className="mt-px text-center text-[9px] text-muted-foreground">{t('aiDisclaimer')}</p>
+        <p className="mt-px text-center text-size-badge text-muted-foreground">
+          {t('aiDisclaimer')}
+        </p>
         {/* 2026-07-28 用户规则调整:删除外层 hint 行,字符数固定在输入框第三行末尾(不随内容滚动),
             整体更紧凑、外层不再留空条;Enter 发送 · Shift+Enter 换行 用 textarea placeholder 承担(已有)。 */}
       </div>

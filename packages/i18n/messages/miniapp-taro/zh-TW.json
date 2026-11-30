@@ -449,7 +449,16 @@
     "totalRecharge": "累計儲值",
     "totalWithdraw": "累計提現",
     "withdraw": "提現",
-    "points": "智匯值"
+    "points": "智匯值",
+    "flowRecharge": "充值",
+    "flowDeduct": "扣減",
+    "flowExpire": "過期",
+    "flowRefund": "退款扣回",
+    "flowRelayRecharge": "轉帳至 API Key",
+    "flowAdminAdjust": "管理員調整",
+    "flowQuota": "配額類變動",
+    "flowPointsExchange": "兌換 AI 積分",
+    "flowOther": "其他變動"
   },
   "community": {
     "posts": "貼文",
@@ -472,7 +481,7 @@
     "pay18": "支付參數異常",
     "m1": "A I 應用商店",
     "m2": "A I 應用商店",
-    "m3": "請輸入查找的智慧體名稱",
+    "m3": "搜尋智慧體",
     "y1": "{p1}時長",
     "y2": "購買智慧體:{p1}",
     "follow": "關注",
@@ -541,7 +550,7 @@
         "doublebell": "清脆雙鈴",
         "bubble": "氣泡",
         "marimba": "木琴",
-        "chime": "和弦鈴",
+        "chime": "和絃鈴",
         "knock": "輕敲"
       }
     },
@@ -2134,9 +2143,9 @@
       "resetTip": "已重置為預設值",
       "testSuccess": "連線成功",
       "testFailed": "連線失敗",
-      "cozeTitle": "Coze API 配置",
+      "capabilitiesTitle": "智能體 API 配置",
       "apiToken": "API 令牌(Token)",
-      "tokenPlaceholder": "請輸入您的 Coze API 令牌",
+      "tokenPlaceholder": "請輸入您的 智能體 API 令牌",
       "workflowId": "工作流 ID(Workflow ID)",
       "workflowPlaceholder": "請輸入工作流 ID",
       "saveBtn": "儲存設定",
@@ -2144,7 +2153,7 @@
       "diagnoseTitle": "網路診斷",
       "copied": "已複製",
       "title": "API 設定",
-      "tokenHint": "提示:您可以從 Coze 平臺取得 API 令牌和工作流 ID"
+      "tokenHint": "提示:您可以從 智能體 平臺取得 API 令牌和工作流 ID"
     },
     "copyright": "© 2026 智匯 AI. 保留所有權利"
   },
@@ -3680,7 +3689,18 @@
     },
     "questionNoSession": "無法定位會話，此題無法作答",
     "questionFailed": "提交失敗，請重試",
-    "hookFailureTitle": "Hook 執行失敗:{name}"
+    "hookFailureTitle": "Hook 執行失敗:{name}",
+    "modeAsk": "問答",
+    "modeAskDesc": "AI 只回答問題,不執行任何工具",
+    "modeBuild": "構建",
+    "modeBuildDesc": "AI 將正常執行,全工具開放",
+    "modePlan": "計劃",
+    "modePlanDesc": "AI 將只制定計劃,不執行工具",
+    "modeReview": "審查",
+    "modeReviewDesc": "AI 將只讀審查代碼",
+    "modeSpec": "規格",
+    "modeSpecDesc": "AI 將從代碼反向生成 spec 文檔",
+    "modeSwitcherLabel": "切換 AI 模式"
   },
   "tabBar": {
     "community": "智匯社群",
@@ -4450,6 +4470,11 @@
     "loadFailed": "載入失敗"
   },
   "webViewPortal": {
+    "agentCreate": "建立智慧體",
+    "learnHome": "學習中心",
+    "publishAccountPool": "發布帳號池",
+    "publishAccountPool": "發布帳號池",
+    "publishAiDraft": "AI 出稿",
     "hrMyPerf": "我的績效",
     "hrMyTraining": "我的培訓",
     "hrMyExpense": "我的報銷",
@@ -4629,7 +4654,8 @@
     "hrLeave": "我的請假",
     "hrPayroll": "薪資單",
     "settingsAppearance": "外觀與排版",
-    "appsStudio": "AI 應用臺"
+    "appsStudio": "AI 應用臺",
+    "publishAiDraft": "AI 出稿"
   },
   "accountPool": {
     "title": "個人號池",
@@ -4991,6 +5017,8 @@
     "confirmBtn": "確定",
     "empty": "暫無封面",
     "loadFailed": "載入失敗",
+    "saved": "封面已更新",
+    "saveFailed": "封面更新失敗",
     "subtitle": "選擇或生成封面",
     "title": "封面",
     "workTitleDefault": "未命名作品"
@@ -5032,7 +5060,25 @@
     "empty": "暫無銀行卡",
     "default": "預設",
     "holder": "持卡人",
-    "loadFailed": "載入銀行卡失敗"
+    "loadFailed": "載入銀行卡失敗",
+    "add": "新增銀行卡",
+    "bankName": "開戶銀行",
+    "bankNamePlaceholder": "如：招商銀行",
+    "number": "卡號",
+    "numberPlaceholder": "12–19 位銀行卡號",
+    "holderPlaceholder": "持卡人姓名",
+    "setDefault": "設為預設",
+    "formDefault": "設為預設卡",
+    "formIncomplete": "請填寫開戶銀行、持卡人和卡號",
+    "invalidNumber": "請輸入 12–19 位有效卡號",
+    "addFailed": "新增失敗，請檢查卡號是否有效或已存在",
+    "deleteFailed": "刪除失敗，請重試",
+    "setDefaultFailed": "設定預設失敗，請重試",
+    "deleteConfirm": "確認刪除這張銀行卡？",
+    "deleting": "刪除中...",
+    "saving": "儲存中...",
+    "readOnly": "唯讀",
+    "readOnlyHint": "歷史提現帳戶，僅展示"
   },
   "bookmark": {
     "empty": "暫無收藏",
@@ -5423,7 +5469,10 @@
     "notFound": "訊息不存在或已刪除",
     "from": "寄件者",
     "createdAt": "時間",
-    "loadFailed": "載入訊息詳情失敗"
+    "viewSession": "查看會話",
+    "loadFailed": "載入訊息詳情失敗",
+    "copy": "複製",
+    "copied": "已複製"
   },
   "messageDirect": {
     "empty": "暫無私訊",
@@ -6714,14 +6763,14 @@
   },
   "apiSettings": {
     "title": "API 設定",
-    "cozeTitle": "Coze 配置",
+    "capabilitiesTitle": "智能體配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "請輸入 API Token",
     "baseUrl": "介面位址",
     "botId": "Bot ID",
     "botIdPlaceholder": "請輸入 Bot ID",
     "timeout": "逾時時間(秒)",
-    "tokenHint": "用於呼叫 Coze 介面的存取權杖",
+    "tokenHint": "用於呼叫 智能體 介面的存取權杖",
     "save": "儲存",
     "reset": "重設",
     "diagnoseTitle": "連通性診斷",
@@ -6938,7 +6987,14 @@
     "loadFailed": "載入智慧體詳情失敗",
     "price": "價格",
     "rating": "評分",
-    "uses": "使用次數"
+    "uses": "使用次數",
+    "capabilitiesTitle": "上游能力",
+    "capabilitiesPrologue": "開場白",
+    "capabilitiesSuggested": "建議問題",
+    "capabilitiesPlugins": "外掛",
+    "capabilitiesWorkflows": "工作流",
+    "capabilitiesKnowledge": "知識庫",
+    "capabilitiesShortcuts": "快捷指令"
   },
   "articleDetail": {
     "loadFailed": "載入文章失敗",
@@ -7021,7 +7077,9 @@
     "title": "訊息",
     "type": {
       "course": "課程",
-      "order": "訂單"
+      "order": "訂單",
+      "social": "社交",
+      "system": "系統"
     }
   },
   "modelEdit": {
@@ -7420,7 +7478,7 @@
   "devices": {
     "title": "裝置管理",
     "pairTitle": "配對碼",
-    "pairHint": "只給沒有登入狀態的機器用(純命令列 / 伺服器):在目標機器執行 ihui device pair <碼>。本機桌面端不需要配對碼,點上方「一鍵啟用」即可。",
+    "pairHint": "只給沒有登入狀態的機器用(純命令列 / 伺服器):在目標機器執行 ihui device pair 「碼」。本機桌面端不需要配對碼,點上方「一鍵啟用」即可。",
     "pairGenerate": "產生配對碼",
     "pairRegenerate": "重新產生",
     "pairFailed": "配對碼產生失敗",
@@ -7464,31 +7522,103 @@
     "delegatePromptPlaceholder": "留空則執行此對話的最後一則訊息",
     "approvalView": "審批",
     "executorTitle": "本機執行器",
-    "executorHint": "手機派單由這台電腦執行;開關只管本機常駐程序,不改變已配對的裝置身分。",
+    "executorHint": "手機派單由這臺電腦執行;開關只管本機常駐程序,不改變已配對的裝置身分。",
     "executorRunning": "執行中",
     "executorStopped": "未執行",
     "executorStart": "啟動",
     "executorStop": "停止",
     "executorRefresh": "重新整理狀態",
     "executorEnable": "一鍵啟用",
-    "executorUnpaired": "這台電腦還沒接入。點「一鍵啟用」授權本機執行(不需要配對碼)。",
+    "executorUnpaired": "這臺電腦還沒接入。點「一鍵啟用」授權本機執行(不需要配對碼)。",
     "executorNeedLogin": "登入狀態已失效,請重新登入後再啟用。",
     "executorChangeWorkspace": "重新選擇工作區",
-    "executorUnsupported": "目前平台不支援本機執行器(僅 Windows 桌面端)。",
+    "executorUnsupported": "目前平臺不支援本機執行器(僅 Windows / macOS 桌面端)。",
     "executorTaskRegistered": "已註冊開機自啟",
     "approvalTitle": "執行計畫",
     "approvalClose": "收起",
     "approvalApprove": "同意執行",
     "approvalReject": "拒絕",
     "approvalEmpty": "執行端沒有留下計畫正文",
-    "noOnlineHint": "現在沒有任何裝置在線。任務派出去會排隊等它上線；如果那台就是你自己的電腦，請在桌面端「設定 → 裝置管理」點「一鍵啟用」。",
-    "offlineHint": "這台裝置目前離線：派過去的任務會排隊，它上線後自動執行。",
+    "reviewDiffToggle": "改動先審(跑完逐檔確認)",
+    "reviewDiffHint": "開啟後執行端跑完會把檔案級 diff 推到這裡,你收下前的改動可回退",
+    "diffTitle": "改動審查",
+    "diffHint": "勾選要收下的檔案;未勾選的可回退檔案會被還原到執行前",
+    "diffReviewOpen": "審閱改動",
+    "diffAcceptSelected": "收下選中({count})",
+    "diffRejectAll": "全部退回",
+    "diffShowPatch": "查看 diff",
+    "diffHidePatch": "收起 diff",
+    "diffNotRevertable": "不可回退(執行前已有改動)",
+    "diffTruncated": "檔案較多,僅顯示前 80 個",
+    "diffStatus_modified": "修改",
+    "diffStatus_added": "新增",
+    "diffStatus_deleted": "刪除",
+    "noOnlineHint": "現在沒有任何裝置在線。任務派出去會排隊等它上線；如果那臺就是你自己的電腦，請在桌面端「設定 → 裝置管理」點「一鍵啟用」。",
+    "offlineHint": "這臺裝置目前離線：派過去的任務會排隊，它上線後自動執行。",
     "delegateOfflineHint": "它現在不在線，任務會在它上線後自動開始。"
   },
   "uiText": {
-    "nicknameLengthHint": "2-16 個字元"
+    "nicknameLengthHint": "2-20 個字元"
   },
   "commission": {
     "myLabel": "我的佣金"
+  },
+  "addresses": {
+    "title": "收貨地址"
+  },
+  "invoices": {
+    "title": "發票管理"
+  },
+  "dataRights": {
+    "title": "資料權利"
+  },
+  "subagents": {
+    "title": "子智能體"
+  },
+  "myPapersPage": {
+    "title": "我的試卷"
+  },
+  "deepResearch": {
+    "title": "深度研究"
+  },
+  "modelsPrompts": {
+    "title": "提示詞庫"
+  },
+  "purchase": {
+    "title": "購買"
+  },
+  "slashCmd": {
+    "paletteTitle": "斜線命令",
+    "paletteEmpty": "無相符命令",
+    "new": "新會話",
+    "newDesc": "開始一個新的會話",
+    "clear": "清除目前",
+    "clearDesc": "清除目前輸入與上下文",
+    "model": "切換模型",
+    "modelDesc": "開啟模型列表切換模型",
+    "compact": "壓縮上下文",
+    "compactDesc": "壓縮目前會話歷史以節省上下文",
+    "status": "會話狀態",
+    "statusDesc": "檢視目前模型、訊息數與生成狀態",
+    "help": "說明",
+    "helpDesc": "檢視可用斜線命令與用法",
+    "summary": "總結",
+    "summaryDesc": "總結歸納指定內容",
+    "translate": "翻譯",
+    "translateDesc": "將內容翻譯為英文",
+    "explain": "解釋",
+    "explainDesc": "解釋說明指定內容",
+    "code": "程式碼",
+    "codeDesc": "撰寫實現需求的程式碼",
+    "polish": "潤色",
+    "polishDesc": "潤色優化指定文字",
+    "wechatArticle": "公眾號文章",
+    "wechatArticleDesc": "據此撰寫公眾號文章",
+    "kouboScript": "口播稿",
+    "kouboScriptDesc": "據此撰寫口播稿",
+    "helpPrefix": "可用命令:{list}",
+    "statusToast": "模型 {model} · 訊息 {count} 筆 · {state}",
+    "stateIdle": "空閒",
+    "stateStreaming": "生成中"
   }
 }

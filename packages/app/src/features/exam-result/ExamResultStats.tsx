@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { ExamResultStatsProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
@@ -50,7 +50,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    value: { fontSize: rnType.title.size, fontWeight: '600' },
+    value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     label: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tk.text.secondary },
   })
 }

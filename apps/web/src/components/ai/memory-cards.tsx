@@ -82,7 +82,7 @@ export function MemoryCards() {
               <Icon className="h-3 w-3" />
               {t(cat)}
               {count > 0 && (
-                <span className="rounded-md bg-muted px-1 text-[10px] text-muted-foreground">
+                <span className="rounded-md bg-muted px-1 text-size-badge text-muted-foreground">
                   {count}
                 </span>
               )}

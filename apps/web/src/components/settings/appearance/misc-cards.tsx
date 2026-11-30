@@ -18,6 +18,7 @@ import { Accessibility, Download, HardDriveDownload, RotateCcw, Upload } from 'l
 import { toast } from 'sonner'
 
 import { Button } from '@ihui/ui-react'
+import { useConfirm } from '@/hooks/use-confirm'
 import { useAppearanceStore } from '@/stores/appearance-settings'
 import { useAppearancePresetsStore } from '@/stores/appearance-presets'
 import { useAppearanceScopeStore } from '@/stores/appearance-scope'
@@ -121,7 +122,9 @@ export function AccessibilityCard() {
       />
       <div className="space-y-1.5">
         <span className="text-body font-medium">{t('colorVision')}</span>
-        <p className="text-[11px] leading-snug text-muted-foreground">{t('colorVisionHint')}</p>
+        <p className="text-size-caption leading-snug text-muted-foreground">
+          {t('colorVisionHint')}
+        </p>
         <OptionGrid
           value={config.colorVision}
           onChange={(colorVision) =>
@@ -151,7 +154,7 @@ export function AccessibilityCard() {
       />
       {config.legibilityFont && hasOpenDyslexic !== null ? (
         <p
-          className="-mt-2 text-[11px] leading-snug text-muted-foreground"
+          className="-mt-2 text-size-caption leading-snug text-muted-foreground"
           data-testid="appearance-legibility-status"
         >
           {t(hasOpenDyslexic ? 'legibilityFontDetected' : 'legibilityFontFallback')}
@@ -169,19 +172,19 @@ export function AccessibilityCard() {
         <ul className="space-y-1 text-label text-muted-foreground">
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutUiZoom')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + = / - / 0
             </kbd>
           </li>
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutChatZoom')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + Shift + = / -
             </kbd>
           </li>
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutResetAll')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + Shift + 0
             </kbd>
           </li>
@@ -193,6 +196,7 @@ export function AccessibilityCard() {
 
 export function DataCard() {
   const t = useTranslations('appearanceSettings')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const exportConfig = useAppearanceStore((s) => s.exportConfig)
   const importConfig = useAppearanceStore((s) => s.importConfig)
   const resetAll = useAppearanceStore((s) => s.resetAll)
@@ -278,14 +282,18 @@ export function DataCard() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => {
-            if (window.confirm(t('resetConfirm'))) {
-              resetAll()
-              resetScope()
-              setCodeWrap(false)
-              writeFoldPolicyMode('auto')
-              toast.success(t('resetDone'))
-            }
+          onClick={async () => {
+            const ok = await confirm({
+              title: t('resetConfig'),
+              description: t('resetConfirm'),
+              variant: 'destructive',
+            })
+            if (!ok) return
+            resetAll()
+            resetScope()
+            setCodeWrap(false)
+            writeFoldPolicyMode('auto')
+            toast.success(t('resetDone'))
           }}
           data-testid="appearance-reset"
         >
@@ -302,6 +310,7 @@ export function DataCard() {
           tabIndex={-1}
         />
       </div>
+      <ConfirmDialogRenderer />
     </SectionCard>
   )
 }

@@ -242,6 +242,15 @@ from ..core.retry_after import hint_from_error, resolve_retry_delay_s
 # P0-2 会话级污点 + 凭据保险库(2026-10-26,对标 nanoMuse Sentinel)
 from ..core.session_taint import TaintSource as _TaintSource
 
+# T1.3(2026-11-27):ITCP 契约注册表 —— Python 侧消费 protocol/itcp-registry.json 的唯一入口。
+# 判序与 TS packages/types/src/tool-contract.ts 的 humanApprovalMandated 逐字对齐。
+from ..core.tool_contract_registry import (
+    LookupState as _ContractLookupState,
+)
+from ..core.tool_contract_registry import (
+    load_registry as _load_tool_contract_registry,
+)
+
 # 第五遍对标(2026-11-14,DSH dsh-tool-call-timeout-policy):per-tool 超时预算。
 # 外层 wait_for 不得早于工具自己声明的 timeout/max_timeout 与 handler 内部超时
 # (run_command 120s / dispatch_subagent 300s / office_document 300s);
@@ -832,15 +841,16 @@ def _sync_browser_approval_attention(user_id: str | None) -> None:
     if not user_id:
         return
     try:
-        loop = asyncio.get_running_loop()
+        asyncio.get_running_loop()
     except RuntimeError:
         return
     try:
         from . import browser_hub as _browser_hub
 
         active = _pending_approvals_for_user(user_id) > 0
-        loop.create_task(
-            _browser_hub.set_user_attention(user_id, "tool-approval", active)
+        spawn(
+            _browser_hub.set_user_attention(user_id, "tool-approval", active),
+            name="tool-approval-attention",
         )
     except Exception:
         return
@@ -2988,6 +2998,11 @@ class AgentLoopV2:
                     )
             self._approval_policies = dict(approval_policies)
 
+        # T1.3(2026-11-27):ITCP 工具契约注册表(读 protocol/itcp-registry.json 导出物)。
+        # 加载失败降成 unjudged,由查询侧按"未判定"处置 —— 不许读成"没有契约"。
+        # 只读一次、进程内复用;文件缺失时不抛异常(服务可正常启动,只是契约轴不生效)。
+        self._tool_contracts = _load_tool_contract_registry()
+
         # 批 39 接线:生命周期钩子运行时(可选注入;None = 不启用零行为变化)。
         self._hook_runtime = hook_runtime
 
@@ -4613,6 +4628,9 @@ class AgentLoopV2:
         # 69ce958a9b「全量同步工作区」曾把这段连同方法定义一起覆盖掉 ⇒ 按接线锁
         # test_deliverable_guidance::test_run_entry_calls_guidance_injection 恢复。
         self._inject_deliverable_guidance(messages)
+        # 2026-11-29:自助工具身份语义。模型看到“我的账单/我的年假”时容易反过来
+        # 向用户索要 user_id/员工ID;工具本身已绑定令牌主体，这层提示把语义说清。
+        self._inject_tool_self_service_guidance(messages)
         # 2026-11-24(对齐 DSH dsh-sandbox-policy):把当前文件策略只读呈现给模型。
         # 执行判定仍由 permission_mode/path_guard/patch_safety 各自负责,本段不参与。
         self._inject_sandbox_policy_context(messages)
@@ -4989,6 +5007,42 @@ class AgentLoopV2:
                 messages.insert(0, {"role": "system", "content": DELIVERABLE_FILE_REFERENCES})
         except Exception as e:
             logger.warning("deliverable_guidance 注入失败(降级跳过): %s", e)
+
+    _TOOL_SELF_SERVICE_GUIDANCE = (
+        "## 自助工具调用规则\n"
+        "任务涉及“我的/本人”数据时（如我的账单、我的年假、我的发布账号、我的会话），"
+        "优先调用工具提供的自助读取入口；这些入口已绑定当前登录用户，"
+        "不得向用户索要 user_id、员工 ID、账号 ID 或登录凭据。"
+        "只有业务参数（如期间、城市、金额、人数）确实缺失时才追问，"
+        "不要把身份信息当成缺失参数。"
+    )
+
+    def _inject_tool_self_service_guidance(self, messages: list[dict[str, Any]]) -> None:
+        """注入自助工具身份语义；幂等、静态、异常降级。"""
+        try:
+            marker = "自助工具调用规则"
+            for msg in messages:
+                if (
+                    isinstance(msg, dict)
+                    and msg.get("role") == "system"
+                    and marker in str(msg.get("content") or "")
+                ):
+                    return
+            if (
+                messages
+                and isinstance(messages[0], dict)
+                and messages[0].get("role") == "system"
+            ):
+                existing = messages[0].get("content", "")
+                messages[0]["content"] = (
+                    f"{existing}\n\n{self._TOOL_SELF_SERVICE_GUIDANCE}"
+                    if existing
+                    else self._TOOL_SELF_SERVICE_GUIDANCE
+                )
+            else:
+                messages.insert(0, {"role": "system", "content": self._TOOL_SELF_SERVICE_GUIDANCE})
+        except Exception as e:  # noqa: BLE001
+            logger.warning("tool_self_service_guidance 注入失败(降级跳过): %s", e)
 
     def _inject_sandbox_policy_context(self, messages: list[dict[str, Any]]) -> None:
         """入口:模型可见文件策略块(对齐 DSH `dsh-sandbox-policy`)。
@@ -5825,6 +5879,25 @@ class AgentLoopV2:
                 )
 
             self._current_iteration = i
+
+            # P0-7(2026-11-27 立):**回合前上下文自检**。三种"静默残缺"都不报错 ——
+            # 工具结果被有界环丢了中段(带"中间丢弃 N 字符"标记)、工具返回空串、
+            # truncated=True 但 content 为空。模型只会基于"看起来正常"的残缺上下文继续推理。
+            # 本钩子**只留痕不改流程**:自检属观测面,命中与失败都不得打断主循环
+            # (打断会把"上下文有点脏"升级成"这一轮直接失败",代价远大于收益)。
+            try:
+                from ..core.context_self_check import check_context as _context_self_check
+
+                _ctx_report = _context_self_check(messages)
+                if not _ctx_report.is_clean():
+                    logger.warning(
+                        "P0-7 回合前上下文自检命中 iteration=%s status=%s findings=%s",
+                        i,
+                        _ctx_report.status,
+                        [(f.index, f.status) for f in _ctx_report.findings],
+                    )
+            except Exception as e:  # noqa: BLE001 - 自检失败不得打断主循环
+                logger.debug("P0-7 上下文自检不可用(已跳过): %s", e)
 
             # 机读轮次/耗时计数:每轮唯一挂点。上限投影自本循环的 max_iterations,
             # 不在别处另立一套;记账属观测面,失败降级不得影响主循环。
@@ -9106,6 +9179,45 @@ class AgentLoopV2:
                         "污点会话出网:该工具被会话级污点闸门抬升为需人工审批",
                     )
 
+        # T1.3(2026-11-27):ITCP 契约轴 —— 声明面要求人批 ⇒ 抬升,单向棘轮。
+        #
+        # 位置与污点闸门同型(安全地板),刻意**在所有会话级授权之后**:
+        # skill 授权、钩子 allow、bypassPermissions 说的是"这个会话不用问人";
+        # 契约说的是"这枚工具在声明面上必须问人",后者是更强的结论,不得被前者覆盖。
+        # 与 TS 侧同一判序(`apps/cli/src/tools/permissions.ts:165`
+        # `decision === 'allow' && humanApprovalMandated(...) ? 'ask' : decision`)。
+        #
+        # 不覆盖更强的否定:`_AxisDecision.FORBID` 与 `approval_policy=deny` 都已在前面的
+        # 出口 return(结构性禁止 > 契约 > 会话授权),此段只在"当前不打算问人"时接管。
+        # 不冒绿:注册表不可用(unjudged)时本段**不抬升也不放行**,维持宿主原判,
+        # 并在 decision_hint 里说明"契约面未判定"(留痕、可审计,不许读成"已核")。
+        _contract_lookup = self._tool_contracts.lookup(tc.name)
+        if _contract_lookup.state is _ContractLookupState.UNJUDGED:
+            self._decision_hints.setdefault(
+                tc.id,
+                (
+                    "itcp_contract_unjudged",
+                    f"ITCP 契约面未判定({_contract_lookup.reason or 'registry 不可用'}),本次按宿主原判",
+                ),
+            )
+        elif (
+            not needs_approval
+            and _contract_lookup.state is _ContractLookupState.DECLARED
+            and _contract_lookup.entry is not None
+            and _contract_lookup.entry.human_approval_mandated()
+        ):
+            needs_approval = True
+            self._decision_hints[tc.id] = (
+                "itcp_contract_requires_approval",
+                "ITCP 契约声明该工具必须人工审批(声明面硬约束,会话级授权不能绕过)",
+            )
+            logger.info(
+                "ITCP 契约抬升审批: tool=%s, risk=%s, session=%s",
+                tc.name,
+                (_contract_lookup.entry.permission or {}).get("riskLevel", "unknown"),
+                self._session_id or "",
+            )
+
         # 2026-11-14:Auto 档逐工具审查闸(对标 DSH experimental-auto-review)。
         # 只在「acceptEdits + 原本需人工审批 + 没有其它闸门留痕」时介入:
         # - allow → 免弹窗执行;
@@ -9467,7 +9579,7 @@ class AgentLoopV2:
                         reported_by=_SCOPE_LOOP_GUARD,
                         elapsed_s=(time.time() - start),
                         budget_s=_budget.tool_budget_s,
-                        loop_guard_s=_budget.loop_guard_s,
+                        loop_guard_s=_budget.loop_timeout_s,
                     )
                     # B1-01:文案逐字保持历史形态(模型观感零差异);归因只随事件流出。
                     error_msg = _format_timeout_message(_budget.tool_budget_s)

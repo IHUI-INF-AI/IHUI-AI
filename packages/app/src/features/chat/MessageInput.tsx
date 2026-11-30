@@ -30,7 +30,7 @@ import {
   ChevronLeft,
 } from 'lucide-react-native'
 
-import { rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
 export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
@@ -426,7 +426,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.onBrand,
       fontSize: rnType.label.size,
       lineHeight: rnType.badge.lineHeight,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
     },
     inputRow: {
       flexDirection: 'row',
@@ -489,7 +489,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     sendBtnDisabled: { backgroundColor: tk.text.secondary },
-    sendBtnText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: '600' },
+    sendBtnText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     errorText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.danger.deepText },
   })
 }

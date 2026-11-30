@@ -64,6 +64,7 @@ vi.mock('@ihui/database', () => ({
       (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
   }),
   agentTasks: { id: 'agent_tasks_id' },
+  userPreferences: { id: 'user_preferences_id' },
 }))
 
 // mock workspace-lock-heartbeat:_syncAgentTask 终态先 releaseTaskLockByTaskId(内部走 db.select/心跳),

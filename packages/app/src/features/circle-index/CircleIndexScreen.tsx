@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native'
 import { MessageSquare, Plus, Users } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleListItem, CircleListScreenProps } from '../../types'
 
@@ -39,6 +39,7 @@ export function CircleIndexScreen({
   refreshing,
   error,
   onRefresh,
+  onRetry = onRefresh,
   onPressItem,
   onCreatePost,
   onBack,
@@ -121,7 +122,7 @@ export function CircleIndexScreen({
       ) : showError ? (
         <ErrorState
           message={error}
-          onRetry={onRefresh}
+          onRetry={onRetry}
           retryLabel={t('circle.index.retry')}
           colorScheme={colorScheme}
         />
@@ -171,7 +172,7 @@ export function CircleIndexScreen({
         accessibilityLabel={t('circle.index.goPublish')}
         style={({ pressed }) => [styles.fab, pressed ? styles.fabPressed : null]}
       >
-        <Plus size={24} color={tk.surface.light} />
+        <Plus size={24} color={tk.brand.ctaForeground} />
       </Pressable>
     </View>
   )
@@ -192,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     listContent: {
@@ -240,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
     name: {
       flex: 1,
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     joinedBadge: {
@@ -292,6 +293,7 @@ function createStyles(tk: AppThemeTokens) {
       height: rnSpacing['3xl'],
       borderRadius: rnRadius['2xl'],
       backgroundColor: tk.brand.cta,
+      color: tk.brand.ctaForeground,
       alignItems: 'center',
       justifyContent: 'center',
     },

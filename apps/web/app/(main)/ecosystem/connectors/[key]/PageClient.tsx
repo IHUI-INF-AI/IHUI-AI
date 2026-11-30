@@ -81,7 +81,7 @@ export default function ConnectorAuthDetailPageClient() {
       <header className="mb-4">
         <div className="flex items-center gap-2">
           <h1 className="text-lg font-semibold">{entry.name}</h1>
-          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums text-muted-foreground">
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
             {typeLabel}
           </span>
           <ViewMoreLink label={more('more')} href={ecosystemHubHref} className="ms-auto" />
@@ -163,7 +163,7 @@ export default function ConnectorAuthDetailPageClient() {
           <h2 id="connector-auth-docs" className="text-body font-medium">
             {tc('docList')}
           </h2>
-          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums text-muted-foreground">
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
             {entry.sync_items.length}
           </span>
         </div>

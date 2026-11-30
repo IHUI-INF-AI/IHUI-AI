@@ -97,25 +97,27 @@ export default function ContextCompactionPanel({ sessionId }: { sessionId: strin
                   gap: 8,
                 }}
               >
-                <span style={{ fontSize: 12, color: 'var(--color-muted-foreground)' }}>
+                <span
+                  style={{ fontSize: 'var(--text-label)', color: 'var(--color-muted-foreground)' }}
+                >
                   {new Date(rec.compacted_at * 1000).toLocaleString()}
                 </span>
                 <span
                   style={{
-                    fontSize: 12,
-                    fontWeight: 600,
+                    fontSize: 'var(--text-label)',
+                    fontWeight: 'var(--font-weight-semibold)',
                     color: '#188038',
                   }}
                 >
                   -{Math.round(rec.saved_ratio * 100)}%
                 </span>
               </div>
-              <div style={{ fontSize: 13 }}>
+              <div style={{ fontSize: 'var(--text-body-sm)' }}>
                 {t('tokenChange')}: {rec.original_tokens.toLocaleString()} {t('tokens')} →{' '}
                 {rec.compressed_tokens.toLocaleString()} {t('tokens')}
               </div>
               {rec.summary && (
-                <div style={{ fontSize: 12, color: '#444' }}>
+                <div style={{ fontSize: 'var(--text-label)', color: '#444' }}>
                   <strong>{t('summaryPreview')}:</strong>{' '}
                   <span style={{ overflowWrap: 'anywhere' }}>
                     {rec.summary.length > 200 ? `${rec.summary.slice(0, 200)}…` : rec.summary}

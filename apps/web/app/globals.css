@@ -35,6 +35,9 @@
    此处只 import,不重复声明颜色,避免双源;新增色档改 tokens.css + token-registry.ts。 */
 @import '../../../packages/design-tokens/src/styles/tokens.css';
 @import '../../../packages/design-tokens/src/styles/base.css';
+/* Web/扩展端专用:Tailwind 标准字号类 → --text-* 别名 + text-size-* 工具类。
+   不能放进 tokens.css,否则会被 sync-miniapp-tokens 复制到小程序并改坏 text-sm/body。 */
+@import '../../../packages/design-tokens/src/styles/tailwind-text-aliases.css';
 /* 2026-11-22 修复:登录页 welcome 图在浅色下看不清、只剩一圈描边(都成线了)。
    根因:next.config.ts 的 experimental.optimizePackageImports 把 '@ihui/ui-react'
    的具名导入改写成深路径,barrel(packages/ui-react/src/index.ts)顶层
@@ -45,6 +48,11 @@
    @import(与 tokens.css 同一手法;裸包名过不了 pnpm 软链,见文件头说明)。 */
 @import '../../../packages/ui-react/src/styles/auth-shell.css';
 @import '../../../packages/ui-react/src/styles/login-form.css';
+
+/**
+ * Web 字号档工具类已迁到 packages/design-tokens/src/styles/tokens.css,
+ * 与扩展端共用同一份 `text-size-*`;字重与行高继续由页面控制。
+ */
 
 /* 2026-10-30 修复:内置 leading-none 被 --spacing-none 覆盖成 0px(生产事故)。
    根因:Tailwind v4 把 leading-* 行高工具类挂到 --spacing-* 命名空间,而设计令牌
@@ -476,6 +484,30 @@ html[data-reduce-motion='true'] *::after {
   scroll-behavior: auto !important; /* -- ihui-allow-important: 同上,关掉平滑滚动是「减弱动效」的一部分 */
 }
 
+html[data-high-contrast='true'] {
+  --color-border: hsl(0 0% 55%);
+  --color-border-medium: hsl(0 0% 45%);
+  --color-input: hsl(0 0% 50%);
+  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 45%);
+  --color-stroke-field: hsl(0 0% 50%);
+  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
+  --color-muted-foreground: hsl(0 0% 30%);
+}
+
+html.dark[data-high-contrast='true'] {
+  --color-border: hsl(0 0% 55%);
+  --color-border-medium: hsl(0 0% 65%);
+  --color-input: hsl(0 0% 60%);
+  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 65%);
+  --color-stroke-field: hsl(0 0% 60%);
+  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
+  --color-muted-foreground: hsl(0 0% 82%);
+}
+
 html[data-link-underline='true'] a {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -578,9 +610,6 @@ html[data-custom-theme='true'] {
   --color-primary: var(--custom-light-primary);
   --color-primary-foreground: var(--custom-light-primary-foreground);
   --color-primary-foreground-rgb: var(--custom-light-primary-foreground-rgb);
-  /* 2026-11-27:皮肤需染整站,品牌 CTA 实底跟随皮肤主色(默认档仍是 tokens.css 的黑白反转)。 */
-  --color-cta: var(--custom-light-primary);
-  --color-cta-foreground: var(--custom-light-primary-foreground);
   --color-brand-accent-deep: color-mix(in srgb, var(--custom-light-primary) 72%, black);
   --color-background: var(--custom-light-background);
   --color-foreground: var(--custom-light-foreground);
@@ -619,59 +648,12 @@ html[data-custom-theme='true'] {
   );
   --color-sidebar-item-hover-bg: var(--custom-light-card);
   --color-shell-panel: var(--custom-light-card);
-  /* 2026-11-27 二期:容器底/描边/链接/选中整族随皮肤 —— 只染大面会留下"细部仍灰"的半套观感。
-   * 语义色(success/warning/danger/info/gold/vip/rank)、遮罩 scrim、提示条 notification/warm
-   * 与品牌色 brand-* 刻意不随皮肤,见 docs/UI_GUIDELINES.md 皮肤边界。 */
-  --color-chrome: var(--custom-light-background);
-  --color-screen-canvas: var(--custom-light-background);
-  --color-surface-light: var(--custom-light-card);
-  --color-surface-dark: color-mix(
-    in srgb,
-    var(--custom-light-foreground) 82%,
-    var(--custom-light-primary)
-  );
-  --color-glass-bg: color-mix(in srgb, var(--custom-light-card) 60%, transparent);
-  --color-muted-soft: color-mix(
-    in srgb,
-    var(--custom-light-muted) 55%,
-    var(--custom-light-background)
-  );
-  --color-streamed-container-bg: color-mix(
-    in srgb,
-    var(--custom-light-muted) 60%,
-    var(--custom-light-background)
-  );
-  --color-streamed-container-bg-hover: var(--custom-light-muted);
-  --color-float-indicator-bg: var(--custom-light-card);
-  --color-tag-inactive-bg: var(--custom-light-muted);
-  --color-pinned-tag-bg: var(--custom-light-muted);
-  --color-track-active-bg: color-mix(in srgb, var(--custom-light-card) 65%, transparent);
-  --color-link: var(--custom-light-primary);
-  --color-link-bg: color-mix(in srgb, var(--custom-light-primary) 12%, transparent);
-  --color-text-medium: var(--custom-light-foreground);
-  --color-text-tertiary: color-mix(
-    in srgb,
-    var(--custom-light-foreground) 55%,
-    var(--custom-light-background)
-  );
-  --color-selection: var(--custom-light-primary);
-  --color-selection-foreground: var(--custom-light-primary-foreground);
-  --color-stroke-subtle: color-mix(in srgb, var(--custom-light-foreground) 6%, transparent);
-  --color-stroke-default: color-mix(in srgb, var(--custom-light-foreground) 10%, transparent);
-  --color-stroke-strong: color-mix(in srgb, var(--custom-light-foreground) 18%, transparent);
-  --color-stroke-field: color-mix(in srgb, var(--custom-light-foreground) 14%, transparent);
-  --color-stroke-focus: var(--custom-light-primary);
-  --color-stroke-selected: var(--custom-light-primary);
-  --color-border-medium: color-mix(in srgb, var(--custom-light-foreground) 16%, transparent);
 }
 
 html.dark[data-custom-theme='true'] {
   --color-primary: var(--custom-dark-primary);
   --color-primary-foreground: var(--custom-dark-primary-foreground);
   --color-primary-foreground-rgb: var(--custom-dark-primary-foreground-rgb);
-  /* 同亮档:皮肤下 CTA 实底跟随皮肤主色 */
-  --color-cta: var(--custom-dark-primary);
-  --color-cta-foreground: var(--custom-dark-primary-foreground);
   --color-brand-accent-deep: color-mix(in srgb, var(--custom-dark-primary) 72%, white);
   --color-background: var(--custom-dark-background);
   --color-foreground: var(--custom-dark-foreground);
@@ -714,104 +696,6 @@ html.dark[data-custom-theme='true'] {
     var(--custom-dark-muted)
   );
   --color-shell-panel: var(--custom-dark-card);
-  /* 同亮档:容器底/描边/链接/选中整族随皮肤(语义色与遮罩刻意不随,见亮档头注) */
-  --color-chrome: var(--custom-dark-background);
-  --color-screen-canvas: var(--custom-dark-background);
-  --color-surface-light: var(--custom-dark-card);
-  --color-surface-dark: color-mix(
-    in srgb,
-    var(--custom-dark-foreground) 88%,
-    var(--custom-dark-primary)
-  );
-  --color-glass-bg: color-mix(in srgb, var(--custom-dark-card) 60%, transparent);
-  --color-muted-soft: color-mix(
-    in srgb,
-    var(--custom-dark-muted) 55%,
-    var(--custom-dark-background)
-  );
-  --color-streamed-container-bg: color-mix(
-    in srgb,
-    var(--custom-dark-muted) 60%,
-    var(--custom-dark-background)
-  );
-  --color-streamed-container-bg-hover: var(--custom-dark-muted);
-  --color-float-indicator-bg: var(--custom-dark-card);
-  --color-tag-inactive-bg: var(--custom-dark-muted);
-  --color-pinned-tag-bg: var(--custom-dark-muted);
-  --color-track-active-bg: color-mix(in srgb, var(--custom-dark-card) 65%, transparent);
-  --color-link: var(--custom-dark-primary);
-  --color-link-bg: color-mix(in srgb, var(--custom-dark-primary) 14%, transparent);
-  --color-text-medium: var(--custom-dark-foreground);
-  --color-text-tertiary: color-mix(
-    in srgb,
-    var(--custom-dark-foreground) 55%,
-    var(--custom-dark-background)
-  );
-  --color-selection: var(--custom-dark-primary);
-  --color-selection-foreground: var(--custom-dark-primary-foreground);
-  --color-stroke-subtle: color-mix(in srgb, var(--custom-dark-foreground) 8%, transparent);
-  --color-stroke-default: color-mix(in srgb, var(--custom-dark-foreground) 12%, transparent);
-  --color-stroke-strong: color-mix(in srgb, var(--custom-dark-foreground) 22%, transparent);
-  --color-stroke-field: color-mix(in srgb, var(--custom-dark-foreground) 16%, transparent);
-  --color-stroke-focus: var(--custom-dark-primary);
-  --color-stroke-selected: var(--custom-dark-primary);
-  --color-border-medium: color-mix(in srgb, var(--custom-dark-foreground) 20%, transparent);
-}
-
-/* 登录浮层 scope 自定变量随皮肤(ui-react auth-shell.css 的 .login-scope 把 --color-muted/accent
- * 写死为纯白做 hover 凸出;它落在元素上,靠继承压不回来,必须用更高特异度选择器重指皮肤色,
- * 否则登录整片仍是黑白)。tablist/strength-track 的显式 hsl 灰阶(见上方 283-305 行)同此覆盖。 */
-html[data-custom-theme='true'] .login-scope {
-  --color-accent: var(--custom-light-card);
-  --color-accent-foreground: var(--custom-light-foreground);
-  --color-muted: var(--custom-light-card);
-}
-html.dark[data-custom-theme='true'] .login-scope {
-  --color-accent: var(--custom-dark-card);
-  --color-accent-foreground: var(--custom-dark-foreground);
-  --color-muted: var(--custom-dark-card);
-}
-html[data-custom-theme='true'] .login-scope [role='tablist'],
-html[data-custom-theme='true'] .login-scope [data-slot='strength-track'] {
-  background-color: color-mix(
-    in srgb,
-    var(--custom-light-foreground) 8%,
-    var(--custom-light-background)
-  );
-}
-html.dark[data-custom-theme='true'] .login-scope [role='tablist'],
-html.dark[data-custom-theme='true'] .login-scope [data-slot='strength-track'] {
-  background-color: color-mix(
-    in srgb,
-    var(--custom-dark-foreground) 12%,
-    var(--custom-dark-background)
-  );
-}
-
-/* 高对比阶梯必须压过皮肤(可读性 > 观感):两块的位置刻意排在 data-custom-theme 段之后,
- * 同特异度下后写者胜;皮肤下仍以中性高对比描边为准。勿上移,上移即被皮肤覆盖。 */
-html[data-high-contrast='true'] {
-  --color-border: hsl(0 0% 55%);
-  --color-border-medium: hsl(0 0% 45%);
-  --color-input: hsl(0 0% 50%);
-  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 45%);
-  --color-stroke-field: hsl(0 0% 50%);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
-  --color-muted-foreground: hsl(0 0% 30%);
-}
-
-html.dark[data-high-contrast='true'] {
-  --color-border: hsl(0 0% 55%);
-  --color-border-medium: hsl(0 0% 65%);
-  --color-input: hsl(0 0% 60%);
-  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 65%);
-  --color-stroke-field: hsl(0 0% 60%);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
-  --color-muted-foreground: hsl(0 0% 82%);
 }
 
 /* ---- v2:阅读辅助 --------------------------------------------------------
@@ -838,7 +722,7 @@ html[data-table-zebra='true'] [data-testid='markdown-stream'] tbody tr:nth-child
 
 /* 仿生阅读:首段加粗的 <b> 只提升字重,不引新字号 */
 [data-testid='markdown-stream'] b[data-bionic] {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 /* 键盘焦点环强化(仅在开关开启时接管 :focus-visible 外观)。
@@ -1220,6 +1104,7 @@ iframe::-webkit-scrollbar {
  * 原规则 h1-h6 强制 EDIX 导致模型卡片内的 h3 标题(Claude 3.7 Sonnet 等)走 EDIX 字体,
  * 用户规则:EDIX 只允许用到大标题/主标题上,内部文字不允许用。
  * 现改为:只有显式加 .font-edix 类的元素才用 EDIX,h1-h6 默认走系统字体。 */
+/* @font-display — EDIX 只用于品牌大标题 .font-edix,非正文 */
 .font-edix {
   font-family: 'EDIX', 'HarmonyOS Sans SC', sans-serif;
 }
@@ -1391,26 +1276,21 @@ iframe::-webkit-scrollbar {
  * 根因:旧方案用 useIsMobile + setCollapsed effect,SSR/CSR 不一致导致 hydration mismatch
  * + 闪烁(首帧展开 → effect 跑 setCollapsed(true) → 重渲染折叠)。
  * 新方案:纯 CSS 媒体查询,不改 JS state,无 hydration 问题,无闪烁。
- * - aside[data-viewport-collapsed] 在 640-1023px 平板区间强制折叠宽(取 --sidebar-collapsed-width,
+ * - aside[data-viewport-collapsed] 在 <1024px(手机+平板)统一强制折叠宽(取 --sidebar-collapsed-width,
  *   即几何档 sidebarCollapsedWidth;覆盖 collapsed prop + inline width);
- *   <640px 时桌面 aside 为 display:none(见下方 2026-09-05 分段规则),故本行不覆盖手机
+ *   2026-11-29 起手机不再例外隐藏 —— 全部宽度共用同一条折叠条
  * - 导航项文字 span 在 <1024px 隐藏,只显示图标(折叠视觉态)
  * - 导航项本身用 NAV_ITEM_COLLAPSED_CLASS 的 w-9 36×36 正方形布局(已由 collapsed prop 控制
  *   或 CSS 强制居中),此处只补文字隐藏
  * ============================================================
- * 2026-09-05 移动端根治:分段处理,手机(<640px)完全隐藏桌面侧栏,平板(640-1023px)保留图标条(折叠宽)。
- * - 手机视口 <640px:桌面 aside 整体 display:none(logo 竖排文字重叠、折叠图标列挤占内容区的根因);
- *   移动端抽屉是桌面 aside 的兄弟节点(fixed z-modal),不受影响,仍由 GlobalTopBar 菜单按钮唤起。
- *   GlobalShell 的 Sidebar Suspense fallback 占位同样带 data-viewport-collapsed,同步隐藏,几何一致。
- * - 640px-1023px 平板区间:维持折叠图标条(折叠宽取 --sidebar-collapsed-width,有足够横向空间)。
+ * 2026-11-29 根治(用户规则:侧栏是全局固定组件,任何宽度都必须在):
+ *   删除 2026-09-05 的「手机 <640px 整条 display:none」例外 —— 这一档不只把侧栏藏了,
+ *   连 60px 条底部那排动作按钮一起消失,现场表现就是「收回态下面一片空白」。
+ *   现在 <1024px 一律走同一条折叠条(60px):宽度、图标态、文字隐藏共用下面这一条规则,
+ *   不再存在"消失"这第三档;手机上的 AI 全屏面让开折叠条宽度(见下方 max-width:639px 那格)。
  * - 桌面端(≥1024px)此规则不生效,完全由 collapsed prop + localStorage 偏好控制
  * ============================================================ */
-@media (max-width: 639px) {
-  aside[data-viewport-collapsed='true'] {
-    display: none;
-  }
-}
-@media (min-width: 640px) and (max-width: 1023px) {
+@media (max-width: 1023px) {
   aside[data-viewport-collapsed='true'] {
     /* 折叠宽度取 tokens.css 的 --sidebar-collapsed-width(= 几何档 sidebarCollapsedWidth),
        不再写死 60px —— 这一族曾三处各写一遍并实测漂成 54(2026-09-09 守门记录)。
@@ -2215,6 +2095,14 @@ button[data-state='closed']:focus-visible {
  * 3. -webkit-tap-highlight-color:移除移动端点击灰色高亮
  * 4. 文字大小:移动端最小 14px,防止 iOS Safari 缩放 */
 @media (max-width: 639px) {
+  /* 2026-11-29 根治:侧栏在手机宽度也常驻 60px 折叠条,AI 全屏面必须从折叠条右侧起算,
+     不再从 0 起覆盖整屏 —— 否则侧栏虽已常驻,用户看到的仍是"左侧一片空白"。
+     保留 TSX 里的 `fixed inset-0` 类名不动(globals.css 安全区规则与 E2E 定位都靠它),
+     这里只覆写 left(3 类选择器 > inset-0 的 1 类,压得住)。 */
+  .ai-panel-root.fixed.inset-0 {
+    left: var(--sidebar-collapsed-width);
+  }
+
   /* AI 面板全屏覆盖时,aside 撑满视口 + 安全区 */
   .ai-panel-root.fixed.inset-0 > aside {
     padding-top: env(safe-area-inset-top, 0px);
@@ -2231,6 +2119,7 @@ button[data-state='closed']:focus-visible {
   input[type='tel'],
   input[type='url'],
   textarea {
+    /* @font-ios — Safari 聚焦输入框 ≥16px 防自动缩放 */
     font-size: 16px;
   }
 
@@ -2456,3 +2345,27 @@ html:not([data-focus-ring='true'])
 }
 
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */
+
+/* 部署与启动进度：工作区默认；只有用户点“全屏”后才进入全屏。
+   全屏时居中一张白卡，服务区固定 2 列、自然行高，避免宽屏出现巨型空卡片。 */
+#boot-status-page:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  background: var(--background);
+}
+#boot-status-page:fullscreen .boot-status-frame {
+  width: 100%;
+  max-width: 1800px;
+}
+#boot-status-page:fullscreen .boot-status-card {
+  width: 100%;
+}
+#boot-status-page:fullscreen .boot-status-services {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: auto;
+}

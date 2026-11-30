@@ -395,7 +395,7 @@ export default function PromptsPage() {
                           {p.description ?? '-'}
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-size-badge">
                             v{p.latest_version}
                           </Badge>
                         </td>
@@ -603,7 +603,7 @@ export default function PromptsPage() {
                               {t('prompts.history.version', { version: v.version })}
                             </span>
                             {isCurrent && (
-                              <Badge variant="default" className="text-[10px]">
+                              <Badge variant="default" className="text-size-badge">
                                 {t('prompts.history.current')}
                               </Badge>
                             )}
@@ -611,7 +611,7 @@ export default function PromptsPage() {
                           {v.description && (
                             <p className="mt-1 text-label text-muted-foreground">{v.description}</p>
                           )}
-                          <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                          <p className="mt-1 font-mono text-size-badge text-muted-foreground">
                             {new Date(v.created_at).toLocaleString()}
                           </p>
                         </div>

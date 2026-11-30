@@ -19,14 +19,14 @@ export function CountBadge({ count }: { count: MarketCount }) {
   const t = useTranslations('ecosystem')
   if (count.status !== 'ready') {
     return (
-      <span className="text-[10px] text-muted-foreground">
+      <span className="text-size-badge text-muted-foreground">
         {count.status === 'pending' ? t('countPending') : t('countFailed')}
       </span>
     )
   }
   return (
     <span
-      className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px] font-semibold leading-none tabular-nums text-muted-foreground"
+      className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground"
       data-testid="ecosystem-count"
     >
       {count.count ?? 0}

@@ -66,11 +66,12 @@ describe('接线锁 —— 本轮加固的每一道闸都必须在位', () => {
     expect(plugin).toContain("addHook('preHandler', requireAdmin)")
   })
 
-  it('coze-oauth 整插件 requireAdmin + base_url 官方域名白名单', () => {
-    const s = src('routes/coze-oauth.ts')
+  it('agent-oauth 整插件 requireAdmin + base_url 官方域名白名单', () => {
+    const s = src('routes/agent-oauth.ts')
     expect(s).toContain("server.addHook('preHandler', requireAdmin)")
     expect(s).toContain('baseUrlField')
-    expect(s).toContain('COZE_BASE_URL_HOSTS')
+    expect(s).toContain('UPSTREAM_ALLOWED_HOSTS')
+    expect(s).toContain("u.protocol === 'https:'")
   })
 
   it('/crew/models 需登录且走脱敏视图', () => {

@@ -15,14 +15,14 @@ import {
 import { formatPrice } from '@ihui/shared/utils'
 import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { WalletBalance, WalletFlowItem, WalletScreenProps } from '../../types'
+import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
-export type { WalletBalance, WalletScreenProps }
+export type { WalletBalance, WalletOverview, WalletScreenProps }
 
 /** onFlowsPageChange 契约别名换算页码时的回落页大小(与 web / RN 宿主 PAGE_SIZE 一致) */
 const FALLBACK_FLOWS_PAGE_SIZE = 20
@@ -48,6 +48,7 @@ export function WalletScreen({
   onBack,
   colorScheme = 'light',
   flows,
+  overview,
   onRetryFlows,
   onLoadMoreFlows,
   onLogin,
@@ -108,6 +109,33 @@ export function WalletScreen({
           ))
         )}
 
+        {overview ? (
+          <View style={styles.overviewSection}>
+            <Text style={styles.overviewTitle}>{t('wallet.overviewTitle')}</Text>
+            <View style={styles.overviewGrid}>
+              {[
+                {
+                  label: t('wallet.withdrawable'),
+                  value: overview.withdrawableCents,
+                  primary: true,
+                },
+                { label: t('wallet.withdrawalPending'), value: overview.withdrawalPendingCents },
+                { label: t('wallet.commissionTotal'), value: overview.commissionTotalCents },
+                { label: t('wallet.withdrawn'), value: overview.withdrawnCents },
+              ].map((row) => (
+                <View key={row.label} style={styles.overviewCard}>
+                  <Text style={styles.overviewLabel}>{row.label}</Text>
+                  <Text
+                    style={[styles.overviewValue, row.primary ? styles.overviewValuePrimary : null]}
+                  >
+                    {fenToYuan(row.value)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         {onAction && balance ? (
           <View style={styles.actions}>
             <TouchableOpacity
@@ -123,6 +151,13 @@ export function WalletScreen({
               activeOpacity={0.7}
             >
               <Text style={styles.withdrawBtnText}>{t('wallet.withdraw')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.withdrawBtn}
+              onPress={() => onAction('income')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.withdrawBtnText}>{t('wallet.incomeDetail')}</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -252,7 +287,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -273,10 +312,39 @@ function createStyles(tk: AppThemeTokens) {
     cardValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     cardValueMuted: { color: tk.text.secondary },
+    overviewSection: {
+      marginBottom: rnSpacing.md,
+      padding: rnSpacing.md,
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: 'transparent',
+      backgroundColor: tk.surface.card,
+    },
+    overviewTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: '600',
+      color: tk.text.primary,
+      marginBottom: rnSpacing.sm,
+    },
+    overviewGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      rowGap: rnSpacing.sm,
+    },
+    overviewCard: { width: '48%' },
+    overviewLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    overviewValue: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.title.size,
+      fontWeight: '600',
+      color: tk.text.primary,
+    },
+    overviewValuePrimary: { color: tk.brandAccent.deep },
     actions: {
       flexDirection: 'row',
       gap: rnSpacing.md,
@@ -284,6 +352,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rechargeBtn: {
       flex: 1,
+      // 验收硬要求: 充值/提现并排同一视觉高度 50dp(44 的通用触控档会与提现按钮错位)
       height: 50,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -292,12 +361,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     rechargeBtnText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     withdrawBtn: {
       flex: 1,
-      height: 44,
+      height: 50,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -305,9 +374,17 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    withdrawBtnText: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    withdrawBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     flowsSection: { marginTop: rnSpacing['2xl'], gap: rnSpacing.sm },
-    flowsTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    flowsTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     flowRow: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -317,8 +394,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
     },
     flowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    flowType: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
-    flowAmount: { fontSize: rnType.body.size, fontWeight: '700' },
+    flowType: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    flowAmount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
     flowIn: { color: tk.success.deepText },
     flowOut: { color: tk.danger.deepText },
     flowNeutral: { color: tk.text.secondary },
@@ -326,9 +407,13 @@ function createStyles(tk: AppThemeTokens) {
     flowState: { alignItems: 'center', paddingVertical: rnSpacing.lg, gap: rnSpacing.sm },
     flowErrorText: { fontSize: rnType.label.size, color: tk.danger.deepText, textAlign: 'center' },
     retryBtn: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
-    retryText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    retryText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     loginBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['2xl'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -337,11 +422,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     loginBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     moreBtn: {
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,

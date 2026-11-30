@@ -266,6 +266,8 @@ class Settings(BaseSettings):
     mcp_stdio_servers: str = ""
     # PUBLISH_UPLOAD_DIR:发布上传根目录,空=默认 .uploads/publish(已在 .gitignore)
     publish_upload_dir: str = ""
+    # PUBLISH_UPLOAD_MAX_BYTES:发布单文件上限,默认 4GiB;0 或负数由调用方夹到 1
+    publish_upload_max_bytes: int = 4 * 1024 * 1024 * 1024
     # GITHUB_TOKEN:MCP review_pr 工具调 GitHub API,空=匿名调用受 rate limit(60/h)
     github_token: str = ""
 

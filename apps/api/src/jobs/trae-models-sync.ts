@@ -106,9 +106,10 @@ async function dedupTraeModelsInDb(configId: number): Promise<number> {
     else firstEnabledByModelId.set(row.modelId, row.id)
   }
   for (const id of toDeactivate) {
+    const changed = { enabled: false }
     await db
       .update(aiModelConfigModels)
-      .set({ enabled: false, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(eq(aiModelConfigModels.id, id))
   }
   return toDeactivate.length

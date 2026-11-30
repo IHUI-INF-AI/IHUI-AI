@@ -779,7 +779,176 @@
       "usersActive": "正常使用者",
       "usersNewToday": "今日新增",
       "usersRegistered": "註冊使用者",
-      "wsConnections": "WS 長連線"
+      "wsConnections": "WS 長連線",
+      "durationSecs": "{s}秒",
+      "durationDaysOnly": "{d}天",
+      "durationHoursOnly": "{h}小時",
+      "unitPv": "PV",
+      "visitHourlyPv": "每小時訪量",
+      "visitHourlyUv": "每小時訪客數",
+      "unitUser": "人",
+      "edgeSparkName": "邊緣節點",
+      "srcEdge": "邊緣來源",
+      "exitDutyMode": "結束值班模式",
+      "dutyMode": "值班模式",
+      "noDiskData": "暫無磁碟資料",
+      "noScrapeTargets": "暫無監控目標",
+      "firingRowsSplit": "共 {total} 條，顯示 {shown}",
+      "moreActiveAlerts": "還有 {count} 條活躍警報",
+      "moreRecentAlerts": "還有 {count} 條近期警報",
+      "usersVip": "VIP 用戶",
+      "usersTrader": "交易用戶",
+      "usersInvited": "邀約註冊",
+      "usersInvited7d": "近7日邀約",
+      "activeUsers7d": "近7日活躍",
+      "levelDistTitle": "等級分佈",
+      "level0": "等級 0",
+      "level1": "等級 1",
+      "level2": "等級 2",
+      "level3": "等級 3",
+      "userGrowth14d": "14 天用戶增長",
+      "signInTitle": "簽到",
+      "signInToday": "今日簽到",
+      "signInUnsigned": "未簽到",
+      "signInStreak": "最大連續天數",
+      "unitDay": "天",
+      "signInReward": "今日獎勵積分",
+      "unitPoint": "分",
+      "signIn7d": "近 7 天簽到",
+      "noSignIn7d": "暫無數據",
+      "panelEdge": "邊緣網路",
+      "edgeUpdatedAgo": "更新於 {ago} 前",
+      "edgeHeadlineMs": "延遲 (毫秒)",
+      "edgeHeadlineHit": "命中率",
+      "edgeStatP50": "P50",
+      "edgeStatP95": "P95",
+      "edgeStatWorst": "最大耗時",
+      "edgeStatSamples": "取樣數",
+      "edgeControlLeg": "邊緣控制腳",
+      "edgeSparkTitle": "邊緣流量趨勢",
+      "edgeNoSeries": "暫無資料",
+      "panelTrafficRobot": "流量與機器人",
+      "trafficAggAge": "{ago}前",
+      "pv24h": "24小時 PV",
+      "uv24h": "24小時 UV",
+      "humanPv": "人類 PV",
+      "botPv": "機器人 PV",
+      "pv1h": "1小時 PV",
+      "uv1h": "1小時 UV",
+      "trafficTruncated": "資料已截斷",
+      "familyBreakdown": "IP 段分佈",
+      "moreFamilies": "另有 {count} 個",
+      "noTrafficData": "暫無流量資料",
+      "panelPageUsage": "頁面使用統計",
+      "onlineNow": "目前 {count} 人在線",
+      "pv5mNow": "5分鐘 PV {count}",
+      "pageUsageScope": "統計範圍",
+      "scopePublic": "公開",
+      "scopeAdmin": "管理後臺",
+      "scopeAuth": "需登入",
+      "pageUsageTop": "熱門頁面",
+      "avgDwellSec": "平均停留(秒)",
+      "pageUsageNoData": "暫無頁面資料",
+      "panelHourlyVisits": "每小時瀏覽",
+      "hourlyVisitWindow": "最近 24 小時",
+      "panelPlatforms": "平臺分佈",
+      "platformNoData": "暫無平臺資料",
+      "platformRn": "原生應用",
+      "platformMp": "小程序",
+      "platformEx": "擴充",
+      "platformWeb": "網頁",
+      "platformNever": "90天內未瀏覽",
+      "platformQuiet": "無流量",
+      "panelAudience": "受眾概覽",
+      "audienceTotal": "活躍使用者 {count}",
+      "audienceNew": "新使用者",
+      "audienceReturning": "回頭客",
+      "audienceRevisitRate": "回頭率",
+      "panelSessionQuality": "會話品質",
+      "sessionQualitySessions": "會話數 {count}",
+      "sessionQualitySinglePage": "單頁會話佔比",
+      "sessionQualityAvgPv": "平均 PV",
+      "sessionQualityDepth": "會話質量 · 深度",
+      "sessionDepth1": "1",
+      "sessionDepth23": "2-3",
+      "sessionDepth47": "4-7",
+      "sessionDepth8Plus": "8+",
+      "sessionQualityNoData": "暫無數據",
+      "sessionQualityEntryTop": "會話質量 · 入口",
+      "sessionQualityExitTop": "會話質量 · 出口",
+      "panelEngagement": "參與度",
+      "engagementAvgStay": "平均停留",
+      "engagementEvents": "事件",
+      "engagementClicks": "點擊",
+      "engagementNoData": "暫無數據",
+      "panelVisitSource": "訪問來源",
+      "visitSourceTotal": "共 {count} 次瀏覽",
+      "visitSourceBuckets": "來源分類",
+      "visitSourceLocal": "本地",
+      "visitSourceInternal": "內部",
+      "visitSourceExternal": "外部",
+      "visitSourceDirect": "直接訪問",
+      "visitSourceHosts": "主機",
+      "visitSourceNoData": "暫無數據",
+      "poolBlockedAccounts": "池內拉黑帳號",
+      "poolBlockedExpiredHint": "{count} 個拉黑帳號已過期",
+      "accountRefreshAge": "帳號刷新時長",
+      "poolLatestRefreshHint": "最近更新於 {ago} 前",
+      "poolRefreshBudgetHint": "刷新週期：{days} 天",
+      "poolProviderKeyTitle": "供應商金鑰",
+      "noPoolRows": "暫無池資料",
+      "poolProviderAccountTitle": "供應商帳號",
+      "panelUptime": "在線時長",
+      "footerDataAge": "資料更新於 {duration} 前",
+      "panelVisitTransition": "存取流轉",
+      "visitTransitionMoves": "{count} 次移動",
+      "visitTransitionTop": "熱門路徑",
+      "visitTransitionNoData": "暫無資料",
+      "panelRelayPool": "中繼資源池",
+      "poolStale": "過期",
+      "poolKey": "金鑰",
+      "poolKeySchedulable": "可排程金鑰",
+      "poolKeyAbnormal": "異常金鑰",
+      "poolKeyAbnormalHint": "{count} 個可恢復",
+      "poolBalanceLow": "低餘額",
+      "poolRowsUnclassified": "未分類記錄",
+      "poolAccount": "帳戶",
+      "poolHealthHealthy": "健康",
+      "poolHealthDegraded": "降級",
+      "poolHealthDown": "離線",
+      "poolHealthUnknown": "未知",
+      "poolAccountSchedulable": "可排程帳戶",
+      "poolTokenExpiry": "最早 Token 過期",
+      "expired": "已過期",
+      "poolTokenExpiryScope": "最早過期",
+      "poolExpiring24h": "24h內過期",
+      "deployPanelTitle": "部署與啟動進度",
+      "deployStatusReady": "啟動正常",
+      "deployStatusStarting": "啟動中",
+      "deployStatusDegraded": "部分注意",
+      "deployStatusFailed": "啟動失敗",
+      "deployStatusUnknown": "檢測中",
+      "deploySelfHealed": "已自癒 {count} 次",
+      "deployRefreshedAt": "刷新於 {time}",
+      "deployRetry": "刷新",
+      "deployReadFailed": "執行狀態檔案讀取失敗，進度可能不完整",
+      "deployBootSection": "開機自檢",
+      "deployUptime": "已運行 {duration}",
+      "deployNoBootRecord": "暫無開機自檢記錄（等待守護腳本首次執行）",
+      "deployAction": "自癒動作：{action}",
+      "deployCurrentSection": "當前部署",
+      "deployStartedLabel": "開始",
+      "deployExpectedLabel": "預計結束",
+      "deployNoActive": "當前沒有進行中的部署，生產服務保持現有版本",
+      "deployLastResult": "最近部署",
+      "deployResultOk": "成功",
+      "deployResultFail": "失敗",
+      "deployNoResult": "無結果",
+      "deployBuildFail": "上次建置失敗於 {time}（提交 {head}）",
+      "deployProblemsTitle": "當前問題",
+      "deployNoProblems": "暫無問題，全部檢查項正常",
+      "deployRecentTitle": "最近部署事件",
+      "deployNoRecent": "暫無部署事件"
     },
     "aboutUs": {
       "add": "新增",
@@ -995,6 +1164,39 @@
       "updateSuccess": "更新成功"
     },
     "agents": {
+      "agentPlatform": {
+        "title": "智能体 上游設定",
+        "coverageTitle": "智能体 覆蓋率",
+        "coverageSubtitle": "逐欄位核對 116 個上游 Bot 的真實設定同步情況",
+        "syncOne": "同步此 Bot",
+        "syncSuccess": "同步成功（{status}）",
+        "batchSync": "同步 {count} 個",
+        "batchResult": "同步完成：成功 {synced}，部分 {partial}，失敗 {errors}，上游已刪除 {notFound}",
+        "totalBots": "Bot 總數",
+        "fieldCoverage": "欄位覆蓋率",
+        "variablesCoverage": "變數 {rows} 行 / {bots} 個 Bot",
+        "lastSyncedAt": "最近同步",
+        "batchHint": "單批預設 {size}，上限 {max}，並發 {concurrency}",
+        "credentialsConfigured": "憑據已設定：{envName}",
+        "credentialsMissing": "未設定 智能体 憑據，批次同步會回傳 503",
+        "prompt": "提示詞",
+        "model": "模型參數",
+        "onboarding": "開場白與建議問題",
+        "capabilities": "外掛 / 工作流 / 知識庫 / 指令",
+        "metadata": "Bot 中繼資料",
+        "variables": "變數",
+        "publicProjection": "公開能力投影",
+        "snapshots": "歷史快照",
+        "rawConfig": "原始 BotInfo",
+        "noVariables": "上游沒有設定變數",
+        "noSnapshots": "暫無快照",
+        "status_synced": "完整同步",
+        "status_partial": "部分同步",
+        "status_error": "同步失敗",
+        "status_not_found": "上游已刪除",
+        "status_skipped_no_token": "缺少憑據",
+        "status_never": "從未同步"
+      },
       "allStatus": "全部狀態",
       "categories": {
         "colActions": "操作",
@@ -1133,7 +1335,40 @@
       "subtitle": "管理平臺所有智能體",
       "title": "智能體管理",
       "total": "共 {total} 條",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "agent": {
+        "title": "Agent 上游設定",
+        "coverageTitle": "Agent 覆蓋率",
+        "coverageSubtitle": "逐欄位核對 116 個上游 Bot 的真實設定同步情況",
+        "syncOne": "同步此 Bot",
+        "syncSuccess": "同步成功（{status}）",
+        "batchSync": "同步 {count} 個",
+        "batchResult": "同步完成：成功 {synced}，部分 {partial}，失敗 {errors}，上游已刪除 {notFound}",
+        "totalBots": "Bot 總數",
+        "fieldCoverage": "欄位覆蓋率",
+        "variablesCoverage": "變數 {rows} 行 / {bots} 個 Bot",
+        "lastSyncedAt": "最近同步",
+        "batchHint": "單批預設 {size}，上限 {max}，並發 {concurrency}",
+        "credentialsConfigured": "憑據已設定：{envName}",
+        "credentialsMissing": "未設定 Agent 憑據，批次同步會回傳 503",
+        "prompt": "提示詞",
+        "model": "模型參數",
+        "onboarding": "開場白與建議問題",
+        "capabilities": "外掛 / 工作流 / 知識庫 / 指令",
+        "metadata": "Bot 中繼資料",
+        "variables": "變數",
+        "publicProjection": "公開能力投影",
+        "snapshots": "歷史快照",
+        "rawConfig": "原始 BotInfo",
+        "noVariables": "上游沒有設定變數",
+        "noSnapshots": "暫無快照",
+        "status_synced": "完整同步",
+        "status_partial": "部分同步",
+        "status_error": "同步失敗",
+        "status_not_found": "上游已刪除",
+        "status_skipped_no_token": "缺少憑據",
+        "status_never": "從未同步"
+      }
     },
     "agreements": {
       "colActions": "操作",
@@ -1635,24 +1870,33 @@
       "total": "共 {total} 條"
     },
     "developer": {
+      "col智能体Id": "智能体 ID",
+      "智能体Create": "新增賬號",
+      "智能体CreateTitle": "新增 智能体 賬號",
+      "智能体DeleteConfirm": "確認刪除賬號 \"{智能体Id}\" ?",
+      "智能体EditTitle": "編輯 智能体 賬號",
+      "智能体Export": "導出 智能体 賬號",
+      "智能体SearchPlaceholder": "搜索 智能体 ID / 賬號 / 暱稱...",
+      "智能体SectionTitle": "智能体 開發者賬號",
+      "field智能体Id": "智能体 ID *",
       "cancel": "取消",
       "colActions": "操作",
-      "colCozeId": "Coze ID",
+      "colAgentId": "Agent ID",
       "colNickname": "暱稱",
       "colPlatform": "平臺",
       "colSignAccount": "簽權賬號",
       "colStatus": "狀態",
-      "cozeCreate": "新增賬號",
-      "cozeCreateTitle": "新增 Coze 賬號",
-      "cozeDeleteConfirm": "確認刪除賬號 \"{cozeId}\" ?",
-      "cozeEditTitle": "編輯 Coze 賬號",
-      "cozeExport": "導出 Coze 賬號",
-      "cozeSearchPlaceholder": "搜索 Coze ID / 賬號 / 暱稱...",
-      "cozeSectionTitle": "Coze 開發者賬號",
+      "agentCreate": "新增賬號",
+      "agentCreateTitle": "新增 Agent 賬號",
+      "agentDeleteConfirm": "確認刪除賬號 \"{agentId}\" ?",
+      "agentEditTitle": "編輯 Agent 賬號",
+      "agentExport": "導出 Agent 賬號",
+      "agentSearchPlaceholder": "搜索 Agent ID / 賬號 / 暱稱...",
+      "agentSectionTitle": "Agent 開發者賬號",
       "delete": "刪除",
       "edit": "編輯",
       "fieldAddress": "地址",
-      "fieldCozeId": "Coze ID *",
+      "fieldAgentId": "Agent ID *",
       "fieldPlatform": "平臺",
       "fieldSignAccount": "簽權賬號 *",
       "fieldSignNickname": "簽權暱稱",
@@ -5342,6 +5586,46 @@
         },
         "create": "新增",
         "detail": {
+          "complete": {
+            "action": "登記已打款",
+            "title": "登記出款回單",
+            "description": "確認該筆提現已線下轉帳，登記後提現單變為已完成。",
+            "receiptNo": "回單號／流水號",
+            "receiptPlaceholder": "如銀行流水號、支付寶轉帳單號",
+            "warning": "回單號會寫入提現帳本；同一回單號不能用於兩筆提現。",
+            "confirm": "確認已打款"
+          },
+          "receiptRequired": "請填寫至少 4 位回單號",
+          "fail": {
+            "returnReference": "退款憑證號",
+            "returnReferencePlaceholder": "選填，如銀行退回流水號/渠道退款單號",
+            "returnReferenceHint": "同一憑證號只能登記一次；只填渠道實際返回的憑證號，沒有可留空。",
+            "returnReferenceInvalid": "退款憑證號需為 4-64 位，沒有可留空",
+            "aiTitle": "AI 辨識退款回單",
+            "aiUploadHint": "上傳銀行/微信退款回單截圖，AI 自動填憑證號和失敗原因；送出前請核對。",
+            "aiUpload": "上傳回單",
+            "aiAnalyzing": "辨識中…",
+            "aiSuccess": "已辨識：憑證號 {reference} · 金額 ¥{amount} · 信心度 {confidence}%",
+            "aiNoReference": "未辨識到退款憑證號，請手動填寫",
+            "aiRefundedAt": "退款時間：{time}",
+            "aiDuplicate": "該憑證號已登記到其他提現單（{outBillNo}），請核對",
+            "aiDuplicateBlock": "該退款憑證號已被其他提現單佔用，請換正確憑證號後再送出",
+            "aiAmountMismatch": "辨識金額 ¥{amount} 與應退 ¥{expected} 不一致，請核對",
+            "aiAmountMatched": "辨識金額與應退金額一致",
+            "aiConfidenceLow": "信心度較低，請人工核對憑證號",
+            "aiModel": "辨識模型：{model}",
+            "aiReasonFallback": "渠道退款（AI 辨識回單）",
+            "aiFileTooLarge": "圖片不能超過 8MB，請壓縮後重試",
+            "aiFileType": "僅支援 PNG/JPG/WebP 截圖",
+            "action": "登記打款失敗",
+            "title": "登記出款失敗",
+            "description": "僅在確認銀行/渠道已退回後登記。登記後該提現將變為失敗，到帳額與手續費會退回作者可提現餘額。",
+            "reason": "失敗原因",
+            "reasonPlaceholder": "如帳戶資訊錯誤、銀行退回、渠道拒絕",
+            "warning": "只登記已確認退回的提現；登記後不可改為已打款，需重新發起提現。",
+            "confirm": "確認登記失敗"
+          },
+          "reasonRequired": "請填寫至少 4 個字的失敗原因",
           "amountMax": "最大",
           "amountMin": "最小",
           "amountRange": "金額範圍",
@@ -5359,6 +5643,9 @@
             "user": "用戶"
           },
           "export": {
+            "returnReference": "退款憑證號",
+            "failureReason": "失敗原因",
+            "paymentNo": "回單號",
             "account": "賬號",
             "amount": "金額",
             "channel": "渠道",
@@ -5376,6 +5663,7 @@
           "searchUser": "用戶",
           "searchUserName": "用戶名",
           "table": {
+            "paymentNo": "回單號",
             "account": "賬號",
             "action": "操作",
             "amount": "金額",
@@ -5386,6 +5674,8 @@
             "user": "用戶"
           },
           "toast": {
+            "completed": "已登記打款完成",
+            "failed": "已登記打款失敗",
             "created": "提現明細創建成功",
             "deleted": "提現明細刪除成功",
             "reviewed": "審核完成",
@@ -5474,6 +5764,36 @@
         "subtitle": "管理用戶提現申請與流水",
         "tabDetail": "提現明細",
         "tabFlow": "提現流水",
+        "tabConflict": "回單異常",
+        "conflict": {
+          "title": "回單號衝突",
+          "subtitle": "同一提現回單號或退回憑證被兩張提現單占用時，操作會回傳 409；這裡保留衝突記錄，人工核對後標記已處理。",
+          "statusOpen": "待核對",
+          "statusResolved": "已核對",
+          "statusAll": "全部",
+          "status": "狀態",
+          "kindWechat": "微信回單",
+          "kindManualComplete": "手工完成",
+          "kindReturnReference": "退回憑證",
+          "columns": {
+            "kind": "類型",
+            "outBillNo": "商戶提現單號",
+            "transferBillNo": "微信回單號",
+            "ownerPartnerTradeNo": "已占用單號",
+            "attempts": "重投次數",
+            "lastSeenAt": "最近發生",
+            "status": "狀態",
+            "actions": "操作"
+          },
+          "resolve": "標記已核對",
+          "resolving": "處理中…",
+          "resolvedToast": "已標記為核對完成",
+          "confirmTitle": "確認已核對這條回單衝突？",
+          "confirmDesc": "請先在微信端核對兩筆提現的實際出款/退回狀態，再標記完成。",
+          "empty": "暫無回單號衝突",
+          "loadFailed": "載入失敗",
+          "resolvedBy": "處理人"
+        },
         "title": "提現管理",
         "total": "共 {total} 條 · 第 {page}/{totalPages} 頁"
       }
@@ -6102,6 +6422,103 @@
         "dryRunPassed": "{channel} <badge>試運行</badge> 驗證通過（未實際發送）",
         "confirmLabel": "請輸入 <code>{word}</code> 確認發送",
         "broadcastSummary": "共 {total} 則：<ok>{sent} 則已發送</ok>，<bad>{failed} 則失敗</bad>，{suppressed} 則已抑制"
+      },
+      "log": {
+        "colSendTime": "發送時間",
+        "exportFileName": "簡訊日誌",
+        "exported": "已匯出 {count} 筆記錄",
+        "allStatuses": "全部狀態",
+        "exportLimitHint": "最多匯出 {limit} 筆",
+        "totalCount": "共 {count} 筆",
+        "loadFailed": "載入失敗",
+        "empty": "暫無資料",
+        "pagination": "第 {page} 頁，每頁 {size} 筆，共 {total} 筆"
+      },
+      "field": {
+        "channel": "通道",
+        "category": "分類",
+        "template": "範本",
+        "templateId": "範本 ID",
+        "phone": "手機號",
+        "status": "狀態",
+        "reason": "原因",
+        "bizType": "業務類型",
+        "bizId": "業務 ID",
+        "time": "時間",
+        "number": "編號",
+        "phoneInvalid": "手機號碼無效",
+        "usage": "用途",
+        "fallbackContent": "備用內容",
+        "source": "來源",
+        "rawReply": "原始回覆",
+        "updateTime": "更新時間"
+      },
+      "pager": {
+        "loading": "載入中",
+        "prev": "上一頁",
+        "next": "下一頁"
+      },
+      "page": {
+        "title": "簡訊管理",
+        "loadingStatus": "載入中...",
+        "tabStatus": "狀態",
+        "tabSend": "發送",
+        "tabLogs": "日誌",
+        "tabUnsubscribes": "退訂"
+      },
+      "status": {
+        "cardCurrentChannel": "目前渠道",
+        "autoModeHint": "自動模式提示",
+        "signName": "簽名名稱",
+        "signReview": "簽名審核",
+        "signId": "簽名ID",
+        "region": "區域",
+        "codeTemplate": "驗證碼模板",
+        "codeTemplateColumn": "驗證碼模板列",
+        "notifyTemplate": "通知模板",
+        "noNotifyTemplateHint": "未配置通知模板",
+        "cardCallbackCompliance": "回調與合規",
+        "callbackToken": "回調Token",
+        "callbackIpAllowlist": "回調IP白名單",
+        "unsubscribeFailClosed": "退訂失敗關閉",
+        "marketingSwitch": "行銷開關",
+        "callbackPath": "回調路徑",
+        "marketingWindow": "行銷時段",
+        "cardRateLimit": "速率限制",
+        "noticePerNumber": "通知類：單號限制",
+        "perHourPerDay": "{hourly}/小時 · {daily}/天",
+        "marketingPerNumber": "行銷類：單號限制",
+        "perDayPerMonth": "{daily}/天 · {monthly}/月",
+        "marketingGlobalDailyCap": "行銷類：全域每日上限",
+        "perDay": "{count}/天",
+        "broadcastLimit": "廣播限制",
+        "countUnit": "{count} 條",
+        "unsubscribeCount": "退訂數量",
+        "cardTemplateMatrix": "卡片模板矩陣",
+        "reviewSource": "審核於 {time}",
+        "reviewUnavailableWithCode": "審核不可用（{code}）",
+        "reviewUnavailable": "審核不可用",
+        "colEnvKey": "環境金鑰",
+        "colTencentTemplateId": "騰訊模板 ID",
+        "colBackfilled": "已回填",
+        "colReviewStatus": "審核狀態",
+        "colReviewReply": "審核回覆"
+      },
+      "provider": {
+        "tencent": "騰訊雲",
+        "aliyun": "阿里雲",
+        "proxy": "代理"
+      },
+      "unsub": {
+        "addedToast": "已添加退訂",
+        "restoredToast": "已恢復退訂",
+        "restore": "恢復退訂",
+        "restoreDesc": "確定要恢復 {phone} 的退訂狀態嗎？",
+        "reasonPlaceholder": "請輸入退訂原因",
+        "addToList": "加入黑名單",
+        "listSummary": "共 {total} 筆，第 {page} / {totalPages} 頁",
+        "empty": "暫無退訂記錄",
+        "restoreAction": "恢復"
       }
     }
   },
@@ -6164,7 +6581,7 @@
     "capSearch": "搜尋",
     "capFetch": "拉取",
     "capAction": "寫入",
-    "modePreset": "預設平台",
+    "modePreset": "預設平臺",
     "modeCustom": "自訂",
     "operationCount": "{count} 個操作",
     "invoke": "呼叫",
@@ -6200,26 +6617,26 @@
     "spaceIdLabel": "空間 ID",
     "folderTokenLabel": "資料夾 Token(可選)",
     "operationsTitle": "操作清單",
-    "operationsEmpty": "暫無操作,匯入 OpenAPI 或使用平台範本",
+    "operationsEmpty": "暫無操作,匯入 OpenAPI 或使用平臺範本",
     "unsupportedTitle": "暫不支援",
     "invokeSuccess": "呼叫成功",
     "invokeFailed": "呼叫失敗",
     "requiredParams": "必填參數: {params}",
     "noOperations": "該連接器沒有可執行操作",
     "customHint": "自訂接入:填 Base URL + 驗證,再用 OpenAPI 匯入或手填操作",
-    "managedUnavailableHint": "該渠道尚未由平台管理員開通，一般成員無需設定；開通後可一鍵接入。",
-    "quickTitle": "平台一鍵接入",
+    "managedUnavailableHint": "該渠道尚未由平臺管理員開通，一般成員無需設定；開通後可一鍵接入。",
+    "quickTitle": "平臺一鍵接入",
     "userAuthorize": "掃碼授權自己帳號",
-    "quickHint": "飛書、釘釘、企業微信等由平台統一授權，點一下即可接入，不需要掃碼或填寫應用密鑰。",
+    "quickHint": "飛書、釘釘、企業微信等由平臺統一授權，點一下即可接入，不需要掃碼或填寫應用密鑰。",
     "connectNow": "一鍵接入",
     "connected": "已接入",
-    "managedReady": "平台已授權",
-    "managedNotReady": "待平台設定",
-    "managedMissing": "缺少平台環境變數: {keys}",
+    "managedReady": "平臺已授權",
+    "managedNotReady": "待平臺設定",
+    "managedMissing": "缺少平臺環境變數: {keys}",
     "managedConnected": "{name} 已接入",
-    "managedBadge": "平台託管",
-    "managedToggle": "使用平台託管憑證",
-    "managedToggleHint": "憑證由平台統一提供，你不需要填寫 app_id 或 app_secret。",
+    "managedBadge": "平臺託管",
+    "managedToggle": "使用平臺託管憑證",
+    "managedToggleHint": "憑證由平臺統一提供，你不需要填寫 app_id 或 app_secret。",
     "managedToggleOffHint": "已切換為手動填寫憑證，僅建議進階使用者使用。",
     "advancedAdd": "進階接入",
     "check": "測試連線",
@@ -6267,11 +6684,11 @@
     "wechatClawbotActionFailed": "操作失敗，請重試",
     "wechatHubTitle": "微信自動化 · 微信智聯",
     "wechatHubBadge": "wechat-hub",
-    "wechatHubHint": "完整微信自動化台：掃碼登入、會話/聯絡人/群組/朋友圈、自動回覆、AI 分析與稽核。多種後端可選（iLink 官方 / 本地橋）。",
+    "wechatHubHint": "完整微信自動化臺：掃碼登入、會話/聯絡人/群組/朋友圈、自動回覆、AI 分析與稽核。多種後端可選（iLink 官方 / 本地橋）。",
     "wechatHubLoading": "正在讀取微信智聯帳號…",
     "wechatHubEmpty": "尚無微信帳號，請點下方按鈕至微信智聯新增。",
     "wechatHubLoadFailed": "讀取微信智聯失敗",
-    "wechatHubNote": "完整設定與操作請在微信智聯管理台完成。",
+    "wechatHubNote": "完整設定與操作請在微信智聯管理臺完成。",
     "wechatHubConfigure": "開啟微信智聯"
   },
   "adminAiSkills": {
@@ -7185,6 +7602,16 @@
     "signup": "立即注冊"
   },
   "agent": {
+    "agentPlatform": {
+      "title": "上游能力",
+      "prologue": "開場白",
+      "suggested": "建議問題",
+      "plugins": "外掛",
+      "workflows": "工作流",
+      "knowledge": "知識庫",
+      "shortcuts": "快捷指令",
+      "multiAgent": "多 Agent"
+    },
     "allCategories": "全部分類",
     "category": "分類",
     "createSubtitle": "填寫信息創建一個新的智能體",
@@ -7268,7 +7695,17 @@
     "viewPermissionExample": "查看權限確認示例",
     "vipExclusive": "VIP 專享",
     "config": "設定",
-    "dispatchSubagent": "分發子代理"
+    "dispatchSubagent": "分發子代理",
+    "agent": {
+      "title": "上游能力",
+      "prologue": "開場白",
+      "suggested": "建議問題",
+      "plugins": "外掛",
+      "workflows": "工作流",
+      "knowledge": "知識庫",
+      "shortcuts": "快捷指令",
+      "multiAgent": "多 Agent"
+    }
   },
   "agentRuntimePanel": {
     "resumeUnavailable": "無法繼續這次執行",
@@ -7732,7 +8169,10 @@
             "cause": {
               "streaming": "無法在回覆生成期間調整佇列順序",
               "emptyQueue": "佇列中已沒有可復原的訊息",
-              "runtimeNoInterject": "此 Runtime 不支援插入語句，訊息將留在佇列依序處理"
+              "runtimeNoInterject": "此 Runtime 不支援插入語句，訊息將留在佇列依序處理",
+              "queueChanged": "佇列已被並行操作改動，當前順序已失效",
+              "controlCommand": "控制命令無法插入執行中的 Turn，訊息將留在佇列依序處理",
+              "awaitingApproval": "有待核準的高風險操作，插話將暫讓，請先完成決策"
             }
           },
           "blocked": {
@@ -7745,7 +8185,8 @@
           },
           "outcome": {
             "deferred": "訊息未傳送，仍保留在佇列中",
-            "failed": "訊息傳送失敗，請重試"
+            "failed": "訊息傳送失敗，請重試",
+            "sent": "訊息已傳送"
           },
           "reorderAria": "拖動調整排隊順序；聚焦後可使用上下方向鍵"
         }
@@ -7812,7 +8253,7 @@
           "hour": "小時",
           "minute": "分"
         },
-        "degradeHint": "免費額度仍可使用,可切換免費模型繼續,無需儲值",
+        "degradeHint": "免費額度仍可使用,可切換免費模型繼續,無需儲值;查看用量明細請前往<link>/models/usage</link>",
         "ariaLabel": "額度歸屬與處理建議"
       },
       "moveToWorktree": {
@@ -8445,6 +8886,10 @@
           "title": "本輪對話次數已達上限",
           "action": "稍後再試或升級方案"
         },
+        "DELEGATE_REQUIRED": {
+          "title": "需要瀏覽器端執行",
+          "action": "請在網頁端聊天中使用該工具，本機直調會被拒絕"
+        },
         "ACCOUNT_RESTRICTED": {
           "title": "帳戶受限",
           "action": "聯絡管理員"
@@ -8676,6 +9121,30 @@
         "MEDIA_COUNT_EXCEEDED": {
           "title": "媒體檔案數量超出限制",
           "action": "精簡附件後重試"
+        },
+        "MEMORY_DREAM_FAILED": {
+          "title": "記憶夢境整理失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_FORGET_FAILED": {
+          "title": "記憶遺忘清理失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_PROCEDURAL_SAVE_FAILED": {
+          "title": "工具用法記憶儲存失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_RECALL_FAILED": {
+          "title": "記憶檢索失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_SAVE_FAILED": {
+          "title": "記憶儲存失敗",
+          "action": "請稍後重試"
+        },
+        "MEMORY_TOPICS_FAILED": {
+          "title": "記憶主題產生失敗",
+          "action": "請稍後重試"
         },
         "MISSING_DATA": {
           "title": "缺少必填參數",
@@ -8956,6 +9425,62 @@
         "invalid_arguments": {
           "title": "提交的資訊有誤",
           "action": "檢查後重試"
+        },
+        "ACCOUNT_LOOKUP_FAILED": {
+          "title": "帳號查詢失敗",
+          "action": "檢查帳號資訊後重試"
+        },
+        "CAP_CHECK_FAILED": {
+          "title": "能力校驗失敗",
+          "action": "確認帳號權限後重試"
+        },
+        "CURSORIGNORE_DENIED": {
+          "title": "忽略游標被拒絕",
+          "action": "調整游標參數後重試"
+        },
+        "LIST_FAILED": {
+          "title": "列表載入失敗",
+          "action": "稍後重試"
+        },
+        "NO_ACCOUNT": {
+          "title": "未找到帳號",
+          "action": "先綁定帳號"
+        },
+        "NO_PRINCIPAL": {
+          "title": "缺少操作身分",
+          "action": "請重新登入"
+        },
+        "PREFLIGHT_BLOCKED": {
+          "title": "預檢未通過",
+          "action": "按預檢提示修正後重試"
+        },
+        "PROVIDER_CALL_FAILED": {
+          "title": "模型服務呼叫失敗",
+          "action": "稍後重試或切換模型"
+        },
+        "PROVIDER_UNAVAILABLE": {
+          "title": "模型服務不可用",
+          "action": "稍後重試或切換模型"
+        },
+        "READ_ONLY_DENIED": {
+          "title": "只讀操作被拒絕",
+          "action": "檢查連接器權限"
+        },
+        "SUBAGENT_FORK_SEED_MISSING": {
+          "title": "子代理缺少種子",
+          "action": "重新發起子代理任務"
+        },
+        "TERMINAL_INVALID_INPUT": {
+          "title": "終端輸入無效",
+          "action": "檢查輸入後重試"
+        },
+        "TERMINAL_MOUSE_DISABLED": {
+          "title": "終端滑鼠模式不可用",
+          "action": "關閉滑鼠模式後重試"
+        },
+        "WRITE_NOT_ALLOWED": {
+          "title": "不允許寫入",
+          "action": "檢查連接器寫入權限"
         }
       },
       "worktree": {
@@ -9280,10 +9805,34 @@
       "targetPlaceholder": "如:重點高中、985大學"
     },
     "options": {
-      "classLevel": "[\"優秀(班上前 10%)\",\"良好(10-30%)\",\"中等(30-70%)\",\"一般(後 30%)\"]",
-      "difficulty": "文史背誦",
-      "obstacle": "家庭環境影響",
-      "school": "私立學校"
+      "classLevel": [
+        "優秀(班上前 10%)",
+        "良好(10-30%)",
+        "中等(30-70%)",
+        "一般(後 30%)"
+      ],
+      "difficulty": [
+        "語文閱讀理解",
+        "英語聽力口語",
+        "數學計算",
+        "物理概念",
+        "化學記憶",
+        "文科背誦"
+      ],
+      "obstacle": [
+        "注意力不集中",
+        "時間管理差",
+        "學習方法不當",
+        "缺乏學習動力",
+        "考試焦慮",
+        "家庭環境影響"
+      ],
+      "school": [
+        "重點中學",
+        "普通中學",
+        "國際學校",
+        "私立學校"
+      ]
     },
     "result": {
       "failed": "AI 分析失敗",
@@ -9434,10 +9983,10 @@
       "createDraftPullRequest": "建立 Draft PR",
       "createDraftPullRequestOk": "Draft PR 已建立",
       "createDraftPullRequestFailed": "建立 Draft PR 失敗",
-      "overflowMenu": "更多選項",
+      "overflowMenu": "面板選單",
       "groupPanel": "面板",
       "groupTools": "工具",
-      "groupSession": "會話"
+      "groupSession": "工作階段"
     },
     "floatMode": "浮窗模式",
     "handleHint": "點擊或向右拉出AI工作區",
@@ -9547,7 +10096,7 @@
       "folderNone": "未分類"
     },
     "searchPlaceholder": "搜尋對話",
-    "workbenchSessions": "工作台會話",
+    "workbenchSessions": "工作臺會話",
     "searchNoResult": "未找到結果",
     "empty": "暫無資料",
     "unfavorite": "取消收藏",
@@ -9558,12 +10107,13 @@
       "failed": "失敗",
       "refresh": "重新整理",
       "empty": "暫無終端",
-      "cursor": "游標",
+      "cursor": "遊標",
       "altScreen": "替代畫面",
       "noIntegration": "無整合",
       "running": "執行中",
       "exited": "已結束",
-      "links": "連結"
+      "links": "連結",
+      "title": "終端"
     },
     "pictureInPicture": {
       "autoMonitor": "自動監看新工作階段",
@@ -9995,7 +10545,18 @@
       "datePublished": "2026-07-26",
       "description": "智匯 AI 資訊頻道:聚合 41 個權威信源(微博/知乎/36 氪/HackerNews/TechCrunch/OpenAI Blog/Arxiv 等),每 6 小時自動採集,模型/產品/行業/論文分類與趨勢信號實時更新。",
       "headline": "AI 資訊 · 全網實時聚合流",
-      "keywords": "智匯 AI"
+      "keywords": [
+        "AI 資訊",
+        "大模型",
+        "OpenAI",
+        "GPT",
+        "Claude",
+        "HackerNews",
+        "TechCrunch",
+        "Arxiv",
+        "趨勢信號",
+        "智匯 AI"
+      ]
     },
     "compare": {
       "capabilityOverlay": "能力雷達疊加",
@@ -10388,6 +10949,34 @@
     "viewCount": "{count} 次瀏覽"
   },
   "aiToolsPanel": {
+    "agentPlatform": {
+      "title": "智能体 智能體",
+      "hint": "選一個已同步的社群智能體，直接發訊息聯調。",
+      "searchPlaceholder": "搜尋智能體",
+      "loading": "載入中…",
+      "loadFailed": "智能體列表載入失敗",
+      "empty": "暫無已同步的 智能体 智能體",
+      "switch": "切換",
+      "loadingCapabilities": "讀取上游能力…",
+      "plugins": "外掛",
+      "workflows": "工作流",
+      "knowledge": "知識庫",
+      "shortcuts": "快捷指令",
+      "chatEmpty": "選擇智能體後，在下方發一則訊息開始聯調",
+      "streaming": "生成中…",
+      "inputPlaceholder": "輸入訊息，Enter 傳送",
+      "send": "傳送",
+      "clear": "清空",
+      "ready": "已連線",
+      "connecting": "連線中…",
+      "loginRequired": "登入後可聯調",
+      "failed": "連線失敗",
+      "closed": "連線已中斷",
+      "notConnected": "連線尚未就緒，請稍後重試",
+      "connectFailed": "連線 智能体 失敗",
+      "upstreamFailed": "上游回傳失敗",
+      "publicOnly": "僅顯示公開能力，不含提示詞與模型參數"
+    },
     "title": "工具面板",
     "empty": "暫無資料",
     "dispatchSubagent": "派發子代理",
@@ -10395,6 +10984,7 @@
     "restoreFailed": "還原檢查點失敗",
     "bestOfAdopted": "已把選中的候選寫入對話",
     "tabs": {
+      "agentPlatform": "智能体 智能體",
       "inspector": "原始幀",
       "goal": "目標",
       "memory": "記憶",
@@ -10402,6 +10992,7 @@
       "tasks": "任務",
       "progress": "進度",
       "agents": "代理",
+      "agent": "Agent 智能體",
       "background": "背景",
       "swarm": "集群",
       "orchestration": "編排",
@@ -10422,6 +11013,34 @@
       "agenttasks": "執行任務",
       "unified": "任務中心",
       "atomicrollback": "整棧回滾"
+    },
+    "agent": {
+      "title": "Agent 智能體",
+      "hint": "選一個已同步的社群智能體，直接發訊息聯調。",
+      "searchPlaceholder": "搜尋智能體",
+      "loading": "載入中…",
+      "loadFailed": "智能體列表載入失敗",
+      "empty": "暫無已同步的 Agent 智能體",
+      "switch": "切換",
+      "loadingCapabilities": "讀取上游能力…",
+      "plugins": "外掛",
+      "workflows": "工作流",
+      "knowledge": "知識庫",
+      "shortcuts": "快捷指令",
+      "chatEmpty": "選擇智能體後，在下方發一則訊息開始聯調",
+      "streaming": "生成中…",
+      "inputPlaceholder": "輸入訊息，Enter 傳送",
+      "send": "傳送",
+      "clear": "清空",
+      "ready": "已連線",
+      "connecting": "連線中…",
+      "loginRequired": "登入後可聯調",
+      "failed": "連線失敗",
+      "closed": "連線已中斷",
+      "notConnected": "連線尚未就緒，請稍後重試",
+      "connectFailed": "連線 Agent 失敗",
+      "upstreamFailed": "上游回傳失敗",
+      "publicOnly": "僅顯示公開能力，不含提示詞與模型參數"
     },
     "applied": "已套用",
     "apply": "套用",
@@ -11142,6 +11761,16 @@
       "csvFailed": "匯出失敗"
     },
     "linkPreview": {
+      "reasonLogin": "此連結需要登入或沒有存取權限，送出後仍會嘗試讀取",
+      "reasonTimeout": "連結回應逾時，送出後仍會嘗試讀取",
+      "reasonNetwork": "網路無法連線，送出後仍會嘗試讀取",
+      "reasonBlocked": "此位址被安全策略攔截，不會自動讀取",
+      "reasonInvalid": "連結位址不合法，已忽略",
+      "reasonReadError": "頁面內容讀取失敗，送出後仍會嘗試讀取",
+      "reasonRateLimited": "對方限制了存取頻率，送出後仍會嘗試讀取",
+      "reasonNotFound": "頁面不存在（404）",
+      "reasonGone": "頁面已下線（410）",
+      "reasonServerError": "對方伺服器異常（5xx）",
       "loading": "正在載入連結預覽...",
       "unavailable": "無法讀取連結預覽",
       "undetermined": "暫時無法判定該連結（可能需要登入或逾時），送出後仍會嘗試讀取",
@@ -11276,10 +11905,12 @@
       "title": "本輪變更",
       "revert": "恢復到本輪之前",
       "noCheckpoints": "無可用檢查點",
-      "revertConfirm": "即將把對話與檔案恢復到本條 AI 回覆之前。共 {count} 個檔案改動將回退,此操作不可撤銷。",
+      "revertConfirm": "即將把對話與檔案恢復到本條 AI 回覆之前。共 {count} 個檔案改動將回退,此操作不可撤銷。工作記錄不會刪除。",
       "changedFile": "修改檔案",
       "createdFile": "新建檔案",
-      "deletedFile": "刪除檔案"
+      "deletedFile": "刪除檔案",
+      "expiredNote": "檢查點已過期並從磁碟清理(保留 {hours} 小時)。變更清單仍然保留,但無法從這裡回退。",
+      "revertConfirmWithTurns": "即將把對話與檔案恢復到本條 AI 回覆之前。共 {count} 個檔案、{turns} 輪修改將回退,此操作不可撤銷。工作記錄不會刪除。"
     },
     "addContextHint": "添加上下文文件或引用",
     "addContextReference": "添加為上下文引用",
@@ -12340,8 +12971,8 @@
     "reasoningEffortFallback": "推理強度已由後端調整為 {requested} → {effective}",
     "analysisOpen": "檢視場景分析",
     "terminal": {
-      "waitingInput": "等待輸入",
-      "promptLabel": "終端輸入",
+      "waitingInput": "等待你的輸入",
+      "promptLabel": "指令提示：{prompt}",
       "submit": "送出"
     },
     "titleAutoUpdate": {
@@ -12356,7 +12987,18 @@
     "predictiveEditReplace": "取代",
     "predictiveEditDelete": "刪除",
     "secretMaskShow": "顯示憑證",
-    "secretMaskHide": "隱藏憑證"
+    "secretMaskHide": "隱藏憑證",
+    "resizeComposerHint": "拖動調整輸入框高度",
+    "predictiveEditSetting": "預測性編輯",
+    "predictiveEditSettingDesc": "根據上下文智能建議編輯內容",
+    "reviewTargetBranch": "指定分支",
+    "reviewTargetBranchLabel": "分支名稱",
+    "reviewTargetBranchPlaceholder": "輸入分支名稱",
+    "reviewTargetCommit": "指定 Commit",
+    "reviewTargetCommitLabel": "Commit SHA",
+    "reviewTargetCommitPlaceholder": "輸入 Commit SHA",
+    "reasoningEffortDefault": "預設",
+    "officePreviewLabel": "預覽"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -14003,7 +14645,7 @@
     "exampleStep2": "output 費用 = 1200 ÷ 1000 × 10 = 12 分",
     "exampleTitle": "計費示例",
     "examplesSubtitle": "使用 HTTP Bearer Token 鑑權,POST application/json",
-    "examplesTip": "提示:替換 YOUR_API_KEY 為你在 /developer/keys 創建的密鑰,baseURL 改為實際接入地址。",
+    "examplesTip": "提示：替換 YOUR_API_KEY 為你在 <link>/developer/keys</link> 創建的密鑰，baseURL 改為實際接入地址。",
     "examplesTitle": "調用示例",
     "formula": "費用計算公式",
     "formulaBody": "總費用 = (input_tokens ÷ 1000 × input_price) + (output_tokens ÷ 1000 × output_price)",
@@ -14404,7 +15046,6 @@
       "aiClose": "關閉 AI 解讀",
       "aiContinueChat": "在對話中繼續",
       "aiContinuePrompt": "請閱讀這份檔案，並告訴我最關鍵的 3 個資訊。",
-
       "aiCopy": "複製",
       "aiCopied": "已複製",
       "aiError": "AI 分析失敗，請重試",
@@ -14428,7 +15069,71 @@
       "preview": "預覽",
       "previewFailed": "預覽失敗，請下載後查看",
       "retry": "重試",
-      "title": "我的專案檔案"
+      "title": "我的專案檔案",
+      "aiRevise": "AI 修訂",
+      "reviseTitle": "AI 修訂稿",
+      "reviseClose": "關閉 AI 修訂",
+      "reviseInstructionLabel": "修訂要求",
+      "reviseInstructionPlaceholder": "說明要改什麼，例如：依合規口徑重寫第二部分",
+      "reviseDefaultInstruction": "依合規、準確、可執行的標準修訂這份文件：消除前後矛盾與模糊表述，補齊缺失的關鍵要素；不要新增原文沒有的事實。",
+      "revisePresetCompliance": "依合規口徑重寫",
+      "revisePresetConcise": "精簡冗餘表述",
+      "revisePresetEvidence": "補齊證據與要素",
+      "reviseRun": "產生修訂稿",
+      "reviseRunning": "產生中…",
+      "reviseRegenerate": "重新產生",
+      "reviseStop": "停止",
+      "reviseReading": "AI 正在通讀並重寫…",
+      "reviseLimit": "單次上限 1.2 萬字元 / 20MB",
+      "reviseHint": "AI 會輸出整篇修訂稿，並與原文逐行對比，不會只在側欄給建議。",
+      "reviseSteps": "產生後逐處接受或駁回；匯出時依原格式寫回，Word 保留樣式。",
+      "reviseTooLarge": "檔案超過 20MB，暫不支援 AI 修訂",
+      "reviseTooLong": "文件 {chars} 字元，超過 1.2 萬字元的整篇修訂上限，請拆分後重試",
+      "reviseAborted": "已停止產生",
+      "reviseError": "AI 修訂失敗，請重試",
+      "reviseHunkCount": "{count} 處修改",
+      "reviseAcceptedCount": "已接受 {accepted}/{total}",
+      "reviseSuspicious": "輸出可能不完整，請核對結尾",
+      "reviseViewSplit": "分欄",
+      "reviseViewUnified": "單欄",
+      "reviseOriginal": "原文",
+      "reviseRevised": "AI 修訂稿",
+      "reviseHunkAt": "第 {start}–{end} 行",
+      "reviseAccept": "接受",
+      "reviseReject": "駁回",
+      "reviseAcceptAll": "全部接受",
+      "reviseRejectAll": "全部駁回",
+      "reviseCopy": "複製修訂全文",
+      "reviseCopied": "已複製",
+      "reviseExport": "匯出修訂稿",
+      "reviseExporting": "匯出中…",
+      "reviseExportDone": "已匯出 {name}",
+      "reviseExportFailed": "匯出失敗，請重試",
+      "reviseExportFallback": "Word 段落結構無法安全對齊，已改為匯出 Markdown 修訂稿",
+      "reviseNothingAccepted": "還沒有接受任何修改；全部駁回時匯出內容與原文一致。",
+      "reviseExportDocxNote": "匯出會把已接受的行寫回原 Word 段落，保留現有樣式。",
+      "reviseExportNote": "該格式暫不做二進位寫回，匯出為 Markdown 修訂稿。",
+      "reviseRenderCapped": "差異超過 {rows} 行，僅渲染前 {rows} 行",
+      "reviseContinue": "在此稿上繼續修訂",
+      "reviseContinueBase": "下一輪將基於第 {round} 輪已接受的修訂稿繼續修改",
+      "revisePrevHunk": "上一處",
+      "reviseNextHunk": "下一處",
+      "reviseHunkPosition": "第 {current}/{total} 處",
+      "reviseSaveToDocs": "儲存到文件中心",
+      "reviseSavingToDocs": "儲存中…",
+      "reviseSavedToDocs": "已儲存到文件中心:{name}",
+      "reviseSaveToDocsFailed": "儲存到文件中心失敗,請稍後重試",
+      "revisePickProject": "選擇專案",
+      "reviseLoadingProjects": "載入專案中…",
+      "reviseSaveConfirm": "儲存",
+      "reviseNoProjects": "尚無專案,請先在工作區建立專案",
+      "reviseSavedAsVersion": "已儲存為第 {version} 版",
+      "reviseVersionChangeLog": "AI 修訂稿:採納 {accepted}/{total} 處",
+      "versionHistory": "歷史版本",
+      "versionEmpty": "尚無版本記錄,儲存一次 AI 修訂後會出現在這裡",
+      "versionDownload": "下載此版本",
+      "versionLoadFailed": "版本載入失敗,請稍後重試",
+      "reviseNoChanges": "AI 沒有給出需要修改的內容，目前版本已符合要求。"
     },
     "navAgent": "Agent 開發",
     "navApi": "API 文檔",
@@ -14503,7 +15208,7 @@
       },
       "agent": {
         "title": "Agent 使用",
-        "desc": "從市場選用 Agent、收藏、自訂提示詞、發佈到自己的工作台。"
+        "desc": "從市場選用 Agent、收藏、自訂提示詞、發佈到自己的工作臺。"
       },
       "knowledge-base": {
         "title": "知識庫",
@@ -15347,16 +16052,7 @@
   },
   "eduCoursesPage": {
     "subtitle": "管理已報名的全部課程",
-    "title": "我的課程",
-    "empty": "尚無課程",
-    "loading": "載入中...",
-    "progress": "進度 {n}%",
-    "searchAriaLabel": "搜尋課程",
-    "searchPlaceholder": "搜尋課程...",
-    "statusCompleted": "已完成",
-    "statusInProgress": "進行中",
-    "statusNotStarted": "未開始",
-    "total": "共 {n} 門"
+    "title": "我的課程"
   },
   "eduDashboardPage": {
     "coursesCard": {
@@ -15477,20 +16173,33 @@
     "subtitle": "本週課程安排一覽",
     "title": "課程表",
     "today": "今天",
-    "weekdays": "[]"
+    "weekdays": []
   },
   "enterprise": {
     "architecture": {
-      "effectFlow": "[]",
-      "effectMetrics": "[]",
+      "effectFlow": [],
+      "effectMetrics": [],
       "effectTitle": "AI化效果",
-      "infoAdvanced": "[]",
+      "infoAdvanced": [],
       "infoAdvancedLabel": "高級信息世界",
-      "infoBasic": "[]",
+      "infoBasic": [],
       "infoBasicLabel": "初級信息世界",
       "infoTitle": "信息世界",
       "label": "企業AI化服務架構",
-      "physicalItems": "[{\"desc\":\"協助企業梳理組織結構，定義數位員工崗位\",\"title\":\"組織架構\"},{\"desc\":\"正向與逆向流程分析，優化業務運作效率\",\"title\":\"流程梳理\"},{\"desc\":\"企業文化、使命願景、批判性思維與謙卑態度\",\"title\":\"人本價值\"}]",
+      "physicalItems": [
+        {
+          "desc": "協助企業梳理組織結構，定義數位員工崗位",
+          "title": "組織架構"
+        },
+        {
+          "desc": "正向與逆向流程分析，優化業務運作效率",
+          "title": "流程梳理"
+        },
+        {
+          "desc": "企業文化、使命願景、批判性思維與謙卑態度",
+          "title": "人本價值"
+        }
+      ],
       "physicalTitle": "物理世界",
       "title": "從物理世界到信息世界,構建人機協同的超級企業"
     },
@@ -15516,13 +16225,142 @@
     "compass": {
       "adoptionLabel": "{percent}% 企業已採用",
       "label": "智能體場景羅盤",
-      "quadrants": "[]",
+      "quadrants": [
+        {
+          "description": "簡單決策 + 簡單執行,快速部署高頻應用",
+          "examples": [
+            "知識問答",
+            "流程自動化"
+          ],
+          "tag": "Q1",
+          "title": "高效助手"
+        },
+        {
+          "description": "複雜決策 + 簡單執行,提供深度分析與建議",
+          "examples": [
+            "數據分析",
+            "決策支持"
+          ],
+          "tag": "Q2",
+          "title": "智慧顧問"
+        },
+        {
+          "description": "簡單決策 + 複雜執行,處理跨系統複雜任務",
+          "examples": [
+            "會議安排",
+            "審批流程"
+          ],
+          "tag": "Q3",
+          "title": "執行專家"
+        },
+        {
+          "description": "複雜決策 + 複雜執行,自主規劃與多智能體協作",
+          "examples": [
+            "營銷自動化",
+            "多智能體協同"
+          ],
+          "tag": "Q4",
+          "title": "全能專家"
+        }
+      ],
       "subtitle": "幫助企業識別和規劃智能體應用場景,從簡單到復雜逐步推進AI化",
       "title": "基於任務復雜度與自主決策度的場景規劃"
     },
     "courses": {
       "label": "課程體系",
-      "phases": "[]",
+      "phases": [
+        {
+          "courses": [
+            {
+              "duration": "1課時",
+              "isNew": true,
+              "name": "AI技術發展歷程概述"
+            },
+            {
+              "duration": "1課時",
+              "isNew": true,
+              "name": "AI生產力工具的使用方法"
+            },
+            {
+              "duration": "1課時",
+              "isNew": true,
+              "name": "主流AI工具與平臺介紹"
+            },
+            {
+              "duration": "1課時",
+              "isNew": true,
+              "name": "低/無代碼智能體應用搭建"
+            },
+            {
+              "duration": "1課時",
+              "isNew": true,
+              "name": "企業AI化結構化分析方法"
+            },
+            {
+              "duration": "1課時",
+              "isNew": true,
+              "name": "AI時代素養——批判性思維"
+            }
+          ],
+          "description": "掌握主流AI工具與平臺,理解AI技術發展脈絡",
+          "tag": "PHASE 01",
+          "title": "AI新工具課程"
+        },
+        {
+          "courses": [
+            {
+              "duration": "1課時",
+              "isNew": false,
+              "name": "結構化問題解決與引導"
+            },
+            {
+              "duration": "1課時",
+              "isNew": false,
+              "name": "創新障礙突破"
+            },
+            {
+              "duration": "1課時",
+              "isNew": false,
+              "name": "創意學習方法"
+            },
+            {
+              "duration": "1課時",
+              "isNew": false,
+              "name": "組織變革心理"
+            }
+          ],
+          "description": "突破創新障礙,掌握結構化問題解決與組織變革方法",
+          "tag": "PHASE 02",
+          "title": "思維類課程"
+        },
+        {
+          "courses": [
+            {
+              "duration": "1課時",
+              "isNew": false,
+              "name": "企業文化管理"
+            },
+            {
+              "duration": "1課時",
+              "isNew": false,
+              "name": "使命、願景與價值觀"
+            },
+            {
+              "duration": "系列",
+              "isNew": false,
+              "name": "中國傳統哲學系列"
+            },
+            {
+              "duration": "系列",
+              "isNew": false,
+              "name": "西方哲學系列"
+            }
+          ],
+          "description": "從東西方哲學到企業文化管理,構建深層組織共識",
+          "tag": "PHASE 03",
+          "title": "文化類課程"
+        }
+      ],
       "subtitle": "幫助企業決策者全面理解AI時代的機遇與挑戰",
       "title": "系統化AI認知與實踐課程"
     },
@@ -15541,7 +16379,7 @@
       "title": "智匯 AI企業服務"
     },
     "join": {
-      "benefits": "[]",
+      "benefits": [],
       "consultHint": "掃碼諮詢或直接聯系我們",
       "joinNow": "立即加入",
       "label": "加入智匯 AI社",
@@ -15551,13 +16389,44 @@
     },
     "modules": {
       "coreServiceBadge": "核心服務",
-      "items": "[]",
+      "items": [
+        {
+          "description": "線下課程、探索活動與互助社群,深度鏈接志同道合的決策者",
+          "features": [
+            "系統化課程",
+            "實踐探索",
+            "社群互助"
+          ],
+          "tag": "MODULE 01",
+          "title": "在地社群"
+        },
+        {
+          "description": "便捷的在線交流平臺,隨時隨地獲取信息與支持",
+          "features": [
+            "交流平臺",
+            "經驗共享",
+            "資源對接"
+          ],
+          "tag": "MODULE 02",
+          "title": "線上社群"
+        },
+        {
+          "description": "專業大模型與智能體服務,提供深度AI化諮詢與支持",
+          "features": [
+            "專業大模型",
+            "智能體服務",
+            "諮詢服務"
+          ],
+          "tag": "MODULE 03",
+          "title": "AI專業服務"
+        }
+      ],
       "label": "三大服務模塊"
     },
     "positioning": {
       "description": "智匯 AI社致力於幫助企業決策者深度理解AI與企業的關系,通過系統化的課程、實踐探索和社群互助,構建人機協同的超級組織,實現企業的理性效率提升。",
       "label": "核心定位",
-      "tags": "[]",
+      "tags": [],
       "title": "AI時代企業理性效率服務與互助社群"
     },
     "inquiry": "企業諮詢"
@@ -15776,7 +16645,7 @@
     "heroBadge": "幫助中心",
     "heroSubtitle": "關於 IHUI AI 的 12 個常見問題，30 秒找到答案。",
     "heroTitle": "常見問題",
-    "metaDescription": "智匯 AI 常見問題:平臺介紹、與 Dify/Coze/FastGPT 對比、價格、部署、API、模型支持、數據安全等 12 個高頻問題。",
+    "metaDescription": "智匯 AI 常見問題:平臺介紹、與 Dify/Agent/FastGPT 對比、價格、部署、API、模型支持、數據安全等 12 個高頻問題。",
     "metaTitle": "常見問題 — 智匯 AI",
     "q10Answer": "最低配置:2 核 CPU / 4GB RAM / 20GB 磁盤,可支持 10-50 並發用戶。推薦配置:4 核 CPU / 8GB RAM / 50GB SSD,可支持 200 並發用戶。GPU 不是必需的(純 LLM 推理走雲端 API),如果跑本地模型(7B-13B)需要單卡 24GB 顯存。",
     "q10Question": "自託管需要什麼硬件?",
@@ -15786,8 +16655,8 @@
     "q12Question": "智匯 AI 會被用於訓練你們的模型嗎?",
     "q1Answer": "智匯 AI(英文名 IHUI AI)是一站式全棧 AI 操作系統。它把 Agent 設計、知識庫 RAG、多模型統一調度、跨端協作和團隊運營裝進同一個平臺,支持 Web、桌面、小程序、瀏覽器插件、React Native、CLI 共六個客戶端同源分發,核心代碼 Apache 2.0 開源,可私有化部署。",
     "q1Question": "智匯 AI 是什麼?",
-    "q2Answer": "Dify 偏 LLM 應用開發(僅 Web);Coze 閉源(不支持私有化);FastGPT 偏知識庫 Q&A。智匯 AI 是當前少數同時覆蓋 Agent 市場 + 知識庫 + 六端分發 + 團隊協作 + 積分計費的開源平臺,一個平臺頂 Dify + Coze + FastGPT 三件套。",
-    "q2Question": "智匯 AI 與 Dify、Coze、FastGPT 的區別?",
+    "q2Answer": "Dify 偏 LLM 應用開發(僅 Web);Agent 閉源(不支持私有化);FastGPT 偏知識庫 Q&A。智匯 AI 是當前少數同時覆蓋 Agent 市場 + 知識庫 + 六端分發 + 團隊協作 + 積分計費的開源平臺,一個平臺頂 Dify + Agent + FastGPT 三件套。",
+    "q2Question": "智匯 AI 與 Dify、Agent、FastGPT 的區別?",
     "q3Answer": "三類用戶最受益:AI 開發者(快速搭建/分發/變現 Agent,六端一鍵發布)、企業 IT(私有化部署,數據不出域,統一 AI 能力中心)、團隊 Leader(多人協作,統一知識庫,統一計費)。",
     "q3Question": "智匯 AI 適合誰?",
     "q4Answer": "OpenAI(GPT-4o/o1/GPT-4.1)、Anthropic Claude(Opus 4/Sonnet 4)、Google Gemini、阿裡通義千問(Qwen-Max/Plus)、DeepSeek(V3/R1)、智譜 GLM-4、文心一言、豆包、Kimi,以及 Ollama 等本地模型和任何 OpenAI 兼容端點。統一計費、自動 fallback、成本路由。",
@@ -16206,7 +17075,8 @@
       "wechat": "微信支付"
     },
     "platforms": {
-      "coze": "Coze",
+      "agentPlatform": "智能体",
+      "agent": "Agent",
       "n8n": "n8n"
     },
     "privacyPolicy": "隱私政策",
@@ -16340,7 +17210,10 @@
       "points": "積分",
       "signIn": "簽到",
       "signedIn": "已簽到",
-      "welcome": "Hi，歡迎來到學習平臺"
+      "welcome": "Hi，歡迎來到學習平臺",
+      "usageLoadFailed": "用量資料載入失敗：{message}",
+      "usageUnavailable": "暫不可用",
+      "usageFailedAttempts": "失敗 {count} 次"
     },
     "moduleSection": {
       "noData": "暫無數據",
@@ -17949,7 +18822,14 @@
       "viewMore": "查看更多"
     },
     "marquee": {
-      "items": "[]",
+      "items": [
+        "🎉 全新 AI 教育模塊上線,支持課程學習 / 直播 / 考試一體化",
+        "🚀 模型市場新增 GPT-5 / Claude 4.5 / Gemini 2.5 Pro 等旗艦模型",
+        "💎 VIP 會員限時 7 折,享 100+ 智能體無限使用",
+        "🌍 多語言支持升級:新增 5 種語言實時翻譯",
+        "🎨 主題中心 50+ 套主題,一鍵切換視覺風格",
+        "📚 知識庫 RAG 上線,文檔秒變智能問答"
+      ],
       "label": "公告"
     },
     "miniappModal": {
@@ -18505,7 +19385,15 @@
       "title": "Top 5 頁面",
       "visitsHeader": "訪問數"
     },
-    "weekdays": "[]"
+    "weekdays": [
+      "週一",
+      "週二",
+      "週三",
+      "週四",
+      "週五",
+      "週六",
+      "週日"
+    ]
   },
   "models": {
     "relay": {
@@ -18520,7 +19408,21 @@
       "offPeak": "低谷",
       "cacheRead": "快取讀",
       "cacheWrite": "快取寫",
-      "subscriptionOnly": "訂閱專享"
+      "subscriptionOnly": "訂閱專享",
+      "billingMode": "計費方式",
+      "byImage": "按圖",
+      "bySecond": "按秒",
+      "byCall": "按次",
+      "dynamicCost": "按量計費",
+      "minCharge": "最低收費",
+      "minChargePerCall": "每次最低收費",
+      "unitPrice": "單價",
+      "referencePrice": "參考價",
+      "tieredPrice": "階梯價",
+      "startingAt": "起",
+      "unitImage": "圖片",
+      "unitSecond": "秒",
+      "unitCall": "次"
     },
     "aiNews": {
       "fallbackHint": "暫無最新資訊,顯示 2026-07 真實新模型",
@@ -18903,7 +19805,24 @@
         "docs": "查看文檔",
         "title": "OpenClaw - 讓 AI 部署更簡單"
       },
-      "steps": "[]",
+      "steps": [
+        {
+          "desc": "通過一行命令安裝 OpenClaw CLI 工具",
+          "title": "安裝 CLI"
+        },
+        {
+          "desc": "使用您的 API 令牌登錄 OpenClaw",
+          "title": "登錄認證"
+        },
+        {
+          "desc": "選擇需要部署的模型和區域",
+          "title": "配置模型"
+        },
+        {
+          "desc": "執行部署命令,等待服務就緒",
+          "title": "一鍵啟動"
+        }
+      ],
       "stepsTitle": "部署步驟",
       "subtitle": "開源 AI 網關,支持多模型路由、負載均衡和緩存加速",
       "title": "OpenClaw 一鍵部署"
@@ -19217,13 +20136,31 @@
     "consumeTrend": "+{n}% vs 上月",
     "packages": {
       "enterprise": {
-        "features": "[]"
+        "features": [
+          "200M tokens 額度",
+          "專屬模型通道",
+          "無限 API 令牌",
+          "專屬客戶經理",
+          "調用日誌永久",
+          "SLA 99.95%"
+        ]
       },
       "pro": {
-        "features": "[]"
+        "features": [
+          "15M tokens 額度",
+          "全部模型可用",
+          "20 個 API 令牌",
+          "優先技術支持",
+          "調用日誌 90 天"
+        ]
       },
       "starter": {
-        "features": "[]"
+        "features": [
+          "1M tokens 額度",
+          "基礎模型可用",
+          "5 個 API 令牌",
+          "社區支持"
+        ]
       }
     },
     "productSchema": {
@@ -19986,6 +20923,7 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
+    "workbench": "工作臺",
     "market": "AI應用商店",
     "aiHome": "智匯AI",
     "feed": "動態",
@@ -20439,10 +21377,10 @@
     "deployDiagnosis": "部署診斷",
     "logs": "日誌",
     "events": "事件",
-    "apiPlatformApps": "API 平台應用",
-    "apiPlatformPackages": "API 平台方案",
-    "apiPlatformBilling": "API 平台計費",
-    "apiPlatformUsage": "API 平台用量",
+    "apiPlatformApps": "API 平臺應用",
+    "apiPlatformPackages": "API 平臺方案",
+    "apiPlatformBilling": "API 平臺計費",
+    "apiPlatformUsage": "API 平臺用量",
     "shopProducts": "商城商品",
     "shopPayments": "商城支付",
     "shopWithdrawals": "商城提領",
@@ -20469,7 +21407,7 @@
     "aiGc": "AI 內容生成",
     "crew": "團隊",
     "developerLink": "開發者連結",
-    "identityProportion": "身份占比",
+    "identityProportion": "身份佔比",
     "productIdentity": "產品身份",
     "userAgentAudio": "使用者智慧體·音訊",
     "userAgentContext": "使用者智慧體·上下文",
@@ -20485,12 +21423,12 @@
     "authVeriCodes": "驗證碼",
     "loginLogs": "登入日誌",
     "eduOrganization": "教育機構",
-    "eduPlatform": "教育平台",
-    "eduUserPlatform": "教育使用者平台",
+    "eduPlatform": "教育平臺",
+    "eduUserPlatform": "教育使用者平臺",
     "eduZhsIdentity": "教育智匯身份",
     "eduCourseAudit": "課程審核",
     "eduCoursePay": "課程支付",
-    "eduCoursePlatformLog": "課程平台日誌",
+    "eduCoursePlatformLog": "課程平臺日誌",
     "systemLoginLogs": "系統登入日誌",
     "systemOperationLogs": "系統操作日誌",
     "systemTasksLog": "系統任務日誌",
@@ -20513,7 +21451,13 @@
     "hrMyPerf": "我的績效",
     "hrMyTraining": "我的培訓",
     "hrMyExpense": "我的報銷",
-    "financeGroup": "財務部"
+    "financeGroup": "財務部",
+    "start": "開始",
+    "tasks": "任務",
+    "assets": "資產",
+    "messagesShort": "訊息",
+    "allFeatures": "全部功能",
+    "unknown": "未知"
   },
   "news": {
     "allCategories": "全部分類",
@@ -20562,7 +21506,13 @@
       }
     },
     "benefits": {
-      "items": "[]",
+      "items": [
+        "每週 AI 工程實戰案例",
+        "新功能提前體驗",
+        "獨家 prompt 模板",
+        "行業趨勢分析",
+        "社區活動通知"
+      ],
       "title": "訂閱福利"
     },
     "errors": {
@@ -21047,17 +21997,35 @@
       "enterprise": {
         "contactSales": "聯系銷售",
         "cta": "聯系銷售",
-        "features": "[]",
+        "features": [
+          "不限積分",
+          "私有化部署",
+          "SSO/SAML 2.0",
+          "審計日誌",
+          "專屬技術支持"
+        ],
         "name": "企業版"
       },
       "free": {
         "cta": "立即開始",
-        "features": "[\"每月 1000 積分\",\"所有 AI 模型\",\"所有 6 個客戶端\",\"API 存取\",\"社群支援\"]",
+        "features": [
+          "每月 1000 積分",
+          "所有 AI 模型",
+          "所有 6 個客戶端",
+          "API 存取",
+          "社群支援"
+        ],
         "name": "免費版"
       },
       "pro": {
         "cta": "升級到 Pro",
-        "features": "[\"每月 10000 積分\",\"優先佇列\",\"進階模型(GPT-4o/Claude Opus)\",\"團隊協作(5 席位)\",\"電子郵件支援\"]",
+        "features": [
+          "每月 10000 積分",
+          "優先佇列",
+          "進階模型(GPT-4o/Claude Opus)",
+          "團隊協作(5 席位)",
+          "電子郵件支援"
+        ],
         "name": "專業版"
       },
       "unknown": {
@@ -21286,7 +22254,13 @@
     "earlyBird": {
       "cta": "立即加入",
       "desc": "限前 18 席,售完即恢復原價",
-      "features": "[\"全年所有課程免費參加\",\"線下探索活動優先參與名額\",\"智匯 AI 會員社群無限次互動\",\"早鳥專屬導師 1v1 諮詢 1 次\",\"早鳥專屬資料包(價值 ¥3000)\"]",
+      "features": [
+        "全年所有課程免費參加",
+        "線下探索活動優先參與名額",
+        "智匯 AI 會員社群無限次互動",
+        "早鳥專屬導師 1v1 諮詢 1 次",
+        "早鳥專屬資料包(價值 ¥3000)"
+      ],
       "name": "早鳥會員",
       "originalPrice": "¥18000",
       "period": "/人/年",
@@ -21295,7 +22269,13 @@
     "enterprise": {
       "cta": "聯系商務",
       "desc": "面向企業決策者團隊的定製方案",
-      "features": "[\"專屬客戶經理 + 客製化部署\",\"團隊培訓 + 內部知識庫接入\",\"API 高併發配額 + SLA 保障\",\"私有化部署可選\",\"季度復盤 + 戰略諮詢\"]",
+      "features": [
+        "專屬客戶經理 + 客製化部署",
+        "團隊培訓 + 內部知識庫接入",
+        "API 高併發配額 + SLA 保障",
+        "私有化部署可選",
+        "季度復盤 + 戰略諮詢"
+      ],
       "name": "企業服務",
       "period": "/月",
       "price": "商務洽談"
@@ -21328,13 +22308,54 @@
     "standard": {
       "cta": "瞭解詳情",
       "desc": "早鳥售罄後自動切換至此方案",
-      "features": "[\"全年所有課程免費參加\",\"線下探索活動優先參與名額\",\"智匯 AI 會員社群無限次互動\"]",
+      "features": [
+        "全年所有課程免費參加",
+        "線下探索活動優先參與名額",
+        "智匯 AI 會員社群無限次互動"
+      ],
       "name": "標準會員",
       "period": "/人/年",
       "price": "¥18000"
     },
     "testimonials": {
-      "items": "[{\"company\":\"TechStart\",\"name\":\"張明\",\"role\":\"CTO\",\"text\":\"IHUI AI 讓我們在 2 周內上線了企業 AI 助手,節省了 3 個月開發時間\"},{\"company\":\"DataFlow\",\"name\":\"Sarah Chen\",\"role\":\"Lead Engineer\",\"text\":\"多租戶 RLS 設計非常專業,340 張表的隔離做得無可挑剔\"},{\"company\":\"創智科技\",\"name\":\"李華\",\"role\":\"創辦人\",\"text\":\"176 個 LLM 統一適配,再也不用寫 10 套 API 呼叫程式碼了\"},{\"company\":\"CloudSys\",\"name\":\"Marcus Weber\",\"role\":\"DevOps\",\"text\":\"從原始碼部署到生產只用了 3 天,文件非常詳細\"},{\"company\":\"智雲科技\",\"name\":\"王芳\",\"role\":\"AI 架構師\",\"text\":\"LangGraph + MCP + A2A 三棧協定,是我們見過最完整的 AI 框架\"},{\"company\":\"AIVentures\",\"name\":\"Alex Kim\",\"role\":\"CTO\",\"text\":\"Apache 2.0 商用友善,5346 個測試讓人放心\"}]",
+      "items": [
+        {
+          "company": "TechStart",
+          "name": "張明",
+          "role": "CTO",
+          "text": "IHUI AI 讓我們在 2 周內上線了企業 AI 助手,節省了 3 個月開發時間"
+        },
+        {
+          "company": "DataFlow",
+          "name": "Sarah Chen",
+          "role": "Lead Engineer",
+          "text": "多租戶 RLS 設計非常專業,340 張表的隔離做得無可挑剔"
+        },
+        {
+          "company": "創智科技",
+          "name": "李華",
+          "role": "創辦人",
+          "text": "176 個 LLM 統一適配,再也不用寫 10 套 API 呼叫程式碼了"
+        },
+        {
+          "company": "CloudSys",
+          "name": "Marcus Weber",
+          "role": "DevOps",
+          "text": "從原始碼部署到生產只用了 3 天,文件非常詳細"
+        },
+        {
+          "company": "智雲科技",
+          "name": "王芳",
+          "role": "AI 架構師",
+          "text": "LangGraph + MCP + A2A 三棧協定,是我們見過最完整的 AI 框架"
+        },
+        {
+          "company": "AIVentures",
+          "name": "Alex Kim",
+          "role": "CTO",
+          "text": "Apache 2.0 商用友善,5346 個測試讓人放心"
+        }
+      ],
       "subtitle": "真實用戶反饋,來自不同行業與團隊規模",
       "title": "開發者怎麼說"
     }
@@ -21767,6 +22788,7 @@
       "today": "今天"
     },
     "cookieAutoRefresh": {
+      "summary": "上輪 {success}/{total} 成功",
       "lastRun": "上次保活 {time}",
       "on": "Cookie 自動保活 · 每 {hours} 小時",
       "pending": "首輪保活進行中"
@@ -21833,6 +22855,26 @@
       "updated": "分組已更新"
     },
     "history": {
+      "statusDraft": "草稿",
+      "statusScheduled": "已排程",
+      "statusRunning": "發佈中",
+      "statusPartial": "部分成功",
+      "statusCancelled": "已取消",
+      "confirm": "確認發佈",
+      "confirmPrompt": "確認把這條草稿送進發布隊列?確認後會按帳號狀態執行。",
+      "confirmed": "已確認,進入調度隊列",
+      "draftPreview": "草稿內容",
+      "draftNoText": "沒有可預覽的文字;檔案類內容請在確認前自行檢查",
+      "editDraft": "編輯草稿",
+      "editTitle": "標題",
+      "editText": "正文",
+      "fileEditHint": "檔案類草稿只能在這裡改標題;正文在檔案裡,請確認前開啟檔案檢查",
+      "saveDraft": "儲存草稿",
+      "saving": "儲存中...",
+      "saved": "草稿已儲存,仍需人工確認",
+      "cancelEdit": "取消編輯",
+      "titleRequired": "標題不能為空",
+      "saveFailed": "儲存草稿失敗",
       "allPlatforms": "全部平臺",
       "allStatus": "全部狀態",
       "cancel": "取消",
@@ -21846,7 +22888,23 @@
       "statusSkipped": "跳過",
       "statusSuccess": "成功",
       "time": "時間",
-      "title": "發布歷史"
+      "title": "發布歷史",
+      "confirmWhen": "確認後",
+      "confirmNow": "立即進調度",
+      "confirmLater": "定時發佈",
+      "confirmAt": "發佈時間",
+      "confirmTimeRequired": "先選發佈時間",
+      "confirmTimeInvalid": "發佈時間格式不對",
+      "confirmTimePast": "發佈時間要晚於現在",
+      "confirmLaterPrompt": "確認在 {time} 進入發布隊列?",
+      "confirmScheduled": "已排期,進入調度隊列",
+      "scheduledAt": "計劃發佈",
+      "reschedule": "改期",
+      "rescheduleAt": "新發佈時間",
+      "rescheduleSave": "儲存新時間",
+      "rescheduled": "已改期至 {time}",
+      "cancelPrompt": "確認取消這條任務的排期?取消後不會發佈。",
+      "cancelled": "已取消"
     },
     "new": {
       "clearAll": "清空",
@@ -22267,7 +23325,16 @@
     "noSuggestions": "暫無匹配建議",
     "open": "打開",
     "popular": "熱門搜索",
-    "quickSuggestions": "[\"設定\",\"個人檔案\",\"專案\",\"對話歷史\",\"成員\",\"工作區\",\"快捷鍵\",\"AI 模型\"]",
+    "quickSuggestions": [
+      "設定",
+      "個人檔案",
+      "專案",
+      "對話歷史",
+      "成員",
+      "工作區",
+      "快捷鍵",
+      "AI 模型"
+    ],
     "resultsCount": "共 {total} 條結果(用戶 {users}、項目 {projects}、文件 {files})",
     "searchHistory": "搜索歷史",
     "searchPlaceholder": "搜索…",
@@ -22435,28 +23502,52 @@
     "cards": {
       "consulting": {
         "desc": "架構諮詢 / 技術選型 / 代碼 review",
-        "features": "[\"視訊會議 / 遠端桌面\",\"2 小時起\",\"故障排查\",\"增值稅發票\",\"回應 SLA 24h\"]",
+        "features": [
+          "視訊會議 / 遠端桌面",
+          "2 小時起",
+          "故障排查",
+          "增值稅發票",
+          "回應 SLA 24h"
+        ],
         "price": "¥999",
         "title": "技術諮詢",
         "unit": "/小時"
       },
       "custom": {
         "desc": "基於 IHUI-AI 定製企業專屬功能",
-        "features": "[\"業務整合 / Agent 開發\",\"UI 客製 / API 擴展\",\"80 工時(約 2 週)\",\"3 個月保固\",\"原始碼 + 部署文件\"]",
+        "features": [
+          "業務整合 / Agent 開發",
+          "UI 客製 / API 擴展",
+          "80 工時(約 2 週)",
+          "3 個月保固",
+          "原始碼 + 部署文件"
+        ],
         "price": "¥19,999",
         "title": "定製開發",
         "unit": "起"
       },
       "deployment": {
         "desc": "源碼部署到您的服務器",
-        "features": "[\"PostgreSQL + Redis 設定\",\"8 端建置\",\"2 小時線上培訓\",\"30 天電子郵件支援\",\"3-5 工作日交付\"]",
+        "features": [
+          "PostgreSQL + Redis 設定",
+          "8 端建置",
+          "2 小時線上培訓",
+          "30 天電子郵件支援",
+          "3-5 工作日交付"
+        ],
         "price": "¥4,999",
         "title": "私有化部署",
         "unit": "/次"
       },
       "training": {
         "desc": "1 天線下 / 2 天線上深度培訓",
-        "features": "[\"架構原理 + 部署實操\",\"二次開發 + Agent 設計\",\"核心維護者授課\",\"20 人上限\",\"影片 + PPT + 實操環境\"]",
+        "features": [
+          "架構原理 + 部署實操",
+          "二次開發 + Agent 設計",
+          "核心維護者授課",
+          "20 人上限",
+          "影片 + PPT + 實操環境"
+        ],
         "price": "¥9,999",
         "title": "企業培訓工作坊",
         "unit": "/場"
@@ -22477,7 +23568,32 @@
       "title": "企業詢價"
     },
     "faq": {
-      "items": "[{\"a\":\"支援微信付款、支付寶、對公轉帳、Stripe(海外)。客製開發分期付款:50% 啟動 + 30% 中期 + 20% 驗收。\",\"q\":\"如何付款？\"},{\"a\":\"可以開具增值稅普通發票 / 專用發票。請在詢價表單中備註開票資訊。\",\"q\":\"可以開發票嗎？\"},{\"a\":\"諮詢類服務按小時計費,已消費不退款。部署/培訓服務未啟動可全額退款,啟動後按已消費工時扣除。\",\"q\":\"退款政策？\"},{\"a\":\"私有化部署 3-5 工作日,培訓 1-2 週預約,客製開發按工時估算(80 工時約 2 週)。\",\"q\":\"交付週期？\"},{\"a\":\"私有化部署含 30 天電子郵件支援,客製開發含 3 個月保固,諮詢類按小時計費無固定售後。\",\"q\":\"售後支援？\"},{\"a\":\"客製開發原始碼歸客戶所有,可申請版權轉讓。IHUI-AI 核心程式碼 Apache 2.0 開源。\",\"q\":\"原始碼歸屬？\"}]",
+      "items": [
+        {
+          "a": "支援微信付款、支付寶、對公轉帳、Stripe(海外)。客製開發分期付款:50% 啟動 + 30% 中期 + 20% 驗收。",
+          "q": "如何付款？"
+        },
+        {
+          "a": "可以開具增值稅普通發票 / 專用發票。請在詢價表單中備註開票資訊。",
+          "q": "可以開發票嗎？"
+        },
+        {
+          "a": "諮詢類服務按小時計費,已消費不退款。部署/培訓服務未啟動可全額退款,啟動後按已消費工時扣除。",
+          "q": "退款政策？"
+        },
+        {
+          "a": "私有化部署 3-5 工作日,培訓 1-2 週預約,客製開發按工時估算(80 工時約 2 週)。",
+          "q": "交付週期？"
+        },
+        {
+          "a": "私有化部署含 30 天電子郵件支援,客製開發含 3 個月保固,諮詢類按小時計費無固定售後。",
+          "q": "售後支援？"
+        },
+        {
+          "a": "客製開發原始碼歸客戶所有,可申請版權轉讓。IHUI-AI 核心程式碼 Apache 2.0 開源。",
+          "q": "原始碼歸屬？"
+        }
+      ],
       "title": "常見問題"
     },
     "hero": {
@@ -23119,6 +24235,16 @@
     "dataRightsTitle": "資料權利",
     "usageTitle": "用量統計",
     "devices": {
+      "reviewDiffToggle": "執行前查看檔案差異",
+      "reviewDiffHint": "寫入或修改檔案前，先顯示逐檔 diff 供你確認。",
+      "diffTitle": "檔案變更確認",
+      "diffHint": "確認要套用的變更；未勾選的檔案不會寫入。",
+      "diffNotRevertable": "不可回溯",
+      "diffHidePatch": "收合 diff",
+      "diffShowPatch": "查看 diff",
+      "diffTruncated": "變更內容較大，僅顯示前一部分。",
+      "diffAcceptSelected": "套用所選 {count} 項",
+      "diffRejectAll": "全部拒絕",
       "navTitle": "裝置管理",
       "navDesc": "查看已登入的裝置並管理工作階段"
     },
@@ -23130,7 +24256,7 @@
       "doublebell": "雙響鈴",
       "bubble": "氣泡",
       "marimba": "木琴",
-      "chime": "和弦鈴",
+      "chime": "和絃鈴",
       "knock": "輕敲"
     }
   },
@@ -23160,6 +24286,9 @@
       "commentPlaceholder": "寫下你的評價...",
       "empty": "暫無技能",
       "install": "安裝",
+      "free": "免費",
+      "buy": "購買 ¥{price}",
+      "purchaseConfirm": "購買 {name} 將扣除 ¥{price} 錢包餘額，是否繼續？",
       "installFailed": "安裝失敗",
       "installSuccess": "安裝成功",
       "installed": "已安裝",
@@ -23178,6 +24307,8 @@
       "publishDescription": "技能描述",
       "publishFailed": "發布失敗",
       "publishLicense": "許可證",
+      "publishPrice": "價格（元）",
+      "publishPriceHint": "0 = 免費；付費條目售出後按平臺比例給作者分成。",
       "publishName": "技能名稱",
       "publishSubmit": "發布",
       "publishSuccess": "發布成功",
@@ -23687,7 +24818,7 @@
     "approval": {
       "approved": "已核准",
       "denied": "已拒絕",
-      "hint": "請處理以下待核准任務",
+      "hint": "請處理以下待核準任務",
       "origin": "來源",
       "target": "目標",
       "approve": "核准",
@@ -23993,7 +25124,16 @@
   "useCasesAiEdu": {
     "about": "關於課程",
     "courseSchema": {
-      "about": "[\"AI 教育\",\"課程編排\",\"智慧答疑\",\"作業批改\",\"學習推薦\",\"MCP 工具協定\",\"知識庫 RAG\",\"多模型調度\"]",
+      "about": [
+        "AI 教育",
+        "課程編排",
+        "智慧答疑",
+        "作業批改",
+        "學習推薦",
+        "MCP 工具協定",
+        "知識庫 RAG",
+        "多模型調度"
+      ],
       "courseWorkload": "PT16H",
       "description": "面向 K12/職業培訓/企業內訓的 AI 教育 Agent 搭建實戰課,涵蓋課程結構化編排、智能答疑、作業批改、學習數據看板、個性化推薦,30 分鐘即可上線。",
       "endDate": "2026-12-31",
@@ -24002,7 +25142,13 @@
       "name": "IHUI AI 教育 Agent 實戰課",
       "provider": "智匯 AI",
       "startDate": "2026-08-01",
-      "teaches": "[\"課程結構化編排\",\"智慧答疑工作流設計\",\"作業自動批改實現\",\"學習數據儀表板建置\",\"個人化學習路徑推薦\"]"
+      "teaches": [
+        "課程結構化編排",
+        "智慧答疑工作流設計",
+        "作業自動批改實現",
+        "學習數據儀錶板建置",
+        "個人化學習路徑推薦"
+      ]
     },
     "courseWorkload": "學習時長",
     "description": "課程描述",
@@ -24398,6 +25544,28 @@
     "purchase": "購買會員"
   },
   "wallet": {
+    "ledgerTitle": "帳戶流水",
+    "flowTabBalance": "餘額",
+    "flowTabCommission": "佣金",
+    "flowTabWithdrawal": "提現",
+    "flowStatus": "狀態",
+    "flowFee": "手續費",
+    "flowMethod": "方式",
+    "commissionTypeRegular": "推薦佣金",
+    "commissionTypeVip": "VIP 佣金",
+    "commissionTypeTrader": "操盤手佣金",
+    "commissionTypeSkill": "技能分成",
+    "commissionActive": "已入帳",
+    "commissionInvalid": "已沖正",
+    "withdrawStatusPending": "待審核",
+    "withdrawStatusProcessing": "處理中",
+    "withdrawStatusCompleted": "已到帳",
+    "withdrawStatusFailed": "失敗",
+    "overviewTitle": "統一帳戶",
+    "commissionTotal": "累計佣金",
+    "withdrawable": "可提現佣金",
+    "withdrawalPending": "在途提現",
+    "withdrawn": "已提現",
     "flowRecharge": "充值",
     "flowDeduct": "扣減",
     "flowExpire": "過期",
@@ -24505,7 +25673,15 @@
     "frozen": "凍結金額",
     "totalRecharge": "累計儲值",
     "totalWithdraw": "累計提現",
-    "loadFailed": "錢包載入失敗"
+    "loadFailed": "錢包載入失敗",
+    "loginRequired": "請先登入後查看錢包",
+    "convertTitle": "錢包餘額兌換 AI 積分",
+    "convertRule": "1 分 = 1 積分，兌換後不可逆",
+    "convertBelowMin": "最低兌換 100 積分（¥1）",
+    "convertMinHint": "最低 100 積分（¥1）",
+    "convertAlreadyDone": "該兌換請求已處理過，未重複扣款",
+    "convertSuccess": "已兌換 {points} AI 積分，當前積分餘額 {balance}",
+    "convertFailed": "兌換失敗，請稍後重試"
   },
   "withdrawals": {
     "allStatus": "全部狀態",
@@ -25083,6 +26259,8 @@
     "manage": "管理"
   },
   "slashCmd": {
+    "agent": "在已綁定的工作區啟動背景執行 Agent",
+    "agentArgTitle": "工作區任務",
     "goal": "以目標驅動模式執行任務",
     "goalArgTitle": "目標參數",
     "loop": "控制目標驅動的迴圈次數",
@@ -25636,7 +26814,26 @@
     "title": "銀行卡",
     "empty": "暫無銀行卡",
     "default": "預設",
-    "holder": "持卡人"
+    "holder": "持卡人",
+    "loadFailed": "加載銀行卡失敗",
+    "add": "添加銀行卡",
+    "bankName": "開戶銀行",
+    "bankNamePlaceholder": "如：招商銀行",
+    "number": "卡號",
+    "numberPlaceholder": "12–19 位銀行卡號",
+    "holderPlaceholder": "持卡人姓名",
+    "setDefault": "設為默認",
+    "formDefault": "設為默認卡",
+    "formIncomplete": "請填寫開戶銀行、持卡人和卡號",
+    "invalidNumber": "請輸入 12–19 位有效卡號",
+    "addFailed": "添加失敗，請檢查卡號是否有效或已存在",
+    "deleteFailed": "刪除失敗，請重試",
+    "setDefaultFailed": "設置默認失敗，請重試",
+    "deleteConfirm": "確認刪除這張銀行卡？",
+    "deleting": "刪除中...",
+    "saving": "保存中...",
+    "readOnly": "只讀",
+    "readOnlyHint": "歷史提現賬戶，僅展示"
   },
   "carte": {
     "title": "智匯社社群",
@@ -26503,8 +27700,9 @@
     "empty": "公告不存在"
   },
   "apiSettings": {
+    "智能体Title": "智能体 設定",
     "title": "API 設定",
-    "cozeTitle": "Coze 設定",
+    "agentTitle": "Agent 設定",
     "apiToken": "API Token",
     "tokenPlaceholder": "請輸入 API Token",
     "baseUrl": "Base URL",
@@ -26591,7 +27789,12 @@
     "reply": "回覆",
     "notFound": "訊息不存在",
     "from": "來自",
-    "createdAt": "建立時間"
+    "createdAt": "建立時間",
+    "viewSession": "查看會話",
+    "copy": "複製",
+    "copied": "已複製",
+    "deleteAll": "全部刪除",
+    "deleteFailed": "刪除失敗，請重試"
   },
   "messageSystem": {
     "title": "系統訊息",
@@ -27329,6 +28532,22 @@
     "referralStatsDesc": "近 30 天推薦使用者與轉化資料"
   },
   "skillMarket": {
+    "settlementTitle": "本月結算參考",
+    "settlementStatus": "狀態",
+    "settlementMonth": "帳期",
+    "settlementAllPeriods": "全部帳期",
+    "settlementNoActivity": "本月暫無技能成交或退款",
+    "settlementWithdrawn": "本月已提/在途",
+    "settlementRemaining": "剩餘",
+    "settlementStatusAlreadyWithdrawn": "本月已提，無需再付",
+    "settlementSuggested": "參考出款上限",
+    "settlementDisclaimer": "這是唯讀參考，不建立提現、不發起轉帳；實際付款仍走提現審核。",
+    "settlementStatusReady": "可進入人工複核",
+    "settlementStatusNoNet": "本月無正淨額",
+    "settlementStatusNotWithdrawable": "目前無可提現",
+    "settlementStatusNeedsReview": "需先核查",
+    "settlementFlagCapped": "被可提現餘額截斷",
+    "settlementFlagNegative": "本月淨額為負",
     "title": "Skill 市場",
     "subtitle": "自進化技能市場:按關鍵字/標籤檢索,查看評分與安裝量,一鍵安裝並接入你的 Agent 工作流。",
     "count": "{count} 個技能",
@@ -27348,6 +28567,10 @@
     "disable": "停用",
     "enable": "啟用",
     "install": "一鍵安裝",
+    "free": "免費",
+    "buy": "購買 ¥{price}",
+    "purchaseConfirm": "購買 {name} 將扣除 ¥{price} 錢包餘額，是否繼續？",
+    "purchaseSuccess": "已購買並安裝 {name}",
     "installSuccess": "已安裝 {name}(當前 {count} 次安裝)",
     "enableSuccess": "已啟用 {name}",
     "disableSuccess": "已停用 {name}",
@@ -27370,7 +28593,27 @@
     "yourScore": "你的評分",
     "commentPlaceholder": "寫下你的使用體驗(可選)",
     "submitRating": "提交評分",
-    "ratingSuccess": "評分已提交"
+    "ratingSuccess": "評分已提交",
+    "earnings": "我的收益",
+    "earningsTitle": "技能收益",
+    "earningsSubtitle": "查看技能銷售分成、退款沖正與逐筆流水。",
+    "earningsEmpty": "暫無技能收益",
+    "earningsEmptyHint": "發布並售出付費 Skill 後，這裡會出現分成與退款記錄。",
+    "earningsNet": "淨分成",
+    "earningsGross": "銷售分成",
+    "earningsClawback": "退款扣回",
+    "earningsPaidCount": "在購筆數",
+    "earningsRefundedCount": "退款筆數",
+    "earningsTableSkill": "技能",
+    "earningsTableTime": "時間",
+    "earningsTablePrice": "成交價",
+    "earningsTableAuthor": "作者分成",
+    "earningsTableStatus": "狀態",
+    "earningsStatusPaid": "在購",
+    "earningsStatusRefunded": "已退款",
+    "earningsRefundDetail": "退款 ¥{refund} · 扣回 ¥{clawback}",
+    "earningsClawbackMissing": "扣回未記錄",
+    "earningsNote": "淨分成 = 銷售分成 - 退款實際扣回；餘額不足未扣回的部分由平臺承擔。"
   },
   "chatSearchBar": {
     "messageNotFound": "找不到該訊息，可能已不在目前清單視窗內",
@@ -27544,7 +28787,7 @@
     "toastPlanFailed": "預演失敗",
     "toastRunOk": "整棧回滾已執行",
     "toastRunFail": "整棧回滾失敗",
-    "availabilityAvailable": "另一台裝置剛建立了檢查點:{id}",
+    "availabilityAvailable": "另一臺裝置剛建立了檢查點:{id}",
     "availabilityUnavailable": "檢查點服務暫不可用,請稍後再試"
   },
   "traceReplay": {
@@ -27596,6 +28839,31 @@
     "adopted": "已採納"
   },
   "agentTasks": {
+    "live": "即時",
+    "history": "歷史",
+    "historyBadge": "本機封存",
+    "historyHint": "本機 JSONL 軌跡，API 重新啟動後仍可查；只含終態任務。",
+    "historyEmpty": "暫無已封存的終態任務",
+    "toastHistoryLoadFailed": "歷史任務載入失敗",
+    "approvalPending": "等待審批",
+    "approvalAllowed": "審批通過",
+    "approvalDenied": "審批拒絕",
+    "newTask": "新建 Agent 任務",
+    "goalPlaceholder": "描述要完成的工作區任務，例如：讀取 package.json 並跑一次型別檢查…",
+    "start": "開始執行",
+    "creating": "建立中…",
+    "noWorkspace": "請先在 AI 面板綁定本機工作區，Agent 才能讀寫檔案。",
+    "toastStarted": "任務已建立，正在背景執行",
+    "toastCreateFailed": "任務建立失敗",
+    "cancel": "停止",
+    "toastCanceled": "已請求停止任務",
+    "toastCancelFailed": "停止任務失敗",
+    "result": "結果",
+    "error": "錯誤",
+    "steps": "執行軌跡",
+    "noSteps": "暫無步驟",
+    "expand": "展開軌跡",
+    "collapse": "收起軌跡",
     "ephemeralBadge": "記憶體內(暫時)",
     "title": "Agent 執行任務",
     "refresh": "重新整理",
@@ -28815,7 +30083,8 @@
     "trendChartScope": "範圍：{scope}",
     "trendChartHint": "最近 30 天",
     "trendCountAxisLabel": "人數",
-    "trendChartAria": "{scope} 出勤趨勢圖表"
+    "trendChartAria": "{scope} 出勤趨勢圖表",
+    "selfCheckInFailed": "簽到失敗，請稍後重試"
   },
   "eduCertificates": {
     "certificateNo": "編號：{no}",
@@ -28993,7 +30262,8 @@
     "billingRead": "讀取賬單額度",
     "oauthManage": "OAuth 應用管理",
     "mcpConnect": "MCP Server 接入",
-    "opsExecute": "運維操作執行"
+    "opsExecute": "運維操作執行",
+    "publishSubmit": "提交發布內容"
   },
   "apiKeysPage": {
     "title": "我的 API 密鑰",
@@ -29272,10 +30542,6 @@
   "tradeHub": {
     "title": "交易",
     "subtitle": "收益、訂單、支付與會員積分"
-  },
-  "personalHub": {
-    "title": "個人中心",
-    "subtitle": "帳戶、收藏、學習與訂閱"
   },
   "developerHub": {
     "title": "開發者",
@@ -29625,7 +30891,7 @@
     "verbosity": "詳細程度",
     "verbosityCustom": "自訂",
     "verbosityConcise": "簡潔",
-    "verbosityConciseDesc": "僅顯示核心資訊，減少干擾",
+    "verbosityConciseDesc": "僅顯示核心資訊，減少幹擾",
     "verbosityStandard": "標準",
     "verbosityStandardDesc": "平衡的細節與簡潔性",
     "verbosityDetailed": "詳細",
@@ -29723,13 +30989,19 @@
     "presetBuiltinFocus": "專注",
     "presetBuiltinFocusDesc": "隱藏時間戳、用量與工具細節，只留對話本身",
     "presetBuiltinAccessible": "無障礙",
-    "presetBuiltinAccessibleDesc": "高對比、大字号與焦點環，兼顧低視力與暈動敏感",
+    "presetBuiltinAccessibleDesc": "高對比、大字號與焦點環，兼顧低視力與暈動敏感",
     "accentDefault": "預設",
     "accentBlue": "藍色",
     "accentViolet": "紫色",
     "accentEmerald": "翠綠",
     "accentAmber": "琥珀",
-    "accentRose": "玫瑰紅"
+    "accentRose": "玫瑰紅",
+    "themeSkinDefault": "跟隨系統",
+    "themeSkinPearl": "珍珠白",
+    "themeSkinObsidian": "黑曜石",
+    "presetBuiltinPink": "櫻花粉",
+    "themeSkinLabel": "主題面板",
+    "presetBuiltinPinkDesc": "柔和的粉色點綴，介面更溫暖輕盈"
   },
   "checkinAssistant": {
     "taskPanelTitle": "任務面板",
@@ -29822,7 +31094,7 @@
     "loadFailed": "載入失敗",
     "retry": "重試",
     "emptyAccounts": "暫無帳號",
-    "platformAll": "全部平台",
+    "platformAll": "全部平臺",
     "platformTrae": "Trae",
     "platformWorkbuddy": "WorkBuddy",
     "platformQoder": "Qoder",
@@ -29864,7 +31136,7 @@
     "boardRankingTitle": "排行榜",
     "boardTrendTitle": "趨勢",
     "boardTodayGain": "今日增加 {delta}",
-    "refreshCredits": "重新整理积分",
+    "refreshCredits": "重新整理積分",
     "boardLineTotal": "總計",
     "boardLineGained": "已獲",
     "boardLineConsumed": "已耗",
@@ -29882,7 +31154,7 @@
     "addSmartImport": "匯入已找到帳號",
     "addSmartDesktopOnly": "此功能僅限桌面端使用",
     "addManualAdvanced": "進階選項",
-    "platformLabel": "平台",
+    "platformLabel": "平臺",
     "name": "名稱",
     "namePlaceholder": "輸入帳號名稱",
     "jwt": "JWT",
@@ -30011,7 +31283,7 @@
     "createSuccess": "建立成功",
     "colName": "姓名",
     "add": "新增",
-    "noData": "暂无资料",
+    "noData": "暫無資料",
     "colId": "ID",
     "colEmployeeNo": "員工工號",
     "colPosition": "職級",
@@ -30112,7 +31384,21 @@
     "insuranceReadyChip": "社保配置就緒",
     "insuranceNotReadyChip": "社保配置缺 {count} 項",
     "insuranceIssuesTitle": "算薪前配置體檢",
-    "insuranceRoster": "已有 {count} 筆地區年度配置"
+    "insuranceRoster": "已有 {count} 筆地區年度配置",
+    "syncHint": "從飛書打卡記錄同步考勤資料；同步結果先進入暫存批次，確認後才會生效。",
+    "syncEnabled": "已開啟",
+    "syncDisabledBadge": "未開啟",
+    "syncScannedUsers": "掃描使用者數",
+    "syncAttempted": "嘗試同步次數",
+    "syncSyncedBatches": "成功同步批次數",
+    "syncSkippedNotImplemented": "未實作跳過數",
+    "syncFinishedAt": "完成時間",
+    "syncErrors": "錯誤明細（{count}）",
+    "syncLoading": "正在讀取同步狀態…",
+    "syncRunNow": "立即同步",
+    "syncRunning": "同步中…",
+    "syncRan": "同步完成，成功寫入 {syncedBatches} 個批次",
+    "syncDisabled": "同步開關未開啟，請先於系統設定啟用"
   },
   "financeAi": {
     "automationTitle": "自動化處理",
@@ -30158,7 +31444,7 @@
     "portalInvalid": "門戶資料無效",
     "automationPrompt": "請執行稅務 {period} 自動化",
     "title": "財務助手",
-    "intro": "智慧稅務與財務自動化平台",
+    "intro": "智慧稅務與財務自動化平臺",
     "bookkeepingTitle": "記帳",
     "bookkeepingDesc": "智慧記帳助手",
     "periodLabel": "所屬期間",
@@ -30171,7 +31457,7 @@
     "taxDesc": "一鍵計算應納稅額",
     "taxpayerLabel": "納稅人類型",
     "taxpayerGeneralValue": "一般納稅人",
-    "taxpayerSmallValue": "小规模納稅人",
+    "taxpayerSmallValue": "小規模納稅人",
     "fieldSalesLabel": "銷售額",
     "fieldProfitLabel": "利潤總額",
     "annualBonusLabel": "年度獎金",
@@ -30207,7 +31493,14 @@
     "progressEmpty": "目前無分析任務",
     "openChat": "開啟對話",
     "streaming": "生成中",
-    "idle": "閒置"
+    "idle": "閒置",
+    "targetEtaxInvoiceLedger": "發票臺帳",
+    "targetEtaxVatDeclaration": "營業稅申報",
+    "targetEtaxCitQuarterly": "營利事業所得稅季報",
+    "targetEtaxIitDeclaration": "個人所得稅申報",
+    "targetSocialInsurance": "社會保險",
+    "targetMedicalInsurance": "醫療保險",
+    "targetBankStatement": "銀行流水"
   },
   "hrData": {
     "tabImport": "導入",
@@ -30215,7 +31508,7 @@
     "tabPayroll": "薪資",
     "tabTodo": "待辦",
     "title": "人事資料",
-    "periodMonth": "所属月份",
+    "periodMonth": "所屬月份",
     "uploadDone": "已上傳{total}筆",
     "confirmDone": "確認成功",
     "importKind": "導入類型",
@@ -30452,7 +31745,7 @@
     "noAccounts": "沒有帳戶",
     "openExternalBrowser": "以外部瀏覽器開啟",
     "orDivider": "或",
-    "platform": "平台",
+    "platform": "平臺",
     "scan": "掃描登入",
     "scanLogin": "掃描登入",
     "scanLoginDescription": "用手機掃描 QR 碼登入",
@@ -30463,9 +31756,9 @@
     "scanLoginTimeout": "掃描逾時,請重試",
     "scanLoginTitle": "掃描登入",
     "scanWithPhoneHint": "使用手機掃描 QR 碼",
-    "selectPlatform": "選擇平台",
+    "selectPlatform": "選擇平臺",
     "startScanLogin": "開始掃描",
-    "subtitle": "管理社群平台帳號",
+    "subtitle": "管理社群平臺帳號",
     "title": "帳號管理",
     "verify": "驗證"
   },
@@ -30544,7 +31837,7 @@
   "finAccounting": {
     "filingApprove": "通過",
     "title": "財務帳套",
-    "desc": "客戶、帳套、憑證覆核、報表結帳與稅務申報的一體化工作台。",
+    "desc": "客戶、帳套、憑證覆核、報表結帳與稅務申報的一體化工作臺。",
     "tabClients": "客戶與帳套",
     "tabVouchers": "憑證與覆核",
     "tabReports": "報表與結帳",
@@ -30654,7 +31947,7 @@
     "moneyOut": "支出",
     "importStatement": "匯入流水",
     "statementImported": "流水已匯入",
-    "invoicesTitle": "發票台帳",
+    "invoicesTitle": "發票臺帳",
     "invoiceStats": "發票統計",
     "noInvoices": "尚無發票",
     "addInvoice": "新增發票",
@@ -31120,7 +32413,7 @@
     "perfRange": "起訖",
     "perfOpenCycle": "開放",
     "perfCloseCycle": "關閉",
-    "perfLaunchTitle": "发起評估",
+    "perfLaunchTitle": "發起評估",
     "perfAssignEmployee": "被評估人",
     "perfAssignReviewer": "上級評估人",
     "perfSelfScore": "自評分",
@@ -31247,12 +32540,10 @@
       "cellTip": "近 {window}：呼叫 {calls} 次，Token {tokens}，錯誤 {errors} 次，P95 {p95}，最近呼叫 {last}",
       "noLatency": "無延遲樣本",
       "loadFailed": "運行資料讀取失敗",
-      "retry": "重試"
-    ,
+      "retry": "重試",
       "cellUnavailable": "執行資料暫不可用",
       "grade": {
-        "column": "評級"
-      ,
+        "column": "評級",
         "rubricTitle": "評分口徑（近 60 分鐘）",
         "rubricError": "錯誤率：≤0.5% = 100 分 · ≤1% = 90 · ≤2% = 78 · ≤5% = 60 · ≤10% = 30 · >10% = 0",
         "rubricLatency": "端到端 P95：≤3s = 100 分 · ≤8s = 88 · ≤15s = 70 · ≤30s = 40 · >30s = 10",
@@ -31261,20 +32552,143 @@
         "rubricSample": "近 1 小時 ≥20 次呼叫且有延遲樣本才評級，否則「樣本不足」",
         "rubricLoad": "QPS/TPS 只表示負載，不參與品質評分；行業沒有統一數值，閾值可按專案 SLO 調整",
         "tier": {
-          "excellent": "優秀"
-        ,
+          "excellent": "優秀",
           "good": "良好",
           "fair": "一般",
           "poor": "較差",
-          "insufficient": "樣本不足"},
+          "insufficient": "樣本不足"
+        },
         "score": "{score} 分",
         "overall": "整體",
         "tipDetail": "錯誤率 {errorPct} · P95 {p95} · 樣本 {calls} 次",
         "tipShortBoard": "綜合分取兩項較低分，短板決定等級",
         "tipNeedSample": "近 1 小時 {calls} 次呼叫；樣本需 ≥20 次才評級",
         "tipNoLatency": "近 1 小時 {calls} 次呼叫，但沒有可用的延遲樣本",
-        "rubricLatencyNote": "P95 含完整生成耗時，長輸出模型應結合 Token 量解讀"}}
-  ,
+        "rubricLatencyNote": "P95 含完整生成耗時，長輸出模型應結合 Token 量解讀"
+      }
+    },
     "providerRelay": "反代",
-    "providerRelayHint": "此配置屬於號池反代平台，轉發由對應適配器處理"}
+    "providerRelayHint": "此配置屬於號池反代平台，轉發由對應適配器處理"
+  },
+  "agentTaskCenter": {
+    "pageTitle": "AI 任務",
+    "pageSubtitle": "把目標交給 AI，它拆步驟執行，敏感操作先確認。",
+    "newTask": "新增任務",
+    "currentTab": "進行中",
+    "historyTab": "歷史紀錄",
+    "loading": "載入中",
+    "refresh": "重新整理",
+    "loadFailed": "任務列表載入失敗",
+    "loadFailedHint": "請檢查網路或 API 服務後重試。",
+    "retry": "重試",
+    "emptyCurrentTitle": "還沒有正在進行的任務",
+    "emptyCurrentDesc": "說清你想完成什麼，AI 會在工作區裡自動拆步驟執行。",
+    "emptyHistoryTitle": "還沒有歷史任務",
+    "emptyHistoryDesc": "任務結束後會自動歸檔，隨時可以回看每一步。",
+    "emptyHistoryHint": "完成一個任務後，這裡會留下可回放的紀錄。",
+    "loginRequired": "登入後查看和管理 AI 任務",
+    "guideTitle": "AI 任務怎麼用",
+    "guideSubtitle": "一個目標，AI 自己拆步驟",
+    "guide1Title": "說清目標",
+    "guide1Desc": "用一句自然語言描述要完成的事，例如整理檔案、跑測試、生成報告。",
+    "guide2Title": "AI 執行",
+    "guide2Desc": "AI 會讀取工作區檔案、呼叫工具，並把每一步顯示在右側軌跡裡。",
+    "guide3Title": "確認敏感操作",
+    "guide3Desc": "寫入檔案、執行命令這類動作會先停下來等你確認，不會直接改你的專案。",
+    "guidePendingHint": "等待確認時，任務會停留在原地；回到 AI 對話處理確認後，它會繼續執行。",
+    "workspace": "工作區",
+    "changeWorkspace": "更換",
+    "bindWorkspace": "手動選擇",
+    "noWorkspaceTitle": "未選擇工作區",
+    "noWorkspaceDesc": "開始時會自動準備預設工作區，也可以手動更換。",
+    "workspaceUnknown": "未記錄",
+    "stepsCount": "{count} 個步驟",
+    "detailTitle": "任務詳情",
+    "detailWorkspace": "工作區",
+    "detailStarted": "開始時間",
+    "detailSteps": "執行步驟",
+    "detailPlatform": "任務來源",
+    "detailPlatformValue": "AI 工作區",
+    "summaryCompleted": "任務已完成",
+    "summaryFailed": "任務執行失敗",
+    "summaryCanceled": "任務已停止",
+    "summaryRunning": "AI 正在執行",
+    "summaryPreparing": "AI 正在準備下一步",
+    "summaryThinking": "AI 正在思考下一步",
+    "summaryTool": "AI 正在呼叫工具",
+    "summaryToolTarget": "正在處理 {target}",
+    "timeline": "執行軌跡",
+    "timelineHint": "按發生順序排列",
+    "noSteps": "還沒有可展示的步驟",
+    "technicalDetails": "技術詳情",
+    "taskIdLabel": "任務 ID",
+    "workspacePathLabel": "工作區路徑",
+    "rawTraceLabel": "原始軌跡",
+    "approvalBannerTitle": "AI 正在等待你的確認",
+    "approvalBannerDesc": "有一次寫入或命令操作需要你確認，處理完後任務會自動繼續。",
+    "goConfirm": "去確認",
+    "stop": "停止任務",
+    "stopping": "停止中",
+    "stopped": "任務已停止",
+    "stopFailed": "停止任務失敗",
+    "rerun": "再次執行",
+    "createTitle": "新增 AI 任務",
+    "createDesc": "描述一個可完成的目標，AI 會在工作區裡拆解並執行。",
+    "goalLabel": "要讓 AI 做什麼？",
+    "goalRequired": "請先寫清楚任務目標",
+    "examplesLabel": "試試這些",
+    "example1": "讀取 package.json，列出主要依賴並生成依賴說明",
+    "example2": "檢查專案裡的 TODO，整理成一份待辦清單",
+    "example3": "執行測試，找出失敗項並給出修復建議",
+    "permissionNote": "預設工作區會自動放行檔案讀取、寫入與編輯；執行命令、存取敏感檔案仍會等待你確認。你也可以隨時停止任務。",
+    "cancel": "取消",
+    "start": "開始執行",
+    "starting": "正在開始",
+    "started": "任務已建立，正在背景執行",
+    "createFailed": "任務建立失敗",
+    "historyFootnote": "只顯示已結束的任務，按結束時間從新到舊排列。",
+    "footerHint": "任務執行過程會即時更新，結束後自動歸檔。",
+    "openChat": "回到 AI 對話",
+    "toolRead": "讀取檔案",
+    "toolWrite": "寫入檔案",
+    "toolCommand": "執行命令",
+    "toolList": "查看目錄",
+    "toolSearch": "搜尋檔案",
+    "toolThink": "分析下一步",
+    "toolDone": "操作完成",
+    "toolOther": "操作工具",
+    "stepWriteHint": "寫入檔案後會把結果顯示在這裡。",
+    "stepReadHint": "讀取工作區檔案內容。",
+    "stepCommandHint": "在工作區執行命令，敏感操作會先等待確認。",
+    "stepSearchHint": "按關鍵詞搜尋檔案。",
+    "stepListHint": "查看目錄內容。",
+    "stepToolHint": "AI 呼叫工具完成這一步。",
+    "stepDoneHint": "這一步已完成。",
+    "errorAiUnavailable": "AI 服務暫時無法使用，請稍後再試；若持續失敗，請聯絡管理員。",
+    "errorNetwork": "無法連線到 AI 服務，請檢查網路後再試。",
+    "errorTimeout": "任務等待逾時，請重試。",
+    "errorPermission": "目前工作區權限不足，請調整權限後再試。",
+    "errorReasonLabel": "技術原因",
+    "panelTitle": "任務中心",
+    "panelSubtitle": "會話任務與後臺執行，都彙總在這裡",
+    "menuSubtitle": "會話任務與後臺執行",
+    "close": "關閉",
+    "backToTools": "返回工具面板",
+    "technicalView": "技術檢視",
+    "backToTasks": "返回任務列表",
+    "openConversation": "回到會話",
+    "injectPlaceholder": "補充要求，例如：先跑測試",
+    "injectAction": "傳送",
+    "injected": "要求已送出，AI 會在下一步處理",
+    "injectFailed": "補充要求傳送失敗",
+    "defaultWorkspaceName": "AI 預設工作區",
+    "workspaceAutoFailed": "自動準備工作區失敗，請手動選擇工作區",
+    "statusRunning": "執行中",
+    "statusCompleted": "已完成",
+    "statusFailed": "失敗",
+    "statusCanceled": "已停止",
+    "approvalPending": "等待確認",
+    "approvalAllowed": "已允許",
+    "approvalDenied": "已拒絕"
+  }
 }

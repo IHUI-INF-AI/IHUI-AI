@@ -5,8 +5,9 @@
 /**
  * 多平台发布路由代理 — 把 /api/publish/* 透传到 ai-service 的 /api/publish/*。
  *
- * 端点清单(完整代理,16 个 + 2 个本地端点):
+ * 端点清单(完整代理,含 2 个本地端点):
  *   GET    /publish/platforms                    列出所有支持的平台元数据(透传 ai-service)
+ *   GET    /publish/acceptance                   发布能力验收矩阵(适配器/登录/真实发布证据三态)
  *   GET    /publish/adapters/status              本地端点:返回 13 平台 adapter 可用性矩阵(无需 ai-service 在线)
  *   POST   /publish/upload                       multipart 上传内容文件(docx/pdf/image/video/md/html)
  *   GET    /publish/accounts/:userId             列出用户的所有平台账号
@@ -15,12 +16,17 @@
  *   DELETE /publish/accounts/:accountId          删除账号
  *   POST   /publish/accounts/:accountId/verify   测试连接
  *   GET    /publish/accounts/:accountId/risk     账号风险评分(风控引擎,2026-08-17)
+ *   POST   /publish/preflight                   发布前预检(不创建任务,透传 ai-service)
+ *   POST   /publish/prepare-draft                一句话出稿 + 合规 + 只落草稿(透传 ai-service)
  *   POST   /publish/tasks                        创建发布任务(支持 dryRun=true 短路:本地返回 adapter 可用性,不转发 ai-service)
  *   GET    /publish/tasks                        列出任务
  *   GET    /publish/tasks/:taskId                任务详情
  *   POST   /publish/tasks/:taskId/cancel         取消任务
+ *   POST   /publish/tasks/:taskId/confirm        人工确认草稿(转 scheduled)
+ *   PATCH  /publish/tasks/:taskId/draft          编辑草稿(重新预检,仍保持 draft)
  *   POST   /publish/tasks/:taskId/reschedule     改期定时任务
  *   POST   /publish/tasks/:taskId/retry          重试失败平台
+ *   POST   /publish/tasks/:taskId/resume         人工接管后恢复 auth 失败平台
  *   GET    /publish/history                      历史记录
  *   GET    /publish/stats                        统计
  *   GET    /publish/credentials-key/generate     生成加密密钥
@@ -41,6 +47,8 @@ import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { config } from '../config/index.js'
 import { FILE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
 import { authenticate } from '../plugins/auth.js'
+import { mintInternalJwt } from '../utils/internal-jwt.js'
+import { recordPublishUsage } from '../services/publish-usage-service.js'
 import { error, success } from '../utils/response.js'
 
 // =============================================================================
@@ -110,7 +118,8 @@ const PLATFORM_REGISTRY: readonly PlatformRegistryEntry[] = [
     // 原 buvid3 不被适配器读取 ⇒ 用户"填了等于没填"。见 tests/publish-credential-field-parity.test.ts
     requiresCredentials: ['sessdata', 'bili_jct', 'dedeuserid'],
     needsBrowser: false,
-    setupHint: 'B 站 Cookie 凭据(SESSDATA / bili_jct / dedeuserid),参考 docs/PUBLISH_SETUP.md#bilibili',
+    setupHint:
+      'B 站 Cookie 凭据(SESSDATA / bili_jct / dedeuserid),参考 docs/PUBLISH_SETUP.md#bilibili',
   },
   {
     platformId: 'wechat',
@@ -139,7 +148,8 @@ const PLATFORM_REGISTRY: readonly PlatformRegistryEntry[] = [
     // 2026-09-27 键名对账:抖音适配器(douyin.py)走开放平台 OAuth 四键,不读 cookie。
     requiresCredentials: ['access_token', 'open_id', 'client_key', 'client_secret'],
     needsBrowser: false,
-    setupHint: '抖音开放平台 OAuth 凭据(access_token/open_id/client_key/client_secret),参考 docs/PUBLISH_SETUP.md#douyin',
+    setupHint:
+      '抖音开放平台 OAuth 凭据(access_token/open_id/client_key/client_secret),参考 docs/PUBLISH_SETUP.md#douyin',
   },
   {
     platformId: 'kuaishou',
@@ -149,17 +159,18 @@ const PLATFORM_REGISTRY: readonly PlatformRegistryEntry[] = [
     // 2026-09-27 键名对账:快手适配器(kuaishou.py)走开放平台 access_token/app_id/app_secret,不读 cookie。
     requiresCredentials: ['access_token', 'app_id', 'app_secret'],
     needsBrowser: false,
-    setupHint: '快手开放平台 OAuth 凭据(access_token/app_id/app_secret),参考 docs/PUBLISH_SETUP.md#kuaishou',
+    setupHint:
+      '快手开放平台 OAuth 凭据(access_token/app_id/app_secret),参考 docs/PUBLISH_SETUP.md#kuaishou',
   },
   {
     platformId: 'weibo',
     platformName: '微博',
-    status: 'implemented',
-    supportedFormats: ['md', 'image'],
-    // 2026-09-27 键名对账:微博适配器(weibo.py)走开放平台 access_token/uid,不读 cookie。
-    requiresCredentials: ['access_token', 'uid'],
-    needsBrowser: false,
-    setupHint: '微博开放平台 access_token/uid,参考 docs/PUBLISH_SETUP.md#weibo',
+    status: 'needs_browser',
+    supportedFormats: ['md', 'html', 'image', 'video'],
+    // 2026-11-28 对账:微博适配器已切到网页版 Cookie + Playwright,不再读 access_token/uid。
+    requiresCredentials: [],
+    needsBrowser: true,
+    setupHint: '微博网页版 Cookie + Playwright 浏览器内核,参考 docs/PUBLISH_SETUP.md#weibo',
   },
   {
     platformId: 'zhihu',
@@ -207,7 +218,8 @@ const PLATFORM_REGISTRY: readonly PlatformRegistryEntry[] = [
     // 2026-09-27 键名对账:视频号适配器(shipinhao.py)读 wechat_channels(cookie 名),泛键 cookie 不被读取。
     requiresCredentials: ['wechat_channels'],
     needsBrowser: true,
-    setupHint: '视频号 Cookie(wechat_channels)+ Playwright 浏览器内核,参考 docs/PUBLISH_SETUP.md#shipinhao',
+    setupHint:
+      '视频号 Cookie(wechat_channels)+ Playwright 浏览器内核,参考 docs/PUBLISH_SETUP.md#shipinhao',
   },
 ] as const
 
@@ -280,18 +292,28 @@ export function buildPublishUpstream(path: string): string {
   return url
 }
 
+interface PublishProxyResult {
+  statusCode: number
+  payload: unknown
+}
+
 async function proxyToAiService(
   request: FastifyRequest,
   reply: FastifyReply,
   path: string,
-): Promise<void> {
+): Promise<PublishProxyResult> {
   const url = buildPublishUpstream(path)
   const method = request.method
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   }
   // 转发 JWT(让 ai-service 共享鉴权上下文;cookie 认证场景下从 auth_token cookie 提取)
-  const authHeader = resolveAuthHeader(request)
+  let authHeader = resolveAuthHeader(request)
+  // API Key 机器通道没有浏览器 JWT/cookie;用 Key 归属人身份签短期内部 JWT,
+  // 否则 ai-service 收到 X-Api-Key 会按未登录 401,开放通道只能停在 API 层。
+  if (!authHeader && request.userId) {
+    authHeader = `Bearer ${await mintInternalJwt(request.userId)}`
+  }
   if (authHeader) headers.authorization = authHeader
 
   let body: string | undefined
@@ -312,9 +334,11 @@ async function proxyToAiService(
       }
     }
     reply.status(upstream.status).send(payload)
+    return { statusCode: upstream.status, payload }
   } catch (e) {
     request.log.error({ err: e, url }, 'publish proxy failed')
     reply.status(502).send(error(502, 'ai-service unavailable'))
+    return { statusCode: 502, payload: null }
   }
 }
 
@@ -386,6 +410,22 @@ async function proxyMultipartToAiService(
   }
 }
 
+/**
+ * 从 ai-service 创建任务响应里取 task_id。
+ * ai-service 返回 { code, message, data: { task_id, status } }；兼容未来的裸 task_id。
+ */
+function extractCreatedTaskId(payload: unknown): string | undefined {
+  if (!payload || typeof payload !== 'object') return undefined
+  const record = payload as Record<string, unknown>
+  const data = record.data
+  if (data && typeof data === 'object') {
+    const taskId = (data as Record<string, unknown>).task_id
+    if (typeof taskId === 'string' && taskId.length > 0) return taskId
+  }
+  const taskId = record.task_id
+  return typeof taskId === 'string' && taskId.length > 0 ? taskId : undefined
+}
+
 export const publishRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     // /upload 走 multipart,authenticate 内部会处理 JWT
@@ -402,6 +442,15 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
 
   server.get('/publish/platforms', async (request, reply) => {
     await proxyToAiService(request, reply, '/platforms')
+  })
+
+  /**
+   * 发布能力验收矩阵(2026-11-26 新增):有适配器 / 登录有效 / 真实发过 三态分开。
+   * 透传 ai-service GET /publish/acceptance;platform 可选过滤。
+   */
+  server.get('/publish/acceptance', async (request, reply) => {
+    const qs = request.url.split('?')[1] ?? ''
+    await proxyToAiService(request, reply, qs ? `/acceptance?${qs}` : '/acceptance')
   })
 
   /**
@@ -468,6 +517,16 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
 
   // ===== 任务管理 =====
 
+  // 一句话出稿(2026-11-27):AI 出稿 + 合规自检 + 只落草稿,不排期、不发布。
+  server.post('/publish/prepare-draft', async (request, reply) => {
+    await proxyToAiService(request, reply, '/prepare-draft')
+  })
+
+  // 发布前预检(2026-11-27):不创建任务,先告诉调用方哪个账号/平台会拦。
+  server.post('/publish/preflight', async (request, reply) => {
+    await proxyToAiService(request, reply, '/preflight')
+  })
+
   server.post('/publish/tasks', async (request, reply) => {
     // dryRun 短路(2026-07-30 立):body.dryRun=true 或 query.dryRun=true 时,
     // 本地返回每个平台的可用性,不转发 ai-service(避免 stub adapter 静默成功误导用户)。
@@ -495,7 +554,24 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
       )
     }
 
-    await proxyToAiService(request, reply, '/tasks')
+    const result = await proxyToAiService(request, reply, '/tasks')
+    // 只有机器通道（API Key）的成功创建才进独立计费账本；人工 JWT 仍走原链路。
+    if (request.apiKey && result.statusCode >= 200 && result.statusCode < 300) {
+      const taskId = extractCreatedTaskId(result.payload)
+      if (taskId) {
+        void recordPublishUsage({
+          apiKeyId: request.apiKey.id,
+          userId: request.apiKey.userId,
+          taskId,
+          statusCode: result.statusCode,
+        }).catch((err) => {
+          request.log.warn(
+            { err, apiKeyId: request.apiKey?.id, taskId },
+            'publish usage ledger write failed',
+          )
+        })
+      }
+    }
   })
 
   server.get('/publish/tasks', async (request, reply) => {
@@ -513,6 +589,18 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
     await proxyToAiService(request, reply, `/tasks/${encodeURIComponent(taskId)}/cancel`)
   })
 
+  // 人工确认草稿(2026-11-27):Agent 只能落 draft,必须由登录用户在 UI 点确认。
+  server.post('/publish/tasks/:taskId/confirm', async (request, reply) => {
+    const { taskId } = request.params as { taskId: string }
+    await proxyToAiService(request, reply, `/tasks/${encodeURIComponent(taskId)}/confirm`)
+  })
+
+  // 人工编辑草稿(2026-11-27):与 Agent 的 update_publish_draft 共用同一套合并/预检。
+  server.patch('/publish/tasks/:taskId/draft', async (request, reply) => {
+    const { taskId } = request.params as { taskId: string }
+    await proxyToAiService(request, reply, `/tasks/${encodeURIComponent(taskId)}/draft`)
+  })
+
   // 改期定时任务(2026-08-17 新增)
   server.post('/publish/tasks/:taskId/reschedule', async (request, reply) => {
     const { taskId } = request.params as { taskId: string }
@@ -522,6 +610,13 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
   server.post('/publish/tasks/:taskId/retry', async (request, reply) => {
     const { taskId } = request.params as { taskId: string }
     await proxyToAiService(request, reply, `/tasks/${encodeURIComponent(taskId)}/retry`)
+  })
+
+  // 人工接管后恢复(2026-11-27):只重试带 auth challenge 的失败平台;
+  // 登录态还没恢复时 ai-service 会回 409 auth_still_required。
+  server.post('/publish/tasks/:taskId/resume', async (request, reply) => {
+    const { taskId } = request.params as { taskId: string }
+    await proxyToAiService(request, reply, `/tasks/${encodeURIComponent(taskId)}/resume`)
   })
 
   // ===== 历史 / 统计 / 密钥 / 运行中 =====
@@ -693,11 +788,7 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
 
   server.post('/publish/pools/accounts/:accountId/probe', async (request, reply) => {
     const { accountId } = request.params as { accountId: string }
-    await proxyToAiService(
-      request,
-      reply,
-      `/pools/accounts/${encodeURIComponent(accountId)}/probe`,
-    )
+    await proxyToAiService(request, reply, `/pools/accounts/${encodeURIComponent(accountId)}/probe`)
   })
 
   server.post('/publish/pools/accounts/:accountId/reauth', async (request, reply) => {
@@ -758,7 +849,9 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
     await proxyToAiService(
       request,
       reply,
-      qs ? `/pools/${encodeURIComponent(poolId)}/events?${qs}` : `/pools/${encodeURIComponent(poolId)}/events`,
+      qs
+        ? `/pools/${encodeURIComponent(poolId)}/events?${qs}`
+        : `/pools/${encodeURIComponent(poolId)}/events`,
     )
   })
 
@@ -866,6 +959,20 @@ export const publishRoutes: FastifyPluginAsync = async (server) => {
 
   server.post('/publish/monitor/refresh-metrics', async (request, reply) => {
     await proxyToAiService(request, reply, '/monitor/refresh-metrics')
+  })
+
+  // 2026-11-28:指标汇总与失败自愈(ai-service /monitor/metrics-summary、/monitor/auto-retry)
+  server.get('/publish/monitor/metrics-summary', async (request, reply) => {
+    const qs = request.url.split('?')[1] ?? ''
+    await proxyToAiService(
+      request,
+      reply,
+      qs ? `/monitor/metrics-summary?${qs}` : '/monitor/metrics-summary',
+    )
+  })
+
+  server.post('/publish/monitor/auto-retry', async (request, reply) => {
+    await proxyToAiService(request, reply, '/monitor/auto-retry')
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

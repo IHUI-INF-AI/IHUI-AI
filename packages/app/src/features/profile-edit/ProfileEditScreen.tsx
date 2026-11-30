@@ -17,7 +17,7 @@ import { TextField } from '../../components/TextField'
 import { SquarePen, User } from 'lucide-react-native'
 import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -187,7 +187,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     avatarUrlBtn: {
-      height: 44,
+      height: 50,
       justifyContent: 'center',
       alignItems: 'center',
       borderRadius: rnRadius.md,
@@ -369,7 +369,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fieldLabel: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
     },
@@ -378,7 +378,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      height: rnControlHeight.touch,
       backgroundColor: tk.surface.muted,
       fontSize: rnType.title.size,
       color: tk.text.primary,
@@ -410,7 +410,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     errorText: { fontSize: rnType.body.size, color: tk.error.text },
     saveBtn: {
-      height: 50,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 公共 Socket 广播推送插件(迁移自 coze_zhs_py/api/public_socket.py)。
+ * 公共 Socket 广播推送插件(迁移自 agent_zhs_py/api/public_socket.py)。
  *
  * 提供 server.broadcastToUser(userId, event, data) 装饰器,
  * 复用 ws-helpers.ts 的 wsAuth 鉴权,维护本机 userId → WebSocket 连接集合。
@@ -40,6 +40,7 @@ import {
   messagePatchedEvent,
   messageTerminalEvent,
   type ChatPatchKind,
+  type ChatMessagePatchedEvent,
   type ChatSyncRole,
   type ChatSyncTerminalReason,
 } from '@ihui/types'
@@ -189,6 +190,9 @@ export interface ChatMessagePatchedBroadcastInput {
   content?: string
   textDelta?: string
   reasoning?: string
+  toolCalls?: ChatMessagePatchedEvent['toolCalls']
+  planSteps?: ChatMessagePatchedEvent['planSteps']
+  terminalTasks?: ChatMessagePatchedEvent['terminalTasks']
   at?: Date | string
 }
 
@@ -618,6 +622,9 @@ const wsBroadcastPlugin: FastifyPluginAsync = async (server) => {
         kind,
         ...(kind === 'delta' ? { textDelta: input.textDelta } : { content: input.content }),
         ...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
+        ...(input.toolCalls !== undefined ? { toolCalls: input.toolCalls } : {}),
+        ...(input.planSteps !== undefined ? { planSteps: input.planSteps } : {}),
+        ...(input.terminalTasks !== undefined ? { terminalTasks: input.terminalTasks } : {}),
         ...(input.at !== undefined ? { at: input.at } : {}),
       })
       return fanoutToConversationRoom({

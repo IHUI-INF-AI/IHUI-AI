@@ -494,7 +494,7 @@ describe('org-billing 路由', () => {
     mockStore.summaryByMember = [{ userId: 'u2', cost: '3.5', tokens: 100, calls: 2 }]
     mockStore.summaryByModel = [{ model: 'gpt-4o', cost: '3.5', tokens: 100, calls: 2 }]
     mockStore.summaryByDay = [{ date: '2026-10-30', cost: '3.5', tokens: 100, calls: 2 }]
-    mockStore.agentByModel = [{ modelId: 'coze-x', balance: '1', tokens: 10, calls: 1 }]
+    mockStore.agentByModel = [{ modelId: 'agent-x', balance: '1', tokens: 10, calls: 1 }]
     const res = await inject('GET', '/api/org/billing/summary?from=2026-10-01&to=2026-10-30', {
       user: 'u1',
     })
@@ -505,7 +505,7 @@ describe('org-billing 路由', () => {
     expect(body.data.byMember).toHaveLength(1)
     expect(body.data.byModel[0].model).toBe('gpt-4o')
     expect(body.data.byDay[0].date).toBe('2026-10-30')
-    expect(body.data.agentBillings.byModel[0].modelId).toBe('coze-x')
+    expect(body.data.agentBillings.byModel[0].modelId).toBe('agent-x')
   })
 
   it('GET /api/org/policies 管理员 → 200 本组织策略行', async () => {

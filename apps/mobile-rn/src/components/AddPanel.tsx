@@ -27,7 +27,7 @@ import { ChevronRight, Plus } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { BottomPops } from './BottomPops'
 
-import { rnGeometry, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
@@ -231,12 +231,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   heroLabel: {
-    fontSize: rnGeometry.textBody,
-    fontWeight: '600',
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   heroSubtitle: {
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
     color: tokens.text.medium,
     marginTop: 1,
   },
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   iconGroupLabel: {
-    fontSize: rnGeometry.textLabel,
+    fontSize: rnType.label.size,
     color: tokens.text.primary,
     marginTop: rnSpacing['2xs'],
   },

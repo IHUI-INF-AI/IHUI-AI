@@ -10,6 +10,7 @@ import {
   tokenFlows,
   commissionFlows,
   withdrawalFlows,
+  withdrawalPaymentConflicts,
   identityProportions,
   users,
   orders,
@@ -707,6 +708,10 @@ export async function rejectWithdrawal(
           {
             status: 3,
             rejectReason: reason,
+            failureReason: null,
+            failureKind: 'rejected',
+            failedAt: new Date(),
+            failedBy: operatorId,
             processedAt: new Date(),
             updatedAt: new Date(),
           },
@@ -743,6 +748,127 @@ export async function rejectWithdrawal(
   })
 }
 
+/**
+ * 标记已审批提现为打款失败，并把毛额退回作者可用余额。
+ *
+ * 审批(approved)时已释放冻结 frozen -= amount，因此失败不能再次释放冻结；
+ * 只能 tokenQuantity += amount + fee，恢复申请时的扣款。若用户已注销或 margin 缺失，
+ * 拒绝落失败态并抛 409，留人工对账，禁止“单已失败但钱没退”的半截态。
+ */
+export async function failWithdrawal(
+  id: string,
+  reason: string,
+  operatorId: string | null,
+  returnReference?: string | null,
+): Promise<WithdrawalFlow | undefined> {
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .update(withdrawalFlows)
+      .set(
+        withAudit(
+          {
+            status: 3,
+            rejectReason: null,
+            failureReason: reason,
+            failureKind: 'payout_failed',
+            failedAt: new Date(),
+            failedBy: operatorId,
+            returnReference: returnReference ?? null,
+            processedAt: new Date(),
+            updatedAt: new Date(),
+          },
+          operatorId,
+        ),
+      )
+      .where(and(eq(withdrawalFlows.id, id), eq(withdrawalFlows.status, 1)))
+      .returning()
+    const flow = rows[0]
+    if (!flow) return undefined // 已被处理/已完成/不存在
+    if (!flow.userId)
+      throw Object.assign(new Error('用户已注销，无法退回资金，需人工对账'), { statusCode: 409 })
+    const refundGross = flow.amount + (flow.fee ?? 0)
+    const refunded = await tx
+      .update(userMargins)
+      .set({
+        tokenQuantity: sql`${userMargins.tokenQuantity} + ${refundGross}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(userMargins.userId, flow.userId))
+      .returning({ userId: userMargins.userId })
+    if (!refunded[0])
+      throw Object.assign(new Error('作者账户不存在，无法退回资金，需人工对账'), { statusCode: 409 })
+    return flow
+  })
+}
+
+export interface WithdrawalPaymentConflictInput {
+  /** 冲突来源；不传按微信回单兼容旧调用 */
+  kind?: 'wechat_payment_no' | 'manual_payment_no' | 'return_reference'
+  /** 本次操作的商户提现单号 */
+  outBillNo: string
+  /** 撞唯一约束的回单号/退回凭证号 */
+  transferBillNo: string
+  /** 回调报文或后台操作快照（不含签名头） */
+  payload: Record<string, unknown>
+  /** 原始错误摘要，截到 1000 字 */
+  errorMessage: string
+}
+
+/**
+ * 落一条提现回单号跨单冲突记录。
+ *
+ * 这一步必须放在 409 catch 之后、原业务事务已回滚的位置：
+ * 如果写进原事务，撞唯一索引会让整笔事务回滚，冲突记录也跟着消失。
+ * 同一 outBillNo + transferBillNo 的重投只累加次数并重新打开，不产生重复行。
+ */
+export async function recordWithdrawalPaymentConflict(
+  input: WithdrawalPaymentConflictInput,
+): Promise<void> {
+  const kind = input.kind ?? 'wechat_payment_no'
+  const ownerWhere =
+    kind === 'return_reference'
+      ? eq(withdrawalFlows.returnReference, input.transferBillNo)
+      : eq(withdrawalFlows.paymentNo, input.transferBillNo)
+  const [owner] = await db
+    .select({ id: withdrawalFlows.id, partnerTradeNo: withdrawalFlows.partnerTradeNo })
+    .from(withdrawalFlows)
+    .where(ownerWhere)
+    .limit(1)
+
+  await db
+    .insert(withdrawalPaymentConflicts)
+    .values({
+      kind,
+      outBillNo: input.outBillNo,
+      transferBillNo: input.transferBillNo,
+      ownerFlowId: owner?.id ?? null,
+      ownerPartnerTradeNo: owner?.partnerTradeNo ?? null,
+      status: 'open',
+      attemptCount: 1,
+      lastError: input.errorMessage.slice(0, 1000),
+      payload: input.payload,
+    })
+    .onConflictDoUpdate({
+      target: [
+        withdrawalPaymentConflicts.transferBillNo,
+        withdrawalPaymentConflicts.outBillNo,
+      ],
+      set: {
+        kind,
+        ownerFlowId: owner?.id ?? null,
+        ownerPartnerTradeNo: owner?.partnerTradeNo ?? null,
+        status: 'open',
+        attemptCount: sql`${withdrawalPaymentConflicts.attemptCount} + 1`,
+        lastSeenAt: new Date(),
+        lastError: input.errorMessage.slice(0, 1000),
+        payload: input.payload,
+        resolvedAt: null,
+        resolvedBy: null,
+        resolutionNote: null,
+      },
+    })
+}
+
 export async function withdrawalSummary(userId: string) {
   const completed = await db
     .select({ total: sql<number>`coalesce(sum(${withdrawalFlows.amount}), 0)::bigint` })
@@ -771,6 +897,29 @@ export async function availableWithdrawal(userId: string): Promise<number> {
     .where(and(eq(withdrawalFlows.userId, userId), inArray(withdrawalFlows.status, [0, 1, 2])))
   const available = toSafeAmount(comm[0]?.total) - toSafeAmount(wd[0]?.total)
   return Math.max(0, available)
+}
+
+/**
+ * 佣金账户总额（不做时间窗过滤）。
+ *
+ * `commissionSummary` 是按 7 天窗口的产品口径；统一账户总览需要「历史累计」
+ * 与「可提现」并列，不能拿窗口值冒充总额，故单独给一条无窗口查询。
+ */
+export async function commissionTotals(userId: string): Promise<{
+  totalCommissionCents: number
+  totalCommissionTokens: number
+}> {
+  const rows = await db
+    .select({
+      totalCents: sql<number>`coalesce(sum(${commissionFlows.amount}), 0)::bigint`,
+      totalTokens: sql<number>`coalesce(sum(${commissionFlows.token}), 0)::bigint`,
+    })
+    .from(commissionFlows)
+    .where(and(eq(commissionFlows.beneficiaryId, userId), eq(commissionFlows.status, 1)))
+  return {
+    totalCommissionCents: toSafeAmount(rows[0]?.totalCents),
+    totalCommissionTokens: toSafeCount(rows[0]?.totalTokens),
+  }
 }
 
 // ============================================================================

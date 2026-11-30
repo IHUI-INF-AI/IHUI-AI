@@ -53,6 +53,14 @@ vi.mock('@ihui/database', () => ({
       (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
   }),
   agentTasks: { id: 'agent_tasks_id' },
+  userPreferences: {
+    id: 'id',
+    userId: 'userId',
+    group: 'group',
+    key: 'key',
+    value: 'value',
+    updatedAt: 'updatedAt',
+  },
 }))
 
 vi.mock('../src/services/workspace-lock-heartbeat.js', () => ({

@@ -147,9 +147,9 @@ const FRONTEND_ENDS = [
     ratchet: true,
     // 为什么必须把共享包本身纳进来(2026-09-26 实测):§3 规定端内不得裸 fetch,路径字面量的
     // **住处**就是这里 —— 只扫四个端等于把最该对账的一面留白。实测三条从写下起就没通过的
-    // 调用(/api/user/token-balance、/api/statistics/user-center、/cozeZhsApi/cache/…)
+    // 调用(/api/user/token-balance、/api/statistics/user-center、/agentZhsApi/cache/…)
     // 全部住在这个包里,而"扩面到三端"那次改动碰不到它们。
-    // 与端内不同:这里的 fetchApi 基址由**宿主注入**,`/cozeZhsApi` 是改写前缀。
+    // 与端内不同:这里的 fetchApi 基址由**宿主注入**,`/agentZhsApi` 是改写前缀。
     //
     // ⚠️ 2026-09-29 就地更正(旧句"两者都按字面路径参与对账,拼不出来的退到未判定计数"**做不到的那一半**):
     // 逐条量过这三条现场字面量,今天各自落在哪一格,与镜像测试的阳性对照一一对应 ——
@@ -158,7 +158,7 @@ const FRONTEND_ENDS = [
     //  ② `endpoints/user.ts` 的 `fetchApi<UserStatistics>('/api/statistics/user-center')` ⇒ **看得见**:
     //     同一文件里既有一条跨行 options 的已注册 POST、又有一条未注册 GET ⇒ 必须**逐条**判,
     //     不许"整文件一条红就完事"也不许把已注册那条连带判死(镜像 FG-2)。
-    //  ③ `endpoints/agent.ts` 的 `fetchApi<AgentCategories>('/cozeZhsApi/cache/…')` ⇒ **看不见**:
+    //  ③ `endpoints/agent.ts` 的 `fetchApi<AgentCategories>('/agentZhsApi/cache/…')` ⇒ **看不见**:
     //     `pathRe` 要求引号紧邻 `/api/`,而这种字面量的前缀是 transport 的 `normalizeUrl` 才会补成
     //     `/api/` —— 归一档只被 CE① 读、主对账从不应用,所以它**一条都不进调用集**。
     //     **这一格结构上无法由静态门判死**:真路径取决于运行期宿主注入的 base URL 与是否命中
@@ -227,7 +227,7 @@ const PROBE_ENDS = [
  *    而 `.mjs` 不在 FRONTEND_EXTS)。入面只会在每次跑都恒报"枚举到 0 个受管源文件",
  *    那是一条永远红的假警报,不是判据。
  *  · `packages/database` / `ui-react` / `ui-native` / `browser-platform` / `dom-actions` /
- *    `context-compaction` / `design-tokens` —— 实测含 `/api/` 或 `/cozeZhsApi/` 字面量 **0 个**,
+ *    `context-compaction` / `design-tokens` —— 实测含 `/api/` 或 `/agentZhsApi/` 字面量 **0 个**,
  *    也没有自建传输口(`fetch(`/`axios`)命中;它们经 `@ihui/api-client` 调后端,
  *    而那个包**已经在面里**(api-client)⇒ 同一批路径已在对账,再列一份是重复计数。
  */
@@ -482,7 +482,7 @@ function aliasPathCandidates(p) {
  *
  * **本票立项时逐条否证过票面给的现场**(三条都不成立 ⇒ 本维今天落「未判定」,不判红):
  *  - `normalizeUrl` 在 `packages/api-client/src/client.ts:404-416`,唯一改写档是
- *    `if (url.startsWith('/cozeZhsApi')) return url.replace(/^\/cozeZhsApi/, '/api')`(:408-410)
+ *    `if (url.startsWith('/agentZhsApi')) return url.replace(/^\/agentZhsApi/, '/api')`(:408-410)
  *    —— **没有** `/admin/*`→`/console/*` 这一档,也没有任何注入通道头的语句;
  *  - `apps/api/src/plugins/admin-client-channel.ts` 在工作树 / 索引 / HEAD **三面均不存在**,
  *    `git log --all -- <该路径>` 零命中 ⇒ 它在仓库历史里从未存在过;
@@ -563,7 +563,7 @@ function readUrlAliasRules(clientSrc) {
   }
   let m
   // 替换式里的斜杠按 JS 正则字面量写的是 `\/`,所以捕获用惰性 `.+?` 截到"下一个未转义 `/` + 逗号",
-  // 再统一去转义后与守卫比对(字符类 `\\.?[^/]` 那版对 `\\/cozeZhsApi` **一条都匹配不上** ——
+  // 再统一去转义后与守卫比对(字符类 `\\.?[^/]` 那版对 `\\/agentZhsApi` **一条都匹配不上** ——
   // 判据静默为空比判错更危险,所以留这一句反例记录)
   const ruleRe =
     /url\.startsWith\(\s*['"`]([^'"`]+)['"`][\s\S]{0,60}?url\.replace\(\s*\/\^(.+?)\/\s*,\s*['"`]([^'"`]*)['"`]/g
@@ -826,10 +826,10 @@ function collectAliasSiteUndetermined({ frontendFiles, alias, hasRoute }) {
 
 /**
  * ③' 改写前缀字面量的**整条不可见**档(2026-09-29,票面 :85 三条现场里的第三条,登记为已知盲区)。
- * 主对账的抽取器 `pathRe` 要求**引号紧邻 `/api/`**,所以 `'/cozeZhsApi/cache/…'` 这类
+ * 主对账的抽取器 `pathRe` 要求**引号紧邻 `/api/`**,所以 `'/agentZhsApi/cache/…'` 这类
  * "transport 会把它改写成 `/api/…`、字面量自己却没有 `/api/` 前缀"的调用点
  * **一条都不进调用集** —— 既不判死、也不落任何既有未判定桶,账面表现成"这一族已经对过账"的
- * 静默绿(实测:临时根里放 `fetchApi<AgentCategories>('/cozeZhsApi/cache/agent-category-dict/categories')`
+ * 静默绿(实测:临时根里放 `fetchApi<AgentCategories>('/agentZhsApi/cache/agent-category-dict/categories')`
  * 且两种拼写都不在册 ⇒ exit 0、api-client 死调用 0 处、未判定 0 处,三个数一起撒谎)。
  *
  * ## 2026-10-04 本票:把这一格从"没有判据"改成"逐条有判据"(措辞随之重写)
@@ -839,9 +839,9 @@ function collectAliasSiteUndetermined({ frontendFiles, alias, hasRoute }) {
  * 于是这一格在读数里"看得见名字、看不见归属",与既有的 `shapeUnknown` 桶并列却无人负责。
  *
  * ### 取材扩展:**实测否证**(量表见下,不是推理)
- * 试过把这类字面量也抽进调用集(`/cozeZhsApi` → `/api` 归一后参与对账)。**死调用从 0 变 4**,
+ * 试过把这类字面量也抽进调用集(`/agentZhsApi` → `/api` 归一后参与对账)。**死调用从 0 变 4**,
  * 逐条裁决结果是 **4 条全是误报(误报率 100%)**:
- *   · WS 四条(`use-ai-websocket.ts:15-18`)—— 后端 `ws-ai.ts:805-808` 用**裸 `/cozeZhsApi` 前缀**
+ *   · WS 四条(`use-ai-websocket.ts:15-18`)—— 后端 `ws-ai.ts:805-808` 用**裸 `/agentZhsApi` 前缀**
  *     注册(`server.get(path,…)` 的 `path` 是**变量实参**,后端取材同样抽不出),而前端
  *     `buildWsUrl`(`apps/web/src/lib/ws-url.ts:51-63`)**原样拼接、不过 normalizeUrl**
  *     ⇒ 归一成 `/api/ws/*` 就是凭空造一条谁都没发过的请求。**改写档对 WS 不成立。**
@@ -862,15 +862,15 @@ function collectAliasSiteUndetermined({ frontendFiles, alias, hasRoute }) {
  *   · `reason` —— 逐条依据
  *
  * 三类的可判性(这是本票新增的判据,不是措辞):
- *   ① `prefixConstant`(`backend-paths.ts:10 const COZE = '/cozeZhsApi'`)
+ *   ① `prefixConstant`(`backend-paths.ts:10 const AGENT = '/agentZhsApi'`)
  *      **不可判** —— 它是**前缀事实源的声明**,不是一次请求。归一后 `/api` 不是一条路径。
- *      真正的调用点是它下游那 43 处 `` `${COZE}/…` `` 插值,而插值形态进不了 `pathRe`
+ *      真正的调用点是它下游那 43 处 `` `${AGENT}/…` `` 插值,而插值形态进不了 `pathRe`
  *      (与 `:param` 假影同族);那个文件另有 35 条可抽取的 `/api/` 字面量 ⇒ `calls.length>0`
  *      ⇒ **它也进不了 `shapeUnknown` 桶**(该桶判据是 `calls.length===0`)。
  *      **这就是本格"无归属"的机械原因**,也是为什么不能简单并桶。
  *   ② `pathFragment`(`use-ai-websocket.ts:15-18` 的 `PROVIDER_PATHS` 四条)
  *      **不可判**,且**改写不成立** —— 消费方 `buildWsUrl` 原样拼 WS origin,不过 `normalizeUrl`;
- *      后端也用裸 `/cozeZhsApi` 注册。归一后的 `/api/ws/*` 是谁都没发过的路径。
+ *      后端也用裸 `/agentZhsApi` 注册。归一后的 `/api/ws/*` 是谁都没发过的路径。
  *   ③ `callSite`(`HomeScreen.tsx:569/577`、`agent.ts:97`)
  *      **可判** —— 真调用点,归一后路径即运行期真实 URL。本门**不判红**(存量当场 blocking
  *      = 恒红门,§12e),但把"归一后路径 + 在册与否"**逐条算出来报名**,让这三处的
@@ -884,7 +884,7 @@ function collectAliasLiteralBlindSites({ frontendFiles, alias, hasRoute }) {
   if (!alias || !alias.parsed || alias.rules.length === 0) return out
   for (const { file, src } of frontendFiles) {
     if (src === null || src === undefined) continue
-    // transport 自己不是调用方:它体内的 `startsWith('/cozeZhsApi')` 是**改写规则定义**,
+    // transport 自己不是调用方:它体内的 `startsWith('/agentZhsApi')` 是**改写规则定义**,
     // 把它当站点会让门把事实源读成消费者(与 findLiveAliasSites 同一条自指型假阳防护)
     if (file === CLIENT_TRANSPORT_FILE) continue
     const maskedLines = maskComments(src).split('\n')
@@ -2150,8 +2150,8 @@ function extractFrontendCalls(src, file, opts) {
  *    退化、读不出返回 null 不猜),`/xxx → /api/xxx` 复用 `aliasPathCandidates`,
  *    并**按面读 transport 现读的 `normalizeUrl` 裸路径档**(`alias.barePrefix`)做同形核验:
  *    两边对不上 ⇒ 该条落「未判定(归一口与事实源不同形)」,一条都不硬判。
- * 3. **改写档那一族不归本腿**:`/cozeZhsApi/…` 命中 normalizeUrl 的**前缀替换**档,归一后是
- *    `/api/…` 而不是 `/api/cozeZhsApi/…`,把它按裸路径腿抽进来就是 2026-09-29 实测否证的
+ * 3. **改写档那一族不归本腿**:`/agentZhsApi/…` 命中 normalizeUrl 的**前缀替换**档,归一后是
+ *    `/api/…` 而不是 `/api/agent-platformZhsApi/…`,把它按裸路径腿抽进来就是 2026-09-29 实测否证的
  *    100% 误报(见 `collectAliasLiteralBlindSites` 上方)。本腿把它单列一桶报名,判权仍在 CE/③'。
  * 4. 透传档(`/api/`、`/uploads/`、`/ws/…`)与 `:param` 假影同样单列成桶,**不静默丢**。
  * 5. 转发豁免(`isNextRewriteForwardedPath`)、不透明挂载(`OPAQUE_MOUNT_PREFIXES`)、
@@ -2197,7 +2197,7 @@ function classifyBareLiteral(content, alias, rewriteExemption) {
   if (alias.passthrough.some((p) => !p.startsWith('/api/') && content.startsWith(p))) {
     return { bucket: 'passthrough', raw }
   }
-  // ③ 前缀替换改写档(`/cozeZhsApi` 那一族):归一结果不是"补前缀",本腿判它必假阳
+  // ③ 前缀替换改写档(`/agentZhsApi` 那一族):归一结果不是"补前缀",本腿判它必假阳
   if (alias.rules.some((r) => content.startsWith(r.from))) {
     return { bucket: 'aliasRewriteFamily', raw }
   }

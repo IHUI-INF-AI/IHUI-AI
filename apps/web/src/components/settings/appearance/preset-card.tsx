@@ -17,6 +17,7 @@ import { RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button, Input } from '@ihui/ui-react'
+import { useConfirm } from '@/hooks/use-confirm'
 import { BUILT_IN_APPEARANCE_PRESETS } from '@/lib/appearance-presets'
 import {
   getAppearanceConfig,
@@ -33,6 +34,7 @@ import { SectionCard } from './controls'
 
 export function PresetCard() {
   const t = useTranslations('appearanceSettings')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const update = useAppearanceStore((state) => state.update)
   const resetAll = useAppearanceStore((state) => state.resetAll)
   const presets = useAppearancePresetsStore((state) => state.presets)
@@ -80,7 +82,9 @@ export function PresetCard() {
                   {t('presetApply')}
                 </Button>
               </div>
-              <p className="text-[11px] leading-snug text-muted-foreground">{t(preset.descKey)}</p>
+              <p className="text-size-caption leading-snug text-muted-foreground">
+                {t(preset.descKey)}
+              </p>
             </div>
           ))}
         </div>
@@ -89,13 +93,15 @@ export function PresetCard() {
       <div className="space-y-2 border-t pt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-body font-medium">{t('presetsCustomTitle')}</span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-size-caption text-muted-foreground">
             {t('presetsLimitHint', { count: CUSTOM_PRESET_LIMIT })}
           </span>
         </div>
 
         {presets.length === 0 ? (
-          <p className="text-[11px] leading-snug text-muted-foreground">{t('presetsEmpty')}</p>
+          <p className="text-size-caption leading-snug text-muted-foreground">
+            {t('presetsEmpty')}
+          </p>
         ) : (
           <ul className="space-y-1.5">
             {presets.map((preset) => (
@@ -121,8 +127,13 @@ export function PresetCard() {
                     variant="ghost"
                     size="sm"
                     aria-label={`${t('presetDelete')} ${preset.name}`}
-                    onClick={() => {
-                      if (!window.confirm(t('presetDeleteConfirm', { name: preset.name }))) return
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: `${t('presetDelete')} ${preset.name}`,
+                        description: t('presetDeleteConfirm', { name: preset.name }),
+                        variant: 'destructive',
+                      })
+                      if (!ok) return
                       removePreset(preset.id)
                       toast.success(t('presetDeleted'))
                     }}
@@ -166,8 +177,13 @@ export function PresetCard() {
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => {
-            if (!window.confirm(t('presetsRestoreConfirm'))) return
+          onClick={async () => {
+            const ok = await confirm({
+              title: t('presetsRestoreDefault'),
+              description: t('presetsRestoreConfirm'),
+              variant: 'destructive',
+            })
+            if (!ok) return
             resetAll()
             toast.success(t('presetsRestored'))
           }}
@@ -177,6 +193,7 @@ export function PresetCard() {
           {t('presetsRestoreDefault')}
         </Button>
       </div>
+      <ConfirmDialogRenderer />
     </SectionCard>
   )
 }

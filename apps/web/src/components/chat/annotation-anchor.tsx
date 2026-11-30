@@ -37,10 +37,7 @@ export const ADD_TEXT_REFERENCE_EVENT = 'ihui:add-text-reference'
 
 /** 注事件采集来源(XLSX 单元格选区 / DOCX 文本选区 / PDF 文本选区 / PPTX 元素点击)。 */
 export type AnchorReferenceSource =
-  | 'xlsx-selection'
-  | 'docx-selection'
-  | 'pdf-selection'
-  | 'pptx-element'
+  'xlsx-selection' | 'docx-selection' | 'pdf-selection' | 'pptx-element' | 'ai-finding'
 
 /**
  * `ihui:add-text-reference` 的 D91 扩展 detail。
@@ -54,6 +51,8 @@ export interface AnchorReferenceDetail {
   readonly anchor: AnnotationAnchor
   /** 采集来源 */
   readonly source: AnchorReferenceSource
+  /** 目标窗格 id;缺省/null 时只由根窗格消费 */
+  readonly paneId?: string | null
   /** XLSX 工作表名(扁平扩展字段) */
   readonly sheet?: string
   /** XLSX 选区(扁平扩展字段) */
@@ -70,6 +69,10 @@ export interface AnchorReferenceDetail {
   readonly excerpt?: string
   /** 用户填写的批注正文(增量字段;旧消费者不读) */
   readonly note?: string
+  /** 交给主 AI 时直接发送，而不是只落一个待发送 chip（AI finding handoff 用） */
+  readonly autoSend?: boolean
+  /** autoSend 时追加到消息正文的简短指令；缺省由 text 内容承担 */
+  readonly autoSendPrompt?: string
 }
 
 /** 单一派发点:window 级 CustomEvent,与 D22 消费者同通道同机制。 */
@@ -187,7 +190,7 @@ export function AnnotationAnchorCapture({
       <div className="flex flex-wrap items-center gap-1.5">
         <span
           className={cn(
-            'text-[11px] font-medium',
+            'text-size-caption font-medium',
             terminal ? 'text-muted-foreground/60 line-through' : 'text-primary',
           )}
           data-anchor-label="main"
@@ -195,7 +198,7 @@ export function AnnotationAnchorCapture({
           {coords.main}
         </span>
         {coords.secondary ? (
-          <span className="text-[11px] text-muted-foreground" data-anchor-label="secondary">
+          <span className="text-size-caption text-muted-foreground" data-anchor-label="secondary">
             {coords.secondary}
           </span>
         ) : null}
@@ -208,7 +211,7 @@ export function AnnotationAnchorCapture({
             onChange={(e) => setNote(e.target.value)}
             placeholder={t('taskInputPlaceholder')}
             rows={2}
-            className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-[11px] text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-caption text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             data-testid="annotation-anchor-note"
           />
           <div className="flex flex-wrap items-center gap-1">
@@ -216,7 +219,7 @@ export function AnnotationAnchorCapture({
               type="button"
               onClick={handleAdd}
               disabled={note.trim().length === 0 || state === 'added'}
-              className="inline-flex items-center rounded-md bg-cta px-2 py-0.5 text-[10px] font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center rounded-md bg-cta px-2 py-0.5 text-size-badge font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
               data-action="add"
             >
               {t('addToTask')}
@@ -227,7 +230,7 @@ export function AnnotationAnchorCapture({
                 onDispose?.(anchor)
                 setState((prev) => applyAnchorAction(prev, 'cancel'))
               }}
-              className="rounded-md px-2 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted/60"
+              className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
               data-action="cancel"
             >
               {t('cancel')}
@@ -238,7 +241,7 @@ export function AnnotationAnchorCapture({
                 onDispose?.(anchor)
                 setState((prev) => applyAnchorAction(prev, 'delete'))
               }}
-              className="rounded-md px-2 py-0.5 text-[10px] text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
               data-action="delete"
             >
               {t('delete')}
@@ -247,7 +250,7 @@ export function AnnotationAnchorCapture({
               <button
                 type="button"
                 onClick={() => setState((prev) => applyAnchorAction(prev, 'relabel'))}
-                className="rounded-md px-2 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted/60"
+                className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
                 data-action="relabel"
               >
                 {t('relabel')}

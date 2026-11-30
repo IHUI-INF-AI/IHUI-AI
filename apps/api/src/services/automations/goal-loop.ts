@@ -38,6 +38,7 @@ import {
 } from '@ihui/database'
 import { availableOf } from '../daily-credits.js'
 import { createNotification } from '../../db/notification-queries.js'
+import { deliverNotificationPush } from '../business-notify.js'
 
 /** Goal 迭代预算默认值与硬上限(票面:默认 3、上限 10;路由与工具层同用这一份)。 */
 export const GOAL_DEFAULT_MAX_RUNS = 3
@@ -389,6 +390,8 @@ export async function notifyAutomationTerminal(
     })
     // 推送整行(与 notification-worker 的 payload 同形):Web 侧栏按 data.sessionId 渲染「查看会话」深链
     pushNotificationSafely(input.userId, row as unknown as Record<string, unknown>)
+    // 自动化调度器没有 Fastify 实例，系统推送必须在这里补；失败不影响结算。
+    await deliverNotificationPush(row)
   } catch (err) {
     console.warn(
       `[agent-automation] 自动化 ${input.automationId} 的终态通知落库失败(不影响结算):${String(err)}`,
@@ -419,6 +422,7 @@ export async function notifyGoalRefusal(input: GoalRefusalNotifyInput): Promise<
       },
     })
     pushNotificationSafely(input.userId, row as unknown as Record<string, unknown>)
+    await deliverNotificationPush(row)
   } catch (err) {
     console.warn(
       `[agent-automation] 自动化 ${input.automationId} 的拒跑通知落库失败(不影响结算):${String(err)}`,

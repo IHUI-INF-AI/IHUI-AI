@@ -31,6 +31,7 @@ import NotificationPanel, { PushBanner } from '../components/NotificationPanel'
 import { useI18n } from '../i18n'
 import { LoginScreen } from '../screens/LoginScreen'
 import { HomeScreen } from '../screens/HomeScreen'
+import CommunityMainScreen from '../screens/CommunityMainScreen'
 import { ChatScreen } from '../screens/ChatScreen'
 import { ChatWorkbenchScreen } from '../screens/ChatWorkbenchScreen'
 import { ProfileScreen } from '../screens/ProfileScreen'
@@ -131,6 +132,7 @@ import { NewsArticleScreen } from '../screens/NewsArticleScreen'
 import { NewsCategoryScreen } from '../screens/NewsCategoryScreen'
 import { SkillMarketDetailScreen } from '../screens/SkillMarketDetailScreen'
 import { SkillMarketListScreen } from '../screens/SkillMarketListScreen'
+import { SkillMarketPurchasesScreen } from '../screens/SkillMarketPurchasesScreen'
 import ArticleEditScreen from '../screens/ArticleEditScreen'
 import ArticleHotScreen from '../screens/ArticleHotScreen'
 import AskEditScreen from '../screens/AskEditScreen'
@@ -251,6 +253,7 @@ import IncomeScreen from '../screens/IncomeScreen'
 import { AgentDetailScreen } from '../screens/AgentDetailScreen'
 import { AgentChatScreen } from '../screens/AgentChatScreen'
 import { AgentMarketScreen } from '../screens/AgentMarketScreen'
+import { CommunityScreen } from '../screens/CommunityScreen'
 import { AgentCreateScreen } from '../screens/AgentCreateScreen'
 import { AgentEditScreen } from '../screens/AgentEditScreen'
 import { ArticleDetailScreen } from '../screens/ArticleDetailScreen'
@@ -342,6 +345,7 @@ import { VideoPlayerScreen } from '../screens/VideoPlayerScreen'
 import { LiveDetailScreen } from '../screens/LiveDetailScreen'
 import { OrderScreen } from '../screens/OrderScreen'
 import SettingsScreen from '../screens/SettingsScreen'
+import OnDeviceModelScreen from '../screens/OnDeviceModelScreen'
 import { FavoritesScreen } from '../screens/FavoritesScreen'
 import { FavoriteScreen } from '../screens/FavoriteScreen'
 import { FollowScreen } from '../screens/FollowScreen'
@@ -453,6 +457,7 @@ export type RootStackParamList = {
   Order: undefined
   Wallet: undefined
   Settings: undefined
+  OnDeviceModel: undefined
   Favorites: undefined
   // Following(2026-09-04 收敛):功能为 Follow 子集,路由删除,菜单入口并入 Follow
   Subscriptions: undefined
@@ -670,6 +675,7 @@ export type RootStackParamList = {
   AgentDetail: { id: string }
   AgentChat: { agentId: string; name: string }
   AgentMarket: undefined
+  Community: undefined
   AgentCreate: undefined
   AgentEdit: { id: string }
   ArticleDetail: { id: string }
@@ -717,8 +723,10 @@ export type RootStackParamList = {
   AigcPublish: undefined
   // H10-H18 新增路由(复刻 Uniapp 缺失页面)
   Learn: undefined
-  News: undefined
-  Plaza: undefined
+  /** 课程列表（从 MainTabs 下移为 RootStack 屏，TabBar 无对应可见 tab） */
+  Course: undefined
+  /** 直播列表（从 MainTabs 下移为 RootStack 屏，TabBar 无对应可见 tab） */
+  Live: undefined
   CoursePlanet: undefined
   LearnDevelop: undefined
   StudyIndex: undefined
@@ -784,6 +792,7 @@ export type RootStackParamList = {
   NewsArticle: { id: string }
   SkillMarketDetail: { name: string }
   SkillMarketList: undefined
+  SkillMarketPurchases: undefined
   // M3 并行批次(2026-08-26)
   Memory: undefined
   AiWorld: undefined
@@ -860,10 +869,10 @@ function MainNavigator() {
         lazy: false,
       }}
     >
-      <MainTabs.Screen name="HomeMain" component={HomeScreen} />
-      <MainTabs.Screen name="CourseMain" component={CourseScreen} />
       <MainTabs.Screen name="AiMain" component={AgentScreen} />
-      <MainTabs.Screen name="LiveMain" component={LiveScreen} />
+      <MainTabs.Screen name="PlazaMain" component={PlazaScreen} />
+      <MainTabs.Screen name="HomeMain" component={CommunityMainScreen} />
+      <MainTabs.Screen name="NewsMain" component={NewsScreen} />
       <MainTabs.Screen name="ProfileMain" component={ProfileScreen} />
     </MainTabs.Navigator>
   )
@@ -1191,6 +1200,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="NewsCategory" component={NewsCategoryScreen} />
             <RootStack.Screen name="SkillMarketDetail" component={SkillMarketDetailScreen} />
             <RootStack.Screen name="SkillMarketList" component={SkillMarketListScreen} />
+            <RootStack.Screen name="SkillMarketPurchases" component={SkillMarketPurchasesScreen} />
             <RootStack.Screen name="ArticleEdit" component={ArticleEditScreen} />
             <RootStack.Screen name="ArticleHot" component={ArticleHotScreen} />
             <RootStack.Screen name="AskEdit" component={AskEditScreen} />
@@ -1308,6 +1318,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="AgentDetail" component={AgentDetailScreen} />
             <RootStack.Screen name="AgentChat" component={AgentChatScreen} />
             <RootStack.Screen name="AgentMarket" component={AgentMarketScreen} />
+            <RootStack.Screen name="Community" component={CommunityScreen} />
             <RootStack.Screen name="AgentCreate" component={AgentCreateScreen} />
             <RootStack.Screen name="AgentEdit" component={AgentEditScreen} />
             <RootStack.Screen name="ArticleDetail" component={ArticleDetailScreen} />
@@ -1348,8 +1359,8 @@ function RootNavigatorInner() {
             <RootStack.Screen name="AigcPublish" component={AigcPublishScreen} />
             {/* H10-H18 新增 Screen(复刻 Uniapp 缺失页面) */}
             <RootStack.Screen name="Learn" component={LearnScreen} />
-            <RootStack.Screen name="News" component={NewsScreen} />
-            <RootStack.Screen name="Plaza" component={PlazaScreen} />
+            <RootStack.Screen name="Course" component={CourseScreen} />
+            <RootStack.Screen name="Live" component={LiveScreen} />
             <RootStack.Screen name="CoursePlanet" component={CoursePlanetScreen} />
             <RootStack.Screen name="LearnDevelop" component={LearnDevelopScreen} />
             <RootStack.Screen name="StudyIndex" component={StudyIndexScreen} />
@@ -1441,6 +1452,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Order" component={OrderScreen} />
             <RootStack.Screen name="Wallet" component={WalletScreen} />
             <RootStack.Screen name="Settings" component={SettingsScreen} />
+            <RootStack.Screen name="OnDeviceModel" component={OnDeviceModelScreen} />
             <RootStack.Screen name="Favorites" component={FavoritesScreen} />
             <RootStack.Screen name="Favorite" component={FavoriteScreen} />
             <RootStack.Screen name="Follow" component={FollowScreen} />

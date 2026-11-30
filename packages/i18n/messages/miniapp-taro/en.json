@@ -449,7 +449,16 @@
     "totalRecharge": "Total recharge",
     "totalWithdraw": "Total withdrawal",
     "withdraw": "Withdraw",
-    "points": "Points"
+    "points": "Points",
+    "flowRecharge": "Recharge",
+    "flowDeduct": "Deduct",
+    "flowExpire": "Expired",
+    "flowRefund": "Refund clawback",
+    "flowRelayRecharge": "Transfer to API key",
+    "flowAdminAdjust": "Admin adjustment",
+    "flowQuota": "Quota change",
+    "flowPointsExchange": "Exchange for AI credits",
+    "flowOther": "Other"
   },
   "community": {
     "posts": "Posts",
@@ -472,7 +481,7 @@
     "pay18": "Invalid payment parameters",
     "m1": "AI App Store",
     "m2": "AI App Store",
-    "m3": "Enter agent name to search",
+    "m3": "Search agents",
     "y1": "{p1} duration",
     "y2": "Buy agent: {p1}",
     "follow": "Following",
@@ -2134,9 +2143,9 @@
       "resetTip": "Reset to default",
       "testSuccess": "Connection successful",
       "testFailed": "Connection failed",
-      "cozeTitle": "Coze API Configuration",
+      "capabilitiesTitle": "Agent API Configuration",
       "apiToken": "API Token",
-      "tokenPlaceholder": "Please enter your Coze API token",
+      "tokenPlaceholder": "Please enter your Agent API token",
       "workflowId": "Workflow ID",
       "workflowPlaceholder": "Please enter the workflow ID",
       "saveBtn": "Save settings",
@@ -2144,7 +2153,7 @@
       "diagnoseTitle": "Network diagnostics",
       "copied": "Copied",
       "title": "API Settings",
-      "tokenHint": "Tip: You can obtain your API token and workflow ID from the Coze platform"
+      "tokenHint": "Tip: You can obtain your API token and workflow ID from the Agent platform"
     },
     "copyright": "© 2026 IHUI AI. All rights reserved."
   },
@@ -3680,7 +3689,18 @@
     },
     "questionNoSession": "Cannot locate the session — this question cannot be answered",
     "questionFailed": "Submit failed, please retry",
-    "hookFailureTitle": "Hook execution failed: {name}"
+    "hookFailureTitle": "Hook execution failed: {name}",
+    "modeAsk": "Ask",
+    "modeAskDesc": "AI only answers questions, no tools are executed",
+    "modeBuild": "Build",
+    "modeBuildDesc": "AI will execute normally with all tools enabled",
+    "modePlan": "Plan",
+    "modePlanDesc": "AI will only plan, not execute tools",
+    "modeReview": "Review",
+    "modeReviewDesc": "AI will review code read-only",
+    "modeSpec": "Spec",
+    "modeSpecDesc": "AI will reverse-generate spec docs from code",
+    "modeSwitcherLabel": "Switch AI mode"
   },
   "tabBar": {
     "community": "Community",
@@ -4450,6 +4470,11 @@
     "loadFailed": "Failed to load"
   },
   "webViewPortal": {
+    "agentCreate": "Create Agent",
+    "learnHome": "Learning Center",
+    "publishAccountPool": "Publish Account Pool",
+    "publishAccountPool": "Publish Account Pool",
+    "publishAiDraft": "AI Draft",
     "hrMyPerf": "My performance",
     "hrMyTraining": "My training",
     "hrMyExpense": "My expenses",
@@ -4629,7 +4654,8 @@
     "hrLeave": "My leave",
     "hrPayroll": "Payslips",
     "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio"
+    "appsStudio": "AI app studio",
+    "publishAiDraft": "AI Draft"
   },
   "accountPool": {
     "title": "My Account Pool",
@@ -4991,6 +5017,8 @@
     "confirmBtn": "Confirm",
     "empty": "No covers",
     "loadFailed": "Failed to load",
+    "saved": "Cover updated",
+    "saveFailed": "Failed to update cover",
     "subtitle": "Choose or generate a cover",
     "title": "Cover",
     "workTitleDefault": "Untitled work"
@@ -5032,7 +5060,25 @@
     "empty": "No bank cards yet",
     "default": "Default",
     "holder": "Cardholder",
-    "loadFailed": "Failed to load bank cards"
+    "loadFailed": "Failed to load bank cards",
+    "add": "Add bank card",
+    "bankName": "Bank",
+    "bankNamePlaceholder": "e.g. China Merchants Bank",
+    "number": "Card number",
+    "numberPlaceholder": "12–19 digit card number",
+    "holderPlaceholder": "Cardholder name",
+    "setDefault": "Set as default",
+    "formDefault": "Set as default card",
+    "formIncomplete": "Enter bank, cardholder and card number",
+    "invalidNumber": "Enter a valid 12–19 digit card number",
+    "addFailed": "Failed to add. Check the card number or duplicates",
+    "deleteFailed": "Failed to delete. Try again",
+    "setDefaultFailed": "Failed to set default. Try again",
+    "deleteConfirm": "Delete this bank card?",
+    "deleting": "Deleting...",
+    "saving": "Saving...",
+    "readOnly": "Read-only",
+    "readOnlyHint": "Historical payout account, view only"
   },
   "bookmark": {
     "empty": "No bookmarks",
@@ -5423,7 +5469,10 @@
     "notFound": "Message not found or deleted",
     "from": "From",
     "createdAt": "Time",
-    "loadFailed": "Failed to load message"
+    "viewSession": "View conversation",
+    "loadFailed": "Failed to load message",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "messageDirect": {
     "empty": "No direct messages",
@@ -6714,14 +6763,14 @@
   },
   "apiSettings": {
     "title": "API Settings",
-    "cozeTitle": "Coze Configuration",
+    "capabilitiesTitle": "Agent Configuration",
     "apiToken": "API Token",
     "tokenPlaceholder": "Enter API token",
     "baseUrl": "Base URL",
     "botId": "Bot ID",
     "botIdPlaceholder": "Enter Bot ID",
     "timeout": "Timeout (seconds)",
-    "tokenHint": "Access token for calling the Coze API",
+    "tokenHint": "Access token for calling the Agent API",
     "save": "Save",
     "reset": "Reset",
     "diagnoseTitle": "Connectivity Diagnostics",
@@ -6938,7 +6987,14 @@
     "loadFailed": "Failed to load agent details",
     "price": "Price",
     "rating": "Rating",
-    "uses": "Uses"
+    "uses": "Uses",
+    "capabilitiesTitle": "Upstream capabilities",
+    "capabilitiesPrologue": "Prologue",
+    "capabilitiesSuggested": "Suggested questions",
+    "capabilitiesPlugins": "Plugins",
+    "capabilitiesWorkflows": "Workflows",
+    "capabilitiesKnowledge": "Knowledge",
+    "capabilitiesShortcuts": "Shortcut commands"
   },
   "articleDetail": {
     "loadFailed": "Failed to load article",
@@ -7021,7 +7077,9 @@
     "title": "Messages",
     "type": {
       "course": "Course",
-      "order": "Order"
+      "order": "Order",
+      "social": "Social",
+      "system": "System"
     }
   },
   "modelEdit": {
@@ -7420,7 +7478,7 @@
   "devices": {
     "title": "Devices",
     "pairTitle": "Pairing code",
-    "pairHint": "Only for machines without a signed-in session (CLI / server): run ihui device pair <code> on that machine. The desktop app on this computer does not need a code — click “Enable” above.",
+    "pairHint": "Only for machines without a signed-in session (CLI / server): run ihui device pair CODE on that machine. The desktop app on this computer does not need a code — click “Enable” above.",
     "pairGenerate": "Generate code",
     "pairRegenerate": "Regenerate",
     "pairFailed": "Failed to generate code",
@@ -7474,21 +7532,93 @@
     "executorUnpaired": "This computer is not connected yet. Click “Enable” to authorize it — no pairing code needed.",
     "executorNeedLogin": "Your session expired. Please sign in again, then enable.",
     "executorChangeWorkspace": "Change workspace folder",
-    "executorUnsupported": "Device executor is only available on the Windows desktop app.",
+    "executorUnsupported": "Device executor is only available on the Windows / macOS desktop app.",
     "executorTaskRegistered": "Launch at login registered",
     "approvalTitle": "Execution plan",
     "approvalClose": "Close",
     "approvalApprove": "Approve",
     "approvalReject": "Reject",
     "approvalEmpty": "The executor left no plan text",
+    "reviewDiffToggle": "Review changes before keeping",
+    "reviewDiffHint": "When on, the executor pushes a file-level diff after the run; unchecked changes can be reverted",
+    "diffTitle": "Review changes",
+    "diffHint": "Check the files to keep; unchecked revertable files are restored to their pre-run state",
+    "diffReviewOpen": "Review changes",
+    "diffAcceptSelected": "Keep {count} selected",
+    "diffRejectAll": "Reject all",
+    "diffShowPatch": "View diff",
+    "diffHidePatch": "Hide diff",
+    "diffNotRevertable": "Not revertable (had uncommitted changes)",
+    "diffTruncated": "Many files; showing the first 80",
+    "diffStatus_modified": "Modified",
+    "diffStatus_added": "Added",
+    "diffStatus_deleted": "Deleted",
     "noOnlineHint": "No device is online right now. Tasks you send will queue until one comes online. If that device is your own computer, open Settings → Devices in the desktop app and click \"Enable in one click\".",
     "offlineHint": "This device is offline: tasks queue up and run automatically once it comes online.",
     "delegateOfflineHint": "It is offline now; the task will start automatically once it comes online."
   },
   "uiText": {
-    "nicknameLengthHint": "2–16 characters"
+    "nicknameLengthHint": "2–20 characters"
   },
   "commission": {
     "myLabel": "My commission"
+  },
+  "addresses": {
+    "title": "Shipping addresses"
+  },
+  "invoices": {
+    "title": "Invoices"
+  },
+  "dataRights": {
+    "title": "Data Rights"
+  },
+  "subagents": {
+    "title": "Subagents"
+  },
+  "myPapersPage": {
+    "title": "My Papers"
+  },
+  "deepResearch": {
+    "title": "Deep Research"
+  },
+  "modelsPrompts": {
+    "title": "Prompt Library"
+  },
+  "purchase": {
+    "title": "Purchase"
+  },
+  "slashCmd": {
+    "paletteTitle": "Slash commands",
+    "paletteEmpty": "No matching commands",
+    "new": "New chat",
+    "newDesc": "Start a new conversation",
+    "clear": "Clear",
+    "clearDesc": "Clear the current input and context",
+    "model": "Switch model",
+    "modelDesc": "Open the model list to switch model",
+    "compact": "Compact context",
+    "compactDesc": "Compact this conversation history to save context",
+    "status": "Session status",
+    "statusDesc": "Show current model, message count and generation state",
+    "help": "Help",
+    "helpDesc": "See the available slash commands and their usage",
+    "summary": "Summarize",
+    "summaryDesc": "Summarize the given content",
+    "translate": "Translate",
+    "translateDesc": "Translate the content into English",
+    "explain": "Explain",
+    "explainDesc": "Explain the given content",
+    "code": "Code",
+    "codeDesc": "Write code that implements the requirement",
+    "polish": "Polish",
+    "polishDesc": "Polish and refine the given text",
+    "wechatArticle": "WeChat article",
+    "wechatArticleDesc": "Write a WeChat official account article from it",
+    "kouboScript": "Voice-over script",
+    "kouboScriptDesc": "Write a voice-over script from it",
+    "helpPrefix": "Available commands: {list}",
+    "statusToast": "Model {model} · {count} messages · {state}",
+    "stateIdle": "Idle",
+    "stateStreaming": "Generating"
   }
 }

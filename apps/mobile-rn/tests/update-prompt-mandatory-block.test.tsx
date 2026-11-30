@@ -7,10 +7,10 @@
  *
  * lib/__tests__/ota-update.test.ts 钉的是**状态机字段**(mandatory 怎么从 expo-updates
  * 的 isMandatory 落到 store);本套件钉的是**可见承诺** —— 用户在屏幕上到底看到什么:
- *   ① mandatory=false + ready ⇒ 顶部下滑横幅,有关闭 X(可关闭),[更新] 在;
- *   ② mandatory=true + ready ⇒ 升级为非关闭全屏阻塞层:**没有关闭 X**、[更新] 是唯一出口;
+ *   ① mandatory=false + ready ⇒ 顶部下滑横幅,有关闭 X(可关闭),[重启] 在;
+ *   ② mandatory=true + ready ⇒ 升级为非关闭全屏阻塞层:**没有关闭 X**、[重启] 是唯一出口;
  *   ③ mandatory=true 但仍在 downloading ⇒ 不提前卡死,仍走顶部横幅带读条;
- *   ④ 阻塞层的 [更新] 点下去真的调 applyOtaUpdate(不能是个点不动的空壳)。
+ *   ④ 阻塞层的 [重启] 点下去真的调 applyOtaUpdate(不能是个点不动的空壳)。
  *
  * 只 mock 呈现依赖(ota/apk store、i18n、theme、Tappable、BottomPops);react-native /
  * design-tokens / lucide / svg 走 vitest.config 的全局别名替身。
@@ -87,11 +87,12 @@ vi.mock('@ihui/design-tokens', () => ({
   rnRadius: tokenProxy(),
   rnType: tokenProxy(),
   ELEVATION_STEPS: tokenProxy(),
+  FONT_WEIGHTS: tokenProxy(),
   getRnTokens: () => tokenProxy(),
 }))
 // Tappable 薄壳 → 可点击元素(与 edu-attendance-screens 同型)。
 // accessibilityLabel 必须映射到 aria-label:共享 RN mock 的 mk() 做了这件事(替身 API 面纪律),
-// 这里自建的 Tappable 替身同样要补,否则 getByLabelText 检索不到 [更新]/关闭钮。
+// 这里自建的 Tappable 替身同样要补,否则 getByLabelText 检索不到 [重启]/关闭钮。
 vi.mock('@ihui/ui-native', () => ({
   Tappable: (props: {
     children?: ReactNode
@@ -120,38 +121,38 @@ describe('UpdatePrompt:mandatory 强制更新呈现', () => {
   })
   afterEach(() => cleanup())
 
-  it('① mandatory=false + ready ⇒ 顶部横幅:有关闭 X(可关闭) + [更新] 在', () => {
+  it('① mandatory=false + ready ⇒ 顶部横幅:有关闭 X(可关闭) + [重启] 在', () => {
     render(createElement(UpdatePrompt))
     // 关闭钮在 ⇒ 用户可关掉(历史可关闭行为保持)
     expect(screen.getByLabelText('appUpdate.close')).toBeTruthy()
-    // [更新] 出口在
-    expect(screen.getByLabelText('appUpdate.action')).toBeTruthy()
+    // [重启] 出口在
+    expect(screen.getByLabelText('appUpdate.restartNow')).toBeTruthy()
   })
 
-  it('② mandatory=true + ready ⇒ 全屏阻塞层:无关闭 X、[更新] 是唯一出口', () => {
+  it('② mandatory=true + ready ⇒ 全屏阻塞层:无关闭 X、[重启] 是唯一出口', () => {
     setOta({ mandatory: true, state: 'ready' })
     render(createElement(UpdatePrompt))
     // 关闭钮**不在** ⇒ 用户不能绕过强制生效
     expect(screen.queryByLabelText('appUpdate.close')).toBeNull()
-    // [更新] 是唯一出口,仍在
-    expect(screen.getByLabelText('appUpdate.action')).toBeTruthy()
+    // [重启] 是唯一出口,仍在
+    expect(screen.getByLabelText('appUpdate.restartNow')).toBeTruthy()
     // 全屏阻塞容器带 alert 语义
     expect(screen.getByLabelText('appUpdate.title')).toBeTruthy()
   })
 
-  it('③ mandatory=true 但 downloading ⇒ 不提前卡死,仍走顶部横幅(带读条、可关闭、无 [更新] 钮)', () => {
+  it('③ mandatory=true 但 downloading ⇒ 不提前卡死,仍走顶部横幅(带读条、可关闭、无 [重启] 钮)', () => {
     setOta({ mandatory: true, state: 'downloading', downloadProgress: 42 })
     render(createElement(UpdatePrompt))
     // 下载途中不升级为阻塞层 ⇒ 关闭钮还在(只是这次会话可暂关,下一轮就绪再阻塞)
     expect(screen.getByLabelText('appUpdate.close')).toBeTruthy()
-    // 下载中不显示 [更新] 钮(源码 downloading ? null : 钮),只有读条;避免下载途中点空
-    expect(screen.queryByLabelText('appUpdate.action')).toBeNull()
+    // 下载中不显示 [重启] 钮(源码 downloading ? null : 钮),只有读条;避免下载途中点空
+    expect(screen.queryByLabelText('appUpdate.restartNow')).toBeNull()
   })
 
-  it('④ 阻塞层点 [更新] ⇒ 真调 applyOtaUpdate(不是空壳)', async () => {
+  it('④ 阻塞层点 [重启] ⇒ 真调 applyOtaUpdate(不是空壳)', async () => {
     setOta({ mandatory: true, state: 'ready' })
     render(createElement(UpdatePrompt))
-    fireEvent.click(screen.getByLabelText('appUpdate.action'))
+    fireEvent.click(screen.getByLabelText('appUpdate.restartNow'))
     // handleUpdate 先等 600ms 再 applyOtaUpdate
     await vi.waitFor(() => expect(ota.applyOtaUpdate).toHaveBeenCalledTimes(1))
   })

@@ -46,7 +46,7 @@ const AI_PATH_PREFIXES = [
   '/api/chat',
   '/api/ai/',
   '/api/admin/clawdbot',
-  '/api/coze',
+  '/api/agent-platform',
   '/api/workspace',
 ]
 

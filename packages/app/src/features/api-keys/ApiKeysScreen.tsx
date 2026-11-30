@@ -21,7 +21,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import {
   type ApiKeyInfo,
   type ApiKeyPermission,
@@ -453,7 +453,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    headerTitle: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary, marginTop: -rnSpacing.sm },
     card: {
       padding: rnSpacing.lg,
@@ -464,15 +464,15 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
-    label: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    label: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: { fontSize: rnType.body.size, fontWeight: '600', color: tk.text.primary },
+    emptyTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     input: {
-      height: 42,
+      height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -485,7 +485,7 @@ function createStyles(tk: AppThemeTokens) {
     permsMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     countBadge: {
       fontSize: rnType.badge.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.xs,
@@ -509,9 +509,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     permChipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.brandAccent.light },
     permText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    permTextOn: { color: tk.brandAccent.foreground, fontWeight: '600' },
+    permTextOn: { color: tk.brandAccent.foreground, fontWeight: FONT_WEIGHTS.semibold },
     button: {
-      height: 44,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -521,11 +521,11 @@ function createStyles(tk: AppThemeTokens) {
     disabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     outlineButton: {
-      height: 36,
+      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
       borderWidth: 1,
@@ -545,7 +545,7 @@ function createStyles(tk: AppThemeTokens) {
     keyName: {
       flex: 1,
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     keyLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -557,10 +557,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeOn: { borderColor: tk.success.DEFAULT },
     badgeOff: { borderColor: tk.border.medium },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: '600' },
-    mono: { fontFamily: 'monospace', fontSize: rnType.label.size, color: tk.text.secondary },
+    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
+    mono: { fontFamily: RN_FONT_FAMILIES.mono, fontSize: rnType.label.size, color: tk.text.secondary },
     monoSmall: {
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
       flex: 1,
@@ -582,9 +582,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.lg,
       marginTop: rnSpacing['2xs'],
     },
-    link: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.text.primary },
+    link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     trashRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    dangerLink: { fontSize: rnType.bodySm.size, fontWeight: '600', color: tk.danger.deepText },
+    dangerLink: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
     usageBox: {
       marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
@@ -596,12 +596,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     usageTitle: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginTop: rnSpacing['2xs'],
     },
     secret: {
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
       paddingVertical: rnSpacing['xs-loose'],

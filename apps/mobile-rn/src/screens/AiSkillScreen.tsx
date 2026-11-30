@@ -8,7 +8,7 @@ import { appAlert, BottomPops } from '../components/BottomPops'
 import { useRefreshOnFocus } from '../hooks'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { RN_FONT_FAMILIES, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   importAiSkill,
   listAiSkills,
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
-    fontFamily: 'monospace',
+    fontFamily: RN_FONT_FAMILIES.mono,
   },
   importError: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   importActions: {
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   },
   successText: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
   buttonDisabled: { opacity: 0.5 },

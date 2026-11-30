@@ -8,7 +8,7 @@ import { useTt, t } from '@/i18n'
 import { useState } from 'react'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import { getSystemInfoCompat } from '@/utils/system-info'
-import { rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, taroType, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
 // 对勾图标(对齐原项目 UserMembershipBenefits.vue 的 pigeona.png)
 const pigeonaImg = aizhsUrl('remote-images/pigeona.png')
@@ -256,14 +256,14 @@ function renderRichText(html: string, outerColor?: string): React.ReactNode {
     }
     const spanStyle = match[1] ?? ''
     const spanText = match[2] ?? ''
-    const isBold = spanStyle.includes('font-weight: bold')
+    const isBold = /font-weight\s*:\s*bold/i.test(spanStyle)
     const colorMatch = spanStyle.match(/color:\s*(#[0-9a-fA-F]+)/)
     const spanColor = colorMatch ? colorMatch[1] : undefined
     parts.push(
       <Text
         key={`rt-${key++}`}
         style={{
-          fontWeight: isBold ? 'bold' : 'normal',
+          fontWeight: isBold ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
           ...(spanColor ? { color: spanColor } : {}),
         }}
       >
@@ -420,7 +420,7 @@ export default function VipBenefitsPopup({
         >
           {/* level variant 顶部 0 级提示(对齐原项目 levelIndex.vue:level-text 在 benefits-list 之前) */}
           {variant === 'level' && (
-            <Text style={{ color: 'var(--color-brand)', fontSize: '24rpx', marginBottom: '10rpx' }}>
+            <Text style={{ color: 'var(--color-brand)', fontSize: taroType.label.fontSize, marginBottom: '10rpx' }}>
               {levelIntro}
             </Text>
           )}
@@ -436,7 +436,7 @@ export default function VipBenefitsPopup({
                     border: '1px solid var(--color-border)',
                     padding: 'var(--spacing-xs)',
                     borderRadius: rnRadius.lg,
-                    fontSize: '28rpx',
+                    fontSize: taroType.body.fontSize,
                     color: 'var(--color-foreground)',
                   }}
                 >
@@ -457,7 +457,7 @@ export default function VipBenefitsPopup({
           {finalMoreText && (
             <View
               className="text-center"
-              style={{ fontSize: '26rpx', color: 'var(--color-destructive)' }}
+              style={{ fontSize: taroType.bodySm.fontSize, color: 'var(--color-destructive)' }}
             >
               {renderRichText(finalMoreText)}
             </View>
@@ -467,7 +467,7 @@ export default function VipBenefitsPopup({
           <View
             className="text-center"
             style={{
-              fontSize: '18rpx',
+              fontSize: taroType.badge.fontSize,
               color: 'var(--color-muted-foreground)',
               marginTop: '10rpx',
             }}
@@ -485,8 +485,8 @@ export default function VipBenefitsPopup({
                   height: 'var(--spacing-4xl)',
                   borderRadius: rnRadius['2xl'],
                   margin: `${rpx(taroSpacing['sm-loose'])} auto`,
-                  fontSize: '30rpx',
-                  fontWeight: 500,
+                  fontSize: taroType.strong.fontSize,
+                  fontWeight: FONT_WEIGHTS.medium,
                   color: 'var(--color-foreground)',
                   border: '1rpx solid var(--color-border)',
                   background: 'linear-gradient(to bottom, var(--color-card), var(--color-muted))',
@@ -507,8 +507,8 @@ export default function VipBenefitsPopup({
                   height: 'var(--spacing-4xl)',
                   borderRadius: rnRadius['2xl'],
                   margin: `${rpx(taroSpacing['sm-loose'])} auto`,
-                  fontSize: '30rpx',
-                  fontWeight: 500,
+                  fontSize: taroType.strong.fontSize,
+                  fontWeight: FONT_WEIGHTS.medium,
                   color: 'var(--color-card)',
                   // 实底按钮:描边与 background 同色 ⇒ 那 1rpx 只是残留,拿掉它观感不变
                   border: '1rpx solid transparent',

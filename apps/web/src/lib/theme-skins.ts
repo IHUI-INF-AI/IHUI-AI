@@ -10,25 +10,25 @@
  * 新增皮肤:在此加常量,并在外观设置的主题卡里加一个入口。
  */
 
-import type { CustomThemeConfig } from '@/stores/appearance-settings'
+import type { CustomThemeConfig } from '../stores/appearance-settings'
 
 export const PINK_SKIN: CustomThemeConfig = {
   enabled: true,
   light: {
-    primary: '#e0218a',
-    background: '#ffd6e8',
-    foreground: '#4a0f2e',
-    card: '#ffe8f4',
-    muted: '#ffc2de',
-    border: '#ff94c8',
+    primary: '#c23a72',
+    background: '#fff5f8',
+    foreground: '#3f1f2d',
+    card: '#ffffff',
+    muted: '#fde7f0',
+    border: '#f3c8db',
   },
   dark: {
-    primary: '#ff5cbf',
-    background: '#2a0a1b',
-    foreground: '#ffe0f0',
-    card: '#3f1130',
-    muted: '#57193f',
-    border: '#a03a74',
+    primary: '#f472b6',
+    background: '#1b1016',
+    foreground: '#fbe9f1',
+    card: '#251722',
+    muted: '#33202c',
+    border: '#4a2c3b',
   },
 }
 
@@ -58,7 +58,7 @@ export function resolveSkinChoice(
   return 'system'
 }
 
-/** 应用皮肤选择:中性档关闭 customTheme 并同步明暗档;粉色档套 PINK_SKIN 并固定亮档(芭比粉只做亮色,暗档会发灰黑) */
+/** 应用皮肤选择:中性档关闭 customTheme 并同步明暗档;粉色档套 PINK_SKIN 并跟随系统明暗 */
 export function applySkinChoice(
   choice: SkinChoice,
   deps: {
@@ -70,6 +70,7 @@ export function applySkinChoice(
   const { update, setTheme, customTheme } = deps
   if (choice === 'pink') {
     update({ accentColor: 'rose', customTheme: { ...PINK_SKIN } })
+    // 粉色皮肤自带亮/暗两套色板,但产品语义是「固定亮档」,不能跟随系统变暗。
     setTheme('light')
     return
   }

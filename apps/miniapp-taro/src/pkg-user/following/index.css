@@ -29,7 +29,7 @@
 .following-stats-num {
   margin: 0 var(--spacing-xs);
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
 }
 .following-stats-suffix {
@@ -78,7 +78,7 @@
 .following-sort-btn-active {
   color: var(--color-primary);
   border-color: var(--color-brand-accent-deep);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== 关注列表 ===== */
@@ -110,7 +110,7 @@
 }
 .following-avatar-text {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
 }
 .following-main {
@@ -127,7 +127,7 @@
 }
 .following-nickname {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -176,7 +176,7 @@
   align-items: center;
 }
 .following-empty-icon {
-  font-size: 80rpx;
+  font-size: var(--glyph-xl);
 }
 .following-empty-text {
   margin-top: var(--spacing-sm-loose);

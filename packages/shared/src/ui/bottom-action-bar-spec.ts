@@ -95,7 +95,7 @@
  * 取值依据:收编前两端本就同值(小程序 inline `gap: rpx(16)` = 8px / RN
  * `TOGGLE_CHIP_GAP = 8`),等于 Tailwind spacing-2 档;此处只是把同一个数字从两份变一份。
  */
-import { GEOMETRY_PX } from '@ihui/design-tokens'
+import { rnType, GEOMETRY_PX } from '@ihui/design-tokens'
 
 export const BOTTOM_ACTION_BAR_CHIP_ROW_GAP_PX = 8
 
@@ -106,7 +106,7 @@ export const BOTTOM_ACTION_BAR_CHIP_ROW_GAP_PX = 8
  * 13 的两个就近吸附点是 12 与 14,取 **14 = 另一端已经合法的现值**:只把非法的一端吸上来,
  * 两端观感都不改写(规则 1 的精神:同值处收进一处只为不再分叉)。
  */
-export const BOTTOM_ACTION_BAR_CHIP_FONT_PX = 14
+export const BOTTOM_ACTION_BAR_CHIP_FONT_PX = rnType.body.size
 
 /**
  * 已选模型提示条的文字字号(逻辑 px)。
@@ -114,7 +114,7 @@ export const BOTTOM_ACTION_BAR_CHIP_FONT_PX = 14
  * **两端都不在档**;10 的吸附点只有 12(到 14 差 4),13 可落 12 或 14 —— 取两端的公共吸附档 12,
  * 并按紧凑规则在公共档里取较小者。
  */
-export const BOTTOM_ACTION_BAR_MODEL_BAR_FONT_PX = 12
+export const BOTTOM_ACTION_BAR_MODEL_BAR_FONT_PX = rnType.label.size
 
 /**
  * 正文(输入框文字 / 旧模式文字按钮标签)字号(逻辑 px)。
@@ -122,7 +122,7 @@ export const BOTTOM_ACTION_BAR_MODEL_BAR_FONT_PX = 12
  * 到 12 / 18 各差 3);而 14 正是另一端现值 —— 小程序默认变体的输入框走 Tailwind `text-sm` = 14,
  * 即本档已在该端合法在位,两端同档后不再另造数字。
  */
-export const BOTTOM_ACTION_BAR_TEXT_FONT_PX = 14
+export const BOTTOM_ACTION_BAR_TEXT_FONT_PX = rnType.body.size
 
 /**
  * 【B 单端档·小程序】图标按钮卡(相机/相册/本地文件/微信文件 + 语音)的墨迹 35

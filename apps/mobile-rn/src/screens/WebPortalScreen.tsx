@@ -11,7 +11,7 @@
  * 现读 13 组 91 条;两端同源,清单只许那一份 —— 本端不得再抄第二份)。
  */
 // 平台特有:依赖 RN react-native 原语(ScrollView/Pressable)与本端 WebView 路由容器,不适合共享。
-import { rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react-native'
@@ -64,7 +64,7 @@ export function WebPortalScreen() {
         className="flex-1"
         contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'] }}
       >
-        <Text className={`mb-3 text-[13px] ${dark ? 'text-neutral-400' : 'text-gray-500'}`}>
+        <Text className={`mb-3 ${dark ? 'text-neutral-400' : 'text-gray-500'}`} style={{ fontSize: rnType.bodySm.size }}>
           {t('webViewPortal.hint')}
         </Text>
         {WEB_PORTAL_SECTIONS.map((section) => {
@@ -79,13 +79,15 @@ export function WebPortalScreen() {
                 }`}
               >
                 <Text
-                  className={`text-[15px] font-semibold ${dark ? 'text-neutral-100' : 'text-gray-900'}`}
+                  className={`font-semibold ${dark ? 'text-neutral-100' : 'text-gray-900'}`}
+                  style={{ fontSize: rnType.strong.size }}
                 >
                   {t(section.titleKey)}
                 </Text>
                 <View className="flex-row items-center">
                   <Text
-                    className={`mr-1.5 text-[12px] ${dark ? 'text-neutral-500' : 'text-gray-400'}`}
+                    className={`mr-1.5 ${dark ? 'text-neutral-500' : 'text-gray-400'}`}
+                    style={{ fontSize: rnType.label.size }}
                   >
                     {section.entries.length}
                   </Text>
@@ -108,7 +110,8 @@ export function WebPortalScreen() {
                       } border ${dark ? 'border-neutral-700' : 'border-gray-200'}`}
                     >
                       <Text
-                        className={`flex-1 text-[14px] ${dark ? 'text-neutral-200' : 'text-gray-800'}`}
+                        className={`flex-1 ${dark ? 'text-neutral-200' : 'text-gray-800'}`}
+                        style={{ fontSize: rnType.body.size }}
                       >
                         {t(entry.titleKey)}
                       </Text>

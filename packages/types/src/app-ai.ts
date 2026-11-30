@@ -14,6 +14,7 @@
 import type { ComponentType } from 'react'
 import type { TFunction } from './app-shared.js'
 import type { AudioPort, OnNavigate, OnToast } from './app-host-ports.js'
+import type { AgentPublicCapabilities } from './agent-platform.js'
 
 /** 批次 9:Agent/问答/证书/提现/VIP 对比/分享(2026-07-29) */
 
@@ -29,6 +30,8 @@ export interface AgentDetailItem {
   creator: string
   isFree: boolean
   price: number
+  /** Agent 上游公开能力（开场白/插件/工作流/知识库/快捷指令），由详情接口附带 */
+  agentPublic?: AgentPublicCapabilities | null
 }
 
 /** AgentDetailScreen props */
@@ -812,6 +815,8 @@ export interface AgentSettingScreenProps {
 /** AgentCreateScreen props */
 export interface AgentCreateScreenProps {
   t: TFunction
+  /** 产品形态：runtime=移动端运行时智能体（只收名称+系统提示词）；market=Web 市场智能体表单 */
+  variant?: 'runtime' | 'market'
   name: string
   description: string
   systemPrompt: string
@@ -864,7 +869,7 @@ export interface AgentChatScreenProps {
 
 /** 批次 17(2026-07-29):混合类屏(API 设置/创客名片/课程附件/课程问答/课程资源/客服/讲师详情/笔记/订阅/任务中心,10 屏迁移自 mobile-rn) */
 
-/** Coze API 配置(ApiSettingsScreen) */
+/** Agent API 配置(ApiSettingsScreen) */
 export interface ApiSettingsConfig {
   token: string
   baseUrl: string

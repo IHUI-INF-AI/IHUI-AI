@@ -18,7 +18,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -358,7 +358,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       textAlign: 'center',
     },
@@ -384,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statValue: {
       fontSize: rnType.title.size, // text-base
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       marginTop: rnSpacing['2xs'], // mt-0.5
       color: tk.text.primary,
     },
@@ -422,7 +422,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size, // text-base
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
       color: tk.text.primary,
     },
     badge: {
@@ -432,7 +432,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeText: {
       fontSize: rnType.label.size, // text-xs
-      fontWeight: '500', // font-medium
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
     },
     cardPlatforms: {
       fontSize: rnType.label.size, // text-xs

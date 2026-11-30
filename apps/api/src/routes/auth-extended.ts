@@ -191,6 +191,7 @@ import {
   recordAuth2faUsed,
 } from '../plugins/business-metrics.js'
 import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js'
+import { UPSTREAM_API_BASE } from '../lib/upstream-config.js'
 
 /**
  * 登录链路按请求所属租户取平台应用凭据（2026-11-23）。
@@ -221,7 +222,15 @@ function sendLoginCredentialError(reply: FastifyReply, err: unknown) {
     return
   }
   if (err instanceof TenantPlatformAppError) {
-    reply.status(400).send(error(400, err.message))
+    // 契约(2026-11-27):认证类端点遇到“凭据缺失/损坏”一律 503,与 thirdPartyUnavailable 同形;
+    // 平台被显式停用是权限态,给 403;其余配置用法错误(平台非法/缺 secret/跨租户环境键)仍 400。
+    const status =
+      err.code === 'CREDENTIALS_DISABLED'
+        ? 403
+        : err.code === 'CREDENTIALS_MISSING' || err.code === 'CREDENTIALS_CORRUPTED'
+          ? 503
+          : 400
+    reply.status(status).send(error(status, err.message))
     return
   }
   throw err
@@ -2344,7 +2353,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 注：实名认证端点已迁移到独立路由文件 auth-identity.ts（M-67）
 
   // ============================================================================
-  // OAuth 核心端点（迁移自 coze_zhs_py oauth_auth.py，共 20 端点）
+  // OAuth 核心端点（迁移自 agent_zhs_py oauth_auth.py，共 20 端点）
   // 已有: GET /auth/oauth/authorize（授权页面）、POST /auth/oauth/token（令牌交换）
   // 以下补齐缺失的 18 个端点
   // ============================================================================
@@ -2735,7 +2744,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 为什么不是"补验签"：验签需要先有公钥注册通道（DCR 时上传 JWKS + 轮转 + 撤销），
   // 那是新功能而非修 bug；在没有可信公钥来源时任何"看起来在验签"的实现都只是
   // 把同一把钥匙换到另一处。仓库内也无任何消费者（唯一 jwt-bearer 引用在
-  // services/coze-auth-utils.ts，那是**出站**调 Coze，方向相反）。
+  // services/agent-auth-utils.ts，那是**出站**调 Agent，方向相反）。
   //
   // 保留路由形状（而非删掉）是为了给旧调用方一个可诊断的 501 而不是 404 迷雾；
   // 审计日志照记，用于取证谁还在试。恢复条件：oauth_apps 增加 jwks/public_key 列
@@ -2995,18 +3004,18 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  // ========== 历史补齐:Coze PAT（个人访问令牌）端点 ==========
-  // 迁移自 coze_zhs_py/api/auth.py 的 /pat + /pat/async。
-  // 新架构不依赖 coze-py SDK，直接 HTTP 调用 Coze /v1/users/me。
+  // ========== 历史补齐:Agent PAT（个人访问令牌）端点 ==========
+  // 迁移自 agent_zhs_py/api/auth.py 的 /pat + /pat/async。
+  // 新架构不依赖 agent-py SDK，直接 HTTP 调用 Agent /v1/users/me。
   const patRequestSchema = z.object({
     token: z.string().min(1),
     baseUrl: z.url().optional(),
   })
 
-  const COZE_DEFAULT_BASE_URL = 'https://api.coze.cn'
+  const AGENT_DEFAULT_BASE_URL = UPSTREAM_API_BASE
 
   /**
-   * POST /auth/pat — 使用 Coze PAT 验证身份（同步）。
+   * POST /auth/pat — 使用 Agent PAT 验证身份（同步）。
    * @body { token: string, baseUrl?: string }
    * @returns { success: true, user: { name, ... } }
    */
@@ -3019,14 +3028,14 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { token, baseUrl } = parsed.data
-      const apiUrl = `${baseUrl ?? COZE_DEFAULT_BASE_URL}/v1/users/me`
+      const apiUrl = `${baseUrl ?? AGENT_DEFAULT_BASE_URL}/v1/users/me`
       try {
         const res = await fetch(apiUrl, {
           method: 'GET',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         })
         if (!res.ok) {
-          return reply.status(401).send(error(401, `Coze 认证失败: HTTP ${res.status}`))
+          return reply.status(401).send(error(401, `Agent 认证失败: HTTP ${res.status}`))
         }
         const data = (await res.json()) as {
           code?: number
@@ -3034,7 +3043,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           data?: { user_name?: string; nickname?: string; user_id?: string }
         }
         if (data.code !== 0) {
-          return reply.status(401).send(error(401, data.msg ?? 'Coze 认证失败'))
+          return reply.status(401).send(error(401, data.msg ?? 'Agent 认证失败'))
         }
         const user = data.data ?? {}
         return reply.send(
@@ -3054,7 +3063,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   )
 
   /**
-   * POST /auth/pat/async — 使用 Coze PAT 验证身份（异步,语义与 /pat 一致,保留端点兼容）。
+   * POST /auth/pat/async — 使用 Agent PAT 验证身份（异步,语义与 /pat 一致,保留端点兼容）。
    * @body { token: string, baseUrl?: string }
    */
   server.post(
@@ -3066,14 +3075,14 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { token, baseUrl } = parsed.data
-      const apiUrl = `${baseUrl ?? COZE_DEFAULT_BASE_URL}/v1/users/me`
+      const apiUrl = `${baseUrl ?? AGENT_DEFAULT_BASE_URL}/v1/users/me`
       try {
         const res = await fetch(apiUrl, {
           method: 'GET',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         })
         if (!res.ok) {
-          return reply.status(401).send(error(401, `Coze 异步认证失败: HTTP ${res.status}`))
+          return reply.status(401).send(error(401, `Agent 异步认证失败: HTTP ${res.status}`))
         }
         const data = (await res.json()) as {
           code?: number
@@ -3081,7 +3090,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           data?: { user_name?: string; nickname?: string; user_id?: string }
         }
         if (data.code !== 0) {
-          return reply.status(401).send(error(401, data.msg ?? 'Coze 异步认证失败'))
+          return reply.status(401).send(error(401, data.msg ?? 'Agent 异步认证失败'))
         }
         const user = data.data ?? {}
         return reply.send(
@@ -3291,7 +3300,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       switch (platform) {
         case 'google': {
           if (!isGoogleConfigured())
-            return reply.status(400).send(error(400, 'Google OAuth 未配置'))
+            return thirdPartyUnavailable(reply, 'Google OAuth', ['GOOGLE_APP_ID', 'GOOGLE_SECRET'])
           const info = await exchangeGoogleCode(code)
           openId = info.openId
           email = info.email
@@ -3303,7 +3312,10 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           const ghClientId = process.env.GITHUB_CLIENT_ID
           const ghSecret = process.env.GITHUB_CLIENT_SECRET
           if (!ghClientId || !ghSecret)
-            return reply.status(400).send(error(400, 'GitHub OAuth 未配置'))
+            return thirdPartyUnavailable(reply, 'GitHub OAuth', [
+              'GITHUB_CLIENT_ID',
+              'GITHUB_CLIENT_SECRET',
+            ])
           const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -3368,7 +3380,11 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
               }
             : undefined
           if (!wecomCreds && !isWecomSuiteConfigured())
-            return reply.status(400).send(error(400, '企业微信未配置'))
+            return thirdPartyUnavailable(reply, '企业微信', [
+              'WECOM_CORP_ID',
+              'WECOM_SECRET',
+              'WECOM_SUITE_ID',
+            ])
           const session = wecomCreds
             ? await wecomPcCode2session(code, wecomCreds)
             : await wecomCode2session(code)
@@ -3447,11 +3463,11 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           // Apple OAuth 框架实现:接收 code/state,尝试用预签名 client_secret 换取 token。
           // 完整实现需用 Apple 私钥签名 client_secret JWT,此处支持两种模式:
           //   1) APPLE_CLIENT_SECRET 已为签名后的 JWT → 真实交换并解码 id_token
-          //   2) 未配置 → 返回回调已接收的框架响应
+          //   2) 未配置 client_secret → 503 点名缺键(不再是 200 框架成功)
           const appleClientId = process.env.APPLE_CLIENT_ID
           const appleClientSecret = process.env.APPLE_CLIENT_SECRET
           if (!appleClientId) {
-            return reply.status(400).send(error(400, 'Apple OAuth 未配置 (APPLE_CLIENT_ID 缺失)'))
+            return thirdPartyUnavailable(reply, 'Apple OAuth', ['APPLE_CLIENT_ID'])
           }
           if (appleClientSecret) {
             const tokenRes = await fetch('https://appleid.apple.com/auth/token', {
@@ -3496,21 +3512,9 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
             email = appleClaims.email
             break
           }
-          // 框架返回:未配置私钥,仅确认收到回调
-          return reply.send(
-            success({
-              status: 'apple_callback_received',
-              code,
-              state: bodyParsed.data.state,
-              note: '需配置 Apple 私钥生成 client_secret JWT (APPLE_CLIENT_SECRET) 以完成 token 交换',
-              missing: {
-                clientSecret: true,
-                teamId: !process.env.APPLE_TEAM_ID,
-                keyId: !process.env.APPLE_KEY_ID,
-                privateKey: !process.env.APPLE_PRIVATE_KEY,
-              },
-            }),
-          )
+          // 2026-11-27 契约统一:未配置私钥不是“回调已接收”的成功态,一律 503 点名缺键。
+          // 旧版回 200 success({status:'apple_callback_received'}) 与真登录同信封,消费方会误读为成功。
+          return thirdPartyUnavailable(reply, 'Apple OAuth', ['APPLE_CLIENT_SECRET'])
         }
         case 'alipay': {
           // 支付宝使用 auth_code → access_token 模式(与 Google/微信一致,但需在请求体
@@ -3518,9 +3522,10 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           // 这里兼容两种字段名以提升韧性。
           const alipayAuthCode = (request.body as { auth_code?: string }).auth_code ?? code
           if (!isAlipayLoginConfigured())
-            return reply
-              .status(400)
-              .send(error(400, '支付宝 OAuth 未配置 (ALIPAY_APP_ID/ALIPAY_PRIVATE_KEY 缺失)'))
+            return thirdPartyUnavailable(reply, '支付宝 OAuth', [
+              'ALIPAY_APP_ID',
+              'ALIPAY_PRIVATE_KEY',
+            ])
           const token = await exchangeAlipayCode(alipayAuthCode)
           let info: { nick?: string; avatar?: string } = {}
           try {
@@ -4426,9 +4431,12 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     try {
       if (provider === 'oidc') {
         if (!isOidcConfigured())
-          return reply
-            .status(400)
-            .send(error(400, 'OIDC 未配置 (OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/REDIRECT_URI 缺失)'))
+          return thirdPartyUnavailable(reply, 'OIDC', [
+            'OIDC_ISSUER',
+            'OIDC_CLIENT_ID',
+            'OIDC_CLIENT_SECRET',
+            'OIDC_REDIRECT_URI',
+          ])
         authUrl = await buildOidcAuthorizationUrl(
           {
             issuer: process.env.OIDC_ISSUER!,
@@ -4440,9 +4448,11 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
         )
       } else if (provider === 'discord') {
         if (!isDiscordConfigured())
-          return reply
-            .status(400)
-            .send(error(400, 'Discord 未配置 (DISCORD_CLIENT_ID/CLIENT_SECRET/REDIRECT_URI 缺失)'))
+          return thirdPartyUnavailable(reply, 'Discord', [
+            'DISCORD_CLIENT_ID',
+            'DISCORD_CLIENT_SECRET',
+            'DISCORD_REDIRECT_URI',
+          ])
         const p = createDiscordProvider({
           clientId: process.env.DISCORD_CLIENT_ID!,
           clientSecret: process.env.DISCORD_CLIENT_SECRET!,
@@ -4452,9 +4462,11 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       } else {
         // provider === 'linuxdo'(z.enum 已限定为 oidc | discord | linuxdo)
         if (!isLinuxdoConfigured())
-          return reply
-            .status(400)
-            .send(error(400, 'LinuxDo 未配置 (LINUXDO_CLIENT_ID/CLIENT_SECRET/REDIRECT_URI 缺失)'))
+          return thirdPartyUnavailable(reply, 'LinuxDo', [
+            'LINUXDO_CLIENT_ID',
+            'LINUXDO_CLIENT_SECRET',
+            'LINUXDO_REDIRECT_URI',
+          ])
         const p = createLinuxdoProvider({
           clientId: process.env.LINUXDO_CLIENT_ID!,
           clientSecret: process.env.LINUXDO_CLIENT_SECRET!,
@@ -4486,7 +4498,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       .safeParse(request.query)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    if (!isOidcConfigured()) return reply.status(400).send(error(400, 'OIDC 未配置'))
+    if (!isOidcConfigured()) return thirdPartyUnavailable(reply, 'OIDC', ['OIDC_ISSUER'])
     // state CSRF 校验(新流程强制;存量无 state 回调兼容放行)
     const stateCheck = await enforceOAuthState(request, reply, 'oidc', parsed.data.state)
     if (stateCheck.denied) return stateCheck.denied
@@ -4562,7 +4574,8 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       .safeParse(request.query)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    if (!isDiscordConfigured()) return reply.status(400).send(error(400, 'Discord 未配置'))
+    if (!isDiscordConfigured())
+      return thirdPartyUnavailable(reply, 'Discord', ['DISCORD_CLIENT_ID'])
     try {
       const provider = createDiscordProvider({
         clientId: process.env.DISCORD_CLIENT_ID!,
@@ -4624,7 +4637,8 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       .safeParse(request.query)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    if (!isLinuxdoConfigured()) return reply.status(400).send(error(400, 'LinuxDo 未配置'))
+    if (!isLinuxdoConfigured())
+      return thirdPartyUnavailable(reply, 'LinuxDo', ['LINUXDO_CLIENT_ID'])
     const stateCheck = await enforceOAuthState(request, reply, 'linuxdo', parsed.data.state)
     if (stateCheck.denied) return stateCheck.denied
     try {
@@ -4693,9 +4707,10 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       if (!isTelegramConfigured())
-        return reply
-          .status(400)
-          .send(error(400, 'Telegram 未配置 (TELEGRAM_BOT_TOKEN/BOT_USERNAME 缺失)'))
+        return thirdPartyUnavailable(reply, 'Telegram', [
+          'TELEGRAM_BOT_TOKEN',
+          'TELEGRAM_BOT_USERNAME',
+        ])
       // 接收 phone/email(可选)——当前未使用,主 agent 后续可基于此关联已有账号
       const bodySchema = z
         .object({
@@ -4734,7 +4749,8 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
     },
     async (request, reply) => {
-      if (!isTelegramConfigured()) return reply.status(400).send(error(400, 'Telegram 未配置'))
+      if (!isTelegramConfigured())
+        return thirdPartyUnavailable(reply, 'Telegram', ['TELEGRAM_BOT_TOKEN'])
       const parsed = z.object({ authToken: z.string().min(1) }).safeParse(request.body)
       if (!parsed.success)
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))

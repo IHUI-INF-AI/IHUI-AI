@@ -170,7 +170,8 @@ export async function setPlanStatus(id: string, status: 'open' | 'closed') {
   if (!(PLAN_FLOW[p.status] ?? []).includes(status)) {
     throw new AppError(`计划状态 ${p.status} 不可到 ${status}。规则:draft→open→closed,可回开`, 409, 'TRAINING_PLAN_FLOW')
   }
-  const [row] = await db.update(hrTrainingPlan).set({ status, updatedAt: new Date() }).where(eq(hrTrainingPlan.id, id)).returning()
+  const changed = { status }
+  const [row] = await db.update(hrTrainingPlan).set({ ...changed, updatedAt: new Date() }).where(eq(hrTrainingPlan.id, id)).returning()
   return row!
 }
 
@@ -258,9 +259,10 @@ export async function markDropped(enrollmentId: string, note?: string | null) {
   const [row0] = await db.select().from(hrTrainingEnrollment).where(eq(hrTrainingEnrollment.id, enrollmentId))
   if (!row0) throw new AppError('报名不存在', 404, 'TRAINING_ENROLL_NOT_FOUND')
   const tr = enrollmentTransition(row0, 'drop')
+  const changed = { status: tr.status, note: note ?? row0.note }
   const [row] = await db
     .update(hrTrainingEnrollment)
-    .set({ status: tr.status, note: note ?? row0.note, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrTrainingEnrollment.id, enrollmentId))
     .returning()
   return row!
@@ -270,9 +272,10 @@ export async function reopen(enrollmentId: string) {
   const [row0] = await db.select().from(hrTrainingEnrollment).where(eq(hrTrainingEnrollment.id, enrollmentId))
   if (!row0) throw new AppError('报名不存在', 404, 'TRAINING_ENROLL_NOT_FOUND')
   const tr = enrollmentTransition(row0, 'reopen')
+  const changed = { status: tr.status, completedAt: null, hoursAtCompletion: null }
   const [row] = await db
     .update(hrTrainingEnrollment)
-    .set({ status: tr.status, completedAt: null, hoursAtCompletion: null, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrTrainingEnrollment.id, enrollmentId))
     .returning()
   return row!

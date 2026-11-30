@@ -13582,8 +13582,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.coze_variables": {
-      "name": "coze_variables",
+    "public.agent_variables": {
+      "name": "agent_variables",
       "schema": "",
       "columns": {
         "id": {
@@ -14469,8 +14469,8 @@
           "notNull": true,
           "default": 0
         },
-        "coze_account_id": {
-          "name": "coze_account_id",
+        "agent_account_id": {
+          "name": "agent_account_id",
           "type": "varchar(64)",
           "primaryKey": false,
           "notNull": false
@@ -34162,14 +34162,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "coze_account_id": {
-          "name": "coze_account_id",
+        "agent_account_id": {
+          "name": "agent_account_id",
           "type": "varchar(64)",
           "primaryKey": false,
           "notNull": false
         },
-        "coze_account_name": {
-          "name": "coze_account_name",
+        "agent_account_name": {
+          "name": "agent_account_name",
           "type": "varchar(200)",
           "primaryKey": false,
           "notNull": false

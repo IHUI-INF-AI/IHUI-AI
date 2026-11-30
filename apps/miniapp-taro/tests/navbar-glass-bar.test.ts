@@ -51,14 +51,17 @@ describe('顶栏悬浮玻璃条(小程序 / RN 同一条垂直边线)', () => {
     expect(glassRow).toContain('marginLeft:px(TAB_BAR_MARGIN_H)')
     expect(glassRow).toContain('marginRight:px(TAB_BAR_MARGIN_H)')
     expect(glassRow).toContain('...barSurface')
-    const chrome = blockOf(MINI_SRC, 'const chromeStyle = {')
+    const chromeAt = MINI_SRC.indexOf('const chromeStyle =')
+    expect(chromeAt).toBeGreaterThanOrEqual(0)
+    const chrome = squash(MINI_SRC.slice(chromeAt, chromeAt + 260))
+    expect(chrome).toContain("backgroundColor:'transparent'")
     expect(chrome).toContain("backgroundColor:bgColor??'var(--color-background)'")
     expect(chrome).not.toContain('barSurface')
   })
 
   it('小程序:default 容器纵向 flex、行去掉 w-full(否则状态栏并排 + margin 溢出)', () => {
     const flat = squash(MINI_SRC)
-    expect(flat).toContain('z-50flexflex-col')
+    expect(flat).toContain('z-[1001]flexflex-col')
     expect(flat).not.toContain('z-50flexitems-centerjustify-center')
     expect(flat).not.toContain('relativeflexw-fullitems-centerjustify-center')
   })
@@ -75,11 +78,11 @@ describe('顶栏悬浮玻璃条(小程序 / RN 同一条垂直边线)', () => {
     )
 
     const dirtyFlex = MINI_SRC.replace(
-      'fixed top-0 left-0 right-0 z-50 flex flex-col',
-      'fixed top-0 left-0 right-0 z-50 flex items-center justify-center',
+      'sticky top-0 left-0 right-0 z-[1001] flex flex-col',
+      'sticky top-0 left-0 right-0 z-[1001] flex items-center justify-center',
     )
     expect(dirtyFlex, '变异没落到容器类名 ⇒ 反向自证是空转').not.toBe(MINI_SRC)
-    expect(squash(dirtyFlex)).toContain('z-50flexitems-centerjustify-center')
+    expect(squash(dirtyFlex)).toContain('z-[1001]flexitems-centerjustify-center')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

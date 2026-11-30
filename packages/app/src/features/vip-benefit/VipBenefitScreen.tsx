@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
@@ -236,7 +236,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: VIP_GOLD,
     },
     levelBadgeClosed: { backgroundColor: tk.surface.muted },
-    levelBadgeText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    levelBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     levelHint: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
@@ -258,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    entryLabel: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    entryLabel: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     bottomBar: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
@@ -267,13 +267,13 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     upgradeBtn: {
-      height: 48,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: VIP_GOLD,
     },
-    upgradeText: { fontSize: rnType.title.size, fontWeight: '700', color: tk.text.primary },
+    upgradeText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     overlay: {
       position: 'absolute',
       top: 0,
@@ -306,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginBottom: rnSpacing.md,
     },
-    popupTitle: { ...rnType.title, fontWeight: '700', color: tk.text.primary },
+    popupTitle: { ...rnType.title, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     popupClose: { fontSize: rnType.display.size, color: tk.text.secondary },
     popupBody: { flexGrow: 0 },
     popupBodyInner: { paddingBottom: rnSpacing.md },
@@ -338,7 +338,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: VIP_GOLD,
     },
-    popupActionText: { fontSize: rnType.title.size, fontWeight: '700', color: tk.text.primary },
+    popupActionText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     card: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -355,7 +355,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     cardIconImage: { width: 48, height: 48, alignSelf: 'center', marginBottom: rnSpacing.xs },
-    cardTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: '700', color: tk.text.primary },
+    cardTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     levelBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
@@ -366,7 +366,7 @@ function createStyles(tk: AppThemeTokens) {
     cardDesc: { marginTop: rnSpacing.sm, ...rnType.body, color: tk.text.secondary },
     sectionTitle: {
       ...rnType.title,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
@@ -387,7 +387,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.surface.muted,
     },
-    tierName: { ...rnType.title, fontWeight: '700', color: tk.text.primary },
+    tierName: { ...rnType.title, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     benefitRow: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -396,7 +396,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     benefitText: { flex: 1, gap: rnSpacing['2xs'] },
-    benefitTitle: { ...rnType.body, fontWeight: '500', color: tk.text.primary },
+    benefitTitle: { ...rnType.body, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     benefitDesc: { ...rnType.caption, color: tk.text.secondary },
   })
 }

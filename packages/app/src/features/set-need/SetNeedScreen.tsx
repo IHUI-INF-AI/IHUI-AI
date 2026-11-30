@@ -20,7 +20,7 @@ import type { CategoryItem } from '../../components/category/types'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 
 export interface SetNeedScreenProps {
@@ -283,7 +283,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     scrollContent: {
@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     } as ViewStyle,
     fieldGroup: { gap: rnSpacing.sm } as ViewStyle,
-    label: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary } as TextStyle,
+    label: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary } as TextStyle,
     required: { fontSize: rnType.title.size, color: tk.danger.deepText } as TextStyle,
     input: {
       backgroundColor: tk.surface.muted,
@@ -321,7 +321,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnPressed: { opacity: 0.85 } as ViewStyle,
     submitBtnText: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     } as TextStyle,
   })

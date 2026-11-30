@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Calendar, ChevronLeft, ChevronRight, Eye } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type {
   KnowledgeEntryArticle,
   KnowledgeEntryNavItem,
@@ -270,7 +270,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     headerSpacer: {
@@ -283,7 +283,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     summary: {
@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     tocTitle: {
       marginBottom: rnSpacing.xs,
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       textTransform: 'uppercase',
       letterSpacing: 0.5,
       color: tk.text.secondary,
@@ -411,7 +411,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     navTitle: {
       fontSize: rnType.label.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

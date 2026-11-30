@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BackChevron, TextField } from '@ihui/rn-app'
-import { rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import {
   BadgeCheck,
   BookOpen,
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   headerSpacer: {
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   searchWrap: {
-    height: 44,
+    height: rnControlHeight.touch,
   },
   searchIcon: {
     position: 'absolute',
@@ -249,12 +249,12 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   searchField: {
-    height: 44,
+    height: rnControlHeight.touch,
     paddingHorizontal: rnSpacing['md-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
     fontSize: rnType.body.size,
     color: tokens.text.primary,
   },
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
   },
   sectionIcon: {
     width: 36,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     flex: 1,
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   sectionMeta: {
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
     overflow: 'hidden',
   },
   menuRow: {

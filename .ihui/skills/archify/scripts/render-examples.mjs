@@ -37,5 +37,5 @@ for (const [mode, input, output] of TARGETS) {
     path.join(skillRoot, `renderers/${mode}/render-${mode}.mjs`),
     path.join(skillRoot, 'examples', input),
     path.join(outputRoot, output),
-  ], { stdio: 'inherit' });
+  ], { stdio: 'inherit', windowsHide: true });
 }

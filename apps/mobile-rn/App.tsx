@@ -3,11 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import './global.css'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AppRegistry,
   ActivityIndicator,
   AppState,
+  Linking,
   LogBox,
   Platform,
   Text,
@@ -19,7 +20,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { setClientPlatform } from '@ihui/api-client'
 import { StatusBar, useFonts } from '@/platform/ui'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native'
+import {
+  NavigationContainer,
+  DarkTheme,
+  DefaultTheme,
+  getStateFromPath,
+} from '@react-navigation/native'
 import { AuthProvider, useAuth } from './src/context/AuthContext'
 import { ThemeProvider, useTheme } from './src/context/ThemeContext'
 import { I18nProvider } from './src/i18n'
@@ -33,6 +39,11 @@ import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
 import { reportScreenView, settleScreenTime } from './src/lib/visit-tracker'
 import { registerWechat } from './src/lib/wechat'
 import { usePush } from './src/hooks/use-push'
+import { Notifications } from './src/platform/push'
+import {
+  flushPendingPushNavigation,
+  handlePushNotificationResponse,
+} from './src/lib/push-navigation'
 import {
   subscribeOAuthDeepLink,
   getInitialOAuthDeepLink,
@@ -40,7 +51,7 @@ import {
 } from './src/lib/oauth-deeplink'
 import { rnAuthStore } from './src/stores/auth-store'
 import { tokens } from './src/theme/active-tokens'
-import type { RnThemeTokens } from '@ihui/design-tokens'
+import { RN_FONT_FAMILIES, type RnThemeTokens } from '@ihui/design-tokens'
 import { isVideoImmersive, subscribeVideoImmersive } from './src/lib/video-immersive'
 import type { LoginResult } from '@ihui/api-client'
 import { GlobalFloatBox } from './src/components/GlobalFloatBox'
@@ -69,6 +80,12 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   // ChatTools)的顶色是各自定稿,翻默认会把它们推给白档。
   Home: (t) => t.surface.bg,
   HomeMain: (t) => t.surface.bg,
+  // OnDeviceModel 在屏内渲染 NavBar;注册名此前漏登记本表,状态栏 inset 带会与页面分档。
+  OnDeviceModel: (t) => t.surface.bg,
+  // 2026-11-27 主 Tab 底栏改组后,PlazaMain / NewsMain 从 RootStack 下移为 MainTabs 屏;
+  // 两屏仍渲染 NavBar,根部取 surface.bg,状态栏 inset 带必须同档(nav-chrome-route-parity 现读锁住)。
+  PlazaMain: (t) => t.surface.bg,
+  NewsMain: (t) => t.surface.bg,
   // SecurityCenter(2026-10-21 补录):他人落库该屏时注册了路由却漏登记本表,
   // 屏内确实渲染 <NavBar> ⇒ 按上表判据取 surface.bg 档(与 Home/Settings 同档)。
   SecurityCenter: (t) => t.surface.bg,
@@ -184,10 +201,10 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
 /**
  * 全局默认字体:阿里妈妈方圆体(对齐 D 盘 uniapp Ai-WXMiniVue 的 App.vue 全局字体)。
  * PostScript name = AlimamaFangYuanTiVF-Thin(见 assets/fonts/AlimamaFangYuanTiVF-Thin.ttf)。
+ * 字体家族唯一源 = `RN_FONT_FAMILIES.sans`,不在这里另写一份字面量。
  * 通过 defaultProps.style 注入,所有未显式指定 fontFamily 的 Text/TextInput 默认走此字体;
  * 显式 style 中的 fontFamily 优先级更高,不受影响。
  */
-const GLOBAL_FONT_FAMILY = 'AlimamaFangYuanTiVF-Thin'
 // 2026-11-24:注册端标识 —— 必须在任何会话请求之前执行(模块顶层,早于组件挂载)
 setClientPlatform('rn')
 // 2026-11-24:注册端标识 —— 必须在任何会话请求之前执行(模块顶层,早于组件挂载)
@@ -196,11 +213,11 @@ setClientPlatform('rn')
 /* eslint-disable @typescript-eslint/no-explicit-any */
 ;(Text as any).defaultProps = {
   ...(Text as any).defaultProps,
-  style: { fontFamily: GLOBAL_FONT_FAMILY },
+  style: { fontFamily: RN_FONT_FAMILIES.sans },
 }
 ;(TextInput as any).defaultProps = {
   ...(TextInput as any).defaultProps,
-  style: { fontFamily: GLOBAL_FONT_FAMILY },
+  style: { fontFamily: RN_FONT_FAMILIES.sans },
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -210,8 +227,53 @@ if (__DEV__) {
   LogBox.ignoreAllLogs()
 }
 
+/**
+ * 冷启动深链兜底：认证就绪后再读 initial URL。
+ * NavigationContainer 的 linking 初始化早于 RootNavigator 认证门，未登录树里没有
+ * Wallet/Edu 等目标屏时会把 URL 解析丢成首页；这里在容器 ready 后按同一份 linking 配置
+ * 再解析一次，并用 reset 落到目标路由。
+ */
+let pendingInitialDeepLinkState: Parameters<typeof navigationRef.reset>[0] | null = null
+
+function initialDeepLinkPath(url: string): string | null {
+  for (const prefix of linking.prefixes ?? []) {
+    if (!url.startsWith(prefix)) continue
+    const path = url.slice(prefix.length)
+    if (!path || path === '/') return null
+    return path.startsWith('/') ? path : `/${path}`
+  }
+  return null
+}
+
 function ThemedNavigation() {
   const { resolvedTheme } = useTheme()
+  const { ready } = useAuth()
+  const initialDeepLinkHandled = useRef(false)
+  useEffect(() => {
+    if (!ready || initialDeepLinkHandled.current) return
+    initialDeepLinkHandled.current = true
+    void Linking.getInitialURL()
+      .then((url) => {
+        if (!url) return
+        const path = initialDeepLinkPath(url)
+        if (!path) return
+        const state = getStateFromPath(path, linking.config)
+        if (!state) return
+        const targetState = {
+          index: state.index ?? 0,
+          routes: state.routes.map((route) => ({
+            name: route.name,
+            params: route.params,
+            state: route.state,
+          })),
+        } as Parameters<typeof navigationRef.reset>[0]
+        if (navigationRef.isReady()) navigationRef.reset(targetState)
+        else pendingInitialDeepLinkState = targetState
+      })
+      .catch(() => {
+        /* 读不到 initial URL 不影响普通启动 */
+      })
+  }, [ready])
   // 退后台即结算当前屏停留:visit-tracker 的 page_time 原本只在换屏时结算,
   // 用户直接退后台/杀 app 时最后一屏的停留永远丢(2026-10-27 收口)。
   useEffect(() => {
@@ -221,15 +283,31 @@ function ThemedNavigation() {
     return () => sub.remove()
   }, [])
   return (
-    <NavigationContainer
-      ref={navigationRef}
-      linking={linking}
-      theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-      onReady={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-      onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-    >
-      <RootNavigator />
-    </NavigationContainer>
+    ready ? (
+      <NavigationContainer
+        ref={navigationRef}
+        linking={linking}
+        theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+        onReady={() => {
+          reportScreenView(navigationRef.getCurrentRoute()?.name)
+          flushPendingPushNavigation()
+          if (pendingInitialDeepLinkState) {
+            navigationRef.reset(pendingInitialDeepLinkState)
+            pendingInitialDeepLinkState = null
+          }
+        }}
+        onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+      >
+        <RootNavigator />
+      </NavigationContainer>
+    ) : (
+      <View
+        className="flex-1 items-center justify-center"
+        style={{ backgroundColor: tokens.surface.bg }}
+      >
+        <ActivityIndicator color={tokens.brandAccent.deep} />
+      </View>
+    )
   )
 }
 
@@ -245,6 +323,30 @@ function PushRegistrar(): null {
     if (!token) return
     void register()
   }, [token, register])
+  return null
+}
+
+/**
+ * 系统通知点击桥（2026-11-29）：冷启动/热启动都先登记 listener，再读"上一次点击"。
+ * 冷启动时 NavigationContainer 尚未 ready，handlePushNotificationResponse 会把目标挂起，
+ * ThemedNavigation 的 onReady 再 flush —— 否则用户点通知只会看到首页。
+ */
+function PushClickBridge(): null {
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      handlePushNotificationResponse(response)
+    })
+    void Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (!response) return
+        handlePushNotificationResponse(response)
+        void Notifications.clearLastNotificationResponseAsync?.()
+      })
+      .catch(() => {
+        /* 旧原生模块/无通知权限时静默：不影响 App 启动 */
+      })
+    return () => sub.remove()
+  }, [])
   return null
 }
 
@@ -265,6 +367,7 @@ function AppInner() {
      * 它们走 RN <Modal>,渲染在本树之外的原生窗口,各自的 insets.top 必须保留。
      */
     <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+      <PushClickBridge />
       <PushRegistrar />
       <OfflineBanner banner={banner} reason={reason} />
       <ThemedNavigation />

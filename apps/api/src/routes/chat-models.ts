@@ -6,7 +6,7 @@
  * Chat 多模型直连端点（迁移自旧架构 server/app/api/v1/chat/）。
  *
  * 9 个模型直连模块：
- *   deepseek / deepseek_ws / kling / multi / qwen / qwen_omni / zhipu / history / coze
+ *   deepseek / deepseek_ws / kling / multi / qwen / qwen_omni / zhipu / history / agent
  *
  * 注册(server.ts):
  *   server.register(chatModelRoutes, { prefix: '/api/chat' })
@@ -15,7 +15,7 @@
  *   DEEPSEEK_API_KEY / DASHSCOPE_API_KEY(或 QWEN_API_KEY) / ZHIPU_API_KEY
  *   DOUBAO_API_KEY(火山方舟豆包,用于 /ws/doubao)
  *   KLING_ACCESS_KEY + KLING_SECRET_KEY
- *   COZE_API_KEY(或 COZE_PRIVATE_KEY) / COZE_API_BASE
+ *   AGENT_API_KEY(或 AGENT_PRIVATE_KEY) / AGENT_API_BASE
  *   OPENROUTER_API_KEY 等(multi)
  */
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
@@ -351,11 +351,11 @@ const VENDOR_CONFIGS: Record<string, VendorCfg> = {
     buildPayload: (model, message) => ({ query: message, model }),
     streamable: false,
   },
-  coze_workflow: {
-    base: process.env.COZE_API_BASE ?? 'https://api.coze.cn',
+  agent_workflow: {
+    base: process.env.AGENT_API_BASE ?? UPSTREAM_API_BASE,
     chatPath: '/v1/workflow/run',
-    keyEnv: 'COZE_API_KEY',
-    serviceName: 'Coze Workflow',
+    keyEnv: 'AGENT_API_KEY',
+    serviceName: 'Agent Workflow',
     authHeader: (key) => ({ Authorization: `Bearer ${key}` }),
     buildPayload: (model, message) => ({ workflow_id: model, parameters: { query: message } }),
     streamable: false,
@@ -461,7 +461,7 @@ export function parseVendorList(
   return { ok: true, list }
 }
 
-const cozeMessageSchema = z.object({
+const agentMessageSchema = z.object({
   bot_id: z.string().min(1),
   message: z.string().min(1),
   conversation_id: z.string().optional(),
@@ -521,38 +521,38 @@ const historyMarkSchema = z.object({
   mark: z.string().max(500),
 })
 
-const cozeWorkflowSchema = z.object({
+const agentWorkflowSchema = z.object({
   workflow_id: z.string().min(1),
   parameters: z.record(z.string(), z.unknown()).default({}),
 })
 
-const cozeWorkflowResumeSchema = z.object({
+const agentWorkflowResumeSchema = z.object({
   workflow_id: z.string().min(1),
   event_id: z.string().min(1),
   resume_data: z.record(z.string(), z.unknown()).default({}),
   interrupt_type: z.string().min(1),
 })
 
-const cozeWorkflowHistorySchema = z.object({
+const agentWorkflowHistorySchema = z.object({
   workflow_id: z.string().min(1),
   execute_id: z.string().min(1),
 })
 
-const cozeConversationListSchema = z.object({
+const agentConversationListSchema = z.object({
   bot_id: z.string().min(1),
   user_id: z.string().min(1),
   page: z.coerce.number().int().min(1).default(1),
   size: z.coerce.number().int().min(1).max(100).default(20),
 })
 
-const cozeMessageListSchema = z.object({
+const agentMessageListSchema = z.object({
   conversation_id: z.string().min(1),
   bot_id: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),
   size: z.coerce.number().int().min(1).max(100).default(20),
 })
 
-const cozeFeedbackSchema = z.object({
+const agentFeedbackSchema = z.object({
   message_id: z.string().min(1),
   conversation_id: z.string().min(1),
   feedback_type: z.string().min(1),
@@ -568,8 +568,10 @@ const QWEN_URL = `${process.env.DASHSCOPE_BASE ?? 'https://dashscope.aliyuncs.co
 const KLING_T2V = 'https://api.klingai.com/v1/videos/text2video'
 const KLING_I2V = 'https://api.klingai.com/v1/videos/image2video'
 const KLING_T2I = 'https://api.klingai.com/v1/images/generations'
-const COZE_BASE = () => process.env.COZE_API_BASE ?? 'https://api.coze.cn'
-const COZE_KEY = () => process.env.COZE_API_KEY ?? process.env.COZE_PRIVATE_KEY ?? ''
+import { UPSTREAM_API_BASE } from '../lib/upstream-config.js'
+
+const AGENT_BASE = () => process.env.AGENT_API_BASE ?? UPSTREAM_API_BASE
+const AGENT_KEY = () => process.env.AGENT_API_KEY ?? process.env.AGENT_PRIVATE_KEY ?? ''
 const QWEN_KEY = () => process.env.DASHSCOPE_API_KEY ?? process.env.QWEN_API_KEY ?? ''
 const DOUBAO_KEY = () => process.env.DOUBAO_API_KEY ?? ''
 
@@ -582,8 +584,8 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
   const vendorParam = z.object({ vendor: z.string() })
   const chatIdParam = z.object({ chatId: z.coerce.number().int() })
   const taskTypeQuery = z.object({ task_type: z.string().optional().default('video') })
-  const cozeCreateBody = z.object({ bot_id: z.string() })
-  const cozeRetrieveBody = z.object({ conversation_id: z.string() })
+  const agentCreateBody = z.object({ bot_id: z.string() })
+  const agentRetrieveBody = z.object({ conversation_id: z.string() })
   // ==========================================================================
   // 1. DeepSeek — POST /deepseek/chat, POST /deepseek/chat/stream
   // ==========================================================================
@@ -1394,16 +1396,16 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
-  // 9. Coze — 聊天直连 / 工作流 / 对话管理
+  // 9. Agent — 聊天直连 / 工作流 / 对话管理
   // ==========================================================================
 
-  server.post('/coze/message', async (request, reply) => {
+  server.post('/agent/message', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeMessageSchema.safeParse(mergeQueryBody(request))
+    const parsed = agentMessageSchema.safeParse(mergeQueryBody(request))
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const { bot_id, message, conversation_id } = parsed.data
     const body: Record<string, unknown> = {
       bot_id,
@@ -1415,8 +1417,8 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
       () =>
         getBulkhead('ai-call', 10, 50).execute(() =>
           proxyJSON(
-            `${COZE_BASE()}/v3/chat`,
-            { Authorization: `Bearer ${COZE_KEY()}` },
+            `${AGENT_BASE()}/v3/chat`,
+            { Authorization: `Bearer ${AGENT_KEY()}` },
             body,
             reply,
           ),
@@ -1428,13 +1430,13 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(data))
   })
 
-  server.post('/coze/message/stream', async (request, reply) => {
+  server.post('/agent/message/stream', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeMessageSchema.safeParse(mergeQueryBody(request))
+    const parsed = agentMessageSchema.safeParse(mergeQueryBody(request))
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const { bot_id, message, conversation_id } = parsed.data
     const body: Record<string, unknown> = {
       bot_id,
@@ -1445,22 +1447,22 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     if (conversation_id) body.conversation_id = conversation_id
     return streamSSE(
       reply,
-      `${COZE_BASE()}/v3/chat`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v3/chat`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       body,
       60_000,
     )
   })
 
-  server.post('/coze/conversation/create', async (request, reply) => {
+  server.post('/agent/conversation/create', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsedBody = cozeCreateBody.safeParse(request.body)
+    const parsedBody = agentCreateBody.safeParse(request.body)
     if (!parsedBody.success) return reply.status(400).send(error(400, 'bot_id is required'))
     const { bot_id } = parsedBody.data
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const data = await proxyJSON(
-      `${COZE_BASE()}/v1/conversation/create`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/conversation/create`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       {
         bot_id,
         user_id: request.userId,
@@ -1472,16 +1474,16 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(data))
   })
 
-  server.post('/coze/workflow/run', async (request, reply) => {
+  server.post('/agent/workflow/run', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeWorkflowSchema.safeParse(request.body)
+    const parsed = agentWorkflowSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const data = await proxyJSON(
-      `${COZE_BASE()}/v1/workflow/run`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/workflow/run`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       { workflow_id: parsed.data.workflow_id, parameters: parsed.data.parameters },
       reply,
       60_000,
@@ -1490,32 +1492,32 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(data))
   })
 
-  server.post('/coze/workflow/run/stream', async (request, reply) => {
+  server.post('/agent/workflow/run/stream', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeWorkflowSchema.safeParse(request.body)
+    const parsed = agentWorkflowSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     return streamSSE(
       reply,
-      `${COZE_BASE()}/v1/workflow/run`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/workflow/run`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       { workflow_id: parsed.data.workflow_id, parameters: parsed.data.parameters },
       120_000,
     )
   })
 
-  server.post('/coze/workflow/run/resume', async (request, reply) => {
+  server.post('/agent/workflow/run/resume', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeWorkflowResumeSchema.safeParse(request.body)
+    const parsed = agentWorkflowResumeSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const data = await proxyJSON(
-      `${COZE_BASE()}/v1/workflow/run/resume`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/workflow/run/resume`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       {
         workflow_id: parsed.data.workflow_id,
         event_id: parsed.data.event_id,
@@ -1529,17 +1531,17 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(data))
   })
 
-  server.post('/coze/workflow/run/resume/stream', async (request, reply) => {
+  server.post('/agent/workflow/run/resume/stream', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeWorkflowResumeSchema.safeParse(request.body)
+    const parsed = agentWorkflowResumeSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     return streamSSE(
       reply,
-      `${COZE_BASE()}/v1/workflow/run/resume`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/workflow/run/resume`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       {
         workflow_id: parsed.data.workflow_id,
         event_id: parsed.data.event_id,
@@ -1550,20 +1552,20 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  server.post('/coze/workflow/run/history', async (request, reply) => {
+  server.post('/agent/workflow/run/history', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeWorkflowHistorySchema.safeParse(request.body)
+    const parsed = agentWorkflowHistorySchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const qs = new URLSearchParams({
       workflow_id: parsed.data.workflow_id,
       execute_id: parsed.data.execute_id,
     }).toString()
     const data = await proxyGetJSON(
-      `${COZE_BASE()}/v1/workflow/run/history?${qs}`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/workflow/run/history?${qs}`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       reply,
       15_000,
     )
@@ -1571,13 +1573,13 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(data))
   })
 
-  server.post('/coze/conversations/list', async (request, reply) => {
+  server.post('/agent/conversations/list', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeConversationListSchema.safeParse(request.body)
+    const parsed = agentConversationListSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const qs = new URLSearchParams({
       bot_id: parsed.data.bot_id,
       user_id: parsed.data.user_id,
@@ -1585,8 +1587,8 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
       page_size: String(parsed.data.size),
     }).toString()
     const data = await proxyGetJSON(
-      `${COZE_BASE()}/v1/conversation/list?${qs}`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/conversation/list?${qs}`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       reply,
       15_000,
     )
@@ -1594,16 +1596,16 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(data))
   })
 
-  server.post('/coze/conversations/retrieve', async (request, reply) => {
+  server.post('/agent/conversations/retrieve', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsedBody = cozeRetrieveBody.safeParse(request.body)
+    const parsedBody = agentRetrieveBody.safeParse(request.body)
     if (!parsedBody.success)
       return reply.status(400).send(error(400, 'conversation_id is required'))
     const { conversation_id } = parsedBody.data
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const data = await proxyGetJSON(
-      `${COZE_BASE()}/v1/conversation/retrieve?conversation_id=${encodeURIComponent(conversation_id)}`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/conversation/retrieve?conversation_id=${encodeURIComponent(conversation_id)}`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       reply,
       15_000,
     )
@@ -1611,13 +1613,13 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(data))
   })
 
-  server.post('/coze/messages/list', async (request, reply) => {
+  server.post('/agent/messages/list', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeMessageListSchema.safeParse(request.body)
+    const parsed = agentMessageListSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const params: Record<string, string> = {
       conversation_id: parsed.data.conversation_id,
       page_index: String(parsed.data.page),
@@ -1626,8 +1628,8 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     if (parsed.data.bot_id) params.bot_id = parsed.data.bot_id
     const qs = new URLSearchParams(params).toString()
     const data = await proxyGetJSON(
-      `${COZE_BASE()}/v1/conversation/message/list?${qs}`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/conversation/message/list?${qs}`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       reply,
       15_000,
     )
@@ -1635,16 +1637,16 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(data))
   })
 
-  server.post('/coze/messages/feedback', async (request, reply) => {
+  server.post('/agent/messages/feedback', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
-    const parsed = cozeFeedbackSchema.safeParse(request.body)
+    const parsed = agentFeedbackSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    if (!COZE_KEY()) return reply.status(503).send(error(503, 'Coze 服务未配置'))
+    if (!AGENT_KEY()) return reply.status(503).send(error(503, 'Agent 服务未配置'))
     const data = await proxyJSON(
-      `${COZE_BASE()}/v1/conversation/message/feedback`,
-      { Authorization: `Bearer ${COZE_KEY()}` },
+      `${AGENT_BASE()}/v1/conversation/message/feedback`,
+      { Authorization: `Bearer ${AGENT_KEY()}` },
       {
         message_id: parsed.data.message_id,
         conversation_id: parsed.data.conversation_id,

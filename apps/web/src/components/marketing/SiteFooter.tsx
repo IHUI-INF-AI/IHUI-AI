@@ -43,7 +43,7 @@ import { toMediaImageUrl } from '@/lib/media-proxy'
  * - v6(2026-07-20):py-1 min-[768px]:py-1.5(从 py-1.5 min-[768px]:py-2 再省 2px),
  *   gap-1(从 gap-1.5 再省 2px),grid grid-cols-1 gap-2(从 gap-3 再省 4px),
  *   icons h-6 w-6(从 h-7 w-7 减 4px),QR h-14 w-14(从 h-16 w-16 减 8px),
- *   section title text-[10px](从 text-xs 再省 2px),row 2 pt-0.5(从 pt-1 再省 2px),
+ *   section title text-size-badge(从 text-xs 再省 2px),row 2 pt-0.5(从 pt-1 再省 2px),
  *   关键:**删除 与 sidebar 重复的 3 个 Link(关于/帮助/反馈)**,
  *   底部行只保留 3 个 Dialog button + ICP+版权,信息更纯粹。
  * - v5(2026-07-20):合并 4 个子标题为 1"生态合作"、缩小 icon/QR、链接内联到底部行。
@@ -65,7 +65,7 @@ const ECOSYSTEM_GROUPS: readonly { titleKey: string; items: readonly Icon[] }[] 
 
 // 排版原子 — v10 拉高放宽
 // - footer padding py-2 min-[768px]:py-3(从 v9 py-0.5 min-[768px]:py-1 拉回,footer 整体从 95px → ~140px)
-// - section title: text-[11px](从 v9 text-[10px] 放大 1px,可读性更佳)
+// - section title: text-size-caption(从 v9 text-size-badge 放大 1px,可读性更佳)
 // - icon box: h-7 w-7(从 h-5 w-5 放大 8px,触摸目标 + 视觉都更稳)
 // - QR box: h-16 w-16(从 h-12 w-12 放大 16px,3 个 QR 完全可见 + 可扫)
 // - ICP 图标: h-5 w-5(从 h-4 w-4 放大 4px,正常可见不糊)
@@ -73,7 +73,7 @@ const ECOSYSTEM_GROUPS: readonly { titleKey: string; items: readonly Icon[] }[] 
 //   上一版 v9 紧凑化(95px)把 footer 压扁,3 个 QR + ICP 图标都肉眼难辨。
 //   本轮反向:拉高 padding + 放大 icon/QR/ICP,footer 高度从 95px → 140px,
 //   Page 7 同步减小 minHeight = calc(100vh - 1rem - 12rem) 让 footer 整体可见不被切。
-const SECTION_TITLE = 'text-[11px] font-semibold uppercase tracking-wider text-foreground/60'
+const SECTION_TITLE = 'text-size-caption font-semibold uppercase tracking-wider text-foreground/60'
 const ICON_BOX =
   'flex h-7 w-7 items-center justify-center rounded border bg-card transition-colors hover:border-stroke-strong'
 const ICON_IMG = 'h-4 w-4 object-contain'
@@ -226,7 +226,7 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
           </div>
         </div>
       </div>
-      <span className="text-[10px] leading-tight text-muted-foreground">{t(qr.altKey)}</span>
+      <span className="text-size-badge leading-tight text-muted-foreground">{t(qr.altKey)}</span>
     </div>
   )
 }
@@ -346,15 +346,17 @@ export function SiteFooter({ className }: { className?: string }) {
           <div className="flex flex-col justify-between gap-1">
             <div className="space-y-1">
               <h3 className="text-label font-semibold">{t('companyName')}</h3>
-              <p className="text-[11px] leading-snug text-muted-foreground">
+              <p className="text-size-caption leading-snug text-muted-foreground">
                 {t('addressLine1')}
                 <br />
                 {t('addressLine2')}
               </p>
-              <p className="text-[11px] leading-snug text-muted-foreground">
+              <p className="text-size-caption leading-snug text-muted-foreground">
                 {t('companyContact')}
               </p>
-              <p className="text-[11px] leading-snug text-muted-foreground">{t('companyEmail')}</p>
+              <p className="text-size-caption leading-snug text-muted-foreground">
+                {t('companyEmail')}
+              </p>
             </div>
             <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
               <Link
@@ -381,9 +383,9 @@ export function SiteFooter({ className }: { className?: string }) {
                 - 2026-11-11 更新:2 个仓库(GitHub + Gitee 国内主通道);GitCode 镜像已废弃
                 - 视觉:每个仓库一行 = 平台 icon + 仓库地址 + 复制按钮 + 跳转按钮
                 - 交互:复制→toast 提示,跳转→新窗口打开
-                - 样式:text-[10px] 比 link 区更小,作为辅助信息不抢视觉焦点
+                - 样式:text-size-badge 比 link 区更小,作为辅助信息不抢视觉焦点
                 - GitHub/Gitee logo 用 inline SVG(lucide-react 不提供品牌图标) */}
-            <div className="space-y-0.5 text-[10px] text-muted-foreground/80">
+            <div className="space-y-0.5 text-size-badge text-muted-foreground/80">
               {REPOS.map((repo) => (
                 <div key={repo.key} className="flex items-center gap-1">
                   {repo.icon === 'github' && (
@@ -433,9 +435,9 @@ export function SiteFooter({ className }: { className?: string }) {
             </div>
             {/* 2026-08-12 加:Row 1 栏 1 底部"工作时间"信息(用户反馈"下面还是空,继续优化"),
                 进一步平衡栏 1 跟栏 3(官方推广 + 3QR)的高度差
-                - Clock icon + 文本,样式与仓库行保持一致(text-[10px])
+                - Clock icon + 文本,样式与仓库行保持一致(text-size-badge)
                 - 让栏 1 高度更接近栏 3,缩小左右视觉不对称 */}
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground/80">
+            <div className="flex items-center gap-1 text-size-badge text-muted-foreground/80">
               <Clock className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
               <span>{t('workingHours')}</span>
             </div>
@@ -451,7 +453,9 @@ export function SiteFooter({ className }: { className?: string }) {
             <div className="grid grid-cols-2 gap-1 min-[768px]:grid-cols-3 min-[1024px]:grid-cols-2 xl:grid-cols-5">
               {ECOSYSTEM_GROUPS.map((g) => (
                 <div key={g.titleKey} className="space-y-1">
-                  <h5 className="text-[11px] font-medium text-foreground/50">{t(g.titleKey)}</h5>
+                  <h5 className="text-size-caption font-medium text-foreground/50">
+                    {t(g.titleKey)}
+                  </h5>
                   <div className="flex flex-wrap gap-1">
                     {g.items.map((p) => (
                       <PlatformIcon

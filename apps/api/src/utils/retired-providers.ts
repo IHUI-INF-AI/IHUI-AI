@@ -42,14 +42,15 @@ export const RETIRED_PROVIDER_PREFIXES = ['stepfun/'] as const
  *
  * 每一档都在解析时过退役守卫 —— 写死多档是允许的(那正是"上游全挂时还能发出去"的
  * 兜底),但**任何一档都不得是退役 provider**。取用理由:
- * agnes/agnes-3.0-flash 是当前代免费档(2026-11-22 实测 /chat/completions 200;
- * 2.5/2.0 已进 ai-service LEGACY_MODEL_IDS,不再当兜底),pollinations/openai-fast
- * 是无需 key 的免费档。同 Python 侧 `_LAST_RESORT_CHAIN` 同族同序。
+ * agnes/agnes-3.0-flash 是当前代免费档(2026-11-22 实测 /chat/completions 200);
+ * agnes/agnes-2.5-flash 在 2026-11-27 本机实测仍可 200,且已在 ai-service 的 fallback_router
+ * 里作为 agnes-3.0 的第一备胎。
+ *
+ * 2026-11-27:移除 pollinations/openai-fast —— 生成式 UI 真模型 E2E 实测它返回
+ * `MODEL_NOT_CONFIGURED`(422),主模型 429 时降级链会直接 502;换成实测可用的 2.5。
+ * 同 Python 侧 `_LAST_RESORT_CHAIN` 同族同序。
  */
-export const LAST_RESORT_MODEL_CHAIN = [
-  'agnes/agnes-3.0-flash',
-  'pollinations/openai-fast',
-] as const
+export const LAST_RESORT_MODEL_CHAIN = ['agnes/agnes-3.0-flash', 'agnes/agnes-2.5-flash'] as const
 
 /**
  * 模型 id 是否属于已永久退役的 provider。

@@ -501,7 +501,18 @@ export interface WithdrawalItem {
   reviewer?: string
   reviewerTime?: number
   outBillNo?: string
+  paymentNo?: string
   notes?: string
+  /** 终态细分:rejected=审核驳回;payout_failed=已审批后打款失败;旧数据可能为空 */
+  failureKind?: 'rejected' | 'payout_failed'
+  /** 审批后渠道打款失败原因;审核驳回原因仍在 notes */
+  failureReason?: string
+  /** 失败登记时间(毫秒时间戳) */
+  failedAt?: number
+  /** 失败登记操作人 userId;渠道回调失败时为空 */
+  failedBy?: string
+  /** 渠道实际退回的流水号/退款单号;打款失败登记时可选录入 */
+  returnReference?: string
   weChatMsg?: string
   withdrawalTime?: number
   auditAmount?: number

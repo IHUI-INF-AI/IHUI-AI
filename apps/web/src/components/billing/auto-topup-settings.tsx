@@ -161,7 +161,7 @@ export function AutoTopupSettings({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           <span className="text-label font-medium">{t('title')}</span>
-          <span className="text-[11px] text-muted-foreground">{t('description')}</span>
+          <span className="text-size-caption text-muted-foreground">{t('description')}</span>
         </div>
         <button
           type="button"
@@ -178,7 +178,10 @@ export function AutoTopupSettings({
 
       {state.messageKey ? (
         <p
-          className={cn('text-[11px]', TONE_CLASS[state.phase === 'failed' ? 'danger' : 'success'])}
+          className={cn(
+            'text-size-caption',
+            TONE_CLASS[state.phase === 'failed' ? 'danger' : 'success'],
+          )}
           data-result={state.messageKey}
         >
           {renderMessageKey(t, state.messageKey)}
@@ -186,7 +189,7 @@ export function AutoTopupSettings({
       ) : null}
 
       <div className="flex flex-col gap-1">
-        <label className="text-[11px] font-medium" htmlFor="auto-topup-target">
+        <label className="text-size-caption font-medium" htmlFor="auto-topup-target">
           {t('target.label')}
         </label>
         <input
@@ -200,25 +203,25 @@ export function AutoTopupSettings({
           data-target-input="true"
           className="rounded-md border border-input bg-background px-2 py-1 text-label"
         />
-        <p className="text-[11px] text-muted-foreground" data-target-helper="true">
+        <p className="text-size-caption text-muted-foreground" data-target-helper="true">
           {t('target.helper')}
         </p>
         {targetValidation.errorKey ? (
           <span
-            className="text-[11px] text-destructive"
+            className="text-size-caption text-destructive"
             data-field-error={targetValidation.errorKey}
             role="alert"
           >
             {renderTargetError(t, targetValidation.errorKey, targetValidation.values)}
           </span>
         ) : null}
-        <p className="text-[11px] text-muted-foreground" data-equivalent={equivalentInfo.key}>
+        <p className="text-size-caption text-muted-foreground" data-equivalent={equivalentInfo.key}>
           {renderEquivalent(t, equivalentInfo)}
         </p>
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-[11px] font-medium" htmlFor="auto-topup-threshold">
+        <label className="text-size-caption font-medium" htmlFor="auto-topup-threshold">
           {t('threshold.label')}
         </label>
         <input
@@ -232,12 +235,12 @@ export function AutoTopupSettings({
           data-threshold-input="true"
           className="rounded-md border border-input bg-background px-2 py-1 text-label"
         />
-        <p className="text-[11px] text-muted-foreground" data-threshold-helper="true">
+        <p className="text-size-caption text-muted-foreground" data-threshold-helper="true">
           {t('threshold.helper')}
         </p>
         {thresholdValidation.errorKey ? (
           <span
-            className="text-[11px] text-destructive"
+            className="text-size-caption text-destructive"
             data-field-error={thresholdValidation.errorKey}
             role="alert"
           >
@@ -253,7 +256,7 @@ export function AutoTopupSettings({
             onClick={onSave}
             disabled={busy || !targetValidation.ok || !thresholdValidation.ok}
             data-action="save"
-            className="rounded-md bg-muted/50 px-2 py-1 text-[11px] transition-colors hover:bg-muted"
+            className="rounded-md bg-muted/50 px-2 py-1 text-size-caption transition-colors hover:bg-muted"
           >
             {t('save.action')}
           </button>
@@ -266,10 +269,10 @@ export function AutoTopupSettings({
           data-failure={failureInfo.messageKey}
           className="flex flex-col gap-1 rounded-md border border-destructive/30 p-2"
         >
-          <span className="text-[11px] font-medium text-destructive">
+          <span className="text-size-caption font-medium text-destructive">
             {t('immediateTopUpFailure.title')}
           </span>
-          <span className="text-[11px] text-destructive">
+          <span className="text-size-caption text-destructive">
             {renderFailureMessage(t, failureInfo)}
           </span>
           <div className="flex flex-wrap items-center gap-1">
@@ -280,7 +283,7 @@ export function AutoTopupSettings({
                 data-action={action}
                 data-recovery-key={failureActionKey(action)}
                 onClick={() => onAction?.(action)}
-                className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] transition-colors hover:bg-muted"
+                className="rounded-md bg-muted/50 px-1.5 py-0.5 text-size-caption transition-colors hover:bg-muted"
               >
                 {action === 'updatePaymentMethod'
                   ? t('immediateTopUpFailure.updatePaymentMethod')
@@ -300,13 +303,13 @@ export function AutoTopupSettings({
           className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-background p-3"
         >
           <span className="text-label font-medium">{t('dialog.title')}</span>
-          <p className="text-[11px] text-muted-foreground">{t('dialog.description')}</p>
+          <p className="text-size-caption text-muted-foreground">{t('dialog.description')}</p>
           <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
               data-dialog-confirm="true"
               onClick={onConfirm}
-              className="rounded-md bg-amber-600/90 px-2 py-1 text-[11px] text-white transition-colors hover:bg-amber-600"
+              className="rounded-md bg-amber-600/90 px-2 py-1 text-size-caption text-white transition-colors hover:bg-amber-600"
             >
               {t('dialog.confirm')}
             </button>
@@ -314,7 +317,7 @@ export function AutoTopupSettings({
               type="button"
               data-dialog-cancel="true"
               onClick={() => dispatch({ action: 'cancel' })}
-              className="rounded-md bg-muted/50 px-2 py-1 text-[11px] transition-colors hover:bg-muted"
+              className="rounded-md bg-muted/50 px-2 py-1 text-size-caption transition-colors hover:bg-muted"
             >
               {t('dialog.cancel')}
             </button>

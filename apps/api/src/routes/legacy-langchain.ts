@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * LangChain API 兼容路由(迁移自 coze_zhs_py/api/langchain_api.py + langchain_api_mini.py)。
+ * LangChain API 兼容路由(迁移自 agent_zhs_py/api/langchain_api.py + langchain_api_mini.py)。
  *
  * 为旧 LangChain 客户端提供兼容入口,内部转发到 routes/chat.ts 与 routes/agents.ts
  * 所使用的同一套 AI 厂商调用层(ai-vendors/_shared.ts 的 callVendor)。
@@ -81,7 +81,7 @@ export const legacyLangchainRoutes: FastifyPluginAsync = async (server) => {
     if (body.stream) {
       return reply
         .status(400)
-        .send(error(400, '兼容接口暂不支持 stream,请使用 /api/chat/coze/stream'))
+        .send(error(400, '兼容接口暂不支持 stream,请使用 /api/chat/agent/stream'))
     }
     const model = body.model ?? 'qwen-plus'
     if (!(await ensurePointsBalance(request, reply, model))) return

@@ -156,11 +156,11 @@ export function TrendNotificationBanner() {
         <span className="min-w-0 flex-1 truncate text-label text-orange-600 dark:text-orange-400">
           {latest.title}
         </span>
-        <span className="shrink-0 text-[10px] tabular-nums text-orange-500/70 dark:text-orange-400/70">
+        <span className="shrink-0 text-size-badge tabular-nums text-orange-500/70 dark:text-orange-400/70">
           {formatRelativeTime(latest.lastSeenAt, locale)}
         </span>
         {growthPct !== null ? (
-          <span className="shrink-0 rounded-md bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-orange-700 dark:text-orange-300">
+          <span className="shrink-0 rounded-md bg-orange-500/15 px-1.5 py-0.5 text-size-badge font-bold tabular-nums text-orange-700 dark:text-orange-300">
             +{growthPct}%
           </span>
         ) : null}
@@ -192,11 +192,11 @@ export function TrendNotificationBanner() {
                 <span className="min-w-0 flex-1 truncate text-label text-orange-700 dark:text-orange-300">
                   {n.title}
                 </span>
-                <span className="shrink-0 text-[10px] tabular-nums text-orange-500/60 dark:text-orange-400/60">
+                <span className="shrink-0 text-size-badge tabular-nums text-orange-500/60 dark:text-orange-400/60">
                   {formatRelativeTime(n.lastSeenAt, locale)}
                 </span>
                 {pct !== null ? (
-                  <span className="shrink-0 text-[10px] font-bold tabular-nums text-orange-600 dark:text-orange-400">
+                  <span className="shrink-0 text-size-badge font-bold tabular-nums text-orange-600 dark:text-orange-400">
                     +{pct}%
                   </span>
                 ) : null}

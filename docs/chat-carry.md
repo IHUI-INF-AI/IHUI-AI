@@ -121,7 +121,7 @@ node scripts/chat-carry.mjs --provider workbuddy --from <旧uid> --revive-window
 - `C:\Program Files\Doubao\app\local_webcontents\extensions\ai-views\static\js\async\s2-asset-import.js` 的实文案是「正在扫描你安装的应用」「查看我的电脑,找到需要导入的 AI 应用」「个人应用/企业应用」;
 - 同一 bundle 里 `zip`、`上传`、`选择文件`、`备份` 均 **0 命中** —— 入口形态是**扫描本机已安装的 AI 应用**(再由用户选要导入哪一个),不是文件选择/上传;
 - bundle 内中文以 `\uXXXX` 转义存储,直接 `includes` 会 0 命中、误判 `unknown`;探针已先还原再匹配(`decodeBundleText`),真实探针现返回 `scan-apps`(5 条扫描文案 / 0 条文件文案);
-- 账号侧 `import/entry/list` 只暴露 Coze(`native_brand=COZE`),`import/start` 无权限;有效 cookie 也不足以全自动(见下方 API 实测);
+- 账号侧 `import/entry/list` 只暴露 Agent(`native_brand=AGENT`),`import/start` 无权限;有效 cookie 也不足以全自动(见下方 API 实测);
 - 所以手搓的 `conversations.json` 在这条入口上对不上,「只差用户点一下」不成立。
 
 **唯一没变的是**:豆包对话在云端绑账号,本地 `IndexedDB\chrome_doubao-chat_0.indexeddb.leveldb` 只是下行缓存,不是正库。复制 profile 目录到新号,要么把旧号 cookie 一起带过去(等于没切),要么只带缓存被新号同步覆盖;旧 `conversation_id` 用新号发消息会被服务端按 uid 拒绝或新建。**文件级迁移对话记录这条路径,技术上能复制、业务上不成立。**
@@ -177,7 +177,7 @@ node scripts/doubao-carry.mjs --export --apply --profile-name active
 
 ### 仍保留的文本回放兜底(不推荐)
 
-`node scripts/doubao-carry.mjs --replay <归档目录> --apply` 仍可用,但它把旧对话压成一条文本重发、服务端重新生成回复、丢消息结构、耗新号额度,主路径已不再默认调用。
+`node scripts/doubao-carry.mjs --replay <归档目录> --apply` 仍可用:旧对话压成带角色前缀的文本重发、服务端重新生成回复、丢消息结构、耗新号额度,主路径已不再默认调用。2026-11-28 起支持**分块续发**:单条消息超服务端上限(约 256K 字符,回放文本取 200K 余量)的会话按行贪心切成 N 块,第 1 块 `need_create_conversation` 建会话、后续块带 `conversation_id` 续发同一会话(信封 = `buildReplayEnvelope(text, conversationId)`,实测服务端接受、SSE 返回同一 conversation_id),大会话不再头尾截断丢中段;块间/会话间 2.5s 节流防风控(710022004)。指纹防重不变,`replay-log.json` 记每会话块数。
 
 事实源:
 - `scripts/lib/doubao-auto-carry.mjs` —— 两阶段编排 + `realBuildImportFile` / `prepareImport`(按安装包探针分流)
@@ -211,11 +211,11 @@ node scripts/doubao-build-import.mjs --archive <归档目录> --out conversation
 | --- | --- |
 | `entry/list` / `latest/info` / `config/get` / `summary` / `samantha/conversation/list` | `code=0`,登录态有效 |
 | `import/count` | `source_product=4` → `code=0`(`auth_status=1`,`asset_types=[1,2]`);1/2/3 与 101~106 全部 `no permission` |
-| `import/entry/list` | 当前账号仅暴露 Coze(`native_brand=COZE`,`source_mode=2`,`source_product=4`) |
+| `import/entry/list` | 当前账号仅暴露 Agent(`native_brand=AGENT`,`source_mode=2`,`source_product=4`) |
 | `import/start` | 仅传 `source_product=4, source_mode=2, asset_types=[1,2]`(其余留空)→ `no permission` (710010101);任何非空本机路径/`https`/`file://` 形式的 `asset_uri` 先撞 `common invalid param` (710010202) |
-| `import/authorize` / `get_coze_oauth_code` | 无效 `code` → 710010702;空 `client_id` → 710010703,授权码需 native 侧参数 |
+| `import/authorize` / `get_agent_oauth_code` | 无效 `code` → 710010702;空 `client_id` → 710010703,授权码需 native 侧参数 |
 
-⇒ **结论**:有效 cookie 下官方内部 API 可达,但 `import/start` 仍卡「产品授权码 + 服务端已登记的资源 URI」,`import/entry/list` 只暴露 Coze;桌面端 native 调用链未取到签名。API 全自动不成立,UI 也不是「选文件」而是扫描式入口 ⇒ 当前确定可用的跨号续聊只剩 `handoff.md` 交接单(文本)或 `--replay` 文本回放(不推荐)。
+⇒ **结论**:有效 cookie 下官方内部 API 可达,但 `import/start` 仍卡「产品授权码 + 服务端已登记的资源 URI」,`import/entry/list` 只暴露 Agent;桌面端 native 调用链未取到签名。API 全自动不成立,UI 也不是「选文件」而是扫描式入口 ⇒ 当前确定可用的跨号续聊只剩 `handoff.md` 交接单(文本)或 `--replay` 文本回放(不推荐)。
 
 ### 2026-11-26 扫描式入口逆向取证:Doubao.dll 的 `agent_asset_migration` 契约
 

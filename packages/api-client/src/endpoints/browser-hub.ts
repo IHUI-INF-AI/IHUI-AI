@@ -339,8 +339,15 @@ export function setBrowserWsToken(token: string): void {
 }
 
 export function buildBrowserWsUrl(sessionId: string): string {
-  const base =
-    typeof window === 'undefined'
+  // 2026-11-26 线上实测:wss://www.aizhs.top 被边缘回 404,wss://api.aizhs.top 可正常 upgrade。
+  // 画中画页仍在 web origin,因此只换 WS 目标:显式配 NEXT_PUBLIC_BROWSER_WS_ORIGIN 时固定指向它。
+  // 契约见 tests/browser-ws-origin-override.test.ts(尾斜杠归一,未配置时保持原同源/回环行为)。
+  const originOverride = (process.env.NEXT_PUBLIC_BROWSER_WS_ORIGIN ?? '')
+    .trim()
+    .replace(/\/+$/, '')
+  const base = originOverride
+    ? `${originOverride}/api/browser/ws/${sessionId}`
+    : typeof window === 'undefined'
       ? `ws://localhost:8803/api/browser/ws/${sessionId}` // SSR 防护:占位,实际不应在 SSR 调用
       : process.env.NODE_ENV !== 'production'
         ? `ws://localhost:8803/api/browser/ws/${sessionId}`

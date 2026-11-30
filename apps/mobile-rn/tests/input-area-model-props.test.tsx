@@ -174,7 +174,9 @@ describe('InputArea 模型按钮族', () => {
     // 任一侧被改成字面量或换了角色,都会在这里断。
     expect(chip.style.borderRadius).toBe(`${rnRadiusFor.control}px`)
     expect(rnRadiusFor.control).toBe(rnRadius.md)
-    expect(rnRadius.md).toBe(4)
+    // 2026-11-26 机主定档:4px 档已删除,控件/导航/chip 统一 6px;
+    // 这里锁住的是「取 control 角色档」这一结构,不是某个历史字面量。
+    expect(rnRadius.md).toBe(6)
     // 2026-11-23 用户定档:模型钮与 web 触发钮一样 ghost 化 —— 无描边、无底色,
     // 不再用旧灰框;「有边框」在这一格等于跨端不同形。
     expect(chip.style.borderColor).toBe('')

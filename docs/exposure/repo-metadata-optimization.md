@@ -37,7 +37,7 @@
 
 **为什么这么写**:
 - GitHub 搜索算法对 description 的关键词密度敏感,英文描述可命中全球开发者检索
-- "Eight-platform full-stack AI operating system" 一句话定位差异化(对标 dify/coze 都是单端)
+- "Eight-platform full-stack AI operating system" 一句话定位差异化(对标 dify/agent 都是单端)
 - 列出 8 个端的具体名字(Web/API/CLI/Desktop/Extension/Mobile/Miniapp)让技术栈词命中
 - "Apache 2.0" 显式标注 license 友好度,降低商业使用顾虑
 

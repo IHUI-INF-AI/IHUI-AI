@@ -21,7 +21,7 @@
 | App | 技术栈 | 职责 | 端点数 |
 |-----|--------|------|--------|
 | `apps/ai-service` | Python FastAPI + LangGraph + LiteLLM + MCP | **AI 推理网关** — LLM 调用、Agent 执行、MCP 工具、A2A 协议、Persona、Voice STT | ~55 |
-| `apps/api` | TypeScript Fastify + Drizzle ORM | **业务管理 + 多厂商代理 + 认证 + WebSocket** — 智能体业务、Coze SDK、OAuth、计费、文件、外呼、聊天室、多模型 WS | 4393 |
+| `apps/api` | TypeScript Fastify + Drizzle ORM | **业务管理 + 多厂商代理 + 认证 + WebSocket** — 智能体业务、Agent SDK、OAuth、计费、文件、外呼、聊天室、多模型 WS | 4393 |
 
 ### 0.2 为什么拆分两 app
 
@@ -30,14 +30,14 @@
 - **协议分层**: SSE(ai-service Agent 流式) + WebSocket(apps/api 聊天室/多模型流式) + HTTP REST(同步业务)
 - **SSO 跨服务**: 共享 `JWT_SECRET`,两 app 通过 @ihui/auth 共享包统一签发/验证
 
-### 0.3 源项目 `coze_zhs_py` 的能力拆分映射
+### 0.3 源项目 `agent_zhs_py` 的能力拆分映射
 
 源项目是单体 Python FastAPI(331 端点),按能力拆分到两 app:
 
 | 源能力域 | 源端点数 | 目标归属 | 目标端点数 |
 |---------|---------|---------|---------|
 | 智能体业务管理(购买/审核/结算/提现/分类/开发者) | 91 | apps/api | 200+ |
-| Coze SDK 代理(Bot/对话/工作流/数据集/模板/变量/工作空间) | 32 | apps/api | 46+ |
+| Agent SDK 代理(Bot/对话/工作流/数据集/模板/变量/工作空间) | 32 | apps/api | 46+ |
 | OAuth 2.0 + 用户 SK + PAT + SMS | 32 | apps/api | 30+ |
 | 多模型 WebSocket 流式(豆包/通义/智谱/DeepSeek/Qwen-Omni) | 53 | apps/api(WS) + ai-service(SSE) | 22+ WS + SSE |
 | 第三方厂商代理(Kling/n8n/sms/即梦/火山/通义/腾讯/Luyala) | 38 | apps/api | 60+ |
@@ -50,7 +50,7 @@
 1. **审计 AI 能力迁移**: 必须同时 grep `apps/ai-service` + `apps/api/src/routes/`
 2. **审计端点总数**: apps/api(4393) + ai-service(55) = ~4448,远超源项目 331
 3. **协议变更不算缺失**: WebSocket→SSE / SQLAlchemy→Drizzle / Python SDK→直接 HTTP 都是合理架构变更
-4. **多个文件头有"1:1 迁移 D 盘"注释**: n8n-proxy / tencent-hunyuan-3d / user-sk / outbound / coze-oauth / legacy-langchain
+4. **多个文件头有"1:1 迁移 D 盘"注释**: n8n-proxy / tencent-hunyuan-3d / user-sk / outbound / agent-oauth / legacy-langchain
 
 ---
 
@@ -165,7 +165,7 @@ REST 路由之外的实时双向通信,按 plugin 分组:
 | `ws-ai.ts` | `/v1/ai/capabilities/ws/stream` | 通用 AI 能力流(capability.start/delta/done,代理到 AI-service SSE) |
 | `ws-ai.ts` | `/ws/stock/stream` | 股票行情流 |
 | `ws-ai.ts` | `/ws/timbre/generate` | 音色克隆生成流 |
-| `ws-ai.ts` | `/ws/coze/chat` | Coze 对话流 |
+| `ws-ai.ts` | `/ws/agent/chat` | Agent 对话流 |
 
 **鉴权**:所有 WS 端点通过 `wsAuth(socket, token)` 校验 JWT(token 从 query string 读取),失败则关闭连接。
 **心跳**:客户端发送 `ping`/`{"type":"ping"}`,服务端响应 `pong`。

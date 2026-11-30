@@ -29,6 +29,8 @@ import {
   rnCssLight,
   taroSpacing,
   rnSpacing,
+  rnControlHeight,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 // 分享图兜底资源(require 写法对齐项目惯例,如 BusinessLicenseScreen)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -253,10 +255,10 @@ export function ProfileScreen() {
         navigation.navigate('HomeMain')
         break
       case 'plaza':
-        rootNav?.navigate('Plaza')
+        rootNav?.navigate('Main', { screen: 'PlazaMain' })
         break
       case 'news':
-        rootNav?.navigate('News')
+        rootNav?.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
         break // 当前 Tab
@@ -419,15 +421,7 @@ export function ProfileScreen() {
   // ── Drawer 回调(对齐 Uniapp user/index.vue DrawerComponentall) ──
   const handleDrawerNavigate = (tab: DrawerTab) => {
     setDrawerVisible(false)
-    // square/share 无对应 RN Tab,跳转独立 RootStack 页(对齐 Uniapp 广场页/资讯页)
-    if (tab === 'square') {
-      rootNav?.navigate('Plaza')
-      return
-    }
-    if (tab === 'share') {
-      rootNav?.navigate('News')
-      return
-    }
+    // square/share 实际是 MainTabs 的 PlazaMain/NewsMain；RootStack 无 Plaza/News。
     navigateDrawerTab(rootNav, tab)
   }
   const handleDrawerNavigateCompany = () => {
@@ -2253,12 +2247,13 @@ const styles = StyleSheet.create({
   accountActionOutline: {
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
   },
   accountActionPrimary: {
     borderWidth: 1,
     borderColor: tokens.brand.cta,
     backgroundColor: tokens.brand.cta,
+    color: tokens.brand.ctaForeground,
   },
   accountActionGuest: {
     flex: 0,
@@ -2266,17 +2261,17 @@ const styles = StyleSheet.create({
   },
   accountActionText: {
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   accountActionTextStrong: {
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   accountActionTextPrimary: {
     fontSize: rnType.bodySm.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
   /** 首屏快捷入口:4 列 2 行装下 8 个高频入口,底部再给「全部功能」一条整行入口 */
@@ -2288,7 +2283,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     borderWidth: 1,
     borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
   },
   quickItem: {
     width: '25%',
@@ -2322,7 +2317,7 @@ const styles = StyleSheet.create({
   },
   quickAllText: {
     fontSize: rnType.label.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   contentSection: {
@@ -2335,7 +2330,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.lg,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.light,
+    backgroundColor: tokens.surface.card,
     gap: rpx(20),
   },
   membershipHeader: {
@@ -2352,7 +2347,7 @@ const styles = StyleSheet.create({
   },
   membershipHeaderText: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   levelIntroLink: {
@@ -2388,7 +2383,7 @@ const styles = StyleSheet.create({
   },
   membershipLevelText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   membershipLevelTextVip: {
@@ -2426,7 +2421,7 @@ const styles = StyleSheet.create({
   },
   membershipBenefitTitle: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   membershipBenefitDesc: {
@@ -2443,7 +2438,7 @@ const styles = StyleSheet.create({
   },
   creationTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   creationToggle: {
@@ -2499,7 +2494,7 @@ const styles = StyleSheet.create({
     flex: 1,
     // 对齐 Uniapp font-size:32rpx(≈16px)
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   contentTime: {
@@ -2562,9 +2557,10 @@ const styles = StyleSheet.create({
   },
   audioPlayBtn: {
     width: 36,
-    height: 36,
+    height: rnControlHeight.regular,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2585,6 +2581,7 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
   },
   audioTime: {
     fontSize: rnType.label.size,
@@ -2594,7 +2591,7 @@ const styles = StyleSheet.create({
   },
   audioDownloadBtn: {
     width: 32,
-    height: 32,
+    height: rnControlHeight.compact,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -2606,7 +2603,9 @@ const styles = StyleSheet.create({
   },
   previewOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.92)',
+    // 2026-11-28:写死 rgba(0,0,0,0.92) 换 tokens.surface.dark 档(参照 ChatScreen.imagePreviewOverlay
+    // 同型先例——全屏预览是"深色画布"而非"模态遮罩",不写死字面量当第二份真相)
+    backgroundColor: tokens.surface.dark,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -2615,7 +2614,7 @@ const styles = StyleSheet.create({
     top: 48,
     right: 72,
     zIndex: 2,
-    height: 40,
+    height: rnControlHeight.medium,
     paddingHorizontal: rpx(taroSpacing['md-loose']),
     borderRadius: rnRadius.md,
     backgroundColor: rnCssLight.white18,
@@ -2632,7 +2631,7 @@ const styles = StyleSheet.create({
     right: 20,
     zIndex: 2,
     width: 40,
-    height: 40,
+    height: rnControlHeight.medium,
     borderRadius: rnRadius.md,
     backgroundColor: rnCssLight.white18,
     alignItems: 'center',
@@ -2656,7 +2655,8 @@ const styles = StyleSheet.create({
   },
   videoModalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.92)',
+    // 同上:tokens.surface.dark 取代写死的 rgba(0,0,0,0.92)(ChatScreen 同型先例)
+    backgroundColor: tokens.surface.dark,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -2724,7 +2724,7 @@ const styles = StyleSheet.create({
   },
   sharePopupTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rpx(28),
   },
@@ -2754,7 +2754,7 @@ const styles = StyleSheet.create({
   },
   sharePopupSaveBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   sharePopupShareBtn: {
@@ -2768,7 +2768,7 @@ const styles = StyleSheet.create({
   },
   sharePopupShareBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: rnCssLight.white95,
   },
   // ── 4 Tab 加载/错误状态(对齐 Uniapp loadContentByTab 加载体验) ──
@@ -2794,10 +2794,11 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(16),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
   },
   tabRetryText: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.foreground,
   },
   // ── 编辑资料 Modal(对齐 Uniapp 编辑资料弹层) ──
@@ -2816,7 +2817,7 @@ const styles = StyleSheet.create({
   editProfileTitle: {
     // 对齐 Uniapp 32rpx(≈16px)标题字号
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     textAlign: 'center',
     marginBottom: rpx(32),
@@ -2847,7 +2848,7 @@ const styles = StyleSheet.create({
   },
   editProfileAvatarFallbackText: {
     fontSize: rnType.displayXl.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.brandAccent.foreground,
   },
   editProfileAvatarBadge: {
@@ -2859,13 +2860,14 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: rnRadius.md,
     borderTopLeftRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
     alignItems: 'center',
     justifyContent: 'center',
   },
   editProfileAvatarBadgeText: {
     fontSize: rnType.body.size,
     color: tokens.brand.foreground,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     lineHeight: 14,
   },
   editProfileAvatarHint: {
@@ -2912,12 +2914,13 @@ const styles = StyleSheet.create({
   },
   editProfileCancelBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   editProfileSaveBtn: {
     flex: 1,
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
     borderRadius: rnRadius.md,
     paddingVertical: rpx(24),
     alignItems: 'center',
@@ -2925,7 +2928,7 @@ const styles = StyleSheet.create({
   },
   editProfileSaveBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.foreground,
   },
   editProfileSaveBtnDisabled: {
@@ -2952,7 +2955,7 @@ const styles = StyleSheet.create({
   },
   levelIntroTitle: {
     fontSize: rnType.subtitle.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     textAlign: 'center',
     marginBottom: rpx(32),
@@ -2978,7 +2981,7 @@ const styles = StyleSheet.create({
   },
   levelIntroItemLevel: {
     fontSize: rnType.strong.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   levelIntroItemDesc: {
@@ -2996,6 +2999,7 @@ const styles = StyleSheet.create({
   },
   levelIntroCloseBtn: {
     backgroundColor: tokens.brand.DEFAULT,
+    color: tokens.brand.foreground,
     borderRadius: rnRadius.md,
     paddingVertical: rpx(24),
     alignItems: 'center',
@@ -3005,7 +3009,7 @@ const styles = StyleSheet.create({
   },
   levelIntroCloseBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.foreground,
   },
   // ── 退订确认 Modal(对齐 Uniapp 退订确认弹层,替代 Alert.alert) ──
@@ -3039,7 +3043,7 @@ const styles = StyleSheet.create({
   },
   unsubscribeTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rpx(16),
   },
@@ -3067,7 +3071,7 @@ const styles = StyleSheet.create({
   },
   unsubscribeCancelBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
   unsubscribeConfirmBtn: {
@@ -3080,7 +3084,7 @@ const styles = StyleSheet.create({
   },
   unsubscribeConfirmBtnText: {
     fontSize: rnType.body.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.surface.light,
   },
 })

@@ -21,7 +21,7 @@
 }
 .page-title {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
 
@@ -87,7 +87,7 @@
 }
 .provider-tab.active .provider-name {
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== 厂商头部(RN providerHeader:marginH 12 paddingH 12 paddingV 14 bg surface.bg radius 10 + shadowCard)===== */
@@ -101,7 +101,7 @@
 .provider-header .provider-name {
   display: block;
   font-size: var(--text-heading);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: 0;
 }
@@ -151,7 +151,7 @@
 /* RN modelName:flex1 fontSize 16 600 text.primary */
 .model-name {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   flex: 1;
   overflow: hidden;
@@ -162,7 +162,7 @@
    圆角按角色档 chip→md */
 .model-type-tag {
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   padding: 6rpx 14rpx;
   border-radius: var(--radius-md);
   flex-shrink: 0;
@@ -198,7 +198,7 @@
 .price-value {
   font-size: var(--text-body);
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 /* RN priceDivider:fontSize 14 border.medium marginH 6 */
 .price-divider {

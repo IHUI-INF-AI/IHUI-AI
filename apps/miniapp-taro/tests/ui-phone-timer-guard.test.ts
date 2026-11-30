@@ -96,10 +96,9 @@ describe('小程序手机号页 · 写操作与定时器契约', () => {
  */
 const DELAYED_BACK_PAGES = [
   '../src/pkg-shop/wallet/withdrawal/index.tsx',
-  '../src/pages/circle/create.tsx',
   '../src/pages/study/publish/index.tsx',
-  '../src/pages/ask/create.tsx',
-  '../src/pkg-shop/order/refund.tsx',
+  // '../src/pkg-shop/order/refund.tsx' 2026-11-27 已转 @rn-shells/OrderRefundScreen 壳,
+  // 端内不再有 setTimeout(navigateBack),移出本扫描。
   '../src/pkg-user/user/password.tsx',
   '../src/pkg-user/user/nickname.tsx',
   '../src/pkg-content/plaza/set-need/index.tsx',
@@ -123,5 +122,19 @@ describe('小程序「成功后延迟返回」全量扫描 · 定时器托管', 
       )
     })
   }
+
+  it('../src/pages/circle/create.tsx 已改重定向,不再保留延迟返回定时器', () => {
+    const source = fs.readFileSync(path.resolve(dir, '../src/pages/circle/create.tsx'), 'utf8')
+    expect(source).toContain('Taro.redirectTo')
+    expect(source).not.toMatch(/setTimeout\(/)
+    expect(source).not.toMatch(/navigateBack/)
+  })
+
+  it('../src/pages/ask/create.tsx 已改壳页,不再保留延迟返回定时器', () => {
+    const source = fs.readFileSync(path.resolve(dir, '../src/pages/ask/create.tsx'), 'utf8')
+    expect(source).toContain('@rn-shells/AskCreateScreen')
+    expect(source).not.toMatch(/setTimeout\(/)
+    expect(source).not.toMatch(/navigateBack/)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

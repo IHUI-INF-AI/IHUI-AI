@@ -13,6 +13,12 @@
 //   const { history, addHistory, clearHistory } = useSearchHistory()
 // 仅在客户端运行(SSR 安全 transport),可被任意 SearchBar 消费者独立使用。
 
+import * as React from 'react'
+import {
+  clearSearchHistoryAll,
+  getSearchHistoryRows,
+  recordSearchHistory,
+} from '@ihui/api-client'
 import { createHistoryStorage } from '@ihui/shared/utils/storage'
 import { createUseHistoryStorage } from '@ihui/shared/hooks/use-storage'
 import type { UseSearchHistoryResult } from '@ihui/types'
@@ -32,16 +38,56 @@ const useSearchHistoryStorage = createUseHistoryStorage<string>({ storage: searc
 
 export function useSearchHistory(): UseSearchHistoryResult {
   const { list, push, clear } = useSearchHistoryStorage()
+  // I-07(2026-11-27):服务端 `/api/search/history` 是权威历史。首屏先用本端缓存即时渲染,
+  // 登录态返回后切到服务端列表;换端后不再丢历史。
+  const [serverList, setServerList] = React.useState<string[] | null>(null)
+
+  React.useEffect(() => {
+    let cancelled = false
+    void getSearchHistoryRows({ limit: MAX_ITEMS })
+      .then((res) => {
+        if (cancelled || !res.success) return
+        const rows = res.data?.list ?? []
+        // 后端每次搜索都会追加一行,同一关键词可能有重复;展示层按"最新在前"去重。
+        const seen = new Set<string>()
+        const unique = rows
+          .map((row) => row.query)
+          .filter((query) => {
+            if (!query || seen.has(query)) return false
+            seen.add(query)
+            return true
+          })
+          .slice(0, MAX_ITEMS)
+        setServerList(unique)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const history = serverList ?? list
+
   return {
-    history: list,
-    // 保留原 trim 行为(空串/纯空白跳过),fire-and-forget 与原同步语义一致
+    history,
+    // 保留原 trim 行为(空串/纯空白跳过);服务端历史由实际搜索请求写入,
+    // 这里同时做乐观更新,避免面板在搜索结果回来前短暂回退。
     addHistory: (item: string) => {
       const trimmed = item.trim()
       if (!trimmed) return
       void push(trimmed)
+      // 本端全局搜索若已由 GET /search 顺带落库,这里会多一行;展示层已去重,
+      // 但端内本地筛选路径只有这一次显式写入,不能省。
+      void recordSearchHistory({ query: trimmed }).catch(() => undefined)
+      setServerList((prev) => {
+        const base = prev ?? list
+        return [trimmed, ...base.filter((entry) => entry !== trimmed)].slice(0, MAX_ITEMS)
+      })
     },
     clearHistory: () => {
       void clear()
+      setServerList([])
+      void clearSearchHistoryAll().catch(() => undefined)
     },
   }
 }

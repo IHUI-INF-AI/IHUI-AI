@@ -44,7 +44,9 @@ export default defineConfig({
     // walkSourceFiles 全仓枚举 TS/TSX(apps+packages)逐文件读内容找 partialText,耗时随仓库
     // 文件数线性涨 —— 本轮号池决策腿新增 3 文件 + send-message.ts 增行后,turbo 档实测 16.7s
     // 恰好翻过 15s 线(单文件直跑恒绿)。判据与取值面一字不改,只抬预算(§6 提速定稿同型)。
-    testTimeout: 30_000,
+    // 2026-11-28(出包门链实测):pnpm 并行拉起 10 个 workspace 测试时,同一条「② 反向锁」
+    // 在不同进程争用磁盘下实测 38.6s 翻过 30s 线(单文件直跑恒绿)。再抬到 60s,仍属资源预算。
+    testTimeout: 60_000,
     // 2026-11-18(出包门链实测):application 上偶发 `[vitest-pool] Timeout terminating forks worker`
     // ⇒ 2 个文件被判 failed ⇒ rn-tests 门红 ⇒ 整轮不出包(本轮唯一拿到的那份门链落盘日志就是这条)。
     // 成因是 worker 退出收尾超默认 10s(本机常驻 gradle daemon + dev-stack + 类型检查并发),不是用例失败。

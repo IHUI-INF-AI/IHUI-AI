@@ -226,7 +226,7 @@ export default function App() {
             <div className="text-sm font-medium text-foreground overflow-hidden text-ellipsis whitespace-nowrap">
               {user.nickname || user.phone}
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-size-caption text-muted-foreground">
               {(user.roleId ?? 0) >= 1 ? t('auth.roleAdmin') : t('auth.roleUser')}
             </div>
           </div>
@@ -234,7 +234,7 @@ export default function App() {
         <NotificationBell />
       </div>
       <div className="flex flex-col gap-1.5">
-        <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+        <div className="text-size-caption font-semibold text-muted-foreground uppercase tracking-wide">
           {t('popup.quickActions')}
         </div>
         <div className="flex flex-col gap-1">
@@ -280,7 +280,7 @@ export default function App() {
       </div>
       <button
         type="button"
-        className="bg-card text-destructive border border-destructive rounded-md px-3.5 py-2 text-[13px] cursor-pointer hover:bg-destructive/10"
+        className="bg-card text-destructive border border-destructive rounded-md px-3.5 py-2 text-size-body-sm cursor-pointer hover:bg-destructive/10"
         onClick={onLogout}
       >
         {t('auth.logout')}

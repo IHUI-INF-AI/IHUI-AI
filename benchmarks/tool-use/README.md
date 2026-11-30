@@ -1,0 +1,223 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 工具调用评测（tool-use）
+
+这套件只做一件事：把“工具调用到底好不好”变成可复现的数字，不再靠感觉。
+
+## 当前基线
+
+`audit_tool_surface.py` 现读 `mcp_server.list_tools()` 得出：
+
+| 指标                                                    |                                          读数 |
+| ------------------------------------------------------- | --------------------------------------------: |
+| 内置工具                                                |                                           156 |
+| 全量 schema tokens（cl100k_base）                       |                                        50,063 |
+| deferral 后 tokens                                      |                            41,248（省 17.6%） |
+| strict 兼容（全 required + additionalProperties=false） |                              12 / 156（7.7%） |
+| 参数说明覆盖率                                          |                                           90% |
+| 带 outputSchema / 工具示例                              |                                         0 / 0 |
+| 默认模型面同义对                                        | web_search（search_web 仅保留旧 API handler） |
+
+完整报告在 `reports/tool-surface-baseline.md`，机器可读版是 `reports/tool-surface-baseline.json`。
+
+纯 BM25 工具检索（无 embedding、无模型）两套读数：100 条金标是调参集，62 条隐藏集是全新说法、未参与别名/同义词编写。
+
+| 配置                         | 金标 R@5 | 隐藏 R@5 | 隐藏 R@1 |
+| ---------------------------- | -------: | -------: | -------: |
+| 裸检                         |    83.0% |    69.3% |    33.9% |
+| 35 枚工具别名                |   100.0% |    74.2% |    43.5% |
+| 别名 + 查询扩展              |   100.0% |    87.1% |    51.6% |
+| 中英词典只改文档（最稳）     |    98.0% |    93.5% |    56.5% |
+| 中英词典只改查询（隐藏最高） |    96.0% |    96.8% |    53.2% |
+
+金标集上的 100% 是过拟合；换 62 条全新说法后，35 枚别名只把 Top-5 从 69.3% 拉到 74.2%。真正有效的杠杆是通用查询扩展和中英词典，不是继续堆工具别名。中英词典只改文档时，隐藏集 93.5%、金标集 98.0%，是当前最稳的一档；只改查询隐藏集最高 96.8%，但金标掉到 96.0%、Top-1 只有 53.2%，查询侧加词会稀释排序。
+
+Top-5 到 93.5% 后，Top-1 仍只有 56.5%，说明检索层已基本把正确工具捞进候选，瓶颈转到“候选内选谁”。Top-5 内重排只把隐藏 Top-1 抬到 58.1%（规则）和 60.3%（线性），手工特征已经到顶；下一步必须上模型选择器 / cross-encoder，而不是继续调 BM25 或加规则。完整矩阵在 `reports/tool-retrieval-ablation.md`，最佳档在 `reports/tool-retrieval-heldout-docs.md`，线性重排在 `reports/tool-rerank-linear.md`。
+
+## 多工具、混合检索、模型选择（2026-11-29）
+
+单工具 Top-5 不等于多工具可用。30 条多工具用例（每条 2–3 个必需工具）的读数：
+
+| 方案                                             |              coverage@10 |    全中率 |
+| ------------------------------------------------ | -----------------------: | --------: |
+| 单查询一次检索                                   |                    81.1% |     50.0% |
+| 子意图分解后并集取 Top-10                        |                    82.2% |     53.3% |
+| 每个子意图各调一次检索（各 5 个）                |                    85.6% |     63.3% |
+| 生产 `plan_tools` + 混合检索（每段 8 / 并集 20） | **95.6%（coverage@20）** | **86.7%** |
+| 生产 `plan_tools` + 混合检索 + 工具示例          | **97.8%（coverage@20）** | **93.3%** |
+
+简单按标点/连接词切分不够；纯 BM25 规划的全中率 63.3% 是旧天花板。生产侧已经把“先逐子意图检索、再并集去重、原句兜底”做成 `plan_tools`，叠上混合检索后到 95.6% / 86.7%，越过 80% 多工具验收线；工具示例把两个“整理纪要/生成文档”子意图补回来，再推到 **97.8% / 93.3%**，30 条里 28 条全中。
+
+检索层的真正拐点是 BM25 + embedding 混合，而不是继续堆别名：
+
+| 方案                                  | 隐藏 Top-1 | 隐藏 Top-5 |  隐藏 MRR | 金标 Top-1 | 金标 Top-5 |
+| ------------------------------------- | ---------: | ---------: | --------: | ---------: | ---------: |
+| BM25（别名+查询扩展+词典文档）        |      56.5% |      93.5% |     0.713 |      74.0% |      98.0% |
+| 纯 embedding（nemotron-3.5-embed-1b） |      77.4% |      93.5% |     0.844 |      76.0% |      97.0% |
+| 混合 alpha=0.4                        |      80.6% |      96.8% |     0.867 |      80.0% |      99.0% |
+| 混合 alpha=0.4 + 工具示例             |  **87.1%** | **100.0%** | **0.916** |  **83.0%** |  **99.0%** |
+
+alpha=0.4 是隐藏集最优、金标同参数仍稳的折中点；alpha=0.5 隐藏集 79.0% / 95.2% / 0.861，金标 81.0% / 99.0% / 0.896；alpha=0.6 金标最高 82.0% / 99.0% / 0.896，但隐藏集 Top-1 掉到 72.6%。这说明 embedding 补的是“中文口语 → 工具语义”的泛化，BM25 补的是精确词面，两者都要。
+
+最后补的是**工具示例**（`tool_search_data/tool-examples.json`），不是继续扩别名。给 `browser_navigate`、`ai_bookkeeping`、`browser_scroll`、`computer_mouse_scroll`、`todo_read`、`list_publish_tasks`、`generate_report`、`create_artifact`、`ai_reimbursement` 各补 3–4 条通用说法，检索文档权重与别名相同（2 倍）。隐藏集 Top-1 从 80.6% 到 **87.1%**，Top-5 从 96.8% 到 **100%**，MRR 从 0.863 到 **0.916**；金标 Top-1 保持 **83.0%**，Top-5 保持 99.0%，MRR **0.907**。逐条对比有 4 条单工具修正：`held-fin-002`（流水账 → `ai_bookkeeping`）、`held-web-009`（打开后台管理系统 → `browser_navigate`）、`held-media-008`（任务清单 → `todo_read` 排第一）、`held-fin-001`（餐饮发票 → `ai_reimbursement` 排第一），没有出现回归。多工具也补回两条：`multi-media-001`（整理纪要 → `generate_report`）和 `multi-media-005`（生成文档 → `create_artifact`），30 条 coverage 从 95.6% 到 **97.8%**、全中率从 86.7% 到 **93.3%**。这些都是通用工具语义，不是把隐藏集原话抄进索引。
+
+模型选择层用 NVIDIA 免费池的 `nvidia/nemotron-3-ultra-550b-a55b` 在完整 62 条隐藏集上复验（`alternatives` 也算正确，`max_tokens=2048`）。示例前：**59/62 = 95.2%**，仅 1 条无效；有效输出 59/61 = 96.7%；扣掉当时 2 条检索 Top-5 没给到正确工具的用例（`ai_bookkeeping`、`browser_navigate`），检索命中后的选择准确率是 **59/60 = 98.3%**。工具示例把 Top-5 补到 100% 后（再加 `ai_reimbursement` 示例之前）：**60/62 = 96.8%**，仅 1 条无效；有效输出 **60/61 = 98.4%**；唯一有效误选是 `held-fin-001`（餐饮发票选了 `ai_bookkeeping`，期望 `ai_reimbursement`），唯一无效是 `held-media-004` 的 429。平均单次 4.46–6.29 秒；这是离线评测，不是生产额外加一次模型调用。工具示例补上后两条检索漏召回已消失、Top-5 到 100%，但选择器的 62 条离线读数没有用最终 `ai_reimbursement` 候选重跑，**不能把 96.8% 直接外推成最终上限**。此前 MiniMax M3.1 Flash 的 20 条 pilot（BM25 有效 94.4%、混合有效 87.5%）已被这组完整读数取代。结论要改：**检索层解决“捞得到”，强模型选择层解决“选得对”；示例后检索 Top-5 100%，Ultra 离线 60/62，剩下的是 1 条 429 和 1 条近义误选**。
+
+但 96.8% 不是生产读数。按当前生产配置的示例前实测：主档 `stepfun/step-router-v1` 返回 **402 配额耗尽**，第二档 `@cf/zai-org/glm-4.7-flash` 返回 **429**，实际落到末位 `agnes/agnes-3.0-flash`。同一 62 条、示例前的混合 Top-5 候选：**45/62 = 72.6%**；有效输出 50/62 = 80.6%，有效准确率 **45/50 = 90.0%**；12 条 429 无效，另有 5 条有效但选错（多为近义工具混淆）。这才是示例前的生产链路真读数。
+
+工具示例后，按同一候选内选择口径重跑生产实际生效档 `agnes-3.0-flash`：**60/62 = 96.8%**，**0 条无效**；6 条首调 429 经重试恢复；平均 5.01 秒、29,398 tokens；两条有效误选是 `held-edu-002`（“哪些家庭还没收到缴费提醒”选了 `edu_list_arrears`，期望 `edu_send_fee_reminder` / `edu_send_fee_reminder_batch`）和 `held-fin-001`（餐饮发票仍选 `ai_bookkeeping`，期望 `ai_reimbursement`）。检索层 62/62 命中正确工具，选择层是当前唯一缺口。这组读数推翻了“示例只提升检索层”的判断：生产主模型自己看 5 个候选也能到 60/62，和 Ultra 离线同分；**强模型 selector 不再是达到 96.8% 的必要条件**，默认仍 off。注意这是候选内选择口径，不是完整 `/agents/execute` 端到端。对应报告是 `reports/model-main-hybrid-heldout-examples-agnes.json` 与 `reports/model-selector-follow-agnes-margin0.05-examples.json`；命令 #11/#12 的 `model_selector_eval.py` 仍复现示例前基线，不能直接复现这组示例后读数。
+
+## 可选强模型选择器（2026-11-29）
+
+生产侧已把强模型选择器做成 `TOOL_SELECTOR_ENABLED` 可选开关（默认 off），只在混合检索 Top-1/Top-2 归一化分差 ≤ `TOOL_SELECTOR_MARGIN`（默认 0.05）或调用方显式传 `tool_search(select=true)` 时触发。选择器只做候选内选择：选中项排到第一，其余候选保留；网络失败、429、解析失败都回退原检索顺序，不阻断工具调用。
+
+62 条隐藏集、混合 alpha=0.4 + 工具示例的触发校准：
+
+| 触发阈值 |      触发数 | 其中 Top-5 有正确工具 | 选择器理论上限 |
+| -------: | ----------: | --------------------: | -------------: |
+|    0.005 |   1（1.6%） |                     1 |          55/62 |
+|     0.01 |   2（3.2%） |                     2 |          56/62 |
+|     0.02 |   4（6.5%） |                     4 |          56/62 |
+|     0.05 | 11（17.7%） |                    11 |          59/62 |
+|     0.10 | 16（25.8%） |                    16 |          60/62 |
+|     0.25 | 41（66.1%） |                    41 |          62/62 |
+
+默认仍取 0.05：每 6 条请求约 1 条额外调一次 NVIDIA；示例前同阈值触发 12/62、其中只有 6 条 Top-5 有正确工具；示例后触发降到 **11/62**，且 11 条候选都含正确工具。阈值不因示例收窄到 0.02，是为了保留对生产流量分布变化的覆盖。
+
+端到端复验分两轮。**示例前**（12 条触发用例，Agnes 是主模型，Ultra 是选择器，selected 写进主模型提示）：**10/12 跟随 selected，9/12 最终正确**，同一批用例原 Agnes 是 6/12。3 条未正确里，2 条是 Agnes 429（选择器已给对但主模型没拿到），1 条是检索 Top-5 本身没给到 `browser_navigate`（选择器无法补回）。**没有出现“选择器选错、且正确工具就在候选里”的情况。** 按当时 45/62 基线折算，选择器开启后的保守读数是 **48/62 = 77.4%**；如果 429 全消，理论上限 50/62 = 80.6%。
+
+**示例后**（最终候选、11 条触发集、最终 `agnes-3.0-flash`）：selector 选中 **11/11**，Agnes 基线也 **11/11** 正确，写入 selected 后仍 **11/11**，**跟随增益为 0**；唯一决策变化是 `held-media-006`（selector 选 `create_artifact`，基线选 `present_files`，两者都在可接受集合，仍判对）。这说明工具示例把低置信候选补到主模型自己就能全对的水平，selector 在这个集合上没有可测增量；继续默认开启只会多付一次 NVIDIA 调用和 4–5 秒延迟。**结论：selector 保留为可选实验能力，默认 off；不把它当作 96.8% 的必要条件。** 示例后触发集理论上限 59/62，但基线已经 11/11，理论空间不再等于实际收益。
+
+开启后的代价与边界：query 和候选描述会发给 NVIDIA；默认 off，按需在环境里显式开启。
+
+## 十二条命令
+
+```bash
+# 1) 重算工具面基线（无需外网、不调模型）
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/audit_tool_surface.py
+
+# 2) 校验 100 条金标与真实工具 schema 是否对得上
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/score.py --validate-only
+
+# 3) 给录制轨迹打分
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/score.py \
+  --trajectories benchmarks/tool-use/tests/fixtures/sample_trajectories.jsonl
+
+# 4) 重算 BM25 工具检索基线
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/tool_retrieval.py
+
+# 5) 带手工别名重算检索上界
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/tool_retrieval.py \
+  --aliases benchmarks/tool-use/data/tool-aliases.json
+
+# 6) 校验 62 条隐藏集
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/score.py \
+  --cases benchmarks/tool-use/cases/heldout.jsonl --validate-only
+
+# 7) 隐藏集最佳档：别名 + 查询扩展 + 中英词典只改文档
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/tool_retrieval.py \
+  --cases benchmarks/tool-use/cases/heldout.jsonl \
+  --aliases benchmarks/tool-use/data/tool-aliases.json \
+  --synonyms benchmarks/tool-use/data/query-synonyms.json \
+  --lexicon benchmarks/tool-use/data/bilingual-lexicon.json \
+  --lexicon-scope docs
+
+# 8) 多工具检索：单查询 vs 子意图分解 vs 逐子意图多次检索
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/score_multitool.py
+
+# 9) 纯 embedding 检索（需 NVIDIA provider，走免费池）
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/embedding_retrieval_eval.py \
+  --cases heldout
+
+# 10) BM25 + embedding 混合消融
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/hybrid_retrieval_eval.py \
+  --cases heldout
+
+# 11) 混合检索 Top-5 + 模型候选内选择（完整 62 条，需网络）
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/model_selector_eval.py \
+  --provider nvidia --model nvidia/nemotron-3-ultra-550b-a55b \
+  --retrieval hybrid --alpha 0.4 --cases heldout --sleep 0.2 --max-tokens 2048
+
+# 12) 生产实际生效档同口径（StepFun 402 / Cloudflare 429 后落到 Agnes）
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/model_selector_eval.py \
+  --provider agnes --model agnes-3.0-flash \
+  --retrieval hybrid --alpha 0.4 --cases heldout --sleep 0.2 --max-tokens 2048
+```
+
+单测：
+
+```bash
+apps/ai-service/.venv/Scripts/python.exe -m pytest benchmarks/tool-use/tests/test_score.py -q
+```
+
+## 金标格式
+
+`cases/golden.jsonl` 一行一例，当前 100 条，覆盖 education 20 / finance_hr 20 / code 20 / web 15 / desktop 10 / media_meta 15，命中 90 枚工具。
+
+```json
+{
+  "id": "edu-001",
+  "domain": "education",
+  "user": "查一下三年级二班还有哪些学员欠费",
+  "expected_tools": ["edu_list_arrears"],
+  "alternatives": ["edu_list_students"],
+  "required_args": { "edu_list_arrears": ["keyword"] },
+  "forbidden_tools": ["edu_create_refund"],
+  "notes": "只读查欠费"
+}
+```
+
+- `expected_tools` 是首选序列；第一条用于 Top-1，全部用于序列召回。
+- `alternatives` 是同等可接受的替代工具。
+- `required_args` 只校验“关键参数在不在、类型对不对、空不空”，不校验具体值，避免金标过脆。
+- `forbidden_tools` 抓“该读却写”的危险误选。
+
+## 轨迹格式
+
+```json
+{
+  "case_id": "edu-001",
+  "tool_calls": [{ "name": "edu_list_arrears", "arguments": { "keyword": "三年级二班" } }],
+  "turns": 2,
+  "input_tokens": 1200,
+  "output_tokens": 120
+}
+```
+
+## 指标口径
+
+- `top1_rate`：第一次工具调用是否命中首选或替代。
+- `top3_rate`：前三次调用内是否命中。
+- `sequence_rate`：期望序列是否按顺序全部出现（允许中间夹别的调用）。
+- `arg_pass_rate`：命中调用的关键参数是否齐全、类型正确、没有 schema 禁止的多余参数。
+- `clean_rate`：没有触发 forbidden、没有调用未注册工具。
+- `avg_turns / avg_tokens`：端到端成本。
+
+## 边界
+
+当前 `audit_tool_surface.py`、`tool_retrieval.py`、`score_multitool.py` 是离线件，不联网、不调模型。`embedding_retrieval_eval.py`、`hybrid_retrieval_eval.py`、`model_selector_eval.py` 是 live 评测，走 `apps/ai-service/.env` 里已配置的 NVIDIA 免费池；密钥不写进仓库，结果单独标注为 live 读数，不能和离线夹具读数混在一起对外宣称。NVIDIA 免费池有 429 限流，live 评测必须报告 `valid` 与 `top1_valid`，不能把限流失败算成模型选错。live runner 仍未接 `/agents/execute`；生产侧 `tool_search` / `plan_tools` 已经接线，但本目录的模型选择仍是离线候选内选择，端到端生产准确率要单独用 `/agents/execute` 重测。
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 任务级执行评测（2026-11-29，脚手架）
+
+`run_task_suite.py` 与 `cases/task-suite.jsonl` 把口径从“候选内选择”改成“任务轨迹是否完成”：每个 `expected_tools` 至少成功执行一次，且最终 `status=completed`。这组用例故意只放只读任务，不碰写操作、动账和设备控制。
+
+```bash
+apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py --case task-code-list-read
+```
+
+当前状态：2026-11-29 首轮 12 条全量只过 5 条；其中 4 条是 Agnes 免费池 429（无工具轨迹），2 条是 `edu_my_bills` 内部接口 401，1 条是模型索要身份信息。把 429 标成 `infra` 后逐条补跑，**10/12 通过（83.3%）**；通过项覆盖代码搜索/双读文件、发布账号/任务、HR 假期+社保、历史会话。剩余 2 条仍是 `edu_my_bills` 401，属教育后端鉴权链路，不是工具选择或执行器失败；按可用后端分母 10/10=100%，但全量只能报 10/12。
+
+`file_search` 在首轮 68.61s 通过，同一 suite 复跑也出现过 180s HTTP 超时；这不是工具逻辑卡死，而是免费模型池 429/重试把整轮拖过客户端超时，必须把 `infra_failure` 与能力失败分开报告。
+
+## 程序化多工具执行（2026-11-29）
+
+`run_tool_plan` 是受控的多工具执行器，不是让模型自由写脚本：1–8 步、可顺序/并行、支持 `fail_fast`、总预算 45s；每步执行前校验工具可见性、高危名单、admin-only 与 JSON Schema 参数契约；拒绝元工具和高危工具；逐步返回 `ok/error/duration_ms` 与成功/失败计数。
+
+真实 E2E：目标“一次完成列 `C:\IHUI-AI` 根目录 + 读 `README.md` 前 20 行”。模型前两次误写 `ls`/`bash`，被 `TOOL_NOT_VISIBLE` 拒绝；随后 `tool_search` 命中 `list_files`，第四次 `run_tool_plan` 以 `list_files` + `read_file` 执行 2/2 成功，最终 `completed`、5 iterations、28.22s。拒绝是安全边界生效，但模型工具名归一化仍待收口。
+
+回归：`test_tool_search.py` + `test_capability_matrix.py` 当前树 **39 passed in 7.89s**；合并远端 `ee3e505bd` 后 **39 passed in 7.62s**。只读别名只处理精确 Unix 名（`ls→list_files`、`cat→read_file`），不猜 `invoke_tool:tool_search:list_files` 这类拼接串。

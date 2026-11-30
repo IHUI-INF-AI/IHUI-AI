@@ -95,7 +95,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
           onClick={() => setSecretsRevealed((value) => !value)}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label leading-none text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         >
-          {secretsRevealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {secretsRevealed ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           <span>{secretsRevealed ? secretMaskLabels.hide : secretMaskLabels.show}</span>
         </button>
       ) : null}
@@ -110,7 +110,9 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
         >
           <div className="mb-0.5 text-label font-medium">{parts.quote.label}</div>
           {parts.quote.lines.map((l, i) => (
-            <div key={`q-${i}`}>{l.length > 0 ? (reveal ? l : (maskedQuoteLines[i] ?? l)) : ' '}</div>
+            <div key={`q-${i}`}>
+              {l.length > 0 ? (reveal ? l : (maskedQuoteLines[i] ?? l)) : ' '}
+            </div>
           ))}
         </blockquote>
       ) : null}
@@ -152,7 +154,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
         <pre
           key={`code-${i}`}
           data-testid="user-message-code"
-          className="overflow-x-auto rounded-lg bg-muted p-3 text-[13px] leading-relaxed"
+          className="overflow-x-auto rounded-lg bg-muted p-3 text-size-body-sm leading-relaxed"
         >
           <code>{reveal ? code : (maskedCodeBlocks[i] ?? code)}</code>
         </pre>
@@ -174,7 +176,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
         <p
           key={`rejected-${i}`}
           data-testid="user-message-rejected"
-          className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-muted-foreground"
+          className="whitespace-pre-wrap break-words text-size-strong leading-relaxed text-muted-foreground"
         >
           {reveal ? line : (maskedRejectedLines[i] ?? line)}
         </p>

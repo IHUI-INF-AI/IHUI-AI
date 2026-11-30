@@ -32,7 +32,7 @@
 
 ### 标题(三选一,推荐第 1 条)
 - 《花了 X 个月,我把 40+ 商业 AI 产品整合进了 1 个开源仓库》
-- 《8 端同源 + 176 模型 + LangGraph+MCP+A2A:这个开源 AI 平台把 Dify/Coze/Cursor 都对标了》
+- 《8 端同源 + 176 模型 + LangGraph+MCP+A2A:这个开源 AI 平台把 Dify/Agent/Cursor 都对标了》
 - 《340 张表 · 1300+ API · 5346 测试:一个 Apache 2.0 开源 AI 商业平台是怎么炼成的》
 
 ### 正文(可直接复制粘贴)
@@ -45,7 +45,7 @@ IHUI-AI 是一个开源 AI 商业级一体化超级平台,8 端同源(web/api/ai
 
 ## 为什么造这个轮子
 
-做这个项目的起因很朴素:Dify 解决了 AI 应用编排,但没有支付/会员/订单;Coze 体验丝滑但闭源;Cursor 编程强但只做编程;FastGPT 知识库好但没有 SaaS 闭环;LangChain 是框架,不能直接交付给客户。
+做这个项目的起因很朴素:Dify 解决了 AI 应用编排,但没有支付/会员/订单;Agent 体验丝滑但闭源;Cursor 编程强但只做编程;FastGPT 知识库好但没有 SaaS 闭环;LangChain 是框架,不能直接交付给客户。
 
 我想做的是**"整车下线"**,不是"造车框架"。也就是非技术团队 clone 下来,改改配置就能上线,能直接收钱。
 
@@ -63,7 +63,7 @@ IHUI-AI 是一个开源 AI 商业级一体化超级平台,8 端同源(web/api/ai
 | 类别 | IHUI-AI 包含 | 对标商业产品 |
 |------|--------------|--------------|
 | AI 编程 CLI | Claude Code 子集 + Agent 框架 | Cursor / Claude Code / Cline |
-| AI 应用平台 | Agent / RAG / 工作流编排 | Dify / Coze / FastGPT / Flowise |
+| AI 应用平台 | Agent / RAG / 工作流编排 | Dify / Agent / FastGPT / Flowise |
 | Agent 框架 | LangGraph + MCP + A2A | LangChain / AutoGen / CrewAI |
 | 商业 SaaS | 支付 / 订单 / 会员 / 钱包 | Stripe / Paddle / 微信支付 |
 | AI 教育 | 课程 / 考试 / 学分 / 教师 | Khan Academy / Coursera 国内版 |
@@ -396,7 +396,7 @@ Star 支持一下,提 issue 讨论架构,PR 任何端都行。
 ## 3. CSDN 适配版(实用向完整正文 1800 字,带详细步骤)
 
 ### 标题(三选一)
-- 《别再花钱买 Dify/Coze 了!这个 Apache 2.0 开源 AI 平台 8 端全干翻》
+- 《别再花钱买 Dify/Agent 了!这个 Apache 2.0 开源 AI 平台 8 端全干翻》
 - 《340 表 + 176 模型 + 1300+ API:我开源了一个商业级 AI 超级平台》
 - 《2026 年最值得 clone 的开源 AI 仓库:从 0 跑通到上线只要 5 分钟》
 
@@ -406,7 +406,7 @@ Star 支持一下,提 issue 讨论架构,PR 任何端都行。
 
 CSDN 的朋友们好,今天推荐一个 Apache 2.0 开源的 AI 商业平台 **IHUI-AI**,GitHub:https://github.com/IHUI-INF-AI/IHUI-AI,在线 Demo:https://aizhs.top
 
-这个项目把 40+ 商业产品(Dify/Coze/FastGPT/LangChain/Cursor/Claude Code/Stripe/Auth0/Tauri 等)的能力整合进**一个仓库**。
+这个项目把 40+ 商业产品(Dify/Agent/FastGPT/LangChain/Cursor/Claude Code/Stripe/Auth0/Tauri 等)的能力整合进**一个仓库**。
 
 **所有数字都可在代码里 grep 到**:
 - 340 张数据库表 → `packages/database/src/schema/`
@@ -421,7 +421,7 @@ CSDN 的朋友们好,今天推荐一个 Apache 2.0 开源的 AI 商业平台 **I
 3. **多端统一**:Web / 桌面 / 移动 / 微信小程序 / Chrome 扩展,一套代码
 4. **支付 / 会员**:Stripe + 微信支付,完整 SaaS 闭环
 5. **AI 教育**:课程 / 考试 / 学分 / 教师工作台
-6. **工作流编排**:LangGraph 可视化拖拽,类似 Coze
+6. **工作流编排**:LangGraph 可视化拖拽,类似 Agent
 7. **MCP 工具调用**:标准协议,任意工具可接入
 8. **A2A Agent 互联**:Agent 与 Agent 之间互相调用
 
@@ -561,7 +561,7 @@ pnpm dev
 
 ### 标题(三选一)
 - 《花 X 个月做了一个对标 40+ 商业产品的开源 AI 平台,我把踩过的坑都告诉你》
-- 《为什么我觉得 Dify/Coze 还不够:开源 AI 商业平台的另一种可能》
+- 《为什么我觉得 Dify/Agent 还不够:开源 AI 商业平台的另一种可能》
 - 《从 9 star 起步,我是怎么做开源 AI 项目的曝光策略的》
 
 ### 正文(可直接复制粘贴)
@@ -570,7 +570,7 @@ pnpm dev
 
 去年这时候,我还在用 Dify 搭客户的 AI 应用,接支付的时候发现要自己写 Stripe webhook 集成,接用户系统要自己写 Auth0,接移动端要自己再写一遍 React Native。我心想:**这些 SaaS 该有的能力,为什么每个 AI 应用都要重写一遍?**
 
-于是我开始造一个轮子,叫 IHUI-AI。目标很明确:**Dify 的 AI 编排 + Coze 的体验 + Cursor 的 Agent + Stripe 的支付 + Auth0 的鉴权 + Tauri 的桌面端,全部装进一个 Apache 2.0 仓库**。
+于是我开始造一个轮子,叫 IHUI-AI。目标很明确:**Dify 的 AI 编排 + Agent 的体验 + Cursor 的 Agent + Stripe 的支付 + Auth0 的鉴权 + Tauri 的桌面端,全部装进一个 Apache 2.0 仓库**。
 
 一年后,这个仓库长这样:
 
@@ -585,7 +585,7 @@ GitHub:https://github.com/IHUI-INF-AI/IHUI-AI,在线 Demo:https://aizhs.top
 
 但 GitHub star 数 — 才 9 个。
 
-## 痛点:为什么 Dify/Coze 还不够
+## 痛点:为什么 Dify/Agent 还不够
 
 知乎上"如何评价 Dify"的问题有 100+ 回答,夸它的不少,但我作为深度用户,觉得它有几个硬伤:
 
@@ -594,7 +594,7 @@ GitHub:https://github.com/IHUI-INF-AI/IHUI-AI,在线 Demo:https://aizhs.top
 3. **不开源核心**。社区版是 Apache 2.0,但企业版是闭源订阅,企业用户被绑定。
 4. **没有 Agent 市场**。用户创建的工作流不能上架卖给其他用户,创作者没动力。
 
-Coze 的体验确实好,但**完全闭源**。飞书生态以外的用户用不了,数据出不了飞书。
+Agent 的体验确实好,但**完全闭源**。飞书生态以外的用户用不了,数据出不了飞书。
 
 LangChain/AutoGen 是**框架**,不是产品。客户要的不是 "Hello World" 的 demo,是能上线收钱的产品。
 
@@ -754,7 +754,7 @@ GitHub:https://github.com/IHUI-INF-AI/IHUI-AI
 - 5 语言 i18n 100% parity
 - 32 个 pre-commit 守门脚本
 
-**对标**:Dify / Coze / FastGPT / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri(详见 README)
+**对标**:Dify / Agent / FastGPT / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri(详见 README)
 
 **5 分钟跑起来**:
 
@@ -798,7 +798,7 @@ cd IHUI-AI && pnpm install && pnpm dev
 
 **三栈**:LangGraph(Agent 编排) + MCP(工具协议) + A2A(Agent 互联)
 
-**对标**:Dify / Coze / FastGPT / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri / Khan Academy
+**对标**:Dify / Agent / FastGPT / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri / Khan Academy
 
 **自托管 5 分钟**:
 
@@ -853,7 +853,7 @@ https://www.oschina.net/p/submit
 - **5 语言 i18n 100% parity**:zh-CN / zh-TW / en / ja / ko
 - **32 个 pre-commit 守门脚本**:i18n parity / 圆角守门 / 防 commit 丢失 / Push 同步 / 多端同步等
 
-**一站式对标**:Dify / Coze / FastGPT / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri 等 40+ 商业产品。
+**一站式对标**:Dify / Agent / FastGPT / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri 等 40+ 商业产品。
 
 **Apache 2.0 商业可用**,支持自托管,**5 分钟跑起来**(`pnpm install && pnpm dev`)。
 
@@ -875,7 +875,7 @@ https://github.com/521xueweihan/HelloGitHub/issues(找最新一期 "第 XX 期" 
 
 **项目地址**:https://github.com/IHUI-INF-AI/IHUI-AI
 
-**项目简介**:Apache 2.0 开源 AI 商业平台。8 端同源(web/api/ai-service/cli/desktop/extension/mobile/miniapp)+ 176 大模型 + LangGraph+MCP+A2A 三栈 + 340 表 + 1300+ API + 5346 测试。一站式对标 Dify/Coze/FastGPT/LangChain/Cursor/Claude Code/Stripe/Auth0/Tauri 等 40+ 商业产品,Apache 2.0 商业可用,支持自托管。
+**项目简介**:Apache 2.0 开源 AI 商业平台。8 端同源(web/api/ai-service/cli/desktop/extension/mobile/miniapp)+ 176 大模型 + LangGraph+MCP+A2A 三栈 + 340 表 + 1300+ API + 5346 测试。一站式对标 Dify/Agent/FastGPT/LangChain/Cursor/Claude Code/Stripe/Auth0/Tauri 等 40+ 商业产品,Apache 2.0 商业可用,支持自托管。
 
 **推荐理由**:不是 PPT 或脚手架,所有数字(340 表 / 1300 API / 5346 测试 / 176 模型)都能在代码里 grep 到。8 端独立代码 + 12 共享包,工程治理 32 个守门脚本(i18n parity / 圆角守门 / 防 commit 丢失 / Push 同步 / 多端同步)。
 

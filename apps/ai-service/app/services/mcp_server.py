@@ -869,6 +869,11 @@ _ADMIN_ONLY_TOOLS: set[str] = {
     "file_edit",
     # 1-2(2026-09-08):resolve_conflict 也写盘(按块落盘解决结果),必须 admin
     "resolve_conflict",
+    # G-17(2026-11-28):运营内容工具(公告/轮播 CRUD)= admin 语义,连同只读一起收进
+    # 角色矩阵 defense-in-depth;真实执行链在浏览器委托面(api requireAdmin 按用户本人
+    # JWT 判),这里的本地 handler 只是委托兜底态,直调给 DELEGATE_REQUIRED。
+    "announce_list", "announce_create", "announce_update",
+    "carousel_list", "carousel_create", "carousel_update",
     # computer_* 系列:控制电脑是高危操作,需 admin
     "computer_screenshot_screen", "computer_mouse_move", "computer_mouse_click",
     "computer_keyboard_type", "computer_mouse_scroll", "computer_keyboard_press",
@@ -6327,6 +6332,77 @@ async def _tool_generate_test(arguments: dict[str, Any]) -> dict[str, Any]:
     return base
 
 
+def _rg_files_with_matches(
+    root: Path,
+    query: str,
+    *,
+    ignored_dirs: set[str],
+    ignored_exts: set[str],
+) -> list[str] | None:
+    """用 ripgrep 找出**含 query 的文件名**,拿不到 rg 时返回 None。
+
+    为什么必须补这条快路:旧实现虽然用 rg 枚举文件,但内容匹配仍是 Python
+    逐文件 `open().read()`;真仓 `C:\\IHUI-AI` 有 2 万多个可读文件,一次
+    `file_search(query=tool_search)` 会超过 120 秒,直接把 `invoke_tool` 的
+    60 秒预算打穿。rg 在同一个仓库里是亚秒级,且支持 `--files-with-matches`
+    只回文件名,后续只读命中的少量文件拿行号与预览。
+
+    返回 `None` 表示 rg 不可用或参数错误,调用方走原来的 Python 通道;
+    返回 `[]` 表示 rg 正常跑完且确实没有命中 —— 两者不能混为一谈。
+    """
+    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
+
+    import subprocess
+
+    if rg_is_disabled_by_env():
+        return None
+    binary = resolve_rg_binary()
+    if not binary.path:
+        return None
+    args = [
+        binary.path,
+        "--files-with-matches",
+        "--hidden",
+        # 不加 --no-ignore:全仓强制扫描 .gitignore 之外的内容会把本地缓存、
+        # 构建产物一起扫进来,实测 100 秒以上;遵循 .gitignore 后约 1.7 秒。
+        "--fixed-strings",
+        "--ignore-case",
+        "--max-count",
+        "1",
+        "--max-filesize",
+        "2M",
+    ]
+    for directory in sorted(ignored_dirs):
+        args.extend(["-g", f"!{directory}/"])
+    for ext in sorted(ignored_exts):
+        args.extend(["-g", f"!*{ext}"])
+    args.extend(["--", query, "."])
+    try:
+        completed = subprocess.run(
+            args,
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    # rg: 0=有命中,1=无命中,2=参数/IO 错误。
+    # 错误码 2 但 stdout 有内容,说明只是部分文件被锁读不到;此时仍返回已找到的
+    # 文件,不能因为一个缓存锁文件就回落到 120 秒的 Python 全量读取。
+    if completed.returncode == 2 and not completed.stdout.strip():
+        return None
+    if completed.returncode not in (0, 1, 2):
+        return None
+    return [
+        line.strip().replace("\\", "/")
+        for line in completed.stdout.splitlines()
+        if line.strip()
+    ]
+
+
 async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     """file_search: 搜索文件内容(真实文件系统搜索)。
 
@@ -6346,10 +6422,12 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     max_results = int(arguments.get("max_results", 50))
     fuzzy = bool(arguments.get("fuzzy", False))
 
-    # 忽略目录(常见依赖/构建/缓存)
+    # 忽略目录(常见依赖/构建/缓存;.DevEnv 是本地运行缓存,里面还有浏览器
+    # GPUCache 的锁文件,扫描它会拖到 80 秒以上并触发 rg 的 IO 错误)
     _IGNORED_DIRS = {
         "node_modules", ".git", "__pycache__", ".venv", "venv",
         "dist", "build", ".next", ".turbo", ".cache", "coverage",
+        ".DevEnv", ".worktrees",
     }
     # 忽略二进制/大文件扩展名
     _IGNORED_EXTS = {
@@ -6429,15 +6507,8 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
             }
         path = resolved_path
 
-        # V3 #75:两处遍历收成一个出口(原先各写一遍 os.walk = 同一个工具两份实现)。
-        # 扩展名沿用本工具的**黑名单**语义(跳二进制),所以给枚举层传 suffixes=None ——
-        # 把 file_search 当"只要代码"的白名单来用会静默缩小结果集,那是改行为不是提速。
-        from .rg_fallback_parity import enumerate_code_files
-
-        _rel_all, _enum_prov = enumerate_code_files(root, ignored_dirs=_IGNORED_DIRS, suffixes=None)
-        searchable = [
-            rp for rp in _rel_all if os.path.splitext(rp)[1].lower() not in _IGNORED_EXTS
-        ]
+        # 内容检索先走 rg 快路;只有文件名/模糊检索或 rg 不可用时,才回落到
+        # 下面的完整枚举 + Python 逐文件读取。
 
         # `.cursorignore` 命中 = AI 不许读:文件名/目录名仍可见(fuzzy 档不剪),
         # 但**按内容回读**的那条路必须在 open() 之前剪掉,否则 preview 会把内容带出去。
@@ -6449,6 +6520,111 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
             )
         )
         _access_guard = AccessGuard(_access_roots)
+
+        # 内容检索快路:rg 只负责找出含 query 的文件,随后只读命中的少量文件
+        # 取行号和预览。旧 Python 逐文件 read() 在 2 万+ 文件仓库里会超过 120s,
+        # 直接打穿 invoke_tool 的 60s 预算;rg 不可用时静默回落旧通道。
+        query_lower = query.lower() if query else None
+        if query_lower and not fuzzy:
+            rg_files = _rg_files_with_matches(
+                root,
+                query,
+                ignored_dirs=_IGNORED_DIRS,
+                ignored_exts=_IGNORED_EXTS,
+            )
+            logger.info(
+                "[file-search] rg fast path query=%r candidates=%s",
+                query,
+                "fallback" if rg_files is None else len(rg_files),
+            )
+            if rg_files is not None:
+                rg_matches: list[dict[str, Any]] = []
+                rg_unread = 0
+                rg_denied = 0
+                for rel_path in rg_files:
+                    if len(rg_matches) >= max_results:
+                        break
+                    rel_path = rel_path.replace("\\", "/")
+                    if rel_path.startswith("./"):
+                        rel_path = rel_path[2:]
+                    fname = rel_path.rsplit("/", 1)[-1]
+                    if not fnmatch.fnmatch(fname, pattern):
+                        continue
+                    if os.path.splitext(fname)[1].lower() in _IGNORED_EXTS:
+                        continue
+                    fpath = os.path.join(str(root), *rel_path.split("/"))
+                    if _access_guard.denial_for_resolved(fpath) is not None:
+                        rg_denied += 1
+                        continue
+                    try:
+                        if os.path.getsize(fpath) > _MAX_SEARCH_FILE_BYTES:
+                            continue
+                        with open(fpath, encoding="utf-8", errors="ignore") as handle:
+                            content = handle.read()
+                    except OSError:
+                        rg_unread += 1
+                        continue
+                    if query_lower not in content.lower():
+                        continue
+                    lines = content.splitlines()
+                    line_numbers = [
+                        i + 1 for i, line_text in enumerate(lines)
+                        if query_lower in line_text.lower()
+                    ]
+                    preview = ""
+                    if line_numbers:
+                        first = line_numbers[0]
+                        start = max(0, first - 2)
+                        end = min(len(lines), first + 1)
+                        preview = "\n".join(
+                            f"{start + j + 1}: {lines[start + j]}"
+                            for j in range(end - start)
+                        )
+                    rg_matches.append({
+                        "path": rel_path,
+                        "file": fname,
+                        "line_numbers": line_numbers[:10],
+                        "preview": preview[:500],
+                    })
+                rg_message = (
+                    f"在 {path} 下找到 {len(rg_matches)} 个匹配文件"
+                    + ("(已截断)" if len(rg_files) > len(rg_matches) else "")
+                )
+                if rg_denied:
+                    rg_message += (
+                        f";{rg_denied} 个文件被 .cursorignore 跳过"
+                        "(命中即不读内容)"
+                    )
+                if rg_unread:
+                    rg_message += f";有 {rg_unread} 个命中文件读不到"
+                if not rg_matches:
+                    rg_message += (
+                        ";建议:①放宽 pattern(如 '*.py' 或 '*');"
+                        "②改用 fuzzy=true 做文件名模糊搜索;"
+                        "③确认 path 是否为期望根目录"
+                    )
+                return {
+                    "tool": "file_search",
+                    "query": query,
+                    "path": path,
+                    "pattern": pattern,
+                    "matches": rg_matches,
+                    "total": len(rg_matches),
+                    "truncated": len(rg_files) > len(rg_matches),
+                    "enum_engine": "ripgrep-content",
+                    "enum_degraded": None,
+                    "message": rg_message,
+                    "ok": True,
+                    **({"cursorignore_denied": rg_denied} if rg_denied else {}),
+                }
+
+        # 只有走到这里才枚举:内容检索的快路已在上面直接返回。
+        from .rg_fallback_parity import enumerate_code_files
+
+        _rel_all, _enum_prov = enumerate_code_files(root, ignored_dirs=_IGNORED_DIRS, suffixes=None)
+        searchable = [
+            rp for rp in _rel_all if os.path.splitext(rp)[1].lower() not in _IGNORED_EXTS
+        ]
 
         # 模糊文件名搜索(2026-09-18 第十一批,遵循统一工程规范):
         # query 作为子序列模式对相对路径评分排序(fzf 语义:连续命中/词首加分)
@@ -10250,11 +10426,22 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     create_automation as _create_automation,
 )
+from ..tools import (  # noqa: E402
+    create_publish_draft as _create_publish_draft,
+)
 from ..tools import (
     document_tables as _document_tables,
 )
 from ..tools import (
     extract_document_assets as _extract_document_assets,
+)
+
+# 动作型财务/人事工具(2026-11-23 立):一枚工具 + action 路由表,见 api_ops_common
+from ..tools import (  # noqa: E402
+    finance_ledger_ops as _finance_ledger_ops,
+)
+from ..tools import (  # noqa: E402
+    finance_tax_ops as _finance_tax_ops,
 )
 
 # P0 新增工具(chart_tools / document_tools,零新依赖,2026-09-01 竞品对齐补齐)
@@ -10263,32 +10450,33 @@ from ..tools import (  # noqa: E402
     generate_chart as _generate_chart,
 )
 
+# 2026-11-27(超级 App 第一条真链路):内容出稿。走 llm_gateway auto,不绑厂商;
+# stub/空回复一律结构化失败,不返回假稿。
+from ..tools import (  # noqa: E402
+    generate_content as _generate_content,
+)
+
 # PROJECT_PLAN #81 最小一环:报表模板生成器(report_tools,同 chart 的零依赖路线)
 from ..tools import (  # noqa: E402
     generate_report as _generate_report,
 )
-
-# D07 残余②:「/init 式 AGENTS.md」能力接入(实现已入库,此前未注册 ⇒ 外部不可调用)
-from ..tools import (
-    init_agents_md as _init_agents_md,
-)
-from ..tools import (
-    parse_document as _parse_document,
-)
-
-# G1(2026-11-14,遵循统一工程规范):xlsx 公式重算/校验。
-# 零新增依赖(zipfile+ElementTree),逐格 provenance + 依赖图 + 结构化错误。
-from ..tools import (
-    sheet_formula_eval as _sheet_formula_eval,
-)
-from ..tools import (
-    sheet_formula_validate as _sheet_formula_validate,
+from ..tools import (  # noqa: E402
+    get_publish_acceptance as _get_publish_acceptance,
 )
 from ..tools import (  # noqa: E402
-    social_insurance_calc as _social_insurance_calc,
+    get_publish_stats as _get_publish_stats,
 )
 from ..tools import (  # noqa: E402
-    special_deduction_calc as _special_deduction_calc,
+    get_publish_task as _get_publish_task,
+)
+from ..tools import (  # noqa: E402
+    hr_gap_ops as _hr_gap_ops,
+)
+from ..tools import (  # noqa: E402
+    hr_insurance_readiness as _hr_insurance_readiness,
+)
+from ..tools import (  # noqa: E402
+    hr_lifecycle_ops as _hr_lifecycle_ops,
 )
 
 # 人事部 AI 工具(2026-11-21 实装):员工自助 4 枚 + 月度算薪 1 枚。
@@ -10309,35 +10497,61 @@ from ..tools import (  # noqa: E402
     hr_my_payroll_periods as _hr_my_payroll_periods,
 )
 from ..tools import (  # noqa: E402
+    hr_payout_ops as _hr_payout_ops,
+)
+from ..tools import (  # noqa: E402
     hr_payroll_calc as _hr_payroll_calc,
 )
-from ..tools import (  # noqa: E402
-    hr_insurance_readiness as _hr_insurance_readiness,
+
+# D07 残余②:「/init 式 AGENTS.md」能力接入(实现已入库,此前未注册 ⇒ 外部不可调用)
+from ..tools import (
+    init_agents_md as _init_agents_md,
 )
-# 动作型财务/人事工具(2026-11-23 立):一枚工具 + action 路由表,见 api_ops_common
+
+# 2026-11-27(超级 App 发布链路只读段):账号清单 + 发布前预检。
+# 只读数据库与本地适配器,不解密凭据、不创建发布任务、不打开浏览器。
 from ..tools import (  # noqa: E402
-    finance_ledger_ops as _finance_ledger_ops,
-)
-from ..tools import (  # noqa: E402
-    finance_tax_ops as _finance_tax_ops,
-)
-from ..tools import (  # noqa: E402
-    hr_gap_ops as _hr_gap_ops,
+    list_publish_accounts as _list_publish_accounts,
 )
 from ..tools import (  # noqa: E402
-    hr_lifecycle_ops as _hr_lifecycle_ops,
+    list_publish_tasks as _list_publish_tasks,
+)
+from ..tools import (
+    parse_document as _parse_document,
+)
+
+# 2026-11-27(超级 App 内容链路第三步):发布前合规自检。本地确定性规则,
+# 不调模型、不扣点数;阻断项与风险项逐条回传,不改稿。
+from ..tools import (  # noqa: E402
+    precheck_content as _precheck_content,
 )
 from ..tools import (  # noqa: E402
-    hr_payout_ops as _hr_payout_ops,
+    prepare_publish_draft as _prepare_publish_draft,
+)
+from ..tools import (  # noqa: E402
+    publish_preflight as _publish_preflight,
+)
+
+# G1(2026-11-14,遵循统一工程规范):xlsx 公式重算/校验。
+# 零新增依赖(zipfile+ElementTree),逐格 provenance + 依赖图 + 结构化错误。
+from ..tools import (
+    sheet_formula_eval as _sheet_formula_eval,
+)
+from ..tools import (
+    sheet_formula_validate as _sheet_formula_validate,
+)
+from ..tools import (  # noqa: E402
+    social_insurance_calc as _social_insurance_calc,
+)
+from ..tools import (  # noqa: E402
+    special_deduction_calc as _special_deduction_calc,
+)
+from ..tools import (  # noqa: E402
+    update_publish_draft as _update_publish_draft,
 )
 from ..tools.finance_ops_tools import (  # noqa: E402
     FINANCE_LEDGER_DESCRIPTION,
     FINANCE_TAX_DESCRIPTION,
-)
-from ..tools.hr_ops_tools import (  # noqa: E402
-    HR_GAP_DESCRIPTION,
-    HR_LIFECYCLE_DESCRIPTION,
-    HR_PAYOUT_DESCRIPTION,
 )
 
 # 财务部插件描述常量(RP-46):与上方 ai_* import 同源,文案单源在 finance_tools
@@ -10345,10 +10559,10 @@ from ..tools.finance_tools import (  # noqa: E402
     AI_BOOKKEEPING_DESCRIPTION,
     AI_TAX_FILING_DESCRIPTION,
 )
-
-# 人事部→财务部交割描述常量(2026-11-13 立):文案单源在 payroll_handoff_tools
-from ..tools.payroll_handoff_tools import (  # noqa: E402
-    PAYROLL_HANDOFF_DESCRIPTION,
+from ..tools.hr_ops_tools import (  # noqa: E402
+    HR_GAP_DESCRIPTION,
+    HR_LIFECYCLE_DESCRIPTION,
+    HR_PAYOUT_DESCRIPTION,
 )
 
 # 人事部自助/算薪描述常量(2026-11-21 实装):文案单源在 hr_tools
@@ -10359,6 +10573,11 @@ from ..tools.hr_tools import (  # noqa: E402
     HR_MY_PAYROLL_DESCRIPTION,
     HR_MY_PAYROLL_PERIODS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
+)
+
+# 人事部→财务部交割描述常量(2026-11-13 立):文案单源在 payroll_handoff_tools
+from ..tools.payroll_handoff_tools import (  # noqa: E402
+    PAYROLL_HANDOFF_DESCRIPTION,
 )
 
 # 财务部五腿扩展描述常量(2026-11-13):文案单源在各工具文件
@@ -16213,6 +16432,456 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        # 2026-11-27(超级 App 第一条真链路):内容出稿。走 llm_gateway auto,
+        # 不绑定单一厂商;stub/空回复一律结构化失败,不返回假稿。
+        name="generate_content",
+        description=(
+            "生成中文内容初稿:根据一句话主题产出标题、正文与话题词,按平台语气改写,"
+            "并遵守字数/标题字数/话题词个数约束。适用于口播稿、图文、公众号、小红书等初稿。"
+            "只写稿,不发布;需要发布请接着调用 precheck_content 自检。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "brief": {"type": "string", "description": "主题/需求,一句话"},
+                "platform": {
+                    "type": "string",
+                    "description": "目标平台,如 douyin/xiaohongshu/wechat,可空",
+                },
+                "tone": {"type": "string", "description": "语气,如口语/专业/温和,可空"},
+                "min_chars": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20000,
+                    "description": "正文最少字符数,默认 0",
+                },
+                "max_chars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20000,
+                    "description": "正文最多字符数,默认 3000",
+                },
+                "title_chars": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 60,
+                    "description": "标题精确字数,0=不约束;智汇AI口播标准为 16",
+                },
+                "hashtag_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30,
+                    "description": "话题词精确个数,0=不约束;智汇AI标准为 5",
+                },
+            },
+            "required": ["brief"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(超级 App 内容链路第三步):发布前合规自检。纯本地规则,
+        # 不调模型;只判定不改稿,阻断项 ok=false。
+        name="precheck_content",
+        description=(
+            "发布前检查内容是否可发:标题是否带#与长度、正文字数区间、话题词数量与格式、"
+            "绝对化/医疗/金融承诺、硬引导、占位符。只检查不改稿,返回阻断项与风险项;"
+            "内容生成后先调用它,ok=true 再进入发布。"
+            "做智汇AI口播/矩阵稿时传 profile=ihui_koubo(470-490字/标题16字/5话题词);"
+            "不含涉政涉黄涉暴词库。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "content": {"type": "string", "description": "待检查的正文"},
+                "title": {"type": "string", "description": "标题,可空;默认要求有标题"},
+                "hashtags": {
+                    "anyOf": [
+                        {"type": "string"},
+                        {"type": "array", "items": {"type": "string"}},
+                    ],
+                    "description": "话题词,字符串用空格/逗号分隔,或直接传数组",
+                },
+                "platform": {"type": "string", "description": "目标平台,如 douyin/xiaohongshu,可空"},
+                "profile": {
+                    "type": "string",
+                    "enum": ["generic", "ihui_koubo"],
+                    "description": "预设档:generic 通用;ihui_koubo=470-490字/标题16字/5话题词",
+                },
+                "min_chars": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20000,
+                    "description": "正文最少字符数,0=不查",
+                },
+                "max_chars": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20000,
+                    "description": "正文最多字符数,0=不查",
+                },
+                "title_length": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120,
+                    "description": "标题精确字数,0=不查;用户标准为 16",
+                },
+                "hashtag_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30,
+                    "description": "话题词精确个数,0=不查;用户标准为 5",
+                },
+                "require_title": {
+                    "type": "boolean",
+                    "description": "是否必须有标题,默认 true",
+                },
+                "require_ai_disclosure": {
+                    "type": "boolean",
+                    "description": "是否要求 AI 生成标识,默认 false",
+                },
+            },
+            "required": ["content"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(发布链路只读段):账号清单。只回传状态,不回传凭据。
+        name="list_publish_accounts",
+        description=(
+            "列出当前用户已接入的平台账号、启用状态与登录态。只读:不读取/不解密凭据,"
+            "不打开浏览器。发布前先用它选 account_id,再调 publish_preflight。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "platform": {"type": "string", "description": "只看某个平台,如 douyin/xiaohongshu,可空"},
+                "status": {"type": "string", "description": "只看某个账号状态,如 active/disabled,可空"},
+                "include_disabled": {"type": "boolean", "description": "是否包含禁用账号,默认 true"},
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500,
+                    "description": "最多返回多少个,默认 100",
+                },
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(发布链路只读段):发布前预检。先内容合规,再账号/适配器/格式。
+        # 不创建任务;真正发布必须由人在 /publish 页面确认。
+        name="publish_preflight",
+        description=(
+            "发布前预检(只读,不创建任务):先做内容合规检查,再逐账号检查状态/凭据/适配器/"
+            "格式/文件。targets 里的 account_id 从 list_publish_accounts 取。"
+            "返回每个账号的 ok/code/message/nextAction;全部通过才允许进入人工发布确认。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "发布标题"},
+                "format": {
+                    "type": "string",
+                    "enum": ["md", "docx", "html", "pdf", "image", "video"],
+                    "description": "内容格式",
+                },
+                "text": {"type": "string", "description": "md/html 正文;docx/pdf/image/video 可空"},
+                "file_path": {"type": "string", "description": "docx/pdf/image/video 文件路径,可空"},
+                "cover_path": {"type": "string", "description": "封面图路径,可空"},
+                "images": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "正文引用图片路径,最多 20 张",
+                },
+                "targets": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 25,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "platform": {"type": "string", "description": "平台 id"},
+                            "account_id": {"type": "integer", "description": "账号 id,从 list_publish_accounts 取"},
+                        },
+                        "required": ["platform"],
+                        "additionalProperties": False,
+                    },
+                    "description": "要预检的平台/账号组合",
+                },
+                "profile": {
+                    "type": "string",
+                    "enum": ["generic", "ihui_koubo"],
+                    "description": "内容自检预设档:generic 通用;ihui_koubo=470-490字/标题16字/5话题词",
+                },
+                "hashtags": {
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
+                    "description": "话题词,字符串或数组,可空",
+                },
+                "min_chars": {"type": "integer", "minimum": 0, "maximum": 20000, "description": "正文最少字符数,0=不查"},
+                "max_chars": {"type": "integer", "minimum": 0, "maximum": 20000, "description": "正文最多字符数,0=不查"},
+                "title_length": {"type": "integer", "minimum": 0, "maximum": 120, "description": "标题精确字数,0=不查"},
+                "hashtag_count": {"type": "integer", "minimum": 0, "maximum": 30, "description": "话题词精确个数,0=不查"},
+                "require_ai_disclosure": {"type": "boolean", "description": "是否要求 AI 生成标识,默认 false"},
+            },
+            "required": ["title", "format", "targets"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(草稿闸门):Agent 只能落 draft,真实发布必须由人在发布历史点确认。
+        name="create_publish_draft",
+        description=(
+            "把一条已写好的内容存成发布草稿:先跑内容合规与账号/适配器预检,"
+            "通过后写入 status=draft,不执行、不排期、不调用平台 API。"
+            "返回 taskId;用户必须到 /publish/history 展开草稿并点“确认发布”才会进调度。"
+            "targets 必须显式给 account_id。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "minLength": 1, "maxLength": 500, "description": "发布标题"},
+                "format": {
+                    "type": "string",
+                    "enum": ["md", "docx", "html", "pdf", "image", "video"],
+                    "description": "内容格式",
+                },
+                "text": {"type": "string", "description": "md/html 正文,可空"},
+                "file_path": {"type": "string", "description": "docx/pdf/image/video 文件路径,必须在上传目录内"},
+                "cover_path": {"type": "string", "description": "封面图路径,可空"},
+                "images": {"type": "array", "items": {"type": "string"}, "description": "正文图片,最多 20 张"},
+                "targets": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 25,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "platform": {"type": "string", "description": "平台 id"},
+                            "account_id": {"type": "integer", "minimum": 1, "description": "账号 id,必填"},
+                        },
+                        "required": ["platform", "account_id"],
+                        "additionalProperties": False,
+                    },
+                    "description": "平台/账号组合,必须显式指定 account_id",
+                },
+                "profile": {
+                    "type": "string",
+                    "enum": ["generic", "ihui_koubo"],
+                    "description": "内容自检预设档:generic 通用;ihui_koubo=470-490字/标题16字/5话题词",
+                },
+                "hashtags": {
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
+                    "description": "话题词,字符串或数组,可空",
+                },
+                "min_chars": {"type": "integer", "minimum": 0, "maximum": 20000},
+                "max_chars": {"type": "integer", "minimum": 0, "maximum": 20000},
+                "title_length": {"type": "integer", "minimum": 0, "maximum": 120},
+                "hashtag_count": {"type": "integer", "minimum": 0, "maximum": 30},
+                "require_ai_disclosure": {"type": "boolean"},
+                "idempotency_key": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "description": "幂等键,重复同内容同目标时返回原草稿;不传按内容哈希生成",
+                },
+            },
+            "required": ["title", "format", "targets"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(一句话超级入口):账号→出稿→合规→草稿一次完成,仍不发布。
+        name="prepare_publish_draft",
+        description=(
+            "一句话需求一次完成“查可用账号 → 生成标题/正文/话题词 → 合规自检 → 写入发布草稿”。"
+            "先按 platforms 查当前用户已接入且可用的账号,没有账号直接失败,不先扣模型点数;"
+            "合规有阻断项时返回 PREFLIGHT_BLOCKED 且不落库。产物仍是 status=draft,"
+            "必须由登录用户到 /publish/history 展开并点“确认发布”才会进调度。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "brief": {"type": "string", "minLength": 2, "maxLength": 2000, "description": "一句话需求/主题"},
+                "platforms": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {"type": "string"},
+                    "description": "目标平台 id 数组,如 douyin/xiaohongshu/wechat",
+                },
+                "tone": {"type": "string", "maxLength": 80, "description": "语气,默认口语化自然聊天"},
+                "format": {"type": "string", "enum": ["md", "html"], "description": "草稿格式,默认 md"},
+                "profile": {
+                    "type": "string",
+                    "enum": ["generic", "ihui_koubo"],
+                    "description": "合规预设档,默认 ihui_koubo(470-490字/标题16字/5话题词)",
+                },
+                "min_chars": {"type": "integer", "minimum": 0, "maximum": 20000, "description": "正文最少字符数,默认 470"},
+                "max_chars": {"type": "integer", "minimum": 0, "maximum": 20000, "description": "正文最多字符数,默认 490"},
+                "title_chars": {"type": "integer", "minimum": 0, "maximum": 60, "description": "标题精确字数,默认 16"},
+                "hashtag_count": {"type": "integer", "minimum": 0, "maximum": 30, "description": "话题词精确个数,默认 5"},
+                "require_ai_disclosure": {"type": "boolean", "description": "是否要求 AI 标识,默认 false"},
+            },
+            "required": ["brief", "platforms"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(草稿编辑闸门):原地改 draft,重新预检,仍不执行、不排期。
+        name="update_publish_draft",
+        description=(
+            "原地修改一条发布草稿:只接受 status=draft 的任务,按显式字段合并,"
+            "没给的字段保留原值。修改后重新跑内容合规与账号/适配器预检;不通过则库里的"
+            "原草稿保持不变。成功也仍是 draft,必须由人在 /publish/history 点“确认发布”。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "task_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "要修改的草稿任务 id",
+                },
+                "title": {"type": "string", "minLength": 1, "maxLength": 500, "description": "新标题;不给则保留"},
+                "format": {
+                    "type": "string",
+                    "enum": ["md", "docx", "html", "pdf", "image", "video"],
+                    "description": "新格式;不给则保留",
+                },
+                "text": {"type": "string", "description": "新正文;空串表示清空,不给则保留"},
+                "file_path": {"type": "string", "description": "新文件路径,必须在上传目录内;空串表示清空"},
+                "cover_path": {"type": "string", "description": "新封面路径;空串表示清空"},
+                "images": {"type": "array", "items": {"type": "string"}, "description": "新正文图片,最多 20 张;不给则保留"},
+                "targets": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 25,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "platform": {"type": "string", "description": "平台 id"},
+                            "account_id": {"type": "integer", "minimum": 1, "description": "账号 id,必填"},
+                        },
+                        "required": ["platform", "account_id"],
+                        "additionalProperties": False,
+                    },
+                    "description": "新平台/账号组合;不给则保留原目标",
+                },
+                "profile": {
+                    "type": "string",
+                    "enum": ["generic", "ihui_koubo"],
+                    "description": "重新预检时使用的内容自检预设档,可空",
+                },
+                "hashtags": {
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
+                    "description": "重新预检时使用的话题词,可空",
+                },
+                "min_chars": {"type": "integer", "minimum": 0, "maximum": 20000},
+                "max_chars": {"type": "integer", "minimum": 0, "maximum": 20000},
+                "title_length": {"type": "integer", "minimum": 0, "maximum": 120},
+                "hashtag_count": {"type": "integer", "minimum": 0, "maximum": 30},
+                "require_ai_disclosure": {"type": "boolean"},
+            },
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(平台验收矩阵):只读回答"这个平台为什么发不出去、还缺什么"。
+        name="get_publish_acceptance",
+        description=(
+            "读取当前用户的发布能力验收矩阵:每个平台分开算适配器是否齐、账号登录是否有效、"
+            "历史里有没有真实发布成功且有公开 URL/内容 ID 的证据。状态从 verified 到"
+            "no_adapter,配 nextAction。只读,不触发平台请求、不解密凭据、不修改账号。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "platform": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "只看一个平台,如 douyin;不传返回全部",
+                },
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(发布数据回收):只读统计,给 Agent 回答"最近发得怎么样"。
+        name="get_publish_stats",
+        description=(
+            "汇总最近 N 天的发布情况:任务总数/成功/失败/部分成功/取消/运行中/定时,"
+            "各平台发布成功次数、失败次数、平均耗时、成功率,以及播放/点赞/评论/转发的"
+            "最新快照汇总。只读,不触发采集、不发布。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365,
+                    "description": "统计最近多少天,默认 30",
+                },
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(发布任务队列):Agent 回答"有哪些草稿待确认/哪些失败了"。
+        name="list_publish_tasks",
+        description=(
+            "列出当前用户的发布任务队列:taskId、标题、格式、状态、目标账号、正文前 200 字、"
+            "错误摘要与时间。可按 status/days/limit 过滤;只读,不返回完整正文/凭据,"
+            "不触发发布。草稿仍需人工确认。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "draft",
+                        "scheduled",
+                        "running",
+                        "success",
+                        "failed",
+                        "partial",
+                        "cancelled",
+                    ],
+                    "description": "只看一种状态,不传返回全部",
+                },
+                "days": {"type": "integer", "minimum": 1, "maximum": 365, "description": "最近多少天,默认 30"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 200, "description": "最多返回多少条,默认 50"},
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-11-27(发布闭环诊断):单任务只读详情。确认后失败时,Agent 靠它回答"为什么失败"。
+        name="get_publish_task",
+        description=(
+            "按 taskId 读取一条发布任务:状态、正文/文件、目标账号、逐平台成功/失败、"
+            "失败原因、播放/互动快照,以及下一步建议。只读:按 taskId+当前用户校验归属,"
+            "不回传 userId/凭据,不触发发布或指标采集。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "task_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "发布任务 id,从 create_publish_draft 或发布历史取",
+                },
+            },
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
         # G3 Beyond-Coding 泛化:对话可产出五类交付物(html_report/slides/sheet/doc/video_ref)。
         # 路由身份(__user_id/__session_id)由 call_tool 宿主注入覆盖,LLM 不可控(同
         # request_business_form 的纪律);message_id 是**源转录锚点**(产物挂在哪条消息),
@@ -18608,6 +19277,18 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "proactive_suggestion": _tool_proactive_suggestion,
     # ===== P0 新增工具(2026-09-01,竞品对齐:图表生成 + 文档解析)=====
     "generate_chart": _generate_chart,
+    # 2026-11-27(超级 App 第一条真链路):内容出稿(标题+正文,auto 模型路由)
+    "generate_content": _generate_content,
+    "precheck_content": _precheck_content,
+    "list_publish_accounts": _list_publish_accounts,
+    "list_publish_tasks": _list_publish_tasks,
+    "publish_preflight": _publish_preflight,
+    "create_publish_draft": _create_publish_draft,
+    "prepare_publish_draft": _prepare_publish_draft,
+    "get_publish_stats": _get_publish_stats,
+    "get_publish_task": _get_publish_task,
+    "get_publish_acceptance": _get_publish_acceptance,
+    "update_publish_draft": _update_publish_draft,
     # PROJECT_PLAN #81 最小一环:报表模板生成器(2026-09-28,与 chart 共用产物基础设施)
     "generate_report": _generate_report,
     # 财务部板块插件(RP-46,2026-11-12):AI 一键代账 / AI 一键报税(分阶段+实时进度回显)

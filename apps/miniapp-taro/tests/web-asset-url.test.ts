@@ -15,8 +15,8 @@ import {
 
 describe('resolveWebAssetUrl (miniapp)', () => {
   it('站内相对路径补域，且不误补 /api', () => {
-    const url = resolveWebAssetUrl('/agents/coze/example.webp')
-    expect(url).toMatch(/^https?:\/\/.+\/agents\/coze\/example\.webp$/)
+    const url = resolveWebAssetUrl('/agents/agent/example.webp')
+    expect(url).toMatch(/^https?:\/\/.+\/agents\/agent\/example\.webp$/)
     expect(url).not.toContain('/api/agents/')
   })
 
@@ -37,8 +37,8 @@ describe('resolveWebAssetUrl (miniapp)', () => {
 
 describe('resolveAvatarUrl (miniapp)', () => {
   it('后端下发的站内相对路径补站点底座', () => {
-    const url = resolveAvatarUrl('/agents/coze/example.webp')
-    expect(url).toMatch(/^https?:\/\/.+\/agents\/coze\/example\.webp$/)
+    const url = resolveAvatarUrl('/agents/agent/example.webp')
+    expect(url).toMatch(/^https?:\/\/.+\/agents\/agent\/example\.webp$/)
   })
 
   it('http/https 绝对 URL 原样透传', () => {
@@ -60,7 +60,7 @@ describe('resolveAvatarUrl (miniapp)', () => {
     expect(resolveAvatarUrl('/pkg-ai/assets/default-agent.png')).toBe(
       '/pkg-ai/assets/default-agent.png',
     )
-    expect(resolveAvatarUrl('/static/logo.png')).toBe('/static/logo.png')
+    expect(resolveAvatarUrl('/static/default-agent.png')).toBe('/static/default-agent.png')
   })
 
   it('可传自定义 fallback', () => {

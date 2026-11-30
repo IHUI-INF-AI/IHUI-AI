@@ -1,3 +1,4 @@
+import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -50,7 +51,7 @@ export const VERIFY_CODE_BOX_HEIGHT_PX = 44
 export const VERIFY_CODE_BOX_GAP_PX = 8
 
 /** 格内数字字号 16(规则2+4):RN boxText = 20 vs 小程序 text-base = 16,取小;20 非既有档,就近吸附 16。 */
-export const VERIFY_CODE_BOX_FONT_PX = 16
+export const VERIFY_CODE_BOX_FONT_PX = rnType.title.size
 
 /**
  * 卡片最大宽 320(规则2):RN CARD_MAX_WIDTH = 360 vs 小程序 max-w-xs = 320,取小。
@@ -65,31 +66,31 @@ export const VERIFY_CODE_CARD_PADDING_PX = 20
 export const VERIFY_CODE_CARD_MARGIN_X_PX = 16
 
 /** 标题字号 16(规则2+4):RN title = 18 vs 小程序 text-base = 16,取小;18 非既有档位(12/14/16/24),就近 16。 */
-export const VERIFY_CODE_TITLE_FONT_PX = 16
+export const VERIFY_CODE_TITLE_FONT_PX = rnType.title.size
 
 /** 描述行字号 12(规则1):RN description = 12 = 小程序 text-xs。 */
-export const VERIFY_CODE_DESC_FONT_PX = 12
+export const VERIFY_CODE_DESC_FONT_PX = rnType.label.size
 
 /** 主按钮高 40(规则3):RN CONFIRM_BUTTON_HEIGHT = 40 显式档,小程序 py-[20rpx] 隐式撑高 → 取 40,小程序补显式高。 */
 export const VERIFY_CODE_BUTTON_HEIGHT_PX = 40
 
 /** 按钮文字字号 14(规则1):RN confirmText = 14 = 小程序 text-sm。 */
-export const VERIFY_CODE_BUTTON_FONT_PX = 14
+export const VERIFY_CODE_BUTTON_FONT_PX = rnType.body.size
 
 /** 倒计时/重发行字号 12(规则2):RN countdown = 12 vs 小程序 text-sm = 14,取小。 */
-export const VERIFY_CODE_COUNTDOWN_FONT_PX = 12
+export const VERIFY_CODE_COUNTDOWN_FONT_PX = rnType.label.size
 
 /**
  * 号码行字号 14(单侧档,规则6登记):仅 RN 有独立号码行(现值 14,落既有档);小程序并入描述句,无此元素。
  * 保留导出的用途:RN 本地常量删除后由本表承接;parity 的 SL 维按"仅 RN 消费"报数,由基线入账。
  */
-export const VERIFY_CODE_PHONE_FONT_PX = 14
+export const VERIFY_CODE_PHONE_FONT_PX = rnType.body.size
 
 /** 关闭钮盒 24(单侧档,规则6登记):仅 RN 有 × 钮(现值 24);小程序关闭走文字。同 PHONE_FONT 的报数逻辑。 */
 export const VERIFY_CODE_CLOSE_BOX_PX = 24
 
 /** × 字形字号 16(单侧档,规则6登记):仅 RN 有(现值 16,落既有档)。 */
-export const VERIFY_CODE_CLOSE_ICON_FONT_PX = 16
+export const VERIFY_CODE_CLOSE_ICON_FONT_PX = rnType.title.size
 
 /** 隐藏键盘接收器边长 1(单侧档,规则6登记):仅 RN 有(1×1 opacity 0 TextInput,G-978007);小程序走 6 枚 FocusInput。 */
 export const VERIFY_CODE_HIDDEN_INPUT_PX = 1

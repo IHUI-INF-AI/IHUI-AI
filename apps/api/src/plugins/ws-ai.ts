@@ -21,6 +21,9 @@ import {
 import { releasePointsHold } from '../services/points-service.js'
 import { estimateTokens } from '../services/context-manager-service.js'
 import { resolveDefaultChatModel } from '../utils/retired-providers.js'
+import { findAgentByAgentId } from '../db/agents-queries.js'
+import { db } from '../db/index.js'
+import { agentChatHistory } from '@ihui/database'
 
 /**
  * F-461:消息收发时刷新 ws-auto-recovery 的活动时间(内存时间戳,轻量、不落库)。
@@ -29,6 +32,42 @@ import { resolveDefaultChatModel } from '../utils/retired-providers.js'
 const touchActivity = (): void => {
   getWsAutoRecoveryManager().recordActivity?.()
 }
+
+/**
+ * 积分预检异常统一降级:只打日志、返回 null,由调用方继续走 fail-closed 的 503 分支。
+ * 收成 helper 是为了让「预检异常不阻塞主流程」这一处置只有一处实现(守门 182 的 catch 口径同样受益)。
+ */
+async function reservePointsOrNull(
+  server: FastifyRequest['server'],
+  args: Parameters<typeof reserveLlmPoints>[0],
+  userId: string,
+  label: string,
+  provider?: string,
+): Promise<Awaited<ReturnType<typeof reserveLlmPoints>> | null> {
+  return reserveLlmPoints(args).catch((e: unknown) => {
+    server.log.error({ err: e, userId, ...(provider ? { provider } : {}) }, label)
+    return null
+  })
+}
+
+/** 积分占用释放的静默处置:失败不影响主流程,也不把异常抛回 WS 循环。 */
+function releasePointsHoldQuietly(args: Parameters<typeof releasePointsHold>[0]): void {
+  void releasePointsHold(args).catch(() => undefined)
+}
+
+/** 读取上游错误正文的兜底:读不到就当空串,调用方只看 status + 截断正文。 */
+function readTextOrEmpty(resp: { text(): Promise<string> }): Promise<string> {
+  return resp.text().catch(() => '')
+}
+
+/**
+ * 2026-11-28 完全弃用 Agent：本地执行模式的对话历史。
+ * 按 `${userId}:${botId}` 维护最近 24 条消息（进程内），不再依赖 Agent 的 auto_save_history。
+ */
+const localChatHistories = new Map<
+  string,
+  Array<{ role: 'user' | 'assistant'; content: string }>
+>()
 
 const send = (socket: WebSocket, obj: unknown): void => {
   touchActivity()
@@ -109,7 +148,7 @@ async function synthesizeTTS(
         resp.status === 401 || resp.status === 403
           ? 'TTS_FREE_ENGINE_AUTH_FAILED'
           : 'TTS_FREE_ENGINE_UNAVAILABLE'
-      freeFailureDetail = `status=${resp.status} ${(await resp.text().catch(() => '')).slice(0, 120)}`
+      freeFailureDetail = `status=${resp.status} ${(await readTextOrEmpty(resp)).slice(0, 120)}`
     }
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw e
@@ -144,7 +183,7 @@ async function synthesizeTTS(
   })
   const ct = resp.headers.get('content-type') ?? ''
   if (!resp.ok || !(ct.includes('audio') || ct.includes('octet-stream'))) {
-    const err = await resp.text().catch(() => '')
+    const err = await readTextOrEmpty(resp)
     throw new Error(`TTS 失败 ${resp.status}: ${err.slice(0, 120)}`)
   }
   // 降级成功同样留痕:免费引擎故障不能被"用户听到声音"掩盖
@@ -174,10 +213,10 @@ export function mergeServerMetadata(
 }
 
 /**
- * F-112:Coze 会话的 bot/user 只认连接态。客户端消息体里的 bot_id/user_id 可整写,
+ * F-112:Agent 会话的 bot/user 只认连接态。客户端消息体里的 bot_id/user_id 可整写,
  * 采信即等于允许把会话挂到任意 bot 或伪造任意用户身份。
  */
-export function resolveCozeIdentity(ctx: { botId: string; userId: string }): {
+export function resolveAgentIdentity(ctx: { botId: string; userId: string }): {
   botId: string
   userId: string
 } {
@@ -666,17 +705,19 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
         // 否则 /v1/ai/capabilities/ws/stream 就是绕过 /chat/stream 计费的免费口子。
         const billingModel = model?.trim() || resolveDefaultChatModel()
         const billingReference = `ws-capability:${userId}:${randomUUID()}`
-        const billing = await reserveLlmPoints({
+        const billing = await reservePointsOrNull(
+          server,
+          {
+            userId,
+            modelId: billingModel,
+            promptTokens: Math.max(1, estimateTokens(prompt)),
+            maxCompletionTokens: readMaxCompletionTokens(msg, DEFAULT_MAX_COMPLETION_TOKENS),
+            source: 'llm_chat',
+            referenceId: billingReference,
+          },
           userId,
-          modelId: billingModel,
-          promptTokens: Math.max(1, estimateTokens(prompt)),
-          maxCompletionTokens: readMaxCompletionTokens(msg, DEFAULT_MAX_COMPLETION_TOKENS),
-          source: 'llm_chat',
-          referenceId: billingReference,
-        }).catch((e) => {
-          server.log.error({ err: e, userId }, 'ws-capability 积分预检异常')
-          return null
-        })
+          'ws-capability 积分预检异常',
+        )
         if (!billing?.ok) {
           send(socket, {
             event: 'capability.error',
@@ -709,12 +750,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
             signal: controller.signal,
           })
           if (!resp.ok || !resp.body) {
-            const errText = await resp.text().catch(() => '')
-            await releasePointsHold({
+            const errText = await readTextOrEmpty(resp)
+            await releasePointsHoldQuietly({
               userId,
               source: 'llm_chat',
               referenceId: billingReference,
-            }).catch(() => undefined)
+            })
             send(socket, {
               event: 'capability.error',
               message: `AI service ${resp.status}`,
@@ -805,18 +846,18 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
               server.log.error({ err: e, userId, billingReference }, 'ws-capability 积分结算失败')
             }
           } else {
-            await releasePointsHold({
+            await releasePointsHoldQuietly({
               userId,
               source: 'llm_chat',
               referenceId: billingReference,
-            }).catch(() => undefined)
+            })
           }
         } catch (e) {
-          await releasePointsHold({
+          await releasePointsHoldQuietly({
             userId,
             source: 'llm_chat',
             referenceId: billingReference,
-          }).catch(() => undefined)
+          })
           if ((e as Error).name !== 'AbortError') {
             send(socket, {
               event: 'capability.error',
@@ -906,17 +947,20 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
           // 2026-11-26:Provider WS 同样是 LLM 真实调用,按 capability 通道同口径预扣。
           const billingModel = model?.trim() || resolveDefaultChatModel()
           const billingReference = `ws-provider:${provider}:${userId}:${randomUUID()}`
-          const billing = await reserveLlmPoints({
+          const billing = await reservePointsOrNull(
+            server,
+            {
+              userId,
+              modelId: billingModel,
+              promptTokens: Math.max(1, estimateTokens(prompt)),
+              maxCompletionTokens: readMaxCompletionTokens(msg, DEFAULT_MAX_COMPLETION_TOKENS),
+              source: 'llm_chat',
+              referenceId: billingReference,
+            },
             userId,
-            modelId: billingModel,
-            promptTokens: Math.max(1, estimateTokens(prompt)),
-            maxCompletionTokens: readMaxCompletionTokens(msg, DEFAULT_MAX_COMPLETION_TOKENS),
-            source: 'llm_chat',
-            referenceId: billingReference,
-          }).catch((e) => {
-            server.log.error({ err: e, userId, provider }, 'ws-provider 积分预检异常')
-            return null
-          })
+            'ws-provider 积分预检异常',
+            provider,
+          )
           if (!billing?.ok) {
             send(socket, {
               event: 'capability.error',
@@ -950,12 +994,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
               signal: controller.signal,
             })
             if (!resp.ok || !resp.body) {
-              const errText = await resp.text().catch(() => '')
-              await releasePointsHold({
+              const errText = await readTextOrEmpty(resp)
+              await releasePointsHoldQuietly({
                 userId,
                 source: 'llm_chat',
                 referenceId: billingReference,
-              }).catch(() => undefined)
+              })
               send(socket, {
                 event: 'capability.error',
                 provider,
@@ -1053,18 +1097,18 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
                 )
               }
             } else {
-              await releasePointsHold({
+              await releasePointsHoldQuietly({
                 userId,
                 source: 'llm_chat',
                 referenceId: billingReference,
-              }).catch(() => undefined)
+              })
             }
           } catch (e) {
-            await releasePointsHold({
+            await releasePointsHoldQuietly({
               userId,
               source: 'llm_chat',
               referenceId: billingReference,
-            }).catch(() => undefined)
+            })
             if ((e as Error).name !== 'AbortError') {
               send(socket, {
                 event: 'capability.error',
@@ -1088,10 +1132,10 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
     })
   }
 
-  registerLlmProviderWs('/cozeZhsApi/ws/qwen/stream', 'qwen')
-  registerLlmProviderWs('/cozeZhsApi/ws/zhipu/stream', 'zhipu')
-  registerLlmProviderWs('/cozeZhsApi/ws/chatdeepseek/stream', 'deepseek')
-  registerLlmProviderWs('/cozeZhsApi/ws/doubao/streamDou', 'doubao')
+  registerLlmProviderWs('/agentZhsApi/ws/qwen/stream', 'qwen')
+  registerLlmProviderWs('/agentZhsApi/ws/zhipu/stream', 'zhipu')
+  registerLlmProviderWs('/agentZhsApi/ws/chatdeepseek/stream', 'deepseek')
+  registerLlmProviderWs('/agentZhsApi/ws/doubao/streamDou', 'doubao')
 
   // ==========================================================================
   // 4. /ws/stock/stream — Stock 流式分析
@@ -1250,7 +1294,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
-  // 6. /ws/coze/chat — Coze WebSocket 聊天（迁移自 coze_zhs_py/api/websocket.py）
+  // 6. /ws/agent/chat — 智能体 WebSocket 聊天（迁移自 agent_zhs_py/api/websocket.py）
   //    协议事件:
   //      客户端 → 服务端: chat.start / chat.message / chat.stop / chat.clear
   //      服务端 → 客户端: chat.created / conversation.chat.created /
@@ -1258,25 +1302,41 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
   //                       conversation.chat.failed / error / system
   //    功能: conversation_id 自动管理 + 心跳保活
   // ==========================================================================
-  server.get('/ws/coze/chat', { websocket: true }, (socket, request) => {
-    const query = request.query as { token?: string; bot_id?: string }
-    const botId = query.bot_id ?? ''
+  server.get('/ws/agent/chat', { websocket: true }, (socket, request) => {
+    const query = request.query as { token?: string; bot_id?: string; agent_id?: string }
+    let botId = query.bot_id ?? ''
     ;(async () => {
       const userId = await wsAuth(socket, query.token)
       if (!userId) return
+      // 2026-11-28:公开面不暴露 botId，前端按社区 agentId 接入；
+      // 服务端解析到 botId 后再交给 Agent，客户端仍可通过 bot_id 走兼容旧链路。
+      let agentMeta: Awaited<ReturnType<typeof findAgentByAgentId>> | undefined
+      if (query.agent_id) {
+        const agent = await findAgentByAgentId(query.agent_id)
+        // 2026-11-28 完全弃用 Agent：不再要求 botId，本地自建智能体（无 bot_id）同样可对话。
+        if (!agent || agent.status !== 'published') {
+          send(socket, { code: 404, event: 'error', message: '智能体不存在或未发布' })
+          socket.close(1008, '智能体不存在或未发布')
+          return
+        }
+        agentMeta = agent
+        botId = agent.botId ?? agent.agentId
+      }
+      if (!botId) {
+        send(socket, { code: 400, event: 'error', message: '缺少 agent_id 或 bot_id' })
+        socket.close(1008, '缺少智能体标识')
+        return
+      }
       // 2026-08-02 P1 安全审计:单用户并发连接数限制
       if (!userConnectionLimiter.acquire(userId)) {
-        server.log.warn({ userId }, 'ws-ai(coze/chat)拒绝连接:单用户连接数超限')
+        server.log.warn({ userId }, 'ws-ai(agent/chat)拒绝连接:单用户连接数超限')
         socket.close(WS_CLOSE.TOO_MANY_CONNECTIONS, '单用户连接数超限')
         return
       }
       send(socket, { code: 0, msg: 'success', event: 'ready', user: userId, bot_id: botId })
 
-      const cozeKey = process.env.COZE_API_KEY
-      if (!cozeKey) {
-        send(socket, { code: 503, event: 'error', message: 'Coze 服务未配置' })
-        return
-      }
+      // 2026-11-28 完全弃用 Agent：不再签发 Agent token、不再访问 api.agent.cn。
+      // 对话由本地 LLM 承接（/api/llm/complete/stream），人格取自 agents.agent_prompt。
 
       let conversationId = ''
       let heartbeatTimer: NodeJS.Timeout | null = null
@@ -1332,12 +1392,12 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
         // chat.start — 初始化会话
         if (eventType === 'chat.start') {
           // F-112:bot_id/user_id 以连接态为准(忽略消息体里的可写同名键)。
-          const { botId: reqBotId, userId: reqUserId } = resolveCozeIdentity({ botId, userId })
+          const { botId: reqBotId, userId: reqUserId } = resolveAgentIdentity({ botId, userId })
           send(socket, {
             code: 200,
             msg: 'success',
             event: 'chat.created',
-            // F-112(2026-11-08):Coze user_id 一律用服务端鉴权身份,不采信客户端自报。
+            // F-112(2026-11-08):Agent user_id 一律用服务端鉴权身份,不采信客户端自报。
             data: { bot_id: reqBotId, user_id: reqUserId, conversation_id: conversationId },
           })
           return
@@ -1347,7 +1407,7 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
         if (eventType === 'chat.message') {
           const queryText = msg.content as string | undefined
           // F-112:同 chat.start,忽略消息体里的 bot_id/user_id。
-          const { botId: reqBotId, userId: reqUserId } = resolveCozeIdentity({ botId, userId })
+          const { botId: reqBotId } = resolveAgentIdentity({ botId, userId })
           if (!queryText) {
             send(socket, { code: 400, event: 'error', message: '缺少 content' })
             return
@@ -1368,32 +1428,94 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
 
           startHeartbeat()
 
-          let newConversationId: string | null = null
+          // 计费引用必须在 try 外声明，catch 里的 releasePointsHold 才能拿到同一引用。
+          const billingReference = `ws-agent:${userId}:${randomUUID()}`
           try {
-            const resp = await fetch('https://api.coze.cn/v1/chat', {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${cozeKey}`,
-                'Content-Type': 'application/json',
+            // ============================================================
+            // 2026-11-28 完全弃用 Agent：本地 LLM 执行。
+            // 人格 = agents.agent_prompt（Agent 全量配置已落库为 agent_config_raw）；
+            // 模型 = agent_model → 默认 chat 模型；会话历史维护在 localChatHistories。
+            // 事件协议保持 conversation.*，前端（agent-agent-panel）零改动。
+            // ============================================================
+            const meta = agentMeta
+            const basePrompt = String(meta?.agentPrompt ?? '').trim()
+            const botName = String(meta?.name ?? '').trim()
+            // Agent 时代的人格 = bot 名称 + 描述/指令（Agent 运行时默认把名称注入 system），
+            // 本地化后必须显式拼装，否则模型只会看到一句能力描述而自称底层模型。
+            // 身份声明放末尾：长 prompt（几千字角色设定）在前时会淹没前置指令（lost-in-the-middle），
+            // 把「你叫谁」放到最后一行，指令遵循度最高。
+            const systemPrompt = botName
+              ? `${basePrompt ? `${basePrompt}\n\n` : ''}你的名字是「${botName}」。回答时始终以「${botName}」的身份和口吻，不要自称其他 AI 产品或模型名。`
+              : basePrompt
+            const localModel =
+              String(meta?.agentModel ?? '').trim() || resolveDefaultChatModel()
+            if (!conversationId) conversationId = `local_${randomUUID()}`
+            const historyKey = `${userId}:${reqBotId}`
+            const history = localChatHistories.get(historyKey) ?? []
+            // 2026-11-28 完全弃用 Agent 后的本地计费：与 /chat/stream、WS capability 同口径预扣，
+            // 避免 /ws/agent/chat 成为绕过计费的免费口子。
+            // system 人格双写：messages[0] + system_prompt 字段（两条路都验证过 ai-service 生效），
+            // 另打一条结构化日志便于线上核对 prompt 是否取到。
+            const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = []
+            if (systemPrompt) messages.push({ role: 'system', content: systemPrompt })
+            for (const h of history.slice(-12)) messages.push(h)
+            // 2026-11-28 实测：把同一段人格再塞进 user 首段（【角色设定】xxx）会让长提示词
+            // （≥700 字）的人格整段失效、模型退回自称底层模型；保留 messages[0] system +
+            // system_prompt 两路即可（两条通道都验证过生效）。user 消息只放真实问题。
+            messages.push({ role: 'user', content: queryText })
+            server.log.info(
+              `ws-agent 本地执行 agentId=${meta?.agentId ?? 'none'} promptLen=${systemPrompt.length} model=${localModel}`,
+            )
+
+            // 预扣积分（同 provider 通道口径）
+            const billing = await reservePointsOrNull(
+              server,
+              {
+                userId,
+                modelId: localModel,
+                promptTokens: Math.max(1, estimateTokens(messages.map((m) => m.content).join('\n'))),
+                maxCompletionTokens: DEFAULT_MAX_COMPLETION_TOKENS,
+                source: 'llm_chat',
+                referenceId: billingReference,
               },
+              userId,
+              'ws-agent 积分预检异常',
+            )
+            if (!billing?.ok) {
+              stopHeartbeat()
+              send(socket, {
+                code: billing?.status ?? 503,
+                event: 'conversation.chat.failed',
+                message: billing?.message ?? '积分服务暂不可用,请稍后重试',
+              })
+              return
+            }
+
+            // 传 null 让 aiServiceFetchStream 注入内部系统票据：agnes/ 等模型在 ai-service
+            // 属于「受限模型，仅系统管理员可用」，透传普通用户 JWT 会被 403；WS 的鉴权已在
+            // wsAuth 完成，计费/身份仍按 userId 走本地逻辑（与 /api/chat/agent/stream 同口径）。
+            const resp = await aiServiceFetchStream(null, '/api/llm/complete/stream', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                bot_id: reqBotId,
-                // F-112(2026-11-08):不向 Coze 透传客户端自报的 user_id。
-                user_id: reqUserId,
-                query: queryText,
-                conversation_id: conversationId,
-                stream: true,
+                messages,
+                model: localModel,
+                // 2026-11-28:人格走官方 system_prompt（置顶注入优先级最高），不再塞 messages.system。
+                system_prompt: systemPrompt || undefined,
+                metadata: { userId, provider: 'local' },
               }),
             })
             if (!resp.ok || !resp.body) {
               stopHeartbeat()
+              const errText = await readTextOrEmpty(resp)
               send(socket, {
                 code: 502,
                 event: 'conversation.chat.failed',
-                message: `Coze API ${resp.status}`,
+                message: `本地模型服务 ${resp.status}: ${errText.slice(0, 200)}`,
               })
               return
             }
+            let fullAnswer = ''
             const reader = resp.body.getReader()
             const decoder = new TextDecoder()
             let buffer = ''
@@ -1404,49 +1526,85 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
               const lines = buffer.split('\n')
               buffer = lines.pop() ?? ''
               for (const line of lines) {
-                if (!line.startsWith('data:')) continue
-                const jsonStr = line.slice(5).trim()
+                const s = line.endsWith('\r') ? line.slice(0, -1) : line
+                if (!s.startsWith('data:')) continue
+                const jsonStr = s.slice(5).trim()
                 if (!jsonStr) continue
+                let ev: Record<string, unknown>
                 try {
-                  const evt = JSON.parse(jsonStr) as Record<string, unknown>
-                  // 提取 conversation_id
-                  const cid = evt.conversation_id as string | undefined
-                  if (cid && cid !== newConversationId) {
-                    newConversationId = cid
-                    conversationId = cid
-                  }
-                  const evtType = (evt.event as string) ?? ''
-                  // 透传事件
+                  ev = JSON.parse(jsonStr) as Record<string, unknown>
+                } catch {
+                  continue
+                }
+                if (ev.type === 'chunk' && typeof ev.content === 'string' && ev.content) {
+                  fullAnswer += ev.content
                   send(socket, {
                     code: 200,
                     msg: 'success',
-                    ...evt,
-                    event: evtType,
+                    data: {
+                      id: `local_${Date.now()}`,
+                      conversation_id: conversationId,
+                      bot_id: reqBotId,
+                      role: 'assistant',
+                      type: 'answer',
+                      content: ev.content,
+                      content_type: 'text',
+                    },
+                    detail: null,
+                    event: 'conversation.message.delta',
+                    urlType: null,
                   })
-                  if (
-                    evtType.includes('completed') ||
-                    evtType.includes('finish') ||
-                    evtType.includes('end')
-                  ) {
-                    stopHeartbeat()
-                  }
-                } catch {
-                  /* skip non-JSON */
+                } else if (ev.type === 'error') {
+                  stopHeartbeat()
+                  send(socket, {
+                    code: 500,
+                    event: 'conversation.chat.failed',
+                    message: String(ev.message ?? '本地模型服务异常'),
+                  })
+                  return
                 }
               }
             }
             stopHeartbeat()
-            if (newConversationId) {
-              conversationId = newConversationId
+            history.push({ role: 'user', content: queryText })
+            if (fullAnswer) history.push({ role: 'assistant', content: fullAnswer })
+            localChatHistories.set(historyKey, history.slice(-24))
+            // 2026-11-28:会话历史落库（进程重启不再丢），并结算本轮积分（同 provider 通道口径）
+            try {
+              await db.insert(agentChatHistory).values([
+                { botId: reqBotId, conversationId, role: 'user', content: queryText },
+                { botId: reqBotId, conversationId, role: 'assistant', content: fullAnswer || '(empty)' },
+              ])
+            } catch (e) {
+              server.log.warn({ err: e, userId, conversationId }, 'ws-agent 会话历史落库失败(已忽略)')
+            }
+            try {
+              await settleLlmPointsUsage({
+                userId,
+                modelId: localModel,
+                promptTokens: Math.max(1, estimateTokens(messages.map((m) => m.content).join('\n'))),
+                completionTokens: Math.max(1, estimateTokens(fullAnswer)),
+                source: 'llm_chat',
+                description: `WS agent-local ${localModel}`,
+                referenceId: billingReference,
+                holdReferenceId: billingReference,
+              })
+            } catch (e) {
+              server.log.error({ err: e, userId, billingReference }, 'ws-agent 积分结算失败')
             }
             send(socket, {
               code: 200,
               msg: 'success',
               event: 'conversation.chat.completed',
-              data: { conversation_id: conversationId },
+              data: { conversation_id: conversationId, bot_id: reqBotId },
             })
           } catch (e) {
             stopHeartbeat()
+            await releasePointsHoldQuietly({
+              userId,
+              source: 'llm_chat',
+              referenceId: billingReference,
+            })
             send(socket, {
               code: 500,
               event: 'conversation.chat.failed',

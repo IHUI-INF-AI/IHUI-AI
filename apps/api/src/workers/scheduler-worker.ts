@@ -55,6 +55,7 @@ import {
   generateSnapshot,
   drainLlmBacklog,
 } from '../services/ai-feed-service.js'
+import { syncAihotNews } from '../jobs/aihot-news.js'
 import { checkBudgetAlerts } from '../services/budget-alert-service.js'
 import {
   externalDeliveryMissed,
@@ -893,6 +894,24 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
               server.recordJobExecution(name, 'success')
             } catch {
               /* 指标采集失败不影响业务 */
+            }
+            return result
+          }
+          case 'aihot-news-sync': {
+            const result = await syncAihotNews()
+            server.log.info(
+              {
+                fetched: result.fetched,
+                unique: result.unique,
+                upserted: result.upserted,
+                selected: result.selected,
+                latestAt: result.latestAt,
+                errors: result.errors,
+              },
+              'aihot-news-sync done',
+            )
+            if (result.errors.length > 0 && result.unique === 0) {
+              throw new Error(`AIHOT 同步失败: ${result.errors.join(' | ')}`)
             }
             return result
           }

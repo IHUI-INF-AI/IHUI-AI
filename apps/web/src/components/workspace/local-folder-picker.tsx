@@ -459,7 +459,7 @@ function EntryRow({ entry, isSelected, onSelect, onOpen }: EntryRowProps) {
             <span className="flex-1 truncate font-medium">{entry.name}</span>
             <span
               className={cn(
-                'inline-flex h-5 shrink-0 items-center gap-0.5 rounded px-1.5 text-[10px] font-medium transition-colors',
+                'inline-flex h-5 shrink-0 items-center gap-0.5 rounded px-1.5 text-size-badge font-medium transition-colors',
                 isSelected
                   ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
                   : 'text-muted-foreground/50 group-hover:text-muted-foreground',
@@ -1071,7 +1071,7 @@ export function LocalFolderPicker({
                     if (browseError) void refetchBrowse()
                     else openMutation.reset()
                   }}
-                  className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-destructive/30 bg-background px-1.5 text-[10px] font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                  className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-destructive/30 bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   {t('retry')}
@@ -1128,14 +1128,14 @@ export function LocalFolderPicker({
                   {openTarget && (
                     <TruncatedText
                       value={openTarget}
-                      className="font-mono text-[11px] text-muted-foreground"
+                      className="font-mono text-size-caption text-muted-foreground"
                     />
                   )}
                 </div>
               </div>
 
               {/* 计数 */}
-              <div className="shrink-0 text-[11px] text-muted-foreground/70">
+              <div className="shrink-0 text-size-caption text-muted-foreground/70">
                 {filter
                   ? t('itemCountFiltered', {
                       filtered: filteredDirs.length,

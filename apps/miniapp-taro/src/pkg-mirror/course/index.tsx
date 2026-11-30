@@ -16,12 +16,13 @@
  *   渲染的是 course-tab/CourseTabScreen;旧屏仅 barrel 导出、孤儿化,去留归人拍板。
  */
 import ThemeRoot from '@/components/ThemeRoot'
-import { CourseScreen as CourseScreenShell } from '@rn-shells/CourseScreen'
+import { CourseScreenView } from '@rn-shells/CourseScreen'
 
 export default function CoursePage() {
   return (
     <ThemeRoot>
-      <CourseScreenShell />
+      {/* 课程在小程序不是 tab 页:关掉 RN 悬浮 TabBar,避免双层底栏 */}
+      <CourseScreenView showTabBar={false} />
     </ThemeRoot>
   )
 }

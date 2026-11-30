@@ -15,7 +15,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -209,14 +209,14 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       flexShrink: 1,
     },
     listContent: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.sm },
     hero: { gap: rnSpacing.xs, paddingBottom: rnSpacing.md },
     heroTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     rowCard: {
       flexDirection: 'row',
@@ -244,7 +244,7 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     rowBody: { flex: 1, gap: rnSpacing.xs },
-    rowTitle: { fontSize: rnType.body.size, fontWeight: '500', color: tk.text.primary },
+    rowTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     rowMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     rowMetaText: { fontSize: rnType.label.size, color: tk.text.medium },
   } satisfies Record<string, ViewStyle | TextStyle>)

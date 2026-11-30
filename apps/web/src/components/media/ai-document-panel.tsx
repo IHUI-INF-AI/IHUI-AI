@@ -8,7 +8,8 @@ import * as React from 'react'
 import { Check, Copy, Loader2, Send, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { fetchApi, getBaseUrl, getToken } from '@/lib/api'
+import { fetchApi } from '@/lib/api'
+import { streamOfficeAnalyze } from '@ihui/api-client'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import { MarkdownBody } from '@/components/docs/markdown-body'
 
@@ -174,25 +175,17 @@ async function consumeAnalyzeStream(
  */
 async function requestAnalyze(options: RequestAnalyzeOptions): Promise<AiAnalyzeResult> {
   const query = analyzeQuery(options.mode, options.question)
-  const streamPath = `/api/office/analyze/stream?${query}`
   const jsonPath = `/api/office/analyze?${query}`
 
   if (typeof fetch !== 'function') return analyzeViaJson(options, jsonPath)
 
-  const token = getToken()
   let response: Response
   try {
-    response = await fetch(`${getBaseUrl()}${streamPath}`, {
-      method: 'POST',
-      headers: {
-        Accept: 'text/event-stream',
-        'X-Requested-With': 'XMLHttpRequest',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: analyzeForm(options.file, options.name),
-      credentials: 'include',
-      signal: options.signal,
-    })
+    response = await streamOfficeAnalyze(
+      query,
+      analyzeForm(options.file, options.name),
+      options.signal,
+    )
   } catch (err) {
     if (options.signal.aborted) throw err
     return analyzeViaJson(options, jsonPath)
@@ -365,12 +358,12 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
     >
       <header className="flex items-start justify-between gap-2 border-b border-violet-200/60 px-3 py-2.5 dark:border-violet-900/50">
         <div className="flex min-w-0 items-start gap-2">
-          <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-sm">
+          <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-elevation-sm">
             <Sparkles className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold leading-5">{t('aiTitle')}</h3>
-            <p className="truncate text-[11px] text-muted-foreground">{name}</p>
+            <p className="truncate text-size-caption text-muted-foreground">{name}</p>
           </div>
         </div>
         {onClose ? (
@@ -385,7 +378,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         ) : null}
       </header>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-border/60 px-3 py-2">
+      <div className="flex flex-wrap gap-1.5 border-b border-stroke-default px-3 py-2">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -396,7 +389,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               if (tab.id !== 'qa') void run(tab.id)
             }}
             className={cn(
-              'rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+              'rounded-full border px-2.5 py-1 text-size-caption font-medium transition-colors',
               mode === tab.id
                 ? 'border-violet-500 bg-violet-600 text-white'
                 : 'border-border bg-background text-muted-foreground hover:border-violet-300 hover:text-foreground',
@@ -420,7 +413,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <p>{error}</p>
             <button
               type="button"
-              className="mt-2 rounded-md border border-destructive/30 px-2 py-1 text-[11px] hover:bg-destructive/10"
+              className="mt-2 rounded border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
               onClick={() => void run(mode, question)}
             >
               {t('retry')}
@@ -430,19 +423,19 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
         {answer?.answer ? (
           <>
-            <div className="rounded-xl border bg-background/80 p-3 shadow-sm">
+            <div className="rounded-xl border bg-background/80 p-3 shadow-elevation-sm">
               <MarkdownBody
                 content={answer.answer}
                 className="prose-sm max-w-none text-xs leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-size-caption text-muted-foreground">
               <span>{t('aiSource', { chars: answer.extractedChars })}</span>
               {answer.truncated ? <span>{t('aiTruncated')}</span> : null}
               {answer.model ? <span className="truncate">{answer.model}</span> : null}
               <button
                 type="button"
-                className="ml-auto inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-muted"
+                className="ml-auto inline-flex items-center gap-1 rounded border border-stroke-subtle px-2 py-1 hover:bg-muted"
                 onClick={() => void copy()}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -457,7 +450,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <p>{t('aiHint')}</p>
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded bg-violet-600 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-violet-700"
+              className="inline-flex items-center gap-1 rounded bg-violet-600 px-2.5 py-1.5 text-size-caption font-medium text-white hover:bg-violet-700"
               onClick={() => void run('summary')}
             >
               <Sparkles className="h-3 w-3" />
@@ -468,7 +461,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
       </div>
 
       <form
-        className="border-t border-border/60 p-2.5"
+        className="border-t border-stroke-default p-2.5"
         onSubmit={(event) => {
           event.preventDefault()
           if (!question.trim() || loading) return

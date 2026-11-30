@@ -142,7 +142,7 @@ export * from './resource-likes.js'
 export * from './ai-modules.js'
 export * from './email-logs.js'
 export * from './developer.js'
-export * from './coze-chat-history.js'
+export * from './agent-chat-history.js'
 export * from './agent-reviews.js'
 export * from './id-mapping.js'
 export * from './user-addresses.js'
@@ -180,7 +180,7 @@ export * from './crew.js'
 export * from './oauth-private-keys.js'
 export * from './search-contents.js'
 export * from './agent-billings.js'
-// R80 补齐: D 盘 coze_zhs_py/models 2 张缺失表
+// R80 补齐: D 盘 agent_zhs_py/models 2 张缺失表
 // 注: video-tasks.ts / simple-bot-configs.ts 与 ai-config.ts / bot-sites.ts 重复定义
 // 已删除 R80 补齐文件,保留原有 ai-config.ts / bot-sites.ts 中的定义(被更多代码依赖)
 // 27 张 D 盘表补迁移（2026-07-19）
@@ -194,6 +194,9 @@ export * from './workspace-permissions.js'
 export * from './self-media.js'
 // 多平台一键发布系统(2026-07-20 新增,14 平台 + 凭证加密 + 任务调度 + 历史记录)
 export * from './publish-platform.js'
+export * from './publish-api-usage.js'
+export * from './skill-market-purchases.js'
+export * from './skill-market-refund-requests.js'
 export * from './publish-account-pool.js'
 // 搜索热词表(2026-07-20 补建,迁移报告 P0 缺失项)
 export * from './search-hot-words.js'

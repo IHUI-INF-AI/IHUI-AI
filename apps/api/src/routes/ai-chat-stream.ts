@@ -16,6 +16,9 @@ import {
   type ApprovalPolicyId,
   type ReasoningEffort,
   type ChatSyncTerminalReason,
+  type PlanStep,
+  type TerminalTask,
+  type ToolCall,
   repairMessages,
 } from '@ihui/types'
 import {
@@ -90,6 +93,8 @@ import {
 } from '../utils/sse-stream-registry.js'
 import { getReplayWindowStatus, isStreamActive } from '../utils/sse-replay-buffer.js'
 import { appendElementPackFrame } from '../db/element-pack-queries.js'
+import { notifyUser } from '../services/business-notify.js'
+import { buildAiQuestionNotification } from '../services/business-notification-catalog.js'
 // 票71 剩余缺口①:广播入参类型取 ws-broadcast 的发射契约(单源,不另抄形状)。
 // import type 编译后擦除 ⇒ 路由不因类型依赖把插件运行时(ioredis/rooms)拉进本模块。
 import type {
@@ -152,6 +157,11 @@ export interface ChatSyncStreamFrameEmitter {
   appendContent(delta: string): void
   appendReasoning(delta: string): void
   /**
+   * 执行面帧(tool-call-start / tool-result / plan_updated / terminal_start / terminal_end)。
+   * 只更新服务端权威快照并尽快广播;不认识/子代理帧直接忽略,不改转发主链。
+   */
+  appendExecutionFrame(frame: Record<string, unknown>): void
+  /**
    * 冲掉未达阈值的尾巴并排空帧链。返回"已发帧全部落地"的 promise(永不 reject)——
    * 终态帧必须排在它之后(终态 rev = 链头)。
    */
@@ -174,6 +184,12 @@ function createChatSyncStreamFrameEmitter(input: {
   let sentContent = ''
   let sentReasoning = ''
   let createdSent = false
+  /** 执行面:服务端看到的工具卡/计划/终端(按帧增量维护,快照整表下发) */
+  let toolCalls: ToolCall[] = []
+  let planSteps: PlanStep[] = []
+  let terminalTasks: TerminalTask[] = []
+  /** 链上是否还有未发出的执行面变更 */
+  let activityDirty = false
   /** 帧链:rev 分配是服务端账户,乱序发帧会把端侧 rev 链打乱 ⇒ 逐帧串行 */
   let chain: Promise<void> = Promise.resolve()
 
@@ -210,6 +226,16 @@ function createChatSyncStreamFrameEmitter(input: {
   const pendingChars = (): number =>
     content.length - sentContent.length + (reasoning.length - sentReasoning.length)
 
+  /** 执行面非空字段;空数组不下发,避免把"没有"写成"已清空"的歧义。 */
+  const executionPayload = (): Pick<
+    ChatMessagePatchedBroadcastInput,
+    'toolCalls' | 'planSteps' | 'terminalTasks'
+  > => ({
+    ...(toolCalls.length > 0 ? { toolCalls } : {}),
+    ...(planSteps.length > 0 ? { planSteps } : {}),
+    ...(terminalTasks.length > 0 ? { terminalTasks } : {}),
+  })
+
   const enqueuePatched = (): void => {
     const nextContent = content
     const nextReasoning = reasoning
@@ -225,11 +251,40 @@ function createChatSyncStreamFrameEmitter(input: {
           kind: 'snapshot',
           content: nextContent,
           ...(nextReasoning.length > 0 ? { reasoning: nextReasoning } : {}),
+          ...executionPayload(),
         })
         sentContent = nextContent
         sentReasoning = nextReasoning
       } catch (err) {
         // 不推进 sent* —— 下一帧仍带全量,自愈;若流已结束由 flush 的返回 promise 让调用方知情
+        report('patched', err)
+      }
+    })
+  }
+
+  /**
+   * 执行面变更单独发一帧 snapshot:工具/计划/终端可能在没有新正文时发生(start→result);
+   * 若等正文阈值,手机端会一直看不到"工具已跑完/计划已更新"。
+   */
+  const enqueueActivitySnapshot = (): void => {
+    if (!createdSent) enqueueCreated()
+    activityDirty = true
+    chain = chain.then(async () => {
+      if (!activityDirty) return
+      activityDirty = false
+      try {
+        await input.broadcastPatched({
+          conversationId: input.conversationId,
+          memberUserIds: input.memberUserIds,
+          messageId: input.messageId,
+          kind: 'snapshot',
+          content,
+          ...(reasoning.length > 0 ? { reasoning } : {}),
+          ...executionPayload(),
+        })
+      } catch (err) {
+        // 下一帧仍带全量,自愈;不把 activityDirty 卡死在 true(否则每个后续正文帧都重发)
+        activityDirty = true
         report('patched', err)
       }
     })
@@ -251,12 +306,197 @@ function createChatSyncStreamFrameEmitter(input: {
       reasoning += delta
       maybeSend()
     },
+    appendExecutionFrame(frame) {
+      const changed = applyExecutionFrameToState(frame, {
+        get: () => ({ toolCalls, planSteps, terminalTasks }),
+        set: (next) => {
+          toolCalls = next.toolCalls
+          planSteps = next.planSteps
+          terminalTasks = next.terminalTasks
+        },
+      })
+      if (changed) enqueueActivitySnapshot()
+    },
     flush() {
       if (!createdSent && (content.length > 0 || reasoning.length > 0)) enqueueCreated()
       enqueuePatched()
+      // 执行面已变更但正文没有新尾巴 ⇒ 也要把最后一版执行面推出去
+      if (activityDirty) enqueueActivitySnapshot()
       return chain
     },
   }
+}
+
+/** 将工具结果/入参按 JSON 预算截断:手机端只做展示,超长正文不该占满 WS 帧。 */
+const CHAT_SYNC_ACTIVITY_VALUE_MAX_CHARS = 6000
+
+function clampActivityValue(value: unknown, maxChars = CHAT_SYNC_ACTIVITY_VALUE_MAX_CHARS): unknown {
+  if (value === undefined) return undefined
+  try {
+    const json = JSON.stringify(value)
+    if (typeof json !== 'string' || json.length <= maxChars) return value
+    return { truncated: true, preview: json.slice(0, maxChars) }
+  } catch {
+    return String(value).slice(0, maxChars)
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function asNonEmptyString(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+/**
+ * 执行面帧的唯一折叠点(服务端侧):把 SSE 工具/计划/终端帧更新为可广播的全量快照。
+ * 不认识或形状不全的帧返回 false —— 与正文采集同一纪律,采集失败不反噬转发主链。
+ */
+function applyExecutionFrameToState(
+  frame: Record<string, unknown>,
+  state: {
+    get: () => { toolCalls: ToolCall[]; planSteps: PlanStep[]; terminalTasks: TerminalTask[] }
+    set: (next: {
+      toolCalls: ToolCall[]
+      planSteps: PlanStep[]
+      terminalTasks: TerminalTask[]
+    }) => void
+  },
+): boolean {
+  const current = state.get()
+  const type = frame.type
+  if (type === 'tool-call-start') {
+    const id = asNonEmptyString(frame.toolCallId)
+    const toolName = asNonEmptyString(frame.toolName)
+    if (!id || !toolName) return false
+    const call: ToolCall = {
+      id,
+      toolName,
+      args: asRecord(frame.args) ?? {},
+      status: 'running',
+      ...(typeof frame.iteration === 'number' ? { iteration: frame.iteration } : {}),
+      ...(asNonEmptyString(frame.serverSource)
+        ? { serverSource: frame.serverSource as ToolCall['serverSource'] }
+        : {}),
+      ...(asNonEmptyString(frame.serverId) ? { serverId: asNonEmptyString(frame.serverId)! } : {}),
+      ...(asNonEmptyString(frame.serverName)
+        ? { serverName: asNonEmptyString(frame.serverName)! }
+        : {}),
+    }
+    // 同 id 重发(重连/重放)按最后一次为准,不重复插两张卡
+    state.set({
+      ...current,
+      toolCalls: [...current.toolCalls.filter((item) => item.id !== id), call],
+    })
+    return true
+  }
+  if (type === 'tool-result') {
+    const id = asNonEmptyString(frame.toolCallId)
+    if (!id) return false
+    const toolName = asNonEmptyString(frame.toolName) ?? 'unknown'
+    const isError = frame.isError === true
+    const result = clampActivityValue(frame.result)
+    const args = asRecord(frame.args)
+    const existing = current.toolCalls.find((item) => item.id === id)
+    const nextCall: ToolCall = {
+      ...(existing ?? { id, toolName, args: args ?? {}, status: 'running' as const }),
+      ...(existing ? {} : { args: args ?? {} }),
+      ...(toolName !== 'unknown' ? { toolName } : {}),
+      status: isError ? 'error' : 'success',
+      ...(isError ? { isError: true } : {}),
+      ...(result !== undefined ? { result } : {}),
+      ...(args ? { args } : {}),
+      ...(typeof frame.durationMs === 'number' ? { durationMs: frame.durationMs } : {}),
+      ...(typeof frame.iteration === 'number' ? { iteration: frame.iteration } : {}),
+      ...(frame.repeated === true ? { repeated: true } : {}),
+      ...(asNonEmptyString(frame.image_url) ? { image_url: asNonEmptyString(frame.image_url)! } : {}),
+      ...(asNonEmptyString(frame.audio_url) ? { audio_url: asNonEmptyString(frame.audio_url)! } : {}),
+      ...(asNonEmptyString(frame.video_url) ? { video_url: asNonEmptyString(frame.video_url)! } : {}),
+      ...(asNonEmptyString(frame.task_id) ? { task_id: asNonEmptyString(frame.task_id)! } : {}),
+    }
+    state.set({
+      ...current,
+      toolCalls: existing
+        ? current.toolCalls.map((item) => (item.id === id ? nextCall : item))
+        : [...current.toolCalls, nextCall],
+    })
+    return true
+  }
+  if (type === 'plan_updated') {
+    const rawPlan = Array.isArray(frame.plan) ? frame.plan : []
+    if (rawPlan.length === 0) return false
+    const steps: PlanStep[] = rawPlan.flatMap((item, index) => {
+      const record = asRecord(item)
+      const step = asNonEmptyString(record?.step)
+      if (!record || !step) return []
+      const status = asNonEmptyString(record.status) ?? 'pending'
+      return [
+        {
+          id: asNonEmptyString(record.id) ?? `plan-${index}-${step.slice(0, 16)}`,
+          step,
+          status: status as PlanStep['status'],
+          ...(asNonEmptyString(frame.explanation) ? { explanation: asNonEmptyString(frame.explanation)! } : {}),
+          ...(typeof record.durationMs === 'number' ? { durationMs: record.durationMs } : {}),
+          ...(asNonEmptyString(record.startedAt) ? { startedAt: asNonEmptyString(record.startedAt)! } : {}),
+          ...(asNonEmptyString(record.endedAt) ? { endedAt: asNonEmptyString(record.endedAt)! } : {}),
+          ...(typeof record.tokenUsage === 'number' ? { tokenUsage: record.tokenUsage } : {}),
+          ...(Array.isArray(record.toolCallIds)
+            ? { toolCallIds: record.toolCallIds.filter((v): v is string => typeof v === 'string') }
+            : {}),
+        },
+      ]
+    })
+    if (steps.length === 0) return false
+    state.set({ ...current, planSteps: steps })
+    return true
+  }
+  if (type === 'terminal_start') {
+    const id = asNonEmptyString(frame.terminalId)
+    const command = asNonEmptyString(frame.command)
+    if (!id || !command) return false
+    const task: TerminalTask = {
+      id,
+      command,
+      status: 'running',
+      startedAt: asNonEmptyString(frame.startedAt) ?? new Date().toISOString(),
+    }
+    state.set({
+      ...current,
+      terminalTasks: [...current.terminalTasks.filter((item) => item.id !== id), task],
+    })
+    return true
+  }
+  if (type === 'terminal_end') {
+    const id = asNonEmptyString(frame.terminalId)
+    if (!id) return false
+    const status = frame.status === 'failed' ? 'failed' : 'completed'
+    const output = typeof frame.output === 'string' ? frame.output.slice(0, 6000) : undefined
+    const existing = current.terminalTasks.find((item) => item.id === id)
+    const nextTask: TerminalTask = {
+      ...(existing ?? {
+        id,
+        command: '',
+        status: 'running' as const,
+        startedAt: asNonEmptyString(frame.endedAt) ?? new Date().toISOString(),
+      }),
+      status,
+      ...(output !== undefined ? { output } : {}),
+      ...(typeof frame.exitCode === 'number' ? { exitCode: frame.exitCode } : {}),
+      ...(asNonEmptyString(frame.endedAt) ? { endedAt: asNonEmptyString(frame.endedAt)! } : {}),
+      ...(typeof frame.durationMs === 'number' ? { durationMs: frame.durationMs } : {}),
+    }
+    state.set({
+      ...current,
+      terminalTasks: existing
+        ? current.terminalTasks.map((item) => (item.id === id ? nextTask : item))
+        : [...current.terminalTasks, nextTask],
+    })
+    return true
+  }
+  return false
 }
 
 /**
@@ -452,6 +692,14 @@ const chatStreamSchema = z.object({
       conversationId: z.string().optional(),
       // F-02:客户端自报 userId 不进入 schema,身份一律取服务端 request.userId。
       messageId: z.string().optional(),
+      /** 2026-11-27(A4 顺序倒置根治):本轮用户消息的端侧 UUID。
+       *  网关在开流前按它把用户消息先落库,助手回调随后落库时 turn 序号天然在后;
+       *  不声明会被 zod strip 静默丢弃,顺序保证退回"浏览器谁先 POST"的竞态。
+       *  可选 ⇒ 旧客户端零行为变化(旧端仍由前端 finally 落库)。 */
+      userMessageId: z.string().uuid().optional(),
+      /** 与 userMessageId 同批上行:用户消息原文。网关落库以它为准,
+       *  避免压缩/修复后的 messages 尾条与用户实际输入不一致。 */
+      userMessageContent: z.string().max(2_500_000).optional(),
       // 票59(消息级版本切换 3/3,2026-10-22):regenerate 新回复的版本族坐标。
       // 不在此声明会被 zod strip 静默丢弃(同 knowledgeContext 注记那一型):
       // 前端发了、网关"收了"、回调里没有 —— 回复落库不带族,版本切换整链空转。
@@ -637,6 +885,10 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         conversationId?: string
         userId?: string
         messageId?: string
+        /** 2026-11-27(A4 顺序倒置根治):本轮用户消息的端侧 UUID;网关开流前先落它。 */
+        userMessageId?: string
+        /** 用户消息原文;缺省时回退 finalMessages 最后一条 user。 */
+        userMessageContent?: string
         /** 票59(3/3):regenerate 新回复的版本族坐标(透传上游回调后落 chat_messages 两列) */
         parentMessageId?: string
         siblingIndex?: number
@@ -658,6 +910,42 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     // G-998168 票5:prepare 段起表(入口)。只测不存:各段经首帧 openTiming 字段回传,
     // **不落库(拍板⑥)** —— 不建表、不迁移、不进 business-metrics。
     const prepareSw = startStopwatch()
+    // 2026-11-27(A4 顺序倒置根治):顺序保证必须放在服务端,不能靠"浏览器先 POST 用户
+    // 消息、还是 ai-callback 先 POST 助手消息"的竞态。只要客户端带了 userMessageId,
+    // 网关就在开流前把这条用户消息落库(turn 序号 = max+1),助手回调随后落库时
+    // 只能沿用同一 turn。前端首个增量的补写会因 createMessage 的幂等命中同一条,不重复。
+    // 这条写失败必须 fail-closed:否则照样会出现"助手先落、用户后落/用户缺失"的坏时间线。
+    const barrierConversationId = opts.metadata?.conversationId
+    const barrierUserMessageId = opts.metadata?.userMessageId
+    if (barrierConversationId && barrierUserMessageId) {
+      const lastUser = [...finalMessages].reverse().find((m) => m.role === 'user')
+      const barrierContent = opts.metadata?.userMessageContent ?? lastUser?.content
+      // 空正文(纯附件轮)同样是合法用户消息:判"有没有这个字段",不能判真假值。
+      if (typeof barrierContent === 'string') {
+        if (!(await isConversationOwnedBy(barrierConversationId, request.userId))) {
+          return reply.code(404).send(error(404, '对话不存在'))
+        }
+        try {
+          await createMessage({
+            id: barrierUserMessageId,
+            conversationId: barrierConversationId,
+            role: 'user',
+            content: barrierContent,
+          })
+        } catch (e) {
+          request.log.warn(
+            {
+              err: e,
+              conversationId: barrierConversationId,
+              userMessageId: barrierUserMessageId,
+            },
+            '用户消息前置落库失败,拒绝开流(避免助手消息抢到前一 turn)',
+          )
+          return reply.code(500).send(error(500, '会话写入失败,请重试'))
+        }
+      }
+    }
+
     reply.hijack()
     const raw = reply.raw
     // 2026-07-27 修复跨域 SSE:reply.hijack() 绕过 @fastify/cors 插件,
@@ -791,6 +1079,14 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     // 实现),不编号、不进回放缓冲,重连重放语义零变化;断线期间 registry 自动跳过,
     // 接管换绑后新连接继续收拍。必须在 finally 停止,否则会话结束后仍会写已关闭连接。
     const stopHeartbeat = startHeartbeat(session)
+    // 2026-11-28:首个周期心跳要等满一个 interval(15s),与 EdgeOne 免费版的
+    // 首包超时同值,慢模型时会在起跑线上撞 524。开流后立即补一帧注释心跳,
+    // 把首包压到毫秒级;后续周期仍由 startHeartbeat 负责。
+    try {
+      raw.write(': ping\n\n')
+    } catch {
+      /* 写失败交给周期心跳兜底 */
+    }
 
     // ── 批次 3 账本采集(2026-11-06)──────────────────────────────────────────
     // 只在命名帧转发路径上旁路采集:不改帧字节、不改顺序、不改编号;写入全 fire-and-forget,
@@ -983,6 +1279,11 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         // F-02:归属/预算/检索主体只取认证身份,metadata.userId 是客户端可写字段。
         userId: request.userId,
         messageId: opts.metadata?.messageId,
+        // 2026-11-27(A4 顺序倒置根治):用户消息 UUID 原样透传上游,ai-service 的
+        // metadata 是 dict[str, Any] 且 _fire_callback 整包回显 —— 回调端点把它提到
+        // job 顶层后,worker 用它把回复钉在**本轮用户消息**的 turn 上,而不是回调时读 max。
+        // 旧客户端/regenerate 不带此键 ⇒ JSON.stringify 省略 ⇒ 行为不变。
+        userMessageId: opts.metadata?.userMessageId,
         // 票59(3/3):版本族坐标原样透传上游(ai-service metadata 是 dict[str, Any],
         // _fire_callback 整包回显)→ 回调端点提出进 job 顶层 → worker 落 createMessage 两列。
         // undefined 的键经 JSON.stringify 自动省略 ⇒ 非 regenerate 流形态零变化。
@@ -1212,6 +1513,14 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                     chatSyncFrame.appendContent(frame.content)
                   } else if (frame.type === 'reasoning' && typeof frame.content === 'string') {
                     chatSyncFrame.appendReasoning(frame.content)
+                  } else if (
+                    frame.type === 'tool-call-start' ||
+                    frame.type === 'tool-result' ||
+                    frame.type === 'plan_updated' ||
+                    frame.type === 'terminal_start' ||
+                    frame.type === 'terminal_end'
+                  ) {
+                    chatSyncFrame.appendExecutionFrame(frame)
                   }
                 }
                 // done 帧到达即内容已完整:提前冲掉尾巴,终态帧(rev=链头)不必等 finally。
@@ -1438,6 +1747,29 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                 'chat 消息终态房间广播发射失败(流已收尾,另一端退回打开会话时拉取)',
               )
             })
+          // 生成期错误（上游/网关）不是用户主动停止：手机若已切后台，必须以系统通知告知，
+          // 否则用户会以为 AI 还在生成。aborted（用户主动停止）不发。
+          if (reason === 'error' && memberUserId) {
+            void notifyUser(server, {
+              userId: memberUserId,
+              type: 'system',
+              title: 'AI 回复生成失败',
+              content: '生成过程中出现错误，点开会话查看并重试。',
+              data: {
+                kind: 'ai_error',
+                event: 'failed',
+                conversationId,
+                messageId,
+                clickUrl: `https://www.aizhs.top/chat?conversationId=${encodeURIComponent(conversationId)}&messageId=${encodeURIComponent(messageId)}`,
+              },
+              idempotencyKey: `ai-stream-error:${conversationId}:${messageId}`,
+            }).catch((err: unknown) => {
+              request.log.warn(
+                { err, conversationId, messageId },
+                'AI 生成失败的系统通知发送失败',
+              )
+            })
+          }
         }
       }
     }
@@ -1962,56 +2294,67 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(404).send(error(404, '会话不存在'))
       }
 
-      // P2 多端同步:持久化 answer + 清挂起 + WS 广播(fire-and-forget,不阻塞 SSE 流)
-      // 失败仅打日志,不影响续流(参考 persistMessageSafe 的容错策略)
+      // P2 多端同步:持久化 answer。
+      // 2026-11-27(A4 顺序倒置根治):answer 的 user 行在开流前**同步尝试**落库,
+      // 成功则助手回调不可能抢到前面;失败仍保留既有 fire-and-forget 容错(仅记日志、
+      // 不阻塞 SSE),但降级态的库本身已不可写,顺序问题不再是首要矛盾。
+      // 清挂起 + WS 广播仍异步,不阻塞 SSE。
       if (conversationId && userId) {
-        void (async () => {
-          try {
-            // 1. 持久化 answer 为 user 消息(metadata 标记 questionId + isAnswer,便于后续查询关联)
-            const savedAnswer = await createMessage({
-              conversationId,
-              role: 'user',
-              content: answer,
-              metadata: { questionId, isAnswer: true },
-            })
-
-            // 2. 清除 conversation.metadata.pendingQuestion(对话级挂起状态,标记已回答)
-            //    用 merge 模式,不覆盖 conversation.metadata 的其他 key
-            await patchConversationMetadata(conversationId, userId, {
-              pendingQuestion: null,
-              answeredQuestionId: questionId,
-            })
-
-            // 3. WS 广播 chat_question_answered 通知其他端关闭弹窗
-            //    pushNotification 已支持 Redis Pub/Sub 多实例,所有端都会收到
+        let savedAnswer: unknown
+        try {
+          savedAnswer = await createMessage({
+            conversationId,
+            role: 'user',
+            content: answer,
+            metadata: { questionId, isAnswer: true },
+          })
+        } catch (e) {
+          request.log.error(
+            { err: e, questionId, conversationId },
+            'chat/answer persistence failed (degraded: SSE continues)',
+          )
+        }
+        if (savedAnswer) {
+          void (async () => {
             try {
-              const push = (
-                server as unknown as {
-                  pushNotification?: (userId: string, payload: unknown) => void
-                }
-              ).pushNotification
-              // 3a. 推送 chat_message 让其他端看到用户回答(与 POST /conversations/:id/messages 同模式)
-              push?.(userId, {
-                type: 'chat_message',
-                conversationId,
-                message: savedAnswer,
+              // 2. 清除 conversation.metadata.pendingQuestion(对话级挂起状态,标记已回答)
+              //    用 merge 模式,不覆盖 conversation.metadata 的其他 key
+              await patchConversationMetadata(conversationId, userId, {
+                pendingQuestion: null,
+                answeredQuestionId: questionId,
               })
-              // 3b. 推送 chat_question_answered 让其他端关闭弹窗
-              push?.(userId, {
-                type: 'chat_question_answered',
-                conversationId,
-                questionId,
-              })
-            } catch {
-              /* 推送失败不阻塞 */
+
+              // 3. WS 广播 chat_question_answered 通知其他端关闭弹窗
+              //    pushNotification 已支持 Redis Pub/Sub 多实例,所有端都会收到
+              try {
+                const push = (
+                  server as unknown as {
+                    pushNotification?: (userId: string, payload: unknown) => void
+                  }
+                ).pushNotification
+                // 3a. 推送 chat_message 让其他端看到用户回答(与 POST /conversations/:id/messages 同模式)
+                push?.(userId, {
+                  type: 'chat_message',
+                  conversationId,
+                  message: savedAnswer,
+                })
+                // 3b. 推送 chat_question_answered 让其他端关闭弹窗
+                push?.(userId, {
+                  type: 'chat_question_answered',
+                  conversationId,
+                  questionId,
+                })
+              } catch {
+                /* 推送失败不阻塞 */
+              }
+            } catch (e) {
+              request.log.error(
+                { err: e, questionId, conversationId },
+                'chat/answer pendingQuestion 清理失败',
+              )
             }
-          } catch (e) {
-            request.log.error(
-              { err: e, questionId, conversationId },
-              'chat/answer persistence failed',
-            )
-          }
-        })()
+          })()
+        }
       }
 
       // 把用户答案作为新 user 消息追加到 messages 末尾(在 repair 之前,让 repair 统一处理)
@@ -2289,6 +2632,24 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     } catch {
       /* 推送失败不阻塞 */
     }
+
+    // 3. 手机系统通知：用户可能已经离开当前设备，AI 挂起等待回答必须能叫醒他。
+    //    与 ai_question WS 帧分开：WS 负责在线端弹窗，本条负责落站内信 + 锁屏/后台系统通知。
+    const questionNotification = buildAiQuestionNotification({
+      conversationId,
+      questionId,
+      prompt,
+    })
+    void notifyUser(server, {
+      userId,
+      type: questionNotification.type,
+      title: questionNotification.title,
+      content: questionNotification.content,
+      data: questionNotification.data,
+      idempotencyKey: questionNotification.idempotencyKey,
+    }).catch((err) => {
+      server.log.warn({ err, conversationId, questionId }, 'AI question mobile push failed')
+    })
 
     return reply.send(success({ ok: true, persisted: true }))
   })

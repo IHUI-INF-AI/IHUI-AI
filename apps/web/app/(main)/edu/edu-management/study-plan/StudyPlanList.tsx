@@ -152,7 +152,10 @@ export function StudyPlanList({
                           <ChevronRight className="h-3 w-3 text-muted-foreground" />
                           <span className="truncate font-medium">{child.title}</span>
                           <Badge
-                            className={cn('px-1 text-[10px]', PLAN_STATUS_VARIANTS[child.status])}
+                            className={cn(
+                              'px-1 text-size-badge',
+                              PLAN_STATUS_VARIANTS[child.status],
+                            )}
                           >
                             {t(PLAN_STATUS_KEYS[child.status])}
                           </Badge>

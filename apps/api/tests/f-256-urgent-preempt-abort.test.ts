@@ -48,6 +48,14 @@ vi.mock('@ihui/database', () => ({
   }),
   agentTasks: { id: 'agent_tasks_id', status: 'agent_tasks_status' },
   chatConversations: { id: 'chat_conversations_id' },
+  userPreferences: {
+    id: 'id',
+    userId: 'userId',
+    group: 'group',
+    key: 'key',
+    value: 'value',
+    updatedAt: 'updatedAt',
+  },
 }))
 
 vi.mock('../src/services/workspace-lock-heartbeat.js', () => {

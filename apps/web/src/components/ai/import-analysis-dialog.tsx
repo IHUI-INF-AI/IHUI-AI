@@ -171,7 +171,7 @@ export function ImportAnalysisDialog({
 
         {catalog.phase === 'error' && (
           <p
-            className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-[11px] text-destructive"
+            className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-size-caption text-destructive"
             data-testid="import-analysis-error"
             role="alert"
           >
@@ -188,7 +188,9 @@ export function ImportAnalysisDialog({
               </p>
               {catalog.recommended.length > 0 && (
                 <>
-                  <p className="text-[11px] text-muted-foreground">{t('analysisRecommended')}</p>
+                  <p className="text-size-caption text-muted-foreground">
+                    {t('analysisRecommended')}
+                  </p>
                   <div className="grid grid-cols-1 gap-1.5 min-[480px]:grid-cols-2">
                     {catalog.recommended.map((s) => (
                       <button
@@ -204,7 +206,7 @@ export function ImportAnalysisDialog({
                         }
                       >
                         <span className="block text-label font-medium">{s.title}</span>
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                        <span className="mt-0.5 block text-size-caption text-muted-foreground">
                           {s.useCase || s.description}
                         </span>
                       </button>
@@ -214,14 +216,14 @@ export function ImportAnalysisDialog({
               )}
 
               <details className="rounded-md border border-border px-2 py-1.5">
-                <summary className="cursor-pointer text-[11px] text-muted-foreground">
+                <summary className="cursor-pointer text-size-caption text-muted-foreground">
                   {t('analysisBrowseAll', { count: catalog.all.length })}
                 </summary>
                 <div className="mt-1.5 space-y-1.5">
                   <select
                     aria-label={t('analysisCategoryLabel')}
                     data-testid="import-analysis-category"
-                    className="w-full rounded-md border border-border bg-background px-2 py-1 text-[11px]"
+                    className="w-full rounded-md border border-border bg-background px-2 py-1 text-size-caption"
                     value={categoryId ?? ''}
                     onChange={(e) => setCategoryId(e.target.value || null)}
                   >
@@ -242,8 +244,8 @@ export function ImportAnalysisDialog({
                           onClick={() => handleSelect(s)}
                           className={
                             selectedId === s.id
-                              ? 'rounded-md border border-stroke-selected bg-primary/10 p-1.5 text-left text-[11px]'
-                              : 'rounded-md border border-border p-1.5 text-left text-[11px] hover:bg-accent'
+                              ? 'rounded-md border border-stroke-selected bg-primary/10 p-1.5 text-left text-size-caption'
+                              : 'rounded-md border border-border p-1.5 text-left text-size-caption hover:bg-accent'
                           }
                         >
                           {s.title}
@@ -262,13 +264,15 @@ export function ImportAnalysisDialog({
                   {t('analysisVariablesLabel', { title: selected.title })}
                 </p>
                 {selected.variables.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground">{t('analysisNoVariables')}</p>
+                  <p className="text-size-caption text-muted-foreground">
+                    {t('analysisNoVariables')}
+                  </p>
                 ) : (
                   selected.variables.map((name) => (
                     <div key={name} className="space-y-0.5">
                       <Label
                         htmlFor={`analysis-var-${selected.id}-${name}`}
-                        className="text-[11px] text-muted-foreground"
+                        className="text-size-caption text-muted-foreground"
                       >
                         {name}
                       </Label>
@@ -280,18 +284,20 @@ export function ImportAnalysisDialog({
                         onChange={(e) =>
                           setVariables((prev) => ({ ...prev, [name]: e.target.value }))
                         }
-                        className="h-7 text-[11px]"
+                        className="h-7 text-size-caption"
                       />
                     </div>
                   ))
                 )}
-                <p className="text-[11px] text-muted-foreground">{t('analysisOptionalHint')}</p>
+                <p className="text-size-caption text-muted-foreground">
+                  {t('analysisOptionalHint')}
+                </p>
               </section>
             )}
 
             {/* ③ 发起 */}
             <div className="flex items-center justify-between gap-2 pt-2">
-              <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+              <p className="min-w-0 flex-1 truncate text-size-caption text-muted-foreground">
                 {selected
                   ? t('analysisEstimate', {
                       tokens: selected.estimatedTokens,

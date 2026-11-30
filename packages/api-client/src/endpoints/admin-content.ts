@@ -8,7 +8,7 @@
  * 覆盖 ai-gc / carousel / comments / comment-logs / video-logs / developer-link /
  * identity-proportion / oss-files / monitor(alerts/alert-rules) / monitoring(logs) /
  * stats(ai-model-config / shop/withdrawal-flow / configs) / system-login-logs(courses /
- * course-videos / learn/homework / developer/coze / oauth/apps) / system-operation-logs /
+ * course-videos / learn/homework / developer/agent / oauth/apps) / system-operation-logs /
  * task-developer / user-agent-audio / user-agent-image / news/information /
  * zhs-activity / zhs-agent / zhs-identity / zhs-user 模块。
  */
@@ -490,44 +490,44 @@ export async function delLearnHomework(id: string): Promise<ApiResult<DeleteResu
   return fetchApi<DeleteResult>(`/api/admin/learn/homework/${id}`, { method: 'DELETE' })
 }
 
-// ===================== developer/coze(Coze 变量) =====================
+// ===================== developer/agent(Agent 变量) =====================
 
-export async function listDeveloperCoze(
+export async function listDeveloperAgent(
   params: PageQuery = {},
 ): Promise<ApiResult<PageData<AdminRow>>> {
-  return fetchApi<PageData<AdminRow>>(`/api/admin/developer/coze${buildQs(params)}`)
+  return fetchApi<PageData<AdminRow>>(`/api/admin/developer/agent${buildQs(params)}`)
 }
 
-export async function addDeveloperCoze(
+export async function addDeveloperAgent(
   body: Record<string, unknown>,
 ): Promise<ApiResult<AdminRow>> {
-  return fetchApi<AdminRow>('/api/admin/developer/coze', {
+  return fetchApi<AdminRow>('/api/admin/developer/agent', {
     method: 'POST',
     body: JSON.stringify(body),
   })
 }
 
-export async function updateDeveloperCoze(
+export async function updateDeveloperAgent(
   id: string,
   body: Record<string, unknown>,
 ): Promise<ApiResult<AdminRow>> {
-  return fetchApi<AdminRow>(`/api/admin/developer/coze/${id}`, {
+  return fetchApi<AdminRow>(`/api/admin/developer/agent/${id}`, {
     method: 'PUT',
     body: JSON.stringify(body),
   })
 }
 
-export async function delDeveloperCoze(id: string): Promise<ApiResult<DeleteResult>> {
-  return fetchApi<DeleteResult>(`/api/admin/developer/coze/${id}`, { method: 'DELETE' })
+export async function delDeveloperAgent(id: string): Promise<ApiResult<DeleteResult>> {
+  return fetchApi<DeleteResult>(`/api/admin/developer/agent/${id}`, { method: 'DELETE' })
 }
 
-/** Coze 变量状态切换 */
-export async function updateDeveloperCozeStatus(
+/** Agent 变量状态切换 */
+export async function updateDeveloperAgentStatus(
   id: string,
   status: number,
 ): Promise<ApiResult<{ id: string; status: number; updated: boolean }>> {
   return fetchApi<{ id: string; status: number; updated: boolean }>(
-    `/api/admin/developer/coze/${id}/status`,
+    `/api/admin/developer/agent/${id}/status`,
     { method: 'PUT', body: JSON.stringify({ status }) },
   )
 }

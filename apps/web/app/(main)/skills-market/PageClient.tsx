@@ -23,6 +23,8 @@ import {
   User,
   Eye,
   EyeOff,
+  ShoppingBag,
+  TrendingUp,
 } from 'lucide-react'
 
 import {
@@ -36,6 +38,7 @@ import {
 import {
   fetchSkillsMarket,
   installSkill,
+  purchaseSkill,
   rateSkill,
   fetchSkillRatings,
   fetchSkillSubscription,
@@ -46,6 +49,7 @@ import type { SkillMarketEntry } from '@ihui/shared/skills/market'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { Badge } from '@/components/data'
 import { Button, Input } from '@ihui/ui-react'
+import { useConfirm } from '@/hooks/use-confirm'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 /**
@@ -66,6 +70,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
  */
 export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?: string }) {
   const t = useTranslations('skillMarket')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const router = useRouter()
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求,改显登录引导
@@ -176,13 +181,32 @@ export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?
     }
   }
 
-  /** 一键安装(入库 + 计数自增乐观) */
+  /** 一键安装(入库 + 计数自增乐观);付费条目先确认再走购买接口 */
   const handleInstall = async (entry: SkillMarketEntry) => {
     if (actingName) return
+    const priceCents = entry.priceCents ?? 0
+    if (priceCents > 0) {
+      const priceText = (priceCents / 100).toFixed(2)
+      // 2026-11-28:window.confirm → 项目标准 useConfirm(§4 禁原生提示窗;TaskCard/scope-card 同型)
+      const confirmed = await confirm({
+        title: entry.name,
+        description: t('purchaseConfirm', { name: entry.name, price: priceText }),
+      })
+      if (!confirmed) return
+    }
     setActingName(entry.name)
     try {
-      const r = await installSkill(entry.name)
-      toast.success(t('installSuccess', { name: entry.name, count: r.installCount }))
+      if (priceCents > 0) {
+        const r = await purchaseSkill(entry.name)
+        toast.success(
+          r.alreadyPurchased
+            ? t('installSuccess', { name: entry.name, count: r.installCount })
+            : t('purchaseSuccess', { name: entry.name }),
+        )
+      } else {
+        const r = await installSkill(entry.name)
+        toast.success(t('installSuccess', { name: entry.name, count: r.installCount }))
+      }
       refresh()
     } catch {
       toast.error(t('actionFailed'))
@@ -259,6 +283,20 @@ export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?
           {!isLoading && !error && <Badge variant="primary">{t('count', { count: total })}</Badge>}
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <Link
+          href="/skills-market/earnings"
+          className="inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
+        >
+          <TrendingUp className="h-3.5 w-3.5" />
+          {t('earnings')}
+        </Link>
+        <Link
+          href="/skills-market/purchases"
+          className="inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
+        >
+          <ShoppingBag className="h-3.5 w-3.5" />
+          我的购买
+        </Link>
       </header>
 
       {/* 过滤栏:关键词 + 标签 */}
@@ -351,6 +389,8 @@ export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?
       )}
 
       {detail && <SkillDetailDialog entry={detail} onClose={closeDetail} />}
+      {/* useConfirm 弹窗挂载点(Dialog 走 portal) */}
+      <ConfirmDialogRenderer />
     </div>
   )
 }
@@ -392,7 +432,7 @@ function SkillCard({
   const t = useTranslations('skillMarket')
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20">
+    <div className="flex flex-col gap-2.5 rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong">
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Wand2 className="h-5 w-5" />
@@ -406,7 +446,7 @@ function SkillCard({
           >
             {entry.name}
           </button>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <RatingStars score={entry.rating} />
               {entry.ratingCount > 0
@@ -423,7 +463,7 @@ function SkillCard({
       <p className="line-clamp-2 text-label leading-relaxed text-muted-foreground">
         {entry.description}
       </p>
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
         {entry.tags.slice(0, 3).map((tg) => (
           <Badge key={tg} variant="default">
             {tg}
@@ -434,6 +474,11 @@ function SkillCard({
           {entry.author}
         </span>
         <span>v{entry.version}</span>
+        <span className="font-semibold text-amber-600 dark:text-amber-400">
+          {(entry.priceCents ?? 0) > 0
+            ? `¥${((entry.priceCents ?? 0) / 100).toFixed(2)}`
+            : t('free')}
+        </span>
       </div>
       <div className="mt-auto flex items-center gap-2">
         <Button
@@ -458,7 +503,9 @@ function SkillCard({
         </Button>
         <Button variant="outline" onClick={onInstall} disabled={acting} className="flex-1">
           <Download className="mr-1.5 h-3.5 w-3.5" />
-          {t('install')}
+          {(entry.priceCents ?? 0) > 0
+            ? t('buy', { price: ((entry.priceCents ?? 0) / 100).toFixed(2) })
+            : t('install')}
         </Button>
       </div>
     </div>
@@ -576,6 +623,11 @@ function SkillDetailDialog({ entry, onClose }: { entry: SkillMarketEntry; onClos
               <h2 className="text-lg font-bold tracking-tight text-foreground">{entry.name}</h2>
               <Badge variant="primary">v{entry.version}</Badge>
               <Badge variant="default">{entry.license}</Badge>
+              <span className="text-label font-semibold text-amber-600 dark:text-amber-400">
+                {(entry.priceCents ?? 0) > 0
+                  ? `¥${((entry.priceCents ?? 0) / 100).toFixed(2)}`
+                  : t('free')}
+              </span>
               {ownership && !ownership.enabled && <Badge variant="default">{t('unlisted')}</Badge>}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">

@@ -21,7 +21,7 @@ import { BookOpen } from 'lucide-react-native'
 import type { MoreCourseScreenProps } from '../../types'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -234,7 +234,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     countText: {
@@ -261,7 +261,7 @@ function createStyles(tk: AppThemeTokens) {
     cardBody: { padding: rnSpacing.md, gap: rnSpacing['xs-loose'] } as ViewStyle,
     cardTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       lineHeight: rnType.body.lineHeight,
     } as TextStyle,
@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     lessonCount: { fontSize: rnType.label.size, color: tk.text.medium } as TextStyle,
     price: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
     } as TextStyle,
     studentCount: { fontSize: rnType.label.size, color: tk.text.medium } as TextStyle,
@@ -294,7 +294,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     planetTitle: {
       fontSize: rnType.subtitle.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     planetEnter: { fontSize: rnType.body.size, color: tk.brand.DEFAULT } as TextStyle,
@@ -314,7 +314,7 @@ function createStyles(tk: AppThemeTokens) {
     planetBody: { flex: 1, gap: rnSpacing['xs-loose'] } as ViewStyle,
     planetItemTitle: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
     planetSummary: { fontSize: rnType.label.size, color: tk.text.secondary } as TextStyle,

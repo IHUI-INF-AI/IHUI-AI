@@ -39,6 +39,9 @@ vi.mock('@ihui/api-client', () => ({
   getAgents: apiMocks.getAgents,
   getAiModels: apiMocks.getAiModels,
   getAgentCategories: apiMocks.getAgentCategories,
+  getSearchHistoryRows: vi.fn(async () => ({ success: false })),
+  recordSearchHistory: vi.fn(async () => ({ success: true })),
+  clearSearchHistoryAll: vi.fn(async () => ({ success: true })),
   fetchApi: apiMocks.fetchApi,
 }))
 
@@ -49,6 +52,7 @@ vi.mock('@react-navigation/native', async () => {
   // 用 useEffect 跑 effect、卸载时调 cleanup,不自造第二份语义。
   const { useEffect } = await import('react')
   return {
+    createNavigationContainerRef: () => ({ isReady: () => false, getRootState: () => undefined, navigate: vi.fn(), dispatch: vi.fn(), addListener: vi.fn(() => () => {}) }),
     useNavigation: () => ({
       navigate: apiMocks.navigate,
       goBack: apiMocks.goBack,

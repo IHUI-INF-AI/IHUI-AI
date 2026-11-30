@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS "agent_billings" (
 	"record_id" varchar(64) NOT NULL,
 	"consume_time" bigint NOT NULL,
 	"consume_datetime" timestamp with time zone,
-	"created_at_coze" varchar(20),
+	"created_at_agent" varchar(20),
 	"record_root_id" varchar(64),
 	"connector_id" varchar(64),
 	"connector_uid" varchar(64),

@@ -150,7 +150,9 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
               className="h-8 text-label font-mono"
               placeholder='例如: status == "success"'
             />
-            <p className="text-[10px] text-muted-foreground">支持: true / false / field==value</p>
+            <p className="text-size-badge text-muted-foreground">
+              支持: true / false / field==value
+            </p>
           </div>
         )}
 

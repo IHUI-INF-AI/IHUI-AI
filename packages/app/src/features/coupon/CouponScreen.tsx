@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, FlatList, RefreshControl, StyleSheet } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -147,7 +147,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
-    title: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     tabs: {
       flexDirection: 'row',
@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    amountText: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.success.deepText },
+    amountText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
     minText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -201,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     cardRight: { flex: 1, padding: rnSpacing.md },
-    cardName: { fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    cardName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     validText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     statusBadge: {
       alignSelf: 'flex-start',
@@ -236,7 +236,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     couponCenterText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
   })

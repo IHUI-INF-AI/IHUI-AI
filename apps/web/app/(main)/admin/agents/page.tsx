@@ -145,12 +145,14 @@ export default function AdminAgentsPage() {
           </h1>
           <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
-        <Button asChild size="sm">
-          <Link href="/agents/create">
-            <Plus className="h-4 w-4" />
-            {tc('create')}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild size="sm">
+            <Link href="/agents/create">
+              <Plus className="h-4 w-4" />
+              {tc('create')}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <AgentsFilter
@@ -210,6 +212,7 @@ export default function AdminAgentsPage() {
         onClose={closeDialog}
         onSubmit={submit}
       />
+
     </div>
   )
 }

@@ -183,7 +183,7 @@ describe('DevicesScreen 撤销 / 委派 / 任务', () => {
     const api = await import('@ihui/api-client')
     await waitFor(() =>
       // G2 起 delegateSession 带第三参载荷(空指令时显式 undefined) —— 参数个数同样是契约
-      expect(api.delegateSession).toHaveBeenCalledWith('conv-9', 'dev-1', undefined),
+      expect(api.delegateSession).toHaveBeenCalledWith('conv-9', 'dev-1', { mode: 'execute' }),
     )
     expect(pops.appAlert).toHaveBeenCalledWith('已委派', expect.stringContaining('办公台式机'))
   })

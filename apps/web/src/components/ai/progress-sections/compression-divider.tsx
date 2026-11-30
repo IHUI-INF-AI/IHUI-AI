@@ -44,7 +44,7 @@ export const CompressionDivider = React.memo(function CompressionDivider({
         role="status"
         data-testid={testId ?? 'compaction-ceiling'}
         className={cn(
-          'my-1 flex flex-col gap-0.5 rounded-md border border-destructive/50 bg-destructive/10 px-2.5 py-2 text-[11px] text-destructive',
+          'my-1 flex flex-col gap-0.5 rounded-md border border-destructive/50 bg-destructive/10 px-2.5 py-2 text-size-caption text-destructive',
           className,
         )}
       >
@@ -69,7 +69,7 @@ export const CompressionDivider = React.memo(function CompressionDivider({
   return (
     <div
       className={cn(
-        'flex items-center justify-center gap-1.5 py-2 text-[10px] text-muted-foreground/50',
+        'flex items-center justify-center gap-1.5 py-2 text-size-badge text-muted-foreground/50',
         className,
       )}
       data-testid={testId ?? 'compression-divider'}

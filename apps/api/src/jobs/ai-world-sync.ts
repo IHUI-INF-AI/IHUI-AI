@@ -23,9 +23,10 @@
 import cron, { type ScheduledTask } from 'node-cron'
 import RSSParser from 'rss-parser'
 import * as cheerio from 'cheerio'
+import net from 'node:net'
 import { parquetReadObjects } from 'hyparquet'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
-import { and, eq, gte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import {
   aiWorldCategories,
   aiWorldItems,
@@ -40,6 +41,14 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { logger } from '../utils/logger.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { getSystemAccessToken } from '../utils/system-access-token.js'
+import {
+  AI_APPS,
+  AI_REPOS_GITHUB,
+  AI_TOOLS,
+  AI_WORLD_CN_SOURCES,
+  type AiWorldCatalogEntry,
+} from './ai-world-catalog.js'
+import { AI_WORLD_EXTRA_CONTENT } from './ai-world-content-extra.js'
 import {
   fetchWithinDeadline,
   mergedSignal,
@@ -204,7 +213,7 @@ const RSS_FEEDS_CHINA: Array<{ source: string; url: string; kind: ItemKind }> = 
   { source: '36kr-ai', url: rsshub('/36kr/information/AI'), kind: 'news' }, // 旧 motif/452080 上游 404,information/AI 为 36氪 AI 频道(实测有文章)
   { source: 'leiphone-ai', url: rsshub('/leiphone/category/ai'), kind: 'news' }, // 旧 /leiphone/ai 改为 /category/ai
   { source: 'thepaper-ai', url: rsshub('/thepaper/channel/119908'), kind: 'news' }, // 259 非法频道 id;119908=科技;上游路由 ofetch 返回值 bug 已在本地 RSSHub 修复
-  { source: 'huxiu', url: rsshub('/huxiu/article'), kind: 'news' }, // 虎嗅(科技综合,含 AI);上游反爬有间歇性空列表,失败自动跳过
+  // 虎嗅为综合科技/商业源,2026-11-29 移出:实测混入关税、青旅、商学院等非 AI 新闻。
   // 以下源已确认无法恢复,不再配置(2026-09-05 审计):
   // - jiqizhixin:站点为反爬壳页,官方 /rss 302 至数据服务页,/graphql 与 /api/* 全部 404
   // - infoq:/topic/:id 的 alias 参数已被上游 API 移除(-2005 ID不能为空),无可用数字 id
@@ -213,6 +222,29 @@ const RSS_FEEDS_CHINA: Array<{ source: string; url: string; kind: ItemKind }> = 
 ]
 
 const RSS_FEEDS = [...RSS_FEEDS_OFFICIAL, ...RSS_FEEDS_MEDIA, ...RSS_FEEDS_CHINA]
+
+/**
+ * 综合媒体源的 AI 相关性过滤名单(2026-11-29)。
+ * 官方博客和垂类 AI 媒体不进此名单;综合科技/商业源必须命中 AI 关键词才入库,
+ * 否则会像虎嗅一样把关税、青旅、商学院等非 AI 内容带进资讯流。
+ */
+const AI_ONLY_RSS_SOURCES = new Set([
+  'mit-tech-review',
+  'ars-technica',
+  'stratechery',
+  'qbitai',
+  '36kr-ai',
+  'leiphone-ai',
+  'thepaper-ai',
+  'huxiu',
+])
+
+const AI_RELEVANCE_RE =
+  /(?:\bAI\b|\bAIGC\b|\bLLMs?\b|大模型|人工智能|生成式|智能体|机器学习|深度学习|多模态|具身智能|算力|提示工程|微调|模型训练|推理模型|OpenAI|Anthropic|Claude|ChatGPT|GPT-\d|Gemini|DeepSeek|Kimi|Qwen|通义|文心|豆包|混元|智谱|Moonshot|Mistral|Llama|Hugging\s*Face|英伟达|NVIDIA|\bGPUs?\b|\bAGI\b|\bRAGs?\b|\bMCP\b|Agentic)/i
+
+function isAiRelated(text: string): boolean {
+  return AI_RELEVANCE_RE.test(text)
+}
 
 /** arXiv 分类(cs.AI+CL+LG+CV+NE+stat.ML) */
 const ARXIV_CATEGORIES = ['cs.AI', 'cs.CL', 'cs.LG', 'cs.CV', 'cs.NE', 'stat.ML']
@@ -237,227 +269,6 @@ const GITHUB_TOPICS = [
   'neural-network',
 ]
 const GITHUB_MAX_RESULTS = 60
-
-/** AI APP 元数据(35+ 国内外,按 category 分组) */
-const AI_APPS: Array<{ source: string; name: string; url: string; category: string }> = [
-  // 对话助手(15)
-  { source: 'chatgpt', name: 'ChatGPT', url: 'https://chat.openai.com', category: 'chat' },
-  { source: 'claude', name: 'Claude', url: 'https://claude.ai', category: 'chat' },
-  { source: 'gemini', name: 'Gemini', url: 'https://gemini.google.com', category: 'chat' },
-  { source: 'deepseek', name: 'DeepSeek', url: 'https://chat.deepseek.com', category: 'chat' },
-  { source: 'kimi', name: 'Kimi', url: 'https://kimi.moonshot.cn', category: 'chat' },
-  { source: 'doubao', name: 'Doubao', url: 'https://www.doubao.com', category: 'chat' },
-  { source: 'tongyi', name: 'Qwen', url: 'https://tongyi.aliyun.com', category: 'chat' },
-  { source: 'wenxin', name: 'Wenxin', url: 'https://yiyan.baidu.com', category: 'chat' },
-  { source: 'zhipu', name: 'Zhipu', url: 'https://chatglm.cn', category: 'chat' },
-  { source: 'minimax', name: 'MiniMax', url: 'https://www.minimaxi.com', category: 'chat' },
-  { source: 'baichuan', name: 'Baichuan', url: 'https://www.baichuan-ai.com', category: 'chat' },
-  // yi(01.ai) 已删除(2026-09-05):全同步实测 111/112 唯一失败源——直连/代理/真浏览器
-  // (Playwright)均 ERR_CONNECTION_CLOSED,站点 TCP 级不可达,确认死亡。
-  { source: 'spark', name: 'Spark', url: 'https://xinghuo.xfyun.cn', category: 'chat' },
-  { source: 'hunyuan', name: 'Hunyuan', url: 'https://hunyuan.tencent.com', category: 'chat' },
-  { source: 'skywork', name: 'Skywork', url: 'https://chat.tiangong.cn', category: 'chat' },
-  // 图像生成(6)
-  {
-    source: 'midjourney',
-    name: 'Midjourney',
-    url: 'https://www.midjourney.com',
-    category: 'image',
-  },
-  { source: 'dalle', name: 'DALL·E', url: 'https://openai.com/dall-e-3', category: 'image' },
-  { source: 'leonardo', name: 'Leonardo', url: 'https://leonardo.ai', category: 'image' },
-  { source: 'ideogram', name: 'Ideogram', url: 'https://ideogram.ai', category: 'image' },
-  {
-    source: 'firefly',
-    name: 'Adobe Firefly',
-    url: 'https://www.adobe.com/products/firefly.html',
-    category: 'image',
-  },
-  { source: 'civitai', name: 'Civitai', url: 'https://civitai.com', category: 'image' },
-  // 视频生成(5)
-  { source: 'sora', name: 'Sora', url: 'https://sora.com', category: 'video' },
-  { source: 'runway', name: 'Runway', url: 'https://runwayml.com', category: 'video' },
-  { source: 'pika', name: 'Pika', url: 'https://pika.art', category: 'video' },
-  { source: 'heygen', name: 'HeyGen', url: 'https://www.heygen.com', category: 'video' },
-  { source: 'synthesia', name: 'Synthesia', url: 'https://www.synthesia.io', category: 'video' },
-  // 音频语音(4)
-  { source: 'suno', name: 'Suno', url: 'https://suno.com', category: 'audio' },
-  { source: 'elevenlabs-app', name: 'ElevenLabs', url: 'https://elevenlabs.io', category: 'audio' },
-  { source: 'mubert', name: 'Mubert', url: 'https://mubert.com', category: 'audio' },
-  { source: 'descript', name: 'Descript', url: 'https://www.descript.com', category: 'audio' },
-  // 编程开发(4)
-  { source: 'cursor', name: 'Cursor', url: 'https://cursor.com', category: 'code' },
-  {
-    source: 'copilot',
-    name: 'GitHub Copilot',
-    url: 'https://github.com/features/copilot',
-    category: 'code',
-  },
-  { source: 'windsurf', name: 'Windsurf', url: 'https://codeium.com/windsurf', category: 'code' },
-  { source: 'codeium', name: 'Codeium', url: 'https://codeium.com', category: 'code' },
-  // 搜索问答(2)
-  {
-    source: 'perplexity-app',
-    name: 'Perplexity',
-    url: 'https://www.perplexity.ai',
-    category: 'search',
-  },
-  { source: 'you-com', name: 'You.com', url: 'https://you.com', category: 'search' },
-]
-
-/** AI 工具元数据(35+ 国内外,按 category 分组) */
-const AI_TOOLS: Array<{ source: string; name: string; url: string; category: string }> = [
-  // 图像工具(5)
-  {
-    source: 'stable-diffusion',
-    name: 'Stable Diffusion',
-    url: 'https://stability.ai',
-    category: 'image',
-  },
-  { source: 'flux', name: 'FLUX', url: 'https://blackforestlabs.ai', category: 'image' },
-  {
-    source: 'comfyui',
-    name: 'ComfyUI',
-    url: 'https://github.com/comfyanonymous/ComfyUI',
-    category: 'image',
-  },
-  {
-    source: 'automatic1111',
-    name: 'AUTOMATIC1111',
-    url: 'https://github.com/AUTOMATIC1111/stable-diffusion-webui',
-    category: 'image',
-  },
-  {
-    source: 'midjourney-tool',
-    name: 'Midjourney',
-    url: 'https://www.midjourney.com',
-    category: 'image',
-  },
-  // 视频工具(2)
-  { source: 'runway-tool', name: 'Runway', url: 'https://runwayml.com', category: 'video' },
-  {
-    source: 'hunyuan-video',
-    name: 'Hunyuan Video',
-    url: 'https://hunyuan.tencent.com',
-    category: 'video',
-  },
-  // 音频工具(2)
-  { source: 'elevenlabs', name: 'ElevenLabs', url: 'https://elevenlabs.io', category: 'audio' },
-  { source: 'suno-tool', name: 'Suno', url: 'https://suno.com', category: 'audio' },
-  // 开发平台(13)
-  {
-    source: 'huggingface',
-    name: 'Hugging Face',
-    url: 'https://huggingface.co',
-    category: 'platform',
-  },
-  { source: 'replicate', name: 'Replicate', url: 'https://replicate.com', category: 'platform' },
-  { source: 'together', name: 'Together AI', url: 'https://www.together.ai', category: 'platform' },
-  { source: 'anyscale', name: 'Anyscale', url: 'https://www.anyscale.com', category: 'platform' },
-  { source: 'fireworks', name: 'Fireworks AI', url: 'https://fireworks.ai', category: 'platform' },
-  { source: 'openrouter', name: 'OpenRouter', url: 'https://openrouter.ai', category: 'platform' },
-  { source: 'groq', name: 'Groq', url: 'https://groq.com', category: 'platform' },
-  {
-    source: 'mistral-platform',
-    name: 'Mistral Platform',
-    url: 'https://console.mistral.ai',
-    category: 'platform',
-  },
-  {
-    source: 'cohere-platform',
-    name: 'Cohere Platform',
-    url: 'https://dashboard.cohere.com',
-    category: 'platform',
-  },
-  {
-    source: 'bailian',
-    name: '阿里百炼',
-    url: 'https://bailian.console.aliyun.com',
-    category: 'platform',
-  },
-  {
-    source: 'volcengine-ark',
-    name: '火山方舟',
-    url: 'https://www.volcengine.com/product/ark',
-    category: 'platform',
-  },
-  {
-    source: 'qianfan',
-    name: '百度千帆',
-    url: 'https://qianfan.cloud.baidu.com',
-    category: 'platform',
-  },
-  {
-    source: 'zhipu-open',
-    name: '智谱开放平台',
-    url: 'https://open.bigmodel.cn',
-    category: 'platform',
-  },
-  // 框架库(6)
-  {
-    source: 'langchain',
-    name: 'LangChain',
-    url: 'https://www.langchain.com',
-    category: 'framework',
-  },
-  {
-    source: 'llamaindex',
-    name: 'LlamaIndex',
-    url: 'https://www.llamaindex.ai',
-    category: 'framework',
-  },
-  { source: 'crewai', name: 'CrewAI', url: 'https://www.crewai.com', category: 'framework' },
-  {
-    source: 'autogen',
-    name: 'AutoGen',
-    url: 'https://github.com/microsoft/autogen',
-    category: 'framework',
-  },
-  {
-    source: 'dspy',
-    name: 'DSPy',
-    url: 'https://github.com/stanfordnlp/dspy',
-    category: 'framework',
-  },
-  {
-    source: 'semantic-kernel',
-    name: 'Semantic Kernel',
-    url: 'https://github.com/microsoft/semantic-kernel',
-    category: 'framework',
-  },
-  // 本地部署/推理(7)
-  {
-    source: 'vllm',
-    name: 'vLLM',
-    url: 'https://github.com/vllm-project/vllm',
-    category: 'framework',
-  },
-  { source: 'ollama', name: 'Ollama', url: 'https://ollama.com', category: 'framework' },
-  { source: 'lmstudio', name: 'LM Studio', url: 'https://lmstudio.ai', category: 'framework' },
-  { source: 'localai', name: 'LocalAI', url: 'https://localai.io', category: 'framework' },
-  {
-    source: 'litellm',
-    name: 'LiteLLM',
-    url: 'https://github.com/BerriAI/litellm',
-    category: 'framework',
-  },
-  { source: 'jan', name: 'Jan', url: 'https://jan.ai', category: 'framework' },
-  { source: 'gpt4all', name: 'GPT4All', url: 'https://gpt4all.io', category: 'framework' },
-]
-
-// ===== AI 仓库 GitHub 映射(为有 GitHub 仓库的工具/APP 抓 stars/forks,2026-07-22 新增) =====
-// 从 AI_TOOLS + AI_APPS 中筛选 url 含 'github.com' 的项,提取 owner/repo
-const AI_REPOS_GITHUB: Array<{ source: string; kind: ItemKind; owner: string; repo: string }> = [
-  { source: 'comfyui', kind: 'tool', owner: 'comfyanonymous', repo: 'ComfyUI' },
-  { source: 'automatic1111', kind: 'tool', owner: 'AUTOMATIC1111', repo: 'stable-diffusion-webui' },
-  { source: 'autogen', kind: 'tool', owner: 'microsoft', repo: 'autogen' },
-  { source: 'dspy', kind: 'tool', owner: 'stanfordnlp', repo: 'dspy' },
-  { source: 'semantic-kernel', kind: 'tool', owner: 'microsoft', repo: 'semantic-kernel' },
-  { source: 'vllm', kind: 'tool', owner: 'vllm-project', repo: 'vllm' },
-  { source: 'litellm', kind: 'tool', owner: 'BerriAI', repo: 'litellm' },
-  // copilot-docs 为 GitHub 官方文档仓库,可反映 Copilot 受关注度(可选)
-  { source: 'copilot', kind: 'app', owner: 'github', repo: 'copilot-docs' },
-]
 
 // AI World 自定义分类(借鉴 ai-bot.cn 结构但重命名,不抄 slug)
 export const AI_WORLD_CATEGORIES: Array<{
@@ -497,53 +308,60 @@ export const AI_WORLD_CATEGORIES: Array<{
     sort: 5,
   },
   {
+    slug: 'productivity',
+    name: '办公效率',
+    description: 'AI 文档、表格、演示与办公协作',
+    icon: 'Briefcase',
+    sort: 6,
+  },
+  {
     slug: 'search',
     name: '搜索问答',
     description: 'AI 搜索引擎与知识问答',
     icon: 'Search',
-    sort: 6,
+    sort: 7,
   },
   {
     slug: 'platform',
     name: '开发平台',
     description: 'AI 模型托管、训练与部署平台',
     icon: 'Cloud',
-    sort: 7,
+    sort: 8,
   },
   {
     slug: 'framework',
     name: '框架库',
     description: 'AI 应用开发框架与工具链',
     icon: 'Boxes',
-    sort: 8,
+    sort: 9,
   },
   {
     slug: 'multimodal',
     name: '多模态',
     description: '融合文本、图像、音频的多模态 AI',
     icon: 'Layers',
-    sort: 9,
+    sort: 10,
   },
   {
     slug: 'news',
     name: 'AI 资讯',
     description: 'AI 行业动态、官方博客与新闻',
     icon: 'Newspaper',
-    sort: 10,
+    sort: 11,
   },
   {
     slug: 'paper',
     name: 'AI 论文',
     description: 'arXiv 与 Hugging Face 每日论文',
     icon: 'FileText',
-    sort: 11,
+    sort: 12,
   },
   {
     slug: 'project',
     name: '开源项目',
     description: 'GitHub 趋势 AI 开源项目',
     icon: 'Github',
-    sort: 12,
+    sort: 13,
   },
 ]
 
@@ -554,50 +372,121 @@ const rssParser = new RSSParser({
   headers: { 'User-Agent': 'IHUI-AI/1.0 AI-World-Sync' },
 })
 
+const PROXY_PORTS = [7897, 7900, 7890, 7891, 7892, 7893, 7894, 7895, 7896, 7898, 7899]
+
+/** 只做 TCP 探活:Clash 的 mixed-port 会随重启在 7897/7900 之间变化,不能写死。 */
+function canConnectProxy(port: number, host = '127.0.0.1'): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port })
+    let done = false
+    const finish = (ok: boolean) => {
+      if (done) return
+      done = true
+      socket.destroy()
+      resolve(ok)
+    }
+    socket.setTimeout(300)
+    socket.once('connect', () => finish(true))
+    socket.once('timeout', () => finish(false))
+    socket.once('error', () => finish(false))
+  })
+}
+
+let syncProxyCache: { url: string | null; at: number } = { url: null, at: 0 }
+
+/** 优先用配置端口;配置端口挂了就自动扫描本机 Clash 常见端口,避免同步整批失败。 */
+async function resolveSyncProxyUrl(): Promise<string | null> {
+  const now = Date.now()
+  if (now - syncProxyCache.at < 30_000) return syncProxyCache.url
+  const configured = process.env.SYNC_PROXY_URL?.trim()
+  const candidates: string[] = []
+  if (configured) candidates.push(configured)
+  for (const port of PROXY_PORTS) candidates.push(`http://127.0.0.1:${port}`)
+
+  for (const candidate of candidates) {
+    try {
+      const parsed = new URL(candidate)
+      const port = Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 80))
+      if (await canConnectProxy(port, parsed.hostname)) {
+        if (candidate !== configured) {
+          logger.warn('[ai-world-sync] SYNC_PROXY_URL 不可用,自动切换到可用代理:', {
+            configured,
+            actual: candidate,
+          })
+        }
+        syncProxyCache = { url: candidate, at: now }
+        return candidate
+      }
+    } catch {
+      // 配置不是合法 URL,继续尝试常见端口
+    }
+  }
+  logger.warn('[ai-world-sync] 没有可用代理,本次请求走直连')
+  syncProxyCache = { url: null, at: now }
+  return null
+}
+
 const fetchWithTimeout = async (
   url: string,
   opts: RequestInit = {},
   timeoutMs = 20000,
 ): Promise<Response> => {
   // 2026-09-04:本机网络阻断大量国外数据源(huggingface/lmarena/suno/mistral 等 50+ 站)。
-  // 配置 SYNC_PROXY_URL(如 http://127.0.0.1:7897)后,同步抓取走出站代理;
-  // 不配置则行为不变。localhost/内网地址永不走代理(ai-service 本地调用不受影响)。
-  // G-814420(2026-09-29):deadline 罩到响应体消费结束(旧写法 headers 一到就 clearTimeout,
-  // 源站在响应头之后停滞会永久占住这条逐源串行的同步队列)。代理分支只换 fetch 实现,
-  // 计时/abort/收口共用 utils/fetch-deadline.ts 那一份。
+  // 配置 SYNC_PROXY_URL 后,同步抓取走出站代理;localhost/内网地址永不走代理。
+  // 2026-11-29:Clash 重启后端口会在 7897/7900 之间变化,改成自动探活 + 失败重试。
   const label = `ai-world-sync 抓取 ${url}`
-  const proxyUrl = process.env.SYNC_PROXY_URL
   const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/i.test(url)
-  if (proxyUrl && !isLocal) {
-    const dispatcher = getSyncProxyAgent(proxyUrl)
-    if (dispatcher) {
-      // 2026-09-05 根治:Node 22.22 的全局 fetch 已移除 RequestInit.dispatcher 支持
-      // (实测 UND_ERR_INVALID_ARG),代理分支必须用 undici 自带 fetch 显式传 dispatcher
-      const proxiedInit: RequestInit & { dispatcher?: unknown } = { ...opts, dispatcher }
-      return fetchWithinDeadline(url, proxiedInit, {
-        timeoutMs,
-        label,
-        fetchImpl: undiciFetch as unknown as FetchDeadlineImpl,
-      })
+
+  const run = async (proxyUrl: string | null): Promise<Response> => {
+    if (proxyUrl && !isLocal) {
+      const dispatcher = getSyncProxyAgent(proxyUrl)
+      if (dispatcher) {
+        // Node 22.22 的全局 fetch 已移除 RequestInit.dispatcher 支持,
+        // 代理分支必须用 undici 自带 fetch 显式传 dispatcher。
+        const proxiedInit: RequestInit & { dispatcher?: unknown } = { ...opts, dispatcher }
+        return fetchWithinDeadline(url, proxiedInit, {
+          timeoutMs,
+          label,
+          fetchImpl: undiciFetch as unknown as FetchDeadlineImpl,
+        })
+      }
     }
+    return fetchWithinDeadline(url, opts, { timeoutMs, label })
   }
-  return fetchWithinDeadline(url, opts, { timeoutMs, label })
+
+  if (isLocal) return run(null)
+  const proxyUrl = await resolveSyncProxyUrl()
+  try {
+    return await run(proxyUrl)
+  } catch (err) {
+    const message = err instanceof Error ? `${err.message} ${String(err.cause ?? '')}` : String(err)
+    const connectError = /ECONNREFUSED|UND_ERR_CONNECT_TIMEOUT|ENOTFOUND|socket hang up/i.test(
+      message,
+    )
+    if (!proxyUrl || !connectError) throw err
+    // 代理刚换端口:清缓存,重新探活后只重试一次。
+    syncProxyCache = { url: null, at: 0 }
+    const retryProxy = await resolveSyncProxyUrl()
+    if (retryProxy && retryProxy !== proxyUrl) return run(retryProxy)
+    throw err
+  }
 }
 
-/** SYNC_PROXY_URL 对应的 ProxyAgent 单例(懒加载,进程内复用连接池) */
-let syncProxyAgent: ProxyAgent | null | undefined
+/** ProxyAgent 按 URL 缓存;端口切换后不会复用旧连接池。 */
+const syncProxyAgents = new Map<string, ProxyAgent | null>()
 function getSyncProxyAgent(proxyUrl: string): ProxyAgent | null {
-  if (syncProxyAgent === undefined) {
+  if (!syncProxyAgents.has(proxyUrl)) {
     try {
-      syncProxyAgent = new ProxyAgent(proxyUrl)
+      syncProxyAgents.set(proxyUrl, new ProxyAgent(proxyUrl))
     } catch (err) {
-      logger.warn('[ai-world-sync] SYNC_PROXY_URL 无效,忽略代理:', {
+      logger.warn('[ai-world-sync] 代理地址无效,忽略代理:', {
+        proxyUrl,
         error: err instanceof Error ? err.message : err,
       })
-      syncProxyAgent = null
+      syncProxyAgents.set(proxyUrl, null)
     }
   }
-  return syncProxyAgent
+  return syncProxyAgents.get(proxyUrl) ?? null
 }
 
 /** 清洗 HTML 标签 + 截断 */
@@ -627,7 +516,7 @@ async function fetchRssFeed(feed: {
   if (!res.ok) throw new Error(`RSS ${feed.source} HTTP ${res.status}`)
   const xml = await res.text()
   const parsed = await rssParser.parseString(xml)
-  return (parsed.items ?? []).slice(0, 30).map((item) => ({
+  const items = (parsed.items ?? []).slice(0, 30).map((item) => ({
     kind: feed.kind,
     source: feed.source,
     sourceUrl: item.link ?? item.guid ?? feed.url,
@@ -640,6 +529,9 @@ async function fetchRssFeed(feed: {
     metadata: { author: item.creator, categories: item.categories },
     categorySlug: feed.categorySlug,
   }))
+  if (!AI_ONLY_RSS_SOURCES.has(feed.source)) return items
+  // 综合源只看标题:LLM 改写后的摘要常把任何科技新闻都往 AI 上靠,用摘要判断会漏放。
+  return items.filter((item) => isAiRelated(item.title))
 }
 
 /** 抓 arXiv 论文(多分类合并) */
@@ -773,12 +665,25 @@ async function fetchGithubTrending(): Promise<FetchedItem[]> {
 const BROWSER_FALLBACK_HOST_RE =
   /(?:^|\.)(?:openai\.com|claude\.ai|midjourney\.com|leonardo\.ai|ideogram\.ai|sora\.com|perplexity\.ai|theinformation\.com|01\.ai|codeium\.com|console\.mistral\.ai)$/i
 
+/** 应用/工具在目录中的固定位次:应用集首页按它排序,避免平台类应用把旗舰应用挤下去 */
+function catalogOrderOf(entry: AiWorldCatalogEntry, kind: ItemKind): number | undefined {
+  const list = kind === 'app' ? AI_APPS : kind === 'tool' ? AI_TOOLS : []
+  const index = list.findIndex((item) => item.source === entry.source)
+  return index >= 0 ? index + 1 : undefined
+}
+
+/** 目录补充详情:优先用详情文案表,其次用目录正文,最后用单行简介。 */
+function catalogContentOf(entry: AiWorldCatalogEntry): string | undefined {
+  return AI_WORLD_EXTRA_CONTENT[entry.source] ?? entry.content ?? entry.description
+}
+
+/** 国内/海外标记;只用于筛选,不参与工具 Star 榜排序。 */
+function regionOf(entry: AiWorldCatalogEntry): 'cn' | 'global' {
+  return entry.region ?? (AI_WORLD_CN_SOURCES.has(entry.source) ? 'cn' : 'global')
+}
+
 /** 解析官网 HTML 元数据(title + meta description + og:image),fetchSiteMeta 与浏览器兜底共用 */
-function parseSiteMetaHtml(
-  html: string,
-  entry: { source: string; name: string; url: string; category: string },
-  kind: ItemKind,
-): FetchedItem {
+function parseSiteMetaHtml(html: string, entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
   const $ = cheerio.load(html)
   const title = $('title').first().text().trim() || entry.name
   const description =
@@ -791,17 +696,32 @@ function parseSiteMetaHtml(
     source: entry.source,
     sourceUrl: entry.url,
     title: entry.name,
-    summary: description.slice(0, 1000) || `${entry.name} 官方网站`,
+    summary:
+      entry.description?.slice(0, 1000) || description.slice(0, 1000) || `${entry.name} 官方产品`,
+    content: catalogContentOf(entry) || description || undefined,
     url: entry.url,
-    coverImage: ogImage,
-    metadata: { category: entry.category, siteTitle: title },
+    // 应用/工具统一使用本地官方图标:catalog 里声明 logo 后不再依赖第三方 og:image
+    coverImage: entry.logo ?? ogImage,
+    metadata: {
+      category: entry.category,
+      siteTitle: title,
+      logo: entry.logo,
+      pinned: entry.pinned ? 1 : 0,
+      catalogOrder: catalogOrderOf(entry, kind),
+      region: regionOf(entry),
+      language: entry.language,
+      license: entry.license,
+      topics: entry.topics,
+      homepage: entry.homepage,
+      githubStars: entry.stars,
+    },
     categorySlug: entry.category,
   }
 }
 
 /** 浏览器渲染兜底:调 ai-service /api/browser/render(Playwright),失败返回 null 由调用方降级 */
 async function fetchSiteMetaViaBrowser(
-  entry: { source: string; name: string; url: string; category: string },
+  entry: AiWorldCatalogEntry,
   kind: ItemKind,
   signal?: AbortSignal,
 ): Promise<FetchedItem | null> {
@@ -844,8 +764,35 @@ async function fetchSiteMetaViaBrowser(
  * 2026-09-05:Cloudflare 挑战类域名(chatgpt/claude/midjourney/leonardo/ideogram/sora/perplexity 等)
  * 直接 fetch 必 403 → 失败时自动走 ai-service Playwright 渲染兜底。
  */
+function catalogFallbackItem(entry: AiWorldCatalogEntry, kind: ItemKind): FetchedItem {
+  return {
+    kind,
+    source: entry.source,
+    sourceUrl: entry.url,
+    title: entry.name,
+    summary: entry.description?.slice(0, 1000) || `${entry.name} 官方产品`,
+    content: catalogContentOf(entry),
+    url: entry.url,
+    coverImage: entry.logo,
+    metadata: {
+      category: entry.category,
+      logo: entry.logo,
+      pinned: entry.pinned ? 1 : 0,
+      catalogFallback: true,
+      catalogOrder: catalogOrderOf(entry, kind),
+      region: regionOf(entry),
+      language: entry.language,
+      license: entry.license,
+      topics: entry.topics,
+      homepage: entry.homepage,
+      githubStars: entry.stars,
+    },
+    categorySlug: entry.category,
+  }
+}
+
 async function fetchSiteMeta(
-  entry: { source: string; name: string; url: string; category: string },
+  entry: AiWorldCatalogEntry,
   kind: ItemKind,
   signal?: AbortSignal,
 ): Promise<FetchedItem> {
@@ -1072,23 +1019,51 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
 
   const dedupKey = dedupKeyOf(item.kind, item.title)
 
-  // 先按唯一键(kind + sourceUrl)查已存在条目:命中则走更新(保持信息新鲜);
-  // 未命中且标题已在本轮/近期出现过,则视为跨源转载,去重跳过。
-  const existing = await db
-    .select({ id: aiWorldItems.id, summary: aiWorldItems.summary })
-    .from(aiWorldItems)
-    .where(and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.sourceUrl, item.sourceUrl)))
-    .limit(1)
+  // 应用/工具以 source 为目录身份(旧库同 source 可能绑定过官网 URL,改绑 GitHub 后
+  // 不能因为 sourceUrl 变化再插一条);资讯/论文/项目仍按 kind + sourceUrl 去重。
+  const identity =
+    item.kind === 'app' || item.kind === 'tool'
+      ? and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.source, item.source))
+      : and(eq(aiWorldItems.kind, item.kind), eq(aiWorldItems.sourceUrl, item.sourceUrl))
+  const existing =
+    item.kind === 'app' || item.kind === 'tool'
+      ? await db
+          .select({
+            id: aiWorldItems.id,
+            summary: aiWorldItems.summary,
+            content: aiWorldItems.content,
+          })
+          .from(aiWorldItems)
+          .where(identity)
+          .orderBy(desc(aiWorldItems.fetchedAt))
+          .limit(1)
+      : await db
+          .select({
+            id: aiWorldItems.id,
+            summary: aiWorldItems.summary,
+            content: aiWorldItems.content,
+          })
+          .from(aiWorldItems)
+          .where(identity)
+          .limit(1)
 
   if (dedupKey && seenTitlesInRound.has(dedupKey) && existing.length === 0) return 'skipped'
   if (dedupKey) seenTitlesInRound.add(dedupKey)
 
-  // 2026-09-04 优化:仅新条目或无摘要的旧条目才调 LLM 改写;已有摘要的旧条目复用原摘要。
-  // 否则每轮对全部已入库条目重复调用 LLM(条目串行处理,~25s/条),一轮 cron 会拖到数小时。
+  // 应用/工具使用目录内置中文简介，不再让 LLM 改写(避免“官方产品”或英文站点描述覆盖)；
+  // 资讯/论文/项目仍复用已有摘要，仅新条目调用 LLM。
   const [summary, categoryId] = await Promise.all([
-    existing.length > 0 && existing[0]!.summary
-      ? Promise.resolve(existing[0]!.summary)
-      : rewriteSummaryWithLLM(item),
+    item.kind === 'app' || item.kind === 'tool'
+      ? Promise.resolve(
+          item.summary && !item.summary.endsWith('官方产品')
+            ? item.summary
+            : existing[0]?.summary && !existing[0].summary.endsWith('官方产品')
+              ? existing[0].summary
+              : (item.summary ?? existing[0]?.summary ?? null),
+        )
+      : existing.length > 0 && existing[0]!.summary
+        ? Promise.resolve(existing[0]!.summary)
+        : rewriteSummaryWithLLM(item),
     item.categorySlug ? getCategoryIdBySlug(item.categorySlug) : Promise.resolve(null),
   ])
   const payload: NewAiWorldItem = {
@@ -1097,7 +1072,13 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
     slug: null,
     title: item.title.slice(0, 500),
     summary: summary?.slice(0, 1000),
-    content: item.content,
+    content:
+      (item.kind === 'app' || item.kind === 'tool') &&
+      (!item.content || item.content.trim().length < 80) &&
+      existing[0]?.content &&
+      existing[0].content.trim().length > 80
+        ? existing[0].content
+        : item.content,
     url: item.url,
     coverImage: item.coverImage,
     source: item.source,
@@ -1116,11 +1097,14 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
         summary: payload.summary,
         content: payload.content,
         url: payload.url,
+        source: payload.source,
+        sourceUrl: payload.sourceUrl,
         coverImage: payload.coverImage,
         categoryId: payload.categoryId,
         publishedAt: payload.publishedAt,
         fetchedAt: payload.fetchedAt,
         metadata: payload.metadata,
+        status: payload.status,
         updatedAt: new Date(),
       })
       .where(eq(aiWorldItems.id, existingId))
@@ -1128,6 +1112,26 @@ async function upsertItem(item: FetchedItem): Promise<UpsertResult> {
   }
   await db.insert(aiWorldItems).values(payload).onConflictDoNothing()
   return 'inserted'
+}
+
+/**
+ * 快速落目录(不发外部请求):把 catalog 里的 48 个应用 + 31 个工具直接 upsert 入库,
+ * 用于部署后立即让公网看到新应用集/工具榜;随后全量 sync 再补简介和 stars。
+ */
+export async function seedAiWorldCatalog(): Promise<{
+  apps: number
+  tools: number
+  pruned: { retiredApps: number; retiredTools: number; hiddenNews: number }
+}> {
+  await ensureCategories()
+  for (const entry of AI_APPS) {
+    await upsertItem(catalogFallbackItem(entry, 'app'))
+  }
+  for (const entry of AI_TOOLS) {
+    await upsertItem(catalogFallbackItem(entry, 'tool'))
+  }
+  const pruned = await pruneAiWorldStaleData()
+  return { apps: AI_APPS.length, tools: AI_TOOLS.length, pruned }
 }
 
 /** 写同步日志 */
@@ -1276,21 +1280,23 @@ async function runSyncAllSources(signal: AbortSignal): Promise<SyncSourceResult[
     const batchResults = await Promise.all(
       batch.map((entry) =>
         syncOneSourceWithRetry(entry.source, 'app', async () => [
-          await fetchSiteMeta(entry, 'app', signal),
+          await fetchSiteMeta(entry, 'app', signal).catch(() => catalogFallbackItem(entry, 'app')),
         ]),
       ),
     )
     results.push(...batchResults)
   }
 
-  // 6. AI 工具元数据(35+,分批并行)
+  // 6. AI 工具元数据(31 个开源工具,分批并行)
   const TOOL_BATCH = 8
   for (let i = 0; i < AI_TOOLS.length; i += TOOL_BATCH) {
     const batch = AI_TOOLS.slice(i, i + TOOL_BATCH)
     const batchResults = await Promise.all(
       batch.map((entry) =>
         syncOneSourceWithRetry(entry.source, 'tool', async () => [
-          await fetchSiteMeta(entry, 'tool', signal),
+          await fetchSiteMeta(entry, 'tool', signal).catch(() =>
+            catalogFallbackItem(entry, 'tool'),
+          ),
         ]),
       ),
     )
@@ -1301,8 +1307,94 @@ async function runSyncAllSources(signal: AbortSignal): Promise<SyncSourceResult[
   results.push(...(await syncRankings()))
   // 8. 热度更新(GitHub stars/forks + LLM 综合分,2026-07-22 新增)
   results.push(...(await syncTrendingMetrics()))
+  // 9. 退役不在当前目录的旧应用/工具，并隐藏综合媒体里的非 AI 存量资讯
+  await pruneAiWorldStaleData()
 
   return results
+}
+
+/**
+ * 存量治理(2026-11-29):
+ * - 应用集/工具榜已换成新目录，旧 source 的条目置 status=0，避免 Codeium/Windsurf 等僵尸条目继续露出；
+ * - 综合媒体源里已入库的非 AI 新闻置 status=0，避免虎嗅关税/青旅类内容继续占首屏。
+ * 只隐藏不物理删除，保留历史与收藏关联。
+ */
+export async function pruneAiWorldStaleData(): Promise<{
+  retiredApps: number
+  retiredTools: number
+  hiddenNews: number
+}> {
+  const now = new Date()
+  const normalizeUrl = (value: string): string => value.trim().replace(/\/+$/, '').toLowerCase()
+
+  // 目录身份是 source:同 source 的旧官网行与新 GitHub 行不能同时在线。
+  // 只按 source 是否在目录里清理,会漏掉「source 相同、URL 已换代」的重复行。
+  async function retireStaleCatalogRows(
+    kind: 'app' | 'tool',
+    entries: readonly AiWorldCatalogEntry[],
+  ): Promise<number> {
+    const canonical = new Map(entries.map((entry) => [entry.source, normalizeUrl(entry.url)]))
+    const rows = await db
+      .select({
+        id: aiWorldItems.id,
+        source: aiWorldItems.source,
+        sourceUrl: aiWorldItems.sourceUrl,
+      })
+      .from(aiWorldItems)
+      .where(and(eq(aiWorldItems.kind, kind), eq(aiWorldItems.status, 1)))
+
+    const staleIds = rows
+      .filter((row) => {
+        const expected = canonical.get(row.source)
+        return !expected || normalizeUrl(row.sourceUrl ?? '') !== expected
+      })
+      .map((row) => row.id)
+
+    if (staleIds.length > 0) {
+      await db
+        .update(aiWorldItems)
+        .set({ status: 0, updatedAt: now })
+        .where(inArray(aiWorldItems.id, staleIds))
+    }
+    return staleIds.length
+  }
+
+  const retiredApps = await retireStaleCatalogRows('app', AI_APPS)
+  const retiredTools = await retireStaleCatalogRows('tool', AI_TOOLS)
+
+  const newsRows = await db
+    .select({
+      id: aiWorldItems.id,
+      title: aiWorldItems.title,
+      summary: aiWorldItems.summary,
+    })
+    .from(aiWorldItems)
+    .where(
+      and(
+        eq(aiWorldItems.kind, 'news'),
+        eq(aiWorldItems.status, 1),
+        inArray(aiWorldItems.source, Array.from(AI_ONLY_RSS_SOURCES)),
+      ),
+    )
+
+  const offTopicIds = newsRows.filter((row) => !isAiRelated(row.title)).map((row) => row.id)
+
+  if (offTopicIds.length > 0) {
+    await db
+      .update(aiWorldItems)
+      .set({ status: 0, updatedAt: now })
+      .where(inArray(aiWorldItems.id, offTopicIds))
+  }
+
+  const summary = {
+    retiredApps,
+    retiredTools,
+    hiddenNews: offTopicIds.length,
+  }
+  if (retiredApps || retiredTools || offTopicIds.length) {
+    logger.info('[ai-world-sync] prune stale catalog/news:', summary)
+  }
+  return summary
 }
 
 /** 统计信源数量(供 /sync/logs 接口展示,2026-07-22 扩充 rankings + trending) */
@@ -1369,6 +1461,8 @@ export function startAiWorldSyncScheduler(): void {
     },
   )
   logger.info('[ai-world-sync] scheduler started (cron: 0 0,12 * * * Asia/Shanghai)')
+  // 工具榜 Stars 每 4 小时刷新一次；避开 0/12 点全量同步，减少重复请求。
+  startTrendingScheduler()
 }
 
 /** 停止定时任务 */
@@ -1377,6 +1471,7 @@ export function stopAiWorldSyncScheduler(): void {
     scheduledTask.stop()
     scheduledTask = null
   }
+  stopTrendingScheduler()
 }
 
 // ===== 模型排行榜抓取器(2026-07-22 新增,5 大权威榜单) =====
@@ -2314,6 +2409,11 @@ async function fetchGithubRepoMetrics(
   watchers: number
   subscribers: number
   openIssues: number
+  language: string | null
+  license: string | null
+  topics: string[]
+  homepage: string | null
+  description: string | null
 } | null> {
   try {
     const headers: Record<string, string> = {
@@ -2343,7 +2443,7 @@ async function fetchGithubRepoMetrics(
       } else {
         logger.warn(`[ai-world-sync] github repo ${owner}/${repo} HTTP ${res.status}, skip`)
       }
-      return null
+      return fetchUnghRepoMetrics(owner, repo)
     }
     const data = (await res.json()) as {
       stargazers_count?: number
@@ -2351,6 +2451,11 @@ async function fetchGithubRepoMetrics(
       watchers_count?: number
       subscribers_count?: number
       open_issues_count?: number
+      language?: string | null
+      license?: { spdx_id?: string | null } | null
+      topics?: string[]
+      homepage?: string | null
+      description?: string | null
     }
     return {
       stars: data.stargazers_count ?? 0,
@@ -2358,11 +2463,65 @@ async function fetchGithubRepoMetrics(
       watchers: data.watchers_count ?? 0,
       subscribers: data.subscribers_count ?? 0,
       openIssues: data.open_issues_count ?? 0,
+      language: data.language ?? null,
+      license:
+        data.license?.spdx_id && data.license.spdx_id !== 'NOASSERTION'
+          ? data.license.spdx_id
+          : null,
+      topics: Array.isArray(data.topics) ? data.topics.slice(0, 10) : [],
+      homepage: data.homepage || null,
+      description: data.description || null,
     }
   } catch (err) {
     logger.warn(`[ai-world-sync] github repo ${owner}/${repo} error:`, {
       error: err instanceof Error ? err.message : err,
     })
+    return fetchUnghRepoMetrics(owner, repo)
+  }
+}
+
+/** GitHub API 限额耗尽时的公开镜像回退，只取 stars/forks/watchers，不依赖 token */
+async function fetchUnghRepoMetrics(
+  owner: string,
+  repo: string,
+): Promise<{
+  stars: number
+  forks: number
+  watchers: number
+  subscribers: number
+  openIssues: number
+  language: string | null
+  license: string | null
+  topics: string[]
+  homepage: string | null
+  description: string | null
+} | null> {
+  try {
+    const res = await fetchWithTimeout(`https://ungh.cc/repos/${owner}/${repo}`, {}, 15000)
+    if (!res.ok) return null
+    const data = (await res.json()) as {
+      repo?: {
+        stars?: number
+        forks?: number
+        watchers?: number
+        description?: string | null
+      }
+    }
+    const r = data.repo
+    if (!r) return null
+    return {
+      stars: r.stars ?? 0,
+      forks: r.forks ?? 0,
+      watchers: r.watchers ?? 0,
+      subscribers: 0,
+      openIssues: 0,
+      language: null,
+      license: null,
+      topics: [],
+      homepage: null,
+      description: r.description || null,
+    }
+  } catch {
     return null
   }
 }
@@ -2404,7 +2563,12 @@ export async function syncTrendingMetrics(): Promise<SyncSourceResult[]> {
         try {
           // 通过 source + kind 匹配 aiWorldItems,拿 viewCount 用于 LLM 综合分
           const existing = await db
-            .select({ id: aiWorldItems.id, viewCount: aiWorldItems.viewCount })
+            .select({
+              id: aiWorldItems.id,
+              viewCount: aiWorldItems.viewCount,
+              metadata: aiWorldItems.metadata,
+              content: aiWorldItems.content,
+            })
             .from(aiWorldItems)
             .where(
               and(eq(aiWorldItems.source, repoInfo.source), eq(aiWorldItems.kind, repoInfo.kind)),
@@ -2448,12 +2612,27 @@ export async function syncTrendingMetrics(): Promise<SyncSourceResult[]> {
             .update(aiWorldItems)
             .set({
               trendingScore,
+              content: existing[0]!.content ?? metrics.description ?? undefined,
+              metadata: {
+                ...(existing[0]!.metadata ?? {}),
+                language: metrics.language ?? undefined,
+                license: metrics.license ?? undefined,
+                topics: metrics.topics.length > 0 ? metrics.topics : undefined,
+                homepage: metrics.homepage ?? undefined,
+                description: metrics.description ?? undefined,
+                githubStars: metrics.stars,
+                githubForks: metrics.forks,
+              },
               trendingMetrics: {
                 githubStars: metrics.stars,
                 githubForks: metrics.forks,
                 githubWatchers: metrics.watchers,
                 githubSubscribers: metrics.subscribers,
                 githubOpenIssues: metrics.openIssues,
+                language: metrics.language ?? undefined,
+                license: metrics.license ?? undefined,
+                topics: metrics.topics.length > 0 ? metrics.topics : undefined,
+                homepage: metrics.homepage ?? undefined,
               },
               trendingUpdatedAt: now,
               updatedAt: now,
@@ -2526,11 +2705,11 @@ export function stopRankingScheduler(): void {
   }
 }
 
-/** 启动热度更新定时任务(每 4 小时) */
+/** 启动热度更新定时任务(避开 0/12 点全量同步，每 4 小时刷新 GitHub Stars) */
 export function startTrendingScheduler(): void {
   if (trendingScheduledTask) return
   trendingScheduledTask = cron.schedule(
-    '0 */4 * * *',
+    '0 4,8,16,20 * * *',
     async () => {
       try {
         const results = await syncTrendingMetrics()
@@ -2546,7 +2725,7 @@ export function startTrendingScheduler(): void {
       timezone: 'Asia/Shanghai',
     },
   )
-  logger.info('[ai-world-sync] trending scheduler started (cron: 0 */4 * * * Asia/Shanghai)')
+  logger.info('[ai-world-sync] trending scheduler started (cron: 0 4,8,16,20 * * * Asia/Shanghai)')
 }
 
 /** 停止热度更新定时任务 */

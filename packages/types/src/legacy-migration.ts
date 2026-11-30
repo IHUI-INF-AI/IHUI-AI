@@ -243,7 +243,7 @@ export type ModelType =
   | 'openai'
   | 'anthropic'
   | 'google'
-  | 'coze'
+  | 'agent'
   | 'dashscope'
   | 'baidu'
   | 'alibaba'
@@ -480,10 +480,10 @@ export interface ChatHistoryMessage {
 }
 
 // ═══════════════════════════════════════════════════════════
-// 14. Service Coze 模块
+// 14. Service Agent 模块
 // ═══════════════════════════════════════════════════════════
 
-export interface CozeStreamChatRequest {
+export interface AgentStreamChatRequest {
   botId: string
   message: string
   conversationId?: string

@@ -4,6 +4,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { PgDialect } from 'drizzle-orm/pg-core'
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
@@ -11,15 +12,22 @@ vi.hoisted(() => {
   process.env.REDIS_URL ??= 'redis://localhost:6379/0'
 })
 
-const { mockTransaction, mockVerifyCallbackSignature, mockConsumeNotifyNonce } = vi.hoisted(() => ({
-  mockTransaction: vi.fn(),
-  mockVerifyCallbackSignature: vi.fn(),
-  mockConsumeNotifyNonce: vi.fn(),
-}))
+const { mockTransaction, mockVerifyCallbackSignature, mockConsumeNotifyNonce, mockRecordConflict } =
+  vi.hoisted(() => ({
+    mockTransaction: vi.fn(),
+    mockVerifyCallbackSignature: vi.fn(),
+    mockConsumeNotifyNonce: vi.fn(),
+    mockRecordConflict: vi.fn(),
+  }))
 
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
   db: { transaction: mockTransaction },
+}))
+
+vi.mock('../src/db/commission-queries.js', () => ({
+  recordWithdrawalPaymentConflict: mockRecordConflict,
+  failWithdrawal: vi.fn(),
 }))
 
 vi.mock('../src/services/wechat-pay.js', () => ({
@@ -60,6 +68,34 @@ const emptyTx = {
   update: () => ({ set: () => ({ where: async () => undefined }) }),
 }
 
+function tableName(table: unknown): string {
+  return (table as Record<symbol, string> | undefined)?.[Symbol.for('drizzle:Name')] ?? ''
+}
+
+function feeFlowTx(
+  updates: Array<{ table: string; values: Record<string, unknown> }>,
+  flow: Record<string, unknown>,
+) {
+  return {
+    select: () => ({
+      from: (table: unknown) => ({
+        where: () => ({
+          for: () => ({
+            limit: async () => (tableName(table) === 'withdrawal_flows' ? [flow] : []),
+          }),
+        }),
+      }),
+    }),
+    update: (table: unknown) => ({
+      set: (values: Record<string, unknown>) => ({
+        where: async () => {
+          updates.push({ table: tableName(table), values })
+        },
+      }),
+    }),
+  }
+}
+
 describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
   let app: FastifyInstance
 
@@ -77,6 +113,7 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     mockTransaction.mockReset()
     mockVerifyCallbackSignature.mockReset().mockReturnValue(true)
     mockConsumeNotifyNonce.mockReset().mockResolvedValue('ok')
+    mockRecordConflict.mockReset().mockResolvedValue(undefined)
   })
 
   it('F-16:验签使用原始报文字节,而不是 JSON.stringify 后的规范化文本', async () => {
@@ -129,6 +166,79 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     expect(res.json().code).toBe('FAIL')
   })
 
+  it('F-406:FAIL 回调按毛额退 token，手续费不蒸发', async () => {
+    const updates: Array<{ table: string; values: Record<string, unknown> }> = []
+    const flow = {
+      id: 'flow-fee-1',
+      userId: 'user-fee-1',
+      amount: 980,
+      fee: 20,
+      originalAmount: 1000,
+      status: 1,
+      partnerTradeNo: 'BILL-FEE',
+    }
+    mockTransaction.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb(feeFlowTx(updates, flow)),
+    )
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload: '{"out_bill_no":"BILL-FEE","state":"FAIL","fail_reason":"账户异常"}',
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().code).toBe('SUCCESS')
+    const flowUpdate = updates.find((u) => u.table === 'withdrawal_flows')
+    expect(flowUpdate?.values).toMatchObject({
+      status: 3,
+      rejectReason: null,
+      failureReason: '账户异常',
+      failureKind: 'payout_failed',
+      failedBy: null,
+    })
+    expect(flowUpdate?.values.failedAt).toBeInstanceOf(Date)
+    const margin = updates.find((u) => u.table === 'user_margins')
+    expect(margin).toBeDefined()
+    const dialect = new PgDialect()
+    const token = dialect.sqlToQuery(margin!.values.tokenQuantity as never)
+    const frozen = dialect.sqlToQuery(margin!.values.frozenQuantity as never)
+    // 申请扣 1000、冻结 980；失败必须退 1000，而不是只退净额 980
+    expect(token.params).toContain(1000)
+    expect(frozen.params).toContain(980)
+  })
+
+  it('FAIL 回调超长 fail_reason 截断到 500，不触发 22001', async () => {
+    const updates: Array<{ table: string; values: Record<string, unknown> }> = []
+    const flow = {
+      id: 'flow-long-reason',
+      userId: 'user-long-reason',
+      amount: 980,
+      fee: 20,
+      originalAmount: 1000,
+      status: 1,
+      partnerTradeNo: 'BILL-LONG',
+    }
+    mockTransaction.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb(feeFlowTx(updates, flow)),
+    )
+
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload: JSON.stringify({
+        out_bill_no: 'BILL-LONG',
+        state: 'FAIL',
+        fail_reason: 'x'.repeat(600),
+      }),
+    })
+
+    expect(res.statusCode).toBe(200)
+    const flowUpdate = updates.find((u) => u.table === 'withdrawal_flows')
+    expect(flowUpdate?.values.failureReason).toHaveLength(500)
+  })
+
   it('F-17:事务成功后 nonce=ok → SUCCESS(正常路径不回退)', async () => {
     mockTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) => cb(emptyTx))
     const res = await app.inject({
@@ -141,6 +251,76 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
     expect(res.statusCode).toBe(200)
     expect(res.json().code).toBe('SUCCESS')
     expect(mockConsumeNotifyNonce).toHaveBeenCalledWith('withdrawal', '1700000000', 'nonce-raw')
+  })
+
+  it('SUCCESS 回调回单号撞跨单唯一索引 → 409/FAIL 且不消费 nonce', async () => {
+    const pgError = Object.assign(
+      new Error('duplicate key value violates unique constraint "withdrawal_flows_payment_no_uq"'),
+      { code: '23505', constraint_name: 'withdrawal_flows_payment_no_uq' },
+    )
+    // drizzle 0.45 会包一层 DrizzleQueryError，SQLSTATE 在 cause 上
+    const wrapped = Object.assign(new Error('Failed query'), { cause: pgError })
+    mockTransaction.mockRejectedValueOnce(wrapped)
+
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload:
+        '{"out_bill_no":"BILL-DUP","state":"SUCCESS","transfer_bill_no":"WX-BILL-DUP"}',
+    })
+
+    expect(res.statusCode).toBe(409)
+    expect(res.json().code).toBe('FAIL')
+    expect(res.json().message).toContain('回单号')
+    expect(mockConsumeNotifyNonce).not.toHaveBeenCalled()
+    expect(mockRecordConflict).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outBillNo: 'BILL-DUP',
+        transferBillNo: 'WX-BILL-DUP',
+        payload: expect.objectContaining({ state: 'SUCCESS' }),
+      }),
+    )
+  })
+
+  it('冲突审计落库失败时仍保持 409，不把 fail-closed 变成 500', async () => {
+    const pgError = Object.assign(
+      new Error('duplicate key value violates unique constraint "withdrawal_flows_payment_no_uq"'),
+      { code: '23505', constraint_name: 'withdrawal_flows_payment_no_uq' },
+    )
+    mockTransaction.mockRejectedValueOnce(
+      Object.assign(new Error('Failed query'), { cause: pgError }),
+    )
+    mockRecordConflict.mockRejectedValueOnce(new Error('audit table unavailable'))
+
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload:
+        '{"out_bill_no":"BILL-DUP-AUDIT","state":"SUCCESS","transfer_bill_no":"WX-DUP-AUDIT"}',
+    })
+
+    expect(res.statusCode).toBe(409)
+    expect(res.json().code).toBe('FAIL')
+  })
+
+  it('其他 23505 不被误报成回单号冲突，仍回 500 让微信重投', async () => {
+    const pgError = Object.assign(new Error('duplicate key value violates unique constraint'), {
+      code: '23505',
+      constraint_name: 'some_other_unique_index',
+    })
+    mockTransaction.mockRejectedValueOnce(Object.assign(new Error('Failed query'), { cause: pgError }))
+
+    const res = await app.inject({
+      method: 'POST',
+      url: NOTIFY_URL,
+      headers: notifyHeaders(),
+      payload: '{"out_bill_no":"BILL-OTHER-UQ","state":"SUCCESS"}',
+    })
+
+    expect(res.statusCode).toBe(500)
+    expect(res.json().code).toBe('FAIL')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

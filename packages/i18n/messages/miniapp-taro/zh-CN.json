@@ -449,7 +449,16 @@
     "totalRecharge": "累计充值",
     "totalWithdraw": "累计提现",
     "withdraw": "提现",
-    "points": "智汇值"
+    "points": "智汇值",
+    "flowRecharge": "充值",
+    "flowDeduct": "扣减",
+    "flowExpire": "过期",
+    "flowRefund": "退款扣回",
+    "flowRelayRecharge": "转账至 API Key",
+    "flowAdminAdjust": "管理员调整",
+    "flowQuota": "配额类变动",
+    "flowPointsExchange": "兑换 AI 积分",
+    "flowOther": "其他变动"
   },
   "community": {
     "posts": "帖子",
@@ -472,7 +481,7 @@
     "pay18": "支付参数异常",
     "m1": "A I 应用商店",
     "m2": "A I 应用商店",
-    "m3": "请输入查找的智能体名称",
+    "m3": "搜索智能体",
     "y1": "{p1}时长",
     "y2": "购买智能体:{p1}",
     "follow": "关注",
@@ -2134,9 +2143,9 @@
       "resetTip": "已重置为默认值",
       "testSuccess": "连接成功",
       "testFailed": "连接失败",
-      "cozeTitle": "Coze API 配置",
+      "capabilitiesTitle": "智能体 API 配置",
       "apiToken": "API 令牌(Token)",
-      "tokenPlaceholder": "请输入您的 Coze API 令牌",
+      "tokenPlaceholder": "请输入您的 智能体 API 令牌",
       "workflowId": "工作流 ID(Workflow ID)",
       "workflowPlaceholder": "请输入工作流 ID",
       "saveBtn": "保存设置",
@@ -2144,7 +2153,7 @@
       "diagnoseTitle": "网络诊断",
       "copied": "已复制",
       "title": "API 设置",
-      "tokenHint": "提示:您可以从 Coze 平台获取 API 令牌和工作流 ID"
+      "tokenHint": "提示:您可以从 智能体 平台获取 API 令牌和工作流 ID"
     },
     "copyright": "© 2026 智汇 AI. 保留所有权利"
   },
@@ -3680,7 +3689,18 @@
     },
     "questionNoSession": "无法定位会话，此题无法作答",
     "questionFailed": "提交失败，请重试",
-    "hookFailureTitle": "Hook 执行失败:{name}"
+    "hookFailureTitle": "Hook 执行失败:{name}",
+    "modeAsk": "问答",
+    "modeAskDesc": "AI 只回答问题,不执行任何工具",
+    "modeBuild": "构建",
+    "modeBuildDesc": "AI 将正常执行,全工具开放",
+    "modePlan": "计划",
+    "modePlanDesc": "AI 将只制定计划,不执行工具",
+    "modeReview": "审查",
+    "modeReviewDesc": "AI 将只读审查代码",
+    "modeSpec": "规格",
+    "modeSpecDesc": "AI 将从代码反向生成 spec 文档",
+    "modeSwitcherLabel": "切换 AI 模式"
   },
   "tabBar": {
     "community": "智汇社区",
@@ -4450,6 +4470,11 @@
     "loadFailed": "加载失败"
   },
   "webViewPortal": {
+    "agentCreate": "创建智能体",
+    "learnHome": "学习中心",
+    "publishAccountPool": "发布账号池",
+    "publishAccountPool": "发布账号池",
+    "publishAiDraft": "AI 出稿",
     "hrMyPerf": "我的绩效",
     "hrMyTraining": "我的培训",
     "hrMyExpense": "我的报销",
@@ -4629,7 +4654,8 @@
     "hrLeave": "我的请假",
     "hrPayroll": "工资条",
     "settingsAppearance": "外观与排版",
-    "appsStudio": "AI 应用台"
+    "appsStudio": "AI 应用台",
+    "publishAiDraft": "AI 出稿"
   },
   "accountPool": {
     "title": "个人号池",
@@ -4991,6 +5017,8 @@
     "confirmBtn": "确定",
     "empty": "暂无封面",
     "loadFailed": "加载失败",
+    "saved": "封面已更新",
+    "saveFailed": "封面更新失败",
     "subtitle": "选择或生成封面",
     "title": "封面",
     "workTitleDefault": "未命名作品"
@@ -5032,7 +5060,25 @@
     "empty": "暂无银行卡",
     "default": "默认",
     "holder": "持卡人",
-    "loadFailed": "加载银行卡失败"
+    "loadFailed": "加载银行卡失败",
+    "add": "添加银行卡",
+    "bankName": "开户银行",
+    "bankNamePlaceholder": "如：招商银行",
+    "number": "卡号",
+    "numberPlaceholder": "12–19 位银行卡号",
+    "holderPlaceholder": "持卡人姓名",
+    "setDefault": "设为默认",
+    "formDefault": "设为默认卡",
+    "formIncomplete": "请填写开户银行、持卡人和卡号",
+    "invalidNumber": "请输入 12–19 位有效卡号",
+    "addFailed": "添加失败，请检查卡号是否有效或已存在",
+    "deleteFailed": "删除失败，请重试",
+    "setDefaultFailed": "设置默认失败，请重试",
+    "deleteConfirm": "确认删除这张银行卡？",
+    "deleting": "删除中...",
+    "saving": "保存中...",
+    "readOnly": "只读",
+    "readOnlyHint": "历史提现账户，仅展示"
   },
   "bookmark": {
     "empty": "暂无收藏",
@@ -5426,7 +5472,10 @@
     "notFound": "消息不存在或已删除",
     "from": "发件人",
     "createdAt": "时间",
-    "loadFailed": "加载消息详情失败"
+    "viewSession": "查看会话",
+    "loadFailed": "加载消息详情失败",
+    "copy": "复制",
+    "copied": "已复制"
   },
   "messageDirect": {
     "empty": "暂无私信",
@@ -6717,14 +6766,14 @@
   },
   "apiSettings": {
     "title": "API 设置",
-    "cozeTitle": "Coze 配置",
+    "capabilitiesTitle": "智能体配置",
     "apiToken": "API Token",
     "tokenPlaceholder": "请输入 API Token",
     "baseUrl": "接口地址",
     "botId": "Bot ID",
     "botIdPlaceholder": "请输入 Bot ID",
     "timeout": "超时时间(秒)",
-    "tokenHint": "用于调用 Coze 接口的访问令牌",
+    "tokenHint": "用于调用智能体接口的访问令牌",
     "save": "保存",
     "reset": "重置",
     "diagnoseTitle": "连通性诊断",
@@ -6941,7 +6990,14 @@
     "loadFailed": "加载智能体详情失败",
     "price": "价格",
     "rating": "评分",
-    "uses": "使用次数"
+    "uses": "使用次数",
+    "capabilitiesTitle": "上游能力",
+    "capabilitiesPrologue": "开场白",
+    "capabilitiesSuggested": "建议问题",
+    "capabilitiesPlugins": "插件",
+    "capabilitiesWorkflows": "工作流",
+    "capabilitiesKnowledge": "知识库",
+    "capabilitiesShortcuts": "快捷指令"
   },
   "articleDetail": {
     "loadFailed": "加载文章失败",
@@ -7024,7 +7080,9 @@
     "title": "消息",
     "type": {
       "course": "课程",
-      "order": "订单"
+      "order": "订单",
+      "social": "社交",
+      "system": "系统"
     }
   },
   "modelEdit": {
@@ -7420,7 +7478,7 @@
   "devices": {
     "title": "设备管理",
     "pairTitle": "配对码",
-    "pairHint": "只给没有登录态的机器用(纯命令行 / 服务器):在目标机器执行 ihui device pair <码>。本机桌面端不需要配对码,点上方「一键启用」即可。",
+    "pairHint": "只给没有登录态的机器用(纯命令行 / 服务器):在目标机器执行 ihui device pair 「码」。本机桌面端不需要配对码,点上方「一键启用」即可。",
     "pairGenerate": "生成配对码",
     "pairRegenerate": "重新生成",
     "pairFailed": "配对码生成失败",
@@ -7474,21 +7532,93 @@
     "executorUnpaired": "这台电脑还没接入。点「一键启用」授权本机执行(不需要配对码)。",
     "executorNeedLogin": "登录状态已失效,请重新登录后再启用。",
     "executorChangeWorkspace": "重新选择工作区",
-    "executorUnsupported": "当前平台不支持本机执行器(仅 Windows 桌面端)。",
+    "executorUnsupported": "当前平台不支持本机执行器(仅 Windows / macOS 桌面端)。",
     "executorTaskRegistered": "已注册开机自启",
     "approvalTitle": "执行计划",
     "approvalClose": "收起",
     "approvalApprove": "同意执行",
     "approvalReject": "拒绝",
     "approvalEmpty": "执行端没有留下计划正文",
+    "reviewDiffToggle": "改动先审(跑完逐文件确认)",
+    "reviewDiffHint": "开启后执行端跑完会把文件级 diff 推到这里,你收下前的改动可回退",
+    "diffTitle": "改动审查",
+    "diffHint": "勾选要收下的文件;未勾选的可回退文件会被还原到执行前",
+    "diffReviewOpen": "审阅改动",
+    "diffAcceptSelected": "收下选中({count})",
+    "diffRejectAll": "全部退回",
+    "diffShowPatch": "查看 diff",
+    "diffHidePatch": "收起 diff",
+    "diffNotRevertable": "不可回退(执行前已有改动)",
+    "diffTruncated": "文件较多,仅显示前 80 个",
+    "diffStatus_modified": "修改",
+    "diffStatus_added": "新增",
+    "diffStatus_deleted": "删除",
     "noOnlineHint": "现在没有任何设备在线。任务派出去会排队等它上线；如果那台就是你自己的电脑，请在桌面端「设置 → 设备管理」点「一键启用」。",
     "offlineHint": "这台设备当前离线：派过去的任务会排队，它上线后自动执行。",
     "delegateOfflineHint": "它现在不在线，任务会在它上线后自动开始。"
   },
   "uiText": {
-    "nicknameLengthHint": "2-16 个字符"
+    "nicknameLengthHint": "2-20 个字符"
   },
   "commission": {
     "myLabel": "我的佣金"
+  },
+  "addresses": {
+    "title": "收货地址"
+  },
+  "invoices": {
+    "title": "发票管理"
+  },
+  "dataRights": {
+    "title": "数据权利"
+  },
+  "subagents": {
+    "title": "子智能体"
+  },
+  "myPapersPage": {
+    "title": "我的试卷"
+  },
+  "deepResearch": {
+    "title": "深度研究"
+  },
+  "modelsPrompts": {
+    "title": "提示词库"
+  },
+  "purchase": {
+    "title": "购买"
+  },
+  "slashCmd": {
+    "paletteTitle": "斜杠命令",
+    "paletteEmpty": "无匹配命令",
+    "new": "新会话",
+    "newDesc": "开始一个新的会话",
+    "clear": "清空当前",
+    "clearDesc": "清空当前输入与上下文",
+    "model": "切换模型",
+    "modelDesc": "打开模型列表切换当前模型",
+    "compact": "压缩上下文",
+    "compactDesc": "压缩当前会话历史以节省上下文",
+    "status": "会话状态",
+    "statusDesc": "查看当前模型、消息数与生成状态",
+    "help": "帮助",
+    "helpDesc": "查看可用斜杠命令与用法",
+    "summary": "总结",
+    "summaryDesc": "总结归纳给定内容",
+    "translate": "翻译",
+    "translateDesc": "将内容翻译为英文",
+    "explain": "解释",
+    "explainDesc": "解释说明给定内容",
+    "code": "代码",
+    "codeDesc": "编写实现需求的代码",
+    "polish": "润色",
+    "polishDesc": "润色优化给定文本",
+    "wechatArticle": "公众号文章",
+    "wechatArticleDesc": "据此撰写公众号文章",
+    "kouboScript": "口播稿",
+    "kouboScriptDesc": "据此撰写口播稿",
+    "helpPrefix": "可用命令:{list}",
+    "statusToast": "模型 {model} · 消息 {count} 条 · {state}",
+    "stateIdle": "空闲",
+    "stateStreaming": "生成中"
   }
 }

@@ -11,7 +11,13 @@ import { cn } from '@/lib/utils'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { SidebarChatHistory } from '@/components/sidebar-chat-history'
-import { NAV_GROUPS, FLAT_NAV_ITEMS, DOMAIN_HUB_GROUPS, flattenNavItems, isHrefActive } from './nav-data'
+import {
+  NAV_GROUPS,
+  FLAT_NAV_ITEMS,
+  DOMAIN_HUB_GROUPS,
+  flattenNavItems,
+  isHrefActive,
+} from './nav-data'
 import type { SidebarProps, RegisterRef } from './types'
 import { SidebarUserRow } from './SidebarUserRow'
 import { NavGroupSection } from './NavGroupSection'
@@ -54,15 +60,17 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
   const [collapsed, setCollapsed] = React.useState(false)
   const onToggleCollapse = React.useCallback(() => setCollapsed((c) => !c), [])
 
-  // 视口强制折叠(2026-09-07 修复,2026-10-11 断点 768→640):640-1023px(平板/窄窗口)globals.css 已强制 aside 60px 图标条,
-  // 但此前 React collapsed state 仍是 false,继续渲染展开态 UI(任务列表卡片/分组标题/80px 长 logo),
-  // 塞进 60px 条导致错位、文字竖排、header 空白(用户反馈"缩回态样式难看")。
+  // 视口强制折叠(2026-09-07 修复,2026-11-29 断点收敛为 <1024):<1024px(手机+平板/窄窗口)
+  // globals.css 一律强制 aside 60px 图标条,但如果 React collapsed state 仍是 false,
+  // 渲染的仍是展开态 UI(任务列表卡片/分组标题/80px 长 logo),塞进 60px 条就会错位、文字竖排。
   // 现在 effectiveCollapsed 统一驱动渲染态,与 CSS 强制宽度保持一致。
+  // 2026-11-29 根治:手机(<640px)不再整条隐藏(旧规则把底部动作按钮一起藏掉,表现为"一片空白"),
+  // 所以媒体查询下界一并去掉 —— 一个断点(1024)决定"折叠条",不存在第三档。
   // hook SSR/首帧默认 false → SSR 输出展开态(与桌面首帧一致,避免桌面用户 60px→160px CLS 闪烁);
-  // 平板区间 hydration 前由 globals.css 强制规则兜底宽度并隐藏文字 span,hydration 后本 hook
+  // 窄视口 hydration 前由 globals.css 强制规则兜底宽度并隐藏文字 span,hydration 后本 hook
   // 一个 effect 内切到折叠态,与旧版 CSS-only 行为相比只多了 header/任务列表的折叠化,无新闪烁。
-  const isTabletViewport = useMediaQuery('(min-width: 640px) and (max-width: 1023px)')
-  const effectiveCollapsed = collapsed || isTabletViewport
+  const isNarrowViewport = useMediaQuery('(max-width: 1023px)')
+  const effectiveCollapsed = collapsed || isNarrowViewport
 
   // 挂载时从 localStorage 恢复折叠偏好(与 GlobalShell 旧逻辑一致)
   React.useEffect(() => {
@@ -395,17 +403,16 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
    * 已全部收进 SidebarUserRow 的下拉菜单,Qoder 风格)。
    * 2026-09-05 修复(历史):原 `hidden min-[1024px]:block` 在 640-1023px 区间
    * 把整组底部按钮隐藏,60px 折叠条下半部空白;现在 footer 常驻渲染。
-   * - <640px 桌面 aside 本就被 CSS display:none(不影响);
-   * - 640-1023px 强制 collapsed(60px 条,用户行只显示头像);
+   * 2026-11-29 根治:手机(<640px)不再整条隐藏,footer 与动作组一样常驻;
+   * - <1024px 一律强制 collapsed(60px 条,用户行只显示头像);
    * - ≥1024px 跟随用户折叠偏好。
    */
   // hook SSR/首帧默认 false → SSR 输出展开态,与桌面首帧一致;
   // 2026-09-09 修复"展开时先显示竖向过一会再变回横向"(历史):
   // 新公式与上方 effectiveCollapsed 完全同源(SSR 均为 false),首帧恒展开态:
   // - 桌面(≥1024px):跟随用户折叠偏好 collapsed
-  // - 平板(640-1023px):isTabletViewport 强制折叠(hydration 后生效)
-  // - 手机(<640px):桌面 aside 被 CSS display:none,footer 不可见,无需处理
-  const footerCollapsed = collapsed || isTabletViewport
+  // - 窄视口(<1024px,含手机):isNarrowViewport 强制折叠(hydration 后生效)
+  const footerCollapsed = collapsed || isNarrowViewport
   const desktopFooter = (
     <div className="shrink-0">
       <SidebarUserRowMemo collapsed={footerCollapsed} onCloseMobile={onCloseMobile} />
@@ -425,12 +432,12 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
       {/* 桌面端固定侧边栏(2026-08-02 改:小尺寸也挂载,纯 CSS 控制显示 60px 图标条)
           - 始终 flex 挂载(不再 hidden min-[1024px]:flex)
           - 640px-1023px 由 CSS 媒体查询强制 60px 宽 + 隐藏文字 span,只显示图标
-          - 2026-09-05 移动端根治:手机(<640px,2026-10-11 断点 768→640)由 globals.css display:none 完全隐藏桌面 aside
-            (60px 图标条在手机上导致 logo 文字重叠 + 挤占内容区);
-            移动端抽屉(本组件兄弟节点)不受影响,仍由 GlobalTopBar 菜单按钮唤起
+          - 2026-11-29 根治:手机(<640px)不再 display:none —— 那个例外会把底部动作按钮一起藏掉,
+            现场就是"收回态下面一片空白"。现在 <1024px 全档统一 60px 折叠条(标题/图标态/动作组
+            共用一套渲染),手机上的 AI 全屏面让开折叠条宽度(globals.css max-width:639px 那格)
           - collapsed prop 控制用户手动折叠态(持久化 localStorage),与 CSS 互不干扰
           - data-viewport-collapsed 属性供 globals.css 选择器在小尺寸下隐藏文字 span
-          - 移动端抽屉 + 汉堡菜单保留作为完整菜单备用入口 */}
+          - 移动端抽屉 + 汉堡菜单保留作为完整菜单备用入口(标签/搜索在抽屉里更完整) */}
       <aside
         // 2026-08-28 修复:把 GlobalShell 传入的 id 渲染到桌面 aside DOM。
         // 此前 id 只用于派生 navId,DOM 中不存在 aside#main-sidebar,

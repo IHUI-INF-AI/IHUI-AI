@@ -35,7 +35,7 @@
 .special-banner-title {
   display: block;
   font-size: var(--text-heading-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
   line-height: 1.4;
 }
@@ -73,7 +73,7 @@
 .special-section-title {
   display: block;
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   margin-bottom: var(--spacing-sm);
 }
@@ -108,7 +108,7 @@
   margin-top: var(--spacing-xs-loose);
   font-size: var(--text-body-sm);
   color: var(--color-foreground);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -152,7 +152,7 @@
 }
 .special-tab-active .special-tab-label {
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== 应用列表 ===== */
@@ -195,7 +195,7 @@
 }
 .special-card-name {
   font-size: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
   flex: 1;
   min-width: 0;
@@ -226,7 +226,7 @@
 .special-card-btn Text {
   font-size: var(--text-label);
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== 状态文案 ===== */

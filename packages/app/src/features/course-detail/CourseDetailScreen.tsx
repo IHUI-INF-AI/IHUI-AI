@@ -13,7 +13,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -74,6 +74,8 @@ export function CourseDetailScreen({
     )
   }
 
+  const safePrice = typeof item.price === 'number' && Number.isFinite(item.price) ? item.price : 0
+
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
@@ -98,12 +100,16 @@ export function CourseDetailScreen({
             {t('courseDetail.instructor')}：{item.instructor}
           </Text>
           <Text style={styles.cardMeta}>
-            {t('courseDetail.rating')}：{item.rating.toFixed(1)}
+            {t('courseDetail.rating')}：
+            {(typeof item.rating === 'number' && Number.isFinite(item.rating)
+              ? item.rating
+              : 0
+            ).toFixed(1)}
           </Text>
           <Text style={styles.cardDesc}>{item.description}</Text>
           <View style={styles.actionRow}>
             <Text style={styles.price}>
-              {item.isFree ? t('courseDetail.free') : `¥${item.price.toFixed(2)}`}
+              {item.isFree ? t('courseDetail.free') : `¥${safePrice.toFixed(2)}`}
             </Text>
             {item.isEnrolled ? (
               <View style={styles.enrolledBadge}>
@@ -118,7 +124,7 @@ export function CourseDetailScreen({
                 <Text style={styles.btnText}>
                   {item.isFree
                     ? t('learn.signUp')
-                    : t('courseDetail.pay', { amount: item.price.toFixed(2) })}
+                    : t('courseDetail.pay', { amount: safePrice.toFixed(2) })}
                 </Text>
               </TouchableOpacity>
             )}
@@ -171,7 +177,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     btnDisabled: { opacity: 0.5 },
-    btnText: { color: tk.surface.light, fontSize: rnType.title.size },
+    btnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
     header: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.md,
@@ -193,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    cardTitle: { fontSize: rnType.subtitle.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     cardDesc: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.medium },
     actionRow: {
@@ -202,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.md,
     },
-    price: { fontSize: rnType.heading.size, fontWeight: '700', color: tk.brand.DEFAULT },
+    price: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
     enrolledBadge: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
@@ -218,7 +224,7 @@ function createStyles(tk: AppThemeTokens) {
     sectionTitle: {
       marginBottom: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     lessonItem: {

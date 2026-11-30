@@ -22,7 +22,7 @@ from ..core.config import settings
 try:
     import redis.asyncio as aioredis
 except ImportError:
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 logger = logging.getLogger(__name__)
 

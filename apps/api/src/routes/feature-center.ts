@@ -13,6 +13,7 @@ import { agents, docs, sdks, aiModelConfig, users } from '@ihui/database'
 import { success } from '../utils/response.js'
 import { AppError } from '../errors/AppError.js'
 import { authenticate } from '../plugins/auth.js'
+import { isAdminRequest, isSystemAdmin } from '../plugins/require-permission.js'
 import { canonicalMimeOfExtension } from '../utils/file-type-validator.js'
 import { fetchProviderHealth, isProviderHardUnavailable } from '../lib/llm-provider-health.js'
 
@@ -90,15 +91,7 @@ function extractExcerpt(content: string): string {
   return text.length > 120 ? text.slice(0, 120) + '…' : text
 }
 
-// 可选认证:尝试从 JWT 判定是否管理员(roleId >= 1)。失败/未登录返回 false,不抛错。
-async function isAdmin(request: FastifyRequest): Promise<boolean> {
-  try {
-    const payload = await authenticate(request)
-    return (payload.roleId ?? 0) >= 1
-  } catch {
-    return false
-  }
-}
+// 可选认证后的管理员判定统一走 require-permission 的集中谓词,禁止本地再写 roleId 比较。
 
 // 递归扫描 docs/ 目录,返回相对路径(用 / 分隔);accept 决定哪些文件名收进结果
 async function scanDocsRecursive(
@@ -348,6 +341,10 @@ interface StoredDocumentAnnotation {
   anchor: Record<string, unknown> | null
   excerpt: string | null
   status: DocumentAnnotationStatus
+  /** human = 人工批注;ai = AI 预审官结论。旧数据缺省按 human。 */
+  origin?: 'human' | 'ai'
+  /** AI 预审去重键;同一文档同一位置同一结论不重复落库。 */
+  aiKey?: string
   createdAt: string
   updatedAt: string
 }
@@ -414,10 +411,7 @@ async function writeAnnotationStore(store: DocumentAnnotationStore): Promise<voi
 // 后写覆盖先写，表现为“刚发的评论消失”。多实例部署时仍应迁移到数据库事务。
 const annotationLocks = new Map<string, Promise<void>>()
 
-async function withAnnotationLock<T>(
-  documentId: string,
-  task: () => Promise<T>,
-): Promise<T> {
+async function withAnnotationLock<T>(documentId: string, task: () => Promise<T>): Promise<T> {
   const previous = annotationLocks.get(documentId) ?? Promise.resolve()
   let release!: () => void
   const gate = new Promise<void>((resolve) => {
@@ -461,10 +455,13 @@ async function authorOf(userId: string): Promise<string> {
 
 async function requireDocumentUser(
   request: FastifyRequest,
-): Promise<{ userId: string; roleId: number }> {
+): Promise<{ userId: string; isAdmin: boolean }> {
   const payload = await authenticate(request)
   if (!payload.userId) throw new AppError('请先登录', 401, 'UNAUTHORIZED')
-  return { userId: payload.userId, roleId: payload.roleId ?? 0 }
+  return {
+    userId: payload.userId,
+    isAdmin: isSystemAdmin(request, { includeInternalChannel: false }),
+  }
 }
 
 function requireDocumentId(value: unknown): string {
@@ -484,10 +481,10 @@ function requireDocumentId(value: unknown): string {
 }
 
 /** 文档本身不在公共白名单时,只有管理员能读写其批注。 */
-async function assertDocumentReadable(documentId: string, roleId: number): Promise<void> {
+async function assertDocumentReadable(documentId: string, isAdmin: boolean): Promise<void> {
   if (!documentId.startsWith('file:')) return
   const relPath = documentId.slice(5)
-  if (!isDocPublic(relPath) && roleId < 1) {
+  if (!isDocPublic(relPath) && !isAdmin) {
     throw new AppError('无权访问该文档', 403, 'DOCUMENT_FORBIDDEN')
   }
 }
@@ -527,19 +524,19 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
   // 但把静态路由靠前可以让读代码的人也一眼看到边界)。
   // -------------------------------------------------------------------------
   server.get('/documents/annotations', async (request, reply) => {
-    const { roleId } = await requireDocumentUser(request)
+    const { isAdmin } = await requireDocumentUser(request)
     const query = request.query as { documentId?: unknown }
     const documentId = requireDocumentId(query.documentId)
-    await assertDocumentReadable(documentId, roleId)
+    await assertDocumentReadable(documentId, isAdmin)
     const store = await readAnnotationStore(documentId)
     return reply.send(success(store.annotations.map((item) => toAnnotationDto(documentId, item))))
   })
 
   server.post('/documents/annotations', async (request, reply) => {
-    const { userId, roleId } = await requireDocumentUser(request)
+    const { userId, isAdmin } = await requireDocumentUser(request)
     const body = (request.body ?? {}) as Record<string, unknown>
     const documentId = requireDocumentId(body.documentId)
-    await assertDocumentReadable(documentId, roleId)
+    await assertDocumentReadable(documentId, isAdmin)
 
     const text = trimmedText(body.body, '批注内容', 4000)
     const label = trimmedText(body.label, '批注位置', 200, false)
@@ -576,6 +573,7 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
         anchor: parentId ? null : anchor,
         excerpt: parentId ? null : excerpt || null,
         status: 'open',
+        origin: 'human',
         createdAt: now,
         updatedAt: now,
       }
@@ -586,12 +584,106 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(toAnnotationDto(documentId, annotation)))
   })
 
+  /**
+   * AI 预审官落库:接收已在服务端结构化校验过的 findings,按 位置 + 结论 去重。
+   * 故意不信任客户端的 author/userId,AI 线程统一署名,且 origin=ai 方便侧栏识别。
+   */
+  server.post('/documents/annotations/ai', async (request, reply) => {
+    const { userId, isAdmin } = await requireDocumentUser(request)
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const documentId = requireDocumentId(body.documentId)
+    await assertDocumentReadable(documentId, isAdmin)
+
+    const label = trimmedText(body.label, '批注位置', 200, false)
+    const anchor = optionalAnchor(body.anchor)
+    const anchorKind =
+      anchor && typeof anchor.kind === 'string'
+        ? anchor.kind
+        : trimmedText(body.anchorKind, '锚点类型', 24, false) || null
+    if (!anchor) throw new AppError('AI 预审缺少锚点', 400, 'VALIDATION_FAILED')
+
+    const findingsInput = body.findings
+    if (!Array.isArray(findingsInput) || findingsInput.length === 0 || findingsInput.length > 5) {
+      throw new AppError('findings 数量无效', 400, 'VALIDATION_FAILED')
+    }
+    const findings = findingsInput.map((item, index) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        throw new AppError(`findings[${index}] 格式错误`, 400, 'VALIDATION_FAILED')
+      }
+      const value = item as Record<string, unknown>
+      const title = trimmedText(value.title, `findings[${index}].title`, 80)
+      const detail = trimmedText(value.detail, `findings[${index}].detail`, 1000)
+      const evidence = trimmedText(value.evidence, `findings[${index}].evidence`, 300, false)
+      const suggestion = trimmedText(value.suggestion, `findings[${index}].suggestion`, 600, false)
+      const severity =
+        value.severity === 'high' || value.severity === 'medium' || value.severity === 'low'
+          ? value.severity
+          : 'medium'
+      return { title, detail, evidence, suggestion, severity }
+    })
+
+    const created = await withAnnotationLock(documentId, async () => {
+      const store = await readAnnotationStore(documentId)
+      const now = new Date().toISOString()
+      const rows: StoredDocumentAnnotation[] = []
+      for (const finding of findings) {
+        const aiKey = createHash('sha256')
+          .update(
+            JSON.stringify({
+              documentId,
+              anchorKind,
+              anchor,
+              title: finding.title,
+              detail: finding.detail,
+            }),
+          )
+          .digest('hex')
+        if (store.annotations.some((item) => item.aiKey === aiKey)) continue
+        const bodyText = [
+          `${finding.severity === 'high' ? '【高】' : finding.severity === 'low' ? '【低】' : '【中】'}${finding.title}`,
+          finding.detail,
+          finding.evidence ? `证据: ${finding.evidence}` : '',
+          finding.suggestion ? `建议: ${finding.suggestion}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n\n')
+        const row: StoredDocumentAnnotation = {
+          id: randomUUID(),
+          parentId: null,
+          userId,
+          author: 'AI 审阅官',
+          body: bodyText,
+          label,
+          anchorKind,
+          anchor,
+          excerpt: finding.evidence || null,
+          status: 'open',
+          origin: 'ai',
+          aiKey,
+          createdAt: now,
+          updatedAt: now,
+        }
+        store.annotations.push(row)
+        rows.push(row)
+      }
+      if (rows.length > 0) await writeAnnotationStore(store)
+      return { rows, skipped: findings.length - rows.length }
+    })
+
+    return reply.send(
+      success({
+        created: created.rows.map((item) => toAnnotationDto(documentId, item)),
+        skipped: created.skipped,
+      }),
+    )
+  })
+
   server.patch('/documents/annotations/:id', async (request, reply) => {
-    const { userId, roleId } = await requireDocumentUser(request)
+    const { userId, isAdmin } = await requireDocumentUser(request)
     const params = request.params as { id?: string }
     const body = (request.body ?? {}) as Record<string, unknown>
     const documentId = requireDocumentId(body.documentId)
-    await assertDocumentReadable(documentId, roleId)
+    await assertDocumentReadable(documentId, isAdmin)
     const id = trimmedText(params.id, '批注 id', 64)
     const status = body.status
     if (status !== 'open' && status !== 'resolved') {
@@ -603,7 +695,7 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
       const target = store.annotations.find((item) => item.id === id)
       if (!target) throw new AppError('批注不存在', 404, 'ANNOTATION_NOT_FOUND')
       if (target.parentId) throw new AppError('只能处理主批注', 400, 'VALIDATION_FAILED')
-      if (target.userId !== userId && roleId < 1) {
+      if (target.userId !== userId && !isAdmin) {
         throw new AppError('无权修改该批注', 403, 'ANNOTATION_FORBIDDEN')
       }
       target.status = status
@@ -615,26 +707,24 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.delete('/documents/annotations/:id', async (request, reply) => {
-    const { userId, roleId } = await requireDocumentUser(request)
+    const { userId, isAdmin } = await requireDocumentUser(request)
     const params = request.params as { id?: string }
     const body = (request.body ?? {}) as Record<string, unknown>
     const documentId = requireDocumentId(body.documentId)
-    await assertDocumentReadable(documentId, roleId)
+    await assertDocumentReadable(documentId, isAdmin)
     const id = trimmedText(params.id, '批注 id', 64)
 
     await withAnnotationLock(documentId, async () => {
       const store = await readAnnotationStore(documentId)
       const target = store.annotations.find((item) => item.id === id)
       if (!target) throw new AppError('批注不存在', 404, 'ANNOTATION_NOT_FOUND')
-      if (target.userId !== userId && roleId < 1) {
+      if (target.userId !== userId && !isAdmin) {
         throw new AppError('无权删除该批注', 403, 'ANNOTATION_FORBIDDEN')
       }
       // 删回复只删这一条；删主批注才把整条线程(所有回复)一起清掉。
       store.annotations = target.parentId
         ? store.annotations.filter((item) => item.id !== target.id)
-        : store.annotations.filter(
-            (item) => item.id !== target.id && item.parentId !== target.id,
-          )
+        : store.annotations.filter((item) => item.id !== target.id && item.parentId !== target.id)
       await writeAnnotationStore(store)
     })
     return reply.send(success({ id }))
@@ -645,7 +735,7 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
   // -------------------------------------------------------------------------
   server.get('/stats', async (request, reply) => {
     try {
-      const admin = await isAdmin(request)
+      const admin = await isAdminRequest(request)
       const [apiCountRow, agentRows, docRows, sdkRows] = await Promise.all([
         db
           .select({ count: sql<number>`count(*)::int` })
@@ -751,7 +841,7 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
   // -------------------------------------------------------------------------
   server.get('/documents', async (request, reply) => {
     try {
-      const admin = await isAdmin(request)
+      const admin = await isAdminRequest(request)
       // DB 只承载运营录入的 markdown;仓库文件档不依赖数据库。此前 Promise.all
       // 在 DB 不可用时整段 catch 成空列表,会把 docs/ 下的 PDF/Office/图片一起藏掉。
       const dbQuery = db
@@ -833,7 +923,7 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
           .limit(1)
         const hit = dbRows[0]
         if (hit) {
-          if (hit.status === 'published' || (await isAdmin(request))) {
+          if (hit.status === 'published' || (await isAdminRequest(request))) {
             return reply.send(success({ content: hit.content ?? '', source: 'db' }))
           }
           return reply.code(404).send(success({ content: '', source: 'none' }))
@@ -842,7 +932,7 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
       // 2. 文件文档:非管理员只能读公开文件
       const relPath = `${normalized}.md`
       if (!isDocPublic(relPath)) {
-        const admin = await isAdmin(request)
+        const admin = await isAdminRequest(request)
         if (!admin) {
           return reply.code(404).send(success({ content: '', source: 'none' }))
         }
@@ -880,7 +970,7 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
       const isPublicSubdir =
         firstSeg === 'developer' || firstSeg === 'user' || firstSeg === 'enterprise-service'
       if (!isPublicSubdir) {
-        const admin = await isAdmin(request)
+        const admin = await isAdminRequest(request)
         if (!admin) return reply.code(404).send()
       }
       // 仅允许图片扩展名
@@ -921,7 +1011,7 @@ export const featureCenterRoutes: FastifyPluginAsync = async (server) => {
       if (!DOC_FILE_EXTS.has(ext)) return reply.code(404).send()
 
       if (!isDocPublic(relPath)) {
-        const admin = await isAdmin(request)
+        const admin = await isAdminRequest(request)
         if (!admin) return reply.code(404).send()
       }
 

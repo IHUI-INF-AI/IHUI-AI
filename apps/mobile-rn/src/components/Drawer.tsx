@@ -37,14 +37,25 @@
  * 平台特有:依赖 RN Animated/PanResponder/Modal/SafeAreaContext,不适合共享。
  */
 import { tokens } from '../theme/active-tokens'
-import { ELEVATION_STEPS, rnGeometry, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import {
+  ELEVATION_STEPS,
+  rnGeometry,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnControlHeight,
+  FONT_WEIGHTS,
+  rnType,
+} from '@ihui/design-tokens'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated,
   Easing,
   Image,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
+  Platform,
   type PanResponderInstance,
   Pressable,
   ScrollView,
@@ -97,11 +108,7 @@ import {
 } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { favoriteConversation, unfavoriteConversation } from '@ihui/api-client'
-import {
-  archiveConversation,
-  unarchiveConversation,
-  updateConversation,
-} from '@ihui/api-client'
+import { archiveConversation, unarchiveConversation, updateConversation } from '@ihui/api-client'
 // logo 取源:亮/暗双图(与 LoginScreen 主题感知同款资产;logo.png 同时是 App 图标流水线源,勿删)
 // 静态 import 走 declarations.d.ts 的图片模块声明(Metro 标准形态,无需 lint 抑制)
 import LOGO_LIGHT from '../../assets/images/logo.png' // icon-bitmap-exempt: 品牌多色插画 logo(非线形 UI 图标,web 同一资产,暂无矢量等价物) until 2027-01-15
@@ -432,7 +439,7 @@ function SwipeableConversationItem({
           ) : null}
           <Text
             className="flex-1"
-            style={{ color: tokens.text.primary, fontSize: rnGeometry.textBody }}
+            style={{ color: tokens.text.primary, fontSize: rnType.body.size }}
             numberOfLines={1}
           >
             {item.title}
@@ -442,7 +449,7 @@ function SwipeableConversationItem({
               <FolderOpen size={rnGeometry.glyphSm} color={tokens.text.medium} />
               <Text
                 numberOfLines={1}
-                style={{ color: tokens.text.medium, fontSize: rnGeometry.textCaption }}
+                style={{ color: tokens.text.medium, fontSize: rnType.caption.size }}
               >
                 {folderName}
               </Text>
@@ -463,7 +470,7 @@ function BatchAction({ label, onPress }: { label: string; onPress: () => void })
       className="rounded-md px-2 py-1 active:opacity-60"
       style={{ backgroundColor: tokens.surface.card }}
     >
-      <Text style={{ color: tokens.text.primary, fontSize: rnGeometry.textCaption }}>{label}</Text>
+      <Text style={{ color: tokens.text.primary, fontSize: rnType.caption.size }}>{label}</Text>
     </Pressable>
   )
 }
@@ -687,6 +694,9 @@ export function Drawer(props: DrawerProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [renameTarget, setRenameTarget] = useState<DrawerConversationItem | null>(null)
   const [renameText, setRenameText] = useState('')
+  // TextInput 普查锁(G-978007):value 受控输入必须接 onFocus/focused —— 否则键盘弹起/失焦时
+  // 光标与 IME 组词会被整树重渲染打断;重命名浮层是 Drawer 里唯一的裸 TextInput。
+  const [renameFocused, setRenameFocused] = useState(false)
   // 文件夹归属读 shared 服务端分组表(单一真相源,不再用端内本地元数据)
   const orgFolders = useOrgServerStore((s) => s.folders)
   const membership = useOrgServerStore((s) => s.membership)
@@ -1019,7 +1029,10 @@ export function Drawer(props: DrawerProps) {
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View className="flex-1">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         {/* 半透明遮罩 */}
         <Animated.View
           pointerEvents={visible ? 'auto' : 'none'}
@@ -1093,7 +1106,7 @@ export function Drawer(props: DrawerProps) {
                     <Text
                       numberOfLines={1}
                       className="flex-1 font-medium"
-                      style={{ color: tokens.text.primary, fontSize: rnGeometry.textBody }}
+                      style={{ color: tokens.text.primary, fontSize: rnType.body.size }}
                     >
                       {t('drawer.newChat')}
                     </Text>
@@ -1110,12 +1123,12 @@ export function Drawer(props: DrawerProps) {
                   <View className="mt-3 flex-row items-center justify-between px-2.5">
                     <Text
                       className="font-bold"
-                      style={{ color: tokens.text.primary, fontSize: rnGeometry.textStrong }}
+                      style={{ color: tokens.text.primary, fontSize: rnType.strong.size }}
                     >
                       {t('drawer.history')}
                     </Text>
                     <View className="flex-row items-center gap-2">
-                      <Text style={{ color: tokens.text.medium, fontSize: rnGeometry.textCaption }}>
+                      <Text style={{ color: tokens.text.medium, fontSize: rnType.caption.size }}>
                         {t('drawer.swipeHint')}
                       </Text>
                       <Pressable
@@ -1137,9 +1150,12 @@ export function Drawer(props: DrawerProps) {
                   </View>
 
                   {batchMode ? (
-                    <View className="mx-2.5 mt-2 rounded-md p-2" style={{ backgroundColor: tokens.surface.muted }}>
+                    <View
+                      className="mx-2.5 mt-2 rounded-md p-2"
+                      style={{ backgroundColor: tokens.surface.muted }}
+                    >
                       <Text
-                        style={{ color: tokens.text.secondary, fontSize: rnGeometry.textCaption }}
+                        style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}
                       >
                         {t('drawer.selectedCount', { count: selectedIds.length })}
                       </Text>
@@ -1166,10 +1182,7 @@ export function Drawer(props: DrawerProps) {
                           label={t(drawerActionKey('archive'))}
                           onPress={handleBatchArchive}
                         />
-                        <BatchAction
-                          label={t('drawer.unarchive')}
-                          onPress={handleBatchUnarchive}
-                        />
+                        <BatchAction label={t('drawer.unarchive')} onPress={handleBatchUnarchive} />
                         <BatchAction
                           label={t(drawerActionKey('delete'))}
                           onPress={handleBatchDelete}
@@ -1184,7 +1197,7 @@ export function Drawer(props: DrawerProps) {
 
                   {modelGroups.length === 0 ? (
                     <View className="items-center px-2.5 py-8">
-                      <Text style={{ color: tokens.text.medium, fontSize: rnGeometry.textLabel }}>
+                      <Text style={{ color: tokens.text.medium, fontSize: rnType.label.size }}>
                         {t('drawer.noHistory')}
                       </Text>
                     </View>
@@ -1203,7 +1216,7 @@ export function Drawer(props: DrawerProps) {
                           <Text
                             numberOfLines={1}
                             className="flex-1 font-semibold"
-                            style={{ color: tokens.text.secondary, fontSize: rnGeometry.textLabel }}
+                            style={{ color: tokens.text.secondary, fontSize: rnType.label.size }}
                           >
                             {mg.modelName === DEFAULT_MODEL_NAME
                               ? t('drawer.defaultModel')
@@ -1217,7 +1230,7 @@ export function Drawer(props: DrawerProps) {
                               className="px-2.5 py-1"
                               style={{
                                 color: tokens.text.medium,
-                                fontSize: rnGeometry.textCaption,
+                                fontSize: rnType.caption.size,
                               }}
                             >
                               {t(`drawer.${dg.bucket}`)}
@@ -1233,7 +1246,8 @@ export function Drawer(props: DrawerProps) {
                                 onToggleFavorite={handleToggleFavoriteConversation}
                                 selected={selectedIds.includes(item.id)}
                                 folderName={
-                                  folderNameById(orgFolders, membership[item.id] ?? null) ?? undefined
+                                  folderNameById(orgFolders, membership[item.id] ?? null) ??
+                                  undefined
                                 }
                                 onLongPress={openRename}
                               />
@@ -1315,7 +1329,7 @@ export function Drawer(props: DrawerProps) {
                 <Text
                   numberOfLines={1}
                   className="flex-1"
-                  style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}
+                  style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
                 >
                   {isLoggedIn ? user.nickname : t('common.login')}
                 </Text>
@@ -1341,7 +1355,7 @@ export function Drawer(props: DrawerProps) {
                       <Text
                         numberOfLines={1}
                         className="flex-1"
-                        style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}
+                        style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
                       >
                         {t(labelKey)}
                       </Text>
@@ -1352,7 +1366,6 @@ export function Drawer(props: DrawerProps) {
             ) : null}
           </View>
         </Animated.View>
-      </View>
 
       {renameTarget ? (
         <View style={styles.renameOverlay}>
@@ -1363,17 +1376,25 @@ export function Drawer(props: DrawerProps) {
               value={renameText}
               onChangeText={setRenameText}
               autoFocus
-              style={styles.renameInput}
+              onFocus={() => setRenameFocused(true)}
+              onBlur={() => setRenameFocused(false)}
+              style={[styles.renameInput, renameFocused && styles.renameInputFocused]}
               placeholderTextColor={tokens.text.medium}
             />
             <View className="mt-3 flex-row justify-end gap-3">
               <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
-                <Text style={{ color: tokens.text.secondary, fontSize: rnGeometry.textBody }}>
+                <Text style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}>
                   {t('drawer.cancel')}
                 </Text>
               </Pressable>
               <Pressable onPress={confirmRename} className="px-3 py-2">
-                <Text style={{ color: tokens.brand.DEFAULT, fontSize: rnGeometry.textBody, fontWeight: '600' }}>
+                <Text
+                  style={{
+                    color: tokens.brand.DEFAULT,
+                    fontSize: rnType.body.size,
+                    fontWeight: FONT_WEIGHTS.semibold,
+                  }}
+                >
                   {t('common.confirm')}
                 </Text>
               </Pressable>
@@ -1381,6 +1402,7 @@ export function Drawer(props: DrawerProps) {
           </View>
         </View>
       ) : null}
+      </KeyboardAvoidingView>
     </Modal>
   )
 }
@@ -1393,11 +1415,11 @@ const styles = StyleSheet.create({
   },
   navRowActiveText: {
     color: tokens.brand.ctaForeground,
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
   },
   navRowText: {
     color: tokens.text.secondary,
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
   },
   // 左滑露出的收藏/删除滑动按钮(纯静态,提取为模块级避免每次渲染重建内联对象):
   // swipeRow=露出的总宽度容器,swipeFavoriteBtn/swipeDeleteBtn=两块实底按钮,
@@ -1419,7 +1441,7 @@ const styles = StyleSheet.create({
   },
   swipeBtnText: {
     color: tokens.surface.light,
-    fontSize: rnGeometry.textCaption,
+    fontSize: rnType.caption.size,
   },
   // 扫一扫快捷区与上方列表的分隔线(2026-10-27 立)
   scanDivider: {
@@ -1443,23 +1465,26 @@ const styles = StyleSheet.create({
   renameCard: {
     width: '82%' as const,
     padding: rnSpacing.md,
-    borderRadius: rnRadiusFor.panel,
+    borderRadius: rnRadius.lg,
     backgroundColor: tokens.surface.card,
   },
   renameTitle: {
     marginBottom: rnSpacing.sm,
     color: tokens.text.primary,
-    fontSize: rnGeometry.textStrong,
-    fontWeight: '600',
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   renameInput: {
-    height: 40,
+    height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.light,
     color: tokens.text.primary,
-    fontSize: rnGeometry.textBody,
+    fontSize: rnType.body.size,
+  },
+  renameInputFocused: {
+    borderColor: tokens.border.medium,
   },
   drawer: {
     position: 'absolute',
@@ -1491,7 +1516,7 @@ const styles = StyleSheet.create({
     // 不写 px 字面量)。原写 `rnRadiusFor.chip`(md=6)是"导航项/chip"那一档,与小程序端
     // 同一枚元素差两档 ⇒ 守门 128 的 RD 维实测为"圆角 3 > 锚点 2"那一笔红的来源。
     // 定档依据:仓内头像族(UserInfoCard 两端)逐档同值取 2xl,本端照抄同一档而不是各取直觉。
-    borderRadius: rnRadiusFor.hero,
+    borderRadius: rnRadius['2xl'],
   },
   userAvatarFallback: {
     alignItems: 'center',
@@ -1499,8 +1524,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   userAvatarInitials: {
-    fontSize: rnGeometry.textLabel,
-    fontWeight: '600',
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   menuScrim: {

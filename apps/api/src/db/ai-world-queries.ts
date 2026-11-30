@@ -52,10 +52,44 @@ export async function findAiWorldItemById(id: string): Promise<AiWorldItem | und
 export interface ListItemsOptions {
   kind?: ItemKind
   categorySlug?: string
+  region?: 'cn' | 'global'
   limit?: number
   offset?: number
   search?: string
   orderBy?: 'latest' | 'hot' | 'published' | 'trending'
+  /** 资讯来源范围:AIHOT 全量 / AIHOT 精选 / 非 AIHOT 的全网聚合 */
+  provider?: 'aihot' | 'aihot-selected' | 'rss'
+  /** AIHOT 分类:model/product/industry/paper/tip/opinion */
+  newsCategory?: string
+  /** 原始信源名称(精确匹配,来自 AIHOT source.name) */
+  sourceName?: string
+  /** 仅取最近 N 小时发布的资讯 */
+  sinceHours?: number
+}
+
+function pushNewsFilters(
+  conditions: ReturnType<typeof sql>[],
+  opts: Pick<ListItemsOptions, 'provider' | 'newsCategory' | 'sourceName' | 'sinceHours'>,
+): void {
+  if (opts.provider === 'aihot') {
+    conditions.push(sql`${aiWorldItems.metadata}->>'provider' = 'AIHOT'`)
+  } else if (opts.provider === 'aihot-selected') {
+    conditions.push(sql`${aiWorldItems.metadata}->>'provider' = 'AIHOT'`)
+    conditions.push(sql`${aiWorldItems.metadata}->>'selected' = 'true'`)
+  } else if (opts.provider === 'rss') {
+    conditions.push(sql`COALESCE(${aiWorldItems.metadata}->>'provider', '') <> 'AIHOT'`)
+  }
+  if (opts.newsCategory) {
+    conditions.push(sql`${aiWorldItems.metadata}->>'newsCategory' = ${opts.newsCategory}`)
+  }
+  if (opts.sourceName) {
+    conditions.push(sql`${aiWorldItems.metadata}->>'sourceName' = ${opts.sourceName}`)
+  }
+  if (opts.sinceHours && opts.sinceHours > 0) {
+    conditions.push(
+      sql`COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) >= now() - (${opts.sinceHours} * interval '1 hour')`,
+    )
+  }
 }
 
 export async function listAiWorldItems(opts: ListItemsOptions = {}): Promise<AiWorldItem[]> {
@@ -70,11 +104,19 @@ export async function listAiWorldItems(opts: ListItemsOptions = {}): Promise<AiW
     if (cat) conditions.push(eq(aiWorldItems.categoryId, cat.id))
   }
 
+  if (opts.region === 'cn') {
+    conditions.push(sql`${aiWorldItems.metadata}->>'region' = 'cn'`)
+  } else if (opts.region === 'global') {
+    conditions.push(sql`COALESCE(${aiWorldItems.metadata}->>'region', 'global') <> 'cn'`)
+  }
+
+  pushNewsFilters(conditions, opts)
+
   if (opts.search) {
     // 2026-07-24 安全加固:转义 ilike 通配符 % _ \ 防止 wildcard injection DoS
     const escapedSearch = asContainsTerm(opts.search)
     conditions.push(
-      sql`(${aiWorldItems.title} ILIKE ${escapedSearch} OR ${aiWorldItems.summary} ILIKE ${escapedSearch})`,
+      sql`(${aiWorldItems.title} ILIKE ${escapedSearch} OR ${aiWorldItems.summary} ILIKE ${escapedSearch} OR ${aiWorldItems.content} ILIKE ${escapedSearch})`,
     )
   }
 
@@ -87,8 +129,12 @@ export async function listAiWorldItems(opts: ListItemsOptions = {}): Promise<AiW
       : opts.orderBy === 'published'
         ? desc(aiWorldItems.publishedAt)
         : opts.orderBy === 'trending'
-          ? desc(aiWorldItems.trendingScore)
-          : sql`COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) DESC`
+          ? opts.kind === 'tool'
+            ? sql`COALESCE((${aiWorldItems.trendingMetrics}->>'githubStars')::numeric, 0) DESC`
+            : desc(aiWorldItems.trendingScore)
+          : opts.kind === 'app'
+            ? sql`COALESCE((${aiWorldItems.metadata}->>'pinned')::int, 0) DESC, COALESCE((${aiWorldItems.metadata}->>'catalogOrder')::int, 9999) ASC, COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) DESC`
+            : sql`COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) DESC`
 
   return db
     .select()
@@ -100,7 +146,17 @@ export async function listAiWorldItems(opts: ListItemsOptions = {}): Promise<AiW
 }
 
 export async function countAiWorldItems(
-  opts: Pick<ListItemsOptions, 'kind' | 'categorySlug' | 'search'> = {},
+  opts: Pick<
+    ListItemsOptions,
+    | 'kind'
+    | 'categorySlug'
+    | 'region'
+    | 'search'
+    | 'provider'
+    | 'newsCategory'
+    | 'sourceName'
+    | 'sinceHours'
+  > = {},
 ): Promise<number> {
   const conditions = [eq(aiWorldItems.status, 1)]
   if (opts.kind) conditions.push(eq(aiWorldItems.kind, opts.kind))
@@ -108,13 +164,18 @@ export async function countAiWorldItems(
     const cat = await findAiWorldCategoryBySlug(opts.categorySlug)
     if (cat) conditions.push(eq(aiWorldItems.categoryId, cat.id))
   }
+  if (opts.region === 'cn') {
+    conditions.push(sql`${aiWorldItems.metadata}->>'region' = 'cn'`)
+  } else if (opts.region === 'global') {
+    conditions.push(sql`COALESCE(${aiWorldItems.metadata}->>'region', 'global') <> 'cn'`)
+  }
+  pushNewsFilters(conditions, opts)
   if (opts.search) {
     // 2026-07-24 安全加固:转义 ilike 通配符 % _ \ 防止 wildcard injection DoS
     const escapedSearch = asContainsTerm(opts.search)
-    // F-250:count 必须与 list 用同一组搜索条件(标题 OR 摘要)。此前只按 title,
-    // 搜索词命中 summary 时 total 偏小、分页器提前「没有更多」,甚至 total=0 但列表有数据。
+    // F-250:count 必须与 list 用同一组搜索条件(标题 OR 摘要)。
     conditions.push(
-      sql`(${aiWorldItems.title} ILIKE ${escapedSearch} OR ${aiWorldItems.summary} ILIKE ${escapedSearch})`,
+      sql`(${aiWorldItems.title} ILIKE ${escapedSearch} OR ${aiWorldItems.summary} ILIKE ${escapedSearch} OR ${aiWorldItems.content} ILIKE ${escapedSearch})`,
     )
   }
   const rows = await db
@@ -122,6 +183,60 @@ export async function countAiWorldItems(
     .from(aiWorldItems)
     .where(and(...conditions))
   return rows[0]?.count ?? 0
+}
+
+export interface AiWorldNewsFacets {
+  total: number
+  aihot: number
+  selected: number
+  aihot24h: number
+  today: number
+  sources: number
+  lastSyncedAt: string | null
+  categories: Array<{ key: string; count: number }>
+}
+
+/** 资讯中心顶部计数:精选/24h/全网/来源/分类,一次查询完成。 */
+export async function findAiWorldNewsFacets(): Promise<AiWorldNewsFacets> {
+  const base = and(eq(aiWorldItems.kind, 'news'), eq(aiWorldItems.status, 1))
+  const [totalsRows, categoryRows] = await Promise.all([
+    db
+      .select({
+        total: sql<number>`count(*)::int`,
+        aihot: sql<number>`count(*) FILTER (WHERE ${aiWorldItems.metadata}->>'provider' = 'AIHOT')::int`,
+        selected: sql<number>`count(*) FILTER (WHERE ${aiWorldItems.metadata}->>'provider' = 'AIHOT' AND ${aiWorldItems.metadata}->>'selected' = 'true')::int`,
+        aihot24h: sql<number>`count(*) FILTER (WHERE ${aiWorldItems.metadata}->>'provider' = 'AIHOT' AND COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) >= now() - interval '24 hours')::int`,
+        today: sql<number>`count(*) FILTER (WHERE COALESCE(${aiWorldItems.publishedAt}, ${aiWorldItems.fetchedAt}) >= date_trunc('day', now()))::int`,
+        sources: sql<number>`count(DISTINCT ${aiWorldItems.metadata}->>'sourceName') FILTER (WHERE ${aiWorldItems.metadata}->>'provider' = 'AIHOT')::int`,
+        lastSyncedAt: sql<Date | null>`max(${aiWorldItems.fetchedAt}) FILTER (WHERE ${aiWorldItems.metadata}->>'provider' = 'AIHOT')`,
+      })
+      .from(aiWorldItems)
+      .where(base),
+    db
+      .select({
+        key: sql<string>`COALESCE(${aiWorldItems.metadata}->>'newsCategory', 'industry')`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(aiWorldItems)
+      .where(and(base, sql`${aiWorldItems.metadata}->>'provider' = 'AIHOT'`))
+      .groupBy(sql`COALESCE(${aiWorldItems.metadata}->>'newsCategory', 'industry')`),
+  ])
+
+  const totals = totalsRows[0]
+  const lastSyncedAt = totals?.lastSyncedAt ? new Date(totals.lastSyncedAt) : null
+  return {
+    total: Number(totals?.total ?? 0),
+    aihot: Number(totals?.aihot ?? 0),
+    selected: Number(totals?.selected ?? 0),
+    aihot24h: Number(totals?.aihot24h ?? 0),
+    today: Number(totals?.today ?? 0),
+    sources: Number(totals?.sources ?? 0),
+    lastSyncedAt:
+      lastSyncedAt && !Number.isNaN(lastSyncedAt.getTime()) ? lastSyncedAt.toISOString() : null,
+    categories: categoryRows
+      .map((row) => ({ key: row.key, count: Number(row.count ?? 0) }))
+      .filter((row) => row.count > 0),
+  }
 }
 
 export async function findAiWorldHotItems(kind: ItemKind, limit = 10): Promise<AiWorldItem[]> {

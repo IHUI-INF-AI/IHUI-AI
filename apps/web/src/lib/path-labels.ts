@@ -293,7 +293,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/admin/theme/edit/[id]', spec: { ns: 'admin', key: 'themeEdit' } },
   { href: '/admin/unauthorized', spec: { ns: 'admin', key: 'unauthorized' } },
   { href: '/admin/user-margin', spec: { ns: 'admin', key: 'userMargin' } },
-  { href: '/admin/variables', spec: { ns: 'common', key: 'create' } },
   { href: '/agent-kanban', spec: { ns: 'common', key: 'agentKanban' } },
   { href: '/agent-plan', spec: { ns: 'agentPlan', key: 'title' } },
   { href: '/agent-plan/progress', spec: { ns: 'agentPlan', key: 'progress' } },
@@ -336,7 +335,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/compare/ihui-vs-bolt-new', spec: { ns: 'compare', key: 'title' } },
   { href: '/compare/ihui-vs-claude-code', spec: { ns: 'compare', key: 'title' } },
   { href: '/compare/ihui-vs-copilot-studio', spec: { ns: 'compare', key: 'title' } },
-  { href: '/compare/ihui-vs-coze', spec: { ns: 'compare', key: 'title' } },
   { href: '/compare/ihui-vs-crewai', spec: { ns: 'compare', key: 'title' } },
   { href: '/compare/ihui-vs-cursor', spec: { ns: 'compare', key: 'title' } },
   { href: '/compare/ihui-vs-deepseek-platform', spec: { ns: 'compare', key: 'title' } },
@@ -556,6 +554,9 @@ export function resolvePathLabelSpec(pathname: string): PathLabelSpec | null {
   // 副作用:`/en/agents`、`/en/models`、`/ko/use-cases/...` 等 i18n 路由全部自动受益,
   // 不再退化为 deriveTitle 兜底的英文 Title Case。
   const normalized = stripI18nPrefix(pathname)
+  // `/en` 这类纯语言前缀剥离后是 `/`;入口的根路径判断发生在剥离前,
+  // 这里必须再判一次,否则英文首页会掉到 deriveTitle 兜底。
+  if (!normalized || normalized === '/') return { ns: 'nav', key: 'home' }
 
   // 精确匹配
   const exact = ALL_PATH_LABEL_MAP.find((e) => e.href === normalized)

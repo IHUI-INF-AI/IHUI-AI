@@ -42,3 +42,6 @@
 {"key":"teacher.detail.viewCourses","kind":"pending-product","reason":"端内「查看课程」/基准「查看全部课程」:入口按钮详略差,两值都不算错,待文案口径统一","expires":"2027-01-31"}
 {"key":"vipTrader.openNow","kind":"pending-product","reason":"两端渲染器不同(端内底部主 CTA vs 共享屏 CTA 兼确认弹窗按钮),仅同槽位无同屏凭据 ⇒ 未判定;且基准侧一键两角色需先拆键再谈对齐","expires":"2027-01-31"}
 {"key":"securitySettings.readOnlyHint","kind":"platform-adaptation","reason":"小程序端无独立「安全中心」页面,两步验证只能在 RN/App 端开关;端内提示只保留只读说明,不指向不存在的入口","expires":"2027-06-30"}
+{"key":"appUpdate.readyBody","kind":"pending-product","reason":"小程序 CTA 写「立即更新」、RN 写「更新」,同一更新弹窗的按钮措辞详略差,待产品统一更新入口文案后合并","expires":"2027-01-31"}
+{"key":"messageCenter.type.social","kind":"pending-product","reason":"小程序消息中心分类叫「社交」、RN 叫「互动」,分类口径尚未统一,待消息中心信息架构定稿后统一命名","expires":"2027-01-31"}
+{"key":"uiText.nicknameLengthHint","kind":"semantic-split-needed","reason":"两端昵称长度规则本身不同(小程序 2-16 字符,RN 最多 3 汉字或 6 字母数字),同名键承载不同校验语义,需拆成端内独立键","expires":"2027-01-31"}

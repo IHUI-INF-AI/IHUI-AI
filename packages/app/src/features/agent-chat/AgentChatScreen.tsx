@@ -9,7 +9,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -158,7 +158,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginBottom: rnSpacing.sm,
     },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: '700', color: tk.text.primary },
+    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     list: { flex: 1 },
     msg: {
       maxWidth: '85%',
@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
     msgUser: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },
     msgAssistant: { alignSelf: 'flex-start', backgroundColor: tk.surface.card },
     msgText: { fontSize: rnType.title.size },
-    msgTextUser: { color: tk.surface.light },
+    msgTextUser: { color: tk.brand.ctaForeground },
     msgTextAssistant: { color: tk.text.primary },
     inputRow: {
       flexDirection: 'row',
@@ -179,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      height: 50,
+      height: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
@@ -190,7 +190,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sendBtn: {
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -199,15 +199,15 @@ function createStyles(tk: AppThemeTokens) {
     sendBtnDisabled: { opacity: 0.5 },
     stopBtn: {
       paddingHorizontal: rnSpacing['md-loose'],
-      height: 50,
+      height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    sendBtnText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: '600' },
+    sendBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size, fontWeight: '600' },
     /** 停止钮底是 surface.muted(不是 brand.cta):共用 sendBtnText 会让白字压浅灰/同深灰,故单列一档。 */
-    stopBtnText: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: '600' },
+    stopBtnText: { color: tk.text.primary, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     sendError: {
       fontSize: rnType.caption.size,
       color: tk.error.text,

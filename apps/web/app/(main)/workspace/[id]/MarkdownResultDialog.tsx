@@ -53,7 +53,7 @@ function AssetGrid({ assets, loading }: { assets: ExtractedFileAsset[]; loading:
             alt=""
             className="h-full w-full object-cover transition-transform group-hover:scale-105"
           />
-          <div className="absolute bottom-0 left-0 right-0 bg-black/50 p-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="absolute bottom-0 left-0 right-0 bg-black/50 p-1 text-size-badge text-white opacity-0 transition-opacity group-hover:opacity-100">
             {asset.extension} · {(asset.size / 1024).toFixed(1)} KB
           </div>
         </a>

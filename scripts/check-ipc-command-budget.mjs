@@ -19,7 +19,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -29,14 +29,16 @@ const COMMAND_RE = /#\[tauri::command\]/g
 const SRC_GLOB = 'apps/desktop/src-tauri/src'
 
 function git(args) {
-  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' })
+  return execFileSync('git', args, { windowsHide: true, cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
 
 function listRustFiles(face) {
   if (face === 'worktree') {
     const out = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', SRC_GLOB], {
+      windowsHide: true,
       cwd: ROOT,
       encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
     return out.split('\n').filter((line) => line.endsWith('.rs'))
   }

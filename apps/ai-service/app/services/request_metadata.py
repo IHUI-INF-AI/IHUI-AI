@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -125,7 +126,8 @@ def validate_chat_metadata(raw: Any) -> tuple[ChatMetadata | None, str | None]:
     try:
         return ChatMetadata.model_validate(raw), None
     except ValidationError as exc:
-        first = exc.errors()[0] if exc.errors() else {}
+        errors = exc.errors()
+        first: Mapping[str, Any] = errors[0] if errors else {}
         loc = ".".join(str(p) for p in first.get("loc", ()))
         return None, f"metadata-invalid:{loc or 'unknown'}"
 

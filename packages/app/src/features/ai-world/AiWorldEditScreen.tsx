@@ -13,7 +13,7 @@ import {
 } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Globe2, Save } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -263,7 +263,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: '700', color: tk.text.primary },
+    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     muted: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -276,11 +276,11 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: '600', color: tk.text.primary },
+    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     field: { gap: 5 },
     label: { fontSize: rnType.label.size, color: tk.text.secondary },
     input: {
-      minHeight: 42,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -294,7 +294,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
     inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
     errorText: { fontSize: rnType.label.size, color: tk.danger.deepText },
-    retryText: { fontSize: rnType.label.size, fontWeight: '600', color: tk.text.primary },
+    retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     chipRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -314,10 +314,10 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     chipSelectedText: {
       fontSize: rnType.label.size,
       color: tk.brand.ctaForeground,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     primaryBtn: {
-      height: 44,
+      height: rnControlHeight.touch,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -327,7 +327,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       fontSize: rnType.strong.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     disabled: { opacity: 0.5 },

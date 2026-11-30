@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 try:
     import redis.asyncio as aioredis
 except ImportError:
-    aioredis = None  # type: ignore[assignment]
+    aioredis = None
 
 
 class MemoryStore:

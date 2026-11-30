@@ -92,7 +92,9 @@ function SessionRow({
             <MessageSquare className="h-3 w-3" />
             {node.messageCount}
           </span>
-          <span className={`rounded px-1.5 py-0.5 text-[10px] ${badge.cls}`}>{badge.label}</span>
+          <span className={`rounded px-1.5 py-0.5 text-size-badge ${badge.cls}`}>
+            {badge.label}
+          </span>
         </CollapsibleTrigger>
       </div>
       <CollapsibleContent>
@@ -105,7 +107,9 @@ function SessionRow({
               </div>
             ))}
             {msgs.length > 6 && (
-              <p className="text-[10px] text-muted-foreground">还有 {msgs.length - 6} 条消息...</p>
+              <p className="text-size-badge text-muted-foreground">
+                还有 {msgs.length - 6} 条消息...
+              </p>
             )}
           </div>
         ) : (

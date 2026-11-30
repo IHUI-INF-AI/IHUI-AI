@@ -67,7 +67,7 @@ import { rpx } from '../utils/rpx'
 import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
-import { rnRadius, rnRadiusFor, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
@@ -107,9 +107,16 @@ const PLAZA_TRACK_FALLBACK_KEYS: ReadonlyArray<{ id: string; nameKey: string }> 
  * 跨栈导航 helper — React Navigation v6 的 navigate 重载对 RootStackParamList
  * 联合类型推断失败,需在 helper 内部隔离类型断言。
  */
-function navigateRoot(nav: RootNav | undefined, route: keyof RootStackParamList): void {
+function navigateRoot(
+  nav: RootNav | undefined,
+  route: string,
+  params?: Record<string, unknown>,
+): void {
   if (nav) {
-    nav.navigate(route as never)
+    const loose = nav as unknown as {
+      navigate: (name: string, params?: Record<string, unknown>) => void
+    }
+    loose.navigate(route, params)
   }
 }
 
@@ -156,7 +163,7 @@ export function PlazaScreen() {
         navigation.navigate('Main', { screen: 'HomeMain' })
         break
       case 'news':
-        navigation.navigate('News')
+        navigation.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
         navigation.navigate('Main', { screen: 'ProfileMain' })
@@ -334,11 +341,11 @@ export function PlazaScreen() {
   const handleDrawerNavigate = (tab: DrawerTab) => {
     setDrawerVisible(false)
     if (tab === 'square') {
-      navigateRoot(rootNav, 'Plaza')
+      navigateRoot(rootNav, 'Main', { screen: 'PlazaMain' })
       return
     }
     if (tab === 'share') {
-      navigateRoot(rootNav, 'News')
+      navigateRoot(rootNav, 'Main', { screen: 'NewsMain' })
       return
     }
     navigateDrawerTab(rootNav, tab)
@@ -676,7 +683,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   identityTitle: {
     fontSize: rnType.subtitle.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary, // 随主题翻面;原 gray[900] 恒定深,暗主题叠 surface.card 对比度不足
     marginBottom: rpx(12),
   },
@@ -707,7 +714,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   identityNickname: {
     fontSize: rnType.title.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     marginBottom: rpx(8),
   } as TextStyle,
@@ -715,7 +722,7 @@ const styles = StyleSheet.create({
   identityButtons: { flexDirection: 'row', gap: rpx(24), width: '100%' },
   identityBtn: {
     flex: 1,
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadius.md, // control 档 sm(4)(RADIUS_ROLES:control→sm)
     alignItems: 'center',
     justifyContent: 'center',
@@ -729,18 +736,18 @@ const styles = StyleSheet.create({
   identityBtnTextOutline: {
     fontSize: rnType.strong.size,
     color: tokens.text.primary,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   identityBtnTextPrimary: {
     fontSize: rnType.strong.size,
     color: tokens.brandAccent.foreground,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   identityFooter: { marginTop: rpx(36), alignItems: 'center' },
   identityFooterTitle: {
     fontSize: rnType.body.size,
     color: tokens.brandAccent.deep,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     marginBottom: rpx(4),
   },
   identityFooterText: { fontSize: rnType.label.size, color: tokens.text.medium },
@@ -750,6 +757,6 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
     lineHeight: rnType.body.lineHeight,
   },
-  noticeBold: { fontWeight: '700', color: tokens.text.primary },
+  noticeBold: { fontWeight: FONT_WEIGHTS.bold, color: tokens.text.primary },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

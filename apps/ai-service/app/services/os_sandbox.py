@@ -1289,7 +1289,7 @@ def _remove_aces_for_sid(path: str, sid: str) -> None:
             ace_size = header[2] | (header[3] << 8)
             matches = False
             if ace_type in (0x00, 0x01, 0x02, 0x03):
-                ace_sid = ctypes.c_void_p(ace.value + 8)
+                ace_sid = ctypes.c_void_p(int(ace.value or 0) + 8)
                 matches = bool(a32.EqualSid(sid_buf, ace_sid))
             if not matches:
                 keep.append((ace, ace_size))

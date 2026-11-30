@@ -229,9 +229,10 @@ export async function renewContract(
     fileUrl: input.fileUrl ?? null,
   })
   if (!newContract) throw new AppError('续签合同创建失败', 500, 'HR_CONTRACT_RENEW_FAILED')
+  const changed = { status: 'renewed' }
   await db
     .update(hrContract)
-    .set({ status: 'renewed', updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrContract.id, id))
   await db.update(hrContract).set({ parentContractId: id }).where(eq(hrContract.id, newContract.id))
   return {
@@ -310,10 +311,18 @@ export async function submitProbationReview(input: ProbationReviewInput) {
 
   // extend:把该合同的试用结束日顺延,让"试用到期未评估"清单不再误报
   if (input.result === 'extend' && input.contractId) {
-    await db
-      .update(hrContract)
-      .set({ probationEndDate: input.extendedUntil ?? null, updatedAt: new Date() })
+    const nextProbationEnd = input.extendedUntil ?? null
+    const [currentContract] = await db
+      .select({ probationEndDate: hrContract.probationEndDate })
+      .from(hrContract)
       .where(eq(hrContract.id, input.contractId))
+    if (currentContract && currentContract.probationEndDate !== nextProbationEnd) {
+      const changed = { probationEndDate: nextProbationEnd }
+      await db
+        .update(hrContract)
+        .set({ ...changed, updatedAt: new Date() })
+        .where(eq(hrContract.id, input.contractId))
+    }
   }
   if (input.result === 'pass') {
     await db
@@ -448,9 +457,10 @@ export async function approveResignation(id: string, approvedBy: string | null) 
   if (!canTransitResignation(row.status, 'approved')) {
     throw new AppError(`离职申请当前为 ${row.status},不能批准`, 400, 'HR_RESIGN_TRANSIT_INVALID')
   }
+  const changed = { status: 'approved' as const, approvedBy, approvedAt: new Date() }
   const [updated] = await db
     .update(hrResignation)
-    .set({ status: 'approved', approvedBy, approvedAt: new Date(), updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrResignation.id, id))
     .returning()
   return updated
@@ -461,9 +471,10 @@ export async function cancelResignation(id: string) {
   if (!canTransitResignation(row.status, 'cancelled')) {
     throw new AppError(`离职申请当前为 ${row.status},不能撤销`, 400, 'HR_RESIGN_TRANSIT_INVALID')
   }
+  const changed = { status: 'cancelled' as const }
   const [updated] = await db
     .update(hrResignation)
-    .set({ status: 'cancelled', updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(hrResignation.id, id))
     .returning()
   return updated

@@ -7,7 +7,7 @@ import { FlatList, Image, RefreshControl, StyleSheet, Text, View } from 'react-n
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentScreenProps, AgentScreenItem } from '../../types'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
 import type { CategoryItem } from '../../components/category/types'
@@ -281,7 +281,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.sm,
       fontSize: rnType.heading.size,
-      fontWeight: '700',
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     card: {
@@ -302,22 +302,23 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: rnType.heading.size, fontWeight: '600', color: tk.text.secondary },
+    avatarText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     cardMain: { flex: 1, marginLeft: rnSpacing.md },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    name: { flex: 1, fontSize: rnType.title.size, fontWeight: '600', color: tk.text.primary },
+    name: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     vipBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
       backgroundColor: tk.warning.DEFAULT,
     },
-    vipText: { fontSize: rnType.badge.size, fontWeight: '600', color: tk.warning.onAmber },
+    vipText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.warning.onAmber },
     desc: {
       marginTop: rnSpacing.sm,
+      // 2026-11-28:body.size(14)配 bodySm.lineHeight(18)是档位表外的混搭,行距偏挤 → 整档 body(14/20)
       fontSize: rnType.body.size,
       color: tk.text.secondary,
-      lineHeight: rnType.bodySm.lineHeight,
+      lineHeight: rnType.body.lineHeight,
     },
     meta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
   })

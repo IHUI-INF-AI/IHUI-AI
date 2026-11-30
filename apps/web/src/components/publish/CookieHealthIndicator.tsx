@@ -164,7 +164,7 @@ export function CookieHealthIndicator({
       {showBadge && (
         <div
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+            'inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
             cfg.text,
             !compact && 'bg-muted/40',
           )}

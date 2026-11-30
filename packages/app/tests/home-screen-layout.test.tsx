@@ -84,11 +84,15 @@ const MENU = [
 const styleOf = (el: Element) =>
   JSON.parse(el.getAttribute('data-style') || '{}') as Record<string, unknown>
 
-/** 取"卡片档"节点:同时带底色与圆角的容器(引导卡/区块卡/按钮/标签/状态点都落在这档) */
+/** 取"卡片档"节点:同时带底色、圆角与内边距的容器(排除空态字符圆等固定宽高的非卡片元素) */
 const cardNodes = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('[data-style]')).filter((el) => {
     const s = styleOf(el)
-    return typeof s.backgroundColor === 'string' && s.borderRadius !== undefined
+    return (
+      typeof s.backgroundColor === 'string' &&
+      s.borderRadius !== undefined &&
+      (typeof s.padding === 'number' || typeof s.paddingHorizontal === 'number')
+    )
   })
 
 const renderHome = (over: Record<string, unknown> = {}) =>

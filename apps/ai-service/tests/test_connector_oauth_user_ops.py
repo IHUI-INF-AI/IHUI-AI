@@ -178,9 +178,8 @@ async def test_callback_upgrades_existing_user_ops(monkeypatch):
     from app.core.jwt_auth import require_request_user_id
     from app.routers.connectors import connector_scope
     from app.services import connector_store
-    from app.services.connectors import catalog
+    from app.services.connectors import catalog, managed
     from app.services.connectors import connector_oauth as oauth
-    from app.services.connectors import managed
     from tests._connector_fake import FakeSession
 
     fake = FakeSession()

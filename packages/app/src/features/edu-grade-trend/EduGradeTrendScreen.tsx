@@ -25,6 +25,7 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
+  FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import type {
   EduGradeTrendEntry,
@@ -61,8 +62,9 @@ function formatDate(value?: string | null): string {
   return value.slice(0, 10)
 }
 
-/** 一次考试的纵向分组:同一 examName 的多个科目并成一屏一段 */
+/** 一次考试的纵向分组:按 examName + examDate 唯一,同名考试不同日期不得并成一段 */
 interface ExamGroup {
+  key: string
   examName: string
   examDate: string
   rows: EduGradeTrendEntry[]
@@ -85,7 +87,6 @@ interface ExamGroup {
  */
 export function EduGradeTrendScreen({
   t,
-  studentId,
   entries,
   weaknesses,
   selectedSubject,
@@ -105,19 +106,47 @@ export function EduGradeTrendScreen({
     [entries],
   )
 
-  /* web 的 examNames 横轴 → RN 的分组段:保持首次出现顺序(后端按 examDate 升序回) */
+  /* web 的 examNames 横轴 → RN 的分组段:按 examName+examDate 唯一,保持首次出现顺序 */
   const groups = useMemo(() => {
     const map = new Map<string, ExamGroup>()
     for (const entry of entries) {
-      const group = map.get(entry.examName) ?? {
+      const key = `${entry.examName}__${entry.examDate}`
+      const group = map.get(key) ?? {
+        key,
         examName: entry.examName,
         examDate: entry.examDate,
         rows: [],
       }
       group.rows.push(entry)
-      map.set(entry.examName, group)
+      map.set(key, group)
     }
     return [...map.values()]
+  }, [entries])
+
+  /* 科目分布口径:按 trend 点现算各科平均得分率。不能挂在 weaknesses 上——
+     后端 weaknesses 只回「薄弱科目」,全班都及格时它为空,分布卡会假空。 */
+  const subjectStats = useMemo(() => {
+    const map = new Map<string, { subject: string; scoreSum: number; totalSum: number; examCount: number }>()
+    for (const entry of entries) {
+      const item = map.get(entry.subject) ?? {
+        subject: entry.subject,
+        scoreSum: 0,
+        totalSum: 0,
+        examCount: 0,
+      }
+      item.scoreSum += entry.score
+      item.totalSum += entry.totalScore
+      item.examCount += 1
+      map.set(entry.subject, item)
+    }
+    return [...map.values()]
+      .map((item) => ({
+        subject: item.subject,
+        percentage:
+          item.totalSum > 0 ? clampPercent((item.scoreSum / item.totalSum) * 100) : 0,
+        examCount: item.examCount,
+      }))
+      .sort((a, b) => a.subject.localeCompare(b.subject, 'zh-Hans-CN'))
   }, [entries])
 
   /* 与 web SUBJECT_COLORS 同序:--primary 打头,再接 chart-2..chart-8 */
@@ -172,9 +201,7 @@ export function EduGradeTrendScreen({
     <View style={styles.container}>
       {header}
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.subtitle}>
-          {t('eduGradeTrend.subtitle', { studentId: studentId.slice(0, 8) })}
-        </Text>
+        <Text style={styles.subtitle}>{t('eduGradeTrend.subtitleAnon')}</Text>
 
         {/* 科目筛选:web 是 Select,RN 用横滑胶囊,值域与语义一致(空串 = 全部) */}
         <ScrollView
@@ -221,7 +248,7 @@ export function EduGradeTrendScreen({
             <EmptyState title={t('eduGradeTrend.emptyScores')} colorScheme={colorScheme} />
           ) : (
             groups.map((group) => (
-              <View key={group.examName} style={styles.examBlock}>
+              <View key={group.key} style={styles.examBlock}>
                 <View style={styles.examHead}>
                   <Text style={styles.examName} numberOfLines={1}>
                     {group.examName}
@@ -267,10 +294,10 @@ export function EduGradeTrendScreen({
             <BookOpen size={14} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.cardTitle}>{t('eduGradeTrend.subjectScoreDistribution')}</Text>
           </View>
-          {weaknesses.length === 0 ? (
+          {subjectStats.length === 0 ? (
             <EmptyState title={t('eduGradeTrend.emptySubjects')} colorScheme={colorScheme} />
           ) : (
-            weaknesses.map((item) => (
+            subjectStats.map((item) => (
               <View key={item.subject} style={styles.barRow}>
                 <Text style={styles.barLabel} numberOfLines={1}>
                   {item.subject}
@@ -354,7 +381,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     headerSpacer: {
@@ -379,7 +406,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     chip: {
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
+      // 2026-11-28:paddingVertical xs(4)实高≈24dp 低于 36dp 可点下限 → 提到 sm;
+      // 但 sm(8)+label 行高 16+上下描边 2 实算仍只有 34dp,故再显式兜 36dp 最小高度。
+      paddingVertical: rnSpacing.sm,
+      minHeight: 36,
+      justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -396,7 +427,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipActiveText: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     /* 卡片 */
@@ -416,7 +447,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     /* 趋势分组 */
@@ -432,7 +463,7 @@ function createStyles(tk: AppThemeTokens) {
     examName: {
       flexShrink: 1,
       fontSize: rnType.label.size,
-      fontWeight: '500',
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     examDate: {
@@ -481,7 +512,7 @@ function createStyles(tk: AppThemeTokens) {
     weakSubject: {
       flexShrink: 1,
       fontSize: rnType.label.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     weakBadge: {

@@ -21,7 +21,14 @@ import {
   WifiOff,
   X,
 } from 'lucide-react'
-import { buildBrowserWsUrl, setBrowserWsToken } from '@ihui/api-client'
+import {
+  buildBrowserWsUrl,
+  getBrowserSessionMjpeg,
+  getBrowserSessionScreenshot,
+  getBrowserSessionState,
+  resumeBrowserSessionCheckpoint,
+  setBrowserWsToken,
+} from '@ihui/api-client'
 
 import { useBrowserPipLabels } from '@/hooks/use-browser-pip-labels'
 import {
@@ -352,10 +359,7 @@ export function AiPipMonitor({
       if (stateBusy) return
       stateBusy = true
       try {
-        const resp = await fetch(`/api/browser/sessions/${encodeURIComponent(sessionId)}/state`, {
-          headers: { Authorization: `Bearer ${pipToken}` },
-          cache: 'no-store',
-        })
+        const resp = await getBrowserSessionState(sessionId, pipToken)
         if (!resp.ok) return
         const body = (await resp.json()) as {
           data?: {
@@ -407,13 +411,7 @@ export function AiPipMonitor({
       if (disposed || fallbackBusy) return
       fallbackBusy = true
       try {
-        const resp = await fetch(
-          `/api/browser/sessions/${encodeURIComponent(sessionId)}/screenshot`,
-          {
-            headers: { Authorization: `Bearer ${pipToken}` },
-            cache: 'no-store',
-          },
-        )
+        const resp = await getBrowserSessionScreenshot(sessionId, pipToken)
         if (!resp.ok) throw new Error(`screenshot ${resp.status}`)
         const blob = await resp.blob()
         const objectUrl = URL.createObjectURL(blob)
@@ -500,15 +498,10 @@ export function AiPipMonitor({
       void (async () => {
         let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
         try {
-          const fpsQuery = streamFps && streamFps >= 1 && streamFps <= 30 ? `&fps=${streamFps}` : ''
-          const resp = await fetch(
-            `/api/browser/sessions/${encodeURIComponent(sessionId)}/mjpeg?token=${encodeURIComponent(pipToken)}${fpsQuery}`,
-            {
-              headers: { Authorization: `Bearer ${pipToken}` },
-              cache: 'no-store',
-              signal: controller.signal,
-            },
-          )
+          const resp = await getBrowserSessionMjpeg(sessionId, pipToken, {
+            fps: streamFps,
+            signal: controller.signal,
+          })
           if (!resp.ok || !resp.body) throw new Error(`mjpeg ${resp.status}`)
           reader = resp.body.getReader()
           let buffer: Uint8Array<ArrayBufferLike> = new Uint8Array(0)
@@ -708,23 +701,10 @@ export function AiPipMonitor({
     // MJPEG 模式下 WS 本来就不通；检查点恢复走同源 HTTP，不能让人卡在等待态。
     void (async () => {
       try {
-        const resp = await fetch(
-          `/api/browser/sessions/${encodeURIComponent(sessionId)}/checkpoint`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${pipToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ action: 'resume', checkpoint_id: checkpointId }),
-          },
-        )
+        const resp = await resumeBrowserSessionCheckpoint(sessionId, pipToken, checkpointId)
         if (!resp.ok) throw new Error(`checkpoint ${resp.status}`)
         announceResume()
-        const state = await fetch(`/api/browser/sessions/${encodeURIComponent(sessionId)}/state`, {
-          headers: { Authorization: `Bearer ${pipToken}` },
-          cache: 'no-store',
-        })
+        const state = await getBrowserSessionState(sessionId, pipToken)
         if (state.ok) {
           const body = (await state.json()) as {
             data?: { task?: unknown; phase?: { phase?: string } }
@@ -777,14 +757,14 @@ export function AiPipMonitor({
           ) : (
             <LoaderCircle className="mb-2 h-4 w-4 animate-spin text-slate-500" />
           )}
-          <span className="max-w-full text-[10.5px] leading-relaxed text-slate-400">
+          <span className="max-w-full text-size-caption leading-relaxed text-slate-400">
             {error || labels.connecting}
           </span>
           {error && (
             <button
               type="button"
               onClick={reconnect}
-              className="pointer-events-auto mt-2 rounded-md border border-white/15 bg-white/[0.06] px-2 py-1 text-[10px] text-slate-200 hover:bg-white/10"
+              className="pointer-events-auto mt-2 rounded-md border border-white/15 bg-white/[0.06] px-2 py-1 text-size-badge text-slate-200 hover:bg-white/10"
             >
               {labels.reconnect}
             </button>
@@ -793,7 +773,7 @@ export function AiPipMonitor({
       )}
 
       {tooSmall && (
-        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-full border border-amber-400/30 bg-amber-950/75 px-2 py-0.5 text-[9px] text-amber-200 backdrop-blur-md">
+        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-full border border-amber-400/30 bg-amber-950/75 px-2 py-0.5 text-size-badge text-amber-200 backdrop-blur-md">
           {labels.tooSmall}
         </div>
       )}
@@ -813,7 +793,7 @@ export function AiPipMonitor({
           />
           <span
             data-tauri-drag-region
-            className="min-w-0 flex-1 truncate text-[10.5px] font-medium tracking-wide"
+            className="min-w-0 flex-1 truncate text-size-caption font-medium tracking-wide"
             style={{ color: KIND_COLOR[status.kind] }}
             title={statusLabel}
           >
@@ -821,7 +801,7 @@ export function AiPipMonitor({
           </span>
         </div>
         <div className="flex flex-none items-center gap-0.5">
-          <span className="inline-flex h-5 items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-1.5 text-[9px] text-slate-300">
+          <span className="inline-flex h-5 items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-1.5 text-size-badge text-slate-300">
             <Lock className="h-2.5 w-2.5" />
             {labels.readOnly}
           </span>
@@ -902,12 +882,12 @@ export function AiPipMonitor({
             >
               <ListChecks className="h-3 w-3 flex-none text-slate-400" />
               <span className="flex min-w-0 flex-1 flex-col justify-center">
-                <span className="truncate text-[10.5px] font-medium leading-snug text-slate-200">
+                <span className="truncate text-size-caption font-medium leading-snug text-slate-200">
                   {taskView.task.goal}
                 </span>
                 {taskView.task.requirements.length > 0 && (
                   <span
-                    className="truncate text-[8.5px] leading-tight text-slate-200/80"
+                    className="truncate text-size-badge leading-tight text-slate-200/80"
                     title={taskView.task.requirements.join(' · ')}
                   >
                     {labels.requirements}
@@ -916,7 +896,7 @@ export function AiPipMonitor({
                   </span>
                 )}
               </span>
-              <span className="flex-none text-[9px] tabular-nums text-slate-400">
+              <span className="flex-none text-size-badge tabular-nums text-slate-400">
                 {labels.checkpointProgress(taskView.done, taskView.total)}
               </span>
               <ChevronDown className="h-3 w-3 flex-none text-slate-400" />
@@ -924,16 +904,16 @@ export function AiPipMonitor({
           ) : (
             <section className="mx-2 mt-1 max-h-[46vh] overflow-y-auto rounded-lg border border-white/10 bg-[#0d1117]/95 px-2 py-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.55)] backdrop-blur-xl">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="flex-none text-[8.5px] uppercase tracking-[0.18em] text-slate-500">
+                <span className="flex-none text-size-badge uppercase tracking-[0.18em] text-slate-500">
                   {labels.task}
                 </span>
                 <span
-                  className="min-w-0 flex-1 truncate text-[10.5px] font-medium leading-snug text-slate-200"
+                  className="min-w-0 flex-1 truncate text-size-caption font-medium leading-snug text-slate-200"
                   title={taskView.task.goal}
                 >
                   {taskView.task.goal}
                 </span>
-                <span className="flex-none text-[9px] tabular-nums text-slate-500">
+                <span className="flex-none text-size-badge tabular-nums text-slate-500">
                   {labels.checkpointProgress(taskView.done, taskView.total)}
                 </span>
                 <button
@@ -949,7 +929,7 @@ export function AiPipMonitor({
               </div>
               {taskView.task.requirements.length > 0 && (
                 <div
-                  className="mt-0.5 truncate text-[8.5px] leading-snug text-slate-400"
+                  className="mt-0.5 truncate text-size-badge leading-snug text-slate-400"
                   title={taskView.task.requirements.join(' · ')}
                 >
                   <span className="text-slate-500">{labels.requirements}</span>
@@ -957,7 +937,7 @@ export function AiPipMonitor({
                   {taskView.task.requirements.join(' · ')}
                 </div>
               )}
-              <div className="mt-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap text-[9px] leading-none">
+              <div className="mt-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap text-size-badge leading-none">
                 {taskView.task.checkpoints.map((cp) => {
                   const text = checkpointText(cp.label, cp.labelKey)
                   const icon = cp.status === 'done' ? '✓' : cp.status === 'active' ? '●' : '○'
@@ -993,14 +973,14 @@ export function AiPipMonitor({
                 type="button"
                 onClick={onContinue}
                 disabled={resumeBusy}
-                className="inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-[10px] font-semibold text-[#1b1305] shadow-[0_4px_16px_rgba(245,158,11,0.28)] transition-colors hover:bg-amber-300 disabled:opacity-50"
+                className="inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-size-badge font-semibold text-[#1b1305] shadow-[0_4px_16px_rgba(245,158,11,0.28)] transition-colors hover:bg-amber-300 disabled:opacity-50"
               >
                 <Play className="h-2.5 w-2.5" />
                 {labels.continueLabel}
               </button>
             )}
             <span
-              className="min-w-0 flex-1 truncate text-[9.5px] text-slate-400/85"
+              className="min-w-0 flex-1 truncate text-size-badge text-slate-400/85"
               title={currentUrl}
             >
               {currentUrl || labels.title}
@@ -1008,7 +988,7 @@ export function AiPipMonitor({
             <button
               type="button"
               onClick={() => void onHandover()}
-              className="inline-flex h-7 flex-none items-center gap-1 rounded-md border border-white/20 bg-white/[0.08] px-2.5 text-[10px] font-semibold text-slate-100 backdrop-blur-sm transition-colors hover:bg-white/15"
+              className="inline-flex h-7 flex-none items-center gap-1 rounded-md border border-white/20 bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 backdrop-blur-sm transition-colors hover:bg-white/15"
             >
               <Maximize2 className="h-2.5 w-2.5" />
               {labels.handover}

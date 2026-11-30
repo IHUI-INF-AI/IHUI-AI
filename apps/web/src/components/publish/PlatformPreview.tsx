@@ -167,7 +167,7 @@ const PLATFORM_STYLES: Record<PreviewPlatform, { wrapper: string; title: string 
   },
   xiaohongshu: {
     wrapper:
-      '[&_*]:text-[15px] [&_p]:my-2 [&_h1]:text-base [&_blockquote]:bg-[#fff0f5] [&_blockquote]:border-l-4 [&_blockquote]:border-[#ff2442] [&_a]:text-[#ff2442] [&_img]:rounded-lg',
+      '[&_*]:text-size-strong [&_p]:my-2 [&_h1]:text-base [&_blockquote]:bg-[#fff0f5] [&_blockquote]:border-l-4 [&_blockquote]:border-[#ff2442] [&_a]:text-[#ff2442] [&_img]:rounded-lg',
     title: 'text-[#ff2442]',
   },
   csdn: {

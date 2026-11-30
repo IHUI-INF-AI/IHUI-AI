@@ -9,7 +9,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { useUiField } from '@/lib/ui-field-registry'
 import type { CSSProperties, ReactNode } from 'react'
 import voiceRecorder from '@/utils/voice-recorder'
-import { cn, rnRadiusFor, TARO_RPX_PER_PX, taroGeometry } from '@ihui/design-tokens'
+import { cn, rnRadiusFor, TARO_RPX_PER_PX, taroGeometry, taroType } from '@ihui/design-tokens'
 // 放大钮内缩 / 语音钮间距 —— 唯一源在 @ihui/shared/ui/input-area-spec(与 RN 端同档);
 // 本文件只做 rpx 换算。两侧的同族裸 6 必须同枚提交进 spec,漏一侧就是台账 +1(上一轮的 23→24)。
 import {
@@ -561,7 +561,7 @@ export default function InputArea({
                       style={{
                         width: toUnit(INPUT_AREA_AI_HOME_EMOJI_CELL_PX),
                         height: toUnit(INPUT_AREA_AI_HOME_EMOJI_CELL_PX),
-                        fontSize: rpx(32),
+                        fontSize: taroType.title.fontSize,
                       }}
                       onClick={() => handleEmojiPick(e)}
                       hoverClass="opacity-60"
@@ -637,7 +637,7 @@ export default function InputArea({
                     // 字号 36rpx(=18)与行高 40rpx(=20)留在端内:两档都两端共享(RN 框外发送钮
                     // 字形/删除角标盒取 18,图标墨迹取 20),把小程序这一侧收进表会把共用档翻成
                     // "仅 RN 档"(台账 23→24 那一型);ai-home 18 与 RN 卡片 14 的字号分叉待裁决
-                    fontSize: rpx(36),
+                    fontSize: taroType.subtitle.fontSize,
                     color: 'var(--color-foreground)',
                     lineHeight: rpx(40),
                     flex: 1,
@@ -647,7 +647,7 @@ export default function InputArea({
                 }
                 value={value}
                 placeholder={placeholder || t('messageInput.placeholder')}
-                placeholderStyle="color: var(--color-muted-foreground); font-size: 28rpx;"
+                placeholderStyle={`color: var(--color-muted-foreground); font-size: ${taroType.body.fontSize};`}
                 maxlength={maxLength}
                 autoFocus={autoFocus}
                 autoHeight
@@ -911,7 +911,7 @@ export default function InputArea({
               }}
               value={value}
               placeholder={placeholder || t('messageInput.placeholder')}
-              placeholderStyle="color: var(--color-muted-foreground); font-size: 28rpx;"
+              placeholderStyle={`color: var(--color-muted-foreground); font-size: ${taroType.body.fontSize};`}
               maxlength={maxLength}
               autoFocus={autoFocus}
               autoHeight

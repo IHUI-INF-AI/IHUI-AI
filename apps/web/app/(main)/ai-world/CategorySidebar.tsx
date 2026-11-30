@@ -19,6 +19,7 @@ import {
   FileText,
   Sparkles,
   LayoutGrid,
+  Briefcase,
 } from 'lucide-react'
 
 import type { AiWorldCategory } from '@ihui/types'
@@ -37,6 +38,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   FileText,
   Github: Code,
   Sparkles,
+  Briefcase,
 }
 
 interface Props {

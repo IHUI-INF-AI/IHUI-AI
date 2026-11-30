@@ -10,7 +10,13 @@ import { success, error } from '../utils/response.js'
 import { db } from '../db/index.js'
 import { deviceTokens, type Device, type DeviceTask } from '@ihui/database'
 import { deviceTaskEvent, isDeviceTaskStage, isDeviceTaskStatus } from '@ihui/types'
+/*
+import type { DeviceTaskDiffSummary, DeviceTaskProgress } from '@ihui/types'
+,
 import type { DeviceTaskProgress } from '@ihui/types'
+import type { DeviceTaskDiffSummary, DeviceTaskProgress, TerminalTask, ToolCall } from '@ihui/types'
+*/
+import type { DeviceTaskDiffSummary, DeviceTaskProgress, PlanStep, TerminalTask, ToolCall } from '@ihui/types'
 import { readChatSyncRev } from '../db/chat-sync-rev-queries.js'
 import { AppError } from '../errors/AppError.js'
 import {
@@ -24,6 +30,10 @@ import {
   requestTaskCancel,
   retryTask,
 } from '../services/device-task-runtime.js'
+import { notifyUser } from '../services/business-notify.js'
+import {
+  buildDeviceTaskNotification,
+} from '../services/business-notification-catalog.js'
 import {
   claimNextTask,
   completeTask,
@@ -290,6 +300,45 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
     }
   }
 
+  /**
+   * 跨端 AI 任务的"手机要知道"三个终态：完成 / 失败（含取消）/ 等待审批。
+   * 站内信与手机系统通知统一走 notifyUser；幂等键含 attempt，重试代数不互相吞。
+   * 不阻塞设备回报：失败只记 warn，任务状态已落库，端侧仍可拉列表看到。
+   */
+  const notifyDeviceTaskLifecycle = (task: DeviceTask): void => {
+    let event: 'completed' | 'failed' | 'approval' | null = null
+    if (task.status === 'completed') event = 'completed'
+    else if (task.status === 'failed' || task.status === 'expired') event = 'failed'
+    else if (task.approvalRequest && !task.approvalDecision) event = 'approval'
+    if (!event) return
+
+    const cancelled =
+      event === 'failed' &&
+      task.progress !== null &&
+      typeof task.progress === 'object' &&
+      (task.progress as { stage?: unknown }).stage === 'cancelled'
+    const built = buildDeviceTaskNotification(event, {
+      taskId: task.id,
+      attempt: task.attempt,
+      conversationId: task.sessionId,
+      messageId: task.messageId,
+      deviceId: task.targetDeviceId,
+      taskPayload: task.payload,
+      error: task.error,
+      cancelled,
+    })
+    void notifyUser(server, {
+      userId: task.createdBy,
+      type: built.type,
+      title: built.title,
+      content: built.content,
+      data: built.data,
+      idempotencyKey: built.idempotencyKey,
+    }).catch((err) => {
+      server.log.warn({ err, taskId: task.id }, 'device task notification failed')
+    })
+  }
+
   // POST /api/devices - 注册设备(同 user+name 重复注册=幂等刷新 last_seen 并返回原行)
   server.post('/devices', async (request, reply) => {
     const userId = await requireUser(request, reply)
@@ -510,6 +559,7 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         parsed.data.progress ? toProgress(parsed.data.progress) : null,
       )
       broadcastDeviceTask(device.userId, task)
+      notifyDeviceTaskLifecycle(task)
       // 消息面收尾:任务输出在会话里是一条 assistant 消息,终态必须发 terminal 帧,
       // 否则端侧那条"正在生成"的气泡永远转圈(内容已落库,但状态位没到)。
       if (task.messageId) {
@@ -551,6 +601,7 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         parsed.data.progress ? toProgress(parsed.data.progress) : null,
       )
       broadcastDeviceTask(device.userId, task)
+      notifyDeviceTaskLifecycle(task)
       if (task.messageId) {
         // 用户取消走 aborted(端侧显示"已取消"),其余失败走 error(端侧显示失败原因)。
         const cancelled =
@@ -611,6 +662,13 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         text_delta: z.string().max(20_000).optional(),
         content: z.string().max(200_000).optional(),
         progress: taskProgressInputSchema.optional(),
+        // 思考过程全量:设备端累积后上报,服务端写 reasoning 列(历史可回放)。
+        reasoning: z.string().max(200_000).optional(),
+        // 执行面:设备端折叠后的全量快照。单条形状由三端渲染层归一(脏条目单条丢弃),
+        // 这里只限总条数与总体量,防止一条畸形上报把会话消息撑爆。
+        tool_calls: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
+        plan_steps: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
+        terminal_tasks: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
       })
       .safeParse(request.body)
     if (!parsed.success) {
@@ -622,6 +680,16 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         ...(parsed.data.text_delta !== undefined ? { textDelta: parsed.data.text_delta } : {}),
         ...(parsed.data.content !== undefined ? { content: parsed.data.content } : {}),
         ...(parsed.data.progress ? { progress: toProgress(parsed.data.progress) } : {}),
+        ...(parsed.data.reasoning !== undefined ? { reasoning: parsed.data.reasoning } : {}),
+        ...(parsed.data.tool_calls
+          ? { toolCalls: parsed.data.tool_calls as unknown as ToolCall[] }
+          : {}),
+        ...(parsed.data.plan_steps
+          ? { planSteps: parsed.data.plan_steps as unknown as PlanStep[] }
+          : {}),
+        ...(parsed.data.terminal_tasks
+          ? { terminalTasks: parsed.data.terminal_tasks as unknown as TerminalTask[] }
+          : {}),
       })
       await server.broadcastChatMessagePatched({
         conversationId: frame.conversationId,
@@ -631,6 +699,10 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
           ? { textDelta: frame.textDelta ?? '' }
           : { content: frame.content }),
         memberUserIds: [device.userId],
+        ...(frame.reasoning !== undefined ? { reasoning: frame.reasoning } : {}),
+        ...(frame.toolCalls !== undefined ? { toolCalls: frame.toolCalls } : {}),
+        ...(frame.planSteps !== undefined ? { planSteps: frame.planSteps } : {}),
+        ...(frame.terminalTasks !== undefined ? { terminalTasks: frame.terminalTasks } : {}),
       })
       // rev 由广播装饰器分配;设备拿链头做对账(不是自己造坐标)
       const rev = await readChatSyncRev(frame.messageId)
@@ -665,6 +737,8 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
           agent_session_id: res.agentSessionId,
           // G3:plan 档停住后靠这一项读人的决策(approved/rejected/null)
           approval_decision: res.approvalDecision,
+          // G4:diff 档的逐文件裁决(null=未裁决或未给;[]=一个都不收)
+          approval_accepted_paths: res.approvalAcceptedPaths,
         }),
       )
     } catch (e) {
@@ -684,6 +758,11 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         preview: z.string().min(1).max(2000),
         message_id: z.string().uuid().optional(),
         iterations: z.number().int().min(0).max(1000).optional(),
+        /**
+         * G4:文件级改动。这里只收形状,预算与逐字段校验在 runtime 的唯一判定出口
+         * `isDeviceTaskDiffSummary`(两处各抄一份必漂移)。
+         */
+        diff: z.unknown().optional(),
       })
       .safeParse(request.body)
     if (!parsed.success) {
@@ -694,8 +773,13 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         preview: parsed.data.preview,
         ...(parsed.data.message_id !== undefined ? { messageId: parsed.data.message_id } : {}),
         ...(parsed.data.iterations !== undefined ? { iterations: parsed.data.iterations } : {}),
+        // 形状校验在 runtime 的 isDeviceTaskDiffSummary 里做;这里不重复解释一遍
+        ...(parsed.data.diff !== undefined
+          ? { diff: parsed.data.diff as DeviceTaskDiffSummary }
+          : {}),
       })
       broadcastDeviceTask(device.userId, task)
+      notifyDeviceTaskLifecycle(task)
       return reply.send(success({ task_id: task.id, stage: 'awaiting_approval' }))
     } catch (e) {
       return replyServiceError(reply, e)
@@ -737,12 +821,23 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
     if (!userId) return
     const id = requireId(request, reply)
     if (!id) return
-    const parsed = z.object({ decision: z.enum(['approved', 'rejected']) }).safeParse(request.body)
+    const parsed = z
+      .object({
+        decision: z.enum(['approved', 'rejected']),
+        /** G4:kind=diff 的逐文件收下清单;缺省按 decision 全收/全退 */
+        accepted_paths: z.array(z.string().min(1).max(400)).max(80).optional(),
+      })
+      .safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     try {
-      const task = await decideTaskApproval(userId, id, parsed.data.decision)
+      const task = await decideTaskApproval(
+        userId,
+        id,
+        parsed.data.decision,
+        parsed.data.accepted_paths,
+      )
       broadcastDeviceTask(userId, task)
       return reply.send(success({ decision: parsed.data.decision, status: task.status }))
     } catch (e) {
@@ -811,6 +906,8 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
         mode: z.enum(['execute', 'plan']).optional(),
         auto_approve: z.boolean().optional(),
         model: z.string().max(100).optional(),
+        /** G4:execute 档跑完先交文件级 diff 等人逐文件收下/回退 */
+        review_diff: z.boolean().optional(),
       })
       .safeParse(request.body)
     if (!parsed.success) {
@@ -829,6 +926,7 @@ export const devicesRoutes: FastifyPluginAsync = async (server) => {
             ? { autoApprove: parsed.data.auto_approve }
             : {}),
           ...(parsed.data.model !== undefined ? { model: parsed.data.model } : {}),
+          ...(parsed.data.review_diff !== undefined ? { reviewDiff: parsed.data.review_diff } : {}),
         },
       })
       broadcastDeviceTask(userId, task)

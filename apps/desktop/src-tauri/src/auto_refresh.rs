@@ -326,20 +326,59 @@ fn effective_main_window_url(app: &tauri::AppHandle) -> Option<(tauri::Url, &'st
 /// 从线上 HTML 提取构建指纹。
 /// 2026-09-17 修订:Next16 线上 chunk 为随机命名(如 chunks/0kfiffa3czsbc.css),
 /// 无 main-app- 前缀——改为取首个 `/_next/static/` 资源路径段(部署后必变,零误报)。
+/// 2026-11-29 修订(票:桌面端「应用更新 / 立即更新」卡片反复出现):
+/// 旧实现只取**首个** `/_next/static/` 段,线上那一段正好是 `chunks/<hash>.css` ——
+/// 而 Next 的 CSS chunk 名是**内容哈希**,只改 JS 的部署根本不会让它变 ⇒ 指纹不变 ⇒
+/// 常驻循环永不换页 ⇒ 渲染端一直跑旧 bundle,只能靠 web 那张手动卡片提示用户点。
+/// 改为「首段 + **全量 chunk 集哈希**」指纹。
+///
+/// 2026-11-30 三次修订(两次实测都被同一类坑咬到):
+///   · 首个 .js 是框架 polyfill(`chunks/1xyaj8wvocyiz.js`) —— 名恒定;
+///   · 末枚 .js 也可能是两次构建之间**内容未变**的框架 chunk(实测 41o4ue6f9eg54.js 跨两版恒定)。
+/// 只要挑"某一枚"就有挑到恒定 chunk 的风险。这里改成对**整份 HTML 里出现的全部**
+/// `/_next/static/` 段按出现顺序做 FNV-1a 64 位哈希:任何一枚 chunk 增删/改名/换内容哈希
+/// 都会让指纹变,不存在"恰好挑中不变那枚"的漏检形态。首段仍保留在指纹里便于人看日志。
 fn extract_frontend_fingerprint(html: &str) -> Option<String> {
-    let key = "/_next/static/";
-    let idx = html.find(key)?;
-    let rest = &html[idx + key.len()..];
-    let end = rest.find(|c: char| {
-        c == '"' || c == '\'' || c == ')' || c == ' ' || c == '\\' || c == '<'
-    })?;
-    let seg = &rest[..end];
-    let ok = !seg.is_empty()
-        && seg.len() <= 120
-        && seg
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
-    ok.then(|| seg.to_string())
+    let segs = next_static_segments(html);
+    let first = segs.first()?;
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for seg in &segs {
+        for b in seg.as_bytes() {
+            hash ^= u64::from(*b);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        // 段与段之间混入分隔符,避免 ["ab","c"] 与 ["a","bc"] 哈希相撞。
+        hash ^= 0x1f;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    Some(format!("{first}|{hash:016x}"))
+}
+
+/// 扫出 HTML 里所有合法的 `/_next/static/` 资源段(按出现顺序)。
+fn next_static_segments(html: &str) -> Vec<String> {
+    const KEY: &str = "/_next/static/";
+    let mut out = Vec::new();
+    let mut from = 0usize;
+    while let Some(rel) = html[from..].find(KEY) {
+        let start = from + rel + KEY.len();
+        from = start;
+        let rest = &html[start..];
+        let Some(end) = rest.find(|c: char| {
+            c == '"' || c == '\'' || c == ')' || c == ' ' || c == '\\' || c == '<'
+        }) else {
+            continue;
+        };
+        let seg = &rest[..end];
+        let ok = !seg.is_empty()
+            && seg.len() <= 120
+            && seg
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
+        if ok {
+            out.push(seg.to_string());
+        }
+    }
+    out
 }
 
 /// 系统通知唯一出口(在线/离线/热刷新三条链共用一份版式)。
@@ -1764,14 +1803,42 @@ mod tests {
     #[test]
     fn fingerprint_extracts_first_next_static_segment() {
         let html = r#"<script src="/_next/static/chunks/0kfiffa3czsbc.js"></script>"#;
-        assert_eq!(
-            extract_frontend_fingerprint(html).as_deref(),
-            Some("chunks/0kfiffa3czsbc.js")
-        );
+        let fp = extract_frontend_fingerprint(html).expect("单段 HTML 必须给出指纹");
+        assert!(fp.starts_with("chunks/0kfiffa3czsbc.js|"), "首段必须可读: {fp}");
+        assert_eq!(fp.rsplit('|').next().unwrap().len(), 16, "哈希段必须 16 位: {fp}");
         assert!(extract_frontend_fingerprint("<html>no chunk here</html>").is_none());
         // 超长路径段视为异常(可能命中非资源内容),不得采信为指纹
         let long = format!("/_next/static/{}", "a".repeat(200));
         assert!(extract_frontend_fingerprint(&long).is_none());
+    }
+
+    // 2026-11-29:双段指纹 —— CSS 名是内容哈希(JS-only 部署不会变),必须再带 JS 侧信息,
+    // 否则"部署了新前端但窗口一直跑旧 bundle"这件事永远没人发现。
+    #[test]
+    fn fingerprint_includes_chunk_set_hash_after_first_css() {
+        let html = r#"<link rel="stylesheet" href="/_next/static/chunks/294od1kfcf2hu.css"><script src="/_next/static/chunks/1xyaj8wvocyiz.js"></script>"#;
+        let fp = extract_frontend_fingerprint(html).expect("css+js 必须给出指纹");
+        assert!(
+            fp.starts_with("chunks/294od1kfcf2hu.css|"),
+            "首段必须可读: {fp}"
+        );
+        // 只有 CSS 时退化成单段 + 哈希(不得 panic、不得返回空)
+        let css_only = r#"<link rel="stylesheet" href="/_next/static/chunks/aaa.css">"#;
+        let fp_css = extract_frontend_fingerprint(css_only).expect("css-only 必须给出指纹");
+        assert!(fp_css.starts_with("chunks/aaa.css|"), "首段必须可读: {fp_css}");
+    }
+
+    // 2026-11-30:两次实测都撞到"某一枚 chunk 名跨构建恒定"(polyfill 恒定、末枚 js 也恒定)。
+    // 结论:不能挑单枚 —— 整份 chunk 集必须参与哈希;任何一枚改名都要让指纹变。
+    #[test]
+    fn fingerprint_changes_when_any_chunk_in_the_set_changes() {
+        let a = r#"<link rel="stylesheet" href="/_next/static/chunks/aaa.css"><script src="/_next/static/chunks/1xyaj8wvocyiz.js"></script><script src="/_next/static/chunks/41o4ue6f9eg54.js"></script>"#;
+        let b = r#"<link rel="stylesheet" href="/_next/static/chunks/aaa.css"><script src="/_next/static/chunks/1xyaj8wvocyiz.js"></script><script src="/_next/static/chunks/99zz8y7x6w5v4.js"></script>"#;
+        let fa = extract_frontend_fingerprint(a).expect("a 必须给出指纹");
+        let fb = extract_frontend_fingerprint(b).expect("b 必须给出指纹");
+        assert_ne!(fa, fb, "换掉任一 chunk 名后指纹必须变化");
+        // 同一份 HTML 多次提取必须稳定(否则会误判抖动、每轮都换页)
+        assert_eq!(fa, extract_frontend_fingerprint(a).unwrap());
     }
 
     // ── G-698:更新检查世代互斥 —— 旧世代迟到回调必须按 checkId 作废 ──

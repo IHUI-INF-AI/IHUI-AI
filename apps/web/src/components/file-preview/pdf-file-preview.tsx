@@ -59,7 +59,7 @@ export function PdfFilePreview({ src, className }: PdfFilePreviewProps) {
       data-preview-view="preview"
     >
       <div className="flex shrink-0 items-center justify-between gap-2 bg-muted/40 px-2 py-1">
-        <span className="truncate text-[10px] font-medium text-muted-foreground">
+        <span className="truncate text-size-badge font-medium text-muted-foreground">
           {fileNameOf(src)}
         </span>
         <span className="flex shrink-0 items-center gap-2">
@@ -72,7 +72,7 @@ export function PdfFilePreview({ src, className }: PdfFilePreviewProps) {
             href={src}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
             data-testid="pdf-open-external"
           >
             <ExternalLink className="h-3 w-3" />

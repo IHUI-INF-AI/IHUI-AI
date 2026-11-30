@@ -19,7 +19,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8803
 
 `app.main:app` 是 `socketio.ASGIApp` 根 ASGI app:
 
-- `/socket.io/*` → Socket.IO(兼容历史 coze_zhs_py 客户端)
+- `/socket.io/*` → Socket.IO(兼容历史 agent_zhs_py 客户端)
 - 其余路径 → FastAPI(含 CORS + JWT 中间件 + OpenTelemetry + Prometheus)
 
 ## Socket.IO 兼容协议层

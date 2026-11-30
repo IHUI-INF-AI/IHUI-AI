@@ -173,7 +173,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         <div className="min-w-0">
           <p
             id={titleId}
-            className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
+            className="text-size-caption font-medium uppercase tracking-wide text-muted-foreground"
           >
             {question.header || t('title')}
           </p>
@@ -189,7 +189,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
             role="status"
             data-question-terminal={phase}
             className={cn(
-              'shrink-0 rounded-full px-2 py-0.5 text-[11px]',
+              'shrink-0 rounded-full px-2 py-0.5 text-size-caption',
               phase === 'timeout'
                 ? 'bg-destructive/10 text-destructive'
                 : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -201,7 +201,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
       </div>
 
       {remainingSeconds !== null && phase === 'idle' && remainingSeconds > 0 && (
-        <p className="mb-2 text-[11px] text-muted-foreground">
+        <p className="mb-2 text-size-caption text-muted-foreground">
           {t('expiresIn', { seconds: String(remainingSeconds) })}
         </p>
       )}
@@ -242,7 +242,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                     <span className="break-words">{option.label}</span>
                   </span>
                   {option.description && (
-                    <span className="mt-0.5 block break-words text-[12px] text-muted-foreground">
+                    <span className="mt-0.5 block break-words text-size-label text-muted-foreground">
                       {option.description}
                     </span>
                   )}
@@ -284,7 +284,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         </Button>
         <div className="flex items-center gap-2">
           {submitFailed && (
-            <span role="alert" className="text-[11px] text-destructive">
+            <span role="alert" className="text-size-caption text-destructive">
               {t('responseFailed')}
             </span>
           )}

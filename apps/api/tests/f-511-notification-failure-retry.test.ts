@@ -33,7 +33,9 @@ vi.mock('../src/db/notification-queries.js', () => ({
   createNotification: vi.fn(),
   createNotificationIdempotent: vi.fn(),
   claimNotificationEmail: vi.fn(),
+  claimNotificationPush: vi.fn().mockResolvedValue(false),
   markNotificationEmailSent: vi.fn(),
+  markNotificationPushSent: vi.fn(),
   releaseNotificationEmailClaim: vi.fn(),
 }))
 

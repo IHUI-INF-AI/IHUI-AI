@@ -880,7 +880,7 @@
 - `compare/ihui-vs-bolt-new`［compare/**］
 - `compare/ihui-vs-claude-code`［compare/**］
 - `compare/ihui-vs-copilot-studio`［compare/**］
-- `compare/ihui-vs-coze`［compare/**］
+- `compare/ihui-vs-agent`［compare/**］
 - `compare/ihui-vs-crewai`［compare/**］
 - `compare/ihui-vs-cursor`［compare/**］
 - `compare/ihui-vs-deepseek-platform`［compare/**］

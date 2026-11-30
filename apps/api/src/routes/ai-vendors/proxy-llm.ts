@@ -224,7 +224,7 @@ export async function ensurePointsBalance(
 /**
  * 调用后按实际 token 数扣 AI 积分;无 usage 时用请求/响应字符数估算兜底,
  * 绝不因为网关少回一个字段就整笔免单。
- * 统一走 ai-points-billing,与 Crew / 回调 / 股票 / 生涯 / Coze 同一份公式。
+ * 统一走 ai-points-billing,与 Crew / 回调 / 股票 / 生涯 / Agent 同一份公式。
  */
 export async function chargePointsForCall(
   request: FastifyRequest,
@@ -271,8 +271,6 @@ export async function chargePointsForCall(
       completionTokens,
       totalTokens: promptTokens + completionTokens,
       requestType: 'llm_chat',
-      // 同一 referenceId 的重放/重试只落一条成本,避免代理层与结算层双记。
-      idempotencyKey: referenceId ? `llm_cost:${referenceId}` : undefined,
       metadata: JSON.stringify({
         referenceId,
         source: 'proxy_llm',
@@ -298,18 +296,17 @@ export async function chargePointsForCall(
       description: `LLM 调用扣分(model=${modelId}, tokens=${promptTokens + completionTokens})`,
       referenceId,
       holdReferenceId: request.id,
-      // 平台成本已在上面单独落账,避免 settleLlmPointsUsage 再记一份。
-      costRecordedByCaller: true,
     })
     if (settlement.shortfall > 0) {
       request.log.warn(
         { userId, modelId, referenceId, shortfall: settlement.shortfall },
-        '[proxy-llm] 积分不足,已记欠费',
+        '[proxy-llm] 积分不足,已部分结算',
       )
     }
   } catch (err) {
-    // 不释放 hold:已生成响应、上游成本已发生,释放等于白送。
-    // settleLlmPointsUsage 内部已把 hold 标记为 settle_pending,交给周期任务重试。
+    // 扣分失败不阻塞已生成的响应;平台成本已在上面独立落账,不受影响。
+    // 预扣 hold 必须保留:上游成本已发生、响应已交付,释放 hold 等于这一单免费;
+    // settleLlmPointsUsage 内部已把 hold 标成 settle_pending,由周期任务重试。
     request.log?.warn?.({ err, userId, modelId, referenceId }, '[proxy-llm] 积分结算失败')
   }
 }

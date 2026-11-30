@@ -49,6 +49,7 @@ vi.mock('@react-navigation/native', async () => {
   const { RN_UI_ROUTES } = await import('../src/constants/ui-routes.generated')
   const routeNames = RN_UI_ROUTES.map((entry) => entry.name)
   return {
+    createNavigationContainerRef: () => ({ isReady: () => false, getRootState: () => undefined, navigate: vi.fn(), dispatch: vi.fn(), addListener: vi.fn(() => () => {}) }),
     useNavigation: () => ({
       navigate: nav.navigate,
       replace: nav.replace,
