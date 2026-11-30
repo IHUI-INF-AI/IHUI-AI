@@ -5,6 +5,7 @@
 'use client'
 
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
+import { fetchApi } from '@ihui/api-client'
 
 type VerifyResult = {
   valid: boolean
@@ -61,22 +62,17 @@ export function VerifyClient() {
         throw new Error('导出包根节点必须是对象')
       }
 
-      const response = await fetch('/api/gen-ui/spec-events/public/verify', {
+      const response = await fetchApi<VerifyResult>('/api/gen-ui/spec-events/public/verify', {
         method: 'POST',
         credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ package: parsed }),
       })
-      const payload = (await response.json().catch(() => null)) as {
-        code?: number
-        message?: string
-        data?: VerifyResult
-      } | null
 
-      if (!response.ok || !payload || payload.code !== 0 || !payload.data) {
-        throw new Error(payload?.message || `验签接口返回 HTTP ${response.status}`)
+      if (!response.success || !response.data) {
+        throw new Error(response.error || `验签接口返回 HTTP ${response.status}`)
       }
-      setResult(payload.data)
+      setResult(response.data)
     } catch (err) {
       setError(err instanceof Error ? err.message : '验签失败')
     } finally {
