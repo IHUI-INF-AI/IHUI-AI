@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 문서:刷新 RN/小程序端页面对账矩阵派生文档 (8c406974e)
 - 🐞 수정:社区页补回共享屏镜像标记,EMPTY-停止覆盖门 R1 判红 (c5baf0d6b)
 - 🐞 수정:顶栏置顶按钮底色纠偏（未置顶不再显示激活态） (7305575db)
 - 🐞 수정:paginate every list and harden AIHOT direct fetch (d6c3f862e)
