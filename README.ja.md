@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修正:修正 admin 段级豁免自述页数 345→现读 350 (5287e425c)
 - 📚 ドキュメント:刷新 RN/小程序端页面对账矩阵派生文档 (8c406974e)
 - 🐞 修正:社区页补回共享屏镜像标记,EMPTY-停止覆盖门 R1 判红 (c5baf0d6b)
 - 🐞 修正:顶栏置顶按钮底色纠偏（未置顶不再显示激活态） (7305575db)

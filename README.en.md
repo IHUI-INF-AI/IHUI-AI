@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 Fix:修正 admin 段级豁免自述页数 345→现读 350 (5287e425c)
 - 📚 Docs:刷新 RN/小程序端页面对账矩阵派生文档 (8c406974e)
 - 🐞 Fix:社区页补回共享屏镜像标记,EMPTY-停止覆盖门 R1 判红 (c5baf0d6b)
 - 🐞 Fix:顶栏置顶按钮底色纠偏（未置顶不再显示激活态） (7305575db)
