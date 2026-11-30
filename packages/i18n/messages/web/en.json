@@ -17126,7 +17126,7 @@
       "wechat": "WeChat Pay"
     },
     "platforms": {
-      "agentPlatform": "智能体",
+      "agentPlatform": "Agent",
       "agent": "Agent",
       "n8n": "n8n"
     },
