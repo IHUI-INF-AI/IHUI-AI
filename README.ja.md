@@ -2227,6 +2227,9 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 その他:落仓部署链注入的水印与工作树同步 (a75983b0a6)
+- 🚀 機能/改善:HarmonyOS Push Kit v3 与 ArkWeb 原生桥 (1cbe1eaa24)
+- 🐞 修正:工具调用默认档与网络预期态收口 (791b467fb7)
 - 🐞 修正:离线页对齐真实工作区外壳几何 (7cebe28d5a)
 - 🚀 機能/改善:接入华为 HMS Push 与鸿蒙工程骨架 (00b1bf6302)
 - 🐞 修正:消除子 PowerShell 与浏览器启动壳的控制台窗口 (3c708722f0)

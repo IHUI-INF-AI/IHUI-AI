@@ -85,6 +85,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 工程/其他:落仓部署链注入的水印与工作树同步 (a75983b0a6)
+- 🚀 新功能/改进:HarmonyOS Push Kit v3 与 ArkWeb 原生桥 (1cbe1eaa24)
+- 🐞 修复:工具调用默认档与网络预期态收口 (791b467fb7)
 - 🐞 修复:离线页对齐真实工作区外壳几何 (7cebe28d5a)
 - 🚀 新功能/改进:接入华为 HMS Push 与鸿蒙工程骨架 (00b1bf6302)
 - 🐞 修复:消除子 PowerShell 与浏览器启动壳的控制台窗口 (3c708722f0)
