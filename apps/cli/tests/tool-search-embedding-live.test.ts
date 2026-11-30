@@ -32,6 +32,7 @@ import { RELAY_TOOLS } from '../src/tools/relay.js'
 import { API_BRIDGE_TOOLS } from '../src/tools/api-bridge.js'
 import { AI_BRIDGE_TOOLS } from '../src/tools/ai-bridge.js'
 import { createFileEditTools } from '../src/tools/file-edit.js'
+import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool } from '../src/tools/subagent.js'
 
 const CTX = { workspacePath: process.cwd(), sessionId: 'e2e', turnId: 't', permissions: { mode: 'default' } } as never
 const TOOLS = [
@@ -39,6 +40,9 @@ const TOOLS = [
   TEST_TOOLS, DIAGNOSTIC_TOOLS, DEBUG_TOOLS, CODEGRAPH_TOOLS, SKILL_TOOLS, LSP_TOOLS, MEMORY_TOOLS,
   BROWSER_TOOLS, BROWSER_PAGE_TOOLS, WORKTREE_TOOLS, CLIPBOARD_TOOLS, HR_TOOLS, RELAY_TOOLS,
   API_BRIDGE_TOOLS, AI_BRIDGE_TOOLS, createFileEditTools(CTX),
+  // 2026-12-01 补：子代理三枚是**工厂工具**，此前不在本清单 ⇒ 向量表里根本没有它们，
+  // 于是"dispatch_subagent"两条用例 cos=0.000 被读成"模型弱"，其实是测试自己没把工具放进来。
+  createSubagentTool({} as never), createSpawnParallelTool({} as never), createSubagentMessageTool(),
 ].flat() as never[]
 registerTools(TOOLS as never)
 
@@ -56,7 +60,7 @@ function provider(name: string): { api_base: string; api_key: string } | null {
 const CASES: Array<[string, string]> = [
   ['手头的活儿先收起来回头再捞', 'git_stash_push'],
   ['这段代码在哪些地方出现过', 'grep'],
-  ['这行是谁当初动的手', 'git_blame'],
+  ['这行是谁当初动的手', 'git_log'],
   ['把没用的那根线掐断', 'git_branch_delete'],
   ['让别的帮手替我把这摊子事干了', 'dispatch_subagent'],
   ['屏幕上的东西抄一份下来', 'clipboard_read'],
@@ -65,8 +69,16 @@ const CASES: Array<[string, string]> = [
   ['看看这几处引用都散在哪儿', 'find_references'],
   ['把整份东西都盖过去', 'write_file'],
   ['跑到一半挂了的用例再跑一遍', 'run_tests'],
-  ['谁的改动把这行弄坏了', 'git_blame'],
+  ['把两边不一样的地方摆出来', 'git_diff'],
 ]
+
+/**
+ * 用例的期望工具**必须是真实注册的工具**（2026-12-01 补的守门）。
+ *
+ * 立因：此前两条用例期望 `git_blame`，而本仓 git 族里**没有**这个 Tool（blame 只能走
+ * `run_command`），读数因此永远 MISS，还被当成"工具向量缺失"记进结论。名字写错必须先红。
+ */
+const MISSING_WANT = CASES.filter(([, want]) => !TOOLS.some((tool) => (tool as never as { name: string }).name === want))
 
 /**
  * live 测试（第五轮）：真语义向量在**真实工具面**上的召回读数。
@@ -78,9 +90,18 @@ const CASES: Array<[string, string]> = [
  * 读数（2026-11-30 实测）：155 枚工具预热 6 批 12.4s（缓存后 0 请求）；
  * 12 条口语查询里词法全空 6 条；**参考区含期望工具 7/12，其中全空 6 条里 4 条**
  * （收起来→git_stash_push、抄屏幕→clipboard_read、打记号→git_tag_create、盖过去→write_file）。
+ *
+ * 读数（2026-12-01 复核，补进子代理三枚工厂工具后）：**185 枚工具 / 158 unique**，
+ * 参考区含期望 **9/12**，词法全空 **7/12**，总耗时 16.5s（预热后缓存命中 0 请求）。
+ * 仍 MISS 的三条如实登记，不粉饰：
+ *   - "这段代码在哪些地方出现过" → grep：near 只给到 find_references(22%)，语义偏"引用查找"
+ *   - "这行是谁当初动的手" → git_log：near 为空，git_log 的描述不含 blame 语义
+ *   - "把没用的那根线掐断" → git_branch_delete：near 给成 debug_disconnect(19%)，语义漂移
  */
 describe('e2e embedding', () => {
   it.skipIf(provider('nvidia') === null)('真语义向量在全空场景的召回', async () => {
+    // 名字写错先红：期望工具必须是真实注册的工具（2026-12-01 立，见 MISSING_WANT 注释）
+    expect(MISSING_WANT.map(([, want]) => want)).toEqual([])
     const p = provider('nvidia')!
     const embedder = createToolEmbedder({
       endpoint: String(p.api_base).replace(/\/$/, '') + '/embeddings',
@@ -111,8 +132,9 @@ describe('e2e embedding', () => {
     }
     console.log(`\n汇总: 词法全空 ${lexicalEmpty}/${CASES.length}，参考区含期望 ${neighborHit}/${CASES.length}，总耗时 ${Date.now() - started}ms`)
     // 棘轮：只许往上。空结果下参考区必须真的给出正确落点，否则这条能力等于没做。
-    expect(toolVectors?.size ?? 0).toBeGreaterThan(100)
-    expect(neighborHit).toBeGreaterThanOrEqual(6)
+    expect(toolVectors?.size ?? 0).toBeGreaterThan(150)
+    // 2026-12-01 复核读数 9/12；棘轮取 8 留一条余量（换模型/缓存抖动时只降一条不误红）
+    expect(neighborHit).toBeGreaterThanOrEqual(8)
     expect(lexicalEmpty).toBeGreaterThanOrEqual(4)
   })
 })
