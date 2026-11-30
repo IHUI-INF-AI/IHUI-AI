@@ -125,6 +125,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 📚 文档:RN 运行态旁证入库 + 补登门名,消 R4 文档隐形红 (8c0a91a1aa)
 - 🐞 修复:更新链改本站分发并修复 minisign 双格式验签 (b2d35e979)
 - 📚 文档:RN 七屏真机态签收,登录走原生客户端通道 (bea84b5a3)
+- 🐞 修复:生产启动器先清旧鉴权变量再读 .env/.env.production.local (cdd192e30)
 - 🐞 修复:自动化名称只清句尾对象词，保留任务正文里的自动化/删除 (2d11e4807)
 - 🐞 修复:自然语言控制只清句尾对象词，保留任务名中的自动化/删除 (3ce397ccd)
 - 🐞 修复:无更新时不再弹应用更新卡片 (f99b366a9)
