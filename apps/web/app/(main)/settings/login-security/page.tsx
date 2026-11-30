@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   Copy,
   Check,
+  Trash2,
 } from 'lucide-react'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -117,6 +118,15 @@ interface PasskeyRegisterVerifyData {
   credentialId: string
 }
 
+/** GET /api/auth/passkey/credentials 返回的展示项(服务端只回以下字段)。 */
+interface PasskeyCredentialItem {
+  id: string
+  name: string | null
+  deviceType: string | null
+  createdAt: string
+  lastUsedAt: string | null
+}
+
 /* ============ WebAuthn 编码辅助 ============ */
 
 /** base64url 字符串 → Uint8Array(challenge / credentialId 等需在 create 前转换)。 */
@@ -188,6 +198,19 @@ function formatDateTime(value: string): string {
   return Number.isNaN(d.getTime()) ? value : d.toLocaleString()
 }
 
+/**
+ * 通行密钥展示名:注册时给后端一个能认出设备的标签,
+ * 否则多条凭证在列表里全是"未命名设备",丢设备时根本不知道该删哪条。
+ * 只用 UA 里的大类信息(平台 + 浏览器),不采集任何指纹级细节。
+ */
+function guessDeviceLabel(): string {
+  if (typeof navigator === 'undefined') return ''
+  const ua = navigator.userAgent
+  const platform = /Windows|Macintosh|Linux|Android|iPhone|iPad/i.exec(ua)?.[0] ?? ''
+  const browser = /Edg|Chrome|Firefox|Safari/i.exec(ua)?.[0] ?? ''
+  return [platform, browser].filter(Boolean).join(' · ').slice(0, 100)
+}
+
 export default function LoginSecurityPage() {
   const t = useTranslations('settings')
   const s = useTranslations('eduAi.security')
@@ -221,6 +244,11 @@ export default function LoginSecurityPage() {
   // Passkey 状态
   const [passkeyBusy, setPasskeyBusy] = React.useState(false)
   const [passkeyError, setPasskeyError] = React.useState<string | null>(null)
+  const [passkeys, setPasskeys] = React.useState<PasskeyCredentialItem[]>([])
+  const [passkeysLoading, setPasskeysLoading] = React.useState(true)
+  const [revokingPasskeyId, setRevokingPasskeyId] = React.useState<string | null>(null)
+  const [passkeyDialogOpen, setPasskeyDialogOpen] = React.useState(false)
+  const [passkeyPassword, setPasskeyPassword] = React.useState('')
 
   // 初始化:从后端拉取偏好
   React.useEffect(() => {
@@ -254,6 +282,21 @@ export default function LoginSecurityPage() {
       active = false
     }
   }, [allow])
+
+  // 通行密钥列表加载(注册成功/删除后复用同一函数)
+  const loadPasskeys = React.useCallback(async () => {
+    const res = await fetchApi<{ credentials: PasskeyCredentialItem[] }>(
+      '/api/auth/passkey/credentials',
+    )
+    if (res.success && res.data) setPasskeys(res.data.credentials)
+    setPasskeysLoading(false)
+    return res
+  }, [])
+
+  React.useEffect(() => {
+    if (!allow) return
+    void loadPasskeys()
+  }, [allow, loadPasskeys])
 
   // 恢复码弹窗:2 秒后才能关闭(强制保存提醒)
   React.useEffect(() => {
@@ -378,6 +421,10 @@ export default function LoginSecurityPage() {
   /* ============ Passkey 操作 ============ */
 
   const addPasskey = async () => {
+    if (!passkeyPassword) {
+      setPasskeyError(s('passkeyPasswordRequired'))
+      return
+    }
     setPasskeyBusy(true)
     setPasskeyError(null)
     try {
@@ -391,9 +438,14 @@ export default function LoginSecurityPage() {
         return
       }
       // 1. 获取注册选项(challenge 为 base64url 字符串)
+      //    口令用于二次确认:只凭已登录的 access token 不能添加强凭据,否则
+      //    一次短期令牌泄露会被升级成永久后门。
       const optRes = await fetchApi<PasskeyRegisterOptionsData>(
         '/api/auth/passkey/register/options',
-        { method: 'POST' },
+        {
+          method: 'POST',
+          body: JSON.stringify({ password: passkeyPassword }),
+        },
       )
       if (!optRes.success) {
         setPasskeyError(optRes.error)
@@ -417,7 +469,7 @@ export default function LoginSecurityPage() {
         '/api/auth/passkey/register/verify',
         {
           method: 'POST',
-          body: JSON.stringify({ challengeId, response }),
+          body: JSON.stringify({ challengeId, response, name: guessDeviceLabel() }),
         },
       )
       if (!verifyRes.success) {
@@ -425,10 +477,35 @@ export default function LoginSecurityPage() {
         return
       }
       sonnerToast.success(s('success'))
+      setPasskeyDialogOpen(false)
+      setPasskeyPassword('')
+      await loadPasskeys()
     } catch (e) {
       setPasskeyError(e instanceof Error ? e.message : String(e))
     } finally {
       setPasskeyBusy(false)
+    }
+  }
+
+  const revokePasskey = async (id: string) => {
+    setRevokingPasskeyId(id)
+    setPasskeyError(null)
+    try {
+      const res = await fetchApi<{ deleted: boolean }>(
+        `/api/auth/passkey/credentials/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+      )
+      if (!res.success) {
+        setPasskeyError(res.error)
+        return
+      }
+      // 本地先摘掉,避免等服务端列表刷新造成"删了还在"的错觉
+      setPasskeys((prev) => prev.filter((item) => item.id !== id))
+      sonnerToast.success(s('passkeyRemoved'))
+    } catch (e) {
+      setPasskeyError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setRevokingPasskeyId(null)
     }
   }
 
@@ -653,7 +730,58 @@ export default function LoginSecurityPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-body text-muted-foreground">{s('passkeyDesc')}</p>
-          <Button onClick={addPasskey} disabled={passkeyBusy} size="sm">
+
+          <div className="space-y-2">
+            <p className="text-label font-medium">{s('passkeyListTitle')}</p>
+            {passkeysLoading ? (
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            ) : passkeys.length === 0 ? (
+              <p className="text-label text-muted-foreground">{s('passkeyEmpty')}</p>
+            ) : (
+              <ul className="space-y-2">
+                {passkeys.map((pk) => (
+                  <li
+                    key={pk.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-label font-medium">{pk.name || s('passkeyUnnamed')}</p>
+                      <p className="text-label text-muted-foreground">
+                        {s('passkeyAddedAt', { date: formatDateTime(pk.createdAt) })}
+                        {' · '}
+                        {pk.lastUsedAt
+                          ? s('passkeyLastUsed', { date: formatDateTime(pk.lastUsedAt) })
+                          : s('passkeyNeverUsed')}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={() => revokePasskey(pk.id)}
+                      disabled={revokingPasskeyId === pk.id}
+                    >
+                      {revokingPasskeyId === pk.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                      {revokingPasskeyId === pk.id ? s('passkeyRemoving') : s('passkeyRemove')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <Button
+            onClick={() => {
+              setPasskeyError(null)
+              setPasskeyDialogOpen(true)
+            }}
+            disabled={passkeyBusy}
+            size="sm"
+          >
             {passkeyBusy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -669,6 +797,61 @@ export default function LoginSecurityPage() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={passkeyDialogOpen}
+        onOpenChange={(o) => {
+          if (!o && !passkeyBusy) {
+            setPasskeyDialogOpen(false)
+            setPasskeyPassword('')
+            setPasskeyError(null)
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{s('passkeyPasswordTitle')}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-body text-muted-foreground">{s('passkeyPasswordDesc')}</p>
+            <Input
+              type="password"
+              autoComplete="current-password"
+              placeholder={s('passkeyPasswordPlaceholder')}
+              value={passkeyPassword}
+              onChange={(e) => setPasskeyPassword(e.target.value)}
+              disabled={passkeyBusy}
+            />
+            {passkeyError && (
+              <p className="flex items-center gap-1.5 text-label text-destructive">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                {passkeyError}
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setPasskeyDialogOpen(false)
+                setPasskeyPassword('')
+                setPasskeyError(null)
+              }}
+              disabled={passkeyBusy}
+            >
+              {s('cancel')}
+            </Button>
+            <Button onClick={addPasskey} disabled={passkeyBusy || !passkeyPassword}>
+              {passkeyBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="h-4 w-4" />
+              )}
+              {s('addPasskey')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* toast */}
       {toast && (

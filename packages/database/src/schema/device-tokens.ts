@@ -39,6 +39,10 @@ export const deviceTokens = pgTable(
     token: text('token').notNull(),
     platform: varchar('platform', { length: 20 }).notNull(),
     deviceType: varchar('device_type', { length: 100 }),
+    /** 厂商/型号/系统版本：国产 ROM 推送可达性只能按真实设备分布统计，不能只看 token 数。 */
+    manufacturer: varchar('manufacturer', { length: 50 }),
+    deviceModel: varchar('device_model', { length: 100 }),
+    osVersion: varchar('os_version', { length: 50 }),
     appVersion: varchar('app_version', { length: 50 }),
     locale: varchar('locale', { length: 20 }),
     isActive: boolean('is_active').default(true).notNull(),

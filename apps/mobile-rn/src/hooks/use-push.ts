@@ -9,6 +9,7 @@ import { Notifications } from '@/platform/push'
 import * as Device from '@/platform/device'
 import { fetchApi } from '@ihui/api-client'
 import { buildAndroidChannelSpecs } from '@/lib/notification-channels'
+import { APP_VERSION } from '@/lib/config'
 
 export interface PushState {
   token: string | null
@@ -103,7 +104,14 @@ export function usePush() {
       const regRes = await fetchApi<{ registered: boolean }>('/push/devices/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceToken, deviceType: Platform.OS }),
+        body: JSON.stringify({
+          deviceToken,
+          deviceType: Platform.OS,
+          manufacturer: Device.manufacturer ?? undefined,
+          deviceModel: Device.modelName ?? undefined,
+          osVersion: Device.osVersion ?? undefined,
+          appVersion: APP_VERSION,
+        }),
       })
       if (!regRes.success) {
         setState({

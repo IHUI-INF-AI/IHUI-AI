@@ -25,7 +25,26 @@ const { withAppBuildGradle } = require('expo/config-plugins')
 const MARKER = '// [IHUI signing-unify]'
 const TARGET = 'signingConfig signingConfigs.debug'
 const REPLACEMENT =
-  "signingConfig(project.hasProperty('IHUI_RELEASE_STORE_FILE') ? signingConfigs.release : signingConfigs.debug)"
+  "signingConfig((project.hasProperty('IHUI_RELEASE_STORE_FILE') && signingConfigs.findByName('release')?.storeFile != null) ? signingConfigs.release : signingConfigs.debug)"
+
+/**
+ * 2026-11-30 实测缺陷(本机 assembleDebug 直接崩):
+ *   `IHUI_RELEASE_STORE_FILE` 等属性在 ~/.gradle/gradle.properties 里**存在**,但 Expo 模板的
+ *   `signingConfigs` 块里**只有 debug**,`signingConfigs.release` 从未被定义 ⇒ 三目求值直接抛
+ *   `Could not get unknown property 'release'`,构建 1m41s 后失败。
+ *   插件头注释承诺"凭据缺失时回退 debug,不阻断构建",实现的却是"属性在但配置不在就崩"——承诺没兑现。
+ *
+ * 补法:由本插件**自己定义** release 配置(源就是 IHUI_RELEASE_* 属性),再用 `storeFile != null`
+ * 判断是否真的可用。这样三种情况都对:有 keystore ⇒ debug 与 release 同 key(一把身份);
+ * 无 keystore ⇒ 退回 debug.keystore 照常构建;属性有但文件缺 ⇒ storeFile 为空,同样退回。
+ */
+/**
+ * release 签名配置由 `scripts/patch-rn-release-signing.mjs` 在 prebuild 后注入到
+ * 模板原有的 `signingConfigs { ... }` 内。本插件不再额外插入第二个 `signingConfigs`
+ * 块（2026-11-30 实测：与补丁脚本抢同一目标会产生重复块，补丁锚点失配并中断出包）。
+ * 因此本插件只负责把 debug 变体指向正式 keystore；若 release 配置尚未注入，
+ * `signingConfigs.findByName('release')?.storeFile != null` 为 false，安全回退 debug.keystore。
+ */
 
 module.exports = function withAndroidSigning(config) {
   return withAppBuildGradle(config, (cfg) => {
@@ -51,7 +70,9 @@ module.exports = function withAndroidSigning(config) {
       `${indent}${REPLACEMENT}`,
     ].join('\n')
 
-    cfg.modResults.contents = contents.slice(0, lineStart) + patchedLines + contents.slice(lineEnd)
+    let base = contents.slice(0, lineStart) + patchedLines + contents.slice(lineEnd)
+
+    cfg.modResults.contents = base
 
     // 只告警不阻断:applicationId 由 app.json 派生,若已被人手工改过,
     // 说明"名不同"那条老毛病又回来了,但本次构建仍应按配置产出一个可用包。

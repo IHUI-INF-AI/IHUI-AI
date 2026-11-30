@@ -212,6 +212,9 @@ module.exports = ({ config }) => {
       // expo-notifications 排除在原生包外，usePush 的 getExpoPushTokenAsync 必然失败，
       // 设备 token 永远为 0。现在恢复原生链接，并由本插件注入 Android 通知权限/渠道默认。
       'expo-notifications',
+      // FCM 后台点击原生桥：android/ 不入仓，必须由 config plugin 在 prebuild 时生成。
+      // 2026-11-30 从 c0f59ac 恢复：主分支曾漏合该提交，导致 clean build 会丢失原生桥。
+      './plugins/withPushClick.cjs',
       // Gradle 内存:android/ 不入仓,1G 默认堆在 CI 两档 ABI 构建后会 OOM(2026-11-29 实测)。
       './plugins/withGradleMemory.cjs',
       ...(config.plugins || []),

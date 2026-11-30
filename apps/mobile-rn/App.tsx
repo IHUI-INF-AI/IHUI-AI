@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   AppState,
   Linking,
+  NativeModules,
   LogBox,
   Platform,
   Text,
@@ -42,6 +43,7 @@ import { usePush } from './src/hooks/use-push'
 import { Notifications } from './src/platform/push'
 import {
   flushPendingPushNavigation,
+  handlePushData,
   handlePushNotificationResponse,
 } from './src/lib/push-navigation'
 import {
@@ -182,6 +184,7 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   // ⇒ 状态栏 inset 与导航行两截色;按同一判据补 chrome 档。
   Dashboard: (t) => t.surface.bg,
   NotificationSettings: (t) => t.surface.bg,
+  NotificationDiagnostics: (t) => t.surface.bg,
   ChatTools: (t, dark) => (dark ? t.gray[900] : t.surface.light),
   WebView: (t, dark) => (dark ? t.gray[900] : t.surface.light),
   Note: (t) => t.surface.light,
@@ -282,32 +285,30 @@ function ThemedNavigation() {
     })
     return () => sub.remove()
   }, [])
-  return (
-    ready ? (
-      <NavigationContainer
-        ref={navigationRef}
-        linking={linking}
-        theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-        onReady={() => {
-          reportScreenView(navigationRef.getCurrentRoute()?.name)
-          flushPendingPushNavigation()
-          if (pendingInitialDeepLinkState) {
-            navigationRef.reset(pendingInitialDeepLinkState)
-            pendingInitialDeepLinkState = null
-          }
-        }}
-        onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-      >
-        <RootNavigator />
-      </NavigationContainer>
-    ) : (
-      <View
-        className="flex-1 items-center justify-center"
-        style={{ backgroundColor: tokens.surface.bg }}
-      >
-        <ActivityIndicator color={tokens.brandAccent.deep} />
-      </View>
-    )
+  return ready ? (
+    <NavigationContainer
+      ref={navigationRef}
+      linking={linking}
+      theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+      onReady={() => {
+        reportScreenView(navigationRef.getCurrentRoute()?.name)
+        flushPendingPushNavigation()
+        if (pendingInitialDeepLinkState) {
+          navigationRef.reset(pendingInitialDeepLinkState)
+          pendingInitialDeepLinkState = null
+        }
+      }}
+      onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+    >
+      <RootNavigator />
+    </NavigationContainer>
+  ) : (
+    <View
+      className="flex-1 items-center justify-center"
+      style={{ backgroundColor: tokens.surface.bg }}
+    >
+      <ActivityIndicator color={tokens.brandAccent.deep} />
+    </View>
   )
 }
 
@@ -345,7 +346,50 @@ function PushClickBridge(): null {
       .catch(() => {
         /* 旧原生模块/无通知权限时静默：不影响 App 启动 */
       })
-    return () => sub.remove()
+
+    // FCM 后台通知由系统直接落窗，点击 Intent 的 extras 不会进入 Expo response；
+    // 原生 PushClickModule 在 MainActivity 截获后暂存，这里冷启动与回前台时取走。
+    // 测试环境的 react-native 精简 mock 不含 NativeModules，读取会抛"未定义导出"；
+    // 生产原生包才有该桥，缺桥时静默跳过，不影响 Expo response 链路。
+    let native:
+      | {
+          getLastPushData?: () => Promise<string | null>
+          clear?: () => void
+        }
+      | undefined
+    try {
+      native = NativeModules?.PushClickModule as typeof native
+    } catch {
+      native = undefined
+    }
+    const readNative = () => {
+      if (!native?.getLastPushData) return
+      native
+        .getLastPushData()
+        .then((raw) => {
+          if (!raw) return
+          native.clear?.()
+          try {
+            handlePushData(JSON.parse(raw) as Record<string, unknown>)
+          } catch {
+            /* 非 JSON 暂存直接忽略 */
+          }
+        })
+        .catch(() => {
+          /* 原生桥不可用时不影响正常通知链路 */
+        })
+    }
+    readNative()
+    const timer = setInterval(readNative, 800)
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') readNative()
+    })
+
+    return () => {
+      sub.remove()
+      clearInterval(timer)
+      appStateSub.remove()
+    }
   }, [])
   return null
 }

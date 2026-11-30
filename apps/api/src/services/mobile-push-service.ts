@@ -16,11 +16,7 @@
  */
 
 import { and, eq, inArray } from 'drizzle-orm'
-import {
-  deviceTokens,
-  notificationPreferences,
-  type Notification,
-} from '@ihui/database'
+import { deviceTokens, notificationPreferences, type Notification } from '@ihui/database'
 import { db } from '../db/index.js'
 import { findUserPreferences, USER_PREFERENCE_GROUPS } from '../db/user-preferences-queries.js'
 import { sendPushBatch, type PushMessage, type PushResult } from './push-provider.js'
@@ -29,6 +25,9 @@ import {
   type AndroidNotificationTarget,
 } from '@ihui/shared/notifications/ringtone'
 import { logger } from '../utils/logger.js'
+import { createRedisClient, FAST_FAIL_REDIS_OPTIONS } from '../plugins/redis.js'
+import type { Redis } from 'ioredis'
+import { randomUUID } from 'node:crypto'
 
 export interface MobilePushInput {
   userId: string
@@ -44,6 +43,8 @@ export interface MobilePushInput {
   channelId?: string
   /** 强制静音（系统公告/低优先级事件） */
   silent?: boolean
+  /** 锁屏隐私：正文换成通用文案，FCM 再带 visibility=PRIVATE。 */
+  sensitive?: boolean
 }
 
 export interface MobilePushResult {
@@ -56,11 +57,19 @@ export interface MobilePushResult {
   results: PushResult[]
   /** 本次被判定失效并停用的 token 数 */
   deactivated: number
+  /** 上游瞬时故障的原始错误（用于写库/看板；成功或规则抑制时为空） */
+  error?: string
 }
 
 /** 读取用户推送偏好；表不存在行时按"开启"处理（与 preferences 默认一致）。 */
 async function loadPushPreference(userId: string): Promise<{
   pushEnabled: boolean
+  types: string[] | null
+  quietHoursEnabled: boolean
+  quietHoursStart: string | null
+  quietHoursEnd: string | null
+  maxPerHour: number
+  maxPerDay: number
   ringtone: string | undefined
   soundEnabled: string | undefined
 }> {
@@ -69,6 +78,11 @@ async function loadPushPreference(userId: string): Promise<{
       .select({
         pushEnabled: notificationPreferences.pushEnabled,
         types: notificationPreferences.types,
+        quietHoursEnabled: notificationPreferences.quietHoursEnabled,
+        quietHoursStart: notificationPreferences.quietHoursStart,
+        quietHoursEnd: notificationPreferences.quietHoursEnd,
+        maxPerHour: notificationPreferences.maxPerHour,
+        maxPerDay: notificationPreferences.maxPerDay,
       })
       .from(notificationPreferences)
       .where(eq(notificationPreferences.userId, userId))
@@ -82,22 +96,257 @@ async function loadPushPreference(userId: string): Promise<{
   const byKey = new Map(userPrefs.list.map((p) => [p.key, p.value]))
   return {
     pushEnabled: prefs?.pushEnabled ?? true,
+    types: prefs?.types ?? null,
+    quietHoursEnabled: prefs?.quietHoursEnabled ?? false,
+    quietHoursStart: prefs?.quietHoursStart ?? null,
+    quietHoursEnd: prefs?.quietHoursEnd ?? null,
+    maxPerHour: prefs?.maxPerHour ?? 20,
+    maxPerDay: prefs?.maxPerDay ?? 100,
     ringtone: byKey.get('ringtone') ?? undefined,
     soundEnabled: byKey.get('soundEnabled') ?? undefined,
   }
 }
 
+/** "HH:mm" 解析成当天分钟数；非法值返回 null（坏配置不得误伤全量推送）。 */
+function parseClockMinutes(value: string | null | undefined): number | null {
+  if (!value) return null
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim())
+  if (!match) return null
+  return Number(match[1]) * 60 + Number(match[2])
+}
+
+/**
+ * 用户所在产品时区（中国）的当前分钟数。
+ * 服务端可能部署在任意时区，不能拿进程本地时间直接和用户设置的 "HH:mm" 比。
+ */
+function currentProductMinutes(): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Shanghai',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0')
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0')
+  return hour * 60 + minute
+}
+
+/** 静默时段支持跨午夜（22:00-07:00）；配置缺一端/非法即不启用。 */
+function isQuietHours(
+  prefs: Pick<
+    Awaited<ReturnType<typeof loadPushPreference>>,
+    'quietHoursEnabled' | 'quietHoursStart' | 'quietHoursEnd'
+  >,
+): boolean {
+  if (!prefs.quietHoursEnabled) return false
+  const start = parseClockMinutes(prefs.quietHoursStart)
+  const end = parseClockMinutes(prefs.quietHoursEnd)
+  if (start === null || end === null || start === end) return false
+  const now = currentProductMinutes()
+  return start < end ? now >= start && now < end : now >= start || now < end
+}
+
+/**
+ * 跨实例频控（2026-11-30 起）：Redis ZSET 滑动窗口。
+ *
+ * 不用 notifications.push_sent_at 统计：该字段对"无 token/用户关推/静默时段"同样落戳，
+ * 把它们算进额度会让一次静默直接把额度吃光，反而制造新的漏推。
+ * 蓝绿双实例共用 Redis，额度按用户全局收敛；Redis 不可用时才回退进程内窗口，
+ * 宁可短时按实例放宽，也不能让频控故障阻断推送。
+ */
+const PUSH_RATE_KEY_PREFIX = 'ihui:pushrate:'
+const PUSH_RATE_KEY_TTL_SEC = 2 * 24 * 60 * 60
+
+const PUSH_RATE_LIMIT_LUA = `
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local dayWindow = tonumber(ARGV[2])
+local hourWindow = tonumber(ARGV[3])
+local maxPerDay = tonumber(ARGV[4])
+local maxPerHour = tonumber(ARGV[5])
+redis.call('ZREMRANGEBYSCORE', key, 0, now - dayWindow)
+local dayCount = redis.call('ZCARD', key)
+local hourCount = redis.call('ZCOUNT', key, now - hourWindow, '+inf')
+if maxPerDay > 0 and dayCount >= maxPerDay then return 1 end
+if maxPerHour > 0 and hourCount >= maxPerHour then return 1 end
+return 0
+`
+
+let pushRateRedis: Redis | null | undefined
+let pushRateRedisDisabled = false
+
+/** 测试注入：传 null 强制走进程内窗口，避免单测去连真 Redis。 */
+export function setPushRateRedisForTests(client: Redis | null): void {
+  pushRateRedis = client
+  pushRateRedisDisabled = true
+}
+
+function getPushRateRedis(): Redis | null {
+  if (pushRateRedisDisabled) return pushRateRedis ?? null
+  if (pushRateRedis !== undefined) return pushRateRedis
+  // vitest 环境不进真实网络；其余环境惰性建立一条 fail-fast 连接。
+  if (process.env.VITEST || process.env.NODE_ENV === 'test') {
+    pushRateRedis = null
+    return null
+  }
+  try {
+    pushRateRedis = createRedisClient(
+      (err) => logger.warn('mobile-push: 频控 Redis 异常，回退进程内窗口', { err: err.message }),
+      FAST_FAIL_REDIS_OPTIONS,
+    )
+  } catch (err) {
+    logger.warn('mobile-push: 频控 Redis 建立失败，回退进程内窗口', { err })
+    pushRateRedis = null
+  }
+  return pushRateRedis
+}
+
+const memoryPushRateBuckets = new Map<string, number[]>()
+
+function isOverMemoryPushRateLimit(userId: string, maxPerHour: number, maxPerDay: number): boolean {
+  if (maxPerHour <= 0 && maxPerDay <= 0) return false
+  const now = Date.now()
+  const dayWindow = 24 * 60 * 60 * 1000
+  const hourWindow = 60 * 60 * 1000
+  const stamps = (memoryPushRateBuckets.get(userId) ?? []).filter((t) => now - t < dayWindow)
+  if (stamps.length === 0) {
+    memoryPushRateBuckets.delete(userId)
+  } else {
+    memoryPushRateBuckets.set(userId, stamps)
+  }
+  if (maxPerDay > 0 && stamps.length >= maxPerDay) return true
+  if (maxPerHour > 0 && stamps.filter((t) => now - t < hourWindow).length >= maxPerHour) {
+    return true
+  }
+  return false
+}
+
+function recordMemoryPushSent(userId: string): void {
+  const now = Date.now()
+  const stamps = memoryPushRateBuckets.get(userId) ?? []
+  stamps.push(now)
+  memoryPushRateBuckets.set(userId, stamps)
+}
+
+async function isOverPushRateLimit(
+  userId: string,
+  maxPerHour: number,
+  maxPerDay: number,
+): Promise<boolean> {
+  if (maxPerHour <= 0 && maxPerDay <= 0) return false
+  const redis = getPushRateRedis()
+  if (!redis) return isOverMemoryPushRateLimit(userId, maxPerHour, maxPerDay)
+  try {
+    const result = (await redis.eval(
+      PUSH_RATE_LIMIT_LUA,
+      1,
+      `${PUSH_RATE_KEY_PREFIX}${userId}`,
+      Date.now(),
+      24 * 60 * 60 * 1000,
+      60 * 60 * 1000,
+      maxPerDay,
+      maxPerHour,
+    )) as number
+    return Number(result) === 1
+  } catch (err) {
+    logger.warn('mobile-push: 频控 Redis 查询失败，回退进程内窗口', { err, userId })
+    return isOverMemoryPushRateLimit(userId, maxPerHour, maxPerDay)
+  }
+}
+
+async function recordPushSent(userId: string): Promise<void> {
+  const redis = getPushRateRedis()
+  if (!redis) {
+    recordMemoryPushSent(userId)
+    return
+  }
+  const key = `${PUSH_RATE_KEY_PREFIX}${userId}`
+  try {
+    await redis
+      .multi()
+      .zadd(key, Date.now(), `${Date.now()}:${randomUUID()}`)
+      .expire(key, PUSH_RATE_KEY_TTL_SEC)
+      .exec()
+  } catch (err) {
+    logger.warn('mobile-push: 频控 Redis 记失败，回退进程内窗口', { err, userId })
+    recordMemoryPushSent(userId)
+  }
+}
+
+/** 敏感业务前缀：命中后锁屏只展示通用文案，避免工资/财务/安全信息在锁屏泄露。 */
+const SENSITIVE_TYPE_PREFIXES = [
+  'hr_',
+  'fin_',
+  'finance_',
+  'salary_',
+  'withdrawal_',
+  'payment_',
+  'security_',
+  'contract_',
+  'invoice_',
+] as const
+
+/** 判断一条通知是否属于锁屏隐私面；data.sensitive=true 可显式覆盖。 */
+export function isSensitiveNotification(
+  type: string | null | undefined,
+  data?: Record<string, unknown> | null,
+): boolean {
+  if (data?.sensitive === true) return true
+  const kind = typeof data?.kind === 'string' ? data.kind.toLowerCase() : ''
+  const normalized = kind || (type ?? '').toLowerCase()
+  return SENSITIVE_TYPE_PREFIXES.some((prefix) => normalized.startsWith(prefix))
+}
+
+/** 锁屏可见的通用正文；完整内容仍在站内信/通知中心。 */
+export const SENSITIVE_PUSH_BODY = '你有一条新通知，解锁后查看'
+
 /**
  * 给一个用户的所有激活设备发系统推送。
  * 绝不抛错：返回结构化结果，调用方按业务需要决定是否重试。
  */
-export async function sendMobilePushToUser(
+/** 组装最终推送给系统通道的消息；锁屏隐私在这一层统一替换标题/正文。 */
+export function buildMobilePushMessage(
   input: MobilePushInput,
-): Promise<MobilePushResult> {
+  android: AndroidNotificationTarget,
+): PushMessage {
+  return {
+    title: input.sensitive ? '新通知' : input.title,
+    body: input.sensitive ? SENSITIVE_PUSH_BODY : input.body,
+    ...(input.clickUrl ? { clickUrl: input.clickUrl } : {}),
+    ...(input.data
+      ? {
+          data: {
+            ...input.data,
+            ...(input.type ? { type: input.type } : {}),
+            ...(input.sensitive ? { sensitive: true } : {}),
+          },
+        }
+      : {}),
+    ...(android.channelId ? { channelId: android.channelId } : {}),
+    ...(input.sensitive ? { visibility: 'private' as const } : {}),
+    /**
+     * Android 声音由 channel 决定（自定义铃声/静音渠道）；
+     * iOS 没有 channel，这里只在非静音时请求系统默认提示音，不能把 Android 的
+     * ringtone_xxx 资源名透传给 iOS（iOS 会因找不到同名 caf 而静音）。
+     */
+    ...(android.sound ? { sound: 'default' } : {}),
+  }
+}
+
+export async function sendMobilePushToUser(input: MobilePushInput): Promise<MobilePushResult> {
   try {
     const prefs = await loadPushPreference(input.userId)
     if (!prefs.pushEnabled) {
       return { sent: false, skipped: true, reason: 'push_disabled', results: [], deactivated: 0 }
+    }
+    if (input.type && prefs.types && !prefs.types.includes(input.type)) {
+      return { sent: false, skipped: true, reason: 'type_disabled', results: [], deactivated: 0 }
+    }
+    if (isQuietHours(prefs)) {
+      return { sent: false, skipped: true, reason: 'quiet_hours', results: [], deactivated: 0 }
+    }
+    if (await isOverPushRateLimit(input.userId, prefs.maxPerHour, prefs.maxPerDay)) {
+      return { sent: false, skipped: true, reason: 'rate_limited', results: [], deactivated: 0 }
     }
 
     const tokens = await db
@@ -117,19 +366,7 @@ export async function sendMobilePushToUser(
             soundEnabled: prefs.soundEnabled,
           })
 
-    const message: PushMessage = {
-      title: input.title,
-      body: input.body,
-      ...(input.clickUrl ? { clickUrl: input.clickUrl } : {}),
-      ...(input.data ? { data: { ...input.data, ...(input.type ? { type: input.type } : {}) } } : {}),
-      ...(android.channelId ? { channelId: android.channelId } : {}),
-      /**
-       * Android 声音由 channel 决定（自定义铃声/静音渠道）；
-       * iOS 没有 channel，这里只在非静音时请求系统默认提示音，不能把 Android 的
-       * ringtone_xxx 资源名透传给 iOS（iOS 会因找不到同名 caf 而静音）。
-       */
-      ...(android.sound ? { sound: 'default' } : {}),
-    }
+    const message = buildMobilePushMessage(input, android)
 
     const results = await sendPushBatch(
       tokens.map((t) => ({ token: t.token })),
@@ -177,6 +414,7 @@ export async function sendMobilePushToUser(
     }
 
     const sent = results.filter((r) => r.success).length
+    if (sent > 0) await recordPushSent(input.userId)
     const failed = results.length - sent
     if (failed > 0) {
       logger.warn('mobile-push: 部分/全部未送达', {
@@ -197,6 +435,7 @@ export async function sendMobilePushToUser(
         ? { reason: 'all_tokens_unregistered' }
         : {}),
       ...(sent === 0 && transientError ? { reason: transientError } : {}),
+      ...(transientError ? { error: transientError } : {}),
       results,
       deactivated: deadTokenIds.length,
     }
@@ -210,6 +449,7 @@ export async function sendMobilePushToUser(
       sent: false,
       skipped: false,
       reason: err instanceof Error ? err.message : String(err),
+      error: err instanceof Error ? err.message : String(err),
       results: [],
       deactivated: 0,
     }
@@ -222,10 +462,12 @@ export function notificationToMobilePush(notification: Notification): MobilePush
     notification.data && typeof notification.data === 'object' && !Array.isArray(notification.data)
       ? (notification.data as Record<string, unknown>)
       : undefined
+  const sensitive = isSensitiveNotification(notification.type, data)
   return {
     userId: notification.userId,
     title: notification.title || '新通知',
     body: notification.content || notification.title || '你有一条新通知',
+    ...(sensitive ? { sensitive: true } : {}),
     data: {
       ...(data ?? {}),
       notificationId: notification.id,

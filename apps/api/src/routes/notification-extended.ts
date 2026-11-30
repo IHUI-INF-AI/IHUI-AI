@@ -134,6 +134,32 @@ const updatePreferencesSchema = z.object({
   maxPerDay: z.number().int().min(0).max(10000).optional(),
 })
 
+/**
+ * DB 行 → 客户端契约(camelCase)。默认分支与行分支必须同形:此前有行时直接回
+ * snake_case 行,`email_enabled` 又被响应脱敏器打成 "***",客户端读到的
+ * `pushEnabled/inAppEnabled` 全是 undefined,界面永远按默认值渲染。
+ */
+function serializeNotificationPreferences(row: Record<string, unknown>) {
+  return {
+    id: row.id ?? null,
+    userId: row.user_id ?? null,
+    emailEnabled: row.email_enabled === true,
+    smsEnabled: row.sms_enabled === true,
+    pushEnabled: row.push_enabled === true,
+    inAppEnabled: row.in_app_enabled === true,
+    types: Array.isArray(row.types)
+      ? row.types
+      : ['system', 'order', 'project', 'comment', 'mention'],
+    quietHoursEnabled: row.quiet_hours_enabled === true,
+    quietHoursStart: row.quiet_hours_start ?? null,
+    quietHoursEnd: row.quiet_hours_end ?? null,
+    maxPerHour: Number(row.max_per_hour ?? 20),
+    maxPerDay: Number(row.max_per_day ?? 100),
+    createdAt: row.created_at ?? null,
+    updatedAt: row.updated_at ?? null,
+  }
+}
+
 const listLogsQuery = z.object({
   ...paginationQuery,
   type: z.transform(emptyToUndefined).pipe(z.string().max(32).optional()),
@@ -329,7 +355,7 @@ export const notificationExtendedRoutes: FastifyPluginAsync = async (server) => 
           }),
         )
       }
-      return reply.send(success(row))
+      return reply.send(success(serializeNotificationPreferences(row)))
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '获取通知偏好失败'))
@@ -397,7 +423,8 @@ export const notificationExtendedRoutes: FastifyPluginAsync = async (server) => 
                       created_at, updated_at`,
       )
       const row = (rows as Record<string, unknown>[])[0]
-      return reply.send(success(row))
+      if (!row) return reply.status(500).send(error(500, '更新通知偏好失败'))
+      return reply.send(success(serializeNotificationPreferences(row)))
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '更新通知偏好失败'))

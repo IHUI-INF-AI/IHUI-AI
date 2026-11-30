@@ -5439,6 +5439,16 @@ class AgentLoopV2:
             # sink 按引用共享,网关在请求面写、此处成功后读。
             self._last_finish_reason = None
             _call_params: dict[str, Any] = dict(extra_params)
+            # 任务级执行的第一轮必须产生一次真实工具调用:免费模型偶尔会直接回
+            # “好的！”而不碰任何工具,后续再重试也救不回来(它已经自认为完成)。
+            # 只约束第一轮,第二轮起回到 auto,模型仍可正常收尾。
+            if (
+                self._current_iteration == 1
+                and tools_schema
+                and os.environ.get("AGENT_FORCE_FIRST_TOOL_CHOICE", "").strip().lower()
+                in {"required", "any", "1", "true"}
+            ):
+                _call_params.setdefault("tool_choice", "required")
             if self._llm_accepts_var_kwargs:
                 _call_params["_finish_reason_sink"] = {}
             try:
