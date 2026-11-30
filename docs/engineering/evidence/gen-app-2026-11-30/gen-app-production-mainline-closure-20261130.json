@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-30T17:55:00+08:00",
+  "generatedAt": "2026-11-30T18:10:00+08:00",
   "scope": "gen-app-production-mainline-closure",
   "status": "completed",
-  "summary": "gen-app 已合入生产主线，Web/API 双槽均改为生产 checkout 内运行；生产主线与 origin/main 无分叉，迁移审计 502/502，最终 UI 冒烟 5/5 且零控制台错误。",
+  "summary": "gen-app 已合入生产主线，Web/API 双槽均改为生产 checkout 内运行；生产主线与 origin/main 无分叉，迁移审计 502/502，最终 UI 冒烟 5/5 且零控制台错误；旧 worktree 已删除，自动部署轮询已改为手动。",
   "productionRepo": "D:\\DevEnv\\ihui-prod",
   "productionHead": "b4d3497e1041aa22b649863bec61dd065aaab516",
   "productionHeadSubject": "merge: 收敛 GitHub 主线最新提交并保留 gen-app 生产发布",
@@ -102,6 +102,11 @@
   },
   "buildScript": "D:\\DevEnv\\ihui-prod\\scripts\\ops\\build-prod-web.ps1",
   "scheduledTask": "IHUI-PROD-WEB-BUILD",
+  "worktree": {
+    "path": "D:\\DevEnv\\ihui-prod-genapp",
+    "exists": false,
+    "removedFromGitWorktreeList": true
+  },
   "deployLoop": {
     "service": "IHUI-DEPLOYLOOP",
     "status": "SERVICE_STOPPED",
