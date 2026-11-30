@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 Docs:记录色值同步更新 (b2b064757)
+- 🚀 Feature/Improvement: real brand logos, popular Chinese apps, and complete detail info for AI World (04e782b0e)
 - 🐞 Fix:彻底移除 LinuxDo 登录与全端残留 (3cad15686f)
 - 🔧 Chore/Other:折叠条接线锁改为锁定 railActions 按菜单条目 key 派生 (853da0e6c5)
 - 📚 Docs:控制台零弹窗补充真机禁令；真机脚本修正版本号与 Metro Node (8765b6d173)

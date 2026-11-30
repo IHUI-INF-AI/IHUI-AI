@@ -150,22 +150,15 @@ const AI_APPS_BASE: AiWorldCatalogEntry[] = [
     logo: '/brands/ai-world/apps/kimi.svg',
   },
   {
-    source: 'doubao',
-    name: 'Doubao',
-    url: 'https://www.doubao.com',
-    category: 'chat',
-    logo: '/brands/ai-world/apps/doubao.svg',
-  },
-  {
     source: 'qwen',
-    name: 'Qwen',
+    name: '通义千问',
     url: 'https://tongyi.aliyun.com',
     category: 'chat',
     logo: '/brands/ai-world/apps/qwen.svg',
   },
   {
     source: 'zhipu',
-    name: 'Zhipu',
+    name: '智谱清言',
     url: 'https://chatglm.cn',
     category: 'chat',
     logo: '/brands/ai-world/apps/zhipu.svg',
@@ -213,20 +206,6 @@ const AI_APPS_BASE: AiWorldCatalogEntry[] = [
     logo: '/brands/ai-world/apps/perplexity.svg',
   },
   // 编程应用(7)
-  {
-    source: 'trae',
-    name: 'Trae',
-    url: 'https://www.trae.ai',
-    category: 'code',
-    logo: '/brands/ai-world/apps/trae.svg',
-  },
-  {
-    source: 'qoder',
-    name: 'Qoder',
-    url: 'https://qoder.com',
-    category: 'code',
-    logo: '/brands/ai-world/apps/qoder.svg',
-  },
   {
     source: 'cursor',
     name: 'Cursor',
@@ -451,11 +430,84 @@ const AI_APPS_BASE: AiWorldCatalogEntry[] = [
 ]
 
 /**
+ * 国内热门应用前置位:豆包 / Trae / WorkBuddy / Qoder。
+ * 单独成组插在智汇AI与 ChatGPT/Claude 之后、国内长尾之前,保证首屏就能看到;
+ * pinned 仍只有智汇AI,这里不伪造热度,只调整目录固定位次。
+ */
+const AI_APPS_FEATURED_CN: AiWorldCatalogEntry[] = [
+  {
+    source: 'doubao',
+    name: '豆包',
+    url: 'https://www.doubao.com',
+    category: 'chat',
+    logo: '/brands/ai-world/apps/doubao.svg',
+    region: 'cn',
+    description:
+      '字节跳动推出的 AI 助手,支持聊天问答、写作、翻译、文件总结、图像生成与语音通话,国内可直接使用。',
+    content:
+      '豆包是字节跳动旗下的 AI 助手,覆盖网页、App 与桌面端。常用能力包括:多轮聊天问答、长文写作与改写、中英翻译、PDF/Word/图片内容总结、AI 图像生成、语音通话与实时字幕。国内访问 doubao.com 即可使用,App 在各大应用商店搜索“豆包”下载。适合日常问答、学习辅导、办公写作和轻量创作。',
+    language: '中文',
+    license: '闭源',
+    topics: ['ai', 'assistant', 'doubao', 'bytedance'],
+    homepage: 'https://www.doubao.com',
+  },
+  {
+    source: 'trae',
+    name: 'Trae',
+    url: 'https://www.trae.cn',
+    category: 'code',
+    logo: '/brands/ai-world/apps/trae.svg',
+    region: 'cn',
+    description:
+      '字节跳动推出的 AI 编程 IDE,用自然语言描述需求即可生成项目、改多文件代码并运行调试;国内版 trae.cn,国际版 trae.ai。',
+    content:
+      'Trae 是字节跳动推出的 AI 编程 IDE,定位“用自然语言写完整项目”。核心能力包括:Builder 模式按需求生成项目骨架与页面、代码补全与多文件编辑、终端命令执行与报错修复、内置浏览器预览。国内用户访问 trae.cn 下载,国际版为 trae.ai;支持 Windows、macOS 与 Linux。适合前端页面搭建、全栈原型验证和日常业务代码开发。',
+    language: '中文/English',
+    license: '闭源',
+    topics: ['ai', 'ide', 'coding', 'bytedance'],
+    homepage: 'https://www.trae.cn',
+  },
+  {
+    source: 'workbuddy',
+    name: 'WorkBuddy',
+    url: 'https://www.workbuddy.cn',
+    category: 'productivity',
+    logo: '/brands/ai-world/apps/workbuddy.svg',
+    region: 'cn',
+    description:
+      '腾讯云 CodeBuddy 团队推出的 AI Agent 桌面办公工作台,一句话下达任务,自动规划并交付调研报告、Word/Excel/PPT、代码与设计稿。',
+    content:
+      'WorkBuddy 是腾讯云 CodeBuddy 团队推出的 AI Agent 办公工作台,2026-03-09 开启公测。它把“一句话任务”变成“自主规划并交付结果”:可围绕指定主题做深度调研并生成结构化报告,可基于本地文件生成 Word、Excel、PPT、PDF,也能完成代码开发、网页搭建、海报与设计稿。支持多 Agents 并行,覆盖 Windows、macOS、Linux 与鸿蒙,移动端和小程序可远程查看进度、继续任务;兼容 OpenClaw Skills,可复用社区技能扩展能力。官网 workbuddy.cn。',
+    language: '中文/English',
+    license: '闭源',
+    topics: ['ai', 'agent', 'office', 'tencent'],
+    homepage: 'https://www.workbuddy.cn',
+  },
+  {
+    source: 'qoder',
+    name: 'Qoder',
+    url: 'https://qoder.com',
+    category: 'code',
+    logo: '/brands/ai-world/apps/qoder.svg',
+    region: 'cn',
+    description:
+      '阿里巴巴推出的 AI 编程平台,面向复杂代码库理解与 Agent 编程,支持需求拆解、代码检索、自动修改与测试。',
+    content:
+      'Qoder 是阿里巴巴推出的 AI 编程平台,主打“理解真实代码库”的 Agent 编程。它可以读取项目结构、检索跨文件上下文、拆解需求并自动修改代码,同时生成变更说明与测试建议;提供 IDE 与云端协作形态,适合中大型项目重构、缺陷修复和新功能开发。官网 qoder.com,国内可直接访问。',
+    language: '中文/English',
+    license: '闭源',
+    topics: ['ai', 'coding', 'agent', 'alibaba'],
+    homepage: 'https://qoder.com',
+  },
+]
+
+/**
  * 应用集顺序:智汇AI置顶 → ChatGPT/Claude 两个海外旗舰 → 30 个国内产品 → 其余海外/平台。
  * 只有智汇AI自己的 pinned 字段参与置顶;其他应用不伪造热度或排名。
  */
 export const AI_APPS: AiWorldCatalogEntry[] = [
   ...AI_APPS_BASE.slice(0, 3),
+  ...AI_APPS_FEATURED_CN,
   ...AI_APPS_DOMESTIC,
   ...AI_APPS_BASE.slice(3),
   ...AI_APPS_EXTRA,
