@@ -27,7 +27,12 @@ const fs = require('fs')
 const path = require('path')
 
 const TEMPLATE_DIR = path.join(__dirname, 'templates', 'pushclick')
-const TEMPLATE_FILES = ['PushClickStore.kt', 'PushClickModule.kt', 'PushClickPackage.kt']
+const TEMPLATE_FILES = [
+  'PushClickStore.kt',
+  'PushClickModule.kt',
+  'PushClickPackage.kt',
+  'NotificationDiagnosticsModule.kt',
+]
 
 function renderTemplate(name, androidPackage) {
   return fs
@@ -88,31 +93,44 @@ function withPushClickActivity(config, androidPackage) {
         `package ${androidPackage}\n\n${importLine}`,
       )
     }
-    if (!contents.includes('PushClickStore.capture(intent)')) {
+    if (!contents.includes('import android.content.Intent')) {
+      contents = contents.replace(
+        new RegExp(`${importLine.replace(/\./g, '\\.')}`),
+        `${importLine}\nimport android.content.Intent`,
+      )
+    }
+    if (!contents.includes('override fun onNewIntent')) {
+      // Expo 57 的 MainActivity 模板没有 onNewIntent；FCM 在应用已运行时点通知
+      // 只走 onNewIntent，不补这段就只有冷启动能落页。
+      const method = [
+        '  override fun onNewIntent(intent: Intent) {',
+        '    super.onNewIntent(intent)',
+        '    setIntent(intent)',
+        '    PushClickStore.capture(intent)',
+        '  }',
+        '',
+      ].join('\n')
+      if (contents.includes('override fun getMainComponentName')) {
+        contents = contents.replace(/(\n\s*override fun getMainComponentName)/, `\n${method}$1`)
+      } else {
+        contents = contents.replace(
+          /(\n\s*override fun createReactActivityDelegate)/,
+          `\n${method}$1`,
+        )
+      }
+    }
+    if (!/super\.onCreate\((?:null|savedInstanceState)\)[\s\S]{0,80}PushClickStore\.capture\(intent\)/.test(contents)) {
       // onCreate：生产模板是 super.onCreate(null)，兼容 savedInstanceState 形态。
       contents = contents.replace(
         /super\.onCreate\((null|savedInstanceState)\)/,
         (match, arg) => `super.onCreate(${arg})\n    PushClickStore.capture(intent)`,
       )
-      // onNewIntent：模板可能已有 setIntent，也可能没有；缺失才补。
-      if (contents.includes('override fun onNewIntent')) {
-        contents = contents.replace(
-          /super\.onNewIntent\(intent\)/,
-          (match) => {
-            const hasSetIntent = /super\.onNewIntent\(intent\)[\s\S]{0,120}setIntent\(intent\)/.test(
-              contents,
-            )
-            return hasSetIntent
-              ? match
-              : `${match}\n    setIntent(intent)`
-          },
-        )
-        // 在 onNewIntent 方法体末尾补 capture（若尚未插入）。
-        contents = contents.replace(
-          /(override fun onNewIntent\(intent: Intent\) \{[\s\S]*?super\.onNewIntent\(intent\)[\s\S]*?setIntent\(intent\))/,
-          '$1\n    PushClickStore.capture(intent)',
-        )
-      }
+    }
+    if (!/override fun onNewIntent[\s\S]{0,160}PushClickStore\.capture\(intent\)/.test(contents)) {
+      contents = contents.replace(
+        /(override fun onNewIntent\(intent: Intent\) \{[\s\S]*?setIntent\(intent\))/,
+        '$1\n    PushClickStore.capture(intent)',
+      )
     }
     modConfig.modResults.contents = contents
     return modConfig

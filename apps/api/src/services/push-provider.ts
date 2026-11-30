@@ -67,6 +67,11 @@ export interface PushMessage {
    * iOS/web 不读取。
    */
   sound?: string
+  /**
+   * 锁屏隐私（可选）。PRIVATE = 内容只在解锁后显示；用于工资/财务/安全等敏感通知。
+   * 仅 FCM/Android 读取；个推/Expo/web 没有等价字段，由业务层把正文替换成通用文案。
+   */
+  visibility?: 'private'
 }
 
 export interface PushTarget {
@@ -201,6 +206,7 @@ async function sendFcm(target: PushTarget, message: PushMessage): Promise<PushRe
   const androidNotification: Record<string, string> = {}
   if (message.channelId) androidNotification.channel_id = message.channelId
   if (message.sound) androidNotification.sound = message.sound
+  if (message.visibility === 'private') androidNotification.visibility = 'PRIVATE'
   const body = {
     message: {
       token: target.token,

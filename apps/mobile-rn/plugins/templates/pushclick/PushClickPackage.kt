@@ -11,7 +11,10 @@ import com.facebook.react.uimanager.ViewManager
 
 class PushClickPackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
-    listOf(PushClickModule(reactContext))
+    listOf(
+      PushClickModule(reactContext),
+      NotificationDiagnosticsModule(reactContext),
+    )
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
     emptyList()

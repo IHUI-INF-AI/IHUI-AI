@@ -213,6 +213,11 @@ export function NotificationSettingsScreen() {
             colorScheme={resolvedTheme}
             extraLinks={[
               {
+                key: 'notification-diagnostics',
+                label: '通知可达性自检',
+                onPress: () => navigation.navigate('NotificationDiagnostics'),
+              },
+              {
                 key: 'message-center',
                 label: t('messageCenter.title'),
                 onPress: () => navigation.navigate('MessageCenter'),

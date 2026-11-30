@@ -145,7 +145,9 @@ const RTF_CACHE = new Map<string, Intl.RelativeTimeFormat>()
  * 纯 JS 相对时间 fallback(React Native Hermes 引擎无 Intl.RelativeTimeFormat,2026-08-15 立)。
  * 语义对齐 Intl.RelativeTimeFormat zh-CN numeric:'auto' 的常用输出(刚刚 / X 分钟前 / …)。
  */
-function localParts(input: string | number | Date | null | undefined): { y: number; m: number; d: number } | null {
+function localParts(
+  input: string | number | Date | null | undefined,
+): { y: number; m: number; d: number } | null {
   if (input === null || input === undefined || input === '') return null
   const date = input instanceof Date ? input : new Date(input)
   if (!Number.isFinite(date.getTime())) return null
@@ -178,14 +180,39 @@ function relativeTimeFallback(diffSec: number, locale: string): string {
   }
   if (abs < 60) return zh ? '刚刚' : ja ? 'たった今' : ko ? '방금 전' : 'just now'
   if (abs < 3600)
-    return pick(`${n(abs / 60)} 分钟`, `${n(abs / 60)} 分`, `${n(abs / 60)}분`, `${n(abs / 60)} min`)
+    return pick(
+      `${n(abs / 60)} 分钟`,
+      `${n(abs / 60)} 分`,
+      `${n(abs / 60)}분`,
+      `${n(abs / 60)} min`,
+    )
   if (abs < 86400)
-    return pick(`${n(abs / 3600)} 小时`, `${n(abs / 3600)} 時間`, `${n(abs / 3600)}시간`, `${n(abs / 3600)} h`)
+    return pick(
+      `${n(abs / 3600)} 小时`,
+      `${n(abs / 3600)} 時間`,
+      `${n(abs / 3600)}시간`,
+      `${n(abs / 3600)} h`,
+    )
   if (abs < 2592000)
-    return pick(`${n(abs / 86400)} 天`, `${n(abs / 86400)} 日`, `${n(abs / 86400)}일`, `${n(abs / 86400)} d`)
+    return pick(
+      `${n(abs / 86400)} 天`,
+      `${n(abs / 86400)} 日`,
+      `${n(abs / 86400)}일`,
+      `${n(abs / 86400)} d`,
+    )
   if (abs < 31536000)
-    return pick(`${n(abs / 2592000)} 个月`, `${n(abs / 2592000)} ヶ月`, `${n(abs / 2592000)}개월`, `${n(abs / 2592000)} mo`)
-  return pick(`${n(abs / 31536000)} 年`, `${n(abs / 31536000)} 年`, `${n(abs / 31536000)}년`, `${n(abs / 31536000)} y`)
+    return pick(
+      `${n(abs / 2592000)} 个月`,
+      `${n(abs / 2592000)} ヶ月`,
+      `${n(abs / 2592000)}개월`,
+      `${n(abs / 2592000)} mo`,
+    )
+  return pick(
+    `${n(abs / 31536000)} 年`,
+    `${n(abs / 31536000)} 年`,
+    `${n(abs / 31536000)}년`,
+    `${n(abs / 31536000)} y`,
+  )
 }
 
 export function formatRelativeTime(
@@ -213,6 +240,32 @@ export function formatRelativeTime(
   if (absDiff < 2592000) return rtf.format(Math.round(diffSec / 86400), 'day')
   if (absDiff < 31536000) return rtf.format(Math.round(diffSec / 2592000), 'month')
   return rtf.format(Math.round(diffSec / 31536000), 'year')
+}
+
+/**
+ * 通知卡片时间：24 小时内用相对时间（刚刚/N 分钟前），更早用本地日期时间。
+ * 不能直接把服务端 ISO 串塞进 Text —— 用户会看到 2026-11-30T04:30:00.000Z，
+ * 既不是本地时间也不可读。
+ */
+export function formatNotificationTime(
+  input: string | number | Date | null | undefined,
+  now: Date = new Date(),
+  locale = 'zh-CN',
+): string {
+  if (!input) return ''
+  const date = input instanceof Date ? input : new Date(input)
+  if (Number.isNaN(date.getTime())) return ''
+  const diffMs = now.getTime() - date.getTime()
+  if (diffMs >= 0 && diffMs < 24 * 60 * 60 * 1000) {
+    return formatRelativeTime(date, locale)
+  }
+  const sameYear = date.getFullYear() === now.getFullYear()
+  const month = date.getMonth() + 1
+  const day = date.getDate()
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  if (sameYear) return `${month}月${day}日 ${hh}:${mm}`
+  return `${date.getFullYear()}年${month}月${day}日`
 }
 
 // ---------------------------------------------------------------------------

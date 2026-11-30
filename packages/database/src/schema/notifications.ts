@@ -55,6 +55,16 @@ export const notifications = pgTable(
      */
     pushClaimedAt: timestamp('push_claimed_at', { withTimezone: true }),
     pushSentAt: timestamp('push_sent_at', { withTimezone: true }),
+    /**
+     * 推送失败重试面（2026-11-30 立）：push_sent_at 只表达"这条通知不需要再发"，
+     * 无法区分"真送达"与"被偏好/频控/无 token 抑制"。push_delivered_at 只在上游
+     * 确认受理后写，是运营看板真实的送达口径；push_error / push_attempts /
+     * push_next_retry_at 支撑"失败原因可见 + 指数退避补发"，不再依赖进程内内存。
+     */
+    pushAttempts: integer('push_attempts').default(0).notNull(),
+    pushError: text('push_error'),
+    pushNextRetryAt: timestamp('push_next_retry_at', { withTimezone: true }),
+    pushDeliveredAt: timestamp('push_delivered_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({
@@ -65,6 +75,9 @@ export const notifications = pgTable(
     userArchivedIdx: index('notifications_user_archived_idx').on(t.userId, t.archivedAt),
     // F-512:队列重投的幂等锚点 —— 同一用户同一 job 只会有一行(ON CONFLICT DO NOTHING 的落点)。
     userIdemUq: uniqueIndex('notifications_user_idem_uq').on(t.userId, t.idempotencyKey),
+    // 重试扫描只按 "push_next_retry_at <= now AND push_sent_at IS NULL" 取小批，
+    // 没有索引时每次扫描都会翻整张通知表。
+    pushRetryIdx: index('notifications_push_retry_idx').on(t.pushNextRetryAt, t.pushSentAt),
   }),
 )
 
