@@ -351,6 +351,19 @@ interface ApiError {
 | AI World | `ai-world.ts` | `/api/ai-world` |
 | 戏剧 / 分销 / 公告 / OpenClaw | `drama.ts` / `distribution.ts` / `announcements.ts` / `openclaw-routes.ts` | `/api/drama` / `/api/distribution` / `/api/announcements` / `/api/openclaw` |
 
+### 5.14 免费额度与羊毛(free-tokens)
+
+| 方法 | 路径 | 用途 |
+|------|------|------|
+| GET | `/api/free-tokens/offers` | 在架条目(按节奏分组)+ 今日可折算额 + 未折价条数;匿名可读,登录后附带本人领取状态 |
+| GET | `/api/free-tokens/summary` | 轻量汇总(今日可领 / 在架数 / 未折价数 / 本月已领 / 卡册数) |
+| POST | `/api/free-tokens/offers/:id/claim` | 标记本周期已领(幂等;撤销后再次领取会复活同一条记录) |
+| DELETE | `/api/free-tokens/offers/:id/claim` | 撤销本周期领取(回滚卡牌等级与连击) |
+| GET | `/api/free-tokens/cards` | 我的额度卡册(按等级与绝版排序) |
+
+> 列表与汇总对匿名开放是有意的:羊毛本身是公开信息,登录只用于认领状态与卡册。领取仅记账,不代用户点击厂商按钮。
+> 落地说明与信源/规则口径见 `docs/engineering/free-tokens-radar-2026-12-01.md`。
+
 ---
 
 ## 6. 管理员路由(/api/admin/*)

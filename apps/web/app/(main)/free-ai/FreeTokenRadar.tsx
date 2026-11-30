@@ -138,6 +138,24 @@ export function FreeTokenRadar() {
     void load()
   }, [load])
 
+  // 到点自动重拉：页面写着「下次刷新 3h 12m」，用户等到点却要自己点一下，
+  // 那句话就成了摆设。留 5 秒余量避开边界，超过 24 小时不设（防止算错时间挂一个长定时器）。
+  useEffect(() => {
+    const iso = summary?.nextRefreshAt
+    if (!iso) return
+    const due = new Date(iso).getTime() - Date.now() + 5000
+    if (!Number.isFinite(due) || due <= 0) return
+    const timer = setTimeout(() => void load(), Math.min(due, 24 * 3600_000))
+    return () => clearTimeout(timer)
+  }, [summary?.nextRefreshAt, load])
+
+  // 倒计时文案要自己走：只渲染一次的话，「21h 46m」会一直是 21h 46m。
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+
   const offers = useMemo(() => data?.offers ?? [], [data])
 
   /** 按筛选与节奏切块。只切在架的：已结束的进下面单独的结束组，
