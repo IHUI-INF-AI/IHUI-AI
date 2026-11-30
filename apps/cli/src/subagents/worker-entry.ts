@@ -20,6 +20,7 @@
 
 import { runAgent } from '../commands/agent.js';
 import { installEgressGuard } from './egress-guard.js';
+import { createFollowupQueue } from './followup-queue.js';
 import { encodeWorkerLine } from './worker-protocol.js';
 import { installNetworkBoundary } from '../sandbox/egress/network-boundary.js';
 import type { SubagentPersona, CapabilityMode, NetworkEgressPolicy, WorkerResourceLimits, SubagentSpawnBudget, PermissionMode } from '@ihui/types';
@@ -54,12 +55,19 @@ const API_BASE_URL = process.env.IHUI_API_URL || 'http://localhost:8803';
 /**
  * 主进程在运行中追加的指令（双向消息，2026-11-30）。
  *
- * 只入队、不当场执行：子代理当前这一轮工具循环必须原子跑完，指令在**轮次边界**生效
- * （见下方 `while (pendingFollowups.length > 0)`）。队列有界 4 条，超了丢最旧 ——
- * 追加指令是"补一句话"，不是第二个任务队列。
+ * 消费有**两处**，共用一个队列，天然不会重复注入：
+ *   - 轮内实时：runTurn 把 `take` 挂到 runAgent 的 drainInterjections —— 模型每次调用前
+ *     先 drain，于是"工具循环跑到一半时主代理补的那句话"，下一次模型调用就能看到，
+ *     不必等这一整轮结束（此前只有轮次边界，最坏要等一轮跑完）；
+ *   - 轮次边界兜底：一轮 agent 结束后若队列仍有剩余，续跑一次并把上一段结论带进新 prompt
+ *     （子代理每次 runTurn 都是新会话，不带结论就只能重头猜）。
+ * 队列有界 4 条、超了丢最旧、空指令不收（语义见 followup-queue.ts）。
  */
-const pendingFollowups: string[] = [];
-const MAX_PENDING_FOLLOWUPS = 4;
+const followups = createFollowupQueue({
+  onConsume: (text) => {
+    process.stdout.write(encodeWorkerLine({ type: 'message_delta', text: `\n[followup] ${text}\n` }));
+  },
+});
 
 /** 追加指令续跑时，上一段结论带进新 prompt 的字符上限（超出带 truncated 标记）。 */
 const CARRY_MAX_CHARS = 3000;
@@ -182,12 +190,16 @@ process.on('SIGTERM', () => {
 });
 
 process.on('message', async (msg: StartMessage | FollowupMessage) => {
-  // 双向消息（2026-11-30）：父进程可在运行中追加指令；只入队，轮次边界消费。
+  // 双向消息（2026-11-30）：父进程可在运行中追加指令；只入队，消费时机由 runTurn 决定
+  // （轮内 drainInterjections 实时注入 + 轮次边界兜底续跑）。
   if (msg.type === 'followup') {
     const text = typeof msg.text === 'string' ? msg.text.trim() : '';
     if (text !== '') {
-      pendingFollowups.push(text);
-      if (pendingFollowups.length > MAX_PENDING_FOLLOWUPS) pendingFollowups.shift();
+      const pushed = followups.push(text);
+      // 超限丢最旧不静默：父进程能从 stderr 看见"你这句话把先前那句挤掉了"
+      if (pushed.dropped !== null) {
+        process.stderr.write(`[worker-entry] followup 队列超限(${followups.limit})，丢弃最旧: ${pushed.dropped}\n`);
+      }
     }
     return;
   }
@@ -285,17 +297,24 @@ process.on('message', async (msg: StartMessage | FollowupMessage) => {
             throw new Error(`子 agent 预算耗尽(${budgetExceeded})`);
           }
         },
+        // 轮内实时插话（2026-11-30）：把追加指令挂到 runAgent 已有的 interjection 排水口。
+        // runAgent 在每次模型调用前 drain 一次（agent.ts 的 drainAndAppendInterjections），
+        // 因此主代理在工具循环中途补的指令，**下一次模型调用**就能进上下文，而不是等整轮跑完。
+        // take 与轮次边界的 while 共用同一个队列，天然不会重复注入。
+        drainInterjections: () => {
+          const text = followups.take();
+          if (text === null) return [];
+          return [{ type: 'text' as const, text: `[来自主代理的追加指令]\n${text}` }];
+        },
       });
 
     let result = await runTurn(task);
 
-    // 追加指令（主 → 子）：在**轮次边界**消费，不切开正在跑的工具循环。
-    // 每轮把上一段的结论带进新 prompt（子代理是新会话，不带上下文就只能重头猜）。
-    while (pendingFollowups.length > 0) {
-      const followup = pendingFollowups.shift()!;
-      process.stdout.write(
-        encodeWorkerLine({ type: 'message_delta', text: `\n[followup] ${followup}\n` }),
-      );
+    // 追加指令（主 → 子）：轮内已由 drainInterjections 实时消费；这里只兜底**剩余**的。
+    // 每轮把上一段的结论带进新 prompt（runTurn 每次都是新会话，不带上下文就只能重头猜）。
+    while (followups.size > 0) {
+      const followup = followups.take();
+      if (followup === null) break;
       const rawCarry = result.assistantText.trim();
       // 结论带进新 prompt 时有界（3k 字符）+ 显式 truncated 位：截断不静默，
       // 子代理自己能看见"上一段只给了摘要"。

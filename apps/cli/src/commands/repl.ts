@@ -129,6 +129,8 @@ import {
 import { drainLedgerAlerts, ledgerStateLabel, pruneLedger, summarizeLedger } from '../tools/background-ledger.js';
 import { runSandboxedAsync } from '../sandbox/index.js';
 import { estimateMessagesTokens } from '../context.js';
+import { planContextBudget, type ContextBudgetPlan } from '../context-budget.js';
+import { planMemoryInjection } from '../memory-budget.js';
 import { loadHooks, runSessionStartHooks, runSessionEndHooks, runHook, setHookRewakeQueue } from '../hooks/index.js';
 import {
   saveSession as saveSessionState,
@@ -164,7 +166,7 @@ import {
   cliResolveFollowUpMode,
 } from './queue-ops.js';
 import type { FollowUpMode } from '@ihui/shared/chat/queue-interactions';
-import { fetchModels, type LlmModel } from '@ihui/api-client';
+import { fetchModels, getModelContextCapacity, type LlmModel } from '@ihui/api-client';
 // D44 服务端会话分叉:参数解析 / 分叉点判定 / 编排 / 失败文案全在 src/commands/branch-ops.ts,
 // 本处只做宿主(与 queue-ops 同一形态 —— 端内不写第二套判据,不自行拼 fetch)。
 import {
@@ -415,6 +417,10 @@ export function formatContextStats(
     skills?: number;
     memoryCount?: number;
     maxTokens?: number;
+    /** 分区预算计划（2026-11-30）：/context 展示"窗口被谁吃掉了"；不传则只显示旧版统计 */
+    budget?: ContextBudgetPlan;
+    /** 记忆分层统计（2026-11-30）：注入字节 / 纳入与裁掉条数；不传不显示 */
+    memory?: { bytes: number; included: number; dropped: number; truncated: boolean; budgetBytes: number };
   },
 ): string {
   if (history.length === 0) {
@@ -459,6 +465,36 @@ export function formatContextStats(
     if (opts.memoryCount !== undefined) {
       lines.push(`│  Memory: ${opts.memoryCount} 条`);
     }
+  }
+  if (opts?.memory !== undefined) {
+    const memory = opts.memory;
+    lines.push(chalk.cyan('│'));
+    lines.push(chalk.cyan('├─ 记忆分层'));
+    lines.push(
+      `│  注入 ${memory.bytes} B / 预算 ${memory.budgetBytes} B：纳入 ${chalk.bold(String(memory.included))} 条，` +
+        `裁掉 ${memory.dropped} 条${memory.truncated ? chalk.yellow('（含截断）') : ''}`,
+    );
+  }
+  if (opts?.budget !== undefined) {
+    const budget = opts.budget;
+    const sectionLabel = (label: string, tokens: number | null, target: number, status: string): string =>
+      `│  ${label}: ${tokens === null ? '未采集' : `${tokens} tokens`} / 目标 ${target}` +
+      (tokens === null ? '' : ` (${status})`);
+    lines.push(chalk.cyan('│'));
+    lines.push(chalk.cyan(`├─ 分区预算（窗口 ${budget.windowTokens}，输出预留 ${budget.outputReserveTokens}）`));
+    lines.push(sectionLabel('系统提示', budget.sections.system.tokens, budget.sections.system.targetTokens, budget.sections.system.status));
+    lines.push(sectionLabel('工具 schema', budget.sections.tools.tokens, budget.sections.tools.targetTokens, budget.sections.tools.status));
+    lines.push(sectionLabel('记忆注入', budget.sections.memory.tokens, budget.sections.memory.targetTokens, budget.sections.memory.status));
+    lines.push(sectionLabel('消息历史', budget.sections.messages.tokens, budget.sections.messages.targetTokens, budget.sections.messages.status));
+    lines.push(`│  剩余额度: ${budget.freeTokens} tokens (${budget.freeBytes} B)`);
+    lines.push(`│  单条工具结果上限: ${budget.toolResultCapBytes} B`);
+    const pressureLabel =
+      budget.pressure === 'critical' ? chalk.red('critical')
+      : budget.pressure === 'hot' ? chalk.yellow('hot')
+      : budget.pressure === 'warm' ? chalk.yellow('warm')
+      : chalk.green('calm');
+    lines.push(`│  压力: ${pressureLabel}`);
+    for (const line of budget.advice) lines.push(chalk.dim(`│  💡 ${line}`));
   }
   lines.push(chalk.cyan('╰─'));
 
@@ -1618,11 +1654,38 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
     }
 
     case 'context': {
+      // 真实窗口走唯一容量出口（旧版写死 24k 是在"猜"，猜小了会让用户误以为还有余量）。
+      const contextCapacity = getModelContextCapacity(state.opts.modelId);
+      const historyTokens = estimateMessagesTokens(
+        state.history.map((m) => ({ role: m.role as 'system' | 'user' | 'assistant', content: m.content })),
+      );
+      // 记忆分层：先按预算规划注入段（去重 + 分层 + 裁剪），再把实际字节喂给分区预算。
+      const memoryPlan = planMemoryInjection(
+        state.memory.map((entry) => ({
+          text: entry.text,
+          category: entry.category,
+          source: entry.source,
+        })),
+      );
+      const budget = planContextBudget({
+        contextLimitTokens: contextCapacity,
+        messagesTokens: historyTokens,
+        memoryBytes: memoryPlan.bytes,
+      });
       console.info(formatContextStats(state.history, {
         planFirst: state.opts.planFirst,
         planApproved: state.planApproved,
         skills: state.skills.length,
         memoryCount: state.memory.length,
+        maxTokens: contextCapacity,
+        budget,
+        memory: {
+          bytes: memoryPlan.bytes,
+          included: memoryPlan.included.length,
+          dropped: memoryPlan.dropped.length,
+          truncated: memoryPlan.truncated,
+          budgetBytes: memoryPlan.budgetBytes,
+        },
       }));
       console.info('');
       break;

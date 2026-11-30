@@ -330,6 +330,13 @@ export interface AgentOptions {
   toolExecutor?: ToolExecutor;
   /** 执行器模式;ptc 时只广告 run_code,原生工具仅供只读绑定使用。 */
   toolExecutorKind?: ToolExecutorKind;
+  /**
+   * P0-2 Interject 的生产接线（2026-11-30 补齐）：运行中追加指令的排水口。
+   * runToolLoop 在每轮迭代开始与 end_turn 时各 drain 一次，把内容作为新 user 消息追加
+   * （不取消当前回合）。如实登记：补接线之前该字段只在 RunToolLoopOptions 里有定义，
+   * runAgent 从未透传 —— 子代理 worker 的"轮内实时插话"挂在它上面后才有生产调用点。
+   */
+  drainInterjections?: () => InterjectionBlock[];
   jsonMode?: boolean;
   /** P1-5 输出格式:覆盖 jsonMode(若设置)。--output-format 显式传入,默认 undefined 走 jsonMode 路径 */
   outputFormat?: OutputFormat;
@@ -4282,6 +4289,9 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       toolExecutorKind: opts.toolExecutorKind,
       signal: opts.signal,
       sessionId: opts.session?.id,
+      // 轮内实时插话（2026-11-30）：把调用方的排水口透进工具循环；不传时零开销，
+      // 与 onPlanUpdate 等同一条纪律（未传不建空数组、不占轮次）。
+      ...(opts.drainInterjections === undefined ? {} : { drainInterjections: opts.drainInterjections }),
       planFirst: opts.planFirst,
       welcomeMode: opts.welcomeMode,
       interactionMode: opts.interactionMode,
