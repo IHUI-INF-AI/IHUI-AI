@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 Docs:同步最近更新区块(钩子自动生成,非手改) (111f0d469)
+- 🚀 Feature/Improvement:个人中枢批次0.5——work_admission_tickets 收编进迁移账本 (c0fbb861d)
 - 🚀 Feature/Improvement:个人中枢批次0——工作项三表与投影收件箱(GET 只读 + POST 幂等同步) (d7d998835)
 - 🔧 Chore/Other:折叠条接线锁改为锁定 railActions 按菜单条目 key 派生 (853da0e6c)
 - 📚 Docs:控制台零弹窗补充真机禁令；真机脚本修正版本号与 Metro Node (8765b6d17)
