@@ -155,6 +155,31 @@ export const tabBarStyles = {
     paddingVertical: rnSpacing.xs,
   } satisfies ViewStyle,
 
+  /**
+   * Web 端 200% 字号:5 个 Tab 不能继续等宽硬分。
+   * flexBasis auto 让每项按标签实际宽度撑开,整行由横向 ScrollView 承接;
+   * 原生端仍走 item 的 flex:1 等宽,不受影响。
+   */
+  itemWeb: {
+    flexBasis: 'auto',
+    flexShrink: 0,
+    minWidth: 64,
+    paddingHorizontal: 4,
+  } satisfies ViewStyle,
+
+  webScroll: {
+    flex: 1,
+    width: '100%',
+  } satisfies ViewStyle,
+
+  webContent: {
+    flexGrow: 1,
+    minWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+  } satisfies ViewStyle,
+
   icon: {
     width: TAB_BAR_ICON_SIZE,
     height: TAB_BAR_ICON_SIZE,

@@ -12,7 +12,7 @@
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
 import { useCallback, type RefObject } from 'react'
-import { Image, Platform, Text, View } from 'react-native'
+import { Image, Platform, ScrollView, Text, View } from 'react-native'
 import { BlurView } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -113,6 +113,37 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
   // 否则整层不渲染,由容器 0.88 磨砂实底兜底 —— 半吊子 BlurView 正是五稿实心白块的来源。
   const androidBlur = Platform.OS === 'android' && !!blurTarget
 
+  const tabItems = TABS.map((tab) => {
+    const isActive = tab.key === activeTab
+    return (
+      <Tappable
+        key={tab.key}
+        accessibilityRole="button"
+        accessibilityState={{ selected: isActive }}
+        accessibilityLabel={t(tab.label)}
+        onPress={handlePress(tab.key)}
+        style={[
+          tabBarStyleSheet.item,
+          Platform.OS === 'web' && tabBarStyleSheet.itemWeb,
+        ]}
+      >
+        {/* 2026-09-23 修复 P1:选中态顶部指示条(3px 高强调档,左右留边圆角)。
+          原选中态仅白色 vs 灰色文字,区分度极低;新增指示条 + 强调色文字 + 粗体三重区分。 */}
+        {isActive ? <View style={tabBarStyleSheet.activeIndicator} /> : null}
+        <TabBarIcon tab={tab} isActive={isActive} />
+        <Text
+          style={[
+            tabBarStyleSheet.label,
+            isActive ? tabBarStyleSheet.labelActive : tabBarStyleSheet.labelInactive,
+          ]}
+          numberOfLines={1}
+        >
+          {labels?.[tab.key] ?? t(tab.label)}
+        </Text>
+      </Tappable>
+    )
+  })
+
   return (
     <View style={tabBarStyleSheet.root}>
       {/* 底部平滑淡出遮罩:内容接近胶囊前无硬边地溶解进背景(层级在内容之上、胶囊之下) */}
@@ -150,33 +181,18 @@ export default function TabBar({ activeTab, onChange, labels, blurTarget }: TabB
             {resolvedTheme !== 'dark' ? (
               <View style={tabBarStyleSheet.rimLight} pointerEvents="none" />
             ) : null}
-            {TABS.map((tab) => {
-              const isActive = tab.key === activeTab
-              return (
-                <Tappable
-                  key={tab.key}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  accessibilityLabel={t(tab.label)}
-                  onPress={handlePress(tab.key)}
-                  style={tabBarStyleSheet.item}
-                >
-                  {/* 2026-09-23 修复 P1:选中态顶部指示条(3px 高强调档,左右留边圆角)。
-                    原选中态仅白色 vs 灰色文字,区分度极低;新增指示条 + 强调色文字 + 粗体三重区分。 */}
-                  {isActive ? <View style={tabBarStyleSheet.activeIndicator} /> : null}
-                  <TabBarIcon tab={tab} isActive={isActive} />
-                  <Text
-                    style={[
-                      tabBarStyleSheet.label,
-                      isActive ? tabBarStyleSheet.labelActive : tabBarStyleSheet.labelInactive,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {labels?.[tab.key] ?? t(tab.label)}
-                  </Text>
-                </Tappable>
-              )
-            })}
+            {Platform.OS === 'web' ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={tabBarStyleSheet.webScroll}
+                contentContainerStyle={tabBarStyleSheet.webContent}
+              >
+                {tabItems}
+              </ScrollView>
+            ) : (
+              tabItems
+            )}
           </View>
         </View>
       </View>
