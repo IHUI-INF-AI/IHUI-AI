@@ -1,14 +1,22 @@
 {
-  "generatedAt": "2026-11-30T21:45:00+08:00",
+  "generatedAt": "2026-11-30T22:15:00+08:00",
   "scope": "gen-app-production-final-closure",
   "status": "production_live_soak_observing",
-  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)；API 二次蓝绿后 active=blue(8842)、green(8843) 为回滚色；迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。短信模板 2791257 已生效并真实外发成功，钉钉/飞书真实送达，腾讯 COS + Cloudflare R2 双云备份已建。24 小时低载长稳已重新起跑作为观察项，不作为上线阻塞门，不写“24h 已通过”。",
+  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)；API 二次蓝绿后 active=blue(8842)、green(8843) 为回滚色；迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。短信模板 2791257 已生效并真实外发成功，钉钉/飞书真实送达，腾讯 COS + Cloudflare R2 双云备份已建。代码提交 beda526815 已推 release/gen-app-20261130 到 origin/Gitee；生产 checkout 后续被自动演化推进到 edc07e2514，仅改品牌 SVG/移动端启动图/桌面壳，API 运行代码仍为 beda。24 小时低载长稳已重新起跑作为观察项，不作为上线阻塞门，不写“24h 已通过”。",
   "productionRepo": "D:\\DevEnv\\ihui-prod",
   "productionHead": "beda526815",
   "productionHeadSubject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
+  "releaseBranch": "release/gen-app-20261130",
+  "releaseBranchPushedTo": [
+    "origin",
+    "gitee"
+  ],
+  "productionCheckoutHeadObserved": "edc07e2514",
+  "productionCheckoutHeadSubject": "fix(brand): 品牌 Logo 统一官方 IHUI 标,彻底清除“智”字占位图",
+  "productionCheckoutNote": "该提交在代码入库后由自动演化产生，只改 apps/web/public 品牌 SVG、移动端启动图、桌面离线壳与文档；当前运行的 Web 仍是 QHXg7 构建内的旧品牌静态资源，API 运行代码仍为 beda526815。",
   "buildBaselineHead": "480f9511ee",
   "buildBaselineSubject": "merge: 合入 Origin 视觉签收与 RN 深链修复",
-  "buildBaselineCoverageNote": "480f9511ee..beda526815 期间 apps/web 仅 next-env.d.ts 被 Next 构建自动改写，packages/ui-react、packages/app、packages/i18n 无源码 diff；最终 Web BUILD_ID 覆盖当前全部 Web 源码面，后续提交只改 API 服务、运维脚本、文档与桌面/推送，不影响已构建 Web。",
+  "buildBaselineCoverageNote": "480f9511ee..beda526815 期间 apps/web 仅 next-env.d.ts 被 Next 构建自动改写，packages/ui-react、packages/app、packages/i18n 无源码 diff；beda 之后 edc07e2514 只改 apps/web/public 品牌 SVG，未进入已运行的 QHXg7 构建，故当前运行 Web 功能面仍与构建基线一致，仅品牌静态资源未热更新。",
   "postBuildCommits": [
     {
       "commit": "865aac474d",
@@ -46,9 +54,27 @@
         "README.md"
       ],
       "affectsWebSource": false
+    },
+    {
+      "commit": "edc07e2514",
+      "subject": "fix(brand): 品牌 Logo 统一官方 IHUI 标,彻底清除“智”字占位图",
+      "changedFiles": [
+        "apps/web/public/brands/ai-world/apps/ihui-ai.svg",
+        "apps/web/public/favicon.svg",
+        "apps/web/public/icon.svg",
+        "apps/web/public/images/logo-icon.svg"
+      ],
+      "affectsWebSource": true,
+      "affectsRunningBuild": false,
+      "note": "仅公开静态品牌 SVG，未进入已运行的 QHXg7 构建；功能面不受影响。"
     }
   ],
-  "webSourceDiffSinceBuild": [],
+  "webSourceDiffSinceBuild": [
+    "apps/web/public/brands/ai-world/apps/ihui-ai.svg",
+    "apps/web/public/favicon.svg",
+    "apps/web/public/icon.svg",
+    "apps/web/public/images/logo-icon.svg"
+  ],
   "web": {
     "buildId": "QHXg7-NGg0_3pf94unOnW",
     "buildExitCode": 0,

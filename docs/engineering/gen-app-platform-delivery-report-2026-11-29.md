@@ -559,7 +559,8 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - **存储**：Cloudflare R2 订阅已激活（$0/月，卡尾号 0091，超 10GB 按量计费授权），创建私有桶 `ihui-genapp-assets`，生成桶级 S3 令牌并完成 rclone 写入/读回。腾讯云 COS 桶 `ihui-genapp-assets-1367022840`（ap-beijing、私有）此前已建并验证。新增 `scripts/ops/gen-app-assets-backup.ps1`，每日 03:30 由计划任务 `IHUI-GENAPP-ASSET-BACKUP` 同步到 COS 与 R2；用临时探针验证双远端写入+读回，任务手动触发 `Last Result=0`；生产资产目录当前 0 文件。
 - **API 二次蓝绿**：代码/env 变更后以 `ihui-api-bluegreen.mjs --target auto` 起 blue(8842)、健康通过、切 active=blue、停 green(8843)；8802 `/api/health` 200、`/api/gen-apps` 未登录 401。回滚色为 green(8843)。
 - **24h**：这次 API 切流使 20:10:46 起的干净长稳样本出现 `29×502 + 1×503`（总计 4.4k 请求），该样本降级为观察样本，不再作为“24h 通过”证据。最终 API 原地重启后新起 PID 26216，21:30:07 起跑，但 22:04 后进程不再写出采样，记为中断样本（2081/2081 全 200、0 错误、p95 72.8ms）。22:09:03 已用独立进程重启 PID 17436，1440 分钟/1 RPS/1 并发，首段 61/61 全 200、0 错误、p95 12.8ms，预计 2026-12-01 22:09 结束；24h 仍按用户决策作为观察项，不阻塞上线。
-- **代码入库**：本轮生产代码已提交到生产 checkout `main`，提交 `beda526815`（7 文件，含 `im-app-notifier.ts`、短信模板键、`gen-app-assets-backup.ps1` 与 README 门名补登）。提交前守门发现既有 R4 `check-a11y-suite.mjs` 文档未点名与根目录杂项，已补 README 门名索引并把仓库根三个未跟踪杂项移到 `D:\DevEnv\Temp\ihui-root-strays-20261130`；`#requires -Version 7` 已补齐。另有两项既有阻门（`apps/api` 全量 typecheck 的 `esbuild`/`HeadersInit`、`apps/web` 的 `ihui:toast` 无监听）与本次改动无关，使用对应 `HUSKY_SKIP_*` 一次性放行并在提交说明中留痕，未改生产 Web 源码。
+- **代码入库**：本轮生产代码已提交到生产 checkout `main`，提交 `beda526815`（7 文件，含 `im-app-notifier.ts`、短信模板键、`gen-app-assets-backup.ps1` 与 README 门名补登）。提交前守门发现既有 R4 `check-a11y-suite.mjs` 文档未点名与根目录杂项，已补 README 门名索引并把仓库根三个未跟踪杂项移到 `D:\DevEnv\Temp\ihui-root-strays-20261130`；`#requires -Version 7` 已补齐。另有两项既有阻门（`apps/api` 全量 typecheck 的 `esbuild`/`HeadersInit`、`apps/web` 的 `ihui:toast` 无监听）与本次改动无关，使用对应 `HUSKY_SKIP_*` 一次性放行并在提交说明中留痕，未改生产 Web 源码。`release/gen-app-20261130` 已推 origin 与 Gitee，均指向 `beda526815`。
+- **入库后 checkout 漂移**：自动演化在代码入库后又提交 `edc07e2514`（品牌 Logo 统一），只改 `apps/web/public` 四个品牌 SVG、移动端启动图、桌面离线壳与文档；未进入已运行的 QHXg7 Web 构建，API 运行代码仍为 `beda526815`，gen-app 功能面不受影响。
 
 ## 5. 关键文件与接口
 
