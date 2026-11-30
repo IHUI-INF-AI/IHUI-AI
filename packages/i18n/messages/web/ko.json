@@ -13669,8 +13669,8 @@
           "opencompass": "OpenCompass",
           "superclue": "SuperCLUE"
         },
-        "refresh": "5분 자동 새로고침",
-        "subtitle": "5대 권위 있는 리더보드 실시간 순위",
+        "refresh": "6시간마다 자동 새로고침",
+        "subtitle": "5대 권위 있는 리더보드 · 6시간마다 동기화",
         "title": "모델 순위"
       },
       "subtitle": "AI 앱을 탐색하고 창의적인 여정을 시작하세요",
