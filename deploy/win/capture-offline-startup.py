@@ -21,6 +21,8 @@ OUT_1440_DARK = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1440-dark.png
 OUT_WIDE = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-wide.png")
 OUT_SHORT = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1440-short.png")
 OUT_NARROW = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1000.png")
+OUT_1920 = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1920.png")
+OUT_1280 = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1280.png")
 
 
 def build_page(theme: str) -> str:
@@ -32,7 +34,7 @@ def build_page(theme: str) -> str:
         .replace("{{OFFLINE_HEADING}}", "正在恢复服务")
         .replace(
             "{{OFFLINE_DETAIL}}",
-            "云端服务暂时不可用，系统正在自动恢复。你的账号不会受到影响，恢复后会直接进入工作区，无需重新登录或刷新。",
+            "云端服务暂时不可用，系统正在自动恢复，请稍候。",
         )
         .replace("{{OFFLINE_RETRY_NOTE}}", "每 15 秒自动重试，也可以立即重新连接")
     )
@@ -76,6 +78,16 @@ def main() -> None:
         page.goto(OUT_HTML.as_uri())
         page.wait_for_timeout(300)
         page.screenshot(path=str(OUT_NARROW), full_page=True)
+        page.close()
+        page = browser.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+        page.goto(OUT_HTML.as_uri())
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(OUT_1920), full_page=True)
+        page.close()
+        page = browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
+        page.goto(OUT_HTML.as_uri())
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(OUT_1280), full_page=True)
         browser.close()
     print("HTML:", OUT_HTML)
     print("HTML:", OUT_HTML_DARK)
@@ -84,6 +96,8 @@ def main() -> None:
     print("PNG:", OUT_WIDE)
     print("PNG:", OUT_SHORT)
     print("PNG:", OUT_NARROW)
+    print("PNG:", OUT_1920)
+    print("PNG:", OUT_1280)
 
 
 if __name__ == "__main__":

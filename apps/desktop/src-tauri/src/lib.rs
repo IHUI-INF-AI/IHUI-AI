@@ -2604,13 +2604,45 @@ fn clamp_window_size(
         .or_else(|| window.primary_monitor().ok().flatten());
     if let Some(m) = monitor {
         let msize = m.size();
-        let max_w = ((msize.width as f64) * 0.92) as u32;
-        let max_h = ((msize.height as f64) * 0.92) as u32;
+        #[cfg(target_os = "windows")]
+        let screen_size = physical_screen_size();
+        log::info!(
+            "[desktop] clamp inputs: want={}x{} monitor={}x{} scale={:.2} screen={:?}",
+            w,
+            h,
+            msize.width,
+            msize.height,
+            window.scale_factor().unwrap_or(1.0),
+            screen_size
+        );
+        let mut max_w = ((msize.width as f64) * 0.92) as u32;
+        let mut max_h = ((msize.height as f64) * 0.92) as u32;
+        // Tauri 的 monitor.size() 在 175% 缩放下曾报告 2435x1369，而实际屏幕是
+        // 1920x1080；用它算 92% 会把窗口放到 2240x1260，右缘和窗控直接跑出屏幕。
+        // 再用 Win32 的物理屏幕尺寸兜底取更小值，保证窗口永远落在可见区内。
+        #[cfg(target_os = "windows")]
+        if let Some((screen_w, screen_h)) = physical_screen_size() {
+            max_w = max_w.min((screen_w as f64 * 0.92) as u32);
+            max_h = max_h.min((screen_h as f64 * 0.92) as u32);
+        }
         let cw = w.clamp(min.width, max_w.max(min.width));
         let ch = h.clamp(min.height, max_h.max(min.height));
         return (cw, ch);
     }
     (w.max(min.width), h.max(min.height))
+}
+
+/// 物理屏幕尺寸(Win32,不经过 Tauri monitor 的逻辑/物理换算)。
+#[cfg(target_os = "windows")]
+fn physical_screen_size() -> Option<(u32, u32)> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
+    let w = unsafe { GetSystemMetrics(SM_CXSCREEN) };
+    let h = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+    if w > 0 && h > 0 {
+        Some((w as u32, h as u32))
+    } else {
+        None
+    }
 }
 
 /// 启动时把窗口尺寸适配到屏幕(2026-09-01 立)。
