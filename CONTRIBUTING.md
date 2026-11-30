@@ -171,6 +171,12 @@ IHUI-AI/
 
 ## 🎯 编码标准(Coding Standards)
 
+### Windows 后台静默(强制)
+
+- 所有后台命令、脚本、计划任务、SSH 代理、服务启动器禁止在桌面弹出 PowerShell / pwsh / cmd / conhost 窗口。
+- 计划任务必须用 `pythonw`、`wscript //B` 或 `-WindowStyle Hidden`;SSH `ProxyCommand` 必须带 `-WindowStyle Hidden`;禁止裸 `Start-Process powershell` / `Start-Process pwsh`。
+- 常驻守卫为 `deploy/silent-guard/windows-console-watcher.py`(计划任务 `IHUI-Console-Watcher`),覆盖 `IHUI-AI`、`@ihui/`、`IHUI-Work`、`ma-api` 路径;新增可见控制台启动路径 = 阻断合并。
+
 ### TypeScript(全端通用)
 
 - **strict mode**:`tsconfig.base.json` 已开启 `strict: true`,任何 `any` 都需要 `// eslint-disable-next-line` + 注释理由
