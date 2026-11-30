@@ -1873,7 +1873,7 @@
       "col智能体Id": "智能体 ID",
       "智能体Create": "新增賬號",
       "智能体CreateTitle": "新增 智能体 賬號",
-      "智能体DeleteConfirm": "確認刪除賬號 \"{智能体Id}\" ?",
+      "智能体DeleteConfirm": "確認刪除這個智能體?",
       "智能体EditTitle": "編輯 智能体 賬號",
       "智能体Export": "導出 智能体 賬號",
       "智能体SearchPlaceholder": "搜索 智能体 ID / 賬號 / 暱稱...",
