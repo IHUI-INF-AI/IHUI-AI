@@ -622,7 +622,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 ## 8. 交付说明
 
-本报告对应的 gen-app 代码已提交到 `D:\IHUI-AI` main（`fa7fe2e46b` 及前序提交），并已合入生产 checkout `D:\DevEnv\ihui-prod` main（`456720c0fa`、`b4d3497e10`）；当前生产工作树另有 18 个华为推送相关在途改动，属于其他工作流，未纳入本报告、也未代为提交。生产 8801/8802 的 gen-app 已不依赖 worktree：Web `.next-green`/`.next-blue` 均为 BUILD_ID `ho0I_fYRkYhAowgIvK9aR`，API 两色均从生产 `deploy/prod-bundle` 启动，生产 API/UI 冒烟全部通过（4.6.24）。隔离 API 本轮验收运行在开发档 `127.0.0.1:8900`，启动参数 `ENABLE_VENDOR_INIT=false`、`ENABLE_WORKER=false`、`NODE_ENV=development`、`ZCODE_RUNTIME_ENV=development`，不代表生产档限流/安全配置。
+本报告对应的 gen-app 代码已提交到 `D:\IHUI-AI` main（`fa7fe2e46b` 及前序提交），并已合入生产 checkout `D:\DevEnv\ihui-prod` main（`456720c0fa`、`b4d3497e10`）；当前生产工作树另有华为推送相关在途改动，属于其他工作流，未纳入本报告、也未代为提交。生产 8801/8802 的 gen-app 已不依赖 worktree：Web `.next-green`/`.next-blue` 均为 BUILD_ID `ho0I_fYRkYhAowgIvK9aR`，API 两色均从生产 `deploy/prod-bundle` 启动，生产 API/UI 冒烟全部通过（4.6.24）。隔离 API 本轮验收运行在开发档 `127.0.0.1:8900`，启动参数 `ENABLE_VENDOR_INIT=false`、`ENABLE_WORKER=false`、`NODE_ENV=development`、`ZCODE_RUNTIME_ENV=development`，不代表生产档限流/安全配置。
 
 本机已用 NSSM 注册 ClamAV 常驻服务 `IHUI-CLAMAV`（Automatic，`clamd --foreground`，服务 Running，进程 PID 6668，只监听 IPv6 `[::1]:3310`，`127.0.0.1:3310` 拒连），并建每日 03:30 的 `IHUI-CLAMAV-Freshclam` 计划任务用于病毒库更新；服务 stdout/stderr 写 `C:\Program Files\ClamAV\clamd-service.out.log` / `.err.log`。这是本机验证与常驻化，不是生产部署。Web 开发档 `http://localhost:3005` 本轮已启动并完成 UI 验收（监听 pid 19276，验收结束后已退出；UI 验收必须用 `localhost` 而不是 `127.0.0.1`，否则会因前端 API 基地址与 Cookie 域不一致而跨源失败），截图与烟测结果在 `apps/web/.gen-ui-preview`。独立 PostgreSQL 测试集群 `127.0.0.1:8899` 上的影子库 `shadow_owner` 在本轮迁移/RLS 复核时运行（数据目录 `D:\DevEnv\data\pgtest` 保留，当前进程已退出，可再次 `pg_ctl` 启动），不影响本地开发库 `ihui_dev`。
 
