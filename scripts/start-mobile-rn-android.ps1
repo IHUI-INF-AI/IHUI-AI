@@ -133,7 +133,21 @@ function Ensure-Device {
   if ($NoEmulator) { Write-Err '无在线设备且指定 -NoEmulator,退出'; exit 1 }
   if (-not (Test-Path $EmulatorBin)) { Write-Err "未找到 emulator: $EmulatorBin"; exit 1 }
   Write-Info "启动模拟器 $Avd(软渲染 swiftshader_indirect,boot 最长 240s)..."
-  Start-Process -FilePath $EmulatorBin -ArgumentList @('-avd', $Avd, '-gpu', 'swiftshader_indirect', '-no-boot-anim') -WindowStyle Hidden | Out-Null
+  # emulator.exe 是控制台程序,直接 Start-Process 会留下一个 ConsoleWindowClass 的“代码窗口”。
+  # 统一交给 pythonw + CREATE_NO_WINDOW 启动器,只保留 qemu 的 Android 画面窗口。
+  $SilentRunner = Join-Path $env:USERPROFILE '.ihui-silent-guard\run-hidden.py'
+  $PythonW = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source
+  if (-not $PythonW) { $PythonW = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\pythonw.exe' }
+  if ((Test-Path $SilentRunner) -and (Test-Path $PythonW)) {
+    $env:IHUI_RUN_HIDDEN_LOG = Join-Path $RepoRoot 'logs\android-emulator.log'
+    Start-Process -FilePath $PythonW -ArgumentList @(
+      $SilentRunner, $EmulatorBin, '-avd', $Avd, '-gpu', 'swiftshader_indirect', '-no-boot-anim'
+    ) -WindowStyle Hidden | Out-Null
+  }
+  else {
+    # 兜底:守卫未安装的裸机仍按旧方式启动,后续由 IHUI-Console-Watcher 兜住。
+    Start-Process -FilePath $EmulatorBin -ArgumentList @('-avd', $Avd, '-gpu', 'swiftshader_indirect', '-no-boot-anim') -WindowStyle Hidden | Out-Null
+  }
   if (-not (Wait-BootCompleted 'emulator-5554' 240)) { Write-Err '模拟器 240s 未完成 boot,查 qemu 日志/换 AVD'; exit 1 }
   Start-Sleep -Seconds 2
   $serial = Get-OnlineDeviceSerial
