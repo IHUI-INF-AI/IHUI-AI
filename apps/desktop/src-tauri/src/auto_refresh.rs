@@ -127,23 +127,45 @@ impl ProbeOutcome {
             Self::Healthy => "连接正常",
             Self::Unreachable => "网络未就绪",
             Self::ServerError(_) => "项目启动中",
-            Self::GateDenied => "出口未放行",
+            Self::GateDenied => "网络受限",
+        }
+    }
+
+    /// 页面主状态区的语义色档。只决定视觉强调，不改变探活分级本身。
+    pub(crate) fn page_tone(&self) -> &'static str {
+        match self {
+            Self::Healthy => "ok",
+            Self::Unreachable => "warn",
+            Self::ServerError(_) => "info",
+            Self::GateDenied => "warn",
         }
     }
 
     pub(crate) fn page_detail(&self) -> String {
         match self {
-            Self::Healthy => "健康检查已通过,工作区可正常访问。".to_string(),
-            Self::Unreachable => "项目服务尚未就绪,或本机网络尚未连通;页面会自动重试,恢复后自动进入工作区。".to_string(),
-            Self::ServerError(_) => "项目服务正在启动或短暂维护,启动完成后会自动进入工作区,不需要手动刷新。".to_string(),
-            Self::GateDenied => "当前网络策略拦截了连接,请检查网络设置;放行后页面会自动恢复。".to_string(),
+            Self::Healthy => "健康检查已通过，工作区可正常访问。".to_string(),
+            Self::Unreachable => "云端服务暂时不可达，可能仍在启动，或本机网络尚未就绪。".to_string(),
+            Self::ServerError(_) => "项目服务正在启动或处于短暂维护。".to_string(),
+            Self::GateDenied => "当前网络策略拦截了连接。".to_string(),
+        }
+    }
+
+    /// 主状态区只给一个“下一步”，避免把原因、建议、恢复说明堆成重复文案。
+    pub(crate) fn page_next_action(&self) -> &'static str {
+        match self {
+            Self::Healthy => "无需其他操作。",
+            Self::Unreachable => "检查本机网络或代理，恢复后会自动进入工作区。",
+            Self::ServerError(_) => "服务启动完成后会自动进入工作区，无需反复刷新。",
+            Self::GateDenied => "请检查代理或防火墙策略，放行后页面会自动重试。",
         }
     }
 
     pub(crate) fn page_heading(&self) -> &'static str {
         match self {
             Self::Healthy => "工作区已连接",
-            _ => "项目正在启动",
+            Self::Unreachable => "正在连接服务器",
+            Self::ServerError(_) => "项目正在启动",
+            Self::GateDenied => "网络访问受限",
         }
     }
 }
@@ -165,26 +187,32 @@ pub(crate) fn last_probe_outcome() -> ProbeOutcome {
         .unwrap_or_else(|e| e.into_inner())
 }
 
-/// offline 协议入口:把内嵌 HTML 的四个占位符按当前探针结果替换后返回。
+/// offline 协议入口:把内嵌 HTML 的占位符按当前探针结果与主题替换后返回。
 /// 只做纯字符串替换,HTML 内容里的换行不额外处理;替换后不得残留任何占位符。
 /// 副作用:消费一次「立即重新检测」回执标志(单次显示,再刷新回到默认提示)。
-pub(crate) fn render_offline_page() -> String {
+pub(crate) fn render_offline_page(theme: &str) -> String {
     let outcome = last_probe_outcome();
     let detail = outcome.page_detail();
+    let theme = normalize_offline_theme(Some(theme));
     let retry_note = if take_retry_ack() {
-        "已触发立即检测；连接恢复后自动进入工作区，未恢复可稍后再试"
+        "已触发检测；连接恢复后自动进入工作区"
     } else {
-        "每 30 秒自动检测一次；也可以点此立即检测，恢复后自动进入工作区"
+        "自动检测中；也可以立即重新检测"
     };
-    let (service_rows, last_check, summary) = offline_service_snapshot();
+    let (service_rows, last_check, summary, progress) = offline_service_snapshot();
+    let progress_text = progress.to_string();
     include_str!("../offline/index.html")
+        .replace("{{OFFLINE_THEME}}", theme)
+        .replace("{{OFFLINE_STATE_TONE}}", outcome.page_tone())
         .replace("{{OFFLINE_REASON_LABEL}}", outcome.page_reason_label())
         .replace("{{OFFLINE_HEADING}}", outcome.page_heading())
         .replace("{{OFFLINE_DETAIL}}", detail.as_str())
+        .replace("{{OFFLINE_NEXT_ACTION}}", outcome.page_next_action())
         .replace("{{OFFLINE_RETRY_NOTE}}", retry_note)
         .replace("{{OFFLINE_SERVICE_ROWS}}", service_rows.as_str())
         .replace("{{OFFLINE_LAST_CHECK}}", last_check.as_str())
         .replace("{{OFFLINE_SUMMARY}}", summary.as_str())
+        .replace("{{OFFLINE_PROGRESS_PERCENT}}", progress_text.as_str())
 }
 
 const OFFLINE_SERVICES: [(&str, &str); 8] = [
@@ -214,7 +242,7 @@ fn service_row(name: &str, detail: &str, class: &str) -> String {
     )
 }
 
-fn offline_service_snapshot() -> (String, String, String) {
+fn offline_service_snapshot() -> (String, String, String, u8) {
     let state_dir = std::env::var("IHUI_STATE_DIR")
         .unwrap_or_else(|_| "D:\\DevEnv\\state".to_string());
     let path = std::path::Path::new(&state_dir).join("production-guard.json");
@@ -234,7 +262,12 @@ fn offline_service_snapshot() -> (String, String, String) {
             .map(|(_, name)| service_row(name, "等待新一轮巡检", "starting"))
             .collect::<Vec<_>>()
             .join("");
-        return (rows, "等待新一轮巡检".to_string(), "正在启动".to_string());
+        return (
+            rows,
+            "等待新一轮巡检".to_string(),
+            "正在启动".to_string(),
+            0,
+        );
     }
 
     let Some(value) = parsed else {
@@ -243,7 +276,12 @@ fn offline_service_snapshot() -> (String, String, String) {
             .map(|(_, name)| service_row(name, "等待新一轮巡检", "starting"))
             .collect::<Vec<_>>()
             .join("");
-        return (rows, "等待新一轮巡检".to_string(), "正在启动".to_string());
+        return (
+            rows,
+            "等待新一轮巡检".to_string(),
+            "正在启动".to_string(),
+            0,
+        );
     };
 
     let mut rows = String::new();
@@ -280,6 +318,11 @@ fn offline_service_snapshot() -> (String, String, String) {
         .and_then(|v| v.get("total"))
         .and_then(|v| v.as_u64())
         .unwrap_or(OFFLINE_SERVICES.len() as u64);
+    let progress = if total == 0 {
+        0
+    } else {
+        ((ok.min(total) * 100) / total) as u8
+    };
     let last_check = value
         .get("lastCheckAt")
         .and_then(|v| v.as_str())
@@ -290,7 +333,7 @@ fn offline_service_snapshot() -> (String, String, String) {
         })
         .unwrap_or_else(|| "刚刚".to_string());
     let summary = format!("{ok} / {total} 项正常");
-    (rows, last_check, summary)
+    (rows, last_check, summary, progress)
 }
 
 /// 离线页「立即重新检测」请求(单次闩锁)。由 offline 协议置位,
@@ -313,9 +356,80 @@ fn take_immediate_probe_request() -> bool {
     IMMEDIATE_PROBE.swap(false, Ordering::AcqRel)
 }
 
-/// 离线页「立即重试」用的带参地址:只附加 query,不改 OFFLINE_URL 本身。
-pub(crate) fn offline_retry_url() -> String {
-    format!("{OFFLINE_URL}?retry=1")
+/// 离线页只认两档主题;未知值一律回落亮色,不把用户原始 query 带进页面。
+pub(crate) fn normalize_offline_theme(raw: Option<&str>) -> &'static str {
+    let normalized = raw.unwrap_or("").trim().to_ascii_lowercase();
+    match normalized.as_str() {
+        "dark" => "dark",
+        "light" => "light",
+        _ => "light",
+    }
+}
+
+/// 从 `?theme=...` query 读主题;没带主题时回落到当前工作区/系统主题。
+pub(crate) fn resolved_offline_theme(query: Option<&str>) -> &'static str {
+    if let Some(query) = query {
+        for part in query.split('&') {
+            if let Some(value) = part.strip_prefix("theme=") {
+                match value.trim().to_ascii_lowercase().as_str() {
+                    "dark" => return "dark",
+                    "light" => return "light",
+                    _ => break,
+                }
+            }
+        }
+    }
+    current_offline_theme()
+}
+
+/// 当前工作区的主题:优先用网页最近一次显式上报,其次读 Windows 系统的
+/// `AppsUseLightTheme`。启动探活发生在线上页加载之前时,只能拿到系统档。
+pub(crate) fn current_offline_theme() -> &'static str {
+    #[cfg(target_os = "windows")]
+    if let Some(dark) = crate::window_chrome::reported_theme_is_dark("main") {
+        return if dark { "dark" } else { "light" };
+    }
+    if system_prefers_dark() {
+        "dark"
+    } else {
+        "light"
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn system_prefers_dark() -> bool {
+    use winreg::enums::{HKEY_CURRENT_USER, KEY_READ};
+    use winreg::RegKey;
+    RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey_with_flags(
+            "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+            KEY_READ,
+        )
+        .ok()
+        .and_then(|key| key.get_value::<u32, _>("AppsUseLightTheme").ok())
+        .map(|light| light == 0)
+        .unwrap_or(false)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn system_prefers_dark() -> bool {
+    false
+}
+
+/// 离线页导航地址:主题必须进 query,页面和原生窗控才有同一个事实源。
+pub(crate) fn offline_url(theme: &str) -> String {
+    format!(
+        "{OFFLINE_URL}?theme={}",
+        normalize_offline_theme(Some(theme))
+    )
+}
+
+/// 离线页「立即重试」用的带参地址:保留主题,避免重试一次又回到另一档配色。
+pub(crate) fn offline_retry_url(theme: &str) -> String {
+    format!(
+        "{OFFLINE_URL}?theme={}&retry=1",
+        normalize_offline_theme(Some(theme))
+    )
 }
 
 /// 常驻循环准入判据(纯函数,便于单测)。
@@ -1390,7 +1504,9 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                 // G-379,2026-10-07:导航前过存草稿闸(与 CloseRequested 同通道,下同)
                 emit_before_close_for_navigation(&w).await;
                 set_last_probe_outcome(outcome);
-                let _ = w.eval(&format!("location.href={}", js_string(OFFLINE_URL)));
+                let theme = current_offline_theme();
+                let target = offline_url(theme);
+                let _ = w.eval(&format!("location.href={}", js_string(&target)));
                 let _ = w.set_title(&format!(
                     "{} · {}",
                     crate::localized_app_name(),
@@ -1466,7 +1582,9 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                         // G-379,2026-10-07:导航前过存草稿闸
                         emit_before_close_for_navigation(&w).await;
                         set_last_probe_outcome(outcome);
-                        let _ = w.eval(&format!("location.href={}", js_string(OFFLINE_URL)));
+                        let theme = current_offline_theme();
+                        let target = offline_url(theme);
+                        let _ = w.eval(&format!("location.href={}", js_string(&target)));
                         let _ = w.set_title(&format!(
                             "{} · {}",
                             crate::localized_app_name(),
@@ -2143,12 +2261,41 @@ mod tests {
     fn render_offline_page_has_no_unreplaced_marker() {
         let outcome = ProbeOutcome::ServerError(503);
         set_last_probe_outcome(outcome);
-        let html = render_offline_page();
+        let html = render_offline_page("light");
         assert!(!html.contains("{{"), "占位符必须全部替换");
         assert!(html.contains(outcome.page_reason_label()), "未注入分级原因标签");
         assert!(html.contains(outcome.page_heading()), "未注入分级标题");
+        assert!(html.contains("data-theme=\"light\""), "未注入亮色主题");
+        assert!(html.contains("tone-info"), "未注入状态语义色");
         let detail = outcome.page_detail();
         assert!(html.contains(detail.as_str()), "未注入分级自查说明");
+    }
+
+    #[test]
+    fn render_offline_page_honours_dark_theme() {
+        set_last_probe_outcome(ProbeOutcome::Unreachable);
+        let html = render_offline_page("dark");
+        assert!(!html.contains("{{"), "暗色页也不能残留占位符");
+        assert!(html.contains("data-theme=\"dark\""), "未注入暗色主题");
+        assert!(html.contains("tone-warn"), "网络未就绪应走警告色");
+    }
+
+    #[test]
+    fn offline_theme_query_is_strictly_normalized() {
+        assert_eq!(normalize_offline_theme(Some("dark")), "dark");
+        assert_eq!(normalize_offline_theme(Some("light")), "light");
+        assert_eq!(normalize_offline_theme(Some("Dark")), "dark");
+        assert_eq!(normalize_offline_theme(Some("sepia")), "light");
+        assert_eq!(resolved_offline_theme(Some("theme=dark&retry=1")), "dark");
+        assert_eq!(resolved_offline_theme(Some("retry=1&theme=light")), "light");
+        assert_eq!(
+            offline_url("dark"),
+            "http://offline.localhost/index.html?theme=dark"
+        );
+        assert_eq!(
+            offline_retry_url("light"),
+            "http://offline.localhost/index.html?theme=light&retry=1"
+        );
     }
 
     // ── F-132:安装链进程内互斥 —— 同一时刻只允许一条安装 ──

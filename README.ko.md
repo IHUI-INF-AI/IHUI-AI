@@ -2227,6 +2227,10 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 수정:roleFilter 改参数化 IN 绑定；移动版本回落同步 1.28.4 (df2a9b57d1)
+- 🔧 기타:启动页预览对齐网络未就绪状态 (933fe02a0b)
+- 🐞 수정:修复启动页顶部多余注释并铺满工作区宽度 (64df54845b)
+- 🚀 기능/개선:启动页接入实时服务状态 (3aabeb9635)
 - 🚀 기능/개선:honor notification types, quiet hours and hourly/daily caps (0bf6266a0c)
 - 🐞 수정:bind uuid list with inArray in targeted send (cfc33e4db0)
 - 🔧 기타:sync app-version.json to 1.28.4 (4c225d63a5)

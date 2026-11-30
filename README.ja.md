@@ -2227,6 +2227,10 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修正:roleFilter 改参数化 IN 绑定；移动版本回落同步 1.28.4 (df2a9b57d1)
+- 🔧 その他:启动页预览对齐网络未就绪状态 (933fe02a0b)
+- 🐞 修正:修复启动页顶部多余注释并铺满工作区宽度 (64df54845b)
+- 🚀 機能/改善:启动页接入实时服务状态 (3aabeb9635)
 - 🚀 機能/改善:honor notification types, quiet hours and hourly/daily caps (0bf6266a0c)
 - 🐞 修正:bind uuid list with inArray in targeted send (cfc33e4db0)
 - 🔧 その他:sync app-version.json to 1.28.4 (4c225d63a5)

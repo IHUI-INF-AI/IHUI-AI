@@ -747,15 +747,41 @@ fn reported_slot(label: &str) -> &'static std::sync::atomic::AtomicBool {
     }
 }
 
-/// 按加载 URL 判定顶栏深浅:离线兜底页 / 壳占位页为深色底(#242424),
-/// 线上 https://aizhs.top 为浅色顶栏。
+/// 按加载 URL 判定顶栏深浅:壳自有页必须从 `?theme=` 取真实主题;
+/// 线上 `/` 为浅色顶栏只是缺省,最终仍以网页上报 / 顶栏像素实测为准。
 ///
-/// **只对壳自有页成立**(那些页面里没有任何前端会来上报主题);线上页的深浅一律以
-/// 网页上报 / 顶栏像素实测为准,见 `apply_theme_on_page_load` 与 `OverlayState::dark_now`。
+/// 离线页此前恒判深色(`#242424`);页面改成亮色后,这个粗判会让原生窗控
+/// 继续画浅色底上的白字。现在离线页导航固定带 `?theme=light|dark`,
+/// 只有旧地址不带主题时才回落到历史深色档。
 #[cfg(target_os = "windows")]
 pub fn theme_is_dark_for_url(url: &str) -> bool {
     let u = url.to_ascii_lowercase();
-    u.contains("offline.localhost") || u.starts_with("tauri://") || u.contains("tauri.localhost")
+    if u.contains("offline.localhost") {
+        if let Some((_, query)) = u.split_once('?') {
+            for part in query.split('&') {
+                if let Some(value) = part.strip_prefix("theme=") {
+                    match value.trim() {
+                        "light" => return false,
+                        "dark" => return true,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        return true;
+    }
+    u.starts_with("tauri://") || u.contains("tauri.localhost")
+}
+
+/// 网页最近一次显式上报的深浅;没上报过返回 `None`。
+/// 离线页导航/带参重试要把工作区当前主题带过去,不能只按系统主题猜。
+#[cfg(target_os = "windows")]
+pub fn reported_theme_is_dark(label: &str) -> Option<bool> {
+    if reported_slot(label).load(std::sync::atomic::Ordering::Relaxed) {
+        Some(theme_slot(label).load(std::sync::atomic::Ordering::Relaxed))
+    } else {
+        None
+    }
 }
 
 /// 网页侧显式上报深浅(前端切主题时调用):记为"上报过"并重绘。
@@ -811,6 +837,11 @@ fn apply_theme_to_overlay(label: &str, dark_bg: bool, reported: bool) {
 #[cfg(not(target_os = "windows"))]
 pub fn theme_is_dark_for_url(_url: &str) -> bool {
     false
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn reported_theme_is_dark(_label: &str) -> Option<bool> {
+    None
 }
 
 #[cfg(not(target_os = "windows"))]

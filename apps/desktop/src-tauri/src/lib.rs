@@ -5257,17 +5257,23 @@ pub fn run() {
         // 2026-11-12 分级:默认分支由 render_offline_page() 按进程内探针结果替换占位符
         // 渲染,首页文案随 Unreachable / ServerError / GateDenied 分级;/retry 分支置位
         // "立即探活"后 302 回离线页(不直接跳线上前端,避免网络未恢复落 chrome-error://
-        // 白页)。导航 URL 保持 http://offline.localhost/index.html 不变,以守住形状锁。
+        // 白页)。导航 URL 主体仍是 http://offline.localhost/index.html,以守住形状锁;
+        // 明暗主题只追加 ?theme=light|dark,并由 /retry 原样带回。
         .register_uri_scheme_protocol("offline", |_ctx, request| {
             let path = request.uri().path();
+            let theme = crate::auto_refresh::resolved_offline_theme(request.uri().query());
             if path == "/retry" {
                 // 立即重新检测:置位标志让常驻循环跳过 30s 等待,再 302 回离线页。
                 // 不直接 302 到线上前端 —— 网络未恢复时会落 chrome-error:// 且离线态不会
                 // 重新切回兜底页,用户会卡在白页。恢复仍由 auto_refresh 的恢复分支导航。
+                // 主题必须随重试请求保留,否则重试一次会回到另一档配色。
                 crate::auto_refresh::request_immediate_probe();
                 return tauri::http::Response::builder()
                     .status(tauri::http::StatusCode::FOUND)
-                    .header(tauri::http::header::LOCATION, crate::auto_refresh::offline_retry_url())
+                    .header(
+                        tauri::http::header::LOCATION,
+                        crate::auto_refresh::offline_retry_url(theme),
+                    )
                     .header("Cache-Control", "no-store")
                     .body(Vec::<u8>::new())
                     .expect("offline protocol: 302");
@@ -5276,7 +5282,7 @@ pub fn run() {
                 .status(200)
                 .header("Content-Type", "text/html; charset=utf-8")
                 .header("Cache-Control", "no-store")
-                .body(crate::auto_refresh::render_offline_page().into_bytes())
+                .body(crate::auto_refresh::render_offline_page(theme).into_bytes())
                 .expect("offline protocol: static html")
         })
         // single-instance 必须在 plugin chain 最前,防止多开 + 唤起已有窗口

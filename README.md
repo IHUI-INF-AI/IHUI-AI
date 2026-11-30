@@ -85,6 +85,10 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:roleFilter 改参数化 IN 绑定；移动版本回落同步 1.28.4 (df2a9b57d1)
+- 🔧 工程/其他:启动页预览对齐网络未就绪状态 (933fe02a0b)
+- 🐞 修复:修复启动页顶部多余注释并铺满工作区宽度 (64df54845b)
+- 🚀 新功能/改进:启动页接入实时服务状态 (3aabeb9635)
 - 🚀 新功能/改进:honor notification types, quiet hours and hourly/daily caps (0bf6266a0c)
 - 🐞 修复:bind uuid list with inArray in targeted send (cfc33e4db0)
 - 🔧 工程/其他:sync app-version.json to 1.28.4 (4c225d63a5)

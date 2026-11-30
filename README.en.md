@@ -99,6 +99,10 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 Fix:roleFilter 改参数化 IN 绑定；移动版本回落同步 1.28.4 (df2a9b57d1)
+- 🔧 Chore/Other:启动页预览对齐网络未就绪状态 (933fe02a0b)
+- 🐞 Fix:修复启动页顶部多余注释并铺满工作区宽度 (64df54845b)
+- 🚀 Feature/Improvement:启动页接入实时服务状态 (3aabeb9635)
 - 🚀 Feature/Improvement:honor notification types, quiet hours and hourly/daily caps (0bf6266a0c)
 - 🐞 Fix:bind uuid list with inArray in targeted send (cfc33e4db0)
 - 🔧 Chore/Other:sync app-version.json to 1.28.4 (4c225d63a5)

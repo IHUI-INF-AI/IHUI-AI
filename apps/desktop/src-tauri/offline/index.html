@@ -1,4 +1,4 @@
-﻿<!--
+<!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -6,247 +6,374 @@
   本页纯 HTML/CSS,不依赖线上站点,因此项目未启动时也能立即看到启动进度。
 -->
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="{{OFFLINE_THEME}}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
 <meta http-equiv="refresh" content="15" />
 <title>智汇AI — 部署与启动进度</title>
 <style>
   :root {
     color-scheme: light;
-    --bg: #f5f6f8;
+    --bg: #f5f5f5;
+    --bg-glow: #eef2ff;
     --card: #ffffff;
-    --line: #e6e8ee;
-    --line-soft: #f0f2f6;
-    --ink: #172033;
-    --muted: #687287;
+    --card-soft: #fbfbfd;
+    --card-raised: #ffffff;
+    --line: rgba(0, 0, 0, 0.10);
+    --line-soft: rgba(0, 0, 0, 0.06);
+    --ink: #0a0a0a;
+    --muted: #6b7280;
     --muted-2: #8a93a3;
     --accent: #4f46e5;
-    --accent-soft: #eef2ff;
-    --accent-line: #dfe5ff;
-    --warn: #b7791f;
-    --warn-soft: #fff8e8;
+    --accent-soft: rgba(79, 70, 229, 0.08);
+    --accent-line: rgba(79, 70, 229, 0.20);
+    --ok: #21c45d;
+    --ok-text: #157a3a;
+    --ok-soft: #eafaf3;
+    --warn: #f59f0a;
+    --warn-text: #935f06;
+    --warn-soft: #fffbeb;
+    --fail: #ff3333;
+    --fail-text: #b42318;
+    --fail-soft: #fff0f0;
+    --info: #0da2e7;
+    --info-text: #09709f;
+    --info-soft: #eaf7fd;
+    --shadow: 0 18px 46px rgba(23, 32, 51, 0.08), 0 2px 8px rgba(23, 32, 51, 0.04);
+    --font: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
   }
+
+  /* 自动跟随系统；桌面端会通过 ?theme=light|dark 显式传入工作区当前主题。 */
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme]) {
+      color-scheme: dark;
+      --bg: #242424;
+      --bg-glow: rgba(48, 174, 232, 0.08);
+      --card: #1a1a1a;
+      --card-soft: #202020;
+      --card-raised: #252525;
+      --line: rgba(255, 255, 255, 0.12);
+      --line-soft: rgba(255, 255, 255, 0.07);
+      --ink: #fafafa;
+      --muted: #a3a3a3;
+      --muted-2: #8b8b8b;
+      --accent: #8b93ff;
+      --accent-soft: rgba(139, 147, 255, 0.14);
+      --accent-line: rgba(139, 147, 255, 0.28);
+      --ok: #2dd269;
+      --ok-text: #86efac;
+      --ok-soft: rgba(45, 210, 105, 0.12);
+      --warn: #eea62b;
+      --warn-text: #fbbf24;
+      --warn-soft: rgba(238, 166, 43, 0.12);
+      --fail: #ff3333;
+      --fail-text: #ff8a8a;
+      --fail-soft: rgba(255, 51, 51, 0.12);
+      --info: #30aee8;
+      --info-text: #30aee8;
+      --info-soft: rgba(48, 174, 232, 0.12);
+      --shadow: 0 18px 46px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #242424;
+    --bg-glow: rgba(48, 174, 232, 0.08);
+    --card: #1a1a1a;
+    --card-soft: #202020;
+    --card-raised: #252525;
+    --line: rgba(255, 255, 255, 0.12);
+    --line-soft: rgba(255, 255, 255, 0.07);
+    --ink: #fafafa;
+    --muted: #a3a3a3;
+    --muted-2: #8b8b8b;
+    --accent: #8b93ff;
+    --accent-soft: rgba(139, 147, 255, 0.14);
+    --accent-line: rgba(139, 147, 255, 0.28);
+    --ok: #2dd269;
+    --ok-text: #86efac;
+    --ok-soft: rgba(45, 210, 105, 0.12);
+    --warn: #eea62b;
+    --warn-text: #fbbf24;
+    --warn-soft: rgba(238, 166, 43, 0.12);
+    --fail: #ff3333;
+    --fail-text: #ff8a8a;
+    --fail-soft: rgba(255, 51, 51, 0.12);
+    --info: #30aee8;
+    --info-text: #30aee8;
+    --info-soft: rgba(48, 174, 232, 0.12);
+    --shadow: 0 18px 46px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.22);
+  }
+
+  html[data-theme="light"] { color-scheme: light; }
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { min-height: 100%; }
   body {
     min-height: 100vh;
-    padding: 30px 24px 34px;
+    padding: 28px 24px 32px;
     background:
-      radial-gradient(1100px 420px at 50% -120px, #eef2ff 0%, rgba(238, 242, 255, 0) 70%),
+      radial-gradient(1100px 420px at 50% -120px, var(--bg-glow) 0%, transparent 70%),
       var(--bg);
     color: var(--ink);
-    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    font-family: var(--font);
     -webkit-font-smoothing: antialiased;
   }
-  .shell { width: min(1800px, 100%); margin: 0 auto; }
-  .brand {
-    display: flex; align-items: center; gap: 10px;
-    margin: 0 2px 16px; color: var(--muted); font-size: 12px;
-    letter-spacing: .04em;
+  .workspace { width: min(1520px, 100%); margin: 0 auto; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin: 0 2px 14px; color: var(--muted); font-size: 12px;
   }
+  .brand { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
   .brand-mark {
-    width: 26px; height: 26px; border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 9px; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
     color: #fff; font-size: 13px; font-weight: 700;
     background: linear-gradient(135deg, #6366f1, #4338ca);
-    box-shadow: 0 6px 14px rgba(79, 70, 229, .24);
+    box-shadow: 0 6px 14px rgba(79, 70, 229, 0.24);
   }
   .brand-name { color: var(--ink); font-weight: 600; }
-  .brand-sep { color: #c4c9d4; }
+  .brand-slash { color: var(--muted-2); }
+  .brand-scope { color: var(--muted); }
+  .auto-detect { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-2); }
+  .auto-detect .live-dot { background: var(--info); animation: breathe 1.8s ease-in-out infinite; }
+
   .card {
-    overflow: hidden; border: 1px solid var(--line); border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 16px;
     background: var(--card);
-    box-shadow: 0 18px 46px rgba(23, 32, 51, .07), 0 2px 8px rgba(23, 32, 51, .04);
+    box-shadow: var(--shadow);
   }
-  .head {
+  .card-head {
     display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-    padding: 18px 22px 14px; border-bottom: 1px solid var(--line-soft);
+    padding: 16px 22px 13px; border-bottom: 1px solid var(--line-soft);
   }
-  .head-bar {
-    width: 3px; height: 16px; border-radius: 3px;
-    background: var(--accent); box-shadow: 0 0 10px rgba(79, 70, 229, .45);
+  .title-wrap { display: inline-flex; align-items: center; gap: 8px; }
+  .title-bar { width: 3px; height: 16px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 10px var(--accent-soft); }
+  .card-head h1 { font-size: 15px; font-weight: 650; letter-spacing: .16em; }
+  .head-note { margin-left: auto; color: var(--muted-2); font-size: 11px; }
+
+  .hero {
+    --tone: var(--info); --tone-text: var(--info-text); --tone-soft: var(--info-soft);
+    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 16px;
+    padding: 22px;
+    background: linear-gradient(180deg, var(--tone-soft) 0%, transparent 94%);
+    border-bottom: 1px solid var(--line-soft);
   }
-  .head h1 { font-size: 15px; font-weight: 650; letter-spacing: .16em; }
-  .badge {
+  .hero.tone-ok { --tone: var(--ok); --tone-text: var(--ok-text); --tone-soft: var(--ok-soft); }
+  .hero.tone-warn { --tone: var(--warn); --tone-text: var(--warn-text); --tone-soft: var(--warn-soft); }
+  .hero.tone-fail { --tone: var(--fail); --tone-text: var(--fail-text); --tone-soft: var(--fail-soft); }
+  .hero.tone-info { --tone: var(--info); --tone-text: var(--info-text); --tone-soft: var(--info-soft); }
+  .hero-icon {
+    width: 46px; height: 46px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--tone);
+    background: var(--tone-soft);
+    border: 1px solid var(--line);
+  }
+  .hero-icon svg { width: 22px; height: 22px; }
+  .hero-copy { min-width: 0; }
+  .status-pill {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 10px; border-radius: 999px;
-    color: var(--accent); background: var(--accent-soft);
-    border: 1px solid var(--accent-line); font-size: 12px; font-weight: 600;
+    padding: 4px 9px; border-radius: 999px;
+    color: var(--tone-text); background: var(--tone-soft);
+    border: 1px solid var(--line); font-size: 11px; font-weight: 600;
   }
-  .badge-dot {
-    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
-    animation: breathe 1.6s ease-in-out infinite;
-  }
-  .head-right {
-    margin-left: auto; display: flex; align-items: center; gap: 8px;
-    color: var(--muted-2); font-size: 11px;
-  }
-  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #c4c9d4; }
-  .sub {
-    padding: 13px 22px 0; color: var(--muted); font-size: 12px; line-height: 1.7;
-  }
-  .sub strong { color: var(--ink); font-weight: 600; }
-  .progress {
-    height: 3px; margin: 14px 22px 0; border-radius: 999px;
-    background: #edeff5; overflow: hidden;
-  }
-  .progress > i {
-    display: block; width: 34%; height: 100%; border-radius: 999px;
-    background: linear-gradient(90deg, #818cf8, #4f46e5);
-    animation: slide 2.6s ease-in-out infinite;
-  }
-  .services {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px; padding: 16px 22px 18px;
-  }
-  .service {
-    display: flex; align-items: flex-start; gap: 10px;
-    min-width: 0; padding: 10px 12px;
-    border: 1px solid var(--line); border-radius: 10px;
-    background: #fcfcfe;
-  }
-  .service-dot {
-    width: 7px; height: 7px; margin-top: 4px; border-radius: 50%;
-    background: #cbd2e1; box-shadow: 0 0 0 3px #f4f5f9;
-    flex: none;
-  }
-  .service-body { min-width: 0; }
-  .service-name {
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.4;
-  }
-  .service-state {
-    margin-top: 2px; color: var(--muted-2); font-size: 10.5px;
-  }
-  .service.ok .service-dot { background: #0f9f6e; box-shadow: 0 0 0 3px #eafaf3; }
-  .service.ok .service-state { color: #0b7a55; }
-  .service.warn .service-dot { background: #d69e2e; box-shadow: 0 0 0 3px #fff8e8; }
-  .service.warn .service-state { color: #9a6a16; }
-  .service.fail .service-dot { background: #d14b4b; box-shadow: 0 0 0 3px #fff0f0; }
-  .service.fail .service-state { color: #b13a3a; }
-  .service.starting .service-dot { background: #8b95a7; box-shadow: 0 0 0 3px #f4f5f9; }
-  .panel {
-    display: grid; grid-template-columns: 1.1fr .9fr; gap: 12px;
-    padding: 0 22px 20px;
-  }
-  .panel-box {
-    min-width: 0; border: 1px solid var(--line); border-radius: 10px;
-    padding: 12px 14px; background: #fbfbfd;
-  }
-  .panel-title {
-    display: flex; align-items: center; gap: 7px;
-    margin-bottom: 7px; color: var(--muted); font-size: 11px;
-  }
-  .panel-title svg { width: 13px; height: 13px; color: var(--accent); }
-  .panel-main { color: var(--ink); font-size: 12px; line-height: 1.65; }
-  .panel-sub { margin-top: 5px; color: var(--muted-2); font-size: 11px; line-height: 1.6; }
-  .reason {
-    display: inline-flex; align-items: center; gap: 5px;
-    margin-top: 2px; padding: 3px 8px; border-radius: 999px;
-    color: var(--warn); background: var(--warn-soft);
-    border: 1px solid #f3e3bd; font-size: 11px;
-  }
-  .reason-dot { width: 5px; height: 5px; border-radius: 50%; background: #d69e2e; }
-  .actions {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-    padding: 13px 22px; border-top: 1px solid var(--line-soft);
-    background: #fafbfc;
-  }
+  .status-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--tone); }
+  .hero-copy h2 { margin-top: 9px; font-size: 21px; line-height: 1.35; font-weight: 650; letter-spacing: .01em; }
+  .hero-copy > p { max-width: 780px; margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.75; }
+  .next-action { max-width: 780px; margin-top: 5px !important; color: var(--ink) !important; font-size: 12px !important; }
+  .next-action::before { content: "下一步  "; color: var(--tone-text); font-weight: 600; }
+
+  .hero-action { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 190px; }
   .retry {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 8px 14px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 34px; padding: 7px 13px; border-radius: 8px;
     color: var(--accent); background: var(--accent-soft);
     border: 1px solid var(--accent-line);
-    font-size: 12px; font-weight: 600; text-decoration: none;
+    font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap;
   }
-  .retry:hover { background: #e5eaff; }
-  .retry svg { width: 13px; height: 13px; }
-  .actions-note { color: var(--muted-2); font-size: 11px; line-height: 1.6; }
-  .foot {
+  .retry:hover { filter: brightness(0.98); }
+  .retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .retry svg { width: 14px; height: 14px; }
+  .retry-note { max-width: 230px; color: var(--muted-2); font-size: 10.5px; line-height: 1.55; text-align: right; }
+
+  .progress-block { padding: 15px 22px 0; }
+  .progress-meta { display: flex; align-items: baseline; gap: 8px; color: var(--muted); font-size: 11px; }
+  .progress-meta strong { color: var(--ink); font-size: 11px; font-weight: 600; }
+  .progress-track { height: 5px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: var(--line-soft); }
+  .progress-track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .35s ease; }
+
+  .content-grid {
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .75fr);
+    gap: 16px; padding: 20px 22px;
+  }
+  .services-panel { min-width: 0; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .section-kicker, .side-kicker { color: var(--muted); font-size: 10.5px; letter-spacing: .08em; }
+  .section-head h3 { margin-top: 4px; font-size: 13px; font-weight: 600; }
+  .section-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .service-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .service {
+    display: flex; align-items: flex-start; gap: 9px; min-width: 0;
+    padding: 10px 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card-soft);
+  }
+  .service-dot { width: 7px; height: 7px; margin-top: 4px; border-radius: 50%; flex: none; background: var(--muted-2); box-shadow: 0 0 0 3px var(--line-soft); }
+  .service-body { min-width: 0; }
+  .service-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.4; }
+  .service-state { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-2); font-size: 10.5px; line-height: 1.45; }
+  .service.ok .service-dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .service.ok .service-state { color: var(--ok-text); }
+  .service.warn .service-dot { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+  .service.warn .service-state { color: var(--warn-text); }
+  .service.fail .service-dot { background: var(--fail); box-shadow: 0 0 0 3px var(--fail-soft); }
+  .service.fail .service-state { color: var(--fail-text); }
+  .service.starting .service-dot { background: var(--muted-2); }
+
+  .side-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .side-block { padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-soft); }
+  .side-block p { margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+  .sidebar-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--muted); font-size: 11px; }
+  .sidebar-row span:last-child { color: var(--muted-2); text-align: right; }
+  .hint { color: var(--muted-2) !important; font-size: 10.5px !important; }
+  .auto-recover { border-color: var(--accent-line); background: var(--accent-soft); }
+
+  .card-foot {
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
-    margin-top: 12px; padding: 0 2px; color: var(--muted-2); font-size: 11px;
+    padding: 11px 22px; border-top: 1px solid var(--line-soft);
+    color: var(--muted-2); font-size: 10.5px; line-height: 1.55;
   }
-  .foot-left { display: inline-flex; align-items: center; gap: 6px; }
-  .shield { width: 12px; height: 12px; color: #9aa2b1; }
-  @keyframes breathe { 0%,100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
-  @keyframes slide { 0% { transform: translateX(-110%); } 50% { transform: translateX(190%); } 100% { transform: translateX(430%); } }
-  @media (max-width: 720px) {
+
+  @keyframes breathe { 0%, 100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) {
+    .auto-detect .live-dot { animation: none; }
+    .progress-track i { transition: none; }
+  }
+  @media (max-width: 900px) {
+    .content-grid { grid-template-columns: 1fr; }
+    .side-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* 桌面端常见的小工作区高度：收紧留白，保证启动页一屏可读完，不出内部滚动条。 */
+  @media (max-height: 900px) {
+    body { padding: 16px 18px 18px; }
+    .topbar { margin-bottom: 10px; }
+    .card-head { padding: 12px 18px 10px; }
+    .hero { padding: 15px 18px 13px; gap: 14px; }
+    .hero-icon { width: 40px; height: 40px; border-radius: 12px; }
+    .hero-copy h2 { margin-top: 7px; font-size: 19px; }
+    .hero-copy > p { margin-top: 5px; font-size: 11.5px; line-height: 1.65; }
+    .progress-block { padding-top: 11px; }
+    .content-grid { padding: 13px 18px; gap: 12px; }
+    .service { padding: 8px 10px; }
+    .side-block { padding: 10px 12px; }
+    .card-foot { padding: 8px 18px; }
+  }
+  @media (max-height: 700px) {
+    .hero-action .retry-note { display: none; }
+    .card-foot { display: none; }
+  }
+  @media (max-width: 760px) {
     body { padding: 18px 12px 22px; }
-    .head { padding: 15px 16px 12px; }
-    .sub, .progress { margin-left: 16px; margin-right: 16px; }
-    .services { grid-template-columns: 1fr; padding: 14px 16px 16px; }
-    .panel { grid-template-columns: 1fr; padding: 0 16px 16px; }
-    .actions { padding: 12px 16px; }
+    .card-head { padding: 14px 16px 11px; }
+    .hero { grid-template-columns: 42px minmax(0, 1fr); padding: 18px 16px; }
+    .hero-icon { width: 40px; height: 40px; border-radius: 12px; }
+    .hero-action { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; min-width: 0; }
+    .retry-note { text-align: left; }
+    .progress-block, .content-grid { padding-left: 16px; padding-right: 16px; }
+    .service-grid, .side-panel { grid-template-columns: 1fr; }
+    .card-foot { padding: 10px 16px; }
   }
 </style>
 </head>
 <body>
-  <main class="shell">
-    <div class="brand">
-      <div class="brand-mark">智</div>
-      <span class="brand-name">智汇AI</span>
-      <span class="brand-sep">/</span>
-      <span>生产工作区</span>
-    </div>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">智</span>
+        <span class="brand-name">智汇AI</span>
+        <span class="brand-slash">/</span>
+        <span class="brand-scope">生产工作区</span>
+      </div>
+      <span class="auto-detect"><span class="live-dot"></span>自动检测中</span>
+    </header>
 
-    <article class="card">
-      <header class="head">
-        <span class="head-bar"></span>
-        <h1>部署与启动进度</h1>
-        <span class="badge"><span class="badge-dot"></span><span>{{OFFLINE_REASON_LABEL}}</span></span>
-        <span class="head-right"><span class="live-dot"></span>每 30 秒自动检测</span>
+    <main class="card">
+      <header class="card-head">
+        <div class="title-wrap">
+          <span class="title-bar" aria-hidden="true"></span>
+          <h1>部署与启动进度</h1>
+        </div>
+        <span class="head-note">每 15 秒刷新一次</span>
       </header>
 
-      <section class="sub">
-        <div><strong>{{OFFLINE_HEADING}}</strong>，启动完成后会自动进入工作区，无需手动刷新。</div>
-        <div>当前显示的是桌面端本地启动页；项目服务恢复后，页面会自动回到工作区。</div>
-      </section>
-      <div class="progress" aria-hidden="true"><i></i></div>
-
-      <section class="services" aria-label="开机自检项">
-        {{OFFLINE_SERVICE_ROWS}}
-      </section>
-
-      <section class="panel">
-        <div class="panel-box">
-          <div class="panel-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6"/><path d="m5.3 10.2 2.8 2.8"/><path d="m16.7 10.2 2.8 2.8"/><rect x="5" y="8" width="14" height="12" rx="3"/><path d="M9 20v2"/><path d="M15 20v2"/></svg>
-            当前状态
-          </div>
-          <div class="panel-main"><span class="reason"><span class="reason-dot"></span>{{OFFLINE_REASON_LABEL}}</span></div>
-          <div class="panel-sub">自检结果：{{OFFLINE_SUMMARY}}</div>
-          <div class="panel-sub">最近巡检：{{OFFLINE_LAST_CHECK}}</div>
-          <div class="panel-sub">{{OFFLINE_DETAIL}}</div>
+      <section class="hero tone-{{OFFLINE_STATE_TONE}}">
+        <div class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 17h16"/><path d="M6 17V9a6 6 0 0 1 12 0v8"/><path d="M9 17v-3a3 3 0 0 1 6 0v3"/>
+          </svg>
         </div>
-        <div class="panel-box">
-          <div class="panel-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            自动恢复
-          </div>
-          <div class="panel-main">检测到服务可用后，将自动进入工作区。</div>
-          <div class="panel-sub">{{OFFLINE_RETRY_NOTE}}</div>
+        <div class="hero-copy" role="status" aria-live="polite">
+          <span class="status-pill">云端连接 · {{OFFLINE_REASON_LABEL}}</span>
+          <h2>{{OFFLINE_HEADING}}</h2>
+          <p>{{OFFLINE_DETAIL}}</p>
+          <p class="next-action">{{OFFLINE_NEXT_ACTION}}</p>
+        </div>
+        <div class="hero-action">
+          <a class="retry" href="/retry?theme={{OFFLINE_THEME}}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+            立即重新检测
+          </a>
+          <span class="retry-note">{{OFFLINE_RETRY_NOTE}}</span>
         </div>
       </section>
 
-      <div class="actions">
-        <a class="retry" href="/retry">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-          立即重新检测
-        </a>
-        <span class="actions-note">项目启动期间本页可见，恢复后自动进入工作区。</span>
+      <section class="progress-block" aria-label="本机服务巡检进度">
+        <div class="progress-meta">
+          <span>本机服务巡检</span>
+          <strong>{{OFFLINE_SUMMARY}}</strong>
+        </div>
+        <div class="progress-track"><i style="width: {{OFFLINE_PROGRESS_PERCENT}}%"></i></div>
+      </section>
+
+      <div class="content-grid">
+        <section class="services-panel">
+          <div class="section-head">
+            <div>
+              <span class="section-kicker">本机服务</span>
+              <h3>开机自检项</h3>
+            </div>
+            <span class="section-count">逐项核对</span>
+          </div>
+          <div class="service-grid">{{OFFLINE_SERVICE_ROWS}}</div>
+        </section>
+
+        <aside class="side-panel">
+          <div class="side-block auto-recover">
+            <span class="side-kicker">自动恢复</span>
+            <p>检测到生产服务可用后，将自动进入工作区。</p>
+            <p class="hint">{{OFFLINE_RETRY_NOTE}}</p>
+          </div>
+          <div class="side-block">
+            <span class="side-kicker">巡检信息</span>
+            <div class="sidebar-row"><span>最近巡检</span><span>{{OFFLINE_LAST_CHECK}}</span></div>
+            <div class="sidebar-row"><span>检测节奏</span><span>自动检测中</span></div>
+          </div>
+        </aside>
       </div>
-    </article>
 
-    <footer class="foot">
-      <span class="foot-left">
-        <svg class="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v6.5c0 4.6 3.1 7.6 7.5 9 4.4-1.4 7.5-4.4 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
-        本页为桌面端本地启动页，不代表账号异常
-      </span>
-      <span>项目就绪后自动进入工作区</span>
-    </footer>
-  </main>
+      <footer class="card-foot">
+        <span>本页为桌面端本地启动页，不代表账号异常</span>
+      </footer>
+    </main>
+  </div>
 </body>
 </html>
-<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

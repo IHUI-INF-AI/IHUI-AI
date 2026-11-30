@@ -18,8 +18,12 @@ ROOT = pathlib.Path(r"D:\DevEnv\ihui-prod")
 SOURCE = ROOT / "apps" / "desktop" / "src-tauri" / "offline" / "index.html"
 GUARD = pathlib.Path(r"D:\DevEnv\state\production-guard.json")
 OUT_HTML = pathlib.Path(r"D:\DevEnv\logs\offline-preview-real.html")
+OUT_HTML_DARK = pathlib.Path(r"D:\DevEnv\logs\offline-preview-real-dark.html")
 OUT_1440 = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1440.png")
+OUT_1440_DARK = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1440-dark.png")
 OUT_WIDE = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-wide.png")
+OUT_SHORT = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1440-short.png")
+OUT_NARROW = pathlib.Path(r"D:\DevEnv\logs\offline-startup-real-1000.png")
 
 SERVICES = [
     ("postgres", "数据库"),
@@ -46,7 +50,7 @@ def service_row(name: str, detail: str, status: str) -> str:
     )
 
 
-def build_page() -> str:
+def build_page(theme: str) -> str:
     source = SOURCE.read_text(encoding="utf-8")
     state = json.loads(GUARD.read_text(encoding="utf-8"))
     checks = {item.get("key"): item for item in state.get("checks", [])}
@@ -54,44 +58,79 @@ def build_page() -> str:
     for key, fallback_name in SERVICES:
         item = checks.get(key)
         if item:
-            rows.append(service_row(item.get("name") or fallback_name, item.get("detail") or "状态未知", item.get("status") or "starting"))
+            rows.append(service_row(
+                item.get("name") or fallback_name,
+                item.get("detail") or "状态未知",
+                item.get("status") or "starting",
+            ))
         else:
             rows.append(service_row(fallback_name, "等待新一轮巡检", "starting"))
     summary = state.get("summary", {})
     ok = summary.get("ok", 0)
-    total = summary.get("total", len(SERVICES))
+    total = summary.get("total", len(SERVICES)) or 1
     last = (state.get("lastCheckAt") or "")[11:19] or "刚刚"
+    progress = min(100, int(ok * 100 / total))
     page = (
-        source.replace("{{OFFLINE_REASON_LABEL}}", "网络未就绪")
-        .replace("{{OFFLINE_HEADING}}", "项目正在启动")
-        .replace("{{OFFLINE_DETAIL}}", "项目服务尚未就绪,或本机网络尚未连通;页面会自动重试,恢复后自动进入工作区。")
-        .replace("{{OFFLINE_RETRY_NOTE}}", "每 30 秒自动检测一次;也可以点此立即检测,恢复后自动进入工作区")
+        source.replace("{{OFFLINE_THEME}}", theme)
+        .replace("{{OFFLINE_STATE_TONE}}", "warn")
+        .replace("{{OFFLINE_REASON_LABEL}}", "网络未就绪")
+        .replace("{{OFFLINE_HEADING}}", "正在连接服务器")
+        .replace("{{OFFLINE_DETAIL}}", "云端服务暂时不可达，可能仍在启动，或本机网络尚未就绪。")
+        .replace("{{OFFLINE_NEXT_ACTION}}", "检查本机网络或代理，恢复后会自动进入工作区。")
+        .replace("{{OFFLINE_RETRY_NOTE}}", "自动检测中；也可以立即重新检测")
         .replace("{{OFFLINE_SERVICE_ROWS}}", "".join(rows))
         .replace("{{OFFLINE_LAST_CHECK}}", last)
         .replace("{{OFFLINE_SUMMARY}}", f"{ok} / {total} 项正常")
+        .replace("{{OFFLINE_PROGRESS_PERCENT}}", str(progress))
     )
     # Keep the preview stable: do not let the embedded refresh reload mid-capture.
-    page = page.replace('<meta http-equiv="refresh" content="15" />', "")
+    page = page.replace('<meta http-equiv="refresh" content="15" />', '')
+    assert "{{" not in page, "preview has unreplaced placeholders"
     return page
 
 
 def main() -> None:
-    OUT_HTML.write_text(build_page(), encoding="utf-8")
+    OUT_HTML.write_text(build_page("light"), encoding="utf-8")
+    OUT_HTML_DARK.write_text(build_page("dark"), encoding="utf-8")
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 1440, "height": 960}, device_scale_factor=1)
+        for color_scheme, out_path, html_path in [
+            ("light", OUT_1440, OUT_HTML),
+            ("dark", OUT_1440_DARK, OUT_HTML_DARK),
+        ]:
+            page = browser.new_page(
+                viewport={"width": 1440, "height": 960},
+                device_scale_factor=1,
+                color_scheme=color_scheme,
+            )
+            page.goto(html_path.as_uri())
+            page.wait_for_timeout(800)
+            body = page.inner_text("body").strip()
+            print(f"BODY_HEAD[{color_scheme}]:", body[:160].replace("\n", " | "))
+            page.screenshot(path=str(out_path), full_page=True)
+            page.close()
+        page = browser.new_page(viewport={"width": 2200, "height": 1300}, device_scale_factor=1)
         page.goto(OUT_HTML.as_uri())
-        page.wait_for_timeout(800)
-        body = page.inner_text("body").strip()
-        print("BODY_HEAD:", body[:160].replace("\n", " | "))
-        page.screenshot(path=str(OUT_1440), full_page=True)
-        page.set_viewport_size({"width": 2200, "height": 1300})
         page.wait_for_timeout(300)
         page.screenshot(path=str(OUT_WIDE), full_page=True)
+        page.close()
+        page = browser.new_page(viewport={"width": 1440, "height": 720}, device_scale_factor=1)
+        page.goto(OUT_HTML.as_uri())
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(OUT_SHORT), full_page=True)
+        page.close()
+        page = browser.new_page(viewport={"width": 1000, "height": 579}, device_scale_factor=1)
+        page.goto(OUT_HTML.as_uri())
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(OUT_NARROW), full_page=True)
         browser.close()
     print("HTML:", OUT_HTML)
+    print("HTML:", OUT_HTML_DARK)
     print("PNG:", OUT_1440)
+    print("PNG:", OUT_1440_DARK)
     print("PNG:", OUT_WIDE)
+    print("PNG:", OUT_SHORT)
+    print("PNG:", OUT_NARROW)
 
 
 if __name__ == "__main__":
