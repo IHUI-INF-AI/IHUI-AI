@@ -181,7 +181,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      height: 50,
+      minHeight: 50,
       backgroundColor: tk.surface.light,
       fontSize: rnType.body.size,
       color: tk.text.primary,
