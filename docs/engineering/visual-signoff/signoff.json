@@ -18,7 +18,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -42,7 +42,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -66,7 +66,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -90,7 +90,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -114,7 +114,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -138,7 +138,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -157,7 +157,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -176,7 +176,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -200,7 +200,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
@@ -224,7 +224,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "本机 Android 模拟器(ihui-rn, x86_64)已在跑,但 APK 构建卡在 react-native-worklets/expo-updates 的 CMake:Ninja 报 manifest 仍脏(Windows 增量构建已知坑);需干净 CI 或真机环境出图"
+          "why": "Android 模拟器(ihui-rn, x86_64)已打通:release 包(EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top)可构建可安装可启动,隐私政策页与登录页已实拍(见 shots/rn-gate/);业务屏全在登录墙后,生产登录强制人机验证(turnstile),自动化不可越,需一次人工登录态"
         },
         "miniapp": {
           "status": "pending",
