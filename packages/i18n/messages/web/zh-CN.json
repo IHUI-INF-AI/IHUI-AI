@@ -20933,6 +20933,11 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
+    "fontSize": "文字大小",
+    "upgradePlan": "升级计划",
+    "benefitsCenter": "权益中心",
+    "inviteFriends": "邀请好友",
+    "moreAppearanceSettings": "更多外观设置",
     "workbench": "工作台",
     "market": "AI应用商店",
     "aiHome": "智汇AI",
