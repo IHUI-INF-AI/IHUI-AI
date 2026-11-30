@@ -89,6 +89,12 @@
     "verdict": "passed",
     "engine": "clamav"
   },
+  "eicar": {
+    "command": "node scripts/gen-app-eicar-test.mjs http://127.0.0.1:8802 <appId> <tenantId>",
+    "status": 400,
+    "message": "文件未通过安全扫描：Eicar-Test-Signature",
+    "ok": true
+  },
   "i18n": {
     "fixedKey": "chat.charCount",
     "locales": ["zh-CN", "zh-TW", "en", "ja", "ko"],
