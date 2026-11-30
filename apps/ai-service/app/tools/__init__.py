@@ -65,12 +65,14 @@ from .hr_tools import (
     HR_MY_LEAVES_DESCRIPTION,
     HR_MY_PAYROLL_DESCRIPTION,
     HR_MY_PAYROLL_PERIODS_DESCRIPTION,
+    HR_ORG_OPS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
     hr_insurance_readiness,
     hr_my_attendance,
     hr_my_leaves,
     hr_my_payroll,
     hr_my_payroll_periods,
+    hr_org_ops,
     hr_payroll_calc,
 )
 from .init_agents_md import init_agents_md
@@ -133,6 +135,7 @@ __all__ = [
     "hr_my_leaves",
     "hr_payroll_calc",
     "hr_insurance_readiness",
+    "hr_org_ops",
     "finance_ledger_ops",
     "finance_tax_ops",
     "hr_lifecycle_ops",

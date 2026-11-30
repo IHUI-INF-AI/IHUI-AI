@@ -88,6 +88,17 @@ HR_INSURANCE_READINESS_DESCRIPTION = (
     "说明当年还没录,不是系统故障。"
 )
 
+HR_ORG_OPS_DESCRIPTION = (
+    "人事主数据-部门与员工:列部门/建部门/列员工/建员工。"
+    "action=department.list 无参数;action=department.create 传 payload.name(必填),可选 "
+    "parentId/leaderEmployeeId/sortOrder;action=employee.list 可选 payload.departmentId/status;"
+    "action=employee.create 传 payload.employeeNo/name/departmentId(必填),可选 "
+    "position/hireDate(YYYY-MM-DD)/phone/idNumber。employee.create 默认把新员工绑定到"
+    "**当前登录用户**(bindToCurrentUser=true,不接受模型自报 userId 冒充他人);只有明确传 "
+    "bindToCurrentUser=false 才创建不绑定账号的档案。工号重复返回 409,部门不存在返回 400。"
+    "这是写面动作,权限由 apps/api 的 hr:attendance:manage 逐请求现问。"
+)
+
 
 # ---------------------------------------------------------------------------
 # HTTP 出口(与 ai_payroll_handoff 同一条内部票腿)
@@ -401,6 +412,139 @@ async def hr_insurance_readiness(arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+async def hr_org_ops(arguments: dict[str, Any]) -> dict[str, Any]:
+    """部门/员工主数据读写(GET/POST /api/hr-attendance/departments|employees)。"""
+    tool = "hr_org_ops"
+    uid, err = _uid_or_fail(tool, arguments)
+    if err:
+        return err
+
+    action = str(arguments.get("action") or "").strip()
+    payload = arguments.get("payload")
+    if not isinstance(payload, dict):
+        payload = {}
+
+    if action == "department.list":
+        result = await _hr_request(
+            "GET", "/api/hr-attendance/departments", tool=tool, user_id=uid
+        )
+        if not result.get("ok"):
+            return result
+        rows = result.get("list", [])
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "departments": rows,
+            "count": len(rows),
+            "message": f"共 {len(rows)} 个部门。" if rows else "暂无部门。",
+        }
+
+    if action == "department.create":
+        name = payload.get("name")
+        if not isinstance(name, str) or not name.strip():
+            return _fail(tool, "INVALID_NAME", "department.create 需要 payload.name")
+        body: dict[str, Any] = {"name": name.strip()}
+        for key in ("parentId", "leaderEmployeeId"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                body[key] = value.strip()
+        sort_order = payload.get("sortOrder")
+        if isinstance(sort_order, int) and not isinstance(sort_order, bool):
+            body["sortOrder"] = sort_order
+        result = await _hr_request(
+            "POST", "/api/hr-attendance/departments", tool=tool, user_id=uid, body=body
+        )
+        if not result.get("ok"):
+            return result
+        department = result.get("department")
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "department": department,
+            "message": f"部门已创建:{department.get('name') if isinstance(department, dict) else name}。",
+        }
+
+    if action == "employee.list":
+        params: dict[str, Any] = {}
+        for key in ("departmentId", "status"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                params[key] = value.strip()
+        result = await _hr_request(
+            "GET",
+            "/api/hr-attendance/employees",
+            tool=tool,
+            user_id=uid,
+            params=params or None,
+        )
+        if not result.get("ok"):
+            return result
+        rows = result.get("list", [])
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "employees": rows,
+            "count": len(rows),
+            "message": f"共 {len(rows)} 名员工。" if rows else "暂无员工档案。",
+        }
+
+    if action == "employee.create":
+        employee_no = payload.get("employeeNo")
+        name = payload.get("name")
+        department_id = payload.get("departmentId")
+        if not isinstance(employee_no, str) or not employee_no.strip():
+            return _fail(tool, "INVALID_EMPLOYEE_NO", "employee.create 需要 payload.employeeNo")
+        if not isinstance(name, str) or not name.strip():
+            return _fail(tool, "INVALID_NAME", "employee.create 需要 payload.name")
+        if not isinstance(department_id, str) or not department_id.strip():
+            return _fail(tool, "INVALID_DEPARTMENT", "employee.create 需要 payload.departmentId")
+        body = {
+            "employeeNo": employee_no.strip(),
+            "name": name.strip(),
+            "departmentId": department_id.strip(),
+        }
+        for key in ("position", "phone", "idNumber"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                body[key] = value.strip()
+        hire_date = payload.get("hireDate")
+        if isinstance(hire_date, str) and hire_date.strip():
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", hire_date.strip()):
+                return _fail(tool, "INVALID_HIRE_DATE", "hireDate 必须是 YYYY-MM-DD")
+            body["hireDate"] = hire_date.strip()
+        bind_to_me = payload.get("bindToCurrentUser", True)
+        if bind_to_me is True:
+            body["userId"] = uid
+        elif bind_to_me is not False:
+            return _fail(tool, "INVALID_BIND_FLAG", "bindToCurrentUser 只能是 true/false")
+        result = await _hr_request(
+            "POST", "/api/hr-attendance/employees", tool=tool, user_id=uid, body=body
+        )
+        if not result.get("ok"):
+            return result
+        employee = result.get("employee")
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "employee": employee,
+            "bindToCurrentUser": bind_to_me,
+            "message": (
+                f"员工已创建:{employee.get('name') if isinstance(employee, dict) else name}"
+                f"({employee.get('employeeNo') if isinstance(employee, dict) else employee_no})。"
+            ),
+        }
+
+    return _fail(
+        tool,
+        "UNSUPPORTED_ACTION",
+        "action 仅支持 department.list/department.create/employee.list/employee.create",
+    )
+
+
 __all__ = [
     "HR_MY_PAYROLL_DESCRIPTION",
     "HR_MY_PAYROLL_PERIODS_DESCRIPTION",
@@ -408,6 +552,7 @@ __all__ = [
     "HR_MY_LEAVES_DESCRIPTION",
     "HR_PAYROLL_CALC_DESCRIPTION",
     "HR_INSURANCE_READINESS_DESCRIPTION",
+    "HR_ORG_OPS_DESCRIPTION",
     "hr_internal_headers",
     "hr_my_payroll",
     "hr_my_payroll_periods",
@@ -415,5 +560,6 @@ __all__ = [
     "hr_my_leaves",
     "hr_payroll_calc",
     "hr_insurance_readiness",
+    "hr_org_ops",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
