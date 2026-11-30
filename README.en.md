@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 Chore/Other:快档第三波——韩语共享面 / 账本倒挂 / ruff / e2e skip (fa6aebe78)
 - 🔧 Chore/Other:清第一波基线门禁——BOM / 占位符 / 英文残留 / 日韩中文残留 (f5742f5c0)
 
 **2026-11-30**

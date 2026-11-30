@@ -6352,7 +6352,7 @@ def _rg_files_with_matches(
     """
     import subprocess
 
-    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
+    from .rg_fallback_parity import resolve_rg_binary, rg_is_disabled_by_env
 
     if rg_is_disabled_by_env():
         return None

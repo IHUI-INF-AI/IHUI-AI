@@ -464,7 +464,7 @@ test.describe('生成式 UI：spec 驱动的后台页面', () => {
   })
 
   test('真实模型：读表 → 流式生成 → AI 增量修改 → 发布 → 页面可读', async ({ adminPage }) => {
-    test.skip(!process.env.E2E_GEN_UI_AI, '设置 E2E_GEN_UI_AI=1 才跑真实模型（会计费） [SKIP:SKIP-0223]')
+    test.skip(!process.env.E2E_GEN_UI_AI, '设置 E2E_GEN_UI_AI=1 才跑真实模型（会计费） [SKIP:SKIP-0238]')
     test.setTimeout(240_000)
     const page = adminPage
     const pageErrors: string[] = []

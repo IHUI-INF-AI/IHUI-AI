@@ -2601,7 +2601,7 @@
       "reviewBy": "2027-05-31"
     },
     {
-      "id": "SKIP-0223",
+      "id": "SKIP-0238",
       "category": "ENV",
       "ref": "ENV:E2E_GEN_UI_AI",
       "reason": "设置 E2E_GEN_UI_AI=1 才跑真实模型,默认跳过(会计费)",
