@@ -105,7 +105,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "RN 有独立屏 AiWorldScreen,入口在「我的 → 全部功能」分组二级菜单;但 release 变体上 ihui://ai-world 深链实测落在首页(AndroidManifest 已注册 ihui scheme,App.tsx 只有 getInitialURL 冷启兜底、没有 url 事件监听,疑与 expo-updates ALWAYS 覆盖 launch intent 有关),本轮未取图,下一轮修热链或走应用内二级入口"
+          "why": "RN 有独立屏 AiWorldScreen,入口在「我的 → 全部功能」分组二级菜单;release 包上 ihui://ai-world 深链落首页,logcat 实锤根因是深链配置里 settings 这一个路径模式同时解析到 Settings 与 SecuritySettings 两屏,React Navigation 抛出「Found conflicting screens with the same pattern」(同一路径模式对应多个屏)后整份深链配置失效,与 scheme 注册、首帧取 URL 均无关;已在 scripts/data/rn-linking-overrides.json 把 /settings 覆盖到 Settings 屏并重新生成 linking.screens.generated.ts(生成段同模式冲突归零),本端待重打包后在真机补图"
         },
         "miniapp": {
           "status": "pending",
@@ -129,7 +129,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "RN 有独立屏 LiveScreen(路径 live 已写进 linking 手写段),但 release 变体上 ihui://live 冷启与热启两次实测都落在首页(manifest 已注册 ihui scheme;App.tsx 缺 url 事件监听,expo-updates ALWAYS 启动检查可能覆盖 launch intent),本轮未取图,下轮修热链后补"
+          "why": "RN 有独立屏 LiveScreen(路径 live 已写进 linking 手写段);release 包上 ihui://live 冷启热启多次实测落首页,logcat 实锤根因是深链配置里 settings 路径模式同时解析到 Settings 与 SecuritySettings 两屏导致整份深链配置失效(同一路径模式对应多个屏的报错),不是缺 url 事件监听、也不是启动检查覆盖启动意图;已通过覆盖表把 /settings 归到 Settings 屏并重生成深链配置,本端待重打包后在真机补图"
         },
         "miniapp": {
           "status": "pending",
@@ -259,7 +259,7 @@
         },
         "rn": {
           "status": "pending",
-          "why": "RN 有独立屏 PublishScreen,入口在「我的 → 全部功能」分组二级菜单;ihui://publish 深链同样落到首页,本轮未取图,下轮走应用内二级入口补"
+          "why": "RN 有独立屏 PublishScreen,入口在「我的 → 全部功能」分组二级菜单;ihui://publish 落首页与 ai-world、live 同因(settings 路径模式一值两屏导致整份深链配置失效),已通过覆盖表修掉该冲突并重生成深链配置,本端待重打包后在真机补图"
         },
         "miniapp": {
           "status": "pending",
