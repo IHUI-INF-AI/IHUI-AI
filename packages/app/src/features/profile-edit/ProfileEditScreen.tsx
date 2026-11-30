@@ -71,7 +71,7 @@ export function AvatarEditor({
       {onPickFromAlbum || onPickFromCamera ? (
         <View style={styles.avatarActions}>
           {onPickFromAlbum ? (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.avatarActionBtn, uploading && styles.btnDisabled]}
               onPress={onPickFromAlbum}
               disabled={uploading}
@@ -81,7 +81,7 @@ export function AvatarEditor({
             </TouchableOpacity>
           ) : null}
           {onPickFromCamera ? (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.avatarActionBtn, styles.avatarActionBtnOutline]}
               onPress={onPickFromCamera}
               disabled={uploading}
@@ -109,7 +109,7 @@ export function AvatarEditor({
             autoCapitalize="none"
             autoCorrect={false}
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.avatarUrlBtn, uploading && styles.btnDisabled]}
             onPress={() => onUpload(urlInput.trim())}
             disabled={uploading}
@@ -301,7 +301,7 @@ export function ProfileEditScreen({
         <Text style={styles.fieldLabel}>{t('profileEdit.gender')}</Text>
         <View style={styles.genderRow}>
           {GENDERS.map((g) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={g.value}
               onPress={() => onGenderChange(g.value)}
               style={[styles.genderItem, gender === g.value && styles.genderItemActive]}
@@ -336,7 +336,7 @@ export function ProfileEditScreen({
         </View>
       ) : null}
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.saveBtn, saving && styles.btnDisabled]}
         onPress={onSave}
         disabled={saving}

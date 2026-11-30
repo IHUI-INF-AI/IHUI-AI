@@ -3,8 +3,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * Q2-A3 无障碍六门一键复跑。
- * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 6/6。
+ * Q2-A3 无障碍七门一键复跑。
+ * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 7/7。
  * 退出码:0 全过 / 1 有门失败。
  */
 import { spawnSync } from 'node:child_process'
@@ -19,6 +19,7 @@ const GATES = [
   ['200% 字号', 'scripts/check-shared-screen-font-scale.mjs', []],
   ['共享组件读屏', 'scripts/check-shared-component-a11y.mjs', []],
   ['Top 50 屏读屏', 'scripts/check-top50-screen-a11y.mjs', []],
+  ['全量共享屏读屏', 'scripts/check-shared-screen-a11y.mjs', []],
 ]
 
 let passed = 0

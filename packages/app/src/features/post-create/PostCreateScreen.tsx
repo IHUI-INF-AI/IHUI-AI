@@ -112,7 +112,7 @@ export function PostCreateScreen({
         placeholder={t('postCreate.tagsPlaceholder')}
         placeholderTextColor={tk.text.secondary}
       />
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.submitBtn, saving && styles.submitDisabled]}
         onPress={onSubmit}
         disabled={saving}

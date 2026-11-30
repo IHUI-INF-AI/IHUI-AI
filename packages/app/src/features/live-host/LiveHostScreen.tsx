@@ -116,14 +116,14 @@ export function LiveHostScreen({
         />
         {stream ? (
           <View style={styles.streamInfo}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => stream.pushUrl && onCopyText(stream.pushUrl, t('liveHost.pushUrl'))}
             >
               <Text style={styles.streamInfoText} numberOfLines={1}>
                 {t('liveHost.pushUrl')}:{stream.pushUrl || '—'}({t('liveHost.copyHint')})
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => onCopyText(stream.streamKey, t('liveHost.streamKey'))}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => onCopyText(stream.streamKey, t('liveHost.streamKey'))}>
               <Text style={styles.streamInfoText} numberOfLines={1}>
                 {t('liveHost.streamKey')}:{stream.streamKey}({t('liveHost.copyHint')})
               </Text>
@@ -133,7 +133,7 @@ export function LiveHostScreen({
       </View>
 
       <View style={styles.actionRow}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.actionBtn,
             styles.btnSuccess,
@@ -146,7 +146,7 @@ export function LiveHostScreen({
             {loading && status === 'idle' ? t('liveHost.starting') : t('liveHost.startLive')}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.actionBtn,
             styles.btnDanger,
@@ -176,7 +176,7 @@ export function LiveHostScreen({
       <View style={[styles.sectionBox, styles.lastSection]}>
         <View style={styles.productHeader}>
           <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
-          <TouchableOpacity onPress={onAddProduct} style={styles.productAddBtn}>
+          <TouchableOpacity accessibilityRole="button" onPress={onAddProduct} style={styles.productAddBtn}>
             <Text style={styles.productAddText}>{t('liveHost.productAddBtn')}</Text>
           </TouchableOpacity>
         </View>

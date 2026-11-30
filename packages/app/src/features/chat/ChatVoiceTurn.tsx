@@ -210,8 +210,8 @@ export function ChatVoicePanel({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.panel} onPress={(event) => event.stopPropagation()}>
+      <Pressable accessibilityRole="button" style={styles.overlay} onPress={onClose}>
+        <Pressable accessibilityRole="button" style={styles.panel} onPress={(event) => event.stopPropagation()}>
           <View style={styles.panelHeader}>
             <Text style={styles.panelTitle}>{t('chat.menuToVoice')}</Text>
             <TouchableOpacity

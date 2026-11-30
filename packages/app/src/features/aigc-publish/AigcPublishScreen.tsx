@@ -93,7 +93,7 @@ export function AigcPublishScreen({
       <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
       <View style={styles.typeRow}>
         {typeOptions.map((opt) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={opt.key}
             style={[styles.typeChip, workType === opt.key && styles.typeChipActive]}
             onPress={() => onWorkTypeChange(opt.key)}
@@ -137,11 +137,11 @@ export function AigcPublishScreen({
               autoCapitalize="none"
               autoCorrect={false}
             />
-            <TouchableOpacity style={styles.urlAddBtn} onPress={onAddFileByUrl} activeOpacity={0.7}>
+            <TouchableOpacity accessibilityRole="button" style={styles.urlAddBtn} onPress={onAddFileByUrl} activeOpacity={0.7}>
               <Text style={styles.urlAddText}>{t('aigcPublish.urlAddBtn')}</Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.pickerBtn, uploading && styles.pickerBtnDisabled]}
             onPress={onPickImage}
             disabled={uploading}
@@ -174,9 +174,10 @@ export function AigcPublishScreen({
             {files.map((f) => (
               <View key={f.id} style={styles.fileItem}>
                 <Image source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   hitSlop={7}
                   style={styles.fileRemove}
+                  accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
                 >
                   <Text style={styles.fileRemoveText}>×</Text>
@@ -184,7 +185,7 @@ export function AigcPublishScreen({
               </View>
             ))}
             {files.length < 5 ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.fileAdd}
                 onPress={onPickImage}
                 disabled={uploading}
@@ -239,7 +240,7 @@ export function AigcPublishScreen({
         </>
       ) : null}
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.submitBtn, saving && styles.submitDisabled]}
         onPress={onSubmit}
         disabled={saving}

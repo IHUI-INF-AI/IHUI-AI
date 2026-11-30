@@ -223,6 +223,7 @@ export function VideoPlayerScreen({
                   {info.onPressShare ? (
                     <TouchableOpacity
                       style={styles.infoShareBtn}
+                      accessibilityLabel={t('chat.menuShare')}
                       onPress={info.onPressShare}
                       accessibilityRole="button"
                     >
@@ -317,7 +318,7 @@ export function VideoPlayerScreen({
                     </View>
                   </View>
                 ) : (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={[styles.completeBtn, completing && styles.completeBtnDisabled]}
                     onPress={pressComplete}
                     disabled={completing}

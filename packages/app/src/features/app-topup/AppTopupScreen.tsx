@@ -127,7 +127,7 @@ export function AppTopupScreen({
           </View>
           <View style={styles.amountGrid}>
             {amountOptions.map((opt) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={opt.id}
                 style={[styles.amountCard, selectedId === opt.id && styles.amountCardActive]}
                 onPress={() => onSelectAmount(opt.id)}
@@ -153,7 +153,7 @@ export function AppTopupScreen({
           <Text style={styles.sectionTitle}>{tx.methodTitle ?? '支付方式'}</Text>
           <View style={styles.payList}>
             {payMethods.map((method) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={method.id}
                 style={[styles.payItem, payMethod === method.id && styles.payItemActive]}
                 onPress={() => onSelectPayMethod(method.id)}
@@ -167,7 +167,7 @@ export function AppTopupScreen({
           </View>
         </View>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.submitBtn, (!seg.canSubmit || submitting) && styles.submitBtnDisabled]}
           onPress={onSubmit}
           disabled={!seg.canSubmit || submitting}
@@ -184,7 +184,7 @@ export function AppTopupScreen({
             <Text style={styles.modalBody}>
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
             </Text>
-            <TouchableOpacity style={styles.modalClose} onPress={onCloseIntro}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={onCloseIntro}>
               <Text style={styles.modalCloseText}>{tx.gotIt ?? t('common.gotIt')}</Text>
             </TouchableOpacity>
           </View>

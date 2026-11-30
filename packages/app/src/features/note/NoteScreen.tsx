@@ -83,7 +83,7 @@ export function NoteScreen({
       </View>
 
       <View style={styles.actionRow}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.addBtn}
           onPress={onOpenCreate}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -115,14 +115,14 @@ export function NoteScreen({
               {t('note.updatedAt')}: {item.updatedAt}
             </Text>
             <View style={styles.cardActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.editBtn}
                 onPress={() => onOpenEdit(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
                 <Text style={styles.editBtnText}>{t('note.edit')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.deleteBtn}
                 onPress={() => onDelete(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -157,7 +157,7 @@ export function NoteScreen({
               textAlignVertical="top"
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={onCloseModal}
                 disabled={saving}
@@ -165,7 +165,7 @@ export function NoteScreen({
               >
                 <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
                 onPress={onSave}
                 disabled={saving}

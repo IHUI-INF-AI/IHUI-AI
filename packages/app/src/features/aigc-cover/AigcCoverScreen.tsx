@@ -81,7 +81,7 @@ export function AigcCoverScreen({
 
         <View style={styles.filterRow}>
           {FILTERS.map((f) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={f.key}
               style={[styles.filterChip, filter === f.key && styles.filterChipActive]}
               onPress={() => onFilterChange(f.key)}
@@ -98,7 +98,7 @@ export function AigcCoverScreen({
         ) : (
           <View style={styles.grid}>
             {filtered.map((c) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={c.id}
                 style={[styles.coverItem, selectedId === c.id && styles.coverItemActive]}
                 onPress={() => onSelectCover(c.id)}
@@ -118,13 +118,13 @@ export function AigcCoverScreen({
           </View>
         )}
 
-        <TouchableOpacity style={styles.aiGenBtn} onPress={onGenerateAi} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" style={styles.aiGenBtn} onPress={onGenerateAi} activeOpacity={0.7}>
           <Text style={styles.aiGenText}>{t('aigcCover.aiGenBtn')}</Text>
         </TouchableOpacity>
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
           onPress={() => selected && onConfirm(selected)}
           activeOpacity={0.85}

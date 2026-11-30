@@ -42,7 +42,7 @@ export function CourseQAListScreen({
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('courseQAList.title')}</Text>
         {onAsk ? (
-          <TouchableOpacity onPress={onAsk} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={onAsk} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Text style={styles.askText}>{t('edu.qa.askBtn')}</Text>
           </TouchableOpacity>
         ) : null}

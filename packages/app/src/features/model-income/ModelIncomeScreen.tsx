@@ -105,7 +105,7 @@ export function ModelIncomeScreen({
             {t('modelIncome.accumulated')}{' '}
             <Text style={styles.sumAmount}>{accumulated.toFixed(2)}</Text> {t('modelIncome.yuan')}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.withdrawBtn, withdrawDisabled && styles.withdrawBtnDisabled]}
             onPress={onOpenWithdraw}
             disabled={withdrawDisabled}
@@ -142,7 +142,7 @@ export function ModelIncomeScreen({
         {TABS.map((tab) => {
           const active = tab === activeTab
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tab}
               style={[styles.tabItem, active && styles.tabItemActive]}
               onPress={() => onSelectTab(tab)}
@@ -241,7 +241,7 @@ export function ModelIncomeScreen({
           <View style={styles.modalBody}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>{t('modelIncome.withdrawModal.title')}</Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onCloseWithdraw}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
@@ -267,7 +267,7 @@ export function ModelIncomeScreen({
               <View style={styles.payRadio} />
             </View>
             <Text style={styles.modalNote}>{t('modelIncome.withdrawModal.moreMethods')}</Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.modalBtn}
               onPress={onConfirmWithdraw}
               activeOpacity={0.8}

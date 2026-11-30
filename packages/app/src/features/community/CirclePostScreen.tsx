@@ -100,7 +100,7 @@ export function CirclePostScreen({
               {circles.map((c) => {
                 const active = c.id === selectedCircleId
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={c.id}
                     onPress={() => onSelectCircle(c.id)}
                     style={active ? styles.chipActive : styles.chip}
@@ -146,8 +146,9 @@ export function CirclePostScreen({
             {images.map((img) => (
               <View key={img.key} style={styles.thumbBox}>
                 <Image source={{ uri: img.uri }} style={styles.thumb} />
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.thumbRemove}
+                  accessibilityLabel="移除图片"
                   onPress={() => onRemoveImage(img.key)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
@@ -156,8 +157,9 @@ export function CirclePostScreen({
               </View>
             ))}
             {images.length < MAX_IMAGES ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.thumbAdd}
+                accessibilityLabel="添加图片"
                 onPress={onPickImage}
                 disabled={uploading || images.length >= MAX_IMAGES}
               >
@@ -174,10 +176,10 @@ export function CirclePostScreen({
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.submitBtn} onPress={onSubmit} disabled={submitting}>
+          <TouchableOpacity accessibilityRole="button" style={styles.submitBtn} onPress={onSubmit} disabled={submitting}>
             <Text style={styles.submitText}>{t('circlePostPage.submit')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.cancelBtn} onPress={onCancel} disabled={submitting}>
+          <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onCancel} disabled={submitting}>
             <Text style={styles.cancelText}>{t('circlePostPage.cancel')}</Text>
           </TouchableOpacity>
         </View>

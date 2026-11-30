@@ -49,7 +49,7 @@ export function CircleChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
@@ -107,7 +107,7 @@ export function CircleChatScreen({
           placeholder={t('circleChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
           onPress={onSend}
           disabled={!input.trim() || sending}

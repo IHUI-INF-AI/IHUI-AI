@@ -57,7 +57,7 @@ export function N8nModelScreen({
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('n8nModel.title')}</Text>
-        <TouchableOpacity style={styles.createBtn} onPress={onCreate} activeOpacity={0.8}>
+        <TouchableOpacity accessibilityRole="button" style={styles.createBtn} onPress={onCreate} activeOpacity={0.8}>
           <Text style={styles.createText}>{t('n8nModel.create')}</Text>
         </TouchableOpacity>
       </View>
@@ -77,7 +77,7 @@ export function N8nModelScreen({
         {TABS.map((tabItem) => {
           const active = tab === tabItem.id
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tabItem.id}
               style={[styles.tabItem, active && styles.tabItemActive]}
               onPress={() => onSelectTab(tabItem.id)}
@@ -94,7 +94,7 @@ export function N8nModelScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity onPress={onRetry} activeOpacity={0.8}>
+          <TouchableOpacity accessibilityRole="button" onPress={onRetry} activeOpacity={0.8}>
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -178,7 +178,7 @@ export function N8nModelScreen({
                   </View>
                 </Tappable>
                 <View style={styles.cardActions}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={[
                       styles.actionBtn,
                       item.status === 'running' ? styles.actionStop : styles.actionStart,
@@ -197,7 +197,7 @@ export function N8nModelScreen({
                         : t('n8nModel.actionStart')}
                     </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={styles.actionEdit}
                     onPress={() => onEdit(item)}
                     activeOpacity={0.8}

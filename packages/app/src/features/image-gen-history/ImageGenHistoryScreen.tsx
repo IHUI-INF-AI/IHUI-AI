@@ -153,7 +153,7 @@ export function ImageGenHistoryScreen({
       <View style={styles.headerBar}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('imageGen.title')}</Text>
-        <TouchableOpacity onPress={onCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onCreate} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={styles.createText}>{t('imageGen.create')}</Text>
         </TouchableOpacity>
       </View>
@@ -161,7 +161,7 @@ export function ImageGenHistoryScreen({
       {/* 历史/收藏双 Tab */}
       <View style={styles.tabRow}>
         {tabs.map((item) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={item.key}
             onPress={() => onTabChange(item.key)}
             style={[styles.tabChip, tab === item.key ? styles.tabChipActive : null]}

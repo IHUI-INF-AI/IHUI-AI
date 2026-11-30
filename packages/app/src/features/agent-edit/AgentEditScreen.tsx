@@ -220,7 +220,7 @@ export function AgentEditScreen({
           style={styles.modalAvoid}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <TouchableOpacity style={styles.modalScrim} onPress={() => setPicker(null)}>
+          <TouchableOpacity accessibilityRole="button" style={styles.modalScrim} onPress={() => setPicker(null)}>
             <View style={styles.modalPanel}>
               <Text style={styles.modalTitle}>
                 {picker === 'status'
@@ -230,7 +230,7 @@ export function AgentEditScreen({
               <ScrollView style={styles.modalList}>
                 {picker === 'status'
                   ? statusOptions.map((s) => (
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button"
                         key={s}
                         onPress={() => {
                           onChange('status', s)
@@ -252,7 +252,7 @@ export function AgentEditScreen({
                       </TouchableOpacity>
                     ))
                   : categories.map((c) => (
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button"
                         key={c.id}
                         style={[
                           styles.modalItem,
@@ -274,7 +274,7 @@ export function AgentEditScreen({
                       </TouchableOpacity>
                     ))}
               </ScrollView>
-              <TouchableOpacity style={styles.modalCancel} onPress={() => setPicker(null)}>
+              <TouchableOpacity accessibilityRole="button" style={styles.modalCancel} onPress={() => setPicker(null)}>
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
             </View>

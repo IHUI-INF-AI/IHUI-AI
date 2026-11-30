@@ -158,7 +158,7 @@ function SearchPanel({
     <View style={styles.panel}>
       {/* 模式切换:快速 = 离线 BM25;深度 = 多跳 + 引用锚点 */}
       <View style={styles.modeRow}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={({ pressed }) => [
             styles.modeBtn,
             mode === 'quick' && styles.modeBtnActive,
@@ -170,7 +170,7 @@ function SearchPanel({
             {t('sag2Lexical.quick')}
           </Text>
         </Pressable>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={({ pressed }) => [
             styles.modeBtn,
             mode === 'deep' && styles.modeBtnActive,
@@ -193,7 +193,7 @@ function SearchPanel({
         placeholderTextColor={styles.meta.color}
         multiline
       />
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed]}
         onPress={onSearch}
         disabled={loading}
@@ -234,7 +234,7 @@ function SearchPanel({
       {/* 融合:只在深度结果非空时可触发 */}
       {mode === 'deep' && deepRows.length > 0 ? (
         <View style={styles.fuseBlock}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={({ pressed }) => [styles.fuseBtn, pressed && styles.fuseBtnPressed]}
             onPress={onFuse}
           >

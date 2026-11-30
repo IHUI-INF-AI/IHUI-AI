@@ -84,7 +84,7 @@ export function ActivityScreen({
             />
           }
           renderItem={({ item }) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.card}
               activeOpacity={onItemPress ? 0.85 : 1}
               onPress={onItemPress ? () => onItemPress(item) : undefined}

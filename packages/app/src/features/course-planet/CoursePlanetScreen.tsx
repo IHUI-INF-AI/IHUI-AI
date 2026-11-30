@@ -69,7 +69,7 @@ export function CoursePlanetScreen({
     price: number
     isFree: boolean
   }) => (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       key={course.id}
       style={styles.courseCard}
       onPress={() => onCoursePress(course.id)}
@@ -120,7 +120,7 @@ export function CoursePlanetScreen({
           ) : null}
           <View style={styles.typeTabsRow}>
             {TYPE_TABS.map((tab) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={tab.key}
                 style={[styles.typeTab, selectedType === tab.key && styles.typeTabActive]}
                 onPress={() => onTypeChange(tab.key)}

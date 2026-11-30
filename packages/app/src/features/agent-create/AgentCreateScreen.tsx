@@ -102,14 +102,14 @@ export function AgentCreateScreen({
         textAlignVertical="top"
       />
       {variant === 'market' ? (
-        <TouchableOpacity style={styles.publicToggle} onPress={onTogglePublic}>
+        <TouchableOpacity accessibilityRole="button" style={styles.publicToggle} onPress={onTogglePublic}>
           <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
           <Text style={styles.publicValue}>
             {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
           </Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
         onPress={onSubmit}
         disabled={saving}

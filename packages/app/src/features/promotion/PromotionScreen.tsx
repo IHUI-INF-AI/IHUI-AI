@@ -90,7 +90,7 @@ export function PromotionScreen({
                 </View>
               </View>
               {item.status === 'available' ? (
-                <TouchableOpacity style={styles.useBtn} onPress={() => onUse(item)}>
+                <TouchableOpacity accessibilityRole="button" style={styles.useBtn} onPress={() => onUse(item)}>
                   <Text style={styles.useText}>{t('promotion.useNow')}</Text>
                 </TouchableOpacity>
               ) : null}

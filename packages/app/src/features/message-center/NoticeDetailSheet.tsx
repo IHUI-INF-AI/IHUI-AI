@@ -54,7 +54,7 @@ export function NoticeDetailSheet({
       // 安卓返回键 / 小程序遮罩点击统一走 onClose;内容区不吃遮罩事件
     >
       <View style={styles.root}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.backdrop}
           activeOpacity={1}
           onPress={onClose}
@@ -64,7 +64,7 @@ export function NoticeDetailSheet({
           <View style={styles.sheet}>
             <View style={styles.header}>
               <Text style={styles.headerTitle}>{t('messageDetail.title')}</Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onClose}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityLabel={t('common.close')}
@@ -95,12 +95,12 @@ export function NoticeDetailSheet({
 
             <View style={styles.footer}>
               {onDelete && (
-                <TouchableOpacity style={styles.dangerBtn} onPress={() => onDelete(detail)}>
+                <TouchableOpacity accessibilityRole="button" style={styles.dangerBtn} onPress={() => onDelete(detail)}>
                   <Text style={styles.dangerBtnText}>{t('common.delete')}</Text>
                 </TouchableOpacity>
               )}
               {onCopy && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.secondaryBtn}
                   onPress={handleCopy}
                   disabled={detail.content.length === 0}
@@ -111,7 +111,7 @@ export function NoticeDetailSheet({
                 </TouchableOpacity>
               )}
               {detail.sessionId && onOpenSession && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.primaryBtn}
                   onPress={() => onOpenSession(detail.sessionId as string)}
                 >

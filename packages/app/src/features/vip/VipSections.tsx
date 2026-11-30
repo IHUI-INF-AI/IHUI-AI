@@ -82,7 +82,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         {plans.options.map((option) => {
           const selected = option.id === plans.selectedId
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={option.id}
               style={[styles.planOption, selected && styles.planOptionActive]}
               onPress={() => plans.onSelect(option.id)}
@@ -111,7 +111,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         })}
       </View>
       {plans.autoRenewLabel ? (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.autoRenewRow}
           onPress={plans.onToggleAutoRenew}
           activeOpacity={0.7}
@@ -123,7 +123,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         </TouchableOpacity>
       ) : null}
       {plans.manageLabel && plans.onManage ? (
-        <TouchableOpacity onPress={plans.onManage} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" onPress={plans.onManage} activeOpacity={0.7}>
           <Text style={styles.manageLink}>{plans.manageLabel}</Text>
         </TouchableOpacity>
       ) : null}

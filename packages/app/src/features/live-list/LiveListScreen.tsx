@@ -107,7 +107,7 @@ export function LiveListScreen({
         {tabs.map((s) => {
           const active = s === activeTab
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={s}
               onPress={() => onSelectTab(s)}
               style={[styles.tab, active && styles.tabActive]}
