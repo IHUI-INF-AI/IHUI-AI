@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 수정:require 5m sustained outage for service-down rules (dd11a7d0e7)
+- 🐞 수정:require two consecutive ai-feed failures; audit exit 2 is unjudged (eeeee2d9df)
 - 🐞 수정:收口 zod4 解析与清理 401 诊断日志（Q2-A3） (b346a5d5b6)
 - 🐞 수정:hard log-only gate at shared alert push exit for pool/SLO/anchor/self-test (a1bcad91b3)
 - 🐞 수정:水墨山河按真实工作台校准——纸纹改成前罩层,瓦墙退回底缝 (55528fa772)

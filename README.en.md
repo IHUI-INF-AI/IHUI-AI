@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 Fix:require 5m sustained outage for service-down rules (dd11a7d0e7)
+- 🐞 Fix:require two consecutive ai-feed failures; audit exit 2 is unjudged (eeeee2d9df)
 - 🐞 Fix:收口 zod4 解析与清理 401 诊断日志（Q2-A3） (b346a5d5b6)
 - 🐞 Fix:hard log-only gate at shared alert push exit for pool/SLO/anchor/self-test (a1bcad91b3)
 - 🐞 Fix:水墨山河按真实工作台校准——纸纹改成前罩层,瓦墙退回底缝 (55528fa772)
