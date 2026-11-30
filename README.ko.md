@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 문서:小程序端首屏签收（miniapp 0 → 1） (51f8c9acd)
 - 📚 문서:独立自测包真机验证并存与深链 (d425e2e77)
 - 📚 문서:记录色值同步更新 (b2b064757)
 - 🚀 신기능/개선: AI World에 실제 브랜드 로고, 중국 인기 앱, 상세 정보 추가 (04e782b0e)
