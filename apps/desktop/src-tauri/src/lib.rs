@@ -2603,15 +2603,140 @@ fn clamp_window_size(
     (w.max(min.width), h.max(min.height))
 }
 
-/// 启动时把窗口尺寸适配到屏幕(2026-09-01 立)。
-/// 无持久化窗口状态(首次安装/重置后)时,tauri.conf.json 的默认尺寸
-/// (2700x900)在低分辨率屏幕上会超出可见区,这里按屏幕可用区 clamp。
+/// 按当前显示器算一个"自适应默认尺寸"(2026-11-30 立,取代写死默认尺寸)。
+///
+/// 立因:`tauri.conf.json` 里写死的默认尺寸只能适配一类屏幕 —— 在 3048x2032/150%
+/// 的机器上开出来是 1884x917 逻辑,放到 1920x1080/150%(逻辑 1280x720)会高出屏幕
+/// 197,底部输入区被任务栏吃掉;放到 1366x768/100% 则宽高双溢出。所以默认值改为
+/// 由**当前显示器逻辑尺寸**推导,而不是常量。
+///
+/// 取值口径(纯讨论过的那套,已按项目区域尺寸校核):
+/// - 宽 = 屏幕逻辑宽 * 0.90,夹在 [1280, 1920]。1280 是停靠档硬门槛
+///   (AI_PANEL_BREAKPOINTS.floatMax=1279,低于它面板只能浮窗,用户会觉"固定不住");
+///   1920 以上再宽对 160 侧栏 + 480 面板布局没有增量。
+/// - 高 = 屏幕逻辑高 * 0.88,夹在 [720, 1100]。720 = 面板最小高 360 + 底栏 + 内容区
+///   的最小可用高;1100 以上留白过多反而难用。
+/// - 任何情况下不超过显示器逻辑尺寸的 96%,也不小于 conf 的 minWidth/minHeight;
+///   屏幕逻辑宽本身就不到 1280 时(投影/平板),不硬撑 1280,退到 96% 屏幕宽,
+///   让形态档自然落进浮窗,而不是开出一个比屏幕还宽的窗口。
+/// 返回物理像素(与 set_size 的口径一致)。
+fn adaptive_default_size(window: &tauri::WebviewWindow) -> tauri::PhysicalSize<u32> {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+    // conf 的最小尺寸(逻辑像素),换算成物理
+    let (min_w_phys, min_h_phys) = window
+        .app_handle()
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|c| c.label == window.label())
+        .and_then(|c| match (c.min_width, c.min_height) {
+            (Some(mw), Some(mh)) => Some(((mw * scale) as u32, (mh * scale) as u32)),
+            _ => None,
+        })
+        .unwrap_or(((1280.0 * scale) as u32, (720.0 * scale) as u32));
+    let Some(m) = monitor else {
+        // 取不到显示器:退回 conf 最小尺寸,不猜屏幕
+        return tauri::PhysicalSize::new(min_w_phys, min_h_phys);
+    };
+    let mw = m.size().width as f64;
+    let mh = m.size().height as f64;
+    let screen_w = mw / scale as f64;
+    let screen_h = mh / scale as f64;
+    let (want_w, want_h) = adaptive_logical_from_screen(screen_w, screen_h);
+    let phys_w = ((want_w * scale as f64) as u32).max(min_w_phys.min((mw * 0.96) as u32));
+    let phys_h = ((want_h * scale as f64) as u32).max(min_h_phys.min((mh * 0.96) as u32));
+    tauri::PhysicalSize::new(phys_w, phys_h)
+}
+
+/// 自适应默认尺寸的纯函数部分(逻辑像素,便于单测):
+/// 输入屏幕逻辑尺寸,输出窗口该开的逻辑宽高。
+///
+/// 小屏特例:屏幕逻辑宽 ≤1280 时不再留 4% 边距,直接取满屏宽。理由:1280 是停靠档
+/// 的硬门槛,若在 1280 的屏上按 96% 取 1229,面板会掉回浮窗档 —— 用户感知就是
+/// "面板又固定不住了"。宁可窗口贴满屏宽,也不要跨过断点。
+fn adaptive_logical_from_screen(screen_w: f64, screen_h: f64) -> (f64, f64) {
+    let cap_w = if screen_w <= 1280.0 { screen_w } else { screen_w * 0.96 };
+    let cap_h = if screen_h <= 800.0 { screen_h } else { screen_h * 0.96 };
+    let want_w = (screen_w * 0.90).clamp(1280.0, 1920.0).min(cap_w);
+    let want_h = (screen_h * 0.88).clamp(720.0, 1100.0).min(cap_h);
+    (want_w.round(), want_h.round())
+}
+
+#[cfg(test)]
+mod adaptive_size_tests {
+    use super::adaptive_logical_from_screen;
+
+    /// 常见屏幕矩阵:物理分辨率 ÷ 缩放 = 逻辑尺寸,窗口必须在屏幕内且不跨过停靠断点。
+    #[test]
+    fn 各种屏幕的默认尺寸都能装下() {
+        // (逻辑宽, 逻辑高, 屏幕描述)
+        let screens = [
+            (1366.0, 768.0, "1366x768@100%"),
+            (1280.0, 720.0, "1920x1080@150%"),
+            (1536.0, 864.0, "1920x1080@125%"),
+            (1280.0, 800.0, "2560x1600@200%"),
+            (1707.0, 960.0, "2560x1440@150%"),
+            (2032.0, 1355.0, "3048x2032@150%(本机)"),
+            (1920.0, 1080.0, "3840x2160@200%"),
+        ];
+        for (w, h, name) in screens {
+            let (win_w, win_h) = adaptive_logical_from_screen(w, h);
+            assert!(
+                win_w <= w,
+                "{name}: 窗口宽 {win_w} 超出屏幕 {w}"
+            );
+            assert!(
+                win_h <= h,
+                "{name}: 窗口高 {win_h} 超出屏幕 {h}"
+            );
+            assert!(
+                win_w >= 1280.0 || w < 1280.0,
+                "{name}: 屏幕够宽但窗口掉到停靠断点以下({win_w})"
+            );
+            assert!(win_h >= 720.0 || h < 720.0, "{name}: 窗口高 {win_h} 低于可用下限");
+        }
+    }
+
+    #[test]
+    fn 大屏不无限拉宽() {
+        let (w, h) = adaptive_logical_from_screen(3840.0, 2160.0);
+        assert_eq!(w, 1920.0);
+        assert_eq!(h, 1100.0);
+    }
+
+    #[test]
+    fn 一零八零p_150_正好卡在停靠断点() {
+        // 1920x1080 @150% → 逻辑 1280x720:窗口宽必须 ≥1280,否则面板回落到浮窗档
+        let (w, h) = adaptive_logical_from_screen(1280.0, 720.0);
+        assert!(w >= 1280.0, "宽度 {w} 会让面板掉出停靠档");
+        assert!(h <= 720.0);
+    }
+
+    #[test]
+    fn 本机_3048x2032_150_的推导值() {
+        let (w, h) = adaptive_logical_from_screen(2032.0, 1355.0);
+        assert_eq!(w, 1829.0); // 2032 * 0.9 向下取整对齐
+        assert_eq!(h, 1100.0); // 1355 * 0.88 = 1192,被 1100 上限截住
+    }
+}
+
+/// 启动时把窗口尺寸适配到屏幕(2026-09-01 立;2026-11-30 改为自适应默认尺寸)。
+/// 无持久化窗口状态(首次安装/重置后)时不再沿用 conf 的写死默认值,改为按当前
+/// 显示器推导(见 adaptive_default_size),再夹进 [min, 可用区] 区间并居中。
 /// 有持久化状态时由 restore_window_state 恢复(其内部同样 clamp)。
 fn adapt_window_to_screen(window: &tauri::WebviewWindow) -> Result<(), String> {
     let current = window.outer_size().map_err(|e| e.to_string())?;
-    let (cw, ch) = clamp_window_size(window, current.width, current.height);
+    let target = adaptive_default_size(window);
+    let (cw, ch) = clamp_window_size(window, target.width, target.height);
     if cw != current.width || ch != current.height {
         window.set_size(tauri::PhysicalSize::new(cw, ch)).map_err(|e| e.to_string())?;
+        let _ = window.center();
         log::info!("[desktop] window adapted to screen: {}x{} -> {}x{}", current.width, current.height, cw, ch);
     }
     Ok(())
