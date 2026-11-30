@@ -208,6 +208,12 @@ describe('quoteStillPresent 原话比对', () => {
     expect(quoteStillPresent('送 5 美元', '注册即送 5 美元赠金')).toBe(true)
     expect(quoteStillPresent('送 5 美元', '注册送 50 美元')).toBe(false)
   })
+
+  it('分号两侧被排版拆开也算还在', () => {
+    const quote = '图片输入：每次任务前 5 张免费，超出部分按张计费；单价不随图片或输出视频分辨率变化。'
+    const page = '图片输入：每次任务前 5 张免费，超出部分按张计费。单价不随图片或输出视频分辨率变化。'
+    expect(quoteStillPresent(quote, page)).toBe(true)
+  })
 })
 
 describe('pickQuoteFromPage 挑原话', () => {
@@ -217,10 +223,17 @@ describe('pickQuoteFromPage 挑原话', () => {
     expect(picked).toContain('100 万 tokens')
   })
 
-  it('没有匹配数字时退回前两句', () => {
+  it('数字要带边界：5 不能命中 1.5', () => {
+    const page =
+      '该层级按标准价格的 1.5 倍计费。视频生成时每次任务前 5 张输入图片自动免费，赠送 200 积分。'
+    const picked = pickQuoteFromPage(page, '前 5 张图片输入免费')
+    expect(picked).not.toContain('1.5')
+    expect(picked).toContain('5 张')
+  })
+
+  it('数字对不上又没有免费语义时返回 null，不拿页首凑数', () => {
     const page = '第一句话够长可以当快照。第二句话也一样够长。第三句也很长但用不上。'
-    const picked = pickQuoteFromPage(page, null)
-    expect(picked).toContain('第一句话')
+    expect(pickQuoteFromPage(page, null)).toBeNull()
   })
 
   it('页面太短返回 null', () => {

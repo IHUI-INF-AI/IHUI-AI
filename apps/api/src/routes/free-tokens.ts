@@ -124,8 +124,16 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest) => {
     try {
       await authenticate(request)
-    } catch {
-      request.userId = undefined
+    } catch (e) {
+      const statusCode = (e as { statusCode?: number }).statusCode
+      if (statusCode === 401 || statusCode === 403) {
+        // 匿名访客的正常分支：不动声色地继续，列表与汇总照常返回
+        request.userId = undefined
+        return
+      }
+      // 502 / 内部异常绝不能读成「你没登录」：原样抛，让调用方看到真实故障，
+      // 否则一次 DB 抖动就会把用户骗去重新登录，问题被藏起来。
+      throw e
     }
   })
   // 需要身份的端点显式取 userId，避免非空断言的 `!` 把「匿名」这个真实状态掩盖掉。
@@ -347,22 +355,20 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
     const cycleKey = cycleKeyFor(cadence, now)
 
     const result = await db.transaction(async (tx) => {
-      const inserted = await tx
-        .insert(freeTokenClaims)
-        .values({
-          userId,
-          offerId: offer.id,
-          cycleKey,
-          claimedAt: now,
-          amountCents: offer.amountCents,
-        })
-        .onConflictDoNothing({
-          target: [freeTokenClaims.userId, freeTokenClaims.offerId, freeTokenClaims.cycleKey],
-        })
-        .returning({ id: freeTokenClaims.id })
+      const [existingClaim] = await tx
+        .select()
+        .from(freeTokenClaims)
+        .where(
+          and(
+            eq(freeTokenClaims.userId, userId),
+            eq(freeTokenClaims.offerId, offer.id),
+            eq(freeTokenClaims.cycleKey, cycleKey),
+          ),
+        )
+        .limit(1)
 
-      // 已经领过本周期，直接返回现状，不重复计数
-      if (inserted.length === 0) {
+      // 本周期确实领着（没撤销过）：直接返回现状，不重复计数
+      if (existingClaim && !existingClaim.revokedAt) {
         const [card] = await tx
           .select()
           .from(freeTokenCards)
@@ -373,6 +379,23 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
           level: (card?.bestLevel as CardLevel) ?? 'lit',
           streakCount: card?.streakCount ?? 1,
         }
+      }
+
+      if (existingClaim) {
+        // 撤销过又点了一次：把同一行复活，而不是被唯一索引挡成「你已经领过了」——
+        // 那样页面显示已领、按撤销又告诉你没领过，用户直接卡死。
+        await tx
+          .update(freeTokenClaims)
+          .set({ revokedAt: null, claimedAt: now, amountCents: offer.amountCents })
+          .where(eq(freeTokenClaims.id, existingClaim.id))
+      } else {
+        await tx.insert(freeTokenClaims).values({
+          userId,
+          offerId: offer.id,
+          cycleKey,
+          claimedAt: now,
+          amountCents: offer.amountCents,
+        })
       }
 
       const counted = await tx

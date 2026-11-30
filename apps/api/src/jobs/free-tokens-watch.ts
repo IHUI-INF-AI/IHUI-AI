@@ -31,6 +31,7 @@ import { logger } from '../utils/logger.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { fetchHtmlDirect, readablePageText } from '../services/free-tokens/http.js'
 import {
+  amountKey,
   baseLevelFor,
   hashText,
   normalizeText,
@@ -63,12 +64,16 @@ const END_WORDS = [
  *
  * 判定口径：把原话按句拆开，去掉标点与空白后逐句在页面正文里找，
  * 命中一半以上就算还在。厂商改版常改排版但不改措辞，这个宽容度够用。
+ *
+ * 分号也算分句：定价页常把「每次任务前 5 张免费」和「超出部分按张计费」放在两个
+ * div 里，readablePageText 拼接后会多出空白，整句连续匹配反而找不到——拆开各判各的，
+ * 才不会把排版差异当成活动结束。
  */
 export function quoteStillPresent(quote: string, pageText: string): boolean {
   if (!quote || !pageText) return false
   const page = normalizeText(pageText)
   const sentences = quote
-    .split(/[。！？!?\n]/)
+    .split(/[。！？!?；;\n]/)
     .map((s) => normalizeText(s))
     .filter((s) => s.length >= 8)
   if (sentences.length === 0) {
@@ -82,19 +87,27 @@ export function quoteStillPresent(quote: string, pageText: string): boolean {
 /**
  * 从页面正文里挑 1-2 句原话作为快照。
  * 优先挑含额度数字的句子——额度是最容易变的部分，用它当判据最灵敏。
+ *
+ * 数字必须带边界（不能 `includes('5')` 就命中 `1.5`）：否则「前 5 张图片免费」这种
+ * 额度会被配上一句「按标准价格的 1.5 倍计费」，巡查拿这句无关原话去比对，改版必误判。
+ * 数字都对不上时再退一步找「免费 + 额度单位」的句子；还是没有就返回 null，
+ * 让调用方退回模型摘录并标成未核实——宁可不核实，也别伪造一句原话。
  */
 export function pickQuoteFromPage(pageText: string, amountText: string | null): string | null {
   const sentences = pageText
     .split(/[。！？!?\n]/)
     .map((s) => s.trim())
     .filter((s) => s.length >= 10 && s.length <= 120)
-  const nums = (amountText ?? '').match(/\d+/g) ?? []
+  const nums = (amountText ?? '').match(/\d+(?:\.\d+)?/g) ?? []
   for (const n of nums) {
-    const hit = sentences.find((s) => s.includes(n))
+    const pattern = new RegExp(`(?<![\\d.])${n.replace(/\./g, '\\.')}(?![\\d.])`)
+    const hit = sentences.find((s) => pattern.test(s))
     if (hit) return hit
   }
-  const first = sentences.slice(0, 2).join('。')
-  return first || null
+  const unit = /(tokens?|token|积分|额度|元|美元|\$)/i
+  const free = /(免费|赠送|白拿|领)/
+  const semantic = sentences.find((s) => unit.test(s) && free.test(s))
+  return semantic ?? null
 }
 
 /** 页面是否出现结束字眼。 */
@@ -278,7 +291,8 @@ export async function promoteWoolCandidates(
 
     for (const offer of wool) {
       const amount = parseAmountCny(offer.amountText ?? '', offer.amountBasis)
-      const slug = offerSlug(offer.provider, offer.cadence, offer.title)
+      // 去重键用额度指纹：模型对同一个活动每次措辞都不同，拿标题当键会把它繁殖成多行。
+      const slug = offerSlug(offer.provider, offer.cadence, amountKey(offer.amountText) ?? offer.title)
       const quote =
         (fetchOk ? pickQuoteFromPage(pageText, offer.amountText) : null) ?? offer.quote ?? null
       const verifyStatus =
@@ -383,7 +397,7 @@ export async function checkOfferQuotes(
 
     checked++
     const quote = offer.quoteSnapshot ?? ''
-    const saidEnded = pageSaysEnded(pageText)
+    let saidEnded = pageSaysEnded(pageText)
 
     // 上架时没取到原话的条目，无法用原话比对，只靠页面是否明说结束来判
     if (!quote) {
@@ -399,9 +413,27 @@ export async function checkOfferQuotes(
       continue
     }
 
-    const alive = quoteStillPresent(quote, pageText)
+    let alive = quoteStillPresent(quote, pageText)
+    if (!alive && !saidEnded) {
+      // 同一 URL 两次抓回来的正文长度能差一倍（CDN 偶尔给空壳/残页），
+      // 这时直接记 miss 就是误杀。再抓一次确认：两次都找不到才算真的没了。
+      try {
+        const second = readablePageText(await fetchHtmlDirect(offer.verifyUrl))
+        alive = quoteStillPresent(quote, second)
+        saidEnded = pageSaysEnded(second)
+      } catch {
+        await db
+          .update(freeTokenOffers)
+          .set({ lastCheckedAt: now })
+          .where(eq(freeTokenOffers.id, offer.id))
+        logger.warn('free-token: 巡查二次抓取失败，本轮不判', { offerId: offer.id })
+        continue
+      }
+    }
 
-    if (alive && !saidEnded) {
+    // 原话还在就是还在。定价页常出现「活动结束后恢复原价」这类说明，
+    // 拿页面别处的结束字眼去推翻一条原话仍在的条目，只会把好条目误杀。
+    if (alive) {
       await db
         .update(freeTokenOffers)
         .set({ missCount: 0, lastCheckedAt: now, lastSeenAt: now, updatedAt: now })
