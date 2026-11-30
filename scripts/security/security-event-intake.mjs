@@ -333,7 +333,13 @@ function main(argv = process.argv.slice(2)) {
     console.log(`   台账: ${s.lines} 行 / ${(s.bytes / 1024).toFixed(1)} KB`)
   }
 
-  if (alert && (result.state === 'breach' || win.state === 'warn')) sendAlert(result, win)
+  /*
+   * 2026-11-30 二次收口:日志窗口短(<6h)是**留存姿态问题**,不是安全事件。
+   * 它会在忙碌主机上长期存在,按 2h 去重反复寄信 = 用户看到的"假报警"。
+   * 只留痕:控制台/台账照常点名,但不再因为 win.state=warn 发邮件。
+   * 只有真的抽到 breach(确认高危事件)才 sendAlert。
+   */
+  if (alert && result.state === 'breach') sendAlert(result, win)
   if (alert) return 0
   if (result.state === 'breach') return 1
   return 0
