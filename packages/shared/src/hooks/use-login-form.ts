@@ -41,9 +41,16 @@ export interface LoginUser {
   avatar?: string
 }
 
-/** 已记住的凭据 */
+/**
+ * 已记住的凭据(2026-11-30 起为「账号 only」形态)。
+ *
+ * `password` 字段只为兼容各端历史调用形状而保留,取值**恒为空串**:
+ * 口令在换到 token 之后没有留在本地的理由(长期登录由 refresh token 续期承担)。
+ * 本接口不得再被当作"回填口令"的数据源。
+ */
 export interface RememberedCredentials {
   account: string
+  /** @deprecated 恒为 '';口令零留存,登录页不得用它预填密码框 */
   password: string
 }
 
@@ -162,7 +169,9 @@ export function useLoginForm(options: UseLoginFormOptions): UseLoginFormReturn {
     minPasswordLength = 6,
   } = options
 
-  // 初始化时加载已记住凭据(各端 UI 可据此回填表单)
+  // 初始化时加载已记住凭据 —— **只用于回填账号**。`remembered.password` 恒为 ''
+  // (口令零留存,见 RememberedCredentials 注释),password 初值固定为空串,
+  // 不再从存储里取任何口令。
   const [remembered] = useState<RememberedCredentials | null>(() =>
     enableRemember ? storage.loadRemembered() : null,
   )
@@ -172,7 +181,10 @@ export function useLoginForm(options: UseLoginFormOptions): UseLoginFormReturn {
   )
 
   const [account, setAccount] = useState<string>(remembered?.account ?? '')
-  const [password, setPassword] = useState<string>(remembered?.password ?? '')
+  // 2026-11-30:口令框**永不预填**。历史实现把 `remembered.password` 灌进来,等价于
+  // 让"本机任何打开登录页的人点一下就能进";自动续登改由 token store 承担
+  // (冷启动静默刷新),需要口令时必须是用户本人这一次的输入。
+  const [password, setPassword] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [ssoLoading, setSsoLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -225,7 +237,9 @@ export function useLoginForm(options: UseLoginFormOptions): UseLoginFormReturn {
       // 保存/清除凭据 + 账号历史 + 自动登录标志(仅在启用记住密码时)
       if (enableRemember) {
         if (rememberPassword) {
-          storage.saveRemembered(account, password)
+          // 只交账号:口令入参恒为 ''(结构上不再有"把口令交给存储"这条路径)。
+          // 各端实现同样会丢弃第二个参数,这里显式传空让"零留存"在契约层可见。
+          storage.saveRemembered(account, '')
         } else {
           storage.clearRemembered()
           if (autoLogin) {
