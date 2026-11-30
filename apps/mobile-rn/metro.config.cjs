@@ -138,14 +138,23 @@ config.resolver.unstable_enableSymlinks = true
 // junction 结构下恒为 false(metro-file-map 也在 D:\nm),fallback 会被 scope 拦掉,
 // 必须显式 UNSTABLE_ALLOW_ALL 才能对 D:\nm 下文件按需计算 SHA-1。
 config.resolver.unstable_onDemandFilesystem = 'UNSTABLE_ALLOW_ALL'
+// node_modules 是 junction，不同机器/部署环下目标路径可能是
+// C:\Users\...\IHUI-deploy-build 或 D:\DevEnv\ihui-deploy-build。
+// 静态写死一个盘符会让 Metro 把真实文件判成 watchFolders 之外，bundle 阶段
+// 报 "Failed to get the SHA-1 for ...async-require-module.js"。
+// 这里按实际 junction 目标 + 构建树固定位同时纳入，避免盘符漂移复发。
+const actualNodeModules = require('fs').realpathSync(require('path').resolve(__dirname, 'node_modules'))
+const deployNodeModules = 'D:\\DevEnv\\ihui-deploy-build\\clean-build-wt\\node_modules'
 config.resolver.nodeModulesPaths = [
   ...config.resolver.nodeModulesPaths,
   require('path').resolve(__dirname, '../../node_modules/.pnpm/node_modules'),
-  'C:\\Users\\Administrator\\IHUI-deploy-build\\clean-build-wt\\node_modules',
+  actualNodeModules,
+  deployNodeModules,
 ]
 config.watchFolders = [
   ...(config.watchFolders || []),
-  'C:\\Users\\Administrator\\IHUI-deploy-build\\clean-build-wt\\node_modules',
+  actualNodeModules,
+  deployNodeModules,
 ]
 
 config.resolver.blockList = [
@@ -167,6 +176,8 @@ config.resolver.blockList = [
 // __dirname(apps/mobile-rn)放第一位作为 entry 解析基准。
 config.watchFolders = [
   __dirname, // apps/mobile-rn 自身(必须第一位:相对 entry 路径解析基准)
+  require('path').resolve(__dirname, 'node_modules'), // 显式纳入包内 node_modules（junction 形式）
+  require('path').resolve(__dirname, '../../node_modules'), // monorepo 根 node_modules（junction 形式）
   require('path').resolve(__dirname, '../../packages'), // 共享 packages
   // 2026-09-22 修复 Metro 冷启动 bundle 500 "Failed to get the SHA-1 for D:\nm\.pnpm\...":
   // node_modules 是 junction → D:\nm(pnpm 隔离存储),依赖文件真实位置在
@@ -346,6 +357,20 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     const srcBase = path.join(__dirname, 'src', moduleName.slice(2))
     const resolved = tryResolveWithExts(srcBase, path.dirname(srcBase), platform)
     if (resolved) return { type: 'sourceFile', filePath: resolved }
+  }
+  // zod 单实例收敛(2026-12-01):monorepo 根 hoist 的是 zod 3.25.76(@expo/cli 构建期依赖),
+  // 而 packages/shared 使用 catalog 的 zod 4.x(z.uuid/z.iso.datetime 等 4.x API)。
+  // Metro 默认链会从 app 根命中 3.x ⇒ 启动即 TypeError: undefined is not a function。
+  // 产品运行时代码统一解析到 packages/shared 声明的 zod 4.x。
+  if (moduleName === 'zod' || moduleName.startsWith('zod/')) {
+    try {
+      const zodPath = require.resolve(moduleName, {
+        paths: [path.resolve(__dirname, '../../packages/shared')],
+      })
+      return { type: 'sourceFile', filePath: realpathOrNull(zodPath) }
+    } catch (_e) {
+      // 解析不到时落回默认链
+    }
   }
   // 调试日志
   if (process.env.METRO_DEBUG_RESOLVE) {
@@ -548,6 +573,20 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       throw _e
     }
   }
+}
+
+// 2026-12-01: 统一把所有 sourceFile 解析结果归一化为 realpath。
+// 立因（实测）：pnpm junction 下 Metro 的 file-map 以真实路径（D:\DevEnv\...）收录，
+// 而默认解析链会返回 junction 形式（D:\IHUI-AI\apps\mobile-rn\node_modules\...），
+// 两者不一致时 `expo/internal/async-require-module` 报 "Failed to get the SHA-1"。
+// 仅对 sourceFile 生效，asset 等类型保持原样。
+const baseResolveRequest = config.resolver.resolveRequest
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const result = baseResolveRequest(context, moduleName, platform)
+  if (result && result.type === 'sourceFile' && typeof result.filePath === 'string') {
+    return { ...result, filePath: realpathOrNull(result.filePath) }
+  }
+  return result
 }
 
 // 2026-09-22 修复 fallback 产物与 file-map 收录形式不一致导致 bundle 500:

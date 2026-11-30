@@ -925,12 +925,6 @@ function RootNavigatorInner() {
   useEffect(() => {
     setUnauthorizedHandler((ctx) => {
       if (!token) return
-      // 临时诊断(2026-11-30):保留会话与凭据,观察同一令牌在哪些端点被判 401。
-      // 定位完成后必须恢复为正常 expireAuth 出口。
-      if (token) {
-        console.warn(`[rn-auth][diag] 401 保留会话(来源 ${ctx.method} ${ctx.url})`)
-        return
-      }
       // 后台心跳/能力上报的 401 只告警,不得由后台请求裁定整个会话失效。
       // 「我的」页统计接口 401 同理:它只影响该页数字,无权把整场会话判死
       // (2026-11-30 真机:该接口 401 触发 expireAuth,连带清 token,整页跳登录)。

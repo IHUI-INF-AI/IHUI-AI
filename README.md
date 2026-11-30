@@ -85,6 +85,10 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 修复:hard log-only gate at shared alert push exit for pool/SLO/anchor/self-test (a1bcad91b3)
+- 🐞 修复:水墨山河按真实工作台校准——纸纹改成前罩层,瓦墙退回底缝 (55528fa772)
+- 📚 文档:收窄并发工作流标注范围 (1f44a9c343)
+- 📚 文档:标注并发工作流与最终gen-app收尾状态 (1ff7ce51d1)
 - 🐞 修复:final log-only title gate for pool/SLO/anchor/self-test (c8cc82a2f3)
 - 📚 文档:补记SLO预算告警抑制与最终15cdc发布 (e129d82ac2)
 - 🐞 修复:SLO budget alerts are log-only, never email (288c1ba400)

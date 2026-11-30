@@ -99,6 +99,10 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 Fix:hard log-only gate at shared alert push exit for pool/SLO/anchor/self-test (a1bcad91b3)
+- 🐞 Fix:水墨山河按真实工作台校准——纸纹改成前罩层,瓦墙退回底缝 (55528fa772)
+- 📚 Docs:收窄并发工作流标注范围 (1f44a9c343)
+- 📚 Docs:标注并发工作流与最终gen-app收尾状态 (1ff7ce51d1)
 - 🐞 Fix:final log-only title gate for pool/SLO/anchor/self-test (c8cc82a2f3)
 - 📚 Docs:补记SLO预算告警抑制与最终15cdc发布 (e129d82ac2)
 - 🐞 Fix:SLO budget alerts are log-only, never email (288c1ba400)
