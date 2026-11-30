@@ -53,7 +53,7 @@ export interface StartExecutionPlan {
   readonly automation?: StartAutomationDraft
   /** 自动化列表条数上限（kind=automation-list 时存在） */
   readonly automationLimit?: number
-  /** 控制已有自动化：暂停 / 恢复 / 删除（kind=automation-list 时可有） */
+  /** 控制已有自动化：立即执行 / 暂停 / 恢复 / 删除（kind=automation-list 时可有） */
   readonly automationAction?: StartAutomationControlAction
   /** 控制哪一条：任务名/时间/说明关键词；null=没点名，UI 列出来让用户选 */
   readonly automationTarget?: string | null

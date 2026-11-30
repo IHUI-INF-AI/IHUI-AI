@@ -311,6 +311,36 @@ describe('StartCommandBar', () => {
     expect(await screen.findByText('已暂停「每天整理AI新闻」')).toBeTruthy()
   })
 
+  it('立即执行某条自动化 → 先精确匹配，再 POST run-now', async () => {
+    apiOrThrowMock.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'auto-run',
+          name: '每天整理AI新闻',
+          prompt: '每天早上9点整理AI新闻',
+          scheduleType: 'recurring',
+          status: 'active',
+        },
+      ],
+      total: 1,
+    })
+    apiOrThrowMock.mockResolvedValueOnce({ id: 'auto-run', summary: '已开始执行' })
+    render(<StartCommandBar />)
+    typeAndSubmit('立即执行 每天整理AI新闻 这条自动化')
+
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('要立即执行哪一条自动化？')).toBeTruthy()
+    expect(screen.getByText('匹配 1 条 / 共 1 条')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '立即执行这条' }))
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(2))
+    const [url, options] = apiOrThrowMock.mock.calls[1] ?? []
+    expect(String(url)).toBe('/api/automations/auto-run/run-now')
+    expect((options as RequestInit).method).toBe('POST')
+    expect(await screen.findByText('已触发「每天整理AI新闻」')).toBeTruthy()
+    expect(screen.getByText('我的自动化任务')).toBeTruthy()
+  })
+
   it('删除自动化 → 第二次确认才发 DELETE，删完从列表移除', async () => {
     apiOrThrowMock.mockResolvedValueOnce({
       items: [

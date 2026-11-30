@@ -380,8 +380,8 @@ export function parseStartAutomation(
 const AUTOMATION_TASK_VERB =
   /整理|汇总|总结|生成|写|发布|发到|发送|同步|抓取|采集|监控|检查|巡检|提醒|复盘|更新|回复|清理|统计|导出|推送|跑一遍|执行/
 
-/** 一句话控制已有自动化：暂停 / 恢复 / 删除。 */
-export type StartAutomationControlAction = 'pause' | 'resume' | 'delete'
+/** 一句话控制已有自动化：立即执行 / 暂停 / 恢复 / 删除。 */
+export type StartAutomationControlAction = 'run' | 'pause' | 'resume' | 'delete'
 
 export interface StartAutomationControl {
   readonly action: StartAutomationControlAction
@@ -393,6 +393,11 @@ const AUTOMATION_CONTROL_ACTION: ReadonlyArray<{
   action: StartAutomationControlAction
   words: string
 }> = [
+  {
+    action: 'run',
+    words:
+      '立即执行|马上执行|现在执行|立刻执行|立即跑|马上跑|现在跑|立刻跑|立即运行|马上运行|现在运行|立刻运行|运行一次|跑一次|执行一次|触发一次',
+  },
   { action: 'pause', words: '暂停|停止|停掉|停用|先别跑|别跑了|先停' },
   { action: 'resume', words: '恢复|启用|继续跑|重新跑|重启' },
   { action: 'delete', words: '删除|删掉|删了|移除|撤销|清理掉' },
@@ -446,7 +451,7 @@ function stripAutomationControlTarget(
 }
 
 /**
- * 识别“暂停/恢复/删除某条自动化”的自然语言。
+ * 识别“立即执行/暂停/恢复/删除某条自动化”的自然语言。
  *
  * 只有出现“自动化/定时任务/工作流/机器人”这类对象词才接管，避免把普通发布任务
  * 的“暂停/删除”误当成自动化控制。没点名任务时 target=null，UI 必须列候选让用户选，

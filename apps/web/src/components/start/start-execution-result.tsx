@@ -566,7 +566,14 @@ function AutomationListCard({
       setError(null)
       setNotice(null)
       try {
-        if (controlAction === 'delete') {
+        if (controlAction === 'run') {
+          await apiOrThrow<{ id?: string; summary?: string }>(
+            `/api/automations/${encodeURIComponent(item.id)}/run-now`,
+            { method: 'POST', timeoutMs: 300_000 },
+          )
+          setActionDone(true)
+          setNotice(`已触发「${item.name || '未命名任务'}」`)
+        } else if (controlAction === 'delete') {
           await apiOrThrow<{ id?: string }>(`/api/automations/${encodeURIComponent(item.id)}`, {
             method: 'DELETE',
             timeoutMs: 30_000,
@@ -630,13 +637,15 @@ function AutomationListCard({
   )
 
   const actionTitle =
-    activeControlAction === 'pause'
-      ? '要暂停哪一条自动化？'
-      : activeControlAction === 'resume'
-        ? '要恢复哪一条自动化？'
-        : activeControlAction === 'delete'
-          ? '要删除哪一条自动化？'
-          : '我的自动化任务'
+    activeControlAction === 'run'
+      ? '要立即执行哪一条自动化？'
+      : activeControlAction === 'pause'
+        ? '要暂停哪一条自动化？'
+        : activeControlAction === 'resume'
+          ? '要恢复哪一条自动化？'
+          : activeControlAction === 'delete'
+            ? '要删除哪一条自动化？'
+            : '我的自动化任务'
 
   return (
     <div className="rounded-md border border-border bg-card p-4">
@@ -680,19 +689,21 @@ function AutomationListCard({
               (activeControlAction === 'pause' && item.status !== 'active') ||
               (activeControlAction === 'resume' && item.status !== 'paused')
             const controlText =
-              activeControlAction === 'delete'
-                ? confirmDeleteId === item.id
-                  ? '确认删除'
-                  : '删除这条'
-                : activeControlAction === 'pause'
-                  ? item.status === 'active'
-                    ? '暂停这条'
-                    : '已暂停'
-                  : activeControlAction === 'resume'
-                    ? item.status === 'paused'
-                      ? '恢复这条'
-                      : '运行中'
-                    : null
+              activeControlAction === 'run'
+                ? '立即执行这条'
+                : activeControlAction === 'delete'
+                  ? confirmDeleteId === item.id
+                    ? '确认删除'
+                    : '删除这条'
+                  : activeControlAction === 'pause'
+                    ? item.status === 'active'
+                      ? '暂停这条'
+                      : '已暂停'
+                    : activeControlAction === 'resume'
+                      ? item.status === 'paused'
+                        ? '恢复这条'
+                        : '运行中'
+                      : null
             return (
               <div key={item.id ?? item.name} className="rounded-md border border-border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">

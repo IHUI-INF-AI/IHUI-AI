@@ -160,6 +160,15 @@ describe('parseStartAutomationControl', () => {
     })
   })
 
+  it('立即执行指定任务 → 识别 run 并保留任务名', () => {
+    expect(
+      parseStartAutomationControl('立即执行 Trae 3枚废号 12-01 额度复查与签到恢复 这条自动化'),
+    ).toEqual({
+      action: 'run',
+      target: 'Trae 3枚废号 12-01 额度复查与签到恢复',
+    })
+  })
+
   it('没点名任务 → target 为空，交给 UI 列候选', () => {
     expect(parseStartAutomationControl('暂停一个自动化任务')).toEqual({
       action: 'pause',
