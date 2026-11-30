@@ -55,7 +55,7 @@ export function createCartStyles(tk: AppThemeTokens) {
     coverFallback: { alignItems: 'center', justifyContent: 'center' },
     info: { flex: 1, gap: 5 },
     title: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    price: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deep },
+    price: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.success.deepText },
     qtyRow: {
       flexDirection: 'row',
       alignItems: 'center',

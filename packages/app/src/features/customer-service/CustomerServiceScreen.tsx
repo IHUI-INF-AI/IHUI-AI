@@ -70,7 +70,7 @@ export function CustomerServiceScreen({
         </View>
 
         <View style={styles.card}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.contactRow}
             onPress={onCall}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -78,7 +78,7 @@ export function CustomerServiceScreen({
             <Text style={styles.label}>{t('customerService.phone')}</Text>
             <Text style={styles.value}>{info.phone || '—'}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.contactRow, styles.contactRowLast]}
             onPress={onEmail}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

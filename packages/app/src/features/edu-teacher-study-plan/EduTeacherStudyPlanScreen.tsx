@@ -573,7 +573,7 @@ export function EduTeacherStudyPlanScreen({
         onRequestClose={() => setPicker(null)}
       >
         <View style={styles.modalRoot}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.modalScrim}
             activeOpacity={1}
             onPress={() => setPicker(null)}
@@ -631,7 +631,7 @@ export function EduTeacherStudyPlanScreen({
         onRequestClose={() => setPicker(null)}
       >
         <View style={styles.modalRoot}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.modalScrim}
             activeOpacity={1}
             onPress={() => setPicker(null)}
@@ -687,7 +687,7 @@ export function EduTeacherStudyPlanScreen({
       <Modal visible={formOpen} transparent animationType="fade" onRequestClose={onCloseForm}>
         <View style={styles.modalRoot}>
           {/* 遮罩绝对定位铺底:表单里的 TextInput 不被 scrim 包住,点击才不会被抢焦点 */}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.modalScrim}
             activeOpacity={1}
             onPress={onCloseForm}
@@ -856,7 +856,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.success.deepText,
     },
-    error: { marginTop: rnSpacing.sm, fontSize: rnType.label.size, color: tk.error.text },
+    error: { marginTop: rnSpacing.sm, fontSize: rnType.label.size, color: tk.error.onBg },
     /* 内联错误行:文案 + 重试(有数据时的错误不顶整屏,但必须能重试) */
     errorRow: {
       marginTop: rnSpacing.sm,
@@ -865,7 +865,7 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
     },
-    errorText: { flexShrink: 1, fontSize: rnType.label.size, color: tk.error.text },
+    errorText: { flexShrink: 1, fontSize: rnType.label.size, color: tk.error.onBg },
     errorRetry: {
       flexShrink: 0,
       paddingHorizontal: rnSpacing.sm,

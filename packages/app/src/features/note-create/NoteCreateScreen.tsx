@@ -83,7 +83,7 @@ export function NoteCreateScreen({
         placeholder={t('noteCreate.tagsPlaceholder')}
         placeholderTextColor={tk.text.secondary}
       />
-      <TouchableOpacity style={styles.visibilityRow} onPress={onTogglePublic}>
+      <TouchableOpacity accessibilityRole="button" style={styles.visibilityRow} onPress={onTogglePublic}>
         <Text style={styles.visibilityLabel}>{t('noteCreate.isPublic')}</Text>
         <View style={[styles.switchTrack, isPublic ? styles.switchTrackOn : styles.switchTrackOff]}>
           <View
@@ -91,7 +91,7 @@ export function NoteCreateScreen({
           />
         </View>
       </TouchableOpacity>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.submitBtn, saving && styles.submitDisabled]}
         onPress={onSubmit}
         disabled={saving}

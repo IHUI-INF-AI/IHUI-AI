@@ -789,7 +789,7 @@ function MessageBubble({
             {isFailed ? (
               <View style={bubbleStyles.errorCard}>
                 <View style={bubbleStyles.errorHeader}>
-                  <AlertTriangle size={14} color={tokens.error.text} />
+                  <AlertTriangle size={14} color={tokens.error.onBg} />
                   <Text style={bubbleStyles.errorTitle}>{t('chatAlert.errorTitle')}</Text>
                 </View>
                 <Text style={bubbleStyles.errorBody} selectable>
@@ -803,7 +803,7 @@ function MessageBubble({
                     accessibilityRole="button"
                     accessibilityLabel={t('chatAlert.errorRetry')}
                   >
-                    <RefreshCw size={14} color={tokens.error.text} />
+                    <RefreshCw size={14} color={tokens.error.onBg} />
                     <Text style={bubbleStyles.errorRetryText}>{t('chatAlert.errorRetry')}</Text>
                   </TouchableOpacity>
                 ) : null}
@@ -1790,7 +1790,7 @@ export default function AiAssistantN8nScreen() {
         onError: (err, info) => {
           // info 透传:errorCode 是"厂商账号额度耗尽"等稳定码的唯一判据(HTTP 仍回落默认 502)
           const formatted = formatSSEError(new Error(err), info)
-          const offlineRaw = typeof err === 'string' ? err : ''
+          const offlineRaw = typeof err === 'string' ? err : (err as unknown as Error | undefined)?.message ?? ''
           if (isOfflineWorthyError(offlineRaw)) appendOfflineReply(text)
           setSending(false)
           abortRef.current = null
@@ -2358,14 +2358,14 @@ const bubbleStyles = StyleSheet.create({
   errorTitle: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   errorBody: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
-    color: tokens.error.text,
+    color: tokens.error.onBg,
   },
   errorRetry: {
     flexDirection: 'row',
@@ -2377,7 +2377,7 @@ const bubbleStyles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  errorRetryText: { fontSize: rnType.label.size, color: tokens.error.text },
+  errorRetryText: { fontSize: rnType.label.size, color: tokens.error.onBg },
   imageGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

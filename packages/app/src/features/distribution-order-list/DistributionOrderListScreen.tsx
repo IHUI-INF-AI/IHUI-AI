@@ -113,7 +113,7 @@ export function DistributionOrderListScreen({
 
   const renderItem: ListRenderItem<(typeof orders)[number]> = ({ item }) =>
     onPressItem ? (
-      <TouchableOpacity activeOpacity={0.8} onPress={() => onPressItem(item.orderId)}>
+      <TouchableOpacity accessibilityRole="button" activeOpacity={0.8} onPress={() => onPressItem(item.orderId)} accessibilityLabel={t('common.viewDetail')}>
         {renderCard(item)}
       </TouchableOpacity>
     ) : (
@@ -138,7 +138,7 @@ export function DistributionOrderListScreen({
       <View style={styles.tabsBar}>
         <View style={styles.tabsRow}>
           {TABS.map((tab) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tab.key}
               style={[styles.tab, activeTab === tab.key && styles.tabActive]}
               onPress={() => onTabChange(tab.key)}

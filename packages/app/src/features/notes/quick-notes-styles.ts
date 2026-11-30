@@ -138,7 +138,7 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
     },
     input: { marginBottom: rnSpacing['sm-loose'], fontSize: rnType.body.size } as TextStyle,
     inputMultiline: {
-      height: 120,
+      minHeight: 120,
       marginBottom: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
     } as TextStyle,

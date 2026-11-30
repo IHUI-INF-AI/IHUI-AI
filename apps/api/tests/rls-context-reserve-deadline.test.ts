@@ -70,5 +70,13 @@ describe('F-221 根治:健康探针豁免(反向牙)', () => {
     expect(isScopedContextUrl('/v1/chat/completions')).toBe(true)
     expect(isScopedContextUrl('/health')).toBe(false)
   })
+
+  it('公开分享页与签名资产下载豁免,前缀不能误伤普通接口', () => {
+    expect(isScopedContextUrl('/api/public/gen-apps/zdb8ms')).toBe(false)
+    expect(isScopedContextUrl('/api/public/gen-apps/zdb8ms?x=1')).toBe(false)
+    expect(isScopedContextUrl('/api/public/gen-app-assets/abc?exp=1')).toBe(false)
+    expect(isScopedContextUrl('/api/public/gen-apps-x')).toBe(true)
+    expect(isScopedContextUrl('/api/public/gen-app-writes')).toBe(true)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

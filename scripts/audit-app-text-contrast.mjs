@@ -44,7 +44,7 @@
 // **扫到 0 处 token 取值**(消费面消失 ⇒ 尺子成摆设)一律 exit 2,不记绿也不冒红。
 //
 // 用法:
-//   node scripts/audit-app-text-contrast.mjs [--json out.json] [--verbose]
+//   node scripts/audit-app-text-contrast.mjs [--json out.json] [--verbose] [--strict]
 //   node scripts/audit-app-text-contrast.mjs --self-test
 //
 // 注意:本脚本**只读**,不改任何文件,也不在提交链上(接线须满足守门 89 R4)。
@@ -60,6 +60,7 @@ const ROOT = resolve(HERE, '..')
 const SCAN_DIR = 'packages/app/src'
 const SCAN_DIRS = ['packages/app/src', 'apps/mobile-rn/src']
 const TOKENS_SRC = 'packages/design-tokens/src/rn-tokens.ts'
+const PAIRS_SRC = 'scripts/data/contrast-token-pairs.json'
 
 const AA_TEXT = 4.5
 const AA_GRAPHIC = 3.0
@@ -68,15 +69,17 @@ const AA_GRAPHIC = 3.0
 const SURFACES = ['surface.bg', 'surface.card', 'surface.muted']
 
 /** 反白族:本义是压在某品牌/状态底上的字或图,单列待确认,不参与承载面穷举。 */
-const INVERSE_FG = new Set([
+export const INVERSE_FG = new Set([
   'brand.ctaForeground', 'brand.foreground', 'surface.onBrand', 'text.inverse',
   'selection.foreground', 'brandAccent.foreground',
-  'error.onBg', 'error.text', 'success.onGreen', 'success.deepText',
+  'error.onBg', 'success.onGreen', 'success.deepText',
   'warning.onAmber', 'warning.amberText', 'danger.deepText',
 ])
 
 /** 底色族:它是"底"不是"字",即使写在 return / 变量里也不当前景判。 */
 export function isBackgroundFamily(field) {
+  // 反白族常挂在 surface.* 下(如 surface.onBrand),命名空间像底、语义却是字。
+  if (/\.(?:onBrand|onGreen|onAmber|onBg|foreground|inverse)$/.test(field)) return false
   if (/^surface\.|^border\.|^overlay\.|^glass\./.test(field)) return true
   if (/(?:^|\.)(?:bg|card|muted|chrome|inputBg)$/.test(field)) return true
   const leaf = field.split('.').pop() || ''
@@ -468,6 +471,7 @@ function run() {
   const args = process.argv.slice(2)
   if (args.includes('--self-test')) return selfTest()
   const verbose = args.includes('--verbose')
+  const strict = args.includes('--strict')
   const jsonIdx = args.indexOf('--json')
   const jsonOut = jsonIdx >= 0 ? args[jsonIdx + 1] : null
 
@@ -518,10 +522,36 @@ function run() {
     }
   }
 
+  // 反白族配底合同:每个反白 token 唯一合法承载面,按这一对量,不再"待确认"。
+  let pairText
+  try {
+    pairText = blobsAtFace(ROOT, face, [PAIRS_SRC]).get(PAIRS_SRC)?.text
+    if (pairText === null || pairText === undefined) throw new Undetermined(`${PAIRS_SRC} 不在 ${face} 面`)
+  } catch (e) {
+    console.error(`未判定: 取不到反白配底合同 ${PAIRS_SRC}(${face}) —— ${e.message}`)
+    process.exit(2)
+  }
+  let pairsJson
+  try {
+    pairsJson = JSON.parse(pairText)
+  } catch {
+    console.error(`未判定: ${PAIRS_SRC} 不是合法 JSON`)
+    process.exit(2)
+  }
+  const pairs = new Map()
+  for (const p of Array.isArray(pairsJson.pairs) ? pairsJson.pairs : []) {
+    if (p && typeof p.fg === 'string' && typeof p.bg === 'string') pairs.set(p.fg, p)
+  }
+  if (pairs.size === 0) {
+    console.error(`未判定: ${PAIRS_SRC} 里没有可用 pairs`)
+    process.exit(2)
+  }
+
   let scanned = 0
   const failures = []
   const narrow = []
   const inverse = []
+  const inversePaired = []
   const undetermined = []
   const seen = new Set()
 
@@ -553,7 +583,16 @@ function run() {
         const declared = declaredPairOf(u.field, light, dark)
         const rec = { file: rel, line: i + 1, field: u.field, kind: u.kind, themeBranch: themeBranchy, snippet: line.trim().slice(0, 150) }
         if (u.kind === 'bg' || u.kind === 'exempt' || isBackgroundFamily(u.field)) continue
-        if (isInverseFamily(u.field)) { inverse.push(rec); continue }
+        if (isInverseFamily(u.field)) {
+          const pair = pairs.get(u.field)
+          if (!pair) { inverse.push(rec); continue }
+          const pj = judge(u.field, pair.kind === 'graphic' ? 'graphic' : 'text', light, dark, [pair.bg])
+          const paired = { ...rec, pairBg: pair.bg, threshold: pj.threshold, surfaces: pj.values }
+          if (pj.undetermined) { undetermined.push({ ...paired, reason: 'inverse-pair-unparseable' }); continue }
+          if (pj.allFail) { failures.push({ ...paired, reason: 'inverse-pair-fail' }); continue }
+          inversePaired.push(paired)
+          continue
+        }
         // 同族声明配对优先:该 token 的合法承载面就是它的 `*Bg` 兄弟档
         const j = declared
           ? judge(u.field, u.kind, light, dark, [declared])
@@ -584,6 +623,7 @@ function run() {
     failures: failures.length,
     failuresByField: byField,
     narrowWarnings: narrow.length,
+    inversePaired: inversePaired.length,
     inverseUnpaired: inverse.length,
     undetermined: undetermined.length,
     surfaces: SURFACES,
@@ -596,7 +636,7 @@ function run() {
   console.log('')
   console.log(`① 确定缺陷(全部承载面皆不达标): ${failures.length}`)
   console.log(`② 窄位预警(部分承载面不达标,需人工确认): ${narrow.length}`)
-  console.log(`   反白族待确认配底(不判红): ${inverse.length}    未判定: ${undetermined.length}`)
+  console.log(`   反白族已按配合底配对: ${inversePaired.length}    未配对: ${inverse.length}    未判定: ${undetermined.length}`)
 
   if (failures.length) {
     console.log('\n--- ① 确定缺陷 按 token ---')
@@ -624,11 +664,12 @@ function run() {
   }
 
   if (jsonOut) {
-    writeFileSync(resolve(ROOT, jsonOut), JSON.stringify({ report, failures, narrow, inverse, undetermined }, null, 2), 'utf8')
+    writeFileSync(resolve(ROOT, jsonOut), JSON.stringify({ report, failures, narrow, inverse, inversePaired, undetermined }, null, 2), 'utf8')
     console.log(`\nJSON: ${jsonOut}`)
   }
 
-  process.exit(failures.length ? 1 : 0)
+  if (failures.length || (strict && (narrow.length || inverse.length))) process.exit(1)
+  process.exit(0)
 }
 
 // ───────────────────────── 自检 ─────────────────────────
@@ -700,6 +741,8 @@ export const __test__ = {
   SCAN_DIR,
   SCAN_DIRS,
   TOKENS_SRC,
+  PAIRS_SRC,
+  INVERSE_FG,
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run()

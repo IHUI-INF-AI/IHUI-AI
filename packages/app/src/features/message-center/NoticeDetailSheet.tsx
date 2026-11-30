@@ -9,7 +9,7 @@
  * 平台只注入两个动作:onCopy(剪贴板) / onOpenSession(深链导航),其余三端同源。
  * 小程序经 rn-compat 直渲本组件(Modal 已在 Taro 侧有 Portal 实现)。
  */
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { useMemo, useEffect, useState } from 'react'
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { NoticeDetailSheetProps } from '@ihui/types'
@@ -54,7 +54,7 @@ export function NoticeDetailSheet({
       // 安卓返回键 / 小程序遮罩点击统一走 onClose;内容区不吃遮罩事件
     >
       <View style={styles.root}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.backdrop}
           activeOpacity={1}
           onPress={onClose}
@@ -64,7 +64,7 @@ export function NoticeDetailSheet({
           <View style={styles.sheet}>
             <View style={styles.header}>
               <Text style={styles.headerTitle}>{t('messageDetail.title')}</Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onClose}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityLabel={t('common.close')}
@@ -95,12 +95,12 @@ export function NoticeDetailSheet({
 
             <View style={styles.footer}>
               {onDelete && (
-                <TouchableOpacity style={styles.dangerBtn} onPress={() => onDelete(detail)}>
+                <TouchableOpacity accessibilityRole="button" style={styles.dangerBtn} onPress={() => onDelete(detail)}>
                   <Text style={styles.dangerBtnText}>{t('common.delete')}</Text>
                 </TouchableOpacity>
               )}
               {onCopy && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.secondaryBtn}
                   onPress={handleCopy}
                   disabled={detail.content.length === 0}
@@ -111,7 +111,7 @@ export function NoticeDetailSheet({
                 </TouchableOpacity>
               )}
               {detail.sessionId && onOpenSession && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.primaryBtn}
                   onPress={() => onOpenSession(detail.sessionId as string)}
                 >
@@ -136,7 +136,7 @@ function createStyles(tk: AppThemeTokens) {
       left: 0,
       right: 0,
       bottom: 0,
-      backgroundColor: 'rgba(0,0,0,0.45)',
+      backgroundColor: rnCssLight.black45,
     },
     sheet: {
       maxHeight: '82%',
@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.danger.DEFAULT,
       marginRight: 'auto',
     },
-    dangerBtnText: { fontSize: rnType.body.size, color: tk.danger.DEFAULT },
+    dangerBtnText: { fontSize: rnType.body.size, color: tk.danger.deepText },
     secondaryBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     primaryBtn: {
       paddingHorizontal: rnSpacing.md,

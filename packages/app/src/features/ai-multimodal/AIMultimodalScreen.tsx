@@ -71,7 +71,7 @@ export function AIMultimodalScreen({
         {MODE_KEYS.map((m) => {
           const disabled = disabledSet.has(m)
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={m}
               style={[
                 styles.modeBtn,
@@ -105,7 +105,7 @@ export function AIMultimodalScreen({
             <Text style={styles.modelEmpty}>{t('aiMultimodal.noModels')}</Text>
           ) : (
             models.map((m) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={m}
                 style={[styles.modelChip, model === m && styles.modelChipActive]}
                 onPress={() => onModelChange(m)}
@@ -148,7 +148,7 @@ export function AIMultimodalScreen({
           placeholderTextColor={tk.text.secondary}
           multiline
         />
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
           onPress={onSend}
           disabled={!canSend}
@@ -159,7 +159,7 @@ export function AIMultimodalScreen({
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}
         </TouchableOpacity>
-        <TouchableOpacity style={styles.clearBtn} onPress={onClear}>
+        <TouchableOpacity accessibilityRole="button" style={styles.clearBtn} onPress={onClear}>
           <Text style={styles.clearText}>{t('aiMultimodal.clear')}</Text>
         </TouchableOpacity>
       </View>

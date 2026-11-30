@@ -223,6 +223,7 @@ export function VideoPlayerScreen({
                   {info.onPressShare ? (
                     <TouchableOpacity
                       style={styles.infoShareBtn}
+                      accessibilityLabel={t('chat.menuShare')}
                       onPress={info.onPressShare}
                       accessibilityRole="button"
                     >
@@ -256,7 +257,7 @@ export function VideoPlayerScreen({
                   <Heart
                     size={20}
                     strokeWidth={2}
-                    color={actions.liked ? tk.brand.DEFAULT : tk.text.tertiary}
+                    color={actions.liked ? tk.brand.DEFAULT : tk.text.secondary}
                   />
                   {renderActionText(actions.likeCount)}
                 </TouchableOpacity>
@@ -270,7 +271,7 @@ export function VideoPlayerScreen({
                   <Star
                     size={20}
                     strokeWidth={2}
-                    color={actions.favorited ? tk.brand.DEFAULT : tk.text.tertiary}
+                    color={actions.favorited ? tk.brand.DEFAULT : tk.text.secondary}
                   />
                   {renderActionText(actions.favoriteCount)}
                 </TouchableOpacity>
@@ -280,7 +281,7 @@ export function VideoPlayerScreen({
                   accessibilityRole="button"
                   accessibilityLabel={t('ai.video.share')}
                 >
-                  <Share2 size={20} strokeWidth={2} color={tk.text.tertiary} />
+                  <Share2 size={20} strokeWidth={2} color={tk.text.secondary} />
                   {renderActionText(actions.shareCount)}
                 </TouchableOpacity>
               </View>
@@ -317,7 +318,7 @@ export function VideoPlayerScreen({
                     </View>
                   </View>
                 ) : (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={[styles.completeBtn, completing && styles.completeBtnDisabled]}
                     onPress={pressComplete}
                     disabled={completing}
@@ -436,7 +437,7 @@ function createStyles(tk: AppThemeTokens) {
     infoMeta: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
     },
     tagRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: rnSpacing.sm },
     tagChip: {
@@ -469,7 +470,7 @@ function createStyles(tk: AppThemeTokens) {
     actionCount: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
     },
     tabsCard: {
       marginTop: rnSpacing.md,
@@ -486,7 +487,7 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomColor: tk.border.light,
     },
     tabItem: { flex: 1, alignItems: 'center', paddingVertical: rnSpacing.md },
-    tabLabel: { fontSize: rnType.body.size, color: tk.text.tertiary },
+    tabLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
     tabLabelActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     tabBody: { padding: rnSpacing.sm },
     sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: tk.overlay.modal },

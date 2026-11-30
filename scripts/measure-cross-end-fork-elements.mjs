@@ -343,6 +343,8 @@ function missingTierDecisions(tierRows) {
     9: '9px 落在档 8/10 之间(Δ=1px):RN 8 处 / web 2 处(pl-[9px]),同上 —— 规模不到准入线,补表只会造出无派生消费方的散档。',
     26: '字号 26 无对应 TYPE_STEPS 档;本阶段硬约束"不新增类型档",最近档 24/30 的 Δ=2px > 1px ⇒ 落档会改观感。',
     28: '布局专用值(marginTop/padding 各 1-2 处),非间距刻度;未过准入线,补表会把局部布局值升成公共档。',
+    36: '36px = Web `pl-9` 与 RN 输入框左内衬同值(为放大镜留位),两端一致;它是 Tailwind 9 档/局部布局值而非公共间距档,补表会造出无派生消费方的档。',
+    76: '76px 两端同值:Web community PageClient `pr-[76px]` 与 RN CommunityHomeScreen paddingRight 76,均为语音/图片提示态右侧留位;不进档表。',
     80: '屏级留白(paddingBottom 1 处),远离现有档表上界 64,不具备跨端复用规模。',
     96: '屏级留底(paddingBottom 2 处),同上;补表会新增无派生消费方的档。',
   }

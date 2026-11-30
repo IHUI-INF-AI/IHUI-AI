@@ -30,6 +30,9 @@ npx playwright test --config=playwright.visual.config.ts --reporter=line
 | `prompt-templates.spec.ts`      | AI 对话框提示词模板 | ✅ default / hover / popover / empty / dark      |
 | `sidebar-height-verify.spec.ts` | 侧边栏按钮高度统一  | ✅ default                                       |
 | `sidebar-history.spec.ts`       | 侧边栏历史对话      | ✅ default / hover / active / active 切换 / dark |
+| `public-pages.spec.ts`          | 7 个公共面的运行时布局不变量 | 桌面 / 平板 / 手机三档,断言 main 可见、无错误边界、无横向溢出、main 高度 > 200 |
+
+PR 门只跑 `playwright.visual-smoke.config.ts` 中的四个确定性 spec(登录弹窗/侧边栏高度/Tooltip/公共面),全量 28 例仍留在夜间/手动档;公共面的像素基线等 CI Linux runner 与 P0 登录隔离库到位后再接 `toHaveScreenshot`,不提交 Windows 字体基线制造恒红。
 
 ## 强制自验规则(2026-07-19 升级)
 

@@ -280,7 +280,7 @@ export function DistributionScreen({
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.withdrawBtn, !canWithdrawNow && styles.withdrawBtnDisabled]}
               onPress={onWithdraw}
               disabled={!canWithdrawNow}

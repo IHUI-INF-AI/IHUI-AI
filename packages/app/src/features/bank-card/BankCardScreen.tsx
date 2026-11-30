@@ -7,7 +7,7 @@ import { StyleSheet, Text, TouchableOpacity, View, FlatList, RefreshControl } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnCssLight } from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -455,7 +455,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: 'rgba(255,255,255,0.45)',
+      borderColor: rnCssLight.white45,
     },
     badgeText: { fontSize: rnType.badge.size, color: tk.brand.ctaForeground },
     cardNumber: {
@@ -488,7 +488,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: 'rgba(255,255,255,0.12)',
+      backgroundColor: rnCssLight.white12,
       gap: rnSpacing.sm,
     },
     confirmText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },

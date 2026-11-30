@@ -645,8 +645,8 @@ export default function GenUiConsolePage() {
           <h1 className="text-title font-semibold">生成式 UI 管理台（POC）</h1>
           <p className="text-body text-muted-foreground">
             spec 存在 system_configs：
-            <code className="font-mono text-xs">admin_page_spec.&lt;id&gt;</code>（生产）与{' '}
-            <code className="font-mono text-xs">_draft</code>（草稿）。保存前强制校验，非法 spec
+            <code className="font-[weight:inherit] font-mono text-label">admin_page_spec.&lt;id&gt;</code>（生产）与{' '}
+            <code className="font-[weight:inherit] font-mono text-label">_draft</code>（草稿）。保存前强制校验，非法 spec
             不会落库。
           </p>
         </div>
@@ -694,10 +694,10 @@ export default function GenUiConsolePage() {
       {importOpen && (
         <div className="space-y-3 rounded-lg border border-dashed border-stroke-field bg-muted/20 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-sm font-medium">
+            <div className="flex items-center gap-1.5 text-body font-medium">
               <Table2 className="h-4 w-4" />从 gen_table 导入（生成 gen.&lt;表名&gt; 草稿）
             </div>
-            <span className="text-xs text-muted-foreground">
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
               能力指向 /api/gen-data/&lt;表名&gt;，表未导入时接口返回 404
             </span>
           </div>
@@ -710,7 +710,7 @@ export default function GenUiConsolePage() {
                 if (event.key === 'Enter') importTable.mutate()
               }}
               placeholder="直接输入业务表名，如 e2e_gen_widget"
-              className="h-9 w-64 rounded-md border border-input bg-transparent px-3 text-sm"
+              className="font-[weight:inherit] h-9 w-64 rounded-md border border-input bg-transparent px-3 text-body"
             />
             <Button
               variant="outline"
@@ -724,13 +724,13 @@ export default function GenUiConsolePage() {
               )}
               导入并读取结构
             </Button>
-            <span className="text-xs text-muted-foreground">
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
               表必须在 public schema 中真实存在；重复导入返回 409。
             </span>
           </div>
 
           {tablesQuery.isLoading ? (
-            <div className="text-xs text-muted-foreground">
+            <div className="font-[weight:inherit] text-label text-muted-foreground">
               <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
               读取已导入表…
             </div>
@@ -741,7 +741,7 @@ export default function GenUiConsolePage() {
                 const value = event.target.value
                 setImportTableId(value ? Number(value) : null)
               }}
-              className="h-9 w-full max-w-md rounded-md border border-input bg-transparent px-3 text-sm"
+              className="font-[weight:inherit] h-9 w-full max-w-md rounded-md border border-input bg-transparent px-3 text-body"
             >
               <option value="">选择一张已导入的表</option>
               {tablesQuery.data.list.map((table) => (
@@ -752,13 +752,13 @@ export default function GenUiConsolePage() {
               ))}
             </select>
           ) : (
-            <div className="text-xs text-muted-foreground">
+            <div className="font-[weight:inherit] text-label text-muted-foreground">
               还没有导入的表。在上方输入业务表名，点“导入并读取结构”即可。
             </div>
           )}
 
           {detailQuery.isFetching && (
-            <div className="text-xs text-muted-foreground">
+            <div className="font-[weight:inherit] text-label text-muted-foreground">
               <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
               读取表结构…
             </div>
@@ -767,7 +767,7 @@ export default function GenUiConsolePage() {
           {detailQuery.data && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium">
+                <span className="text-label font-medium">
                   字段元数据（{detailQuery.data.columns.length} 列，可改字典与可见性）
                 </span>
                 <span className="text-size-caption text-muted-foreground">
@@ -775,7 +775,7 @@ export default function GenUiConsolePage() {
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-3 rounded-md border border-stroke-field bg-muted/20 px-3 py-2">
-                <label className="flex items-center gap-2 text-xs font-medium">
+                <label className="flex items-center gap-2 text-label font-medium">
                   <input
                     id="gen-ui-table-readonly"
                     type="checkbox"
@@ -805,7 +805,7 @@ export default function GenUiConsolePage() {
                 </div>
               )}
               <div className="overflow-x-auto rounded-md border border-stroke-field bg-background">
-                <table className="w-full min-w-[760px] border-collapse text-xs">
+                <table className="font-[weight:inherit] w-full min-w-[760px] border-collapse text-label">
                   <thead>
                     <tr className="border-b border-stroke-field bg-muted/40 text-muted-foreground">
                       <th className="px-2 py-1.5 text-left font-medium">字段</th>
@@ -848,7 +848,7 @@ export default function GenUiConsolePage() {
                               onChange={(event) =>
                                 patchColumn(column, { dictType: event.target.value })
                               }
-                              className="h-8 w-full min-w-[180px] rounded-md border border-input bg-transparent px-2 text-xs"
+                              className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-input bg-transparent px-2 text-label"
                             >
                               <option value="">自动/未设置</option>
                               {dictTypesQuery.data?.map((item) => (
@@ -909,7 +909,7 @@ export default function GenUiConsolePage() {
           {importOpen && importTableId !== null && (
             <div className="space-y-2 rounded-md border border-stroke-field bg-background p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium">最近写入（审计）</span>
+                <span className="text-label font-medium">最近写入（审计）</span>
                 <button
                   type="button"
                   onClick={() => void auditQuery.refetch()}
@@ -932,7 +932,7 @@ export default function GenUiConsolePage() {
                 </div>
               ) : auditQuery.data ? (
                 <div data-testid="gen-ui-audit-list" className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] border-collapse text-xs">
+                  <table className="font-[weight:inherit] w-full min-w-[640px] border-collapse text-label">
                     <thead>
                       <tr className="border-b border-stroke-field bg-muted/40 text-muted-foreground">
                         <th className="px-2 py-1.5 text-left font-medium">时间</th>
@@ -1009,7 +1009,7 @@ export default function GenUiConsolePage() {
 
           {generated &&
             (generated.ok ? (
-              <div className="space-y-2 text-xs">
+              <div className="font-[weight:inherit] space-y-2 text-label">
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
                   <span>表 {detailQuery.data?.table.tableName}</span>
                   <span>{generated.page.spec.columns.length} 列</span>
@@ -1053,7 +1053,7 @@ export default function GenUiConsolePage() {
                 </Button>
               </div>
             ) : (
-              <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive">
+              <div className="font-[weight:inherit] rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-label text-destructive">
                 生成失败：{generated.error}
               </div>
             ))}
@@ -1062,16 +1062,16 @@ export default function GenUiConsolePage() {
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="rounded-lg border border-stroke-field">
-          <div className="border-b border-stroke-field bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] border-b border-stroke-field bg-muted/40 px-3 py-2 text-label text-muted-foreground">
             已入库页面（{ids.length}）
           </div>
           {listQuery.isLoading ? (
-            <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+            <div className="font-[weight:inherit] px-3 py-6 text-center text-label text-muted-foreground">
               <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
               读取中
             </div>
           ) : ids.length === 0 ? (
-            <div className="px-3 py-6 text-xs text-muted-foreground">
+            <div className="font-[weight:inherit] px-3 py-6 text-label text-muted-foreground">
               还没有任何页面 spec。可先用脚本或接口写入{' '}
               <code className="font-mono">admin_page_spec.*</code>。
             </div>
@@ -1085,11 +1085,11 @@ export default function GenUiConsolePage() {
                       type="button"
                       onClick={() => selectSpec(id)}
                       className={cn(
-                        'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors',
+                        'font-[weight:inherit] flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-body transition-colors',
                         selected === id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/40',
                       )}
                     >
-                      <span className="truncate font-mono text-xs">{id}</span>
+                      <span className="font-[weight:inherit] truncate font-mono text-label">{id}</span>
                       {hasDraft && (
                         <span className="rounded-full border border-dashed border-primary/50 px-1.5 py-0.5 text-size-badge text-primary">
                           草稿
@@ -1105,13 +1105,13 @@ export default function GenUiConsolePage() {
 
         <div className="space-y-3">
           {!selected ? (
-            <div className="rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-sm text-muted-foreground">
+            <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
               左侧选一个页面开始编辑
             </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="font-[weight:inherit] font-mono text-label text-muted-foreground">
                   {pageSpecKey(selected)}
                 </span>
                 {draftRow && (
@@ -1196,12 +1196,12 @@ export default function GenUiConsolePage() {
               </p>
 
               {message && (
-                <div className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary">
+                <div className="font-[weight:inherit] rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-label text-primary">
                   {message}
                 </div>
               )}
               {error && (
-                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                <div className="font-[weight:inherit] rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-label text-destructive">
                   {error}
                 </div>
               )}
@@ -1209,7 +1209,7 @@ export default function GenUiConsolePage() {
               {validation ? (
                 <div
                   className={cn(
-                    'rounded-lg border px-3 py-2 text-xs',
+                    'font-[weight:inherit] rounded-lg border px-3 py-2 text-label',
                     validation.ok
                       ? 'border-primary/30 bg-primary/5 text-primary'
                       : 'border-destructive/40 bg-destructive/10 text-destructive',
@@ -1241,7 +1241,7 @@ export default function GenUiConsolePage() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                <div className="font-[weight:inherit] rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-label text-destructive">
                   JSON 解析失败：{parsed.ok ? '' : parsed.error}
                 </div>
               )}
@@ -1249,7 +1249,7 @@ export default function GenUiConsolePage() {
               {drift.isLoading ? (
                 <div
                   data-testid="gen-ui-drift-panel"
-                  className="flex items-center rounded-lg border border-stroke-field px-3 py-2 text-xs text-muted-foreground"
+                  className="font-[weight:inherit] flex items-center rounded-lg border border-stroke-field px-3 py-2 text-label text-muted-foreground"
                 >
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />
                   正在核对来源表结构…
@@ -1258,7 +1258,7 @@ export default function GenUiConsolePage() {
                 <div
                   data-testid="gen-ui-drift-panel"
                   className={cn(
-                    'rounded-lg border px-3 py-2 text-xs',
+                    'font-[weight:inherit] rounded-lg border px-3 py-2 text-label',
                     !drift.report.applicable
                       ? 'border-stroke-field text-muted-foreground'
                       : drift.report.status === 'error'
@@ -1328,7 +1328,7 @@ export default function GenUiConsolePage() {
                   className="space-y-2 rounded-lg border border-stroke-field p-3"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-xs font-medium">
+                    <span className="text-label font-medium">
                       变更审计
                       {specEventsQuery.data
                         ? `（${filteredAuditEvents.length}/${specEventsQuery.data.list.length}）`
@@ -1538,7 +1538,7 @@ export default function GenUiConsolePage() {
                 className="space-y-2 rounded-lg border border-stroke-field p-3"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-xs font-medium">
+                  <span className="text-label font-medium">
                     版本历史{historyQuery.data ? `（${historyQuery.data.entries.length}）` : ''}
                   </span>
                   <span className="text-size-caption text-muted-foreground">
@@ -1620,7 +1620,7 @@ export default function GenUiConsolePage() {
                               回滚
                             </button>
                           </div>
-                          <div className="break-all text-xs" title={title}>
+                          <div className="font-[weight:inherit] break-all text-label" title={title}>
                             {title}
                           </div>
                           <div

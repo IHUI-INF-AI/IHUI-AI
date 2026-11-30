@@ -21,6 +21,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:fresh": "node scripts/pre-migrate-fresh-db-guard.mjs --orchestrate",
+    "db:preflight:gen-app": "node scripts/preflight-gen-app-migration.mjs",
+    "db:grant:gen-app": "node scripts/grant-gen-app-privileges.mjs",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:check": "drizzle-kit check",

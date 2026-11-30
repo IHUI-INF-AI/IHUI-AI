@@ -1,0 +1,44 @@
+{
+  "kind": "production-code-release-gap",
+  "generatedAt": "2026-11-30T13:20:00+08:00",
+  "production": {
+    "checkout": "D:\\DevEnv\\ihui-prod",
+    "head": "b6a7cce6b8",
+    "api": "127.0.0.1:8802 (blue 8842 / green 8843)",
+    "web": "127.0.0.1:8801 (stable)",
+    "health": {
+      "8801": 200,
+      "8802": 200,
+      "8842": 200,
+      "8843": 200
+    },
+    "genAppRoutes": {
+      "GET /api/gen-apps": 404,
+      "GET /api/app-square": 404,
+      "GET /api/public/gen-apps/*": 404,
+      "GET /api/admin/gen-apps/*": 404,
+      "GET /gen-apps": 404,
+      "GET /app-square": 404
+    },
+    "sourceCheck": {
+      "genAppRouteFiles": 0,
+      "genAppSchemaFiles": 0,
+      "webNextChunksMatchingGenApp": 0
+    }
+  },
+  "main": {
+    "checkout": "D:\\IHUI-AI",
+    "head": "3b1a866d39",
+    "genAppCodeCommitted": true
+  },
+  "divergence": {
+    "prodOnlyCommits": 90,
+    "mainOnlyCommits": 47,
+    "note": "生产 checkout 与 main 已分叉，不能直接在 8801/8802 上 git pull 或 reset；代码发布必须先合并/挑选 gen-app 变更并重建 Web/API。"
+  },
+  "conclusion": {
+    "prelaunchDependenciesReady": true,
+    "platformCodeDeployed": false,
+    "releaseActionRequired": "生产代码发布 + 第 5.3 节生产冒烟；属于正式上线动作，本轮未擅自执行。"
+  }
+}

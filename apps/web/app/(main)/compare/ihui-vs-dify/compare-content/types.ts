@@ -22,6 +22,7 @@ export interface CompetitorConfig {
     | 'copilot-studio'
     | 'manus'
     | 'devin'
+    | 'coze'
     | 'autogen'
     | 'crewai'
     | 'llamaindex'

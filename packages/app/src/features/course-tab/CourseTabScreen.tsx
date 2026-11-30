@@ -147,7 +147,7 @@ export function CourseTabScreen({
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.horizontalList}>
                 {paths.map((path) => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={path.id}
                     style={styles.pathCard}
                     onPress={() => onPressPath(path.id)}
@@ -179,7 +179,7 @@ export function CourseTabScreen({
           {renderSectionHeader('课程分类', onPressMoreCourses)}
           <View style={styles.categoryGrid}>
             {COURSE_CATEGORIES.map((cat) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={cat.id}
                 style={styles.categoryItem}
                 onPress={() => onPressCategory(cat)}
@@ -201,7 +201,7 @@ export function CourseTabScreen({
           {renderSectionHeader('热门课程', undefined)}
           <View style={styles.popularGrid}>
             {popularItems.map((item) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={item.id}
                 style={styles.popularCard}
                 onPress={() => onPressCourse(item.id)}
@@ -258,7 +258,7 @@ export function CourseTabScreen({
                 // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,卡面底色/圆角/overflow
                 // 裁切静默消失。courseCard 在这份表里是纯视觉档(无 margin/flex/width),外层在
                 // courseList(column,默认 alignItems stretch)里横向撑满 ⇒ 整档下移后盒子逐像素不变。
-                <Pressable key={c.id} onPress={() => onPressCourse(c.id)}>
+                <Pressable accessibilityRole="button" key={c.id} onPress={() => onPressCourse(c.id)}>
                   {({ pressed }) => (
                     <View style={[styles.courseCard, pressed ? styles.courseCardPressed : null]}>
                       {c.cover ? (

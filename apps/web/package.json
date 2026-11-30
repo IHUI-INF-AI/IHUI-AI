@@ -21,6 +21,7 @@
     "test": "node scripts/clean-vite-temp.mjs && vitest run --passWithNoTests",
     "test:e2e": "playwright test",
     "test:visual": "playwright test --config=playwright.visual.config.ts",
+    "test:visual:smoke": "playwright test --config=playwright.visual-smoke.config.ts",
     "test:e2e:edge": "playwright test --config=playwright.edge.config.ts",
     "test:sidebar-verify": "playwright test --config=playwright.sidebar-verify.config.ts",
     "e2e": "playwright test",

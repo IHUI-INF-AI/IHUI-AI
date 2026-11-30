@@ -235,7 +235,7 @@ export function GroupsScreen({
           style={styles.input}
         />
         {createError ? <Text style={styles.errorText}>{createError}</Text> : null}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.button, (creating || !name.trim()) && styles.buttonDisabled]}
           onPress={() => void handleCreate()}
           disabled={creating || !name.trim()}
@@ -266,7 +266,7 @@ export function GroupsScreen({
           />
           {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.secondaryButton, saving && styles.buttonDisabled]}
               onPress={() => setEditing(null)}
               disabled={saving}
@@ -274,7 +274,7 @@ export function GroupsScreen({
             >
               <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[
                 styles.button,
                 styles.actionGrow,
@@ -293,7 +293,7 @@ export function GroupsScreen({
       {currentUserId ? (
         <View style={styles.filterRow}>
           {(['all', 'mine'] as const).map((item) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={item}
               style={[styles.chip, filter === item && styles.chipOn]}
               onPress={() => setFilter(item)}
@@ -313,7 +313,7 @@ export function GroupsScreen({
         <View style={styles.stateBox}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity onPress={() => void onRefresh()} activeOpacity={0.7}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => void onRefresh()} activeOpacity={0.7}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
           ) : null}
@@ -396,7 +396,7 @@ export function GroupsScreen({
                           placeholder={t('eduAi.groups.userId')}
                           style={styles.memberInput}
                         />
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                           style={[
                             styles.smallButton,
                             (adding || !memberId.trim()) && styles.buttonDisabled,
@@ -417,7 +417,7 @@ export function GroupsScreen({
                   ) : null}
 
                   <View style={styles.actionsRow}>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       style={[styles.secondaryButton, styles.actionGrow]}
                       onPress={() => togglePanel(group)}
                       activeOpacity={0.7}

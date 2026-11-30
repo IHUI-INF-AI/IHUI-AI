@@ -60,7 +60,7 @@ export function CourseEnrollScreen({
           returnKeyType="search"
           onSubmitEditing={onSearch}
         />
-        <TouchableOpacity style={styles.searchBtn} onPress={onSearch}>
+        <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
         </TouchableOpacity>
       </View>
@@ -113,7 +113,7 @@ export function CourseEnrollScreen({
                 <Text style={styles.priceText}>
                   {item.isFree ? t('courseEnroll.free') : formatPrice(item)}
                 </Text>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.enrollBtn, isDisabled && styles.enrollBtnDisabled]}
                   onPress={() => onEnroll(item)}
                   disabled={isDisabled}

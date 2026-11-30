@@ -69,7 +69,7 @@ export function PointsRecordScreen({
         {TABS.map((tab) => {
           const active = tab === activeTab
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tab}
               onPress={() => onSelectTab(tab)}
               style={[styles.tab, active && styles.tabActive]}

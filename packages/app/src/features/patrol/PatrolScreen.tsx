@@ -473,11 +473,11 @@ export function PatrolScreen({
         }
       >
         <View style={styles.toolbar}>
-          <TouchableOpacity style={styles.primaryBtn} onPress={formOpen ? closeForm : openCreate}>
+          <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} onPress={formOpen ? closeForm : openCreate}>
             <Plus size={14} color={tk.brand.ctaForeground} />
             <Text style={styles.primaryBtnText}>{t('patrol.create')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.outlineBtn, (loading || refreshing) && styles.disabled]}
             disabled={loading || refreshing || !onRefresh}
             onPress={() => {
@@ -511,7 +511,7 @@ export function PatrolScreen({
               {TYPE_OPTIONS.map((k) => {
                 const active = form.patrolType === k
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={k}
                     style={[styles.chip, active && styles.chipOn]}
                     onPress={() => setForm((f) => ({ ...f, patrolType: k }))}
@@ -548,7 +548,7 @@ export function PatrolScreen({
               {(Object.keys(FREQ_KEYS) as RruleFrequency[]).map((k) => {
                 const active = parts.frequency === k
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={k}
                     style={[styles.chip, active && styles.chipOn]}
                     onPress={() => setFrequency(k)}
@@ -581,7 +581,7 @@ export function PatrolScreen({
                   {DAY_CODES.map((code) => {
                     const active = parts.days.includes(code)
                     return (
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button"
                         key={code}
                         style={[styles.chip, active && styles.chipOn]}
                         onPress={() => toggleDay(code)}
@@ -607,7 +607,7 @@ export function PatrolScreen({
             />
 
             <View style={styles.formActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.primaryBtn, saving && styles.disabled]}
                 disabled={saving}
                 onPress={() => {
@@ -617,7 +617,7 @@ export function PatrolScreen({
                 {saving ? <ActivityIndicator size="small" color={tk.brand.ctaForeground} /> : null}
                 <Text style={styles.primaryBtnText}>{t('patrol.save')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.outlineBtn} disabled={saving} onPress={closeForm}>
+              <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} disabled={saving} onPress={closeForm}>
                 <Text style={styles.outlineBtnText}>{t('patrol.cancel')}</Text>
               </TouchableOpacity>
             </View>
@@ -635,7 +635,7 @@ export function PatrolScreen({
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
             {onRefresh ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.outlineBtn}
                 disabled={refreshing}
                 onPress={() => {
@@ -686,7 +686,7 @@ export function PatrolScreen({
                   </View>
                   <Text style={styles.resultSummary}>{task.lastResult.summary}</Text>
                   {task.lastResult.conversationId && onOpenConversation ? (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       style={styles.inlineLink}
                       onPress={() => onOpenConversation(task.lastResult?.conversationId as string)}
                     >
@@ -698,7 +698,7 @@ export function PatrolScreen({
               ) : null}
 
               <View style={styles.actions}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.actionBtn, busyId === task.id && styles.disabled]}
                   disabled={busyId === task.id}
                   onPress={() => {
@@ -713,7 +713,7 @@ export function PatrolScreen({
                   <Text style={styles.actionText}>{t('patrol.action.runNow')}</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.actionBtn, busyId === task.id && styles.disabled]}
                   disabled={busyId === task.id}
                   onPress={() => {
@@ -730,7 +730,7 @@ export function PatrolScreen({
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.actionBtn}
                   disabled={busyId === task.id}
                   onPress={() => {
@@ -746,7 +746,7 @@ export function PatrolScreen({
                   )}
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.actionBtn}
                   disabled={busyId === task.id}
                   onPress={() => openEdit(task)}
@@ -755,7 +755,7 @@ export function PatrolScreen({
                   <Text style={styles.actionText}>{t('patrol.action.edit')}</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.actionBtn, busyId === task.id && styles.disabled]}
                   disabled={busyId === task.id}
                   onPress={() => {
@@ -789,7 +789,7 @@ export function PatrolScreen({
                           </View>
                           <Text style={styles.muted}>{formatDateTime(run.createdAt)}</Text>
                           {run.status === 'issue' && run.conversationId && onOpenConversation ? (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                               style={styles.inlineLink}
                               onPress={() => onOpenConversation(run.conversationId as string)}
                             >

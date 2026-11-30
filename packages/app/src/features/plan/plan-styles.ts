@@ -15,7 +15,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 const SLATE = { bg: rnHue.slate.tintStrong, fg: rnHue.slate.fg, dot: rnHue.slate.dot }
 const BLUE = { bg: rnHue.blue.tintStrong, fg: rnHue.blue.fgStrong, dot: rnHue.blue.dot }
 const EMERALD = { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg, dot: rnHue.emerald.dot }
-const AMBER = { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amber }
+const AMBER = { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amberText }
 const ROSE = { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg, dot: rnHue.rose.dot }
 
 /** 计划状态 / 步骤状态 / 优先级 / diff 类型 → 语义色(键名与 @ihui/shared/plan 枚举一致)。 */
@@ -223,7 +223,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     formErr: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.error.text,
+      color: tk.error.onBg,
       backgroundColor: tk.error.bg,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

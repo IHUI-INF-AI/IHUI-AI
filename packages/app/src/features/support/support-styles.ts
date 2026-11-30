@@ -30,7 +30,7 @@ export const TICKET_PRIORITY_PALETTE = {
 } as const
 
 /** 服务评价星标琥珀色(web fill-amber-500 同源,取 design-tokens 的 warning.amber 单一真相源)。 */
-export const RATING_AMBER = rnTokens.warning.amber
+export const RATING_AMBER = rnTokens.warning.amberText
 
 export function createSupportStyles(tk: AppThemeTokens) {
   return StyleSheet.create({

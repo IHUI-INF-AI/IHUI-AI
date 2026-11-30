@@ -79,7 +79,7 @@ export function CategoryDetailScreen({
       ) : null}
       <View style={styles.tabsRow}>
         {TABS.map((tab, index) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={tab}
             style={[styles.tab, activeTab === tab && styles.tabActive]}
             onPress={() => onTabChange(tab)}

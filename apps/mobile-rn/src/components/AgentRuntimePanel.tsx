@@ -132,10 +132,10 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
             className="mb-3 rounded-md border p-3"
             style={{ borderColor: tokens.danger.light, backgroundColor: tokens.error.bg }}
           >
-            <Text className="mb-1 text-xs font-medium" style={{ color: tokens.error.text }}>
+            <Text className="mb-1 text-xs font-medium" style={{ color: tokens.error.onBg }}>
               {t('agent.runtimeError')}
             </Text>
-            <Text className="text-xs" style={{ color: tokens.error.text }}>
+            <Text className="text-xs" style={{ color: tokens.error.onBg }}>
               {error}
             </Text>
           </View>

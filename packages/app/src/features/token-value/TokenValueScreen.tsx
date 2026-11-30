@@ -118,7 +118,7 @@ export function TokenValueScreen({
               contentContainerStyle={styles.pkgScroll}
             >
               {PACKAGES.map((p) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={p.id}
                   style={[styles.pkgCard, p.popular && styles.pkgCardPopular]}
                   onPress={() => onRecharge(p)}

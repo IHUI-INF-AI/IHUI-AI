@@ -182,7 +182,7 @@ export function AskCreateScreen({
             {categories.map((opt) => {
               const active = category === opt.key
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={opt.key}
                   style={[styles.chip, active && styles.chipActive]}
                   onPress={() => onCategoryChange?.(opt.key)}
@@ -205,7 +205,7 @@ export function AskCreateScreen({
             {rewards.map((value) => {
               const active = reward === value
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={value}
                   style={[styles.chip, styles.chipReward, active && styles.chipActive]}
                   onPress={() => onRewardChange?.(value)}
@@ -244,7 +244,7 @@ export function AskCreateScreen({
         onAdd={(uris) => setImages((prev) => [...prev, ...uris])}
         onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
       />
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.submitBtn, saving && styles.submitDisabled]}
         onPress={onSubmit}
         disabled={saving}

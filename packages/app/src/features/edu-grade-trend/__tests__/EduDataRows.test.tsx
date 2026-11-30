@@ -35,6 +35,7 @@ describe('EduGradeTrend 筛选 chip', () => {
     render(
       <EduGradeTrendScreen
         t={t}
+        studentId="student-test"
         entries={[
           {
             id: 'exam-1',
@@ -65,6 +66,7 @@ describe('EduGradeTrend 筛选 chip', () => {
     render(
       <EduGradeTrendScreen
         t={t}
+        studentId="student-test"
         entries={[
           {
             id: 'exam-1',

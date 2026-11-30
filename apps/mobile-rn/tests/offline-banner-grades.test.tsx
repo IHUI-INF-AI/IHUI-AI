@@ -91,7 +91,7 @@ describe('G-1113920 横幅四档的可见形态', () => {
     const offline = canon(textColor(red, 'network.offline'))
     const slow = canon(textColor(amber, 'network.slow'))
     const unconf = canon(textColor(neutral, 'network.serverUnreachable'))
-    expect(offline).toBe(canon(rnTokens.error.text))
+    expect(offline).toBe(canon(rnTokens.error.onBg))
     expect(slow).toBe(canon(rnTokens.warning.amberText))
     expect(unconf).toBe(canon(rnTokens.text.secondary))
     // 反空/反塌缩:三档若被归一成同一个颜色,上面三条会一起假绿

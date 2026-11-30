@@ -1738,7 +1738,7 @@ Deploy now.
 
 While deploy runs, let me verify the local dev behavior: restart ai-service? Not necessary. But I could verify the local `/llm/models` output at 8803 with auth? It requires JWT. Hmm.
 
-Actually I can verify the annotation end-to-end locally if I can get a token. There's local e2e-admin admin123 per memory. Could log in via local API to get JWT, then call 8803 /llm/models. But ai-service may not have been restarted with new code (dev-with-warmup watch? Memory says API no longer watch-restarted; ai-service likely run via uvicorn --reload?). Not worth it; unit + router tests cover it.
+Actually I can verify the annotation end-to-end locally if I can get a token. There's local e2e-admin [REDACTED] per memory. Could log in via local API to get JWT, then call 8803 /llm/models. But ai-service may not have been restarted with new code (dev-with-warmup watch? Memory says API no longer watch-restarted; ai-service likely run via uvicorn --reload?). Not worth it; unit + router tests cover it.
 
 Better verification: web UI. Start local dev? Memory says dev running at 8801. Check if it's up and the picker shows the unverified group. But the local web dev server may not have hot-reloaded messages... Next dev would.
 
@@ -2361,7 +2361,7 @@ Remaining: verify the frontend actually displays the unverified group in product
 
 Given the effort, I'll skip browser verification; unit tests + bundle check suffice. But the user's earlier pattern expects browser verification for UI. Hmm. The guideline says for frontend changes, validate rendered UI. Could we use the browser_use agent on production chat page? Auth blocks it. Local dev with old ai-service would show all models unverified; the group would appear. That verifies rendering but not the mixed state. We could restart the local ai-service to load new code (it runs with reload? PID?). Not worth the time.
 
-Actually, maybe we can verify locally: dev at 8801 is running. The model selector only appears in chat UI after login on local (e2e-admin/admin123 per memory). That's doable via browser automation but multi-step login + open picker. Might take a few minutes. Value: confirm visual layout — reasonable given user cares.
+Actually, maybe we can verify locally: dev at 8801 is running. The model selector only appears in chat UI after login on local (e2e-admin/[REDACTED] per memory). That's doable via browser automation but multi-step login + open picker. Might take a few minutes. Value: confirm visual layout — reasonable given user cares.
 
 But risk: local ai-service old code → no health_status → all unverified → the primary verified section empty → only "未验证模型（N）" group. That confirms the fallback fix I made (group shows even when grouped empty). That's actually a good edge-case verification.
 

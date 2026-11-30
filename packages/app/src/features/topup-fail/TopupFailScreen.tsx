@@ -44,10 +44,10 @@ export function TopupFailScreen({
           <Text style={styles.reason}>{reason}</Text>
         </View>
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.7} onPress={onRetry}>
+          <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} activeOpacity={0.7} onPress={onRetry}>
             <Text style={styles.primaryText}>{t('wallet.retryRecharge')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.secondaryBtn}
             activeOpacity={0.7}
             onPress={onContactService}

@@ -100,7 +100,7 @@ export function AigcListScreen({
   const renderItem = ({ item }: { item: AigcListItem }) => {
     if (item.fileType === 4) {
       return (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.textCard}
           onPress={() => onPressItem(item)}
           activeOpacity={0.7}
@@ -126,7 +126,7 @@ export function AigcListScreen({
     }
     if (item.fileType === 3) {
       return (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.audioCard}
           onPress={() => onPressItem(item)}
           activeOpacity={0.7}
@@ -137,7 +137,7 @@ export function AigcListScreen({
               {item.title}
             </Text>
             <Text style={styles.audioDuration}>{item.duration ?? '--:--'}</Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.audioPlayBtn}
               activeOpacity={0.7}
               onPress={(event) => {
@@ -156,7 +156,7 @@ export function AigcListScreen({
     }
     const isVideoPlaying = item.fileType === 1 && video?.playingId === item.id
     return (
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.mediaCard}
         onPress={() => {
           if (item.fileType === 1 && video) {
@@ -206,7 +206,7 @@ export function AigcListScreen({
           {carousel.items.map((item) => {
             const Icon = FILE_TYPE_ICON[item.fileType] ?? Sparkles
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={item.id}
                 testID={`aigc-carousel-${item.id}`}
                 style={styles.carouselCard}
@@ -245,7 +245,7 @@ export function AigcListScreen({
         contentContainerStyle={styles.categoryContent}
       >
         {categories.map((c) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={c.key}
             style={[styles.categoryChip, category === c.key && styles.categoryChipActive]}
             onPress={() => onSelectCategory(c.key)}
@@ -282,7 +282,7 @@ export function AigcListScreen({
         renderItem={renderItem}
       />
 
-      <TouchableOpacity style={styles.fab} onPress={onPublish} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" style={styles.fab} onPress={onPublish} activeOpacity={0.85}>
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
       </TouchableOpacity>
     </View>

@@ -1557,7 +1557,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   // 对齐 web 端 .dark --color-card = hsl(0 0% 10%);浅色 surface.light 纯白,无需硬编码)
   const surface = colorScheme === 'dark' ? tk.surface.card : tk.surface.light
   // 品牌按钮文字:浅色品牌=黑底→白字,深色品牌=白底→黑字
-  const onBrandText = colorScheme === 'dark' ? tk.gray.black : tk.surface.light
+  const onBrandText = tk.brand.foreground
   // 输入框底色:web Input 为 bg-transparent(透出页面底色),RN 对应用 surface(与页面同底),
   // 靠边框区分层级,已不再使用 surface.muted 填充(2026-09-06 对齐 web 移除 inputBg)
   const inputBorder = colorScheme === 'dark' ? tk.border.medium : tk.border.light

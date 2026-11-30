@@ -72,10 +72,10 @@ export function QuickNoteEditor({
             placeholderTextColor={tk.text.secondary}
           />
           <View style={styles.modalActions}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose}>
               <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.saveBtn} onPress={onSave}>
+            <TouchableOpacity accessibilityRole="button" style={styles.saveBtn} onPress={onSave}>
               <Text style={styles.saveBtnText}>{t('common.save')}</Text>
             </TouchableOpacity>
           </View>

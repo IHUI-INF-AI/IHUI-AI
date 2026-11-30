@@ -20,10 +20,7 @@ import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
 import * as DocumentPicker from '@/platform/document-picker'
 import { ensureOnDeviceReady, getOnDeviceStatus } from '../lib/on-device'
-import {
-  DEFAULT_ON_DEVICE_MODEL,
-  resolveModelDownloadUrl,
-} from '../lib/on-device/model-catalog'
+import { DEFAULT_ON_DEVICE_MODEL, resolveModelDownloadUrl } from '../lib/on-device/model-catalog'
 import {
   deleteModelFile,
   downloadModel,
@@ -102,7 +99,9 @@ export default function OnDeviceModelScreen() {
       setMessage('下载完成，正在加载模型…')
       const ready = await ensureOnDeviceReady()
       refresh()
-      setMessage(ready ? '模型已就绪，可在断网时做意图识别。' : '模型已下载，但加载失败，请重试或换机。')
+      setMessage(
+        ready ? '模型已就绪，可在断网时做意图识别。' : '模型已下载，但加载失败，请重试或换机。',
+      )
     } finally {
       setBusy(false)
     }
@@ -169,9 +168,7 @@ export default function OnDeviceModelScreen() {
             <Text style={styles.label}>运行状态</Text>
             <Text style={styles.value}>{stateText(state)}</Text>
           </View>
-          {!url ? (
-            <Text style={styles.warn}>本版未配置下载源，仅支持从手机本地导入。</Text>
-          ) : null}
+          {!url ? <Text style={styles.warn}>本版未配置下载源，仅支持从手机本地导入。</Text> : null}
         </View>
 
         {busy && progress > 0 ? (
@@ -195,9 +192,11 @@ export default function OnDeviceModelScreen() {
           activeOpacity={0.8}
         >
           {busy && progress > 0 ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={tokens.surface.onBrand} />
           ) : (
-            <Text style={styles.primaryText}>{present ? '模型已下载' : '下载模型（约 1.06GB）'}</Text>
+            <Text style={styles.primaryText}>
+              {present ? '模型已下载' : '下载模型（约 1.06GB）'}
+            </Text>
           )}
         </TouchableOpacity>
 
@@ -217,7 +216,9 @@ export default function OnDeviceModelScreen() {
             setMessage('正在重新加载…')
             void ensureOnDeviceReady().then(() => {
               refresh()
-              setMessage(getOnDeviceStatus().state === 'ready' ? '模型已就绪。' : '加载失败，请重试。')
+              setMessage(
+                getOnDeviceStatus().state === 'ready' ? '模型已就绪。' : '加载失败，请重试。',
+              )
             })
           }}
           activeOpacity={0.8}
@@ -274,7 +275,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: tokens.brandAccent.deep,
   },
-  primaryText: { ...rnType.body, color: '#fff', fontWeight: FONT_WEIGHTS.semibold },
+  primaryText: {
+    ...rnType.body,
+    color: tokens.surface.onBrand,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   secondaryBtn: {
     minHeight: 46,
     borderRadius: 12,
@@ -288,6 +293,11 @@ const styles = StyleSheet.create({
   deleteBtn: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   deleteText: { ...rnType.body, color: tokens.danger.deepText },
   disabledBtn: { opacity: 0.45 },
-  footnote: { ...rnType.caption, color: tokens.text.tertiary, lineHeight: 20, marginTop: rnSpacing.sm },
+  footnote: {
+    ...rnType.caption,
+    color: tokens.text.secondary,
+    lineHeight: 20,
+    marginTop: rnSpacing.sm,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -162,7 +162,7 @@ export function AiWorldEditScreen({
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
-                <TouchableOpacity onPress={onRetryCategories} activeOpacity={0.7}>
+                <TouchableOpacity accessibilityRole="button" onPress={onRetryCategories} activeOpacity={0.7}>
                   <Text style={styles.retryText}>{t('common.retry')}</Text>
                 </TouchableOpacity>
               </View>

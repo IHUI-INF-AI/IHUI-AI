@@ -144,7 +144,7 @@ export function ModelPlazaScreen({
       <View style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('modelPlaza.title')}</Text>
-        <TouchableOpacity style={styles.compareBtn} onPress={onPressCompare} activeOpacity={0.85}>
+        <TouchableOpacity accessibilityRole="button" style={styles.compareBtn} onPress={onPressCompare} activeOpacity={0.85}>
           <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
         </TouchableOpacity>
       </View>
@@ -161,7 +161,7 @@ export function ModelPlazaScreen({
             const active = providerId === p.id
             const ic = providerIcon(p.id)
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={p.id}
                 style={[styles.providerTab, active && styles.providerTabActive]}
                 onPress={() => onSelectProvider(p.id)}
@@ -201,7 +201,7 @@ export function ModelPlazaScreen({
         {TYPE_TABS.map((tab) => {
           const active = typeFilter === tab.id
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tab.id}
               style={[styles.typeTab, active && styles.typeTabActive]}
               onPress={() => onSelectType(tab.id)}

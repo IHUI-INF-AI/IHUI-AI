@@ -59,7 +59,7 @@ export function PointsMallScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity onPress={onRefresh}>
+          <TouchableOpacity accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('pointsMall.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -96,7 +96,7 @@ export function PointsMallScreen({
                   {item.pointsCost} {t('pointsMall.pointsUnit')}
                 </Text>
                 <Text style={styles.stockText}>{t('pointsMall.stock', { count: item.stock })}</Text>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.redeemBtn, !canRedeem && styles.redeemBtnDisabled]}
                   onPress={() => onRedeem(item)}
                   disabled={!canRedeem || isRedeeming}

@@ -225,14 +225,36 @@ export function readArchiveCorpus(face, root = ROOT) {
   const usedFace = archiveFaceFor(face)
   try {
     const files = listArchiveFilesOnFace(usedFace, root)
+    // ledger 与归档件同面同轮读。即使面上有归档件,也要知道 ledger 在不在:
+    // 7 份 PROJECT_PLAN 清理/改名记录不含 D 行时,ledger 的**存在**才允许切到拆半档;
+    // ledger 也一起被摘掉 ⇒ 仍按 face 绝对式判红(self-test ③b 的反向对照)。
+    const ledgerSpec = `${usedFace === 'staged' ? ':' : 'HEAD:'}${LEDGER_REL}`
+    const ledgerGot = catBatch(root, [ledgerSpec], { timeout: ARCHIVE_GIT_TIMEOUT })
+    const l = ledgerCorpus(ledgerGot.get(ledgerSpec) ?? '')
+    const ledgerPresent = !l.absent && !l.error
     if (files.length === 0) {
       // 审面没有归档件 ⇒ 试退役留痕 ledger,**同一面取材**(索引 blob 或 HEAD blob,绝不回落磁盘)
-      const specs = [`${usedFace === 'staged' ? ':' : 'HEAD:'}${LEDGER_REL}`]
-      const got = catBatch(root, specs, { timeout: ARCHIVE_GIT_TIMEOUT })
-      const l = ledgerCorpus(got.get(specs[0]) ?? '')
-      if (l.absent) return { archives: [], missing: [], enumerated: 0, face: usedFace, error: null, source: 'none' }
-      if (l.error) return { archives: [], missing: [], enumerated: 0, face: usedFace, error: l.error, source: 'ledger-broken' }
-      return { archives: l.archives, missing: [], enumerated: l.archives.length, face: usedFace, error: null, source: 'retirement-ledger' }
+      if (l.absent)
+        return { archives: [], missing: [], enumerated: 0, face: usedFace, error: null, source: 'none', ledgerPresent }
+      if (l.error)
+        return {
+          archives: [],
+          missing: [],
+          enumerated: 0,
+          face: usedFace,
+          error: l.error,
+          source: 'ledger-broken',
+          ledgerPresent,
+        }
+      return {
+        archives: l.archives,
+        missing: [],
+        enumerated: l.archives.length,
+        face: usedFace,
+        error: null,
+        source: 'retirement-ledger',
+        ledgerPresent,
+      }
     }
     const specs = files.map((p) => `${usedFace === 'staged' ? ':' : 'HEAD:'}${p}`)
     const got = catBatch(root, specs, { timeout: ARCHIVE_GIT_TIMEOUT })
@@ -243,7 +265,16 @@ export function readArchiveCorpus(face, root = ROOT) {
       if (typeof v === 'string') archives.push({ path: files[i], text: v })
       else missing.push(files[i])
     }
-    return { archives, missing, enumerated: files.length, face: usedFace, error: null, source: 'face' }
+    return {
+      archives,
+      missing,
+      enumerated: files.length,
+      face: usedFace,
+      error: null,
+      source: 'face',
+      ledgerPresent,
+      ledgerError: l.error,
+    }
   } catch (e) {
     return {
       archives: [],
@@ -252,6 +283,7 @@ export function readArchiveCorpus(face, root = ROOT) {
       face: usedFace,
       error: e instanceof Undetermined ? e.message : `归档面取材异常:${e?.message ?? e}`,
       source: 'error',
+      ledgerPresent: false,
     }
   }
 }
@@ -636,7 +668,7 @@ export function checkBaseline(entryCount, baseline, corpusNote = '', parts = {})
   return out
 }
 
-export function runChecks({ data, planText, contractPy, contractTs, archives = [], archiveMissing = [] }) {
+export function runChecks({ data, planText, contractPy, contractTs, archives = [], archiveMissing = [], ledgerPresent = false }) {
   const merged = mergeGapIds({ planText, archives, planSource: data.planSource })
   const gapIds = merged.gapIds
   const anchorRes = checkAnchors(data.implemented, ROOT, {
@@ -656,8 +688,18 @@ export function runChecks({ data, planText, contractPy, contractTs, archives = [
       implemented: data.implemented,
       gapCount: gapIds.size,
       elementCountBaseline: Number.isFinite(Number(data.elementCountBaseline)) ? Number(data.elementCountBaseline) : null,
-      // mode 只由**凭据形状**决定:归档件真在面上 = 'face'(绝对式);由退役 ledger 顶上 = 'retirement-ledger'
-      mode: archives.length > 0 && archives.every((a) => a.ledger === true) ? 'retirement-ledger' : 'face',
+      // mode 只由**凭据形状**决定:归档件真在面上、且真的带 D 族任务行 = 'face'(绝对式);
+      // 面上只有不带 D 行的 PROJECT_PLAN 清理/改名记录,且退役 ledger 仍在同一面 = 'retirement-ledger'。
+      // 不能只按"有文件"判 face:2026-11-30 实测 7 份 PROJECT_PLAN_*.md 全是清理/改名留痕,
+      // 一行 D 都没有,却把绝对式重新武装成恒红门 —— 那是凭据形状误判,不是基线该拦的倒退。
+      // 也不能不看 ledger:归档件与 ledger 一起被摘掉时,拆半档没有凭据可依,必须回落 face 判红。
+      mode:
+        archives.length > 0 &&
+        archives.every(
+          (a) => a.ledger === true || (ledgerPresent && gapIdsOfText(a.text, data.planSource).size === 0),
+        )
+          ? 'retirement-ledger'
+          : 'face',
     },
   )
   const baselineViolations = baselineRes.filter((v) => v.kind !== 'inventory-shortfall-note')
@@ -1040,6 +1082,7 @@ function main(argv) {
     contractTs: readOpt(CONTRACT_TS),
     archives: corpus.archives,
     archiveMissing: corpus.missing,
+    ledgerPresent: corpus.ledgerPresent,
   })
   if (argv.includes('--json')) {
     console.log(JSON.stringify({ ...res, violations: res.violations }, null, 2))

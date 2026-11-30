@@ -129,8 +129,8 @@ export function ChatPickers({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={(event) => event.stopPropagation()}>
+      <Pressable accessibilityRole="button" style={styles.overlay} onPress={onClose}>
+        <Pressable accessibilityRole="button" style={styles.sheet} onPress={(event) => event.stopPropagation()}>
           <View style={styles.header}>
             <Text style={styles.title}>{t(titleKeyFor(mode))}</Text>
             <TouchableOpacity

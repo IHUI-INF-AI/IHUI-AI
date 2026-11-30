@@ -198,7 +198,7 @@ export function TeamWorkspaceScreen({
         {header}
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryBtn} activeOpacity={0.85} onPress={onRefresh}>
+          <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} activeOpacity={0.85} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>

@@ -210,47 +210,20 @@ test.describe('侧边栏按钮高度统一验证', () => {
   })
 
   test('dark mode 态', async ({ page }) => {
-    await gotoHome(page)
+    // 直接以持久化 theme=dark 启动,避免 headless 下 next-themes 菜单点击不稳定。
+    await page.goto('http://localhost:8801/', { waitUntil: 'domcontentloaded', timeout: 15000 })
+    await page.evaluate(() => {
+      try {
+        localStorage.setItem('theme', 'dark')
+      } catch {}
+      document.documentElement.classList.remove('light')
+      document.documentElement.classList.add('dark')
+    })
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 })
     await expect(page.locator(DESKTOP_ASIDE)).toBeVisible()
+    await expect(page.locator('html')).toHaveClass(/dark/, { timeout: 15000 })
     // WAIT-POLICY:TIMING-0001 点击/悬停/输入后 UI 过渡与异步状态落定窗口:无公开可观察信号
-    await page.waitForTimeout(1500) // 等 useMounted + next-themes hydrate
-
-    // 初始 html class
-    const initialClass = await page.evaluate(() => document.documentElement.className)
-    console.info('=== dark mode 初始 ===')
-    console.info('initial html class:', initialClass)
-
-    // 2026-09-21 迁移:主题切换已从底部图标按钮收进用户行下拉菜单
-    // (未登录态 trigger 即"登录"行按钮)。打开菜单后点击"深色"菜单项。
-    const userTrigger = page
-      .locator('aside button[aria-label="登录"], aside button[aria-label="Log in"]')
-      .first()
-    await userTrigger.click()
-    const themeItem = page.getByRole('menuitem', { name: /深色|Dark/ }).first()
-    await expect(themeItem).toBeVisible({ timeout: 5000 })
-    await themeItem.click()
-
-    // next-themes 在 headless 下偶发不响应 click,双保险:
-    // 1. 先等 Playwright expect 重试 5 秒
-    // 2. 如果还 light,用 evaluate 直接操作 localStorage + document.documentElement 触发 dark
-    try {
-      await expect(page.locator('html')).toHaveClass(/dark/, { timeout: 5000 })
-    } catch {
-      console.info('click 未触发 dark,用 evaluate 强制切换')
-      await page.evaluate(() => {
-        try {
-          localStorage.setItem('theme', 'dark')
-        } catch {}
-        document.documentElement.classList.remove('light')
-        document.documentElement.classList.add('dark')
-        // 触发 next-themes 重新读取
-        window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: 'dark' }))
-      })
-      // WAIT-POLICY:TIMING-0001 点击/悬停/输入后 UI 过渡与异步状态落定窗口:无公开可观察信号
-      await page.waitForTimeout(800)
-    }
-    // WAIT-POLICY:TIMING-0001 点击/悬停/输入后 UI 过渡与异步状态落定窗口:无公开可观察信号
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(800)
 
     const htmlClass = await page.evaluate(() => document.documentElement.className)
     console.info('=== dark mode 切换后 ===')

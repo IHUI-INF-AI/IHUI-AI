@@ -290,6 +290,7 @@ export function SupportScreen({
           disabled={!editable}
           activeOpacity={0.8}
           accessibilityRole="button"
+          accessibilityLabel={`评分 ${n} 星`}
           onPress={() => editable && setStars(n)}
         >
           <Star

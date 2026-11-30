@@ -169,7 +169,7 @@ export default function AiDraftPage() {
         <p className="text-caption font-medium tracking-wider text-muted-foreground">
           智汇AI · 内容流水线
         </p>
-        <h2 className="text-xl font-semibold tracking-tight">一句话，落到草稿箱</h2>
+        <h2 className="text-heading font-semibold tracking-tight">一句话，落到草稿箱</h2>
         <p className="text-body leading-relaxed text-muted-foreground">
           说出你要讲什么，AI 按口播规则出稿并自检；通过后只落草稿，不会自己发出去。
         </p>

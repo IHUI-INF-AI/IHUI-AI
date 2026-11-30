@@ -578,7 +578,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fileLine: { fontSize: rnType.label.size, color: tk.text.medium },
     errorText: { fontSize: rnType.label.size, color: tk.danger.deepText },
-    doneText: { fontSize: rnType.label.size, color: tk.success.deep },
+    doneText: { fontSize: rnType.label.size, color: tk.success.deepText },
     card: {
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
@@ -706,7 +706,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusSuccess: { color: tk.success.deepText, backgroundColor: tk.success.light },
     statusPartial: { color: tk.warning.amberText, backgroundColor: tk.warning.light },
-    statusFailed: { color: tk.error.text, backgroundColor: tk.error.bg },
+    statusFailed: { color: tk.error.onBg, backgroundColor: tk.error.bg },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

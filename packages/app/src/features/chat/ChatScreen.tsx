@@ -138,7 +138,7 @@ export function ChatScreen({
       {topSlot ?? null}
 
       {showModelBar ? (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => onPickerOpenChange(true)}
           style={styles.modelBar}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -166,7 +166,7 @@ export function ChatScreen({
         animationType="fade"
         onRequestClose={() => onPickerOpenChange(false)}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.pickerOverlay}
           activeOpacity={1}
           onPress={() => onPickerOpenChange(false)}

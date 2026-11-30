@@ -68,7 +68,7 @@ export function CouponScreen({
         {TABS.map((s) => {
           const active = s === activeTab
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={s}
               onPress={() => onSelectTab(s)}
               style={[styles.tab, active && styles.tabActive]}
@@ -84,7 +84,7 @@ export function CouponScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity onPress={onRefresh}>
+          <TouchableOpacity accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('coupon.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -115,7 +115,7 @@ export function CouponScreen({
                   {t('coupon.validUntil')}: {item.validUntil}
                 </Text>
                 {onUseCoupon && item.status === 'available' ? (
-                  <TouchableOpacity style={styles.useBtn} onPress={() => onUseCoupon(item)}>
+                  <TouchableOpacity accessibilityRole="button" style={styles.useBtn} onPress={() => onUseCoupon(item)}>
                     <Text style={styles.useBtnText}>{t('coupon.use')}</Text>
                   </TouchableOpacity>
                 ) : (
@@ -134,7 +134,7 @@ export function CouponScreen({
       {/* 底部「领券中心」:宿主传入 onOpenCouponCenter 才渲染(RN 暂无领券列表页 ⇒ 不传即零变化)。
           absolute + alignSelf center 在 flex 容器内水平居中,不依赖具体屏宽。 */}
       {onOpenCouponCenter ? (
-        <TouchableOpacity style={styles.couponCenterBtn} onPress={onOpenCouponCenter}>
+        <TouchableOpacity accessibilityRole="button" style={styles.couponCenterBtn} onPress={onOpenCouponCenter}>
           <Text style={styles.couponCenterText}>{t('coupon.couponCenter')}</Text>
         </TouchableOpacity>
       ) : null}

@@ -135,7 +135,7 @@ export function AskImageField({
         </View>
       ))}
       {images.length < maxCount ? (
-        <TouchableOpacity style={styles.add} onPress={handleAdd} accessibilityRole="button">
+        <TouchableOpacity style={styles.add} onPress={handleAdd} accessibilityRole="button" accessibilityLabel="添加图片">
           <Text style={styles.addIcon}>+</Text>
         </TouchableOpacity>
       ) : null}

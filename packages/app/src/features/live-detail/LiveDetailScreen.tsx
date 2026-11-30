@@ -58,10 +58,10 @@ function chatStatusLabelKey(status: LiveDetailChatStatus): string {
 function chatStatusDotColor(status: LiveDetailChatStatus, tk: AppThemeTokens): string {
   switch (status) {
     case 'open':
-      return tk.success.DEFAULT
+      return tk.success.deepText
     case 'connecting':
     case 'reconnecting':
-      return tk.warning.amber
+      return tk.warning.amberText
     case 'error':
       return tk.danger.DEFAULT
     default:
@@ -173,7 +173,7 @@ export function LiveDetailScreen({
             </View>
           </View>
         ) : (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
             onPress={onSubscribe}
             disabled={subscribing}
@@ -235,7 +235,7 @@ export function LiveDetailScreen({
           returnKeyType="send"
           onSubmitEditing={onSend}
         />
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.btnPrimary,
             styles.sendBtn,

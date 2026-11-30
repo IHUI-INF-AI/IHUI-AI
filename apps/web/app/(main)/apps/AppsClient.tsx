@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
 import { useCapabilityApps } from '@/hooks/use-capability-apps'
 import { CapabilityAppIcon } from '@/components/capability-app/app-renderer'
+import { GenAppsPanel } from './GenAppsPanel'
 
 /** 新建应用的起始模板:结构合法、可直接保存,也让模型有一个可照抄的形状。 */
 const EXAMPLE_SPEC = {
@@ -175,6 +176,7 @@ export function AppsClient() {
 
   return (
     <div className="space-y-4">
+      <GenAppsPanel />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-[weight:inherit] text-body text-muted-foreground">{t('subtitle')}</p>
         <div className="flex gap-2">
@@ -321,7 +323,7 @@ export function AppsClient() {
             ) : null}
             <div className="mt-auto flex items-center gap-2 pt-1">
               <Link
-                href={`/apps/${encodeURIComponent(app.id)}`}
+                href={`/capability-apps/${encodeURIComponent(app.id)}`}
                 className={cn(
                   'rounded-md bg-cta px-2.5 py-1 text-label font-medium text-cta-foreground',
                   'hover:bg-cta/90',
