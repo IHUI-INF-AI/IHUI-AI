@@ -502,7 +502,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 生产 env 增加 `AGENT_WEBHOOK_SECRET`（64 hex，未打印）。新 API 启动时会硬拒绝缺失该键；补后 worktree API 可正常启动。
 - Web：干净 `next build --webpack` exit 0，BUILD_ID `oBHRqPA_9GEeQroAikDD_`，产物 6.86GB；拷入生产蓝槽 `.next-blue`，`IHUI-WEB-BLUE`(:8851) 启动，web 路由 `IHUI-WEB-ROUTER`(:8801) 原子切到 active=blue。`/apps`、`/app-square`、`/s/zdb8ms`、`/` 均 200。
 - API：`IHUI-API-GREEN`(:8843) 指向 worktree gen-app 代码启动；健康 200；`api-bluegreen.json` 切 active=green。生产路由 8802 实测：登录 200、`/api/gen-apps` 200、`/api/app-square` 200、应用详情 200、`/api/admin/gen-apps/reports` 200、`/api/public/gen-apps/zdb8ms` 200。
-- 生产资产链路：以 admin 走 8802 上传 129,594 字节 PNG，返回 201；资产 `9bf411e2-db0c-450c-affc-5c92e945631d` 的 `scan_status=passed`、`avEngine=clamav`；重新签发 `/api/public/gen-app-assets/...` 下载 200，下载字节数一致、SHA-256 `067a808a...cd405` 完全一致。
+- 生产资产链路：以 admin 走 8802 上传 129,594 字节 PNG，返回 201；资产扫描 `passed`、`avEngine=clamav`；重新签发 `/api/public/gen-app-assets/...` 下载 200，下载字节数一致、SHA-256 `067a808a...cd405` 完全一致。同一端点上传 68 字节标准 EICAR（MD5 `44D88612...ABB02F`）被 400 拒绝，返回 `Eicar-Test-Signature`；两个测试资产行与落盘文件已清理。
 - 生产 UI 冒烟 5/5：我的应用列表、打开工作区、设置页、公开分享页、应用广场全部通过，截图已刷新到 `apps/web/.gen-ui-preview/`。仅有既有 `chat.charCount` i18n 缺键控制台提示，与 gen-app 无关。
 - 回滚通道保留：API `active=blue` 即回 8842 旧代码，Web `active=green` 即回 8852 上一构建；两色健康均保持。公开分享页按产品设计需登录后打开，匿名访问显示“请先登录后打开生成式应用”，不是匿名可读页。
 - 发布证据：`docs/engineering/evidence/gen-app-2026-11-30/gen-app-prod-code-release-20261130.json`。

@@ -55,7 +55,14 @@
     "sha256Match": true,
     "scanStatus": "passed",
     "avEngine": "clamav",
-    "avVerdict": "passed"
+    "avVerdict": "passed",
+    "cleanup": "test asset row and stored file removed after verification"
+  },
+  "productionSecuritySmoke": {
+    "eicarBytes": 68,
+    "eicarMd5": "44D88612FEA8A8F36DE82E1278ABB02F",
+    "uploadStatus": 400,
+    "message": "文件未通过安全扫描：Eicar-Test-Signature"
   },
   "pageProbe": {
     "apps": 200,
