@@ -180,3 +180,10 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 - IM：没有真实钉钉/飞书/企微机器人 webhook，仅完成代码路径与 UI 验收。
 - ClamAV：生产 `IHUI-CLAMAV` 常驻服务 Running，`GEN_APP_CLAMAV_HOST=::1`、`PORT=3310`、`REQUIRED=1` 已写入 env；真实上传 `scan_status=passed`、`avEngine=clamav`，标准 EICAR 返回 400 `Eicar-Test-Signature`，fail-closed 已实测。
 - 生产 8801/8802 已按本手册完成蓝绿切流与冒烟；所有生产命令均有执行记录与证据，不再是“仅预演”。
+- 2026-11-30 20:09 最终 Web 切流：干净构建 `QHXg7-NGg0_3pf94unOnW`（6.16GB/6206 文件）安装到 `.next-green`，8852 先完成 5/5 UI 冒烟后切 active=green；blue(8851) 已停止，回滚槽位保留。
+- API active=green(8843)，blue(8842) 已停止；`/business-metrics` 已修复“已发送但未 return”告警，生产 8802 健康 200、`/api/gen-apps` 未登录 401、`/business-metrics` 200。
+- 迁移审计最终 `{"verdict":"landed","total":503,"missing":[]}`。
+- 边缘入口实测：LAN 源站无 `x-ihui-edge-secret` 为 403，带头 200；2000 请求/100 并发得到 1903×200、97×429，本机 router `500rps/1000burst` 生效。云端 EdgeOne 控制台仍未接入 API 凭据。
+- 远端备份：origin main 在构建基线 `480f9511ee` 已推送；当前生产快照 `0471a2d5f3` 已推 `release/gen-app-20261130` 分支与 tag `prod-genapp-20261130-head` 到 origin/Gitee；未 force push 覆盖远端活动主分支。Gitee main 仍有外部活动提交领先。
+- 24h 长稳：第一轮因构建期内存压力导致 API 重启（8×502）已弃用并保留日志；干净轮 2026-11-30 20:10:46 起跑，1 RPS/1 并发、PID 8136，预计 2026-12-01 20:10 结束。当前是运行中，不能写成 24h 已完成。
+- 桌面代码签名按用户明确要求不做；公开分享页仍维持“登录后打开”的产品口径。

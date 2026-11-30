@@ -9,7 +9,7 @@
 - 交付日期：2026-11-29（2026-11-30 续修生产预上线面）
 - 交付范围：`D:\IHUI-AI` 内的生成式应用平台完整纵向切片（Phase 0-7）
 - 运行环境：Windows 本机，隔离 API `127.0.0.1:8900`（开发档），本地 PostgreSQL `ihui_dev`
-- 生产环境：`D:\DevEnv\ihui-prod` 已完成生产库迁移/授权、8 个 gen-app env 键、9/9 就绪门、备份恢复演练、监控与灰度验证；**生成式应用平台已合入生产 main，Web/API 双槽均从生产 checkout 运行，生产 8801/8802 路由全 200、UI 冒烟 5/5 且零控制台错误**，详见 4.6.24
+- 生产环境：`D:\DevEnv\ihui-prod` 已完成生产库迁移/授权、8 个 gen-app env 键、9/9 就绪门、备份恢复演练、监控与灰度验证；**生成式应用平台已合入生产 main，Web/API 双槽均从生产 checkout 运行，最终 Web BUILD_ID `QHXg7-NGg0_3pf94unOnW`（6.16GB）、API green(8843)、生产 8801/8802 路由全 200、UI 冒烟 5/5 且零控制台错误**，详见 4.6.24/4.6.25
 
 > 证据归档说明：本轮根目录 `.gen-app-*` 的 JSON/CSV 证据已统一移入 `docs/engineering/evidence/gen-app-2026-11-30/`；正文中裸文件名均指该目录。`.log` 仍可能留在根目录，已被 git 忽略。
 
@@ -24,6 +24,8 @@
 本机全量证据：`@ihui/api` 与 `@ihui/web` 的 `tsc --noEmit` 均为 **0 错误**；公开页扩展长稳 **10 万/100 并发、10 万/200 并发 keep-alive 均 100000/100000 成功、0 错误**，后者 431.79s、p95 1280.5ms、231.6 RPS；1 万/200 短连接基线 45.37s、p95 1411.5ms；核心 UI 5/5、通知设置 UI 5/5、举报审核台 3/3、安全冒烟 11/11、SSRF 12/12、noindex 4/4 通过。全仓构建结果见 4.6.4，Web 最新生产构建见 4.6.6，扩展长稳、生产就绪门与最后安全复核见 4.6.7/4.6.8。2026-11-30 追加：自定义代码沙箱 CSP nonce 与桥注入顺序修复后，生产构建 UI 5/5、严格 CSP 下浏览器逃逸 PoC 通过（4.6.10）。
 
 2026-11-30 晚间续修把生产“依赖面”全部打通：生产库 7/7 预检 + 14/14 授权、8 个 gen-app env 键 + 9/9 就绪门、981.79MB 备份 + 894 表全量恢复演练、Prometheus 15/15 targets、真实告警邮件、5.0% 灰度与 forced 回滚。随后把 gen-app 合入生产主线（`456720c0fa`），并收敛 `origin/main`（`b4d3497e10`），Web/API 双槽全部改从生产 checkout 运行：生产 API `/api/gen-apps`、`/api/app-square`、公开页与后台举报接口均 200，生产 UI 5 步（我的应用/工作区/设置/公开页/广场）全绿且零控制台错误。发布证据见 4.6.22、4.6.24 与 `gen-app-production-mainline-closure-20261130.json`。
+
+2026-11-30 20:14 最终收口：生产 Web 以干净构建 `QHXg7-NGg0_3pf94unOnW` 切到 green(8852)，API green(8843) 运行最新源码；迁移审计 503/503，生产 UI 5/5、`consoleErrors=[]`，公网 `/apps`、`/app-square`、`/s/zdb8ms`、`/api/health` 与 `api.aizhs.top` 全 200。第一轮 24h 长稳因构建期内存压力触发 API 重启而污染（8×502）已弃用；干净 24h 轮 20:10:46 起跑，当前仍在运行，不能写成已完成通过。完整证据见 4.6.25 与 `gen-app-production-final-20261130.json`。
 
 ## 2. 18 周交付对照
 
@@ -515,7 +517,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 - 5 RPS/5 并发、10 分钟：3000/3000 全 200、0 错误、p95 113.9ms，连接池 39→61→23、RSS 490→473MB，这是本轮的容量证据。
 - 24 小时低载轮（1 RPS/1 并发）在共享 8900 dev API 上运行到 57 分钟时出现 23×429、6×500、13×502；原因是同机其他会话共用同一 IP 限流桶与 dev 实例重启，不是被测代码自身稳定性的干净证据。已主动停止该轮，**不把 3465 条采样写成“24h 通过”**。
-- 结论：容量门以 10 分钟 5 RPS/5 并发全绿为准；24 小时长稳在共享 dev 环境不具备干净窗口，需在独立预发/生产灰度槽位重跑，不能拿被污染的日志充数。
+- 结论：容量门以 10 分钟 5 RPS/5 并发全绿为准；24 小时长稳在共享 dev 环境不具备干净窗口，需在独立预发/生产灰度槽位重跑，不能拿被污染的日志充数。2026-11-30 20:10:46 已在生产独立槽重新起跑仅 1 RPS/1 并发的干净轮，当前运行中，待 2026-12-01 20:10 收口（见 4.6.25）。
 
 ### 4.6.24 生产主线收敛与永久收口（2026-11-30 17:51 完成）
 
@@ -532,6 +534,23 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 生产构建已固化为 `scripts/ops/build-prod-web.ps1` + 计划任务 `IHUI-PROD-WEB-BUILD`（SYSTEM、12GB 堆、干净 dist），不再依赖临时 worktree 或 agent 进程生命周期。
 - 自动部署轮询 `IHUI-DEPLOYLOOP` 已停止并把启动类型改为 `DEMAND_START`（手动）：该轮询按“远端 `main` 快进”模型工作，而生产 `main` 是带本地发布提交的部署分支；远端每推进一次就会判分叉并反复告警，继续自动运行只会在未来重建时覆盖当前受控槽位。生产发布固定为本轮使用的蓝绿受控脚本，gen-app 已在主线，后续任何手动重建都会包含它。
 - 收口证据：`docs/engineering/evidence/gen-app-2026-11-30/gen-app-production-mainline-closure-20261130.json`；最终冒烟日志 `D:\DevEnv\logs\genapp-prod-ui-smoke-closed-20261130.log`。
+
+### 4.6.25 最终生产构建、切流与 24 小时长稳重启（2026-11-30 20:14）
+
+本轮把“代码已上线”推进到“最终构建可回滚、主线可追溯、24 小时长稳有独立干净轮次”。
+
+- 生产主线最终 HEAD `0471a2d5f3`；Web 构建基线为 `480f9511ee`。构建后新增的 `865aac474d` 只改鸿蒙推送模板，`0471a2d5f3` 只落仓桌面离线壳、README 与文档，`apps/web`、`packages/ui-react`、`packages/app`、`packages/i18n` 相对构建基线的 diff 为空，因此 BUILD_ID `QHXg7-NGg0_3pf94unOnW` 覆盖当前全部 Web 源码面。
+- Web 最终干净构建 exit 0：编译 20.4 分钟、TypeScript 71 秒、1016 个静态页，产物 6,611,488,364 字节（6.16GB）/6206 文件。先写入 green 槽，启动 8852 并通过 5/5 UI 冒烟后才切流；切换后 active=green(8852)，blue(8851) 已停止，8801 仍为唯一入口。
+- 最终生产 UI 冒烟 5/5：我的应用列表、工作区、设置、公开分享页、应用广场全部通过，`consoleErrors=[]`；日志 `D:\DevEnv\logs\genapp-prod-ui-smoke-final-20261130.log`。
+- API 最终 active=green(8843)，blue(8842) 已停止；8843 `/api/health` 200、8802 路由健康 200、`/api/gen-apps` 未登录 401、`/business-metrics` 200。顺手修复了 `business-metrics` 路由“已 send 后未 return reply”导致的 `Reply was already sent` trace 告警，重启后日志不再出现。
+- 迁移审计复跑 `{"verdict":"landed","total":503,"missing":[]}`；503 条全部落地，含 `20261128220000_gen_app_platform.sql` 与 `20261130180000_add_device_push_provider.sql`。
+- 公网复测：`https://www.aizhs.top/apps`、`/app-square`、`/s/zdb8ms`、`/api/health` 与 `https://api.aizhs.top/api/health` 全部 200。
+- 边缘层实测：直接访问源站 LAN 8801 无鉴权头返回 403；带 `x-ihui-edge-secret` 后 200；2000 请求/100 并发在 1.9 秒内得到 1903×200、97×429，证明本机入口 router 的 500rps/1000burst 限流生效。云端 EdgeOne 控制台仍无 API 凭据，未从本机改云端规则。
+- 远端备份：origin 的 main 在 `480f9511ee` 已推送，随后远端主分支仍被其他同步线推进；生产当前快照已推 `release/gen-app-20261130` 与 tag `prod-genapp-20261130-head` 到 origin 与 Gitee，构建基线另有 tag `prod-genapp-20261130`。没有用 force push 覆盖任何远端主分支。Gitee `main` 仍比本地多 4 个活动提交，生产快照以 release 分支/tag 为准。
+- 24 小时低载长稳：第一轮在构建后期因内存压力触发 API 重启，出现 8×502（1054×200），已主动停止并保留原始日志，不作为通过证据。干净轮 20:10:46 起跑，1 RPS/1 并发，进程 PID 8136，首段 182/182 全 200、0 错误、p95 93.5ms，预计 2026-12-01 20:10 结束；**当前状态是运行中，不能写成 24h 已完成通过**。
+- 证据：`docs/engineering/evidence/gen-app-2026-11-30/gen-app-production-final-20261130.json`。
+
+仍未闭环的外部项：OSS 仍为 local 存储（无 AK/Bucket/Endpoint）；腾讯云固定通知模板不含变量，gen-app 动态事件短信无法用现有模板外发；IM 无真实机器人 webhook；桌面代码签名按用户明确要求不做；公开分享页维持“登录后打开”的产品设计。
 
 ## 5. 关键文件与接口
 
@@ -602,7 +621,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 病毒引擎：已实现 ClamAV `INSTREAM`，`GEN_APP_CLAMAV_HOST/PORT/TIMEOUT_MS/REQUIRED`。本机已装 ClamAV 1.5.5，并用 NSSM 注册 `IHUI-CLAMAV` 常驻服务（Automatic，`clamd --foreground`）、建每日 03:30 `IHUI-CLAMAV-Freshclam` 任务；`GEN_APP_CLAMAV_REQUIRED=1` 下真实上传 68B PNG，落库 `scan_status=passed`、`avEngine=clamav`；内存构造的 EICAR `.txt` 上传被 400 拒绝并返回 `Eicar-Test-Signature`，资产表无对应行，证明引擎不是只放行干净文件。生产 env 已写 `GEN_APP_CLAMAV_HOST=::1`、`GEN_APP_CLAMAV_PORT=3310`、`GEN_APP_CLAMAV_REQUIRED=1`，就绪门实测 `tcp=open`；`IHUI-CLAMAV` 服务 Running，注意本机 clamd 只监听 IPv6 `[::1]:3310`。
 - 外部通知：邮件已用真实 SMTP 向 `502319984@qq.com` 发出联调邮件并 `sent=true`；设置页已有邮箱/手机号投递目标与 IM Webhook/secret 编辑器。短信供应商虽配置了腾讯云密钥，但生成式应用通知没有已报备的短信模板，未实发；钉钉/飞书/企微机器人没有真实 webhook，未做真实 IM 外发。生产需先报备模板、建机器人并小流量灰度。
 - 数据库迁移：生产 API 实际连接 `localhost:8810/ihui_dev` 已跑出 `mode=post-migration`、14 表/56 策略/14 张 forced RLS/513 条账本，授权 14/14 四权限全 true（4.6.18）。生产与开发共用 `ihui_dev`，未做物理隔离；这是配置层事实，后续独立生产库需另做迁移。
-- 压测：公开页 10 万请求/100 并发全绿（100000/100000、0 错误、p95 662ms），10 万/200 并发 keep-alive 全绿（100000/100000、p95 1.28s、231.6 RPS、进程 private 约 2.0GB）；短连接 10 万/200 首轮因本机连接风暴失败，不代表服务端容量。2026-11-30 追加 5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms（4.6.23）；24 小时低载轮被共享 dev 限流桶与实例重启污染，主动停止且不作为通过证据。
+- 压测：公开页 10 万请求/100 并发全绿（100000/100000、0 错误、p95 662ms），10 万/200 并发 keep-alive 全绿（100000/100000、p95 1.28s、231.6 RPS、进程 private 约 2.0GB）；短连接 10 万/200 首轮因本机连接风暴失败，不代表服务端容量。2026-11-30 追加 5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms（4.6.23）；第一轮 24 小时低载轮被构建期 API 重启污染（8×502）已弃用，干净轮 20:10:46 起跑、1 RPS/1 并发，预计 2026-12-01 20:10 结束，当前**运行中，尚未形成 24h 通过结论**。
 - 桌面端：Rust `cargo` 已可用（rustup stable 1.100 + `IHUI_CARGO_TARGET_DIR` 指向可写目录），旧 `embedded_browser_watch_task` / `TIER_LOW_INTEGRITY` 断点已消除。2026-11-30 在 10.9GB 可用内存窗口按 `CARGO_BUILD_JOBS=2` 完整跑通 NSIS 打包，产出 `智汇AI_1.28.1_x64-setup.exe`（10.21 MB，SHA-256 `2F284E17D895FFBE9F875400735059083B70703911B41B4BF02C6D9424889C85`）。当前包显式未签名（`DESKTOP_ALLOW_UNSIGNED=1`，Authenticode=NotSigned），只能用于安装验证。2026-11-30 用户明确“证书肯定不弄”，桌面代码签名从本轮上线门永久排除，不再作为待办；Web/API 交付面不受影响。
 - 广场人工审核台：已有独立后台页 `/admin/gen-apps/reports` 与处置 API；当前权限为全局管理员，租户管理员细分未做。
 - 公开页访问口径：按产品当前设计为“登录后可见”，匿名互联网访客会要求登录；若后续要做免登录分享，需要单独开匿名只读面与缓存策略。
@@ -612,13 +631,13 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 1. ✅ 生产库迁移与授权：生产 API 实际库已 `post-migration` 7/7，14/14 表四权限全 true（4.6.18）。生产/开发共用 `ihui_dev`，物理隔离未做。
 2. ✅ 对象存储：本轮采用 `local`，生产目录已过可写探测；OSS 凭证分支未联调，属于可选切换项。
 3. ✅ 密钥：`GEN_APP_ASSET_SECRET` 与 `AGENT_WEBHOOK_SECRET` 已写入生产 env，均为 64 hex；9/9 就绪门通过（4.6.19）。
-4. ⚠️ 限流与配额：应用层真实 429 已通过；本机入口无 nginx，router 默认 500 rps/1000 burst、回环豁免；Cloudflare/EdgeOne 控制台规则不在本机，未做边缘规则复测（4.6.21）。
+4. ✅ 限流与配额：应用层真实 429 已通过；本机入口 router 实测 500rps/1000burst（2000 请求/100 并发 1903×200、97×429），LAN 无回源密钥 403、带密钥 200；Cloudflare/EdgeOne 控制台规则不在本机，云端规则未改（4.6.25）。
 5. ⚠️ 通知：邮件真实送达；短信模板与 IM 机器人仍无真实外部凭据，保持“未实发”口径，不伪造通过。
 6. ✅ 安全：ClamAV 服务 Running，生产 env 指向 `::1:3310` 且 9/9 就绪门 `tcp=open`；签名 URL/跨租户/EICAR/SSRF/noindex/沙箱逃逸证据沿用 4.6.8–4.6.10。
-7. ⚠️ 压测：5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms 已通过；24 小时低载轮被共享 dev 限流桶污染，主动停止，不作为通过证据（4.6.23）。
-8. ✅ 灰度与回滚：分流器 5.0% 实测、forced canary/stable 20/20、路由级止血均可用（4.6.21）；生产代码已合入主线并通过蓝绿槽位发布，API active=green(8843)、Web active=green(8852)，两色均运行同一 gen-app 构建，API blue(8842)/Web blue(8851) 回滚槽均已保留且同版本（4.6.24）。
+7. ⚠️ 压测：5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms 已通过；24 小时低载干净轮已起跑（PID 8136，首段 182/182 200、0 错误、p95 93.5ms），预计 2026-12-01 20:10 结束，当前不能写成 24h 通过（4.6.25）。
+8. ✅ 灰度与回滚：分流器 5.0% 实测、forced canary/stable 20/20、路由级止血均可用（4.6.21）；最终 Web active=green(8852)，blue(8851) 已停止并保留旧构建作为回滚槽；API active=green(8843)，blue(8842) 已停止，回滚脚本保留（4.6.25）。
 9. ✅ 监控：Prometheus 15/15 targets up、Loki ready、Alertmanager 真实邮件送达；promtail 全零 positions 已修复（4.6.21）。
-10. ✅ 生产验收：已按第 5.3 节重放，生产 API 六项全 200、UI 5/5、consoleErrors=0（4.6.24）；生产 8801/8802 现有业务不受影响（均 200）。
+10. ✅ 生产验收：最终 Web BUILD_ID `QHXg7-NGg0_3pf94unOnW`（6.16GB/6206 文件）已切 active=green；生产 UI 5/5、`consoleErrors=[]`，公网 `/apps`、`/app-square`、`/s/zdb8ms`、`/api/health` 与 `api.aizhs.top` 全 200（4.6.25）。
 
 ## 8. 交付说明
 

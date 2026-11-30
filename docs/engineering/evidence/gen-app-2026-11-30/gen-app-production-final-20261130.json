@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-11-30T20:14:00+08:00",
+  "scope": "gen-app-production-final-closure",
+  "status": "production_deployed_24h_soak_running",
+  "summary": "gen-app 已完成生产最终构建、双槽验收与切流。Web 最终构建 exit=0（BUILD_ID QHXg7-NGg0_3pf94unOnW，6.16GB/6206 文件），5/5 UI 冒烟零控制台错误；API 已切到最新 green，迁移审计 503/503，公网页面与健康检查全 200。24 小时低载长稳已重新起跑，尚在运行中，不能写成 24h 已完成通过。",
+  "productionRepo": "D:\\DevEnv\\ihui-prod",
+  "productionHead": "0471a2d5f3",
+  "productionHeadSubject": "chore(sync): 落仓自动演化后的桌面离线壳与多语文档更新",
+  "buildBaselineHead": "480f9511ee",
+  "buildBaselineSubject": "merge: 合入 Origin 视觉签收与 RN 深链修复",
+  "postBuildCommits": [
+    {
+      "commit": "865aac474d",
+      "subject": "fix(huawei-push): 修正 HmsInstanceId 包名与阻塞式 token API",
+      "changedFiles": [
+        "apps/mobile-rn/plugins/templates/pushclick/HuaweiPushModule.kt"
+      ],
+      "affectsWebSource": false
+    },
+    {
+      "commit": "0471a2d5f3",
+      "subject": "chore(sync): 落仓自动演化后的桌面离线壳与多语文档更新",
+      "changedFiles": 15,
+      "affectsWebSource": false
+    }
+  ],
+  "webSourceDiffSinceBuild": [],
+  "web": {
+    "buildId": "QHXg7-NGg0_3pf94unOnW",
+    "buildExitCode": 0,
+    "buildBytes": 6611488364,
+    "buildSizeGB": 6.16,
+    "buildFiles": 6206,
+    "buildLog": "D:\\DevEnv\\logs\\prod-web-build.out.log",
+    "compiledMinutes": 20.4,
+    "typescriptSeconds": 71,
+    "staticPages": 1016,
+    "active": "green",
+    "activePort": 8852,
+    "standby": "blue",
+    "standbyPort": 8851,
+    "standbyState": "stopped",
+    "routerPort": 8801,
+    "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\web-bluegreen.json"
+  },
+  "api": {
+    "active": "green",
+    "activePort": 8843,
+    "standby": "blue",
+    "standbyPort": 8842,
+    "standbyState": "stopped",
+    "routerPort": 8802,
+    "health": 200,
+    "genAppsUnauthorized": 401,
+    "businessMetrics": 200,
+    "businessMetricsWarningFixed": true,
+    "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json"
+  },
+  "migrationAudit": {
+    "verdict": "landed",
+    "total": 503,
+    "missing": []
+  },
+  "uiSmoke": {
+    "passed": 5,
+    "total": 5,
+    "consoleErrors": 0,
+    "webBase": "http://127.0.0.1:8801",
+    "apiBase": "http://127.0.0.1:8802",
+    "log": "D:\\DevEnv\\logs\\genapp-prod-ui-smoke-final-20261130.log",
+    "screenshotsDir": "D:\\IHUI-AI\\apps\\web\\.gen-ui-preview"
+  },
+  "publicProduction": {
+    "apps": 200,
+    "appSquare": 200,
+    "publicShare": 200,
+    "webHealth": 200,
+    "apiHealth": 200,
+    "note": "公开分享页仍按产品设计要求登录后打开，匿名可读不是当前产品口径。"
+  },
+  "edgeGuard": {
+    "directLanWithoutSecret": 403,
+    "directLanWithSecret": 200,
+    "secretHeader": "x-ihui-edge-secret",
+    "rateLimitProbe": {
+      "total": 2000,
+      "concurrency": 100,
+      "elapsedMs": 1900,
+      "status200": 1903,
+      "status429": 97,
+      "note": "本机入口 router 实测 500rps/1000burst 生效；云端 EdgeOne 控制台无 API 凭据，未从本机改云端规则。"
+    }
+  },
+  "soak": {
+    "status": "running",
+    "cleanRun": {
+      "pid": 8136,
+      "startedAt": "2026-11-30T20:10:46+08:00",
+      "expectedEndAt": "2026-12-01T20:10:46+08:00",
+      "minutes": 1440,
+      "rps": 1,
+      "concurrency": 1,
+      "lastSampleAt": "2026-11-30T20:13:47+08:00",
+      "completed": 182,
+      "dispatched": 182,
+      "statuses": {
+        "200": 182
+      },
+      "errors": 0,
+      "p95Ms": 93.5,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-clean-20261130.out.log"
+    },
+    "abortedRun": {
+      "reason": "构建后期内存压力导致 API 进程重启，出现 8 个 502；不作为 24h 通过证据，原始日志保留。",
+      "log": "D:\\DevEnv\\logs\\gen-app-soak-24h-20261130.out.log"
+    }
+  },
+  "remoteBackup": {
+    "releaseBuildTag": "prod-genapp-20261130",
+    "currentHeadTag": "prod-genapp-20261130-head",
+    "releaseBranch": "release/gen-app-20261130",
+    "origin": "GitHub origin 的 release 分支与 tag 已推送；主 main 由多条外部同步线继续推进，未把生产快照强推覆盖远端。",
+    "gitee": "Gitee 的 release 分支与 tag 已推送；gitee/main 仍有外部活动提交领先，生产快照通过 release 分支与 tag 备份。"
+  },
+  "externalIntegrations": {
+    "assetStorage": "local",
+    "sms": "腾讯云固定通知模板不含变量，gen-app 动态事件正文仍不能直接用现有模板外发",
+    "im": "代码与 UI 已验收，但生产没有真实钉钉/飞书/企微机器人 webhook",
+    "oss": "生产 env 无 OSS AccessKey/Bucket/Endpoint，未做真实 OSS 上传下载"
+  },
+  "excluded": [
+    "桌面代码签名（用户明确不做证书）"
+  ]
+}
