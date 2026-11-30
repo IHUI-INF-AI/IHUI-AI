@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=e1d146cf3057459837c1777695625d3aae6868ff73472162b1129f1e74c191ce navigator=96ae2b9010b346aab61a4008da72fd37ad0e890f38c467eb1ac6c49a9b2a71b4 overrides=7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86
+// inputSha256: contract=4938124973621974e8292a61d1ad99953485ac4d57ce8306c6c7a33d5442994b navigator=96ae2b9010b346aab61a4008da72fd37ad0e890f38c467eb1ac6c49a9b2a71b4 overrides=7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86
 
 import type { RootStackParamList } from './RootNavigator'
 

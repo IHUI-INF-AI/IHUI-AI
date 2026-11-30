@@ -4,28 +4,25 @@
   "rnScreens": 365,
   "miniPages": 344,
   "registryEntries": 262,
-  "carrierLedgerRows": 278,
+  "carrierLedgerRows": 279,
   "categories": {
     "web-only": 549,
-    "mini-native": 214,
+    "mini-native": 215,
     "mini-webview": 98,
     "rn-only": 63,
     "mini-native-direct": 10,
-    "mini-native-own": 15,
-    "carrier-gap": 1
+    "mini-native-own": 15
   },
   "gaps": {
     "unclassified": 0,
-    "carrierGap": 1,
+    "carrierGap": 0,
     "miniRouteMissing": 0,
     "portalPageMissing": 0,
-    "total": 1
+    "total": 0
   },
   "gapItems": {
     "unclassified": [],
-    "carrierGap": [
-      "super-agent"
-    ],
+    "carrierGap": [],
     "miniRouteMissing": [],
     "portalPageMissing": []
   },
@@ -42,7 +39,7 @@
     "miniNativeDirect": 10,
     "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 52/52 屏已完成逐屏裁决（41 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
   },
-  "contractHash": "e1d146cf3057459837c1777695625d3aae6868ff73472162b1129f1e74c191ce",
+  "contractHash": "4938124973621974e8292a61d1ad99953485ac4d57ce8306c6c7a33d5442994b",
   "contractRows": 950,
   "sources": [
     "scripts/data/cross-end-screen-registry.json",
