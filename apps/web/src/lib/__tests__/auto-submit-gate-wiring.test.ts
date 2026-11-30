@@ -51,34 +51,29 @@ describe('自动提交凭据这一径路必须过跨端判据', () => {
     expect(src).not.toMatch(/canAutoSubmitCredentials=\{\(\)\s*=>\s*true\}/)
   })
 
-  it('组件的自动提交 effect 把判据排在最前(排在后面就还会提交一次)', () => {
+  it('自动提交这一径路必须已拆除(2026-11-30 口令零留存)', () => {
     const src = read(form)
-    // 2026-11-28:effect 依赖数组不再是空 `[]`(现在读 pathname/持久标志),
-    // 旧正则只认 `}, [])` 会整条漏掉;此处按"含判据调用"挑 effect,不锁依赖形态。
+    // 口令不再落盘,组件没有任何"可重放的口令"可提交;旧 effect 若被改个名字留下,
+    // 仍会在服务端判死会话后用记住的账密重新签会话 —— 所以这里同时锁三件事:
+    // ① 不消费判据;② 不留一次性哨兵;③ 任何 effect 都不得 requestSubmit。
+    expect(src, '组件不得再消费自动提交判据').not.toMatch(/canAutoSubmitCredentials\(/)
+    expect(src, '自动登录一次性哨兵必须删除').not.toMatch(/autoSubmittedRef/)
     const effects = src.match(/React\.useEffect\(\(\) => \{[\s\S]*?\}, \[[\s\S]*?\]\)/g) ?? []
-    const body = effects.find((block) => block.includes('canAutoSubmitCredentials()'))
-    expect(body, '自动提交 effect 不得改名或删除').toBeTruthy()
-    const gate = body!.indexOf('canAutoSubmitCredentials()')
-    const persist = body!.indexOf('enableCredentialPersistence')
-    expect(gate).toBeGreaterThan(-1)
-    expect(persist).toBeGreaterThan(-1)
-    expect(gate).toBeLessThan(persist)
+    const submitter = effects.find((block) => block.includes('requestSubmit('))
+    expect(submitter, '任何 effect 都不得再自动 requestSubmit').toBeFalsy()
   })
 
-  it('必填性:types.ts 与组件解构都不得把它变成可缺省项', () => {
+  it('类型保留必填项供旧调用方传参;组件侧不得消费、也不得给默认值', () => {
+    // prop 仍留在接口上(web 入口按旧签名继续传),但组件不再解构它 ——
+    // 一旦有人把 `canAutoSubmitCredentials,` 加回解构,说明自动提交径路又在长回来。
     expect(read(typesFile)).toMatch(/\n  canAutoSubmitCredentials: \(\) => boolean/)
     expect(read(typesFile)).not.toMatch(/canAutoSubmitCredentials\?:/)
-    // 组件侧不得给默认值 —— 默认值就是"静默失效开关"(守门 91 同一课)。
-    // 判据面必须先剥注释行:本文件与组件里都写着"正确写法是 canAutoSubmitCredentials={...}"
-    // 这类说明文字,不剥就会把解释自己的散文判成违规(守门 131 立项当天同型事故)。
     const codeFace = read(form)
       .split('\n')
       .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
       .join('\n')
-    expect(codeFace).not.toMatch(/canAutoSubmitCredentials\s*=\s*/)
-    expect(codeFace, '组件必须以"无默认值的解构"接这个必填项').toMatch(
-      /\n\s*canAutoSubmitCredentials,/,
-    )
+    expect(codeFace).not.toMatch(/canAutoSubmitCredentials\s*=/)
+    expect(codeFace, '组件不得再解构自动提交判据').not.toMatch(/\n\s*canAutoSubmitCredentials,/)
   })
 
   it('父组件必须真的把它透传给 password tab(接了参数没下传=没接)', () => {
