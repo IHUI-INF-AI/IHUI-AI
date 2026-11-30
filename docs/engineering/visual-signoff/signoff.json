@@ -152,8 +152,14 @@
           "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/live-20261201.png",
+          "commit": "397175bb621275d05d797f4b7e8c0a0e1bd063e0",
+          "at": "2026-11-30T17:43:08.177Z",
+          "viewport": "440x951",
+          "bytes": 29250,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-learn/live/list",
+          "note": "IDE 模拟器截图（dist 注入 navigateTo + 强制重编译 + automator）；游客态,列表区为骨架占位"
         }
       }
     },
@@ -258,8 +264,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/settings-20261201.png",
+          "commit": "397175bb621275d05d797f4b7e8c0a0e1bd063e0",
+          "at": "2026-11-30T17:43:08.177Z",
+          "viewport": "440x951",
+          "bytes": 15980,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-user/user/settings",
+          "note": "IDE 模拟器截图；语言/主题/通知分组与开关完整,接口层 request:fail 已重截去除"
         }
       }
     },
