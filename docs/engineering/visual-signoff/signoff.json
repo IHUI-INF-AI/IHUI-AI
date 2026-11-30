@@ -222,8 +222,14 @@
       "title": "钱包",
       "shots": {
         "web": {
-          "status": "pending",
-          "why": "未登录访问落「请先登录后查看钱包」门页;仓库未存 E2E 口令,无法自动取得登录态"
+          "status": "signed",
+          "file": "shots/web/wallet-20261201.png",
+          "commit": "f11de25c825c8dae0babdb94b046a0ff4274ea99",
+          "at": "2026-11-30T19:14:09.326Z",
+          "viewport": "1440x900",
+          "bytes": 110749,
+          "url": "http://localhost:8801/wallet",
+          "note": "本地 8801 登录态实拍（seed 账号 test_e2e 走 auth_token cookie）：我的钱包/Token 余额 ¥0.00/充值·提现/余额兑换 AI 积分/交易流水表，无登录门页"
         },
         "rn": {
           "status": "signed",
@@ -252,8 +258,14 @@
       "title": "会员",
       "shots": {
         "web": {
-          "status": "pending",
-          "why": "未登录访问落「请先登录」门页;需登录后再截,不可拿门页冒充会员页"
+          "status": "signed",
+          "file": "shots/web/vip-20261201.png",
+          "commit": "f11de25c825c8dae0babdb94b046a0ff4274ea99",
+          "at": "2026-11-30T19:14:09.326Z",
+          "viewport": "1440x900",
+          "bytes": 161977,
+          "url": "http://localhost:8801/vip",
+          "note": "本地 8801 登录态实拍：VIP 月度 ¥39.90·年度 ¥299·永久 ¥990（热门推荐）+ 操盘手 ¥324 与权益清单，无登录门页"
         },
         "rn": {
           "status": "signed",
