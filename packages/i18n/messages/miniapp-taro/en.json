@@ -4473,7 +4473,6 @@
     "agentCreate": "Create Agent",
     "learnHome": "Learning Center",
     "publishAccountPool": "Publish Account Pool",
-    "publishAccountPool": "Publish Account Pool",
     "publishAiDraft": "AI Draft",
     "hrMyPerf": "My performance",
     "hrMyTraining": "My training",
@@ -4654,8 +4653,7 @@
     "hrLeave": "My leave",
     "hrPayroll": "Payslips",
     "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio",
-    "publishAiDraft": "AI Draft"
+    "appsStudio": "AI app studio"
   },
   "accountPool": {
     "title": "My Account Pool",

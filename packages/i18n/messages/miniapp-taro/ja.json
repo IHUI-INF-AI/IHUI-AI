@@ -4472,7 +4472,6 @@
   "webViewPortal": {
     "agentCreate": "エージェント作成",
     "learnHome": "学習センター",
-    "publishAccountPool": "配信アカウントプール",
     "publishAccountPool": "公開アカウントプール",
     "publishAiDraft": "AI ドラフト",
     "hrMyPerf": "自分の評価",
@@ -4654,8 +4653,7 @@
     "hrLeave": "自分の休暇",
     "hrPayroll": "給与明細",
     "settingsAppearance": "外観とタイポグラフィ",
-    "appsStudio": "AI アプリスタジオ",
-    "publishAiDraft": "AI ドラフト"
+    "appsStudio": "AI アプリスタジオ"
   },
   "accountPool": {
     "title": "マイアカウントプール",
