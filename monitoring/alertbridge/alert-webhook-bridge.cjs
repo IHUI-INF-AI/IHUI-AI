@@ -1181,7 +1181,29 @@ async function handleAlert(reqBody) {
   //    锚点对不上时 splitAlertsByLogSource 把所有告警放进"照旧到人"那一支(fail-open),
   //    所以这一层在失明态下与分流接入前的行为逐字一致(不会顺手压掉任何一条)。
   const anchor = currentLogAnchor(now)
-  const { toPush, dedupedCount, selfReportOnly, page } = planDelivery(paging, anchor, dedup, now, MAX_DEDUP_AGE_MS, clearHolds)
+  /* 2026-12-01 收口:SLO 预算类告警是容量趋势,不是"服务此刻不可用"的故障;
+     用户只允许真实故障/安全事件发信,这类只记账、不投递。保留原始 alertname 与日志,
+     需要看趋势时去 Prometheus/Alertmanager UI。 */
+  const INFORMATIONAL_ONLY_ALERTS = new Set([
+    'SloApiAvailabilityBudgetLow',
+    'SloAiServiceAvailabilityBudgetLow',
+  ])
+  const informationalOnly = paging.filter((a) =>
+    INFORMATIONAL_ONLY_ALERTS.has(String((a && a.labels || {}).alertname || '')),
+  )
+  const pagingForDelivery = paging.filter(
+    (a) => !INFORMATIONAL_ONLY_ALERTS.has(String((a && a.labels || {}).alertname || '')),
+  )
+  if (informationalOnly.length) {
+    for (const a of informationalOnly) {
+      writeLog(`[alert][slo-budget] 只记账不寄信: ${formatAlert(a).replace(/\n/g, ' / ')} ${statusDimOf(pagingForDelivery.length)}`)
+    }
+  }
+  if (!pagingForDelivery.length) {
+    writeLog(`[alert] 本批 ${alerts.length} 条全部为 SLO 预算趋势/恢复,未寄邮件 ${statusDimOf(0)}`)
+    return { skipped: 0, reported: 0, cleared: resolved.length }
+  }
+  const { toPush, dedupedCount, selfReportOnly, page } = planDelivery(pagingForDelivery, anchor, dedup, now, MAX_DEDUP_AGE_MS, clearHolds)
   counters.dedupSuppressed += dedupedCount
   if (selfReportOnly.length) {
     counters.selfScopeReported += selfReportOnly.length
