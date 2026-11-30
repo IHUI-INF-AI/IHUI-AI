@@ -1870,15 +1870,15 @@
       "total": "共 {total} 條"
     },
     "developer": {
-      "col智能體Id": "智能體 ID",
-      "智能體Create": "新增賬號",
-      "智能體CreateTitle": "新增 智能體 賬號",
-      "智能體DeleteConfirm": "確認刪除這個智能體?",
-      "智能體EditTitle": "編輯 智能體 賬號",
-      "智能體Export": "導出 智能體 賬號",
-      "智能體SearchPlaceholder": "搜索 智能體 ID / 賬號 / 暱稱...",
-      "智能體SectionTitle": "智能體 開發者賬號",
-      "field智能體Id": "智能體 ID *",
+      "col智能体Id": "智能體 ID",
+      "智能体Create": "新增賬號",
+      "智能体CreateTitle": "新增 智能體 賬號",
+      "智能体DeleteConfirm": "確認刪除這個智能體?",
+      "智能体EditTitle": "編輯 智能體 賬號",
+      "智能体Export": "導出 智能體 賬號",
+      "智能体SearchPlaceholder": "搜索 智能體 ID / 賬號 / 暱稱...",
+      "智能体SectionTitle": "智能體 開發者賬號",
+      "field智能体Id": "智能體 ID *",
       "cancel": "取消",
       "colActions": "操作",
       "colAgentId": "Agent ID",
@@ -27731,7 +27731,7 @@
     "empty": "公告不存在"
   },
   "apiSettings": {
-    "智能體Title": "智能體 設定",
+    "智能体Title": "智能體 設定",
     "title": "API 設定",
     "agentTitle": "Agent 設定",
     "apiToken": "API Token",

@@ -1600,15 +1600,15 @@
       "total": "총 {total}건"
     },
     "developer": {
-      "col에이전트Id": "코즈 ＩＤ",
-      "에이전트Create": "계정 추가",
-      "에이전트CreateTitle": "에이전트 계정 추가",
-      "에이전트DeleteConfirm": "이 에이전트를 삭제할까요?",
-      "에이전트EditTitle": "에이전트 계정 편집",
-      "에이전트Export": "에이전트 계정 내보내기",
-      "에이전트SearchPlaceholder": "에이전트 ID / 계정 / 닉네임 검색...",
-      "에이전트SectionTitle": "에이전트 개발자 계정",
-      "field에이전트Id": "코즈 ＩＤ *",
+      "col智能体Id": "코즈 ＩＤ",
+      "智能体Create": "계정 추가",
+      "智能体CreateTitle": "에이전트 계정 추가",
+      "智能体DeleteConfirm": "이 에이전트를 삭제할까요?",
+      "智能体EditTitle": "에이전트 계정 편집",
+      "智能体Export": "에이전트 계정 내보내기",
+      "智能体SearchPlaceholder": "에이전트 ID / 계정 / 닉네임 검색...",
+      "智能体SectionTitle": "에이전트 개발자 계정",
+      "field智能体Id": "코즈 ＩＤ *",
       "cancel": "취소",
       "colActions": "작업",
       "colAgentId": "코즈 ＩＤ",
@@ -27454,7 +27454,7 @@
     "empty": "공지사항을 찾을 수 없습니다"
   },
   "apiSettings": {
-    "에이전트Title": "에이전트 설정",
+    "智能体Title": "에이전트 설정",
     "title": "API 설정",
     "agentTitle": "Agent 설정",
     "apiToken": "API 토큰",
