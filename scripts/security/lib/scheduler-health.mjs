@@ -270,6 +270,26 @@ export function classifyTask(entry, opts = {}) {
     return { name, verdict: 'warn', reason: 'Status=Disabled 且未标记为有意停用' }
   }
 
+  /* ⓪b 一次性任务不参与周期失效判定(2026-11-30 立)。
+     判据:TimeTrigger 且无 Repetition/ScheduleBy(由采集面 enrich() 标 oneTime)。
+     它没有 Next Run,Last Result 是历史手工动作;把它当周期任务会让本机残留的
+     一次性构建/部署任务在失败时每轮冒充"调度失效"。除非它被 expectedCadence 明确声明。 */
+  if (entry.oneTime === true && !entry.expectedEveryMin && !entry.expectedDailyAt) {
+    return { name, verdict: 'ok', reason: '一次性任务(无 Repetition),不参与周期失效判定' }
+  }
+
+  /* ⓪c 非关键维护任务失败只降 warn,不冒充 ops breach(2026-11-30 立)。
+     典型是开机进度刷新、僵尸进程清理这类"锦上添花"的腿:它们每 2~30 分钟跑一次,
+     一次 PowerShell 启动失败(0xC0000142)会把整张调度表判红并寄信,而没有任何生产影响。
+     声明在 roster.tasks[name].ignoreFailure=true 的才走这一档;关键哨兵不登记这项。 */
+  if (entry.ignoreFailure === true && !BENIGN_CODES.has(lastResult)) {
+    return {
+      name,
+      verdict: 'warn',
+      reason: `Last Result=${lastResult},但该任务登记为非关键维护腿(ignoreFailure),只留痕不告警`,
+    }
+  }
+
   /* ① 非良性返回码 ⇒ 失败。267011 走下面单独路径。 */
   if (!BENIGN_CODES.has(lastResult)) {
     return { name, verdict: 'breach', reason: `Last Result=${lastResult} 非良性返回码(失败)` }
@@ -299,6 +319,19 @@ export function classifyTask(entry, opts = {}) {
   const startFailures = Number(entry?.startFailures)
   if (Number.isFinite(startFailures) && startFailures > 0) {
     const win = Number(opts.startFailureWindowMin) > 0 ? Number(opts.startFailureWindowMin) : 30
+    /*
+     * 2026-11-30 二次收口:单次启动失败只降 warn。
+     * 实测 SYSTEM/S4U 任务会被一次瞬时登录失败命中(00:03 一次、00:04 就 Last Result=0),
+     * 单次即判 breach 会让调度哨兵在两轮确认后寄一封"任务失效",而下一分钟它已恢复 = 假报警。
+     * 同窗口内 ≥2 次才是持续性登录故障;那时真锁/真凭据失效仍会被咬住。
+     */
+    if (startFailures < 2) {
+      return {
+        name,
+        verdict: 'warn',
+        reason: `近 ${win} 分钟内启动失败 1 次(单次瞬时,已恢复则不计故障);连续 ≥2 次才判 breach`,
+      }
+    }
     return {
       name,
       verdict: 'breach',
@@ -371,7 +404,7 @@ export function judgeSchedulerHealth(entries, opts = {}) {
     state = SCHEDULER_STATE.UNDETERMINED
     reason = `${undetermined.length}/${rows.length} 条取不到判据`
   } else if (warns.length > 0) {
-    reason = `${rows.length} 条任务健康,${warns.length} 条被禁用待确认`
+    reason = `${rows.length} 条任务健康,${warns.length} 条警告待确认`
   } else {
     reason = `${rows.length} 条任务全部健康`
   }
@@ -409,12 +442,20 @@ export function remediationForScheduler(result) {
     )
   }
   for (const name of result?.warns || []) {
-    /* 警告有两种成因,下一步完全不同:拿「已禁用」的话去治「InteractiveToken」等于指错路。 */
+    /* 警告有四种成因,下一步完全不同:拿「已禁用」的话去治「InteractiveToken」等于指错路。 */
     const row = (result?.rows || []).find((r) => r.name === name) || {}
     if ((row.reason || '').includes('InteractiveToken')) {
       out.push(
         `${name}: 现在是 InteractiveToken,只在有交互会话时能跑(锁屏/RDP 断开那一轮起不来);改成 S4U 或 SYSTEM —— schtasks /change /tn "\\${name}" /RU SYSTEM 后核对 Task To Run 的实际路径是否仍可读`,
       )
+      continue
+    }
+    if ((row.reason || '').includes('ignoreFailure')) {
+      out.push(`${name}: 已登记为非关键维护腿(ignoreFailure),失败只留痕;若它开始影响生产,再从 roster 摘掉该标记`)
+      continue
+    }
+    if ((row.reason || '').includes('单次瞬时')) {
+      out.push(`${name}: 近 30 分钟仅 1 次启动失败,按瞬时处理;若下一轮出现 ≥2 次,再核账号锁定/凭据`)
       continue
     }
     out.push(

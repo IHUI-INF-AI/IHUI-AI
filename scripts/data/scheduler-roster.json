@@ -42,6 +42,14 @@
       "disabledIntent": true,
       "note": "2026-11-30 停用:git-guardian 已确认有意停用,其心跳必然超龄;哨兵会判 down、每 15 分钟尝试拉起一个已停用的任务并寄告警 = 纯假报警。守护腿随 git-guardian 一并停用"
     },
+    "IHUI-AI-Zombie-Guardian": {
+      "ignoreFailure": true,
+      "note": "2026-11-30 复核:僵尸进程清理是维护腿,失败(0xC000012D 等)不代表生产故障;保留运行与 warn 留痕,但不再把调度哨兵判红寄信"
+    },
+    "IHUI-Boot-Status-Refresh": {
+      "ignoreFailure": true,
+      "note": "2026-11-30 复核:开机进度页每 2 分钟刷新,失败只是面板不更新,不是 ops 故障;保留 warn 留痕,不判 breach 不寄信"
+    },
     "IHUI-Boot-Screen-Refresh": {
       "disabledIntent": true,
       "note": "2026-11-30 确认维持停用:开机进度页改由 IHUI-Boot-Status-Refresh 每 2 分钟原地刷新,无需单独任务"
