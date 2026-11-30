@@ -9,6 +9,38 @@
     "IHUI-mihomo-revive": {
       "disabledIntent": true,
       "note": "2026-10-19 起停用,Last Result=-1073741510(0xC000013A Ctrl+C 中断);代理链已改走 Cloudflare 隧道"
+    },
+    "IHUI log-prune": {
+      "disabledIntent": true,
+      "note": "2026-11-30 停用:任务指向的 scripts/log-prune-hidden.vbs 已不存在,每轮 Last Result=1;日志清理已由 IHUI C-Drive AutoMaintain 与 Recycle Junk Purge 覆盖"
+    },
+    "IHUI-Boot-SelfCheck": {
+      "disabledIntent": true,
+      "note": "2026-11-30 停用:任务指向的 deploy/win/ihui-boot-guard.ps1 已不存在,Last Result=64;开机状态由 IHUI-Boot-Status-Refresh 自己刷新"
+    },
+    "IHUI-Desktop-Wallboard-Recheck": {
+      "disabledIntent": true,
+      "note": "2026-11-30 停用:任务指向的 deploy/win/open-wallboard.cmd 已不存在,Last Result=1;桌面大屏改为人工打开"
+    },
+    "IHUI-FIX-INSTALL": {
+      "disabledIntent": true,
+      "note": "2026-11-30 停用:一次性修 pnpm 安装的历史任务,Last Result=1;当前依赖安装已恢复正常,无需常驻重跑"
+    },
+    "IHUI_IP_VERIFY": {
+      "disabledIntent": true,
+      "note": "2026-11-30 停用:任务指向的 apps/ai-service/run_ip_verify.bat 已不存在,Last Result=1;出口 IP 核验由 IHUI-Attack-Attribution 覆盖"
+    },
+    "IHUI-RefMoveWatch": {
+      "disabledIntent": true,
+      "note": "2026-11-30 停用:半恢复仓问不到祖先关系,脚本按设计返回 2(未判定),每轮被哨兵当失败;全量仓恢复后再评估重开"
+    },
+    "IHUI-AI git-guardian": {
+      "disabledIntent": true,
+      "note": "2026-11-30 确认维持停用:服务 Start=SERVICE_DISABLED;生产签出保护由部署门禁与 IHUI-DEPLOYLOOP 承担,基线已按此现状重建"
+    },
+    "IHUI-Boot-Screen-Refresh": {
+      "disabledIntent": true,
+      "note": "2026-11-30 确认维持停用:开机进度页改由 IHUI-Boot-Status-Refresh 每 2 分钟原地刷新,无需单独任务"
     }
   },
   "expectedCadence": {
