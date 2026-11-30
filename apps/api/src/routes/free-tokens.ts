@@ -21,7 +21,7 @@
 
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm'
 
 import { freeTokenCards, freeTokenClaims, freeTokenOffers } from '@ihui/database'
 
@@ -45,6 +45,9 @@ const listQuerySchema = z.object({
 })
 
 const idParamSchema = z.object({ id: z.uuid() })
+
+/** 已结束条目最多回传多少条：够用户回看，又不至于把响应和历史一起无限撑大。 */
+const MAX_ENDED_IN_LIST = 60
 
 /** 一条对外条目。 */
 interface OfferView {
@@ -158,25 +161,40 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
     const now = new Date()
     const keys = currentCycleKeys(now)
 
-    const where =
-      status === 'all'
-        ? cadence
-          ? eq(freeTokenOffers.cadence, cadence)
-          : undefined
-        : cadence
-          ? and(eq(freeTokenOffers.status, status), eq(freeTokenOffers.cadence, cadence))
-          : eq(freeTokenOffers.status, status)
+    // 在架与已结束分开查。两条混在一个 200 条的窗口里按权重排序，历史条目会一直攒，
+    // 迟早把在架的都挤出窗口——页面变成一屏「已结束」，而真正能领的一条都不剩。
+    const activeWhere = cadence
+      ? and(eq(freeTokenOffers.status, 'active'), eq(freeTokenOffers.cadence, cadence))
+      : eq(freeTokenOffers.status, 'active')
+    const endedWhere = cadence
+      ? and(ne(freeTokenOffers.status, 'active'), eq(freeTokenOffers.cadence, cadence))
+      : ne(freeTokenOffers.status, 'active')
 
-    const rows = await db
-      .select()
-      .from(freeTokenOffers)
-      .where(where)
-      .orderBy(
-        desc(freeTokenOffers.sortWeight),
-        desc(freeTokenOffers.amountCents),
-        asc(freeTokenOffers.title),
-      )
-      .limit(limit)
+    const activeRows =
+      status === 'ended'
+        ? []
+        : await db
+            .select()
+            .from(freeTokenOffers)
+            .where(activeWhere)
+            .orderBy(
+              desc(freeTokenOffers.sortWeight),
+              desc(freeTokenOffers.amountCents),
+              asc(freeTokenOffers.title),
+            )
+            .limit(limit)
+
+    const endedRows =
+      status === 'active'
+        ? []
+        : await db
+            .select()
+            .from(freeTokenOffers)
+            .where(endedWhere)
+            .orderBy(desc(freeTokenOffers.endedAt), desc(freeTokenOffers.sortWeight))
+            .limit(MAX_ENDED_IN_LIST)
+
+    const rows = [...activeRows, ...endedRows]
 
     // 一次取该用户的领取记录与卡牌，避免逐条 N+1（匿名访客没有这些，直接跳过查询）
     const offerIds = rows.map((r) => r.id)
