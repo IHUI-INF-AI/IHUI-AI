@@ -1356,6 +1356,14 @@
     "scripts/check-toggle-icon-semantics.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-control-height-tokens.mjs": {
+      "face": "head",
+      "reason": "控件高度门固定读 HEAD blob 全量审计(working tree 只用于修复),不提供 staged/worktree 分支"
+    },
+    "scripts/check-typography-tokens.mjs": {
+      "face": "head",
+      "reason": "字体排版门固定读 HEAD blob 全量审计(working tree 只用于修复),不提供 staged/worktree 分支"
     }
   }
 }
