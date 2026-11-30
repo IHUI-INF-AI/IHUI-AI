@@ -133,23 +133,23 @@ ihui-desktop.exe
 校验文字 → screenshot 落 PNG → state 校验 URL → **失焦挂起后唤醒** → new_tab/switch_tab/
 close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 
-**本次实测(2026-11-30 最终,最新主线 + 本机真实 WebView2)**:`ok=true`,全程
-11257ms;十四项全过,关键项:
+**本次实测(2026-11-30 最终版,双远端同源提交 + 本机真实 WebView2)**:
+`ok=true`,全程 6948ms;十四项全过,关键项:
 
 | 步骤 | 结果 | 耗时 |
 |---|---|---|
-| navigate | ok | 1988ms |
-| **ipc_probe**(主窗线上页走 `__TAURI_INTERNALS__.invoke`) | ok(`via=main-window-ipc`,证明 ACL 放行) | 1664ms |
+| navigate | ok | 808ms |
+| **ipc_probe**(主窗线上页走 `__TAURI_INTERNALS__.invoke`) | ok(`via=main-window-ipc`,证明 ACL 放行) | 1918ms |
 | wait_for_element #kw | ok(found+visible) | 1ms |
-| type #kw | ok(值=智汇AI自检-20261130) | 13ms |
-| click #go | ok(tag=BUTTON) | 8ms |
-| extract_dom #out | ok(文本=结果:智汇AI自检-20261130) | 3ms |
-| screenshot | ok(109,162 字节 PNG) | 1913ms |
-| state | ok(URL=127.0.0.1 测试页,readyState=complete) | 1ms |
-| **suspend_resume**(主窗抢焦点挂起后再操作) | ok(page.ok=true) | 1224ms |
-| new_tab | ok(2 个标签) | 205ms |
-| switch_tab / close_tab / reload | ok(active/标签数/刷新均对) | 0/1/0ms |
-| **new_tab after closed** | ok(`openedWindow=true`,关窗后能重新开) | 3603ms |
+| type #kw | ok(值=智汇AI自检-20261130) | 3ms |
+| click #go | ok(tag=BUTTON) | 26ms |
+| extract_dom #out | ok(文本=结果:智汇AI自检-20261130) | 6ms |
+| screenshot | ok(237,590 字节 PNG) | 1405ms |
+| state | ok(URL=127.0.0.1 测试页,readyState=complete) | 2ms |
+| **suspend_resume**(主窗抢焦点挂起后再操作) | ok(page.ok=true) | 1215ms |
+| new_tab | ok(2 个标签) | 184ms |
+| switch_tab / close_tab / reload | ok(active/标签数/刷新均对) | 0/1/1ms |
+| **new_tab after closed** | ok(`openedWindow=true`,关窗后能重新开) | 728ms |
 
 证据:同目录 JSON + 同名 `.png`(截图里能直接看到输入值与"结果:"文本)。
 
