@@ -562,13 +562,46 @@ def _safe_tool_payload(value: Any, *, max_chars: int = 4000) -> Any:
 
     master 四件套的结果都是普通 dict；这里仍兜一层，避免第三方工具把 Path/异常对象
     写进 Redis 后，历史接口 JSON 序列化直接 500。超长文本截断，防止单条消息把会话撑爆。
+
+    2026-11-30 修：原实现只做了「能否 json.dumps」判断，可序列化的大结果原样入库，
+    注释里的「超长文本截断」实际从未发生。历史接口会把整份 metadata 回放给浏览器，
+    单条 registry/list 结果就足以把一次刷新放大到数 MB。现在按字符预算递归裁剪字符串、
+    列表和字典；仍超预算时退化为带原文长度的预览对象，保证历史接口体积可控。
     """
     try:
-        json.dumps(value, ensure_ascii=False)
-        return value
+        raw = json.dumps(value, ensure_ascii=False)
     except (TypeError, ValueError):
-        text = str(value)
-        return {"text": text[:max_chars]}
+        raw = str(value)
+        value = {"text": raw}
+
+    if len(raw) <= max_chars:
+        return value
+
+    string_budget = max(64, max_chars // 8)
+
+    def _clip(node: Any, depth: int = 0) -> Any:
+        if depth > 6:
+            return "…[层级过深已截断]"
+        if isinstance(node, str):
+            return node if len(node) <= string_budget else node[:string_budget] + "…[截断]"
+        if isinstance(node, list):
+            kept = [_clip(item, depth + 1) for item in node[:10]]
+            if len(node) > 10:
+                kept.append(f"…[其余 {len(node) - 10} 项已截断]")
+            return kept
+        if isinstance(node, dict):
+            return {str(key): _clip(item, depth + 1) for key, item in node.items()}
+        return node
+
+    clipped = _clip(value)
+    text = json.dumps(clipped, ensure_ascii=False, default=str)
+    if len(text) <= max_chars:
+        return clipped
+    return {
+        "_truncated": True,
+        "_original_chars": len(raw),
+        "text": text[:max_chars],
+    }
 
 
 def _tool_calls_metadata(tool_calls: list[ToolCallRecord]) -> dict[str, Any] | None:
