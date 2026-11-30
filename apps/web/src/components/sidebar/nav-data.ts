@@ -281,6 +281,12 @@ const EDU_ITEMS: NavItem[] = [
     permission: 'edu:manage',
   },
   {
+    href: '/edu/edu-management/history',
+    labelKey: 'eduHistoryMgr',
+    icon: Database,
+    permission: 'edu:manage',
+  },
+  {
     href: '/edu/edu-management/finance',
     labelKey: 'eduFinanceMgr',
     icon: Landmark,

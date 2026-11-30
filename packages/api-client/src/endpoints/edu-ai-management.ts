@@ -30,6 +30,62 @@ function segment(value: string): string {
   return encodeURIComponent(value)
 }
 
+/* ────────────────────────────── 历史数据 ────────────────────────────── */
+
+/** 公司飞书历史数据总览 — GET /api/edu-ai-management/history/overview */
+export async function eduHistoryOverview<T = unknown>(): Promise<ApiResult<T>> {
+  return fetchApi<T>('/api/edu-ai-management/history/overview')
+}
+
+/** 历史学生名册 — GET /api/edu-ai-management/history/students */
+export async function eduHistoryStudents<T = unknown>(
+  params?: Record<string, QueryValue>,
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(withQuery('/api/edu-ai-management/history/students', params))
+}
+
+/** 历史缴费事实 — GET /api/edu-ai-management/history/payments */
+export async function eduHistoryPayments<T = unknown>(
+  params?: Record<string, QueryValue>,
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(withQuery('/api/edu-ai-management/history/payments', params))
+}
+
+/** 历史出勤事实 — GET /api/edu-ai-management/history/attendance */
+export async function eduHistoryAttendance<T = unknown>(
+  params?: Record<string, QueryValue>,
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(withQuery('/api/edu-ai-management/history/attendance', params))
+}
+
+/** 食谱周模板 — GET /api/edu-ai-management/history/meals */
+export async function eduHistoryMeals<T = unknown>(): Promise<ApiResult<T>> {
+  return fetchApi<T>('/api/edu-ai-management/history/meals')
+}
+
+/** 导入待复核问题 — GET /api/edu-ai-management/history/issues */
+export async function eduHistoryIssues<T = unknown>(
+  params?: Record<string, QueryValue>,
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(withQuery('/api/edu-ai-management/history/issues', params))
+}
+
+/** 历史来源表 — GET /api/edu-ai-management/history/sources */
+export async function eduHistorySources<T = unknown>(): Promise<ApiResult<T>> {
+  return fetchApi<T>('/api/edu-ai-management/history/sources')
+}
+
+/** 复核/忽略导入问题 — POST /api/edu-ai-management/history/issues/:id/resolve */
+export async function eduHistoryResolveIssue<T = unknown>(
+  id: string,
+  status: 'resolved' | 'ignored',
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/edu-ai-management/history/issues/${segment(id)}/resolve`, {
+    method: 'POST',
+    body: JSON.stringify({ status }),
+  })
+}
+
 /* ────────────────────────────── attendance ────────────────────────────── */
 
 /** 考勤清单 — GET /api/edu-ai-management/attendance */
