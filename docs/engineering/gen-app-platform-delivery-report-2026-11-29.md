@@ -527,6 +527,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - Web 以生产 HEAD `b4d3497e10` 干净构建，BUILD_ID `ho0I_fYRkYhAowgIvK9aR`，产物 6,565,014,432 字节（6.11GB）；`.next-green` 与 `.next-blue` 两槽均写入该构建，active=green(8852)，路由 8801。
 - 生产 8801 实测 `/apps`、`/app-square`、`/s/zdb8ms`、`/admin/gen-apps/reports` 全部 200；两步蓝绿切换均在切换前完成目标槽位启动与路由检查。
 - 生产 UI 冒烟 5/5：我的应用列表、工作区、设置、公开分享页、应用广场全部通过；`consoleErrors=[]`。五语文案补齐 `chat.charCount`，此前唯一的 i18n 缺键提示已清零。
+- 构建基线之后生产主线又落入 `87634d6200`，改动仅 `apps/desktop/src-tauri/offline/index.html` 与 `tauri.conf.json` 两个桌面文件，不进入 Web 产物；Web BUILD_ID `ho0I_fYRkYhAowgIvK9aR` 仍覆盖当前全部 Web/app 源码面。
 - 迁移审计 `node scripts/check-migrations-landed.mjs --json` 返回 `{verdict:"landed", total:502, missing:[]}`；两枚历史 drift 已按“对象已真实落地”纠正账本哈希，部署环迁移门不再被误拦。
 - 生产构建已固化为 `scripts/ops/build-prod-web.ps1` + 计划任务 `IHUI-PROD-WEB-BUILD`（SYSTEM、12GB 堆、干净 dist），不再依赖临时 worktree 或 agent 进程生命周期。
 - 自动部署轮询 `IHUI-DEPLOYLOOP` 已停止并把启动类型改为 `DEMAND_START`（手动）：该轮询按“远端 `main` 快进”模型工作，而生产 `main` 是带本地发布提交的部署分支；远端每推进一次就会判分叉并反复告警，继续自动运行只会在未来重建时覆盖当前受控槽位。生产发布固定为本轮使用的蓝绿受控脚本，gen-app 已在主线，后续任何手动重建都会包含它。
