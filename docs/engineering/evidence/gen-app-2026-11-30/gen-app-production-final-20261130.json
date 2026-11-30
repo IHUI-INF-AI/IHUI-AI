@@ -281,6 +281,15 @@
         "note": "此前 60020 是登错企微账号导致误判；正确账号的自建应用已存在，添加可信 IP 后真实送达。企业认证为付费项（¥300/年），按 2026-11-30 项目零付费红线不办；现有免费内部应用发消息不受影响，3 人规模远低于未认证上限。"
       }
     },
+    "productionDispatchTest": {
+      "ok": true,
+      "testedAt": "2026-11-30T22:59:00+08:00",
+      "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+      "tenantId": "17568535-5479-4a7e-9402-5fb0659a6a94",
+      "channels": ["email", "dingtalk", "feishu", "wechat"],
+      "sms": "该应用通知配置未启用短信；短信通道已单独实测，本轮不触发计费短信。",
+      "note": "dispatchGenAppExternalNotifications 返回无告警，DISPATCH_OK；覆盖邮件 + 钉钉/飞书/企微，零成本。"
+    },
     "storageBackups": {
       "tencentCos": {
         "bucket": "ihui-genapp-assets-1367022840",
