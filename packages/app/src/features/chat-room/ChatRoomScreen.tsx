@@ -251,7 +251,10 @@ export function ChatRoomScreen({
           animationType="fade"
           onRequestClose={() => setPreviewUrl(null)}
         >
-          <View style={styles.previewOverlay}>
+          <View style={styles.previewOverlay}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => setPreviewUrl(null)}
+          >
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.previewClose}

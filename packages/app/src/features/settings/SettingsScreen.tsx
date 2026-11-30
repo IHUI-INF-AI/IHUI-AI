@@ -230,7 +230,10 @@ export function SettingsScreen({
         animationType="fade"
         onRequestClose={() => setPwdModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setPwdModalVisible(false)}
+        >
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('settings.changePassword')}</Text>
             <PwdInput

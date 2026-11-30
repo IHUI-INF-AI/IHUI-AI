@@ -170,6 +170,8 @@ export function ChatScreen({
           style={styles.pickerOverlay}
           activeOpacity={1}
           onPress={() => onPickerOpenChange(false)}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => onPickerOpenChange(false)}
         >
           <View style={styles.pickerSheet}>
             <View style={styles.pickerHeader}>

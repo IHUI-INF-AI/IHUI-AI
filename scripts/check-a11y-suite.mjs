@@ -3,8 +3,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * Q2-A3 无障碍七门一键复跑。
- * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 7/7。
+ * Q2-A3 无障碍八门一键复跑。
+ * 逐门串行执行,任一失败即停并保留该门原始输出;全过打印 8/8。
  * 退出码:0 全过 / 1 有门失败。
  */
 import { spawnSync } from 'node:child_process'
@@ -20,6 +20,7 @@ const GATES = [
   ['共享组件读屏', 'scripts/check-shared-component-a11y.mjs', []],
   ['Top 50 屏读屏', 'scripts/check-top50-screen-a11y.mjs', []],
   ['全量共享屏读屏', 'scripts/check-shared-screen-a11y.mjs', []],
+  ['弹层焦点契约', 'scripts/check-shared-screen-focus.mjs', []],
 ]
 
 let passed = 0

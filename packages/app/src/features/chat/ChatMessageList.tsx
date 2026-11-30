@@ -267,6 +267,8 @@ export function ChatMessageBubble({
             onPress={() => setPreviewUri(null)}
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => setPreviewUri(null)}
           >
             <Image
               source={{ uri: previewUri }}

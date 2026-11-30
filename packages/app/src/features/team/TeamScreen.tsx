@@ -291,7 +291,10 @@ export function TeamScreen({
           animationType="fade"
           onRequestClose={() => setDateSheetOpen(false)}
         >
-          <View style={styles.modalRoot}>
+          <View style={styles.modalRoot}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => setDateSheetOpen(false)}
+          >
             <Tappable
               style={styles.modalScrim}
               onPress={() => setDateSheetOpen(false)}

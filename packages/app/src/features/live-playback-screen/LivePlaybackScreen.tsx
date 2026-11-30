@@ -119,7 +119,10 @@ export function LivePlaybackScreen({
         transparent
         onRequestClose={onClosePlayer}
       >
-        <View style={styles.modalOverlay}>
+        <View style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClosePlayer}
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{activeItem?.title}</Text>
             <View style={styles.playerArea}>

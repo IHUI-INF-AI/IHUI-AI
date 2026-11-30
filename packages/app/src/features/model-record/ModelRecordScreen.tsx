@@ -514,7 +514,10 @@ function SelectField({ t, label, value, options, onChange, styles, tk }: SelectF
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <View style={styles.modalRoot}>
+        <View style={styles.modalRoot}
+          accessibilityViewIsModal
+          onAccessibilityEscape={close}
+        >
           <Pressable
             style={styles.modalBackdrop}
             onPress={close}

@@ -572,7 +572,10 @@ export function EduTeacherStudyPlanScreen({
         animationType="fade"
         onRequestClose={() => setPicker(null)}
       >
-        <View style={styles.modalRoot}>
+        <View style={styles.modalRoot}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setPicker(null)}
+        >
           <TouchableOpacity accessibilityRole="button"
             style={styles.modalScrim}
             activeOpacity={1}
@@ -630,7 +633,10 @@ export function EduTeacherStudyPlanScreen({
         animationType="fade"
         onRequestClose={() => setPicker(null)}
       >
-        <View style={styles.modalRoot}>
+        <View style={styles.modalRoot}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setPicker(null)}
+        >
           <TouchableOpacity accessibilityRole="button"
             style={styles.modalScrim}
             activeOpacity={1}
@@ -685,7 +691,10 @@ export function EduTeacherStudyPlanScreen({
 
       {/* ── 计划表单(受控:值在宿主,onFormChange 回写) ── */}
       <Modal visible={formOpen} transparent animationType="fade" onRequestClose={onCloseForm}>
-        <View style={styles.modalRoot}>
+        <View style={styles.modalRoot}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseForm}
+        >
           {/* 遮罩绝对定位铺底:表单里的 TextInput 不被 scrim 包住,点击才不会被抢焦点 */}
           <TouchableOpacity accessibilityRole="button"
             style={styles.modalScrim}

@@ -64,6 +64,8 @@ export function PlazaIdentitySheet({
         style={styles.mask}
         onPress={onClose}
         accessibilityLabel={t('plaza.index.closeIdentity')}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
       >
         <Pressable accessibilityRole="button" style={styles.card} onPress={(e) => e.stopPropagation()}>
           <Text style={styles.title}>{title ?? t('plaza.index.identityTitle')}</Text>

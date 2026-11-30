@@ -40,7 +40,10 @@ export function QuickNoteEditor({
 
   return (
     <Modal visible={editingId !== null} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
+      <View style={styles.modalOverlay}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+      >
         <View style={styles.modalContent}>
           <Text style={styles.modalTitle}>
             {isEditing ? t('quickNotes.edit') : t('quickNotes.new')}

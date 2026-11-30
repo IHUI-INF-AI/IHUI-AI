@@ -217,7 +217,10 @@ export function ImageGenTemplatesScreen({
         animationType="fade"
         onRequestClose={onClosePreview}
       >
-        <Pressable accessibilityRole="button" style={styles.overlay} onPress={onClosePreview}>
+        <Pressable accessibilityRole="button" style={styles.overlay} onPress={onClosePreview}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClosePreview}
+        >
           <Pressable accessibilityRole="button" style={styles.sheet} onPress={() => undefined}>
             <View style={styles.sheetHead}>
               <Text style={styles.sheetTitle} numberOfLines={2}>

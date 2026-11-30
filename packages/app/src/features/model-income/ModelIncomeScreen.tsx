@@ -237,7 +237,10 @@ export function ModelIncomeScreen({
         animationType="slide"
         onRequestClose={onCloseWithdraw}
       >
-        <View style={styles.modalMask}>
+        <View style={styles.modalMask}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseWithdraw}
+        >
           <View style={styles.modalBody}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>{t('modelIncome.withdrawModal.title')}</Text>

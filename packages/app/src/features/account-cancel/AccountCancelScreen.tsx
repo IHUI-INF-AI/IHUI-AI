@@ -144,7 +144,10 @@ export function AccountCancelScreen({
         animationType="fade"
         onRequestClose={onCloseModal}
       >
-        <View style={styles.modalOverlay}>
+        <View style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseModal}
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{t('settings.accountDeletionConfirmTitle')}</Text>
             <Text style={styles.modalBody}>{t('settings.accountDeletionWarning')}</Text>

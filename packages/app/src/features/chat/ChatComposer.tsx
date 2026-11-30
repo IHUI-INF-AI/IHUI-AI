@@ -452,7 +452,10 @@ export function ChatComposer({
           animationType="fade"
           onRequestClose={() => onModelSelectClose?.()}
         >
-          <View style={styles.pickerOverlay}>
+          <View style={styles.pickerOverlay}
+            accessibilityViewIsModal
+            onAccessibilityEscape={() => onModelSelectClose?.()}
+          >
             <Pressable accessibilityRole="button"
               style={styles.pickerMask}
               onPress={() => onModelSelectClose?.()}
