@@ -11272,6 +11272,34 @@ async def _persist_image_to_disk(
         return False, "", 0, "WRITE_FAILED"
 
 
+def _agnes_image_credentials() -> tuple[str, str]:
+    """返回 Agnes 图片链路实际使用的 (base, key)。
+
+    官方站和 apihub 聚合网关是两套 key：官方站认 `AGNES_API_KEY`，
+    聚合网关认 LLM_PROVIDERS.agnes.api_key。默认走官方站，因此默认用
+    `AGNES_API_KEY`；显式把 `AGNES_IMAGE_API_BASE` 指到聚合网关时，优先
+    用配置里的 key。`AGNES_IMAGE_API_KEY` 可一键覆盖两者。
+    """
+    from ..core.config import settings
+
+    base = (
+        os.environ.get("AGNES_IMAGE_API_BASE", "").strip()
+        or "https://api.agnes-ai.cn/v1"
+    ).rstrip("/")
+    explicit_key = os.environ.get("AGNES_IMAGE_API_KEY", "").strip()
+    if explicit_key:
+        return base, explicit_key
+    env_key = os.environ.get("AGNES_API_KEY", "").strip()
+    cfg_key = ""
+    try:
+        cfg_key = settings.get_provider_config("agnes").api_key or ""
+    except Exception:  # noqa: BLE001
+        cfg_key = ""
+    if "api.agnes-ai.cn" in base:
+        return base, env_key or cfg_key
+    return base, cfg_key or env_key
+
+
 def _image_provider_chain(explicit: str | None) -> list[str]:
     """图片 provider 自动切换链(2026-09-08 全模态自动切换,对齐 video 编排)。
 
@@ -11319,12 +11347,10 @@ async def _image_generate_once(
     """单家图片 provider 生成一次(OpenAI images 协议;失败返回 ok=False 不抛)。"""
     from datetime import datetime
 
-    from ..core.config import settings
-
     if provider == "agnes":
-        cfg = settings.get_provider_config("agnes")
-        api_key = cfg.api_key
-        api_base = cfg.api_base or "https://api.agnes-ai.cn/v1"
+        # 官方站与聚合网关的 key 不同：默认官方站用 AGNES_API_KEY，
+        # 显式指定 AGNES_IMAGE_API_BASE 指向聚合网关时切到配置 key。
+        api_base, api_key = _agnes_image_credentials()
         # 2026-09-20 修复:原硬编码 "agnes-image-v1" 是无效模型 ID,agnes 生图必失败。
         # Agnes 实际生图模型(/v1/models 实测): agnes-image-2.5-flash(最新,默认,
         # 已实测出图)/ agnes-image-2.1-flash(2026-10-10:2.0-flash 已下架);
@@ -11853,13 +11879,250 @@ async def _resolve_image_source_bytes(source: str) -> tuple[bytes | None, str | 
     return None, "INVALID_SOURCE"
 
 
+_MAX_IMAGE_INPUT_BYTES = 25 * 1024 * 1024
+_IMAGE_EDIT_ASPECT_RATIOS = frozenset(
+    {"1:1", "3:4", "4:3", "16:9", "9:16", "2:3", "3:2", "21:9"}
+)
+
+
+def _image_input_ref(raw: Any) -> tuple[str | None, str | None, str | None]:
+    """把 image_edit 的 image 入参统一成 URL 或 Data URI。
+
+    返回 (ref, error_code, error_message)。本地路径只接受工作区内绝对路径，
+    避免把任意磁盘文件读成 base64 送给上游。
+    """
+    import base64 as _b64
+    import mimetypes
+    from pathlib import Path
+
+    text = str(raw or "").strip()
+    if not text:
+        return None, "MISSING_IMAGE", "缺少 image 参数"
+
+    if text.startswith("data:"):
+        if ";base64," not in text[:200]:
+            return None, "INVALID_IMAGE_INPUT", "data URI 必须是 base64 编码"
+        return text, None, None
+
+    lowered = text[:8].lower()
+    if lowered.startswith(("http://", "https://")):
+        from .screenshot_service import _validate_url_ssrf
+
+        ok, reason = _validate_url_ssrf(text)
+        if not ok:
+            logger.warning("[mcp][image_edit] 输入图 URL 被 SSRF 尺拒绝: %s", text[:200])
+            return None, "IMAGE_URL_NOT_ALLOWED", f"输入图 URL 不允许: {reason}"
+        return text, None, None
+
+    path_obj: Path | None = None
+    if os.path.isabs(text):
+        ok, info = _validate_path_in_workspace(text)
+        if not ok:
+            return None, "INPUT_IMAGE_NOT_ALLOWED", info
+        path_obj = Path(info)
+    else:
+        # 兼容裸 base64；只有能成功解码才认，避免把拼错的路径当 base64。
+        try:
+            padded = text + "=" * (-len(text) % 4)
+            blob = _b64.b64decode(padded, validate=True)
+        except Exception:  # noqa: BLE001
+            return None, "INVALID_IMAGE_INPUT", (
+                "image 必须是 http(s) URL、data URI、裸 base64 或工作区内绝对路径"
+            )
+        if not blob:
+            return None, "INVALID_IMAGE_INPUT", "base64 解码为空"
+        if len(blob) > _MAX_IMAGE_INPUT_BYTES:
+            return None, "IMAGE_INPUT_TOO_LARGE", "输入图超过 25MiB"
+        mime = "image/jpeg" if blob[:2] == b"\xff\xd8" else "image/png"
+        return "data:%s;base64,%s" % (mime, padded), None, None
+
+    if path_obj is None or not path_obj.is_file():
+        return None, "INPUT_IMAGE_NOT_FOUND", "输入图不存在"
+    if path_obj.stat().st_size <= 0:
+        return None, "INVALID_IMAGE_INPUT", "输入图为空文件"
+    if path_obj.stat().st_size > _MAX_IMAGE_INPUT_BYTES:
+        return None, "IMAGE_INPUT_TOO_LARGE", "输入图超过 25MiB"
+    mime = mimetypes.guess_type(str(path_obj))[0] or ""
+    if mime not in ("image/png", "image/jpeg", "image/webp"):
+        return None, "UNSUPPORTED_IMAGE_TYPE", "只支持 png/jpeg/webp 输入图"
+    blob = path_obj.read_bytes()
+    return "data:%s;base64,%s" % (
+        mime, _b64.b64encode(blob).decode("ascii")
+    ), None, None
+
+
 async def _tool_image_edit(arguments: dict[str, Any]) -> dict[str, Any]:
-    """image_edit: 图片编辑入口(供应商已下线,保留入口并明确返回不可用)。"""
-    return {
-        "tool": "image_edit", "ok": False, "saved_path": None,
-        "error": "图片编辑供应商已下线,当前不可用",
-        "errorCode": "PROVIDER_UNAVAILABLE",
+    """image_edit: 用 Agnes Image 2.5 Flash 做图生图/局部编辑。
+
+    官方契约:同一个 `/v1/images/generations` 端点，输入图放
+    `extra_body.image`（URL 或 Data URI），输出 `extra_body.response_format=url`。
+    """
+    from datetime import UTC, datetime
+
+    prompt = str(arguments.get("prompt") or "").strip()
+    if not prompt:
+        return {
+            "tool": "image_edit", "ok": False, "saved_path": None,
+            "error": "缺少 prompt 参数", "errorCode": "MISSING_PARAMS",
+        }
+    if arguments.get("mask"):
+        return {
+            "tool": "image_edit", "ok": False, "saved_path": None,
+            "error": "当前 Agnes 编辑链路不支持 mask，请用 prompt 描述重绘区域",
+            "errorCode": "MASK_NOT_SUPPORTED",
+        }
+    try:
+        n = int(arguments.get("n") or 1)
+    except (TypeError, ValueError):
+        n = 1
+    if n != 1:
+        return {
+            "tool": "image_edit", "ok": False, "saved_path": None,
+            "error": "当前链路只支持生成 1 张，n 必须为 1",
+            "errorCode": "MULTI_IMAGE_NOT_SUPPORTED",
+        }
+
+    # 高消耗审批：余额 0 且未批准 ⇒ 在输入读取和上游调用之前就拒绝。
+    from ..core.mcp_tool_approval import gate_image_spend
+
+    credit_block = gate_image_spend(arguments)
+    if credit_block is not None:
+        logger.warning(
+            "[mcp][image_edit] 计费闸拒绝: code=%s reason=%s",
+            credit_block.get("errorCode"),
+            (credit_block.get("creditSpend") or {}).get("reason"),
+        )
+        credit_block["tool"] = "image_edit"
+        credit_block["prompt"] = prompt
+        credit_block["saved_path"] = None
+        return credit_block
+
+    ref, err_code, err_msg = _image_input_ref(arguments.get("image"))
+    if not ref:
+        return {
+            "tool": "image_edit", "ok": False, "saved_path": None,
+            "error": err_msg or "输入图无效", "errorCode": err_code,
+        }
+
+    save_path = arguments.get("save_path")
+    resolved_save: str | None = None
+    if save_path:
+        ok_path, resolved_save, path_err = _validate_image_save_path(str(save_path))
+        if not ok_path:
+            return {
+                "tool": "image_edit", "ok": False, "saved_path": None,
+                "errorCode": path_err, "message": _media_save_path_error(path_err),
+            }
+
+    aspect_ratio = str(arguments.get("aspect_ratio") or "").strip()
+    if aspect_ratio and aspect_ratio not in _IMAGE_EDIT_ASPECT_RATIOS:
+        return {
+            "tool": "image_edit", "ok": False, "saved_path": None,
+            "error": f"不支持的 aspect_ratio: {aspect_ratio}",
+            "errorCode": "INVALID_ASPECT_RATIO",
+        }
+
+    api_base, api_key = _agnes_image_credentials()
+    if not api_key:
+        return {
+            "tool": "image_edit", "ok": False, "saved_path": None,
+            "error": "agnes 未配置 api_key", "errorCode": "PROVIDER_NOT_CONFIGURED",
+        }
+    model = (
+        str(arguments.get("model") or "").strip()
+        or os.environ.get("AGNES_IMAGE_MODEL", "agnes-image-2.5-flash")
+    )
+    size = str(arguments.get("size") or "1024x1024").strip() or "1024x1024"
+    payload: dict[str, Any] = {
+        "model": model,
+        "prompt": prompt,
+        "size": size,
+        "extra_body": {"image": [ref], "response_format": "url"},
     }
+    if aspect_ratio:
+        payload["ratio"] = aspect_ratio
+
+    try:
+        import httpx
+    except ImportError:
+        return {
+            "tool": "image_edit", "ok": False, "saved_path": None,
+            "error": "httpx 未安装", "errorCode": "DEP_MISSING",
+        }
+
+    try:
+        async with httpx.AsyncClient(timeout=180.0) as client:
+            resp = await client.post(
+                f"{api_base}/images/generations",
+                json=payload,
+                headers={"Authorization": f"Bearer {api_key}"},
+            )
+        if resp.status_code >= 400:
+            return {
+                "tool": "image_edit", "ok": False, "saved_path": None,
+                "error": f"provider 返回 {resp.status_code}: {resp.text[:300]}",
+                "errorCode": "PROVIDER_ERROR",
+            }
+        data = resp.json()
+        body_err = data.get("error")
+        if body_err:
+            return {
+                "tool": "image_edit", "ok": False, "saved_path": None,
+                "error": str(body_err.get("message") or body_err)[:300],
+                "errorCode": "PROVIDER_ERROR",
+            }
+        items = data.get("data") or []
+        if not items:
+            return {
+                "tool": "image_edit", "ok": False, "saved_path": None,
+                "error": "provider 返回空 data", "errorCode": "EMPTY_RESULT",
+            }
+        item = items[0]
+        if item.get("b64_json"):
+            image_url = f"data:image/png;base64,{item['b64_json']}"
+        else:
+            image_url = str(item.get("url") or "")
+        if not image_url:
+            return {
+                "tool": "image_edit", "ok": False, "saved_path": None,
+                "error": "provider 响应缺少 url/b64_json", "errorCode": "EMPTY_RESULT",
+            }
+
+        saved_path: str | None = None
+        file_size_bytes = 0
+        if resolved_save:
+            img_bytes = await _fetch_image_bytes(item, image_url, httpx)
+            if img_bytes is None:
+                return {
+                    "tool": "image_edit", "ok": False, "saved_path": None,
+                    "errorCode": "IMAGE_FETCH_FAILED",
+                    "message": "无法获取编辑结果字节",
+                }
+            ok_w, sp, sz, werr = await _persist_image_to_disk(img_bytes, resolved_save)
+            if not ok_w:
+                return {
+                    "tool": "image_edit", "ok": False, "saved_path": None,
+                    "errorCode": werr, "message": f"图片写入磁盘失败: {werr}",
+                }
+            saved_path, file_size_bytes = sp, sz
+
+        return {
+            "tool": "image_edit", "ok": True, "prompt": prompt,
+            "image_url": image_url, "size": size,
+            "provider": "agnes", "model": model,
+            "saved_path": saved_path, "file_size_bytes": file_size_bytes,
+            "created_at": datetime.now(UTC).isoformat(),
+            "message": (
+                "图片已编辑(provider=agnes, model=%s" % model
+                + (", saved=%s" % saved_path if saved_path else "") + ")"
+            ),
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "tool": "image_edit", "ok": False, "saved_path": None,
+            "error": str(exc)[:300], "errorCode": "EDIT_FAILED",
+            "message": f"图片编辑失败: {type(exc).__name__}",
+        }
 
 
 async def _agnes_submit_with_retry(
@@ -16214,10 +16477,10 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="image_edit",
         description=(
-            "图片编辑/局部重绘/扩图(改现有图,2026-09-09 全模态深度适配新增)。"
-            "当前图片编辑供应商已下线,调用会明确返回 503 不可用。"
-            "与 image_generation 不同:这是改已有图,不是从零生成。"
-            "所有用户可用。"
+            "图片编辑/局部重绘/风格转换(改现有图,2026-09-09 新增;2026-11-30 接入真实 Agnes Image 2.5 Flash)。"
+            "输入图支持 http(s) URL、data URI、裸 base64 或工作区内绝对路径;"
+            "输出优先返回图片 URL,传 save_path 会真实下载落盘。"
+            "与 image_generation 不同:这是改已有图,不是从零生成。所有用户可用。"
         ),
         input_schema={
             "type": "object",
