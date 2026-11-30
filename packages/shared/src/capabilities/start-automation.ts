@@ -377,6 +377,19 @@ const AUTOMATION_TASK_VERB =
   /整理|汇总|总结|生成|写|发布|发到|发送|同步|抓取|采集|监控|检查|巡检|提醒|复盘|更新|回复|清理|统计|导出|推送|跑一遍|执行/
 
 /**
+ * /start 的自动化列表判定。
+ *
+ * “自动化”这个词既可能是在建任务，也可能是在查任务。只有同时出现“我的/有哪些/
+ * 列表/看看/管理”这类查询词时才走列表，避免把“每天9点自动化任务”误判成只读。
+ */
+export function looksLikeStartAutomationList(text: string): boolean {
+  const input = text.trim()
+  if (!input) return false
+  if (!/自动化|定时任务|定时执行/.test(input)) return false
+  return /列表|有哪些|哪些|看看|查看|我的|所有|全部|管理|多少|几个/.test(input)
+}
+
+/**
  * /start 的自动化优先判定。
  *
  * 为什么需要它：意图表只能看关键词，无法表达“有时间计划 + 有任务动词”这个组合。

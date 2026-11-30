@@ -29,6 +29,7 @@ import {
   StartExecutionRunning,
   startPlatformLabel,
   type StartAccountsResult,
+  type StartAutomationListResult,
   type StartAutomationResult,
   type StartDraftResult,
   type StartQueueResult,
@@ -47,6 +48,7 @@ import {
 
 const EXAMPLES = [
   '每天早上9点自动整理AI新闻并发到公众号',
+  '看看我的自动化任务',
   '写一篇关于AI超级App的公众号文章',
   '看看上周发布数据',
   '我有哪些发布账号',
@@ -66,6 +68,7 @@ function loadingLabel(plan: StartExecutionPlan): string {
   if (plan.kind === 'draft') return '正在出稿、过合规、落草稿（约 20–40 秒）'
   if (plan.kind === 'stats') return '正在读发布数据'
   if (plan.kind === 'queue') return '正在读任务队列'
+  if (plan.kind === 'automation-list') return '正在读自动化任务'
   if (plan.kind === 'automation') return '正在创建自动化任务'
   return '正在读账号池'
 }
@@ -117,6 +120,13 @@ export function StartCommandBar() {
         const query = new URLSearchParams({ limit: '20' })
         if (plan.status) query.set('status', plan.status)
         const payload = await apiOrThrow<StartQueueResult>(`/api/publish/tasks?${query.toString()}`)
+        setPhase({ kind: 'done', plan, payload })
+        return
+      }
+      if (plan.kind === 'automation-list') {
+        const payload = await apiOrThrow<StartAutomationListResult>(
+          `/api/automations?limit=${plan.automationLimit ?? 20}`,
+        )
         setPhase({ kind: 'done', plan, payload })
         return
       }

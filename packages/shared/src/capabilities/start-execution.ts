@@ -15,10 +15,21 @@
  *  - 不把空壳需求当 brief：去掉动词/平台/体裁后不足 4 字，说明用户还没说要讲什么。
  */
 
-import { parseStartAutomation, type StartAutomationDraft } from './start-automation'
+import {
+  looksLikeStartAutomationList,
+  parseStartAutomation,
+  type StartAutomationDraft,
+} from './start-automation'
 
 /** 能在 /start 首屏当场跑完的能力（其余仍走页面或对话，不假装执行）。 */
-export const START_EXECUTABLE_KINDS = ['draft', 'stats', 'queue', 'accounts', 'automation'] as const
+export const START_EXECUTABLE_KINDS = [
+  'draft',
+  'stats',
+  'queue',
+  'accounts',
+  'automation',
+  'automation-list',
+] as const
 export type StartExecutionKind = (typeof START_EXECUTABLE_KINDS)[number]
 
 export interface StartExecutionPlan {
@@ -38,6 +49,8 @@ export interface StartExecutionPlan {
   readonly blockedReason?: string
   /** 自动化计划（kind=automation 时存在） */
   readonly automation?: StartAutomationDraft
+  /** 自动化列表条数上限（kind=automation-list 时存在） */
+  readonly automationLimit?: number
   /** 自动化缺时间计划，需要用户补一句 */
   readonly needsSchedule?: boolean
   /** 写操作：UI 必须先让用户确认，再创建 */
@@ -207,6 +220,14 @@ export function buildStartExecution(input: {
     }
   }
   if (kind === 'automation') {
+    // “看看我的自动化/定时任务”是读操作，不要去猜时间、更不要阻塞成“补时间”。
+    if (looksLikeStartAutomationList(text)) {
+      return {
+        capabilityId: input.capabilityId,
+        kind: 'automation-list',
+        automationLimit: 20,
+      }
+    }
     const parsed = parseStartAutomation(text, input.now)
     if (parsed.blockedReason) {
       return {

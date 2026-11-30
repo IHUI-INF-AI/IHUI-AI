@@ -227,6 +227,40 @@ describe('StartCommandBar', () => {
     expect(pushMock).not.toHaveBeenCalled()
   })
 
+  it('查看自动化列表 → 读任务并可就地暂停', async () => {
+    apiOrThrowMock.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'auto-list-1',
+          name: '每天整理AI新闻',
+          prompt: '每天9点整理AI新闻',
+          scheduleType: 'recurring',
+          rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0',
+          nextRunAt: '2026-12-01T01:00:00.000Z',
+          status: 'active',
+        },
+      ],
+      total: 1,
+    })
+    apiOrThrowMock.mockResolvedValueOnce({ id: 'auto-list-1', status: 'paused' })
+    render(<StartCommandBar />)
+    typeAndSubmit('看看我的自动化任务')
+
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(1))
+    expect(String(apiOrThrowMock.mock.calls[0]?.[0])).toBe('/api/automations?limit=20')
+    expect(await screen.findByText('我的自动化任务')).toBeTruthy()
+    expect(screen.getByText('每天整理AI新闻')).toBeTruthy()
+    expect(screen.getByText('运行中')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '暂停' }))
+    await waitFor(() => expect(apiOrThrowMock).toHaveBeenCalledTimes(2))
+    const [url, options] = apiOrThrowMock.mock.calls[1] ?? []
+    expect(String(url)).toBe('/api/automations/auto-list-1')
+    expect((options as RequestInit).method).toBe('PATCH')
+    expect(JSON.parse(String((options as RequestInit).body))).toEqual({ status: 'paused' })
+    expect(await screen.findByText('已暂停')).toBeTruthy()
+  })
+
   it('空输入不触发任何动作', () => {
     render(<StartCommandBar />)
     fireEvent.click(screen.getByRole('button', { name: '开始' }))

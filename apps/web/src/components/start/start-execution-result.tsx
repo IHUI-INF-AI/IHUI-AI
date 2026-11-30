@@ -106,6 +106,12 @@ export interface StartAutomationResult {
   nextRunAt?: string | null
   status?: string
   timezone?: string
+  lastResult?: { summary?: string | null } | null
+}
+
+export interface StartAutomationListResult {
+  items?: StartAutomationResult[]
+  total?: number
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -306,6 +312,52 @@ function formatNextRun(value?: string | null): string {
   return date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
 }
 
+const WEEKDAY_NAMES: Record<string, string> = {
+  MO: '周一',
+  TU: '周二',
+  WE: '周三',
+  TH: '周四',
+  FR: '周五',
+  SA: '周六',
+  SU: '周日',
+}
+
+/** 把后端 rrule 翻译成人话；认不出的规则保留原文，不假装懂。 */
+function automationRuleLabel(item: StartAutomationResult): string {
+  if (item.scheduleType === 'once' || (!item.rrule && item.scheduledAt)) {
+    return `一次性 ${formatNextRun(item.scheduledAt)}`
+  }
+  const rule = item.rrule
+  if (!rule) return '未设置重复规则'
+  const hour = rule.match(/BYHOUR=(\d+)/)?.[1]
+  const minute = rule.match(/BYMINUTE=(\d+)/)?.[1]
+  const clock = hour ? `${hour.padStart(2, '0')}:${(minute ?? '0').padStart(2, '0')}` : ''
+  if (rule.includes('FREQ=HOURLY')) return '每小时'
+  if (rule.includes('FREQ=DAILY')) return `每天${clock ? ` ${clock}` : ''}`
+  if (rule.includes('FREQ=WEEKLY')) {
+    const days = rule
+      .match(/BYDAY=([^;]+)/)?.[1]
+      ?.split(',')
+      .map((day) => WEEKDAY_NAMES[day] ?? day)
+      .join('、')
+    return `每${days || '周'}${clock ? ` ${clock}` : ''}`
+  }
+  if (rule.includes('FREQ=MONTHLY')) {
+    const day = rule.match(/BYMONTHDAY=(-?\d+)/)?.[1]
+    const dayLabel = day === '-1' ? '最后一天' : day ? `${day}号` : ''
+    return `每月${dayLabel}${clock ? ` ${clock}` : ''}`
+  }
+  return rule
+}
+
+function automationStatusLabel(status?: string): string {
+  if (status === 'active') return '运行中'
+  if (status === 'paused') return '已暂停'
+  if (status === 'completed') return '已完成'
+  if (status?.startsWith('failed')) return '失败'
+  return status || '未知'
+}
+
 function AutomationCard({
   data,
   scheduleLabel,
@@ -399,6 +451,153 @@ function AutomationCard({
   )
 }
 
+function AutomationListCard({
+  data,
+  onReset,
+}: {
+  data: StartAutomationListResult
+  onReset: () => void
+}) {
+  const [items, setItems] = React.useState<StartAutomationResult[]>(data.items ?? [])
+  const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+
+  const toggle = React.useCallback(
+    async (item: StartAutomationResult) => {
+      if (!item.id || busyId) return
+      const nextStatus = item.status === 'active' ? 'paused' : 'active'
+      setBusyId(item.id)
+      setError(null)
+      try {
+        const updated = await apiOrThrow<StartAutomationResult>(
+          `/api/automations/${encodeURIComponent(item.id)}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({ status: nextStatus }),
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 30_000,
+          },
+        )
+        setItems((current) =>
+          current.map((row) => (row.id === item.id ? { ...row, ...updated } : row)),
+        )
+      } catch (err) {
+        setError((err as Error).message || '操作失败')
+      } finally {
+        setBusyId(null)
+      }
+    },
+    [busyId],
+  )
+
+  const runNow = React.useCallback(
+    async (item: StartAutomationResult) => {
+      if (!item.id || busyId) return
+      setBusyId(item.id)
+      setError(null)
+      try {
+        const result = await apiOrThrow<{ id?: string; summary?: string }>(
+          `/api/automations/${encodeURIComponent(item.id)}/run-now`,
+          { method: 'POST', timeoutMs: 300_000 },
+        )
+        setItems((current) =>
+          current.map((row) =>
+            row.id === item.id
+              ? { ...row, lastResult: { summary: result.summary?.trim() || '已执行完成' } }
+              : row,
+          ),
+        )
+      } catch (err) {
+        setError((err as Error).message || '立即执行失败')
+      } finally {
+        setBusyId(null)
+      }
+    },
+    [busyId],
+  )
+
+  return (
+    <div className="rounded-md border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-body font-medium">我的自动化任务</p>
+        <span className="text-caption text-muted-foreground">
+          共 {data.total ?? items.length} 条
+        </span>
+      </div>
+
+      {items.length === 0 ? (
+        <p className="mt-3 rounded-md bg-muted/20 px-3 py-4 text-caption text-muted-foreground">
+          还没有自动化任务。说一句“每天早上9点自动整理AI新闻”就能建第一条。
+        </p>
+      ) : (
+        <div className="mt-3 space-y-2">
+          {items.map((item) => (
+            <div key={item.id ?? item.name} className="rounded-md border border-border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 flex-1 truncate text-caption font-medium">
+                  {item.name || '未命名任务'}
+                </p>
+                <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                  {automationStatusLabel(item.status)}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {automationRuleLabel(item)}
+                {item.nextRunAt ? ` · 下次 ${formatNextRun(item.nextRunAt)}` : ''}
+              </p>
+              {item.lastResult?.summary && (
+                <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">
+                  上次结果：{item.lastResult.summary}
+                </p>
+              )}
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void toggle(item)}
+                  disabled={!item.id || Boolean(busyId)}
+                >
+                  {busyId === item.id ? (
+                    <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden />
+                  ) : (
+                    <Play className="mr-1 h-3 w-3" aria-hidden />
+                  )}
+                  {item.status === 'active' ? '暂停' : '恢复'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void runNow(item)}
+                  disabled={!item.id || Boolean(busyId)}
+                >
+                  跑一次
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <p className="mt-2 rounded-md bg-destructive/10 px-3 py-2 text-caption text-destructive">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" asChild>
+          <Link href="/automations">打开自动化中心</Link>
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onReset}>
+          再建一个
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 export function StartExecutionResult({
   kind,
   payload,
@@ -414,6 +613,10 @@ export function StartExecutionResult({
 }) {
   if (kind === 'draft') {
     return <DraftCard data={payload as StartDraftResult} brief={brief} onReset={onReset} />
+  }
+
+  if (kind === 'automation-list') {
+    return <AutomationListCard data={payload as StartAutomationListResult} onReset={onReset} />
   }
 
   if (kind === 'automation') {
