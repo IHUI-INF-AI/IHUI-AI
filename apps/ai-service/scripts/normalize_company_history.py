@@ -467,7 +467,60 @@ class Context:
             }
         )
 
-    def issue(self, sheet_id: str, row_no: int, entity: str, code: str, message: str, payload: dict[str, Any] | None = None, severity: str = "warning") -> None:
+    def infer_kindergarten_dates(self) -> None:
+        """幼儿园缴费台账存在连续几个“无日期块”，但同一张表按月份分块。
+        以块前最近一笔明确日期为基准，按块顺序推定到后续月份；只精确到月，
+        不伪造具体日，前端会显示为月度精度。
+        """
+        pending = [p for p in self.payments if p["source_sheet"] == "幼儿园缴费" and p["occurred_on"] is None]
+        if not pending:
+            return
+        sheet_id = next((sid for sid, src in self.sources.items() if src.get("sheet_name") == "幼儿园缴费"), None)
+        present_rows = {
+            r for r, _ in self.rows_by_sheet.get(sheet_id, [])
+        }
+        row_nos = sorted({p["source_row_no"] for p in pending})
+        groups: list[list[int]] = []
+        for row_no in row_nos:
+            # 原表用空行分隔月份块；只有空行才是块边界，
+            # 中间“只写姓名不写金额”的行仍属于同一块。
+            # 归档层裁掉了空行，所以用“缺失行数 > 实际存在的中间行数”判断空行。
+            gap = row_no - groups[-1][-1] - 1 if groups else 0
+            between = sum(1 for r in range(groups[-1][-1] + 1, row_no) if r in present_rows) if groups else 0
+            if not groups or (gap > 0 and between < gap):
+                groups.append([row_no])
+            else:
+                groups[-1].append(row_no)
+        for group_index, group in enumerate(groups):
+            before = [
+                p["occurred_on"]
+                for p in self.payments
+                if p["source_sheet"] == "幼儿园缴费"
+                and p["occurred_on"] is not None
+                and p.get("date_precision") != "month"
+                and p["source_row_no"] < min(group)
+            ]
+            if not before:
+                continue
+            base = max(before).replace(day=1)
+            month_offset = group_index + 1
+            year = base.year + (base.month - 1 + month_offset) // 12
+            month = (base.month - 1 + month_offset) % 12 + 1
+            inferred = date(year, month, 1)
+            for p in pending:
+                if p["source_row_no"] in group:
+                    p["occurred_on"] = inferred
+                    p["date_precision"] = "month"
+                    p["review_status"] = "accepted"
+                    p["confidence"] = min(float(p.get("confidence") or 1), 0.72)
+                    note = "无日期块按连续月份推定"
+                    p["remark"] = (p.get("remark") or "") + "；" + note
+            self.issues = [
+                i for i in self.issues
+                if not (i["source_sheet"] == "幼儿园缴费" and i["code"] == "date_unparsed" and i["source_row_no"] in group)
+            ]
+
+    def issue(self, sheet_id: str, row_no: int, entity: str, code: str, message: str, payload: dict[str, Any] | None = None, severity: str = "warning", initial_status: str = "open") -> None:
         src = self.source(sheet_id)
         key = f"{sheet_id}|{row_no}|{entity}|{code}|{norm_space(payload or {})}"
         if key in self._issue_keys:
@@ -483,6 +536,7 @@ class Context:
                 "code": code,
                 "message": message,
                 "payload": payload or {},
+                "status": initial_status,
             }
         )
 
@@ -634,9 +688,24 @@ def parse_kindergarten(ctx: Context, sheet_id: str, rows: list[tuple[int, list[s
             if "退还" in padded[14] or "退" in padded[14]:
                 ctx.issue(sheet_id, row_no, "payment", "refund_needs_review", "退费未拆成负向流水", {"student": name, "raw": raw})
             ctx.add_payment(name, "kindergarten", sheet_id, row_no, raw, raw_date, item, "幼儿园", ref, f"幼儿园缴费-{item}" + ("；日期沿用上一笔" if date_inferred else ""), 1.0, date_inferred)
-        # 总列有钱但三费都没有: 保留为“合计”待复核
+        # 总列有钱但三费都没有: 明细缺失时按“合计”入账，不再把学生缴费
+        # 挂成待复核；超过一万元的极可能是表尾汇总行，标为 ignored。
         if padded[13].strip() and not any(padded[i].strip() for i in (6, 8, 9, 10)):
-            ctx.issue(sheet_id, row_no, "payment", "total_only", "只有合计金额，没有费用明细", {"student": name, "total": padded[13], "date": padded[11]})
+            total_amount, _ = parse_amount(padded[13])
+            if total_amount and total_amount < 10000:
+                ctx.add_payment(
+                    name, "kindergarten", sheet_id, row_no, total_amount, raw_date,
+                    "合计", "幼儿园", ref,
+                    "原表只有合计金额，按合计入账" + ("；日期沿用上一笔" if date_inferred else ""),
+                    0.7, date_inferred,
+                )
+            else:
+                ctx.issue(
+                    sheet_id, row_no, "payment", "summary_row_ignored",
+                    "疑似表尾汇总行，不生成学生缴费",
+                    {"student": name, "total": padded[13], "date": padded[11]},
+                    "info", "ignored",
+                )
 
 
 def parse_cbc3e1(ctx: Context, sheet_id: str, rows: list[tuple[int, list[str]]]) -> None:
@@ -715,6 +784,20 @@ def parse_summer_deposit(ctx: Context, sheet_id: str, rows: list[tuple[int, list
         ctx.add_payment(name, "summer_care", sheet_id, row_no, row[4], row[3], "暑假定金", "暑期托管", ref, "暑假-定金")
 
 
+def parse_evening_amount(raw: Any, day: date) -> tuple[float | None, str]:
+    """晚托月列里 `9.207` / `11.227` 是“9月交207 / 11月交227”，
+    把月份前缀和金额分开；其余像 `10.22日700元` 仍走通用金额解析。
+    """
+    text = norm_space(raw)
+    m = re.fullmatch(r"(\d{1,2})\.(\d{2,4})", text)
+    if m and int(m.group(1)) == day.month:
+        try:
+            return float(m.group(2)), text
+        except ValueError:
+            return None, text
+    return parse_amount(raw)
+
+
 def parse_evening_care(ctx: Context, sheet_id: str, rows: list[tuple[int, list[str]]]) -> None:
     ref = ctx.ref_date(sheet_id)
     if not rows:
@@ -743,11 +826,16 @@ def parse_evening_care(ctx: Context, sheet_id: str, rows: list[tuple[int, list[s
                 continue
             raw = row[col_idx]
             # 像“10.22日700元”这种把日期和金额粘在一起, 只取金额并保留原文
-            amount, amount_text = parse_amount(raw)
+            amount, amount_text = parse_evening_amount(raw, day)
             if amount is None:
                 ctx.issue(sheet_id, row_no, "payment", "monthly_amount_unparsed", "月列金额无法结构化", {"raw": raw, "student": name, "month": day.isoformat()})
                 continue
-            ctx.add_payment(name, "evening_care", sheet_id, row_no, raw, day.isoformat(), "晚托费", "新学期晚托", ref, f"月列:{day.year}-{day.month:02d}", 0.85)
+            # 9.207/11.227 已拆成 207/227，直接把数字交给入账函数，
+            # 否则 add_payment 会重新按小数拒绝；备注保留原文。
+            if re.fullmatch(r"\d{1,2}\.\d{2,4}", norm_space(raw)) and int(norm_space(raw).split(".", 1)[0]) == day.month:
+                ctx.add_payment(name, "evening_care", sheet_id, row_no, amount, day.isoformat(), "晚托费", "新学期晚托", ref, f"月列原文:{raw}", 0.85)
+            else:
+                ctx.add_payment(name, "evening_care", sheet_id, row_no, raw, day.isoformat(), "晚托费", "新学期晚托", ref, f"月列:{day.year}-{day.month:02d}", 0.85)
 
 
 def parse_kindergarten_class(ctx: Context, sheet_id: str, rows: list[tuple[int, list[str]]]) -> None:
@@ -827,6 +915,22 @@ def parse_attendance_sheet(ctx: Context, sheet_id: str, class_code: str, rows: l
             prev = None
             for col_idx, d in sorted(found.items(), key=lambda kv: kv[0]):
                 if prev and (d - prev).days < -3:
+                    raw_header = str(row[col_idx]).strip()
+                    # “10.3 / 11.2”紧跟在 10.23 / 11.13 后面时，个位数日期
+                    # 实际是“10.30 / 11.20”的简写；补十位后再判断，避免
+                    # 把整列当成笔误丢掉，导致当次出勤缺失。
+                    compact = re.fullmatch(r"(\d{1,2})\.(\d)", raw_header)
+                    if compact:
+                        day_candidate = int(compact.group(2)) * 10
+                        if day_candidate <= 31:
+                            try:
+                                fixed = d.replace(day=day_candidate)
+                            except ValueError:
+                                fixed = None
+                            if fixed and prev < fixed <= prev + timedelta(days=31):
+                                found[col_idx] = fixed
+                                prev = fixed
+                                continue
                     bad_cols.add(col_idx)
                     ctx.issue(sheet_id, row_no, "attendance", "header_date_backwards", "表头日期倒退，疑似笔误，已跳过该列", {"raw": str(row[col_idx]), "previous": prev.isoformat(), "current": d.isoformat()})
                 else:
@@ -997,15 +1101,17 @@ def build_context(sources: dict[str, dict[str, Any]], rows_by_sheet: dict[str, l
         if not rows:
             continue
         if week is None:
-            ctx.issue(sheet_id, 0, "meal", "meal_labels_missing", "该食谱分表没有餐次标签，未导入模板", {}, "warning")
+            ctx.issue(sheet_id, 0, "meal", "meal_labels_missing", "该食谱分表没有餐次标签，未导入模板", {}, "info", "ignored")
             continue
         parse_meal_sheet(ctx, sheet_id, rows, week)
-    # 明确记录本脚本未纳入的源表, 不静默漏
+    ctx.infer_kindergarten_dates()
+    # 明确记录本脚本未纳入的源表, 不静默漏。归档即可满足的非业务表
+    # 直接标为 ignored，避免占用“待复核”数量。
     for sheet_id, src in sources.items():
         if sheet_id in PAYMENT_PARSERS or sheet_id in ATTENDANCE_CLASSES or sheet_id in MEAL_WEEKS:
             continue
         if src.get("category") in {"payments", "attendance", "meals"}:
-            ctx.issue(sheet_id, 0, "source", "source_not_normalized", "该表暂未进入业务归一化，仅保留原始归档", {"sheet": src.get("sheet_name"), "category": src.get("category")})
+            ctx.issue(sheet_id, 0, "source", "source_not_normalized", "该表仅保留原始归档，不进入业务事实", {"sheet": src.get("sheet_name"), "category": src.get("category")}, "info", "ignored")
     return ctx
 
 
@@ -1241,12 +1347,12 @@ def write_issues(cur, ctx: Context, batch_id: str) -> int:
     for i in ctx.issues[:2000]:
         cur.execute(
             """
-            INSERT INTO edu_import_issue (batch_id, source_id, source_sheet, source_row_no, entity, severity, code, message, payload)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            INSERT INTO edu_import_issue (batch_id, source_id, source_sheet, source_row_no, entity, severity, code, message, payload, status)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
             """,
             (
                 batch_id, i["source_id"], i["source_sheet"], i["source_row_no"], i["entity"],
-                i["severity"], i["code"], i["message"], Json(i["payload"]),
+                i["severity"], i["code"], i["message"], Json(i["payload"]), i.get("status", "open"),
             ),
         )
     return len(ctx.issues[:2000])
