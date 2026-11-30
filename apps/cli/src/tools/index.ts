@@ -1106,6 +1106,83 @@ function clipByBytes(text: string, maxBytes: number, from: 'head' | 'tail'): str
   return clipped.toString('utf8');
 }
 
+/**
+ * 相关性回收（2026-11-30）：从**被裁掉的中段**里挑回几行与本次调用最相关的片段。
+ *
+ * 立因：头 4K 保留对小结果够用，对 build 日志/大 grep 是灾难 —— 真正要看的
+ * `FAIL ... / error TS####` 往往在中段，被一刀裁掉后模型只能再跑一次同样的命令。
+ * 前沿做法是"按本次调用的关键词挑窗口"；这里做最小可用版：只在被裁量足够大时，
+ * 最多回收 5 行、512B，并如实标注来源，绝不冒充完整输出。
+ *
+ * 纪律：
+ *  - 只在 `preview.from === 'head'` 且被裁段 ≥ 2KB 时启用（tail 档本来就是留结局，不需要）；
+ *  - 回收块计入 `providerVisibleLimitBytes` 硬上限，超了就把主文本再压，绝不越界；
+ *  - 关键词只取本次调用的**短字符串参数**（pattern/command/query/path…），
+ *    不取 content/patch 这类大文本，避免把待写入内容当查询词。
+ */
+const FOCUS_BLOCK_MAX_BYTES = 512;
+const FOCUS_BLOCK_MAX_LINES = 5;
+const FOCUS_BLOCK_MIN_OMITTED_BYTES = 2048;
+const FOCUS_TERM_LIMIT = 6;
+const FOCUS_TERM_MIN_LENGTH = 3;
+
+/** 从工具入参里抽取用于回收的关键词（短、可读、非大文本）。 */
+function extractFocusTerms(args: Record<string, unknown>): string[] {
+  const terms: string[] = [];
+  const skipKeys = new Set(['content', 'patch', 'text', 'body', 'code']);
+  for (const [key, value] of Object.entries(args)) {
+    if (skipKeys.has(key)) continue;
+    if (typeof value !== 'string') continue;
+    const raw = value.trim();
+    if (raw.length < FOCUS_TERM_MIN_LENGTH) continue;
+    // 正则/命令里的转义符号不进关键词（`TODO\\(` 在正文里通常写 `TODO(`）
+    const tokens = raw
+      .replace(/\\/g, '')
+      .split(/[\s,;，；|/\\"'`(){}[\]]+/)
+      .filter((token) => token.length >= FOCUS_TERM_MIN_LENGTH && token.length <= 40);
+    for (const token of tokens) {
+      if (terms.length >= FOCUS_TERM_LIMIT) return terms;
+      if (!terms.includes(token)) terms.push(token);
+    }
+  }
+  return terms;
+}
+
+/** 被裁段里按关键词命中数挑最多 5 行；无命中返回空串（不产出"猜的片段"）。 */
+function buildFocusBlock(original: string, kept: string, focus: readonly string[]): string {
+  if (focus.length === 0 || kept.length >= original.length) return '';
+  const omitted = original.slice(kept.length);
+  if (Buffer.byteLength(omitted, 'utf8') < FOCUS_BLOCK_MIN_OMITTED_BYTES) return '';
+  const lowerTerms = focus.map((term) => term.toLowerCase());
+  const lines = omitted.split('\n');
+  const hits: Array<{ line: string; score: number; index: number }> = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    const trimmed = line.trim();
+    if (trimmed === '') continue;
+    const lower = line.toLowerCase();
+    let score = 0;
+    for (const term of lowerTerms) if (lower.includes(term)) score += 1;
+    if (score > 0) hits.push({ line: trimmed, score, index });
+  }
+  if (hits.length === 0) return '';
+  hits.sort((a, b) => b.score - a.score || a.index - b.index);
+  const picked: string[] = [];
+  let bytes = 0;
+  for (const hit of hits) {
+    if (picked.length >= FOCUS_BLOCK_MAX_LINES) break;
+    const lineBytes = Buffer.byteLength(hit.line, 'utf8');
+    if (bytes + lineBytes > FOCUS_BLOCK_MAX_BYTES - 64) break;
+    picked.push(hit.line);
+    bytes += lineBytes;
+  }
+  if (picked.length === 0) return '';
+  return (
+    `\n\n[tool-result-budget] 被裁剪段中与本次调用最相关的 ${picked.length} 行` +
+    `（仍是部分视图，完整内容请按 budget 注记续读或重跑）:\n${picked.join('\n')}`
+  );
+}
+
 /** 按 preview 形状裁剪:行数与字节数两个上限同时生效(取交集),from 决定保留头还是尾。 */
 function clipByPreview(output: string, preview: ToolResultBudgetContract['preview']): string {
   const lines = output.split('\n');
@@ -1135,6 +1212,7 @@ function clipByPreview(output: string, preview: ToolResultBudgetContract['previe
 export function applyToolResultBudget(
   result: ToolResult,
   budget: ToolResultBudgetContract,
+  focus: readonly string[] = [],
 ): ToolResult {
   const original = result.output;
   if (original === '') return result;
@@ -1162,11 +1240,26 @@ export function applyToolResultBudget(
   }
 
   if (!truncated) return result;
-  const keptBytes = Buffer.byteLength(text, 'utf8');
-  const note =
-    `[tool-result-budget] output truncated: original ${totalBytes} bytes, showing ${keptBytes} bytes ` +
+  const noteFor = (kept: number): string =>
+    `[tool-result-budget] output truncated: original ${totalBytes} bytes, showing ${kept} bytes ` +
     `(policy: ${policyNote}, preview from ${budget.preview.from}). ` +
     `This is a partial view, not the complete tool output.`;
+  // 相关性回收（2026-11-30）：只对 head 档、且被裁段 ≥2KB 时生效。
+  // 回收块计入硬上限：先按最坏情况（note 用当前 text 字节）算剩余空间，
+  // 不够就整块放弃 —— 宁可少给，也不越过 providerVisibleLimitBytes。
+  let focusBlock = budget.preview.from === 'head' ? buildFocusBlock(original, text, focus) : '';
+  if (focusBlock !== '') {
+    const worstNoteBytes = Buffer.byteLength(noteFor(Buffer.byteLength(text, 'utf8')), 'utf8');
+    const room =
+      budget.providerVisibleLimitBytes - worstNoteBytes - Buffer.byteLength(focusBlock, 'utf8') - 1;
+    if (room <= 64) {
+      focusBlock = '';
+    } else if (Buffer.byteLength(text, 'utf8') > room) {
+      text = clipByBytes(text, room, 'head');
+    }
+  }
+  const keptBytes = Buffer.byteLength(text, 'utf8');
+  const note = noteFor(keptBytes);
   // G-720:同一次裁剪的两个量落成可判字段。散文注记**原样保留** —— 它对模型仍是第一眼的事实,
   // 且 `tool-result-budget-contract-wiring.test.ts` 把它当契约钉着(动它属改别人的验收面)。
   // 记的是**实际施加**的策略:本仓 artifact 存储未接线 ⇒ 声明 artifact 时运行期降级为裁剪,
@@ -1189,7 +1282,7 @@ export function applyToolResultBudget(
     budgetStrategy: 'truncate',
     ...(displayReturned < totalBytes ? { truncated: true as const } : {}),
   };
-  const next: ToolResult = { ...result, output: `${note}\n${text}`, display };
+  const next: ToolResult = { ...result, output: `${note}\n${text}${focusBlock}`, display };
   return account ? { ...next, truncation: account } : next;
 }
 
@@ -1198,9 +1291,13 @@ export function applyToolResultBudget(
  * 唯一调用点 = `executeToolCall` 本地路径收口;hub 分支拿不到本地 Tool 对象,与
  * `shadowValidateToolArguments` 的已知覆盖面缺口同型,本票不扩面。
  */
-export function withToolResultBudget(tool: Tool, result: ToolResult): ToolResult {
+export function withToolResultBudget(
+  tool: Tool,
+  result: ToolResult,
+  focus: readonly string[] = [],
+): ToolResult {
   const budget = tool.contract?.resultBudget;
-  return budget ? applyToolResultBudget(result, budget) : result;
+  return budget ? applyToolResultBudget(result, budget, focus) : result;
 }
 
 // ==================== G-109 三条独立投影的唯一装配点 ====================
@@ -2000,7 +2097,8 @@ async function executeToolCallInner(
   // H-5:ToolResultBudgetContract 在 executor 边界消费 —— handler 产出回灌模型之前按声明预算
   // 裁剪/标注。契约缺席 ⇒ 原样返回(零行为变更);hub 分支拿不到本地 Tool 对象,与上方
   // shadowValidateToolArguments 的已知覆盖面缺口同型,本票不扩面。
-  return withToolResultBudget(tool, executed);
+  // 2026-11-30:额外传本次调用的关键词，裁剪时从被裁段回收最相关的少量行（见 buildFocusBlock）。
+  return withToolResultBudget(tool, executed, extractFocusTerms(call.arguments));
 }
 
 /**

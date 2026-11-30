@@ -890,6 +890,14 @@ import { spawnParallel as spawnParallelTopology, type Topology } from '../comman
 // 并发档位单一出口:模型填入值的钳制与默认值都只写在那里
 import { resolveMaxConcurrency, MAX_CONCURRENCY, MIN_CONCURRENCY } from '../subagents/concurrency-budget.js';
 import type { SubagentSpawnRequest, SubagentSpawnResponse } from '@ihui/types';
+import {
+  assignTeamTask,
+  createTeamTaskBoard,
+  readTeamTaskSpecs,
+  renderTeamTaskBoard,
+  settleTeamTask,
+  type TeamTaskBoard,
+} from '../subagents/shared-task-board.js';
 
 /**
  * 创建 spawn_parallel 工具 — 让 Agent 能并行 fork N 个子进程跑子 agent。
@@ -982,6 +990,20 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
         type: 'number',
         description: `最大并发 worker 数(未传按 CPU 推导;传入会被钳到 ${MIN_CONCURRENCY} 至 ${MAX_CONCURRENCY})`,
       },
+      tasks: {
+        type: 'array',
+        description:
+          '团队任务清单(可选)。数量必须与 requests 一致;结果按 id 回填 completed/failed,并在输出尾部给出任务板。',
+        items: {
+          type: 'object',
+          description: '一条团队任务',
+          properties: {
+            id: { type: 'string', description: '任务 id(唯一)' },
+            title: { type: 'string', description: '任务标题(一句话)' },
+          },
+          required: ['id', 'title'],
+        },
+      },
     },
     required: ['requests'],
     async execute(args): Promise<ToolResult> {
@@ -995,6 +1017,25 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
       const maxWorkers = resolveMaxConcurrency(
         typeof args.maxWorkers === 'number' ? args.maxWorkers : undefined,
       );
+
+      // 团队任务板（2026-11-30）：可选。数量必须与 requests 一致，否则下标错位会把
+      // A 的结果记到 B 头上 —— 这种情况直接拒收，不降级成"忽略 tasks"。
+      let taskBoard: TeamTaskBoard | undefined;
+      if (args.tasks !== undefined) {
+        try {
+          taskBoard = createTeamTaskBoard(
+            `board-${Date.now().toString(36)}`,
+            readTeamTaskSpecs(args.tasks),
+            requests.length,
+          );
+        } catch (err) {
+          return {
+            success: false,
+            output: '',
+            error: `tasks 非法: ${err instanceof Error ? err.message : String(err)}`,
+          };
+        }
+      }
 
       // 注入默认 workspacePath 和 model(子 agent 默认在主 agent 工作区跑,用主 agent 模型)
       // W4-09:预算在父侧先解析/拒绝，不把非法值静默放给子进程；maxTurns 直接收紧
@@ -1044,9 +1085,21 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           .join('\n');
 
         const allCompleted = results.every((r) => r.status === 'completed');
+        if (taskBoard !== undefined) {
+          results.forEach((r, index) => {
+            assignTeamTask(taskBoard!, index, r.subagentId);
+            settleTeamTask(
+              taskBoard!,
+              index,
+              r.status === 'completed' ? 'completed' : 'failed',
+              r.error,
+            );
+          });
+        }
+        const boardText = taskBoard === undefined ? '' : `\n\n${renderTeamTaskBoard(taskBoard)}`;
         return {
           success: allCompleted,
-          output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}`,
+          output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}${boardText}`,
           error: allCompleted
             ? undefined
             : `${results.filter((r) => r.status !== 'completed').length} 个子 agent 失败`,
