@@ -4,6 +4,7 @@
 
 import * as React from 'react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { Hero } from './components/Hero'
 import { Leaderboard } from './components/Leaderboard'
@@ -85,6 +86,20 @@ export default async function AiNewsPage() {
       ) : null}
       <div className="py-4 mx-auto w-full max-w-[1240px] space-y-4 px-4">
         <BackButton />
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+          <div>
+            <div className="text-label font-medium text-muted-foreground">新版 AI 情报台</div>
+            <div className="mt-1 text-title font-semibold tracking-tight">
+              AIHOT 日报 · 今日热点 · 24 小时实时 · 全网搜索
+            </div>
+          </div>
+          <Link
+            href="/ai-world?tab=news"
+            className="inline-flex shrink-0 items-center rounded-lg bg-cta px-3.5 py-2 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+          >
+            进入情报台 →
+          </Link>
+        </div>
         <Hero />
         <Leaderboard entries={leaderboardData} />
         <ApiRelaysSection />
