@@ -1183,6 +1183,86 @@ function buildFocusBlock(original: string, kept: string, focus: readonly string[
   );
 }
 
+/**
+ * 进上下文前的**行级筛选**（2026-11-30 立，第五轮）。
+ *
+ * 立因：旧链路是"全量进上下文 → 头 40 行 + 被裁段回捞 5 行"。对 grep/build 日志这种
+ * 几百行动辄几十 KB 的结果，头 40 行往往是无关样板，真正要的那几行散在中段 ——
+ * 回捞 5 行是"补救"，不是"筛选"。前沿做法（Claude Code / Cursor）是**在结果进入
+ * 上下文之前**就按本次调用的查询词做行级选择，把无关行根本不放进去。
+ *
+ * 只替换第①道闸（按 preview 形状裁剪）里的 head 档，且必须满足：
+ *   - 关键词非空；
+ *   - 命中行 ≥ 2（单命中等于没筛，交给旧的"回捞"路径更省）；
+ *   - 总行数 > 行预算（小结果不需要筛）。
+ * 不满足任一条返回 `null`，调用方逐字回退旧路径 —— 零行为漂移。
+ *
+ * 选行规则：命中行按命中词数排序优先，命中行 ±1 行作上下文；额外保留头 3 行
+ * （结果开头通常是命令回显/表头，模型需要知道"这是什么"）。段间插 `…[省略 N 行]`，
+ * 让模型对"哪里跳过了"有准确感知。
+ */
+const SELECT_HEAD_GUARD_LINES = 3;
+const SELECT_CONTEXT_RADIUS = 1;
+const SELECT_MIN_HIT_LINES = 2;
+const SELECT_NOTE_RESERVE_BYTES = 96;
+
+function selectRelevantLines(
+  output: string,
+  focus: readonly string[],
+  maxBytes: number,
+  maxLines: number,
+): string | null {
+  if (focus.length === 0) return null;
+  const lines = output.split('\n');
+  if (lines.length <= maxLines) return null;
+  const terms = focus.map((term) => term.toLowerCase());
+  const scores = new Array<number>(lines.length).fill(0);
+  let hitLines = 0;
+  for (let index = 0; index < lines.length; index += 1) {
+    const lower = (lines[index] ?? '').toLowerCase();
+    let score = 0;
+    for (const term of terms) if (lower.includes(term)) score += 1;
+    if (score > 0) {
+      scores[index] = score;
+      hitLines += 1;
+    }
+  }
+  if (hitLines < SELECT_MIN_HIT_LINES) return null;
+  const wanted = new Set<number>();
+  for (let index = 0; index < lines.length; index += 1) {
+    if (scores[index] === 0) continue;
+    const from = Math.max(0, index - SELECT_CONTEXT_RADIUS);
+    const to = Math.min(lines.length - 1, index + SELECT_CONTEXT_RADIUS);
+    for (let neighbor = from; neighbor <= to; neighbor += 1) wanted.add(neighbor);
+  }
+  for (let index = 0; index < Math.min(SELECT_HEAD_GUARD_LINES, lines.length); index += 1) {
+    wanted.add(index);
+  }
+  const ranked = Array.from(wanted).sort((a, b) => (scores[b]! - scores[a]!) || (a - b));
+  const chosen = new Set<number>();
+  let bytes = 0;
+  for (const index of ranked) {
+    if (chosen.size >= maxLines) break;
+    const lineBytes = Buffer.byteLength(lines[index] ?? '', 'utf8') + 1;
+    if (bytes + lineBytes > maxBytes - SELECT_NOTE_RESERVE_BYTES) break;
+    chosen.add(index);
+    bytes += lineBytes;
+  }
+  // 至少要有 2 条**命中行**真的被选上，否则这次"筛选"等于只留了头
+  const chosenHits = Array.from(chosen).filter((index) => scores[index]! > 0).length;
+  if (chosenHits < SELECT_MIN_HIT_LINES) return null;
+  const sorted = Array.from(chosen).sort((a, b) => a - b);
+  const out: string[] = [];
+  let previous = -1;
+  for (const index of sorted) {
+    if (previous >= 0 && index > previous + 1) out.push(`…[省略 ${index - previous - 1} 行]`);
+    out.push(lines[index] ?? '');
+    previous = index;
+  }
+  if (previous < lines.length - 1) out.push(`…[省略 ${lines.length - 1 - previous} 行]`);
+  return out.join('\n');
+}
+
 /** 按 preview 形状裁剪:行数与字节数两个上限同时生效(取交集),from 决定保留头还是尾。 */
 function clipByPreview(output: string, preview: ToolResultBudgetContract['preview']): string {
   const lines = output.split('\n');
@@ -1221,9 +1301,20 @@ export function applyToolResultBudget(
   let text = original;
   let policyNote: string = budget.policy;
   let truncated = false;
+  // 第五轮：head 档先做行级筛选（关键词 ≥2 行命中才生效），不生效再退回旧的头尾裁剪。
+  let preFiltered = false;
 
   if (totalBytes > budget.inlineLimitBytes && budget.policy !== 'inline') {
-    text = clipByPreview(original, budget.preview);
+    const selection =
+      budget.preview.from === 'head'
+        ? selectRelevantLines(original, focus, budget.preview.bytes, budget.preview.lines)
+        : null;
+    if (selection !== null) {
+      text = selection;
+      preFiltered = true;
+    } else {
+      text = clipByPreview(original, budget.preview);
+    }
     truncated = true;
     if (budget.policy === 'artifact') {
       policyNote = 'artifact (no artifact storage wired; truncate fallback)';
@@ -1242,12 +1333,25 @@ export function applyToolResultBudget(
   if (!truncated) return result;
   const noteFor = (kept: number): string =>
     `[tool-result-budget] output truncated: original ${totalBytes} bytes, showing ${kept} bytes ` +
-    `(policy: ${policyNote}, preview from ${budget.preview.from}). ` +
+    `(policy: ${policyNote}, preview from ${budget.preview.from}` +
+    `${preFiltered ? ', 已按本次调用关键词筛选最相关行' : ''}). ` +
     `This is a partial view, not the complete tool output.`;
+  // 硬上限总收口（第五轮，**只对行级筛选路径**）：`output = note + text`，note 本身也占字节。
+  // 旧的头尾裁剪路径维持既有契约（正文 ≤ min(preview.bytes, providerVisibleLimitBytes)，note 另计，
+  // 由 `tool-result-budget-contract-wiring` 的"声明不自洽"用例钉着 —— 不动别人的验收面）。
+  if (preFiltered) {
+    const noteReserve = Buffer.byteLength(noteFor(0), 'utf8') + 32;
+    const textRoom = budget.providerVisibleLimitBytes - noteReserve;
+    if (textRoom > 0 && Buffer.byteLength(text, 'utf8') > textRoom) {
+      text = clipByBytes(text, textRoom, budget.preview.from);
+    }
+  }
   // 相关性回收（2026-11-30）：只对 head 档、且被裁段 ≥2KB 时生效。
   // 回收块计入硬上限：先按最坏情况（note 用当前 text 字节）算剩余空间，
   // 不够就整块放弃 —— 宁可少给，也不越过 providerVisibleLimitBytes。
-  let focusBlock = budget.preview.from === 'head' ? buildFocusBlock(original, text, focus) : '';
+  // 第五轮：行级筛选已生效时不回捞（命中行已在正文里，再补一段是重复标注）。
+  let focusBlock =
+    !preFiltered && budget.preview.from === 'head' ? buildFocusBlock(original, text, focus) : '';
   if (focusBlock !== '') {
     const worstNoteBytes = Buffer.byteLength(noteFor(Buffer.byteLength(text, 'utf8')), 'utf8');
     const room =
