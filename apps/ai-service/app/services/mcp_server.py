@@ -11976,11 +11976,17 @@ async def _tool_video_generation(arguments: dict[str, Any]) -> dict[str, Any]:
         _q_done = _q_status in ("completed", "succeeded", "success") or bool(st.get("ok"))
         _q_failed = bool(st.get("failed")) or _q_status in ("failed", "cancelled", "canceled")
         if _q_url and _q_done:
+            _sp, _sz, _perr = await _persist_video_for_save_path(
+                save_path, _q_url, _q_provider, prompt
+            )
+            if _perr is not None:
+                return _perr
             return {
                 "tool": "video_generation", "ok": True, "completed": True,
                 "task_id": _query_task_id, "provider": _q_provider,
                 "video_url": _q_url, "status": st.get("status"),
-                "message": "视频已生成完成",
+                "saved_path": _sp, "file_size_bytes": _sz,
+                "message": "视频已生成完成" + (f", saved={_sp}" if _sp else ""),
             }
         if _q_failed:
             return {
