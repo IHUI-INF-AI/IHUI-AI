@@ -573,7 +573,10 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
         for (const n of created) {
           server.pushNotification(n.userId, n)
           void deliverNotificationPush(n).catch((err) =>
-            request.log.warn({ err, notificationId: n.id }, 'broadcast fallback mobile push failed'),
+            request.log.warn(
+              { err, notificationId: n.id },
+              'broadcast fallback mobile push failed',
+            ),
           )
         }
         return reply.send(success({ sentCount: created.length, async: false, fallback: true }))
@@ -674,11 +677,25 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
           FROM users u
           WHERE u.status = 1
             AND (
-              ${numericRoleIds.length > 0 ? sql`u.role_id = ANY(${numericRoleIds}::int[])` : sql`FALSE`}
+              ${
+                numericRoleIds.length > 0
+                  ? sql`u.role_id IN (${sql.join(
+                      numericRoleIds.map((id) => sql`${id}`),
+                      sql.raw(', '),
+                    )})`
+                  : sql`FALSE`
+              }
               OR EXISTS (
                 SELECT 1 FROM user_roles ur
                 JOIN roles r ON r.id = ur.role_id
-                WHERE ur.user_id = u.id AND r.name = ANY(${roleNames}::text[])
+                WHERE ur.user_id = u.id AND ${
+                  roleNames.length > 0
+                    ? sql`r.name IN (${sql.join(
+                        roleNames.map((name) => sql`${name}`),
+                        sql.raw(', '),
+                      )})`
+                    : sql`FALSE`
+                }
               )
             )
         `)
