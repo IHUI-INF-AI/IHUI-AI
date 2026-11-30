@@ -86,7 +86,6 @@ import { evaluateOriginHostGuard } from '@/lib/origin-direct-host-guard'
 // 2026-10-26:判据迁到 lib/protected-paths 单一源 —— /sso/login 的自动回跳要问同一件事。
 import { isProtectedPath } from '@/lib/protected-paths'
 import { buildCsp } from '@/config/csp'
-import { isPublicCacheablePath } from '@/config/public-html-cache'
 
 const AUTH_COOKIE = 'auth_token'
 const REFRESH_COOKIE = 'refresh_token'
@@ -95,11 +94,7 @@ const UNAUTHORIZED_PATH = '/admin/unauthorized'
 
 const isDev = process.env.NODE_ENV === 'development'
 
-/**
- * 这些路径上的响应不是 HTML(或是不需要策略的静态资产),不参与 nonce 分发。
- * 判据刻意保守:只有明确的资产前缀与带扩展名的文件名走这条,其余一律按 HTML 处理 ——
- * 漏发 nonce 的代价是白屏,多发一次的代价只是几十字节。
- */
+/** 纯资产路径不挂 CSP(静态文件由浏览器/缓存层处理,不需要文档策略)。 */
 function isNonHtmlPath(pathname: string): boolean {
   if (pathname.startsWith('/_next/')) return true
   if (pathname.startsWith('/__nextjs')) return true
@@ -108,23 +103,16 @@ function isNonHtmlPath(pathname: string): boolean {
 }
 
 /**
- * 逐请求 CSP nonce(2026-10-30 立)。
+ * 逐请求 CSP nonce 已移除(2026-12-01)。
  *
- * 为什么必须在这里:nonce 的整个价值在于**每条响应都不一样**,而 `next.config.ts` 的
- * `headers()` 是构建期常量。Next 又从**请求头**的 `content-security-policy` 里读 nonce
- * 并给自己生成的 inline bootstrap script 打上它 —— 能在请求期改请求头的地方只有本文件
- * (Next 16 起 middleware 的正式文件名就是 proxy.ts)。
+ * 原因:Next 16 的流式页面在 proxy 逐请求 nonce 下,inline hydration bootstrap 会
+ * 被浏览器按另一份 nonce 校验而拦掉。直接打开 /edu/edu-management/history 时,
+ * 页面会停在 (main)/loading.tsx 的骨架,或只显示 SSR 的 0 值;同一请求的 HTML
+ * 与响应头实测会拿到不同 nonce。Next 的 bootstrap 必须与响应头逐字节同一 nonce,
+ * 这里无法稳定保证,于是改回 next.config.ts 的静态策略
+ * (script-src 'self' 'unsafe-inline')。静态策略不随请求变化,公开缓存页也安全。
+ * nonce 机制待 Next 官方支持后再恢复。
  *
- * ⚠️ 两条动一下就白屏的约束:
- *   ① 请求头与响应头必须写**同一条字符串**(Next 按请求头打 nonce,浏览器按响应头校验);
- *   ② nonce 分支必须不带 `'unsafe-inline'`(CSP3 下它会被忽略,留着只会误导排查的人)。
- *   两条都住在 `src/config/csp.ts`,这里只负责"分发"。
- *
- * 与公开可缓存页的关系:那批页面走 `next.config.ts` 那一份(无 nonce、可 s-maxage 共享缓存)。
- * per-request nonce 与共享缓存互斥(缓存件里的 nonce 会被跨用户复用),取舍全文见
- * `src/config/public-html-cache.ts` 头注。这里对它们原样放行,不加第二份策略。
- */
-/**
  * 只在进程间存在的内部端点前缀(不允许从公网/浏览器到达)。
  * 与 apps/api 的 `/api/internal/` 族、ai-service 的 `/ai-service/internal/` 族一一对应;
  * 新增内部族必须同步这里与 apps/api 的 INTERNAL_ONLY_PREFIXES(两处都是显式列举,
@@ -180,14 +168,6 @@ function clientScheme(request: NextRequest): string | null {
   return null
 }
 
-function makeNonce(): string {
-  const bytes = new Uint8Array(16)
-  crypto.getRandomValues(bytes)
-  let binary = ''
-  for (const b of bytes) binary += String.fromCharCode(b)
-  return btoa(binary)
-}
-
 export async function proxy(request: NextRequest) {
   // 源站直连守卫:只拒「Host 为裸公网 IP 字面量」;空/畸形/域名/私网一律放行。
   // 判据与立项边界见 src/lib/origin-direct-host-guard.ts。403 响应体不携带任何内部信息。
@@ -226,23 +206,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(`https://${hostHeader}${pathname}${search}`, 301)
   }
 
-  // ── CSP nonce 分发(2026-10-30,机制与取舍见 makeNonce 头注)──
-  // 两类路径不发 nonce:非 HTML 资产(纯浪费,还会污染 CDN 缓存键)、
-  // 公开可缓存页(per-request nonce 与 s-maxage 共享缓存互斥)。
-  let nonce: string | null = null
-  let csp: string | null = null
-  if (!isNonHtmlPath(pathname) && !isPublicCacheablePath(pathname)) {
-    nonce = makeNonce()
-    csp = buildCsp({ nonce, dev: isDev })
-  }
-  // 所有"放行"出口都走这里:请求头带 nonce 供 Next 给自己的脚本打标,响应头带同一份策略供浏览器校验。
+  // ── CSP 分发(2026-12-01 起改为静态策略)──
+  // 不再按请求生成 nonce:Next 16 的流式 hydration bootstrap 无法稳定拿到同一 nonce,
+  // 浏览器会把 bootstrap 拦掉,页面停在 loading 骨架或 SSR 空态。静态策略与
+  // next.config.ts 的 headers() 同源,可安全用于公开缓存页。详见文件头注释。
+  const csp = buildCsp({ dev: isDev })
+  // 所有"放行"出口都走这里:响应头带静态策略。不再写 x-nonce。
   const pass = (): NextResponse => {
-    if (!csp || !nonce) return NextResponse.next()
-    const reqHeaders = new Headers(request.headers)
-    reqHeaders.set('x-nonce', nonce)
-    reqHeaders.set('content-security-policy', csp)
-    const res = NextResponse.next({ request: { headers: reqHeaders } })
-    res.headers.set('content-security-policy', csp)
+    const res = NextResponse.next()
+    if (!isNonHtmlPath(pathname)) {
+      res.headers.set('content-security-policy', csp)
+    }
     return res
   }
 

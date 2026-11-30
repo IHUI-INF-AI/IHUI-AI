@@ -49,17 +49,11 @@ export interface BuildCspOptions {
  * `'unsafe-inline'` 会被浏览器**忽略**。留着它不会"多一层兜底",只会让读代码的人误以为
  * 内联脚本仍被放行,而实际已被拦 —— 这种"看起来有、实际没有"的双写是排查事故时最费时间的。
  *
- * ⚠️ 调用方必须把同一条字符串**同时**写进请求头与响应头:Next 从**请求头**的
- * `content-security-policy` 里读 nonce 并给自有 inline bootstrap script 打上它;
- * 响应头那份才是浏览器实际执行的策略。两边不一致 ⇒ nonce 对不上 ⇒ 白屏。
- *
- * dev + nonce 补 `'unsafe-eval`(2026-10-31 修,dev-only,不动 2026-10-30 的收紧):
- * 原三元结构 `nonce ? <nonce 分支> : (dev ? … : …)` 让"发了 nonce 就整条跳过 dev 分支",
- * 而 proxy.ts 对 HTML 路径**开发态也发 nonce** ⇒ dev 页永远拿不到 'unsafe-eval' ⇒
- * Next dev 的 HMR / React Refresh / eval 型 source map 被 CSP 拦死,页面落进错误边界
- * (控制台原文 `eval() is not supported in this environment ... CSP`),§17「UI 改动必须
- * 真浏览器验证」因此结构性失效。**仅 dev 态**在 nonce 分支追加 'unsafe-eval';
- * 生产态 nonce 分支一字不变(仍无 'unsafe-eval',也依铁律②不带 'unsafe-inline')。
+ * ⚠️ 2026-12-01 起 `proxy.ts` 不再使用 nonce:Next 16 的流式 hydration bootstrap
+ * 无法稳定拿到与响应头同一份 nonce,实测会把 inline bootstrap 拦掉,页面停在
+ * loading 骨架或 SSR 空态。proxy 改为直接使用本函数的**无 nonce 静态分支**
+ * (`script-src 'self' 'unsafe-inline'`),与 next.config.ts 的 headers() 同源。
+ * nonce 分支保留给未来 Next 官方支持稳定的请求头 nonce 传递后再启用。
  */
 export function buildCsp({ nonce, dev }: BuildCspOptions): string {
   const scriptSrc = nonce
