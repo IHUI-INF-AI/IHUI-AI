@@ -503,6 +503,10 @@ export function checkVarScopeOrder({ installerSrc, sources }) {
  * 均从宏调用点解析而非硬编码(参照 checkHoleEqualsButton 模式)。
  */
 export function checkReinstallCards({ uiSrc, genSrc, assetRoot }) {
+  // 五档 BMP 不入库,Linux CI 干净检出上 assetRoot 不存在。此处的几何判据全部
+  // 依赖位图内禀尺寸(读 BMP 头),没有位图就没有判据对象;返回空集,由上层
+  // 的"非 Windows 跳过 5 档落盘"一条明确记账,不把环境缺失冒充成几何违约。
+  if (!existsSync(assetRoot)) return []
   const v = []
   const defs = {}
   for (const m of uiSrc.matchAll(/^!define\s+(IHUI_[A-Z0-9_]+)\s+(-?\d+)/gm))
