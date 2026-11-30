@@ -104,8 +104,15 @@
           "url": "http://localhost:8801/ai-world"
         },
         "rn": {
-          "status": "pending",
-          "why": "RN 有独立屏 AiWorldScreen,入口在「我的 → 全部功能」分组二级菜单;release 包上 ihui://ai-world 深链落首页,logcat 实锤根因是深链配置里 settings 这一个路径模式同时解析到 Settings 与 SecuritySettings 两屏,React Navigation 抛出「Found conflicting screens with the same pattern」(同一路径模式对应多个屏)后整份深链配置失效,与 scheme 注册、首帧取 URL 均无关;已在 scripts/data/rn-linking-overrides.json 把 /settings 覆盖到 Settings 屏并重新生成 linking.screens.generated.ts(生成段同模式冲突归零),本端待重打包后在真机补图"
+          "status": "signed",
+          "file": "shots/rn/ai-world-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 176368,
+          "url": "ihui://ai-world",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
           "status": "pending",
@@ -128,8 +135,15 @@
           "url": "http://localhost:8801/live"
         },
         "rn": {
-          "status": "pending",
-          "why": "RN 有独立屏 LiveScreen(路径 live 已写进 linking 手写段);release 包上 ihui://live 冷启热启多次实测落首页,logcat 实锤根因是深链配置里 settings 路径模式同时解析到 Settings 与 SecuritySettings 两屏导致整份深链配置失效(同一路径模式对应多个屏的报错),不是缺 url 事件监听、也不是启动检查覆盖启动意图;已通过覆盖表把 /settings 归到 Settings 屏并重生成深链配置,本端待重打包后在真机补图"
+          "status": "signed",
+          "file": "shots/rn/live-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 238500,
+          "url": "ihui://live",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
           "status": "pending",
@@ -258,8 +272,15 @@
           "url": "http://localhost:8801/publish"
         },
         "rn": {
-          "status": "pending",
-          "why": "RN 有独立屏 PublishScreen,入口在「我的 → 全部功能」分组二级菜单;ihui://publish 落首页与 ai-world、live 同因(settings 路径模式一值两屏导致整份深链配置失效),已通过覆盖表修掉该冲突并重生成深链配置,本端待重打包后在真机补图"
+          "status": "signed",
+          "file": "shots/rn/publish-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 140290,
+          "url": "ihui://publish",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
           "status": "pending",
