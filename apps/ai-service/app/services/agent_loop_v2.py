@@ -6320,6 +6320,38 @@ class AgentLoopV2:
                             stop_reason=TurnStopReason.ERROR,
                             error="模型返回空回复(疑似内容过滤或空回包)",
                         )
+                    # AI-2026-11-30:首轮低信号空回自动重试。只对“好的！”这类
+                    # 明确空回生效,下一轮临时 required;已重试过就不再重试,避免
+                    # 死循环,也不把正常短回答当成失败。
+                    _retry_env = os.environ.get(
+                        "AGENT_FORCE_FIRST_TOOL_CHOICE", ""
+                    ).strip().lower()
+                    if (
+                        i == 1
+                        and bool(tools_schema)
+                        and self.max_iterations > 1
+                        and not self._force_tool_choice_retry
+                        and _retry_env
+                        not in {"off", "auto", "0", "false", "never", "disabled"}
+                        and (
+                            self._is_low_signal_first_reply(content)
+                            # required 档是显式部署决心:首轮即使回了完整句子,
+                            # 只要一个工具都没调,也补一次 required 重试。免费池
+                            # 偶发忽略 tool_choice,直接文字收尾会把任务做废。
+                            or _retry_env in {"required", "any", "1", "true"}
+                        )
+                    ):
+                        self._force_tool_choice_retry = True
+                        iteration.end_time = datetime.now(UTC).isoformat()
+                        iteration.duration_ms = (
+                            (datetime.now(UTC) - iter_start).total_seconds() * 1000
+                        )
+                        iterations.append(iteration)
+                        logger.info(
+                            "首轮低信号空回(iteration=1 content=%r),下一轮临时强制工具调用",
+                            content[:32],
+                        )
+                        continue
                     # AIS-112:正常收尾也要把最终回答写回 messages —— 旧实现只在
                     # tool-call 轮追加 assistant 消息,普通收尾则整轮答案不进历史,
                     # 导致 thread.messages 缺每轮最终答复、checkpoint 恢复与在线不一致。
