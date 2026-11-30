@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 修复:登记表改用 satisfies 保留生成器锚点 (374ba78b8)
+- 🐞 修复:审计账本类型收窄、tokens 源文件回归 TS 并同步全仓路径引用 (e785e5029)
 - 🐞 修复:补 CI 自述步骤 id、DDoS 钩子改 async、富文本统一 richAnchorRenderer、Docker COPY 生命周期脚本、pnpm dedupe、重生成小程序语言包 (0dd318263)
 - 🐞 修复:依赖审计抬 webpack-dev-middleware 7.4.6、补 6 个 errorCode 与五语言词包、派生弹窗补 windowsHide、续期 mask-fade 豁免 (a5ce771a2)
 - 🔧 工程/其他:快档第三波——韩语共享面 / 账本倒挂 / ruff / e2e skip (fa6aebe78)

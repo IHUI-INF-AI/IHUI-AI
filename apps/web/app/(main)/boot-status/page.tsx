@@ -325,7 +325,7 @@ export default function BootStatusPage() {
             )}
           </div>
 
-          <div className="boot-status-deploy border-t border-border/60 p-3 pt-2">
+          <div className="boot-status-deploy border-t border-stroke-subtle p-3 pt-2">
             <div className="mb-1.5 flex items-center gap-2 text-size-badge text-muted-foreground">
               <Rocket className="h-3 w-3" />
               当前部署
@@ -383,7 +383,7 @@ export default function BootStatusPage() {
             ) : null}
           </div>
 
-          <div className="boot-status-problems border-t border-border/60 p-3 pt-2">
+          <div className="boot-status-problems border-t border-stroke-subtle p-3 pt-2">
             <div className="mb-1 flex items-center gap-2 text-size-badge text-muted-foreground">
               <AlertTriangle className="h-3 w-3" />
               当前问题
