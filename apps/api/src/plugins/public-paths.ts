@@ -173,6 +173,12 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   // 落 snapshot/registry-unreachable、App 更新卡 /latest 误判 undetermined(2026-11-11 实测两族 29 封/7 天)。
   // 与 AUTH_PUBLIC_PREFIX_PATHS 同前缀登记,免登录且免租户,与端点语义对齐。
   '/api/app-version/',
+  // ai-service → api 凭证回写(2026-11-30 立):签到引擎刷新后回写号池凭证,调用方携带
+  // 内部服务票(X-Internal-Service-Ticket,scope=checkin-pool),不带租户头。数据维度是
+  // poolAccountId(非 tenant),ai_relay_account_pool 表无 tenant 列 ⇒ 免租户不损隔离。
+  // 免租户 ≠ 免鉴权:路由自身仍走 internal-service-ticket 鉴闸(auth-default-deny.ts 已登记
+  // 为 self-authenticated route)。只放这一条精确路径,不顺带豁免 /api/internal/ 其余端点。
+  '/api/internal/relay/account-pool/credential',
   // 公开内容面:tools / news / articles / announcements 的**读端点**是免登录公开内容
   // (已列于 AUTH_PUBLIC_PREFIX_PATHS),客户端未登录冷启动即调;后端 handler 不按 tenantId
   // 过滤(全局共享内容,非租户隔离数据)。补免租户,否则 TENANT_STRICT_MODE 缺省严格后

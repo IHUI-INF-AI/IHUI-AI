@@ -47,7 +47,7 @@ export const publishAccounts = pgTable('publish_accounts', {
   id: bigserial('id', { mode: 'bigint' }).primaryKey(),
   userId: varchar('user_id', { length: 64 }),
   platform: varchar('platform', { length: 32 }).notNull(),
-  nickname: varchar('nickname', { length: 100 }),
+  displayName: varchar('display_name', { length: 100 }),
   /** 凭证 JSON 经 AES-256-GCM 加密后的密文(ai-service 代码用字段名 credentials_enc) */
   credentialsEnc: text('credentials_enc').notNull(),
   status: varchar('status', { length: 16 }).default('active').notNull(),
