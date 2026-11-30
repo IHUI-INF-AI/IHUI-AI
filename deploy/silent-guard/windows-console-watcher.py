@@ -187,10 +187,10 @@ def why_target(pid):
     exe = get_exe(pid).lower()
     base = os.path.basename(exe)
     why = ''
-    if base in ('python.exe', 'node.exe', 'emulator.exe'):
-        # 用户口径：Python / Node / Android emulator 的控制台窗口一律不许出现，不再按命令行挑。
-        # emulator.exe 是控制台程序，会自建一个 ConsoleWindowClass；真正画面在 qemu 的 GUI 窗口，
-        # 那个控制台只在刷启动日志，用户看到的就是“代码窗口”。
+    if base in ('python.exe', 'node.exe', 'emulator.exe', 'ihui-desktop.exe', 'ihui-tool-host.exe'):
+        # 用户口径：Python / Node / Android emulator / IHUI 桌面端及其工具宿主的控制台窗口
+        # 一律不许出现，不再按命令行挑。ihui-desktop.exe 的 debug 构建自带控制台，刷的
+        # 是运行日志；真正界面是同一进程的 webview 窗口，隐藏控制台不影响使用。
         why = 'proc=%s' % base
     elif base in ('pwsh.exe', 'powershell.exe', 'cmd.exe'):
         # 交互终端绝不能被吞。只有命令行确实指向本项目的批处理式 shell 才压制：
