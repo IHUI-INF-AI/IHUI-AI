@@ -351,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: '#FFFFFF' },
+    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tk.surface.onBrand },
     errorWrap: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.DEFAULT,
     },
-    errorRetryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: '#FFFFFF' },
+    errorRetryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.onBrand },
     section: { paddingHorizontal: HOME_PAGE_GUTTER_X_PX, marginTop: rnSpacing['2xl'] },
     // 「发现」是入口区里唯一没有卡片底的板块，和下方 AI 卡/进度卡读成两层底；
     // 这里给它同款 surface.card 白底与圆角，标题和 3×3 宫格一起收进卡内。
@@ -416,7 +416,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagLive: { backgroundColor: tk.danger.DEFAULT },
     tagUpcoming: { backgroundColor: tk.warning.DEFAULT },
-    tagText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: '#FFFFFF' },
+    tagText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.onBrand },
     // 直播标签红底(#dc2626)压白字;预告标签黄底(#f59e0b)上白字对比不足,
     // 用专为 amber 底校准的 onAmber(#5c230e,明暗同值,对比≥4.5),不再硬编码近黑。
     tagUpcomingText: { color: tk.warning.onAmber },
