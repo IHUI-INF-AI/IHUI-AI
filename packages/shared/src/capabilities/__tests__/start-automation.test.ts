@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   looksLikeStartAutomation,
+  looksLikeStartAutomationControl,
   looksLikeStartAutomationList,
   parseStartAutomation,
+  parseStartAutomationControl,
 } from '../start-automation'
 
 const NOW = new Date('2026-11-30T02:30:00+08:00')
@@ -117,6 +119,42 @@ describe('looksLikeStartAutomationList', () => {
   it('带时间的创建句 → 不误判成列表', () => {
     expect(looksLikeStartAutomationList('每天9点自动化任务')).toBe(false)
     expect(looksLikeStartAutomationList('每天早上9点自动整理AI新闻')).toBe(false)
+  })
+})
+
+describe('parseStartAutomationControl', () => {
+  it('暂停每天9点的自动化 → 识别动作并保留时间关键词', () => {
+    expect(parseStartAutomationControl('暂停每天9点的自动化')).toEqual({
+      action: 'pause',
+      target: '每天9点',
+    })
+  })
+
+  it('恢复指定任务名 → 保留任务名', () => {
+    expect(parseStartAutomationControl('把「Trae 3枚废号」自动化恢复')).toEqual({
+      action: 'resume',
+      target: 'Trae 3枚废号',
+    })
+  })
+
+  it('删除自动化 → 识别删除动作', () => {
+    expect(parseStartAutomationControl('把提醒我检查验收结果的自动化删掉')).toEqual({
+      action: 'delete',
+      target: '提醒我检查验收结果',
+    })
+  })
+
+  it('没点名任务 → target 为空，交给 UI 列候选', () => {
+    expect(parseStartAutomationControl('暂停一个自动化任务')).toEqual({
+      action: 'pause',
+      target: null,
+    })
+  })
+
+  it('查列表 / 普通发布任务 → 不误判成控制', () => {
+    expect(parseStartAutomationControl('看看我的自动化任务')).toBeNull()
+    expect(parseStartAutomationControl('删除一篇草稿')).toBeNull()
+    expect(looksLikeStartAutomationControl('每天9点自动化任务')).toBe(false)
   })
 })
 

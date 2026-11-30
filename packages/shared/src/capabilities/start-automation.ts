@@ -376,6 +376,63 @@ export function parseStartAutomation(
 const AUTOMATION_TASK_VERB =
   /整理|汇总|总结|生成|写|发布|发到|发送|同步|抓取|采集|监控|检查|巡检|提醒|复盘|更新|回复|清理|统计|导出|推送|跑一遍|执行/
 
+/** 一句话控制已有自动化：暂停 / 恢复 / 删除。 */
+export type StartAutomationControlAction = 'pause' | 'resume' | 'delete'
+
+export interface StartAutomationControl {
+  readonly action: StartAutomationControlAction
+  /** 任务名、计划时间或任务说明里的关键词；没指定时为 null，由 UI 列出来让用户自己选。 */
+  readonly target: string | null
+}
+
+const AUTOMATION_CONTROL_ACTION: ReadonlyArray<{
+  action: StartAutomationControlAction
+  re: RegExp
+}> = [
+  { action: 'pause', re: /暂停|停止|停掉|停用|先别跑|别跑了|先停/ },
+  { action: 'resume', re: /恢复|启用|继续跑|重新跑|重启/ },
+  { action: 'delete', re: /删除|删掉|删了|移除|撤销|清理掉/ },
+]
+
+function stripAutomationControlTarget(input: string, actionRe: RegExp): string | null {
+  let target = input.replace(actionRe, ' ').trim()
+  target = target.replace(/^(请|麻烦|帮我|帮忙|给我|把|将|替我|我要|我想|想要)+/u, '')
+  target = target.replace(/^(一个|一条|一项|某个|某条|一下|下|那个|这个|这条|那条)+/u, '')
+  target = target.replace(
+    /(这个|那个|这条|那条)?(自动化任务|自动化|定时任务|定时执行|工作流|机器人|任务|计划)/gu,
+    ' ',
+  )
+  target = target.replace(/[的地得]\s*$/u, '')
+  target = target.replace(/^(的|了)\s*/u, '')
+  target = target.replace(/[吧了呀啊嘛哦呢]\s*$/u, '')
+  target = target.replace(/[「」『』“”"']/gu, '')
+  target = target.replace(/[，。！？、,.!?;；:：\s]+/gu, ' ').trim()
+  return target || null
+}
+
+/**
+ * 识别“暂停/恢复/删除某条自动化”的自然语言。
+ *
+ * 只有出现“自动化/定时任务/工作流/机器人”这类对象词才接管，避免把普通发布任务
+ * 的“暂停/删除”误当成自动化控制。没点名任务时 target=null，UI 必须列候选让用户选，
+ * 不允许默默批量操作。
+ */
+export function parseStartAutomationControl(text: string): StartAutomationControl | null {
+  const input = text.trim()
+  if (!input) return null
+  if (!/自动化|定时任务|定时执行|工作流|机器人/.test(input)) return null
+  for (const item of AUTOMATION_CONTROL_ACTION) {
+    if (!item.re.test(input)) continue
+    return { action: item.action, target: stripAutomationControlTarget(input, item.re) }
+  }
+  return null
+}
+
+/** 给 UI 的快速判定：这句话是不是在控制已有自动化。 */
+export function looksLikeStartAutomationControl(text: string): boolean {
+  return parseStartAutomationControl(text) !== null
+}
+
 /**
  * /start 的自动化列表判定。
  *
