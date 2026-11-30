@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { mergeMessages } from '@ihui/i18n/loader'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TooltipProvider } from '@radix-ui/react-tooltip'
@@ -79,9 +80,18 @@ vi.mock('@/components/chat/message-input', async () => {
   }
 })
 
-const messages = JSON.parse(
+const webMessages = JSON.parse(
   readFileSync(join(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
 ) as Record<string, unknown>
+const sharedMessages = JSON.parse(
+  readFileSync(join(process.cwd(), '../../packages/i18n/messages/shared/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+// 运行时 I18nProvider 是 shared + web 深合并；测试如果只塞 web，taskStatus 等
+// 真实存在的键会被误报成 MISSING_MESSAGE，掩盖真正要防的裸键回归。
+const messages = mergeMessages(
+  sharedMessages as never,
+  webMessages as never,
+) as unknown as Record<string, unknown>
 
 import { MasterChatPanel } from '../MasterChatPanel'
 
