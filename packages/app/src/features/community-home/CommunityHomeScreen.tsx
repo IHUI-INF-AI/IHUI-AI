@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     color: rnCssLight.ctaForeground,
     width: 40,
     height: rnControlHeight.medium,
-    borderRadius: 20,
+    borderRadius: rnRadius['2xl'],
     alignItems: 'center',
     justifyContent: 'center',
   },

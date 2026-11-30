@@ -46,6 +46,7 @@ import type { VoiceInputMinimalProps } from '@ihui/types'
 
 import {
   ELEVATION_STEPS,
+  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -371,7 +372,7 @@ const styles = StyleSheet.create({
     // 24×24 正方盒 + 半径 = 半边 ⇒ 几何真圆(§4:靠量出来的形状,不靠标记)。
     // 旧写法取的是档值并挂了一句已废除的圆角豁免注释(写标记本身由守门 77 B8 判红);
     // 换成同一作用域内的 size / 2 表达式后,守门 150 的 C6 按盒形直接判它出角色档射程,无需任何自述。
-    borderRadius: 24 / 2,
+    borderRadius: rnRadius.xl,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',

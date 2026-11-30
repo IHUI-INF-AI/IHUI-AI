@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   body: { padding: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: 16,
+    borderRadius: rnRadius['2xl'],
     padding: rnSpacing.lg,
     gap: rnSpacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
@@ -263,14 +263,14 @@ const styles = StyleSheet.create({
   message: { ...rnType.body, color: tokens.brandAccent.deep },
   progressTrack: {
     height: 8,
-    borderRadius: 4,
+    borderRadius: rnRadius.xs,
     backgroundColor: tokens.surface.muted,
     overflow: 'hidden',
   },
   progressFill: { height: 8, borderRadius: 4, backgroundColor: tokens.brandAccent.deep },
   primaryBtn: {
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: rnRadius.xl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.brandAccent.deep,
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtn: {
     minHeight: 46,
-    borderRadius: 12,
+    borderRadius: rnRadius.xl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.card,

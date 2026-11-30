@@ -138,7 +138,7 @@ export function ThemeCard() {
             { value: 'rounded', label: t('radiusRounded') },
           ]}
         />
-        <div className="flex justify-center rounded-sm border bg-muted/30 p-2">
+        <div className="flex justify-center rounded-md border bg-muted/30 p-2">
           <div
             className="h-10 w-24 bg-primary/15 ring-1 ring-stroke-selected/30"
             style={{ borderRadius: 'var(--radius-lg)' }}
