@@ -61,11 +61,21 @@ test('一次性任务失败不冒充周期失效(2026-11-30 收口)', () => {
 
 test('一次性任务若被 expectedCadence 声明,仍按周期判(不得用 oneTime 逃逸)', () => {
   const r = classifyTask(
-    t({ lastResult: -2147020576, oneTime: true, expectedEveryMin: 10 }),
+    t({ lastResult: 1, oneTime: true, expectedEveryMin: 10 }),
     { now: NOW },
   )
   assert.equal(r.verdict, 'breach')
   assert.match(r.reason, /Last Result=/)
+})
+
+test('0x800710E0 新实例被拒是重叠拒绝,不判失败(2026-12-01 立)', () => {
+  const r = classifyTask(t({ lastResult: -2147020576, status: 'Running' }), { now: NOW })
+  assert.equal(r.verdict, 'ok')
+})
+
+test('任务自报 exit 2=未判定时,roster 的 benignResults 不得把它升级成 breach', () => {
+  const r = classifyTask(t({ lastResult: 2, benignResults: [2] }), { now: NOW })
+  assert.equal(r.verdict, 'ok')
 })
 
 test('非关键维护腿失败降 warn,不判 breach(2026-11-30 收口)', () => {
