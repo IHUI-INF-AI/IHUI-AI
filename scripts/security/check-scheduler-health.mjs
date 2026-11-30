@@ -517,8 +517,10 @@ function main() {
     } else {
       sendAlert(result, remediation)
     }
-  } else if (alert && result.state !== SCHEDULER_STATE.OK) {
-    sendAlert(result, remediation)
+  } else if (alert) {
+    // 2026-11-30 二次收口:undetermined(枚举失败/0 任务/读不出)只留痕,不寄信。
+    // 过去这一支会立即发信 —— 采集面抖一下就是一封假报警。
+    console.error('   --alert:本轮未判定(采集面不完整),只留痕,不寄信')
   }
 
   /*

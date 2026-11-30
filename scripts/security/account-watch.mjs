@@ -220,7 +220,8 @@ function main() {
     for (const s of remediation) console.log(`   → ${s}`)
   }
 
-  if (alert && result.state !== ACCOUNT_STATE.OK) sendAlert(result, remediation)
+  if (alert && result.state === ACCOUNT_STATE.BREACH && result.addedAll.length > 0) sendAlert(result, remediation)
+  else if (alert && result.state !== ACCOUNT_STATE.OK) console.error('   --alert:本轮未判定或仅消失项,只留痕,不寄信')
 
   if (alert) return 0
   if (result.state === ACCOUNT_STATE.OK) return 0

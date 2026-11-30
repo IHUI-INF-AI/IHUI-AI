@@ -54,9 +54,11 @@ export function headBlobSha(relPath) {
 export function prodBlobSha(absPath) {
   if (!existsSync(absPath)) return null
   try {
-    return git(['hash-object', '--no-filters', absPath]) || null
+    // 文件存在但 hash 读不出(锁/权限/瞬时 IO)必须与"缺失"分开:
+    // 缺失才会触发邮件,读不出只算内容不可判,不能冒充"生产少了一件防线"。
+    return git(['hash-object', '--no-filters', absPath]) || 'UNREADABLE'
   } catch {
-    return null
+    return 'UNREADABLE'
   }
 }
 
