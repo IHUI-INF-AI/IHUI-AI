@@ -12499,11 +12499,117 @@ async def _tool_video_generation(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _tool_music_generation(arguments: dict[str, Any]) -> dict[str, Any]:
-    """music_generation: 音乐生成入口(供应商已下线,保留入口并明确返回不可用)。"""
+    """music_generation: 本地免费 MusicGen 纯音乐生成。
+
+    零 API 费用、零外部 key。MusicGen-small 不具备人声歌唱能力，mode=song
+    会明确拒绝，不伪造“歌曲”。默认生成 10 秒，最长 30 秒。
+    """
+    import base64 as _base64
+    from datetime import UTC, datetime
+
+    if str(arguments.get("task_id") or "").strip():
+        return {
+            "tool": "music_generation", "ok": False, "audio_url": None,
+            "error": "本地音乐生成是同步返回，不支持 task_id 异步查询；请直接传 prompt 生成",
+            "errorCode": "TASK_QUERY_UNSUPPORTED",
+        }
+    mode = str(arguments.get("mode") or "instrumental").strip().lower()
+    if mode != "instrumental":
+        return {
+            "tool": "music_generation", "ok": False, "audio_url": None,
+            "error": "本地免费 MusicGen 只支持纯音乐；当前不支持带人声歌曲。请把 mode 改为 instrumental 后重试",
+            "errorCode": "UNSUPPORTED_MODE",
+        }
+    prompt = arguments.get("prompt", "")
+    if not isinstance(prompt, str) or not prompt.strip():
+        return {
+            "tool": "music_generation", "ok": False, "audio_url": None,
+            "error": "缺少 prompt 参数（音乐/氛围描述）",
+            "errorCode": "MISSING_PARAMS",
+        }
+    prompt = prompt.strip()
+    style = str(arguments.get("style") or "").strip()
+    if style and style.lower() not in prompt.lower():
+        prompt = f"{prompt}, {style}"
+    negative_tags = str(arguments.get("negative_tags") or "").strip()
+    if negative_tags:
+        prompt = f"{prompt}, avoid {negative_tags}"
+    try:
+        duration = int(arguments.get("duration") or 10)
+    except (TypeError, ValueError):
+        duration = 10
+    duration = max(3, min(30, duration))
+    seed_raw = arguments.get("seed")
+    seed: int | None = None
+    if seed_raw is not None and str(seed_raw).strip() != "":
+        try:
+            seed = int(seed_raw)
+        except (TypeError, ValueError):
+            seed = None
+
+    save_path = arguments.get("save_path")
+    resolved_save: str | None = None
+    if save_path:
+        ok_path, resolved_save, err_code = _validate_audio_save_path(str(save_path))
+        if not ok_path:
+            return {
+                "tool": "music_generation", "ok": False,
+                "errorCode": err_code, "error": _media_save_path_error(err_code),
+                "audio_url": None, "saved_path": None, "save_path": str(save_path),
+            }
+
+    from ..providers import local_music_provider
+
+    if not local_music_provider.is_available():
+        return {
+            "tool": "music_generation", "ok": False, "audio_url": None,
+            "error": f"本地音乐模型未就绪：{local_music_provider.model_dir()}",
+            "errorCode": "MODEL_NOT_READY",
+            "model_dir": str(local_music_provider.model_dir()),
+        }
+    try:
+        audio, sampling_rate, meta = await local_music_provider.generate_music(
+            prompt, duration=duration, seed=seed
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[mcp][music] 本地生成失败: %s", exc, exc_info=True)
+        return {
+            "tool": "music_generation", "ok": False, "audio_url": None,
+            "error": f"本地音乐生成失败：{exc}"[:400],
+            "errorCode": "GENERATION_FAILED",
+        }
+
+    saved_path: str | None = None
+    if resolved_save:
+        ok_w, sp, sz, werr = await _persist_audio_to_disk(audio, resolved_save)
+        if not ok_w:
+            return {
+                "tool": "music_generation", "ok": False, "audio_url": None,
+                "errorCode": werr, "error": f"音频写入磁盘失败：{werr}",
+                "saved_path": None, "save_path": str(save_path),
+            }
+        saved_path = sp
+    audio_url = (
+        None
+        if saved_path
+        else f"data:audio/wav;base64,{_base64.b64encode(audio).decode()}"
+    )
     return {
-        "tool": "music_generation", "ok": False, "audio_url": None,
-        "error": "音乐生成供应商已下线,当前不可用",
-        "errorCode": "PROVIDER_UNAVAILABLE",
+        "tool": "music_generation", "ok": True, "prompt": prompt,
+        "title": str(arguments.get("title") or "").strip() or None,
+        "audio_url": audio_url, "mode": "instrumental",
+        "provider": meta.get("provider", "local-musicgen"),
+        "model": meta.get("model", "facebook/musicgen-small"),
+        "device": meta.get("device", "cpu"),
+        "duration": duration, "sampling_rate": sampling_rate, "seed": seed,
+        "generate_seconds": meta.get("generate_seconds"),
+        "load_seconds": meta.get("load_seconds"),
+        "license": "CC-BY-NC-4.0",
+        "usage_note": "本地模型仅用于内部预览；对外商用请替换为有商用授权的音乐模型",
+        "saved_path": saved_path,
+        "file_size_bytes": len(audio) if not saved_path else os.path.getsize(saved_path),
+        "created_at": datetime.now(UTC).isoformat(),
+        "message": "纯音乐已生成（本地免费 MusicGen）" + (f"，saved={saved_path}" if saved_path else ""),
     }
 
 
@@ -16629,61 +16735,67 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="music_generation",
         description=(
-            "生成音乐/歌曲入口。当前音乐生成供应商已下线,调用会明确返回不可用。"
-            "外部 API 调用 + 计费。"
+            "生成纯音乐/配乐。当前使用本地免费 MusicGen（零 API 费用），"
+            "只支持 instrumental；不支持带人声歌曲（mode=song 会明确拒绝）。"
+            "首次调用会加载本地模型，默认 10 秒，最长 30 秒。"
         ),
         input_schema={
             "type": "object",
             "properties": {
-                "prompt": {"type": "string", "description": "音乐/歌曲描述(首次提交必填;查询模式可省)"},
+                "prompt": {"type": "string", "description": "音乐/氛围描述（如“温暖钢琴、清晨、舒缓”）"},
                 "task_id": {
                     "type": "string",
-                    "description": "可选,查询模式:传入此前提交返回的 task_id 查询进度/取件成曲,无需 prompt",
+                    "description": "本地生成是同步返回，不支持 task_id 异步查询；保留字段仅为兼容旧客户端",
                 },
                 "mode": {
                     "type": "string",
                     "enum": ["song", "instrumental"],
-                    "description": "song=带人声歌曲(默认);instrumental=纯音乐/配乐",
-                    "default": "song",
+                    "description": "instrumental=纯音乐（本地免费模型唯一支持）；song=带人声歌曲（当前会拒绝）",
+                    "default": "instrumental",
                 },
                 "lyrics": {
                     "type": "string",
-                    "description": "可选,自定义歌词(mode=song 时);不传则由模型根据 prompt 创作",
+                    "description": "保留字段；本地 MusicGen 不支持人声歌唱，不会使用歌词",
                 },
                 "style": {
                     "type": "string",
-                    "description": "可选,曲风(如 EDM/民谣/古风/流行/摇滚/爵士)",
+                    "description": "可选,曲风（如 EDM/民谣/古风/流行/摇滚/爵士），会拼接到 prompt",
                 },
                 "title": {
                     "type": "string",
-                    "description": "可选,歌曲标题",
+                    "description": "可选,曲名（仅回执透传，不影响音频）",
                 },
                 "vocal_gender": {
                     "type": "string",
                     "enum": ["auto", "m", "f"],
-                    "description": "可选,人声性别(mode=song 时;auto=自动/m=男声/f=女声,官方枚举值)",
+                    "description": "保留字段；本地纯音乐无人声",
                     "default": "auto",
                 },
                 "operation": {
                     "type": "string",
-                    "enum": ["generate", "extend", "cover", "lyrics", "stems", "stems_all"],
-                    "description": "可选,操作类型:generate=生成(默认)/extend=续写(需 continue_at)/"
-                    "cover=翻唱/lyrics=仅写词/stems=分轨",
+                    "enum": ["generate"],
+                    "description": "本地模型只支持 generate",
                     "default": "generate",
                 },
                 "negative_tags": {
                     "type": "string",
-                    "description": "可选,排除的风格标签(不想要的元素)",
+                    "description": "可选,排除的风格标签（会拼接为 negative prompt 文本）",
                 },
-                "version": {
-                    "type": "string",
-                    "enum": ["chirp-v5-5", "chirp-v5", "chirp-v4-5+", "chirp-v4-5", "chirp-v4", "chirp-v3-5"],
-                    "description": "可选,Suno 模型版本(不传落平台默认)",
+                "duration": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 30,
+                    "description": "时长秒数，默认 10，范围 3-30；越长生成越慢",
+                    "default": 10,
+                },
+                "seed": {
+                    "type": "integer",
+                    "description": "可选,随机种子；固定 seed 可复现同一段音乐",
                 },
                 "model": {
                     "type": "string",
-                    "description": "可选,模型(默认 music)",
-                    "default": "music",
+                    "description": "可选,模型标识（默认 local-musicgen）",
+                    "default": "local-musicgen",
                 },
                 "save_path": {
                     "type": "string",
