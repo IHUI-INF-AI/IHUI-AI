@@ -68,6 +68,7 @@ from .hr_tools import (
     HR_MY_PAYROLL_PERIODS_DESCRIPTION,
     HR_ORG_OPS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
+    HR_SETTLE_OPS_DESCRIPTION,
     hr_import_ops,
     hr_insurance_readiness,
     hr_my_attendance,
@@ -76,6 +77,7 @@ from .hr_tools import (
     hr_my_payroll_periods,
     hr_org_ops,
     hr_payroll_calc,
+    hr_settle_ops,
 )
 from .init_agents_md import init_agents_md
 from .payroll_handoff_tools import ai_payroll_handoff
@@ -139,6 +141,7 @@ __all__ = [
     "hr_insurance_readiness",
     "hr_org_ops",
     "hr_import_ops",
+    "hr_settle_ops",
     "finance_ledger_ops",
     "finance_tax_ops",
     "hr_lifecycle_ops",

@@ -10823,6 +10823,9 @@ from ..tools import (  # noqa: E402
 from ..tools import (  # noqa: E402
     hr_import_ops as _hr_import_ops,
 )
+from ..tools import (  # noqa: E402
+    hr_settle_ops as _hr_settle_ops,
+)
 # 动作型财务/人事工具(2026-11-23 立):一枚工具 + action 路由表,见 api_ops_common
 from ..tools import (  # noqa: E402
     finance_ledger_ops as _finance_ledger_ops,
@@ -10869,6 +10872,7 @@ from ..tools.hr_tools import (  # noqa: E402
     HR_MY_PAYROLL_PERIODS_DESCRIPTION,
     HR_ORG_OPS_DESCRIPTION,
     HR_IMPORT_OPS_DESCRIPTION,
+    HR_SETTLE_OPS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
 )
 
@@ -18102,6 +18106,28 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        # 考勤结算(2026-11-30 立):导入→日结→月结,补上算薪前的最后一环。
+        name="hr_settle_ops",
+        description=HR_SETTLE_OPS_DESCRIPTION,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["daily.generate", "monthly.generate", "monthly.list"],
+                    "description": "动作名",
+                },
+                "payload": {
+                    "type": "object",
+                    "description": "该动作的参数对象;字段见工具描述",
+                    "additionalProperties": True,
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
         # 动作型财务账套工具(2026-11-23 立):把"算出来的账"真正写进正式账套
         name="finance_ledger_ops",
         description=FINANCE_LEDGER_DESCRIPTION,
@@ -20303,6 +20329,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "hr_insurance_readiness": _hr_insurance_readiness,
     "hr_org_ops": _hr_org_ops,
     "hr_import_ops": _hr_import_ops,
+    "hr_settle_ops": _hr_settle_ops,
     # 动作型财务/人事工具(2026-11-23 立):持久化账套、税务申报、人事生命周期、发薪闭环
     "finance_ledger_ops": _finance_ledger_ops,
     "finance_tax_ops": _finance_tax_ops,

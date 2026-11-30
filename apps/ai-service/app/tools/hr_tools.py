@@ -114,6 +114,17 @@ HR_IMPORT_OPS_DESCRIPTION = (
     "文件超过 10MB、扩展名不符、同一文件重复导入都会明确报错。权限 hr:attendance:manage。"
 )
 
+HR_SETTLE_OPS_DESCRIPTION = (
+    "考勤结算-日结/月结:把打卡/请假/加班/外出四类原始数据汇总成日结和月结,供算薪使用。"
+    "action=daily.generate 传 payload.periodMonth(YYYY-MM,必填),可选 "
+    "payload.departmentId/employeeId;action=monthly.generate 传 payload.periodMonth,"
+    "可选 payload.departmentId/overwriteSigned;action=monthly.list 传 payload.periodMonth,"
+    "可选 payload.departmentId。日结幂等,同一员工同一天重复执行只更新不重复插入;"
+    "月结只读日结表,已 signed 的月结默认拒绝覆盖,必须显式 overwriteSigned=true。"
+    "生成月结后,hr_my_attendance 的 periodMonth 查询才会返回月度汇总。"
+    "权限 hr:attendance:manage。"
+)
+
 
 # ---------------------------------------------------------------------------
 # HTTP 出口(与 ai_payroll_handoff 同一条内部票腿)
@@ -820,6 +831,99 @@ async def hr_import_ops(arguments: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+async def hr_settle_ops(arguments: dict[str, Any]) -> dict[str, Any]:
+    """日结/月结:把导入的四类原始数据汇总成算薪可用的月度考勤。"""
+    tool = "hr_settle_ops"
+    uid, err = _uid_or_fail(tool, arguments)
+    if err:
+        return err
+
+    action = str(arguments.get("action") or "").strip()
+    payload = arguments.get("payload")
+    if not isinstance(payload, dict):
+        payload = {}
+    period_month = payload.get("periodMonth")
+    if not isinstance(period_month, str) or not _MONTH_RE.match(period_month.strip()):
+        return _fail(tool, "INVALID_PERIOD", "periodMonth 必须是 YYYY-MM 格式")
+    period_month = period_month.strip()
+
+    if action == "daily.generate":
+        body: dict[str, Any] = {"periodMonth": period_month}
+        for key in ("departmentId", "employeeId"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                body[key] = value.strip()
+        result = await _hr_request(
+            "POST", "/api/hr-settle/daily", tool=tool, user_id=uid, body=body
+        )
+        if not result.get("ok"):
+            return result
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "periodMonth": period_month,
+            "daily": result,
+            "message": (
+                f"{period_month} 日结已生成:{result.get('employeeDays', 0)} 人天,"
+                f"新增 {result.get('inserted', 0)} 条,更新 {result.get('updated', 0)} 条。"
+            ),
+        }
+
+    if action == "monthly.generate":
+        body = {"periodMonth": period_month}
+        department_id = payload.get("departmentId")
+        if isinstance(department_id, str) and department_id.strip():
+            body["departmentId"] = department_id.strip()
+        overwrite = payload.get("overwriteSigned")
+        if isinstance(overwrite, bool) and overwrite:
+            body["overwriteSigned"] = True
+        result = await _hr_request(
+            "POST", "/api/hr-settle/monthly", tool=tool, user_id=uid, body=body
+        )
+        if not result.get("ok"):
+            return result
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "periodMonth": period_month,
+            "monthly": result,
+            "message": (
+                f"{period_month} 月结已生成:{result.get('employees', 0)} 人,"
+                f"新增 {result.get('inserted', 0)} 条,更新 {result.get('updated', 0)} 条,"
+                f"跳过已签字 {result.get('skippedSigned', 0)} 条。"
+            ),
+        }
+
+    if action == "monthly.list":
+        params: dict[str, Any] = {"periodMonth": period_month}
+        department_id = payload.get("departmentId")
+        if isinstance(department_id, str) and department_id.strip():
+            params["departmentId"] = department_id.strip()
+        result = await _hr_request(
+            "GET", "/api/hr-settle/monthly", tool=tool, user_id=uid, params=params
+        )
+        if not result.get("ok"):
+            return result
+        rows = result.get("rows") or result.get("list") or []
+        return {
+            "tool": tool,
+            "ok": True,
+            "action": action,
+            "periodMonth": period_month,
+            "rows": rows,
+            "count": len(rows),
+            "message": f"{period_month} 月结共 {len(rows)} 人。" if rows else f"{period_month} 暂无月结。",
+        }
+
+    return _fail(
+        tool,
+        "UNSUPPORTED_ACTION",
+        "action 仅支持 daily.generate/monthly.generate/monthly.list",
+    )
+
+
 __all__ = [
     "HR_MY_PAYROLL_DESCRIPTION",
     "HR_MY_PAYROLL_PERIODS_DESCRIPTION",
@@ -829,6 +933,7 @@ __all__ = [
     "HR_INSURANCE_READINESS_DESCRIPTION",
     "HR_ORG_OPS_DESCRIPTION",
     "HR_IMPORT_OPS_DESCRIPTION",
+    "HR_SETTLE_OPS_DESCRIPTION",
     "hr_internal_headers",
     "hr_my_payroll",
     "hr_my_payroll_periods",
@@ -838,5 +943,6 @@ __all__ = [
     "hr_insurance_readiness",
     "hr_org_ops",
     "hr_import_ops",
+    "hr_settle_ops",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
