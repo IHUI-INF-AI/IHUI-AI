@@ -5018,14 +5018,23 @@ class LLMGateway:
         self,
         text: str,
         model: str | None = None,
+        *,
+        allow_local_fallback: bool = False,
     ) -> list[float]:
         """生成文本的嵌入向量。
 
         stub 模式下返回确定性哈希向量(便于测试,无语义意义)。
+
+        `allow_local_fallback=True` 专供长期记忆等"离线也必须可用"的调用点:
+        远端 embedding 不可用(欠费/无凭据/离线)时降级为 1536 维 local-hash,
+        并写 WARNING 留痕;默认 False,其他调用方仍按原语义抛错,避免把降级
+        向量冒充在线质量。
         """
         used_model = model or getattr(settings, "embedding_model", "text-embedding-3-small")
 
         if self._is_stub_mode():
+            if allow_local_fallback:
+                return self.embed_local_fallback(text)
             import hashlib
 
             vector = []
@@ -5036,8 +5045,38 @@ class LLMGateway:
 
         import litellm
 
-        response = await litellm.aembedding(model=used_model, input=text)
-        return cast(list[float], response.data[0]["embedding"])
+        # OpenAI 默认 embedding 没有凭据时，litellm.aembedding 会先拉远端模型
+        # 价格表（本机网络下可卡 40s+）再报 Missing credentials。既然调用方
+        # 明确允许离线回落，这里先做凭据预检，直接走 local-hash，避免无意义等待。
+        if allow_local_fallback and used_model.startswith(("text-embedding-", "openai/")):
+            configured = bool(
+                os.environ.get("OPENAI_API_KEY", "").strip()
+                or os.environ.get("EMBEDDING_API_KEY", "").strip()
+            )
+            if not configured:
+                logger.warning(
+                    "embedding 远端未配置凭据，直接降级 local-hash(%s)", used_model
+                )
+                return self.embed_local_fallback(text)
+
+        try:
+            response = await litellm.aembedding(model=used_model, input=text)
+            vector = cast(list[float], response.data[0]["embedding"])
+        except Exception as error:
+            if not allow_local_fallback:
+                raise
+            logger.warning(
+                "embedding 远端不可用,降级 local-hash(%s): %s", used_model, error
+            )
+            return self.embed_local_fallback(text)
+        if allow_local_fallback and len(vector) != self.LOCAL_EMBEDDING_DIM:
+            logger.warning(
+                "embedding 维度 %s 与 pgvector %s 不一致,降级 local-hash",
+                len(vector),
+                self.LOCAL_EMBEDDING_DIM,
+            )
+            return self.embed_local_fallback(text)
+        return vector
 
     # ---------------------------------------------------------------------------
     # G7 本地 embedding 回落档(2026-10-31,goal-b42,遵循统一工程规范
