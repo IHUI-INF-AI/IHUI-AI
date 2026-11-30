@@ -38,22 +38,13 @@ const REPLACEMENT =
  * 判断是否真的可用。这样三种情况都对:有 keystore ⇒ debug 与 release 同 key(一把身份);
  * 无 keystore ⇒ 退回 debug.keystore 照常构建;属性有但文件缺 ⇒ storeFile 为空,同样退回。
  */
-const RELEASE_BLOCK = [
-  '    signingConfigs {',
-  '        release {',
-  "            if (project.hasProperty('IHUI_RELEASE_STORE_FILE')) {",
-  "                def f = project.property('IHUI_RELEASE_STORE_FILE').toString().replace('file://', '')",
-  '                def kf = file(f)',
-  '                if (kf.exists()) {',
-  '                    storeFile kf',
-  "                    storePassword project.property('IHUI_RELEASE_STORE_PASSWORD')",
-  "                    keyAlias project.property('IHUI_RELEASE_KEY_ALIAS')",
-  "                    keyPassword project.property('IHUI_RELEASE_KEY_PASSWORD')",
-  '                }',
-  '            }',
-  '        }',
-  '    }',
-].join('\n')
+/**
+ * release 签名配置由 `scripts/patch-rn-release-signing.mjs` 在 prebuild 后注入到
+ * 模板原有的 `signingConfigs { ... }` 内。本插件不再额外插入第二个 `signingConfigs`
+ * 块（2026-11-30 实测：与补丁脚本抢同一目标会产生重复块，补丁锚点失配并中断出包）。
+ * 因此本插件只负责把 debug 变体指向正式 keystore；若 release 配置尚未注入，
+ * `signingConfigs.findByName('release')?.storeFile != null` 为 false，安全回退 debug.keystore。
+ */
 
 module.exports = function withAndroidSigning(config) {
   return withAppBuildGradle(config, (cfg) => {
@@ -80,12 +71,6 @@ module.exports = function withAndroidSigning(config) {
     ].join('\n')
 
     let base = contents.slice(0, lineStart) + patchedLines + contents.slice(lineEnd)
-    // 把 release 签名配置补进 signingConfigs(插在 buildTypes 之前,与模板原有块并列)
-    const bt = base.indexOf('buildTypes {')
-    if (bt < 0) {
-      throw new Error('[withAndroidSigning] build.gradle 中找不到 `buildTypes {`:无法补 release 签名配置,拒绝半套签名')
-    }
-    base = base.slice(0, bt) + RELEASE_BLOCK + '\n' + base.slice(bt)
 
     cfg.modResults.contents = base
 

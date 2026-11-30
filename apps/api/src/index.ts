@@ -112,6 +112,7 @@ import {
 // G2 结果推送(2026-10-30):把 server.pushNotification 注入自动化通知出口(调度器本身无 server)
 import { setAutomationNotificationPusher } from './services/automations/goal-loop.js'
 import { deliverNotificationPush } from './services/business-notify.js'
+import { startNotificationPushRetrySweeper } from './services/notification-push-retry.js'
 import type { Notification } from '@ihui/database'
 import { startPatrolScheduler, stopPatrolScheduler } from './services/patrol-scheduler.js'
 import { startQoderBridge, stopQoderBridge } from './services/qoder-bridge-client.js'
@@ -483,6 +484,7 @@ async function start() {
   const enableWorker = process.env.ENABLE_WORKER !== 'false'
   const workers = enableWorker ? startWorkers(server) : null
   const schedulerWorker: Worker | null = enableWorker ? startSchedulerWorker(server) : null
+  const pushRetrySweeper = enableWorker ? startNotificationPushRetrySweeper(server) : null
 
   // R4 重构产物：启动后异步初始化 AI 厂商配置（不阻塞 listen）
   // 数据库不可用或表未创建时静默降级，不影响服务启动
@@ -536,6 +538,7 @@ async function start() {
       syncStopPhase('stopFinFilingCronScheduler', stopFinFilingCronScheduler),
       syncStopPhase('stopHrApprovalEscalationScheduler', stopHrApprovalEscalationScheduler),
       syncStopPhase('stopAiTaskCronScheduler', stopAiTaskCronScheduler),
+      syncStopPhase('stopNotificationPushRetrySweeper', () => pushRetrySweeper?.stop()),
       syncStopPhase('stopPricingGuardScheduler', stopPricingGuardScheduler),
       syncStopPhase('stopOpsWatchReaderScheduler', stopOpsWatchReaderScheduler),
       syncStopPhase('stopAgentAutomationScheduler', stopAgentAutomationScheduler),

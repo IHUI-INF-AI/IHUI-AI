@@ -506,6 +506,10 @@ function AutomationListCard({
   const [total, setTotal] = React.useState(data.total ?? data.items?.length ?? 0)
   const [actionDone, setActionDone] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  // 同一 tick 内连续触发（双击/表单冒泡）时，busyId 的 setState 还没落盘，
+  // 会让同一行发出两次 run-now，一次成功、一次 409，后者的错误还会把成功提示覆盖。
+  // 用同步 ref 做单飞闸门，保证一条自动化同一时刻只有一次写操作。
+  const busyRef = React.useRef<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null)
@@ -522,51 +526,50 @@ function AutomationListCard({
     activeControlAction && activeControlTarget && matchedItems.length === 0,
   )
 
-  const toggle = React.useCallback(
-    async (item: StartAutomationResult) => {
-      if (!item.id || busyId) return
-      const nextStatus = item.status === 'active' ? 'paused' : 'active'
-      setBusyId(item.id)
-      setError(null)
-      setNotice(null)
-      try {
-        const updated = await apiOrThrow<StartAutomationResult>(
-          `/api/automations/${encodeURIComponent(item.id)}`,
-          {
-            method: 'PATCH',
-            body: JSON.stringify({ status: nextStatus }),
-            headers: { 'Content-Type': 'application/json' },
-            timeoutMs: 30_000,
-          },
-        )
-        setItems((current) =>
-          current.map((row) => (row.id === item.id ? { ...row, ...updated } : row)),
-        )
-        setNotice(
-          `${nextStatus === 'paused' ? '已暂停' : '已恢复'}「${item.name || '未命名任务'}」`,
-        )
-      } catch (err) {
-        setError((err as Error).message || '操作失败')
-      } finally {
-        setBusyId(null)
-      }
-    },
-    [busyId],
-  )
+  const toggle = React.useCallback(async (item: StartAutomationResult) => {
+    if (!item.id || busyRef.current) return
+    const nextStatus = item.status === 'active' ? 'paused' : 'active'
+    busyRef.current = item.id
+    setBusyId(item.id)
+    setError(null)
+    setNotice(null)
+    try {
+      const updated = await apiOrThrow<StartAutomationResult>(
+        `/api/automations/${encodeURIComponent(item.id)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ status: nextStatus }),
+          headers: { 'Content-Type': 'application/json' },
+          timeoutMs: 30_000,
+        },
+      )
+      setItems((current) =>
+        current.map((row) => (row.id === item.id ? { ...row, ...updated } : row)),
+      )
+      setNotice(`${nextStatus === 'paused' ? '已暂停' : '已恢复'}「${item.name || '未命名任务'}」`)
+    } catch (err) {
+      setError((err as Error).message || '操作失败')
+    } finally {
+      busyRef.current = null
+      setBusyId(null)
+    }
+  }, [])
 
   const control = React.useCallback(
     async (item: StartAutomationResult) => {
-      if (!item.id || busyId || !controlAction) return
+      if (!item.id || busyRef.current || !controlAction) return
       if (controlAction === 'delete' && confirmDeleteId !== item.id) {
         setConfirmDeleteId(item.id)
         setNotice(null)
         return
       }
+      busyRef.current = item.id
       setBusyId(item.id)
       setError(null)
       setNotice(null)
       try {
         if (controlAction === 'run') {
+          setNotice(`正在执行「${item.name || '未命名任务'}」…`)
           await apiOrThrow<{ id?: string; summary?: string }>(
             `/api/automations/${encodeURIComponent(item.id)}/run-now`,
             { method: 'POST', timeoutMs: 300_000 },
@@ -604,37 +607,37 @@ function AutomationListCard({
       } catch (err) {
         setError((err as Error).message || '操作失败')
       } finally {
+        busyRef.current = null
         setBusyId(null)
       }
     },
-    [busyId, confirmDeleteId, controlAction],
+    [confirmDeleteId, controlAction],
   )
 
-  const runNow = React.useCallback(
-    async (item: StartAutomationResult) => {
-      if (!item.id || busyId) return
-      setBusyId(item.id)
-      setError(null)
-      try {
-        const result = await apiOrThrow<{ id?: string; summary?: string }>(
-          `/api/automations/${encodeURIComponent(item.id)}/run-now`,
-          { method: 'POST', timeoutMs: 300_000 },
-        )
-        setItems((current) =>
-          current.map((row) =>
-            row.id === item.id
-              ? { ...row, lastResult: { summary: result.summary?.trim() || '已执行完成' } }
-              : row,
-          ),
-        )
-      } catch (err) {
-        setError((err as Error).message || '立即执行失败')
-      } finally {
-        setBusyId(null)
-      }
-    },
-    [busyId],
-  )
+  const runNow = React.useCallback(async (item: StartAutomationResult) => {
+    if (!item.id || busyRef.current) return
+    busyRef.current = item.id
+    setBusyId(item.id)
+    setError(null)
+    try {
+      const result = await apiOrThrow<{ id?: string; summary?: string }>(
+        `/api/automations/${encodeURIComponent(item.id)}/run-now`,
+        { method: 'POST', timeoutMs: 300_000 },
+      )
+      setItems((current) =>
+        current.map((row) =>
+          row.id === item.id
+            ? { ...row, lastResult: { summary: result.summary?.trim() || '已执行完成' } }
+            : row,
+        ),
+      )
+    } catch (err) {
+      setError((err as Error).message || '立即执行失败')
+    } finally {
+      busyRef.current = null
+      setBusyId(null)
+    }
+  }, [])
 
   const actionTitle =
     activeControlAction === 'run'
