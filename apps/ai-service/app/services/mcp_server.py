@@ -6413,7 +6413,8 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
       排序返回(遵循统一工程规范;忽略内容搜索)
     - path: 搜索根目录(默认当前目录)
     - max_results: 最大返回数(默认 50)
-    - 忽略常见忽略目录(node_modules/.git/__pycache__/.venv/venv/dist/build)
+    - 忽略常见忽略目录(node_modules/.git/__pycache__/.venv/venv/dist/build;
+      默认也跳过 .DevEnv/.worktrees,设 MCP_FILE_SEARCH_INCLUDE_HEAVY_DIRS=1 可放开)
     - 忽略二进制文件(按扩展名判断)
     """
     query = arguments.get("query", "")
@@ -6427,8 +6428,14 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     _IGNORED_DIRS = {
         "node_modules", ".git", "__pycache__", ".venv", "venv",
         "dist", "build", ".next", ".turbo", ".cache", "coverage",
-        ".DevEnv", ".worktrees",
     }
+    # .DevEnv/.worktrees 默认跳过:本地运行缓存里有浏览器 GPUCache 锁文件,
+    # 深扫会拖到 80 秒以上并触发 rg 的 IO 错误。需要“全仓可见”时显式设
+    # MCP_FILE_SEARCH_INCLUDE_HEAVY_DIRS=1 打开,默认保持性能优先。
+    if os.environ.get("MCP_FILE_SEARCH_INCLUDE_HEAVY_DIRS", "").strip().lower() not in {
+        "1", "true", "yes", "on",
+    }:
+        _IGNORED_DIRS.update({".DevEnv", ".worktrees"})
     # 忽略二进制/大文件扩展名
     _IGNORED_EXTS = {
         ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp",
@@ -6441,7 +6448,6 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     matches: list[dict[str, Any]] = []
     try:
         import fnmatch
-        import os
         from pathlib import Path
 
         root = Path(path).resolve()
