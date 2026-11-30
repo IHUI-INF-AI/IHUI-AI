@@ -419,6 +419,13 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 根目录整洁门此前因 38 个未跟踪 `.gen-app-*` JSON/CSV/TXT 证据判 `exit 2`。已统一移入 `docs/engineering/evidence/gen-app-2026-11-30/`，报告顶部加归档说明；`check-root-dir-clean.mjs --staged` 恢复 **exit 0**（仅 42 个 HEAD 存量只报数，不判红）。证据 `.gen-app-root-clean-20261130.log`，提交 `1cc9eb3300`。
 
+#### 4.6.14 生产就绪门复跑与 canary 当前态（2026-11-30 只读）
+
+- 对 `D:\DevEnv\ihui-prod\apps\api\.env` 复跑 `gen-app-prod-readiness.mjs`：`ok=false`，9 项中 7 项通过，阻断仍是 **`asset_secret`、`clamav_required_enabled`**；`mail_channel=smtp ready`、`platform_switch=true`、本地资产目录可写。
+- 另读 `D:\DevEnv\ihui-prod\.env`：该文件不是 API 实际 env，但缺完整 SMTP/Resend 配置；若部署器从根 `.env` 注入通知变量，需要单独补，不能拿 API env 的通过项替代。
+- 当前生产目录已有 canary 进程监听：stable `8801`、API `8802`、canary web `8845`、split `8846`；`ramp.json` 为 `ramp-2`、5%、`deploySha=3aabeb9635`。这些进程不是本会话启动，**不能据此判定正式迁移/灰度/回滚已完成**。
+- 证据 `.gen-app-prod-readiness-current-api-20261130.log`、`.gen-app-prod-readiness-current-20261130.log`。
+
 ## 5. 关键文件与接口
 
 ### 5.1 契约与数据库
