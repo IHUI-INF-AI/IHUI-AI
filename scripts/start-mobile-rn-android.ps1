@@ -2,44 +2,43 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-#requires -Version 7
+# ============================================================
+# mobile-rn Android 真机一键启动(机主定案:绝不使用安卓模拟器,2026-11-30)
+# ============================================================
 <#
 .SYNOPSIS
-  mobile-rn Android 模拟器一键启动(替代 7 步手工链路,2026-09-03 收敛)
+  mobile-rn Android 真机一键启动(替代手工链路,2026-09-03 收敛)
 .DESCRIPTION
   顺序:
     1. 幂等注入 RN deepFreeze 兼容补丁(node scripts/patch-rn-deepfreeze.mjs)
-    2. 前置检查:adb / 模拟器(无设备则软渲染启动 ihui-rn)/ 后端 8802(缺失仅告警)
+    2. 前置检查:adb / 在线真机(无真机直接报错退出,绝不自动启动模拟器)/ 后端 8802(缺失仅告警)
     3. 确保 Metro 在 8806(唯一 Metro 端口;已在监听则复用,未监听则后台起 expo,日志 tmp/metro-mobile-rn.log)
-    4. 构建 debug APK(仅当缺失或 -Build;x86_64 单 ABI;前台执行——后台任务会被环境 ~2min 终结)
-    5. 安装到设备 + adb reverse tcp:8081 tcp:8806(设备侧 8081 是 RN 硬编码,复用 8806 单 Metro)
+    4. 构建 debug APK(仅当缺失、ABI 不匹配或 -Build;按真机 ABI 单 ABI;前台执行——后台任务会被环境 ~2min 终结)
+    5. 安装到真机 + adb reverse tcp:8081 tcp:8806(设备侧 8081 是 RN 硬编码,复用 8806 单 Metro)
     6. 启动 App + 延时截图(tmp/mobile-screen-*.png)
 
   用法:
-    pwsh -File scripts/start-mobile-rn-android.ps1              # 标准启动(APK 存在则跳过构建)
+    pwsh -File scripts/start-mobile-rn-android.ps1              # 标准启动(APK 存在且 ABI 匹配则跳过构建)
     pwsh -File scripts/start-mobile-rn-android.ps1 -Build       # 强制 gradle 重建 APK
-    pwsh -File scripts/start-mobile-rn-android.ps1 -NoEmulator  # 不自动起模拟器(人工已开)
-    pwsh -File scripts/start-mobile-rn-android.ps1 -Avd <name>  # 指定 AVD(默认 ihui-rn)
+    pwsh -File scripts/start-mobile-rn-android.ps1 -Serial <id> # 指定在线真机(默认取第一台非 emulator 设备)
 .PARAMETER Build
-  强制重新构建 debug APK(默认 APK 存在即跳过)
-.PARAMETER NoEmulator
-  不自动启动模拟器;无在线设备时报错退出
-.PARAMETER Avd
-  模拟器 AVD 名,默认 ihui-rn
+  强制重新构建 debug APK(默认 APK 存在且 ABI 匹配即跳过)
+.PARAMETER Serial
+  指定在线真机序列号;指定 emulator-* 会被拒绝。默认自动选择第一台在线真机。
 .PARAMETER WaitSec
   启动 App 后等待秒数,默认 40(首次 bundle 编译需更久,可调大)
 .NOTES
-  要求 pwsh7。本机 AVD 唯一可靠启动=软渲染(-gpu swiftshader_indirect),gfxstream+RTX3060 组合会卡死;
+  机主定案(2026-11-30):调试必须优先连真机,绝不使用安卓模拟器(资源占用过高)。
   Metro 单实例铁律(2026-10-15,与 dev-stack.mjs 同源规则):全仓库唯一 Metro 端口 = 8806,
   本脚本不再启动 8081;设备侧 8081(RN 硬编码默认)经 reverse tcp:8081 tcp:8806 复用 8806。
-  business API 走 10.0.2.2:8802 直连,不依赖 reverse。
-  红屏排查速查表见 skill:mobile-rn-android-emulator。
+  business API 走 adb reverse 8802/8807,不依赖模拟器专属的 10.0.2.2。
+  红屏排查速查表见 skill:mobile-rn-android-emulator(仅故障排查文档,不表示允许起模拟器)。
 #>
+#requires -Version 7
 [CmdletBinding()]
 param(
   [switch]$Build,
-  [switch]$NoEmulator,
-  [string]$Avd = 'ihui-rn',
+  [string]$Serial,
   [int]$WaitSec = 40
 )
 
@@ -54,7 +53,6 @@ $Sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME }
        elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT }
        else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 $Adb = Join-Path $Sdk 'platform-tools\adb.exe'
-$EmulatorBin = Join-Path $Sdk 'emulator\emulator.exe'
 $MobileRn = Join-Path $RepoRoot 'apps\mobile-rn'
 $Apk = Join-Path $MobileRn 'android\app\build\outputs\apk\debug\app-debug.apk'
 $TmpDir = Join-Path $RepoRoot 'tmp'
@@ -91,13 +89,31 @@ function Test-PortInUse([int]$port) {
 function Get-OnlineDeviceSerial {
   if (-not (Test-Path $Adb)) { throw "未找到 adb: $Adb(检查 ANDROID_HOME 或 SDK 路径)" }
   $out = & $Adb devices 2>$null
+  $real = @()
   foreach ($line in $out) {
-    if ($line -match '^(emulator-\d+)\s+device$') { return $Matches[1] }
+    if ($line -match '^(\S+)\s+device\b') {
+      $candidate = $Matches[1]
+      # 机主定案:绝不使用模拟器;emulator-* 一律不选。
+      if ($candidate -notmatch '^emulator-') { $real += $candidate }
+    }
   }
-  return $null
+  if ($Serial) {
+    if ($Serial -match '^emulator-') { throw "指定设备是 emulator($Serial);机主已定案绝不使用安卓模拟器,请连真机" }
+    if ($real -notcontains $Serial) { throw "指定的真机不在线: $Serial。当前在线真机: $($real -join ', ')" }
+    return $Serial
+  }
+  return ($real | Select-Object -First 1)
 }
 
-function Wait-BootCompleted([string]$serial, [int]$timeoutSec = 240) {
+function Get-DeviceAbi([string]$serial) {
+  $abi = (& $Adb -s $serial shell getprop ro.product.cpu.abi 2>$null | Out-String).Trim()
+  if ($abi -notmatch '^(arm64-v8a|armeabi-v7a|x86_64|x86)$') {
+    throw "无法识别真机 ABI: '$abi'(设备 $serial)"
+  }
+  return $abi
+}
+
+function Wait-BootCompleted([string]$serial, [int]$timeoutSec = 60) {
   $deadline = (Get-Date).AddSeconds($timeoutSec)
   while ((Get-Date) -lt $deadline) {
     $boot = (& $Adb -s $serial shell getprop sys.boot_completed 2>$null | Out-String).Trim()
@@ -123,36 +139,23 @@ function Invoke-RnPatch {
 }
 
 # ============================================================
-# 2. 设备准备(已有设备复用;无则软渲染启动)
+# 2. 设备准备(只连真机,绝不自动起模拟器)
 # ============================================================
 function Ensure-Device {
-  Write-Hdr '设备检查'
-  $serial = Get-OnlineDeviceSerial
-  if ($serial) { Write-Ok "在线设备: $serial(复用)"; return $serial }
-
-  if ($NoEmulator) { Write-Err '无在线设备且指定 -NoEmulator,退出'; exit 1 }
-  if (-not (Test-Path $EmulatorBin)) { Write-Err "未找到 emulator: $EmulatorBin"; exit 1 }
-  Write-Info "启动模拟器 $Avd(软渲染 swiftshader_indirect,boot 最长 240s)..."
-  # emulator.exe 是控制台程序,直接 Start-Process 会留下一个 ConsoleWindowClass 的“代码窗口”。
-  # 统一交给 pythonw + CREATE_NO_WINDOW 启动器,只保留 qemu 的 Android 画面窗口。
-  $SilentRunner = Join-Path $env:USERPROFILE '.ihui-silent-guard\run-hidden.py'
-  $PythonW = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source
-  if (-not $PythonW) { $PythonW = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\pythonw.exe' }
-  if ((Test-Path $SilentRunner) -and (Test-Path $PythonW)) {
-    $env:IHUI_RUN_HIDDEN_LOG = Join-Path $RepoRoot 'logs\android-emulator.log'
-    Start-Process -FilePath $PythonW -ArgumentList @(
-      $SilentRunner, $EmulatorBin, '-avd', $Avd, '-gpu', 'swiftshader_indirect', '-no-boot-anim'
-    ) -WindowStyle Hidden | Out-Null
+  Write-Hdr '真机检查'
+  if ($Serial -and $Serial -match '^emulator-') {
+    throw "指定设备是 emulator($Serial);机主已定案绝不使用安卓模拟器,请连真机"
   }
-  else {
-    # 兜底:守卫未安装的裸机仍按旧方式启动,后续由 IHUI-Console-Watcher 兜住。
-    Start-Process -FilePath $EmulatorBin -ArgumentList @('-avd', $Avd, '-gpu', 'swiftshader_indirect', '-no-boot-anim') -WindowStyle Hidden | Out-Null
-  }
-  if (-not (Wait-BootCompleted 'emulator-5554' 240)) { Write-Err '模拟器 240s 未完成 boot,查 qemu 日志/换 AVD'; exit 1 }
-  Start-Sleep -Seconds 2
   $serial = Get-OnlineDeviceSerial
-  if (-not $serial) { Write-Err 'adb 仍无在线设备'; exit 1 }
-  Write-Ok "模拟器就绪: $serial"
+  if (-not $serial) {
+    throw '未检测到在线真机。请先用 USB 或无线 ADB 连接手机并开启 USB 调试;本脚本已禁止自动启动安卓模拟器。'
+  }
+  if (-not (Wait-BootCompleted $serial 60)) {
+    throw "真机 $serial 60s 内未完成 boot,请检查设备连接"
+  }
+  $model = (& $Adb -s $serial shell getprop ro.product.model 2>$null | Out-String).Trim()
+  $abi = Get-DeviceAbi $serial
+  Write-Ok "真机在线: $serial(型号 $model,ABI $abi)"
   return $serial
 }
 
@@ -186,17 +189,32 @@ function Ensure-Metro {
 # ============================================================
 # 4. gradle 构建(前台;后台任务会被环境 ~2min 终结)
 # ============================================================
-function Invoke-GradleBuild {
-  Write-Hdr 'Gradle debug APK'
-  if (-not $Build -and (Test-Path $Apk)) {
-    Write-Ok "APK 已存在,跳过构建(强制重建加 -Build): $Apk"
+function Test-ApkHasAbi([string]$apk, [string]$abi) {
+  if (-not (Test-Path $apk)) { return $false }
+  $zip = $null
+  try {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($apk)
+    $hit = $zip.Entries | Where-Object { $_.FullName -like "lib/$abi/*" } | Select-Object -First 1
+    return [bool]$hit
+  } catch {
+    return $false
+  } finally {
+    if ($zip) { $zip.Dispose() }
+  }
+}
+
+function Invoke-GradleBuild([string]$Abi) {
+  Write-Hdr 'Gradle debug APK(真机 ABI)'
+  if (-not $Build -and (Test-ApkHasAbi $Apk $Abi)) {
+    Write-Ok "APK 已存在且包含 $Abi,跳过构建(强制重建加 -Build): $Apk"
     return
   }
-  Write-Info 'assembleDebug(x86_64 单 ABI,前台执行,预计 1-5 分钟)...'
+  Write-Info "assembleDebug(单 ABI=$Abi,前台执行,预计 1-5 分钟)..."
   $buildLog = Join-Path $TmpDir 'gradle-mobile-rn.log'
   Push-Location (Join-Path $MobileRn 'android')
   try {
-    & .\gradlew.bat :app:assembleDebug -PreactNativeArchitectures=x86_64 --console=plain *> $buildLog
+    & .\gradlew.bat :app:assembleDebug "-PreactNativeArchitectures=$Abi" --console=plain *> $buildLog
     if ($LASTEXITCODE -ne 0) { throw "gradle 构建失败 exit=$LASTEXITCODE(日志: $buildLog)" }
   } finally { Pop-Location }
   Write-Ok "构建成功 → $Apk"
@@ -211,11 +229,12 @@ function Install-ToDevice([string]$serial) {
   & $Adb -s $serial install -r $Apk 2>&1 | Out-Host
   if ($LASTEXITCODE -ne 0) { Write-Err 'APK 安装失败'; exit 1 }
   & $Adb -s $serial reverse --remove-all 2>$null
-  # 设备侧 8081 是 RN 硬编码默认 → 复用 8806 单 Metro;8807 反代一并转发(dev-stack 出的
-  # bundle 内嵌 API 基址 8807,本脚本裸起的 bundle 虽内嵌生产域名,多一条转发无害)
+  # 设备侧 8081 是 RN 硬编码默认 → 复用 8806 单 Metro;8802/8807 反代给真机调试 API。
+  # 真机没有模拟器专属的 10.0.2.2,所以 API 端口必须走 adb reverse。
   & $Adb -s $serial reverse tcp:8081 tcp:8806
+  & $Adb -s $serial reverse tcp:8802 tcp:8802
   & $Adb -s $serial reverse tcp:8807 tcp:8807
-  Write-Ok 'adb reverse tcp:8081→tcp:8806 / tcp:8807 已设置'
+  Write-Ok 'adb reverse tcp:8081→tcp:8806 / tcp:8802 / tcp:8807 已设置'
 }
 
 # ============================================================
@@ -248,7 +267,7 @@ Write-Hdr 'mobile-rn Android 一键启动(2026-09-03 流程)'
 Write-Info "repo: $RepoRoot"
 Write-Info "sdk:  $Sdk"
 
-# 后端告警(不阻塞:adb reverse 只解决 Metro,API 走 10.0.2.2:8802)
+# 后端告警(不阻塞:真机通过 adb reverse 8802 访问 PC API)
 if (-not (Test-PortInUse 8802)) {
   Write-Warn '后端 8802 未监听:App 内登录/API 将失败。请先运行 pwsh -File scripts/start-dev.ps1'
 } else {
@@ -257,8 +276,9 @@ if (-not (Test-PortInUse 8802)) {
 
 Invoke-RnPatch
 $serial = Ensure-Device
+$abi = Get-DeviceAbi $serial
 Ensure-Metro
-Invoke-GradleBuild
+Invoke-GradleBuild $abi
 Install-ToDevice $serial
 Launch-App $serial
 
