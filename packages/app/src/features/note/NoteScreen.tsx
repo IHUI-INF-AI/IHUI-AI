@@ -135,7 +135,10 @@ export function NoteScreen({
       />
 
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={onCloseModal}>
-        <View style={styles.modalOverlay}>
+        <View style={styles.modalOverlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseModal}
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{editing ? t('note.edit') : t('note.add')}</Text>
             <TextField

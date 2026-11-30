@@ -53,7 +53,10 @@ export function NoticeDetailSheet({
       onRequestClose={onClose}
       // 安卓返回键 / 小程序遮罩点击统一走 onClose;内容区不吃遮罩事件
     >
-      <View style={styles.root}>
+      <View style={styles.root}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+      >
         <TouchableOpacity accessibilityRole="button"
           style={styles.backdrop}
           activeOpacity={1}

@@ -360,7 +360,10 @@ export function DistributionScreen({
 
       {qrSheet?.visible ? (
         <Modal visible transparent animationType="fade" onRequestClose={qrSheet.onClose}>
-          <View style={styles.qrBackdrop}>
+          <View style={styles.qrBackdrop}
+            accessibilityViewIsModal
+            onAccessibilityEscape={qrSheet.onClose}
+          >
             <Tappable
               style={styles.qrBackdropFill}
               onPress={qrSheet.onClose}

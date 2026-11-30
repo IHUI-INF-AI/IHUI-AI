@@ -219,6 +219,8 @@ export function AgentEditScreen({
         <KeyboardAvoidingView
           style={styles.modalAvoid}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setPicker(null)}
         >
           <TouchableOpacity accessibilityRole="button" style={styles.modalScrim} onPress={() => setPicker(null)}>
             <View style={styles.modalPanel}>

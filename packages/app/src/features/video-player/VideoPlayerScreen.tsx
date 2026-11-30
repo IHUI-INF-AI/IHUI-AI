@@ -365,7 +365,10 @@ export function VideoPlayerScreen({
 
       {paySheet?.visible ? (
         <Modal visible transparent animationType="fade" onRequestClose={paySheet.onClose}>
-          <View style={styles.sheetBackdrop}>
+          <View style={styles.sheetBackdrop}
+            accessibilityViewIsModal
+            onAccessibilityEscape={paySheet.onClose}
+          >
             <TouchableOpacity
               style={styles.sheetBackdropFill}
               activeOpacity={1}

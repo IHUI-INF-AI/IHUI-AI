@@ -102,7 +102,10 @@ export function ChatDrawer({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" style={styles.overlay} onPress={onClose}>
+      <Pressable accessibilityRole="button" style={styles.overlay} onPress={onClose}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+      >
         <Pressable accessibilityRole="button" style={styles.panel} onPress={(event) => event.stopPropagation()}>
           <View style={styles.header}>
             <Text style={styles.headerTitle}>{t('drawer.history')}</Text>

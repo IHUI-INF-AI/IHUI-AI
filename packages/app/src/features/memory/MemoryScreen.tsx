@@ -316,7 +316,10 @@ export function MemoryScreen({
         transparent
         onRequestClose={onCloseCreate}
       >
-        <View style={styles.overlay}>
+        <View style={styles.overlay}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onCloseCreate}
+        >
           <View style={styles.sheet}>
             <View style={styles.sheetHeaderRow}>
               <Text style={styles.sheetTitle}>{t('memory.createTitle')}</Text>
