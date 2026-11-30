@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:顶栏置顶按钮底色纠偏（未置顶不再显示激活态） (7305575db)
+- 🐞 修复:paginate every list and harden AIHOT direct fetch (d6c3f862e)
 - 🐞 修复:跨端 UI 一致性门四红清零 — 删重复装饰/收字形盒源/补样式闭包/逐条重锚 (65fbaa0e6)
 - 🐞 修复:跨端 UI 一致性门四红清零 — 删重复装饰/收字形盒源/补样式闭包/逐条重锚 (4f281bc3e)
 - 🐞 修复:冷启动豁免历史数据库类型错误恢复 (3b6e05ad4)
