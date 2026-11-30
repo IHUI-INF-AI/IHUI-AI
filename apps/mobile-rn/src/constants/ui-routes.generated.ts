@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 3ad323111a34d15ab3c362c02fdd46ef68e9d863
-// inputsSha256: 5958bfe359e03f51ade9ecaf1fbdb7e391febd863a146d65648c6305424cd963
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx ae2b97975731eee6d62794cebb6b118391e57717c9629441bbffdddbbccab9ea
+// sourceCommit: 5369cf9d05473e48d49208bde395d77c7903abfd
+// inputsSha256: f2d4928fa034e030b5f8588cade44e4ec3ec993cd16273cb050429ecaa75ada1
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 96ae2b9010b346aab61a4008da72fd37ad0e890f38c467eb1ac6c49a9b2a71b4
 // input: apps/mobile-rn/src/navigation/linking.ts f4219801005ce562d341818dc2eb7566d56d44093a635b23f9187099caae16bb
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-11-30T05:28:46.644Z
+// generatedAt: 2026-11-30T23:11:41.391Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 352 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 353 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -52,6 +52,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'PointsMall', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PointsRecord', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TaskCenter', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'PersonalHub', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CheckIn', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ScanLogin', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CheckinAssistant', tab: false, requiresParams: false, requiredParams: [] },
