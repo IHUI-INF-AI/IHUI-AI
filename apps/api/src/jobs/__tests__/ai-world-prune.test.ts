@@ -41,7 +41,11 @@ vi.mock('@ihui/database', () => {
       (cache[prop as string] ??= new Proxy(
         {},
         {
-          get: (columns, column) => (columns[column as string] ??= String(column)),
+          get: (columns, column) => {
+            const record = columns as Record<string, unknown>
+            record[column as string] ??= String(column)
+            return record[column as string]
+          },
         },
       )),
   })
@@ -55,7 +59,10 @@ function reset() {
   state.selectQueue.length = 0
   state.updateCalls.length = 0
   vi.clearAllMocks()
-  state.select.mockImplementation(() => ({
+  const selectMock = state.select as unknown as {
+    mockImplementation: (impl: () => unknown) => void
+  }
+  selectMock.mockImplementation(() => ({
     from: () => ({
       where: () => state.selectQueue.shift() ?? [],
     }),
