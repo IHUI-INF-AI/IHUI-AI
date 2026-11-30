@@ -70,6 +70,11 @@ describe('TopBarPinButton', () => {
     render(<TopBarPinButton />)
     const btn = screen.getByRole('button', { name: 'topBar.pin' })
     expect(btn.getAttribute('aria-pressed')).toBe('false')
+    // 底色契约（2026-11-30 回归钉）：未置顶必须与原生窗控钮一样**无实底**。
+    // 旧实现未置顶挂 bg-card（亮档 #fff），比 #f5f5f5 顶栏更亮 ⇒ 被读成"激活态"，正好反了。
+    expect(btn.className).toContain('bg-transparent')
+    expect(btn.className).not.toContain('bg-card')
+    expect(btn.className).not.toContain('accent')
 
     fireEvent.click(btn)
 
@@ -82,6 +87,11 @@ describe('TopBarPinButton', () => {
     render(<TopBarPinButton />)
     const btn = screen.getByRole('button', { name: 'topBar.unpin' })
     expect(btn.getAttribute('aria-pressed')).toBe('true')
+    // 已置顶必须有一块**看得见**的实底，且比 hover 更沉（锁存态），不能再是 accent ——
+    // 亮档 accent #f2f2f2 几乎等于顶栏底色，看上去像"关掉的"。
+    expect(btn.className).toContain('bg-foreground/12')
+    expect(btn.className).toContain('hover:bg-foreground/16')
+    expect(btn.className).not.toContain('accent')
 
     fireEvent.click(btn)
 
