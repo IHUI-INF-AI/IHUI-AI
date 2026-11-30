@@ -100,6 +100,17 @@ export function hasRememberedPasswordForAccount(_account: string): boolean {
   return false
 }
 
+/**
+ * 2026-11-30 起**恒为 false**,与 hasRememberedPasswordForAccount 同一策略。
+ * 零留存之后"本端有没有存过口令"这个问题已经没有真值可答:能答的只有"我保证现在没有"。
+ * 所以这里不读存储,直接清一遍存量密文/明文/密钥再答否 —— 调用点(登录页提示、设置页开关)
+ * 拿到的是确定性结论,而不是一个可能过期的布尔。
+ */
+export function hasAnyRememberedPassword(): boolean {
+  void purgeRememberedPasswordVault()
+  return false
+}
+
 /** 写入口令 —— 2026-11-30 起**不再写入**,只清存量并返回失败(不退回明文)。 */
 export async function saveRememberedPasswordForAccount(
   _account: string,
