@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 その他:include husky hooks and add iOS simulator profile (ae87520d2b)
 - 🔧 その他:重排服务恢复页并用账号与内容安抚降低等待焦虑 (6de8ba6e5e)
 - 🔧 その他:连接失败页改为服务恢复状态，不再向用户展示本机巡检 (108a5fb24e)
 - 🔧 その他:统一直连页字重并让离线页继承工作区真实明暗 (2e5dfc90b6)
