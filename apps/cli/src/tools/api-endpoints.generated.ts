@@ -3200,7 +3200,6 @@ GET	/api/auth/oauth/authorize	auth	apps/api/src/routes/auth-extended.ts	exact
 POST	/api/auth/oauth/client-credentials	auth	apps/api/src/routes/auth-extended.ts	exact
 POST	/api/auth/oauth/consent	auth	apps/api/src/routes/auth-extended.ts	exact
 GET	/api/auth/oauth/discord/callback	auth	apps/api/src/routes/auth-extended.ts	exact
-GET	/api/auth/oauth/linuxdo/callback	auth	apps/api/src/routes/auth-extended.ts	exact
 GET	/api/auth/oauth/my-authorized	auth	apps/api/src/routes/auth-extended.ts	exact
 DELETE	/api/auth/oauth/my-authorized/:sessionId	auth	apps/api/src/routes/auth-extended.ts	exact
 GET	/api/auth/oauth/oidc/callback	auth	apps/api/src/routes/auth-extended.ts	exact

@@ -1,4 +1,5 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿#requires -Version 7
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -53,6 +54,9 @@ $Sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME }
        elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT }
        else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 $Adb = Join-Path $Sdk 'platform-tools\adb.exe'
+$BuildTools = Get-ChildItem (Join-Path $Sdk 'build-tools') -Directory -ErrorAction SilentlyContinue |
+  Sort-Object Name -Descending | Select-Object -First 1
+$Aapt = if ($BuildTools) { Join-Path $BuildTools.FullName 'aapt.exe' } else { $null }
 $MobileRn = Join-Path $RepoRoot 'apps\mobile-rn'
 $Apk = Join-Path $MobileRn 'android\app\build\outputs\apk\debug\app-debug.apk'
 $TmpDir = Join-Path $RepoRoot 'tmp'
@@ -86,6 +90,22 @@ function Test-PortInUse([int]$port) {
   return ($null -ne $conn -and $conn.Count -gt 0)
 }
 
+function Get-RealNode {
+  # agent 沙箱里也有 node.exe,但那份 npm 不完整;必须优先用宿主安装的 Node。
+  $cmd = Get-Command node.exe -ErrorAction SilentlyContinue |
+    Where-Object { $_.Source -and $_.Source -notmatch 'sandbox_runtime' } |
+    Select-Object -First 1
+  if ($cmd -and (Test-Path $cmd.Source)) { return $cmd.Source }
+  foreach ($p in @(
+    (Join-Path $env:ProgramFiles 'nodejs\node.exe'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\nodejs\node.exe'),
+    (Join-Path $env:LOCALAPPDATA 'nodejs\node.exe')
+  )) {
+    if ($p -and (Test-Path $p)) { return $p }
+  }
+  throw '未找到宿主 Node(node.exe);请安装 Node.js 并确保不在 agent 沙箱 PATH 内'
+}
+
 function Get-OnlineDeviceSerial {
   if (-not (Test-Path $Adb)) { throw "未找到 adb: $Adb(检查 ANDROID_HOME 或 SDK 路径)" }
   $out = & $Adb devices 2>$null
@@ -113,6 +133,19 @@ function Get-DeviceAbi([string]$serial) {
   return $abi
 }
 
+function Get-ApkVersionCode([string]$apk) {
+  if (-not $Aapt -or -not (Test-Path $Aapt) -or -not (Test-Path $apk)) { return 0 }
+  $line = (& $Aapt dump badging $apk 2>$null | Select-String -Pattern "versionCode='" | Select-Object -First 1).Line
+  if ($line -match "versionCode='([0-9]+)'") { return [int64]$Matches[1] }
+  return 0
+}
+
+function Get-InstalledVersionCode([string]$serial) {
+  $raw = (& $Adb -s $serial shell dumpsys package $AppId 2>$null | Out-String)
+  if ($raw -match 'versionCode=([0-9]+)') { return [int64]$Matches[1] }
+  return 0
+}
+
 function Wait-BootCompleted([string]$serial, [int]$timeoutSec = 60) {
   $deadline = (Get-Date).AddSeconds($timeoutSec)
   while ((Get-Date) -lt $deadline) {
@@ -128,10 +161,9 @@ function Wait-BootCompleted([string]$serial, [int]$timeoutSec = 60) {
 # ============================================================
 function Invoke-RnPatch {
   Write-Hdr 'RN deepFreeze 兼容补丁(幂等)'
-  $node = Get-Command node -ErrorAction SilentlyContinue
-  if (-not $node) { Write-Err '未找到 node'; exit 1 }
+  $node = Get-RealNode
   if (-not (Test-Path $PatchScript)) { Write-Err "补丁脚本缺失: $PatchScript"; exit 1 }
-  & node $PatchScript
+  & $node $PatchScript
   if ($LASTEXITCODE -ne 0) {
     Write-Err "deepFreeze 补丁失败(exit=$LASTEXITCODE),请先 pnpm install 再重试"
     exit 1
@@ -166,9 +198,15 @@ function Ensure-Metro {
   Write-Hdr 'Metro(8806,唯一 Metro 端口)'
   if (Test-PortInUse 8806) { Write-Ok '8806 已在监听,复用现有 Metro(浏览器预览/手机 bundle 同源)'; return }
   if (-not (Test-Path $TmpDir)) { New-Item -ItemType Directory -Path $TmpDir -Force | Out-Null }
+  $nodeExe = Get-RealNode
+  $nodeDir = Split-Path -Parent $nodeExe
+  $npx = Join-Path $nodeDir 'npx.cmd'
+  if (-not (Test-Path $npx)) { throw "未找到 npx: $npx" }
   Write-Info '启动 Metro @8806(隐藏 cmd.exe,SIGINT 免疫,日志 tmp/metro-mobile-rn.log)...'
+  # 显式把宿主 Node 目录放到 PATH 最前,避免 agent 沙箱里的残缺 npm 抢到 npx。
+  $metroCmd = "set `"PATH=$nodeDir;%PATH%`" && cd /d `"$MobileRn`" && set CI=1&& set EXPO_NO_TELEMETRY=1&& `"$npx`" expo start --port 8806"
   $proc = Start-Process -FilePath 'cmd.exe' `
-    -ArgumentList @('/c', "cd /d `"$MobileRn`" && set CI=1&& set EXPO_NO_TELEMETRY=1&& npx expo start --port 8806") `
+    -ArgumentList @('/d', '/c', $metroCmd) `
     -WorkingDirectory $MobileRn `
     -WindowStyle Hidden `
     -RedirectStandardOutput $MetroLog `
@@ -204,17 +242,26 @@ function Test-ApkHasAbi([string]$apk, [string]$abi) {
   }
 }
 
-function Invoke-GradleBuild([string]$Abi) {
+function Invoke-GradleBuild([string]$Abi, [int64]$MinVersionCode = 0) {
   Write-Hdr 'Gradle debug APK(真机 ABI)'
-  if (-not $Build -and (Test-ApkHasAbi $Apk $Abi)) {
-    Write-Ok "APK 已存在且包含 $Abi,跳过构建(强制重建加 -Build): $Apk"
+  $existingCode = Get-ApkVersionCode $Apk
+  $abiOk = Test-ApkHasAbi $Apk $Abi
+  $needsBuild = $Build -or (-not $abiOk) -or ($MinVersionCode -gt 0 -and $existingCode -lt $MinVersionCode)
+  if (-not $needsBuild) {
+    Write-Ok "APK 已存在且包含 $Abi(versionCode=$existingCode),跳过构建(强制重建加 -Build): $Apk"
     return
   }
-  Write-Info "assembleDebug(单 ABI=$Abi,前台执行,预计 1-5 分钟)..."
+  # 不能拿“旧 APK 里的 versionCode”决定是否传 -PversionCode: 旧 APK 可能是在
+  # 设备版本更低时构建的,重建时不传就会回落到 gradle 默认值并再次降级失败。
+  # 只要真机已装版本可读,本轮构建就必须严格高于它。
+  $targetCode = if ($MinVersionCode -gt 0) { [int64]$MinVersionCode } else { 0 }
+  Write-Info "assembleDebug(单 ABI=$Abi,versionCode=$targetCode,前台执行,预计 1-5 分钟)..."
   $buildLog = Join-Path $TmpDir 'gradle-mobile-rn.log'
+  $gradleArgs = @(':app:assembleDebug', "-PreactNativeArchitectures=$Abi", '--console=plain')
+  if ($targetCode -gt 0) { $gradleArgs = @(':app:assembleDebug', "-PreactNativeArchitectures=$Abi", "-PversionCode=$targetCode", '--console=plain') }
   Push-Location (Join-Path $MobileRn 'android')
   try {
-    & .\gradlew.bat :app:assembleDebug "-PreactNativeArchitectures=$Abi" --console=plain *> $buildLog
+    & .\gradlew.bat @gradleArgs *> $buildLog
     if ($LASTEXITCODE -ne 0) { throw "gradle 构建失败 exit=$LASTEXITCODE(日志: $buildLog)" }
   } finally { Pop-Location }
   Write-Ok "构建成功 → $Apk"
@@ -226,8 +273,9 @@ function Invoke-GradleBuild([string]$Abi) {
 function Install-ToDevice([string]$serial) {
   Write-Hdr "安装到 $serial"
   if (-not (Test-Path $Apk)) { Write-Err "APK 不存在: $Apk"; exit 1 }
-  & $Adb -s $serial install -r $Apk 2>&1 | Out-Host
-  if ($LASTEXITCODE -ne 0) { Write-Err 'APK 安装失败'; exit 1 }
+  # -d 允许 debug 版本号低于机器上已装的较新版本;调试包可降级覆盖,保留应用数据。
+  & $Adb -s $serial install -r -d $Apk 2>&1 | Out-Host
+  if ($LASTEXITCODE -ne 0) { Write-Err 'APK 安装失败(若为签名不一致,需先确认是否卸载旧包)'; exit 1 }
   & $Adb -s $serial reverse --remove-all 2>$null
   # 设备侧 8081 是 RN 硬编码默认 → 复用 8806 单 Metro;8802/8807 反代给真机调试 API。
   # 真机没有模拟器专属的 10.0.2.2,所以 API 端口必须走 adb reverse。
@@ -277,8 +325,13 @@ if (-not (Test-PortInUse 8802)) {
 Invoke-RnPatch
 $serial = Ensure-Device
 $abi = Get-DeviceAbi $serial
+$installedVersion = Get-InstalledVersionCode $serial
+$minVersionCode = if ($installedVersion -gt 0) { $installedVersion + 1 } else { 0 }
+if ($installedVersion -gt 0) {
+  Write-Info "真机已装版本 versionCode=$installedVersion;本次 debug 构建至少用 $minVersionCode(避免降级被拒)"
+}
 Ensure-Metro
-Invoke-GradleBuild $abi
+Invoke-GradleBuild $abi $minVersionCode
 Install-ToDevice $serial
 Launch-App $serial
 

@@ -202,8 +202,8 @@ async function renderLogin(): Promise<void> {
   })
 }
 
-// linuxdo 于 2026-11-07 追加在两个排序档位末尾：它没有原生 SDK，走网页端 SSO 闭环，
-// 所以不参与「国内优先 / 海外优先」的原生渠道排序，恒落表尾。
+// 端内原生渠道成员集：有原生 SDK 的平台参与「国内优先 / 海外优先」排序，
+// 无原生能力的网页端 SSO 渠道不在此表内。
 const DOMESTIC = [
   'wechat',
   'enterpriseWechat',
@@ -212,7 +212,6 @@ const DOMESTIC = [
   'alipay',
   'google',
   'github',
-  'linuxdo',
 ]
 const OVERSEAS = [
   'google',
@@ -222,7 +221,6 @@ const OVERSEAS = [
   'dingtalk',
   'enterpriseWechat',
   'alipay',
-  'linuxdo',
 ]
 
 describe('票 L28754 RN 端第三方登录优先级(共享判据)', () => {

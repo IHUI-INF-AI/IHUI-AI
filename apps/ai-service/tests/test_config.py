@@ -436,4 +436,30 @@ def test_sync_env_agent_executor_to_os(monkeypatch, tmp_path):
     config_mod._sync_env_file_to_os()
 
     assert os.environ.get("AGENT_EXECUTOR") == "loop_v2"
+
+
+def test_sync_env_force_first_tool_and_workspace_roots(monkeypatch, tmp_path):
+    """2026-11-30:首轮强制工具与工作区白名单必须从 .env 同步到 os.environ。
+
+    这两个键在 agent_loop_v2 与 mcp_server 里都以 os.environ 直读;不同步会
+    静默失效,表现为首轮只回“好的”不调工具、路径工具被 cwd 白名单拦掉。
+    """
+    import os
+
+    from app.core import config as config_mod
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "AGENT_FORCE_FIRST_TOOL_CHOICE=required\n"
+        "MCP_WORKSPACE_ROOTS=C:\\IHUI-AI\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("AGENT_FORCE_FIRST_TOOL_CHOICE", raising=False)
+    monkeypatch.delenv("MCP_WORKSPACE_ROOTS", raising=False)
+    config_mod._sync_env_file_to_os()
+
+    assert os.environ.get("AGENT_FORCE_FIRST_TOOL_CHOICE") == "required"
+    assert os.environ.get("MCP_WORKSPACE_ROOTS") == r"C:\IHUI-AI"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

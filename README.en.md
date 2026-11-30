@@ -158,6 +158,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 📚 Docs:RN 运行态旁证入库 + 补登门名,消 R4 文档隐形红 (8c0a91a1aa)
 - 🐞 Fix:更新链改本站分发并修复 minisign 双格式验签 (b2d35e979)
 - 📚 Docs:RN 七屏真机态签收,登录走原生客户端通道 (bea84b5a3)
+- 🐞 Fix:生产启动器先清旧鉴权变量再读 .env/.env.production.local (cdd192e30)
 - 🐞 Fix:自动化名称只清句尾对象词，保留任务正文里的自动化/删除 (2d11e4807)
 - 🐞 Fix:自然语言控制只清句尾对象词，保留任务名中的自动化/删除 (3ce397ccd)
 - 🐞 Fix:无更新时不再弹应用更新卡片 (f99b366a9)
