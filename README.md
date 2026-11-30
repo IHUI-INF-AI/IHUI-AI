@@ -85,6 +85,10 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:第二轮告警降噪与采集任务收敛 (efcb80f23b)
+- 🐞 修复:收敛部署告警误报并按严重度降噪 (2714a16f6d)
+- 🐞 修复:删除已废弃的 Coze 兼容导出,修复 Web 构建类型断点 (3aa57b061b)
+- 🔧 工程/其他:落仓生产签出自动演化改动并保持零付费红线 (29a6ae9be2)
 - 🐞 修复:彻底移除 LinuxDo 登录与全端残留 (3cad15686f)
 - 🔧 工程/其他:折叠条接线锁改为锁定 railActions 按菜单条目 key 派生 (853da0e6c5)
 - 📚 文档:控制台零弹窗补充真机禁令；真机脚本修正版本号与 Metro Node (8765b6d173)
