@@ -222,7 +222,7 @@ export default function GenUiDriftPage() {
         {last ? (
           <div
             data-testid="gen-ui-drift-patrol-last"
-            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field/60 pt-3 text-xs text-muted-foreground"
+            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field pt-3 text-xs text-muted-foreground"
           >
             <span>上次巡检 {formatTime(last.checkedAt)}</span>
             <span>{last.trigger === 'manual' ? '手动' : '定时'}触发</span>
@@ -233,7 +233,7 @@ export default function GenUiDriftPage() {
             </span>
           </div>
         ) : (
-          <p className="mt-3 border-t border-stroke-field/60 pt-3 text-xs text-muted-foreground">
+          <p className="mt-3 border-t border-stroke-field pt-3 text-xs text-muted-foreground">
             还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
           </p>
         )}
@@ -402,7 +402,7 @@ export default function GenUiDriftPage() {
                       <tr
                         key={item.specId}
                         data-testid="gen-ui-drift-patrol-row"
-                        className="border-b border-stroke-field/60 last:border-0"
+                        className="border-b border-stroke-field last:border-0"
                       >
                         <td className="max-w-[220px] break-all px-4 py-2.5 font-mono text-xs">
                           {item.specId}

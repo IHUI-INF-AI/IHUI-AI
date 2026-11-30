@@ -69,7 +69,7 @@ export function WithdrawalFailDialog(props: Props) {
                   · {failForm.account}
                 </div>
               </div>
-              <div className="rounded-md border border-dashed border-border/70 bg-muted/20 p-3">
+              <div className="rounded-md border border-dashed border-stroke-default bg-muted/20 p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
                     <p className="flex items-center gap-1.5 text-body font-medium">

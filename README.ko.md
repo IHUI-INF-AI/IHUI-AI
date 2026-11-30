@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 수정:boot-status 分隔线改用 stroke-subtle 角色色 (abe28f165)
 - 🐞 수정:登记表改用 satisfies 保留生成器锚点 (374ba78b8)
 - 🐞 수정:审计账本类型收窄、tokens 源文件回归 TS 并同步全仓路径引用 (e785e5029)
 - 🐞 수정:补 CI 自述步骤 id、DDoS 钩子改 async、富文本统一 richAnchorRenderer、Docker COPY 生命周期脚本、pnpm dedupe、重生成小程序语言包 (0dd318263)

@@ -215,7 +215,7 @@ export default function GenUiAuditLedgerPage() {
         {lastPatrol ? (
           <div
             data-testid="gen-ui-ledger-patrol-last"
-            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field/60 pt-3 text-xs text-muted-foreground"
+            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field pt-3 text-xs text-muted-foreground"
           >
             <span>上次巡检 {formatTime(lastPatrol.checkedAt)}</span>
             <span>{lastPatrol.trigger === 'manual' ? '手动' : '定时'}触发</span>
@@ -226,7 +226,7 @@ export default function GenUiAuditLedgerPage() {
             </span>
           </div>
         ) : (
-          <p className="mt-3 border-t border-stroke-field/60 pt-3 text-xs text-muted-foreground">
+          <p className="mt-3 border-t border-stroke-field pt-3 text-xs text-muted-foreground">
             还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
           </p>
         )}
@@ -375,7 +375,7 @@ export default function GenUiAuditLedgerPage() {
                       return (
                         <tr
                           key={`${item.specId ?? 'unknown'}-${index}`}
-                          className="border-b border-stroke-field/60 last:border-0"
+                          className="border-b border-stroke-field last:border-0"
                           data-testid="gen-ui-ledger-overview-row"
                         >
                           <td className="px-4 py-3 font-mono text-[11px]">
