@@ -2563,14 +2563,17 @@ fn write_monitor_size(
     // 记到旧屏名下会把旧屏的位置写成新屏的位置,下次回旧屏就跳过去了。
     if record_pos {
         if let Ok(pos) = window.outer_position() {
-            store.set(
-                monitor_size_key(label, mon, "x"),
-                (pos.x as f64 / scale as f64).round(),
-            );
-            store.set(
-                monitor_size_key(label, mon, "y"),
-                (pos.y as f64 / scale as f64).round(),
-            );
+            let px = (pos.x as f64 / scale as f64).round();
+            let py = (pos.y as f64 / scale as f64).round();
+            store.set(monitor_size_key(label, mon, "x"), px);
+            store.set(monitor_size_key(label, mon, "y"), py);
+            // 2026-11-30 追加:同时记"相对这块屏可用区左上角的偏移"。
+            // 用户调整显示器排列(把副屏挪到左边/上边)后,绝对坐标会整体失真,
+            // 相对偏移能让窗口还回到这块屏上原来的相对位置(比如始终靠右下角)。
+            if let Some((wx, wy, _, _)) = current_work_area(window) {
+                store.set(monitor_size_key(label, mon, "dx"), (px - wx.round()).round());
+                store.set(monitor_size_key(label, mon, "dy"), (py - wy.round()).round());
+            }
         }
     }
 }
@@ -2636,6 +2639,21 @@ fn load_monitor_pos(
     window: &tauri::WebviewWindow,
 ) -> Option<(f64, f64)> {
     let mon = monitor_identity(window)?;
+    // 优先用"相对可用区偏移":显示器排列变了以后,绝对坐标会失真,偏移不会。
+    if let (Some(dx), Some(dy)) = (
+        store
+            .get(monitor_size_key(label, &mon, "dx"))
+            .and_then(|v| v.as_f64()),
+        store
+            .get(monitor_size_key(label, &mon, "dy"))
+            .and_then(|v| v.as_f64()),
+    ) {
+        if dx.abs() <= 100_000.0 && dy.abs() <= 100_000.0 {
+            if let Some((wx, wy, _, _)) = current_work_area(window) {
+                return Some((wx.round() + dx, wy.round() + dy));
+            }
+        }
+    }
     let x = store
         .get(monitor_size_key(label, &mon, "x"))
         .and_then(|v| v.as_f64())?;
@@ -3151,7 +3169,8 @@ fn reclamp_to_current_monitor(window: &tauri::WebviewWindow, use_memory: bool) -
     }
     let cur = window.inner_size().map_err(|e| e.to_string())?;
     let (cw, ch) = clamp_dynamic(window, cur.width, cur.height);
-    if cw != cur.width || ch != cur.height {
+    // 跨两块屏的窗口不夹(用户故意的宽窗),只保留"整体跑到屏外"的兜底
+    if monitors_touched(window) < 2 && (cw != cur.width || ch != cur.height) {
         window
             .set_size(tauri::PhysicalSize::new(cw, ch))
             .map_err(|e| e.to_string())?;
@@ -3285,16 +3304,62 @@ fn spawn_geometry_watchdog(app: tauri::AppHandle) {
     });
 }
 
+/// 纯几何:矩形与多少块显示器有交集(物理像素)。
+/// 用途:用户故意把窗口拉成"横跨两块屏"(宽时间线/对照阅读)是合法用法,
+/// 这时"超出单块屏可用区"不该被当成越界夹回去。
+fn rect_overlap_count(
+    rect: (i32, i32, u32, u32),
+    monitors: &[(i32, i32, u32, u32)],
+) -> usize {
+    let (x, y, w, h) = rect;
+    let (rx1, ry1) = (x as i64 + w as i64, y as i64 + h as i64);
+    monitors
+        .iter()
+        .filter(|&&(mx, my, mw, mh)| {
+            let (mx1, my1) = (mx as i64 + mw as i64, my as i64 + mh as i64);
+            (x as i64) < mx1 && (mx as i64) < rx1 && (y as i64) < my1 && (my as i64) < ry1
+        })
+        .count()
+}
+
+/// 窗口外框当前压着几块显示器(整屏坐标,物理像素)。
+fn monitors_touched(window: &tauri::WebviewWindow) -> usize {
+    let Ok(pos) = window.outer_position() else {
+        return 1;
+    };
+    let Ok(size) = window.outer_size() else {
+        return 1;
+    };
+    let monitors: Vec<(i32, i32, u32, u32)> = window
+        .available_monitors()
+        .map(|ms| {
+            ms.iter()
+                .map(|m| {
+                    let p = m.position();
+                    let s = m.size();
+                    (p.x, p.y, s.width, s.height)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if monitors.is_empty() {
+        return 1;
+    }
+    rect_overlap_count((pos.x, pos.y, size.width, size.height), &monitors)
+}
+
 /// 只做"越界校正":尺寸超出可用区就夹回,窗口整体跑到屏幕外就居中;否则不动。
 fn enforce_work_area(window: &tauri::WebviewWindow) -> Result<(), String> {
     let Some((_, _, work_w, work_h)) = current_work_area(window) else {
         return Ok(());
     };
     sync_min_size(window, work_w, work_h);
+    // 横跨两块屏的窗口是用户故意的用法(宽时间线/对照阅读),不要按"单屏可用区"夹回
+    let spans_multiple = monitors_touched(window) >= 2;
     // 客户区口径(理由同 reclamp:外框永远比可用区上限大一圈边框,会每轮都判越界)
     let cur = window.inner_size().map_err(|e| e.to_string())?;
     let (cw, ch) = clamp_dynamic(window, cur.width, cur.height);
-    if cw != cur.width || ch != cur.height {
+    if !spans_multiple && (cw != cur.width || ch != cur.height) {
         window
             .set_size(tauri::PhysicalSize::new(cw, ch))
             .map_err(|e| e.to_string())?;
@@ -3539,6 +3604,39 @@ mod adaptive_size_tests {
             clamp_pos_into_work((1900.0, 40.0), win, work2),
             (1848.0, 40.0)
         );
+    }
+
+    /// 副屏在主屏左边/上边时坐标是负的:相对偏移恢复必须原样落在这块屏上,
+    /// 老格式的绝对坐标(来自旧排列)则被夹进这块屏的范围,不能跑到屏外。
+    #[test]
+    fn 负坐标显示器上的位置也夹得住() {
+        use super::clamp_pos_into_work;
+        let win = (1600.0, 900.0);
+        // 副屏在左侧:可用区 x = -1920
+        let left = (-1920.0, 0.0, 1920.0, 1040.0);
+        // 相对偏移 dx=120,dy=40 ⇒ 绝对 (-1800, 40),完整落在屏内
+        assert_eq!(clamp_pos_into_work((-1800.0, 40.0), win, left), (-1800.0, 40.0));
+        // 旧排列下记的绝对 x=-100,现在这块屏只到 -1920..-1600 ⇒ 夹到右边界 -1600
+        assert_eq!(clamp_pos_into_work((-100.0, 40.0), win, left), (-1600.0, 40.0));
+        // 副屏在上方:可用区 y = -1080,窗口 y 合法范围 -1080..-940
+        let up = (0.0, -1080.0, 1920.0, 1040.0);
+        assert_eq!(clamp_pos_into_work((100.0, -1000.0), win, up), (100.0, -1000.0));
+        assert_eq!(clamp_pos_into_work((100.0, -100.0), win, up), (100.0, -940.0));
+    }
+
+    /// 横跨两块屏的宽窗是合法用法,不能被"单屏可用区"判定成越界;
+    /// 完全在屏外的窗口才应该被收回。
+    #[test]
+    fn 跨屏窗口不算越界() {
+        use super::rect_overlap_count;
+        let side_by_side = [(0, 0, 1920, 1080), (1920, 0, 1920, 1080)];
+        assert_eq!(rect_overlap_count((100, 100, 1200, 800), &side_by_side), 1);
+        assert_eq!(rect_overlap_count((1500, 100, 1200, 800), &side_by_side), 2);
+        assert_eq!(rect_overlap_count((-600, 100, 300, 300), &side_by_side), 0);
+        let stacked = [(0, 0, 1920, 1080), (0, 1080, 1920, 1080)];
+        assert_eq!(rect_overlap_count((100, 900, 1200, 600), &stacked), 2);
+        // 只差 1 像素压到邻屏也算 2 —— 判定口径是"有交集",不要求整块进入
+        assert_eq!(rect_overlap_count((1900, 100, 1200, 800), &side_by_side), 2);
     }
 
     /// 任务栏高度不是常数(100% 约 40、150% 约 48、200% 约 72),还能停靠左/上/右;
@@ -6418,6 +6516,13 @@ pub fn run() {
                             "[desktop-prefs] 回前台时发现外部置顶残留 ⇒ 按用户偏好(不置顶)清除"
                         );
                         apply_always_on_top(&app, false);
+                    }
+                    // 2026-11-30 追加:托盘启动/开机自启常是"窗口先隐藏、页面早加载完、
+                    // 用户从托盘点开才可见"—— 那条路径不经过 page_load 的点亮钩子,
+                    // 启动结算会一直等不到可见。这里在第一次拿到前台焦点时补做一次
+                    // (此时显示器一定就绪,套的是当前这块屏的记忆,不会套错屏)。
+                    if let Some(wv) = window.app_handle().get_webview_window("main") {
+                        settle_before_show(&wv);
                     }
                 }
                 if label == "main" || label == "admin" {
