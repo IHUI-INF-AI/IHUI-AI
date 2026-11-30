@@ -55,6 +55,30 @@
       "measuredMs": 478117,
       "measuredAt": "2026-11-08",
       "note": "门 168;2026-11-08 单跑 wall clock 478,117 ms(rc=0;输出全为「未判定」无一条判红),缺省预算 300,000 ms = 1.59×。预算低于真实耗时 ⇒ 这道门永远给不出结论,判据实际失效。取 900s = 478s ×1.88 余量(≤ 3× 上限);只登记本门预算,判据一个字未改。"
+    },
+    {
+      "gateId": "102",
+      "script": "check-glyph-arrow-icon.mjs",
+      "timeoutMs": 600000,
+      "measuredMs": 65302,
+      "measuredAt": "2026-12-01",
+      "note": "2026-12-01 单跑 65.3s(rc=0);CI 8 臂并发下 300s 看门狗仍杀(未判定,timing ms=300057)。600s = 单跑 65s 的 9.2×,给并发争抢与冷磁盘留量;判据未改,只把预算对齐实测。"
+    },
+    {
+      "gateId": "121",
+      "script": "check-declared-policy-has-consumer.mjs",
+      "timeoutMs": 600000,
+      "measuredMs": 133063,
+      "measuredAt": "2026-12-01",
+      "note": "2026-12-01 单跑 133.1s(rc=0,扫 9221 文件/C6 i18n);CI 8 臂并发下 300s 仍杀(timing ms=300007)。600s = 单跑 133s 的 4.5×;判据未改。"
+    },
+    {
+      "gateId": "195",
+      "script": "check-txn-cancel-boundary.mjs",
+      "timeoutMs": 600000,
+      "measuredMs": 256006,
+      "measuredAt": "2026-12-01",
+      "note": "2026-12-01 单跑 256.0s(rc=0,多为未判定条目但门按现行口径 exit 0);CI 300s 看门狗杀(timing ms=300007)。600s = 2.34×;判据未改。"
     }
   ]
 }
