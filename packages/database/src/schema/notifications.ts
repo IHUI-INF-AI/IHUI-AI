@@ -138,7 +138,7 @@ export const notificationPreferences = pgTable('notification_preferences', {
   maxPerDay: integer('max_per_day').default(100).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
+}, (table) => [uniqueIndex('uq_notification_preferences_user_id').on(table.userId)])
 
 export type NotificationPreference = typeof notificationPreferences.$inferSelect
 export type NewNotificationPreference = typeof notificationPreferences.$inferInsert
