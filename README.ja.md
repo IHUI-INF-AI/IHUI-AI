@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 その他:同步设计令牌色值 (0dd487738)
 - 📚 ドキュメント:记录本轮 AI 世界更新 (0e607fb1d)
 - 🐞 修正:彻底移除 LinuxDo 登录与全端残留 (3cad15686)
 - 🔧 その他:折叠条接线锁改为锁定 railActions 按菜单条目 key 派生 (853da0e6c)

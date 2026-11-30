@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🔧 기타:同步设计令牌色值 (0dd487738)
 - 📚 문서:记录本轮 AI 世界更新 (0e607fb1d)
 - 🐞 수정:彻底移除 LinuxDo 登录与全端残留 (3cad15686)
 - 🔧 기타:折叠条接线锁改为锁定 railActions 按菜单条目 key 派生 (853da0e6c)
