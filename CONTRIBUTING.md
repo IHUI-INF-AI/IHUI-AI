@@ -175,7 +175,8 @@ IHUI-AI/
 
 - 所有后台命令、脚本、计划任务、SSH 代理、服务启动器禁止在桌面弹出 PowerShell / pwsh / cmd / conhost 窗口。
 - 计划任务必须用 `pythonw`、`wscript //B` 或 `-WindowStyle Hidden`;SSH `ProxyCommand` 必须带 `-WindowStyle Hidden`;禁止裸 `Start-Process powershell` / `Start-Process pwsh`。
-- 常驻守卫为 `deploy/silent-guard/windows-console-watcher.py`(计划任务 `IHUI-Console-Watcher`),覆盖 `IHUI-AI`、`@ihui/`、`IHUI-Work`、`ma-api` 路径;新增可见控制台启动路径 = 阻断合并。
+- GUI 可执行文件(桌面端、工具宿主等)在所有 Windows 构建(含 debug)必须使用 GUI 子系统(`windows_subsystem = "windows"`),且日志不得写 Stdout/Stderr;Android 模拟器等第三方控制台程序必须经 `deploy/silent-guard/run-hidden.py`(`CREATE_NO_WINDOW`)启动。
+- 常驻守卫为 `deploy/silent-guard/windows-console-watcher.py`(计划任务 `IHUI-Console-Watcher`),覆盖 `IHUI-AI`、`@ihui/`、`IHUI-Work`、`ma-api` 路径,并强制隐藏 `python.exe`、`node.exe`、`emulator.exe`、`ihui-desktop.exe`、`ihui-tool-host.exe` 的控制台窗口;新增可见控制台启动路径 = 阻断合并。
 
 ### TypeScript(全端通用)
 
