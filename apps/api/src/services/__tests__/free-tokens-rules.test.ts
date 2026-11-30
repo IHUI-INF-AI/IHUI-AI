@@ -26,6 +26,7 @@ import {
   normalizeText,
   hashText,
   offerSlug,
+  amountKey,
   LEVEL_THRESHOLDS,
 } from '../free-tokens/rules'
 
@@ -295,6 +296,18 @@ describe('文本归一化与标识', () => {
     expect(s1).toBe(s2)
     expect(s1).not.toBe(s3)
     expect(s1.length).toBeLessThanOrEqual(160)
+  })
+
+  it('额度指纹把同一活动的不同措辞收敛成同一个键', () => {
+    expect(amountKey('100万 tokens')).toBe(amountKey('共100万 tokens，共享消耗'))
+    expect(amountKey('100万 tokens（Hunyuan-a13b 共）')).toBe(amountKey('100万 tokens'))
+    expect(amountKey('100 积分')).toBe(amountKey('100积分/天'))
+  })
+
+  it('额度指纹抽不出就返回 null，不猜', () => {
+    expect(amountKey('免费体验')).toBeNull()
+    expect(amountKey('')).toBeNull()
+    expect(amountKey(null)).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

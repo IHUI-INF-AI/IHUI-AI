@@ -23,7 +23,12 @@
 import cron, { type ScheduledTask } from 'node-cron'
 import { and, asc, eq, or, sql } from 'drizzle-orm'
 
-import { freeTokenCandidates, freeTokenSources, type FreeTokenCandidate } from '@ihui/database'
+import {
+  freeTokenCandidates,
+  freeTokenOffers,
+  freeTokenSources,
+  type FreeTokenCandidate,
+} from '@ihui/database'
 
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
@@ -31,9 +36,14 @@ import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { extractPageItems, fetchHtmlDirect } from '../services/free-tokens/http.js'
 import { DEFAULT_FREE_TOKEN_SOURCES } from '../services/free-tokens/sources.js'
 import {
+  amountKey,
+  baseLevelFor,
   classifyReject,
   hashText,
+  normalizeText,
+  offerSlug,
   onlyOldModels,
+  parseAmountCny,
   prefilter,
   type Cadence,
   type Category,
@@ -61,8 +71,12 @@ export interface RadarResult {
   prefiltered: number
   /** 真正调了模型的条数 */
   judged: number
+  /** 其中模型调用/解析失败（不是"判为不是羊毛"）的条数 */
+  judgeErrors: number
   /** 判定为羊毛的条数 */
   wool: number
+  /** 本轮真正上架（写进 offers）的条目数 */
+  promoted: number
 }
 
 /** 待落库的模型输出结构。 */
@@ -305,6 +319,80 @@ export function extractAssistantText(payload: unknown): string {
   return ''
 }
 
+/**
+ * 把判定为羊毛的条目上架到 offers（幂等，slug 冲突就地更新）。
+ *
+ * 为什么单独一步、不塞进 judgeCandidate：判定要能被单测直接打桩且不碰库；
+ * 上架是副作用，失败要能单独重跑，不该把判定结果一起回滚。
+ *
+ * 复活语义：同一 slug 之前被巡查降成 paused/expired，这次又从官方页抓到，
+ * 说明活动回来了——直接置回 active 并清零 missCount，不必等人工干预。
+ */
+export async function promoteJudgedOffers(
+  candidate: FreeTokenCandidate,
+  offers: JudgedOffer[],
+  sourceTier: number | null,
+): Promise<number> {
+  const wool = offers.filter((o) => o.verdict === 'wool')
+  if (wool.length === 0) return 0
+
+  const now = new Date()
+  let written = 0
+  for (const o of wool) {
+    // 去重键优先用额度指纹，抽不出才退回标题：同一活动的不同措辞必须收敛成一行。
+    const slug = offerSlug(o.provider, o.cadence, amountKey(o.amountText) ?? o.title)
+    const parsed = parseAmountCny(o.amountText ?? '', o.amountBasis)
+    const quote = (o.quote ?? '').trim()
+    const row = {
+      slug,
+      provider: clip(o.provider, 120),
+      title: clip(o.title, 240),
+      cadence: o.cadence,
+      category: o.category,
+      amountText: o.amountText ? clip(o.amountText, 200) : null,
+      amountCents: parsed.cents,
+      amountBasis: o.amountBasis || parsed.basis,
+      howToClaim: o.howToClaim ? o.howToClaim : '到厂商控制台的权益/兑换页领取',
+      whereUsable: o.whereUsable,
+      threshold: o.threshold,
+      deadline: parseDeadline(o.deadline),
+      verifyUrl: candidate.sourceUrl,
+      verifySourceId: candidate.sourceId,
+      claimUrl: o.claimUrl,
+      claimMode: 'web',
+      quoteSnapshot: quote || null,
+      quoteHash: quote ? hashText(normalizeText(quote)) : null,
+      verifyStatus: sourceTier === 1 ? 'verified' : 'cross_only',
+      status: 'active',
+      baseLevel: baseLevelFor(o.cadence, parsed.cents),
+      lastSeenAt: now,
+    }
+
+    await db
+      .insert(freeTokenOffers)
+      .values({ ...row, firstSeenAt: now })
+      .onConflictDoUpdate({
+        target: freeTokenOffers.slug,
+        set: { ...row, missCount: 0, updatedAt: now },
+      })
+    written++
+  }
+  return written
+}
+
+/** 模型给的截止时间只认 ISO 日期开头；其它一律当没有，宁可不展示也别写错日子。 */
+function parseDeadline(raw: string | null): Date | null {
+  const text = (raw ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}/.test(text)) return null
+  const d = new Date(text)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/** 按列宽截断，防超长 varchar 让整条上架失败。 */
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : text.slice(0, max)
+}
+
 /** 调模型判定一条候选。失败只标记，不抛（导出供单测直接打桩，别在业务里另写一份调用）。 */
 export async function judgeCandidate(
   candidate: FreeTokenCandidate,
@@ -319,7 +407,9 @@ export async function judgeCandidate(
   })
   try {
     const res = await aiServiceSystemFetch(
-      '/api/v1/ai/llm/complete',
+      // ai-service 的 LLM 路由挂在 /api 前缀下，真实路径是 /api/llm/complete。
+      // 写成 /api/v1/ai/llm/complete 会 404（/v1 是 OpenAI 兼容网关，不是内部调用面）。
+      '/api/llm/complete',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -378,7 +468,9 @@ export async function syncFreeTokenRadar(
     candidates: 0,
     prefiltered: 0,
     judged: 0,
+    judgeErrors: 0,
     wool: 0,
+    promoted: 0,
   }
 
   if (!opts.dry) {
@@ -470,19 +562,34 @@ export async function syncFreeTokenRadar(
       id: freeTokenSources.id,
       name: freeTokenSources.name,
       vendor: freeTokenSources.vendorName,
+      tier: freeTokenSources.tier,
     })
     .from(freeTokenSources)
-  const sourceById = new Map<string, { name: string; vendor: string | null }>()
-  for (const s of allSources) sourceById.set(s.id, { name: s.name, vendor: s.vendor })
+  const sourceById = new Map<string, { name: string; vendor: string | null; tier: number | null }>()
+  for (const s of allSources) sourceById.set(s.id, { name: s.name, vendor: s.vendor, tier: s.tier })
 
   for (const candidate of pending) {
     const meta = (candidate.sourceId && sourceById.get(candidate.sourceId)) || {
       name: '未知信源',
       vendor: null,
+      tier: null,
     }
     const judged = await judgeCandidate(candidate, meta.name, meta.vendor)
     result.judged++
-    if (judged.verdict === 'wool') result.wool++
+    if (judged.verdict === 'error') result.judgeErrors++
+    if (judged.verdict === 'wool') {
+      result.wool++
+      // 判定通过才上架。上架失败不该让整轮崩：记一条告警，下轮同一候选仍是 pending/error
+      // 会再判一次，但只有当这次判定仍是 wool 才会重试写库。
+      try {
+        result.promoted += await promoteJudgedOffers(candidate, judged.offers, meta.tier)
+      } catch (err) {
+        logger.warn('free-token: 上架失败', {
+          candidateId: candidate.id,
+          err: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
 
     await db
       .update(freeTokenCandidates)

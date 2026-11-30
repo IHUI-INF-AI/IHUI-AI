@@ -469,6 +469,27 @@ export function hashText(text: string): string {
 }
 
 /**
+ * 额度指纹：从原文额度里抽「数字 + 单位」，作为上架去重键的主料。
+ *
+ * 为什么不能用标题：模型对同一个活动每次的措辞都不一样（「首次开通获赠 100 万 tokens」
+ * 与「共 100 万 tokens，共享消耗」是同一件事），拿标题当键会让同一个活动在库里繁殖
+ * 成好几行，页面上一眼就是重复。用额度指纹天然收敛：同额度、同节奏、同厂商即同一行。
+ * 抽不出额度就返回 null，调用方退回标题（宁可不合并，也别把不同活动误并）。
+ */
+export function amountKey(amountText: string | null | undefined): string | null {
+  const text = (amountText ?? '')
+    .replace(/,/g, '')
+    .replace(/（[^）]*）/g, '')
+    .replace(/\([^)]*\)/g, '')
+  const m = text.match(/(\d+(?:\.\d+)?)\s*(万|亿)?\s*(tokens?|token|积分|点|元|美元|usd|\$|次)/i)
+  if (!m) return null
+  const n = Number(m[1])
+  if (!Number.isFinite(n) || n <= 0) return null
+  const unit = (m[2] ?? '') + (m[3] ?? '').toLowerCase().replace(/s$/, '')
+  return `${n}${unit}`
+}
+
+/**
  * 条目稳定标识：同一家厂商、同一节奏、同一标题摘要，跨抓取命中同一行。
  * 不加时间戳，避免每次抓取都生成新行把库撑爆。
  */

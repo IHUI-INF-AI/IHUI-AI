@@ -169,7 +169,10 @@ export function FreeTokenRadar() {
           const res = await revokeFreeTokenClaim(offer.id)
           const payload = res.success ? res.data : null
           if (!payload) {
-            setError((res.success ? '' : (res.error ?? '')) || t('radarClaimFailed'))
+            const msg = (res.success ? '' : (res.error ?? '')) || t('radarClaimFailed')
+            // 匿名访客点领取会 401：这不是故障，是"该登录了"，提示要跟上。
+            setNeedLogin(/登录|401|unauthor|forbidden/i.test(msg))
+            setError(msg)
             return
           }
           patchOffer(offer.id, false, payload.cardLevel ?? 'paper', payload.streakCount)
@@ -177,7 +180,10 @@ export function FreeTokenRadar() {
           const res = await claimFreeTokenOffer(offer.id)
           const payload = res.success ? res.data : null
           if (!payload) {
-            setError((res.success ? '' : (res.error ?? '')) || t('radarClaimFailed'))
+            const msg = (res.success ? '' : (res.error ?? '')) || t('radarClaimFailed')
+            // 匿名访客点领取会 401：这不是故障，是"该登录了"，提示要跟上。
+            setNeedLogin(/登录|401|unauthor|forbidden/i.test(msg))
+            setError(msg)
             return
           }
           patchOffer(offer.id, true, payload.cardLevel, payload.streakCount)

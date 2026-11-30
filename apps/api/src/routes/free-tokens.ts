@@ -115,18 +115,27 @@ function monthStartParts(now: Date): { year: number; month: number; offsetMinute
 }
 
 export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
-  // 统一鉴权：所有端点需登录
-  server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
+  // 软鉴权：列表与汇总对匿名访客开放。
+  //
+  // 为什么不再「全站必须登录」：羊毛本身就是给访客看的公开信息，先挡住内容再让人注册，
+  // 等于把唯一的转化入口关死——页面对新访客永远是一片空白。登录只用来认领「我领过没」
+  // 与卡册，这两件事才真的需要身份。匿名请求失败不中断，只把 userId 留空，
+  // 由需要身份的端点自己拦。
+  server.addHook('preHandler', async (request: FastifyRequest) => {
     try {
       await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      request.log.error({ err: e }, 'free-tokens auth failed')
-      return reply
-        .status(statusCode)
-        .send(error(statusCode, statusCode < 500 ? '请先登录' : '服务暂时不可用,请稍后重试'))
+    } catch {
+      request.userId = undefined
     }
   })
+  // 需要身份的端点显式取 userId，避免非空断言的 `!` 把「匿名」这个真实状态掩盖掉。
+  const requireUserId = (request: FastifyRequest, reply: FastifyReply): string | null => {
+    if (!request.userId) {
+      void reply.status(401).send(error(401, '请先登录'))
+      return null
+    }
+    return request.userId
+  }
 
   // ---------------------------------------------------------------------------
   // 列表
@@ -137,7 +146,7 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, '参数不合法'))
     }
     const { cadence, status, limit } = parsed.data
-    const userId = request.userId!
+    const userId = request.userId ?? null
     const now = new Date()
     const keys = currentCycleKeys(now)
 
@@ -161,31 +170,35 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
       )
       .limit(limit)
 
-    // 一次取该用户的领取记录与卡牌，避免逐条 N+1
+    // 一次取该用户的领取记录与卡牌，避免逐条 N+1（匿名访客没有这些，直接跳过查询）
     const offerIds = rows.map((r) => r.id)
-    const claims = offerIds.length
-      ? await db
-          .select({
-            offerId: freeTokenClaims.offerId,
-            cycleKey: freeTokenClaims.cycleKey,
-            amountCents: freeTokenClaims.amountCents,
-            claimedAt: freeTokenClaims.claimedAt,
-          })
-          .from(freeTokenClaims)
-          .where(
-            and(
-              eq(freeTokenClaims.userId, userId),
-              inArray(freeTokenClaims.offerId, offerIds),
-              isNull(freeTokenClaims.revokedAt),
-            ),
-          )
-      : []
-    const cards = offerIds.length
-      ? await db
-          .select()
-          .from(freeTokenCards)
-          .where(and(eq(freeTokenCards.userId, userId), inArray(freeTokenCards.offerId, offerIds)))
-      : []
+    const claims =
+      offerIds.length && userId
+        ? await db
+            .select({
+              offerId: freeTokenClaims.offerId,
+              cycleKey: freeTokenClaims.cycleKey,
+              amountCents: freeTokenClaims.amountCents,
+              claimedAt: freeTokenClaims.claimedAt,
+            })
+            .from(freeTokenClaims)
+            .where(
+              and(
+                eq(freeTokenClaims.userId, userId),
+                inArray(freeTokenClaims.offerId, offerIds),
+                isNull(freeTokenClaims.revokedAt),
+              ),
+            )
+        : []
+    const cards =
+      offerIds.length && userId
+        ? await db
+            .select()
+            .from(freeTokenCards)
+            .where(
+              and(eq(freeTokenCards.userId, userId), inArray(freeTokenCards.offerId, offerIds)),
+            )
+        : []
 
     const claimByOffer = new Map(claims.map((c) => [c.offerId, c]))
     const cardByOffer = new Map(cards.map((c) => [c.offerId, c]))
@@ -229,16 +242,18 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
     const totalCents = active.reduce((sum, o) => sum + o.amountCents, 0)
     const unpricedCount = active.filter((o) => o.amountCents === 0).length
 
-    const monthClaimed = await db
-      .select({ total: sql<number>`COALESCE(SUM(${freeTokenClaims.amountCents}), 0)` })
-      .from(freeTokenClaims)
-      .where(
-        and(
-          eq(freeTokenClaims.userId, userId),
-          isNull(freeTokenClaims.revokedAt),
-          gte(freeTokenClaims.claimedAt, monthStart(now)),
-        ),
-      )
+    const monthClaimed = userId
+      ? await db
+          .select({ total: sql<number>`COALESCE(SUM(${freeTokenClaims.amountCents}), 0)` })
+          .from(freeTokenClaims)
+          .where(
+            and(
+              eq(freeTokenClaims.userId, userId),
+              isNull(freeTokenClaims.revokedAt),
+              gte(freeTokenClaims.claimedAt, monthStart(now)),
+            ),
+          )
+      : []
 
     const groups = {
       daily: offers.filter((o) => o.cadence === 'daily' && o.status === 'active'),
@@ -266,7 +281,7 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
   // 汇总（首屏轻量）
   // ---------------------------------------------------------------------------
   server.get('/summary', async (request) => {
-    const userId = request.userId!
+    const userId = request.userId ?? null
     const now = new Date()
     const agg = await db
       .select({
@@ -277,21 +292,25 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
       .from(freeTokenOffers)
       .where(eq(freeTokenOffers.status, 'active'))
 
-    const monthClaimed = await db
-      .select({ total: sql<number>`COALESCE(SUM(${freeTokenClaims.amountCents}), 0)` })
-      .from(freeTokenClaims)
-      .where(
-        and(
-          eq(freeTokenClaims.userId, userId),
-          isNull(freeTokenClaims.revokedAt),
-          gte(freeTokenClaims.claimedAt, monthStart(now)),
-        ),
-      )
+    const monthClaimed = userId
+      ? await db
+          .select({ total: sql<number>`COALESCE(SUM(${freeTokenClaims.amountCents}), 0)` })
+          .from(freeTokenClaims)
+          .where(
+            and(
+              eq(freeTokenClaims.userId, userId),
+              isNull(freeTokenClaims.revokedAt),
+              gte(freeTokenClaims.claimedAt, monthStart(now)),
+            ),
+          )
+      : []
 
-    const myCards = await db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(freeTokenCards)
-      .where(eq(freeTokenCards.userId, userId))
+    const myCards = userId
+      ? await db
+          .select({ count: sql<number>`COUNT(*)` })
+          .from(freeTokenCards)
+          .where(eq(freeTokenCards.userId, userId))
+      : []
 
     return success({
       todayCents: Number(agg[0]?.total ?? 0),
@@ -310,7 +329,8 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
   server.post('/offers/:id/claim', async (request, reply) => {
     const parsed = idParamSchema.safeParse(request.params ?? {})
     if (!parsed.success) return reply.status(400).send(error(400, '条目 ID 不合法'))
-    const userId = request.userId!
+    const userId = requireUserId(request, reply)
+    if (!userId) return
     const now = new Date()
 
     const [offer] = await db
@@ -422,7 +442,8 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
   server.delete('/offers/:id/claim', async (request, reply) => {
     const parsed = idParamSchema.safeParse(request.params ?? {})
     if (!parsed.success) return reply.status(400).send(error(400, '条目 ID 不合法'))
-    const userId = request.userId!
+    const userId = requireUserId(request, reply)
+    if (!userId) return
     const now = new Date()
 
     const [offer] = await db
@@ -498,8 +519,9 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
   // ---------------------------------------------------------------------------
   // 我的收集册
   // ---------------------------------------------------------------------------
-  server.get('/cards', async (request) => {
-    const userId = request.userId!
+  server.get('/cards', async (request, reply) => {
+    const userId = requireUserId(request, reply)
+    if (!userId) return
 
     const rows = await db
       .select({

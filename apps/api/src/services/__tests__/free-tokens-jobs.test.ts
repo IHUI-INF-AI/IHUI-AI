@@ -276,6 +276,14 @@ describe('judgeCandidate 判定解包与降级', () => {
     expect(r.offers[0]?.verdict).toBe('wool')
   })
 
+  it('调用的就是 ai-service 真实内部路径 /api/llm/complete', async () => {
+    mocked.mockResolvedValue(fakeResponse({ content: '{"offers":[]}' }))
+    const r = await judgeCandidate(fakeCandidate('t', 'text'), 'src', null)
+    expect(r.verdict).toBe('not_wool')
+    // 回归锁：曾误写成 /api/v1/ai/llm/complete（那是 OpenAI 兼容网关），真实退回 404。
+    expect(mocked.mock.calls.at(-1)?.[0]).toBe('/api/llm/complete')
+  })
+
   it('围栏代码块里的 JSON 也能解', async () => {
     mocked.mockResolvedValue(
       fakeResponse({

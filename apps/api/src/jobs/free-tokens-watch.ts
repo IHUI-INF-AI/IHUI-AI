@@ -114,7 +114,8 @@ async function agentRecheck(
   const model = process.env.FREE_TOKEN_JUDGE_MODEL?.trim() || undefined
   try {
     const res = await aiServiceSystemFetch(
-      '/api/v1/ai/llm/complete',
+      // 同 radar：ai-service 的 LLM 内部调用面是 /api/llm/complete。
+      '/api/llm/complete',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
