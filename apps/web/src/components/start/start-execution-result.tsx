@@ -503,17 +503,24 @@ function AutomationListCard({
   controlTarget?: string | null
 }) {
   const [items, setItems] = React.useState<StartAutomationResult[]>(data.items ?? [])
+  const [total, setTotal] = React.useState(data.total ?? data.items?.length ?? 0)
+  const [actionDone, setActionDone] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null)
 
-  const matchedItems = controlAction
-    ? items.filter((item) => automationMatchesTarget(item, controlTarget))
+  // 删除成功后退出“控制态”，把剩下的任务按普通列表展示，避免继续显示“匹配 0 条 / 共旧总数”。
+  const activeControlAction = actionDone ? undefined : controlAction
+  const activeControlTarget = actionDone ? null : controlTarget
+  const matchedItems = activeControlAction
+    ? items.filter((item) => automationMatchesTarget(item, activeControlTarget))
     : items
   const visibleItems =
-    controlAction && controlTarget && matchedItems.length === 0 ? items : matchedItems
-  const noExactMatch = Boolean(controlAction && controlTarget && matchedItems.length === 0)
+    activeControlAction && activeControlTarget && matchedItems.length === 0 ? items : matchedItems
+  const noExactMatch = Boolean(
+    activeControlAction && activeControlTarget && matchedItems.length === 0,
+  )
 
   const toggle = React.useCallback(
     async (item: StartAutomationResult) => {
@@ -565,6 +572,8 @@ function AutomationListCard({
             timeoutMs: 30_000,
           })
           setItems((current) => current.filter((row) => row.id !== item.id))
+          setTotal((current) => Math.max(0, current - 1))
+          setActionDone(true)
           setNotice(`已删除「${item.name || '未命名任务'}」`)
           setConfirmDeleteId(null)
         } else {
@@ -621,11 +630,11 @@ function AutomationListCard({
   )
 
   const actionTitle =
-    controlAction === 'pause'
+    activeControlAction === 'pause'
       ? '要暂停哪一条自动化？'
-      : controlAction === 'resume'
+      : activeControlAction === 'resume'
         ? '要恢复哪一条自动化？'
-        : controlAction === 'delete'
+        : activeControlAction === 'delete'
           ? '要删除哪一条自动化？'
           : '我的自动化任务'
 
@@ -634,27 +643,29 @@ function AutomationListCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-body font-medium">{actionTitle}</p>
         <span className="text-caption text-muted-foreground">
-          {controlAction && controlTarget
-            ? `匹配 ${matchedItems.length} 条 / 共 ${data.total ?? items.length} 条`
-            : `共 ${data.total ?? items.length} 条`}
+          {activeControlAction && activeControlTarget
+            ? `匹配 ${matchedItems.length} 条 / 共 ${total} 条`
+            : `共 ${total} 条`}
         </span>
       </div>
 
-      {controlAction && (
+      {activeControlAction && (
         <p className="mt-1 text-[11px] text-muted-foreground">
-          {controlTarget ? `匹配关键词：${controlTarget}` : '没点名任务，下面每条都可以单独操作。'}
+          {activeControlTarget
+            ? `匹配关键词：${activeControlTarget}`
+            : '没点名任务，下面每条都可以单独操作。'}
           每次只动你点的那一条，不会批量处理。
         </p>
       )}
       {noExactMatch && (
         <p className="mt-2 rounded-md bg-amber-500/10 px-3 py-2 text-caption text-amber-700">
-          没找到精确匹配「{controlTarget}」的任务，下面是全部任务；点哪条就只操作哪条。
+          没找到精确匹配「{activeControlTarget}」的任务，下面是全部任务；点哪条就只操作哪条。
         </p>
       )}
 
       {visibleItems.length === 0 ? (
         <p className="mt-3 rounded-md bg-muted/20 px-3 py-4 text-caption text-muted-foreground">
-          {controlAction
+          {activeControlAction
             ? '没有可操作的自动化任务。先去建一条，或者换一句更具体的任务名。'
             : '还没有自动化任务。说一句“每天早上9点自动整理AI新闻”就能建第一条。'}
         </p>
@@ -663,22 +674,25 @@ function AutomationListCard({
           {visibleItems.map((item) => {
             const itemLabel = item.name || '未命名任务'
             const controlDisabled =
+              !activeControlAction ||
               !item.id ||
               Boolean(busyId) ||
-              (controlAction === 'pause' && item.status !== 'active') ||
-              (controlAction === 'resume' && item.status !== 'paused')
+              (activeControlAction === 'pause' && item.status !== 'active') ||
+              (activeControlAction === 'resume' && item.status !== 'paused')
             const controlText =
-              controlAction === 'delete'
+              activeControlAction === 'delete'
                 ? confirmDeleteId === item.id
                   ? '确认删除'
                   : '删除这条'
-                : controlAction === 'pause'
+                : activeControlAction === 'pause'
                   ? item.status === 'active'
                     ? '暂停这条'
                     : '已暂停'
-                  : item.status === 'paused'
-                    ? '恢复这条'
-                    : '运行中'
+                  : activeControlAction === 'resume'
+                    ? item.status === 'paused'
+                      ? '恢复这条'
+                      : '运行中'
+                    : null
             return (
               <div key={item.id ?? item.name} className="rounded-md border border-border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -697,7 +711,7 @@ function AutomationListCard({
                   </p>
                 )}
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {controlAction ? (
+                  {activeControlAction ? (
                     <>
                       <Button
                         type="button"

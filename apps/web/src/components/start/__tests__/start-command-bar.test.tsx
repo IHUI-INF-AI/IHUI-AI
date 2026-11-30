@@ -341,6 +341,9 @@ describe('StartCommandBar', () => {
     expect((options as RequestInit).method).toBe('DELETE')
     expect(await screen.findByText('已删除「提醒我检查验收结果」')).toBeTruthy()
     expect(screen.queryByText('提醒我检查验收结果')).toBeNull()
+    expect(screen.queryByText('要删除哪一条自动化？')).toBeNull()
+    expect(screen.getByText('我的自动化任务')).toBeTruthy()
+    expect(screen.getByText('共 0 条')).toBeTruthy()
   })
 
   it('空输入不触发任何动作', () => {
