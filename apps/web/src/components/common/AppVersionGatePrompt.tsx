@@ -57,7 +57,7 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
   )
 
   const required = decision?.required === true
-  const hasUpdate = decision !== null && decision.latestVersion !== null
+  const hasUpdate = decision?.hasUpdate === true && decision.latestVersion !== null
 
   // 2026-11-29:桌面端把「换 web bundle」这件事做成**自动**的,不再要人点。
   // 判定落后 ⇒ 静默 location.reload() 一次(10 分钟节流,sessionStorage 记时,防渲染端

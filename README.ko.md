@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 수정:删除动作只在句首/句尾生效，避免任务正文误判 (53a451796)
 - 🚀 기능/개선:自然语言暂停/恢复/删除自动化，更新提示不再常驻遮挡 (9c0da9903)
 - 🐞 수정:顶栏置顶按钮底色纠偏（未置顶不再显示激活态） (7305575db)
 - 🐞 수정:paginate every list and harden AIHOT direct fetch (d6c3f862e)
