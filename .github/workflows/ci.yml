@@ -255,10 +255,11 @@ jobs:
         if: failure()
         env:
           TRIAGE_WORKFLOW_FILE: .github/workflows/ci.yml
-          TRIAGE_IDS: checkout install-pnpm setup-node mobile-app-json-fresh install build-shared-deps shared-typecheck build-database build-auth build-api-client build-ext-deps wxt-prepare typecheck schema-drift migration-bookkeeping hand-migration-snapshot api-routes port-registry version-drift lint
+          TRIAGE_IDS: checkout install-pnpm setup-node app-version-fresh mobile-app-json-fresh install build-shared-deps shared-typecheck build-database build-auth build-api-client build-ext-deps wxt-prepare typecheck schema-drift migration-bookkeeping hand-migration-snapshot api-routes port-registry version-drift lint
           O_CHECKOUT: ${{ steps.checkout.outcome }}
           O_INSTALL_PNPM: ${{ steps.install-pnpm.outcome }}
           O_SETUP_NODE: ${{ steps.setup-node.outcome }}
+          O_APP_VERSION_FRESH: ${{ steps.app-version-fresh.outcome }}
           O_MOBILE_APP_JSON_FRESH: ${{ steps.mobile-app-json-fresh.outcome }}
           O_INSTALL: ${{ steps.install.outcome }}
           O_BUILD_SHARED_DEPS: ${{ steps.build-shared-deps.outcome }}
