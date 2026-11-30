@@ -17,7 +17,8 @@
  *   · 先发信成功、再写台账 —— 反了就是"发失败却记了锚",下一封的 prevAnchor 指向
  *     一封从未发出的邮件,锚链与外部存储当场脱节(对应 AGENTS「留痕必须排在落地成功之后」);
  *   · 锚邮件**不传 --alert-id**:那是去重身份,4h 窗口会把节律性锚吃掉;
- *   · 节律默认 60 分钟(`IHUI_EVIDENCE_ANCHOR_INTERVAL_MIN`),tick 每 10 分钟调一次,
+ *   · 节律默认 360 分钟(`IHUI_EVIDENCE_ANCHOR_INTERVAL_MIN`;2026-11-30 从 60 提到 360,
+ *     目标是「外部序列仍在增长」而非每分钟刷一封信),tick 每 10 分钟调一次,
  *     由本脚本自己节流 —— 挂 tick 的脚本必须自己判"该不该动手";
  *   · 无锚台账落 undetermined 而不是 ok:「从未锚过」不是绿。
  *
@@ -28,7 +29,7 @@
  *   node scripts/security/evidence-anchor.mjs --verify   # 验锚链 + 比对当前链头
  */
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -44,6 +45,51 @@ const CHAIN_PATH = process.env.IHUI_EVIDENCE_CHAIN_PATH
 const ANCHOR_PATH = process.env.IHUI_EVIDENCE_ANCHOR_PATH
   ? resolve(process.env.IHUI_EVIDENCE_ANCHOR_PATH)
   : join(ROOT, '.ihui-agent', 'state', 'evidence-anchors.jsonl')
+
+/**
+ * 锚写锁(2026-11-30 立)。
+ *
+ * 立因:11-29 02:14:05 与 02:14:06 同一秒级窗口里两个 tick 同时判「到点」,
+ * 各自基于同一枚前锚发信、各自 append 一行。后写的那行接上了前一行,先写的那行
+ * 成了孤儿 —— 台账从此在第 96 环断裂,evidence-audit 一天报 5 次 breach,
+ * 但两边邮件其实都发出去了。锚是「外部序列」,重复锚比漏锚更破坏判读。
+ *
+ * 锁只在 tick 进程内持有,TTL 10 分钟(发信超时 2 分钟,余量足够);
+ * 抢不到锁 = 另一 tick 正在锚,本轮安静跳过,不排队、不重试。
+ */
+const ANCHOR_LOCK_PATH = join(ROOT, '.ihui-agent', 'state', 'evidence-anchor.lock')
+const ANCHOR_LOCK_STALE_MS = 10 * 60 * 1000
+
+function acquireAnchorLock() {
+  try {
+    const fd = openSync(ANCHOR_LOCK_PATH, 'wx')
+    writeFileSync(ANCHOR_LOCK_PATH, String(process.pid), 'utf8')
+    return fd
+  } catch (e) {
+    if (e?.code !== 'EEXIST') return null
+    try {
+      const age = Date.now() - statSync(ANCHOR_LOCK_PATH).mtimeMs
+      if (age > ANCHOR_LOCK_STALE_MS) {
+        unlinkSync(ANCHOR_LOCK_PATH)
+        const fd = openSync(ANCHOR_LOCK_PATH, 'wx')
+        writeFileSync(ANCHOR_LOCK_PATH, String(process.pid), 'utf8')
+        return fd
+      }
+    } catch {
+      return null
+    }
+    return null
+  }
+}
+
+function releaseAnchorLock(fd) {
+  try {
+    closeSync(fd)
+  } catch {}
+  try {
+    unlinkSync(ANCHOR_LOCK_PATH)
+  } catch {}
+}
 
 export const ANCHOR_STATE = Object.freeze({ OK: 'ok', BREACH: 'breach', UNDETERMINED: 'undetermined' })
 
@@ -64,7 +110,7 @@ export function anchorHashOf(payload) {
 }
 
 /** 节律判据:到点才锚。取不到上次时刻 ⇒ 从未锚过 ⇒ 该锚(失效方向是"多锚一次",不是"永不锚")。 */
-export function shouldAnchor({ lastTs, now = Date.now(), intervalMin = 60 } = {}) {
+export function shouldAnchor({ lastTs, now = Date.now(), intervalMin = 360 } = {}) {
   if (!lastTs) return { due: true, reason: '从未锚过' }
   const t = new Date(lastTs).getTime()
   if (!Number.isFinite(t)) return { due: true, reason: '上次锚时刻无法解析,按未锚处理' }
@@ -227,7 +273,7 @@ function main() {
   }
 
   const last = anchors.length ? anchors[anchors.length - 1] : null
-  const intervalMin = Number(process.env.IHUI_EVIDENCE_ANCHOR_INTERVAL_MIN || 60)
+  const intervalMin = Number(process.env.IHUI_EVIDENCE_ANCHOR_INTERVAL_MIN || 360)
   const gate = shouldAnchor({ lastTs: last?.payload?.ts, intervalMin })
   if (!gate.due && !argv.includes('--force')) {
     console.log(`· [evidence-anchor] 跳过 · ${gate.reason}`)
@@ -243,15 +289,24 @@ function main() {
     return 0
   }
 
-  const sent = sendAnchorMail(payload, hash)
-  if (!sent.ok) {
-    console.log(`⚠️ [evidence-anchor] 未判定:锚邮件未发出(${sent.reason})—— 不写台账`)
-    return 2
+  const lockFd = acquireAnchorLock()
+  if (lockFd === null) {
+    console.log('· [evidence-anchor] 另一 tick 正在锚(锁被持有),本轮跳过')
+    return 0
   }
-  mkdirSync(dirname(ANCHOR_PATH), { recursive: true })
-  appendFileSync(ANCHOR_PATH, `${JSON.stringify({ payload, anchorHash: hash })}\n`, 'utf8')
-  console.log(`✅ [evidence-anchor] 已锚 seq=${payload.seq} count=${payload.count} head=${payload.chainHead.slice(0, 12)}… hash=${hash.slice(0, 12)}…`)
-  return 0
+  try {
+    const sent = sendAnchorMail(payload, hash)
+    if (!sent.ok) {
+      console.log(`⚠️ [evidence-anchor] 未判定:锚邮件未发出(${sent.reason})—— 不写台账`)
+      return 2
+    }
+    mkdirSync(dirname(ANCHOR_PATH), { recursive: true })
+    appendFileSync(ANCHOR_PATH, `${JSON.stringify({ payload, anchorHash: hash })}\n`, 'utf8')
+    console.log(`✅ [evidence-anchor] 已锚 seq=${payload.seq} count=${payload.count} head=${payload.chainHead.slice(0, 12)}… hash=${hash.slice(0, 12)}…`)
+    return 0
+  } finally {
+    releaseAnchorLock(lockFd)
+  }
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
