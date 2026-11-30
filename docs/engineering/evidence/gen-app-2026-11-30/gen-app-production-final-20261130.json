@@ -1,13 +1,14 @@
 {
-  "generatedAt": "2026-11-30T20:14:00+08:00",
+  "generatedAt": "2026-11-30T21:45:00+08:00",
   "scope": "gen-app-production-final-closure",
   "status": "production_live_soak_observing",
-  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)，API green(8843)，迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。24 小时低载长稳继续运行作为观察项，不作为上线阻塞门，不写“24h 已通过”。",
+  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)；API 二次蓝绿后 active=blue(8842)、green(8843) 为回滚色；迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。短信模板 2791257 已生效并真实外发成功，钉钉/飞书真实送达，腾讯 COS + Cloudflare R2 双云备份已建。24 小时低载长稳已重新起跑作为观察项，不作为上线阻塞门，不写“24h 已通过”。",
   "productionRepo": "D:\\DevEnv\\ihui-prod",
-  "productionHead": "0471a2d5f3",
-  "productionHeadSubject": "chore(sync): 落仓自动演化后的桌面离线壳与多语文档更新",
+  "productionHead": "beda526815",
+  "productionHeadSubject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
   "buildBaselineHead": "480f9511ee",
   "buildBaselineSubject": "merge: 合入 Origin 视觉签收与 RN 深链修复",
+  "buildBaselineCoverageNote": "480f9511ee..beda526815 期间 apps/web 仅 next-env.d.ts 被 Next 构建自动改写，packages/ui-react、packages/app、packages/i18n 无源码 diff；最终 Web BUILD_ID 覆盖当前全部 Web 源码面，后续提交只改 API 服务、运维脚本、文档与桌面/推送，不影响已构建 Web。",
   "postBuildCommits": [
     {
       "commit": "865aac474d",
@@ -21,6 +22,29 @@
       "commit": "0471a2d5f3",
       "subject": "chore(sync): 落仓自动演化后的桌面离线壳与多语文档更新",
       "changedFiles": 15,
+      "affectsWebSource": false
+    },
+    {
+      "commit": "89ac4ccaca",
+      "subject": "fix(desktop): 窄窗保留真实AI面板并让离线重试立即生效",
+      "changedFiles": [
+        "apps/desktop/scripts/build-offline-page.mjs",
+        "apps/desktop/src-tauri/offline/index.html"
+      ],
+      "affectsWebSource": false
+    },
+    {
+      "commit": "beda526815",
+      "subject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
+      "changedFiles": [
+        "apps/api/src/services/im-app-notifier.ts",
+        "apps/api/src/services/gen-app-notify-dispatch.ts",
+        "apps/api/src/services/sms.ts",
+        "apps/api/src/services/sms-tencent.ts",
+        "apps/api/src/services/sms-types.ts",
+        "scripts/ops/gen-app-assets-backup.ps1",
+        "README.md"
+      ],
       "affectsWebSource": false
     }
   ],
@@ -92,23 +116,43 @@
     }
   },
   "soak": {
-    "status": "running_observing",
-    "cleanRun": {
-      "pid": 8136,
-      "startedAt": "2026-11-30T20:10:46+08:00",
-      "expectedEndAt": "2026-12-01T20:10:46+08:00",
+    "status": "running_observing_postdeploy",
+    "postDeployRun": {
+      "pid": 26216,
+      "startedAt": "2026-11-30T21:30:07+08:00",
+      "expectedEndAt": "2026-12-01T21:30:07+08:00",
       "minutes": 1440,
       "rps": 1,
       "concurrency": 1,
-      "lastSampleAt": "2026-11-30T20:13:47+08:00",
-      "completed": 182,
-      "dispatched": 182,
+      "lastSampleAt": "2026-11-30T21:30:37+08:00",
+      "completed": 31,
+      "dispatched": 31,
       "statuses": {
-        "200": 182
+        "200": 31
       },
       "errors": 0,
-      "p95Ms": 93.5,
-      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-clean-20261130.out.log"
+      "p95Ms": 69.3,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy-20261130.out.log",
+      "note": "最终 API 重启后新起样本；不阻塞上线，只作观察。"
+    },
+    "preDeployRun": {
+      "pid": 8136,
+      "startedAt": "2026-11-30T20:10:46+08:00",
+      "status": "polluted_by_api_switch",
+      "pollutedAt": "2026-11-30T21:10:47+08:00",
+      "lastSampleAt": "2026-11-30T21:24:52+08:00",
+      "completed": 4447,
+      "dispatched": 4447,
+      "statuses": {
+        "200": 4415,
+        "401": 2,
+        "502": 29,
+        "503": 1
+      },
+      "errors": 20,
+      "p95Ms": 75.5,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-clean-20261130.out.log",
+      "note": "API 二次蓝绿切流期间出现 29×502 + 1×503；该样本降级为观察样本，不作为 24h 通过证据。"
     },
     "abortedRun": {
       "reason": "构建后期内存压力导致 API 进程重启，出现 8 个 502；不作为 24h 通过证据，原始日志保留。",
@@ -123,20 +167,74 @@
     "gitee": "Gitee 的 release 分支与 tag 已推送；gitee/main 仍有外部活动提交领先，生产快照通过 release 分支与 tag 备份。"
   },
   "externalIntegrations": {
-    "assetStorage": "local",
-    "sms": "腾讯云新通知模板禁止变量；已提交固定明文模板 ID 2791257（待审核），用于“您有一条新的活动通知，请登录智汇AI平台查看详情。”，动态详情走站内/邮件/IM。",
-    "im": "代码与 UI 已验收，但生产没有真实钉钉/飞书/企微机器人 webhook",
-    "oss": "生产 env 无 OSS AccessKey/Bucket/Endpoint，未做真实 OSS 上传下载",
+    "assetStorage": "local（生产主存储不变）；每日 03:30 由计划任务 IHUI-GENAPP-ASSET-BACKUP 双云同步到腾讯 COS 与 Cloudflare R2，均为免费额度内。",
+    "sms": "腾讯云通知模板 2791257 已生效；签名改用已报备的「吉林省爱智汇人工智能」后，2026-11-30 真实外发成功；动态详情仍走站内/邮件/IM。",
+    "im": "钉钉、飞书已用自建应用直发真实送达；企业微信因企业未认证、且本机出口 IP 未加入企业可信 IP（60020）未实发，代码与配置已就绪，并保留群机器人 webhook 回退。",
+    "oss": "OSS 仍未配置 AK/Bucket/Endpoint；本轮用腾讯 COS 与 Cloudflare R2 作为免费备份目标，不改变生产 local 主存储。",
     "smsTemplate": {
       "provider": "tencent",
       "templateId": "2791257",
       "name": "生成式应用活动通知",
       "type": "通知短信",
       "content": "您有一条新的活动通知，请登录智汇AI平台查看详情。",
-      "signName": "智汇人工智能",
-      "status": "pending_review",
+      "signName": "吉林省爱智汇人工智能",
+      "signatureId": "730042",
+      "status": "approved",
       "submittedAt": "2026-11-30T20:30:18+08:00",
-      "note": "审核预计2小时；通过后配置到生产并做真实外发测试。"
+      "approvedAt": "2026-11-30T21:02:00+08:00",
+      "sendTest": {
+        "success": true,
+        "provider": "tencent",
+        "templateId": "2791257",
+        "requestId": "a4544e43-8eb8-4c51-b468-907e7c6831d9",
+        "testedAt": "2026-11-30T21:05:00+08:00",
+        "note": "发送到 186****9808；第一次用「智汇人工智能」报 SignatureIncorrectOrUnapproved，改用已报备签名后成功。"
+      }
+    },
+    "imChannels": {
+      "dingtalk": {
+        "mode": "企业内部机器人单聊 oToMessages/batchSend（robotCode=AppKey）",
+        "recipient": "李春川 userid 082614243426249254",
+        "status": "live_verified"
+      },
+      "feishu": {
+        "mode": "应用机器人 im/v1/messages（receive_id_type=email）",
+        "recipient": "502319984@qq.com",
+        "status": "live_verified"
+      },
+      "wechat": {
+        "mode": "自建应用 message/send（群机器人 webhook 为回退）",
+        "status": "blocked",
+        "blockers": [
+          "企业未认证，自建应用创建未完成",
+          "本机出口 IP 175.17.193.167 未加入企业可信 IP，API 返回 60020"
+        ]
+      }
+    },
+    "storageBackups": {
+      "tencentCos": {
+        "bucket": "ihui-genapp-assets-1367022840",
+        "region": "ap-beijing",
+        "acl": "private",
+        "freeQuota": "新用户 6 个月 50GB",
+        "writeReadVerified": true
+      },
+      "cloudflareR2": {
+        "bucket": "ihui-genapp-assets",
+        "accountId": "48dcd50724b5fed21e8dd6ccdc63ab01",
+        "freeQuota": "10GB/月，A 类 100 万次，B 类 1000 万次，出口免费",
+        "subscription": "已激活（$0/月，卡尾号 0091，超 10GB 按量计费授权）",
+        "writeReadVerified": true
+      },
+      "schedule": {
+        "taskName": "IHUI-GENAPP-ASSET-BACKUP",
+        "cron": "每日 03:30",
+        "script": "D:\\DevEnv\\ihui-prod\\scripts\\ops\\gen-app-assets-backup.ps1",
+        "lastRun": "2026-11-30T20:52:58+08:00",
+        "lastResult": 0,
+        "targets": ["cos:ihui-genapp-assets-1367022840/gen-app-assets", "r2:ihui-genapp-assets/gen-app-assets"],
+        "probe": "用临时探针文件验证双远端写入+读回后删除；生产资产目录当前 0 文件，真实备份通道已通。"
+      }
     }
   },
   "excluded": [
