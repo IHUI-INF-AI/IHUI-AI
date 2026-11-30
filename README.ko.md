@@ -2227,6 +2227,18 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 수정:修正 HmsInstanceId 包名与阻塞式 token API (865aac474d)
+- 🐞 수정:指标路由显式返回已发送响应 (8c56f0cc33)
+- 🔧 기타:棘轮基线抬到 rn 10 (fbb273342d)
+- 📚 문서:补入三屏实拍图片文件 (d0520fa23a)
+- 📚 문서:RN 补签 ai-world / live / publish 三屏(真机实拍) (3429198485)
+- 📚 문서:按 logcat 证据纠正 RN 三条 pending 的归因 (6073bcf28e)
+- 🐞 수정:修掉 settings 路径模式一值两屏导致整份深链失效 (9cfaa54565)
+- 🐞 수정:列表与单条执行按钮统一为立即执行 (46ac4f491a)
+- 🐞 수정:生产主线恢复完整 AES-GCM 口令保险箱 (50519121ad)
+- 🔧 기타:把门口径下的裸缺口判到 0 (4229d6dfe4)
+- 🐞 수정:登录页清除已保存密码时连保险箱密钥一起删 (bcfee38c16)
+- 🐞 수정:以完整 AES-GCM 保险箱替换零留存残留 (1467aee0d8)
 - 🐞 수정:HarmonyOS 无 token 时明确提示 OAuth 凭据 (9db72dcfe1)
 - 🔧 기타:落仓离线壳同步脚本 (93cf39060c)
 - 🔧 기타:落仓鸿蒙推送与离线壳同步改动 (bd3fe84fc1)

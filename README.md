@@ -85,6 +85,18 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:修正 HmsInstanceId 包名与阻塞式 token API (865aac474d)
+- 🐞 修复:指标路由显式返回已发送响应 (8c56f0cc33)
+- 🔧 工程/其他:棘轮基线抬到 rn 10 (fbb273342d)
+- 📚 文档:补入三屏实拍图片文件 (d0520fa23a)
+- 📚 文档:RN 补签 ai-world / live / publish 三屏(真机实拍) (3429198485)
+- 📚 文档:按 logcat 证据纠正 RN 三条 pending 的归因 (6073bcf28e)
+- 🐞 修复:修掉 settings 路径模式一值两屏导致整份深链失效 (9cfaa54565)
+- 🐞 修复:列表与单条执行按钮统一为立即执行 (46ac4f491a)
+- 🐞 修复:生产主线恢复完整 AES-GCM 口令保险箱 (50519121ad)
+- 🔧 工程/其他:把门口径下的裸缺口判到 0 (4229d6dfe4)
+- 🐞 修复:登录页清除已保存密码时连保险箱密钥一起删 (bcfee38c16)
+- 🐞 修复:以完整 AES-GCM 保险箱替换零留存残留 (1467aee0d8)
 - 🐞 修复:HarmonyOS 无 token 时明确提示 OAuth 凭据 (9db72dcfe1)
 - 🔧 工程/其他:落仓离线壳同步脚本 (93cf39060c)
 - 🔧 工程/其他:落仓鸿蒙推送与离线壳同步改动 (bd3fe84fc1)
