@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 Fix:社区页补回共享屏镜像标记,EMPTY-停止覆盖门 R1 判红 (c5baf0d6b)
 - 🐞 Fix:顶栏置顶按钮底色纠偏（未置顶不再显示激活态） (7305575db)
 - 🐞 Fix:paginate every list and harden AIHOT direct fetch (d6c3f862e)
 - 🐞 Fix:跨端 UI 一致性门四红清零 — 删重复装饰/收字形盒源/补样式闭包/逐条重锚 (65fbaa0e6)
