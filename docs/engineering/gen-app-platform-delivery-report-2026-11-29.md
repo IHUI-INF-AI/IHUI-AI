@@ -341,7 +341,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 
 - 自定义代码沙箱逃逸 PoC：代码层已确认 iframe `sandbox` 不含 `allow-same-origin`，消息处理校验 `event.source`，但未做“恶意 HTML 尝试读父页 Cookie/localStorage”的浏览器级逃逸测试。**已在 4.6.10 完成生产构建下的浏览器逃逸测试，本节保留历史。**
 - 其余 13 张 `gen_app_*` 表只验证了授权与策略存在，未逐表构造跨租户读写数据；`gen_apps` 已完成租户可见性与跨租户插入拒绝。**已在 4.6.10 前的本轮补测中完成 14/14 逐表 42501，本节保留历史。**
-- 连接池泄漏：`postgres.js` 未暴露内部池状态，当前无法采样 `in_use/checkedout`；只做了长稳压测的进程内存观测，未做 24 小时连接数曲线。
+- 连接池泄漏：`postgres.js` 未暴露内部池状态，当前无法采样 `in_use/checkedout`；本轮已用 `pg_stat_activity` 补了 10 分钟池采样（4.6.12，峰值 61、停止 60 秒回落到 23），但尚未做 24 小时连接数曲线。
 
 #### 4.6.9 合并 `origin/main` 后的复核（2026-11-30）
 
@@ -397,6 +397,19 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 证据 `.gen-app-rate-limit-smoke-20261130.log`，脚本 `apps/api/scripts/gen-app-rate-limit-smoke.mjs`。
 
 边界：这是 API 自身的限流，不是生产网关/边缘限流；生产仍要在 nginx/CDN 层复测并确认 `TRUSTED_PROXIES` 只列真实代理 IP。
+
+#### 4.6.12 10 分钟稳定性采样（2026-11-30）
+
+为补 24 小时长稳的前置短稳，在隔离 API 8900 上跑了 10 分钟固定 5 RPS 的 DB 读链路：
+
+- 路径 `/api/gen-apps?page=1&pageSize=20`（管理员 Bearer + `X-Tenant-Id: aizhihui`），5 并发、3000 请求。
+- 结果：**3000/3000 全部 200，0 错误**；p50 23.8ms、p95 113.9ms、p99 567.4ms、max 951.8ms。
+- DB 连接池：基线 2 active/37 idle/39 total；峰值 2 active/61 total；结束时 1 active/60 idle/61 total；停止 60 秒后回落到 **1 active/22 idle/23 total**。说明这轮 10 分钟读负载没有造成持续连接泄漏。
+- API 进程 RSS：基线 490.0MB，峰值 491.8MB，结束 473.1MB，没有持续上涨。
+- 采样器在 335s 有一次 `psql ETIMEDOUT`，只丢失一个样本点，请求链路本身 0 错误。
+- 证据 `.gen-app-soak-20261130b.json`、`.gen-app-soak-20261130b.log`，脚本 `apps/api/scripts/gen-app-soak.mjs`。
+
+边界：这是 **10 分钟短稳**，不能替代 24 小时长稳；10 分钟里出现的池扩张（39→61）需要在 24 小时曲线上确认是否会回落到稳定水位。
 
 ## 5. 关键文件与接口
 
