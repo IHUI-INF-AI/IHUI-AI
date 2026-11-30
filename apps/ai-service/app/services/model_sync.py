@@ -824,9 +824,9 @@ class ModelSyncService:
         """同步单个 provider:拉取 /v1/models → 比对 DB → 注册新增/下架移除。
 
         F1.2 失败重试:网络/超时错误指数退避 3 次(1s/2s/4s),4xx 不重试。
-        F4.3 错误分类:401/403/404/429/5xx 分别处理,404 永久禁用,429 长退避。
+        F4.3 错误分类:401/403/404/429/5xx 分别处理,404 永久禁用,429 长退避后按预期态跳过。
         F4.6 Prometheus metrics:成功/失败/latency/health 埋点。
-        F4.7 连续失败计数:成功清零,失败累加,>= 阈值标记 unhealthy。
+        F4.7 连续失败计数:成功清零,真实故障累加,>= 阈值标记 unhealthy(429 不计)。
         F4.8 增量同步:304 Not Modified 跳过 upsert。
         """
         # F4.7 provider 级别并发锁(确保同一 provider 同时只允许一个同步)
@@ -840,6 +840,7 @@ class ModelSyncService:
 
                 # F1.2 重试循环(只重试网络/超时/5xx 错误,4xx 不重试)
                 expected_key_skip = False
+                expected_rate_limit_skip = False
                 for attempt, delay in enumerate(_RETRY_BASE_DELAYS, start=1):
                     try:
                         upstream_models, skip_upsert = await self._fetch_upstream_models(
@@ -903,7 +904,11 @@ class ModelSyncService:
                                 await asyncio.sleep(_RATE_LIMIT_BACKOFF_S)
                                 continue
                             else:
-                                self._bump_failure(provider_code)
+                                # 429 是上游配额/速率限制,不是厂商故障。不能计入
+                                # unhealthy —— 免费池经常 429,旧逻辑连续 3 轮就永久
+                                # 禁用,重启后仍跳过同步,导致 agnes 等 provider 长期
+                                # 被标成不可用。按预期态静默跳过,下一轮自动重试。
+                                expected_rate_limit_skip = True
                                 break
                         elif last_error_type == SyncErrorType.SERVER_ERROR.value:
                             # 5xx:服务端错误,沿用指数退避重试
@@ -950,6 +955,17 @@ class ModelSyncService:
 
                 if last_exc is not None:
                     SYNC_LATENCY_SECONDS.labels(provider_code).observe(latency_s)
+                    if expected_rate_limit_skip:
+                        # 429 预期态:不递增失败计数、不告警、不改变 health。
+                        # 指标记 skipped,与 304/401/403 同口径;下一轮同步自动重试。
+                        SYNC_OPERATIONS_TOTAL.labels(provider_code, "skipped").inc()
+                        PROVIDER_HEALTH.labels(provider_code).set(1)
+                        return SyncResult(
+                            provider_code=provider_code, success=False,
+                            error=f"{type(last_exc).__name__}: {str(last_exc)[:200]}",
+                            latency_ms=latency_ms, skipped=True,
+                            error_type=last_error_type,
+                        )
                     if expected_key_skip:
                         # 预期状态(key 失效/过期):静默跳过,不计入 unhealthy、不触发告警。
                         # 指标记 skipped(与 304 增量跳过同口径),health 保持 1。
