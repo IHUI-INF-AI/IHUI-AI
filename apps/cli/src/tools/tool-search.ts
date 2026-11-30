@@ -22,6 +22,8 @@ import type { ToolEmbedder } from './tool-embedding.js';
 import {
   TOOL_VECTOR_NEIGHBOR_MIN_COSINE,
   TOOL_VECTOR_NEIGHBOR_RELATIVE,
+  TOOL_VECTOR_TAKEOVER_MAX,
+  TOOL_VECTOR_TAKEOVER_MIN_COSINE,
   cosineSimilarity,
   toolEmbeddingsEnabled,
   vectorScoreForCosine,
@@ -598,10 +600,10 @@ function vectorCosines(
 /** 纯检索:查询串与精确名并集打分,按分数降序、同分按名字升序(结果可复现)。
  *  查询命中低于 `RELEVANCE_FLOOR_RATIO × 最高分` 者丢弃;名字命中不设下限。
  *
- *  向量支路（第五轮）两种用法，互斥：
- *   - **全空接管**：词法一条都没命中时（整句大白话的场景），直接按余弦取 top-k，
- *     门槛 `TOOL_VECTOR_MIN_COSINE`。这条不占地板规则 —— 地板是为"词法命中里筛掉噪声"
- *     设的，全空时没有词法最高分可比。
+ *  向量支路（第五轮立、第七轮补齐接管）两种用法，互斥：
+ *   - **全空接管**：词法一条都没命中时（整句大白话的场景），余弦 ≥ `TOOL_VECTOR_TAKEOVER_MIN_COSINE`
+ *     的工具按余弦取前 `TOOL_VECTOR_TAKEOVER_MAX` 条，直接作为 hits 返回（带 schema）。
+ *     这条不占地板规则 —— 地板是为"词法命中里筛掉噪声"设的，全空时没有词法最高分可比。
  *   - **近分微调**：词法有命中时，只给余弦达标的命中工具加 `≤20` 分，
  *     不改变"谁命中"的集合，只调整同档内的先后。 */
 export function searchTools(
@@ -638,11 +640,29 @@ export function searchTools(
   }
 
   const cosines = vectorCosines(tools, vectors);
+  // 只接管"按描述检索"："模型点名了一个不存在的工具名 + 描述也没命中"时不接管 ——
+  // 那种场景真问题是名字写错，该走空结果分支的"最接近的名字"，用余弦硬塞别的工具只会误导。
+  if (cosines !== null && hits.size === 0 && toolNames.length === 0) {
+    // 全空接管（第七轮）：词法五路一条都没命中 —— 整句大白话的典型场景。
+    // 门槛见 `TOOL_VECTOR_TAKEOVER_MIN_COSINE`（实测无关输入 top1 ≤0.165，0.30 留余量）。
+    // 直接返回、不过地板：地板是"词法命中里筛噪声"的规则，全空时没有词法最高分可比。
+    const byName = new Map(tools.map((item) => [item.name, item] as const));
+    const takeover = Array.from(cosines.entries())
+      .filter(([, cosine]) => cosine >= TOOL_VECTOR_TAKEOVER_MIN_COSINE)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, Math.min(topK, TOOL_VECTOR_TAKEOVER_MAX))
+      .flatMap(([name, cosine]) => {
+        const tool = byName.get(name);
+        // 分数用余弦百分制：接管时它是唯一信号，不参与任何词法比较。
+        return tool === undefined ? [] : [{ tool, score: Math.round(cosine * 100) }];
+      });
+    if (takeover.length > 0) return takeover;
+  }
   if (cosines !== null) {
     // 近分微调：只加不减、上限 20，低于地板（0.5×最高分 ≈ 30）——
     // 结构上不会把纯向量分抬进榜，只让"既词法命中、语义也像"的工具往前站。
-    // "空结果 + 向量"不走这里：那由 `semanticNeighbors` 以**低置信参考**的形式单独给出，
-    // 不进主结果、不占揭示预算 —— 拒答基线（无关输入不硬塞工具）因此不受影响。
+    // 注意：接管已在上面处理全空场景；这里 `hit === undefined` 的仍然跳过，
+    // 语义上新工具只能通过接管或 `semanticNeighbors` 参考区露面，绝不靠加分混进榜。
     for (const [name, cosine] of cosines) {
       const hit = hits.get(name);
       if (hit === undefined) continue;

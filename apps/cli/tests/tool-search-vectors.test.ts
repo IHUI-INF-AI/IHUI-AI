@@ -5,11 +5,13 @@
 /**
  * 工具检索的语义向量支路（第五轮）。
  *
- * 钉四件事：
+ * 钉五件事：
  *   1. 向量数学：归一化 / 余弦 / 门槛映射；
- *   2. **全空接管**：词法一条都没命中时，向量按余弦给出 top-k（整句大白话的唯一落点）；
- *   3. **近分微调有上限**：向量加分不超过 20，结构上抬不进地板，只改同档先后；
- *   4. embedder 客户端：批量、指纹增量、失败退化、维度漂移丢弃、开关关闭。
+ *   2. **全空接管**：词法一条都没命中时，余弦 ≥ 0.30 的工具直接进 hits（第七轮兑现，
+ *      此前的实现只有近分微调、注释却声称已接管）；
+ *   3. **接管不越界**：低于门槛仍返回空、条数受 3 条与 topK 双重截断；
+ *   4. **近分微调有上限**：向量加分不超过 20，结构上抬不进地板，只改同档先后；
+ *   5. embedder 客户端：批量、指纹增量、失败退化、维度漂移丢弃、开关关闭。
  *
  * 真实语料上的词法零回归由 `tool-search-quality`（49/49）与
  * `tool-search-natural-phrasings`（48/48）既有棘轮保证，本文件不重复。
@@ -23,6 +25,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   TOOL_VECTOR_MAX_BONUS,
   TOOL_VECTOR_MIN_COSINE,
+  TOOL_VECTOR_TAKEOVER_MAX,
+  TOOL_VECTOR_TAKEOVER_MIN_COSINE,
   cosineSimilarity,
   normalizeVector,
   toolEmbeddingsEnabled,
@@ -104,10 +108,50 @@ describe('tool-search：向量支路', () => {
     ).toEqual([])
   })
 
-  it('主检索：词法全空时搜索仍返回空（近邻只走参考区，不进 hits）', () => {
+  it('主检索：词法全空且余弦达接管门槛 ⇒ 直接进 hits（第七轮全空接管）', () => {
+    const hits = searchTools(FAKE_TOOLS, ['帮我弄一下那个东西'], [], 3, {
+      queryVector: [1, 0],
+      toolVectors: TOOL_VECTORS,
+    })
+    expect(hits.map((hit) => hit.tool.name)).toEqual(['write_file', 'read_file'])
+    // 接管时余弦是唯一信号：分数按百分制给，write_file cos≈0.994 ⇒ 99
+    expect(hits[0]!.score).toBeGreaterThanOrEqual(95)
+    expect(hits[0]!.score).toBeLessThanOrEqual(100)
+  })
+
+  it('主检索：词法全空但余弦低于接管门槛 ⇒ 空（不进主结果，交给参考区）', () => {
+    expect(TOOL_VECTOR_TAKEOVER_MIN_COSINE).toBeCloseTo(0.3, 6)
+    expect(TOOL_VECTOR_TAKEOVER_MAX).toBe(3)
     expect(searchTools(FAKE_TOOLS, ['帮我弄一下那个东西'], [], 3)).toEqual([])
+    // cos([1,0],[0.2,0.98]) ≈ 0.20 < TOOL_VECTOR_TAKEOVER_MIN_COSINE(0.30)
     expect(
       searchTools(FAKE_TOOLS, ['帮我弄一下那个东西'], [], 3, {
+        queryVector: [1, 0],
+        toolVectors: new Map([['grep', [0.2, 0.98]]]),
+      }),
+    ).toEqual([])
+  })
+
+  it('接管条数受 TOOL_VECTOR_TAKEOVER_MAX 与 topK 双重截断', () => {    const many = [
+      fakeTool('t1', 'aaa'),
+      fakeTool('t2', 'bbb'),
+      fakeTool('t3', 'ccc'),
+      fakeTool('t4', 'ddd'),
+    ]
+    const vectors = new Map<string, number[]>([
+      ['t1', [1, 0]],
+      ['t2', [0.98, 0.2]],
+      ['t3', [0.96, 0.28]],
+      ['t4', [0.94, 0.34]],
+    ])
+    const query = ['这次真的一个字都不沾边']
+    expect(searchTools(many, query, [], 5, { queryVector: [1, 0], toolVectors: vectors })).toHaveLength(3)
+    expect(searchTools(many, query, [], 2, { queryVector: [1, 0], toolVectors: vectors })).toHaveLength(2)
+  })
+
+  it('模型点名了不存在的工具名时不接管（名字写错该走"最接近的名字"）', () => {
+    expect(
+      searchTools(FAKE_TOOLS, ['帮我弄一下那个东西'], ['git_blame'], 3, {
         queryVector: [1, 0],
         toolVectors: TOOL_VECTORS,
       }),
@@ -115,10 +159,16 @@ describe('tool-search：向量支路', () => {
   })
 
   it('tool_search 空结果时输出参考区，且不写 revealed（拒答语义不变）', async () => {
+    // 余弦压在 0.12~0.30 之间：够进参考区，不够接管 ⇒ 走"未命中 + 近邻"那条老路。
+    const LOW_VECTORS = new Map<string, number[]>([
+      ['write_file', [0.15, 0.99]],
+      ['grep', [0.1, 0.995]],
+      ['read_file', [0.12, 0.993]],
+    ])
     const revealed = new Set<string>()
     const embedder: ToolEmbedder = {
       model: 'stub',
-      prepare: async () => TOOL_VECTORS,
+      prepare: async () => LOW_VECTORS,
       embedQuery: async () => [1, 0],
       stats: () => ({ requests: 0, failures: 0, cachedTools: 3 }),
     }
@@ -133,6 +183,20 @@ describe('tool-search：向量支路', () => {
     expect(result.output).toContain('语义近邻')
     expect(result.output).toContain('write_file')
     expect(revealed.size).toBe(0)
+  })
+
+  it('接管命中时直接走命中分支（不再落进空结果分支）', async () => {
+    const revealed = new Set<string>()
+    const embedder: ToolEmbedder = {
+      model: 'stub',
+      prepare: async () => TOOL_VECTORS,
+      embedQuery: async () => [1, 0],
+      stats: () => ({ requests: 0, failures: 0, cachedTools: 3 }),
+    }
+    const tool = createToolSearchTool({ revealed, tools: () => FAKE_TOOLS, embed: embedder })
+    const result = await tool.execute({ queries: ['帮我弄一下那个东西'] }, {} as never)
+    expect(result.output).not.toContain('未命中任何工具')
+    expect(result.output).toContain('write_file')
   })
 
   it('词法有命中时向量只加分、上限 20，不引入新的未命中工具', () => {

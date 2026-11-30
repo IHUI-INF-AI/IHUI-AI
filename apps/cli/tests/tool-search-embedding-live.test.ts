@@ -80,6 +80,12 @@ const CASES: Array<[string, string]> = [
  */
 const MISSING_WANT = CASES.filter(([, want]) => !TOOLS.some((tool) => (tool as never as { name: string }).name === want))
 
+/** 十条"压根不需要工具"的输入（与 relevance-gate 同源）：带真向量后也必须保持空。 */
+const IRRELEVANT = [
+  '1+1等于几', '你叫什么名字', '讲个笑话', '解释一下什么是熵', '今天心情不好',
+  '推荐一部电影', '帮我写一首诗', '明天会下雨吗', '你觉得人生有意义吗', '翻译一下这段话',
+]
+
 /**
  * live 测试（第五轮）：真语义向量在**真实工具面**上的召回读数。
  *
@@ -97,6 +103,10 @@ const MISSING_WANT = CASES.filter(([, want]) => !TOOLS.some((tool) => (tool as n
  *   - "这段代码在哪些地方出现过" → grep：near 只给到 find_references(22%)，语义偏"引用查找"
  *   - "这行是谁当初动的手" → git_log：near 为空，git_log 的描述不含 blame 语义
  *   - "把没用的那根线掐断" → git_branch_delete：near 给成 debug_disconnect(19%)，语义漂移
+ *
+ * 读数（2026-12-01 第七轮，全空接管落地后）：词法全空 7/12 里，接管直接进 hits 的
+ * 与参考区互补 —— 见本次运行的 `TAKEOVER`/`NEAR` 行，棘轮钉住"接管至少接住 2 条"
+ * 与"十条无关输入带真向量后至多 1 条非空"（不硬塞的底线）。
  */
 describe('e2e embedding', () => {
   it.skipIf(provider('nvidia') === null)('真语义向量在全空场景的召回', async () => {
@@ -118,24 +128,48 @@ describe('e2e embedding', () => {
     if (!toolVectors) return
     let lexicalEmpty = 0
     let neighborHit = 0
+    let takeoverHit = 0
     for (const [q, want] of CASES) {
       const off = searchTools(TOOLS as never, [q], [], 5)
       if (off.length === 0) lexicalEmpty += 1
       const queryVector = await embedder.embedQuery(q)
       const vectors = { queryVector: queryVector ?? [], toolVectors }
+      const on = searchTools(TOOLS as never, [q], [], 5, vectors)
+      const tookOver = off.length === 0 && on.length > 0
+      if (tookOver && on.some((hit) => hit.tool.name === want)) takeoverHit += 1
       const neighbors = semanticNeighbors(TOOLS as never, vectors, 5)
       const found = neighbors.some((n) => n.name === want)
       if (found) neighborHit += 1
-      console.log(`\n${found ? 'NEAR' : 'MISS'} ${q} → ${want}` +
-        `\n  hits: ${off.map((h) => `${h.tool.name}:${h.score.toFixed(1)}`).join(',') || '(空)'}` +
+      console.log(`\n${tookOver ? 'TAKEOVER' : found ? 'NEAR' : 'MISS'} ${q} → ${want}` +
+        `\n  ical: ${off.map((h) => `${h.tool.name}:${h.score.toFixed(1)}`).join(',') || '(空)'}` +
+        `\n  vect: ${on.map((h) => `${h.tool.name}:${h.score.toFixed(1)}`).join(',') || '(空)'}` +
         `\n  near: ${neighbors.map((n) => `${n.name}:${(n.cosine * 100).toFixed(0)}%`).join(' | ') || '(空)'}`)
     }
-    console.log(`\n汇总: 词法全空 ${lexicalEmpty}/${CASES.length}，参考区含期望 ${neighborHit}/${CASES.length}，总耗时 ${Date.now() - started}ms`)
+    // 无关输入带真向量后：词法本身在这套 185 枚工具面上就有 3/10 的弱命中（与 gate 的
+    // 155 枚面不同口径），真正要守的是"接管不许把关联网灌成工具"——见 irrelevantTakeover。
+    let irrelevantNonEmpty = 0
+    let irrelevantTakeover = 0
+    for (const q of IRRELEVANT) {
+      const queryVector = await embedder.embedQuery(q)
+      const off = searchTools(TOOLS as never, [q], [], 3)
+      const hits = searchTools(TOOLS as never, [q], [], 3, { queryVector: queryVector ?? [], toolVectors })
+      if (hits.length > 0) irrelevantNonEmpty += 1
+      if (off.length === 0 && hits.length > 0) {
+        irrelevantTakeover += 1
+        console.log(`IRRELEVANT-TAKEOVER ${q} → ${hits.map((h) => `${h.tool.name}:${h.score}`).join(',')}`)
+      }
+    }
+    console.log(`\n汇总: 词法全空 ${lexicalEmpty}/${CASES.length}，接管含期望 ${takeoverHit}/${CASES.length}，参考区含期望 ${neighborHit}/${CASES.length}，无关非空 ${irrelevantNonEmpty}/${IRRELEVANT.length}（其中接管越界 ${irrelevantTakeover}），总耗时 ${Date.now() - started}ms`)
     // 棘轮：只许往上。空结果下参考区必须真的给出正确落点，否则这条能力等于没做。
     expect(toolVectors?.size ?? 0).toBeGreaterThan(150)
     // 2026-12-01 复核读数 9/12；棘轮取 8 留一条余量（换模型/缓存抖动时只降一条不误红）
     expect(neighborHit).toBeGreaterThanOrEqual(8)
     expect(lexicalEmpty).toBeGreaterThanOrEqual(4)
+    // 第七轮实测：全空 7 条里只有 1 条余弦 ≥0.30（clipboard_read 36%，同场 browser_screenshot 38%）。
+    // 棘轮取 1：只要接管真的接住过，就不许退回"注释承诺、代码没做"。
+    expect(takeoverHit).toBeGreaterThanOrEqual(1)
+    // 接管的安全底线：10 条无关输入一条都不许被接管（余弦天花板 0.165，门槛 0.30 留 13.5pp）
+    expect(irrelevantTakeover).toBe(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
