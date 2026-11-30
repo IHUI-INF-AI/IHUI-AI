@@ -34,6 +34,8 @@ const NOTIFICATION_PREF_KEYS = ['ringtone', 'soundEnabled'] as const
 const registerDeviceSchema = z.object({
   deviceToken: z.string().min(1).max(500),
   deviceType: z.string().max(50).optional(),
+  /** 推送厂商通道：huawei / fcm / expo；旧客户端不传，保持原有自动分流。 */
+  pushProvider: z.enum(['huawei', 'fcm', 'expo', 'getui']).optional(),
   /** 国产 ROM 可达性统计用；客户端从 expo-device 读取，服务端只存不推断。 */
   manufacturer: z.string().max(50).optional(),
   deviceModel: z.string().max(100).optional(),
@@ -125,7 +127,7 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const userId = request.userId!
-    const { deviceToken, deviceType, manufacturer, deviceModel, osVersion, appVersion } =
+    const { deviceToken, deviceType, pushProvider, manufacturer, deviceModel, osVersion, appVersion } =
       parsed.data
     const now = new Date()
     const platform = resolveDevicePlatform(deviceType)
@@ -136,6 +138,7 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
         userId,
         token: deviceToken,
         platform,
+        pushProvider: pushProvider ?? null,
         deviceType: deviceType ?? null,
         manufacturer: manufacturer ?? null,
         deviceModel: deviceModel ?? null,
@@ -150,6 +153,7 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
         set: {
           userId,
           platform,
+          pushProvider: pushProvider ?? null,
           deviceType: deviceType ?? null,
           manufacturer: manufacturer ?? null,
           deviceModel: deviceModel ?? null,

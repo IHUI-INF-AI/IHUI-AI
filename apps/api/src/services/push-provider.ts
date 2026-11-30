@@ -15,6 +15,8 @@
  * - FCM_PROJECT_ID: Firebase 项目 ID（启用 FCM 必填）
  * - FCM_SERVICE_ACCOUNT_KEY: Firebase 服务账号 JSON（base64 编码，启用 FCM 必填）
  * - GETUI_APP_ID / GETUI_APP_KEY / GETUI_MASTER_SECRET: 个推凭证（启用个推必填）
+ * - HUAWEI_PUSH_APP_ID / HUAWEI_PUSH_APP_SECRET: 华为 Push V3 的应用级 OAuth 凭据
+ *   （AGC 项目设置 -> 应用 -> OAuth 2.0 客户端；项目级 Client Secret 不能用于 Push）
  *
  * 2026-11-26 补 Expo 直发腿：RN 客户端用 `getExpoPushTokenAsync()` 注册，拿到的是
  * `ExponentPushToken[...]` 形态，FCM v1 会直接拒收（token 不是 FCM registration token）。
@@ -45,7 +47,7 @@ async function fetchWithTimeout(
 // 类型定义
 // =============================================================================
 
-export type PushProvider = 'fcm' | 'getui' | 'expo' | 'stub'
+export type PushProvider = 'fcm' | 'getui' | 'expo' | 'huawei' | 'stub'
 
 export interface PushMessage {
   /** 推送标题 */
@@ -75,8 +77,14 @@ export interface PushMessage {
 }
 
 export interface PushTarget {
-  /** FCM 的 device token，或个推的 client id */
+  /** FCM 的 device token，或个推的 client id，或华为 Push 的 HMS token */
   token: string
+  /**
+   * 显式厂商通道。HMS token 与 FCM token 都是长随机串，不能按形态区分；
+   * 注册时把厂商写进 device_tokens.push_provider，发送时按这里路由。
+   * 不传 = 保持旧的 FCM/个推/Expo 自动分流。
+   */
+  provider?: 'huawei'
 }
 
 export interface PushResult {
@@ -424,10 +432,150 @@ async function sendExpo(target: PushTarget, message: PushMessage): Promise<PushR
 }
 
 // =============================================================================
+// 华为 Push Kit（HMS）
+// =============================================================================
+
+/**
+ * 华为 Push V3 的服务端鉴权与下发。
+ *
+ * 关键点（2026-11-30 实测）：AGC 项目设置里有两个不同的 secret —— 项目级
+ * Client Secret 与“OAuth 2.0 客户端”的应用级 Client Secret。Push 的
+ * `client_credentials` 必须使用后者（appId + 应用级 secret），前者会返回
+ * `invalid client_secret`。本文件的 env 只收应用级 secret。
+ */
+const HUAWEI_TOKEN_URL = 'https://oauth-login.cloud.huawei.com/oauth2/v3/token'
+const HUAWEI_PUSH_BASE = 'https://push-api.cloud.huawei.com/v1'
+const HUAWEI_TOKEN_REFRESH_AHEAD_MS = 60_000
+
+let cachedHuaweiAccessToken: { token: string; expireAt: number } | null = null
+
+/** 是否配置了华为 Push（不在日志中暴露 secret）。 */
+export function isHuaweiPushConfigured(): boolean {
+  return Boolean(env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)
+}
+
+async function getHuaweiAccessToken(): Promise<string | null> {
+  const now = Date.now()
+  if (cachedHuaweiAccessToken && cachedHuaweiAccessToken.expireAt > now) {
+    return cachedHuaweiAccessToken.token
+  }
+  const appId = env.HUAWEI_PUSH_APP_ID
+  const appSecret = env.HUAWEI_PUSH_APP_SECRET
+  if (!appId || !appSecret) return null
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: appId,
+      client_secret: appSecret,
+    })
+    const resp = await fetchWithTimeout(
+      HUAWEI_TOKEN_URL,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      },
+      20_000,
+    )
+    if (!resp.ok) return null
+    const data = (await resp.json()) as { access_token?: string; expires_in?: number }
+    if (!data.access_token) return null
+    const expiresIn = Number(data.expires_in)
+    cachedHuaweiAccessToken = {
+      token: data.access_token,
+      expireAt: now + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 - HUAWEI_TOKEN_REFRESH_AHEAD_MS,
+    }
+    return data.access_token
+  } catch {
+    return null
+  }
+}
+
+async function sendHuawei(target: PushTarget, message: PushMessage): Promise<PushResult> {
+  const appId = env.HUAWEI_PUSH_APP_ID
+  if (!appId || !env.HUAWEI_PUSH_APP_SECRET) {
+    return { provider: 'huawei', success: false, error: 'HUAWEI_PUSH_APP_ID/SECRET 未配置' }
+  }
+  const accessToken = await getHuaweiAccessToken()
+  if (!accessToken) {
+    return { provider: 'huawei', success: false, error: 'HUAWEI Push access token 获取失败' }
+  }
+
+  // Huawei Push V2 的 android.notification.click_action 是必填对象；没有深链时
+  // 用 type=3（打开应用首页），有深链时用 type=2（打开 URL）。
+  const clickAction = message.clickUrl
+    ? { type: 2, url: message.clickUrl }
+    : { type: 3 }
+
+  const payload: Record<string, unknown> = {
+    validate_only: false,
+    message: {
+      token: [target.token],
+      notification: { title: message.title, body: message.body },
+      ...(message.data
+        ? { data: JSON.stringify({ ...message.data, ...(message.clickUrl ? { clickUrl: message.clickUrl } : {}) }) }
+        : {}),
+      android: {
+        collapse_key: 0,
+        notification: {
+          title: message.title,
+          body: message.body,
+          ...(message.channelId ? { channel_id: message.channelId } : {}),
+          click_action: clickAction,
+        },
+      },
+    },
+  }
+
+  try {
+    const resp = await fetchWithTimeout(
+      `${HUAWEI_PUSH_BASE}/${appId}/messages:send`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      },
+      20_000,
+    )
+    const text = await resp.text()
+    if (!resp.ok) {
+      return {
+        provider: 'huawei',
+        success: false,
+        error: `Huawei ${resp.status}: ${text.slice(0, 300)}`,
+      }
+    }
+    let data: { code?: string | number; msg?: string; requestId?: string } = {}
+    try {
+      data = JSON.parse(text) as typeof data
+    } catch {
+      return { provider: 'huawei', success: false, error: 'Huawei 响应不是 JSON' }
+    }
+    const code = String(data.code ?? '')
+    if (code !== '0' && code !== '80000000') {
+      return {
+        provider: 'huawei',
+        success: false,
+        error: `Huawei code=${code || 'unknown'}: ${data.msg ?? text.slice(0, 200)}`,
+      }
+    }
+    return { provider: 'huawei', success: true, messageId: data.requestId }
+  } catch (e) {
+    return { provider: 'huawei', success: false, error: (e as Error).message }
+  }
+}
+
+// =============================================================================
 // 统一入口
 // =============================================================================
 
 export async function sendPush(target: PushTarget, message: PushMessage): Promise<PushResult> {
+  // 厂商显式优先：HMS token 与 FCM token 都是长随机串，只有注册时写入的
+  // push_provider 能可靠区分；不能靠 token 形态猜。
+  if (target.provider === 'huawei') return sendHuawei(target, message)
   // 形态优先：Expo 形态的 token 不属于任何自持 provider，必须先分流（否则 FCM 直接拒收）。
   if (isExpoPushToken(target.token)) return sendExpo(target, message)
   const provider = detectPushProvider()
