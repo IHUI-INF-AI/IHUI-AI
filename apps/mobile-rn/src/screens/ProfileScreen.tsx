@@ -716,7 +716,7 @@ export function ProfileScreen() {
                         <View style={styles.quickIcon}>
                           <action.icon size={18} color={tokens.text.primary} strokeWidth={1.8} />
                         </View>
-                        <Text style={styles.quickLabel} numberOfLines={1}>
+                        <Text style={styles.quickLabel} numberOfLines={2}>
                           {action.label}
                         </Text>
                       </TouchableOpacity>

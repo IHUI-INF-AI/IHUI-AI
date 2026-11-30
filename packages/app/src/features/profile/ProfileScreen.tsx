@@ -145,7 +145,7 @@ export function ProfileScreen({
               >
                 {cell.value}
               </Text>
-              <Text style={styles.statsLabel} numberOfLines={1}>
+              <Text style={styles.statsLabel} numberOfLines={2}>
                 {cell.label}
               </Text>
             </View>

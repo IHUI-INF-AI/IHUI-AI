@@ -576,11 +576,11 @@ export function CommunityHomeScreen({
                     />
                   ) : null}
                   <View style={styles.bannerText}>
-                    <Text style={styles.bannerTitle} numberOfLines={1}>
+                    <Text style={styles.bannerTitle} numberOfLines={2}>
                       {b.title || labels.banners}
                     </Text>
                     {b.description ? (
-                      <Text style={styles.bannerSubtitle} numberOfLines={1}>
+                      <Text style={styles.bannerSubtitle} numberOfLines={2}>
                         {b.description}
                       </Text>
                     ) : null}

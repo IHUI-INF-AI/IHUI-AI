@@ -57,7 +57,7 @@ export function AgentRecentUsed({
                   </Text>
                 </View>
               )}
-              <Text style={styles.name} numberOfLines={1}>
+              <Text style={styles.name} numberOfLines={2}>
                 {name}
               </Text>
             </TouchableOpacity>
@@ -109,7 +109,7 @@ function createStyles(colorScheme: AppThemeMode) {
     },
     name: {
       marginTop: rnSpacing['xs-loose'],
-      maxWidth: 80,
+      maxWidth: 160,
       fontSize: rnType.label.size,
       color: tokens.text.secondary,
       textAlign: 'center',

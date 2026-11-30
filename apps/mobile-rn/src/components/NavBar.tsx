@@ -20,6 +20,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
   type StyleProp,
   type TextStyle,
@@ -110,6 +111,28 @@ export interface NavBarProps {
 /// 返回键本体走共享 `<BackChevron>`(与小程序端 NavBar 同一个核心),本文件不再自绘箭头与方块。
 const ACTION_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 4 } as const
 
+/**
+ * 标题/侧钮文字在大字号下的可用宽度。
+ *
+ * 150 / 60 是 1× 字号下的跨端截断档;系统字号 200% 时文字实际排版宽度翻倍,
+ * 仍按 1× 档截断就会出省略号 —— 这是可访问性缺陷,不是跨端几何档。
+ * 这里只把「可用多少屏宽」按视口算出来(标题至多 240,侧钮文字至多 140),
+ * 1× 字号下实际文字远小于该上限,渲染不变;2× / 浏览器放大时按屏宽让位,
+ * 不再制造 `…`。侧槽仍是绝对定位,标题区左右各留 72 的安全边。
+ */
+const TITLE_MAX_WIDTH_FLOOR_PX = NAVBAR_TITLE_MAX_WIDTH_PX
+const ACTION_LABEL_MAX_WIDTH_FLOOR_PX = NAVBAR_ACTION_LABEL_MAX_WIDTH_PX
+
+function titleMaxWidthFor(viewportWidth: number): number {
+  return Math.max(TITLE_MAX_WIDTH_FLOOR_PX, Math.min(240, Math.round(viewportWidth * 0.62)))
+}
+function actionLabelMaxWidthFor(viewportWidth: number): number {
+  return Math.max(
+    ACTION_LABEL_MAX_WIDTH_FLOOR_PX,
+    Math.min(140, Math.round(viewportWidth * 0.35)),
+  )
+}
+
 /// 骨架唯一源在 @ihui/shared/ui/navbar-core;本端只注入 RN 原语与样式/内容槽。
 /// 行高、左右槽、标题/副标题字号与主题色仍全部住在本文件,核心不重取数。
 function CoreBox({ style, children }: NavBarCoreBoxProps<StyleProp<ViewStyle>, string>) {
@@ -171,6 +194,9 @@ export function NavBar({
   onActiveNav,
 }: NavBarProps) {
   const { t } = useI18n()
+  const { width: viewportWidth } = useWindowDimensions()
+  const titleMaxWidth = titleMaxWidthFor(viewportWidth)
+  const actionLabelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
   const aiHome = variant === 'ai-home'
   const contentHeight = subtitle ? NAVBAR_ROW_HEIGHT_SUBTITLE_PX : NAVBAR_ROW_HEIGHT_PX
   const ink = textColor ?? tokens.text.primary
@@ -300,7 +326,7 @@ export function NavBar({
         ) : undefined
       }
       title={title}
-      titleStyle={[styles.title, { color: ink }]}
+      titleStyle={[styles.title, { color: ink, maxWidth: titleMaxWidth }]}
       subtitle={subtitle}
       subtitleStyle={[styles.subtitle, { color: subInk }]}
       rightStyle={styles.rightSection}
@@ -356,7 +382,10 @@ export function NavBar({
               accessibilityRole="button"
               style={styles.rightTextBtn}
             >
-              <Text style={[styles.actionLabel, { color: ink }]} numberOfLines={1}>
+              <Text
+                style={[styles.actionLabel, { color: ink, maxWidth: actionLabelMaxWidth }]}
+                numberOfLines={1}
+              >
                 {rightText}
               </Text>
             </TouchableOpacity>
@@ -374,6 +403,8 @@ interface NavBarActionButtonProps {
 }
 
 function NavBarActionButton({ action }: NavBarActionButtonProps) {
+  const { width: viewportWidth } = useWindowDimensions()
+  const labelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
   const renderIcon = (): ReactNode => {
     if (typeof action.icon === 'string') {
       if (isImageUrl(action.icon)) {
@@ -403,7 +434,7 @@ function NavBarActionButton({ action }: NavBarActionButtonProps) {
     >
       {renderIcon()}
       {action.label ? (
-        <Text style={styles.actionLabel} numberOfLines={1}>
+        <Text style={[styles.actionLabel, { maxWidth: labelMaxWidth }]} numberOfLines={1}>
           {action.label}
         </Text>
       ) : null}
