@@ -35,6 +35,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  hasAnyRememberedPassword,
+  purgeRememberedPasswordVault,
 } from '@ihui/ui-react'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import {
@@ -249,6 +251,13 @@ export default function LoginSecurityPage() {
   const [revokingPasskeyId, setRevokingPasskeyId] = React.useState<string | null>(null)
   const [passkeyDialogOpen, setPasskeyDialogOpen] = React.useState(false)
   const [passkeyPassword, setPasskeyPassword] = React.useState('')
+  // 本机是否保存了用于自动填充的加密口令(只判断存在,不解密)
+  const [savedPasswordPresent, setSavedPasswordPresent] = React.useState(false)
+
+  React.useEffect(() => {
+    if (!allow) return
+    setSavedPasswordPresent(hasAnyRememberedPassword())
+  }, [allow])
 
   // 初始化:从后端拉取偏好
   React.useEffect(() => {
@@ -716,6 +725,36 @@ export default function LoginSecurityPage() {
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               {mfaError}
             </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 密码自动填充 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <KeyRound className="h-4 w-4" />
+            {s('savedPasswordTitle')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-body text-muted-foreground">{s('savedPasswordDesc')}</p>
+          <p className="text-label text-muted-foreground">
+            {savedPasswordPresent ? s('savedPasswordStatusOn') : s('savedPasswordStatusOff')}
+          </p>
+          {savedPasswordPresent && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                await purgeRememberedPasswordVault()
+                setSavedPasswordPresent(false)
+                sonnerToast.success(s('savedPasswordCleared'))
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+              {s('savedPasswordClear')}
+            </Button>
           )}
         </CardContent>
       </Card>
