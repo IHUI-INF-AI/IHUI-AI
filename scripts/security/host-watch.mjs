@@ -183,7 +183,13 @@ function main() {
   const seen = Array.isArray(state.seen) ? state.seen.slice() : []
   for (const f of fresh) seen.push(f.fp)
 
-  const pending = [...(state.pending ?? []), ...fresh.map((f) => ({ fp: f.fp, finding: f.finding, at: new Date().toISOString() }))]
+  // 邮件只送「高可疑」新增项:改动/新增一个正常软件的服务或计划任务通常是 medium,
+  // 它仍然进报告和台账,但不再冒充严重告警把人半夜叫醒。webshell/C2/可疑路径是 high,
+  // 照常立即告警 —— 过滤的是噪声,不是防线。
+  const isMailWorthy = (f) => String(f?.finding?.severity ?? '').toLowerCase() === 'high'
+  const pendingPrev = (state.pending ?? []).filter((p) => isMailWorthy(p))
+  const mailWorthy = fresh.filter((f) => isMailWorthy(f))
+  const pending = [...pendingPrev, ...mailWorthy.map((f) => ({ fp: f.fp, finding: f.finding, at: new Date().toISOString() }))]
   const gate = noAlert
     ? { send: false, reason: '--no-alert(只记台账,不发信)' }
     : forceAlert
@@ -218,6 +224,7 @@ function main() {
         state: verdict,
         triageVerdict: triage.report.verdict,
         newCount: fresh.length,
+        mailWorthyCount: mailWorthy.length,
         pending: remaining.length,
         alerted: sent ? sent.ok : null,
         alertReason: sent ? sent.reason : gate.reason,
@@ -226,7 +233,7 @@ function main() {
     )
   } else {
     const icon = { [WATCH_STATE.OK]: '✅', [WATCH_STATE.NEW]: '🔴', [WATCH_STATE.UNDETERMINED]: '⚠️' }[verdict]
-    console.log(`${icon} [host-watch] ${verdict} · 新增 ${fresh.length} · 待发 ${remaining.length} · 三查=${triage.report.verdict}`)
+    console.log(`${icon} [host-watch] ${verdict} · 新增 ${fresh.length} · 待发 ${remaining.length} · 仅记录 ${fresh.length - mailWorthy.length} · 三查=${triage.report.verdict}`)
     for (const f of fresh.slice(0, 20)) console.log(`   + [${f.finding?.severity ?? '?'}] ${f.finding?.type ?? '?'}: ${f.finding?.detail ?? ''}`)
     if (sent) console.log(`   邮件告警: ${sent.ok ? '已投递' : `未投递(${sent.reason})`}`)
     else if (gate.send && dryRun) console.log('   dry-run:未发信')

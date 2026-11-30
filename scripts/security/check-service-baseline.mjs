@@ -179,6 +179,7 @@ function sendAlert(result, remediation) {
     const out = execFileSync(process.execPath,
       [tsx, NOTIFY,
         '--subject', `[IHUI 配置面] ${result.state} — ${result.addedAll.length} 处新增/变更`,
+        '--severity', result.removedAll.length > 0 ? 'critical' : 'warning',
         '--message', body,
         '--alert-id', `service-drift-${result.state}`,
         '--dedupe-hours', '6'],
