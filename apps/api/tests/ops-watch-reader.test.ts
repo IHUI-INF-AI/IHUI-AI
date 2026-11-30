@@ -152,7 +152,7 @@ describe('runOpsWatchTick — 去重/冷却(机主明令:重复告警是缺陷)'
     expect(pushed).toHaveLength(2)
   })
 
-  it('冷却窗口边界:恰好 ALERT_COOLDOWN_MS 后同指纹重发', async () => {
+  it('同一未送达标记在清除前只发一次(跨过 1h 冷却边界也不重发)', async () => {
     writeFileSync(join(dir, '.ihui-agent', 'state', 'b-alert-UNDELIVERED.json'), undel({}))
     let t = 2_000_000
     let count = 0
@@ -172,7 +172,7 @@ describe('runOpsWatchTick — 去重/冷却(机主明令:重复告警是缺陷)'
     expect(count).toBe(1)
     t += 1
     await runOpsWatchTick(deps)
-    expect(count).toBe(2)
+    expect(count, '同一笔债未清除前不得复读(2026-11-30 收口)').toBe(1)
   })
 
   it('push 失败不外抛且不写冷却(下一轮重试)', async () => {

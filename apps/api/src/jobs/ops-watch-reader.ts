@@ -424,9 +424,14 @@ export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFin
       }
       continue
     }
-    // 标记类:冷却去重(内容变 = 新故障立即重报)
+    // 标记类:冷却去重(内容变 = 新故障立即重报)。
+    // 2026-11-30 二次收口:「有告警从未到人」是**同一笔未送达欠账**时只发一次。
+    // 它过去按 1h 冷却每轮重寄,credential-health 连续失败时 9 封、debt 台账 13 封,
+    // 收件人拿不到任何新动作 = 假报警。标记被成功投递清除后 key 会被 442 行清掉,
+    // 下一次再出现才会重新报 —— 不是静默,是同一笔债不再复读。
     const prev = store.get(f.key)
-    if (prev && prev.fp === fp && t - prev.at < ALERT_COOLDOWN_MS) continue
+    const onceUntilCleared = f.key.startsWith('undelivered:')
+    if (prev && prev.fp === fp && (onceUntilCleared || t - prev.at < ALERT_COOLDOWN_MS)) continue
     try {
       await push(f)
       store.set(f.key, { at: t, fp, failures: 0, alerted: false })

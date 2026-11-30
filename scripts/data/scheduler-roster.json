@@ -38,6 +38,10 @@
       "disabledIntent": true,
       "note": "2026-11-30 确认维持停用:服务 Start=SERVICE_DISABLED;生产签出保护由部署门禁与 IHUI-DEPLOYLOOP 承担,基线已按此现状重建"
     },
+    "IHUI-AI-Guardian-Leg-Health": {
+      "disabledIntent": true,
+      "note": "2026-11-30 停用:git-guardian 已确认有意停用,其心跳必然超龄;哨兵会判 down、每 15 分钟尝试拉起一个已停用的任务并寄告警 = 纯假报警。守护腿随 git-guardian 一并停用"
+    },
     "IHUI-Boot-Screen-Refresh": {
       "disabledIntent": true,
       "note": "2026-11-30 确认维持停用:开机进度页改由 IHUI-Boot-Status-Refresh 每 2 分钟原地刷新,无需单独任务"
