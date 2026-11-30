@@ -1589,6 +1589,8 @@ export interface UpdateV2Status {
   mandatory: boolean
   requiresBootstrap: boolean
   notes: string | null
+  /** 待下载 / 已下载的 zip 包体（字节）；legacy feed 可能缺省。 */
+  size?: number
   reason: string
 }
 
@@ -1596,6 +1598,12 @@ export interface UpdateV2Event {
   phase: 'download' | 'verify' | 'stage' | 'ready' | 'error'
   version: string | null
   percent: number | null
+  /** 已下载字节（仅 download 阶段）。 */
+  downloadBytes?: number | null
+  /** 总包体（仅 download 阶段；feed 无 size 时为空）。 */
+  totalBytes?: number | null
+  /** 平均下载速率（字节/秒，仅 download 阶段）。 */
+  bytesPerSecond?: number | null
   message: string | null
   code: string | null
 }
@@ -1617,6 +1625,7 @@ function emptyUpdateV2Status(): UpdateV2Status {
     mandatory: false,
     requiresBootstrap: false,
     notes: null,
+    size: 0,
     reason: 'not-tauri',
   }
 }
