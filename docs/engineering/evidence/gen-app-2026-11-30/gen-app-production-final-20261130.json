@@ -312,8 +312,8 @@
     "basis": "最终 Web 构建 1cjV 已切 blue(8851)、旧 green 保留回滚；API green(8843) 生效；UI 5/5、公网全 200、迁移 503/503；24h 观察按用户明确不等而停止，只作低载观察。",
     "note": "最终生产状态以 2026-12-01 01:28 复核为准；自动演化/自动部署在切流窗口已停止，防止再次漂移。"
   },
-  "productionHead": "e49d785bd1",
-  "productionHeadSubject": "fix(api-router): 状态文件两色同端口时按环境基线兜底",
+  "productionHead": "15cdc07e8a",
+  "productionHeadSubject": "fix(alertbridge): SLO预算趋势类告警只记账不寄信",
   "releaseBranch": "release/gen-app-20261130",
   "releaseBranchPushedTo": [],
   "releaseBranchPushNote": "release/gen-app-20261130 已本地移动到 395177eda6；该最终提交尚未推送远端，远端仍保留旧 beda 快照。",
@@ -390,11 +390,11 @@
     "webStandby": "green:8852",
     "apiActive": "green:8843",
     "apiStandby": "blue:8842",
-    "productionHead": "e49d785bd1",
+    "productionHead": "15cdc07e8a",
     "releaseBranch": "release/gen-app-20261130",
     "tags": [
-      "prod-genapp-20261201-final",
-      "prod-genapp-20261201-api-router"
+      "prod-genapp-20261201-closed",
+      "prod-genapp-20261201-alertbridge"
     ],
     "uiSmoke": "5/5",
     "publicProbe": "all 200",
@@ -405,12 +405,13 @@
       "prod-genapp-20261130-final",
       "prod-genapp-20261130-web-1cjV"
     ],
-    "note": "旧 final/web 标签保留在 395177eda6 作历史；新 release 分支与标签指向 e49d785bd1。",
-    "apiRouter": "补丁提交 e49d785bd1，node --check 0，重启 IHUI-API-ROUTER 后 8802/8843/8842 全 200。"
+    "note": "旧 final/web/api-router 标签分别保留在 395177eda6/e49d785bd1 作历史；release 分支与 closed 标签指向 15cdc07e8a。",
+    "apiRouter": "补丁提交 e49d785bd1，node --check 0，重启 IHUI-API-ROUTER 后 8802/8843/8842 全 200。",
+    "alertBridge": "补丁提交 15cdc07e8a，node --check 0，重启 ihui-alert-bridge 后自测只记账不寄信。"
   },
-  "generatedAt": "2026-12-01T02:16:00+08:00",
+  "generatedAt": "2026-12-01T02:22:00+08:00",
   "status": "production_live_final_closed_verified",
-  "summary": "gen-app 已完成最终生产收尾：Web 构建 1cjV-4tzOzTN2ajDXUfpk 已切 active=blue(8851)，旧 QHXg7 保留 green(8852) 回滚；API active=green(8843)，blue(8842) 健康回滚。UI 5/5、consoleErrors=0；本机与公网核心入口全 200。真实品牌资产已上传到生产应用，COS/R2 双云备份回读 SHA-256 完全一致；每日 03:30 备份任务下次运行 2026-12-01 03:30。钉钉、飞书、企微三家应用直发终检全部 ok。24h 按用户明确不等而停止，1207/1207 全 200、0 错误、p95 11.2ms，只作观察。生产 checkout e49d785bd1 clean（395177 快照 + API 路由双端口兜底），release 与 prod-genapp-20261201-final 对齐；auto-evolve 与 IHUI-DEPLOYLOOP 均已停止/禁用，防止再次抢写。",
+  "summary": "gen-app 已完成最终生产收尾：Web 构建 1cjV-4tzOzTN2ajDXUfpk 已切 active=blue(8851)，旧 QHXg7 保留 green(8852) 回滚；API active=green(8843)，blue(8842) 健康回滚。UI 5/5、consoleErrors=0；本机与公网核心入口全 200。真实品牌资产已上传到生产应用，COS/R2 双云备份回读 SHA-256 完全一致；每日 03:30 备份任务下次运行 2026-12-01 03:30。钉钉、飞书、企微三家应用直发终检全部 ok。24h 按用户明确不等而停止，1207/1207 全 200、0 错误、p95 11.2ms，只作观察。生产 checkout 15cdc07e8a clean（395177 快照 + API 路由双端口兜底 + SLO 预算告警抑制），release 与 prod-genapp-20261201-closed 对齐；auto-evolve 与 IHUI-DEPLOYLOOP 均已停止/禁用，防止再次抢写。",
   "automationInterventions": [
     {
       "at": "2026-12-01T00:41:00+08:00",
@@ -485,5 +486,16 @@
     "actions": "restart/5000ms, restart/10000ms, restart/30000ms",
     "resetPeriodSeconds": 86400,
     "verified": "sc qfailure confirms RESET_PERIOD=86400 and three RESTART actions"
+  },
+  "alertSuppression": {
+    "commit": "15cdc07e8a",
+    "service": "ihui-alert-bridge",
+    "file": "monitoring/alertbridge/alert-webhook-bridge.cjs",
+    "suppressedAlertnames": [
+      "SloApiAvailabilityBudgetLow",
+      "SloAiServiceAvailabilityBudgetLow"
+    ],
+    "evidence": "重启后日志 [alert][slo-budget] 只记账不寄信: [warning] SloApiAvailabilityBudgetLow (selftest) 与 本批 1 条全部为 SLO 预算趋势/恢复,未寄邮件",
+    "status": "running"
   }
 }
