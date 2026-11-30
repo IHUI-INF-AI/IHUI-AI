@@ -9,8 +9,8 @@
 > - 已对生产 `D:\DevEnv\ihui-prod\apps\api\.env` 补 8 个键（7 个 gen-app 键 + `AGENT_WEBHOOK_SECRET`），`gen-app:prod-readiness` 实测 **ok=true、9/9**。ClamAV 只监听 IPv6 `[::1]:3310`，因此 `GEN_APP_CLAMAV_HOST` 必须写 `::1`，下文 `127.0.0.1` 为旧口径。
 > - 生产 API 实际库 `localhost:8810/ihui_dev`（属主 `ihui`）已跑出 `mode=post-migration`：14 表、56 策略、14 张 forced RLS、513 条账本，7/7 预检通过；`db:grant:gen-app` 14/14 表四权限全 true。
 > - 生产备份 `ihui_dev_20261130_123227.dump`（981.79MB，SHA-256 `4731361F...E24A58C2`）已通过 `pg_restore --list` 与 894 表全量恢复演练。
-> - 第 5 节**已执行**：在独立 worktree `D:\DevEnv\ihui-prod-genapp` 合并 main `fa7fe2e46b`（merge `34c2f5c113`），Web 构建 BUILD_ID `oBHRqPA_9GEeQroAikDD_` 进蓝槽 `.next-blue`，API green 指向 worktree；Web 路由切 active=blue(8851)、API 路由切 active=green(8843)。生产 API 六项全 200、UI 5/5、资产上传 201/ClamAV passed/签名下载 SHA-256 一致。
-> - 回滚保留：API active=blue 回 8842 旧代码、Web active=green 回 8852 上一构建。
+> - 第 5 节**已执行并完成主线收敛**：gen-app 合入生产 main `456720c0fa`，再收敛 `origin/main` 至 `b4d3497e10`；Web 干净构建 BUILD_ID `ho0I_fYRkYhAowgIvK9aR`，`.next-green`/`.next-blue` 两槽同版本，Web active=green(8852)；API 两色均从生产 `deploy/prod-bundle` 启动，active=green(8843)。生产 API 六项全 200、UI 5/5 且 consoleErrors=0。
+> - 回滚保留：API active=blue 回 8842、Web active=blue 回 8851，均为同一最终构建/同一生产源码，不再回退到无 gen-app 版本。
 > - 第 7 节“当前仍缺的生产参数”已补齐：env、授权、ClamAV 指向均完成；OSS/短信/IM 仍为可选外部联调，未伪造通过。
 
 ## 1. 上线前必须由 DBA 完成的 4 件事
@@ -173,10 +173,10 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 
 ## 7. 当前仍缺的生产参数
 
-- 生产 env 未设 `GEN_APP_ASSET_STORAGE`，当前按 `local` 运行；若切 OSS，现有 env 仅有 `OSS_REGION`，缺 AccessKey/Bucket/Endpoint，未做真实 OSS 上传下载。
-- 生产 env 未设 `GEN_APP_ASSET_SECRET`；就绪门将其列为阻断项，资产签名会回退到 `JWT_SECRET`。
-- 生产迁移后尚未执行 `db:grant:gen-app`。迁移 SQL 不含 `GRANT`，影子库已实测 `ihui_app` 初始无新表权限；不补授权会直接 500。该步骤已写入 4.1，必须在切流量前执行并保留 `ok=true` 结果。
+- 生产 env 已显式设置 `GEN_APP_ASSET_STORAGE=local`、`GEN_APP_ASSET_DIR=D:\DevEnv\ihui-prod\apps\api\.data\gen-app-assets`，真实上传/扫描/签名下载已通过；若切 OSS，现有 env 仅有 `OSS_REGION`，缺 AccessKey/Bucket/Endpoint，未做真实 OSS 上传下载。
+- 生产 env 已设置 `GEN_APP_ASSET_SECRET`（64 hex，未打印），资产签名不再回退到 `JWT_SECRET`。
+- 生产迁移后已执行 `db:grant:gen-app`：14 张 `gen_app_*` 表四权限全 true，`ok=true`。
 - 短信：腾讯云密钥存在，但生成式应用通知没有已报备模板，未实发。
 - IM：没有真实钉钉/飞书/企微机器人 webhook，仅完成代码路径与 UI 验收。
-- ClamAV：本机已装 1.5.5，已用 NSSM 注册 `IHUI-CLAMAV` 常驻服务并建每日 03:30 `IHUI-CLAMAV-Freshclam`；INSTREAM、EICAR 拒绝与 fail-closed 均已验证（EICAR `.txt` 返回 400 `Eicar-Test-Signature`，资产表无对应行；停服务时上传返回 503，重启后恢复）。生产主机、生产服务注册与病毒库定时更新尚未部署，`GEN_APP_CLAMAV_HOST/PORT` 与 `GEN_APP_CLAMAV_REQUIRED=1` 也未写入生产 env，就绪门已列为阻断项。
-- 生产 8801/8802 未触碰；本手册所有命令均未在生产执行。
+- ClamAV：生产 `IHUI-CLAMAV` 常驻服务 Running，`GEN_APP_CLAMAV_HOST=::1`、`PORT=3310`、`REQUIRED=1` 已写入 env；真实上传 `scan_status=passed`、`avEngine=clamav`，标准 EICAR 返回 400 `Eicar-Test-Signature`，fail-closed 已实测。
+- 生产 8801/8802 已按本手册完成蓝绿切流与冒烟；所有生产命令均有执行记录与证据，不再是“仅预演”。

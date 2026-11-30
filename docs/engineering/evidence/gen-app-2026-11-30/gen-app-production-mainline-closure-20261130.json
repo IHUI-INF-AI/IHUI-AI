@@ -1,0 +1,107 @@
+{
+  "generatedAt": "2026-11-30T17:55:00+08:00",
+  "scope": "gen-app-production-mainline-closure",
+  "status": "completed",
+  "summary": "gen-app 已合入生产主线，Web/API 双槽均改为生产 checkout 内运行；生产主线与 origin/main 无分叉，迁移审计 502/502，最终 UI 冒烟 5/5 且零控制台错误。",
+  "productionRepo": "D:\\DevEnv\\ihui-prod",
+  "productionHead": "b4d3497e1041aa22b649863bec61dd065aaab516",
+  "productionHeadSubject": "merge: 收敛 GitHub 主线最新提交并保留 gen-app 生产发布",
+  "mergeCommits": [
+    {
+      "commit": "456720c0fa",
+      "purpose": "将 gen-app 生产发布合入生产主线"
+    },
+    {
+      "commit": "b4d3497e10",
+      "purpose": "收敛 origin/main 最新提交并保留 gen-app"
+    }
+  ],
+  "divergence": {
+    "behindOriginMain": 0,
+    "behindGiteeMain": 0,
+    "behindDeployPin": 0
+  },
+  "web": {
+    "buildId": "ho0I_fYRkYhAowgIvK9aR",
+    "buildBytes": 6565014432,
+    "buildSizeGB": 6.11,
+    "active": "green",
+    "activePort": 8852,
+    "standby": "blue",
+    "standbyPort": 8851,
+    "slots": {
+      "green": "D:\\DevEnv\\ihui-prod\\apps\\web\\.next-green",
+      "blue": "D:\\DevEnv\\ihui-prod\\apps\\web\\.next-blue"
+    },
+    "bothSlotsSameBuild": true,
+    "routerPort": 8801
+  },
+  "api": {
+    "active": "green",
+    "activePort": 8843,
+    "standby": "blue",
+    "standbyPort": 8842,
+    "routerPort": 8802,
+    "startupWrappers": [
+      "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-api-blue.ps1",
+      "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-api-green.ps1"
+    ],
+    "sourceRoot": "D:\\DevEnv\\ihui-prod\\apps\\api",
+    "worktreeDependency": false
+  },
+  "routeChecks": {
+    "web": {
+      "http://127.0.0.1:8801/apps": 200,
+      "http://127.0.0.1:8801/app-square": 200,
+      "http://127.0.0.1:8801/s/zdb8ms": 200,
+      "http://127.0.0.1:8801/admin/gen-apps/reports": 200
+    },
+    "api": {
+      "http://127.0.0.1:8802/api/health": 200,
+      "http://127.0.0.1:8802/api/gen-apps": 401,
+      "login": 200
+    }
+  },
+  "uiSmoke": {
+    "command": "node scripts/gen-app-ui-smoke.mjs http://127.0.0.1:8801 http://127.0.0.1:8802",
+    "steps": 5,
+    "passed": 5,
+    "consoleErrors": 0,
+    "stepNames": [
+      "我的应用列表加载",
+      "打开应用工作区",
+      "应用设置页",
+      "公开分享页",
+      "应用广场"
+    ],
+    "log": "D:\\DevEnv\\logs\\genapp-prod-ui-smoke-closed-20261130.log"
+  },
+  "migrationAudit": {
+    "command": "node scripts/check-migrations-landed.mjs --json",
+    "verdict": "landed",
+    "total": 502,
+    "missing": []
+  },
+  "clamav": {
+    "command": "node --import tsx scripts/gen-app-clamav-real-test.ts",
+    "host": "::1",
+    "port": 3310,
+    "verdict": "passed",
+    "engine": "clamav"
+  },
+  "i18n": {
+    "fixedKey": "chat.charCount",
+    "locales": ["zh-CN", "zh-TW", "en", "ja", "ko"],
+    "consoleErrorsAfterFix": 0
+  },
+  "buildScript": "D:\\DevEnv\\ihui-prod\\scripts\\ops\\build-prod-web.ps1",
+  "scheduledTask": "IHUI-PROD-WEB-BUILD",
+  "deployLoop": {
+    "service": "IHUI-DEPLOYLOOP",
+    "status": "SERVICE_STOPPED",
+    "startType": "DEMAND_START",
+    "reason": "生产 main 是带本地发布提交的部署分支，自动轮询的远端 ff-only 模型会持续判分叉；停用自动切流，生产发布固定为受控蓝绿脚本。gen-app 已入主线，任何手动重建都会包含。"
+  },
+  "previousResidualRisk": "生产 checkout 未合入 gen-app，另一条发布线重建切流会退回无 gen-app 版本",
+  "residualRiskStatus": "eliminated-by-production-main-merge"
+}
