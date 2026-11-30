@@ -24,7 +24,7 @@ import {
   saveLoginHistory,
   hasRememberedPasswordForAccount,
   getRememberedPasswordForAccount,
-  clearRememberedPassword,
+  purgeRememberedPasswordVault,
 } from '../../lib/remember-credentials'
 
 export interface PasswordLoginFormProps {
@@ -519,8 +519,8 @@ export function PasswordLoginForm({
               <button
                 type="button"
                 className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
-                onClick={() => {
-                  clearRememberedPassword()
+                onClick={async () => {
+                  await purgeRememberedPasswordVault()
                   passwordSourceRef.current = ''
                   setSavePassword(false)
                   setPassword('')
