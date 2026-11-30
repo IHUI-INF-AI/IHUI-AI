@@ -61,8 +61,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/community-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 31337,
+          "url": "miniprogram://wx27028e276ffdbc5d/pages/community/index",
+          "note": "游客态：智汇AI 社区页标题/搜索框/最近使用/智能体推荐/底部 5 tab 齐全，数据区显示「加载失败，点击重试」（需登录态）"
         }
       }
     },
@@ -90,8 +96,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/articles-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 13710,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-content/news/list",
+          "note": "游客态：搜索资讯 + 全部/公告/活动/资讯/教程 5 个筛选 tab 齐全，列表区「加载失败」（需登录态）"
         }
       }
     },
@@ -121,8 +133,14 @@
           "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/ai-world-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 14918,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-user/ai-world/index",
+          "note": "游客态：AI 世界标题 + 工具/应用/资讯/榜单 4 个 tab 齐全，主体为错误重试态"
         }
       }
     },
@@ -187,8 +205,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/agents-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 11828,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-user/my-agents/index",
+          "note": "游客态：我的智能体标题 + 重试态，列表需登录"
         }
       }
     },
@@ -211,8 +235,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/wallet-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 17534,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-shop/wallet/index",
+          "note": "游客态：我的钱包 + 资金流水区正确引导「登录后查看资金流水 / 去登录」"
         }
       }
     },
@@ -235,8 +265,14 @@
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/vip-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 32560,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-shop/vip/index",
+          "note": "会员中心：会员权益/操盘手权益/私人顾问 3 个 tab + 1-9 级等级折扣表（9.8 折到 7.7 折）完整"
         }
       }
     },
@@ -301,8 +337,14 @@
           "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
         },
         "miniapp": {
-          "status": "pending",
-          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+          "status": "signed",
+          "file": "shots/miniapp/publish-20261201.png",
+          "commit": "561e64621f91556b5e78be96081dff353e48976c",
+          "at": "2026-11-30T18:43:28.204Z",
+          "viewport": "440x951",
+          "bytes": 17630,
+          "url": "miniprogram://wx27028e276ffdbc5d/pkg-mirror/publish/index",
+          "note": "内容发布：总计/发布成功/发布失败 三色计数卡（均为 0）+ 重试态，与真机 dev 包表现一致"
         }
       }
     }
