@@ -19440,7 +19440,14 @@ async def _tool_get_tool_schema(arguments: dict[str, Any]) -> dict[str, Any]:
 # 身份链路:web 主链 llm.py call_tool(user_id=owner_uuid) 直通 __user_id;
 # conversation 链 _execute_tool_call 传入 _resolve_user_id(sid) 解析结果。
 # ---------------------------------------------------------------------------
-_EDU_API_BASE_URL = os.environ.get("API_SERVICE_URL", "http://localhost:8802").rstrip("/")
+def _edu_api_base_url() -> str:
+    """edu 工具调 api 的基地址，按调用时环境读取。
+
+    旧实现把 `API_SERVICE_URL` 冻结在模块导入期；而 .env 往往在 mcp_server
+    导入之后才加载，于是常量落在默认 8802，和实际 API(8812)不一致，导致
+    一张合法内部票被送到另一个服务上，表现为 HTTP_401。
+    """
+    return os.environ.get("API_SERVICE_URL", "http://localhost:8802").rstrip("/")
 
 
 def _edu_internal_headers(user_id: Any) -> dict[str, str]:
@@ -19503,7 +19510,7 @@ async def _edu_api_request(
             "error": "内部服务凭证不可用(既签不出内部票,也没有旧密钥)或用户身份缺失,无法调用教育管理接口",
             "errorCode": "INTERNAL_AUTH_UNAVAILABLE",
         }
-    url = f"{_EDU_API_BASE_URL}/api/edu-ai-management{path}"
+    url = f"{_edu_api_base_url()}/api/edu-ai-management{path}"
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.request(method, url, headers=headers, params=params, json=json_body)
