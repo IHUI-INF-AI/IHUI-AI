@@ -64,10 +64,12 @@ KNOWN_NON_DRIZZLE_TABLES: frozenset[str] = frozenset({
     "checkin_error_counts",
     "media_tasks",
     "publish_metrics",
-    "publish_style_check",
     "rag_chunks",
     "keepalive_account_state",
     "keepalive_events",
+    # sag2 词法检索表:由 app/services/sag2_lexical/pg_store.py 原生 SQL 懒建自管
+    "sag2_lexical_chunks",
+    "sag2_lexical_docs",
 })
 
 # 运行期懒建表(建表 DDL 写在 service 里,`CREATE TABLE IF NOT EXISTS`,首次用到才建)。
@@ -85,6 +87,8 @@ KNOWN_NON_DRIZZLE_TABLES: frozenset[str] = frozenset({
 #   approval_grants                         -> app/services/approval_persistence.py
 #      (2026-11-19 已从 sqlite 迁 PostgreSQL,仍是**本服务自建自管**;迁移跑完而服务未启动时
 #       库里必然没有它 —— 与"TS schema 有定义待补 migration"是两件事,故归懒建表族)
+#   publish_style_check                       -> app/services/publish/metrics_collector.py
+#   publish_auto_retry                        -> app/routers/publish.py
 LAZY_SELF_CREATED_TABLES: frozenset[str] = frozenset({
     "sag2_chunks",
     "sag2_documents",
@@ -104,6 +108,8 @@ LAZY_SELF_CREATED_TABLES: frozenset[str] = frozenset({
     "memory_sweeper_memories",
     "memory_sweeper_schema_version",
     "approval_grants",
+    "publish_style_check",
+    "publish_auto_retry",
 })
 
 # packages/database/src/schema 目录(用于解析 TS schema)
@@ -249,6 +255,7 @@ _NON_TABLE_WORDS = frozenset({
     "redis", "sql", "summary", "n", "content", "credentials",
     "add_job",  # 日志文本 "update add_job 失败"
     "created_at",  # EXTRACT(EPOCH FROM created_at) 语法误匹配
+    "jsonb_array_elements",  # Postgres 集合展开函数,非表名
 })
 
 # SQL 关键字(过滤误匹配)
