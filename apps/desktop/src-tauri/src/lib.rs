@@ -2493,10 +2493,28 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
             }
         }
     } else {
-        // 无持久化记录(首次安装 / reset_window_state 后):按屏幕可用区
-        // clamp tauri.conf.json 默认尺寸,避免 2700x900 在低分辨率屏幕上超屏。
-        // 2026-09-01 接入:此前 adapt_window_to_screen 仅定义未调用。
+        // 无持久化记录(首次安装 / reset_window_state 后):按当前显示器推导默认尺寸
+        // (见 adaptive_default_size),而不是沿用 tauri.conf.json 的写死值。
+        // 2026-09-01 接入 adapt_window_to_screen;2026-11-30 改为自适应推导。
         let _ = adapt_window_to_screen(&window);
+        // 2026-11-30 真机复现:启动早期 window.current_monitor() 可能还取不到显示器
+        // (WebView/窗口刚创建,monitor 枚举未就绪),此时 adaptive_default_size 会退回
+        // conf 最小尺寸(=1280x720),开出来的窗口偏窄。这里在 1.5s 后再补一次:
+        // 只在"盘面无持久化记录"的这次启动补,用户自己拖过的尺寸不会被动。
+        let win = window.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+            let win2 = win.clone();
+            let _ = win.run_on_main_thread(move || {
+                let before = win2.outer_size().ok();
+                let _ = adapt_window_to_screen(&win2);
+                log::info!(
+                    "[desktop] 延时二次自适应(monitor 就绪后):before={:?} after={:?}",
+                    before,
+                    win2.outer_size().ok()
+                );
+            });
+        });
     }
     Ok(OkResult { ok: true })
 }
