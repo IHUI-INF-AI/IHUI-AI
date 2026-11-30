@@ -11,6 +11,7 @@
     "ModelList": 5,
     "NavBar": 4,
     "SectionHeader": 1,
+    "ScreenStates": 1,
     "UserInfoCard": 5,
     "VideoPlayer": 5
   },
@@ -47,14 +48,14 @@
   "webCounts": {
     "AgentRuntimePanel": 6,
     "Avatar": 0,
-    "CategoryBar": 0,
+    "CategoryBar": 2,
     "ConfirmDialog": 0,
     "CountdownTimer": 0,
     "EmptyState": 6,
     "ProgressBar": 0,
     "SearchBar": 4,
     "Tooltip": 0,
-    "BusinessFormCard": 0,
+    "BusinessFormCard": 1,
     "VideoPlayer": 6,
     "Button": 12
   },
