@@ -6350,9 +6350,9 @@ def _rg_files_with_matches(
     返回 `None` 表示 rg 不可用或参数错误,调用方走原来的 Python 通道;
     返回 `[]` 表示 rg 正常跑完且确实没有命中 —— 两者不能混为一谈。
     """
-    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
-
     import subprocess
+
+    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
 
     if rg_is_disabled_by_env():
         return None

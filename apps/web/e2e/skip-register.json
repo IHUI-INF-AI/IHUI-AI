@@ -42,6 +42,11 @@
       "reason": "缺少 seed 数据或可探针行时允许跳过(由 spec 先检测)",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
+    },
+    "E2E_GEN_UI_AI": {
+      "reason": "真实模型端到端用例默认关闭,需显式开启 E2E_GEN_UI_AI=1(会计费)",
+      "owner": "S-E2E",
+      "reviewBy": "2027-05-31"
     }
   },
   "defects": [
@@ -2592,6 +2597,14 @@
       "category": "BUG",
       "ref": "BUG:E2E-SKIP-0117",
       "reason": "历史对话项不足: 期望 >= ${minCount}, 实际 = ${recount}",
+      "owner": "S-E2E",
+      "reviewBy": "2027-05-31"
+    },
+    {
+      "id": "SKIP-0223",
+      "category": "ENV",
+      "ref": "ENV:E2E_GEN_UI_AI",
+      "reason": "设置 E2E_GEN_UI_AI=1 才跑真实模型,默认跳过(会计费)",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
     }
