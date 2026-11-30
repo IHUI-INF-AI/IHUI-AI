@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 
 import { Button, SearchInput } from '@ihui/ui-react'
@@ -26,6 +26,13 @@ interface Props {
 }
 
 type OrderKey = 'latest' | 'hot' | 'published' | 'trending'
+type RegionKey = 'all' | 'cn' | 'global'
+
+const REGION_OPTIONS: Array<{ key: RegionKey; label: string }> = [
+  { key: 'all', label: '全部' },
+  { key: 'cn', label: '国内' },
+  { key: 'global', label: '海外' },
+]
 
 const ORDER_OPTIONS: Array<{ key: OrderKey; label: string }> = [
   { key: 'latest', label: '最新' },
@@ -52,35 +59,37 @@ export function ItemList({
 }: Props) {
   const [search, setSearch] = React.useState('')
   const [order, setOrder] = React.useState<OrderKey>(defaultOrder)
-  const [offset, setOffset] = React.useState(0)
-
-  // 切换 kind/category 时重置分页
-  React.useEffect(() => {
-    setOffset(0)
-  }, [kind, category, search, order])
+  const [region, setRegion] = React.useState<RegionKey>('all')
 
   React.useEffect(() => {
     setOrder(defaultOrder)
   }, [defaultOrder, kind])
 
   const orderOptions = kind === 'tool' ? TOOL_ORDER_OPTIONS : ORDER_OPTIONS
+  const showRegion = kind === 'app' || kind === 'tool'
 
-  const { data, isLoading, error, isFetching } = useQuery({
-    queryKey: ['ai-world-items', kind, category, search, order, offset, pageSize],
-    queryFn: () =>
-      fetchAiWorldItems({
-        kind,
-        category,
-        offset,
-        limit: pageSize,
-        search: search.trim() || undefined,
-        order,
-      }),
-  })
+  const { data, isLoading, error, isFetchingNextPage, hasNextPage, fetchNextPage } =
+    useInfiniteQuery({
+      queryKey: ['ai-world-items', kind, category, region, search, order, pageSize],
+      queryFn: ({ pageParam }) =>
+        fetchAiWorldItems({
+          kind,
+          category,
+          region: region === 'all' ? undefined : region,
+          offset: pageParam,
+          limit: pageSize,
+          search: search.trim() || undefined,
+          order,
+        }),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage, allPages) => {
+        const loaded = allPages.reduce((sum, page) => sum + page.items.length, 0)
+        return loaded < (lastPage.total ?? 0) ? loaded : undefined
+      },
+    })
 
-  const items = data?.items ?? []
-  const total = data?.total ?? 0
-  const hasMore = offset + items.length < total
+  const items = data?.pages.flatMap((page) => page.items) ?? []
+  const total = data?.pages[0]?.total ?? 0
   const latestAt = items.reduce((latest, item) => {
     const value = item.trendingUpdatedAt ?? item.fetchedAt
     if (!value) return latest
@@ -98,7 +107,7 @@ export function ItemList({
 
   return (
     <div className="space-y-3">
-      {(showSearch || showOrder) && (
+      {(showSearch || showOrder || showRegion) && (
         <div className="flex flex-wrap items-center gap-2">
           {showSearch && (
             <SearchInput
@@ -118,6 +127,21 @@ export function ItemList({
                   size="xs"
                   className="px-2.5 text-label"
                   onClick={() => setOrder(opt.key)}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          )}
+          {showRegion && (
+            <div className="flex items-center gap-1 ui-card rounded-lg border bg-card p-0.5">
+              {REGION_OPTIONS.map((opt) => (
+                <Button
+                  key={opt.key}
+                  variant={region === opt.key ? 'secondary' : 'ghost'}
+                  size="xs"
+                  className="px-2.5 text-label"
+                  onClick={() => setRegion(opt.key)}
                 >
                   {opt.label}
                 </Button>
@@ -144,7 +168,16 @@ export function ItemList({
         <>
           <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
             <span>
-              共 {total} {kind === 'tool' ? '个工具' : '条'}
+              共 {total}{' '}
+              {kind === 'tool'
+                ? '个工具'
+                : kind === 'app'
+                  ? '款应用'
+                  : kind === 'paper'
+                    ? '篇论文'
+                    : kind === 'project'
+                      ? '个项目'
+                      : '条'}
             </span>
             <span>
               {kind === 'tool' ? 'GitHub Stars' : '数据'} 更新于 {latestLabel}
@@ -162,20 +195,20 @@ export function ItemList({
                 key={item.id}
                 item={item}
                 layout={layout}
-                rank={kind === 'tool' && order === 'trending' ? offset + index + 1 : undefined}
+                rank={kind === 'tool' && order === 'trending' ? index + 1 : undefined}
               />
             ))}
           </div>
-          {hasMore && (
+          {hasNextPage && (
             <div className="flex justify-center pt-2">
               <Button
                 variant="outline"
                 size="sm"
-                disabled={isFetching}
-                onClick={() => setOffset((o) => o + pageSize)}
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage()}
               >
-                {isFetching && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isFetching ? '加载中...' : '加载更多'}
+                {isFetchingNextPage && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isFetchingNextPage ? '加载中...' : '加载更多'}
               </Button>
             </div>
           )}

@@ -84,6 +84,9 @@ export function useUpdateReady() {
       // 新版本或服务端建议回退：后台暂存，不弹任何进度。
       if (checked.kind === 'update' || checked.kind === 'rollback') {
         await updateV2Stage()
+        // stage 完成即写 state.pending/update-ready.json；补一次本地探针，
+        // 防止 ready 事件在监听器挂载前就发完（首启自动暂存正是这条路径）。
+        await refreshLocal()
       }
     } catch (err) {
       console.warn('[update-v2] check failed:', err)
@@ -103,7 +106,8 @@ export function useUpdateReady() {
       } catch (err) {
         console.warn('[update-v2] rollback notice failed:', err)
       }
-      await checkAndStage()
+      // 先挂事件监听，再触发首启检查/自动暂存：下载百分比与 ready 都发生在
+      // updateV2Stage() 内，若监听器晚于它挂载，首启这一轮 UI 永远收不到。
       const { listen } = await import('@tauri-apps/api/event')
       if (disposed) return
       unlisten = await listen<UpdateV2Event>('update-v2', (event) => {
@@ -132,6 +136,7 @@ export function useUpdateReady() {
           }
         }
       })
+      await checkAndStage()
     }
     void boot()
 

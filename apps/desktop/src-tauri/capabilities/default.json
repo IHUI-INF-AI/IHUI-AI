@@ -78,6 +78,7 @@
     "allow-checkin-workbuddy-web-login-probe-cookie",
     "allow-embedded-browser-new-tab",
     "allow-embedded-browser-devtools",
+    "allow-embedded-browser-agent",
     "allow-open-browser-pip-window",
     "allow-close-browser-pip-window",
     "allow-set-browser-pip-collapsed",

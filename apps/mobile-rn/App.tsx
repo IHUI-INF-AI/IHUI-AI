@@ -8,7 +8,9 @@ import {
   AppRegistry,
   ActivityIndicator,
   AppState,
+  InteractionManager,
   Linking,
+  NativeModules,
   LogBox,
   NativeModules,
   Platform,
@@ -184,6 +186,7 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   // ⇒ 状态栏 inset 与导航行两截色;按同一判据补 chrome 档。
   Dashboard: (t) => t.surface.bg,
   NotificationSettings: (t) => t.surface.bg,
+  NotificationDiagnostics: (t) => t.surface.bg,
   ChatTools: (t, dark) => (dark ? t.gray[900] : t.surface.light),
   WebView: (t, dark) => (dark ? t.gray[900] : t.surface.light),
   Note: (t) => t.surface.light,
@@ -247,6 +250,56 @@ function initialDeepLinkPath(url: string): string | null {
   return null
 }
 
+function buildDeepLinkState(url: string): Parameters<typeof navigationRef.reset>[0] | null {
+  const path = initialDeepLinkPath(url)
+  if (!path) return null
+  const state = getStateFromPath(path, linking.config)
+  if (!state) return null
+  return {
+    index: state.index ?? 0,
+    routes: state.routes.map((route) => ({
+      name: route.name,
+      params: route.params,
+      state: route.state,
+    })),
+  } as Parameters<typeof navigationRef.reset>[0]
+}
+
+/**
+ * 落一条深链到目标路由。冷启(initial URL)与热链(url 事件)共用同一份逻辑。
+ *
+ * 2026-11-30 实测:release 包上 ihui://live 冷启四次都停在首页,intent 确实带着
+ * dat=ihui://live 到了 MainActivity(dumpsys 核过),而 getStateFromPath('/live')
+ * 在 Node 里直接跑就是 ["Live"] —— 所以是落屏时机问题,不是解析问题。
+ */
+function applyDeepLinkUrl(url: string | null | undefined): boolean {
+  if (!url) return false
+  const targetState = buildDeepLinkState(url)
+  if (!targetState) return false
+  const target = targetState.routes[targetState.index ?? 0]?.name
+  // 诊断留痕:release 包里 console.warn 不会被剥,adb logcat -s ReactNativeJS 可取
+  console.warn('[deeplink] apply', url, '->', target)
+  const commit = () => {
+    navigationRef.reset(targetState)
+    // 复核一次:首屏导航与登录后 navigate('Main') 可能在 reset 之后又抢一次,
+    // 若 400ms 后当前路由还不是目标屏,再落一次(只复一次,避免死循环)
+    setTimeout(() => {
+      if (navigationRef.getCurrentRoute()?.name !== target) {
+        console.warn('[deeplink] reapply', target, 'was', navigationRef.getCurrentRoute()?.name)
+        navigationRef.reset(targetState)
+      }
+    }, 400)
+  }
+  if (navigationRef.isReady()) {
+    // 延后一拍再 reset:RootNavigator 首屏导航与登录后 navigate('Main') 都在
+    // 同一批 effect 里排队,抢在它们前面 reset 会被覆盖回首页
+    InteractionManager.runAfterInteractions(() => setTimeout(commit, 300))
+  } else {
+    pendingInitialDeepLinkState = targetState
+  }
+  return true
+}
+
 function ThemedNavigation() {
   const { resolvedTheme } = useTheme()
   const { ready } = useAuth()
@@ -256,26 +309,21 @@ function ThemedNavigation() {
     initialDeepLinkHandled.current = true
     void Linking.getInitialURL()
       .then((url) => {
-        if (!url) return
-        const path = initialDeepLinkPath(url)
-        if (!path) return
-        const state = getStateFromPath(path, linking.config)
-        if (!state) return
-        const targetState = {
-          index: state.index ?? 0,
-          routes: state.routes.map((route) => ({
-            name: route.name,
-            params: route.params,
-            state: route.state,
-          })),
-        } as Parameters<typeof navigationRef.reset>[0]
-        if (navigationRef.isReady()) navigationRef.reset(targetState)
-        else pendingInitialDeepLinkState = targetState
+        console.warn('[deeplink] initialURL =', String(url))
+        applyDeepLinkUrl(url)
       })
       .catch(() => {
         /* 读不到 initial URL 不影响普通启动 */
       })
   }, [ready])
+  // 热链:app 已在运行或从后台切回时,点 ihui:// 分享链接过去没有任何监听者,
+  // 链接一律停在当前页(此前 App.tsx 只有 getInitialURL,没有 url 事件监听)。
+  useEffect(() => {
+    const sub = Linking.addEventListener('url', (event) => {
+      applyDeepLinkUrl(event.url)
+    })
+    return () => sub.remove()
+  }, [])
   // 退后台即结算当前屏停留:visit-tracker 的 page_time 原本只在换屏时结算,
   // 用户直接退后台/杀 app 时最后一屏的停留永远丢(2026-10-27 收口)。
   useEffect(() => {
@@ -284,32 +332,34 @@ function ThemedNavigation() {
     })
     return () => sub.remove()
   }, [])
-  return (
-    ready ? (
-      <NavigationContainer
-        ref={navigationRef}
-        linking={linking}
-        theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-        onReady={() => {
-          reportScreenView(navigationRef.getCurrentRoute()?.name)
-          flushPendingPushNavigation()
-          if (pendingInitialDeepLinkState) {
-            navigationRef.reset(pendingInitialDeepLinkState)
-            pendingInitialDeepLinkState = null
-          }
-        }}
-        onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-      >
-        <RootNavigator />
-      </NavigationContainer>
-    ) : (
-      <View
-        className="flex-1 items-center justify-center"
-        style={{ backgroundColor: tokens.surface.bg }}
-      >
-        <ActivityIndicator color={tokens.brandAccent.deep} />
-      </View>
-    )
+  return ready ? (
+    <NavigationContainer
+      ref={navigationRef}
+      linking={linking}
+      theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+      onReady={() => {
+        reportScreenView(navigationRef.getCurrentRoute()?.name)
+        flushPendingPushNavigation()
+        if (pendingInitialDeepLinkState) {
+          const pending = pendingInitialDeepLinkState
+          pendingInitialDeepLinkState = null
+          // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
+          InteractionManager.runAfterInteractions(() => {
+            navigationRef.reset(pending)
+          })
+        }
+      }}
+      onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+    >
+      <RootNavigator />
+    </NavigationContainer>
+  ) : (
+    <View
+      className="flex-1 items-center justify-center"
+      style={{ backgroundColor: tokens.surface.bg }}
+    >
+      <ActivityIndicator color={tokens.brandAccent.deep} />
+    </View>
   )
 }
 
@@ -350,12 +400,19 @@ function PushClickBridge(): null {
 
     // FCM 后台通知由系统直接落窗，点击 Intent 的 extras 不会进入 Expo response；
     // 原生 PushClickModule 在 MainActivity 截获后暂存，这里冷启动与回前台时取走。
-    const native = NativeModules.PushClickModule as
+    // 测试环境的 react-native 精简 mock 不含 NativeModules，读取会抛"未定义导出"；
+    // 生产原生包才有该桥，缺桥时静默跳过，不影响 Expo response 链路。
+    let native:
       | {
           getLastPushData?: () => Promise<string | null>
           clear?: () => void
         }
       | undefined
+    try {
+      native = NativeModules?.PushClickModule as typeof native
+    } catch {
+      native = undefined
+    }
     const readNative = () => {
       if (!native?.getLastPushData) return
       native

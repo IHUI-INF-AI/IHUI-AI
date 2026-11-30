@@ -38,6 +38,7 @@ import { initOtel } from './plugins/otel.js'
 import { isWechatPayConfigured, isPlatformCertConfigured } from './services/wechat-pay.js'
 import {
   startAiWorldSyncScheduler,
+  startRankingScheduler,
   startTrendingScheduler,
   stopAiWorldSyncScheduler,
   stopRankingScheduler,
@@ -111,6 +112,7 @@ import {
 // G2 结果推送(2026-10-30):把 server.pushNotification 注入自动化通知出口(调度器本身无 server)
 import { setAutomationNotificationPusher } from './services/automations/goal-loop.js'
 import { deliverNotificationPush } from './services/business-notify.js'
+import { startNotificationPushRetrySweeper } from './services/notification-push-retry.js'
 import type { Notification } from '@ihui/database'
 import { startPatrolScheduler, stopPatrolScheduler } from './services/patrol-scheduler.js'
 import { startQoderBridge, stopQoderBridge } from './services/qoder-bridge-client.js'
@@ -322,6 +324,8 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   if (process.env.ENABLE_AI_WORLD_SYNC !== 'false') {
     startAiWorldSyncScheduler()
     startTrendingScheduler()
+    // 五个模型榜单独立于 0/12 点全量同步运行(6/18 点),避免榜单数据整天不刷新。
+    startRankingScheduler()
   }
 
   // 权威榜单(LMArena / AA / OpenRouter)每 6 小时自动刷新,写 Redis 快照;
@@ -480,6 +484,7 @@ async function start() {
   const enableWorker = process.env.ENABLE_WORKER !== 'false'
   const workers = enableWorker ? startWorkers(server) : null
   const schedulerWorker: Worker | null = enableWorker ? startSchedulerWorker(server) : null
+  const pushRetrySweeper = enableWorker ? startNotificationPushRetrySweeper(server) : null
 
   // R4 重构产物：启动后异步初始化 AI 厂商配置（不阻塞 listen）
   // 数据库不可用或表未创建时静默降级，不影响服务启动
@@ -533,6 +538,7 @@ async function start() {
       syncStopPhase('stopFinFilingCronScheduler', stopFinFilingCronScheduler),
       syncStopPhase('stopHrApprovalEscalationScheduler', stopHrApprovalEscalationScheduler),
       syncStopPhase('stopAiTaskCronScheduler', stopAiTaskCronScheduler),
+      syncStopPhase('stopNotificationPushRetrySweeper', () => pushRetrySweeper?.stop()),
       syncStopPhase('stopPricingGuardScheduler', stopPricingGuardScheduler),
       syncStopPhase('stopOpsWatchReaderScheduler', stopOpsWatchReaderScheduler),
       syncStopPhase('stopAgentAutomationScheduler', stopAgentAutomationScheduler),

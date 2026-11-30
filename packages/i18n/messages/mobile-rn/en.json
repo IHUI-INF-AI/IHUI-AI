@@ -328,7 +328,6 @@
     }
   },
   "login": {
-    "platformLinuxdo": "LinuxDo",
     "platformWechat": "WeChat",
     "platformLark": "Lark",
     "platformDingTalk": "DingTalk",

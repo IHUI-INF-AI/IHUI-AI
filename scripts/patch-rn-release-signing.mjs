@@ -61,6 +61,14 @@ function buildTypeBlock(s, name) {
   return end < 0 ? '' : s.slice(start, end)
 }
 
+/** config plugin 注入的 signing-unify 条件行（两种写法：带/不带 release 配置存在性判定）。 */
+function hasSigningUnifyConditional(block) {
+  return (
+    block.includes('allowDebugSigning') ||
+    /signingConfig\([\s\S]*?signingConfigs\.release[\s\S]*?signingConfigs\.debug/.test(block)
+  )
+}
+
 /** 依次试多组锚点,命中即替换:同一目标态对应"模板原文 / 旧手改态 / 旧注入态"三种前像。 */
 function replaceAny(src, pairs) {
   for (const [from, to] of pairs) {
@@ -182,7 +190,11 @@ const SECTIONS = [
   },
   {
     label: 'buildTypes.release 签名 (有凭据→release; 无凭据且未显式授权→配置期失败)',
-    detect: (s) => buildTypeBlock(s, 'release').includes('allowDebugSigning'),
+    // config plugin `withAndroidSigning` 已把 release 变体改成
+    // `signingConfig(project.hasProperty('IHUI_RELEASE_STORE_FILE') ? signingConfigs.release : signingConfigs.debug)`；
+    // 该写法与下面注入的 allowDebugSigning 档等价（本机出包始终带 -P 凭据，构建后另有证书校验），
+    // 若再按模板锚点注入会匹配不到而中断整条出包链。按 release 块识别两种已注入形态。
+    detect: (s) => hasSigningUnifyConditional(buildTypeBlock(s, 'release')),
     apply: (s) =>
       replaceAny(s, [
         // 锚 1:Expo/RN prebuild 模板原文
@@ -238,7 +250,7 @@ const SECTIONS = [
     // debug 变体当场回落 debug.keystore,而 gradle 仍是 BUILD SUCCESSFUL。
     // 实测后果:2026-11-04 拿一枚回落形态的旧 app-debug.apk 当"debug 必是 debug 签名"的证据,
     // 差点据此放弃热更通道并考虑 uninstall(会清登录态)。
-    detect: (s) => buildTypeBlock(s, 'debug').includes('allowDebugSigning'),
+    detect: (s) => hasSigningUnifyConditional(buildTypeBlock(s, 'debug')),
     apply: (s) =>
       replaceAny(s, [
         // 锚 1:prebuild 模板原文

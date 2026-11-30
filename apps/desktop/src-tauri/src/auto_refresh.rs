@@ -1,4 +1,4 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -12,13 +12,13 @@
 //!    构建指纹(Next16 随机 chunk 命名,部署后必变、不含时间戳,零误报)。
 //!    指纹变化 → 若窗口聚焦则挂起 pending,失焦后自动 `location.reload()`,
 //!    不打断正在进行的对话;防抖 10 分钟防反复部署干扰。
-//! 3. [断网守卫] 每 30 秒 HEAD 健康检查;同轮内最多重试 2 次(间隔 2s),
-//!    仅当**连续 3 轮**(≈90s)全部失败才切 offline 页;恢复只需单次成功,
+//! 3. [断网守卫] 每 15 秒 HEAD 健康检查;同轮内最多重试 2 次(间隔 2s),
+//!    仅当**连续 3 轮**(≈45s)全部失败才切 offline 页;恢复只需单次成功,
 //!    且优先回跳「切离线前用户所在地址」而非一律回首页。
 //! 4. [通知] 离线/恢复/热刷新经系统通知告知(tauri_plugin_notification)。
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
@@ -27,12 +27,12 @@ use tauri_plugin_updater::UpdaterExt;
 /// 离线兜底页地址(与后端基址无关,任何窗口 origin 下都加载它)
 const OFFLINE_URL: &str = "http://offline.localhost/index.html";
 /// 健康检查间隔(秒)
-const HEALTH_SECS: u64 = 30;
+const HEALTH_SECS: u64 = 15;
 /// 单轮探活的最大尝试次数:瞬时抖动多为单次失败,同轮重试一次即可滤掉绝大多数
 const PROBE_ATTEMPTS: u32 = 2;
 /// 单轮内两次尝试之间的间隔(秒)
 const PROBE_RETRY_GAP_SECS: u64 = 2;
-/// 连续失败阈值:连续 N 轮探活全部失败才判定离线(3 × 30s ≈ 90s)。
+/// 连续失败阈值:连续 N 轮探活全部失败才判定离线(3 × 15s ≈ 45s)。
 ///
 /// 2026-09-22 修复「页面反复抖动」:
 /// 原实现是「单次失败即切离线页」——真机日志
@@ -41,8 +41,8 @@ const PROBE_RETRY_GAP_SECS: u64 = 2;
 /// 各测 8 次均 200 / ≤1.04s,证明底层只是低概率抖动),却把用户整页替换掉
 /// (未发送内容、当前会话路由全部丢失)。改为滞回判定:单次失败只计数不动页面。
 const OFFLINE_AFTER_FAILS: u32 = 3;
-/// 每 N 轮健康检查做一次构建指纹轮询(6 × 30s = 3 分钟)
-const REFRESH_EVERY_ROUNDS: u32 = 6;
+/// 每 N 轮健康检查做一次构建指纹轮询(12 × 15s = 3 分钟)
+const REFRESH_EVERY_ROUNDS: u32 = 12;
 /// 热刷新防抖(秒):两次 reload 至少间隔 10 分钟
 const RELOAD_DEBOUNCE_SECS: u64 = 600;
 /// 前端指纹抓取的响应体上限(字节,512 KB)。
@@ -107,43 +107,59 @@ impl ProbeOutcome {
     pub(crate) fn notice_body(&self) -> String {
         match self {
             Self::Healthy => "连接正常".to_string(),
-            Self::Unreachable => "网络连接不可用,已切换离线页并自动重连".to_string(),
-            Self::ServerError(s) => format!("服务端暂时不可用(HTTP {s}),已切换离线页并自动重连"),
-            Self::GateDenied => "出站访问被拒绝,已切换离线页;请检查代理或出口策略".to_string(),
+            Self::Unreachable => "云端服务暂不可用,已切换到连接页并自动重试".to_string(),
+            Self::ServerError(_) => "云端服务正在恢复,已切换到连接页并自动重试".to_string(),
+            Self::GateDenied => "云端服务连接暂时受限,已切换到连接页并自动重试".to_string(),
         }
     }
 
     pub(crate) fn title_suffix(&self) -> &'static str {
         match self {
             Self::Healthy => "在线",
-            Self::Unreachable => "离线,自动重连中",
-            Self::ServerError(_) => "服务端暂不可用,自动重连中",
-            Self::GateDenied => "出站被拒,自动重连中",
+            Self::Unreachable | Self::ServerError(_) | Self::GateDenied => {
+                "服务恢复中,自动重试"
+            }
         }
     }
 
     pub(crate) fn page_reason_label(&self) -> &'static str {
         match self {
-            Self::Healthy => "连接正常",
-            Self::Unreachable => "网络连接不可用",
-            Self::ServerError(_) => "服务端暂时不可用",
-            Self::GateDenied => "出站访问被拒绝",
+            Self::Healthy => "运行正常",
+            Self::Unreachable => "暂时无法连接",
+            Self::ServerError(_) => "服务恢复中",
+            Self::GateDenied => "连接暂时受限",
+        }
+    }
+
+    /// 页面主状态区的语义色档。只决定视觉强调，不改变探活分级本身。
+    pub(crate) fn page_tone(&self) -> &'static str {
+        match self {
+            Self::Healthy => "ok",
+            Self::Unreachable => "warn",
+            Self::ServerError(_) => "info",
+            Self::GateDenied => "warn",
         }
     }
 
     pub(crate) fn page_detail(&self) -> String {
         match self {
-            Self::Healthy => "健康检查已通过,工作区可正常访问。".to_string(),
-            Self::Unreachable => "请检查本机网络连通性与系统代理配置,代理异常同样会导致健康检查无法到达服务端。".to_string(),
-            Self::ServerError(_) => "服务端维护或部署中,健康检查未通过,不一定是断网;稍后会自动重连,无需改动本机网络设置。".to_string(),
-            Self::GateDenied => "出站访问被出口门拒绝,请检查代理或出口策略是否放行健康检查目标,必要时联系网络管理员。".to_string(),
+            Self::Healthy => "云端服务连接正常，正在进入工作区。".to_string(),
+            Self::Unreachable => {
+                "云端服务暂时不可用，系统正在自动恢复，请稍候。".to_string()
+            }
+            Self::ServerError(_) => {
+                "云端服务正在恢复，系统会自动重试，请稍候。".to_string()
+            }
+            Self::GateDenied => {
+                "当前无法连接云端服务，系统会自动重试，请稍候。".to_string()
+            }
         }
     }
 
     pub(crate) fn page_heading(&self) -> &'static str {
         match self {
-            Self::Healthy => "工作区已连接",
-            _ => "暂时无法连接工作区",
+            Self::Healthy => "服务已恢复",
+            Self::Unreachable | Self::ServerError(_) | Self::GateDenied => "正在恢复服务",
         }
     }
 }
@@ -165,22 +181,146 @@ pub(crate) fn last_probe_outcome() -> ProbeOutcome {
         .unwrap_or_else(|e| e.into_inner())
 }
 
-/// offline 协议入口:把内嵌 HTML 的四个占位符按当前探针结果替换后返回。
+/// offline 协议入口:把内嵌 HTML 的占位符按当前探针结果与主题替换后返回。
 /// 只做纯字符串替换,HTML 内容里的换行不额外处理;替换后不得残留任何占位符。
 /// 副作用:消费一次「立即重新检测」回执标志(单次显示,再刷新回到默认提示)。
-pub(crate) fn render_offline_page() -> String {
+pub(crate) fn render_offline_page(theme: &str) -> String {
     let outcome = last_probe_outcome();
     let detail = outcome.page_detail();
+    let theme = normalize_offline_theme(Some(theme));
     let retry_note = if take_retry_ack() {
-        "已触发立即检测;若连接恢复将自动回到工作区,未恢复可稍后再点一次"
+        "已重新连接；恢复后自动进入工作区"
     } else {
-        "不想等 30 秒可点此;若恢复会自动回到工作区"
+        "每 15 秒自动重试，也可以立即重新连接"
     };
     include_str!("../offline/index.html")
+        .replace("{{OFFLINE_THEME}}", theme)
+        .replace("{{OFFLINE_STATE_TONE}}", outcome.page_tone())
         .replace("{{OFFLINE_REASON_LABEL}}", outcome.page_reason_label())
         .replace("{{OFFLINE_HEADING}}", outcome.page_heading())
         .replace("{{OFFLINE_DETAIL}}", detail.as_str())
         .replace("{{OFFLINE_RETRY_NOTE}}", retry_note)
+}
+
+const OFFLINE_SERVICES: [(&str, &str); 8] = [
+    ("postgres", "数据库"),
+    ("api", "接口服务"),
+    ("web", "网页服务"),
+    ("api-router", "接口路由"),
+    ("web-router", "网页路由"),
+    ("ai", "智能服务"),
+    ("tunnel", "公网隧道"),
+    ("deploy-loop", "自动部署"),
+];
+
+fn escape_html(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+fn service_row(name: &str, detail: &str, class: &str) -> String {
+    format!(
+        "<div class=\"service {class}\"><span class=\"service-dot\"></span><div class=\"service-body\"><div class=\"service-name\">{}</div><div class=\"service-state\">{}</div></div></div>",
+        escape_html(name),
+        escape_html(detail)
+    )
+}
+
+fn offline_service_snapshot() -> (String, String, String, u8) {
+    let state_dir = std::env::var("IHUI_STATE_DIR")
+        .unwrap_or_else(|_| "D:\\DevEnv\\state".to_string());
+    let path = std::path::Path::new(&state_dir).join("production-guard.json");
+    let fresh = std::fs::metadata(&path)
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|mtime| std::time::SystemTime::now().duration_since(mtime).ok())
+        .map(|age| age < std::time::Duration::from_secs(180))
+        .unwrap_or(false);
+    let parsed = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok());
+
+    if !fresh {
+        let rows = OFFLINE_SERVICES
+            .iter()
+            .map(|(_, name)| service_row(name, "等待新一轮巡检", "starting"))
+            .collect::<Vec<_>>()
+            .join("");
+        return (
+            rows,
+            "等待新一轮巡检".to_string(),
+            "正在启动".to_string(),
+            0,
+        );
+    }
+
+    let Some(value) = parsed else {
+        let rows = OFFLINE_SERVICES
+            .iter()
+            .map(|(_, name)| service_row(name, "等待新一轮巡检", "starting"))
+            .collect::<Vec<_>>()
+            .join("");
+        return (
+            rows,
+            "等待新一轮巡检".to_string(),
+            "正在启动".to_string(),
+            0,
+        );
+    };
+
+    let mut rows = String::new();
+    if let Some(checks) = value.get("checks").and_then(|v| v.as_array()) {
+        for check in checks {
+            let name = check.get("name").and_then(|v| v.as_str()).unwrap_or("服务");
+            let detail = check.get("detail").and_then(|v| v.as_str()).unwrap_or("状态未知");
+            let status = check.get("status").and_then(|v| v.as_str()).unwrap_or("starting");
+            let class = match status {
+                "ok" => "ok",
+                "warn" => "warn",
+                "fail" => "fail",
+                _ => "starting",
+            };
+            rows.push_str(&service_row(name, detail, class));
+        }
+    }
+
+    if rows.is_empty() {
+        rows = OFFLINE_SERVICES
+            .iter()
+            .map(|(_, name)| service_row(name, "等待新一轮巡检", "starting"))
+            .collect::<Vec<_>>()
+            .join("");
+    }
+
+    let ok = value
+        .get("summary")
+        .and_then(|v| v.get("ok"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let total = value
+        .get("summary")
+        .and_then(|v| v.get("total"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(OFFLINE_SERVICES.len() as u64);
+    let progress = if total == 0 {
+        0
+    } else {
+        ((ok.min(total) * 100) / total) as u8
+    };
+    let last_check = value
+        .get("lastCheckAt")
+        .and_then(|v| v.as_str())
+        .map(|s| {
+            s.get(11..19)
+                .map(|clock| format!("{clock}"))
+                .unwrap_or_else(|| s.to_string())
+        })
+        .unwrap_or_else(|| "刚刚".to_string());
+    let summary = format!("{ok} / {total} 项正常");
+    (rows, last_check, summary, progress)
 }
 
 /// 离线页「立即重新检测」请求(单次闩锁)。由 offline 协议置位,
@@ -203,9 +343,85 @@ fn take_immediate_probe_request() -> bool {
     IMMEDIATE_PROBE.swap(false, Ordering::AcqRel)
 }
 
-/// 离线页「立即重试」用的带参地址:只附加 query,不改 OFFLINE_URL 本身。
-pub(crate) fn offline_retry_url() -> String {
-    format!("{OFFLINE_URL}?retry=1")
+/// 离线页只认两档主题;未知值一律回落亮色,不把用户原始 query 带进页面。
+pub(crate) fn normalize_offline_theme(raw: Option<&str>) -> &'static str {
+    let normalized = raw.unwrap_or("").trim().to_ascii_lowercase();
+    match normalized.as_str() {
+        "dark" => "dark",
+        "light" => "light",
+        _ => "light",
+    }
+}
+
+/// 从 `?theme=...` query 读主题;没带主题时回落到当前工作区/系统主题。
+pub(crate) fn resolved_offline_theme(query: Option<&str>) -> &'static str {
+    if let Some(query) = query {
+        for part in query.split('&') {
+            if let Some(value) = part.strip_prefix("theme=") {
+                match value.trim().to_ascii_lowercase().as_str() {
+                    "dark" => return "dark",
+                    "light" => return "light",
+                    _ => break,
+                }
+            }
+        }
+    }
+    current_offline_theme()
+}
+
+/// 当前工作区的主题:优先用窗口顶栏像素实测（用户眼前的真实档），其次网页最近一次
+/// 显式上报，最后读 Windows 系统的 `AppsUseLightTheme`。启动探活发生在线上页加载之前时，
+/// 可能只有系统档；像素实测能纠正"上报仍是上一轮浅色"的过期值。
+pub(crate) fn current_offline_theme() -> &'static str {
+    #[cfg(target_os = "windows")]
+    if let Some(dark) = crate::window_chrome::sampled_theme_is_dark("main") {
+        return if dark { "dark" } else { "light" };
+    }
+    #[cfg(target_os = "windows")]
+    if let Some(dark) = crate::window_chrome::reported_theme_is_dark("main") {
+        return if dark { "dark" } else { "light" };
+    }
+    if system_prefers_dark() {
+        "dark"
+    } else {
+        "light"
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn system_prefers_dark() -> bool {
+    use winreg::enums::{HKEY_CURRENT_USER, KEY_READ};
+    use winreg::RegKey;
+    RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey_with_flags(
+            "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+            KEY_READ,
+        )
+        .ok()
+        .and_then(|key| key.get_value::<u32, _>("AppsUseLightTheme").ok())
+        .map(|light| light == 0)
+        .unwrap_or(false)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn system_prefers_dark() -> bool {
+    false
+}
+
+/// 离线页导航地址:主题必须进 query,页面和原生窗控才有同一个事实源。
+pub(crate) fn offline_url(theme: &str) -> String {
+    format!(
+        "{OFFLINE_URL}?theme={}",
+        normalize_offline_theme(Some(theme))
+    )
+}
+
+/// 离线页「立即重试」用的带参地址:保留主题,避免重试一次又回到另一档配色。
+pub(crate) fn offline_retry_url(theme: &str) -> String {
+    format!(
+        "{OFFLINE_URL}?theme={}&retry=1",
+        normalize_offline_theme(Some(theme))
+    )
 }
 
 /// 常驻循环准入判据(纯函数,便于单测)。
@@ -330,21 +546,37 @@ fn effective_main_window_url(app: &tauri::AppHandle) -> Option<(tauri::Url, &'st
 /// 旧实现只取**首个** `/_next/static/` 段,线上那一段正好是 `chunks/<hash>.css` ——
 /// 而 Next 的 CSS chunk 名是**内容哈希**,只改 JS 的部署根本不会让它变 ⇒ 指纹不变 ⇒
 /// 常驻循环永不换页 ⇒ 渲染端一直跑旧 bundle,只能靠 web 那张手动卡片提示用户点。
-/// 改为「首段 + 首个 .js chunk 段」双段指纹:任何一次部署(含 JS-only)都会变。
+/// 改为「首段 + **全量 chunk 集哈希**」指纹。
+///
+/// 2026-11-30 三次修订(两次实测都被同一类坑咬到):
+///   · 首个 .js 是框架 polyfill(`chunks/1xyaj8wvocyiz.js`) —— 名恒定;
+///   · 末枚 .js 也可能是两次构建之间**内容未变**的框架 chunk(实测 41o4ue6f9eg54.js 跨两版恒定)。
+/// 只要挑"某一枚"就有挑到恒定 chunk 的风险。这里改成对**整份 HTML 里出现的全部**
+/// `/_next/static/` 段按出现顺序做 FNV-1a 64 位哈希:任何一枚 chunk 增删/改名/换内容哈希
+/// 都会让指纹变,不存在"恰好挑中不变那枚"的漏检形态。首段仍保留在指纹里便于人看日志。
 fn extract_frontend_fingerprint(html: &str) -> Option<String> {
-    let first = first_next_static_segment(html, None)?;
-    match first_next_static_segment(html, Some(".js")) {
-        Some(js) if js != first => Some(format!("{first}|{js}")),
-        _ => Some(first),
+    let segs = next_static_segments(html);
+    let first = segs.first()?;
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for seg in &segs {
+        for b in seg.as_bytes() {
+            hash ^= u64::from(*b);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        // 段与段之间混入分隔符,避免 ["ab","c"] 与 ["a","bc"] 哈希相撞。
+        hash ^= 0x1f;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
+    Some(format!("{first}|{hash:016x}"))
 }
 
-/// 在 HTML 里逐个扫 `/_next/static/` 段,返回第一个满足**段合法**且(给了后缀时)以后缀结尾的段。
-fn first_next_static_segment(html: &str, suffix: Option<&str>) -> Option<String> {
-    let key = "/_next/static/";
+/// 扫出 HTML 里所有合法的 `/_next/static/` 资源段(按出现顺序)。
+fn next_static_segments(html: &str) -> Vec<String> {
+    const KEY: &str = "/_next/static/";
+    let mut out = Vec::new();
     let mut from = 0usize;
-    while let Some(rel) = html[from..].find(key) {
-        let start = from + rel + key.len();
+    while let Some(rel) = html[from..].find(KEY) {
+        let start = from + rel + KEY.len();
         from = start;
         let rest = &html[start..];
         let Some(end) = rest.find(|c: char| {
@@ -358,15 +590,11 @@ fn first_next_static_segment(html: &str, suffix: Option<&str>) -> Option<String>
             && seg
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
-        if !ok {
-            continue;
+        if ok {
+            out.push(seg.to_string());
         }
-        if suffix.is_some_and(|s| !seg.ends_with(s)) {
-            continue;
-        }
-        return Some(seg.to_string());
     }
-    None
+    out
 }
 
 /// 系统通知唯一出口(在线/离线/热刷新三条链共用一份版式)。
@@ -1268,7 +1496,9 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                 // G-379,2026-10-07:导航前过存草稿闸(与 CloseRequested 同通道,下同)
                 emit_before_close_for_navigation(&w).await;
                 set_last_probe_outcome(outcome);
-                let _ = w.eval(&format!("location.href={}", js_string(OFFLINE_URL)));
+                let theme = current_offline_theme();
+                let target = offline_url(theme);
+                let _ = w.eval(&format!("location.href={}", js_string(&target)));
                 let _ = w.set_title(&format!(
                     "{} · {}",
                     crate::localized_app_name(),
@@ -1344,7 +1574,9 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                         // G-379,2026-10-07:导航前过存草稿闸
                         emit_before_close_for_navigation(&w).await;
                         set_last_probe_outcome(outcome);
-                        let _ = w.eval(&format!("location.href={}", js_string(OFFLINE_URL)));
+                        let theme = current_offline_theme();
+                        let target = offline_url(theme);
+                        let _ = w.eval(&format!("location.href={}", js_string(&target)));
                         let _ = w.set_title(&format!(
                             "{} · {}",
                             crate::localized_app_name(),
@@ -1498,9 +1730,18 @@ pub fn start(app: tauri::AppHandle, reveal_on_probe: bool) {
                     }
                 }
             }
-            // 离线页的立即重新检测只把等待时长置 0,不新增循环结构
+            // 离线页的「立即重新连接」必须能打断当前 15 秒等待，而不是等这一觉睡完
+            // 才把 IMMEDIATE_PROBE 读走。按 200ms 粒度看守闩锁，点击后下一轮立即探活。
             let wait_secs = if take_immediate_probe_request() { 0 } else { HEALTH_SECS };
-            tokio::time::sleep(Duration::from_secs(wait_secs)).await;
+            if wait_secs > 0 {
+                let deadline = Instant::now() + Duration::from_secs(wait_secs);
+                while Instant::now() < deadline {
+                    if take_immediate_probe_request() {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(LOOP_ADMISSION_POLL_MS)).await;
+                }
+            }
         }
     });
 }
@@ -1791,31 +2032,42 @@ mod tests {
     #[test]
     fn fingerprint_extracts_first_next_static_segment() {
         let html = r#"<script src="/_next/static/chunks/0kfiffa3czsbc.js"></script>"#;
-        assert_eq!(
-            extract_frontend_fingerprint(html).as_deref(),
-            Some("chunks/0kfiffa3czsbc.js")
-        );
+        let fp = extract_frontend_fingerprint(html).expect("单段 HTML 必须给出指纹");
+        assert!(fp.starts_with("chunks/0kfiffa3czsbc.js|"), "首段必须可读: {fp}");
+        assert_eq!(fp.rsplit('|').next().unwrap().len(), 16, "哈希段必须 16 位: {fp}");
         assert!(extract_frontend_fingerprint("<html>no chunk here</html>").is_none());
         // 超长路径段视为异常(可能命中非资源内容),不得采信为指纹
         let long = format!("/_next/static/{}", "a".repeat(200));
         assert!(extract_frontend_fingerprint(&long).is_none());
     }
 
-    // 2026-11-29:双段指纹 —— CSS 名是内容哈希(JS-only 部署不会变),必须再带一枚 .js chunk,
+    // 2026-11-29:双段指纹 —— CSS 名是内容哈希(JS-only 部署不会变),必须再带 JS 侧信息,
     // 否则"部署了新前端但窗口一直跑旧 bundle"这件事永远没人发现。
     #[test]
-    fn fingerprint_includes_first_js_chunk_after_css() {
+    fn fingerprint_includes_chunk_set_hash_after_first_css() {
         let html = r#"<link rel="stylesheet" href="/_next/static/chunks/294od1kfcf2hu.css"><script src="/_next/static/chunks/1xyaj8wvocyiz.js"></script>"#;
-        assert_eq!(
-            extract_frontend_fingerprint(html).as_deref(),
-            Some("chunks/294od1kfcf2hu.css|chunks/1xyaj8wvocyiz.js")
+        let fp = extract_frontend_fingerprint(html).expect("css+js 必须给出指纹");
+        assert!(
+            fp.starts_with("chunks/294od1kfcf2hu.css|"),
+            "首段必须可读: {fp}"
         );
-        // 只有 CSS 时退化成单段(不得 panic、不得返回空)
+        // 只有 CSS 时退化成单段 + 哈希(不得 panic、不得返回空)
         let css_only = r#"<link rel="stylesheet" href="/_next/static/chunks/aaa.css">"#;
-        assert_eq!(
-            extract_frontend_fingerprint(css_only).as_deref(),
-            Some("chunks/aaa.css")
-        );
+        let fp_css = extract_frontend_fingerprint(css_only).expect("css-only 必须给出指纹");
+        assert!(fp_css.starts_with("chunks/aaa.css|"), "首段必须可读: {fp_css}");
+    }
+
+    // 2026-11-30:两次实测都撞到"某一枚 chunk 名跨构建恒定"(polyfill 恒定、末枚 js 也恒定)。
+    // 结论:不能挑单枚 —— 整份 chunk 集必须参与哈希;任何一枚改名都要让指纹变。
+    #[test]
+    fn fingerprint_changes_when_any_chunk_in_the_set_changes() {
+        let a = r#"<link rel="stylesheet" href="/_next/static/chunks/aaa.css"><script src="/_next/static/chunks/1xyaj8wvocyiz.js"></script><script src="/_next/static/chunks/41o4ue6f9eg54.js"></script>"#;
+        let b = r#"<link rel="stylesheet" href="/_next/static/chunks/aaa.css"><script src="/_next/static/chunks/1xyaj8wvocyiz.js"></script><script src="/_next/static/chunks/99zz8y7x6w5v4.js"></script>"#;
+        let fa = extract_frontend_fingerprint(a).expect("a 必须给出指纹");
+        let fb = extract_frontend_fingerprint(b).expect("b 必须给出指纹");
+        assert_ne!(fa, fb, "换掉任一 chunk 名后指纹必须变化");
+        // 同一份 HTML 多次提取必须稳定(否则会误判抖动、每轮都换页)
+        assert_eq!(fa, extract_frontend_fingerprint(a).unwrap());
     }
 
     // ── G-698:更新检查世代互斥 —— 旧世代迟到回调必须按 checkId 作废 ──
@@ -2000,22 +2252,52 @@ mod tests {
     #[test]
     fn server_error_notice_must_not_blame_network() {
         let body = ProbeOutcome::ServerError(503).notice_body();
-        assert!(body.contains("服务端"), "ServerError 通知必须点明服务端: {body}");
-        assert!(!body.contains("网络连接不可用"), "ServerError 不得误报成断网: {body}");
-        assert!(!body.contains("检查网线"), "ServerError 不得误导查网线: {body}");
-        assert!(body.contains("503"), "通知应带上 HTTP 状态码: {body}");
+        assert!(body.contains("云端服务"), "通知应指向云端服务: {body}");
+        assert!(!body.contains("网络连接不可用"), "不得误报成断网: {body}");
+        assert!(!body.contains("本机网络"), "不得让用户检查本机网络: {body}");
+        assert!(!body.contains("代理"), "不得把服务故障甩给代理设置: {body}");
+        assert!(!body.contains("503"), "通知不得暴露 HTTP 状态码: {body}");
     }
 
     #[test]
     fn render_offline_page_has_no_unreplaced_marker() {
         let outcome = ProbeOutcome::ServerError(503);
         set_last_probe_outcome(outcome);
-        let html = render_offline_page();
+        let html = render_offline_page("light");
         assert!(!html.contains("{{"), "占位符必须全部替换");
         assert!(html.contains(outcome.page_reason_label()), "未注入分级原因标签");
         assert!(html.contains(outcome.page_heading()), "未注入分级标题");
+        assert!(html.contains("data-theme=\"light\""), "未注入亮色主题");
+        assert!(html.contains("tone-info"), "未注入状态语义色");
         let detail = outcome.page_detail();
         assert!(html.contains(detail.as_str()), "未注入分级自查说明");
+    }
+
+    #[test]
+    fn render_offline_page_honours_dark_theme() {
+        set_last_probe_outcome(ProbeOutcome::Unreachable);
+        let html = render_offline_page("dark");
+        assert!(!html.contains("{{"), "暗色页也不能残留占位符");
+        assert!(html.contains("data-theme=\"dark\""), "未注入暗色主题");
+        assert!(html.contains("tone-warn"), "网络未就绪应走警告色");
+    }
+
+    #[test]
+    fn offline_theme_query_is_strictly_normalized() {
+        assert_eq!(normalize_offline_theme(Some("dark")), "dark");
+        assert_eq!(normalize_offline_theme(Some("light")), "light");
+        assert_eq!(normalize_offline_theme(Some("Dark")), "dark");
+        assert_eq!(normalize_offline_theme(Some("sepia")), "light");
+        assert_eq!(resolved_offline_theme(Some("theme=dark&retry=1")), "dark");
+        assert_eq!(resolved_offline_theme(Some("retry=1&theme=light")), "light");
+        assert_eq!(
+            offline_url("dark"),
+            "http://offline.localhost/index.html?theme=dark"
+        );
+        assert_eq!(
+            offline_retry_url("light"),
+            "http://offline.localhost/index.html?theme=light&retry=1"
+        );
     }
 
     // ── F-132:安装链进程内互斥 —— 同一时刻只允许一条安装 ──

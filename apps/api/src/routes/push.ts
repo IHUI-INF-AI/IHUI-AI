@@ -11,7 +11,12 @@ import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { db } from '../db/index.js'
 import { deviceTokens, userPreferences } from '@ihui/database'
-import { sendPushBatch, detectPushProvider, type PushMessage, type PushResult } from '../services/push-provider.js'
+import {
+  sendPushBatch,
+  detectPushProvider,
+  type PushMessage,
+  type PushResult,
+} from '../services/push-provider.js'
 import { resolveTruncation } from '../services/agent-runtime/session-store.js'
 import { USER_PREFERENCE_GROUPS } from '../db/user-preferences-queries.js'
 import {
@@ -29,6 +34,13 @@ const NOTIFICATION_PREF_KEYS = ['ringtone', 'soundEnabled'] as const
 const registerDeviceSchema = z.object({
   deviceToken: z.string().min(1).max(500),
   deviceType: z.string().max(50).optional(),
+  /** 推送厂商通道：huawei / huawei-harmony / fcm / expo；旧客户端不传，保持原有自动分流。 */
+  pushProvider: z.enum(['huawei', 'huawei-harmony', 'fcm', 'expo', 'getui']).optional(),
+  /** 国产 ROM 可达性统计用；客户端从 expo-device 读取，服务端只存不推断。 */
+  manufacturer: z.string().max(50).optional(),
+  deviceModel: z.string().max(100).optional(),
+  osVersion: z.string().max(50).optional(),
+  appVersion: z.string().max(50).optional(),
 })
 
 const sendPushBodySchema = z.object({
@@ -43,9 +55,9 @@ const sendPushBodySchema = z.object({
 })
 
 /** device_tokens 的 platform 列必填且长度 20:从 deviceType 归一,认不出时落 web。 */
-function resolveDevicePlatform(deviceType: string | undefined): 'ios' | 'android' | 'web' {
+function resolveDevicePlatform(deviceType: string | undefined): 'ios' | 'android' | 'harmony' | 'web' {
   const value = deviceType?.toLowerCase()
-  if (value === 'ios' || value === 'android' || value === 'web') return value
+  if (value === 'ios' || value === 'android' || value === 'harmony' || value === 'web') return value
   return 'web'
 }
 
@@ -115,7 +127,8 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const userId = request.userId!
-    const { deviceToken, deviceType } = parsed.data
+    const { deviceToken, deviceType, pushProvider, manufacturer, deviceModel, osVersion, appVersion } =
+      parsed.data
     const now = new Date()
     const platform = resolveDevicePlatform(deviceType)
     // upsert：同 token 已存在（device_tokens.token 唯一索引）则刷新归属与状态
@@ -125,7 +138,12 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
         userId,
         token: deviceToken,
         platform,
+        pushProvider: pushProvider ?? null,
         deviceType: deviceType ?? null,
+        manufacturer: manufacturer ?? null,
+        deviceModel: deviceModel ?? null,
+        osVersion: osVersion ?? null,
+        appVersion: appVersion ?? null,
         isActive: true,
         lastUsedAt: now,
         updatedAt: now,
@@ -135,7 +153,12 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
         set: {
           userId,
           platform,
+          pushProvider: pushProvider ?? null,
           deviceType: deviceType ?? null,
+          manufacturer: manufacturer ?? null,
+          deviceModel: deviceModel ?? null,
+          osVersion: osVersion ?? null,
+          appVersion: appVersion ?? null,
           isActive: true,
           lastUsedAt: now,
           updatedAt: now,
@@ -171,12 +194,29 @@ export const pushRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ unregistered: true, removed: 1 }))
   })
 
-  // GET /push/provider - 查询当前推送 provider
+  // GET /push/provider - 查询当前推送 provider 与各通道配置状态
   server.get('/push/provider', async (_request, reply) => {
     // expo 不占 provider 名：它按 **token 形态**（ExponentPushToken[...]）分流，无需自持
     // FCM 私钥即可用。单独给出 expo=true，否则只注册了 Expo token 的管理端会看到
     // provider=stub 而误判"没有通道"（SDB-47 的 fail-closed 口径不能被误读成没配置）。
-    return reply.send(success({ provider: detectPushProvider(), expo: true }))
+    const env = process.env
+    return reply.send(
+      success({
+        provider: detectPushProvider(),
+        expo: true,
+        fcm: Boolean(env.FCM_PROJECT_ID && env.FCM_SERVICE_ACCOUNT_KEY),
+        getui: Boolean(env.GETUI_APP_ID && env.GETUI_APP_KEY && env.GETUI_MASTER_SECRET),
+        // 厂商通道需要"服务端凭据 + 手机端 SDK/CID"两件齐备才算真可达。
+        // 当前工程只接了 FCM/Expo；这里如实返回 false，客户端据此提示用户打开自启动/电池白名单。
+        vendor: {
+          huawei: false,
+          xiaomi: false,
+          oppo: false,
+          vivo: false,
+          unipush: false,
+        },
+      }),
+    )
   })
 
   // GET /push/templates - 客户端可订阅的微信小程序订阅消息模板列表
@@ -360,7 +400,12 @@ export const adminPushRoutes: FastifyPluginAsync = async (server) => {
         results.push(...batch)
         // sendPushBatch 保序 ⇒ 用同组 targets 对齐取失效 token（结果被分组重排，
         // 不能拿全量 activeRows 的下标去对）。
-        deadTokens.push(...collectDeadTokens(group.targets.map((t) => t.token), batch))
+        deadTokens.push(
+          ...collectDeadTokens(
+            group.targets.map((t) => t.token),
+            batch,
+          ),
+        )
       }
       const deactivated = await deactivateDeadTokens(deadTokens)
       const successCount = results.filter((r) => r.success).length

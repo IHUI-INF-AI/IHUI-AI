@@ -13,6 +13,7 @@
 //!
 //! 这里不弹进度窗、不调安装器、不 `std::process::exit` 逼用户退出。
 
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use fs2::FileExt;
 use ihui_launcher::feed::{self, Evaluation, Feed, Verdict};
 use ihui_launcher::state::{app_exe, now_secs, version_dir, State};
@@ -49,6 +50,18 @@ const READY_FILE: &str = "update-ready.json";
 const TELEMETRY_FILE: &str = "update-telemetry.jsonl";
 
 static STAGING: AtomicBool = AtomicBool::new(false);
+
+/// 更新链专用 HTTP 客户端构造器。debug 下允许指向本地自签名 feed/包做端到端演练；
+/// release 永远走系统默认 TLS 校验，不受该开关影响。
+fn update_client_builder() -> reqwest::ClientBuilder {
+    let mut builder = reqwest::Client::builder();
+    if cfg!(debug_assertions)
+        && std::env::var("IHUI_UPDATE_INSECURE_TLS").ok().as_deref() == Some("1")
+    {
+        builder = builder.danger_accept_invalid_certs(true);
+    }
+    builder
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -599,7 +612,7 @@ async fn stage_offer(
     append_log(&ctx.root, &format!("download: {target} {}", payload.url));
     telemetry(&ctx.root, "download", &target, "start");
 
-    let client = reqwest::Client::builder()
+    let client = update_client_builder()
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(600))
         .user_agent("IHUI-AI-Updater/0.1")
@@ -794,7 +807,15 @@ async fn stage_offer(
 
 fn context(app: &AppHandle) -> Result<Context, String> {
     let root = install_root().ok_or_else(|| "not-installed".to_string())?;
-    let current = app.package_info().version.to_string();
+    let current = if cfg!(debug_assertions) {
+        std::env::var("IHUI_UPDATE_CURRENT_OVERRIDE")
+            .ok()
+            .map(|v| v.trim().trim_start_matches('v').to_string())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| app.package_info().version.to_string())
+    } else {
+        app.package_info().version.to_string()
+    };
     let app_data = app
         .path()
         .app_data_dir()
@@ -981,7 +1002,7 @@ fn feed_candidates() -> Vec<String> {
 }
 
 async fn fetch_feed_once(url: &str) -> Result<Feed, String> {
-    let client = reqwest::Client::builder()
+    let client = update_client_builder()
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(30))
         .user_agent("IHUI-AI-Updater/0.1")
@@ -1043,16 +1064,46 @@ fn platform_tag() -> &'static str {
 // minisign / zip
 // ---------------------------------------------------------------------------
 
+fn public_key_from_baked(raw: &str) -> Result<PublicKey, String> {
+    // 信任锚常量与 Tauri pubkey 都是 base64 编码后的完整 minisign 公钥文本
+    // （untrusted comment + RWQ... 一行）；from_base64 只吃 RWQ... 那一行。
+    let text = if raw.trim_start().starts_with("untrusted comment:") {
+        raw.to_string()
+    } else {
+        let bytes = STANDARD
+            .decode(raw.trim())
+            .map_err(|e| format!("minisign public key base64: {e}"))?;
+        String::from_utf8(bytes).map_err(|e| format!("minisign public key utf8: {e}"))?
+    };
+    let key_line = text
+        .lines()
+        .map(str::trim)
+        .find(|line| line.starts_with("RWQ"))
+        .ok_or_else(|| "minisign public key: RWQ line missing".to_string())?;
+    PublicKey::from_base64(key_line).map_err(|e| format!("minisign public key: {e}"))
+}
+
 fn verify_signature(zip: &[u8], signature: &str) -> Result<(), String> {
     if cfg!(debug_assertions)
         && std::env::var("IHUI_UPDATE_ALLOW_UNSIGNED").ok().as_deref() == Some("1")
     {
         return Ok(());
     }
-    let signature = Signature::decode(signature).map_err(|e| format!("minisign signature: {e}"))?;
+    // 线上 feed 的 signature 是 base64 编码后的完整 minisign .sig 文本（Tauri 约定）；
+    // Signature::decode 要的是明文 .sig，所以先判断是否已是明文，否则解一层 base64。
+    let normalized = if signature.trim_start().starts_with("untrusted comment:") {
+        signature.to_string()
+    } else {
+        let bytes = STANDARD
+            .decode(signature.trim())
+            .map_err(|e| format!("minisign signature base64: {e}"))?;
+        String::from_utf8(bytes).map_err(|e| format!("minisign signature utf8: {e}"))?
+    };
+    let signature =
+        Signature::decode(&normalized).map_err(|e| format!("minisign signature: {e}"))?;
     let mut last_error = String::new();
     for key_b64 in UPDATE_PUBKEYS_B64 {
-        let public_key = match PublicKey::from_base64(key_b64) {
+        let public_key = match public_key_from_baked(key_b64) {
             Ok(key) => key,
             Err(e) => {
                 last_error = format!("minisign public key: {e}");

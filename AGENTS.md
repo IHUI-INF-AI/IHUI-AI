@@ -5,7 +5,7 @@
 -->
 # AGENTS.md — IHUI-AI 项目 Agent 指南
 > 作用域:本仓仓库根目录及其所有子目录。**根由当次实测取,本文不写盘符**(`git rev-parse --show-toplevel`,脚本按自身位置推导——§15)。旧值在这里写死过 `G:/IHUI-AI`,而同一行下一条就要求"不得把本文当本机事实" —— 这处自相矛盾的代价在 2026-11-05 被量到:自主派发环 68 份会话转录里 19 份按 `G:/` 拼路径,检索因此全空、整班零写盘。凡「盘符 / gitdir 形态 / 远端 URL / 代理 / 服务承载体(nssm·计划任务·daemon) / PowerShell 解释器身份 / TEMP」七类机器事实,**每次使用前按当次实测取值**,不得把本文或另一台机的现状当本机事实写进判据。
-<!-- 2026-11-20 门207清偿第1批·区甲:历史归档指针 共2行整行逐字移入.ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
+<!-- 区甲 2 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
 ## 0. 全局铁律(先读,跨节通用)
 0. **核心原则(总纲,2026-11-23 机主定案):本项目一切功能能力必须围绕「以人为本,重交付结果」**——① **以人为本**:做任何功能/交互/文案前先问"谁在用、他在什么场景用、他要办成什么事",以使用者的认知负担、操作步数、出错可恢复性与尊严为出发点;禁止用炫技、内部指标、流程完备冒充人的需要,能少一步就少一步、能自动就不让人手动。② **重交付结果**:一切工作以"用户真的拿到可用、可验收的结果"为终点,不以代码写完、接口跑通、门全绿、造好没装车当完成(§0.9);**交付不了真结果 = 功能不好使 = 等于没有**(不许降级验收);交付物必须真能打开、真能跑、真解决用户问题,验证证据现读。**卖给用户、让用户付费的永远是结果而不是过程;没有结果不可以让用户付费**。③ **取舍口径**:两者冲突时以人的实际体验与真实结果为先,内部便利与形式合规不得压过;新增能力、方案取舍、验收标准一律先过这一条。
 0.1 **零付费红线(2026-11-30 机主定案)**:本项目任何方案、资源、认证、订阅、短信、云服务、第三方 API 一律**不得产生付费开销,不花一分钱**;只允许使用永久免费额度或已有已付费资源,不得新开收费项、不得超免费额度、不得点付款/订阅/认证付费。遇到必须付费的路径当场停手并改零成本方案;无法零成本完成的,明确标记为未完成,禁止先垫付、代付或默认续费。
@@ -24,6 +24,13 @@
 13. **逆向-复现-超越铁律(2026-10-30 立,机主定案)**:凡要实现的能力在某个外部程序里已存在,必须走四步:① 定位对照程序(机主给的路径优先;无可对照程序时在结论里标明「无外部对照」,不空跑逆向);② 用本仓 MCP 服务器 `rea`(REA 6.4.0,配置 `.ihui/mcp.json`,入口 `scripts/rea-mcp-entry.mjs`)对对照程序取证——Electron/前端包走应用分析,安装包走归档分析,原生二进制仅在装机具备 Ghidra/IDA/Hopper 时才反编译;结论必须带 Evidence,分清观察/推断/未知。③ 在本仓用现有栈复现该能力(复现行为与设计,写自己的代码),并用测试钉住行为。④ 至少在一个轴上超越对照(更贴本仓架构/更好测/补齐对照缺失的边界)。**红线**:不把对方专有源码原样粘进仓库,不破解许可证,不绕过付费,不提取凭据。**装机状态(2026-10-30)**:Ghidra 12.1.4 已装于 `D:\DevEnv\ghidra_12.1.4`(REA 6.4.0 验证版本,经 `.ihui/mcp.json` env 注入,原生 PE 反编译端到端已验证);IDA/Hopper 未装。逆向结论用本仓 `archify` 技能(`.ihui/skills/archify/`,v3.2.0)可视化成交互 HTML 架构图交付。
 14. **生产签出外来改动一律落仓,不再询问**(2026-11-24):未进 git 的改动处置=快照入库 `rescue/prod-foreign-<日期>/`,禁再询问。
 15. **`git worktree add --no-checkout` 会造空树提交**(2026-11-24):建 worktree 一律正常 checkout,禁该旗。
+16. **Windows 控制台零弹窗铁律(2026-11-30 机主定案,最高优先级)**:本项目所有后台命令、脚本、计划任务、SSH 代理、服务启动器一律不得在桌面弹出 PowerShell / pwsh / cmd / conhost 窗口,只能以后台无窗形态运行。落地要求:计划任务必须用 `pythonw`、`wscript //B` 或 `-WindowStyle Hidden`;SSH `ProxyCommand` 必须带 `-WindowStyle Hidden`;禁止用裸 `Start-Process powershell` / `Start-Process pwsh` 启动后台任务。桌面端/工具宿主等 GUI 可执行文件必须在**所有构建(含 debug)**声明 `#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]`,GUI 进程日志禁止写 Stdout/Stderr,只能写文件/WebView;Android 调试只认真机,严禁启动安卓模拟器;其他第三方带控制台程序(含历史遗留 `emulator.exe`)如确需运行,必须经 `deploy/silent-guard/run-hidden.py`(`CREATE_NO_WINDOW`)启动。守卫 `deploy/silent-guard/windows-console-watcher.py` 必须由 `IHUI-Console-Watcher` 常驻,覆盖 `IHUI-AI`、`@ihui/`、`IHUI-Work`、`ma-api` 路径,并强制隐藏 `python.exe`、`node.exe`、`emulator.exe`、`ihui-desktop.exe`、`ihui-tool-host.exe` 的控制台窗口。任何提交若新增可见控制台启动路径 = 阻断验收;需要交互终端只能由用户显式打开。
+## 0b. 产品定位:AI Super App(2026-11-27 定案,全仓最高约束)
+- IHUI AI 不是"传统 SaaS + 聊天框",是以智能体为操作系统的 AI 超级应用:用户交任务,AI 调工具、交付结果;前后端与智能体开发都围绕此定位。
+- 前端:每个页面/状态都要有 AI 入口或协作路径;空态/错误态默认能交给 AI 接手,禁做只有说明+按钮的死胡同;AI 能力必须真能开会话/调工具,禁画不会干活的卡片充数。
+- 后端:新能力先问"智能体怎么调用它",以 tool/API 暴露、可被 agent 编排;不可被调用的能力不算完成。
+- 智能体:入口唯一、上下文贯通;跨页交接必须带上下文(失败原因/渠道/时间)。
+- 验收:新页面/新功能必须回答"它让 AI 多做了什么",答不上来 = 方向错误。
 ## 1. 任务计划文档规则(强制)
 - 唯一任务计划文档 = `PROJECT_PLAN.md`(根目录)。所有计划/进度/待办**只写**此文件,禁止在别处新建计划/TODO/ROADMAP 文件(唯一例外:`/goal` 模式的 `.ihui-agent/goal-runtime/STATE.md` + `loop-run-log.md`,以及 `.ihui-agent/skills/SKILL.md`)。
 - **完成即整行删除**(2026-10-28 起结清即删:`live-doc-edit` 把 `[ ]`→`[x]` 默认转成删行;回退 `LIVE_KEEP_CLOSED_ROW=1` 才写已勾形态);新增任务追加到对应优先级末尾;commit message 用 `feat/fix/docs/chore/test/refactor` 前缀。
@@ -35,13 +42,13 @@
 - **新登记必须有交代**:一条 `- [ ]` 要么带租约、要么写明在等什么、要么带新鲜日期;三样皆无 = 无交代,提交链差值棘轮只拦本次带进来的(守门 130 F7/F8)。 **结构化侧车记录是第四种交代(2026-10-22 立,P1)**:侧车 = `scripts/data/plan-fields.jsonl`(键 = 编号 + 标题前缀逐字),写它只有 `node scripts/plan-fields-extract.mjs --apply` 一条出口(只搬说辞、一个台账行都不改;抽取前后每行归属桶零变化才放行,任一漂移整批不落);**归属改判**另有同源的声明式出口 `node scripts/plan-fields-reclassify.mjs --decl <json> [--apply]`(改判同样不许手改 jsonl,也不许借它绕 F11/F12);行内 `〔归:…｜等:…〕` 标头是**投影**、人不手写,渲染与对账的唯一实现 = `scripts/lib/plan-field-line.mjs`,机读判据 = `scripts/check-plan-fields.mjs`(blocking,档位只挂差值维:仅本次新增未勾行缺侧车 / 标头≠投影才红,存量缺侧车只报数不拦提交,§12e)。整行改写必须过的三维守恒(勾选态 ∧ 认领租约 ∧ 归属桶)实现位置 = `scripts/lib/plan-row-conservation.mjs`,调用方 import 它,不接受口头保证。
 - **e2e skip 制度由门 311 判**(`scripts/check-e2e-skip-wait-policy.mjs`):`apps/web/e2e/` 与 `apps/web/tests/visual/` 下的 skip 必须带 ≥8 字理由 + `[SKIP:<id>]`,并在 `apps/web/e2e/skip-register.json` 登记(owner/reviewBy 齐备);固定等待必须紧邻 `// WAIT-POLICY:<TIMING-id> <理由>` 注解且 `timings` 有登记;裸 skip、无理由/无编号、孤儿或过期条目一律红。制度正文 `apps/web/e2e/SKIP-WAIT-POLICY.md`;复验 `node scripts/check-e2e-skip-wait-policy.mjs --staged`,自检 `--self-test`,应急 `HUSKY_SKIP_E2E_SKIP_WAIT_POLICY=1`(须人工确认并附定向说明)。
 - **同题跨号禁止**:`{{NEXT_ID}}` 取号令牌 + 标题指纹查重(守门 203 `check-plan-task-duplicates.mjs` + `live-doc-edit` 写盘闸双接线);同号同题副本走 F4 归并。
-<!-- 体积清偿见 .ihui-agent/archive/AGENTS_trim-2026-11-22.md -->
+<!-- 见 .ihui-agent/archive/AGENTS_trim-2026-11-22.md -->
 - **台账只记真工作(2026-10-16 机主明令,同日收紧)**:登记门槛 = **可派单的真工作**(有人能动手做的);观察类、取证类、"等拍板/等环境/等他人"类发现一律**不进台账**——能当场修的当场修,修不掉的写进 commit message 交后手,不占台账行。登记行只留标题 + 一句现状/出路;验证过程、末行原文、取证流水一律只进 commit message(存档机制已退役,无归档件可写;既有机器判据不受影响)。
 - **完成即删要有器物(2026-10-20 立,2026-10-21 补 H4)**:① 门 229(`check-plan-closed-stock.mjs`,blocking,stagedTriggers=PROJECT_PLAN.md):S1 拦「跨枚滞留」= 被审面某已勾登记行的**复合主键在父提交面也是已勾** ⇒ 红;刚翻勾那一枚不拦(守门 71 头注 (c) 要的 closed 配平凭据);S2 全量档只报数。② 兜底清扫器 `strip-stale-closed-rows.mjs`(判据 import 门 229)走 `object-space-land` 摘滞留行并自带推送腿;H1 未勾行逐字节同序 / H2 行数差==清扫数 / H3 摘后滞留集==本轮跳过集(基线 HEAD^)/ H4 摘前先借门 71 的 historyMarkers+missingFrom 问"摘了会不会被按未勾还原",仍保护的一律跳过并点名;结论 `SWEEP-RESULT state=clean|stripped|all-held|refused|undetermined`,all-held 落 exit 3;`--apply` 由 guardian 每 **5 分钟**派发,单批 ≤400 条;应急 `HUSKY_SKIP_PLAN_CLOSED_STOCK=1` + `..._REASON`。
-<!-- 2026-11-01 守门 207 体积清偿(本票第六批):「只读对账尺子」的旧短副本 + 第四批/第五批两枚历史登记,共 4 行整行逐字移入 .ihui-agent/archive/AGENTS_trim-2026-11-01b.md(该件此刻真在审面里);规则条款一条未减,判据唯一真相源仍在本文。盘符/gitdir 形态按当次实测。 -->
+<!-- 2026-11-01 门207清偿第6批:4 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-01b.md -->
 - **自动档写活文档的硬规矩**:底稿一律取被审面(`git show HEAD:<文档>` / `scripts/lib/face-reader.mjs`),落盘走对象空间(临时索引 + `commit-tree` + CAS,不写工作树);落地前自证"父提交里每条 `[x]` 复合主键本次仍为 `[x]`",不成立拒绝落地。**改写整行时还必须断言 `dispositionOf`(归他人/等条件/等拍板/可做)、`claimMarkOf`(租约)、`keyOfRow`(主键) 三维逐行不变,任一变了就整行还原**账面要现读,不能只看守门 RC)。
 ## 2. 项目概览
-<!-- 2026-11-20 门207清偿第1批·区丁:事故复盘与参考外置条 共5行整行逐字移入.ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
+<!-- 区丁 5 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
 ## 3. 代码风格
 - 做减法、最小化、零冗余;复用现有代码与模式;不创建文档文件(除非明确要求);不加 license header;每页面 < 250 行;时间用 `Intl.DateTimeFormat`。
 - **TypeScript 类型零技术债**:禁 `any`(例外三选一须行内 `// FIXME(any): 原因+移除计划`);公共 API 显式精确类型;新代码 `tsc --noEmit` 0 错误;`@typescript-eslint/no-explicit-any: error` 已生效(lint-staged 阻塞);typed-lint 目标态启用前置 = lint 性能优化 + 历史错误清零 + allowDefaultProject 就绪(评估见归档件);测试文件豁免;CI typecheck 全绿方可合并。
@@ -100,7 +107,7 @@
 - **派生进程纪律**:`spawn/exec` 一律 `windowsHide: true`(机器级默认钩子 `install-console-window-hook.mjs --apply`,换机必跑;不得因钩子省略逐点参数);**派生 git 必须显式 stdio**(§12g);`NODE_OPTIONS` 钩子文件必须 `.mjs` 且放仓库外。禁弹窗排查先查 `HKCU\Console\%%Startup` 委托键。
 ## 5c. 溯源水印与生成产物(强制)
 - 三层水印(`scripts/watermark.mjs`):L1 可见横幅、L2 横幅内零宽载荷、L3 文件末独立不可见行。载荷必须**可解码且等于 `WATERMARK_TEXT`**;五态:完好/残迹/载荷损坏/仅隐写/未覆盖,后四者 `watermark.mjs verify` 与 `check-watermark-coverage.mjs` 均 exit 1。
-<!-- 门 207 清偿第二批(2026-11-04):重复登记副本(safe-commit 五步法/跳门留痕/归档退役/2026-11-01 点名行)与历史 marker 逐字在 .ihui-agent/archive/AGENTS_trim-2026-11-04.md 与 AGENTS_trim-2026-11-04b.md;活口径以正文为准。 -->
+<!-- 2026-11-04 门207清偿第2批:重复副本与历史 marker 见 .ihui-agent/archive/AGENTS_trim-2026-11-04*.md -->
 - 新建源文件必跑 `node scripts/watermark.mjs inject <file>`;门禁自愈式(检出缺口自动 clean+inject 回写并 git add;单次缺口 >200 拒绝自动回写;CI 用 `verify` 严格判定);生成器 writeFileSync 后必须紧随注入(用 `process.execPath` + 绝对路径)。
 - **禁止对含载荷文件做文本级批量改写**(reflow/正则替换/sed -i/编码往返会毁零宽链);需批量改先 clean → 改 → inject;注入幂等。
 - **上游工具生成物不进水印覆盖面**(唯一出口 `scripts/data/watermark-tool-generated.json` + 判据 `scripts/lib/tool-generated-roots.mjs`,2026-10-16 立):免的是"必须带载荷"这一项,**不免前提** —— 三条缺一不生效:① 路径落在登记 root 前缀内(逐字节比);② 该文件在**被审面**上自述为工具产物(命中 markerRegex);③ `expires` 未到期。不自述 ⇒ 回到覆盖面按缺载荷判红;台账形状坏 ⇒ 水印层拒绝判定(既不冒绿也不冒红,与第三方台账同一条判序)。接线点在 `watermark.mjs` 的 `scanCoverage` 且**必须在 total++ 之前**,`list-uncovered` / `check-watermark-coverage` / CI 那一步自动继承。这一档不是行内豁免族,**不进守门 108 的族表**,存活期逐条写在台账里。
@@ -164,11 +171,11 @@ node scripts/guardian-runner.mjs --only=<id|script>   # 单门直跑的**唯一*
 - **全工作树口径(强制)**:未提交结论须覆盖全部 worktree;唯一口径 `scripts/check-worktree-status.mjs`(门 281,提交口 `--gate`)。
 - **12b 协作收尾 SOP / 12c 并发 commit 防混淆**:commit 前 `merge-live-doc.mjs --file <活文档>` 对账(lost/superseded/stale 三态;提交后立刻 `git show <新提交>^..<新提交>` 行级对账,有丢失就地回补);converge 用 merge-tree/commit-tree 只推进 HEAD+index 不 checkout,工作区落后 HEAD 时 `git add <file>` 交的是旧基线(守门 84 R1 拦,判据 = 暂存 blob≠HEAD 且等于某祖先版本)。
 - **12i 私有索引提交通道(2026-11-04 立,多会话共树事故根治)**:多会话共用同一工作树时,用 `node scripts/isolated-git.mjs commit -m "<提交标题>" -- <路径...>` 代替 `git commit --only`。它把 `GIT_INDEX_FILE` 指到 `<gitdir>/ihui-isolated-index/<pid>-<ms>-<rand>.idx`(不写 `$env:TEMP`),结束/异常退出即删、下次启动按死 pid 扫残留;pre-commit / commit-msg 照常跑、判据面 = 本次声明集,`IHUI_GATE_FAST` 语义不变。共享索引只在「提交前干净 + 全程哈希未变 + 拿到 `index.lock`」时 CAS 推进到新 HEAD,别人有 staged 就绝不覆盖。防共享暂存区与 `index.lock` 互撞;防不住两席同时改同一工作树文件 ⇒ **不得再走 §12d worktree(已停用)**,唯一出路 = 等前席收尾或由持有者改走 `isolated-git.mjs` 做 pathspec 级隔离(§12d)。
-<!-- 2026-11-23 门207体积清偿:12i-补 与 12i-补② 两条签名/索引细则共2行逐字移入 .ihui-agent/archive/AGENTS_trim-2026-11-23.md;规则语义未减,判据真相源仍在门体与脚本。 -->
+<!-- 2026-11-23 门207清偿:12i 两条细则移入 .ihui-agent/archive/AGENTS_trim-2026-11-23.md -->
 - **12e 恒红门优先级(强制)**:与提交内容无关的红门唯一结局是人人 `--no-verify` 连带废掉全部守门——**修红不得顺手削判据**;存量未清时上 blocking = 恒红门;升档前置 = 存量归零。
 - **12f 恒红门优先级(同日三道实测)**:同型。判据失效的表现永远是安静;凡"文档写了出路"必须实测真跑得通。
 - **12g 派生 git 必须显式接管 stdio(2026-10-03 立,EBUSY 实测)**:本机任何派生 git 必须显式写 `stdio`(不写稳定 EBUSY;`shell:true` 经 cmd.exe 100% 复现;绝对路径不是豁免)。样板:`const stdio = opts.input === undefined ? ['ignore','pipe','pipe'] : ['pipe','pipe','pipe']`(带 input 必须 `['pipe','pipe','pipe']`)。判据门:`check-git-stdio-discipline.mjs`(193,括号配平取整个调用、只判属性名不判取值、禁行内豁免,豁免走具名台账)。反向门 `check-spawn-output-channel.mjs`(199):stdio 丢 stdout 又去读 ⇒ 结论恒 null,拦。任何"这行是否必要"的判断必须 ≥20 次成组对照,单次成功不构成"不需要"的证据。
-<!-- 2026-11-20 门207清偿第1批·区乙:退役复盘与外置/导航注记 共5行整行逐字移入.ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
+<!-- 区乙 5 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
 - 2026-10-30 worktree 回收与 TEMP 清扫那一串补刀(①—④)属**已落地修复的取证叙述**,现判据住在 `scripts/lib/git-guardian-worktree-reap.mjs`、`scripts/scrub-temp-fixtures.mjs` 与各自镜像测试里;整区逐字在 `.ihui-agent/archive/AGENTS_trim-2026-11-04.md`。
 - **12h-补:提交 / 推送 / 合并 = agent 自主强制动作(2026-10-30 机主令,凌驾本仓一切"等机主确认 / 待拍板 / 你看要不要"惯例)**:每轮工作收尾**必须**自行走完提交→推送→回读(`local == remote`),需要合并的一律由 agent 依证据自主裁决并执行;**禁止**以"等你决定要不要提交/推送/合并"停手,也**禁止**把"未提交"当作可交付状态。`git push` 仍走本仓既有自动腿(post-commit `git-push-guard.mjs` 自动推送并回读 + `git-push-converge.mjs` 核验),不手写 push。唯一例外 = 与提交内容无关的不可逆破坏面(`reset --hard` / 回滚 / 强推),仍按 §7 / §22 的备份与人工口径。
 ## 13. 文件修改持久化强制规则(强制)
@@ -186,7 +193,7 @@ push 前必须确认远端无并发会话新提交(`git-push-converge.mjs` 六�
 - **16c 钩子装载位对账**:`core.hooksPath` 必须指向真实存在的钩子目录且 `pre-commit`/`post-commit` 齐备(守门 226 H3)。
 ## 17. UI 改动验证强制规则(强制)
 UI 改动必须真机/真浏览器验证(截图或 e2e),禁止只凭代码审查声明"改好了";web 样式改动 commit message 带 `Verified-DOM:` trailer(`check-style-verification.mjs`,warn)。
-- **17b e2e skip 制度化 + 固定等待条件化**:允许 skip 的条件见 `apps/web/e2e/SKIP-WAIT-POLICY.md`,台账 `apps/web/e2e/skip-register.json`;skip 必须带 ≥8 字理由 **且** `[SKIP:<id>]`(ENV 引用 envRefs / BUG 引用 status=open 的缺陷),裸 skip 或无编号 skip 一律判失败。固定等待只能用于不可观察的计时窗口,且紧邻 `// WAIT-POLICY:TIMING-<id> <理由>`;等加载/登录/接口/元素一律改 `expect.poll` / `locator.waitFor` / 自动重试断言。守门 311 `check-e2e-skip-wait-policy.mjs`(blocking,`stagedTriggers: apps/web/e2e/`、`apps/web/tests/visual/` 与台账/判据面)。
+- **17b e2e skip / 固定等待**:制度与台账见 §1 与 `apps/web/e2e/SKIP-WAIT-POLICY.md`;裸 skip 或无编号 skip 判失败;固定等待只用于不可观察的计时窗口并紧邻 `// WAIT-POLICY:TIMING-<id>`;守门 311 `check-e2e-skip-wait-policy.mjs`(blocking)。
 ## 18. 启动项目语义(强制)
 "启动项目"= `pnpm dev` 全栈(web+api+ai-service);单端启动须显式说端名。`dev`/`dev:clean`/`dev:stable` 三条入口统一走启动器(拿锁在 spawn 前)。
 - **常驻服务按需启停(2026-11-10 机主令)**:开发服务只在有人用时跑,收尾必须 `pnpm dev:safe:stop` 停掉;禁止开机自启常驻白占(IHUI-DevStack / IHUI-DevStackWatchdog / IHUI-ImageCDN-Watch 三任务已禁用;自启安装器与看门狗默认拒注/拒复活,判据单源 `scripts/lib/dev-stack-residency-policy.mjs`,仅 `IHUI_DEV_AUTOSTART_OWNER_ALLOW=1` 显式放行)。
@@ -270,10 +277,11 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 | `docs/learning-assets.md` | 学习资产登记(新增/删除工作流必须同步)                                                        |
 ## 守门脚本速查(压缩索引)
 - **不迁的三条硬约束**:① 门 89 R4 —— 已接线门必须在 AGENTS.md 或 README.md **可见(去后缀同名)**,改名/下线前先补下面这行门名;② `mode/blocking/skipEnv/编号` 一律以 `scripts/guardian-runner.mjs` 现值为准(§0.1),文档面不另写第二份;③ 改判据面(`scripts/check-*.mjs` / `scripts/lib/**` / runner / AGENTS.md)或门体,提交必须带 `immutable-exempt: <≥10 字理由>` trailer。
-<!-- 2026-11-20 门207清偿第1批·区丙:速查区重复残留条文 共14行整行逐字移入.ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
+<!-- 区丙 14 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
 - **两端同名组件 props 对账由门 288 判**(`check-cross-end-component-props-parity.mjs`):在册对的 onlyRn/onlyMini/reqDrift 差值棘轮,新键或新对未落账 ⇒ 红;命名差异只走 `scripts/data/component-props-equivalence.json`(mapped 不计存量,行为缺口不得入表);整对 `not-applicable` 裁决须 owner+expires+evidence+why 且证据是真 `文件:行`;落账仅 `--update-baseline`;应急 `HUSKY_SKIP_CROSS_END_PROPS_PARITY=1`。详见 `docs/GATEKEEPERS.md §3b`。
 - **小程序交互卫生由门 290 判**(`check-miniapp-interaction-hygiene.mjs`):A1 假可点/A2 空端口 blocking;A3 无按压反馈/A4 modal 误用只出 advisory(不进退出码);台账 `scripts/data/miniapp-interaction-allowlist.json` 到期即红;应急 `HUSKY_SKIP_MINIAPP_INTERACTION_HYGIENE=1`。A3 可挂账但非销账(条款见 §9),自查 `node scripts/check-miniapp-interaction-hygiene.mjs --gate`。
 - **web↔RN 措辞一致性由门 291 判**(`check-web-rn-copy-parity.mjs`):B1 同屏 web 已走 i18n、RN 仍硬编码同文案 ⇒ blocking;B2 同值异键只出 advisory;台账 `scripts/data/web-rn-copy-diffs.json` 到期即红;应急 `HUSKY_SKIP_WEB_RN_COPY_PARITY=1`。B1/B2 只比逐字相等是盲区,故补 B3 同义键异值;B1/B3 新增未挂账 ⇒ 红,自查 `node scripts/check-web-rn-copy-parity.mjs`。
+- **项目品牌图标统一官方 Logo 由门 333 判**(`check-brand-logo.mjs`):4 个品牌 SVG 必须内嵌 `apps/web/public/images/logo.png` 且不得含 `<text>` 纯文字标,离线页 ≥2 处官方标,移动端 `gen-assets.mjs` 必须以 `images/logo.png` 为源;带“智汇 AI”/“智汇AI社区”文字的组合锁(RN/Web 副本)必须不存在,RN 登录页必须改用纯图标 `logo.png`;任一处回潮即红;应急 `HUSKY_SKIP_BRAND_LOGO=1`;自查 `node scripts/check-brand-logo.mjs --staged`。
 - **API 端点扫描(生成器,非门,2026-11-09)**:`scripts/scan-api-routes.mjs`(`npm run gen:api-endpoints`;`--report-only` 只报不写),从 `apps/api/src/routes/**/*.ts` 抽 Fastify 挂载图,供 `gen-ai-tools-from-routes.mjs` 做存在性校验;零依赖、秒级;与 `check-api-routes.mjs` 的取值重复与精度边界见脚本头注。
 - **A8 黑腿探测器(2026-11-04)**:判据 `scripts/lib/autonomy-leg-liveness.mjs` + 清单 `scripts/data/autonomy-leg-liveness.json`,量各腿"多久没动"。
 - **读准防线元门点名(R4,2026-11-07)**:`check-face-spec-hardcode` / `check-face-empty-guard-coverage` / `check-generated-pin-face` / `check-gate-owner-declaration` / `check-worktree-link-integrity`,由 `run-reading-trust-defense.mjs` 统一调度(CI = `.github/workflows/reading-trust-defense.yml`);编号 / 档位以 runner 现值为准。
@@ -282,14 +290,14 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - **屏/路由/小程序页登记同步由门 302r 判**(`check-screen-registration-sync.mjs`):提交期双向对账——新增 web 页 / RN 屏必须能在 `scripts/data/web-rn-screen-map.jsonl` 找到认领,新增小程序页必须进 `app.config.ts` pages / subPackages;加了屏/路由却没登记、登记了幽灵键、pages 双向不一致 ⇒ 判红;档位与 runner 同形(warn:只报数不阻断),push 面由 302p 兜底;runner 现读未设 skipEnv ⇒ 无应急跳过变量;自检 `node --test scripts/tests/check-screen-registration-sync.test.mjs`,自查 `node scripts/check-screen-registration-sync.mjs --staged`。
 - **12i 旧 blob 回写由门 298 判**(`scripts/check-staged-downgrade.mjs`,2026-11-03 立):暂存内容**整 blob 逐字**等于该路径某枚祖先提交、而 HEAD 已有更新版本 ⇒ 红并点名「路径 + 祖先 sha + HEAD oid」(这是"`git add <file>` 交旧基线"的机器化;祖先窗口默认 80 枚,判据单源 `scripts/lib/ancestor-downgrade.mjs`);确属有意回滚须在提交正文写一行 `intentional-revert: <依据>`(≥8 字符)⇒ 放行并留痕 `.ihui-agent/state/intentional-revert.jsonl`;应急 `HUSKY_SKIP_STALE_DOWNGRADE=1`(跳门留痕)。写手侧同一判据已前置到 `gen-ui-mirror --apply`:派生结果若逐字等于祖先旧档,一律拒写并点名 `downgrade=`。
 - **207 体积对账**:`check-agents-doc-size.mjs`(blocking,预算 96,000 字节,**无逃生舱**——超限只能裁剪,不得加回 skipEnv;runner 现读未设 skipEnv);阈值出处与定级以门体头注及 runner 现值为准。
-<!-- 2026-11-22 门名点名(R4)全量补登:以下门名由 `scripts/guardian-runner.mjs` 现读导出(R4 --staged 红名单),一次补齐仓库瘦身快照丢失的速查清单;判据 = R4 去后缀同名命中面,门名与档位一律仍以 runner 现值为准。 -->
+<!-- 2026-11-22 R4 门名全量补登说明:门名与档位一律以 runner 现值为准。 -->
 - **门名点名(R4)全量补登(2026-11-22,共 294 枚)**: 以下门名此前仅存在于 runner 注册表而未在本文件/README 露面(R4 红);一次补齐,门名一枚未减,判据与档位仍以 `scripts/guardian-runner.mjs` 现值为准。
-- check-aasa-public-health check-adapter-style-parity check-adapter-wiring check-admin-gate-consistency check-agent-engine-parity check-agent-event-parity check-agent-status-vocabulary-parity check-ai-panel-mount-guards
+- check-a11y-suite check-aasa-public-health check-adapter-style-parity check-adapter-wiring check-admin-gate-consistency check-agent-engine-parity check-agent-event-parity check-agent-status-vocabulary-parity check-ai-panel-mount-guards
 - check-ai-task-background-reference check-analytics-page-coverage check-api-client-utf8 check-api-credential-prefix check-api-endpoint-delta check-api-failure-throw check-api-key-leak check-api-key-permission-labels
 - check-api-migration-completeness check-api-route-uniqueness check-app-version-latest check-architecture-policy check-artifact-budget check-asset-path-health check-auth-cookie-domain-scope check-auth-handler-registration-parity
 - check-auth-refresh-singleton check-authorization-column-isolation check-background-task-type-parity check-baseline-freshness check-biz-day-single-source check-bpe-encoding-parity check-brand-email-channel check-brand-foreground
 - check-button-text-wrap check-bypass-landing-scope check-capability-catalog check-capability-field-not-client-supplied check-capability-matrix check-chat-element-coverage check-ci-failure-triage-wiring check-cli-i18n-parity
-- check-compaction-denominator check-config-table-existence check-crash-report-redaction check-credential-health check-credential-leak-in-message check-credential-presence-bypass check-cross-end-route-contract check-cross-end-screen-coverage check-cross-end-spec-coverage
+- check-compaction-denominator check-config-table-existence check-crash-report-redaction check-credential-health check-credential-leak-in-message check-credential-presence-bypass check-cross-end-screen-coverage check-cross-end-spec-coverage
 - check-cross-store-parity check-csrf-exemption-shape check-dangling-local-imports check-db-blind-updatedat-set check-db-migration-gaps check-db-schema-drift check-ddos-guard-wiring check-declared-carriage
 - check-declared-outbound-routes check-declared-shortcuts check-dedupe check-design-tokens-sync check-desktop-cache-plaintext check-desktop-event-wiring check-desktop-release-discovery-budget check-diagnostic-redaction
 - check-digest-name-reality check-direct-backend-calls check-dist-encoding check-dockerfile-copy-paths check-docs-public-health check-doom-loop-parity check-downloads-live-health check-drizzle-journal-sync
@@ -311,19 +319,21 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - check-public-admin-default check-push-sync check-python-import-landed check-qoder-session-sync-task check-readme-recent-containment check-readout-and-timer-hygiene check-registry-sync-health check-registry-worktree-superset
 - check-relay-capacity-zero check-relay-queue-db-isolation check-replacement-chars check-rich-anchor-renderer-single-source check-rn-app-migration check-rn-compat-coverage check-rn-double-header check-rn-global-css-sync
 - check-rn-interaction-hygiene check-rn-interop-fn-style check-rn-type-floor check-root-guard-consistency check-root-guard-manifest-sync check-rounded-overflow check-ruff-python check-safe-parse
-- check-sanitizer-bypass check-selftest-registrant-evaluates check-sequence-lag check-shared-nonde-node-purity check-shared-type-not-redeclared check-sheet-flex-contract check-shrinkable-text-button check-sidebar-width-consistency
+- check-sanitizer-bypass check-selftest-registrant-evaluates check-sequence-lag check-shared-nonde-node-purity check-shared-type-not-redeclared check-sheet-flex-contract check-shrinkable-text-button check-sidebar-width-consistency check-skin-surface-coverage
 - check-site-footer check-skip-env-promise check-slash-command-wired check-solito-residue check-sqlite-write-paths check-sse-dispatch-parity check-sse-frame-watermark check-sse-no-blind-merge
 - check-sse-parser-parity check-staged-deletions check-staged-files check-staged-files-count check-staged-pollution check-staged-resurrection check-stale-baseline-sentinel check-stale-copy
 - check-stale-dist check-stale-revert check-stale-stashes check-style-key-consumption check-subagent-permission-inherited check-sweeper-liveness check-tagsview-visual check-tailwind-class-conflict
 - check-test-collection-runs check-theme-prop-wiring check-token-literal-debt check-token-sync-registry check-tool-activity-coverage check-tool-arg-routing-identity check-tool-arg-validation-wired check-tool-contract-declared
 - check-tool-display-resolvable check-tool-exec-budget check-tool-family-registered check-tool-name-display-coverage check-tool-registry-integrity check-tool-schema-projection check-truncation-accounting check-ts-ignore
 - check-turn-ordinal-lock check-txn-cancel-boundary check-ui-react-usage check-ui-spec-mirror check-uncommitted-age check-upload-budget check-v3-62-conversation-mount check-verbatim-resurrection
-- check-version-drift check-watermark-syntax check-web-mp-route-carriers check-web-portal-label-keys check-web-rn-gap-ratchet check-web-rn-parity check-web-rn-screen-parity check-web-rn-style-tiers
+- check-version-drift check-visual-signoff check-watermark-syntax check-web-mp-route-carriers check-web-portal-label-keys check-web-rn-gap-ratchet check-web-rn-parity check-web-rn-screen-parity check-web-rn-style-tiers
 - check-web-tokens-sync check-wire-strictness check-word-table-resolvable check-workflow-step-order check-workspace-dep-links check-write-owner-predicate check-z-index-guard check-zh-term-quality
 - scan-dead-i18n-keys scan-desktop-dead-i18n-keys scan-extension-dead-i18n-keys scan-miniapp-taro-dead-i18n-keys scan-mobile-rn-dead-i18n-keys scan-web-dead-i18n-keys
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
 - **防膨胀器物存活由门判**(`scripts/check-bloat-guards-alive.mjs`):按终态符号存在性判,不判 diff;git-guardian/prune-tmp-scratch 关键机制被整份退回即红;自查 `node scripts/check-bloat-guards-alive.mjs --self-test`,无应急跳过变量,档位以 runner 现值为准。
 - **横向边线单一源由门判**(`scripts/check-horizontal-gutter.mjs`):首页关键 padding/margin 必须走 `home-layout-spec`,新页面自造横向值即红;存量在 `scripts/data/horizontal-gutter-baseline.json` 差值棘轮;自查 `node scripts/check-horizontal-gutter.mjs`,无应急跳过变量。
+- check-compaction-denominator check-config-table-existence check-crash-report-redaction check-credential-health check-credential-leak-in-message check-credential-presence-bypass check-cross-end-route-contract check-cross-end-screen-coverage check-cross-end-spec-coverage
+- check-sanitizer-bypass check-selftest-registrant-evaluates check-sequence-lag check-shared-nonde-node-purity check-shared-type-not-redeclared check-sheet-flex-contract check-shrinkable-text-button check-sidebar-width-consistency
 ## 23. 桌面零窗口铁律:部署只准投递 marker(强制,2026-11-27 立)
 - **任何 agent/自动化会话都不得直跑 `deploy\win\ihui-deploy.ps1`**(含 `-dryrun` / `-diagnose` / `-deployLatest`)。`pwsh -File` 起进程时会在会话 1 新开一个**可见控制台**,而一轮部署要跑 10~30 分钟 ⇒ 桌面长时间挂着 `Administrator: …pwsh.exe`。2026-11-27 安全日志 4688 已锁定创建者是 agent 沙箱的 pwsh(`-File …\ihui-deploy.ps1 -deployLatest`),**不是** `IHUI-DEPLOYLOOP`、**不是**计划任务。
 - 唯一入口:`node scripts/prod-deploy-now.mjs --no-wait`(只新建 `deploy\win\.deploy-now.request`;由 Session 0 的 `IHUI-DEPLOYLOOP` 无窗口执行,`--no-wait` 秒回、不占会话超时)。进度看 `deploy\win\deploy-loop.log`,不要靠新开窗口看输出。

@@ -38,7 +38,17 @@ export const deviceTokens = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     token: text('token').notNull(),
     platform: varchar('platform', { length: 20 }).notNull(),
+    /**
+     * 推送厂商通道（2026-11-30 立）：HMS token 与 FCM token 都是长随机串，
+     * 不能按 token 形态区分；注册时写明 huawei/fcm/expo，发送时按此路由。
+     * 旧数据为 null，保持原有的 FCM/个推/Expo 自动分流。
+     */
+    pushProvider: varchar('push_provider', { length: 20 }),
     deviceType: varchar('device_type', { length: 100 }),
+    /** 厂商/型号/系统版本：国产 ROM 推送可达性只能按真实设备分布统计，不能只看 token 数。 */
+    manufacturer: varchar('manufacturer', { length: 50 }),
+    deviceModel: varchar('device_model', { length: 100 }),
+    osVersion: varchar('os_version', { length: 50 }),
     appVersion: varchar('app_version', { length: 50 }),
     locale: varchar('locale', { length: 20 }),
     isActive: boolean('is_active').default(true).notNull(),

@@ -81,6 +81,15 @@ function idbPut(db: IDBDatabase, key: string, value: unknown): Promise<void> {
   })
 }
 
+function idbDelete(db: IDBDatabase, key: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(KEY_STORE, 'readwrite')
+    tx.objectStore(KEY_STORE).delete(key)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('indexedDB delete failed'))
+  })
+}
+
 /** 取得(或首次生成)非导出 AES-GCM 密钥。并发标签页同时生成时以先落库者为准。 */
 async function getOrCreateKey(): Promise<CryptoKey> {
   const db = await openDb()
@@ -267,6 +276,19 @@ export async function getRememberedPasswordForAccount(account: string): Promise<
   }
 }
 
+/** 本机是否有任何账号的口令记录(只判断存在,不解密)。 */
+export function hasAnyRememberedPassword(): boolean {
+  if (readCipherRecord()) return true
+  try {
+    const legacyRaw = localStorage.getItem(LEGACY_PLAINTEXT_KEY)
+    if (!legacyRaw) return false
+    const legacy = JSON.parse(legacyRaw) as LegacyRecord
+    return typeof legacy.password === 'string' && legacy.password.length > 0
+  } catch {
+    return false
+  }
+}
+
 /** 删除加密口令记录;不删除账号历史。 */
 export function clearRememberedPassword(): void {
   removeCipherRecord()
@@ -274,6 +296,25 @@ export function clearRememberedPassword(): void {
     localStorage.removeItem(LEGACY_PLAINTEXT_KEY)
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * 清除全部口令痕迹:密文、历史明文、IndexedDB 里的非导出密钥。
+ * "清除已保存密码"入口用这一档;只删密文会把一把仍能解旧备份的钥匙留在浏览器里。
+ */
+export async function purgeRememberedPasswordVault(): Promise<void> {
+  clearRememberedPassword()
+  if (!canUseVault()) return
+  try {
+    const db = await openDb()
+    try {
+      await idbDelete(db, KEY_ID)
+    } finally {
+      db.close()
+    }
+  } catch {
+    /* IndexedDB 不可用 / 删键失败:密文已不在,密钥单独留着也解不出任何东西 */
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

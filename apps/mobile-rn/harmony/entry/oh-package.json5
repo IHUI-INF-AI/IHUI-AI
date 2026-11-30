@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "智汇AI 鸿蒙入口",
+  "main": "",
+  "author": "吉林省爱智汇人工智能科技有限公司",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

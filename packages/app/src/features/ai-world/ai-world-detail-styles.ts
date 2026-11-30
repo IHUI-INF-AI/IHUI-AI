@@ -16,7 +16,11 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
       backgroundColor: tk.surface.light,
@@ -26,11 +30,18 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
-    cover: {
+    coverStage: {
       width: '100%',
       height: 192,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.light,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    coverLogo: {
+      width: 128,
+      height: 128,
+      backgroundColor: 'transparent',
     },
     coverFallback: {
       width: '100%',
@@ -68,7 +79,11 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
       borderColor: tk.brand.cta,
       backgroundColor: tk.brand.cta,
     },
-    favBtnText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    favBtnText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     // 配对前景键必须与底键同前缀(favBtnActive × favBtnActiveText),门 83 R3 才认得到兄弟对
     favBtnActiveText: { color: tk.brand.ctaForeground },
     favBtnTextPending: { opacity: 0.6 },
@@ -85,6 +100,42 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
     },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    summary: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.strong.lineHeight,
+      color: tk.text.secondary,
+    },
+    infoGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.sm,
+      padding: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+    },
+    infoCell: {
+      width: '47%',
+      gap: 2,
+    },
+    infoLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    infoValue: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    topicRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
+    topicChip: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+    },
+    topicText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     content: {
       fontSize: rnType.body.size,
       lineHeight: rnType.strong.lineHeight,

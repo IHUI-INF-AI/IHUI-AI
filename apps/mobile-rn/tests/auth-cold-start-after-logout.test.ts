@@ -203,7 +203,7 @@ describe('显式登出后的冷启动', () => {
     expect(storageMock.__store.has(MARKER_KEY)).toBe(true)
   })
 
-  it('⑥ 消费点已闭环:LoginScreen 必须问 shouldAttemptAutoLogin,而不是自己再写一遍条件', async () => {
+  it('⑥ 消费点已闭环:LoginScreen **不得**再用口令静默重登(零口令留存)', async () => {
     const src = readFileSync(
       path.resolve(
         path.dirname(fileURLToPath(import.meta.url)),
@@ -214,14 +214,13 @@ describe('显式登出后的冷启动', () => {
       ),
       'utf-8',
     )
-    // 判据只许有一份:屏里自己写 `loadAutoLogin() && loadRemembered()` 而不走策略出口,
-    // 下一次改判据就会只改一处(本仓最高频失效型)。
-    expect(src).toMatch(/shouldAttemptAutoLogin\s*\(\s*\{/)
-    expect(src).toMatch(/sessionLoggedOut:\s*isSessionLoggedOut/)
-    const bare = src.match(
-      /credentialStorage\.loadAutoLogin\(\)\s*&&\s*credentialStorage\.loadRemembered\(\)/,
-    )
-    expect(bare, '屏里不得再留一份裸条件(判据必须只住在 auto-login-policy)').toBeFalsy()
+    // 2026-11-30:口令不再落盘,挂载即 form.login() 的旧路径必须消失 ——
+    // 它会在服务端判死会话后用口令重新签一条新会话,绕过「退出所有设备」。
+    // 会话恢复只走 token store(initApi 镜像 + 401 自动续期)。
+    expect(src, '挂载自动登录的一次性哨兵必须删除').not.toMatch(/autoLoginFiredRef/)
+    expect(src, '登录屏不得再消费口令自动登录策略').not.toMatch(/shouldAttemptAutoLogin\s*\(/)
+    // 正向锁:这段注释必须在,后来的改动不能把"为什么不做"悄悄抹掉
+    expect(src, '必须保留零口令留存的判据说明').toMatch(/零口令留存/)
   })
 
   it('⑥b AI 屏的两条"登录"入口不得走 logout():那是主动退出,会落标记压死自动登录', () => {

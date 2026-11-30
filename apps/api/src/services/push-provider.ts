@@ -15,6 +15,12 @@
  * - FCM_PROJECT_ID: Firebase 项目 ID（启用 FCM 必填）
  * - FCM_SERVICE_ACCOUNT_KEY: Firebase 服务账号 JSON（base64 编码，启用 FCM 必填）
  * - GETUI_APP_ID / GETUI_APP_KEY / GETUI_MASTER_SECRET: 个推凭证（启用个推必填）
+ * - HUAWEI_PUSH_APP_ID / HUAWEI_PUSH_APP_SECRET: Android HMS Push 的应用级 OAuth 凭据
+ *   （AGC 项目设置 -> 应用 -> OAuth 2.0 客户端；项目级 Client Secret 不能用于 Push）
+ * - HUAWEI_HARMONY_PUSH_APP_ID / HUAWEI_HARMONY_PUSH_APP_SECRET: HarmonyOS 应用
+ *   （智汇AI鸿蒙版 / zh.ai.sq.hm / 6917623203991477542）的独立 OAuth 凭据；
+ *   v3 下发必须用这一套，不能复用 Android 的 token。
+ * - HUAWEI_HARMONY_PUSH_PROJECT_ID: AGC 项目 ID（v3 路径 `/v3/{projectId}`）。
  *
  * 2026-11-26 补 Expo 直发腿：RN 客户端用 `getExpoPushTokenAsync()` 注册，拿到的是
  * `ExponentPushToken[...]` 形态，FCM v1 会直接拒收（token 不是 FCM registration token）。
@@ -24,7 +30,7 @@
  */
 
 import { env } from 'node:process'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomUUID, sign, constants } from 'node:crypto'
 
 /** P1 修复:fetch 加 AbortController 超时,防止网络异常时请求挂起耗尽连接池 */
 async function fetchWithTimeout(
@@ -45,7 +51,7 @@ async function fetchWithTimeout(
 // 类型定义
 // =============================================================================
 
-export type PushProvider = 'fcm' | 'getui' | 'expo' | 'stub'
+export type PushProvider = 'fcm' | 'getui' | 'expo' | 'huawei' | 'huawei-harmony' | 'stub'
 
 export interface PushMessage {
   /** 推送标题 */
@@ -67,11 +73,23 @@ export interface PushMessage {
    * iOS/web 不读取。
    */
   sound?: string
+  /**
+   * 锁屏隐私（可选）。PRIVATE = 内容只在解锁后显示；用于工资/财务/安全等敏感通知。
+   * 仅 FCM/Android 读取；个推/Expo/web 没有等价字段，由业务层把正文替换成通用文案。
+   */
+  visibility?: 'private'
 }
 
 export interface PushTarget {
-  /** FCM 的 device token，或个推的 client id */
+  /** FCM 的 device token，或个推的 client id，或华为 Push 的 HMS token */
   token: string
+  /**
+   * 显式厂商通道。HMS token 与 FCM token 都是长随机串，不能按形态区分；
+   * 注册时把厂商写进 device_tokens.push_provider，发送时按这里路由。
+   * huawei = Android HMS / huawei-harmony = HarmonyOS NEXT Push Kit。
+   * 不传 = 保持旧的 FCM/个推/Expo 自动分流。
+   */
+  provider?: 'huawei' | 'huawei-harmony'
 }
 
 export interface PushResult {
@@ -201,6 +219,7 @@ async function sendFcm(target: PushTarget, message: PushMessage): Promise<PushRe
   const androidNotification: Record<string, string> = {}
   if (message.channelId) androidNotification.channel_id = message.channelId
   if (message.sound) androidNotification.sound = message.sound
+  if (message.visibility === 'private') androidNotification.visibility = 'PRIVATE'
   const body = {
     message: {
       token: target.token,
@@ -418,10 +437,367 @@ async function sendExpo(target: PushTarget, message: PushMessage): Promise<PushR
 }
 
 // =============================================================================
+// 华为 Push Kit（HMS）
+// =============================================================================
+
+/**
+ * 华为 Push V3 的服务端鉴权与下发。
+ *
+ * 关键点（2026-11-30 实测）：AGC 项目设置里有两个不同的 secret —— 项目级
+ * Client Secret 与“OAuth 2.0 客户端”的应用级 Client Secret。Push 的
+ * `client_credentials` 必须使用后者（appId + 应用级 secret），前者会返回
+ * `invalid client_secret`。本文件的 env 只收应用级 secret。
+ */
+const HUAWEI_TOKEN_URL = 'https://oauth-login.cloud.huawei.com/oauth2/v3/token'
+const HUAWEI_PUSH_BASE = 'https://push-api.cloud.huawei.com/v1'
+const HUAWEI_TOKEN_REFRESH_AHEAD_MS = 60_000
+
+let cachedHuaweiAccessToken: { token: string; expireAt: number } | null = null
+/** HarmonyOS 应用与 Android 应用是两套 OAuth 凭据，不能共用 Android token。 */
+let cachedHuaweiHarmonyOAuthToken: { token: string; expireAt: number } | null = null
+
+/** 是否配置了华为 Push（不在日志中暴露 secret）。 */
+export function isHuaweiPushConfigured(): boolean {
+  return Boolean(env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)
+}
+
+async function getHuaweiAccessToken(): Promise<string | null> {
+  const now = Date.now()
+  if (cachedHuaweiAccessToken && cachedHuaweiAccessToken.expireAt > now) {
+    return cachedHuaweiAccessToken.token
+  }
+  const appId = env.HUAWEI_PUSH_APP_ID
+  const appSecret = env.HUAWEI_PUSH_APP_SECRET
+  if (!appId || !appSecret) return null
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: appId,
+      client_secret: appSecret,
+    })
+    const resp = await fetchWithTimeout(
+      HUAWEI_TOKEN_URL,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      },
+      20_000,
+    )
+    if (!resp.ok) return null
+    const data = (await resp.json()) as { access_token?: string; expires_in?: number }
+    if (!data.access_token) return null
+    const expiresIn = Number(data.expires_in)
+    cachedHuaweiAccessToken = {
+      token: data.access_token,
+      expireAt: now + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 - HUAWEI_TOKEN_REFRESH_AHEAD_MS,
+    }
+    return data.access_token
+  } catch {
+    return null
+  }
+}
+
+/**
+ * HarmonyOS 应用的 OAuth token。2026-11-30 在 AGC 新建 `智汇AI鸿蒙版`
+ * （App ID 6917623203991477542 / bundle zh.ai.sq.hm）后，HarmonyOS 与 Android
+ * 是两套应用级 secret；v3 必须用 HarmonyOS 自己的凭据换 token，不能拿 Android
+ * 的 `115751745` token 冒充，否则真机侧服务端鉴权会错配。
+ */
+async function getHuaweiHarmonyOAuthToken(): Promise<string | null> {
+  const now = Date.now()
+  if (cachedHuaweiHarmonyOAuthToken && cachedHuaweiHarmonyOAuthToken.expireAt > now) {
+    return cachedHuaweiHarmonyOAuthToken.token
+  }
+  const appId = env.HUAWEI_HARMONY_PUSH_APP_ID || env.HUAWEI_PUSH_APP_ID
+  const appSecret = env.HUAWEI_HARMONY_PUSH_APP_SECRET || env.HUAWEI_PUSH_APP_SECRET
+  if (!appId || !appSecret) return null
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: appId,
+      client_secret: appSecret,
+    })
+    const resp = await fetchWithTimeout(
+      HUAWEI_TOKEN_URL,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      },
+      20_000,
+    )
+    if (!resp.ok) return null
+    const data = (await resp.json()) as { access_token?: string; expires_in?: number }
+    if (!data.access_token) return null
+    const expiresIn = Number(data.expires_in)
+    cachedHuaweiHarmonyOAuthToken = {
+      token: data.access_token,
+      expireAt: now + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000 - HUAWEI_TOKEN_REFRESH_AHEAD_MS,
+    }
+    return data.access_token
+  } catch {
+    return null
+  }
+}
+
+async function sendHuawei(target: PushTarget, message: PushMessage): Promise<PushResult> {
+  const appId = env.HUAWEI_PUSH_APP_ID
+  if (!appId || !env.HUAWEI_PUSH_APP_SECRET) {
+    return { provider: 'huawei', success: false, error: 'HUAWEI_PUSH_APP_ID/SECRET 未配置' }
+  }
+  const accessToken = await getHuaweiAccessToken()
+  if (!accessToken) {
+    return { provider: 'huawei', success: false, error: 'HUAWEI Push access token 获取失败' }
+  }
+
+  // Huawei Push V2 的 android.notification.click_action 是必填对象；没有深链时
+  // 用 type=3（打开应用首页），有深链时用 type=2（打开 URL）。
+  const clickAction = message.clickUrl
+    ? { type: 2, url: message.clickUrl }
+    : { type: 3 }
+
+  const payload: Record<string, unknown> = {
+    validate_only: false,
+    message: {
+      token: [target.token],
+      notification: { title: message.title, body: message.body },
+      ...(message.data
+        ? { data: JSON.stringify({ ...message.data, ...(message.clickUrl ? { clickUrl: message.clickUrl } : {}) }) }
+        : {}),
+      android: {
+        collapse_key: 0,
+        notification: {
+          title: message.title,
+          body: message.body,
+          ...(message.channelId ? { channel_id: message.channelId } : {}),
+          click_action: clickAction,
+        },
+      },
+    },
+  }
+
+  try {
+    const resp = await fetchWithTimeout(
+      `${HUAWEI_PUSH_BASE}/${appId}/messages:send`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      },
+      20_000,
+    )
+    const text = await resp.text()
+    if (!resp.ok) {
+      return {
+        provider: 'huawei',
+        success: false,
+        error: `Huawei ${resp.status}: ${text.slice(0, 300)}`,
+      }
+    }
+    let data: { code?: string | number; msg?: string; requestId?: string } = {}
+    try {
+      data = JSON.parse(text) as typeof data
+    } catch {
+      return { provider: 'huawei', success: false, error: 'Huawei 响应不是 JSON' }
+    }
+    const code = String(data.code ?? '')
+    if (code !== '0' && code !== '80000000') {
+      return {
+        provider: 'huawei',
+        success: false,
+        error: `Huawei code=${code || 'unknown'}: ${data.msg ?? text.slice(0, 200)}`,
+      }
+    }
+    return { provider: 'huawei', success: true, messageId: data.requestId }
+  } catch (e) {
+    return { provider: 'huawei', success: false, error: (e as Error).message }
+  }
+}
+
+// =============================================================================
+// 华为 HarmonyOS NEXT Push Kit（v3）
+// =============================================================================
+
+/**
+ * HarmonyOS 5+ 的 v3 接口用 HarmonyOS 应用自己的应用级 OAuth token（AGC 应用
+ * `智汇AI鸿蒙版`），服务账号 JWT 仅作 fallback。项目 ID 与 Android App ID
+ * 不是同一个值：v3 路径是 `v3/{projectId}`，不是 `v1/{appId}`。
+ */
+const HUAWEI_HARMONY_PUSH_BASE = 'https://push-api.cloud.huawei.com/v3'
+const HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS = 60_000
+
+interface HuaweiServiceAccount {
+  key_id: string
+  private_key: string
+  sub_account: string
+  token_uri: string
+}
+
+let cachedHuaweiHarmonyJwt: { token: string; expireAt: number } | null = null
+
+/** 是否配置了 HarmonyOS Push（不在日志中暴露私钥）。 */
+export function isHuaweiHarmonyPushConfigured(): boolean {
+  return Boolean(
+    env.HUAWEI_HARMONY_PUSH_PROJECT_ID &&
+      (env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON ||
+        env.HUAWEI_HARMONY_PUSH_TOKEN ||
+        (env.HUAWEI_HARMONY_PUSH_APP_ID && env.HUAWEI_HARMONY_PUSH_APP_SECRET) ||
+        (env.HUAWEI_PUSH_APP_ID && env.HUAWEI_PUSH_APP_SECRET)),
+  )
+}
+
+function decodeHuaweiServiceAccount(): HuaweiServiceAccount | null {
+  const raw = env.HUAWEI_PUSH_SERVICE_ACCOUNT_JSON
+  if (!raw) return null
+  try {
+    const json = isBase64(raw) ? Buffer.from(raw, 'base64').toString('utf8') : raw
+    const parsed = JSON.parse(json) as Partial<HuaweiServiceAccount>
+    if (!parsed.key_id || !parsed.private_key || !parsed.sub_account || !parsed.token_uri) return null
+    return parsed as HuaweiServiceAccount
+  } catch {
+    return null
+  }
+}
+
+/** 华为服务账号 JWT：PS256 + kid；aud 必须是凭据文件里的 token_uri。 */
+function signHuaweiJwtPS256(sa: HuaweiServiceAccount, nowMs: number): string {
+  const header = { alg: 'PS256', typ: 'JWT', kid: sa.key_id }
+  const payload = {
+    iss: sa.sub_account,
+    aud: sa.token_uri,
+    iat: Math.floor(nowMs / 1000),
+    exp: Math.floor(nowMs / 1000) + 3600,
+  }
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url').replace(/=/g, '')
+  const input = `${enc(header)}.${enc(payload)}`
+  const signature = sign('sha256', Buffer.from(input), {
+    key: sa.private_key,
+    padding: constants.RSA_PKCS1_PSS_PADDING,
+    saltLength: constants.RSA_PSS_SALTLEN_DIGEST,
+  })
+  return `${input}.${signature.toString('base64url').replace(/=/g, '')}`
+}
+
+async function getHuaweiHarmonyAccessToken(): Promise<string | null> {
+  const now = Date.now()
+  if (cachedHuaweiHarmonyJwt && cachedHuaweiHarmonyJwt.expireAt > now) {
+    return cachedHuaweiHarmonyJwt.token
+  }
+  // 优先用 HarmonyOS 应用自己的 OAuth 凭据；v3 与 Android v1 的应用级 token 不能混用。
+  const oauth = await getHuaweiHarmonyOAuthToken()
+  if (oauth) {
+    cachedHuaweiHarmonyJwt = { token: oauth, expireAt: now + 55 * 60 * 1000 }
+    return oauth
+  }
+  // 静态 JWT / 服务账号只作 fallback（部分项目要求 5.x 服务账号鉴权）。
+  if (env.HUAWEI_HARMONY_PUSH_TOKEN) {
+    return env.HUAWEI_HARMONY_PUSH_TOKEN
+  }
+  const sa = decodeHuaweiServiceAccount()
+  if (!sa) return null
+  try {
+    const token = signHuaweiJwtPS256(sa, now)
+    cachedHuaweiHarmonyJwt = {
+      token,
+      expireAt: now + 3600 * 1000 - HUAWEI_HARMONY_TOKEN_REFRESH_AHEAD_MS,
+    }
+    return token
+  } catch {
+    return null
+  }
+}
+
+async function sendHuaweiHarmony(target: PushTarget, message: PushMessage): Promise<PushResult> {
+  const projectId = env.HUAWEI_HARMONY_PUSH_PROJECT_ID
+  if (!projectId) {
+    return { provider: 'huawei-harmony', success: false, error: 'HUAWEI_HARMONY_PUSH_PROJECT_ID 未配置' }
+  }
+  const accessToken = await getHuaweiHarmonyAccessToken()
+  if (!accessToken) {
+    return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony access token 获取失败（检查 HarmonyOS 应用 OAuth 凭据）' }
+  }
+
+  // HarmonyOS 的点击行为：actionType=1 进入应用内页面，需要 module.json5 里
+  // 同时声明 action/uris；actionType=0 回首页。深链统一走 `ihui://push`，
+  // 页面收到的 Want.uri 里带 clickUrl，避免把 https URL 直接塞进 Want 匹配。
+  const clickAction = message.clickUrl
+    ? { actionType: 1, action: 'ihui.push.open', uri: 'ihui://push', data: { clickUrl: message.clickUrl } }
+    : { actionType: 0 }
+
+  const payload: Record<string, unknown> = {
+    payload: {
+      notification: {
+        // Harmony v3 强制 category；IM = 服务与通讯类，课程/审批/系统提醒都走这里。
+        category: env.HUAWEI_HARMONY_PUSH_CATEGORY || 'IM',
+        title: message.title,
+        body: message.body,
+        clickAction,
+      },
+      ...(message.data ? { extraData: JSON.stringify(message.data) } : {}),
+    },
+    target: {
+      token: [target.token],
+    },
+    pushOptions: {
+      ttl: 86400,
+    },
+  }
+
+  try {
+    const resp = await fetchWithTimeout(
+      `${HUAWEI_HARMONY_PUSH_BASE}/${projectId}/messages:send`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'push-type': '0',
+        },
+        body: JSON.stringify(payload),
+      },
+      20_000,
+    )
+    const text = await resp.text()
+    if (!resp.ok) {
+      return {
+        provider: 'huawei-harmony',
+        success: false,
+        error: `Huawei Harmony ${resp.status}: ${text.slice(0, 300)}`,
+      }
+    }
+    let data: { code?: string | number; msg?: string; requestId?: string } = {}
+    try {
+      data = JSON.parse(text) as typeof data
+    } catch {
+      return { provider: 'huawei-harmony', success: false, error: 'Huawei Harmony 响应不是 JSON' }
+    }
+    const code = String(data.code ?? '')
+    if (code !== '0' && code !== '80000000') {
+      return {
+        provider: 'huawei-harmony',
+        success: false,
+        error: `Huawei Harmony code=${code || 'unknown'}: ${data.msg ?? text.slice(0, 200)}`,
+      }
+    }
+    return { provider: 'huawei-harmony', success: true, messageId: data.requestId }
+  } catch (e) {
+    return { provider: 'huawei-harmony', success: false, error: (e as Error).message }
+  }
+}
+
+// =============================================================================
 // 统一入口
 // =============================================================================
 
 export async function sendPush(target: PushTarget, message: PushMessage): Promise<PushResult> {
+  // 厂商显式优先：HMS token 与 FCM token 都是长随机串，只有注册时写入的
+  // push_provider 能可靠区分；不能靠 token 形态猜。
+  if (target.provider === 'huawei') return sendHuawei(target, message)
+  if (target.provider === 'huawei-harmony') return sendHuaweiHarmony(target, message)
   // 形态优先：Expo 形态的 token 不属于任何自持 provider，必须先分流（否则 FCM 直接拒收）。
   if (isExpoPushToken(target.token)) return sendExpo(target, message)
   const provider = detectPushProvider()

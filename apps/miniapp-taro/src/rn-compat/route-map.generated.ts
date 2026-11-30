@@ -127,6 +127,7 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   Help: '/pkg-about/about/help',
   History: '/pkg-mirror/history/index',
   Home: '/pkg-mirror2/home/index',
+  HomeMain: '/pages/community/index',
   HrAttendance: '/pkg-hr/hr-attendance/index',
   IcpRecord: '/pkg-about/about/icp-record/index',
   IdentityVerify: '/pkg-user/identity-verify/index',

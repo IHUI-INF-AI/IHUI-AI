@@ -694,17 +694,6 @@
 - 当场可修：是
 - 修复：`ffa7594775`（mobile-rn 5 语 artifacts 命名空间对齐 web，补 27 key；共享屏不再回落原始点路径）
 
-#### XUI-060 `login.platformLinuxdo` 缺失
-- 严重度：P2
-- 文件与行号：`apps/mobile-rn/src/screens/LoginScreen.tsx:278-282`
-- 触发路径：第三方登录区
-- 根因：key 未定义
-- 证据：显示原始 key
-- 影响面：文案破损
-- 建议修法：补 key
-- 当场可修：是
-- 修复：`ffa7594775`（补 `login.platformLinuxdo` 五语，值 LinuxDo）
-
 #### XUI-061 模块级 `Intl` 实例冻结时区
 - 严重度：P2
 - 文件与行号：`apps/mobile-rn/src/screens/MemoryScreen.tsx:103`；`quick-notes-styles.ts:14`；`letter-time.ts:9`；`withdrawal-props.ts:12`

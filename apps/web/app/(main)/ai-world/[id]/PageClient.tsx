@@ -23,6 +23,7 @@ import {
   Clock3,
   BookOpen,
   Globe,
+  Radar,
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -79,6 +80,12 @@ const CATEGORY_LABEL: Record<string, string> = {
   audio: '音频语音',
   framework: '框架库',
   platform: '开发平台',
+  model: '模型',
+  product: '产品',
+  industry: '行业',
+  paper: '论文',
+  tip: '技巧',
+  opinion: '观点',
 }
 
 function asNumber(value: unknown): number {
@@ -152,14 +159,24 @@ export default function AiWorldDetailPage() {
     queryFn: () => apiOrThrow<AiWorldCategory[]>('/api/ai-world/categories'),
   })
 
-  const metadataCategory = asText(((world?.metadata ?? {}) as Record<string, unknown>).category)
+  const worldMetadata = (world?.metadata ?? {}) as Record<string, unknown>
+  const isNews = world?.kind === 'news'
+  const metadataCategory = isNews
+    ? asText(worldMetadata.newsCategory)
+    : asText(worldMetadata.category)
 
   const { data: relatedData } = useQuery({
-    queryKey: ['ai-world', 'related', metadataCategory, world?.id],
-    queryFn: () =>
-      apiOrThrow<RelatedList>(
+    queryKey: ['ai-world', 'related', world?.kind, metadataCategory, world?.id],
+    queryFn: () => {
+      if (world?.kind === 'news') {
+        return apiOrThrow<RelatedList>(
+          `/api/ai-world/news?limit=8&provider=aihot${metadataCategory ? `&newsCategory=${metadataCategory}` : ''}`,
+        )
+      }
+      return apiOrThrow<RelatedList>(
         `/api/ai-world/apps?limit=8${metadataCategory ? `&category=${metadataCategory}` : ''}`,
-      ),
+      )
+    },
     enabled: !!world?.id,
   })
 
@@ -204,9 +221,12 @@ export default function AiWorldDetailPage() {
 
   const metadata = world.metadata ?? {}
   const trending = world.trendingMetrics ?? {}
-  const categorySlug = asText(metadata.category)
+  const categorySlug = isNews ? asText(metadata.newsCategory) : asText(metadata.category)
   const categoryName =
     catData?.find((c) => c.id === world.categoryId)?.name ?? CATEGORY_LABEL[categorySlug] ?? '-'
+  const sourceName = asText(metadata.sourceName) || world.source
+  const isAihotNews = isNews && asText(metadata.provider) === 'AIHOT'
+  const aihotUrl = asText(metadata.aihotUrl)
   const summary = world.summary?.trim() ?? ''
   const body = world.content?.trim() || summary
   const kindLabel = KIND_LABEL[world.kind] ?? '条目'
@@ -217,7 +237,9 @@ export default function AiWorldDetailPage() {
   const license = asText(metadata.license)
   const topics = asStringArray(metadata.topics).slice(0, 8)
   const homepage = asText(metadata.homepage)
-  const websiteUrl = homepage || (world.kind === 'tool' ? '' : world.url || '')
+  const websiteUrl = isNews
+    ? asText(metadata.originalUrl) || world.url || ''
+    : homepage || (world.kind === 'tool' ? '' : world.url || '')
   const repoUrl = world.kind === 'tool' ? world.sourceUrl || world.url || '' : ''
   const updatedAt = world.trendingUpdatedAt ?? world.fetchedAt ?? world.updatedAt
   const related = (relatedData?.items ?? []).filter((item) => item.id !== world.id).slice(0, 4)
@@ -290,9 +312,13 @@ export default function AiWorldDetailPage() {
                 <Tag className="h-3 w-3" />
                 {categoryName}
               </span>
-              {world.source && (
-                <span className="rounded-md bg-muted px-2 py-0.5">@{world.source}</span>
+              {isAihotNews && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-background">
+                  <Sparkles className="h-3 w-3" />
+                  AIHOT
+                </span>
               )}
+              {sourceName && <span className="rounded-md bg-muted px-2 py-0.5">@{sourceName}</span>}
               <span className="inline-flex items-center gap-1">
                 <Eye className="h-3 w-3" />
                 {world.viewCount} 次浏览
@@ -312,7 +338,19 @@ export default function AiWorldDetailPage() {
                   className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
                 >
                   <Globe className="h-3.5 w-3.5" />
-                  访问官网
+                  {isNews ? '查看原文' : '访问官网'}
+                </a>
+              )}
+              {isNews && aihotUrl && (
+                <a
+                  href={aihotUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent/50"
+                >
+                  <Radar className="h-3.5 w-3.5" />
+                  AIHOT 情报页
+                  <ExternalLink className="h-3 w-3 text-muted-foreground" />
                 </a>
               )}
               {repoUrl && (
@@ -373,7 +411,11 @@ export default function AiWorldDetailPage() {
               <div className="mt-0.5 text-foreground">
                 {world.kind === 'tool'
                   ? 'GitHub API · 每 4 小时同步'
-                  : '官方产品信息 · 每 12 小时同步'}
+                  : isAihotNews
+                    ? 'AIHOT · 每 10 分钟同步'
+                    : world.kind === 'news'
+                      ? '全网 RSS 聚合 · 每 6 小时同步'
+                      : '官方产品信息 · 每 12 小时同步'}
               </div>
             </div>
             {license && (
@@ -426,7 +468,7 @@ export default function AiWorldDetailPage() {
 
       {related.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-body font-semibold">同类推荐</h2>
+          <h2 className="text-body font-semibold">{isNews ? '相关情报' : '同类推荐'}</h2>
           <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
             {related.map((item) => (
               <Link

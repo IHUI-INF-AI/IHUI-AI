@@ -191,6 +191,7 @@ import { ReferrerScreen } from '../screens/ReferrerScreen'
 import { InviteScreen } from '../screens/InviteScreen'
 import { QrCodeScreen } from '../screens/QrCodeScreen'
 import { NotificationSettingsScreen } from '../screens/NotificationSettingsScreen'
+import { NotificationDiagnosticsScreen } from '../screens/NotificationDiagnosticsScreen'
 import { CourseFilterScreen } from '../screens/CourseFilterScreen'
 import { LiveListScreen } from '../screens/LiveListScreen'
 import { WorkflowsScreen } from '../screens/WorkflowsScreen'
@@ -627,6 +628,7 @@ export type RootStackParamList = {
   Invite: undefined
   QrCode: undefined
   NotificationSettings: undefined
+  NotificationDiagnostics: undefined
   AgentReviewList: undefined
   AgentReviewDetail: { item: AgentReviewListItem }
   AgentStat: undefined
@@ -1273,6 +1275,10 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Invite" component={InviteScreen} />
             <RootStack.Screen name="QrCode" component={QrCodeScreen} />
             <RootStack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+            <RootStack.Screen
+              name="NotificationDiagnostics"
+              component={NotificationDiagnosticsScreen}
+            />
             <RootStack.Screen name="AgentReviewList" component={AgentReviewListScreen} />
             <RootStack.Screen name="AgentReviewDetail" component={AgentReviewDetailScreen} />
             <RootStack.Screen name="AgentStat" component={AgentStatScreen} />

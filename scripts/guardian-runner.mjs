@@ -8695,6 +8695,40 @@ const pushGateChecks = [
     skipEnv: 'HUSKY_SKIP_HOOK_CHAIN_REFS',
     stagedTriggers: ['.husky/', 'scripts/'],
   },
+  // --- 333 (2026-11-30 新增,项目品牌图标统一官方 Logo,blocking) ---
+  // 背景:离线页/移动端图标/AI 世界应用图标反复回潮成“智”字纯文字占位图,根因是
+  //   生成器把 favicon.svg / logo-icon.svg 当品牌源。只修页面必然复发,故在提交链钉死:
+  //   项目自有品牌图标只能内嵌 apps/web/public/images/logo.png,禁止 <text> 文字标。
+  {
+    id: '333',
+    label: '🎨 项目品牌图标统一官方 Logo(纯文字/散装图标即红)',
+    script: 'check-brand-logo.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/public/favicon.svg',
+      'apps/web/public/icon.svg',
+      'apps/web/public/images/logo.png',
+      'apps/web/public/images/logo-icon.svg',
+      'apps/web/public/brands/ai-world/apps/ihui-ai.svg',
+      'apps/desktop/scripts/build-offline-page.mjs',
+      'apps/desktop/src-tauri/offline/index.html',
+      'apps/mobile-cap/scripts/gen-assets.mjs',
+      'apps/mobile-cap/android/app/src/main/res/',
+      'scripts/check-brand-logo.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_BRAND_LOGO',
+    onFailHint: [
+      '',
+      '  💡 红 = 品牌图标又出现纯文字标(如“智”字方块)或换成了散装图标。',
+      '     唯一品牌源:apps/web/public/images/logo.png(黑底蝴蝶 + IHUI INF)。',
+      '     改法:对应 SVG 重写为内嵌该 PNG 的 <image>,不要用 <text> 画字;',
+      '           移动端 gen-assets 必须以 images/logo.png 为源,禁止 favicon.svg。',
+      '     单独复验:node scripts/check-brand-logo.mjs',
+      '     紧急跳过(不推荐):HUSKY_SKIP_BRAND_LOGO=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === CLI 解析 ===

@@ -7,9 +7,23 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { UpdateNoticeCard } from './UpdateNoticeCard'
+import { isTauri } from '@/lib/tauri-bridge'
 
 /** Service Worker 侧"新版本已就绪"事件名(PwaUpdateWatcher 派发,此处消费)。 */
 export const PWA_UPDATE_AVAILABLE_EVENT = 'pwa-update-available'
+
+/** 同一浏览器标签页内只提示一次:连续部署时 sw.js 每次都变,不压住就会反复弹。 */
+const PWA_UPDATE_SUPPRESS_KEY = 'ihui:pwa-update-suppressed'
+/** 用户没点也自动收起,避免顶部横幅长期遮挡导航和页面按钮。 */
+const PWA_UPDATE_AUTO_DISMISS_MS = 10_000
+
+function suppressPwaUpdateForSession(): void {
+  try {
+    window.sessionStorage.setItem(PWA_UPDATE_SUPPRESS_KEY, '1')
+  } catch {
+    // 隐私模式/禁用存储时忽略:最多再弹一次,不能因此阻断页面。
+  }
+}
 
 interface PWAUpdatePromptProps {
   onUpdate?: () => void
@@ -40,16 +54,36 @@ export function PWAUpdatePrompt({ onUpdate, className }: PWAUpdatePromptProps) {
   const [leaving, setLeaving] = React.useState(false)
 
   React.useEffect(() => {
-    const handler = () => setVisible(true)
+    const handler = () => {
+      try {
+        if (window.sessionStorage.getItem(PWA_UPDATE_SUPPRESS_KEY) === '1') return
+      } catch {
+        // 读不到存储就按首次处理
+      }
+      setVisible(true)
+    }
     window.addEventListener(PWA_UPDATE_AVAILABLE_EVENT, handler)
     return () => window.removeEventListener(PWA_UPDATE_AVAILABLE_EVENT, handler)
   }, [])
 
+  React.useEffect(() => {
+    if (!visible || leaving) return
+    const timer = window.setTimeout(() => {
+      suppressPwaUpdateForSession()
+      setLeaving(true)
+    }, PWA_UPDATE_AUTO_DISMISS_MS)
+    return () => window.clearTimeout(timer)
+  }, [visible, leaving])
+
   // 点更新直接交给调用方(web 侧通常是整页 reload 应用新 SW),无需先播退场动画
   const handleUpdate = () => {
+    suppressPwaUpdateForSession()
     onUpdate?.()
   }
-  const handleClose = () => setLeaving(true)
+  const handleClose = () => {
+    suppressPwaUpdateForSession()
+    setLeaving(true)
+  }
   const handleAnimationEnd = () => {
     if (leaving) {
       setVisible(false)
@@ -57,7 +91,11 @@ export function PWAUpdatePrompt({ onUpdate, className }: PWAUpdatePromptProps) {
     }
   }
 
-  if (!visible) return null
+  // 2026-11-30:桌面壳(Tauri)里不再弹这张「应用更新 / 立即更新」PWA 卡片。
+  // 桌面壳是薄壳:web bundle 由 auto_refresh 指纹自动换页,客户端本体走 update_v2
+  // (后台自动下载 + 细进度条 + 重启生效胶囊)。SW 换版本这件事在壳里没有手动点按的意义,
+  // 用户看到的就是"每次都要我点立即更新" —— 与 2026-11-29 关掉版本门卡片同一条根因。
+  if (!visible || isTauri()) return null
 
   return (
     <div

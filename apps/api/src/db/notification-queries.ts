@@ -269,7 +269,12 @@ export async function claimNotificationPush(
   try {
     const rows = await db
       .update(notifications)
-      .set({ pushClaimedAt: now })
+      .set({
+        pushClaimedAt: now,
+        pushAttempts: sql`${notifications.pushAttempts} + 1`,
+        pushError: null,
+        pushNextRetryAt: null,
+      })
       .where(
         and(
           eq(notifications.id, id),
@@ -289,7 +294,7 @@ export async function claimNotificationPush(
   }
 }
 
-/** 释放移动推送抢占（上游失败/无通道）：让重投能再抢。 */
+/** 释放移动推送抢占（上游失败/无通道）：保留失败原因与退避时间，让重投/巡检能再抢。 */
 export async function releaseNotificationPushClaim(id: string): Promise<void> {
   try {
     await db.update(notifications).set({ pushClaimedAt: null }).where(eq(notifications.id, id))
@@ -298,13 +303,78 @@ export async function releaseNotificationPushClaim(id: string): Promise<void> {
   }
 }
 
-/** 标记移动推送已尝试送达：此后再重投不重复弹系统通知。 */
-export async function markNotificationPushSent(id: string): Promise<void> {
+/**
+ * 记录一次可重试失败：释放 claim，写最后错误与下次可重试时间。
+ * 不让失败停在内存里 —— 进程重启/蓝绿切换后，巡检仍能从库里捡起来。
+ */
+export async function recordNotificationPushFailure(
+  id: string,
+  errorMessage: string,
+  nextRetryAt: Date | null,
+): Promise<void> {
   try {
-    await db.update(notifications).set({ pushSentAt: new Date() }).where(eq(notifications.id, id))
+    await db
+      .update(notifications)
+      .set({
+        pushClaimedAt: null,
+        pushError: errorMessage.slice(0, 500),
+        pushNextRetryAt: nextRetryAt,
+      })
+      .where(eq(notifications.id, id))
   } catch (err) {
     if (pgErrorCode(err) !== '42703') throw err
   }
+}
+
+/**
+ * 标记移动推送已尝试送达：此后再重投不重复弹系统通知。
+ * `delivered=true` 才写 push_delivered_at；被偏好/频控/无 token 抑制时写 reason，
+ * 运营看板即可把"真送达"与"按规则没发"分开统计。
+ */
+export async function markNotificationPushSent(
+  id: string,
+  opts: { delivered?: boolean; reason?: string } = {},
+): Promise<void> {
+  const delivered = opts.delivered === true
+  const reason = opts.reason?.slice(0, 500) ?? null
+  try {
+    await db
+      .update(notifications)
+      .set({
+        pushSentAt: new Date(),
+        pushClaimedAt: null,
+        pushError: reason,
+        pushNextRetryAt: null,
+        pushDeliveredAt: delivered ? new Date() : null,
+      })
+      .where(eq(notifications.id, id))
+  } catch (err) {
+    if (pgErrorCode(err) !== '42703') throw err
+  }
+}
+
+/**
+ * 巡检候选：只取"已尝试过、尚未终态、退避时间已到"的通知。
+ * push_attempts > 0 把从未走过推送的站内信排除在外，避免巡检给全表补发。
+ */
+export async function findNotificationPushRetryCandidates(
+  limit = 20,
+  now: Date = new Date(),
+): Promise<Notification[]> {
+  return db
+    .select()
+    .from(notifications)
+    .where(
+      and(
+        isNull(notifications.pushSentAt),
+        isNull(notifications.pushClaimedAt),
+        isNotNull(notifications.pushNextRetryAt),
+        lt(notifications.pushNextRetryAt, now),
+        gt(notifications.pushAttempts, 0),
+      ),
+    )
+    .orderBy(asc(notifications.pushNextRetryAt))
+    .limit(Math.max(1, Math.min(100, limit)))
 }
 
 export async function findNotificationById(

@@ -4,6 +4,7 @@
 
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import type { AppThemeTokens } from '../theme/tokens'
 
 /** 消息/通知卡片统一形状(MessageCenterItem 与 NotificationListItem 的公共字段)。 */
@@ -53,7 +54,7 @@ export function NotificationCard({
           {typeLabel(item.type)}
         </Text>
         {!item.read ? <View style={styles.dot} /> : null}
-        <Text style={styles.meta}>{item.createdAt}</Text>
+        <Text style={styles.meta}>{formatNotificationTime(item.createdAt)}</Text>
       </View>
       <Text style={styles.cardTitle} numberOfLines={1}>
         {item.title}

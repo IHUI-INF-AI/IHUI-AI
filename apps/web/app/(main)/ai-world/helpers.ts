@@ -6,6 +6,8 @@ import { apiOrThrow } from '@/lib/api'
 import type { AiWorldCategory } from '@ihui/types'
 import type {
   AiWorldData,
+  AiWorldNewsBrief,
+  AiWorldNewsFacets,
   PaginatedItems,
   PaginatedRankings,
   LeaderboardInfo,
@@ -24,6 +26,7 @@ export async function fetchAiWorldCategories(): Promise<AiWorldCategory[]> {
 export interface FetchItemsParams {
   kind: ItemKind
   category?: string
+  region?: 'cn' | 'global'
   limit?: number
   offset?: number
   search?: string
@@ -33,6 +36,7 @@ export interface FetchItemsParams {
 export async function fetchAiWorldItems(params: FetchItemsParams): Promise<PaginatedItems> {
   const qs = new URLSearchParams()
   if (params.category) qs.set('category', params.category)
+  if (params.region) qs.set('region', params.region)
   if (params.limit) qs.set('limit', String(params.limit))
   if (params.offset) qs.set('offset', String(params.offset))
   if (params.search) qs.set('search', params.search)
@@ -42,6 +46,39 @@ export async function fetchAiWorldItems(params: FetchItemsParams): Promise<Pagin
   // newss(500)。news 特判不加 s;后端已注册 newss 别名兜底。
   const resource = params.kind === 'news' ? 'news' : `${params.kind}s`
   return apiOrThrow<PaginatedItems>(`/api/ai-world/${resource}${suffix ? `?${suffix}` : ''}`)
+}
+
+export interface FetchNewsParams {
+  provider?: 'aihot' | 'aihot-selected' | 'rss'
+  newsCategory?: string
+  source?: string
+  window?: '24h' | '7d' | 'all'
+  limit?: number
+  offset?: number
+  search?: string
+  order?: 'latest' | 'hot' | 'published' | 'trending'
+}
+
+export async function fetchAiWorldNews(params: FetchNewsParams): Promise<PaginatedItems> {
+  const qs = new URLSearchParams()
+  if (params.provider) qs.set('provider', params.provider)
+  if (params.newsCategory) qs.set('newsCategory', params.newsCategory)
+  if (params.source) qs.set('source', params.source)
+  if (params.window && params.window !== 'all') qs.set('window', params.window)
+  if (params.limit) qs.set('limit', String(params.limit))
+  if (params.offset) qs.set('offset', String(params.offset))
+  if (params.search) qs.set('search', params.search)
+  if (params.order) qs.set('order', params.order)
+  const suffix = qs.toString()
+  return apiOrThrow<PaginatedItems>(`/api/ai-world/news${suffix ? `?${suffix}` : ''}`)
+}
+
+export async function fetchAiWorldNewsBrief(): Promise<AiWorldNewsBrief> {
+  return apiOrThrow<AiWorldNewsBrief>('/api/ai-world/news/brief')
+}
+
+export async function fetchAiWorldNewsFacets(): Promise<AiWorldNewsFacets> {
+  return apiOrThrow<AiWorldNewsFacets>('/api/ai-world/news/facets')
 }
 
 export interface FetchRankingsParams {

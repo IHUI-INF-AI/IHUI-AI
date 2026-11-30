@@ -6332,6 +6332,77 @@ async def _tool_generate_test(arguments: dict[str, Any]) -> dict[str, Any]:
     return base
 
 
+def _rg_files_with_matches(
+    root: Path,
+    query: str,
+    *,
+    ignored_dirs: set[str],
+    ignored_exts: set[str],
+) -> list[str] | None:
+    """用 ripgrep 找出**含 query 的文件名**,拿不到 rg 时返回 None。
+
+    为什么必须补这条快路:旧实现虽然用 rg 枚举文件,但内容匹配仍是 Python
+    逐文件 `open().read()`;真仓 `C:\\IHUI-AI` 有 2 万多个可读文件,一次
+    `file_search(query=tool_search)` 会超过 120 秒,直接把 `invoke_tool` 的
+    60 秒预算打穿。rg 在同一个仓库里是亚秒级,且支持 `--files-with-matches`
+    只回文件名,后续只读命中的少量文件拿行号与预览。
+
+    返回 `None` 表示 rg 不可用或参数错误,调用方走原来的 Python 通道;
+    返回 `[]` 表示 rg 正常跑完且确实没有命中 —— 两者不能混为一谈。
+    """
+    from .rg_fallback_parity import rg_is_disabled_by_env, resolve_rg_binary
+
+    import subprocess
+
+    if rg_is_disabled_by_env():
+        return None
+    binary = resolve_rg_binary()
+    if not binary.path:
+        return None
+    args = [
+        binary.path,
+        "--files-with-matches",
+        "--hidden",
+        # 不加 --no-ignore:全仓强制扫描 .gitignore 之外的内容会把本地缓存、
+        # 构建产物一起扫进来,实测 100 秒以上;遵循 .gitignore 后约 1.7 秒。
+        "--fixed-strings",
+        "--ignore-case",
+        "--max-count",
+        "1",
+        "--max-filesize",
+        "2M",
+    ]
+    for directory in sorted(ignored_dirs):
+        args.extend(["-g", f"!{directory}/"])
+    for ext in sorted(ignored_exts):
+        args.extend(["-g", f"!*{ext}"])
+    args.extend(["--", query, "."])
+    try:
+        completed = subprocess.run(
+            args,
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    # rg: 0=有命中,1=无命中,2=参数/IO 错误。
+    # 错误码 2 但 stdout 有内容,说明只是部分文件被锁读不到;此时仍返回已找到的
+    # 文件,不能因为一个缓存锁文件就回落到 120 秒的 Python 全量读取。
+    if completed.returncode == 2 and not completed.stdout.strip():
+        return None
+    if completed.returncode not in (0, 1, 2):
+        return None
+    return [
+        line.strip().replace("\\", "/")
+        for line in completed.stdout.splitlines()
+        if line.strip()
+    ]
+
+
 async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     """file_search: 搜索文件内容(真实文件系统搜索)。
 
@@ -6342,7 +6413,8 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
       排序返回(遵循统一工程规范;忽略内容搜索)
     - path: 搜索根目录(默认当前目录)
     - max_results: 最大返回数(默认 50)
-    - 忽略常见忽略目录(node_modules/.git/__pycache__/.venv/venv/dist/build)
+    - 忽略常见忽略目录(node_modules/.git/__pycache__/.venv/venv/dist/build;
+      默认也跳过 .DevEnv/.worktrees,设 MCP_FILE_SEARCH_INCLUDE_HEAVY_DIRS=1 可放开)
     - 忽略二进制文件(按扩展名判断)
     """
     query = arguments.get("query", "")
@@ -6351,11 +6423,19 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     max_results = int(arguments.get("max_results", 50))
     fuzzy = bool(arguments.get("fuzzy", False))
 
-    # 忽略目录(常见依赖/构建/缓存)
+    # 忽略目录(常见依赖/构建/缓存;.DevEnv 是本地运行缓存,里面还有浏览器
+    # GPUCache 的锁文件,扫描它会拖到 80 秒以上并触发 rg 的 IO 错误)
     _IGNORED_DIRS = {
         "node_modules", ".git", "__pycache__", ".venv", "venv",
         "dist", "build", ".next", ".turbo", ".cache", "coverage",
     }
+    # .DevEnv/.worktrees 默认跳过:本地运行缓存里有浏览器 GPUCache 锁文件,
+    # 深扫会拖到 80 秒以上并触发 rg 的 IO 错误。需要“全仓可见”时显式设
+    # MCP_FILE_SEARCH_INCLUDE_HEAVY_DIRS=1 打开,默认保持性能优先。
+    if os.environ.get("MCP_FILE_SEARCH_INCLUDE_HEAVY_DIRS", "").strip().lower() not in {
+        "1", "true", "yes", "on",
+    }:
+        _IGNORED_DIRS.update({".DevEnv", ".worktrees"})
     # 忽略二进制/大文件扩展名
     _IGNORED_EXTS = {
         ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp",
@@ -6368,7 +6448,6 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
     matches: list[dict[str, Any]] = []
     try:
         import fnmatch
-        import os
         from pathlib import Path
 
         root = Path(path).resolve()
@@ -6434,15 +6513,8 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
             }
         path = resolved_path
 
-        # V3 #75:两处遍历收成一个出口(原先各写一遍 os.walk = 同一个工具两份实现)。
-        # 扩展名沿用本工具的**黑名单**语义(跳二进制),所以给枚举层传 suffixes=None ——
-        # 把 file_search 当"只要代码"的白名单来用会静默缩小结果集,那是改行为不是提速。
-        from .rg_fallback_parity import enumerate_code_files
-
-        _rel_all, _enum_prov = enumerate_code_files(root, ignored_dirs=_IGNORED_DIRS, suffixes=None)
-        searchable = [
-            rp for rp in _rel_all if os.path.splitext(rp)[1].lower() not in _IGNORED_EXTS
-        ]
+        # 内容检索先走 rg 快路;只有文件名/模糊检索或 rg 不可用时,才回落到
+        # 下面的完整枚举 + Python 逐文件读取。
 
         # `.cursorignore` 命中 = AI 不许读:文件名/目录名仍可见(fuzzy 档不剪),
         # 但**按内容回读**的那条路必须在 open() 之前剪掉,否则 preview 会把内容带出去。
@@ -6454,6 +6526,111 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
             )
         )
         _access_guard = AccessGuard(_access_roots)
+
+        # 内容检索快路:rg 只负责找出含 query 的文件,随后只读命中的少量文件
+        # 取行号和预览。旧 Python 逐文件 read() 在 2 万+ 文件仓库里会超过 120s,
+        # 直接打穿 invoke_tool 的 60s 预算;rg 不可用时静默回落旧通道。
+        query_lower = query.lower() if query else None
+        if query_lower and not fuzzy:
+            rg_files = _rg_files_with_matches(
+                root,
+                query,
+                ignored_dirs=_IGNORED_DIRS,
+                ignored_exts=_IGNORED_EXTS,
+            )
+            logger.info(
+                "[file-search] rg fast path query=%r candidates=%s",
+                query,
+                "fallback" if rg_files is None else len(rg_files),
+            )
+            if rg_files is not None:
+                rg_matches: list[dict[str, Any]] = []
+                rg_unread = 0
+                rg_denied = 0
+                for rel_path in rg_files:
+                    if len(rg_matches) >= max_results:
+                        break
+                    rel_path = rel_path.replace("\\", "/")
+                    if rel_path.startswith("./"):
+                        rel_path = rel_path[2:]
+                    fname = rel_path.rsplit("/", 1)[-1]
+                    if not fnmatch.fnmatch(fname, pattern):
+                        continue
+                    if os.path.splitext(fname)[1].lower() in _IGNORED_EXTS:
+                        continue
+                    fpath = os.path.join(str(root), *rel_path.split("/"))
+                    if _access_guard.denial_for_resolved(fpath) is not None:
+                        rg_denied += 1
+                        continue
+                    try:
+                        if os.path.getsize(fpath) > _MAX_SEARCH_FILE_BYTES:
+                            continue
+                        with open(fpath, encoding="utf-8", errors="ignore") as handle:
+                            content = handle.read()
+                    except OSError:
+                        rg_unread += 1
+                        continue
+                    if query_lower not in content.lower():
+                        continue
+                    lines = content.splitlines()
+                    line_numbers = [
+                        i + 1 for i, line_text in enumerate(lines)
+                        if query_lower in line_text.lower()
+                    ]
+                    preview = ""
+                    if line_numbers:
+                        first = line_numbers[0]
+                        start = max(0, first - 2)
+                        end = min(len(lines), first + 1)
+                        preview = "\n".join(
+                            f"{start + j + 1}: {lines[start + j]}"
+                            for j in range(end - start)
+                        )
+                    rg_matches.append({
+                        "path": rel_path,
+                        "file": fname,
+                        "line_numbers": line_numbers[:10],
+                        "preview": preview[:500],
+                    })
+                rg_message = (
+                    f"在 {path} 下找到 {len(rg_matches)} 个匹配文件"
+                    + ("(已截断)" if len(rg_files) > len(rg_matches) else "")
+                )
+                if rg_denied:
+                    rg_message += (
+                        f";{rg_denied} 个文件被 .cursorignore 跳过"
+                        "(命中即不读内容)"
+                    )
+                if rg_unread:
+                    rg_message += f";有 {rg_unread} 个命中文件读不到"
+                if not rg_matches:
+                    rg_message += (
+                        ";建议:①放宽 pattern(如 '*.py' 或 '*');"
+                        "②改用 fuzzy=true 做文件名模糊搜索;"
+                        "③确认 path 是否为期望根目录"
+                    )
+                return {
+                    "tool": "file_search",
+                    "query": query,
+                    "path": path,
+                    "pattern": pattern,
+                    "matches": rg_matches,
+                    "total": len(rg_matches),
+                    "truncated": len(rg_files) > len(rg_matches),
+                    "enum_engine": "ripgrep-content",
+                    "enum_degraded": None,
+                    "message": rg_message,
+                    "ok": True,
+                    **({"cursorignore_denied": rg_denied} if rg_denied else {}),
+                }
+
+        # 只有走到这里才枚举:内容检索的快路已在上面直接返回。
+        from .rg_fallback_parity import enumerate_code_files
+
+        _rel_all, _enum_prov = enumerate_code_files(root, ignored_dirs=_IGNORED_DIRS, suffixes=None)
+        searchable = [
+            rp for rp in _rel_all if os.path.splitext(rp)[1].lower() not in _IGNORED_EXTS
+        ]
 
         # 模糊文件名搜索(2026-09-18 第十一批,遵循统一工程规范):
         # query 作为子序列模式对相对路径评分排序(fzf 语义:连续命中/词首加分)
@@ -7162,7 +7339,12 @@ async def _tool_agent_control(
     import httpx
 
     # 从 arguments 提取参数(去掉 MCP tool 的元数据字段)
-    timeout_ms = int(arguments.pop("timeout", 30000))
+    try:
+        timeout_ms = int(arguments.pop("timeout", 30000))
+    except (TypeError, ValueError):
+        timeout_ms = 30000
+    # 模型可填面,必须钳位:过小会在端侧动作完成前就判超时,过大则白占连接。
+    timeout_ms = max(1000, min(120000, timeout_ms))
     # `__` 前缀是宿主注入的元数据(身份/会话),不是业务参数 ⇒ 不再下发到端侧
     params = {k: v for k, v in arguments.items() if not k.startswith("__")}
 
@@ -7262,6 +7444,75 @@ def _make_agent_control_handler(category: str, action: str) -> Callable[[dict[st
         return await _tool_agent_control(category, action, arguments)
 
     return handler
+
+
+# 桌面端原生内置浏览器动作白名单(2026-11-30 立)。
+# 必须与 Rust `embedded_browser_agent::AGENT_ACTIONS`、web
+# `use-agent-control.ts::DESKTOP_BROWSER_ACTIONS` 三处逐项一致;
+# 少一项 = 模型看得见调不动,多一项 = 端侧明确 UNSUPPORTED_ACTION。
+_DESKTOP_BROWSER_ACTIONS = frozenset(
+    {
+        "state",
+        "navigate",
+        "click",
+        "type",
+        "extract_dom",
+        "scroll",
+        "wait_for_element",
+        "screenshot",
+        "new_tab",
+        "switch_tab",
+        "close_tab",
+        "back",
+        "forward",
+        "reload",
+        "home",
+    }
+)
+
+
+async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
+    """桌面端原生内置浏览器(单工具多动作,转发 category='desktop_browser')。
+
+    与 browser_* 的 12 个分工具不同,这里合成一个工具:动作多但共享同一组
+    selector/url/text 参数,拆成十几个 MCPTool 只会把工具面预算吃光。
+    参数面仍逐项校验白名单,非法动作在服务端就拒,不浪费一次端侧往返。
+    """
+    action = str(arguments.get("action") or "").strip().lower()
+    if action not in _DESKTOP_BROWSER_ACTIONS:
+        return {
+            "tool": "desktop_browser",
+            "ok": False,
+            "error": f"不支持的内置浏览器动作: {action or '(空)'}",
+            "errorCode": "UNSUPPORTED_ACTION",
+            "supported": sorted(_DESKTOP_BROWSER_ACTIONS),
+        }
+    payload = {k: v for k, v in arguments.items() if k != "action"}
+    # wait_for_element 有两个语义完全不同的超时:
+    #   waitMs   = 端侧等元素出现的时长(下发给 Rust)
+    #   timeout  = 整单 HTTP/API 超时(被 `_tool_agent_control` 消费,不下发端侧)
+    # 旧实现把 waitMs 改名成 timeout,结果整单超时恰好等于等元素时长,端侧还没
+    # 返回 API 就先判 TIMEOUT。这里保留 waitMs,并保证整单超时至少比它多 5s。
+    if action == "wait_for_element":
+        raw_wait = payload.get("waitMs")
+        if raw_wait is not None:
+            try:
+                wait_ms = int(raw_wait)
+            except (TypeError, ValueError):
+                return {
+                    "tool": "desktop_browser",
+                    "ok": False,
+                    "error": f"waitMs 不是整数: {raw_wait!r}",
+                    "errorCode": "INVALID_ARGUMENT",
+                }
+            wait_ms = max(500, min(25000, wait_ms))
+            payload["waitMs"] = wait_ms
+            try:
+                service_timeout = int(payload.get("timeout", 30000))
+            except (TypeError, ValueError):
+                service_timeout = 30000
+            payload["timeout"] = max(service_timeout, wait_ms + 5000)
+    return await _tool_agent_control("desktop_browser", action, payload)
 
 
 # ---------------------------------------------------------------------------
@@ -15115,6 +15366,76 @@ _TOOLS: list[MCPTool] = [
         description="关闭当前浏览器标签页",
         input_schema={"type": "object", "properties": {}},
     ),
+    # ===== 桌面端原生内置浏览器(2026-11-30 立,WebView2 页面级动作)=====
+    # 与上面的 browser_* 分属两条产品线:browser_* 走 Chrome 扩展(用户日常 Chrome 的
+    # 网页),本工具走桌面 App 自己的内置浏览器窗口 —— 登录态是用户在里面登的
+    # (企鹅号/知乎等),执行机制是 WebView2 ExecuteScript,不是 content script。
+    # 选错族的表现:扩展没装/没连上时 browser_* 报 TARGET_NOT_CONNECTED,而用户要操作的
+    # 恰恰是内置浏览器里那个已登录页面 —— 此时必须用本工具。
+    MCPTool(
+        name="desktop_browser",
+        description=(
+            "操控桌面端 App 的原生内置浏览器(Tauri WebView2 窗口,保留用户已登录状态)。"
+            "先用 action='state' 看窗口/标签/当前 URL,再 click/type/extract_dom;"
+            "页面加载慢用 wait_for_element;要视觉确认用 screenshot(会短暂把浏览器窗提到前台);"
+            "navigate 只接受 http/https。"
+            "与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是"
+            "App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。"
+            "默认开启;需要关闭时在桌面端进程环境设 IHUI_DESKTOP_BROWSER_CONTROL=0,"
+            "关闭后工具会返回明确错误。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "state",
+                        "navigate",
+                        "click",
+                        "type",
+                        "extract_dom",
+                        "scroll",
+                        "wait_for_element",
+                        "screenshot",
+                        "new_tab",
+                        "switch_tab",
+                        "close_tab",
+                        "back",
+                        "forward",
+                        "reload",
+                        "home",
+                    ],
+                    "description": "动作;state=窗口/标签/页面现状,navigate=导航,click=点击,type=输入,extract_dom=读可见 DOM,scroll=滚动,wait_for_element=等元素,screenshot=截图,其余为标签/前进后退",
+                },
+                "selector": {
+                    "type": "string",
+                    "description": "CSS 选择器;click/type/wait_for_element 必填,extract_dom 可填根节点(默认 body)",
+                },
+                "text": {"type": "string", "description": "type 动作要写入的文本"},
+                "clear": {"type": "boolean", "default": True, "description": "type 前是否清空原值"},
+                "url": {"type": "string", "description": "navigate/new_tab 的目标地址(仅 http/https)"},
+                "direction": {
+                    "type": "string",
+                    "enum": ["up", "down", "left", "right"],
+                    "default": "down",
+                    "description": "scroll 方向",
+                },
+                "amount": {"type": "integer", "default": 300, "description": "scroll 像素(1-5000)"},
+                "attributes": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "extract_dom 要带的属性名;特殊值 text=可见文字,value=表单值",
+                },
+                "maxNodes": {"type": "integer", "default": 60, "description": "extract_dom 最多节点(上限 200)"},
+                "tabId": {"type": "integer", "description": "switch_tab/close_tab 的目标标签 id(state 里可见)"},
+                "index": {"type": "integer", "description": "switch_tab/close_tab 的 0-based 标签序号(无 tabId 时用)"},
+                "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element 最长等待毫秒(500-25000)"},
+                "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},
+            },
+            "required": ["action"],
+        },
+    ),
     # ===== 浏览器运行时观测(2026-11-08,后端 Browser Hub + CDP)=====
     MCPTool(
         name="browser_console_messages",
@@ -19055,6 +19376,8 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "browser_select_option": _make_agent_control_handler("browser", "select_option"),
     "browser_switch_tab": _make_agent_control_handler("browser", "switch_tab"),
     "browser_close_tab": _make_agent_control_handler("browser", "close_tab"),
+    # 桌面端原生内置浏览器(2026-11-30 立):单工具多动作,走 category='desktop_browser'。
+    "desktop_browser": _tool_desktop_browser,
     # ===== 浏览器运行时观测(2026-11-08,后端 Browser Hub + CDP;非 extension 动作面)=====
     "browser_console_messages": _tool_browser_console_messages,
     "browser_network_requests": _tool_browser_network_requests,

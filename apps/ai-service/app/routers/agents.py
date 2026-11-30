@@ -682,7 +682,11 @@ async def _build_tool_search_tools(
                     )
                 except Exception:  # noqa: BLE001 - 观测链故障不阻塞工具
                     pass
-        return result
+        return (
+            {**result, "invoked_tool": name}
+            if isinstance(result, dict) and "invoked_tool" not in result
+            else result
+        )
 
     tools: list[Any] = []
     for name in selected:
@@ -936,6 +940,8 @@ _META_TOOL_NAMES: frozenset[str] = frozenset(
 _PLAN_TOOL_ALIASES: dict[str, str] = {
     "ls": "list_files",
     "dir": "list_files",
+    "list_dir": "list_files",
+    "list_directory": "list_files",
     "cat": "read_file",
     "read": "read_file",
     "type": "read_file",
@@ -1156,6 +1162,8 @@ def _build_run_tool_plan_tool(
             "程序化多工具执行：一次调用内按顺序或并行执行 2–8 个只读工具，"
             "每个步骤先做参数 schema 校验；高危工具/元工具不可经本工具调用。"
             "适合“列目录再读文件”“查 A 再查 B 再汇总”这类多步任务，减少模型往返。"
+            "用户明确说“先搜索再读取”或点出多个动作时，每个动作必须单独成步；"
+            "不能因为已经知道文件路径、或觉得某步“没必要”，就跳过用户要求的前置步骤。"
         ),
         parameters={
             "type": "object",

@@ -10719,8 +10719,8 @@
       "title": "WAIC 2026 直播入口",
       "viewMore": "查看全部"
     },
-    "metaDescription": "聚合国内外 41 个权威信源(微博/知乎/36氪/HackerNews/TechCrunch/OpenAI Blog/Arxiv 等),每 6 小时自动采集,模型/产品/行业/论文分类与趋势信号实时更新。",
-    "metaTitle": "AI 资讯 · 全网实时聚合流",
+    "metaDescription": "AIHOT 每日策展与 24 小时实时 AI 资讯，覆盖模型、产品、行业、论文与观点；日报、热点、全网搜索和原文直达集中在一个情报台。",
+    "metaTitle": "AI 情报台 — AIHOT 日报 · 24 小时实时 · 全网聚合 | 智汇 AI",
     "priceChart": {
       "inputPrice": "{name} · 输入价: {price}",
       "outputPrice": "{name} · 输出价: {price}",
@@ -11521,7 +11521,10 @@
     "registerSubtitle": "创建一个新账号",
     "registerSuccess": "注册成功",
     "registerTitle": "注册",
-    "rememberPassword": "记住密码",
+    "rememberPassword": "保持登录",
+    "rememberPasswordAutoFill": "记住密码，自动填充",
+    "clearSavedPassword": "清除已保存密码",
+    "rememberPasswordAutoFillHint": "密码会加密保存在本设备，仅用于下次自动填充；公共电脑请勿开启。",
     "removeAccount": "移除账号",
     "resendCode": "{seconds}s 后重发",
     "resetPassword": "重置密码",
@@ -11572,8 +11575,7 @@
     "agreementNoticeDisagree": "不同意",
     "agreementNoticeEnterHint": "点击\"同意并继续\"表示您已阅读并同意以上协议",
     "agreementNoticeSafe": "我们重视您的隐私安全",
-    "agreementNoticeTitle": "用户协议",
-    "linuxdoLogin": "Linux.do 登录"
+    "agreementNoticeTitle": "用户协议"
   },
   "behavior": {
     "createdAt": "记录时间",
@@ -11757,6 +11759,7 @@
     "expiryDate": "到期日期"
   },
   "chat": {
+    "charCount": "{count} 字符",
     "truncation": {
       "maxLengthNotice": "本条回答在达到最大输出长度时被截断，内容不完整；发送“继续”可接着生成。"
     },
@@ -13648,8 +13651,8 @@
           "opencompass": "OpenCompass 司南",
           "superclue": "SuperCLUE"
         },
-        "refresh": "5 分钟自动刷新",
-        "subtitle": "5 大权威榜单实时排名",
+        "refresh": "每 6 小时自动刷新",
+        "subtitle": "5 大权威榜单 · 每 6 小时同步",
         "title": "模型排行榜"
       },
       "subtitle": "探索 AI 应用，开启智能创作之旅",
@@ -15859,7 +15862,26 @@
       "mfaTitle": "两步验证（MFA）",
       "passkeyDesc": "使用设备生物识别（指纹/面容）或系统 PIN 免密登录",
       "passkeyNotSupported": "当前浏览器不支持 WebAuthn",
+      "savedPasswordTitle": "密码自动填充",
+      "savedPasswordDesc": "开启后，登录页会记住该账号的密码并自动填入，不需要每次手输。密码使用 AES-GCM 加密保存，密钥留在本机浏览器。",
+      "savedPasswordStatusOn": "本机已保存一份加密密码",
+      "savedPasswordStatusOff": "本机未保存密码",
+      "savedPasswordClear": "清除已保存密码",
+      "savedPasswordCleared": "已清除本机保存的密码",
       "passkeyTitle": "Passkey 免密登录",
+      "passkeyAddedAt": "添加于 {date}",
+      "passkeyEmpty": "还没有登记通行密钥",
+      "passkeyLastUsed": "最近使用 {date}",
+      "passkeyListTitle": "已登记的通行密钥",
+      "passkeyNeverUsed": "尚未使用",
+      "passkeyRemove": "删除",
+      "passkeyRemoved": "已删除该通行密钥",
+      "passkeyRemoving": "正在删除…",
+      "passkeyUnnamed": "未命名设备",
+      "passkeyPasswordTitle": "验证当前密码",
+      "passkeyPasswordDesc": "登记通行密钥前需要确认是本人操作：请输入当前密码。",
+      "passkeyPasswordPlaceholder": "当前密码",
+      "passkeyPasswordRequired": "请输入当前密码",
       "regenerateCodes": "重新生成恢复码",
       "saveCodesWarning": "请立即保存以下恢复码，关闭后不再显示！",
       "scanQr": "扫描二维码",
@@ -20933,6 +20955,11 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
+    "fontSize": "文字大小",
+    "upgradePlan": "升级计划",
+    "benefitsCenter": "权益中心",
+    "inviteFriends": "邀请好友",
+    "moreAppearanceSettings": "更多外观设置",
     "workbench": "工作台",
     "market": "AI应用商店",
     "aiHome": "智汇AI",
@@ -21584,6 +21611,14 @@
     "minutesAgo": "{min} 分钟前"
   },
   "oAuthCallbackPage": {
+    "aiAssistAction": "让 AI 接手",
+    "aiAssistDescription": "助手会带着错误原文、渠道和时间进入对话，解释原因并给出下一步。",
+    "aiAssistDone": "已交给 AI",
+    "aiAssistDrafted": "已带入 AI 对话，发送后即可分析。",
+    "aiAssistSent": "已发给 AI，正在分析这次失败。",
+    "aiAssistTitle": "把这次失败交给 AI",
+    "aiPrompt": "我在 IHUI AI 用{provider}登录时没有成功。\n错误信息：{message}\n时间：{time}\n请帮我判断原因，并给出下一步该怎么做。",
+    "backToHome": "返回首页",
     "backToLogin": "返回登录",
     "error": {
       "emptyData": "登录返回数据为空",
@@ -21592,14 +21627,41 @@
       "missingPlatform": "缺少 platform 参数,请重新发起登录",
       "network": "网络错误,请检查连接"
     },
+    "eyebrow": "第三方账号授权",
+    "failedDescription": "第三方授权未完成，本次登录没有生效。",
     "failedTitle": "登录失败",
+    "footerCopyright": "© 2026 IHUI AI · 智汇AI",
+    "helpTip": "在授权页勾选同意用户协议与隐私政策后，再点击确认。",
     "loading": "正在处理{provider}登录...",
+    "loadingDescription": "正在校验来自{provider}的授权凭证，请稍候…",
+    "loadingTitle": "正在完成登录",
+    "metaChannel": "渠道",
+    "metaTime": "时间",
+    "nextStepsTitle": "接下来可以",
+    "pageEyebrow": "认证中心",
+    "progressLabel": "登录进度",
     "provider": {
       "apple": "Apple",
       "google": "Google",
       "thirdParty": "第三方"
     },
-    "success": "登录成功,即将跳转..."
+    "reasonLabel": "失败原因",
+    "secureChip": "安全连接",
+    "securityNote": "认证信息全程加密传输，IHUI AI 不会读取你的第三方账号密码。",
+    "statusDone": "已完成",
+    "statusFailed": "未完成",
+    "statusProcessing": "处理中",
+    "step1": "回到登录页，重新点击第三方账号登录",
+    "step2": "在授权页勾选同意用户协议与隐私政策",
+    "step3": "还不行就换手机号或其他方式登录",
+    "stepAuthorize": "授权确认",
+    "stepEnter": "进入工作台",
+    "stepVerify": "校验凭证",
+    "stillFailing": "还是无法登录？",
+    "success": "登录成功,即将跳转...",
+    "successDescription": "身份已确认，AI 工作台正在打开…",
+    "successTitle": "登录成功",
+    "supportLink": "联系支持"
   },
   "oauth": {
     "approve": "授权",
@@ -24077,6 +24139,10 @@
     "sessionRevokeConfirm": "确定要撤销此会话吗?该设备将立即登出",
     "sessionRevokeFailed": "撤销失败,请重试",
     "sessionRevokeSuccess": "会话已撤销",
+    "sessionLogoutAll": "退出所有设备",
+    "sessionLogoutAllDesc": "将撤销所有设备（含本机）的登录会话，所有设备都需要重新登录。",
+    "sessionLogoutAllDone": "已退出所有设备",
+    "sessionLogoutAllFailed": "退出失败，请稍后重试",
     "sidebarCollapsed": "默认折叠",
     "sidebarExpanded": "默认展开",
     "smsNotif": "短信通知",
@@ -25373,7 +25439,6 @@
       "devices": "登录设备",
       "devicesEmpty": "暂无数据",
       "devicesLoading": "加载中...",
-      "logout": "退出登录",
       "newPassword": "新密码",
       "newPhone": "新手机号",
       "newPhonePlaceholder": "请输入新手机号",

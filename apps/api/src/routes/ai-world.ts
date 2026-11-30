@@ -11,6 +11,7 @@ import {
   findAiWorldCategories,
   findAiWorldHotItems,
   findAiWorldItemById,
+  findAiWorldNewsFacets,
   findRecentSyncLogs,
   incrementViewCount,
   listAiWorldItems,
@@ -20,6 +21,7 @@ import {
   listTrendingItems,
   type ItemKind,
 } from '../db/ai-world-queries.js'
+import { getAihotBrief, syncAihotNews } from '../jobs/aihot-news.js'
 import {
   runDryRun,
   syncAllSources,
@@ -37,10 +39,15 @@ import { requireAdmin, requireAuth } from '../plugins/require-permission.js'
 
 const ListQuerySchema = z.object({
   category: z.string().optional(),
+  region: z.enum(['cn', 'global']).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
   offset: z.coerce.number().int().min(0).default(0),
   search: z.string().optional(),
   order: z.enum(['latest', 'hot', 'published', 'trending']).optional(),
+  provider: z.enum(['aihot', 'aihot-selected', 'rss']).optional(),
+  newsCategory: z.string().max(50).optional(),
+  source: z.string().max(200).optional(),
+  window: z.enum(['24h', '7d', 'all']).optional(),
 })
 
 function toItemDTO(item: Awaited<ReturnType<typeof listAiWorldItems>>[number]) {
@@ -119,17 +126,18 @@ export const aiWorldRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.message ?? '参数错误'))
     }
-    const { category, limit, offset, search, order } = parsed.data
+    const { category, region, limit, offset, search, order } = parsed.data
     const [items, total] = await Promise.all([
       listAiWorldItems({
         kind: 'tool' as ItemKind,
         categorySlug: category,
+        region,
         limit,
         offset,
         search,
         orderBy: order ?? 'trending',
       }),
-      countAiWorldItems({ kind: 'tool', categorySlug: category, search }),
+      countAiWorldItems({ kind: 'tool', categorySlug: category, region, search }),
     ])
     return reply.send(success({ items: items.map(toItemDTO), total, limit, offset }))
   })
@@ -140,17 +148,18 @@ export const aiWorldRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.message ?? '参数错误'))
     }
-    const { category, limit, offset, search, order } = parsed.data
+    const { category, region, limit, offset, search, order } = parsed.data
     const [items, total] = await Promise.all([
       listAiWorldItems({
         kind: 'app' as ItemKind,
         categorySlug: category,
+        region,
         limit,
         offset,
         search,
         orderBy: order,
       }),
-      countAiWorldItems({ kind: 'app', categorySlug: category, search }),
+      countAiWorldItems({ kind: 'app', categorySlug: category, region, search }),
     ])
     return reply.send(success({ items: items.map(toItemDTO), total, limit, offset }))
   })
@@ -166,22 +175,72 @@ export const aiWorldRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.message ?? '参数错误'))
     }
-    const { category, limit, offset, search, order } = parsed.data
+    const { limit, offset, search, order, provider, newsCategory, source, window } = parsed.data
+    const sinceHours = window === '24h' ? 24 : window === '7d' ? 168 : undefined
     const [items, total] = await Promise.all([
       listAiWorldItems({
         kind: 'news' as ItemKind,
-        categorySlug: category,
         limit,
         offset,
         search,
-        orderBy: order,
+        orderBy: order ?? 'latest',
+        provider,
+        newsCategory,
+        sourceName: source,
+        sinceHours,
       }),
-      countAiWorldItems({ kind: 'news', categorySlug: category, search }),
+      countAiWorldItems({
+        kind: 'news',
+        search,
+        provider,
+        newsCategory,
+        sourceName: source,
+        sinceHours,
+      }),
     ])
     return reply.send(success({ items: items.map(toItemDTO), total, limit, offset }))
   }
+
+  // GET /ai-world/news/facets — 资讯中心计数与分类分布
+  server.get('/ai-world/news/facets', async (_request, reply) => {
+    try {
+      const facets = await findAiWorldNewsFacets()
+      return reply.send(success(facets))
+    } catch (err) {
+      server.log.error({ err }, 'ai-world news facets failed')
+      return reply.status(500).send(error(500, '资讯统计失败'))
+    }
+  })
+
+  // GET /ai-world/news/brief — AIHOT 日报 + 今日热点(5 分钟缓存)
+  server.get('/ai-world/news/brief', async (_request, reply) => {
+    try {
+      const brief = await getAihotBrief()
+      return reply.send(success(brief))
+    } catch (err) {
+      server.log.error({ err }, 'ai-world news brief failed')
+      return reply.status(500).send(error(500, 'AIHOT 情报获取失败'))
+    }
+  })
+
   server.get('/ai-world/news', newsListHandler)
   server.get('/ai-world/newss', newsListHandler)
+
+  // POST /ai-world/news/aihot-sync — 手动同步 AIHOT(admin,?full7d=true 补齐 7 天全量)
+  server.post(
+    '/ai-world/news/aihot-sync',
+    { preHandler: [requireAdmin] },
+    async (request, reply) => {
+      try {
+        const full7d = String((request.query as { full7d?: string })?.full7d ?? '') === 'true'
+        const result = await syncAihotNews({ full7d })
+        return reply.send(success(result))
+      } catch (err) {
+        request.log.error({ err }, 'aihot news sync failed')
+        return reply.status(500).send(error(500, 'AIHOT 资讯同步失败'))
+      }
+    },
+  )
 
   // GET /ai-world/papers — 论文列表
   server.get('/ai-world/papers', async (request, reply) => {

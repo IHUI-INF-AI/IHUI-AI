@@ -23,13 +23,19 @@ import { fetchArrayApi } from '../payload-shape.js'
 /** 条目详情(对齐后端 ai_world_items 行 DTO;config 字段后端 zod 不存在,不声明)。 */
 export interface AiWorldDetailItem {
   id: string
+  kind?: 'news' | 'paper' | 'project' | 'tool' | 'app'
   categoryId: string | null
   title: string
+  summary?: string | null
   content: string | null
   coverImage: string | null
-  authorId: string | null
+  url?: string | null
+  source?: string
+  sourceUrl?: string | null
+  metadata?: Record<string, unknown> | null
+  authorId?: string | null
   viewCount: number
-  status: number
+  status?: number
   createdAt: string
   updatedAt: string
 }
@@ -80,6 +86,11 @@ export interface AiWorldCollectionPayload {
 /** 获取条目详情 — GET /api/ai-world/:id。 */
 export async function getAiWorldItem(id: string): Promise<ApiResult<AiWorldDetailPayload>> {
   return fetchApi<AiWorldDetailPayload>(`/api/ai-world/${encodeURIComponent(id)}`)
+}
+
+/** 公开条目详情 — GET /api/ai-world/items/:id(免登录,返回条目本身) */
+export async function getAiWorldPublicItem(id: string): Promise<ApiResult<AiWorldDetailItem>> {
+  return fetchApi<AiWorldDetailItem>(`/api/ai-world/items/${encodeURIComponent(id)}`)
 }
 
 /** 更新条目 — PUT /api/ai-world/:id。 */

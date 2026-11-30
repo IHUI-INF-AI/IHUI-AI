@@ -3052,7 +3052,7 @@ const businessMetricsPlugin: FastifyPluginAsync = async (server: FastifyInstance
     lines.push('# TYPE ihui_series_dropped_total counter')
     lines.push(`ihui_series_dropped_total ${ihuiState.seriesDroppedTotal}`)
 
-    reply.type('text/plain').send(lines.join('\n'))
+    return reply.type('text/plain').send(lines.join('\n'))
   })
 
   // P2 修复:进程关闭时统一释放所有 metrics Map 内存,防止进程退出前内存峰值

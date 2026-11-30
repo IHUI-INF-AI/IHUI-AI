@@ -9,8 +9,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
       "count": 15,
-      "reason": "两端盒档读数差异 15 项全部只落在 RN 档(stylesheet px: 2/3/4/8/10/12/18/20/24/28/36/44/48/100/200),小程序侧该族零数值字面量 —— 其实现全走 rpx()/calc()/taroSpacing(见 apps/miniapp-taro/src/components/BottomActionBar.tsx:280 width:calc(25% - 12rpx)),门的 lang 读数亦为 miniapp=className / rn=stylesheet。属两种样式语言的结构性不可比,不是视觉分叉,故按 2026-11-29 实际读数 15 重锚(较上版多 ROW_GAP=12);到期前由 owner 复核(若小程序侧改为数值写法需重新对账)。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29,HEAD 57855d5629): BottomActionBar diffCount=15(onlyMiniapp=0 / onlyRn=15: 2/3/4/8/10/12/18/20/24/28/36/44/48/100/200);小程序侧取证 apps/miniapp-taro/src/components/BottomActionBar.tsx 全文件无数值 margin/padding/gap/width/height 字面量;RN 12 出处 apps/mobile-rn/src/components/BottomActionBar.tsx:214 ROW_GAP=12"
+      "reason": "两端盒档读数差异全部只落在 RN 档(stylesheet px: 2/3/4/8/10/12/18/20/24/28/36/44/48/100/200),小程序侧该族零数值字面量 —— 其实现全走 rpx()/calc()/taroSpacing(见 apps/miniapp-taro/src/components/BottomActionBar.tsx:280 width:calc(25% - 12rpx)),门的 lang 读数亦为 miniapp=className / rn=stylesheet。属两种样式语言的结构性不可比,不是视觉分叉。2026-11-30 重锚 14→15:新增「仅 RN 12」= 行间距常量 apps/mobile-rn/src/components/BottomActionBar.tsx:236 ROW_GAP = 12,小程序侧同一条行间距写在 calc(25% - 12rpx) 里(12rpx 折 6px、不可拆成档),故该档两端结构上只有一端有数值载体;到期前由 owner 复核(若小程序侧改为数值写法需重新对账)。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-30,staged): BottomActionBar diffCount=15(onlyMiniapp=0 / onlyRn=15);新增档取证 apps/mobile-rn/src/components/BottomActionBar.tsx:236 ROW_GAP=12;小程序侧同文件:280 width:calc(25% - 12rpx) 无数值 margin/padding/gap 字面量"
     },
     {
       "component": "BottomActionBar",
@@ -28,9 +28,19 @@
       "platform": "both",
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
-      "count": 10,
-      "reason": "两端盒档读数仍有差;本批只登记为允许差异,不改 UI 结构与视觉取值;到期前必须由 owner 复核收敛或续期。2026-11-29 现读 10 档(onlyMiniapp=[2,9,18,26,30,36,44,46,88] / onlyRn=[12]),新增 9/18/36 均来自小程序端 banner overlay 的 18rpx/36rpx 定位与 72rpx 字号,RN 侧无同名节点,属文件级档集合差,按平台展示差异重锚 7→10,不取值。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29,HEAD 57855d5629): Carousel diffCount=10(onlyMiniapp=[2,9,18,26,30,36,44,46,88] / onlyRn=[12]); 小程序出处 apps/miniapp-taro/src/components/Carousel.tsx:204,218,219,220,234,235,253,317,349; RN 12 出处 apps/mobile-rn/src/components/Carousel.tsx:183 text-xs。"
+      "count": 9,
+      "reason": "两端盒档读数仍有差,登记为允许差异,不改 UI 结构与视觉取值。2026-11-30 收口一处真 bug 后重锚 7→9:小程序 Carousel 的 banner 无图兜底装饰符 ✦ 原本连着写了两份(一份 fontSize: toUnit(GLYPH_BOX_SIZES.lg)、一份写死 72rpx),两枚 ✦ 在同一坐标重叠、中间还夹一个裸逗号被 JSX 渲染成可见文本;已删掉写死的那份(72rpx 档随之读数消失,10→9),留下的定位档「仅小程序 9/18」= 该装饰符 right:36rpx / top:18rpx。RN 的 Carousel 组件不渲染这两圈环与 ✦(RN 侧 banner 装饰在共享屏 packages/app 的 CommunityHomeScreen,门按文件配不跨文件),故这些档两端结构上只有小程序一端有载体。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-30,staged): Carousel diffCount=9(onlyMiniapp=[2,9,18,26,30,44,46,88] / onlyRn=[12]);取证 apps/miniapp-taro/src/components/Carousel.tsx:231-294 无图兜底 ring large/small 与 ✦,重复块与裸逗号已删;RN 对照 apps/mobile-rn/src/components/Carousel.tsx 无 ring/sparkle 渲染"
+    },
+    {
+      "component": "ScreenStates",
+      "key": "geometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-27",
+      "count": 1,
+      "reason": "同值不同表达,不是视觉分叉。小程序 side 在 ScreenStates.taro.css 写 font-size: var(--glyph-sm)(CSS 变量由 sync-css-tokens 从 typography.ts 的 GLYPH_BOX_SIZES.sm 生成 = 26px),RN side 在同一元素 stateGlyph 写 fontSize: GLYPH_BOX_SIZES.sm(packages/app/src/components/ScreenStates.tsx:291);两端取的是同一张字形盒表同一个 sm 档、同值 26,只是门能解 CSS 变量、解不到 RN 的 TS 常量引用,于是读成「仅小程序 26」。2026-11-30 同批把小程序空态 LineIcon 的 size={52}(52rpx=26px 的第二份真值)改成 toRpx(GLYPH_BOX_SIZES.sm),真源已收成一处;本条 1 处残差属判据读数不对称,待门 128 补上 TS 常量解值后应自然消失。",
+      "evidence": "check-cross-end-ui-parity --json(2026-11-30,staged): ScreenStates diffCount=1(onlyMiniapp=[26] / onlyRn=[]);小程序取证 apps/miniapp-taro/src/components/ScreenStates.taro.css font-size: var(--glyph-sm);RN 取证 packages/app/src/components/ScreenStates.tsx:291 fontSize: GLYPH_BOX_SIZES.sm;var(--glyph-sm) 与 GLYPH_BOX_SIZES.sm 均源 packages/design-tokens/src/typography.ts sm: 26"
     },
     {
       "component": "DrawerComponent",
@@ -59,8 +69,8 @@
       "owner": "cross-end-ui",
       "expires": "2027-03-27",
       "count": 17,
-      "reason": "两端盒档读数仍有差;本批只登记为允许差异,不改 UI 结构与视觉取值;到期前必须由 owner 复核收敛或续期。2026-11-29 现读 17 档(onlyMiniapp=[1,5,9,25,30,56,60,90,106.5,146,192,250] / onlyRn=[8,12,26,72,160]),较上版多 106.5(视频缩略宽 213rpx÷2)与 9/25/30/56/60/90/146/192/250 等换算式结果,均为小程序端 overlay/输入区定位与尺寸,RN 侧无同名节点,按实际读数重锚 16→17。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29,HEAD 57855d5629): InputArea diffCount=17(onlyMiniapp=[1,5,9,25,30,56,60,90,106.5,146,192,250] / onlyRn=[8,12,26,72,160]);小程序出处 apps/miniapp-taro/src/components/InputArea.tsx:26-41,310,390,502,830 与 INPUT_AREA_* 共享常量;RN 8/12/26/72/160 出处 InputArea.tsx:68,84,753,1070,1183。"
+      "reason": "两端盒档读数仍有差,登记为允许差异,不改 UI 结构与视觉取值。2026-11-30 四次重锚 16→17:新增「仅 RN 160」= 模型名/当前选择条的截断宽度 maxWidth:160(apps/mobile-rn/src/components/InputArea.tsx:1123,同文件 :501/:1110 注释写明「模型名截断 160」)。小程序侧同类截断走 text-ellipsis 类名与百分比宽度、不落数值档集合 ⇒ 该档两端结构上只有 RN 一端有数值载体,属值集合口径读不出「另一端无同名元素」的老问题,硬凑同值反而制造假分叉,故只重锚不取值;到期前必须由 owner 复核收敛或续期。",
+      "evidence": "check-cross-end-ui-parity --json: InputArea diffCount=18(onlyMiniapp=10 / onlyRn=8;2026-11-04 merge 面重读)；2026-11-13 复核收紧:额度 18→16(门现值 diffCount=16,白名单不超量防空壳),由 owner cross-end-ui 现读 check-cross-end-ui-parity 收口；2026-11-24 二度收紧 16→15:门 128 的 readGeometry 补上 min-*/max-* 四型后,原「仅 RN 40」消失(小程序把同值写在 min-h-* 类名里、判据读不到,是失明产物而非真分叉),现读 diffCount=15(onlyMiniapp 12 / onlyRn 3)；2026-11-24 三次重锚 15→16:同批修掉 NON_GEO_KEY 对 shadow 的漏拦(小程序 `boxShadow: '0 0 8px …, 0 0 22px …'` 的模糊半径被 `box` 子串当盒档收进集合),原「仅小程序 22」是纯假读数已消失,同时露出两条被它掩盖的单端档 ——「仅小程序 1」= 附件角标 `padding: '2rpx 10rpx'` 的上内衬、「仅 RN 8」= 放大态头部 `paddingBottom: rnSpacing.sm`；2026-11-30 四次重锚 16→17(2026-11-30 staged 现读 diffCount=17,onlyMiniapp 12 / onlyRn 5):新增「仅 RN 160」= 模型名截断 maxWidth:160(apps/mobile-rn/src/components/InputArea.tsx:1123),小程序同类截断走 text-ellipsis 类名不入数值档 ⇒ 只重锚不取值"
     },
     {
       "component": "InputArea",
@@ -208,17 +218,8 @@
       "platform": "both",
       "owner": "cross-end-platform",
       "expires": "2027-03-27",
-      "reason": "支付渠道矩阵:Web 支持 jsapi/native/h5/alipay 四型(use-vip-payment.ts:14,默认 wechat_native);小程序支持微信小程序 requestPayment 与支付宝小程序 tradePay 两型(pay.ts:requestPayment 分派);RN 只支持微信 App 支付(react-native-wechat-lib)。三端渠道集合不同是宿主能力边界,不是功能缺口;同一订单契约、状态轮询与结果页必须一致。",
-      "evidence": "apps/web/src/hooks/use-vip-payment.ts:14 method:'jsapi'|'native'|'h5'|'alipay',:53 default='wechat_native'; apps/miniapp-taro/src/platform/pay.ts:requestPayment→requestWeappPayment(Taro.requestPayment)/requestAlipayPayment(Taro.tradePay); apps/mobile-rn/src/hooks/useWechatPayment.ts:openWeChatPayment/react-native-wechat-lib"
-    },
-    {
-      "component": "TouchTarget",
-      "key": "platform:touch-target-min",
-      "platform": "both",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "reason": "最小可点高度按输入设备取值:RN 用 rnControlHeight.medium=40 作为最小可点控件高度与热区;Web 桌面保留 32px 紧凑按钮(h-8)配合鼠标精度;小程序输入类控件以 44px 原生触控下限兜底。40/44/32 不是同一视觉按钮的漏改,而是平台可达性下限;同一页面不得为凑一个数把 Web 桌面按钮拉到 44,也不得把 RN 热区压到 32。",
-      "evidence": "packages/design-tokens/src/control-height.ts:rnControlHeight.medium=40; apps/web 桌面按钮 h-8=32(packages/ui-react/src/components/button.tsx); apps/miniapp-taro/src/rn-compat/primitives.tsx:1206 input minHeight='44px'"
+      "reason": "支付通道由宿主决定:小程序走 Taro.requestPayment/tradePay,RN 走 react-native-wechat-lib;两端不可共用同一实现。",
+      "evidence": "apps/miniapp-taro/src/platform/pay.ts:Taro.requestPayment/Taro.tradePay; apps/mobile-rn/src/hooks/useWechatPayment.ts:react-native-wechat-lib"
     },
     {
       "component": "Share",
@@ -1934,146 +1935,6 @@
       "count": 1,
       "reason": "小程序 Carousel 的徽标/角标使用 rounded-md(8px),RN 侧同一子元素未设圆角(该徽标本就是小程序端 overlay 展示)⇒ 文件级圆角档集合差 1,登记为平台展示差异。",
       "evidence": "check-cross-end-ui-parity --json(2026-11-28,HEAD): Carousel radiusCount=1(onlyMiniapp=[8] / onlyRn=[])"
-    },
-    {
-      "component": "DevicesScreen.checkBox",
-      "key": "styleTier:radius:borderRadius:4",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 自绘 18×18 复选框取 4px 圆角；Web 同页用原生 input[type=checkbox]，无 radius 样式钩子，不能逐值比对。属单端自绘控件，不是跨端同元素异值。登记防新增，到期由 owner 复核是否收敛到 2px 档或补 4px 档。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): DevicesScreen.checkBox styleTier:radius:borderRadius:4 需登记 1 处；源 apps/mobile-rn/src/screens/DevicesScreen.tsx checkBox {width:18,height:18,borderRadius:4}；Web apps/web/app/(main)/settings/devices/page.tsx:750 为原生 checkbox 无圆角类。"
-    },
-    {
-      "component": "OnDeviceModelScreen.progressTrack",
-      "key": "styleTier:radius:borderRadius:4",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 进度轨道高 8px、半径 4 = 半高胶囊；该屏为 RN 专属（Web/小程序无同名节点），门只能读到单侧数值。形状按胶囊语义取值，不是散档；登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): OnDeviceModelScreen.progressTrack styleTier:radius:borderRadius:4 需登记 1 处；源 apps/mobile-rn/src/screens/OnDeviceModelScreen.tsx progressTrack {height:8,borderRadius:4}。"
-    },
-    {
-      "component": "OnDeviceModelScreen.progressFill",
-      "key": "styleTier:radius:borderRadius:4",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 进度填充高 8px、半径 4 = 半高胶囊，与轨道同形；该屏为 RN 专属，门只能读到单侧数值。登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): OnDeviceModelScreen.progressFill styleTier:radius:borderRadius:4 需登记 1 处；源 apps/mobile-rn/src/screens/OnDeviceModelScreen.tsx progressFill {height:8,borderRadius:4}。"
-    },
-    {
-      "component": "ConversationHistoryScreen.pinDot",
-      "key": "styleTier:radius:borderRadius:3",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 6×6 定位点半径 3 = 正圆；Web 仅在 shared-pilot 引用该共享屏，正式聊天历史走 AISidePanel，无同元素可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): ConversationHistoryScreen.pinDot styleTier:radius:borderRadius:3 需登记 1 处；源 packages/app/src/features/chat/ConversationHistoryScreen.tsx pinDot {width:6,height:6,borderRadius:3}；Web 引用仅 apps/web/app/(pilot)/shared-pilot/page.tsx。"
-    },
-    {
-      "component": "ConversationHistoryScreen.pinDotButton",
-      "key": "styleTier:radius:borderRadius:5",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 10×10 点击热区半径 5 = 正圆，包住 6×6 定位点；Web 无同元素可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): ConversationHistoryScreen.pinDotButton styleTier:radius:borderRadius:5 需登记 1 处；源 packages/app/src/features/chat/ConversationHistoryScreen.tsx pinDotButton {width:10,height:10,borderRadius:5}。"
-    },
-    {
-      "component": "CommunityHomeScreen.searchBtn",
-      "key": "styleTier:radius:borderRadius:20",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 40×40 搜索按钮半径 20 = 正圆；Web 未挂载 CommunityHomeScreen 共享屏（仅 packages/app 导出），无同元素可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.searchBtn styleTier:radius:borderRadius:20 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx searchBtn {width:40,height:rnControlHeight.medium,borderRadius:20}，rnControlHeight.medium=40。"
-    },
-    {
-      "component": "CommunityHomeScreen.bannerRingLarge",
-      "key": "styleTier:radius:borderRadius:44",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 88×88 装饰圆环半径 44 = 正圆；Web 未挂载该共享屏，无同元素可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.bannerRingLarge styleTier:radius:borderRadius:44 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx bannerRingLarge {width:88,height:88,borderRadius:44}。"
-    },
-    {
-      "component": "CommunityHomeScreen.bannerRingSmall",
-      "key": "styleTier:radius:borderRadius:23",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 46×46 装饰圆环半径 23 = 正圆；Web 未挂载该共享屏，无同元素可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.bannerRingSmall styleTier:radius:borderRadius:23 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx bannerRingSmall {width:46,height:46,borderRadius:23}。"
-    },
-    {
-      "component": "CommunityHomeScreen.cardAvatarLarge",
-      "key": "styleTier:radius:borderRadius:32",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 64×64 卡片头像半径 32 = 正圆；Web 未挂载该共享屏，无同元素可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.cardAvatarLarge styleTier:radius:borderRadius:32 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx:364 {width:64,height:64,borderRadius:32}。"
-    },
-    {
-      "component": "CommunityHomeScreen.cardInitial",
-      "key": "styleTier:radius:borderRadius:32",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 64×64 卡片首字母底圆半径 32 = 正圆；Web 未挂载该共享屏，无同元素可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): CommunityHomeScreen.cardInitial styleTier:radius:borderRadius:32 需登记 1 处；源 packages/app/src/features/community-home/CommunityHomeScreen.tsx:365-371 {width:64,height:64,borderRadius:32}。"
-    },
-    {
-      "component": "devices-styles.checkBox",
-      "key": "styleTier:radius:borderRadius:4",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 共享样式 18×18 复选框取 4px 圆角；Web 同页用原生 input[type=checkbox]，无 radius 样式钩子，不能逐值比对。与 DevicesScreen.checkBox 同一视觉件，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): devices-styles.checkBox styleTier:radius:borderRadius:4 需登记 1 处；源 packages/app/src/features/devices/devices-styles.ts:211-214 {width:18,height:18,borderRadius:4}；Web apps/web/app/(main)/settings/devices/page.tsx:750 原生 checkbox 无圆角类。"
-    },
-    {
-      "component": "DistributionScreen.overviewAvatar",
-      "key": "styleTier:radius:borderRadius:24",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 48×48 概览头像半径 24 = 正圆；Web 同页头像走独立实现，无同名样式节点可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): DistributionScreen.overviewAvatar styleTier:radius:borderRadius:24 需登记 1 处；源 packages/app/src/features/distribution/DistributionScreen.tsx:575-583 {width:48,height:48,borderRadius:24}。"
-    },
-    {
-      "component": "finance-ai-styles.stepDot",
-      "key": "styleTier:radius:borderRadius:3",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "RN 6×6 步骤点半径 3 = 正圆；Web 同页步骤条为独立实现，无同名样式节点可比值。属单端展示，登记防新增。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): finance-ai-styles.stepDot styleTier:radius:borderRadius:3 需登记 1 处；源 packages/app/src/features/finance-ai/finance-ai-styles.ts:124-130 {width:6,height:6,borderRadius:3}。"
-    },
-    {
-      "component": "ScreenStates",
-      "key": "geometry",
-      "platform": "both",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-27",
-      "count": 1,
-      "reason": "小程序 `<LineIcon size={52}>` 按 750 稿换算为 26px,等同 RN `GLYPH_BOX_SIZES.sm=26`;门只解析到小程序字面量、未解析 RN 的常量引用,属量具盲区而非视觉差。与 baseline.waivers.ScreenStates 同一裁决,登记 1 处。",
-      "evidence": "check-cross-end-ui-parity --json(2026-11-29): ScreenStates diffCount=1(onlyMiniapp=[26] / onlyRn=[])，hint 小程序 apps/miniapp-taro/src/components/ScreenStates.taro.tsx:141 size={52}(52rpx=26px)；RN packages/app/src/components/ScreenStates.tsx:291 fontSize: GLYPH_BOX_SIZES.sm，packages/design-tokens/src/typography.ts:110 sm=26。"
     }
   ]
 }

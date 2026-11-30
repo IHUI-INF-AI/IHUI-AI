@@ -5,18 +5,16 @@
 /**
  * AiWorldScreen AI 世界页(mobile-rn 端 wrapper)
  *
- * 2026-09-15 迁移:UI 与展示逻辑已下沉共享层 @ihui/rn-app AiWorldScreen
- * (Web 对应路由 /ai-world*),本 wrapper 仅保留平台特定职责:
- * - 数据:fetchApi(/api/ai-world、/api/ai-world/{tools|apps|news}、/api/ai-world/rankings*)
- * - 搜索/分类:防抖调分条目端点,清空回 feed 模式(切 Tab 不发请求)
- * - 榜单:leaderboard/category 变化即拉取,初次进入拉 leaderboards 元数据并校正 category
- * - 导航 goBack;主题色 / i18n 注入
+ * 2026-11-30 多端对齐:
+ * - 与 Web `/ai-world` 的七页签对齐:工具 / 应用 / 资讯 / 论文 / 项目 / 模型排行 / 全球模型榜
+ * - 应用/工具补国内/海外筛选,列表按 20 条分页并可触底续拉
+ * - 卡片接入原生 AiWorldDetail;全球模型榜因指标口径复杂,交给 WebView 直渲同一份 Web
+ * - 数据:fetchApi(/api/ai-world、/api/ai-world/{tools|apps|news|papers|projects}、/api/ai-world/rankings*)
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { apiFailureToText } from '@ihui/shared/utils'
 import type { AiWorldCategory } from '@ihui/types'
 import {
   AiWorldScreen as SharedAiWorldScreen,
@@ -30,8 +28,9 @@ import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+type RegionKey = 'all' | 'cn' | 'global'
 
-/** 分条目端点 GET /api/ai-world/{tools|apps|news} 的分页响应 */
+/** 分条目端点 GET /api/ai-world/{tools|apps|news|papers|projects} 的分页响应 */
 interface PaginatedItems {
   items: AiWorldEntryDto[]
   total: number
@@ -59,10 +58,7 @@ interface LeaderboardInfo {
   categories: string[]
 }
 
-/**
- * AI 世界条目 — 对齐后端 GET /api/ai-world 的 DTO 字段
- * (packages/api-client 旧 AiWorldItem 字段为 name/description/cover,与后端不一致,故端内声明)
- */
+/** AI 世界条目 — 对齐后端 GET /api/ai-world/{kind} 的 DTO 字段 */
 interface AiWorldEntryDto {
   id: string
   kind: AiWorldEntry['kind']
@@ -83,22 +79,26 @@ interface AiWorldEntryDto {
   trendingUpdatedAt: string | null
 }
 
-interface AiWorldFeed {
-  categories: AiWorldCategory[]
-  tools: AiWorldEntryDto[]
-  apps: AiWorldEntryDto[]
-  news: AiWorldEntryDto[]
-}
-
-/** 各条目 Tab 对应的 REST 端点(榜单走独立端点) */
-const KIND_ENDPOINT: Record<Exclude<AiWorldTab, 'rankings'>, string> = {
+/** 各条目 Tab 对应的 REST 端点(榜单/全球模型榜走独立逻辑) */
+const KIND_ENDPOINT: Record<Exclude<AiWorldTab, 'rankings' | 'benchmark'>, string> = {
   tools: '/api/ai-world/tools',
   apps: '/api/ai-world/apps',
   news: '/api/ai-world/news',
+  papers: '/api/ai-world/papers',
+  projects: '/api/ai-world/projects',
 }
 
-/** 搜索提交去抖(ms) */
-const SEARCH_DEBOUNCE_MS = 400
+const LIST_PAGE_SIZE = 20
+const SEARCH_DEBOUNCE_MS = 350
+
+/** 榜单 key → 展示名(与 Web 口径一致) */
+const LEADERBOARD_LABELS: Record<string, string> = {
+  lmsys: 'LMSYS 竞技场',
+  opencompass: 'OpenCompass 司南',
+  'hf-open-llm': 'Hugging Face 开源榜',
+  superclue: 'SuperCLUE',
+  'artificial-analysis': 'Artificial Analysis',
+}
 
 /** AiWorldRanking DTO → 共享层 AiWorldRankingItem(votes 提前自 scores.votes 提取) */
 function toRanking(r: AiWorldRanking): AiWorldRankingItem {
@@ -115,16 +115,28 @@ function toRanking(r: AiWorldRanking): AiWorldRankingItem {
   }
 }
 
-/** AiWorldEntryDto → 共享层 AiWorldEntry(仅保留展示字段) */
+/** 后端返回的封面/Logo 是 /brands/... 相对路径;原生 Image 必须拿到绝对 URL */
+function toAbsoluteAssetUrl(raw: string | null): string | null {
+  if (!raw) return null
+  if (/^https?:\/\//i.test(raw)) return raw
+  return `${WEB_BASE_URL.replace(/\/+$/, '')}/${raw.replace(/^\/+/, '')}`
+}
+
+/** AiWorldEntryDto → 共享层 AiWorldEntry(保留地域/Stars 供卡片展示) */
 function toEntry(e: AiWorldEntryDto): AiWorldEntry {
+  const metadata = e.metadata ?? {}
+  const rawStars = metadata.githubStars ?? e.trendingMetrics?.stars
+  const stars = typeof rawStars === 'number' && Number.isFinite(rawStars) ? rawStars : null
   return {
     id: e.id,
     kind: e.kind,
     title: e.title,
     summary: e.summary,
-    coverImage: e.coverImage,
+    coverImage: toAbsoluteAssetUrl(e.coverImage),
     source: e.source,
     viewCount: e.viewCount,
+    region: metadata.region === 'cn' ? 'cn' : metadata.region === 'global' ? 'global' : null,
+    stars,
   }
 }
 
@@ -132,20 +144,21 @@ export function AiWorldScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [feed, setFeed] = useState<AiWorldFeed | null>(null)
+  const [categories, setCategories] = useState<AiWorldCategory[]>([])
   const [tab, setTab] = useState<AiWorldTab>('tools')
-  const [loading, setLoading] = useState(true)
+  const [region, setRegion] = useState<RegionKey>('all')
+  const [items, setItems] = useState<AiWorldEntryDto[]>([])
+  const [total, setTotal] = useState(0)
+  const [listLoading, setListLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
 
-  // —— 条目筛选/搜索(tools/apps/news) ——
+  // —— 条目筛选/搜索(tools/apps/news/papers/projects) ——
   const [search, setSearch] = useState('')
   const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(null)
-  const [filteredItems, setFilteredItems] = useState<AiWorldEntryDto[] | null>(null)
-  const [filterLoading, setFilterLoading] = useState(false)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // XUI-070:搜索/切 tab 的响应必须按序号判新旧,卸载后也不得再 setState。
-  const filterSeqRef = useRef(0)
+  const requestSeqRef = useRef(0)
+  const pageRef = useRef(0)
 
   // —— 榜单 ——
   const [leaderboards, setLeaderboards] = useState<LeaderboardInfo[]>([])
@@ -155,36 +168,76 @@ export function AiWorldScreen() {
   const [rankLoading, setRankLoading] = useState(false)
   const [rankError, setRankError] = useState('')
 
-  // 无搜索/分类筛选时,按当前 Tab 从一次拉取的 feed 中取条目(切换 Tab 不发请求)
-  const feedItems = useMemo<AiWorldEntryDto[]>(() => {
-    if (!feed) return []
-    if (tab === 'apps') return feed.apps
-    if (tab === 'news') return feed.news
-    if (tab === 'tools') return feed.tools
-    return []
-  }, [feed, tab])
-
-  const items = filteredItems ?? feedItems
-
-  const load = useCallback(async () => {
-    setError('')
+  const loadCategories = useCallback(async () => {
     try {
-      const res = await fetchApi<AiWorldFeed>('/api/ai-world')
-      if (res.success) setFeed(res.data)
-      else setError(apiFailureToText(res, t('aiWorld.loadFailed')))
+      const res = await fetchApi<{ categories: AiWorldCategory[] }>('/api/ai-world')
+      if (res.success) setCategories(res.data.categories ?? [])
     } catch {
-      setError(t('aiWorld.loadFailed'))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
+      // 分类失败不阻塞列表;列表自身的错误态负责提示
     }
-  }, [t])
+  }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    void loadCategories()
+  }, [loadCategories])
 
-  // —— 榜单数据:leaderboard/category 变化即拉取 ——
+  const loadList = useCallback(
+    async (reset: boolean) => {
+      if (tab === 'rankings' || tab === 'benchmark') return
+      const endpoint = KIND_ENDPOINT[tab]
+      if (!endpoint) return
+      const seq = (requestSeqRef.current += 1)
+      const nextPage = reset ? 1 : pageRef.current + 1
+      if (reset) setListLoading(true)
+      else setLoadingMore(true)
+      setError('')
+      try {
+        const params = new URLSearchParams({
+          limit: String(LIST_PAGE_SIZE),
+          offset: String((nextPage - 1) * LIST_PAGE_SIZE),
+        })
+        if (search.trim()) params.set('search', search.trim())
+        if (activeCategorySlug) params.set('category', activeCategorySlug)
+        if ((tab === 'tools' || tab === 'apps') && region !== 'all') params.set('region', region)
+        const res = await fetchApi<PaginatedItems>(`${endpoint}?${params.toString()}`)
+        if (seq !== requestSeqRef.current) return
+        if (!res.success) throw new Error(res.error)
+        const next = res.data.items ?? []
+        setItems((prev) => (reset ? next : [...prev, ...next]))
+        setTotal(res.data.total ?? next.length)
+        pageRef.current = nextPage
+      } catch {
+        if (seq !== requestSeqRef.current) return
+        setError(t('aiWorld.loadFailed'))
+        if (reset) {
+          setItems([])
+          setTotal(0)
+          pageRef.current = 0
+        }
+      } finally {
+        if (seq === requestSeqRef.current) {
+          setListLoading(false)
+          setLoadingMore(false)
+        }
+      }
+    },
+    [tab, search, activeCategorySlug, region, t],
+  )
+
+  // 切 Tab / 地域 / 分类 / 搜索:防抖后重置列表
+  useEffect(() => {
+    if (tab === 'rankings' || tab === 'benchmark') return
+    const timer = setTimeout(
+      () => {
+        void loadList(true)
+      },
+      tab === 'tools' && !search && !activeCategorySlug && region === 'all'
+        ? 0
+        : SEARCH_DEBOUNCE_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [tab, region, activeCategorySlug, search, loadList])
+
   const loadRankings = useCallback(
     async (lb: string, cat: string) => {
       setRankLoading(true)
@@ -194,9 +247,9 @@ export function AiWorldScreen() {
           `/api/ai-world/rankings?leaderboard=${encodeURIComponent(lb)}&category=${encodeURIComponent(cat)}&limit=100`,
         )
         if (!res.success) throw new Error(res.error)
-        setRankings(res.data.items)
-      } catch {
-        setRankError(t('aiWorld.rankLoadFailed'))
+        setRankings(res.data.items ?? [])
+      } catch (e) {
+        setRankError(e instanceof Error ? e.message : t('aiWorld.rankLoadFailed'))
         setRankings([])
       } finally {
         setRankLoading(false)
@@ -219,7 +272,6 @@ export function AiWorldScreen() {
         const res = await fetchApi<{ leaderboards: LeaderboardInfo[] }>(
           '/api/ai-world/rankings/leaderboards',
         )
-        // 已离开 AI 世界页就丢弃这份元数据:用户看不到榜单,也避免卸载后 setState
         if (cancelled || !res.success) return
         setLeaderboards(res.data.leaderboards)
         const current = res.data.leaderboards.find((l) => l.leaderboard === activeLeaderboard)
@@ -235,75 +287,65 @@ export function AiWorldScreen() {
     }
   }, [tab, leaderboards.length, activeLeaderboard, activeRankCategory])
 
-  // —— 搜索/分类:防抖调分条目端点;清空则回到 feed 模式 ——
-  useEffect(() => {
-    if (tab === 'rankings') return
-    if (!search.trim() && !activeCategorySlug) {
-      setFilteredItems(null)
-      return
-    }
-    if (debounceRef.current) clearTimeout(debounceRef.current)
-    const kind = tab as Exclude<AiWorldTab, 'rankings'>
-    debounceRef.current = setTimeout(() => {
-      const seq = (filterSeqRef.current += 1)
-      setFilterLoading(true)
-      void (async () => {
-        try {
-          const params = new URLSearchParams({ limit: '50' })
-          if (search.trim()) params.set('search', search.trim())
-          if (activeCategorySlug) params.set('category', activeCategorySlug)
-          const res = await fetchApi<PaginatedItems>(`${KIND_ENDPOINT[kind]}?${params.toString()}`)
-          if (seq !== filterSeqRef.current) return
-          if (res.success) setFilteredItems(res.data.items)
-          else setFilteredItems([])
-        } catch {
-          if (seq !== filterSeqRef.current) return
-          setFilteredItems([])
-        } finally {
-          if (seq === filterSeqRef.current) setFilterLoading(false)
-        }
-      })()
-    }, SEARCH_DEBOUNCE_MS)
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current)
-    }
-  }, [search, activeCategorySlug, tab])
-
-  const onRefresh = useCallback(() => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    setSearch('')
-    setActiveCategorySlug(null)
-    void load()
-  }, [load])
+    try {
+      if (tab === 'rankings') await loadRankings(activeLeaderboard, activeRankCategory)
+      else if (tab !== 'benchmark') await loadList(true)
+    } finally {
+      setRefreshing(false)
+    }
+  }, [tab, activeLeaderboard, activeRankCategory, loadList, loadRankings])
 
-  const switchTab = (next: AiWorldTab) => {
+  const switchTab = useCallback((next: AiWorldTab) => {
     setTab(next)
     setSearch('')
     setActiveCategorySlug(null)
-    setFilteredItems(null)
-  }
+    setItems([])
+    setTotal(0)
+    pageRef.current = 0
+    setError('')
+  }, [])
 
-  const activeLbCategories = useMemo(
-    () => leaderboards.find((l) => l.leaderboard === activeLeaderboard)?.categories ?? [],
+  const loadMore = useCallback(() => {
+    if (listLoading || loadingMore || items.length >= total) return
+    void loadList(false)
+  }, [items.length, total, listLoading, loadingMore, loadList])
+
+  const filterActive = Boolean(search.trim() || activeCategorySlug || region !== 'all')
+
+  const categoriesForTab = tab === 'tools' || tab === 'apps' ? categories : []
+
+  const leaderboardsForUi = (
+    leaderboards.length > 0 ? leaderboards : [{ leaderboard: 'lmsys', categories: ['overall'] }]
+  ).map((l) => ({
+    key: l.leaderboard,
+    label: LEADERBOARD_LABELS[l.leaderboard] ?? l.leaderboard,
+  }))
+
+  const rankCategoriesForUi = useMemo(
+    () =>
+      leaderboards
+        .find((l) => l.leaderboard === activeLeaderboard)
+        ?.categories.map((c) => ({
+          key: c,
+          label: c,
+        })) ?? [],
     [leaderboards, activeLeaderboard],
   )
-
-  const filterActive = Boolean(search.trim() || activeCategorySlug)
 
   return (
     <SharedAiWorldScreen
       t={t}
       colorScheme={resolvedTheme}
-      loading={loading && feed === null}
+      loading={listLoading && items.length === 0 && tab !== 'rankings' && tab !== 'benchmark'}
       refreshing={refreshing}
-      filterLoading={filterLoading}
+      filterLoading={listLoading && items.length > 0}
       error={error}
       tab={tab}
       onSwitchTab={switchTab}
       onBack={() => navigation.goBack()}
-      // 收藏入口:端内已有真实页(pkg-user/ai-world-collection,route-map 已登记 AiWorldFavorites)
       onPressFavorites={() => navigation.navigate('AiWorldFavorites')}
-      // 浏览历史:端内无 history 页(app.config.ts 无此页),走 WebView 承载 web /ai-world/history
       onPressHistory={() =>
         navigation.navigate('WebView', {
           url: `${WEB_BASE_URL}/ai-world/history`,
@@ -316,17 +358,27 @@ export function AiWorldScreen() {
       onClearFilter={() => {
         setSearch('')
         setActiveCategorySlug(null)
+        setRegion('all')
       }}
-      categories={feed?.categories ?? []}
+      categories={categoriesForTab}
       activeCategorySlug={activeCategorySlug}
       onSelectCategory={setActiveCategorySlug}
       items={items.map(toEntry)}
-      onRefresh={onRefresh}
-      leaderboards={
-        leaderboards.length > 0
-          ? leaderboards.map((l) => ({ key: l.leaderboard, label: l.leaderboard }))
-          : [{ key: 'lmsys', label: 'lmsys' }]
+      onRefresh={() => void onRefresh()}
+      onPressItem={(item) => navigation.navigate('AiWorldDetail', { id: item.id })}
+      showRegion={tab === 'tools' || tab === 'apps'}
+      region={region}
+      onSelectRegion={setRegion}
+      hasMore={items.length < total}
+      loadingMore={loadingMore}
+      onEndReached={loadMore}
+      onPressBenchmark={() =>
+        navigation.navigate('WebView', {
+          url: `${WEB_BASE_URL}/ai-world?tab=benchmark`,
+          title: t('aiWorld.benchmark'),
+        })
       }
+      leaderboards={leaderboardsForUi}
       activeLeaderboard={activeLeaderboard}
       onSelectLeaderboard={(key) => {
         setActiveLeaderboard(key)
@@ -335,7 +387,7 @@ export function AiWorldScreen() {
           setActiveRankCategory(cats[0] ?? 'overall')
         }
       }}
-      rankCategories={activeLbCategories.map((c) => ({ key: c, label: c }))}
+      rankCategories={rankCategoriesForUi}
       activeRankCategory={activeRankCategory}
       onSelectRankCategory={setActiveRankCategory}
       rankings={rankings.map(toRanking)}
@@ -343,8 +395,11 @@ export function AiWorldScreen() {
       rankError={rankError}
       onRetryRankings={() => void loadRankings(activeLeaderboard, activeRankCategory)}
       onRetry={() => {
-        setLoading(true)
-        void load()
+        if (tab === 'rankings') void loadRankings(activeLeaderboard, activeRankCategory)
+        else if (tab !== 'benchmark') {
+          setListLoading(true)
+          void loadList(true)
+        }
       }}
     />
   )

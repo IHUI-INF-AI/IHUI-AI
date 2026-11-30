@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 生成式应用站内通知之外的邮件 / 短信 / IM 投递。
 //
 // 设计：
@@ -15,6 +18,7 @@ import { logger } from '../utils/logger.js'
 import { sendEmail } from './email-service.js'
 import { sendSmsMessage } from './sms.js'
 import { sendWebhookNotification } from './webhook-notifier.js'
+import { sendImAppMessage, type ImAppProvider } from './im-app-notifier.js'
 import type { ChannelConfig } from '@ihui/types'
 
 type NotifyRole = 'owner' | 'data_manager' | 'visitor'
@@ -39,7 +43,9 @@ interface TargetUser {
 function toList(value: unknown): string[] {
   if (typeof value === 'string') return [value.trim()].filter(Boolean)
   if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((s) => s.trim())
+    return value
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((s) => s.trim())
   }
   return []
 }
@@ -100,7 +106,13 @@ export async function dispatchGenAppExternalNotifications(event: GenAppNotifyEve
   const managers = new Set(managerRows.map((row) => row.userId))
 
   const userRows = await db
-    .select({ id: users.id, nickname: users.nickname, username: users.username, email: users.email, phone: users.phone })
+    .select({
+      id: users.id,
+      nickname: users.nickname,
+      username: users.username,
+      email: users.email,
+      phone: users.phone,
+    })
     .from(users)
     .where(inArray(users.id, audience))
   const byId = new Map(
@@ -121,7 +133,10 @@ export async function dispatchGenAppExternalNotifications(event: GenAppNotifyEve
       return user ? [user] : []
     }
     if (role === 'data_manager') {
-      return audience.filter((id) => managers.has(id)).map((id) => byId.get(id)).filter((u): u is TargetUser => Boolean(u))
+      return audience
+        .filter((id) => managers.has(id))
+        .map((id) => byId.get(id))
+        .filter((u): u is TargetUser => Boolean(u))
     }
     return audience
       .filter((id) => id !== app.ownerId && !managers.has(id))
@@ -137,7 +152,10 @@ export async function dispatchGenAppExternalNotifications(event: GenAppNotifyEve
 
     if (config.channel === 'email') {
       const override = toList(raw.to).filter(isEmail)
-      const recipients = override.length > 0 ? override : targets.map((u) => u.email).filter((v): v is string => Boolean(v))
+      const recipients =
+        override.length > 0
+          ? override
+          : targets.map((u) => u.email).filter((v): v is string => Boolean(v))
       for (const to of recipients) {
         const result = await sendEmail({
           to,
@@ -163,10 +181,20 @@ export async function dispatchGenAppExternalNotifications(event: GenAppNotifyEve
     if (config.channel === 'sms') {
       const override = toList(raw.to).map(normalizePhone).filter(Boolean)
       const recipients =
-        override.length > 0 ? override : targets.map((u) => u.phone).filter((v): v is string => Boolean(v)).map(normalizePhone)
+        override.length > 0
+          ? override
+          : targets
+              .map((u) => u.phone)
+              .filter((v): v is string => Boolean(v))
+              .map(normalizePhone)
       const content = `${event.title}\n${event.body}`.slice(0, 200)
       for (const phone of recipients) {
-        const result = await sendSmsMessage(phone, content).catch((err: unknown) => ({
+        const result = await sendSmsMessage(phone, content, {
+          category: 'notice',
+          templateKey: 'gen-app-activity',
+          bizType: 'gen-app-notify',
+          bizId: `${event.appId}:${event.type}:${event.resourceId ?? ''}`,
+        }).catch((err: unknown) => ({
           success: false,
           error: String(err),
         }))
@@ -183,32 +211,64 @@ export async function dispatchGenAppExternalNotifications(event: GenAppNotifyEve
     }
 
     if (config.channel === 'im') {
-      const provider = String(raw.provider ?? 'dingtalk')
-      const url = String(raw.url ?? raw.webhookUrl ?? '')
-      if (!url || !['dingtalk', 'feishu', 'wechat'].includes(provider)) {
-        logger.warn('生成式应用 IM 通知配置不完整，已跳过', { appId: event.appId, provider })
+      const rawProviders = Array.isArray(raw.providers)
+        ? raw.providers
+        : [raw.provider ?? 'dingtalk']
+      const providers = rawProviders
+        .map((item) => String(item).trim())
+        .filter((item): item is ImAppProvider => ['dingtalk', 'feishu', 'wechat'].includes(item))
+      if (providers.length === 0) {
+        logger.warn('生成式应用 IM 通知提供方不支持，已跳过', {
+          appId: event.appId,
+          providers: rawProviders,
+        })
         return
       }
-      const channelConfig: ChannelConfig = {
-        channel: provider as 'dingtalk' | 'feishu' | 'wechat',
-        webhookUrl: url,
-        secret: typeof raw.secret === 'string' ? raw.secret : undefined,
+      const url = String(raw.url ?? raw.webhookUrl ?? '')
+
+      // 有群机器人 webhook 时优先走 webhook（只认单个 provider）；没有 webhook 时
+      // 把 providers 列表逐个走自建应用直发，三家都接不依赖任何群机器人人工建群。
+      if (url) {
+        const provider = providers[0]!
+        const channelConfig: ChannelConfig = {
+          channel: provider,
+          webhookUrl: url,
+          secret: typeof raw.secret === 'string' ? raw.secret : undefined,
+        }
+        const result = await sendWebhookNotification(
+          channelConfig,
+          `${event.title}\n${event.body}\n应用：${app.name}`,
+          event.title,
+        ).catch((err: unknown) => ({ ok: false, error: String(err) }))
+        if (!result.ok) {
+          logger.warn('生成式应用 IM Webhook 通知未发出', {
+            appId: event.appId,
+            type: event.type,
+            provider,
+            error: result.error,
+          })
+        }
+        return
       }
-      const result = await sendWebhookNotification(
-        channelConfig,
-        `${event.title}\n${event.body}\n应用：${app.name}`,
-        event.title,
-      ).catch((err: unknown) => ({ ok: false, error: String(err) }))
-      if (!result.ok) {
-        logger.warn('生成式应用 IM 通知未发出', {
-          appId: event.appId,
-          type: event.type,
+
+      for (const provider of providers) {
+        const result = await sendImAppMessage(
           provider,
-          error: result.error,
-        })
+          `${event.title}\n${event.body}\n应用：${app.name}`,
+          event.title,
+        ).catch((err: unknown) => ({ ok: false, error: String(err) }))
+        if (!result.ok) {
+          logger.warn('生成式应用 IM 应用直发未发出', {
+            appId: event.appId,
+            type: event.type,
+            provider,
+            error: result.error,
+          })
+        }
       }
     }
   })
 
   await Promise.allSettled(tasks)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

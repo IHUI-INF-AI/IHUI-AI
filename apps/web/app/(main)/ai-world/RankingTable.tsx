@@ -63,7 +63,7 @@ const KNOWN_CATS = [
   'intelligence',
   'agentic',
 ]
-// 排行榜数据每日 06:00 更新一次，30 分钟轮询足够（5 分钟太频繁且浪费）
+// 排行榜数据与 0/12 点全量、6/18 点榜单任务合并为每 6 小时一轮，30 分钟轮询足够
 const REFRESH_MS = 30 * 60 * 1000
 
 function rankBadgeClass(rank: number): string {

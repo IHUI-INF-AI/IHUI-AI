@@ -4,13 +4,13 @@
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
 
-# 国内社区发帖文案(7 平台 + HelloGitHub 投稿,完整正文版)
+# 国内社区发帖文案(6 平台 + HelloGitHub 投稿,完整正文版)
 
 > **重要更新(2026-07-27)**:本文档已从「标题+模板骨架」升级为「完整正文版」,每个平台的内容都是可以直接复制粘贴到对应社区编辑器发布的成稿,无需二次填充。
 >
-> **目的**:在 1 周内通过 7 个国内技术社区发帖,快速获取首批 100+ star 和外部 backlinks,加速 Google/百度/AI 引擎收录。
+> **目的**:在 1 周内通过 6 个国内技术社区发帖,快速获取首批 100+ star 和外部 backlinks,加速 Google/百度/AI 引擎收录。
 >
-> **使用方式**:每个平台 1 篇,发布时间错开(避免被判 spam)。建议顺序:掘金 → 思否 → CSDN → 知乎 → V2EX → LinuxDO → 开源中国 → HelloGitHub 投稿。
+> **使用方式**:每个平台 1 篇,发布时间错开(避免被判 spam)。建议顺序:掘金 → 思否 → CSDN → 知乎 → V2EX → 开源中国 → HelloGitHub 投稿。
 >
 > **重要**:发帖后 24h 内回复所有评论,任何"求 star" 评论必回复,社区活跃度 = 算法推荐权重。
 
@@ -771,67 +771,7 @@ cd IHUI-AI && pnpm install && pnpm dev
 
 ---
 
-## 6. LinuxDO 适配版(技术自托管风,500-800 字,完整正文)
-
-### 标题
-
-```
-[开源] IHUI-AI — 8 端 / 176 模型 / 340 表,可自托管的 AI 商业平台(Apache 2.0)
-```
-
-### 正文(完整,直接复制)
-
-各位佬,做了个开源 AI 平台,Apache 2.0 商业可用,可自托管。
-
-**在线 Demo**:https://aizhs.top
-**GitHub**:https://github.com/IHUI-INF-AI/IHUI-AI
-**国内镜像**:**无**(2026-10-23 起停止对外镜像,代码只托管在 GitHub;历史镜像仓已弃用,勿再引用)
-
-**不是 PPT,不是 demo,所有数字都能 grep 到**:
-
-- 340 表 → `packages/database/src/schema/`
-- 1300+ API → `apps/api/src/routes/`
-- 5346 测试 → `apps/api/tests/`
-- 176 模型 → `apps/ai-service/`
-
-**8 端**:web / api / ai-service / cli / desktop / extension / mobile / miniapp
-
-**三栈**:LangGraph(Agent 编排) + MCP(工具协议) + A2A(Agent 互联)
-
-**对标**:Dify / Agent / FastGPT / LangChain / Cursor / Claude Code / Stripe / Auth0 / Tauri / Khan Academy
-
-**自托管 5 分钟**:
-
-```bash
-git clone https://github.com/IHUI-INF-AI/IHUI-AI.git
-cd IHUI-AI && pnpm install
-cp .env.example .env  # 填数据库 + AI key
-docker compose up -d postgres redis
-pnpm dev
-# web: localhost:8801 / api: localhost:8802 / ai-service: localhost:8810
-```
-
-**关键设计**:
-
-- 纯本地,无电话回家,无遥测,无云依赖
-- 自带 PostgreSQL + Redis docker compose
-- 完整支付(Stripe + 微信支付 + 支付宝)
-- 完整鉴权(JWT + OAuth + SSO,支持企业微信/钉钉/飞书扫码)
-- 完整邮件(Resend / SMTP)
-- 完整监控(Prometheus 指标 + Sentry 错误追踪)
-
-**生产部署**(可选):
-
-```bash
-docker compose -f docker-compose.prod.yml up -d
-# 包含 nginx 反代 + Let's Encrypt 自动证书 + 多实例负载均衡
-```
-
-**求 Star,欢迎拍砖,长期维护**。微信号 `ok502319984` 加群交流。
-
----
-
-## 7. 开源中国 OSCHINA 适配版(推荐稿,完整正文)
+## 6. 开源中国 OSCHINA 适配版(推荐稿,完整正文)
 
 ### 投稿入口
 
@@ -863,7 +803,7 @@ https://www.oschina.net/p/submit
 
 ---
 
-## 8. HelloGitHub 投稿(完整推荐文案)
+## 7. HelloGitHub 投稿(完整推荐文案)
 
 ### 投稿入口
 
@@ -892,7 +832,6 @@ https://github.com/521xueweihan/HelloGitHub/issues(找最新一期 "第 XX 期" 
 | CSDN | 周一/周二 08:00 | 周一早高峰流量大 |
 | 知乎 | 周三/周四 20:00-22:00 | 晚间阅读高峰 |
 | V2EX | 周二/周三 10:00 或 21:00 | 工作日双向高峰 |
-| LinuxDO | 周二/周三 20:00-22:00 | 晚间活跃 |
 | OSCHINA | 任意工作日 10:00 | 审核期 1-3 天,早上投下午可能上 |
 
 **避免**:周末(流量减半)、节假日(完全没人看)、深夜(被算法埋没)。
@@ -911,7 +850,7 @@ https://github.com/521xueweihan/HelloGitHub/issues(找最新一期 "第 XX 期" 
 ## 反 spam 注意事项
 
 - 同一标题不要在 3+ 平台发(算法会判重复内容降权)
-- 每个平台正文要适配语气(V2EX 简洁 / 知乎深度 / CSDN 实用 / LinuxDO 技术)
+- 每个平台正文要适配语气(V2EX 简洁 / 知乎深度 / CSDN 实用)
 - 发布间隔 ≥ 2h(避免被判批量发帖)
 - 不要在评论区贴 GitHub 链接 spam,只在主贴放 1 次
 
@@ -924,7 +863,6 @@ https://github.com/521xueweihan/HelloGitHub/issues(找最新一期 "第 XX 期" 
 | 掘金(首页推荐) | 30-80 | 2000-5000 |
 | 知乎(热门回答) | 20-50 | 1000-3000 |
 | V2EX | 10-30 | 500-1500 |
-| LinuxDO | 10-30 | 500-1500 |
 | CSDN | 5-20 | 1000-3000 |
 | 思否 | 5-15 | 300-1000 |
 | OSCHINA(入选推荐) | 20-50 | 1000-3000 |

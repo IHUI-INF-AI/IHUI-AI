@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 908c07aa4c1bb7b853ec99548b2e63ee6381b9bc
-// inputsSha256: abbb1d960db88cb29ec7c58e0de8fb14af3fb9e7b98cc1282e85be8d1cd7ea8f
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d2f1b415fd9a6178cf64ff5a205a1c81af6e1787566f65523a1d5db5ebcae2b9
-// input: apps/mobile-rn/src/navigation/linking.ts f4219801005ce562d341818dc2eb7566d56d44093a635b23f9187099caae16bb
+// sourceCommit: 7c966fd898a5be14df7693060b20b7dc66353692
+// inputsSha256: 6d1f1b9e61166c0362deb34fac9acfbc1e9386512638222cf56608f59b8ea20d
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 798a77c2ad82eadf5e7eb9d21b3b89454393dc013bad9c995f78a4ae4d96f472
+// input: apps/mobile-rn/src/navigation/linking.ts c10a15a17f10ca561f4a80cad42d0b9fd9c9f54aa68dcd235429bd07bee1ea05
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-11-29T20:03:06.762Z
+// generatedAt: 2026-11-30T16:14:27.940Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 351 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 352 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -207,6 +207,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Invite', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'QrCode', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'NotificationSettings', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'NotificationDiagnostics', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentReviewList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentReviewDetail', tab: false, requiresParams: true, requiredParams: ['item'] },
   { name: 'AgentStat', tab: false, requiresParams: false, requiredParams: [] },

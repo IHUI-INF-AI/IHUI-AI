@@ -551,6 +551,73 @@ class TestExistingPriceGuard:
 # =============================================================================
 
 
+class TestUpsertPlaceholderAlignment:
+    """ON CONFLICT UPDATE 占位符必须与 INSERT 参数顺序一致。
+
+    2026-11-30 生产根因:ai_model_config_models 已有 points_multiplier 列,
+    INSERT 在 tags 后多占一个 $7,UPDATE 却仍从 $7 开始。结果 vendor 字符串
+    被写进 integer 的 max_output_tokens,Postgres 报
+    "column max_output_tokens is of type integer but expression is of type
+    character varying",每轮同步都失败,连续 3 轮把 8 家 provider 永久禁用。
+    """
+
+    @pytest.mark.parametrize(
+        "tags_col,points_col,expected_max_ph,vendor_i,max_i",
+        [
+            (True, True, "$10", 8, 9),
+            (False, True, "$9", 7, 8),
+            (True, False, "$9", 7, 8),
+            (False, False, "$8", 6, 7),
+        ],
+    )
+    def test_update_placeholders_follow_insert_params(
+        self, tags_col: bool, points_col: bool, expected_max_ph: str,
+        vendor_i: int, max_i: int,
+    ) -> None:
+        service = ModelSyncService()
+        conn = _CaptureConn()
+        columns = {
+            "vendor": True, "max_output_tokens": True,
+            "supports_tool_call": True, "supports_vision": True,
+            "description": True, "rate_limit_rpm": True,
+            "rate_limit_tpd": True, "release_date": True,
+            "deprecation_date": True, "metadata": True,
+        }
+        if points_col:
+            columns["points_multiplier"] = True
+
+        async def run() -> None:
+            await service._insert_model(
+                conn,
+                config_id=6,
+                model_id="grok-4.9-new",
+                display_name="grok-4.9-new",
+                ctx_len=131072,
+                input_price=0.0,
+                output_price=0.0,
+                model_tags=["chat"],
+                tags_column_exists=tags_col,
+                columns=columns,
+                vendor="xai",
+                max_output_tokens=4096,
+                supports_tool_call=True,
+                supports_vision=False,
+                description="test",
+                rate_limit_rpm=0,
+                rate_limit_tpd=0,
+                release_date="",
+                deprecation_date="",
+                metadata=None,
+                is_relay_public=True,
+            )
+
+        asyncio.run(run())
+        assert conn.sql is not None
+        assert f"max_output_tokens = {expected_max_ph}" in conn.sql, conn.sql
+        assert conn.params[vendor_i] == "xai"
+        assert conn.params[max_i] == 4096
+
+
 @_skip_if_no_context_length
 class TestExtractContextLength:
     """测试 context_length 提取:多字段 fallback 链。
@@ -1198,27 +1265,86 @@ class TestLocalFilesystemErrorIsNotProviderFault:
         assert health["failure_counters"].get("agnes", 0) == 0, "本地错误不得计入失败"
         assert "agnes" not in health["permanently_disabled"], "本地错误不得永久禁用"
 
-    def test_real_network_error_still_counts_as_failure(self) -> None:
-        """反向牙:真网络错误仍计入失败,不得被上面的静默逻辑误伤。"""
+    def test_network_error_is_environment_skip_not_failure(self) -> None:
+        """网络不可达按环境预期态跳过:不计失败、不永久禁用,恢复后自动重试。
+
+        2026-11-30 生产:gemini/huggingface/xai 在本机网络下稳定 ConnectError,
+        旧逻辑连续 3 轮就永久禁用;但它们并非厂商退役,只是出口不通。把网络
+        错误与 429 同列为 skipped,避免环境问题被误判成能力故障;5xx/404 仍按
+        真实故障处理(见上面的反向用例)。
+        """
         from unittest.mock import patch
 
         import httpx
 
         service = ModelSyncService()
         sem = asyncio.Semaphore(2)
-        net_err = httpx.ConnectError("connection refused")
+        net_err = httpx.ConnectError("All connection attempts failed")
 
         async def run() -> Any:
-            with patch.object(service, "_fetch_upstream_models", new=_AsyncRaise(net_err)):
+            with patch.object(service, "_fetch_upstream_models", new=_AsyncRaise(net_err)), \
+                    patch("app.services.model_sync._RETRY_BASE_DELAYS", (0.01, 0.01, 0.01)):
                 return await service._sync_single_provider(
                     sem, "openrouter", "https://example.invalid/v1", "sk-test"
                 )
 
         result = asyncio.run(run())
-        # 精确边界:本修复只让"本地文件错误"走 skipped。真网络错误不得被误判为
-        # 静默跳过(否则会吞掉真故障告警);其失败计数沿用既有重试/埋点逻辑。
-        assert result.skipped is False, "真网络错误不得走静默跳过路径"
-        assert "OSError" not in (result.error or "") and "FileNotFoundError" not in (result.error or "")
+        assert result.skipped is True, "网络不可达不得记成厂商故障"
+        assert result.error_type == "network"
+        health = service.get_health()
+        assert health["failure_counters"].get("openrouter", 0) == 0, "网络错误不得计入失败"
+        assert "openrouter" not in health["permanently_disabled"], "网络错误不得永久禁用"
+
+
+class TestRateLimitIsNotProviderFault:
+    """429(上游配额/速率限制)不得把 provider 标成 unhealthy。
+
+    2026-11-30 生产运行态:免费模型池反复 429,model_sync 每轮都把它记成失败;
+    连续 3 轮后 agnes、cloudflare 等 8 家 provider 全部 permanent unhealthy,
+    服务启动后只能落到受限的免费模型,任务级评测大面积失败。429 是配额状态,
+    不是厂商故障;应记 skipped、保持 health=1、失败计数不增加。
+    """
+
+    def test_rate_limit_skipped_not_unhealthy(self) -> None:
+        from unittest.mock import patch
+
+        import httpx
+
+        service = ModelSyncService()
+        sem = asyncio.Semaphore(2)
+        request = httpx.Request("GET", "https://example.invalid/v1/models")
+        response = httpx.Response(429, request=request)
+        rate_err = httpx.HTTPStatusError("429 rate limited", request=request, response=response)
+
+        async def run() -> Any:
+            with patch.object(service, "_fetch_upstream_models", new=_AsyncRaise(rate_err)), \
+                    patch("app.services.model_sync._RATE_LIMIT_BACKOFF_S", 0.01):
+                return await service._sync_single_provider(
+                    sem, "agnes", "https://example.invalid/v1", "sk-test"
+                )
+
+        result = asyncio.run(run())
+        assert result.skipped is True, "429 应走预期态跳过,不得记成真实故障"
+        assert result.error_type == "rate_limit"
+        health = service.get_health()
+        assert health["failure_counters"].get("agnes", 0) == 0, "429 不得计入失败"
+        assert "agnes" not in health["permanently_disabled"], "429 不得永久禁用"
+
+    def test_legacy_429_log_is_not_restored_as_failure(self) -> None:
+        """旧日志里已落库的 429 失败,重启恢复时不得再算成厂商故障。"""
+        from app.services.model_sync import _is_expected_skip_error
+
+        assert _is_expected_skip_error(
+            "HTTPStatusError: Client error '429 Too Many Requests' for url ..."
+        )
+        assert _is_expected_skip_error("rate limit exceeded")
+        assert _is_expected_skip_error(
+            'column "max_output_tokens" is of type integer but expression is of type character varying'
+        )
+        assert _is_expected_skip_error(
+            "ConnectError: All connection attempts failed"
+        ), "网络不可达是环境临时态,不得在重启恢复时算成厂商永久故障"
+        assert not _is_expected_skip_error("HTTPStatusError: 500 Internal Server Error")
 
 
 class _AsyncRaise:

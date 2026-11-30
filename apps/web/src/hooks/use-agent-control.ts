@@ -16,7 +16,8 @@
  * 职责:
  * 1. 登录后上报能力(POST /api/agent-control/capability, endpoint:'desktop'),
  *    每 60s 保活(api 侧 ENDPOINT_TTL_MS = 5min)
- * 2. 监听 WS 推送 data.type === 'agent.action' 且 category === 'computer',
+ * 2. 监听 WS 推送 data.type === 'agent.action' 且 category === 'computer' 或
+ *    'desktop_browser'(后者是 App 原生内置浏览器的页面级动作,2026-11-30 立),
  *    分发到 tauri-bridge 的 Rust 命令执行
  * 3. 执行后 POST /api/agent-control/result 回传 AgentActionResponse
  *
@@ -45,11 +46,13 @@ import type {
   AgentActionResponse,
   AgentControlCapability,
   ComputerControlActionType,
+  DesktopBrowserActionType,
   WSNotification,
 } from '@ihui/types'
 import {
   clipboardGet,
   clipboardSet,
+  embeddedBrowserAgent,
   getActiveWindow,
   isTauri,
   keyboardHotkey,
@@ -86,6 +89,30 @@ const COMPUTER_ACTIONS: ComputerControlActionType[] = [
   'active_window',
   'clipboard_get',
   'clipboard_set',
+]
+
+/**
+ * 桌面端原生内置浏览器可控动作(2026-11-30 立)。
+ * 与 `COMPUTER_ACTIONS` 分列上报:键鼠是屏幕级兜底,本族是页面级真操作
+ * (WebView2 ExecuteScript,能读 DOM、能点真实登录态里的按钮)。
+ * 增删动作必须同步 Rust `AGENT_ACTIONS` 与 ai-service `desktop_browser` schema。
+ */
+const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
+  'state',
+  'navigate',
+  'click',
+  'type',
+  'extract_dom',
+  'scroll',
+  'wait_for_element',
+  'screenshot',
+  'new_tab',
+  'switch_tab',
+  'close_tab',
+  'back',
+  'forward',
+  'reload',
+  'home',
 ]
 
 /** requestId 去重集,防止 WS 重连后重复推送导致同一操作执行两次(与 extension bridge 一致)。 */
@@ -148,6 +175,7 @@ function buildCapability(): AgentControlCapability {
     endpoint: 'desktop',
     instanceId: getInstanceId(),
     browserActions: [],
+    desktopBrowserActions: DESKTOP_BROWSER_ACTIONS,
     computerActions: COMPUTER_ACTIONS,
     // 不报版本:web 端没有可追溯的版本源头(apps/web/package.json 恒 0.0.0、
     // NEXT_PUBLIC_APP_VERSION 全仓无注入方)⇒ 宁缺不编,与 downloads.config.ts 的 web 段同一口径。
@@ -187,6 +215,21 @@ async function executeAction(req: AgentActionRequest): Promise<AgentActionRespon
   const done = () => Math.max(0, Math.round(performance.now() - start))
   try {
     const p = (req.params ?? {}) as Record<string, unknown>
+    // 桌面端原生内置浏览器(2026-11-30):页面级动作走 Rust `embedded_browser_agent`,
+    // 与下面的键鼠族共用同一套回执/定址/去重,但执行面完全不同(不混 switch)。
+    if (req.category === 'desktop_browser') {
+      const data = await embeddedBrowserAgent(String(req.action), p)
+      const ok = data.ok !== false
+      return {
+        requestId: req.requestId,
+        success: ok,
+        data,
+        error: ok ? undefined : String(data.error ?? '内置浏览器动作失败'),
+        errorCode: ok ? undefined : 'EXECUTION_FAILED',
+        durationMs: done(),
+        executedBy: 'desktop',
+      }
+    }
     switch (req.action) {
       case 'screenshot_screen': {
         const r = await screenshotScreen(
@@ -331,7 +374,7 @@ function handleWsMessage(msg: WSNotification): void {
   const envelope = extractAgentEnvelope(msg)
   if (!envelope) return
   const { request: req, assignment } = envelope
-  if (req.category !== 'computer') return
+  if (req.category !== 'computer' && req.category !== 'desktop_browser') return
   // 定址过滤(2026-09-26):非指派端不得执行;如实记日志,不得静默 return
   if (!isAssignedToThisInstance(assignment)) {
     console.warn(
@@ -379,6 +422,7 @@ export const __test__ = {
   isAssignedToThisInstance,
   getInstanceId,
   takeAssignmentToken,
+  buildCapability,
 }
 
 /**

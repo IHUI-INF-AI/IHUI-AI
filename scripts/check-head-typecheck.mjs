@@ -134,6 +134,32 @@ export function tscArgsFor(root, rel, { cache = true } = {}) {
 }
 
 /**
+ * 子进程环境:tsc 在大端(实测 apps/api)默认堆上限会被顶穿,退出码 134 且解不出 TS 报错形态 ⇒
+ * 被判 undetermined,看起来像"没看清",实则是 OOM。加一层堆上限只改进程内存,不改诊断集合。
+ */
+export function childEnv(base = process.env) {
+  const out = { ...base }
+  const cur = String(out.NODE_OPTIONS ?? '').trim()
+  if (!/--max-old-space-size=/.test(cur)) out.NODE_OPTIONS = `${cur} --max-old-space-size=8192`.trim()
+  return out
+}
+
+/**
+ * 端的**前置生成**。2026-11-30 实测:apps/extension 的 typecheck 脚本是 `wxt prepare && tsc --noEmit`,
+ * `.wxt/tsconfig.json` 是 wxt 生成物且被 .gitignore 掉 ⇒ 直接裸跑 tsc 必然报一屏 TS2307/TS2732
+ * (module resolution 与 resolveJsonModule 全缺),归因再干净也只能读成"已入库红"。那不是代码红,
+ * 是"没跑前置"。这里按 wxt.config.ts 是否存在判定要不要先 prepare,失败只落未判定,不冒充红也不冒充绿。
+ */
+export function prepareStepsFor(root, rel, { exists = (p) => existsSync(p) } = {}) {
+  const steps = []
+  const wxtEntry = join(root, rel, 'node_modules', 'wxt', 'bin', 'wxt.mjs')
+  if (exists(join(root, rel, 'wxt.config.ts')) && exists(wxtEntry)) {
+    steps.push({ why: 'WXT 生成 .wxt/tsconfig.json', args: [wxtEntry, 'prepare'] })
+  }
+  return steps
+}
+
+/**
  * 归因判据的**取材装配**(不是判据本身 —— `attribBuildFailures` 是纯函数,文档明写"生产装配在
  * 调用方做";本文件与 patrol 主流程各装配各的,判定只那一份)。
  *
@@ -269,6 +295,23 @@ export function runPatrolOnce({ root = ROOT, ends = null, timeoutMs = 240000, bu
       continue
     }
     const tEnd = Date.now()
+    const preFail = []
+    for (const step of prepareStepsFor(root, rel)) {
+      const p = spawn(process.execPath, step.args, {
+        cwd: join(root, rel),
+        encoding: 'utf8',
+        maxBuffer: 1 << 26,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: timeoutMs,
+        env: childEnv(),
+      })
+      if (p.status !== 0) preFail.push(`${step.why}失败(退出码 ${p.status ?? p.signal})`)
+    }
+    if (preFail.length) {
+      rows.push({ end: rel, state: 'undetermined', detail: `前置生成未完成 ⇒ 不读成通过:${preFail.join(';')}`, ms: Date.now() - tEnd })
+      continue
+    }
     const r = spawn(process.execPath, tscArgsFor(root, rel, { cache }), {
       cwd: join(root, rel),
       encoding: 'utf8',
@@ -276,6 +319,7 @@ export function runPatrolOnce({ root = ROOT, ends = null, timeoutMs = 240000, bu
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: timeoutMs,
+      env: childEnv(),
     })
     const endMs = Date.now() - tEnd
     if (r.signal || r.error?.code === 'ETIMEDOUT') {

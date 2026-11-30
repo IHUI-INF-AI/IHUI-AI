@@ -14,6 +14,7 @@ import {
 } from 'react'
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -64,8 +65,9 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { isSessionLoggedOut } from '../lib/token'
-import { shouldAttemptAutoLogin } from '../lib/auto-login-policy'
+// 2026-11-30 零口令留存:登录屏不再 import 任何"用记住的账密静默重登"的策略/标记。
+// 会话恢复只走 token store(initApi 已把 token 镜像进 api-client,401 自动续期);
+// 令牌真死透时,本屏回填账号、由用户本次输入口令。判据见文件内"冷启动"那一段注释。
 import { useI18n, t as tStatic } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { orderThirdPartyOptionsByRegion, useLoginRegionPlan } from '../hooks/use-login-region-plan'
@@ -116,8 +118,7 @@ import { Tappable } from '@ihui/ui-native'
  * - 注入 3 tab:email/phone/password(2026-08-04 移除 qr:App 端自己就是手机,无法扫自己)
  * - email/phone 验证码登录:本地 state 管理 + 调 @ihui/api-client 新增的 loginByEmailCode
  *   + 现有 loginBySms / sendEmailCode / sendSmsCode 方法
- * - 第三方登录区:9 平台配置(wechat/google/github/feishu/dingtalk/enterpriseWechat/alipay/apple
- *   + linuxdo;linuxdo 无原生 SDK,按下方「引导走网页端 SSO」那一档处理),
+ * - 第三方登录区:8 平台配置(wechat/google/github/feishu/dingtalk/enterpriseWechat/alipay/apple,
  *   apple forceDisabled(对齐 web use-third-party-config)
  * - 协议同意:onAgreedChange + onOpenTerms(onNavigate('Agreement')) + onOpenPrivacy(navigate('Privacy'))
  * - 忘记密码:WebView 复用 web `/forgot-password`(XUI-068 起不再跳改密屏 —— 改密屏要旧密码,是死环)
@@ -130,10 +131,11 @@ import { Tappable } from '@ihui/ui-native'
 
 // ===== 资源注入 =====
 
-// logo 取源:2026-09-29 起改走 SVG 节点通道(见下方 LOGO_NODE 与守门同批的飞书对照实验)。
-// ⚠️ 但 assets/images/logo.png 与 logo-dark.png **不得删除** —— 前者是
+// logo 取源:项目统一纯图标 assets/images/logo.png(黑底蝴蝶 + IHUI INF 弧形,
+// 无底部“智汇 AI”/右侧“智汇AI社区”文字)。带文字组合锁已废弃并删除,禁止回潮。
+// ⚠️ assets/images/logo.png 与 logo-dark.png **不得删除** —— 前者是
 // scripts/regen-app-icons.py 的 SRC(App 图标与开屏源资源由它生成),删它等于断掉图标流水线。
-// 暗色版不再需要:官方矢量 promotion-logo.svg 自带黑底 + 白字,深浅两档通用。
+// logo-dark.png 仍供 Drawer 深色主题使用。
 
 // welcome 品牌文字图(对齐 web AuthShell /images/welcome.svg + /images/baiwelcome.svg)
 // 像素艺术 "IHUI INF.AI" 文字,浅色主题用黑字(welcome),深色主题用白字(baiwelcome)
@@ -192,13 +194,11 @@ const THIRD_PARTY_ICON_NODES: Partial<Record<ThirdPartyPlatform, ReactNode>> = {
   feishu: svgIconNode(require('../../assets/images/common/feishu.svg')),
 }
 /**
- * 页头 logo —— 官方矢量组合锁,与 apps/web/public/images/common/promotion-logo.svg
- * 逐字相同(sha256 前缀 37ff855f9f1c36425f117896,23,234 B;本仓对品牌标的既有惯例就是
- * 每端各存一份逐字相同副本,与 dingtalk.svg 同型)。
- * 取 53dp 是沿用原 logoImage 档位(见 packages/app 的 imageStyles.logoImage),
- * 不裁 viewBox:实测 path 0 是铺满 4000x4000 的背景块,裁高度会切掉它下方圆角。
+ * 页头 logo —— 项目统一纯图标 assets/images/logo.png(与 web AuthShell /images/logo.png 同源资产,
+ * 黑底蝴蝶 + IHUI INF 弧形,无底部“智汇 AI”/右侧“智汇AI社区”文字)。
+ * 取 53dp 沿用 packages/app 的 imageStyles.logoImage 档位;带文字组合锁已删除,禁止回潮。
  */
-const LOGO_NODE = svgIconNode(require('../../assets/images/logo.svg'), 53)
+const LOGO_IMAGE = require('../../assets/images/logo.png')
 /**
  * 单色图标按主题选择:GitHub/Apple 的官方标是单色 Logo,深色背景下用白色、
  * 浅色背景下用黑色(官方在两种底色上的标准用法),不能像彩色标一样一份走天下。
@@ -273,19 +273,6 @@ function buildThirdPartyOptions(
       iconNode: THIRD_PARTY_ICON_NODES.alipay,
       enabled: true,
       brandColor: OAUTH_BRAND_COLORS.alipay,
-    },
-    // LinuxDo(2026-11-07 立,国内可达的 Discourse 社区):后端只有 GET
-    // /api/auth/oauth/linuxdo/{redirect,callback} 这一条**浏览器闭环**(state 与 httpOnly cookie
-    // 都由后端接管,回跳固定落 `${webOrigin}/sso/login?sso=linuxdo`),不会把 code 交回 App,
-    // 所以 RN 不能像 GitHub 那样自构造授权 URL —— 走本文件下方「其余未知平台:引导走网页端 SSO」
-    // 那一档(login.sdkPending + 前往网页端),那条路是真的能登进来的,不是死按钮。
-    // 图标暂不给 iconNode(本机无网络取不到官方标,§4「品牌图标必须官方真实图标 + 人工目检」
-    // 禁止伪造厂商标)⇒ 共享层按 label 首字母 + 中性底兜底渲染;OAUTH_BRAND_COLORS 同样
-    // 不加未取证的档位,等官方素材到位再同批改。
-    {
-      platform: 'linuxdo',
-      label: t('login.platformLinuxdo'),
-      enabled: true,
     },
   ]
   // Apple 登录仅 iOS 提供(expo-apple-authentication 原生能力):
@@ -535,30 +522,16 @@ export function LoginScreen() {
     },
   })
 
-  // ===== 自动登录(对齐 web:勾选过"自动登录"的设备,启动进登录页时静默重登获取新 token) =====
-  // 仅在挂载时触发一次:凭据已由 useLoginForm 初始化回填,直接复用 form.login()
+  // ===== 冷启动:会话恢复只走 token store,不再用口令静默重登(2026-11-30 零口令留存) =====
   //
-  // `isSessionLoggedOut()` 这一半是必须的:显式登出/会话失效**从不清** ihui-auto-login 与
-  // ihui-remember-credentials(唯一清除点是"取消记住密码"那个勾选动作),所以此前"退出登录"
-  // 之后冷启动回到登录页,这一帧会拿盘上的账号密码**静默重登回去** —— 用户按了退出,
-  // 应用却自己登回来。判据与写标记同源(lib/token 的持久登出标记,先落标记再删凭据)。
-  const autoLoginFiredRef = useRef(false)
-  useEffect(() => {
-    if (autoLoginFiredRef.current) return
-    autoLoginFiredRef.current = true
-    if (
-      shouldAttemptAutoLogin({
-        sessionLoggedOut: isSessionLoggedOut,
-        hasAutoLoginFlag: () => credentialStorage.loadAutoLogin(),
-        // 判据要的是"盘上有没有可用凭据"这个布尔,而 loadRemembered() 返回的是那条记录本身
-        // (或 null)—— 直接把对象当条件会让策略签名跟着变成 unknown,所以在这里收成布尔。
-        hasRememberedCredentials: () => credentialStorage.loadRemembered() !== null,
-      })
-    ) {
-      void form.login()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅挂载时判定一次,form.login 为稳定 useCallback
-  }, [])
+  // 旧路径是「挂载即 form.login()」:盘上记住的账密 → 服务端换新 token。它把安全动作绕开了 ——
+  // 服务端刚判死会话(退出所有设备 / 令牌被盗吊销)之后,本机拿口令又签一条新会话,
+  // 用户点的"退出所有设备"等于没生效;而且它默认"打开这台设备的人就是账号主人"。
+  //
+  // 现在:initApi() 已把 SecureStore 里的 access/refresh token 镜像进 api-client,401 走
+  // 自动续期 —— 会话能续就续,根本到不了本屏;续不动就是令牌真死透,本屏回填账号并要求
+  // 用户本次输入口令(这是安全语义,不是功能倒退)。「保持登录」勾选仍决定 refresh token
+  // 的 30 天寿命,不再代表本地存了一份可复原的口令。
 
   // 运行时租户配置:挂载即静默预取(≤3s 超时,失败静默),不 await、不阻塞本页渲染;
   // 第三方按钮点击时由 oauth-redirect 经 tenant-providers 解析器读取缓存。
@@ -1215,7 +1188,14 @@ export function LoginScreen() {
           // (点下去必被本文件 ssoLogin 的 web 分支拒绝);原生端保持现有 SSO 链路。
           onSsoLogin={Platform.OS === 'web' ? undefined : form.ssoLoginAction}
           colorScheme={resolvedTheme}
-          logoNode={LOGO_NODE}
+          logoNode={
+            <Image
+              source={LOGO_IMAGE}
+              style={styles.logoImage}
+              resizeMode="contain"
+              accessibilityLabel="IHUI AI"
+            />
+          }
           // welcome 品牌文字图(对齐 web AuthShell,替代纯文字 "IHUI AI")
           // 2026-09-29 收档:原 287×43 使页头内容宽 = logo 53 + gap 10 + 287 = 350dp,而实测
           // 视口 360dp、页面内容宽 330dp(装机截图量 tab 容器 x 15..345dp)+ header 左右外扩 10
@@ -1439,6 +1419,12 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+  },
+  // 页头纯图标:53dp,与 packages/app imageStyles.logoImage 同档;
+  // 官方 PNG 自带黑底圆角,不再叠加 borderRadius 裁剪。
+  logoImage: {
+    width: 53,
+    height: 53,
   },
   devFillBtn: {
     position: 'absolute',

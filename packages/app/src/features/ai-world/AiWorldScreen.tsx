@@ -5,8 +5,8 @@
 import { useMemo } from 'react'
 import {
   FlatList,
-  Image,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -21,9 +21,11 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { AiWorldBrandImage } from './AiWorldBrandImage'
 
-/** AI 世界 Tab key(工具/应用/资讯/榜单) */
-export type AiWorldTab = 'tools' | 'apps' | 'news' | 'rankings'
+/** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
+export type AiWorldTab =
+  'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
 
 /** AI 世界条目(卡片流)— 由 wrapper 从 /api/ai-world DTO 映射 */
 export interface AiWorldEntry {
@@ -34,6 +36,10 @@ export interface AiWorldEntry {
   coverImage: string | null
   source: string
   viewCount: number
+  /** 应用/工具地域;论文/项目/资讯恒为 null */
+  region?: 'cn' | 'global' | null
+  /** 工具 GitHub Stars;其他类型为 null */
+  stars?: number | null
 }
 
 /** 榜单条目 — 由 wrapper 从 /api/ai-world/rankings DTO 映射(votes 提前自 scores.votes) */
@@ -87,6 +93,18 @@ export interface AiWorldScreenProps {
   onSelectCategory: (slug: string | null) => void
   items: AiWorldEntry[]
   onRefresh: () => void
+  /** 点击条目进入详情;不传则卡片只读 */
+  onPressItem?: (item: AiWorldEntry) => void
+  /** 应用/工具地域筛选 */
+  showRegion: boolean
+  region: 'all' | 'cn' | 'global'
+  onSelectRegion: (region: 'all' | 'cn' | 'global') => void
+  /** 分页 */
+  hasMore: boolean
+  loadingMore: boolean
+  onEndReached: () => void
+  /** 全球模型榜:移动端原生壳只给入口,细节由 Web 承载 */
+  onPressBenchmark: () => void
   /** 榜单 pane */
   leaderboards: AiWorldChipOption[]
   activeLeaderboard: string
@@ -102,7 +120,15 @@ export interface AiWorldScreenProps {
   onRetry: () => void
 }
 
-const TABS: readonly AiWorldTab[] = ['tools', 'apps', 'news', 'rankings']
+const TABS: readonly AiWorldTab[] = [
+  'tools',
+  'apps',
+  'news',
+  'papers',
+  'projects',
+  'rankings',
+  'benchmark',
+]
 
 /** 触控扩展热区(对齐原屏 hitSlop) */
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 }
@@ -139,6 +165,14 @@ export function AiWorldScreen({
   onSelectCategory,
   items,
   onRefresh,
+  onPressItem,
+  showRegion,
+  region,
+  onSelectRegion,
+  hasMore,
+  loadingMore,
+  onEndReached,
+  onPressBenchmark,
   leaderboards,
   activeLeaderboard,
   onSelectLeaderboard,
@@ -177,7 +211,11 @@ export function AiWorldScreen({
           {t('aiWorld.title')}
         </Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity accessibilityRole="button" onPress={onPressFavorites} hitSlop={HIT_SLOP}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onPressFavorites}
+            hitSlop={HIT_SLOP}
+          >
             <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" onPress={onPressHistory} hitSlop={HIT_SLOP}>
@@ -186,12 +224,18 @@ export function AiWorldScreen({
         </View>
       </View>
 
-      {/* Tab:工具 / 应用 / 资讯 / 榜单 */}
-      <View style={styles.tabRow}>
+      {/* Tab:工具 / 应用 / 资讯 / 论文 / 项目 / 榜单 / 全球模型榜 */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.tabScroll}
+        contentContainerStyle={styles.tabRow}
+      >
         {TABS.map((key) => {
           const active = key === tab
           return (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               key={key}
               style={[styles.tabChip, active ? styles.tabChipActive : null]}
               onPress={() => onSwitchTab(key)}
@@ -202,7 +246,7 @@ export function AiWorldScreen({
             </TouchableOpacity>
           )
         })}
-      </View>
+      </ScrollView>
 
       {error ? (
         <ErrorState
@@ -211,6 +255,20 @@ export function AiWorldScreen({
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
+      ) : tab === 'benchmark' ? (
+        <View style={styles.pane}>
+          <View style={styles.benchmarkCard}>
+            <Text style={styles.benchmarkTitle}>{t('aiWorld.benchmark')}</Text>
+            <Text style={styles.benchmarkDesc}>{t('aiWorld.benchmarkHint')}</Text>
+            <TouchableOpacity
+              style={styles.benchmarkAction}
+              onPress={onPressBenchmark}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.benchmarkActionText}>{t('aiWorld.openBenchmark')}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       ) : tab === 'rankings' ? (
         <View style={styles.pane}>
           {/* leaderboard 横向 chips */}
@@ -293,7 +351,11 @@ export function AiWorldScreen({
                 returnKeyType="search"
               />
               {filterActive || filterLoading ? (
-                <TouchableOpacity accessibilityRole="button" onPress={onClearFilter} hitSlop={HIT_SLOP}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={onClearFilter}
+                  hitSlop={HIT_SLOP}
+                >
                   <Text style={styles.cancelText}>{t('common.cancel')}</Text>
                 </TouchableOpacity>
               ) : null}
@@ -316,10 +378,31 @@ export function AiWorldScreen({
                 )}
               />
             ) : null}
+            {showRegion ? (
+              <View style={[styles.chipRow, styles.regionRow]}>
+                {(
+                  [
+                    ['all', t('aiWorld.regionAll')],
+                    ['cn', t('aiWorld.regionCn')],
+                    ['global', t('aiWorld.regionGlobal')],
+                  ] as const
+                ).map(([key, label]) => (
+                  <Chip
+                    key={key}
+                    label={label}
+                    active={region === key}
+                    styles={styles}
+                    onPress={() => onSelectRegion(key)}
+                  />
+                ))}
+              </View>
+            ) : null}
           </View>
           <FlatList
             data={items}
             keyExtractor={(item) => item.id}
+            onEndReached={hasMore ? onEndReached : undefined}
+            onEndReachedThreshold={0.35}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing || filterLoading}
@@ -336,8 +419,18 @@ export function AiWorldScreen({
                 />
               )
             }
+            ListFooterComponent={
+              loadingMore ? <Text style={styles.loadMoreText}>{t('common.loading')}</Text> : null
+            }
             contentContainerStyle={styles.listContent}
-            renderItem={({ item }) => <EntryCard item={item} t={t} styles={styles} />}
+            renderItem={({ item }) => (
+              <EntryCard
+                item={item}
+                t={t}
+                styles={styles}
+                onPress={onPressItem ? () => onPressItem(item) : undefined}
+              />
+            )}
           />
         </View>
       )}
@@ -362,7 +455,8 @@ function Chip({
   onPress: () => void
 }) {
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity
+      accessibilityRole="button"
       style={[styles.chip, active ? styles.chipActive : null]}
       onPress={onPress}
       activeOpacity={0.7}
@@ -379,39 +473,57 @@ function EntryCard({
   item,
   t,
   styles,
+  onPress,
 }: {
   item: AiWorldEntry
   t: TFunction
   styles: AiWorldStyles
+  onPress?: () => void
 }) {
-  return (
-    <View style={styles.entryCard}>
-      <View style={styles.entryRow}>
-        {item.coverImage ? (
-          <Image source={{ uri: item.coverImage }} style={styles.entryCover} />
-        ) : (
-          <View style={[styles.entryCoverFallback, styles.entryCoverBg]}>
-            <Text style={styles.coverFallbackText}>{t('aiWorld.kindLabel')}</Text>
-          </View>
-        )}
-        <View style={styles.entryBody}>
-          <Text style={styles.entryTitle} numberOfLines={1}>
-            {item.title}
+  const formattedStars =
+    item.stars !== null && item.stars !== undefined && Number.isFinite(item.stars)
+      ? item.stars >= 1000
+        ? `${(item.stars / 1000).toFixed(1)}K`
+        : String(item.stars)
+      : null
+  const body = (
+    <View style={styles.entryRow}>
+      {item.coverImage ? (
+        <AiWorldBrandImage uri={item.coverImage} style={styles.entryCover} resizeMode="contain" />
+      ) : (
+        <View style={[styles.entryCoverFallback, styles.entryCoverBg]}>
+          <Text style={styles.coverFallbackText}>{t('aiWorld.kindLabel')}</Text>
+        </View>
+      )}
+      <View style={styles.entryBody}>
+        <Text style={styles.entryTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
+        {item.summary ? (
+          <Text style={styles.entrySummary} numberOfLines={2}>
+            {item.summary}
           </Text>
-          {item.summary ? (
-            <Text style={styles.entrySummary} numberOfLines={2}>
-              {item.summary}
+        ) : null}
+        <View style={styles.entryMetaRow}>
+          <Text style={styles.entryMeta}>
+            {item.viewCount} {t('aiWorld.viewCount')}
+          </Text>
+          {item.source ? <Text style={styles.entryMeta}>@{item.source}</Text> : null}
+          {formattedStars ? (
+            <Text style={styles.entryMeta}>
+              {t('aiWorld.stars')} {formattedStars}
             </Text>
           ) : null}
-          <View style={styles.entryMetaRow}>
-            <Text style={styles.entryMeta}>
-              {item.viewCount} {t('aiWorld.viewCount')}
-            </Text>
-            {item.source ? <Text style={styles.entryMeta}>@{item.source}</Text> : null}
-          </View>
         </View>
       </View>
     </View>
+  )
+
+  if (!onPress) return <View style={styles.entryCard}>{body}</View>
+  return (
+    <TouchableOpacity style={styles.entryCard} onPress={onPress} activeOpacity={0.78}>
+      {body}
+    </TouchableOpacity>
   )
 }
 
@@ -491,11 +603,15 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     /* Tab 行 */
+    tabScroll: {
+      flexGrow: 0,
+      marginBottom: rnSpacing.sm,
+    },
     tabRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.lg,
-      paddingBottom: rnSpacing.sm,
+      paddingBottom: rnSpacing.xs,
     },
     tabChip: {
       borderRadius: rnRadius.md,
@@ -548,6 +664,9 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
+    },
+    regionRow: {
+      marginTop: rnSpacing.sm,
     },
     chip: {
       borderRadius: rnRadius.md,
@@ -688,6 +807,41 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.caption.size,
       color: tk.text.medium,
+    },
+    loadMoreText: {
+      paddingVertical: rnSpacing.md,
+      textAlign: 'center',
+      fontSize: rnType.label.size,
+      color: tk.text.medium,
+    },
+    benchmarkCard: {
+      margin: rnSpacing.lg,
+      padding: rnSpacing.lg,
+      borderRadius: rnRadius.lg,
+      backgroundColor: tk.surface.card,
+    },
+    benchmarkTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    benchmarkDesc: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    benchmarkAction: {
+      marginTop: rnSpacing.lg,
+      alignSelf: 'flex-start',
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.brand.cta,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+    },
+    benchmarkActionText: {
+      fontSize: rnType.body.size,
+      color: tk.brand.ctaForeground,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

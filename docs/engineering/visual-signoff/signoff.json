@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-30T07:54:08.959Z",
+  "screens": [
+    {
+      "key": "home",
+      "web": "/",
+      "title": "首页",
+      "shots": {
+        "web": {
+          "status": "signed",
+          "file": "shots/web/home-20261130.png",
+          "commit": "30be97a88",
+          "at": "2026-11-30T03:44:52.811Z",
+          "viewport": "1440x900",
+          "bytes": 144456,
+          "url": "http://localhost:8801/"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/home-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 335110,
+          "url": "android://zh.ai.sq"
+        },
+        "miniapp": {
+          "status": "signed",
+          "file": "shots/miniapp/home-20261130.png",
+          "commit": "d425e2e77",
+          "at": "2026-11-30T15:36:32.636Z",
+          "viewport": "440x951",
+          "bytes": 80025,
+          "url": "miniprogram://wx27028e276ffdbc5d/pages/index/index",
+          "note": "IDE 模拟器截图（automator 0.13 + IDE 2.02）；游客态，首页数据区提示“操作失败,请稍后重试”"
+        }
+      }
+    },
+    {
+      "key": "community",
+      "web": "/community",
+      "title": "社区",
+      "shots": {
+        "web": {
+          "status": "signed",
+          "file": "shots/web/community-20261130.png",
+          "commit": "30be97a88",
+          "at": "2026-11-30T03:44:57.516Z",
+          "viewport": "1440x900",
+          "bytes": 206581,
+          "url": "http://localhost:8801/community"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/community-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 268627,
+          "url": "android://zh.ai.sq"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    },
+    {
+      "key": "articles",
+      "web": "/articles",
+      "title": "文章列表",
+      "shots": {
+        "web": {
+          "status": "signed",
+          "file": "shots/web/articles-20261130.png",
+          "commit": "30be97a88",
+          "at": "2026-11-30T03:45:02.042Z",
+          "viewport": "1440x900",
+          "bytes": 96674,
+          "url": "http://localhost:8801/articles"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/articles-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 477375,
+          "url": "android://zh.ai.sq"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    },
+    {
+      "key": "ai-world",
+      "web": "/ai-world",
+      "title": "AI 世界",
+      "shots": {
+        "web": {
+          "status": "signed",
+          "file": "shots/web/ai-world-20261130.png",
+          "commit": "30be97a88",
+          "at": "2026-11-30T03:45:06.804Z",
+          "viewport": "1440x900",
+          "bytes": 222702,
+          "url": "http://localhost:8801/ai-world"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/ai-world-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 176368,
+          "url": "ihui://ai-world",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    },
+    {
+      "key": "live",
+      "web": "/live",
+      "title": "直播",
+      "shots": {
+        "web": {
+          "status": "signed",
+          "file": "shots/web/live-20261130.png",
+          "commit": "30be97a88",
+          "at": "2026-11-30T03:45:11.534Z",
+          "viewport": "1440x900",
+          "bytes": 270617,
+          "url": "http://localhost:8801/live"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/live-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 238500,
+          "url": "ihui://live",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    },
+    {
+      "key": "agents",
+      "web": "/agents",
+      "title": "智能体市场",
+      "shots": {
+        "web": {
+          "status": "signed",
+          "file": "shots/web/agents-20261130.png",
+          "commit": "30be97a88",
+          "at": "2026-11-30T03:45:16.26Z",
+          "viewport": "1440x900",
+          "bytes": 110605,
+          "url": "http://localhost:8801/agents"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/agents-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 505266,
+          "url": "android://zh.ai.sq"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    },
+    {
+      "key": "wallet",
+      "web": "/wallet",
+      "title": "钱包",
+      "shots": {
+        "web": {
+          "status": "pending",
+          "why": "未登录访问落「请先登录后查看钱包」门页;仓库未存 E2E 口令,无法自动取得登录态"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/wallet-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 195929,
+          "url": "android://zh.ai.sq"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    },
+    {
+      "key": "vip",
+      "web": "/vip",
+      "title": "会员",
+      "shots": {
+        "web": {
+          "status": "pending",
+          "why": "未登录访问落「请先登录」门页;需登录后再截,不可拿门页冒充会员页"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/vip-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 225912,
+          "url": "android://zh.ai.sq"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    },
+    {
+      "key": "settings",
+      "web": "/settings",
+      "title": "设置",
+      "shots": {
+        "web": {
+          "status": "signed",
+          "file": "shots/web/settings-20261130.png",
+          "commit": "30be97a88",
+          "at": "2026-11-30T03:45:30.279Z",
+          "viewport": "1440x900",
+          "bytes": 203302,
+          "url": "http://localhost:8801/settings"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/settings-20261130.png",
+          "commit": "4b293f535",
+          "at": "2026-11-30T07:54:08.959Z",
+          "viewport": "1080x2400",
+          "bytes": 373707,
+          "url": "android://zh.ai.sq"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    },
+    {
+      "key": "publish",
+      "web": "/publish",
+      "title": "发布中心",
+      "shots": {
+        "web": {
+          "status": "signed",
+          "file": "shots/web/publish-20261130.png",
+          "commit": "30be97a88",
+          "at": "2026-11-30T03:45:34.873Z",
+          "viewport": "1440x900",
+          "bytes": 113410,
+          "url": "http://localhost:8801/publish"
+        },
+        "rn": {
+          "status": "signed",
+          "file": "shots/rn/publish-20261130.png",
+          "commit": "6073bcf28",
+          "at": "2026-11-30T11:27:15.276Z",
+          "viewport": "720x1640",
+          "bytes": 140290,
+          "url": "ihui://publish",
+          "device": "真机 2411DRN47C (Android 16, arm64-v8a), release 变体, admin 登录态",
+          "note": "冷启动深链直达该屏；深链日志见 [deeplink] initialURL/apply 与 logcat"
+        },
+        "miniapp": {
+          "status": "pending",
+          "why": "需微信开发者工具预览并扫码登录,仓库未存登录态,CLI 无法自动出图"
+        }
+      }
+    }
+  ]
+}

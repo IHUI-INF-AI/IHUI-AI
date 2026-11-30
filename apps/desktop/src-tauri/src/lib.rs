@@ -34,6 +34,9 @@ mod doubao_web_login;
 // 2026-10-16 立:项目内嵌浏览器(自绘工具条 + 地址栏 + Chrome UA 的 WebView2 窗口)。
 // 签到网页登录、SSO 兜底窗等"需要在浏览器里走一趟"的场景统一用它,不再外部拉 Chrome。
 mod embedded_browser;
+// 2026-11-30 立:内置浏览器的 AI 自主操控执行面(点击/输入/读 DOM/截图/标签)。
+// 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
+mod embedded_browser_agent;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -120,6 +123,9 @@ mod ipc_channel_acl;
 mod approval_pipe;
 #[cfg(feature = "r8-selftest")]
 mod r8_selftest;
+// 2026-11-30 立:内置浏览器 AI 执行面真机自检(只在显式 feature 时编译)。
+#[cfg(feature = "desktop-browser-selftest")]
+mod desktop_browser_selftest;
 // 2026-11-24 立(P3-01):ALPC 通道抽象层(open/close/挂接外部 SD 三面 + fail-closed
 // 错误码族 + RAII 句柄槽)。ALPC 后端未取证落 Unjudged;兜底复用 ipc_channel_acl 受限管道。
 mod ipc_channel;
@@ -2604,13 +2610,45 @@ fn clamp_window_size(
         .or_else(|| window.primary_monitor().ok().flatten());
     if let Some(m) = monitor {
         let msize = m.size();
-        let max_w = ((msize.width as f64) * 0.92) as u32;
-        let max_h = ((msize.height as f64) * 0.92) as u32;
+        #[cfg(target_os = "windows")]
+        let screen_size = physical_screen_size();
+        log::info!(
+            "[desktop] clamp inputs: want={}x{} monitor={}x{} scale={:.2} screen={:?}",
+            w,
+            h,
+            msize.width,
+            msize.height,
+            window.scale_factor().unwrap_or(1.0),
+            screen_size
+        );
+        let mut max_w = ((msize.width as f64) * 0.92) as u32;
+        let mut max_h = ((msize.height as f64) * 0.92) as u32;
+        // Tauri 的 monitor.size() 在 175% 缩放下曾报告 2435x1369，而实际屏幕是
+        // 1920x1080；用它算 92% 会把窗口放到 2240x1260，右缘和窗控直接跑出屏幕。
+        // 再用 Win32 的物理屏幕尺寸兜底取更小值，保证窗口永远落在可见区内。
+        #[cfg(target_os = "windows")]
+        if let Some((screen_w, screen_h)) = physical_screen_size() {
+            max_w = max_w.min((screen_w as f64 * 0.92) as u32);
+            max_h = max_h.min((screen_h as f64 * 0.92) as u32);
+        }
         let cw = w.clamp(min.width, max_w.max(min.width));
         let ch = h.clamp(min.height, max_h.max(min.height));
         return (cw, ch);
     }
     (w.max(min.width), h.max(min.height))
+}
+
+/// 物理屏幕尺寸(Win32,不经过 Tauri monitor 的逻辑/物理换算)。
+#[cfg(target_os = "windows")]
+fn physical_screen_size() -> Option<(u32, u32)> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
+    let w = unsafe { GetSystemMetrics(SM_CXSCREEN) };
+    let h = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+    if w > 0 && h > 0 {
+        Some((w as u32, h as u32))
+    } else {
+        None
+    }
 }
 
 /// 启动时把窗口尺寸适配到屏幕(2026-09-01 立)。
@@ -5232,7 +5270,8 @@ pub fn run() {
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
                 .targets([
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
+                    // debug 构建也改成 windows GUI 子系统后没有控制台可写；
+                    // 日志统一走 Webview 与 LogDir，避免向不存在的 Stdout 句柄写入。
                     tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview),
                     tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir {
                         // 2026-10-21(票 L7220 P1):文件名取 `APP_LOG_FILE_STEM` 单源 ——
@@ -5257,17 +5296,23 @@ pub fn run() {
         // 2026-11-12 分级:默认分支由 render_offline_page() 按进程内探针结果替换占位符
         // 渲染,首页文案随 Unreachable / ServerError / GateDenied 分级;/retry 分支置位
         // "立即探活"后 302 回离线页(不直接跳线上前端,避免网络未恢复落 chrome-error://
-        // 白页)。导航 URL 保持 http://offline.localhost/index.html 不变,以守住形状锁。
+        // 白页)。导航 URL 主体仍是 http://offline.localhost/index.html,以守住形状锁;
+        // 明暗主题只追加 ?theme=light|dark,并由 /retry 原样带回。
         .register_uri_scheme_protocol("offline", |_ctx, request| {
             let path = request.uri().path();
+            let theme = crate::auto_refresh::resolved_offline_theme(request.uri().query());
             if path == "/retry" {
                 // 立即重新检测:置位标志让常驻循环跳过 30s 等待,再 302 回离线页。
                 // 不直接 302 到线上前端 —— 网络未恢复时会落 chrome-error:// 且离线态不会
                 // 重新切回兜底页,用户会卡在白页。恢复仍由 auto_refresh 的恢复分支导航。
+                // 主题必须随重试请求保留,否则重试一次会回到另一档配色。
                 crate::auto_refresh::request_immediate_probe();
                 return tauri::http::Response::builder()
                     .status(tauri::http::StatusCode::FOUND)
-                    .header(tauri::http::header::LOCATION, crate::auto_refresh::offline_retry_url())
+                    .header(
+                        tauri::http::header::LOCATION,
+                        crate::auto_refresh::offline_retry_url(theme),
+                    )
                     .header("Cache-Control", "no-store")
                     .body(Vec::<u8>::new())
                     .expect("offline protocol: 302");
@@ -5276,7 +5321,7 @@ pub fn run() {
                 .status(200)
                 .header("Content-Type", "text/html; charset=utf-8")
                 .header("Cache-Control", "no-store")
-                .body(crate::auto_refresh::render_offline_page().into_bytes())
+                .body(crate::auto_refresh::render_offline_page(theme).into_bytes())
                 .expect("offline protocol: static html")
         })
         // single-instance 必须在 plugin chain 最前,防止多开 + 唤起已有窗口
@@ -5877,6 +5922,27 @@ pub fn run() {
                     handle.exit(if result.is_ok() { 0 } else { 1 });
                 });
             }
+            #[cfg(feature = "desktop-browser-selftest")]
+            if std::env::var("IHUI_DESKTOP_BROWSER_SELFTEST").as_deref() == Ok("1") {
+                let handle = app.handle().clone();
+                let out_path =
+                    std::env::var("IHUI_DESKTOP_BROWSER_SELFTEST_OUT").unwrap_or_else(|_| {
+                        "D:\\IHUI-Build\\desktop-browser-selftest.json".to_string()
+                    });
+                tauri::async_runtime::spawn(async move {
+                    let result = desktop_browser_selftest::run(handle.clone()).await;
+                    let payload = match &result {
+                        Ok(value) => value.clone(),
+                        Err(error) => serde_json::json!({ "ok": false, "error": error }),
+                    };
+                    let _ = std::fs::write(
+                        &out_path,
+                        serde_json::to_string_pretty(&payload)
+                            .unwrap_or_else(|_| payload.to_string()),
+                    );
+                    handle.exit(if result.is_ok() { 0 } else { 1 });
+                });
+            }
             let _ = app;
             Ok(())
         })
@@ -5902,6 +5968,7 @@ pub fn run() {
             embedded_browser::embedded_browser_new_tab,
             embedded_browser::embedded_browser_devtools,
             embedded_browser::embedded_browser_pip,
+            embedded_browser_agent::embedded_browser_agent,
             browser_pip_window::open_browser_pip_window,
             browser_pip_window::close_browser_pip_window,
             browser_pip_window::set_browser_pip_collapsed,

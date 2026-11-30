@@ -30,6 +30,19 @@ DEFAULT_TOKEN_FILE = os.environ.get(
     "IHUI_E2E_TOKEN_FILE", r"C:\IHUI-AI\tmp_e2e_stub\token.txt"
 )
 
+BUDGET_HARD_STOP_MARKERS = (
+    "已达硬停止阈值",
+    "预算硬停",
+    "budget_exceeded",
+    "BUDGET_EXCEEDED",
+)
+
+
+def _is_budget_hard_stop(error: Any) -> bool:
+    """预算护栏拦截不是工具能力失败，评测里按基础设施失败排除。"""
+    text = str(error or "")
+    return any(marker in text for marker in BUDGET_HARD_STOP_MARKERS)
+
 
 def _token() -> str:
     token = os.environ.get("IHUI_E2E_TOKEN", "").strip()
@@ -56,8 +69,19 @@ def _content_dict(content: Any) -> dict[str, Any] | None:
 def _effective_tools(step: dict[str, Any]) -> list[tuple[str, bool]]:
     name = str(step.get("tool_name") or "")
     content = _content_dict(step.get("content"))
+    args = step.get("tool_args")
+    args = args if isinstance(args, dict) else {}
     if name == "invoke_tool" and content:
-        return [(str(content.get("tool") or "invoke_tool"), bool(content.get("ok")))]
+        # invoke_tool 的成功载荷是内层 handler 的业务结果，通常不带 tool 字段；
+        # 内层工具名在调用参数 tool_args.tool 上，不能只看 content 就把它记成 invoke_tool。
+        inner = str(
+            content.get("invoked_tool")
+            or content.get("tool")
+            or args.get("tool")
+            or args.get("tool_name")
+            or "invoke_tool"
+        )
+        return [(inner, bool(content.get("ok")))]
     if name == "run_tool_plan" and content:
         results = content.get("results")
         if isinstance(results, list):
@@ -121,6 +145,7 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
             for marker in ("RateLimitError", "LLM_ERROR", "Timeout", "Connection error")
         )
     )
+    out["infra_error"] = _is_budget_hard_stop(out["error"])
     steps_all = list(data.get("steps") or [])
     out["step_count"] = len(steps_all)
     out["step_types"] = [str(step.get("type") or "") for step in steps_all]
@@ -142,6 +167,7 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
         {
             "iteration": step.get("iteration"),
             "tool_name": step.get("tool_name"),
+            "tool_args": step.get("tool_args"),
             "status": step.get("status"),
             "content_preview": str(step.get("content"))[:180],
         }
@@ -161,6 +187,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--case", default="")
+    parser.add_argument("--retries", type=int, default=0)
     args = parser.parse_args()
     rows = [
         json.loads(line)
@@ -180,19 +207,33 @@ def main() -> None:
     results: list[dict[str, Any]] = []
     with jsonl_path.open("w", encoding="utf-8") as fh:
         for index, row in enumerate(rows, 1):
-            result = _run_case(row, base, token)
+            result = None
+            attempts = 0
+            for attempt in range(args.retries + 1):
+                attempts = attempt + 1
+                result = _run_case(row, base, token)
+                if not result.get("transport_error") or attempt >= args.retries:
+                    break
+                time.sleep(30 * (attempt + 1))
+            assert result is not None
+            result["attempts"] = attempts
             results.append(result)
             fh.write(json.dumps(result, ensure_ascii=False) + "\n")
             print(
                 f"[{index}/{len(rows)}] {row['id']}: "
                 f"pass={result['task_pass']} status={result['status']} "
                 f"iters={result['iterations']} elapsed={result['elapsed_s']}s "
+                f"attempts={attempts} infra={result.get('infra_error', False)} "
                 f"missing={result['missing']}",
                 flush=True,
             )
             time.sleep(2)
     total = len(results)
-    valid_results = [result for result in results if not result.get("transport_error")]
+    valid_results = [
+        result
+        for result in results
+        if not result.get("transport_error") and not result.get("infra_error")
+    ]
     valid_total = len(valid_results)
     passed = sum(1 for result in valid_results if result["task_pass"])
     raw_passed = sum(1 for result in results if result["task_pass"])
@@ -204,6 +245,8 @@ def main() -> None:
         "passed": passed,
         "pass_rate": round(passed / denominator, 4) if denominator else 0.0,
         "infra_failures": total - valid_total,
+        "transport_errors": sum(1 for result in results if result.get("transport_error")),
+        "budget_hard_stops": sum(1 for result in results if result.get("infra_error")),
         "raw_passed": raw_passed,
         "raw_pass_rate": round(raw_passed / total, 4) if total else 0.0,
         "avg_iterations": round(
@@ -221,7 +264,7 @@ def main() -> None:
     }
     domains: dict[str, dict[str, int]] = {}
     for result in results:
-        if result.get("transport_error"):
+        if result.get("transport_error") or result.get("infra_error"):
             continue
         domain = str(result.get("domain") or "unknown")
         stat = domains.setdefault(domain, {"total": 0, "passed": 0})

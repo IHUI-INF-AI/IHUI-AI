@@ -29,8 +29,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
 import {
   judgeAccountDrift,
@@ -38,7 +37,6 @@ import {
   ACCOUNT_STATE,
 } from './lib/account-drift.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = 'D:/IHUI-AI'
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const BASELINE = join(STATE_DIR, 'account-baseline.json')
@@ -96,7 +94,7 @@ function collect() {
   const parsed = JSON.parse(last)
   /* ConvertTo-Json 对单元素会退化成字符串而不是数组 —— 统一成数组。 */
   for (const id of ['local-user', 'admin-group', 'ssh-key']) {
-    if (!Array.isArray(parsed[id])) parsed[id] = parsed[id] == null ? [] : [parsed[id]]
+    if (!Array.isArray(parsed[id])) parsed[id] = parsed[id] === null || parsed[id] === undefined ? [] : [parsed[id]]
   }
   return parsed
 }
