@@ -1,7 +1,7 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-"""总管统一工具包：用一个入口接入全量项目工具，不把 160 个 schema 全塞进提示词。
+"""总管统一工具包：用一个入口接入全量项目工具，不把 161 个 schema 全塞进提示词。
 
-背景：豆包网页文本协议在多工具 schema 下会拒绝调用；总管直接挂 160 个工具不可行。
+背景：豆包网页文本协议在多工具 schema 下会拒绝调用；总管直接挂 161 个工具不可行。
 本工具按 pack 暴露经过挑选的高频能力，实际执行仍走 mcp_server.call_tool，
 因此权限矩阵、身份注入、审批和审计与普通工具完全同源。
 """
@@ -15,7 +15,7 @@ DESCRIPTION = (
     "总管统一工具包。按 pack 选择高频能力，避免把全部工具 schema 塞进模型提示词。"
     "action=list 查看工具包；action=schema 查看某个工具的参数；"
     "action=call 时 tool 必须是所填 pack 内的工具，arguments 是参数对象。"
-    "pack 包含 code(读写/命令/git/测试)、search(搜索/抓取/截图)、content(内容/报告/图表)、"
+    "pack 包含 code(读写/命令/git/测试)、search(AIHOT/搜索/抓取/截图)、content(内容/报告/图表)、"
     "document(文档解析/表格)、media(图片/视频/音乐/语音/视觉)、office(工作簿/公式)、"
     "browser(浏览器自动化)、computer(桌面控制)、productivity(待办/日程/协作)、"
     "publish(发布草稿与账号)、business(财务/HR/教务)、data(数据库/表格/图表)、"
@@ -55,6 +55,7 @@ PACKS: dict[str, tuple[str, ...]] = {
         "auto_rebuild_codebase",
     ),
     "search": (
+        "aihot_search",
         "search_web",
         "web_search",
         "fetch_url",

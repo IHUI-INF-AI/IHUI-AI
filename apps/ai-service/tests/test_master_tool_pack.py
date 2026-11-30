@@ -18,6 +18,7 @@ async def test_list_exposes_only_curated_packs() -> None:
     )
     assert result["packs"]["code"]["count"] == len(PACKS["code"])
     assert result["packs"]["all"]["count"] >= 100
+    assert "aihot_search" in PACKS["search"]
 
 
 @pytest.mark.asyncio
