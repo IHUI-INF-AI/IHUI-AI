@@ -165,6 +165,16 @@ describe('parseCliArgs', () => {
     expect(a.help).toBe(false)
   })
 
+  it('--subject 作为 --title 兼容别名,不再静默落回「部署失败」默认标题', () => {
+    const a = t.parseCliArgs([
+      '--subject',
+      '[IHUI 调度] breach — 2 条失效',
+      '--message',
+      'm',
+    ])
+    expect(a.title).toBe('[IHUI 调度] breach — 2 条失效')
+  })
+
   it('--to 传空串必须记为"显式置空"(压过 env),不是"没传"', () => {
     const a = t.parseCliArgs(['--to', ''])
     expect('to' in a).toBe(true)

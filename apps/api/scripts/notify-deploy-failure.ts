@@ -265,6 +265,13 @@ function parseCliArgs(argv: readonly string[]): CliArgs {
         args.to = takeOptValue(argv, i, '--to')
         i += 1
         break
+      case '--subject':
+        // 兼容别名(2026-11-30):多个安全哨兵历史上传的是 --subject,而解析器只认
+        // --title;未知旗标被静默丢弃后,它们全部落回默认标题「部署失败 — production」。
+        // 这是假「部署失败」邮件的根因。别名保留,避免再出现同形事故。
+        args.title = takeOptValue(argv, i, '--subject')
+        i += 1
+        break
       case '--title':
         args.title = takeOptValue(argv, i, '--title')
         i += 1
