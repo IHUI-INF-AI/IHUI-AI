@@ -56,7 +56,7 @@ import {
 import { materializeToolContent } from '../tools/result-envelope/tool-content.js';
 import {
   MAX_PARALLEL_TOOL_CALLS_ENV,
-  executeToolCallsInBatches,
+  executeToolCallsWithReadWriteGate,
   resolveMaxParallelToolCalls,
 } from '../tools/tool-call-scheduler.js';
 import { toolCrashResult } from '../tools/tool-crash.js';
@@ -3521,7 +3521,9 @@ async function runToolLoopInner(
         });
       }
       const mode = opts.ctx.permissionMode ?? 'default';
-      const parallelResults = await executeToolCallsInBatches(
+      // 读写分离（2026-11-30）：只读调用成批并行，非只读单独串行，
+      // 且非只读必须等它之前的所有只读结束（读后写前提不再靠运气）。
+      const parallelResults = await executeToolCallsWithReadWriteGate(
         toolCalls,
         () =>
           resolveMaxParallelToolCalls(
@@ -3606,6 +3608,13 @@ async function runToolLoopInner(
             // 归因:保留原始 message(排障要原文),errorType=tool_crashed 不在可重试闭集。
             return { call, result: toolCrashResult(call, error), durationMs: Date.now() - startTime };
           }
+        },
+        // 只读判据与 worker 内的权限判据同源：本地 Tool 的 dangerLevel 优先，
+        // 查不到（remote/MCP）时沿用 hub 自述档位，末位缺省 read（与 G-401 口径一致）。
+        (call) => {
+          const tool = getTool(call.name);
+          const dangerLevel = tool?.dangerLevel ?? getHubRemoteToolDangerLevel(call.name) ?? 'read';
+          return dangerLevel === 'read';
         },
       );
       for (const { call, result, durationMs } of parallelResults) {

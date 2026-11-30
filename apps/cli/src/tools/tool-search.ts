@@ -115,6 +115,11 @@ const CJK_GRAM_CAP = 12;
 const PARAM_TOKEN_SCORE = 6;
 const PARAM_DESCRIPTION_SCORE = 3;
 const PARAM_CJK_GRAM_SCORE = 2;
+/**
+ * 示例面命中权重（2026-11-30）：低于参数名/参数描述，高于零。
+ * 示例是"用户怎么说"的语料，不是工具的正式契约 —— 它帮召回，不许翻盘。
+ */
+const EXAMPLE_TOKEN_SCORE = 2;
 const PARAM_SCORE_CAP = 10;
 
 const CJK_CHAR = /[\u3400-\u4dbf\u4e00-\u9fff]/;
@@ -408,13 +413,35 @@ function parameterText(tool: Pick<Tool, 'parameters'>): { keys: string; text: st
   return { keys: keyParts.join(' '), text: `${keyParts.join(' ')} ${descParts.join(' ')}` };
 }
 
+/**
+ * 示例面文本（2026-11-30）：把已注入的 tool use examples 并进检索语料。
+ *
+ * 立因：用户不会用 schema 的词说话。他要"把这段在好几处都换掉"，`edit_file` 的
+ * description 里只有"replace_all"这个英文参数名，词法桥够不到；而示例里的
+ * 「多处替换 / replace_all」正是这种说法的落点。示例是数据，谁有示例谁多一条召回腿。
+ *
+ * 只取 `when` + 入参的键名（不取长文本值，避免把示例里的样板内容当关键词）。
+ * 来源只认 `tool.inputExamples`（注册入口注入），无则为空 —— 不在检索层二次查表。
+ */
+function exampleText(tool: Pick<Tool, 'inputExamples'>): string {
+  const examples = tool.inputExamples ?? [];
+  if (examples.length === 0) return '';
+  const parts: string[] = [];
+  for (const example of examples) {
+    parts.push(example.when.toLowerCase());
+    parts.push(Object.keys(example.input).join(' ').toLowerCase());
+  }
+  return parts.join(' ');
+}
+
 /** 单条查询对单枚工具的得分(大小写不敏感)。 */
-function scoreTool(tool: Pick<Tool, 'name' | 'description' | 'parameters'>, query: string): number {
+function scoreTool(tool: Pick<Tool, 'name' | 'description' | 'parameters' | 'inputExamples'>, query: string): number {
   const q = query.trim().toLowerCase();
   if (q === '') return 0;
   const name = tool.name.toLowerCase();
   const description = tool.description.toLowerCase();
   const params = parameterText(tool);
+  const examples = exampleText(tool);
   let score = 0;
   if (name === q) score += NAME_EXACT_SCORE;
   else if (name.includes(q)) score += NAME_SUBSTRING_SCORE;
@@ -429,6 +456,7 @@ function scoreTool(tool: Pick<Tool, 'name' | 'description' | 'parameters'>, quer
     if (!nameHit && !descriptionHit) {
       if (params.keys.includes(token)) paramScore += PARAM_TOKEN_SCORE;
       else if (params.text.includes(token)) paramScore += PARAM_DESCRIPTION_SCORE;
+      else if (examples.includes(token)) paramScore += EXAMPLE_TOKEN_SCORE;
     }
     // 整串不命中时退回二元组:中文查询"合并分支"在描述里找不到整串,但"合并""分支"都在。
     if (!nameHit && !descriptionHit) {
@@ -482,12 +510,12 @@ const BM25_B = 0.75
 const BM25_WEIGHT = 1.0
 
 function bm25Scores(
-  tools: readonly Pick<Tool, 'name' | 'description' | 'parameters'>[],
+  tools: readonly Pick<Tool, 'name' | 'description' | 'parameters' | 'inputExamples'>[],
   query: string,
 ): Map<string, number> {
   const tokens = Array.from(new Set(tokenizeQuery(query.toLowerCase())))
   const docs = tools.map((tool) =>
-    `${tool.name} ${tool.description} ${parameterText(tool)}`.toLowerCase(),
+    `${tool.name} ${tool.description} ${parameterText(tool)} ${exampleText(tool)}`.toLowerCase(),
   )
   const avgLength = docs.reduce((sum, doc) => sum + doc.length, 0) / Math.max(docs.length, 1)
   const documentFrequency = new Map<string, number>()

@@ -75,7 +75,8 @@ import {
   type ToolCallDenial,
 } from '../utils/tool-denial.js';
 import { injectHostSection } from '../utils/prompt-injection-registry.js';
-import { buildToolSurface, renderStablePrefix, renderToolSchema } from './tool-surface.js';
+import { buildToolSurface, renderStablePrefix, renderToolSchema } from './tool-surface.js'
+import { isToolExamplesEnabled, lookupToolInputExamples, renderToolExampleBlock } from './tool-examples.js';
 import { resolveToolName, suggestToolNames } from './tool-name-resolve.js';
 import { auditToolRegistrationDecision, normalizeToolRegistration, permissionDecisionForRegistration, type ToolRegistration } from './tool-registration.js';
 import { BROWSER_TOOLS } from './browser.js';
@@ -387,6 +388,14 @@ export interface Tool extends ToolContractMount {
    * 缺省(省略)= 现状逐字不变。
    */
   strictSchema?: boolean;
+  /**
+   * Tool Use Examples（2026-11-30）：只由 `registerTools` 从 `tool-examples.ts` 注入，
+   * 工具定义本身不写。语义 = 「什么时候该填哪个可选参数」的少量范式，
+   * 消费方两处：`toolsToProviderSchema()`（折进 description，所有厂商都吃）与
+   * `renderToolSchema()`（prompt 模式与 tool_search 命中后返回）。
+   * 缺省（省略）= 逐字节回到未引入示例前的行为。
+   */
+  inputExamples?: ReadonlyArray<{ readonly when: string; readonly input: Readonly<Record<string, unknown>> }>;
   /**
    * 延迟装载自述位(2026-11 拍板):true = 参数 schema 默认不进常驻 prompt,只进延迟目录,
    * 由 `tool_search` 按需揭示;false = 强制常驻。
@@ -886,12 +895,35 @@ export function registerTools(tools: Tool[]): void {
       announceProductFormGate(gate.verdict, `tools:${t.name}`);
       continue;
     }
-    registerTool(t);
+    // 示例只在**注册入口**注入（2026-11-30）：按名字查表，键必须全在 parameters 里，
+    // 脏示例直接丢弃。测试里手工构造的假工具不经此入口，因此不会被误挂示例。
+    const withExamples = withToolInputExamples(t);
+    registerTool(withExamples);
     // 如果 hub 已启用,同步注册到 hub local registry(后续 MCP 工具接入时也走这条路径)
     if (hubEnabled) {
-      hubLocalRegistry.register(wrapTool(t));
+      hubLocalRegistry.register(wrapTool(withExamples));
     }
   }
+}
+
+/**
+ * 给真实工具挂上 `inputExamples`（唯一注入点，见 `registerTools`）。
+ *
+ * 守三条：① 表里没有该名字 → 原对象返回（不改引用）；
+ * ② 任何一条示例出现 schema 里没有的键 → 整条丢弃（假示例比没示例更坏）；
+ * ③ **原地挂载**，不复制对象 —— 「注册后取到的必须是同一实例」是既有契约
+ *   （`tool-family-registration-after-setup` 按 `===` 校验），复制会破坏它。
+ */
+function withToolInputExamples(tool: Tool): Tool {
+  if (tool.inputExamples !== undefined) return tool;
+  const examples = lookupToolInputExamples(tool.name);
+  if (examples.length === 0) return tool;
+  const valid = examples.filter((example) =>
+    Object.keys(example.input).every((key) => Object.prototype.hasOwnProperty.call(tool.parameters, key)),
+  );
+  if (valid.length === 0) return tool;
+  tool.inputExamples = valid;
+  return tool;
 }
 
 /** 注册浏览器自动化工具(幂等,重复调用仅覆盖同名工具) */
@@ -2383,6 +2415,12 @@ export interface ProviderToolSchema {
       properties: Record<string, unknown>;
       required: string[];
     };
+    /**
+     * Tool Use Examples（2026-11-30）：Anthropic 原生面字段；OpenAI 兼容面不认识它，
+     * 因此本字段只在 adapter 显式声明支持时发射，缺省不发（不污染 OpenAI 请求体）。
+     * 所有厂商都能吃到的那份示例，走 description 尾部折叠（见 toolsToProviderSchema）。
+     */
+    input_examples?: ReadonlyArray<{ input: Readonly<Record<string, unknown>> }>;
   };
 }
 
@@ -2475,11 +2513,17 @@ export function toolsToProviderSchema(tools: Tool[]): ProviderToolSchema[] {
   return tools
     .filter((tool) => tool.contract?.shape?.visibleToProvider !== false)
     .map((tool) => {
+    // Tool Use Examples：只有登记了示例的高频工具才会多这一小段（≤600B/工具）。
+    // 示例来源是 `tool.inputExamples`（注册时注入），不再按名字二次查表 ——
+    // 保证「同名假工具」不会被误挂。
+    const exampleBlock = isToolExamplesEnabled()
+      ? renderToolExampleBlock(tool.name, { examples: tool.inputExamples ?? [] })
+      : '';
     const entry: ProviderToolSchema = {
       type: 'function' as const,
       function: {
         name: tool.name,
-        description: tool.description,
+        description: exampleBlock === '' ? tool.description : `${tool.description}${exampleBlock}`,
         parameters: projectToolInputSchema(tool.parameters, tool.required),
       },
     };

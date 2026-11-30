@@ -12,6 +12,7 @@
 
 import type { Tool } from './index.js';
 import { shouldDeferTool } from './defer-policy.js';
+import { isToolExamplesEnabled, renderToolExampleBlock } from './tool-examples.js';
 
 /** `tool_search` 自身不允许被延迟:它是延迟目录的**唯一开口**,延迟它等于把钥匙锁进箱子。 */
 const TOOL_SEARCH_NAME = 'tool_search';
@@ -108,6 +109,11 @@ export function renderToolSchema(tool: Tool): string {
       return `    - ${name}: ${p.type}${req} — ${p.description}${enumStr}`;
     })
     .join('\n');
-  return `### ${tool.name}\n${tool.description}\n参数:\n${params}`;
+  // 示例与参数同源、同预算：命中后返回的这份 schema 里也带示例，
+  // 否则模型 Modal 拿到参数说明仍不知道「什么时候该填哪个可选参数」。
+  const examples = isToolExamplesEnabled()
+    ? renderToolExampleBlock(tool.name, { examples: tool.inputExamples ?? [] })
+    : '';
+  return `### ${tool.name}\n${tool.description}\n参数:\n${params}${examples}`;
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

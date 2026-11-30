@@ -67,4 +67,53 @@ export async function executeToolCallsInBatches<T, R>(
   }
   return results;
 }
+
+/**
+ * 读写分离调度（2026-11-30，对齐 Codex / Claude Code 的 readonly gate）。
+ *
+ * 立因：`executeToolCallsInBatches` 是"一批一起飞"，写工具与读工具混在一批时，
+ * 后发的 `edit_file` 可能先于前一枚 `read_file` 落盘，模型据此推断的"我读过再改"
+ * 前提就不成立了；真冲突目前只能靠权限链/读后写校验兜，属于事后补救。
+ *
+ * 语义（三条，顺序即协议）：
+ *  1) 连续的只读调用聚成一批**并行**（仍受 `getLimit()` 上限约束）；
+ *  2) 任一非只读调用单独**串行**执行，且必须等它之前的全部只读批结束；
+ *  3) 它之后的只读调用必须等它结束 —— 由"按输入顺序推进"天然保证，不做投机。
+ *
+ * 结果顺序与 `calls` 一致；错误语义与 `Promise.all` 相同（任一 reject 则该批 reject）。
+ */
+export async function executeToolCallsWithReadWriteGate<T, R>(
+  calls: readonly T[],
+  getLimit: () => number,
+  worker: (call: T, index: number) => Promise<R>,
+  isReadOnly: (call: T, index: number) => boolean,
+): Promise<R[]> {
+  const results: R[] = new Array<R>(calls.length);
+  let cursor = 0;
+  while (cursor < calls.length) {
+    const limit = batchLimit(getLimit());
+    if (isReadOnly(calls[cursor]!, cursor)) {
+      const batch: number[] = [];
+      while (
+        cursor < calls.length &&
+        batch.length < limit &&
+        isReadOnly(calls[cursor]!, cursor)
+      ) {
+        batch.push(cursor);
+        cursor += 1;
+      }
+      const batchResults = await Promise.all(
+        batch.map((index) => worker(calls[index]!, index)),
+      );
+      batchResults.forEach((result, offset) => {
+        results[batch[offset]!] = result;
+      });
+      continue;
+    }
+    // 非只读：一课一结，等前面所有只读完成，也让后面的只读等它。
+    results[cursor] = await worker(calls[cursor]!, cursor);
+    cursor += 1;
+  }
+  return results;
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
