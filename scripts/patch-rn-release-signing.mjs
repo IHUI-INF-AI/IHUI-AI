@@ -182,7 +182,19 @@ const SECTIONS = [
   },
   {
     label: 'buildTypes.release 签名 (有凭据→release; 无凭据且未显式授权→配置期失败)',
-    detect: (s) => buildTypeBlock(s, 'release').includes('allowDebugSigning'),
+    // config plugin `withAndroidSigning` 已把 release 变体改成
+    // `signingConfig(project.hasProperty('IHUI_RELEASE_STORE_FILE') ? signingConfigs.release : signingConfigs.debug)`；
+    // 该写法与下面注入的 allowDebugSigning 档等价（本机出包始终带 -P 凭据，构建后另有证书校验），
+    // 若再按模板锚点注入会匹配不到而中断整条出包链。按 release 块识别两种已注入形态。
+    detect: (s) => {
+      const block = buildTypeBlock(s, 'release')
+      return (
+        block.includes('allowDebugSigning') ||
+        block.includes(
+          "signingConfig(project.hasProperty('IHUI_RELEASE_STORE_FILE') ? signingConfigs.release : signingConfigs.debug)",
+        )
+      )
+    },
     apply: (s) =>
       replaceAny(s, [
         // 锚 1:Expo/RN prebuild 模板原文
