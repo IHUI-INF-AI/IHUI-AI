@@ -1301,6 +1301,34 @@ async def test_no_continuation_without_sink_support():
     assert result.output_continuations_used == 0
 
 
+async def test_force_first_tool_choice_only_first_iteration(monkeypatch):
+    """AGENT_FORCE_FIRST_TOOL_CHOICE=required:只给第一轮传 required,第二轮回 auto。"""
+    monkeypatch.setenv("AGENT_FORCE_FIRST_TOOL_CHOICE", "required")
+    seen: list[object] = []
+    calls = 0
+
+    async def mock_llm(messages, tools, **kwargs):
+        nonlocal calls
+        calls += 1
+        seen.append(kwargs.get("tool_choice"))
+        kwargs["_finish_reason_sink"]["finish_reason"] = "tool_calls"
+        if calls == 1:
+            return {
+                "content": "先查天气",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        kwargs["_finish_reason_sink"]["finish_reason"] = "stop"
+        return {"content": "北京晴", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=5)
+    result = await loop.run(_default_messages())
+
+    assert result.success is True
+    assert seen == ["required", None]
+
+
 async def test_continuation_streaming_accumulates_chunks():
     """流式续写:两段 chunk 拼接后一次性返回,续写轮仍走流式通道。"""
     calls = 0
