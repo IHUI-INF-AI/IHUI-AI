@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 修复:收口 zod4 解析与清理 401 诊断日志（Q2-A3） (b346a5d5b6)
 - 🐞 修复:hard log-only gate at shared alert push exit for pool/SLO/anchor/self-test (a1bcad91b3)
 - 🐞 修复:水墨山河按真实工作台校准——纸纹改成前罩层,瓦墙退回底缝 (55528fa772)
 - 📚 文档:收窄并发工作流标注范围 (1f44a9c343)
