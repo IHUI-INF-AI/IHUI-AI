@@ -30,7 +30,7 @@ export function BrandSlogan({ text, size = 'hero', className }: BrandSloganProps
       className={[
         'flex flex-wrap items-baseline justify-center font-bold',
         size === 'hero'
-          ? 'gap-x-3 text-display-xl leading-[1.15] tracking-wider min-[768px]:text-hero-sm min-[1024px]:text-[56px]'
+          ? 'gap-x-3 text-display-xl leading-[1.15] tracking-wider min-[768px]:text-hero-sm min-[1024px]:text-hero min-[1280px]:text-[56px]'
           : 'gap-x-2 text-display tracking-wide',
         className ?? '',
       ]
