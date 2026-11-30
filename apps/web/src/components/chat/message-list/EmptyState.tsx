@@ -4,6 +4,7 @@
 
 import { Loader2 } from 'lucide-react'
 import { PromptTemplates } from '@/components/ai/prompt-templates'
+import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { Xiaofang } from '@/components/brand/Xiaofang'
 
 export interface EmptyStateProps {
@@ -58,7 +59,7 @@ export function EmptyState({
         </div>
       )}
       {!isLoading && brandSlogan && (
-        <p className="-mt-2 text-label tracking-widest text-muted-foreground">{brandSlogan}</p>
+        <BrandSlogan text={brandSlogan} size="panel" className="-mt-1" />
       )}
       {!isLoading && templates.length > 0 && (
         // 空状态使用 chips variant:水平胶囊按钮,与附加栏 Popover 视觉风格协调。

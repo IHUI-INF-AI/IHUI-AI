@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { MessageSquare, GraduationCap } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { useMounted } from '@/hooks/use-mounted'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -105,12 +106,10 @@ function TypewriterHero() {
       <h1 className="font-edix text-display font-bold tracking-tight text-primary min-[768px]:text-3xl min-[1024px]:text-5xl min-[1280px]:text-6xl">
         WELCOME IHUI INF . AI
       </h1>
-      {/* 平台口号(2026-12-01 立):紧贴 WELCOME 主标,先立品牌再做副标信息,
+      {/* 平台口号(2026-12-01 立):紧贴 WELCOME 主标做字标,先立品牌再做副标信息,
           取 common 同一条词条,避免首页与 AI 面板各写一份文案。 */}
-      <p className="mt-2 text-label font-medium tracking-widest text-muted-foreground min-[768px]:mt-3">
-        {tb('brandSlogan')}
-      </p>
-      <p className="mt-2 text-body font-semibold tracking-tight text-foreground/90 min-[768px]:mt-3 min-[768px]:text-base">
+      <BrandSlogan text={tb('brandSlogan')} size="hero" className="mt-3 min-[768px]:mt-4" />
+      <p className="mt-3 text-body font-semibold tracking-tight text-foreground/90 min-[768px]:mt-4 min-[768px]:text-base">
         {tw('brandSubtitle')}
       </p>
       <p className="mt-4 min-h-[1.75rem] text-base text-foreground/80 min-[768px]:mt-6 min-[768px]:text-lg">
