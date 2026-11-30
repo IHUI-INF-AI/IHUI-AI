@@ -2405,22 +2405,86 @@ fn win_key(label: &str, field: &str) -> String {
     format!("window.{}.{}", label, field)
 }
 
-/// 显示器身份键:优先用系统给的显示器名(Windows 上是 `\\.\DISPLAY1` 这类),
-/// 取不到就退化成"分辨率+左上角"——同一台机器上不同显示器不会撞键。
+/// 用系统接口把 `\\.\DISPLAY5` 这类**会随会话变化**的显示名,换成显示器的硬件设备 ID。
+///
+/// 立因(真机实证):同一台机器同一个面板,物理会话里是 `\\.\DISPLAY1`,远程桌面会话里
+/// 变成 `\\.\DISPLAY5`;按显示名记尺寸,换个会话就认不出"还是这块屏",记忆等于失效。
+/// 硬件 ID(形如 `MONITOR\GSM5B7B\{4d36e96e-…}\0001`)由 EDID/设备实例决定,会话变了也不变。
+/// 拿不到就返回 None,调用方退回显示名,不影响任何既有行为。
+#[cfg(target_os = "windows")]
+fn windows_monitor_device_id(display_name: &str) -> Option<String> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Graphics::Gdi::{EnumDisplayDevicesW, DISPLAY_DEVICEW};
+
+    fn wide_of(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+    fn device_id_of(dd: &DISPLAY_DEVICEW) -> String {
+        dd.DeviceID
+            .iter()
+            .take_while(|c| **c != 0)
+            .map(|c| char::from_u32(*c as u32).unwrap_or('_'))
+            .collect::<String>()
+            .trim()
+            .to_string()
+    }
+    unsafe {
+        // 第一次:按显示名枚举。真机实测(Windows 11 + 远程桌面):传 `\\.\DISPLAY5` 时
+        // 返回的已经是挂在该适配器下的显示器条目(DeviceName 形如 `\\.\DISPLAY5\Monitor0`),
+        // DeviceID 直接就是硬件 ID;只有某些驱动才返回适配器本身、需要再枚举一层。
+        let name = wide_of(display_name);
+        let mut adapter: DISPLAY_DEVICEW = std::mem::zeroed();
+        adapter.cb = std::mem::size_of::<DISPLAY_DEVICEW>() as u32;
+        if !EnumDisplayDevicesW(PCWSTR(name.as_ptr()), 0, &mut adapter, 0).as_bool() {
+            return None;
+        }
+        let first = device_id_of(&adapter);
+        if !first.is_empty() {
+            return Some(first);
+        }
+        // 第二次:第一次只给了适配器时,按它的 DeviceName 再取一层显示器,DeviceID 才是硬件 ID
+        let adapter_name: Vec<u16> = adapter
+            .DeviceName
+            .iter()
+            .take_while(|c| **c != 0)
+            .copied()
+            .collect();
+        let mut monitor: DISPLAY_DEVICEW = std::mem::zeroed();
+        monitor.cb = std::mem::size_of::<DISPLAY_DEVICEW>() as u32;
+        if !EnumDisplayDevicesW(PCWSTR(adapter_name.as_ptr()), 0, &mut monitor, 0).as_bool() {
+            return None;
+        }
+        let id = device_id_of(&monitor);
+        if id.is_empty() {
+            None
+        } else {
+            Some(id)
+        }
+    }
+}
+
+/// 显示器身份键:优先用**硬件设备 ID**(会话/显示名变化不影响),拿不到才退回系统显示名,
+/// 再拿不到就退化成"分辨率+左上角"。同一台机器上不同显示器不会撞键。
 fn monitor_key_for(m: &tauri::Monitor) -> String {
-    let raw = m
+    let name = m
         .name()
         .map(|s| s.to_string())
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| {
-            format!(
-                "{}x{}+{}+{}",
-                m.size().width,
-                m.size().height,
-                m.position().x,
-                m.position().y
-            )
-        });
+        .filter(|s| !s.trim().is_empty());
+    #[cfg(target_os = "windows")]
+    if let Some(n) = name.as_deref() {
+        if let Some(id) = windows_monitor_device_id(n) {
+            return sanitize_store_key(&id);
+        }
+    }
+    let raw = name.unwrap_or_else(|| {
+        format!(
+            "{}x{}+{}+{}",
+            m.size().width,
+            m.size().height,
+            m.position().x,
+            m.position().y
+        )
+    });
     sanitize_store_key(&raw)
 }
 
@@ -2447,9 +2511,14 @@ fn write_monitor_size(
     label: &str,
     mon: &str,
     window: &tauri::WebviewWindow,
+    record_pos: bool,
 ) {
     if window.is_maximized().unwrap_or(false) {
         // 最大化时记尺寸没有意义(最大化尺寸由屏幕决定),跳过,避免污染记忆值
+        return;
+    }
+    // 启动结算前不写(见 STARTUP_SETTLED 注释):这段时间的几何还没套上每屏记忆。
+    if !STARTUP_SETTLED.load(std::sync::atomic::Ordering::SeqCst) {
         return;
     }
     // 隐藏态/最小化态下 current_monitor 可能还是错的(窗口还没落到目标屏上),
@@ -2465,6 +2534,20 @@ fn write_monitor_size(
     };
     let lw = (size.width as f64 / scale as f64).round();
     let lh = (size.height as f64 / scale as f64).round();
+    if std::env::var("IHUI_DESKTOP_GEOM_LOG").is_ok() {
+        log::info!(
+            "[geom] persist mon={} scale={} inner={}x{} outer={:?} pos={:?} → 记录 {}x{} @{}",
+            mon,
+            scale,
+            size.width,
+            size.height,
+            window.outer_size().ok(),
+            window.outer_position().ok(),
+            lw,
+            lh,
+            window.outer_position().map(|p| (p.x, p.y)).unwrap_or_default().0
+        );
+    }
     store.set(monitor_size_key(label, mon, "w"), lw);
     store.set(monitor_size_key(label, mon, "h"), lh);
     // 连同"当时这块屏的可用区"一起记:分辨率/缩放变了以后,旧记忆就不再是"这块屏的
@@ -2473,6 +2556,22 @@ fn write_monitor_size(
     if let Some((_, _, ww, wh)) = current_work_area(window) {
         store.set(monitor_size_key(label, mon, "ww"), ww.round());
         store.set(monitor_size_key(label, mon, "wh"), wh.round());
+    }
+    // 位置也按屏记一份:两块屏各自把窗口摆在自己习惯的位置(比如都在右下角),
+    // 换回来时不该回到"另一块屏的坐标"再被居中。
+    // `record_pos=false` 用于"窗口正跨屏离开旧屏"那一刻:那时窗口坐标已经是新屏的,
+    // 记到旧屏名下会把旧屏的位置写成新屏的位置,下次回旧屏就跳过去了。
+    if record_pos {
+        if let Ok(pos) = window.outer_position() {
+            store.set(
+                monitor_size_key(label, mon, "x"),
+                (pos.x as f64 / scale as f64).round(),
+            );
+            store.set(
+                monitor_size_key(label, mon, "y"),
+                (pos.y as f64 / scale as f64).round(),
+            );
+        }
     }
 }
 
@@ -2485,7 +2584,7 @@ fn save_monitor_size(
     let Some(mon) = monitor_identity(window) else {
         return;
     };
-    write_monitor_size(store, label, &mon, window);
+    write_monitor_size(store, label, &mon, window, true);
 }
 
 /// 立刻把当前尺寸记到指定显示器键下并落盘(用于"窗口正离开某块屏"那一刻)。
@@ -2493,7 +2592,8 @@ fn remember_size_for_monitor(window: &tauri::WebviewWindow, label: &str, mon: &s
     let Ok(store) = window.app_handle().store(WINDOW_STORE_FILE) else {
         return;
     };
-    write_monitor_size(&store, label, mon, window);
+    // 只补尺寸:这一刻窗口的坐标已经落在新屏上了,位置留给上一次正常落盘记下的值。
+    write_monitor_size(&store, label, mon, window, false);
     let _ = store.save();
 }
 
@@ -2529,6 +2629,42 @@ fn load_monitor_size(
     Some((w, h))
 }
 
+/// 记忆里窗口在这块屏上的位置(逻辑像素);没有或明显不合理返回 None。
+fn load_monitor_pos(
+    store: &tauri_plugin_store::Store<tauri::Wry>,
+    label: &str,
+    window: &tauri::WebviewWindow,
+) -> Option<(f64, f64)> {
+    let mon = monitor_identity(window)?;
+    let x = store
+        .get(monitor_size_key(label, &mon, "x"))
+        .and_then(|v| v.as_f64())?;
+    let y = store
+        .get(monitor_size_key(label, &mon, "y"))
+        .and_then(|v| v.as_f64())?;
+    if x.abs() > 100_000.0 || y.abs() > 100_000.0 {
+        return None;
+    }
+    Some((x, y))
+}
+
+/// 把记忆位置夹进可用区:窗口必须完整落在可用区内(可用区已扣任务栏)。
+/// 纯函数,便于单测。
+fn clamp_pos_into_work(
+    pos: (f64, f64),
+    win_logical: (f64, f64),
+    work: (f64, f64, f64, f64),
+) -> (f64, f64) {
+    let (wx, wy, ww, wh) = work;
+    let x = pos
+        .0
+        .clamp(wx, (wx + ww - win_logical.0).max(wx));
+    let y = pos
+        .1
+        .clamp(wy, (wy + wh - win_logical.1).max(wy));
+    (x.round(), y.round())
+}
+
 /// 这台显示器有没有留下过尺寸记忆的痕迹(哪怕值已经过期)。
 /// 用途:区分"从没来过这块屏"与"来过但屏幕配置变了" —— 后者应当按当前屏重算默认尺寸,
 /// 而不是沿用"上一块屏的尺寸被夹到当前可用区边"的临时结果。
@@ -2543,14 +2679,11 @@ fn has_monitor_memory(
 }
 
 /// 这台显示器有历史尺寸就套用它(逻辑像素 → 当前缩放的物理像素,再过一遍夹取)。
-/// 返回 true 表示已经按记忆值设过尺寸。
-fn apply_monitor_memory(window: &tauri::WebviewWindow, label: &str) -> bool {
-    let Ok(store) = window.app_handle().store(WINDOW_STORE_FILE) else {
-        return false;
-    };
-    let Some((lw, lh)) = load_monitor_size(&store, label, window) else {
-        return false;
-    };
+/// 返回值:None = 这块屏没有可用记忆;Some(true) = 尺寸和位置都恢复了;
+/// Some(false) = 只恢复了尺寸(位置记忆缺失,调用方可以自行居中)。
+fn apply_monitor_memory(window: &tauri::WebviewWindow, label: &str) -> Option<bool> {
+    let store = window.app_handle().store(WINDOW_STORE_FILE).ok()?;
+    let (lw, lh) = load_monitor_size(&store, label, window)?;
     let scale = window.scale_factor().unwrap_or(1.0);
     let pw = ((lw * scale as f64) as u32).max(1);
     let ph = ((lh * scale as f64) as u32).max(1);
@@ -2563,7 +2696,24 @@ fn apply_monitor_memory(window: &tauri::WebviewWindow, label: &str) -> bool {
         ch
     );
     let _ = window.set_size(tauri::PhysicalSize::new(cw, ch));
-    true
+    // 2026-11-30 立:位置也按这块屏的记忆恢复(夹进可用区,不允许把窗口留一截在屏外)。
+    // 夹取要用**外框**逻辑尺寸(位置说的是外框左上角),客户区比外框小一圈边框。
+    let (ow, oh) = window
+        .outer_size()
+        .map(|s| (s.width, s.height))
+        .unwrap_or((cw, ch));
+    let pos = load_monitor_pos(&store, label, window);
+    if let Some(pos) = pos {
+        if let Some(work) = current_work_area(window) {
+            let (x, y) = clamp_pos_into_work(
+                pos,
+                (ow as f64 / scale as f64, oh as f64 / scale as f64),
+                work,
+            );
+            let _ = window.set_position(tauri::LogicalPosition::new(x, y));
+        }
+    }
+    Some(pos.is_some())
 }
 
 /// 记忆里"当时这块屏的可用区"与当前可用区是否还算同一套配置(差 ≤2%)。
@@ -2603,6 +2753,17 @@ fn save_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<OkR
         .get_webview_window(label)
         .ok_or_else(|| format!("window {} not found", label))?;
     let store = app.store(WINDOW_STORE_FILE).map_err(|e| e.to_string())?;
+    // 最小化态不能落盘(2026-11-30 立):最小化时 Windows 把窗口挪到 -32000、
+    // 尺寸缩成 160×39,写下去就把"用户上次真正摆放的几何"顶成垃圾值。
+    // 真机踩过:盘上留下 window.main.x=-32000 / width=160,下次启动要重整一轮才能用。
+    // 这里直接跳过 —— 上一次正常几何继续有效。
+    if window.is_minimized().unwrap_or(false) {
+        log::info!(
+            "[desktop] 窗口处于最小化,跳过几何落盘(保留上一次有效几何),label={}",
+            label
+        );
+        return Ok(OkResult { ok: true });
+    }
     let pos = window.outer_position().map_err(|e| e.to_string())?;
     let size = window.outer_size().map_err(|e| e.to_string())?;
     let maximized = window.is_maximized().unwrap_or(false);
@@ -2640,6 +2801,7 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         // "谁把窗口弄可见了"的候选,必须能在日志里被看见或被排除。
         log::info!("[window-show] site=restore_state_maximize trigger=非 show 调用——恢复持久化最大化(set_maximized 在 Windows 有显示语义),label={}", label);
         let _ = window.maximize();
+        STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
         return Ok(OkResult { ok: true });
     }
     let x = store.get(win_key(label, "x")).and_then(|v| v.as_i64());
@@ -2702,9 +2864,11 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
             let _ = win.run_on_main_thread(move || {
                 if !win2.is_visible().unwrap_or(false) {
                     log::info!("[desktop] 窗口 10s 内仍未显示,跳过启动结算");
+                    STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
                     return;
                 }
                 let _ = reclamp_to_current_monitor(&win2, true);
+                STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
                 log::info!(
                     "[desktop] 启动后按当前显示器落定尺寸:after={:?}",
                     win2.outer_size().ok()
@@ -2750,6 +2914,7 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
             let _ = win.run_on_main_thread(move || {
                 let before = win2.outer_size().ok();
                 let _ = adapt_window_to_screen(&win2);
+                STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
                 log::info!(
                     "[desktop] 延时二次自适应(monitor 就绪后):before={:?} after={:?}",
                     before,
@@ -2861,11 +3026,11 @@ fn current_work_area(window: &tauri::WebviewWindow) -> Option<(f64, f64, f64, f6
 /// 任务栏,或者被系统挤回去,露出一截在屏外)。
 fn center_in_work_area(window: &tauri::WebviewWindow) {
     let Some((wx, wy, ww, wh)) = current_work_area(window) else {
-        center_in_work_area(&window);
+        let _ = window.center();
         return;
     };
     let Ok(size) = window.outer_size() else {
-        center_in_work_area(&window);
+        let _ = window.center();
         return;
     };
     let scale = window.scale_factor().unwrap_or(1.0);
@@ -2949,11 +3114,16 @@ fn reclamp_to_current_monitor(window: &tauri::WebviewWindow, use_memory: bool) -
         return Ok(());
     };
     sync_min_size(window, work_w, work_h);
-    if use_memory && apply_monitor_memory(window, window.label()) {
-        center_in_work_area(window);
-        return Ok(());
+    if use_memory {
+        // 有记忆就按记忆:连位置一起恢复;只有"位置记忆缺失"时才居中兜底。
+        if let Some(has_pos) = apply_monitor_memory(window, window.label()) {
+            if !has_pos {
+                center_in_work_area(window);
+            }
+            return Ok(());
+        }
     }
-    let cur = window.outer_size().map_err(|e| e.to_string())?;
+    let cur = window.inner_size().map_err(|e| e.to_string())?;
     let (cw, ch) = clamp_dynamic(window, cur.width, cur.height);
     if cw != cur.width || ch != cur.height {
         window
@@ -2976,9 +3146,21 @@ fn reclamp_to_current_monitor(window: &tauri::WebviewWindow, use_memory: bool) -
 /// 去抖用的代数计数:连续 Moved 只让最后一次真正执行。
 static RECLAMP_GEN: std::sync::LazyLock<std::sync::atomic::AtomicU64> =
     std::sync::LazyLock::new(|| std::sync::atomic::AtomicU64::new(0));
+/// 落盘用的独立代数计数。与 RECLAMP_GEN 分开:一次 Resized 不该把还没执行的重夹作废
+/// (合用一个计数时,用户拖到小屏后紧接着的尺寸事件会把"按新屏夹取"顶掉)。
+static PERSIST_GEN: std::sync::LazyLock<std::sync::atomic::AtomicU64> =
+    std::sync::LazyLock::new(|| std::sync::atomic::AtomicU64::new(0));
 /// 上一次看到的显示器身份键,用于判断"是不是真的换了屏"。
 static LAST_MONITOR_KEY: std::sync::LazyLock<std::sync::Mutex<Option<String>>> =
     std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
+/// 启动结算(按当前显示器恢复尺寸/位置)是否已完成。
+/// 为什么需要:启动瞬间窗口会先按 conf 的默认值/全局几何显示出来,这次显示会触发
+/// Resized → 600ms 去抖落盘。如果这次落盘跑在结算之前,它会把"还没套上记忆"的中间态
+/// (居中后的尺寸和位置)写进这块屏的记忆键,**把用户真实的每屏记忆顶掉**,随后结算
+/// 反而按被顶掉的值执行 —— 真机实测记忆 1500×900@(300,120) 最后变成居中 (259,199)。
+/// 结算完成前一律不写显示器记忆。
+static STARTUP_SETTLED: std::sync::LazyLock<std::sync::atomic::AtomicBool> =
+    std::sync::LazyLock::new(|| std::sync::atomic::AtomicBool::new(false));
 
 /// 300ms 去抖地重夹一次窗口(不扩到默认值,只修正越界)。
 fn schedule_reclamp(window: &tauri::WebviewWindow) {
@@ -3005,16 +3187,21 @@ fn schedule_reclamp(window: &tauri::WebviewWindow) {
 /// 就漏存;而"每台显示器各记一份尺寸"必须保证用户拖完就有记录,否则换屏回来还是错的。
 fn schedule_persist_geometry(window: &tauri::WebviewWindow) {
     use std::sync::atomic::Ordering;
-    let gen = RECLAMP_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    // 启动结算完成前不动盘:这段时间的几何是"还没套上每屏记忆"的中间态,
+    // 写下去会把真实记忆顶掉(见 STARTUP_SETTLED 的注释)。
+    if !STARTUP_SETTLED.load(Ordering::SeqCst) {
+        return;
+    }
+    let gen = PERSIST_GEN.fetch_add(1, Ordering::SeqCst) + 1;
     let win = window.clone();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(600));
-        if RECLAMP_GEN.load(Ordering::SeqCst) != gen {
+        if PERSIST_GEN.load(Ordering::SeqCst) != gen {
             return;
         }
         let win2 = win.clone();
         let _ = win.run_on_main_thread(move || {
-            if RECLAMP_GEN.load(Ordering::SeqCst) != gen {
+            if PERSIST_GEN.load(Ordering::SeqCst) != gen {
                 return;
             }
             let label = win2.label().to_string();
@@ -3035,7 +3222,14 @@ fn spawn_geometry_watchdog(app: tauri::AppHandle) {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         std::thread::spawn(move || loop {
-            std::thread::sleep(std::time::Duration::from_secs(30));
+            // 默认 30s 一次;`IHUI_GEOM_WATCH_SECS` 只给真机验证用(改成 3 秒便于观察),
+            // 生产不设这个变量就还是 30s。
+            let secs = std::env::var("IHUI_GEOM_WATCH_SECS")
+                .ok()
+                .and_then(|v| v.trim().parse::<u64>().ok())
+                .filter(|v| *v >= 1)
+                .unwrap_or(30);
+            std::thread::sleep(std::time::Duration::from_secs(secs));
             let Some(win) = app.get_webview_window("main") else {
                 continue;
             };
@@ -3043,6 +3237,14 @@ fn spawn_geometry_watchdog(app: tauri::AppHandle) {
                 || win.is_minimized().unwrap_or(false)
                 || win.is_maximized().unwrap_or(false)
             {
+                if std::env::var("IHUI_GEOM_WATCH_SECS").is_ok() {
+                    log::info!(
+                        "[geom] 看门狗跳过:visible={:?} minimized={:?} maximized={:?}",
+                        win.is_visible().ok(),
+                        win.is_minimized().ok(),
+                        win.is_maximized().ok()
+                    );
+                }
                 continue;
             }
             let win2 = win.clone();
@@ -3059,7 +3261,8 @@ fn enforce_work_area(window: &tauri::WebviewWindow) -> Result<(), String> {
         return Ok(());
     };
     sync_min_size(window, work_w, work_h);
-    let cur = window.outer_size().map_err(|e| e.to_string())?;
+    // 客户区口径(理由同 reclamp:外框永远比可用区上限大一圈边框,会每轮都判越界)
+    let cur = window.inner_size().map_err(|e| e.to_string())?;
     let (cw, ch) = clamp_dynamic(window, cur.width, cur.height);
     if cw != cur.width || ch != cur.height {
         window
@@ -3067,13 +3270,14 @@ fn enforce_work_area(window: &tauri::WebviewWindow) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         center_in_work_area(window);
         log::info!(
-            "[desktop] 可用区变化后自动校正:{}x{} -> {}x{}(可用区逻辑 {}x{})",
+            "[desktop] 可用区变化后自动校正:{}x{} -> {}x{}(可用区逻辑 {}x{},scale={})",
             cur.width,
             cur.height,
             cw,
             ch,
             work_w,
-            work_h
+            work_h,
+            window.scale_factor().unwrap_or(1.0)
         );
     } else if !is_window_visible_on_any_monitor(window) {
         center_in_work_area(window);
@@ -3270,6 +3474,29 @@ mod adaptive_size_tests {
         assert!(!monitor_memory_matches(Some((2293.0, 1080.0)), cur), "高度差 18% 必须丢弃");
     }
 
+    /// 每屏位置记忆要夹进可用区:既不能留一截在屏外,也不能把另一块屏的坐标照搬过来。
+    #[test]
+    fn 记忆位置夹进可用区() {
+        use super::clamp_pos_into_work;
+        let work = (0.0, 0.0, 1848.0, 805.0);
+        let win = (1663.0, 741.0);
+        assert_eq!(clamp_pos_into_work((100.0, 30.0), win, work), (100.0, 30.0));
+        assert_eq!(clamp_pos_into_work((-500.0, -500.0), win, work), (0.0, 0.0));
+        // 右下越界 ⇒ 贴到可用区右/下边(1848-1663=185,805-741=64)
+        assert_eq!(clamp_pos_into_work((1800.0, 780.0), win, work), (185.0, 64.0));
+        // 第二块屏(可用区原点在 1848、宽 1600)上的位置:窗口比这块屏窄,原样保留
+        let work2 = (1848.0, 0.0, 1600.0, 900.0);
+        assert_eq!(
+            clamp_pos_into_work((1900.0, 40.0), (1400.0, 741.0), work2),
+            (1900.0, 40.0)
+        );
+        // 窗口本身比这块屏还宽(极端小屏 / 记忆尺寸过大)⇒ 贴住可用区左上角,绝不能被算成负数
+        assert_eq!(
+            clamp_pos_into_work((1900.0, 40.0), win, work2),
+            (1848.0, 40.0)
+        );
+    }
+
     /// 任务栏高度不是常数(100% 约 40、150% 约 48、200% 约 72),还能停靠左/上/右;
     /// 这里把"屏幕 - 任务栏"当成可用区,校核任何组合下窗口都不溢出、最小尺寸都不超过默认。
     #[test]
@@ -3320,15 +3547,18 @@ mod adaptive_size_tests {
 /// 同时把**最小尺寸**也按屏幕收紧:conf 的 minWidth=1280 在 1280x720 这种屏上
 /// 等于满屏,OS 会允许窗口超出可用区;这里改成 min(1280, 可用宽) 后重新 set_min_size。
 fn adapt_window_to_screen(window: &tauri::WebviewWindow) -> Result<(), String> {
-    let current = window.outer_size().map_err(|e| e.to_string())?;
+    // 客户区口径:与 set_size / clamp_dynamic 一致(外框比客户区大一圈边框)
+    let current = window.inner_size().map_err(|e| e.to_string())?;
     let Some((_, _, work_w, work_h)) = current_work_area(window) else {
         return Ok(());
     };
     // 先按可用区收紧最小尺寸(小屏上 1280 的静态最小值本身就是溢出来源)
     sync_min_size(window, work_w, work_h);
-    // 这台显示器有历史尺寸就优先用它(换屏回来要回到"上次在这块屏上的大小")
-    if apply_monitor_memory(window, window.label()) {
-        center_in_work_area(window);
+    // 这台显示器有历史尺寸就优先用它(换屏回来要回到"上次在这块屏上的大小和位置")
+    if let Some(has_pos) = apply_monitor_memory(window, window.label()) {
+        if !has_pos {
+            center_in_work_area(window);
+        }
         return Ok(());
     }
     let target = adaptive_default_size(window);
@@ -3377,9 +3607,17 @@ fn clamp_dynamic(window: &tauri::WebviewWindow, w: u32, h: u32) -> (u32, u32) {
     let (min_w_l, min_h_l) = adaptive_min_logical(work_w, work_h);
     let min_w = ((min_w_l * scale) as u32).max(1);
     let min_h = ((min_h_l * scale) as u32).max(1);
-    // 上限直接用可用区:可用区已扣掉任务栏,窗口贴满可用区也不会压住任务栏
-    let cap_w = ((work_w * scale) as u32).max(min_w);
-    let cap_h = ((work_h * scale) as u32).max(min_h);
+    // 上限直接用可用区,但要把"外框 - 客户区"的边框扣掉:本窗口 decorations:false,
+    // 仍带约 20 物理像素的隐形调整边框,客户区取满可用区时外框会多出这一圈、贴到屏外。
+    let frame = match (window.outer_size(), window.inner_size()) {
+        (Ok(o), Ok(i)) => (
+            o.width.saturating_sub(i.width),
+            o.height.saturating_sub(i.height),
+        ),
+        _ => (0, 0),
+    };
+    let cap_w = (((work_w * scale) as u32).saturating_sub(frame.0)).max(min_w);
+    let cap_h = (((work_h * scale) as u32).saturating_sub(frame.1)).max(min_h);
     (w.clamp(min_w, cap_w), h.clamp(min_h, cap_h))
 }
 
