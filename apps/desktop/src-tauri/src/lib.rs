@@ -2449,8 +2449,15 @@ fn write_monitor_size(
         // 最大化时记尺寸没有意义(最大化尺寸由屏幕决定),跳过,避免污染记忆值
         return;
     }
+    // 隐藏态/最小化态下 current_monitor 可能还是错的(窗口还没落到目标屏上),
+    // 此刻记下来的尺寸会被记到别的显示器名下 —— 直接跳过,等用户真正摆好再记。
+    if !window.is_visible().unwrap_or(false) || window.is_minimized().unwrap_or(false) {
+        return;
+    }
     let scale = window.scale_factor().unwrap_or(1.0);
-    let Ok(size) = window.outer_size() else {
+    // 记**客户区**(inner)尺寸,不记外框:恢复时用的是 `set_size`(Tauri 语义就是客户区),
+    // 拿外框值回填会让窗口每重启一次就胖出一圈边框(实测约 11 物理像素/圈)。
+    let Ok(size) = window.inner_size() else {
         return;
     };
     let lw = (size.width as f64 / scale as f64).round();
@@ -2616,11 +2623,27 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
             let _ = window.center();
             geometry_corrected = true;
         }
-        // 2026-11-30 立:位置落定后,若"当前这块显示器"有自己的历史尺寸,以它为准
-        // (全局记录只是兜底;换屏回来应当回到上次在这块屏上的大小)。
-        if apply_monitor_memory(&window, label) {
-            geometry_corrected = true;
-        }
+        // 2026-11-30 立:这里**不再**立刻套用"这台显示器"的历史尺寸。
+        // 真机复现:窗口还是隐藏态、尚未真正落到某块屏上时,current_monitor 可能还指向
+        // 主屏或鼠标所在屏;此刻套记忆会拿错屏的尺寸(实测把 DISPLAY1 的 1920 套到了
+        // DISPLAY5 的 2772 宽屏上,窗口反而超出屏幕,随后又被判为"越界"夹回来)。
+        // 改为等窗口显示落定后(2s 兜底)再做一次 settle:那时 current_monitor 才是真的,
+        // 由 reclamp_to_current_monitor 统一处理"有记忆就恢复、没记忆就只夹越界"。
+        let win = window.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(2000));
+            let win2 = win.clone();
+            let _ = win.run_on_main_thread(move || {
+                if !win2.is_visible().unwrap_or(false) {
+                    return;
+                }
+                let _ = reclamp_to_current_monitor(&win2);
+                log::info!(
+                    "[desktop] 启动后按当前显示器落定尺寸:after={:?}",
+                    win2.outer_size().ok()
+                );
+            });
+        });
         // 2026-11-19 立:盘面几何被修正过(clamp / 居中兜底)时把**最终实际几何**写回一次。
         // 立因:旧版本可能留下 -32000/75x28 这类垃圾几何(最小化残留),此前只在内存里兜底,
         // 盘面永不改 ⇒ ① 每次启动都重走一遍兜底;② "盘上记的几何"与用户真实看到的窗口长期
@@ -5526,6 +5549,21 @@ fn system_memory_pressure(requested_bytes: Option<u64>) -> system_memory::Memory
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 2026-11-30 立:显式声明 Per-Monitor V2 DPI 感知,且必须早于任何窗口/WebView 创建。
+    //
+    // 立因(真机实测):安装版由 installer.nsi 的 `ManifestDPIAwareness PerMonitorV2` 声明,
+    // 但 cargo 直接产出的 dev/debug 二进制没有应用清单 → Windows 判定"DPI 不感知",
+    // 把 3048×2032/150% 这块屏虚拟化成 2772×1280(逻辑 1848×853),自适应据此推导出
+    // 2494×1111 的窗口(比真实可用区小一圈),而 PowerShell 侧 DPI 感知进程量到的是
+    // 2516×1124 —— 两边读数对不上,排查时极易误判成"代码算错"。
+    // 清单已声明时该调用返回 FALSE(ERROR_ACCESS_DENIED),属预期,不影响启动。
+    #[cfg(target_os = "windows")]
+    unsafe {
+        use windows::Win32::UI::HiDpi::{
+            SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+        };
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
     // G-921(2026-10-19 立):identifier 一律取运行期配置,不得再写死任何一份。
     // `generate_context!()` 携带的就是 tauri-build 编译期合并好的那一份配置
     // (base `tauri.conf.json` ⊕ CLI 经 `TAURI_CONFIG` 传来的 `--config` 覆盖,见
