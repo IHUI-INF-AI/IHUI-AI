@@ -2227,6 +2227,9 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 📚 ドキュメント:同步最近更新条目 (1e52e86bd1)
+- 🐞 修正:补回合并丢失的 coze-compat 兼容出口 (27142edfc0)
+- 🚀 機能/改善:内置浏览器 AI 自主操控执行面与真机自检 (f832d8afdc)
 - 🐞 修正:第二轮告警降噪与采集任务收敛 (efcb80f23b)
 - 🐞 修正:收敛部署告警误报并按严重度降噪 (2714a16f6d)
 - 🐞 修正:删除已废弃的 Coze 兼容导出,修复 Web 构建类型断点 (3aa57b061b)
