@@ -210,12 +210,12 @@ ${wide}
 </html>
 `
 
-// 品牌回归闸门(2026-11-30 根治):离线页不得再出现任何“智”字 SVG 占位标
-// (旧 logo-icon.svg / favicon.svg / icon.svg / ai-world ihui-ai.svg 同款),
-// 且官方方形 Logo 必须真实注入头图与空态头像两处。
-const zhiGlyphMark = /<text[^>]*>\s*智\s*<\/text>/
-if (zhiGlyphMark.test(html)) {
-  throw new Error('离线页仍在渲染“智”字占位 Logo —— 品牌图只能来自 apps/web/public/images/logo.png')
+// 品牌回归闸门(2026-11-30 根治):离线页不得出现任何 <text> 纯文字 SVG 图标
+// (旧 logo-icon.svg / favicon.svg / icon.svg / ai-world ihui-ai.svg 同款都是“智”字标),
+// 且官方方形 Logo 必须真实注入头图与空态头像两处。项目统一品牌图只认 logo.png。
+const textGlyphMark = /<text[\s>]/i
+if (textGlyphMark.test(html)) {
+  throw new Error('离线页仍在渲染纯文字 SVG 图标 —— 品牌图只能来自 apps/web/public/images/logo.png')
 }
 const officialLogoUses = html.split(`src="${logoPng}"`).length - 1
 if (officialLogoUses < 2) {
