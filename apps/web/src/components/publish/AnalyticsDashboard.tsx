@@ -231,13 +231,13 @@ export function AnalyticsDashboard({
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-label font-medium">{item.title}</div>
-                    <div className="text-[10px] text-muted-foreground">{item.platform}</div>
+                    <div className="text-badge text-muted-foreground">{item.platform}</div>
                     {item.platforms && item.platforms.length > 1 ? (
                       <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
                         {item.platforms.map((platform) => (
                           <span
                             key={platform.platform}
-                            className="text-[10px] text-muted-foreground tabular-nums"
+                            className="text-badge text-muted-foreground tabular-nums"
                           >
                             {platform.publishedUrl ? (
                               <a
@@ -265,7 +265,7 @@ export function AnalyticsDashboard({
                         {item.likes.toLocaleString('zh-CN')} 赞
                       </span>
                     </div>
-                    <div className="text-[10px] text-muted-foreground">
+                    <div className="text-badge text-muted-foreground">
                       {item.comments.toLocaleString('zh-CN')} 评 ·{' '}
                       {item.shares.toLocaleString('zh-CN')} 转
                     </div>

@@ -9,7 +9,7 @@
  * 平台只注入两个动作:onCopy(剪贴板) / onOpenSession(深链导航),其余三端同源。
  * 小程序经 rn-compat 直渲本组件(Modal 已在 Taro 侧有 Portal 实现)。
  */
-import { rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { useMemo, useEffect, useState } from 'react'
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { NoticeDetailSheetProps } from '@ihui/types'
@@ -159,7 +159,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     closeText: { fontSize: rnType.body.size, color: tk.text.secondary },
@@ -181,7 +181,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     body: {
@@ -228,7 +228,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       fontSize: rnType.body.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
   })

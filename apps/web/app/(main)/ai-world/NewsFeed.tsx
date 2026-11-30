@@ -106,23 +106,23 @@ function NewsCard({ item }: { item: AiWorldItem }) {
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
             {isAihot ? (
-              <span className="rounded-md bg-foreground px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-background">
+              <span className="rounded-md bg-foreground px-1.5 py-0.5 text-badge font-semibold tracking-wide text-background">
                 AIHOT
               </span>
             ) : (
-              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-badge font-medium text-muted-foreground">
                 全网
               </span>
             )}
             {category && (
               <span
-                className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${CATEGORY_TONE[category] ?? 'bg-muted text-muted-foreground'}`}
+                className={`rounded-md px-1.5 py-0.5 text-badge font-medium ${CATEGORY_TONE[category] ?? 'bg-muted text-muted-foreground'}`}
               >
                 {categoryLabel}
               </span>
             )}
             {selected && (
-              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
                 精选
               </span>
             )}
@@ -130,18 +130,18 @@ function NewsCard({ item }: { item: AiWorldItem }) {
 
           <Link
             href={`/ai-world/${item.id}`}
-            className="block text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-cta"
+            className="block text-strong font-semibold leading-snug text-foreground transition-colors group-hover:text-cta"
           >
             {item.title}
           </Link>
 
           {item.summary && (
-            <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+            <p className="mt-1 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
               {item.summary}
             </p>
           )}
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Clock3 className="h-3 w-3" />
               {timeAgo(item.publishedAt ?? item.fetchedAt)}
@@ -202,7 +202,7 @@ function DailyBrief({
       {daily ? (
         <Card className="overflow-hidden border-0 bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 text-slate-100">
           <CardContent className="space-y-4 p-5">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+            <div className="flex flex-wrap items-center gap-2 text-caption text-slate-400">
               <span className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 font-medium text-slate-200">
                 <Radar className="h-3 w-3" />
                 AIHOT 日报
@@ -213,18 +213,18 @@ function DailyBrief({
             </div>
 
             <div>
-              <h3 className="text-[19px] font-semibold leading-snug text-white">
+              <h3 className="text-heading-sm font-semibold leading-snug text-white">
                 {daily.lead.title}
               </h3>
               {daily.lead.summary && (
-                <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-slate-300">
+                <p className="mt-2 line-clamp-3 text-body-sm leading-relaxed text-slate-300">
                   {daily.lead.summary}
                 </p>
               )}
             </div>
 
             {daily.highlights.length === 0 && (
-              <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3 text-[12px] leading-relaxed text-slate-300">
+              <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3 text-label leading-relaxed text-slate-300">
                 今日暂无新的 AI 大事。情报台仍按 10 分钟频率捕捉 24
                 小时增量,可在下方实时流继续查看最新原文。
               </div>
@@ -240,13 +240,13 @@ function DailyBrief({
                     rel="noopener noreferrer"
                     className="group/h rounded-lg border border-white/10 bg-white/[0.04] p-3 transition-colors hover:bg-white/[0.09]"
                   >
-                    <div className="mb-1 flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <div className="mb-1 flex items-center gap-1.5 text-badge text-slate-400">
                       <span className="flex h-4 w-4 items-center justify-center rounded bg-white/10 font-semibold text-slate-200">
                         {index + 1}
                       </span>
                       <span className="truncate">{highlight.sourceName}</span>
                     </div>
-                    <div className="line-clamp-3 text-[12px] font-medium leading-snug text-slate-200 group-hover/h:text-white">
+                    <div className="line-clamp-3 text-label font-medium leading-snug text-slate-200 group-hover/h:text-white">
                       {highlight.title}
                     </div>
                   </a>
@@ -258,7 +258,7 @@ function DailyBrief({
               href={daily.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-sky-300 hover:text-sky-200"
+              className="inline-flex items-center gap-1 text-label font-medium text-sky-300 hover:text-sky-200"
             >
               查看完整 AIHOT 日报
               <ChevronRight className="h-3 w-3" />
@@ -276,11 +276,11 @@ function DailyBrief({
       <Card>
         <CardContent className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[12px] font-semibold">
+            <div className="flex items-center gap-1.5 text-label font-semibold">
               <Flame className="h-4 w-4 text-orange-500" />
               今日热点
             </div>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-badge text-muted-foreground">
               来源 {facets?.sources ?? 0} 个
             </span>
           </div>
@@ -298,7 +298,7 @@ function DailyBrief({
                   className="flex items-start gap-2.5 rounded-lg px-1 py-1 transition-colors hover:bg-accent/50"
                 >
                   <span
-                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold ${
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-badge font-bold ${
                       topic.rank <= 3
                         ? 'bg-orange-500 text-white'
                         : 'bg-muted text-muted-foreground'
@@ -307,10 +307,10 @@ function DailyBrief({
                     {topic.rank}
                   </span>
                   <div className="min-w-0">
-                    <div className="line-clamp-2 text-[12px] font-medium leading-snug">
+                    <div className="line-clamp-2 text-label font-medium leading-snug">
                       {topic.title}
                     </div>
-                    <div className="mt-0.5 text-[10px] text-muted-foreground">
+                    <div className="mt-0.5 text-badge text-muted-foreground">
                       {topic.sourceCount > 0 ? `${topic.sourceCount} 个信源` : topic.sourceName}
                     </div>
                   </div>
@@ -336,11 +336,11 @@ function Stats({ facets }: { facets: AiWorldNewsFacets | undefined }) {
         const Icon = item.icon
         return (
           <div key={item.label} className="rounded-lg border bg-card px-3 py-2">
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-1 text-badge text-muted-foreground">
               <Icon className="h-3 w-3" />
               {item.label}
             </div>
-            <div className="mt-1 text-[20px] font-semibold leading-none tabular-nums">
+            <div className="mt-1 text-heading font-semibold leading-none tabular-nums">
               {item.value.toLocaleString('zh-CN')}
             </div>
           </div>
@@ -478,9 +478,9 @@ export function NewsFeed() {
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground'
               }`}
             >
-              <span className="block text-[12px] font-semibold">{item.label}</span>
+              <span className="block text-label font-semibold">{item.label}</span>
               <span
-                className={`block text-[10px] ${scope === item.key ? 'text-background/70' : 'text-muted-foreground/70'}`}
+                className={`block text-badge ${scope === item.key ? 'text-background/70' : 'text-muted-foreground/70'}`}
               >
                 {item.hint}
               </span>
@@ -506,7 +506,7 @@ export function NewsFeed() {
                     key={option.key || 'all'}
                     variant={category === option.key ? 'secondary' : 'ghost'}
                     size="xs"
-                    className="gap-1 px-2 text-[11px]"
+                    className="gap-1 px-2 text-caption"
                     onClick={() => setCategory(option.key)}
                   >
                     <span className={`h-1.5 w-1.5 rounded-full ${option.dot}`} />

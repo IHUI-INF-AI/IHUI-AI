@@ -213,16 +213,16 @@ export function GenAppsPanel() {
                     {app.description || '暂无简介'}
                   </p>
                 </div>
-                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium', STATUS_STYLE[app.status] ?? STATUS_STYLE.archived)}>
+                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-caption font-medium', STATUS_STYLE[app.status] ?? STATUS_STYLE.archived)}>
                   {STATUS_LABEL[app.status] ?? app.status}
                 </span>
               </div>
 
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-caption text-muted-foreground">
                 {app.pageCount} 个页面 · {app.collectionCount ?? 0} 个数据表 · v{app.version}
                 {app.status === 'published' ? ` · 线上 v${app.publishedVersion}` : ''}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">更新于 {fmtDate(app.updatedAt)}</p>
+              <p className="mt-0.5 text-caption text-muted-foreground">更新于 {fmtDate(app.updatedAt)}</p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Link

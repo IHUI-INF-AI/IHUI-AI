@@ -51,22 +51,22 @@ function PublishUsageSummary({
   }).format(usage.amountCents / 100)
   return (
     <div className="space-y-1 border-t border-stroke-default pt-2">
-      <p className="text-[11px] font-semibold">
+      <p className="text-caption font-semibold">
         Publish API <span className="font-normal text-muted-foreground tabular-nums">{amount}</span>
       </p>
       {usage.records > 0 ? (
         <>
-          <p className="text-[11px] text-muted-foreground tabular-nums">
+          <p className="text-caption text-muted-foreground tabular-nums">
             {t('callsTotal', { times: usage.units })}
           </p>
           {usage.lastUsedAt ? (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {t('lastUsedAt', { time: formatDateTime(usage.lastUsedAt, locale) })}
             </p>
           ) : null}
         </>
       ) : (
-        <p className="text-[11px] text-muted-foreground">{t('lastUsedNever')}</p>
+        <p className="text-caption text-muted-foreground">{t('lastUsedNever')}</p>
       )}
     </div>
   )
@@ -206,12 +206,12 @@ export function KeyUsagePanel({ apiKey }: { apiKey: DeveloperApiKeyWithQuota }):
       {publishState.phase === 'ready' ? (
         <PublishUsageSummary usage={publishState.usage} locale={locale} />
       ) : publishState.phase === 'error' ? (
-        <p className="text-[11px] text-rose-600 dark:text-rose-400">
+        <p className="text-caption text-rose-600 dark:text-rose-400">
           {t('usageError')}
           <span className="ml-1 font-mono">{publishState.message}</span>
         </p>
       ) : (
-        <p className="flex items-center gap-1.5 border-t border-stroke-default pt-2 text-[11px] text-muted-foreground">
+        <p className="flex items-center gap-1.5 border-t border-stroke-default pt-2 text-caption text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
           <span>{t('usageLoading')}</span>
         </p>

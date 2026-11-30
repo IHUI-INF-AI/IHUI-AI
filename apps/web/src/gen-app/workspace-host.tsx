@@ -306,7 +306,7 @@ export function GenAppWorkspaceHost() {
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
           className="group fixed inset-x-0 top-0 z-[9999] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
         >
-          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-slate-950/90 px-3 py-1 text-[11px] font-medium text-white opacity-0 transition group-hover:opacity-100">
+          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-slate-950/90 px-3 py-1 text-caption font-medium text-white opacity-0 transition group-hover:opacity-100">
             <Minimize2 className="h-3 w-3" />
             退出全屏 · Esc
           </span>
@@ -328,7 +328,7 @@ export function GenAppWorkspaceHost() {
                 <button type="button" onClick={() => router.push(tabHref(tab))} className="inline-flex min-w-0 items-center gap-1.5">
                   {tab.mode === 'public' ? <ExternalLink className="h-3.5 w-3.5 shrink-0" /> : <LayoutGrid className="h-3.5 w-3.5 shrink-0" />}
                   <span className="truncate">{tab.title}</span>
-                  {tab.mode === 'public' && <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-500">公开</span>}
+                  {tab.mode === 'public' && <span className="rounded bg-slate-200 px-1 text-badge text-slate-500">公开</span>}
                 </button>
                 <button type="button" aria-label="关闭标签" onClick={() => closeTabAndNavigate(tab.key)} className="rounded p-0.5 opacity-40 hover:bg-slate-200 hover:opacity-100">
                   <X className="h-3 w-3" />
@@ -336,7 +336,7 @@ export function GenAppWorkspaceHost() {
               </div>
             )
           })}
-          <span className={cn('ml-1 inline-flex shrink-0 items-center gap-1 text-[11px]', tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400')} title="最多同时打开 5 个应用">
+          <span className={cn('ml-1 inline-flex shrink-0 items-center gap-1 text-caption', tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400')} title="最多同时打开 5 个应用">
             <Lock className="h-3 w-3" />
             {tabs.length}/{GEN_APP_MAX_TABS}
           </span>
@@ -355,7 +355,7 @@ export function GenAppWorkspaceHost() {
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">A</span>
           <span className="max-w-[240px] truncate text-sm font-semibold text-slate-900">{app.name}</span>
-          <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-medium', app.status === 'published' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700')}>
+          <span className={cn('rounded-full border px-2 py-0.5 text-badge font-medium', app.status === 'published' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700')}>
             {app.status === 'published' ? `已发布 v${app.publishedVersion}` : '草稿'}
           </span>
         </div>

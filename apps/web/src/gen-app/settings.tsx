@@ -116,7 +116,7 @@ const DEFAULT_MANIFEST = JSON.stringify(
   2,
 )
 
-const SAMPLE_HTML = `<section style="padding:24px;font-family:system-ui">
+const SAMPLE_HTML = `<section style="padding:24px;font-family:var(--font-sans)">
   <h2 style="margin:0 0 var(--radius-lg)">自定义区块</h2>
   <p style="color:#64748b">这段 HTML 在独立沙箱里运行，只能通过数据桥读写被授权的集合。</p>
   <button id="ping" style="margin-top:12px;padding:var(--radius-lg) 14px;border:0;border-radius:var(--radius-lg);background:#0f766e;color:#fff">点我</button>
@@ -409,7 +409,7 @@ export function AppSettings({
                     <div>
                       <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
                         {page.title}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">{page.kind}</span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">{page.kind}</span>
                       </div>
                       <div className="mt-1 font-mono text-xs text-slate-400">/{page.path}</div>
                     </div>
@@ -473,7 +473,7 @@ export function AppSettings({
                   <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <div>
                       <span className="font-mono text-xs text-slate-700">{item.userId}</span>
-                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">{item.role === 'data_manager' ? '数据协作者' : item.role}</span>
+                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">{item.role === 'data_manager' ? '数据协作者' : item.role}</span>
                     </div>
                     {item.role !== 'owner' && (
                       <button type="button" onClick={() => void run(`permission-del-${item.userId}`, async () => { await removePermission(app.id, item.userId); setPermissions((current) => current.filter((entry) => entry.userId !== item.userId)) })} className="text-slate-400 hover:text-rose-600">
@@ -568,7 +568,7 @@ export function AppSettings({
                                       placeholder={config.channel === 'email' ? '接收邮箱，多个用逗号分隔；留空使用成员资料邮箱' : '接收手机号，多个用逗号分隔；留空使用成员资料手机号'}
                                       className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
                                     />
-                                    <p className="mt-1 text-[11px] text-slate-500">留空时按“{config.role === 'owner' ? '创建者' : config.role === 'data_manager' ? '数据协作者' : '访客'}”的成员资料发送；填写后固定发给该目标。</p>
+                                    <p className="mt-1 text-caption text-slate-500">留空时按“{config.role === 'owner' ? '创建者' : config.role === 'data_manager' ? '数据协作者' : '访客'}”的成员资料发送；填写后固定发给该目标。</p>
                                   </>
                                 ) : (
                                   <div className="mt-2 grid gap-2 sm:grid-cols-[110px_1fr]">
@@ -635,7 +635,7 @@ export function AppSettings({
                   <div key={version.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <div>
                       <span className="font-medium text-slate-800">v{version.version}</span>
-                      {version.version === app.publishedVersion && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-700">当前线上</span>}
+                      {version.version === app.publishedVersion && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-caption text-emerald-700">当前线上</span>}
                       <div className="mt-1 text-xs text-slate-400">{new Date(version.createdAt).toLocaleString('zh-CN')}</div>
                     </div>
                     <button
@@ -718,11 +718,11 @@ export function AppSettings({
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
                           <span className="font-mono text-xs text-slate-700">{block.blockId}</span>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">{block.kind === 'html' ? 'HTML' : 'React'}</span>
-                          <span className={cn('rounded-full px-2 py-0.5 text-[11px]', block.checkStatus === 'passed' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">{block.kind === 'html' ? 'HTML' : 'React'}</span>
+                          <span className={cn('rounded-full px-2 py-0.5 text-caption', block.checkStatus === 'passed' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}>
                             {block.checkStatus === 'passed' ? '检查通过' : '检查未通过'}
                           </span>
-                          {!block.signature && <span className="text-[11px] text-rose-600">未签名</span>}
+                          {!block.signature && <span className="text-caption text-rose-600">未签名</span>}
                         </div>
                       </div>
                       <div className="flex gap-2">
@@ -752,7 +752,7 @@ export function AppSettings({
                 {externalRequests.map((item) => (
                   <div key={item.id} className="rounded-xl border border-slate-200 p-3">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className={cn('rounded-full border px-2 py-0.5 text-[11px]', item.status === 'pending' ? 'border-amber-200 bg-amber-50 text-amber-700' : item.status === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500')}>
+                      <span className={cn('rounded-full border px-2 py-0.5 text-caption', item.status === 'pending' ? 'border-amber-200 bg-amber-50 text-amber-700' : item.status === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500')}>
                         {item.status === 'pending' ? '待确认' : item.status === 'approved' ? '已通过' : item.status === 'expired' ? '已超时' : '已拒绝'}
                       </span>
                       <span className="font-mono text-xs text-slate-700">{item.method} {item.url}</span>

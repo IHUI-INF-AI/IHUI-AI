@@ -25,6 +25,7 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
+  rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import type {
@@ -409,7 +410,7 @@ function createStyles(tk: AppThemeTokens) {
       // 2026-11-28:paddingVertical xs(4)实高≈24dp 低于 36dp 可点下限 → 提到 sm;
       // 但 sm(8)+label 行高 16+上下描边 2 实算仍只有 34dp,故再显式兜 36dp 最小高度。
       paddingVertical: rnSpacing.sm,
-      minHeight: 36,
+      minHeight: rnControlHeight.regular,
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,

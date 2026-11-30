@@ -306,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     purchasesLinkText: {
       fontSize: rnType.caption.size,
-      fontWeight: '600',
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brandAccent.deep,
     },
     subtitle: {

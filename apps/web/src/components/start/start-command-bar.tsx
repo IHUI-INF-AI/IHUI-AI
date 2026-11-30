@@ -331,7 +331,7 @@ export function StartCommandBar() {
       </div>
 
       {phase.kind !== 'idle' && intentLabel && (
-        <p className="mt-3 text-[11px] text-muted-foreground">
+        <p className="mt-3 text-caption text-muted-foreground">
           识别为：{intentLabel.title}
           {intentLabel.id ? ` · ${intentLabel.id}` : ''}
         </p>
@@ -392,12 +392,12 @@ export function StartCommandBar() {
               {phase.plan.automation.scheduleLabel} · 时区 {phase.plan.automation.timezone}
             </p>
             {phase.plan.automation.rrule && (
-              <p className="mt-1 break-all text-[11px] text-muted-foreground">
+              <p className="mt-1 break-all text-caption text-muted-foreground">
                 重复规则：{phase.plan.automation.rrule}
               </p>
             )}
             {phase.plan.automation.scheduledAt && (
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-caption text-muted-foreground">
                 执行时间：
                 {new Date(phase.plan.automation.scheduledAt).toLocaleString('zh-CN', {
                   timeZone: 'Asia/Shanghai',
@@ -408,11 +408,11 @@ export function StartCommandBar() {
               {phase.plan.automation.prompt}
             </p>
           </div>
-          <p className="mt-2 text-[11px] text-muted-foreground">
+          <p className="mt-2 text-caption text-muted-foreground">
             创建只会登记计划，不会立刻发布任何内容；到点后由 AI 按任务说明执行。
           </p>
           {phase.plan.automation.scheduleType === 'recurring' && (
-            <p className="mt-1 text-[11px] text-amber-600">
+            <p className="mt-1 text-caption text-amber-600">
               这是循环任务，会按计划持续执行并消耗 AI 额度；可随时在自动化中心暂停。
             </p>
           )}

@@ -225,7 +225,7 @@ export function TaskRow({
           <p className="mt-1 line-clamp-2 text-label text-muted-foreground">
             {outcomeText(task, t)}
           </p>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
             <span className="inline-flex min-w-0 items-center gap-1">
               <Folder className="h-3 w-3 shrink-0" />
               <span className="truncate">{workplace || t('workspaceUnknown')}</span>
@@ -266,7 +266,7 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
               <p className="truncate text-label font-medium">
                 {workspace.name || workspaceLabel(workspace.path)}
               </p>
-              <p className="truncate font-mono text-[11px] text-muted-foreground">
+              <p className="truncate font-mono text-caption text-muted-foreground">
                 <Tooltip content={workspace.path}>
                   <span className="block w-full truncate">{workspace.path}</span>
                 </Tooltip>
@@ -275,14 +275,14 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
           ) : (
             <>
               <p className="text-label font-medium">{t('noWorkspaceTitle')}</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">{t('noWorkspaceDesc')}</p>
+              <p className="mt-0.5 text-caption text-muted-foreground">{t('noWorkspaceDesc')}</p>
             </>
           )}
         </div>
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-primary hover:underline"
+          className="inline-flex shrink-0 items-center gap-0.5 text-caption font-medium text-primary hover:underline"
         >
           {workspace?.path ? t('changeWorkspace') : t('bindWorkspace')}
           <ExternalLink className="h-3 w-3" />
@@ -319,7 +319,7 @@ export function GuideCard() {
         </span>
         <div>
           <h2 className="text-body font-semibold">{t('guideTitle')}</h2>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{t('guideSubtitle')}</p>
+          <p className="mt-0.5 text-caption text-muted-foreground">{t('guideSubtitle')}</p>
         </div>
       </div>
       <div className="mt-5 space-y-4">
@@ -329,17 +329,17 @@ export function GuideCard() {
           ['3', t('guide3Title'), t('guide3Desc')],
         ].map(([number, title, desc]) => (
           <div key={number} className="flex gap-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold text-muted-foreground">
               {number}
             </span>
             <div className="min-w-0">
               <p className="text-label font-medium">{title}</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{desc}</p>
+              <p className="mt-0.5 text-caption leading-relaxed text-muted-foreground">{desc}</p>
             </div>
           </div>
         ))}
       </div>
-      <div className="mt-5 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
+      <div className="mt-5 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <p>{t('guidePendingHint')}</p>
       </div>
@@ -364,7 +364,7 @@ function ApprovalChip({ state }: { state: NonNullable<AgentStepView['approval']>
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+        'inline-flex shrink-0 rounded-md px-1.5 py-0.5 text-badge font-medium',
         meta.className,
       )}
     >
@@ -405,7 +405,7 @@ function Timeline({ task }: { task: AgentTaskView }) {
                 <p className="text-label font-medium">{stepTitle(step, t)}</p>
                 {step.approval ? <ApprovalChip state={step.approval.state} /> : null}
               </div>
-              <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-1 line-clamp-3 text-caption leading-relaxed text-muted-foreground">
                 {stepDescription(step, t)}
               </p>
             </div>
@@ -462,7 +462,7 @@ export function TaskDetail({
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-muted-foreground">{t('detailTitle')}</p>
+            <p className="text-caption font-medium text-muted-foreground">{t('detailTitle')}</p>
             <h2 className="mt-1 break-words text-heading font-semibold leading-snug">
               {task.goal}
             </h2>
@@ -470,7 +470,7 @@ export function TaskDetail({
           <StatusBadge status={task.status} />
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3 text-[11px]">
+        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3 text-caption">
           <div className="min-w-0">
             <p className="text-muted-foreground">{t('detailWorkspace')}</p>
             <p className="mt-0.5 truncate font-medium">
@@ -498,11 +498,11 @@ export function TaskDetail({
         {pending ? (
           <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-            <div className="min-w-0 flex-1 text-[11px] leading-relaxed">
+            <div className="min-w-0 flex-1 text-caption leading-relaxed">
               <p className="font-medium">{t('approvalBannerTitle')}</p>
               <p className="mt-0.5">{t('approvalBannerDesc')}</p>
             </div>
-            <Link href="/chat" className="shrink-0 text-[11px] font-semibold underline">
+            <Link href="/chat" className="shrink-0 text-caption font-semibold underline">
               {t('goConfirm')}
             </Link>
           </div>
@@ -510,7 +510,7 @@ export function TaskDetail({
 
         {outcome.kind === 'result' ? (
           <div className="mt-4 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <p className="flex items-center gap-1.5 text-caption font-semibold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {ta('result')}
             </p>
@@ -520,7 +520,7 @@ export function TaskDetail({
 
         {outcome.kind === 'error' ? (
           <div className="mt-4 rounded-lg border border-destructive/20 bg-destructive/10 p-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-destructive">
+            <p className="flex items-center gap-1.5 text-caption font-semibold text-destructive">
               <XCircle className="h-3.5 w-3.5" />
               {ta('error')}
             </p>
@@ -598,7 +598,7 @@ export function TaskDetail({
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-body font-semibold">{t('timeline')}</h3>
-          <span className="text-[11px] text-muted-foreground">{t('timelineHint')}</span>
+          <span className="text-caption text-muted-foreground">{t('timelineHint')}</span>
         </div>
         <div className="mt-4">
           <Timeline task={task} />
@@ -611,7 +611,7 @@ export function TaskDetail({
           {t('technicalDetails')}
           <ChevronDown className="ml-auto h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
-        <div className="space-y-2 border-t border-border px-4 py-3 text-[11px]">
+        <div className="space-y-2 border-t border-border px-4 py-3 text-caption">
           <div className="flex items-start gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">{t('taskIdLabel')}</span>
             <span className="min-w-0 break-all font-mono">{task.taskId}</span>
@@ -625,14 +625,14 @@ export function TaskDetail({
           {task.error || task.errorCode ? (
             <div>
               <p className="mb-1 text-muted-foreground">{t('errorReasonLabel')}</p>
-              <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-background p-2 font-mono text-[10px] leading-relaxed">
+              <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-background p-2 font-mono text-badge leading-relaxed">
                 {[task.errorCode, task.error].filter(Boolean).join(' — ')}
               </pre>
             </div>
           ) : null}
           <div>
             <p className="mb-1 text-muted-foreground">{t('rawTraceLabel')}</p>
-            <pre className="max-h-64 overflow-auto rounded-md border border-border bg-background p-2 font-mono text-[10px] leading-relaxed">
+            <pre className="max-h-64 overflow-auto rounded-md border border-border bg-background p-2 font-mono text-badge leading-relaxed">
               {stepsJson(task)}
             </pre>
           </div>
@@ -662,7 +662,7 @@ export function EmptyState({ mode, onNew }: { mode: Mode; onNew: () => void }) {
           {t('newTask')}
         </Button>
       ) : (
-        <p className="mt-4 text-[11px] text-muted-foreground">{t('emptyHistoryHint')}</p>
+        <p className="mt-4 text-caption text-muted-foreground">{t('emptyHistoryHint')}</p>
       )}
     </div>
   )

@@ -213,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       gap: rnSpacing.sm,
     },
-    capabilitiesTitle: { fontSize: rnType.body.size, fontWeight: '700', color: tk.text.primary },
+    capabilitiesTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     capabilitiesLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     capabilitiesValue: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
     chipRow: { marginTop: rnSpacing.sm, flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },

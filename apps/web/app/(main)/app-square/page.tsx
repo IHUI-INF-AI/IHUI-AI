@@ -53,7 +53,7 @@ function AppCard({
               <Compass className="h-10 w-10" />
             </div>
           )}
-          {item.category && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-slate-700">{item.category}</span>}
+          {item.category && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-caption font-medium text-slate-700">{item.category}</span>}
         </div>
       </Link>
       <div className="flex flex-1 flex-col p-4">
@@ -71,10 +71,10 @@ function AppCard({
         {item.shortDescription && <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">{item.shortDescription}</p>}
         <div className="mt-3 flex flex-wrap gap-1">
           {item.tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">{tag}</span>
+            <span key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-badge text-slate-500">{tag}</span>
           ))}
         </div>
-        <div className="mt-auto flex items-center justify-between pt-4 text-[11px] text-slate-400">
+        <div className="mt-auto flex items-center justify-between pt-4 text-caption text-slate-400">
           <Link href={`/app-square/authors/${item.ownerId ?? ''}`} className="inline-flex items-center gap-1 hover:text-slate-700">
             <UserRound className="h-3 w-3" />
             {item.ownerName || '作者'}
