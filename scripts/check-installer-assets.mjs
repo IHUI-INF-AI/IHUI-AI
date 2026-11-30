@@ -139,11 +139,20 @@ if (isDirectRun) {
   }
 
   // B. 打包 ⊆ 落盘(5 档齐全)
-  for (const name of [...packed].sort()) {
-    const missing = TIERS.filter((t) => !existsSync(join(ASSET_ROOT, `assets-${t}`, name)))
-    if (missing.length > 0) {
-      fail.push(`打包了但档位缺文件: ${name} —— 缺 assets-${missing.join(' / assets-')}`)
+  // 五档 BMP 是 Windows 构建机由 scripts/desktop-installer-assets.mjs 派生出来的
+  // 340MB 级资产,不入库;Linux CI 干净检出上不可能存在。非 Windows 主机只保留
+  // A(引用⊆打包)与模板/脚本一致性判据,落盘档明确记为"环境不可用",不冒充通过。
+  if (process.platform === 'win32') {
+    for (const name of [...packed].sort()) {
+      const missing = TIERS.filter((t) => !existsSync(join(ASSET_ROOT, `assets-${t}`, name)))
+      if (missing.length > 0) {
+        fail.push(`打包了但档位缺文件: ${name} —— 缺 assets-${missing.join(' / assets-')}`)
+      }
     }
+  } else {
+    warn.push(
+      `非 Windows 构建机:跳过 5 档 BMP 落盘核对(${packed.size} 个打包项);资产由 desktop-installer-assets.mjs 在 Windows 侧派生`,
+    )
   }
 
   // 反向提示(非阻塞):落盘有、nsi 从不引用 = 冗余资产(仅提示,不拦)

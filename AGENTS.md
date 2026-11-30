@@ -296,5 +296,6 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - **12i 旧 blob 回写由门 298 判** — `scripts/check-staged-downgrade.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **207 体积对账**；判据与档位见 `docs/GATEKEEPERS.md`。
 - **门名点名(R4)全量补登(2026-11-22,共 294 枚)** — `scripts/guardian-runner.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+- **R4 补点(2026-12-01)**: `scripts/check-a11y-suite.mjs`、`scripts/check-control-height-tokens.mjs`、`scripts/check-sanitizer-bypass.mjs`、`scripts/check-selftest-registrant-evaluates.mjs`、`scripts/check-sequence-lag.mjs`、`scripts/check-shared-nonde-node-purity.mjs`、`scripts/check-shared-type-not-redeclared.mjs`、`scripts/check-sheet-flex-contract.mjs`、`scripts/check-shrinkable-text-button.mjs`、`scripts/check-sidebar-width-consistency.mjs`、`scripts/check-typography-tokens.mjs`、`scripts/check-visual-signoff.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **防膨胀器物存活由门判** — `scripts/check-bloat-guards-alive.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **横向边线单一源由门判** — `scripts/check-horizontal-gutter.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
