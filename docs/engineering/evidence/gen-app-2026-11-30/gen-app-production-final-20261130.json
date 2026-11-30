@@ -2,7 +2,7 @@
   "generatedAt": "2026-11-30T22:15:00+08:00",
   "scope": "gen-app-production-final-closure",
   "status": "production_live_soak_observing",
-  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)；API 二次蓝绿后 active=blue(8842)、green(8843) 为回滚色；迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。短信模板 2791257 已生效并真实外发成功，钉钉/飞书真实送达，腾讯 COS + Cloudflare R2 双云备份已建。代码提交 beda526815 已推 release/gen-app-20261130 到 origin/Gitee；生产 checkout 后续被自动演化推进到 edc07e2514，仅改品牌 SVG/移动端启动图/桌面壳，API 运行代码仍为 beda。24 小时低载长稳已重新起跑作为观察项，不作为上线阻塞门，不写“24h 已通过”。",
+  "summary": "gen-app 已按 2026-11-30 用户决策判定生产上线：Web 最终构建 QHXg7-NGg0_3pf94unOnW（6.16GB/6206 文件）已切 green(8852)；API 二次蓝绿后 active=blue(8842)、green(8843) 为回滚色；迁移 503/503，UI 5/5 零控制台错误，公网核心入口全 200。短信模板 2791257 已生效并真实外发成功，钉钉/飞书/企业微信均真实送达；腾讯 COS + Cloudflare R2 双云备份已建。代码提交 beda526815 已推 release/gen-app-20261130 到 origin/Gitee；生产 checkout 后续被自动演化推进到 edc07e2514，仅改品牌 SVG/移动端启动图/桌面壳，API 运行代码仍为 beda。24 小时低载长稳已重新起跑作为观察项，不作为上线阻塞门，不写“24h 已通过”。",
   "productionRepo": "D:\\DevEnv\\ihui-prod",
   "productionHead": "beda526815",
   "productionHeadSubject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
@@ -209,7 +209,7 @@
   "externalIntegrations": {
     "assetStorage": "local（生产主存储不变）；每日 03:30 由计划任务 IHUI-GENAPP-ASSET-BACKUP 双云同步到腾讯 COS 与 Cloudflare R2，均为免费额度内。",
     "sms": "腾讯云通知模板 2791257 已生效；签名改用已报备的「吉林省爱智汇人工智能」后，2026-11-30 真实外发成功；动态详情仍走站内/邮件/IM。",
-    "im": "钉钉、飞书已用自建应用直发真实送达；企业微信因企业未认证、且本机出口 IP 未加入企业可信 IP（60020）未实发，代码与配置已就绪，并保留群机器人 webhook 回退。",
+    "im": "钉钉、飞书、企业微信均已用自建应用直发真实送达；企微应用「AI丨智汇社」AgentId 1000014，已把本机出口 IP 175.17.193.167 加入企业可信 IP，收件人 LiChunChuan，message/send 返回 errcode 0。",
     "oss": "OSS 仍未配置 AK/Bucket/Endpoint；本轮用腾讯 COS 与 Cloudflare R2 作为免费备份目标，不改变生产 local 主存储。",
     "smsTemplate": {
       "provider": "tencent",
@@ -244,11 +244,19 @@
       },
       "wechat": {
         "mode": "自建应用 message/send（群机器人 webhook 为回退）",
-        "status": "blocked",
-        "blockers": [
-          "企业未认证，自建应用创建未完成",
-          "本机出口 IP 175.17.193.167 未加入企业可信 IP，API 返回 60020"
-        ]
+        "status": "live_verified",
+        "appName": "AI丨智汇社",
+        "agentId": "1000014",
+        "corpId": "ww6b2e8c6e8e3a6812",
+        "trustedIp": "175.17.193.167",
+        "recipient": "LiChunChuan（李春川）",
+        "sendTest": {
+          "errcode": 0,
+          "errmsg": "ok",
+          "msgid": "jhZt76-OKxuSsy1WHWyOYwCymrBGPTEtec-PaY1rOpQJLOo4i70aJ2ik8QEB2fciKvaoLHxEBMu08ZdhMnd37hntdaeC2wu0nXlH8SYbjhkq9XT6J__Foo1IDDjCUbmtg",
+          "testedAt": "2026-11-30T22:33:00+08:00"
+        },
+        "note": "此前 60020 是登错企微账号导致误判；正确账号的自建应用已存在，添加可信 IP 后真实送达。企业仍未认证，不影响本次内部应用消息，建议后续认证提升人数上限。"
       }
     },
     "storageBackups": {
