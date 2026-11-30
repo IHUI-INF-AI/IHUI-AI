@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import '../src/tools/index.js'
-import { registerTools } from '../src/tools/index.js'
+import { listTools, registerTools } from '../src/tools/index.js'
 import { searchTools, semanticNeighbors } from '../src/tools/tool-search.js'
 import { createToolEmbedder } from '../src/tools/tool-embedding.js'
 import { BUILTIN_TOOLS } from '../src/tools/builtins.js'
@@ -35,7 +35,7 @@ import { createFileEditTools } from '../src/tools/file-edit.js'
 import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool } from '../src/tools/subagent.js'
 
 const CTX = { workspacePath: process.cwd(), sessionId: 'e2e', turnId: 't', permissions: { mode: 'default' } } as never
-const TOOLS = [
+const TOOL_SOURCES = [
   BUILTIN_TOOLS, GIT_TOOLS, GIT_ADVANCED_TOOLS, GITHUB_PR_TOOLS, FETCH_TOOLS, WEB_SEARCH_TOOLS,
   TEST_TOOLS, DIAGNOSTIC_TOOLS, DEBUG_TOOLS, CODEGRAPH_TOOLS, SKILL_TOOLS, LSP_TOOLS, MEMORY_TOOLS,
   BROWSER_TOOLS, BROWSER_PAGE_TOOLS, WORKTREE_TOOLS, CLIPBOARD_TOOLS, HR_TOOLS, RELAY_TOOLS,
@@ -44,7 +44,10 @@ const TOOLS = [
   // 于是"dispatch_subagent"两条用例 cos=0.000 被读成"模型弱"，其实是测试自己没把工具放进来。
   createSubagentTool({} as never), createSpawnParallelTool({} as never), createSubagentMessageTool(),
 ].flat() as never[]
-registerTools(TOOLS as never)
+registerTools(TOOL_SOURCES as never)
+/** 用**注册表现值**而不是上面那份源数组：源数组含 27 个同名重复（185 元素 / 158 唯一），
+ *  拿重复数组跑检索会让重复项各占一个 top_k 名额，读数偏。 */
+const TOOLS = listTools()
 
 const ENV = 'C:/IHUI-AI/apps/ai-service/.env'
 function provider(name: string): { api_base: string; api_key: string } | null {
