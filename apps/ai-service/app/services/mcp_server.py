@@ -7177,6 +7177,8 @@ _BROWSER_HUB_FALLBACK_ACTIONS = frozenset({
     "click_element",
     "type_text",
     "hover",
+    "scroll",
+    "select_option",
     "wait_for_element",
     "get_attribute",
     "console_messages",
@@ -7322,6 +7324,55 @@ async def _browser_hub_fallback(
                 }
             res = await session.hover_selector(
                 selector, timeout=int(params.get("timeout") or 30000)
+            )
+        elif action == "scroll":
+            raw_direction = str(params.get("direction") or "").strip().lower()
+            amount = int(params.get("amount") or 300)
+            if not raw_direction:
+                try:
+                    delta_x = int(params.get("deltaX") or params.get("delta_x") or 0)
+                    delta_y = int(params.get("deltaY") or params.get("delta_y") or 0)
+                except (TypeError, ValueError):
+                    delta_x = delta_y = 0
+                if delta_y:
+                    raw_direction = "down" if delta_y > 0 else "up"
+                    amount = abs(delta_y)
+                elif delta_x:
+                    raw_direction = "right" if delta_x > 0 else "left"
+                    amount = abs(delta_x)
+            direction = {
+                "向下": "down", "向上": "up", "向左": "left", "向右": "right",
+                "下": "down", "上": "up", "左": "left", "右": "right",
+            }.get(raw_direction, raw_direction)
+            if direction not in ("up", "down", "left", "right"):
+                for candidate in ("down", "up", "left", "right"):
+                    if candidate in raw_direction:
+                        direction = candidate
+                        break
+            if direction not in ("up", "down", "left", "right"):
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "direction 必须是 up/down/left/right",
+                    "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.scroll_page(
+                direction,
+                amount=amount,
+                selector=str(params.get("selector") or "").strip() or None,
+            )
+        elif action == "select_option":
+            selector = str(params.get("selector") or "").strip()
+            value = str(params.get("value") or "").strip()
+            if not selector or not value:
+                return {
+                    "tool": tool_name, "ok": False, "category": "browser",
+                    "action": action, "fallback": "browser_hub",
+                    "error": "缺少 selector 或 value 参数",
+                    "errorCode": "MISSING_PARAMS",
+                }
+            res = await session.select_option_selector(
+                selector, value, timeout=int(params.get("timeout") or 30000)
             )
         elif action == "wait_for_element":
             selector = str(params.get("selector") or "").strip()

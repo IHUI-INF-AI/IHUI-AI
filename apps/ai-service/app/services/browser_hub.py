@@ -2108,6 +2108,54 @@ class BrowserSession:
 
         return await self._run_sync(_sync)
 
+    async def scroll_page(
+        self, direction: str, *, amount: int = 300, selector: str | None = None
+    ) -> dict[str, Any]:
+        """滚动页面或把指定元素滚进视口。"""
+        def _sync() -> dict[str, Any]:
+            try:
+                if selector:
+                    locator = _resolve_locator(self._page, selector)
+                    locator.scroll_into_view_if_needed(timeout=30000)
+                step = max(1, int(amount))
+                dx = step if direction == "right" else -step if direction == "left" else 0
+                dy = step if direction == "down" else -step if direction == "up" else 0
+                self._page.mouse.wheel(dx, dy)
+                self._page.wait_for_timeout(200)
+                return {
+                    "ok": True,
+                    "url": self._page.url,
+                    "title": self._page.title(),
+                    "scrollY": self._page.evaluate("() => window.scrollY"),
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SCROLL_FAILED"}
+
+        return await self._run_sync(_sync)
+
+    async def select_option_selector(
+        self, selector: str, value: str, *, timeout: int = 30000
+    ) -> dict[str, Any]:
+        """选择 select 下拉项；先按 value 匹配，失败再按可见文本匹配。"""
+        def _sync() -> dict[str, Any]:
+            try:
+                locator = _resolve_locator(self._page, selector)
+                locator.wait_for(state="visible", timeout=timeout)
+                try:
+                    selected = locator.select_option(value=value, timeout=timeout)
+                except Exception:  # noqa: BLE001 - value 不匹配时按 label 再试
+                    selected = locator.select_option(label=value, timeout=timeout)
+                return {
+                    "ok": True,
+                    "url": self._page.url,
+                    "title": self._page.title(),
+                    "selected": selected,
+                }
+            except Exception as exc:  # noqa: BLE001
+                return {"ok": False, "error": str(exc)[:300], "errorCode": "SELECT_OPTION_FAILED"}
+
+        return await self._run_sync(_sync)
+
     async def wait_for_selector(
         self, selector: str, *, state: str = "visible", timeout: int = 30000
     ) -> dict[str, Any]:

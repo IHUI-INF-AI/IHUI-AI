@@ -57,6 +57,14 @@ class _FakeSession:
         self.calls.append(("fill", selector, text, kwargs))
         return {"ok": True, "value": text, "url": "https://aihot.news/", "title": "AIHOT"}
 
+    async def scroll_page(self, direction, **kwargs):
+        self.calls.append(("scroll", direction, kwargs))
+        return {"ok": True, "scrollY": 400, "url": "https://aihot.news/", "title": "AIHOT"}
+
+    async def select_option_selector(self, selector, value, **kwargs):
+        self.calls.append(("select", selector, value, kwargs))
+        return {"ok": True, "selected": [value], "url": "https://aihot.news/", "title": "AIHOT"}
+
 
 class _FakeHub:
     def __init__(self, session=None):
@@ -122,3 +130,32 @@ async def test_browser_hub_fallback_missing_selector_is_explicit_error(fake_hub)
     assert out is not None
     assert out["ok"] is False
     assert out["errorCode"] == "MISSING_PARAMS"
+
+
+@pytest.mark.asyncio
+async def test_browser_hub_fallback_scroll_normalizes_chinese_direction(fake_hub):
+    out = await mcp_server._browser_hub_fallback(
+        "scroll", {"direction": "向下", "amount": 400}, "user-1"
+    )
+    assert out is not None and out["ok"] is True
+    assert fake_hub.session.calls[-1][0] == "scroll"
+    assert fake_hub.session.calls[-1][1] == "down"
+
+
+@pytest.mark.asyncio
+async def test_browser_hub_fallback_scroll_accepts_delta_y(fake_hub):
+    out = await mcp_server._browser_hub_fallback(
+        "scroll", {"deltaY": 400}, "user-1"
+    )
+    assert out is not None and out["ok"] is True
+    assert fake_hub.session.calls[-1][1] == "down"
+    assert fake_hub.session.calls[-1][2]["amount"] == 400
+
+
+@pytest.mark.asyncio
+async def test_browser_hub_fallback_select_option(fake_hub):
+    out = await mcp_server._browser_hub_fallback(
+        "select_option", {"selector": "#city", "value": "长春"}, "user-1"
+    )
+    assert out is not None and out["ok"] is True
+    assert fake_hub.session.calls[-1][0] == "select"
