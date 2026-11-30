@@ -2347,7 +2347,15 @@ class ModelSyncService:
         if tags_column_exists:
             update_parts.append("tags = $7")
         # F4.5 新字段的 ON CONFLICT UPDATE
-        update_idx = 8 if tags_column_exists else 7
+        # 关键:UPDATE 占位符必须按 INSERT 实际参数顺序推进。tags 占 $7 后,
+        # points_multiplier 占下一个位;若漏算它,后面 vendor/max_output_tokens
+        # 会整体错位一位 —— 生产表现为 varchar 的 vendor 写入 integer 的
+        # max_output_tokens,每轮同步都报类型错误,连续 3 轮把 provider 永久禁用。
+        update_idx = 7
+        if tags_column_exists:
+            update_idx += 1
+        if columns.get("points_multiplier", False):
+            update_idx += 1
         for col_name, _param_value in f4_5_fields:
             if columns.get(col_name, False):
                 update_parts.append(

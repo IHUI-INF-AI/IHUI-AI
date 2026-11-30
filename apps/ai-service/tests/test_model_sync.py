@@ -551,6 +551,73 @@ class TestExistingPriceGuard:
 # =============================================================================
 
 
+class TestUpsertPlaceholderAlignment:
+    """ON CONFLICT UPDATE 占位符必须与 INSERT 参数顺序一致。
+
+    2026-11-30 生产根因:ai_model_config_models 已有 points_multiplier 列,
+    INSERT 在 tags 后多占一个 $7,UPDATE 却仍从 $7 开始。结果 vendor 字符串
+    被写进 integer 的 max_output_tokens,Postgres 报
+    "column max_output_tokens is of type integer but expression is of type
+    character varying",每轮同步都失败,连续 3 轮把 8 家 provider 永久禁用。
+    """
+
+    @pytest.mark.parametrize(
+        "tags_col,points_col,expected_max_ph,vendor_i,max_i",
+        [
+            (True, True, "$10", 8, 9),
+            (False, True, "$9", 7, 8),
+            (True, False, "$9", 7, 8),
+            (False, False, "$8", 6, 7),
+        ],
+    )
+    def test_update_placeholders_follow_insert_params(
+        self, tags_col: bool, points_col: bool, expected_max_ph: str,
+        vendor_i: int, max_i: int,
+    ) -> None:
+        service = ModelSyncService()
+        conn = _CaptureConn()
+        columns = {
+            "vendor": True, "max_output_tokens": True,
+            "supports_tool_call": True, "supports_vision": True,
+            "description": True, "rate_limit_rpm": True,
+            "rate_limit_tpd": True, "release_date": True,
+            "deprecation_date": True, "metadata": True,
+        }
+        if points_col:
+            columns["points_multiplier"] = True
+
+        async def run() -> None:
+            await service._insert_model(
+                conn,
+                config_id=6,
+                model_id="grok-4.9-new",
+                display_name="grok-4.9-new",
+                ctx_len=131072,
+                input_price=0.0,
+                output_price=0.0,
+                model_tags=["chat"],
+                tags_column_exists=tags_col,
+                columns=columns,
+                vendor="xai",
+                max_output_tokens=4096,
+                supports_tool_call=True,
+                supports_vision=False,
+                description="test",
+                rate_limit_rpm=0,
+                rate_limit_tpd=0,
+                release_date="",
+                deprecation_date="",
+                metadata=None,
+                is_relay_public=True,
+            )
+
+        asyncio.run(run())
+        assert conn.sql is not None
+        assert f"max_output_tokens = {expected_max_ph}" in conn.sql, conn.sql
+        assert conn.params[vendor_i] == "xai"
+        assert conn.params[max_i] == 4096
+
+
 @_skip_if_no_context_length
 class TestExtractContextLength:
     """测试 context_length 提取:多字段 fallback 链。
