@@ -99,6 +99,15 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 Fix:anchor locally by default, no periodic anchor email (6d87e33e24)
+- 🐞 Fix:treat overlap-refused and declared undetermined as non-fault (4cbda50cba)
+- 📚 Docs:补记真实资产双云哈希复核与部署循环停用 (9295db5f57)
+- 🐞 Fix:pool keepalive removal never emails; mute reviewer login anomaly (1011085351)
+- 🚀 Feature/Improvement:水墨山河改用真水墨长卷底纹 + 苏州瓦墙(web/RN 同源) (ee1d67eadd)
+- 📚 Docs:补记二次自动部署拦截与生产快照恢复 (2773760329)
+- 📚 Docs:收口最终 Web 构建 1cjV 蓝槽切流、UI 5/5 与零付费复核 (0a006c6d49)
+- 🚀 Feature/Improvement:新增「水墨山河」皮肤(web / RN / 小程序 / 桌面同源) (394dd05fdc)
+- 📚 Docs:合并后重生成四语 README 的「最近更新」块 (082132797d)
 - 🐞 Fix:preserve keepalive.lastAlertAt when failure ledger updates (cd7afc8782)
 - 🔧 Chore/Other:落仓在途改动（RN 标签栏/推送与路由码、api-client、发布证据与 README） (7c966fd898)
 

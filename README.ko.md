@@ -2227,6 +2227,15 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 수정:anchor locally by default, no periodic anchor email (6d87e33e24)
+- 🐞 수정:treat overlap-refused and declared undetermined as non-fault (4cbda50cba)
+- 📚 문서:补记真实资产双云哈希复核与部署循环停用 (9295db5f57)
+- 🐞 수정:pool keepalive removal never emails; mute reviewer login anomaly (1011085351)
+- 🚀 기능/개선:水墨山河改用真水墨长卷底纹 + 苏州瓦墙(web/RN 同源) (ee1d67eadd)
+- 📚 문서:补记二次自动部署拦截与生产快照恢复 (2773760329)
+- 📚 문서:收口最终 Web 构建 1cjV 蓝槽切流、UI 5/5 与零付费复核 (0a006c6d49)
+- 🚀 기능/개선:新增「水墨山河」皮肤(web / RN / 小程序 / 桌面同源) (394dd05fdc)
+- 📚 문서:合并后重生成四语 README 的「最近更新」块 (082132797d)
 - 🐞 수정:preserve keepalive.lastAlertAt when failure ledger updates (cd7afc8782)
 - 🔧 기타:落仓在途改动（RN 标签栏/推送与路由码、api-client、发布证据与 README） (7c966fd898)
 
