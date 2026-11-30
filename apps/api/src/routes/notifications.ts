@@ -6,7 +6,7 @@ import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { and, eq, inArray, sql } from 'drizzle-orm'
-import { users } from '@ihui/database'
+import { users, notificationPreferences } from '@ihui/database'
 import { notificationStateEvent, type UnreadCount } from '@ihui/types'
 import { authenticate } from '../plugins/auth.js'
 import { db } from '../db/index.js'
@@ -690,12 +690,19 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
       }
 
       // 2. 批量查询用户通知偏好(避免 N+1)
+      // 必须用 Drizzle 的 inArray 绑定 uuid 数组：postgres.js 把单元素 JS 数组
+      // 直接塞进 ANY(($1)::uuid[]) 时会降成字符串，报 malformed array literal。
       const allUserIds = targetUsers.map((u) => u.id)
-      const prefRows = await db.execute(sql`
-        SELECT user_id, email_enabled, sms_enabled, in_app_enabled, types
-        FROM notification_preferences
-        WHERE user_id = ANY(${allUserIds}::uuid[])
-      `)
+      const prefRows = await db
+        .select({
+          userId: notificationPreferences.userId,
+          emailEnabled: notificationPreferences.emailEnabled,
+          smsEnabled: notificationPreferences.smsEnabled,
+          inAppEnabled: notificationPreferences.inAppEnabled,
+          types: notificationPreferences.types,
+        })
+        .from(notificationPreferences)
+        .where(inArray(notificationPreferences.userId, allUserIds))
       const prefMap = new Map<
         string,
         {
@@ -705,12 +712,12 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
           types: string[] | null
         }
       >()
-      for (const row of prefRows as Array<Record<string, unknown>>) {
-        prefMap.set(row.user_id as string, {
-          emailEnabled: row.email_enabled as boolean,
-          smsEnabled: row.sms_enabled as boolean,
-          inAppEnabled: row.in_app_enabled as boolean,
-          types: row.types as string[] | null,
+      for (const row of prefRows) {
+        prefMap.set(row.userId, {
+          emailEnabled: row.emailEnabled,
+          smsEnabled: row.smsEnabled,
+          inAppEnabled: row.inAppEnabled,
+          types: row.types,
         })
       }
 
