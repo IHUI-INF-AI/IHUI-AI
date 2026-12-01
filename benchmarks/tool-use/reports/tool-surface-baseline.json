@@ -18,7 +18,10 @@
   "duplicate_pairs": [
     {
       "kind": "name_order",
-      "tools": ["web_search", "search_web"],
+      "tools": [
+        "web_search",
+        "search_web"
+      ],
       "similarity": 1.0
     }
   ],

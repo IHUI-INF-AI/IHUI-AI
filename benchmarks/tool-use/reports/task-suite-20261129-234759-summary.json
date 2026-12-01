@@ -1,0 +1,84 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 4.0,
+  "avg_elapsed_s": 20.88,
+  "by_domain": {
+    "mixed": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-leave",
+      "domain": "mixed",
+      "goal": "查我这个学期还差多少钱没交，再查我剩几天年假。",
+      "expected_tools": [
+        "edu_my_bills",
+        "hr_my_leaves"
+      ],
+      "http_status": 200,
+      "elapsed_s": 20.88,
+      "status": "completed",
+      "iterations": 4,
+      "error": null,
+      "transport_error": false,
+      "step_count": 6,
+      "step_types": [
+        "tool",
+        "assistant",
+        "tool",
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "plan_tools",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'query': '查询本学期学费欠费金额 查询本人剩余年假天数', 'subqueries': ['查询本学期学费欠费金额 查询本人剩余年假天数'], 'count': 2, 'tools': [{'name': 'hr_my_leaves', 'description': '人事自助-查本人请假单:员工查询自己提交过的请假单(类"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "get_tool_schema",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'edu_my_bills', 'schema': {'name': 'edu_my_bills', 'description': '教育管理-我的学费账单:查当前聊天用户自己的报名(应缴/已缴/欠费)与最近缴费记录(家长自查,无需管理权限)。', 'input_schema': {'type': 'object',"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "invoke_tool",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': True, 'leaves': [], 'count': 0, 'employee': None, 'message': '暂无请假单(或未绑定员工档案)。', 'invoked_tool': 'hr_my_leaves'}"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "invoke_tool",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'enrollments': [], 'payments': [], 'ledgers': [], 'invoked_tool': 'edu_my_bills'}"
+        }
+      ],
+      "successful_tools": [
+        "plan_tools",
+        "get_tool_schema",
+        "hr_my_leaves",
+        "edu_my_bills"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "两件事都查了，结果如下：\n\n**学费欠费**\n当前账号下没有查询到任何报名、应缴、已缴或缴费记录，所以无法给出“还差多少钱”的欠费金额。可能的原因：\n- 账号未绑定学生档案，或缴费信息登记在其他家长/学生账号下\n- 系统里尚未生成本学期的应缴账单\n\n如果确实有在缴费，建议核对一下是否用了对应的账号登录，或联系教务/财务确认账单是否已入账。\n\n**年假余额**\n年假这块我这边只能查到「请假单」记录（类型、天数、状态等），而当前账号下没有任"
+    }
+  ]
+}

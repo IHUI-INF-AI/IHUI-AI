@@ -1,0 +1,41 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 1,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 0.0,
+  "by_domain": {},
+  "results": [
+    {
+      "id": "task-edu-publish",
+      "domain": "mixed",
+      "goal": "查我的账单，再看看有没有发布任务，汇总待处理项。",
+      "expected_tools": [
+        "edu_my_bills",
+        "list_publish_tasks"
+      ],
+      "http_status": 200,
+      "elapsed_s": 17.7,
+      "status": "failed",
+      "iterations": 1,
+      "error": "[LLM_ERROR] litellm.RateLimitError: RateLimitError: OpenAIException - You’ve reached the API rate limit for free users. Upgrade to an Agent Plan to unlock higher limits and continue using the API without interruption. (request id: 20261129153515923798461QKJNSVEI) LiteLLM Retried: 1 times",
+      "transport_error": true,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "edu_my_bills",
+        "list_publish_tasks"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": ""
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 3.0,
+  "avg_elapsed_s": 11.89,
+  "by_domain": {
+    "code": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-search-read",
+      "domain": "code",
+      "goal": "在仓库里搜索包含 tool_search 的文件，再读 apps/ai-service/app/services/tool_search.py 前 40 行，说明这个模块负责什么。",
+      "expected_tools": [
+        "file_search",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 11.89,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "step_count": 3,
+      "step_types": [
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "tool_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'query': '搜索文件内容，查找包含某个关键词的文件', 'count': 1, 'tools': [{'name': 'file_search', 'description': '搜索文件内容(真实文件系统搜索,支持文件名 glob + 内容关键词)', 'score': 98.9652, 'schema_loaded': "
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-search', 'tool': 'file_search', 'ok': True, 'resu"
+        }
+      ],
+      "successful_tools": [
+        "tool_search",
+        "file_search",
+        "read_file"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 搜索结果\n\n仓库内包含 `tool_search` 的文件非常多（已截断，显示 50 个），主要涉及：\n\n| 类别 | 代表文件 |\n|------|----------|\n| **源码/服务** | [apps/ai-service/app/services/tool_search.py](apps/ai-service/app/services/tool_search.py)（检索内核） |\n| **测试** | `apps/",
+      "attempts": 1
+    }
+  ]
+}
