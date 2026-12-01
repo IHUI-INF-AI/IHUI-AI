@@ -55,7 +55,14 @@ const idParamSchema = z.object({ id: z.uuid() })
 const MAX_ENDED_IN_LIST = 60
 
 const reportBodySchema = z.object({
-  url: z.string().trim().min(8).max(500),
+  // 只收 http/https：javascript: / file: / ftp: 这类链接抓取器永远抓不到，
+  // 放进队列只会白占当天 5 条额度，还让提报人以为"报过了"。
+  url: z
+    .string()
+    .trim()
+    .min(8)
+    .max(500)
+    .refine((u) => /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(u), '只收 http/https 链接'),
   note: z.string().trim().max(300).optional().nullable(),
   providerHint: z.string().trim().max(120).optional().nullable(),
 })
