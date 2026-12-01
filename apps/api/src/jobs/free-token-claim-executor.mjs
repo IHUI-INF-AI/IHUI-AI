@@ -38,7 +38,14 @@ import postgres from 'postgres'
 
 // 页面动作层（登录墙判定 / 成功判据 / 单步执行 / 官方域名校验）拆到独立模块：
 // 那边能被 selftest 在本地假页面上真跑一遍，这里只负责装配与状态机。
-import { isOfficial, urlProbeHit, detectHumanWall, detectSuccess, runStep } from './free-token-claim-page.mjs'
+import {
+  isOfficial,
+  urlProbeHit,
+  waitForPageSettled,
+  detectHumanWall,
+  detectSuccess,
+  runStep,
+} from './free-token-claim-page.mjs'
 
 /** 定位 playwright 的入口文件：版本号会变，所以扫 `.pnpm` 目录而不是写死。 */
 function resolvePlaywright() {
@@ -257,7 +264,9 @@ async function main() {
     stepIndex = 0
     await persist('running', { stepLabel: `正在打开 ${recipe.entryUrl}` })
     await page.goto(recipe.entryUrl, { waitUntil: 'domcontentloaded', timeout: 45_000 })
-    await page.waitForTimeout(2500)
+    // 不能固定等 2.5 秒就判：MiniMax 是页面加载后由 JS 自己跳登录页，
+    // 跳慢一点就会被判成「已登录」，后面点控制台必然点空。等 URL 稳定再说。
+    await waitForPageSettled(page)
     pushLog(0, '打开官方页', true, page.url())
 
     // ---------- 登录墙 ----------

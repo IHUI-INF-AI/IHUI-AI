@@ -17,6 +17,11 @@
  */
 
 import cron, { type ScheduledTask } from 'node-cron'
+import { spawn } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { and, asc, eq, gte, lt, lte, or, sql } from 'drizzle-orm'
 
 import {
@@ -36,6 +41,7 @@ import {
   fetchHtmlDirect,
   readablePageText,
 } from '../services/free-tokens/http.js'
+import { CLAIM_RECIPES } from '../services/free-tokens/claim-recipes.js'
 import {
   activityFingerprint,
   amountKey,
@@ -879,13 +885,103 @@ export async function pruneOldCandidates(now = new Date()): Promise<number> {
   return deleted.length
 }
 
-/** 跑一整轮维护：先上架，再巡查，处理到期，最后清超期候选。 */
+// 同目录：watch.ts 与 probe.mjs 都在 apps/api/src/jobs 下。
+const PROBE_PATH = fileURLToPath(new URL('./free-token-claim-probe.mjs', import.meta.url))
+
+/** 配方体检结论。字段与 free-token-claim-probe.mjs 写出的 report.json 一一对应。 */
+export interface RecipeProbeSummary {
+  at: string
+  total: number
+  reachable: number
+  atLoginWall: number
+  inconclusive: number
+  unreachable: Array<{ key: string; provider: string; status: number; error: string | null }>
+  notAtWall: Array<{ key: string; provider: string; finalUrl: string }>
+  inconclusiveList: Array<{ key: string; provider: string; finalUrl: string }>
+  reports: Array<Record<string, unknown>>
+}
+
+/**
+ * 拿真实配方去三家官方入口做一次无账号、无点击、无输入的只读探测。
+ *
+ * 为什么要定期跑：配方写的是选择器与入口地址，厂商改版一次就全废，而线上表现是
+ * 「用户点了、窗口开了、就是点不到」，事后没有任何痕迹。提前体检才能在用户撞上之前发现。
+ *
+ * 探测本身是独立进程 + 真 Edge 无头，超时或崩掉都不该影响 api，所以这里 spawn 出去、
+ * 只读回它写的报告文件。报告缺失一律返回 null，由调用方按「本轮没结论」处理。
+ */
+export async function runRecipeProbe(
+  opts: { timeoutMs?: number } = {},
+): Promise<RecipeProbeSummary | null> {
+  const timeoutMs = opts.timeoutMs ?? 120_000
+  const dir = mkdtempSync(join(tmpdir(), 'ihui-recipe-probe-'))
+  const recipesPath = join(dir, 'recipes.json')
+  const outPath = join(dir, 'report.json')
+  writeFileSync(recipesPath, JSON.stringify(CLAIM_RECIPES), 'utf8')
+
+  try {
+    const result = await new Promise<{ code: number | null; stderr: string }>((resolve) => {
+      const child = spawn(process.execPath, [PROBE_PATH, recipesPath, outPath], {
+        stdio: ['ignore', 'ignore', 'pipe'],
+        windowsHide: true,
+      })
+      let stderr = ''
+      child.stderr?.on('data', (chunk: Buffer) => {
+        // 只留尾部，probe 正常时 stderr 是空的，异常时这里就是唯一证据。
+        stderr = (stderr + chunk.toString()).slice(-4000)
+      })
+      const timer = setTimeout(() => {
+        child.kill('SIGKILL')
+        resolve({ code: null, stderr: `${stderr}\n[超时 ${timeoutMs}ms 已强杀]` })
+      }, timeoutMs)
+      child.on('error', (err) => {
+        clearTimeout(timer)
+        logger.warn('free-token: 配方探测进程起不来', { err: String(err) })
+        resolve({ code: null, stderr: String(err) })
+      })
+      child.on('close', (code) => {
+        clearTimeout(timer)
+        resolve({ code: code ?? null, stderr })
+      })
+    })
+
+    if (!existsSync(outPath)) {
+      logger.warn('free-token: 配方探测没写出报告，本轮无结论', {
+        exitCode: result.code,
+        stderrTail: result.stderr.slice(-1200),
+      })
+      return null
+    }
+    const summary = JSON.parse(readFileSync(outPath, 'utf8')) as RecipeProbeSummary
+    if (summary.unreachable?.length) {
+      logger.warn('free-token: 配方入口不可达', {
+        list: summary.unreachable.map((r) => `${r.provider}(status=${r.status})`).join(','),
+      })
+    } else if (summary.notAtWall?.length) {
+      logger.warn('free-token: 有配方没停在登录墙，可能已改版', {
+        list: summary.notAtWall.map((r) => r.provider).join(','),
+      })
+    } else {
+      logger.info('free-token: 配方体检通过', {
+        total: summary.total,
+        atLoginWall: summary.atLoginWall,
+        inconclusive: summary.inconclusive,
+      })
+    }
+    return summary
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** 跑一整轮维护：先上架，再巡查，处理到期，清超期候选，最后体检代领配方。 */
 export async function runFreeTokenWatch(): Promise<{
   promote: { published: number; skipped: number; merged: number }
   reports: { accepted: number; rejected: number; failed: number }
   check: { checked: number; missing: number; ended: number; paused: number }
   expired: number
   pruned: number
+  recipeProbe: RecipeProbeSummary | null
 }> {
   // 顺序：先把用户提报处理成候选，再上架——提报的线索在同一轮就能走完判定与上架。
   const reports = await processUserReports()
@@ -893,7 +989,14 @@ export async function runFreeTokenWatch(): Promise<{
   const check = await checkOfferQuotes()
   const expired = await expireOffersByDeadline()
   const pruned = await pruneOldCandidates()
-  return { promote, reports, check, expired, pruned }
+  // 配方体检放最后：它是三家真站点的无账号只读探测，慢且可失败，绝不能影响前面的上架与巡查。
+  let recipeProbe: RecipeProbeSummary | null = null
+  try {
+    recipeProbe = await runRecipeProbe()
+  } catch (err) {
+    logger.warn('free-token: 配方探测异常，本轮跳过', { err: String(err) })
+  }
+  return { promote, reports, check, expired, pruned, recipeProbe }
 }
 
 /** 每天 09:05 与 21:05 各一次。 */

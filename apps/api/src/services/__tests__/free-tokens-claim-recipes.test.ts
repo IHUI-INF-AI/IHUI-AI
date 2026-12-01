@@ -9,7 +9,8 @@
  * 出现「让 AI 帮我领」，只有写死的域名与选择器才会被执行。这里钉住的每一条，
  * 对应线上一条不该被绕过的红线。
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, it, expect } from 'vitest'
@@ -99,6 +100,28 @@ describe('执行器与规则库的官方域名表必须同源', () => {
     // 页面动作必须从拆出去的那层进，不允许在执行器里各写一套
     expect(src).toMatch(/from '\.\/free-token-claim-page\.mjs'/)
     expect(src).toMatch(/urlProbeHit/)
+  })
+})
+
+describe('巡查里的配方体检必须指向真实脚本', () => {
+  // 2026-12-01 的坑：watch.ts 与 probe.mjs 同在 apps/api/src/jobs，
+  // 却照抄了 claim-runner 的 '../../jobs/' 前缀，spawn 直接 MODULE_NOT_FOUND，
+  // 而且当时 stdio 被 ignore 掉，失败只剩一句 exitCode=1。这条同时守住
+  // 「路径能解析到真实文件」与「失败时要留 stderr」两件事。
+  const watchPath = fileURLToPath(new URL('../../jobs/free-tokens-watch.ts', import.meta.url))
+
+  it('PROBE_PATH 的相对路径解析出的文件真实存在', () => {
+    const src = readFileSync(watchPath, 'utf8')
+    const m = src.match(/new URL\('([^']*free-token-claim-probe\.mjs)', import\.meta\.url\)/)
+    expect(m, 'watch.ts 里找不到探测脚本的路径声明').toBeTruthy()
+    const resolved = resolve(dirname(watchPath), m?.[1] ?? '')
+    expect(existsSync(resolved), `探测脚本路径解析到了不存在的文件：${resolved}`).toBe(true)
+  })
+
+  it('探测失败时必须采集 stderr，不能静默返回 null', () => {
+    const src = readFileSync(watchPath, 'utf8')
+    expect(src).toMatch(/stderrTail/)
+    expect(src).not.toMatch(/stdio: 'ignore',/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
