@@ -115,8 +115,9 @@ const SILICONFLOW: ClaimRecipe = {
     hint: '在刚弹出的窗口里扫码或收验证码登录硅基流动，登录完它会自己往下走',
   },
   success: {
-    urlIncludes: ['cloud.siliconflow.cn'],
-    candidates: ['text=API 密钥', 'text=新建 API 密钥', 'text=创建 API 密钥'],
+    // 只认「新建」这类动作元素，不认『API 密钥』：那是左侧菜单的常驻项，
+    // 未实名时也是灰的但文本照样在，认它等于一进控制台就报成功。
+    candidates: ['text=新建 API 密钥', 'text=创建 API 密钥', 'text=添加密钥'],
     hint: '已进控制台，密钥就在这一页，复制走就能用',
   },
   humanWalls: [
@@ -223,8 +224,9 @@ const MINIMAX: ClaimRecipe = {
     hint: '在刚弹出的窗口里扫码或手机号登录 MiniMax，登录完它会自己往下走',
   },
   success: {
-    urlIncludes: ['platform.minimax.cn'],
-    candidates: ['text=接口密钥', 'text=API 密钥', 'text=创建密钥'],
+    // 不写 urlIncludes：进控制台后 URL 立刻就是 platform.minimax.cn，
+    // 但页面可能还在渲染、甚至已经崩成错误页——只认密钥页上的动作元素。
+    candidates: ['text=接口密钥', 'text=创建密钥', 'text=新建密钥', 'text=添加密钥'],
     hint: '已进 MiniMax 控制台，接口密钥在这一页',
   },
   humanWalls: ['实名认证', '人脸识别', '绑定银行卡', '短信验证'],

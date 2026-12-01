@@ -172,6 +172,29 @@ export function urlProbeHit(url, keys) {
 }
 
 /**
+ * 页面是不是「打不开」的错误页。
+ *
+ * 2026-12-01 真机踩到：MiniMax 的登录页在 Edge 里自己跳成了
+ * `chrome-error://chromewebdata/`（本地代理/证书/网络栈任一环节抽风都会这样），
+ * 而当时的成功判据只认域名 `platform.minimax.cn`，错误页上 URL 一瞬命中
+ * 就报了 succeeded——用户实际什么都没拿到，日志里却写着成功。
+ * 错误页必须单独认出来，既不能算成功，也不能当成"登录完了"。
+ */
+export async function isBrokenPage(page) {
+  try {
+    const url = page.url()
+    if (url.startsWith('chrome-error://') || url.startsWith('edge-error://')) return true
+    const text = await page.evaluate(() => (document.body ? document.body.innerText.slice(0, 800) : ''))
+    return /无法访问此页面|ERR_CONNECTION|ERR_NAME_NOT_RESOLVED|ERR_TIMED_OUT|ERR_CERT|ERR_FAILED|ERR_TUNNEL|ERR_INTERNET_DISCONNECTED|此网站无法提供安全连接/.test(
+      text,
+    )
+  } catch {
+    /* 页面正在切换时可能取不到，当作没坏 */
+    return false
+  }
+}
+
+/**
  * 成功判据：先排除登录墙，再看 URL 片段或页面元素。
  *
  * 与上一版的两处差别：
@@ -180,12 +203,14 @@ export function urlProbeHit(url, keys) {
  * 2. 不再是「一瞥即判」：点完创建按钮后真实页面要一两秒才把密钥渲染出来，
  *    现在给它一个等待窗口（默认 10 秒），每 1 秒复查一次 URL 与元素。
  *    窗口内没等到才算失败——这比"没看到就判失败"少一类假阴性。
+ * 3. 错误页一律不算成功：URL 命中域名只说明"跳转发生过"，不代表页面活了。
  */
 export async function detectSuccess(page, recipe, loginBlocked) {
   const waitMs = recipe.success.waitMs ?? 10_000
   const deadline = Date.now() + waitMs
 
   do {
+    if (await isBrokenPage(page)) return false
     if (!(await loginBlocked())) {
       if (urlProbeHit(page.url(), recipe.success.urlIncludes)) return true
       for (const sel of recipe.success.candidates ?? []) {

@@ -44,6 +44,7 @@ import {
   waitForPageSettled,
   detectHumanWall,
   detectSuccess,
+  isBrokenPage,
   runStepWithRecovery,
 } from './free-token-claim-page.mjs'
 
@@ -121,8 +122,14 @@ async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
       // 结果是两个标签页都停在登录页。开一个空白页，交给下面统一 goto。
       'about:blank',
     ],
-    { detached: true, stdio: 'ignore', windowsHide: false },
+    { detached: true, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: false },
   )
+  // 抓 stderr：Edge 起不来时（profile 被占、参数非法、磁盘写不下）它只在
+  // stderr 里说一句，不抓就等于两眼一抹黑，只能看到「没开端口」这个结果。
+  let stderrTail = ''
+  child.stderr?.on('data', (d) => {
+    stderrTail = (stderrTail + d.toString()).slice(-4_000)
+  })
   child.unref()
   child.on('error', (e) => logLine(`Edge 进程启动失败：${e.message}`))
   child.on('exit', (code, sig) => logLine(`Edge 进程退出（code=${code} signal=${sig}）`))
@@ -147,7 +154,10 @@ async function launchEdgeWithCdp(chromium, edge, profileDir, entryUrl) {
       if (Date.now() > deadline - 3_000) throw e
     }
   }
-  throw new Error('Edge 已启动但 45 秒内没开放调试端口（窗口可能被同一 profile 的残留实例接管，先全部关掉）')
+  throw new Error(
+    `Edge 已启动但 45 秒内没开放调试端口（窗口可能被同一 profile 的残留实例接管；` +
+      `Edge 侧输出：${stderrTail.trim().slice(-800) || '（无）'}）`,
+  )
 }
 
 /** 杀掉整个 Edge 进程树（主进程 + 渲染/GPU/网络等子进程）。 */
@@ -171,51 +181,40 @@ function killStaleProfileEdge(profileDir) {
   // 连 --type= 的子进程一起杀：只杀主进程会留下渲染/网络子进程，
   // 它们还攥着 profile 的 SingletonLock，新起的 Edge 认为「已有实例」，
   // 把参数转发过去就退出，DevToolsActivePort 永远不落盘——表现就是
-  // 「Edge 已启动但 20 秒内没开放调试端口」，实测踩过两次。
-  const script = [
-    'Get-CimInstance Win32_Process -Filter "Name=\'msedge.exe\'"',
-    `| Where-Object { $_.CommandLine -like '*${profileDir}*' }`,
-    '| ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
-  ].join(' ')
-  try {
-    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
-      windowsHide: true,
-      timeout: 15_000,
-      stdio: 'ignore',
-    })
-  } catch {
-    /* 清不掉就继续：真起不来会在下一步报错，别在这里把任务判死 */
-  }
-  // 等进程真的退干净，再把单例锁清掉：强杀之后信号量释放有延迟，
-  // 立刻起新进程会撞上还没消失的锁。
-  const settleMs = 4_000
-  const until = Date.now() + settleMs
-  while (Date.now() < until) {
+  // 「Edge 已启动但没开调试端口」，实测踩过两次。
+  //
+  // powershell 一律走绝对路径：api 是隐藏控制台 + 精简环境拉起的，
+  // 只写 'powershell.exe' 依赖 PATH，解析不到就 ENOENT 被 catch 吞掉，
+  // 结果一个进程都没杀、还什么都看不见。
+  const PS = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'
+  const runPs = (script, timeout) => {
     try {
-      const left = execFileSync(
-        'powershell.exe',
-        [
-          '-NoProfile',
-          '-NonInteractive',
-          '-Command',
-          `@(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${profileDir}*' }).Count`,
-        ],
-        { windowsHide: true, timeout: 8_000, encoding: 'utf8' },
-      ).trim()
-      if (left === '0') break
-    } catch {
-      break
-    }
-    try {
-      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Start-Sleep -Milliseconds 400'], {
+      return execFileSync(PS, ['-NoProfile', '-NonInteractive', '-Command', script], {
         windowsHide: true,
-        timeout: 4_000,
-        stdio: 'ignore',
-      })
-    } catch {
-      break
+        timeout,
+        encoding: 'utf8',
+      }).trim()
+    } catch (e) {
+      return `__ERR__ ${e.message}`
     }
   }
+  const aliveCount = () =>
+    runPs(
+      `@(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${profileDir}*' }).Count`,
+      20_000,
+    )
+  const killAll = () =>
+    runPs(
+      `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${profileDir}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`,
+      20_000,
+    )
+
+  logLine(`残留 Edge 检查：${aliveCount()}`)
+  for (let i = 0; i < 4; i++) {
+    killAll()
+    if (aliveCount() === '0') break
+  }
+  logLine(`残留 Edge 清理后：${aliveCount()}`)
   for (const name of ['SingletonLock', 'SingletonCookie', 'SingletonSocket']) {
     try {
       rmSync(join(profileDir, name), { force: true })
@@ -421,6 +420,14 @@ async function main() {
       }
       if (gate === 'timeout') {
         await finish('failed', { error: `等了 ${Math.round(maxLoginWaitMs / 60_000)} 分钟仍没完成登录` })
+        return
+      }
+      if (await isBrokenPage(page)) {
+        // 登录墙消失不等于登录成功：跳转失败会落到 chrome-error 错误页。
+        // 不加这一条，错误页会被当成"已登录"，接着一路点空还报成功（实测踩过）。
+        await finish('failed', {
+          error: `登录后页面变成了打不开的错误页（${page.url()}），多半是本机代理/网络栈把跳转掐了，检查代理后重新发起一次`,
+        })
         return
       }
       pushLog(0, '登录完成', true, page.url())
