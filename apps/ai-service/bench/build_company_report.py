@@ -306,21 +306,23 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
         "",
         "## 关键题证据与边界",
         "",
-        "30 题全部通过时本节仍保留 14/15/16 三道浏览器题的可复核细节；若后续出现未通过题，下表会逐题列出失败项与结论。",
+        "30 题全部通过时本节保留 14/15/16 三道浏览器题的可复核细节；若后续出现未通过题，会逐题列出失败项与结论。",
         "",
-        "| 题目 | 现象 | 已排除的假成功 | 结论 |",
-        "| --- | --- | --- | --- |",
     ]
-    for row in doc["results"]:
-        if row["passed"]:
-            continue
-        reason = row.get("blocked_reason") or row.get("error") or "产物/工具链未全部通过"
-        failed = [str(c.get("name")) for c in row.get("checks") or [] if not c.get("ok")]
-        conclusion = "不计分，保留真实阻塞记录" if row.get("blocked") else "不计分，保留真实失败记录"
-        lines.append(
-            f"| {row['task_id']} | {reason} | {('；'.join(failed[:4]) or '未生成交付物')} | "
-            f"{conclusion} |"
-        )
+    if failed_rows:
+        lines += [
+            "| 题目 | 现象 | 已排除的假成功 | 结论 |",
+            "| --- | --- | --- | --- |",
+        ]
+        for row in failed_rows:
+            reason = row.get("blocked_reason") or row.get("error") or "产物/工具链未全部通过"
+            failed = [str(c.get("name")) for c in row.get("checks") or [] if not c.get("ok")]
+            conclusion = "不计分，保留真实阻塞记录" if row.get("blocked") else "不计分，保留真实失败记录"
+            lines.append(
+                f"| {row['task_id']} | {reason} | {('；'.join(failed[:4]) or '未生成交付物')} | "
+                f"{conclusion} |"
+            )
+        lines.append("")
     lines += [
         "",
         "15 题的可复核细节：原真实表在 headless 浏览器只有游客态、页面提示“暂无当前工作表查看权限”，未用飞书 API 冒充浏览器导出；"
