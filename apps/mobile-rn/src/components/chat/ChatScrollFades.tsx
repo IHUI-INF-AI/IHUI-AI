@@ -10,9 +10,10 @@ import { useCallback, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import BottomFadeMask from '../BottomFadeMask'
+import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 
-/** 多端一致规格:边缘渐变覆盖层高度(px),与 Web 端定稿同参 */
-export const CHAT_EDGE_FADE_HEIGHT_PX = 24
+/** 多端一致规格:边缘渐变覆盖层高度(px),单一源在 bottom-fade-spec(2026-12-01 收口) */
+export const CHAT_EDGE_FADE_HEIGHT_PX = EDGE_FADE_HEIGHT_PX
 
 /** 纵向滚动度量:已滚距离 / 内容总高 / 视口高 */
 export interface ScrollFadeMetrics {
