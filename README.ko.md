@@ -2227,6 +2227,13 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🐞 수정:worker 启动器加 -BindRepo 并修正日志路径,避免被 IHUI_AI_ROOT 带到旧副本;计划任务默认绑定本仓库 (29ca40fd1)
+- 🔧 기타:补线上 wss 与 NSIS 安装包验收证据 (0c620e316)
+- 🚀 기능/개선:八卡接入 Agent 对话与工具预选 (fb8bf8d4c)
+- 🔧 기타:同步更新日志四语言(门自动产物) (fb6bcf7c9)
+- 🚀 기능/개선:长期记忆五个调用收口为三端共用端点，web 改薄适配层（此前移动端/小程序够不到 /api/longterm-memory） (a84a64737)
+- 🐞 수정:卡册等登录态判完再渲染，游客不再看到骨架闪现 (6a29612d9)
+- 🐞 수정:游客进 /free-ai 不再弹登录框，卡册未登录整块收起 (bed962686)
 - 🐞 수정:worker 启动器改直启(CreateNoWindow)+崩溃兜底日志,入口补 .env 加载 (b87d99121)
 - 🚀 기능/개선:八张服务卡补齐 Agent 工具与生产单源发布 (bdedcbe26)
 - 🔧 기타:同步更新日志四语言(门自动产物) (ced158a0b)
