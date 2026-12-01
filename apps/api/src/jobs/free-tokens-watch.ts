@@ -18,7 +18,7 @@
 
 import cron, { type ScheduledTask } from 'node-cron'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -953,6 +953,16 @@ export async function runRecipeProbe(
       return null
     }
     const summary = JSON.parse(readFileSync(outPath, 'utf8')) as RecipeProbeSummary
+    // 落一份到磁盘：/recipe-health 接口靠它回答「配方还健康吗」。
+    // 日志会轮转，磁盘这份不会；写失败只影响可观测性，不影响本轮结论。
+    try {
+      const root = process.env.IHUI_PROD_ROOT ?? process.cwd()
+      const stateDir = join(root, '.tmp')
+      mkdirSync(stateDir, { recursive: true })
+      writeFileSync(join(stateDir, 'free-token-recipe-probe.json'), JSON.stringify(summary, null, 2), 'utf8')
+    } catch (err) {
+      logger.warn('free-token: 体检结论落盘失败（不影响本轮）', { err: String(err) })
+    }
     if (summary.unreachable?.length) {
       logger.warn('free-token: 配方入口不可达', {
         list: summary.unreachable.map((r) => `${r.provider}(status=${r.status})`).join(','),

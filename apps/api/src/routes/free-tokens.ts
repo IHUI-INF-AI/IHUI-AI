@@ -20,6 +20,8 @@
  */
 
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { z } from 'zod'
 import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 
@@ -753,6 +755,33 @@ export const freeTokensRoutes: FastifyPluginAsync = async (server) => {
         reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
       })),
     })
+  })
+
+  // ---------------------------------------------------------------------------
+  // 配方健康：最近一次体检结论（巡查每轮末尾自动跑，只读，不含任何用户数据）
+  // ---------------------------------------------------------------------------
+  server.get('/recipe-health', async () => {
+    const root = process.env.IHUI_PROD_ROOT ?? process.cwd()
+    const file = join(root, '.tmp', 'free-token-recipe-probe.json')
+    try {
+      const probe = JSON.parse(readFileSync(file, 'utf8')) as {
+        at?: string
+        total?: number
+        reachable?: number
+        atLoginWall?: number
+        inconclusive?: number
+        unreachable?: unknown[]
+      }
+      const total = probe.total ?? 0
+      const unreachable = probe.unreachable?.length ?? 0
+      // healthy 的定义很窄：全部可达且全部停在登录墙。任何一家没停在墙前，
+      // 要么改版了、要么直接放行到控制台，配方都该重新核对。
+      const verdict =
+        unreachable > 0 ? 'unreachable' : (probe.atLoginWall ?? 0) === total ? 'healthy' : 'attention'
+      return success({ probe, verdict })
+    } catch {
+      return success({ probe: null, verdict: 'unknown' })
+    }
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
