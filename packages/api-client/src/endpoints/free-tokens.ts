@@ -23,6 +23,23 @@ export type FreeTokenCadence = 'daily' | 'weekly' | 'monthly' | 'once'
 /** 卡牌亮度。paper 未领 / lit 点亮 / blue 蓝 / gold 金 / rainbow 闪。 */
 export type FreeTokenCardLevel = 'paper' | 'lit' | 'blue' | 'gold' | 'rainbow'
 
+/**
+ * 「让 AI 帮我领」的可用性（2026-12-01）。
+ *
+ * 只有后端配方库里登记过的厂商才回 available:true。没登记的一律 false，
+ * 前端就不要给按钮——给一个点了必然失败的入口，比没有入口更伤人。
+ */
+export interface FreeTokenAgentClaim {
+  available: boolean
+  recipeKey?: string
+  /** guided 只带路不代点；auto 会代点 */
+  level?: 'guided' | 'auto'
+  /** 这一档到底能替人做到哪一步，原样展示，不吹成全自动 */
+  capability?: string
+  /** 撞上登录墙时给用户的提示 */
+  loginHint?: string
+}
+
 /** 一条在架（或已结束）的免费额度条目。 */
 export interface FreeTokenOffer {
   id: string
@@ -61,6 +78,8 @@ export interface FreeTokenOffer {
   cardLevel: FreeTokenCardLevel
   /** 当前用户累计有效领取次数 */
   streakCount: number
+  /** 「让 AI 帮我领」的可用性；服务端没给就是没有，按不可用处理 */
+  agentClaim?: FreeTokenAgentClaim
 }
 
 /** 汇总（首屏轻量版 / 列表版共用形状的超集）。 */
@@ -181,6 +200,85 @@ export async function revokeFreeTokenClaim(
 /** 我的收集册（后端已按亮度排序，绝版垫底）。 */
 export async function listFreeTokenCards(): Promise<ApiResult<FreeTokenCardsResponse>> {
   return fetchApi<FreeTokenCardsResponse>('/api/free-tokens/cards')
+}
+
+/** 代领任务状态。needs_login / needs_human 是「停着等人」，不是失败。 */
+export type FreeTokenClaimRunStatus =
+  | 'queued'
+  | 'running'
+  | 'needs_login'
+  | 'needs_human'
+  | 'succeeded'
+  | 'failed'
+  | 'cancelled'
+
+/** 一条代领任务。 */
+export interface FreeTokenClaimRun {
+  id: string
+  offerId: string
+  recipeKey: string
+  status: FreeTokenClaimRunStatus
+  /** 走到第几步（从 1 开始，0 = 还没开始） */
+  stepIndex: number
+  stepTotal: number
+  /** 当前这一步的人话说明 */
+  stepLabel: string | null
+  /** 停在 needs_login / needs_human 时给人看的一句原因 */
+  needsHumanReason: string | null
+  error: string | null
+  finishedAt: string | null
+  createdAt: string
+  /** 人点过「我已经处理好了」的时间；点了之后执行器会立刻往下走 */
+  resumeRequestedAt: string | null
+  capability: string | null
+  successHint: string | null
+  loginHint: string | null
+  /** 最近几步的执行记录，卡住时照着它排查 */
+  logs: Array<{ at?: string; step?: number; label?: string; ok?: boolean; detail?: string }>
+  /** 成功时服务端已补记领取；这里回卡册等级与连续次数 */
+  claim: { cardLevel: FreeTokenCardLevel; streakCount: number; amountCents: number } | null
+}
+
+/** POST /offers/:id/agent-claim 响应。 */
+export interface StartFreeTokenAgentClaimResponse {
+  runId: string
+  recipeKey: string
+  level: 'guided' | 'auto'
+  capability: string
+}
+
+/**
+ * 发起一次「让 AI 帮我去领」。
+ *
+ * 失败不是异常而是常态：没配方的厂商 422、本机已有任务在跑 409。调用方要把
+ * 服务端那句话原样展示，别自己翻译成「网络错误」。
+ */
+export async function startFreeTokenAgentClaim(
+  offerId: string,
+): Promise<ApiResult<StartFreeTokenAgentClaimResponse>> {
+  return fetchApi<StartFreeTokenAgentClaimResponse>(
+    `/api/free-tokens/offers/${encodeURIComponent(offerId)}/agent-claim`,
+    { method: 'POST' },
+  )
+}
+
+/** 轮询代领进度（建议 2 秒一次，任务结束就停）。 */
+export async function getFreeTokenAgentClaimRun(
+  runId: string,
+): Promise<ApiResult<FreeTokenClaimRun>> {
+  return fetchApi<FreeTokenClaimRun>(
+    `/api/free-tokens/agent-claim/${encodeURIComponent(runId)}`,
+  )
+}
+
+/** 人在窗口里做完了扫码/验证码/实名，点这一下让执行器立刻继续。 */
+export async function resumeFreeTokenAgentClaim(
+  runId: string,
+): Promise<ApiResult<{ resumed: true }>> {
+  return fetchApi<{ resumed: true }>(
+    `/api/free-tokens/agent-claim/${encodeURIComponent(runId)}/resume`,
+    { method: 'POST' },
+  )
 }
 
 /** 提报的处理状态：pending 排队中 / processing 抓取中 / accepted 已收录 / rejected 已驳回。 */
