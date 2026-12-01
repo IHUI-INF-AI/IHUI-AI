@@ -28702,6 +28702,7 @@
     "radarUnitItem": "件",
     "radarEndedGroup": "終了済み",
     "radarEndedTag": "終了",
+    "radarUnverified": "未検証",
     "radarRefreshAt": "次回更新",
     "radarFilterAll": "すべて",
     "radarFilterOnce": "単発",

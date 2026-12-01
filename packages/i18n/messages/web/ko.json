@@ -28702,6 +28702,7 @@
     "radarUnitItem": "건",
     "radarEndedGroup": "종료됨",
     "radarEndedTag": "종료",
+    "radarUnverified": "미검증",
     "radarRefreshAt": "다음 갱신",
     "radarFilterAll": "전체",
     "radarFilterOnce": "1회성",

@@ -28828,6 +28828,7 @@
     "radarUnitItem": "offers",
     "radarEndedGroup": "Ended",
     "radarEndedTag": "Ended",
+    "radarUnverified": "Unverified",
     "radarRefreshAt": "Next refresh",
     "radarFilterAll": "All",
     "radarFilterOnce": "One-time",
