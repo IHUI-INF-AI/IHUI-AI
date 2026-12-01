@@ -182,9 +182,11 @@ const TENCENT_HUNYUAN: ClaimRecipe = {
     hint: '在刚弹出的窗口里登录腾讯云（扫码或账号密码），登录完它会自己往下走',
   },
   success: {
-    urlIncludes: ['console.cloud.tencent.com'],
-    candidates: ['text=API KEY', 'text=API Key', 'text=密钥', 'text=创建'],
-    hint: '已进腾讯云控制台，开通按钮就在页面上',
+    // 认控制台本体而不是裸域名：`console.cloud.tencent.com` 这个域下面还有文档、
+    // 工单、账号设置等一堆页，光看域名会把「随便落到一页」也算成到了 TokenHub。
+    urlIncludes: ['/tokenhub'],
+    candidates: ['text=创建 API Key', 'text=创建 API KEY', 'text=立即开通', 'text=TokenHub'],
+    hint: '已进 TokenHub 控制台。开通与建密钥要先做腾讯云实名认证，没实名的账号点开通会跳到文档引导页',
   },
   // 腾讯云控制台里「实名认证」同样常驻菜单，只认拦截句
   humanWalls: ['请先完成实名认证', '完成实名认证后', '未实名认证', '实名认证后才能', '请先实名', '人脸识别', '绑定银行卡', '短信验证'],
@@ -202,7 +204,7 @@ const TENCENT_HUNYUAN: ClaimRecipe = {
       optional: true,
     },
   ],
-  capability: '会替你打开 TokenHub 控制台并点开通；实名认证与短信验证停给你',
+  capability: '会替你打开 TokenHub 控制台并点开通入口；腾讯云开通前必须实名认证（官方文档已写明），实名这一步停给你',
 }
 
 /**
