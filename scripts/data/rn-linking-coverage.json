@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-30T09:59:58.309Z",
+  "generatedAt": "2026-12-01T08:49:38.078Z",
   "inputSha256": {
     "contract": "adee61d129a9d986a5210e89365e5e88f136d2b359947cdc02ed7a00e0f642a1",
-    "navigator": "d2f1b415fd9a6178cf64ff5a205a1c81af6e1787566f65523a1d5db5ebcae2b9",
-    "overrides": "43b459b294aafb9c4c9d7635dbf11dd7fb651113744a0cc3a183840c2c380730"
+    "navigator": "ae2b97975731eee6d62794cebb6b118391e57717c9629441bbffdddbbccab9ea",
+    "overrides": "7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86"
   },
   "contractRowsWithRn": 302,
   "coveredRows": 302,
@@ -22,13 +22,18 @@
     "AgentRuntime": "agent-runtime",
     "Subagents": {
       "path": "subagents",
-      "alias": ["agent-teams", "subagents/topology"]
+      "alias": [
+        "agent-teams",
+        "subagents/topology"
+      ]
     },
     "Agent": "agents",
     "AgentDetail": "agents/:id",
     "AgentCategories": {
       "path": "agents/categories",
-      "alias": ["agents/categories/:id"]
+      "alias": [
+        "agents/categories/:id"
+      ]
     },
     "AgentCreate": "agents/create",
     "AgentEdit": "agents/edit/:id",
@@ -40,7 +45,9 @@
     "AiCareer": "ai-career",
     "AiSkill": {
       "path": "ai-skills",
-      "alias": ["models/skills"]
+      "alias": [
+        "models/skills"
+      ]
     },
     "AiSkillDetail": "ai-skills/:id",
     "AiWorld": "ai-world",
@@ -59,7 +66,10 @@
     "ArticleHot": "articles/hot",
     "AskList": {
       "path": "asks",
-      "alias": ["student/my-asks", "user/ask"]
+      "alias": [
+        "student/my-asks",
+        "user/ask"
+      ]
     },
     "AskDetail": "asks/:id",
     "AskCreate": "asks/edit",
@@ -73,42 +83,60 @@
     "Certificate": "certificate",
     "CertDetail": {
       "path": "certificate/:id",
-      "alias": ["edu/certificates/:id"]
+      "alias": [
+        "edu/certificates/:id"
+      ]
     },
     "CertVerify": "certificate/verify",
     "Chat": {
       "path": "chat",
-      "alias": ["chat/history"]
+      "alias": [
+        "chat/history"
+      ]
     },
     "ChatTemplates": "chat/templates",
     "ChatWorkbench": "chat/workbench",
     "CheckinAssistant": "checkin",
     "CircleIndex": {
       "path": "plaza",
-      "alias": ["circles"]
+      "alias": [
+        "circles"
+      ]
     },
     "CircleDetail": "circles/:id",
     "CirclePost": "circles/post",
     "MyComments": {
       "path": "comments",
-      "alias": ["student/my-comments", "user/comment"]
+      "alias": [
+        "student/my-comments",
+        "user/comment"
+      ]
     },
     "Invite": {
       "path": "commission/plan",
-      "alias": ["distribution/team/:id"]
+      "alias": [
+        "distribution/team/:id"
+      ]
     },
     "Community": "community",
     "Connectors": {
       "path": "connectors",
-      "alias": ["ecosystem/connectors/:key"]
+      "alias": [
+        "ecosystem/connectors/:key"
+      ]
     },
     "Context": {
       "path": "context",
-      "alias": ["context/compression", "context/mentions"]
+      "alias": [
+        "context/compression",
+        "context/mentions"
+      ]
     },
     "Home": {
       "path": "home",
-      "alias": ["dashboard"]
+      "alias": [
+        "dashboard"
+      ]
     },
     "DeepResearch": "deep-research",
     "Developer": "developer",
@@ -119,28 +147,40 @@
     "Distribution": "distribution",
     "DistributionCompany": {
       "path": "distribution/company",
-      "alias": ["distribution/commission"]
+      "alias": [
+        "distribution/commission"
+      ]
     },
     "DistributionOrderList": "distribution/orders",
     "Referrer": "distribution/referrer",
     "Team": "distribution/team",
     "EduAi": {
       "path": "edu-ai/policy",
-      "alias": ["edu-ai/aigc-tools", "edu-ai/certification", "edu-ai/courses"]
+      "alias": [
+        "edu-ai/aigc-tools",
+        "edu-ai/certification",
+        "edu-ai/courses"
+      ]
     },
     "LearnMap": {
       "path": "learn/map",
-      "alias": ["edu-ai/map"]
+      "alias": [
+        "edu-ai/map"
+      ]
     },
     "EduAiVideoCompose": "edu-ai/video-compose",
     "EduMyAttendance": "edu/attendance",
     "CertList": {
       "path": "edu/certificates",
-      "alias": ["student/certificates"]
+      "alias": [
+        "student/certificates"
+      ]
     },
     "CourseDetail": {
       "path": "learn/:id",
-      "alias": ["edu/courses/:id"]
+      "alias": [
+        "edu/courses/:id"
+      ]
     },
     "CourseChapter": "edu/courses/:courseId/learn",
     "EduDashboard": "edu/dashboard",
@@ -155,16 +195,23 @@
     "EduTeacherStudyPlan": "edu/edu-management/study-plan",
     "Exam": {
       "path": "exam",
-      "alias": ["edu/exam", "user/exam"]
+      "alias": [
+        "edu/exam",
+        "user/exam"
+      ]
     },
     "ExamQuestion": "edu/exam/:id",
     "ExamResult": {
       "path": "exam/:id/result",
-      "alias": ["edu/exam/:id/result"]
+      "alias": [
+        "edu/exam/:id/result"
+      ]
     },
     "NoteList": {
       "path": "edu/notes",
-      "alias": ["student/notes"]
+      "alias": [
+        "student/notes"
+      ]
     },
     "EduParent": "edu/parent",
     "EduParentBind": "edu/parent/bind",
@@ -179,31 +226,44 @@
     "ExamIntro": "exam/:id",
     "WrongQuestions": {
       "path": "student/wrong-book",
-      "alias": ["exam/wrong-questions"]
+      "alias": [
+        "exam/wrong-questions"
+      ]
     },
     "Favorite": {
       "path": "favorites",
-      "alias": ["member/favorites"]
+      "alias": [
+        "member/favorites"
+      ]
     },
     "Feedback": {
       "path": "feedback",
-      "alias": ["member/feedback"]
+      "alias": [
+        "member/feedback"
+      ]
     },
     "FeedbackDetail": "feedback/:id",
     "FinanceAi": "finance-ai",
     "Follow": {
       "path": "following",
-      "alias": ["user/follow"]
+      "alias": [
+        "user/follow"
+      ]
     },
     "Groups": "groups",
     "Help": {
       "path": "help",
-      "alias": ["help/:slug", "member/help"]
+      "alias": [
+        "help/:slug",
+        "member/help"
+      ]
     },
     "ImageGenCreate": "image-gen",
     "ImageGenHistory": {
       "path": "image-gen/history",
-      "alias": ["image-gen/favorites"]
+      "alias": [
+        "image-gen/favorites"
+      ]
     },
     "ImageGenGallery": "image-gen/gallery",
     "ImageGenTemplates": "image-gen/templates",
@@ -213,14 +273,18 @@
     "KnowledgeEntryReading": "knowledge-base/:id",
     "KnowledgeBaseEdit": {
       "path": "knowledge-base/edit",
-      "alias": ["knowledge-base/edit/:id"]
+      "alias": [
+        "knowledge-base/edit/:id"
+      ]
     },
     "KnowledgeRagManage": "knowledge-cards",
     "KnowledgePlanet": "knowledge-planet",
     "KnowledgeRag": "knowledge-rag",
     "KnowledgeDoc": {
       "path": "knowledge-rag/:id",
-      "alias": ["knowledge-rag/:id/chunks"]
+      "alias": [
+        "knowledge-rag/:id/chunks"
+      ]
     },
     "KnowledgeBase": "knowledge-rag/manage",
     "Learn": "learn",
@@ -228,7 +292,10 @@
     "CourseComment": "learn/:courseId/rate",
     "Payment": {
       "path": "payment",
-      "alias": ["learn/payment/confirm", "payment/checkout"]
+      "alias": [
+        "learn/payment/confirm",
+        "payment/checkout"
+      ]
     },
     "LearnReview": "learn/review",
     "TopicDetail": "learn/topic/:id",
@@ -236,7 +303,11 @@
     "LecturerProfile": "lecturers/:id",
     "LegalDoc": {
       "path": "legal/terms",
-      "alias": ["legal/service-specific-terms", "legal/supported-regions", "legal/usage-policy"]
+      "alias": [
+        "legal/service-specific-terms",
+        "legal/supported-regions",
+        "legal/usage-policy"
+      ]
     },
     "Letters": "letters",
     "Live": "live",
@@ -246,7 +317,9 @@
     "Login": "login",
     "McpStore": {
       "path": "registry",
-      "alias": ["mcp-store"]
+      "alias": [
+        "mcp-store"
+      ]
     },
     "Addresses": "member/addresses",
     "VipBenefit": "member/benefits",
@@ -257,23 +330,32 @@
     "MemberSettings": "member/settings",
     "Subscriptions": {
       "path": "subscriptions",
-      "alias": ["member/subscription", "user/subscription"]
+      "alias": [
+        "member/subscription",
+        "user/subscription"
+      ]
     },
     "Memory": {
       "path": "memory",
-      "alias": ["memory/scope/:scope"]
+      "alias": [
+        "memory/scope/:scope"
+      ]
     },
     "MemoryNew": "memory/new",
     "MessageCenter": "messages/:type",
     "ModelPlaza": "models",
     "ApiKeys": {
       "path": "models/keys",
-      "alias": ["settings/api-keys"]
+      "alias": [
+        "settings/api-keys"
+      ]
     },
     "ModelsPrompts": "models/prompts",
     "Usage": {
       "path": "models/usage",
-      "alias": ["settings/usage"]
+      "alias": [
+        "settings/usage"
+      ]
     },
     "N8nModel": "n8n-agents",
     "NewsArticle": "news/:id",
@@ -281,7 +363,9 @@
     "NotificationList": "notifications",
     "Order": {
       "path": "orders",
-      "alias": ["settings/billing"]
+      "alias": [
+        "settings/billing"
+      ]
     },
     "OrderDetail": "orders/:id",
     "Patrol": "patrol",
@@ -295,7 +379,9 @@
     "TaskCenter": "points/tasks",
     "Publish": {
       "path": "publish",
-      "alias": ["publish/history"]
+      "alias": [
+        "publish/history"
+      ]
     },
     "PublishAccounts": "publish/accounts",
     "PublishAnalytics": "publish/analytics",
@@ -303,7 +389,9 @@
     "PublishNew": "publish/new",
     "Purchase": {
       "path": "purchase",
-      "alias": ["wallet/recharge"]
+      "alias": [
+        "wallet/recharge"
+      ]
     },
     "Ranking": "ranking",
     "RefundHistory": "refund",
@@ -311,7 +399,9 @@
     "RepoWiki": "repo-wiki",
     "Resources": {
       "path": "resources",
-      "alias": ["resources/:id"]
+      "alias": [
+        "resources/:id"
+      ]
     },
     "Sag2": "sag2",
     "Search": "search",
@@ -322,12 +412,16 @@
     "AccountCancel": "settings/account-deletion",
     "SecurityCenter": {
       "path": "settings/security-log",
-      "alias": ["settings/authorizations"]
+      "alias": [
+        "settings/authorizations"
+      ]
     },
     "ConnectedAccounts": "settings/connected-accounts",
     "DataRights": {
       "path": "settings/data-export",
-      "alias": ["settings/data-rights"]
+      "alias": [
+        "settings/data-rights"
+      ]
     },
     "Devices": "settings/devices",
     "IcpRecord": "settings/icp-record",
@@ -339,17 +433,23 @@
     "SkillMarketDetail": "skills-market/:name",
     "Spec": {
       "path": "spec/generate",
-      "alias": ["spec/:id"]
+      "alias": [
+        "spec/:id"
+      ]
     },
     "Status": "status",
     "Student": "student",
     "UserArticles": {
       "path": "user/articles",
-      "alias": ["student/my-articles"]
+      "alias": [
+        "student/my-articles"
+      ]
     },
     "CircleMember": {
       "path": "user/circle",
-      "alias": ["student/my-circles"]
+      "alias": [
+        "student/my-circles"
+      ]
     },
     "MyLessons": "student/my-lessons",
     "MyResources": "student/my-resources",
@@ -367,7 +467,10 @@
     "PdfTools": "tools/pdf",
     "PdfToolsHub": {
       "path": "tools/pdf/merge",
-      "alias": ["tools/pdf/split", "tools/pdf/watermark"]
+      "alias": [
+        "tools/pdf/split",
+        "tools/pdf/watermark"
+      ]
     },
     "VoiceStt": "tools/voice-stt",
     "TopicList": "topics",
@@ -381,7 +484,9 @@
     "SignUp": "user/sign-up",
     "Vip": {
       "path": "vip",
-      "alias": ["vip/details"]
+      "alias": [
+        "vip/details"
+      ]
     },
     "VipTrader": "vip/trader",
     "Wallet": "wallet",
@@ -394,7 +499,9 @@
     "WorkflowInstanceDetail": "workflows/instances/:id",
     "Workspace": {
       "path": "workspace",
-      "alias": ["workspace/permissions"]
+      "alias": [
+        "workspace/permissions"
+      ]
     },
     "AiWorkspaceProject": "workspace/:id"
   }
