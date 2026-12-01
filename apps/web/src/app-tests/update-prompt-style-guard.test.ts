@@ -15,27 +15,34 @@ const notice = read('../components/common/UpdateNoticeCard.tsx')
 const gate = read('../components/common/AppVersionGatePrompt.tsx')
 const pwa = read('../components/common/PWAUpdatePrompt.tsx')
 const shell = read('../components/layout/GlobalShell.tsx')
+const topbar = read('../components/layout/GlobalTopBar.tsx')
 const css = read('../../app/globals.css')
+const mobileOta = read('../../../mobile-rn/src/components/UpdatePrompt.tsx')
+const mobileApk = read('../../../mobile-rn/src/components/ApkUpdatePrompt.tsx')
+const mobileCardStyles = read('../../../mobile-rn/src/components/update-card-styles.ts')
+const mobileGlow = read('../../../mobile-rn/src/components/update-card-glow.tsx')
+const mobileNavbar = read('../../../mobile-rn/src/components/NavBar.tsx')
+const mobileMini = read('../../../mobile-rn/src/components/UpdateReadyMini.tsx')
+const updateSpec = read('../../../../packages/design-tokens/src/update-prompt.ts')
 
 /** 注释里提到某个类名不算使用/不算定义 —— 判据必须去注释后再认。 */
-const stripCode = (s: string) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '')
+const stripCode = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '')
 
 const promptCode = stripCode(prompt)
 const noticeCode = stripCode(notice)
 const gateCode = stripCode(gate)
 const pwaCode = stripCode(pwa)
 const shellCode = stripCode(shell)
+const topbarCode = stripCode(topbar)
 const cssCode = stripCode(css)
 
 /**
- * 桌面更新胶囊视觉守卫（2026-11-24 形态）。
+ * 桌面更新卡视觉守卫（2026-11-30 跨端收口）。
  *
- * 旧版进度横幅已退役：现在只在「新版本已在磁盘装好、当前进程未被打断」时，
- * 右下角常驻一个胶囊。没有进度环/百分比/倒计时/关闭按钮，也不自动重启。
- * 判据锁的正是这套「安静、可忽略」的形态，防止旧横幅那套视觉回潮。
+ * 下载态与就绪态共用同一套卡片骨架（图标 40 / 圆角 12 / 内边距 12 / 动作槽 36 / 4px 进度），
+ * 几何与辉光只从 `UPDATE_PROMPT` 取；不再回退到旧版右下角单行胶囊或裸 shadow 类。
  */
-describe('桌面更新胶囊视觉守卫', () => {
+describe('桌面更新卡视觉守卫', () => {
   it('不得出现硬编码靛蓝发光（§4 禁止蓝色发光边框）', () => {
     for (const [name, src] of [
       ['globals.css', cssCode],
@@ -61,18 +68,19 @@ describe('桌面更新胶囊视觉守卫', () => {
     expect(promptCode).toContain('text-warning-text')
   })
 
-  it('胶囊必须避开桌面自绘顶栏：右下角挂住，不回退顶部横幅', () => {
+  it('卡片必须避开桌面自绘顶栏：右下角挂住，不回退顶部横幅', () => {
     expect(promptCode).toContain('fixed inset-x-4 bottom-5 z-[70]')
     expect(promptCode).toContain('sm:right-6')
     expect(promptCode).not.toMatch(/\btop-14\b/)
   })
 
-  it('投影走唯一档位表，不得用裸 shadow', () => {
-    expect(promptCode).toContain('shadow-card')
+  it('投影走共享辉光契约，不得回退裸 shadow-card', () => {
+    expect(promptCode).toContain('UPDATE_PROMPT.halo')
+    expect(promptCode).toContain('boxShadow:')
+    expect(promptCode).not.toContain('shadow-card')
     expect(noticeCode).toContain('shadow-elevation-md')
     expect(gateCode).toContain('shadow-elevation-xl')
     for (const [name, src] of [
-      ['UpdatePrompt', promptCode],
       ['UpdateNoticeCard', noticeCode],
       ['AppVersionGatePrompt', gateCode],
     ] as const) {
@@ -81,17 +89,94 @@ describe('桌面更新胶囊视觉守卫', () => {
     }
   })
 
-  it('胶囊卡与按钮形态固定：圆角卡片 + 单行按钮，不再挂进度区', () => {
-    expect(promptCode).toContain('rounded-2xl border border-border')
-    expect(promptCode).toContain('h-9 shrink-0')
-    expect(promptCode).toContain('rounded-md bg-cta')
+  it('卡片骨架与动作槽走 UPDATE_PROMPT 共享规格', () => {
+    expect(promptCode).toContain('UPDATE_PROMPT.card.radius')
+    expect(promptCode).toContain('UPDATE_PROMPT.card.padding')
+    expect(promptCode).toContain('UPDATE_PROMPT.icon.size')
+    expect(promptCode).toContain('UPDATE_PROMPT.icon.radius')
+    expect(promptCode).toContain('UPDATE_PROMPT.progress.height')
+    expect(promptCode).toContain('UPDATE_PROMPT.action.height')
+    expect(promptCode).toContain('UPDATE_PROMPT.action.radius')
+    expect(promptCode).toContain('flex w-full flex-col')
   })
 
-  it('不得复活假进度：没有 progressbar / 百分比 / 倒计时 / 下载环', () => {
-    expect(promptCode).not.toContain('role="progressbar"')
-    expect(promptCode).not.toContain('aria-valuenow')
-    expect(promptCode).not.toContain('percent')
-    expect(promptCode).not.toMatch(/countdown|remainingSeconds|downloadProgress/i)
+  it('下载进度来自真实 percent，不得出现假倒计时', () => {
+    expect(promptCode).toContain('update-download-progress')
+    expect(promptCode).toContain('downloadPercent')
+    expect(promptCode).toContain('aria-live="polite"')
+    expect(promptCode).not.toMatch(/countdown|remainingSeconds/i)
+  })
+
+  it('移动端 OTA / APK 共用同一份皮肤与 UPDATE_PROMPT 几何，不再各写一套数字', () => {
+    for (const [name, src] of [
+      ['UpdatePrompt.tsx', stripCode(mobileOta)],
+      ['ApkUpdatePrompt.tsx', stripCode(mobileApk)],
+    ] as const) {
+      expect(src, name).toContain('UPDATE_CARD_STYLES')
+      expect(src, name).toContain('UPDATE_PROMPT.mobile.side')
+      // 底部动作行已取消：按钮和左侧提示都收进上半区。
+      expect(src, name).not.toContain('styles.footer')
+    }
+    const skin = stripCode(mobileCardStyles)
+    expect(skin).toContain('UPDATE_PROMPT.card.radius')
+    expect(skin).toContain('UPDATE_PROMPT.mobile.padding')
+    expect(skin).toContain('UPDATE_PROMPT.icon.size')
+    expect(skin).toContain('UPDATE_PROMPT.progress.height')
+    expect(skin).toContain('UPDATE_PROMPT.action.height')
+    expect(skin).toContain('UPDATE_PROMPT.notes.radius')
+  })
+
+  it('下载/安装过程必须有微弱的辉光呼吸，桌面与移动同取 UPDATE_PROMPT.halo.pulse', () => {
+    const spec = stripCode(updateSpec)
+    expect(spec).toContain('pulse:')
+    expect(spec).toContain('periodMs: 3600')
+    expect(spec).toContain('minOpacity: 0.6')
+    // 桌面下载态：WAAPI 驱动 boxShadow 呼吸，不能只画一张静止阴影。
+    expect(promptCode).toContain('card.animate')
+    expect(promptCode).toContain('UPDATE_PROMPT.halo.pulse')
+    expect(promptCode).toContain('iterations: Infinity')
+    // 移动两卡共用 UpdateCardGlow；过程态才呼吸，静止态保持满强度。
+    for (const [name, src] of [
+      ['UpdatePrompt.tsx', stripCode(mobileOta)],
+      ['ApkUpdatePrompt.tsx', stripCode(mobileApk)],
+    ] as const) {
+      expect(src, name).toContain('UpdateCardGlow')
+    }
+    const glow = stripCode(mobileGlow)
+    expect(glow).toContain('UPDATE_PROMPT.halo.pulse')
+    expect(glow).toContain('AI_INPUT_GLOW_SHADOW')
+    expect(glow).toContain('active')
+  })
+
+  it('“一会再说”缩成蓝色重启小钮：桌面置顶钮左侧，移动菜单钮右侧', () => {
+    const spec = stripCode(updateSpec)
+    expect(spec).toContain('mini:')
+    expect(spec).toContain('later:')
+    expect(spec).toContain("blue: '#2563EB'")
+    expect(spec).toMatch(/width:\s*36/)
+    expect(spec).toMatch(/height:\s*36/)
+    // 桌面：顶栏留槽位，卡片缩进后 portal 出一枚蓝色小钮；次按钮和主按钮同用 later 档。
+    expect(topbarCode).toContain('update-ready-mini-slot')
+    expect(promptCode).toContain('update-ready-mini')
+    expect(promptCode).toContain('update-mini-restart')
+    expect(promptCode).toContain('UPDATE_PROMPT.later.height')
+    expect(promptCode).toContain('handleLater')
+    // 桌面扫光走 CSS，2.2 秒来回一轮。
+    expect(cssCode).toContain('@keyframes ihui-update-mini-shine')
+    expect(cssCode).toContain('background-color: #2563eb')
+    // 移动：卡片缩到菜单右侧，NavBar 里的共享小钮订阅同一份迷你状态。
+    expect(stripCode(mobileOta)).toContain('handleLater')
+    expect(stripCode(mobileOta)).toContain('showUpdateMini')
+    expect(stripCode(mobileOta)).toContain("t('appUpdate.later')")
+    expect(stripCode(mobileNavbar)).toContain('UpdateReadyMini')
+    const mini = stripCode(mobileMini)
+    expect(mini).toContain('UPDATE_PROMPT.mini')
+    expect(mini).toContain('iconSize')
+    expect(mini).toContain('shinePeriodMs')
+    expect(mini).toContain('boxShadow')
+    // 小钮只留图标，不再塞文字；对比度问题从源头消失。
+    expect(mini).not.toContain('<Text')
+    expect(stripCode(mobileCardStyles)).toContain('UPDATE_PROMPT.later.height')
   })
 
   it('标题按状态取词：ready / rollback 两条键径，不得三元链兜底', () => {
