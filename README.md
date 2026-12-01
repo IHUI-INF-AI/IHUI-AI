@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 修复:429 限流不再把模型厂商标成永久不可用 (9eb3e9d22)
+- 🚀 新功能/改进:compile one-line natural language into scheduled automations (ae36240d6)
 - 📚 文档:A7 官方 1.28.6 真机分享掩码通过 (8cab5e1d4)
 
 **2026-11-29**

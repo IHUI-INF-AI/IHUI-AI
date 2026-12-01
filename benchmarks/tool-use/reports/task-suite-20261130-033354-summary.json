@@ -1,0 +1,88 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 5.0,
+  "avg_elapsed_s": 13.15,
+  "by_domain": {
+    "code": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-list-search",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI\\apps\\ai-service 目录，再搜索该目录里所有名字带 test_tool_search 的文件。",
+      "expected_tools": [
+        "list_files",
+        "file_search"
+      ],
+      "http_status": 200,
+      "elapsed_s": 13.15,
+      "status": "completed",
+      "iterations": 5,
+      "error": null,
+      "transport_error": false,
+      "step_count": 9,
+      "step_types": [
+        "assistant",
+        "tool",
+        "assistant",
+        "tool",
+        "assistant",
+        "tool",
+        "assistant",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "tool_search",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'query': '列出目录内容和在目录里按文件名搜索文件', 'count': 2, 'tools': [{'name': 'file_search', 'description': '搜索文件内容(真实文件系统搜索,支持文件名 glob + 内容关键词)', 'score': 82.2535, 'schema_loaded': "
+        },
+        {
+          "iteration": 2,
+          "tool_name": "get_tool_schema",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'list_files', 'schema': {'name': 'list_files', 'description': '列出目录内容(返回子项名称/类型/大小;路径必须在工作区白名单内)', 'input_schema': {'type': 'object', 'properties': {'path': {'"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'TOOL_NOT_VISIBLE', 'error': 'step[1] 工具不在当前会话可见面: invoke_tool', 'step': 1}"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'list-dir', 'tool': 'list_files', 'ok': True, 'result':"
+        }
+      ],
+      "successful_tools": [
+        "tool_search",
+        "get_tool_schema",
+        "list_files",
+        "file_search"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "两步都已完成。\n\n## 1️⃣ `C:\\IHUI-AI\\apps\\ai-service` 目录内容（共 76 项）\n\n**子目录**\n`.data`、`.ihui-agent`、`.mypy_cache`、`.pytest_cache`、`.ruff_cache`、`.uploads`、`.venv`、`app`、`bench`、`config`、`data`、`logs`、`mcp_server`、`scripts`、`tests`、",
+      "attempts": 1
+    }
+  ]
+}

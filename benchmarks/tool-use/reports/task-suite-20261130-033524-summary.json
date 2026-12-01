@@ -1,0 +1,359 @@
+{
+  "suite": "task-suite",
+  "total": 12,
+  "valid": 12,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 0.88,
+  "by_domain": {
+    "code": {
+      "total": 5,
+      "passed": 0
+    },
+    "publish": {
+      "total": 3,
+      "passed": 0
+    },
+    "finance_hr": {
+      "total": 1,
+      "passed": 0
+    },
+    "mixed": {
+      "total": 2,
+      "passed": 0
+    },
+    "memory": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-list-read",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI 根目录的文件，再读 C:\\IHUI-AI\\README.md 前 20 行，告诉我 README 第一行是什么。",
+      "expected_tools": [
+        "list_files",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 1.0,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "list_files",
+        "read_file"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-search-read",
+      "domain": "code",
+      "goal": "在仓库里搜索包含 tool_search 的文件，再读 apps/ai-service/app/services/tool_search.py 前 40 行，说明这个模块负责什么。",
+      "expected_tools": [
+        "file_search",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.81,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "file_search",
+        "read_file"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-list-search",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI\\apps\\ai-service 目录，再搜索该目录里所有名字带 test_tool_search 的文件。",
+      "expected_tools": [
+        "list_files",
+        "file_search"
+      ],
+      "http_status": 200,
+      "elapsed_s": 1.05,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "list_files",
+        "file_search"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-accounts-tasks",
+      "domain": "publish",
+      "goal": "查我的发布账号和发布任务，判断有没有闲置账号。",
+      "expected_tools": [
+        "list_publish_accounts",
+        "list_publish_tasks"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.83,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "list_publish_accounts",
+        "list_publish_tasks"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-tasks-accounts",
+      "domain": "publish",
+      "goal": "先查当前发布任务，再查发布账号，看看任务和账号是否对得上。",
+      "expected_tools": [
+        "list_publish_tasks",
+        "list_publish_accounts"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.88,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "list_publish_tasks",
+        "list_publish_accounts"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-hr-leave-insurance",
+      "domain": "finance_hr",
+      "goal": "查我剩余年假；再按 2026-11、长春、只有我一人、月薪 10000，算社保和公积金合计。",
+      "expected_tools": [
+        "hr_my_leaves",
+        "social_insurance_calc"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.84,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "hr_my_leaves",
+        "social_insurance_calc"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-publish",
+      "domain": "mixed",
+      "goal": "查我的账单，再看看有没有发布任务，汇总待处理项。",
+      "expected_tools": [
+        "edu_my_bills",
+        "list_publish_tasks"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.87,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "edu_my_bills",
+        "list_publish_tasks"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-memory-read",
+      "domain": "memory",
+      "goal": "翻我以前关于 Function Call 的会话，再读 apps/ai-service/app/services/tool_search.py 前 30 行，说明检索开关。",
+      "expected_tools": [
+        "session_search",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.87,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "session_search",
+        "read_file"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-leave",
+      "domain": "mixed",
+      "goal": "查我这个学期还差多少钱没交，再查我剩几天年假。",
+      "expected_tools": [
+        "edu_my_bills",
+        "hr_my_leaves"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.84,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "edu_my_bills",
+        "hr_my_leaves"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-readme-list",
+      "domain": "code",
+      "goal": "读 README.md 前 10 行，再列出根目录，确认项目结构。",
+      "expected_tools": [
+        "read_file",
+        "list_files"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.84,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "read_file",
+        "list_files"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-publish-memory",
+      "domain": "publish",
+      "goal": "翻我以前关于发布的会话，再查我的发布任务。",
+      "expected_tools": [
+        "session_search",
+        "list_publish_tasks"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.82,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "session_search",
+        "list_publish_tasks"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    },
+    {
+      "id": "task-code-readme-package",
+      "domain": "code",
+      "goal": "读 package.json 里的项目 name，再读 README.md 前 10 行，确认项目名称是否一致。",
+      "expected_tools": [
+        "read_file",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 0.87,
+      "status": "failed",
+      "iterations": 0,
+      "error": "已达硬停止阈值(100.5% ≥ 100%)",
+      "transport_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "read_file"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

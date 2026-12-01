@@ -2227,6 +2227,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 수정:429 限流不再把模型厂商标成永久不可用 (9eb3e9d22)
+- 🚀 기능/개선:compile one-line natural language into scheduled automations (ae36240d6)
 - 📚 문서:A7 官方 1.28.6 真机分享掩码通过 (8cab5e1d4)
 
 **2026-11-29**

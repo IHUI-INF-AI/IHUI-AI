@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-11-30**
+- 🐞 Fix:429 限流不再把模型厂商标成永久不可用 (9eb3e9d22)
+- 🚀 Feature/Improvement:compile one-line natural language into scheduled automations (ae36240d6)
 - 📚 Docs:A7 官方 1.28.6 真机分享掩码通过 (8cab5e1d4)
 
 **2026-11-29**
