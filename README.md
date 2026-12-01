@@ -85,6 +85,11 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 工程/其他:门自动产物同步 (119410aae)
+- 🐞 修复:RN 记忆页进页即拉长期记忆,小程序同源壳自动跟随 (ba22a0554)
+- 🔧 工程/其他:同步更新日志四语言 (cbe87acf4)
+- 🔧 工程/其他:钉住 /start 卡片登录态自动发送载荷 (4045d02cf)
+- 🚀 新功能/改进:长期记忆接入移动双端 UI - 我的记忆一屏两 tab 覆盖 /api/memory 与 /api/longterm-memory (a5c5f4103)
 - 🐞 修复:worker 改回 Proactor(存储层同步化后不再需要牺牲子进程能力),long_running_command 可在 worker 内执行 (b03ff8b0b)
 - 🐞 修复:worker 启动器加 -BindRepo 并修正日志路径,避免被 IHUI_AI_ROOT 带到旧副本;计划任务默认绑定本仓库 (29ca40fd1)
 - 🔧 工程/其他:补线上 wss 与 NSIS 安装包验收证据 (0c620e316)
