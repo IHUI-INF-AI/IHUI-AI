@@ -11,13 +11,14 @@
  * 只留重启图标，不再塞小字；来回扫光 2.2s 一轮，和桌面同一组参数。
  */
 import * as React from 'react'
-import { Animated, Easing, StyleSheet } from 'react-native'
+import { Animated, Easing, Platform, StatusBar, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { RotateCw } from 'lucide-react-native'
 import { rnSpacing, UPDATE_PROMPT } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useUpdateMini } from '../lib/update-mini'
+import { rnAuthStore } from '../stores/auth-store'
 
 function MiniButton({ onRestart }: { onRestart: () => void }): React.JSX.Element {
   const { t } = useI18n()
@@ -98,6 +99,29 @@ export function UpdateReadyMini(): React.JSX.Element | null {
   return <MiniButton onRestart={onRestart} />
 }
 
+/** 兜底小钮的顶部安全距：不依赖 SafeAreaProvider，登录页/冷启动也能算。 */
+const GLOBAL_TOP =
+  (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : Platform.OS === 'ios' ? 47 : 0) + 8
+
+/**
+ * 无 NavBar 页面（登录/启动过渡）的兜底入口。
+ *
+ * 真机验收发现：更新卡挂在 App 根层，登录页也会出现；点“一会再说”后
+ * NavBar 不存在，蓝色重启小钮无处可挂，用户就失去了重启入口。
+ * 已登录时 NavBar 自己渲染 UpdateReadyMini，这里不重复画；未登录时
+ * 贴在安全区右上角，保证任何页面缩卡后都还有一个可点的重启入口。
+ */
+export function UpdateReadyMiniGlobal(): React.JSX.Element | null {
+  const { visible, onRestart } = useUpdateMini()
+  const isAuthenticated = Boolean(rnAuthStore.getState().token)
+  if (!visible || !onRestart || isAuthenticated) return null
+  return (
+    <View pointerEvents="box-none" style={[styles.global, { top: GLOBAL_TOP }]}>
+      <MiniButton onRestart={onRestart} />
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   button: {
     width: UPDATE_PROMPT.mini.width,
@@ -123,6 +147,12 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.9,
     transform: [{ scale: 0.95 }],
+  },
+  global: {
+    position: 'absolute',
+    right: 12,
+    zIndex: 30,
+    alignItems: 'flex-end',
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
