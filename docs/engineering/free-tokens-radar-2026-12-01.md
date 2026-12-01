@@ -22,7 +22,7 @@
 
 | 表 | 作用 |
 | --- | --- |
-| `free_token_sources` | 信源，tier=1 官方（16 条官方页）/ 2 垂类媒体 / 3 社区 |
+| `free_token_sources` | 信源，tier=1 官方（14 条）/ 2 垂类媒体（2 条）/ 3 社区（3 条），另有内置的 `user-report`（首次处理用户提报时自动建） |
 | `free_token_candidates` | 抓到的线索，`raw_hash` 唯一防重复灌入 |
 | `free_token_offers` | 对外可见的条目，`slug` 唯一，`quote_snapshot` 是巡查判据，`deep_link`/`download_url` 供客户端唤起 |
 | `free_token_claims` | 领取记录，`(user, offer, cycle_key)` 唯一，撤销写 `revoked_at` 不删行 |
