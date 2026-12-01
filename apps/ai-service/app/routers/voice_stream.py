@@ -124,12 +124,15 @@ async def _engine_prompt(thread_id: str, text: str, user_id: str, role_id: int) 
     return str(response["result"].get("finalResponse") or "")
 
 
-async def _warm_tts() -> None:
-    """预热本地合成引擎(后台跑,不占会话建立)。
+async def _warm_engines() -> None:
+    """预热本地合成与本地转写(后台跑,不占会话建立)。
 
-    为什么要有这一步:piper 模型加载本机实测 1051 毫秒,若落在首段合成上,首响就从
-    194 毫秒变成 1.2 秒 —— 把加载挪到 ready 之后、用户说话的这几秒里,首段才真的是
-    纯合成耗时。失败只记日志,不影响会话。
+    为什么要有这一步:
+      - piper 模型加载本机实测 1051 毫秒,若落在首段合成上,首响就从 194 毫秒变 1.2 秒;
+      - faster-whisper 冷加载 400~1700 毫秒(tiny)/更多(small),若落在用户说完话的
+        那次转写上,就是白等。
+    两者挪到 ready 之后、用户说话的这几秒里并行加载,首轮只付纯推理耗时。失败只记
+    日志,不影响会话。
     """
     try:
         from app.core import tts_piper
@@ -139,6 +142,15 @@ async def _warm_tts() -> None:
         import logging
 
         logging.getLogger(__name__).debug("[voice-stream] TTS 预热失败", exc_info=True)
+
+    try:
+        from app.routers import voice_stt
+
+        await asyncio.to_thread(voice_stt._get_whisper_model)
+    except Exception:  # noqa: BLE001 - 模型不在位时由真正转写那步报错
+        import logging
+
+        logging.getLogger(__name__).debug("[voice-stream] STT 预热失败", exc_info=True)
 
 
 async def _tts(text: str, voice: str) -> bytes:
@@ -399,7 +411,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             }
         )
         # 预热本地合成:把 1 秒的模型加载挪出首响窗口,不阻塞会话建立
-        warm_task = asyncio.create_task(_warm_tts())  # noqa: F841 - 持有引用,防止任务被 GC 回收
+        warm_task = asyncio.create_task(_warm_engines())  # noqa: F841 - 持有引用,防止任务被 GC 回收
 
         while True:
             message = await ws.receive()

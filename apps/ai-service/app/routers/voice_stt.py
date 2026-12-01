@@ -30,6 +30,7 @@ import contextlib
 import logging
 import os
 from collections.abc import Iterator
+from pathlib import Path
 from threading import Lock
 from typing import Any
 
@@ -50,6 +51,12 @@ _WHISPER_SIZE = os.environ.get("WHISPER_MODEL_SIZE", "small")
 # 不联网、不依赖 HOME/用户缓存。为空则回落旧的"按尺寸名从 HF 下载"逻辑。
 _WHISPER_MODEL_DIR = os.environ.get("WHISPER_MODEL_DIR", "").strip()
 
+# 推理设备(2026-12-01 新增):`auto` 先试 CUDA 再落 CPU;`cuda`/`cpu` 则只认显式设备,
+# 配了跑不起来就报错,不静默换档。CPU int8 转写一句 9 秒语音实测 2707ms(本机 i7),
+# 而 RTX 3060 上同模型通常 5~10 倍,这是"实时对话"首响里最大的一块。
+_WHISPER_DEVICE = os.environ.get("WHISPER_DEVICE", "auto").strip().lower() or "auto"
+_WHISPER_COMPUTE_TYPE = os.environ.get("WHISPER_COMPUTE_TYPE", "").strip().lower()
+
 # STT 默认模型名(用于响应字段,标识用的引擎)
 _DEFAULT_STT_MODEL = f"whisper-{_WHISPER_SIZE}-local"
 
@@ -57,6 +64,42 @@ _DEFAULT_STT_MODEL = f"whisper-{_WHISPER_SIZE}-local"
 # 首次请求时下载/加载模型(默认 small 483MB,CPU int8 推理)
 _whisper_model: Any = None
 _whisper_model_lock = Lock()
+
+# add_dll_directory 返回的句柄必须一直持有,否则目录会被系统撤销
+_DLL_DIR_HANDLES: list[Any] = []
+
+
+def _ensure_nvidia_dll_dirs() -> None:
+    """把 pip 装的 nvidia-*-cu12 的 bin 目录注册进 DLL 搜索路径。
+
+    Windows 上 ctranslate2 加载 CUDA 后端时按名字直接找 `cublas64_12.dll` /
+    `cudnn64_9.dll`,这两个 DLL 不在系统 PATH 里就报 "Library ... not found or
+    cannot be loaded"。这里在加载模型前把 site-packages/nvidia/*/bin 全部注册进去,
+    做到"装了就能跑",不去动系统 PATH(动 PATH 要重启进程才生效,还会污染其他程序)。
+    """
+    roots: list[str] = []
+    with contextlib.suppress(Exception):
+        import site
+
+        roots.extend(site.getsitepackages())
+    with contextlib.suppress(Exception):
+        import sysconfig
+
+        purelib = sysconfig.get_paths().get("purelib")
+        if purelib:
+            roots.append(purelib)
+    for root in dict.fromkeys(roots):
+        nvidia = Path(root) / "nvidia"
+        if not nvidia.is_dir():
+            continue
+        for bin_dir in sorted(nvidia.glob("*/bin")):
+            if not bin_dir.is_dir():
+                continue
+            # 两种机制一起上:add_dll_directory 管 ctypes 一路,进程 PATH 管 LoadLibrary 一路
+            # (ctranslate2 的 CUDA loader 走后者,只加前者会继续报 cublas64_12.dll 找不到)。
+            os.environ["PATH"] = f"{bin_dir}{os.pathsep}" + os.environ.get("PATH", "")
+            with contextlib.suppress(OSError, AttributeError):
+                _DLL_DIR_HANDLES.append(os.add_dll_directory(str(bin_dir)))
 
 
 class STTResponse(BaseModel):
@@ -119,12 +162,46 @@ def _get_whisper_model() -> Any:
         else:
             logger.info("加载 faster-whisper %s 模型(int8,CPU 推理,首次会下载)...", _WHISPER_SIZE)
 
-        _whisper_model = WhisperModel(
-            model_ref,
-            device="cpu",
-            compute_type="int8",
-        )
-        logger.info("faster-whisper 模型加载完成: %s", model_ref)
+        candidates: list[tuple[str, str]] = []
+        if _WHISPER_DEVICE == "cuda":
+            candidates.append(("cuda", _WHISPER_COMPUTE_TYPE or "float16"))
+        elif _WHISPER_DEVICE == "cpu":
+            candidates.append(("cpu", _WHISPER_COMPUTE_TYPE or "int8"))
+        else:  # auto:先吃显卡,跑不起来再退 CPU
+            candidates.append(("cuda", _WHISPER_COMPUTE_TYPE or "float16"))
+            candidates.append(("cpu", "int8"))
+
+        last_error: Exception | None = None
+        dll_dirs_ready = False
+        for device, compute in candidates:
+            if device == "cuda" and not dll_dirs_ready:
+                _ensure_nvidia_dll_dirs()
+                dll_dirs_ready = True
+            try:
+                _whisper_model = WhisperModel(
+                    model_ref,
+                    device=device,
+                    compute_type=compute,
+                )
+            except Exception as exc:  # noqa: BLE001 - 设备不可用属于本机环境差异
+                last_error = exc
+                logger.warning(
+                    "faster-whisper 以 device=%s compute=%s 加载失败,尝试下一档: %s",
+                    device,
+                    compute,
+                    exc,
+                )
+                continue
+            logger.info(
+                "faster-whisper 模型加载完成: %s (device=%s, compute=%s)",
+                model_ref,
+                device,
+                compute,
+            )
+            break
+
+        if _whisper_model is None:
+            raise RuntimeError(f"faster-whisper 模型加载失败: {last_error}")
         return _whisper_model
 
 
