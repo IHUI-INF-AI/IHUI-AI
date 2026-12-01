@@ -125,16 +125,34 @@ async def execute_by_registry(task: AgentTask) -> dict[str, Any]:
             "请把该类型交给 API 进程的 background_tasks 执行"
         )
     # 延迟导入:避免模块级循环依赖,也让单测可以整体替换执行器而不拉起执行器全家桶
+    from .task_args_healer import heal_task_args
     from .task_executors import execute_task
 
-    return await execute_task(
+    # 执行前体检(2026-12-01 第三刀补):root 指向一个已被删掉/改名的目录时,
+    # 直接交下去只会白跑一次然后被当作"永久参数错误"判死。这里把它拉回最近存在的
+    # 祖先,并把纠正留痕进结果 —— 谁改的、改成了什么,事后必须查得到。
+    args, repairs = heal_task_args(task.task_args)
+    for repair in repairs:
+        logger.warning(
+            "[agent-task-worker] 参数已纠正 task_id=%s field=%s %s -> %s (%s)",
+            task.task_id,
+            repair.field,
+            repair.original,
+            repair.repaired,
+            repair.reason,
+        )
+
+    result = await execute_task(
         task.task_type,
-        dict(task.task_args or {}),
+        args,
         task_id=task.task_id,
         checkpoint_key=task.task_id,
         user_id=task.owner_id,
         session_id=task.session_id,
     )
+    if repairs and isinstance(result, dict):
+        result.setdefault("arg_repairs", [r.as_dict() for r in repairs])
+    return result
 
 
 class AgentTaskWorker:
