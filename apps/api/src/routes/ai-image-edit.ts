@@ -44,6 +44,55 @@ function rejectUnknownModel(model: string, allowed: Set<string>, reply: FastifyR
 // 通用工具
 // =============================================================================
 
+/**
+ * Pollinations 免费通道（第六十四轮立）。
+ *
+ * 为什么要有这一条：本仓 `/v1/images/generations` 的五家 vendor 全部依赖各家 appkey
+ * （dashscope / doubao / gemini / recraft / agnes），而实测全仓两份 .env 与 85 行号池里
+ * 都没有图像生成凭据，trae 的 35 个模型逐条查过也全是文本模型。也就是说这个对外端点
+ * 长期"有代码、没通道"，一张真图都出不来。
+ *
+ * Pollinations 不需要密钥，且**URL 本身就是图片**——GET 即出图，天然对齐 OpenAI 的
+ * `data:[{url}]` 形状，不需要再把二进制落盘、也不需要额外文件存储。
+ *
+ * 但"能拼出一个 URL"不等于"图真能出"。所以本端点**服务端先预取一次**，只有真的拿到
+ * 2xx + `image/*` + 非空字节，才把这条 URL 承诺给调用方；拿不到就记进 failures，
+ * 全失败整体 502。把可能 404 的链接当成"已出的图"发出去，是最坏的一种假成功。
+ */
+export const POLLINATIONS_IMAGE_BASE =
+  process.env.POLLINATIONS_IMAGE_BASE ?? 'https://image.pollinations.ai/prompt'
+
+/** `1024x1024` / `1024*1024` → 宽高；单边夹 2048（上游超限是静默截断而不是报错）。 */
+export function parsePollinationsSize(size: string | undefined): { width: number; height: number } {
+  if (typeof size === 'string') {
+    const m = /^(\d+)\s*[xX×*]\s*(\d+)$/.exec(size.trim())
+    if (m) {
+      const w = Number(m[1])
+      const h = Number(m[2])
+      if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+        return { width: Math.min(w, 2048), height: Math.min(h, 2048) }
+      }
+    }
+  }
+  return { width: 1024, height: 1024 }
+}
+
+/** 拼出图地址。prompt 整段 encodeURIComponent，不让中文或特殊字符裸着进 query。 */
+export function buildPollinationsImageUrl(
+  prompt: string,
+  opts: { size?: string; seed?: number; model?: string },
+): string {
+  const { width, height } = parsePollinationsSize(opts.size)
+  const params = new URLSearchParams({
+    width: String(width),
+    height: String(height),
+    nologo: 'true',
+    seed: String(opts.seed ?? Math.floor(Math.random() * 1_000_000)),
+  })
+  if (opts.model) params.set('model', opts.model)
+  return `${POLLINATIONS_IMAGE_BASE}/${encodeURIComponent(prompt)}?${params.toString()}`
+}
+
 /** 带超时的 fetch,默认 60s（图片生成耗时较长）。 */
 async function fetchWithTimeout(
   url: string,
@@ -102,6 +151,14 @@ const tongyiTextToImageSchema = z.object({
   n: z.number().int().min(1).max(4).optional(),
   size: z.string().max(32).optional(),
   steps: z.number().int().min(1).max(100).optional(),
+  seed: z.number().int().optional(),
+})
+
+const pollinationsTextToImageSchema = z.object({
+  prompt: z.string().min(1, '提示词不能为空').max(2000),
+  model: z.string().max(100).optional(),
+  n: z.number().int().min(1).max(8).optional(),
+  size: z.string().max(32).optional(),
   seed: z.number().int().optional(),
 })
 
@@ -513,6 +570,67 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
       request.log.error(e)
       return reply.status(500).send(error(500, '通义文生图失败'))
     }
+  })
+
+  // -------------------------------------------------------------------------
+  // POST /ai-image/pollinations/text-to-image - Pollinations 文生图（免费通道，无需密钥）
+  // -------------------------------------------------------------------------
+  server.post('/ai-image/pollinations/text-to-image', async (request, reply) => {
+    await authenticate(request)
+    const parsed = pollinationsTextToImageSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { prompt, model, n, size, seed } = parsed.data
+    const count = n ?? 1
+
+    const images: Array<{ url: string; seed: number }> = []
+    const failures: string[] = []
+
+    for (let i = 0; i < count; i += 1) {
+      const useSeed = seed !== undefined ? seed + i : Math.floor(Math.random() * 1_000_000)
+      const url = buildPollinationsImageUrl(prompt, { size, seed: useSeed, model })
+      try {
+        // 预取验证：只有真的拉到 image/* 非空字节，才把这条 URL 承诺给调用方。
+        const resp = await fetchWithTimeout(url, { method: 'GET' })
+        const ct = resp.headers.get('content-type') ?? ''
+        if (!resp.ok) {
+          failures.push(`#${i + 1} HTTP ${resp.status}`)
+          continue
+        }
+        if (!ct.startsWith('image/')) {
+          failures.push(`#${i + 1} content-type=${ct || '缺失'}`)
+          continue
+        }
+        const buf = Buffer.from(await resp.arrayBuffer())
+        if (buf.length === 0) {
+          failures.push(`#${i + 1} 响应体为空`)
+          continue
+        }
+        images.push({ url, seed: useSeed })
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e)
+        failures.push(`#${i + 1} ${msg}`)
+      }
+    }
+
+    if (images.length === 0) {
+      return reply.status(502).send(error(502, `Pollinations 一张都没出成：${failures.join('；')}`))
+    }
+
+    // 免费通道不扣媒体点数：零成本上游，扣点就是收钱不办事。
+    return reply.send(
+      success({
+        images,
+        prompt,
+        model: model ?? 'pollinations-default',
+        requested: count,
+        generated: images.length,
+        ...(failures.length > 0 ? { failures } : {}),
+        verified: true,
+        note: '免费通道，画质有限；返回的 URL 本身即图片，可直接 GET 取回。',
+      }),
+    )
   })
 
   // -------------------------------------------------------------------------

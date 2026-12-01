@@ -1012,6 +1012,11 @@ export function resolveImageVendorRoute(
     }
     return { path: '/api/ai/agnes/image', body: { prompt, model, size, n: 1 } }
   }
+  if (v === 'pollinations') {
+    // 免费通道，无需任何密钥（第六十四轮）。同步出图，返回的 URL 本身即图片；
+    // 端点内已预取验证过一次，不会把死链当产出。
+    return { path: '/api/ai-image/pollinations/text-to-image', body: { prompt, model, n, size } }
+  }
   // tongyi(默认)
   return { path: '/api/ai-image/tongyi/text-to-image', body: { prompt, model, n, size } }
 }

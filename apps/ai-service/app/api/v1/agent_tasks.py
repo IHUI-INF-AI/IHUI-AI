@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from ...core.inbound_identity import inbound_actor_or_401
 from ...services.durable_submit import (
+    cancel_durable,
     durable_stats,
     get_durable,
     list_durable,
@@ -140,4 +141,37 @@ async def get_task(task_id: str, request: Request) -> dict[str, Any]:
     if task.get("owner_id") != user_id:
         return {"code": 404, "message": "任务不存在", "data": None}
     return {"code": 0, "message": task.get("state", ""), "data": task}
+
+
+@router.post("/{task_id}/cancel")
+async def cancel_task(
+    task_id: str,
+    request: Request,
+    reason: str = Query(default="", max_length=300),
+) -> dict[str, Any]:
+    """撤回一条还没结束的持久任务(2026-12-01 撤销刀)。
+
+    三种"撤不动"必须给不同的码,不能一律 200:
+      · 没这枚 / 不是你的  → 404,与 get_task 同口径,不拿 task_id 当存在性探针
+      · 已经是终态        → 409
+
+    撤销对 running 的任务同样生效:状态一改,worker 下一次续租就续不上,
+    心跳循环判「租约丢失」并掐掉执行体——不需要单独的"停止"信号通道。
+    """
+    user_id, deny = _actor(request)
+    if deny:
+        return deny
+    try:
+        out = await cancel_durable(task_id, owner_id=user_id, reason=reason)
+    except Exception as exc:  # noqa: BLE001 - 存储不可用要给人看得懂的原因
+        return {
+            "code": 503,
+            "message": "持久任务队列不可用",
+            "data": {"error": "durable_store_unavailable", "detail": str(exc)},
+        }
+    if out.get("cancelled"):
+        return {"code": 0, "message": "cancelled", "data": out}
+    if out.get("reason") in {"not_found", "owner_mismatch"}:
+        return {"code": 404, "message": "任务不存在", "data": None}
+    return {"code": 409, "message": "任务已结束,无法撤回", "data": out}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
