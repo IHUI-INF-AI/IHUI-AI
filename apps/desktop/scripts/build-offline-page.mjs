@@ -146,11 +146,11 @@ function shellWithStatus(sourceFile, { wide = false } = {}) {
 }
 
 const compact = shellWithStatus(path.join(SOURCE, 'shell-compact.html'), { wide: false }).replace(
-  /^<div class="flex h-dvh /,
+  /<div class="flex h-dvh /,
   '<div id="offline-shell-compact" class="flex h-dvh ',
 )
 const wide = shellWithStatus(path.join(SOURCE, 'shell-wide.html'), { wide: true }).replace(
-  /^<div class="flex h-dvh /,
+  /<div class="flex h-dvh /,
   '<div id="offline-shell-wide" class="flex h-dvh ',
 )
 

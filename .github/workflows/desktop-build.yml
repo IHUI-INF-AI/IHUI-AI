@@ -68,6 +68,26 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 
+      # windows-latest 的 VS 安装目录不再固定为 2022\Enterprise（2026 镜像已换版本目录）。
+      # 不猜目录，直接用 vswhere 找到带 MSVC 的真实安装，注入 VSINSTALLDIR/VCVARSALL 给构建脚本。
+      - name: Locate Visual Studio (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
+          $vswhere = $null
+          foreach ($root in $roots) {
+            $candidate = Join-Path $root 'Microsoft Visual Studio\Installer\vswhere.exe'
+            if (Test-Path $candidate) { $vswhere = $candidate; break }
+          }
+          if (-not $vswhere) { throw 'vswhere.exe not found' }
+          $vs = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Out-String).Trim()
+          if (-not $vs) { throw 'Visual Studio with MSVC not found' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          if (-not (Test-Path $vcvars)) { throw "vcvars64.bat not found under $vs" }
+          "VSINSTALLDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VCVARSALL=$vcvars" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
