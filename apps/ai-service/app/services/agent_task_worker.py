@@ -37,13 +37,18 @@ from typing import Any
 from .agent_task_store import (
     DEFAULT_LEASE_SECONDS,
     DEFAULT_TASK_TIMEOUT_SECONDS,
-    AgentTask,
-    AgentTaskStore,
     TASK_CANCELLED,
     TASK_FAILED,
     TASK_SUCCEEDED,
     TASK_TIMEOUT,
+    AgentTask,
+    AgentTaskStore,
     agent_task_store,
+)
+from .task_failure_classifier import (
+    FailureVerdict,
+    classify_exception,
+    classify_timeout,
 )
 
 logger = logging.getLogger(__name__)
@@ -131,7 +136,7 @@ class AgentTaskWorker:
         self._poll_interval = max(0.1, float(poll_interval))
         self.stats: dict[str, int] = {
             "claimed": 0, "succeeded": 0, "failed": 0, "cancelled": 0,
-            "lease_lost": 0, "timeout": 0,
+            "lease_lost": 0, "timeout": 0, "retried": 0,
         }
 
     @property
@@ -180,24 +185,28 @@ class AgentTaskWorker:
             )
             return
         except TimeoutError as exc:
-            self.stats["timeout"] += 1
+            # 超时以前直接判死。现在按"临时性故障"处置:卡住的多半是外部依赖慢,
+            # 换一轮跑有实质概率过;但次数用尽仍然判死,不会卡在队列里空转。
             logger.warning(
                 "[agent-task-worker] 执行超时 task_id=%s timeout_s=%s",
                 task.task_id, task_timeout_seconds(task),
             )
-            await self._finish_safely(
-                task, TASK_TIMEOUT, error_code="TASK_TIMEOUT",
-                error_message=str(exc)[:500] or "任务超时",
+            await self._settle_failure(
+                task,
+                verdict=classify_timeout(timeout_seconds=task_timeout_seconds(task)),
+                terminal_state=TASK_TIMEOUT,
+                detail=str(exc)[:300] or "任务超时",
             )
             return
-        except Exception as exc:  # noqa: BLE001 - 执行体任何异常都要落终态,不能留僵尸
-            self.stats["failed"] += 1
+        except Exception as exc:  # noqa: BLE001 - 执行体任何异常都要有去处,不能留僵尸
             logger.exception(
                 "[agent-task-worker] 执行失败 task_id=%s", task.task_id
             )
-            await self._finish_safely(
-                task, TASK_FAILED, error_code="EXECUTOR_ERROR",
-                error_message=f"{type(exc).__name__}: {exc}"[:500],
+            await self._settle_failure(
+                task,
+                verdict=classify_exception(exc),
+                terminal_state=TASK_FAILED,
+                detail=f"{type(exc).__name__}: {exc}"[:300],
             )
             return
         else:
@@ -282,6 +291,63 @@ class AgentTaskWorker:
                 task.task_id, state,
             )
             return False
+
+    async def _settle_failure(
+        self,
+        task: AgentTask,
+        *,
+        verdict: FailureVerdict,
+        terminal_state: str,
+        detail: str,
+    ) -> None:
+        """一次失败只有两个去处:可重试且有剩余次数 ⇒ 回队列;其余一律落终态。
+
+        为什么把判定与收尾收在一处:分开写时最容易出的两个 bug 恰好互为镜像 ——
+        "判了可重试但忘了查次数"会让任务在队列里无限打转;"落了终态但忘了记账"
+        会让 stats 与库里对不上。这里两个分支各自只有一条出口。
+        """
+        if verdict.retryable:
+            requeued: AgentTask | None = None
+            try:
+                requeued = await self._store.retry_failure(
+                    task_id=task.task_id,
+                    worker_id=self._worker_id,
+                    error_code=verdict.error_code,
+                    error_message=(detail or verdict.reason)[:500],
+                )
+            except Exception:  # noqa: BLE001 - 退队列本身失败绝不能把任务留成僵尸
+                logger.exception(
+                    "[agent-task-worker] 退回队列失败,改落终态 task_id=%s", task.task_id
+                )
+            if requeued is not None:
+                self.stats["retried"] += 1
+                logger.warning(
+                    "[agent-task-worker] 可重试失败已回队列 task_id=%s attempt=%s/%s "
+                    "code=%s 归因=%s",
+                    task.task_id, task.attempt, task.max_attempts,
+                    verdict.error_code, verdict.reason,
+                )
+                return
+            # 走到这里 = 次数用尽或已被换手,必须落终态,不能让它悬着等下一轮
+            logger.warning(
+                "[agent-task-worker] 可重试失败但未退回(次数用尽或已换手),按终态收尾 "
+                "task_id=%s attempt=%s/%s",
+                task.task_id, task.attempt, task.max_attempts,
+            )
+
+        if terminal_state == TASK_TIMEOUT:
+            self.stats["timeout"] += 1
+        else:
+            self.stats["failed"] += 1
+        # 归因写进 error_message 而不是丢掉:后来查这条 failed 的任务时,
+        # 要能一眼看出"为什么没再试",而不是只留一个异常类名。
+        message = f"{detail or '执行失败'} ｜归因: {verdict.reason}"
+        await self._finish_safely(
+            task,
+            terminal_state,
+            error_code=verdict.error_code,
+            error_message=message[:500],
+        )
 
     # ---------------- 巡检 ----------------
 

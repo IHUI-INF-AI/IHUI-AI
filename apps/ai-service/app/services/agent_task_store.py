@@ -193,6 +193,27 @@ _EXHAUST_SQL = (
     "WHERE task_id = %s AND state = %s AND attempt >= max_attempts"
 )
 
+# 失败重排:执行体自己报了一次「可重试的失败」时的退回通道(2026-12-01 第二期第一刀)。
+#
+# 与 _REQUEUE_SQL 的分工必须分清,否则两条通道会互相顶:
+#   · _REQUEUE_SQL 只认 state=orphaned —— 那是**巡检**认定"进程崩了、租约过期"的结果;
+#   · 本条只认 state=running ∧ lease_owner=本人 —— 那是**执行体自己**承认"我这次没成,
+#     但可能只是临时故障"。认错主体不同,所以判据不能混用。
+#
+# 三个 CAS 条件缺一不可:
+#   1) state 仍是 running —— 若中途被巡检回收,终态由巡检那条线负责,这里不该抢;
+#   2) lease_owner 仍是本人 —— 换手后旧 worker 不能把别人正在跑的任务打回队列;
+#   3) attempt < max_attempts —— 次数用尽的最后一次,必须由调用方落 failed 终态,
+#      否则任务会在队列里无限循环,把"7×24"变成"7×24 空转"。
+# 保留 error_code/error_message 是故意的:排队中的任务要能回答"上次为什么没成",
+# 而不是一片空白地重跑 —— 这是可观测性与盲目重试的分界。
+_RETRY_SQL = (
+    "UPDATE agent_job_tasks SET state = %s, error_code = %s, error_message = %s, "
+    "lease_owner = NULL, lease_until = NULL, updated_at = now() "
+    "WHERE task_id = %s AND state = %s AND lease_owner = %s AND attempt < max_attempts "
+    "RETURNING " + _COLUMNS
+)
+
 _GET_SQL = "SELECT " + _COLUMNS + " FROM agent_job_tasks WHERE task_id = %s"
 
 _LIST_BY_OWNER_SQL = (
@@ -503,6 +524,36 @@ class AgentTaskStore:
         with pool.connection() as conn:
             result = conn.execute(
                 _REQUEUE_SQL, (TASK_QUEUED, task_id, TASK_ORPHANED)
+            )
+            row = result.fetchone()
+        return _row_to_task(row) if row else None
+
+    async def retry_failure(
+        self,
+        *,
+        task_id: str,
+        worker_id: str,
+        error_code: str,
+        error_message: str,
+    ) -> AgentTask | None:
+        """把执行体自己报的**可重试失败**退回队列。
+
+        返回新行 = 已退回,下次领取会再试一次;返回 None = 退不成,调用方必须落终态。
+        None 的三种成因都在 SQL 的 CAS 里:不是本人持有、任务已不在 running、次数已用尽。
+        调用方不要区分成因再决定,一律按"退不成 ⇒ 判死"处理 —— 否则会漏掉一个僵尸。
+        """
+        return await self._call(
+            self._retry_failure_sync, task_id, worker_id, error_code, error_message
+        )
+
+    def _retry_failure_sync(
+        self, task_id: str, worker_id: str, error_code: str, error_message: str
+    ) -> AgentTask | None:
+        pool = self._pool_sync()
+        with pool.connection() as conn:
+            result = conn.execute(
+                _RETRY_SQL,
+                (TASK_QUEUED, error_code, error_message, task_id, TASK_RUNNING, worker_id),
             )
             row = result.fetchone()
         return _row_to_task(row) if row else None

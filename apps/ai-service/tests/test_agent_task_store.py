@@ -273,6 +273,50 @@ async def test_exhaust_marks_failed_only_when_attempts_used_up():
     assert params[0] == "failed" and "attempt >= max_attempts" in sql
 
 
+# ---------------- 失败重排(第二期第一刀) ----------------
+
+async def test_retry_failure_keeps_three_cas_conditions_and_error_text():
+    conn = _FakeConn(rows=[_row(state="queued", attempt=2,
+                                error_code="EXECUTOR_ERROR_RETRYABLE")])
+    store = _store_with(conn)
+
+    task = await store.retry_failure(
+        task_id="t-1", worker_id="w-1",
+        error_code="EXECUTOR_ERROR_RETRYABLE", error_message="connection reset",
+    )
+
+    assert task is not None and task.state == "queued"
+    sql, params = conn.executed[0]
+    # 三个 CAS 条件缺一不可:仍是本人持有 ∧ 仍在 running ∧ 还有剩余次数
+    assert "lease_owner = %s" in sql
+    assert "attempt < max_attempts" in sql
+    assert params[:6] == (
+        "queued", "EXECUTOR_ERROR_RETRYABLE", "connection reset",
+        "t-1", "running", "w-1",
+    )
+    # 上次的失败原因必须留在单据上,否则排队中的任务变成"一片空白重跑"
+    assert "error_code = %s" in sql and "error_message = %s" in sql
+
+
+async def test_retry_failure_returns_none_when_cas_misses():
+    store = _store_with(_FakeConn(rows=[]))
+    out = await store.retry_failure(
+        task_id="t-1", worker_id="w-1", error_code="X", error_message="",
+    )
+    assert out is None
+
+
+async def test_retry_failure_does_not_bump_attempt_itself():
+    # attempt 在 claim 时自增;这条 SQL 再 +1 就会双计,3 次实际上只够跑 1 次半
+    conn = _FakeConn(rows=[_row(state="queued")])
+    store = _store_with(conn)
+    await store.retry_failure(
+        task_id="t-1", worker_id="w-1", error_code="X", error_message="",
+    )
+    sql, _ = conn.executed[0]
+    assert "attempt = attempt + 1" not in sql
+
+
 # ---------------- 查询与降级 ----------------
 
 async def test_get_and_stats():
