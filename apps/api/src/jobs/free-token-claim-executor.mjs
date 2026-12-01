@@ -152,6 +152,30 @@ function killEdgeTree(pid) {
   }
 }
 
+/**
+ * 清掉还占着同一个 user-data-dir 的残留 Edge。
+ *
+ * 上一场任务被强杀（或用户直接关掉执行器进程）时，Edge 是独立进程、不会跟着死；
+ * 下一次拿同一个 profile 再起，会连不上调试端口，表现就是「窗口没反应」。
+ * 按 profile 路径精确匹配，只杀我们自己那份，不碰用户日常用的 Edge。
+ */
+function killStaleProfileEdge(profileDir) {
+  const script = [
+    'Get-CimInstance Win32_Process -Filter "Name=\'msedge.exe\'"',
+    `| Where-Object { $_.CommandLine -like '*${profileDir}*' -and $_.CommandLine -notlike '*--type=*' }`,
+    '| ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
+  ].join(' ')
+  try {
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+      windowsHide: true,
+      timeout: 15_000,
+      stdio: 'ignore',
+    })
+  } catch {
+    /* 清不掉就继续：真起不来会在下一步报错，别在这里把任务判死 */
+  }
+}
+
 function nowIso() {
   return new Date().toISOString()
 }
@@ -250,6 +274,9 @@ async function main() {
 
     const { chromium } = await import(pathToFileURL(pwPath).href)
 
+    // 上一场如果被强杀，Edge 会残留并占着同一个 user-data-dir；新进程连 CDP
+    // 端口都拿不到，表现是「窗口没反应」。启动前先按 profile 路径清一次。
+    killStaleProfileEdge(profileDir)
     logLine(`启动浏览器（profile=${profileDir}）`)
     const launched = await launchEdgeWithCdp(chromium, edge, profileDir, recipe.entryUrl)
     const ctx = launched.ctx
