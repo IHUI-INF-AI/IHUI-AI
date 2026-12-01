@@ -2227,6 +2227,12 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 その他:钉住配方白名单与执行器域名表同源 (c7f73dc4c)
+- 🔧 その他:五语言补齐代领文案 18 键 (303dcca14)
+- 🚀 機能/改善:免费额度卡片加「让 AI 帮我领」入口与进度面板 (3538a185d)
+- 🚀 機能/改善:发起代领、查进度、点继续三个接口 (73ce95b74)
+- 🚀 機能/改善:代领执行器与配方白名单，改用真 Edge 加 CDP 让窗口一定可见 (eccab9f84)
+- 🚀 機能/改善:代领运行表 free_token_claim_runs 与 resume 迁移 (81384185d)
 - 🐞 修正:worker 启动器改直启(CreateNoWindow)+崩溃兜底日志,入口补 .env 加载 (b87d99121)
 - 🚀 機能/改善:八张服务卡补齐 Agent 工具与生产单源发布 (bdedcbe26)
 - 🔧 その他:同步更新日志四语言(门自动产物) (ced158a0b)
