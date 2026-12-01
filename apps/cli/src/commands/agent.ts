@@ -161,6 +161,10 @@ import { CONTEXT_BUDGET_THRESHOLD, DEFAULT_TRIGGER_RATIO } from '@ihui/context-c
 import { ContextGuards } from '../context-guards.js';
 import { isPromptTooLongErrorMessage, recoverAfterOverflow } from '../context-guards.js';
 import { envelopeToolResult, DEFAULT_SPILL_TTL_MS, ReadStateTracker } from '../tools/result-envelope/index.js';
+import { ReadResultDedup } from '../tools/result-dedup.js';
+
+// 第四十九轮：只读结果复用表。会话级（一个 CLI 进程一条会话），跨回合共享。
+const readResultDedup = new ReadResultDedup();
 // 流式期工具登记账本:登记 + 提前执行 + 恢复锚点(机制在 stream-tool-ledger.ts)
 import {
   StreamToolLedger,
@@ -3812,20 +3816,50 @@ async function runToolLoopInner(
         // WP-3 预算信封:超限结果**不得整段进上下文** —— 落盘到项目内会话产物目录,
         // 这里只回灌"路径 + 前 K 字符预览 + 已截断说明"的信封(已信封的结果幂等跳过)。
         // 预算优先取工具**声明的**契约结果档(A13 / ToolContractMount),没有才落回登记表。
-        const budgeted = envelopeToolResult({
-          call,
-          result: effectiveResult,
-          workspacePath: opts.ctx.workspacePath,
-          sessionId: opts.sessionId,
+        // 第四十九轮：只读结果复用。同一工具、同一组参数、输出逐字节一致 ⇒ 正文不再
+        // 落新产物、不再占一遍预算，只回一句带"上次产物路径"的引用；内容随时可 read_file 取回。
+        // 折叠的前提就是那份产物还在 —— 取不回就不折叠（见 result-dedup.ts 头注）。
+        const dedupProbe = readResultDedup.probe({
+          toolName: call.name,
+          args: call.arguments,
+          output: effectiveResult.output ?? '',
+          ok: effectiveResult.success,
           turn: iterations,
-          tracker: readState,
-          // W4-12:生产信封默认 24h 保留；过期由保存路径的 TTL 扫描真正删除。
-          spillTtlMs: DEFAULT_SPILL_TTL_MS,
-          resultBudget: getTool(call.name)?.contract?.resultBudget,
         });
+        let budgetedOutput: string;
+        if (dedupProbe.hit) {
+          budgetedOutput = dedupProbe.note;
+        } else {
+          const budgeted = envelopeToolResult({
+            call,
+            result: effectiveResult,
+            workspacePath: opts.ctx.workspacePath,
+            sessionId: opts.sessionId,
+            turn: iterations,
+            tracker: readState,
+            // W4-12:生产信封默认 24h 保留；过期由保存路径的 TTL 扫描真正删除。
+            spillTtlMs: DEFAULT_SPILL_TTL_MS,
+            resultBudget: getTool(call.name)?.contract?.resultBudget,
+          });
+          budgetedOutput = budgeted.output;
+          // 只有真落了产物才登记 —— 没有产物指针可回读时，登记等于给未来的自己去
+          // 挖一个"折叠后看不到原文"的坑。
+          if (budgeted.enveloped && budgeted.artifactPath) {
+            readResultDedup.commit({
+              toolName: call.name,
+              args: call.arguments,
+              output: effectiveResult.output ?? '',
+              ok: effectiveResult.success,
+              turn: iterations,
+              artifactPath: budgeted.artifactPath,
+              chars: budgeted.originalChars,
+              lines: (effectiveResult.output ?? '').split('\n').length,
+            });
+          }
+        }
         const formattedToolResult = formatToolResult(call, {
           ...effectiveResult,
-          output: neutralizeBoundaries(budgeted.output),
+          output: neutralizeBoundaries(budgetedOutput),
         });
         promptParts.push(formattedToolResult);
         nativeToolMessages.push({
@@ -3833,8 +3867,8 @@ async function runToolLoopInner(
           // 原生 tool 消息只放工具正文/错误，不套 `[工具结果]` 包装；包装是 prompt 模式的产物。
           content: neutralizeBoundaries(
             effectiveResult.success
-              ? budgeted.output || '(no output)'
-              : effectiveResult.error ?? (budgeted.output || 'tool failed'),
+              ? budgetedOutput || '(no output)'
+              : effectiveResult.error ?? (budgetedOutput || 'tool failed'),
           ),
           tool_call_id: call.id,
           ...(effectiveResult.content ? { contentBlocks: effectiveResult.content } : {}),
