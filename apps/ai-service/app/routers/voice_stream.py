@@ -292,6 +292,10 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         reply_ms = round((time.perf_counter() - t0) * 1000, 1)
         await conn.text({"type": "final", "text": reply, "engineMs": reply_ms})
 
+        # 首段短切实测结论(2026-12-01,本机 tts_first_byte_probe + voice_stream_selftest):
+        # edge-tts 的首字节由「到微软服务的往返抖动」主导 —— 8 字 1.0~1.4 秒、21 字 1.4~3.4 秒,
+        # 与字数基本无关;把首段压到 12 字反而多一次合成往返(实测总时长 6.7 秒 → 8.7 秒)。
+        # 所以这里维持默认切分,first_segment_max_chars 留给换掉 edge-tts 之后再开。
         segments = split_speech_segments(reply)
         first_audio_ms: float | None = None
         emitted = 0

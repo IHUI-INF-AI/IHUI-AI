@@ -1,0 +1,152 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+"""实时语音链路自测:在服务端进程内直跑一遍「转写 → 引擎 → 分句合成」。
+
+跑的是什么:edge-tts 合成一句问话当"用户说的话" → faster-whisper 转写 →
+AgentEngine 一轮 thread.prompt → 回复按 voice_barge_in 的规则切句 → 逐句 edge-tts
+合成,记录第一段音频字节花落的时间。
+
+不是什么:不测网关、不测浏览器/手机采集、不测公网往返。这三段的数字只能在有登录态
+的真机上量 —— 本脚本只交付"模型 + 编排"这半程的真实耗时,不拿它冒充端到端。
+
+为什么还要它跑:此前首响只有服务端埋点字段,没有一次真实模型跑出来的数字。分句合成
+相对整段合成的收益也只有说法没有数;这条脚本把两个数都打出来。
+
+用法:
+    apps/ai-service/.venv/Scripts/python.exe scripts/voice_stream_selftest.py
+"""
+
+from __future__ import annotations
+
+import asyncio
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.core.voice_barge_in import split_speech_segments  # noqa: E402
+from app.routers import engine_voice as ev  # noqa: E402
+
+VOICE = "zh-CN-XiaoxiaoNeural"
+QUESTION = "用一句话告诉我,晚上适合做什么运动"
+SELFTEST_USER = "selftest-local"
+SELFTEST_ROLE = 0
+
+
+async def _engine_call(method: str, params: dict) -> dict:
+    resp = await ev._engine_call(
+        {"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+        SELFTEST_USER,
+        SELFTEST_ROLE,
+    )
+    if resp is None:
+        raise RuntimeError(f"{method} 无响应(引擎未初始化?)")
+    if "error" in resp:
+        raise RuntimeError(f"{method} 失败: {resp['error']}")
+    return resp["result"]
+
+
+def _ms(t: float) -> int:
+    return int(round(t * 1000))
+
+
+async def main() -> int:
+    print("[selftest] 1/5 合成「用户问话」(edge-tts 真实合成)")
+    t = time.perf_counter()
+    question_mp3 = await ev._synthesize_speech(QUESTION, VOICE)
+    synth_q_ms = _ms(time.perf_counter() - t)
+    print(f"        问话 {len(question_mp3)} 字节,用时 {synth_q_ms} 毫秒")
+
+    print("[selftest] 2/5 转写(faster-whisper 真实模型)")
+    if "--skip-stt" in sys.argv:
+        # 本机 huggingface 缓存为空、镜像又连不上时,STT 这一段在物理上跑不了。
+        # 不假装转写过:跳过就用问句原文顶替,报告里把 sttMs 记成 -1。
+        transcript = QUESTION
+        stt_ms = -1
+        print("        跳过 STT(模型未缓存),用问句原文顶替,sttMs 记为 -1")
+    else:
+        t = time.perf_counter()
+        transcript = await ev._transcribe_audio(question_mp3, "question.mp3", "zh")
+        stt_ms = _ms(time.perf_counter() - t)
+        print(f"        转写={transcript!r},用时 {stt_ms} 毫秒")
+    if not transcript.strip():
+        print("[selftest] 转写为空,链路不成立")
+        return 2
+
+    print("[selftest] 3/5 新建引擎线程")
+    thread = await _engine_call("thread.start", {})
+    thread_id = str(thread["threadId"])
+    print(f"        threadId={thread_id}")
+
+    print("[selftest] 4/5 引擎一轮回复(AgentEngine thread.prompt)")
+    if "--skip-engine" in sys.argv:
+        # LLM 号池全 429 时引擎回空。合成时序不需要 LLM 参与,用固定文案照测,
+        # 把 engineMs 记成 -1,不把"没调通模型"混进首响数字里。
+        reply = (
+            "晚上适合做轻度有氧,比如快走二十分钟。"
+            "如果想安静一点,做一组拉伸也很好。"
+            "关键是别在睡前两小时内做剧烈运动,不然容易睡不着。"
+        )
+        engine_ms = -1
+        print("        跳过引擎(号池 429),用固定文案测合成时序,engineMs 记为 -1")
+    else:
+        t = time.perf_counter()
+        result = await _engine_call(
+            "thread.prompt",
+            {"threadId": thread_id, "input": ev._voice_wrap_delegation(transcript, first_turn=True)},
+        )
+        engine_ms = _ms(time.perf_counter() - t)
+        reply = str(result.get("finalResponse") or "")
+        print(f"        回复 {len(reply)} 字,用时 {engine_ms} 毫秒")
+        print(f"        回复正文={reply!r}")
+    if not reply.strip():
+        print("[selftest] 回复为空,链路不成立")
+        return 3
+
+    segments = split_speech_segments(reply)
+    print(f"[selftest] 5/5 分句合成:切成 {len(segments)} 段")
+    t = time.perf_counter()
+    first_ms: int | None = None
+    total_bytes = 0
+    for index, seg in enumerate(segments):
+        audio = await ev._synthesize_speech(seg, VOICE)
+        total_bytes += len(audio)
+        if first_ms is None:
+            first_ms = _ms(time.perf_counter() - t)
+        print(f"        第 {index + 1} 段 {len(seg)} 字 → {len(audio)} 字节(累计 {_ms(time.perf_counter() - t)} 毫秒)")
+    seg_total_ms = _ms(time.perf_counter() - t)
+
+    print("[selftest] 对照:整段一次性合成(旧回合式口径)")
+    t = time.perf_counter()
+    whole = await ev._synthesize_speech(reply, VOICE)
+    whole_ms = _ms(time.perf_counter() - t)
+    print(f"        整段 {len(whole)} 字节,用时 {whole_ms} 毫秒")
+
+    print("")
+    print("=== 本机实测(不含网络与采集) ===")
+    print(f"  转写 STT          : {stt_ms} ms")
+    print(f"  引擎回复          : {engine_ms} ms")
+    print(f"  首段音频(分句)    : {first_ms} ms   ← 首响的模型侧部分")
+    print(f"  全部分句合成      : {seg_total_ms} ms / {len(segments)} 段 / {total_bytes} 字节")
+    print(f"  整段一次性合成    : {whole_ms} ms / {len(whole)} 字节")
+    if first_ms is not None and whole_ms > 0:
+        print(f"  分句相对整段的提前量: {whole_ms - first_ms} ms")
+    print("")
+    print("口径:以上是服务端本机数字;端到端首响 = 采集 + 上行 + 上面的首响 + 下行 + 播放。")
+
+    ok = (
+        bool(transcript.strip())
+        and bool(reply.strip())
+        and len(segments) >= 1
+        and first_ms is not None
+        and first_ms > 0
+    )
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))
