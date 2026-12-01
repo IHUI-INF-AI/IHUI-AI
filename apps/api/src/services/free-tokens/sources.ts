@@ -223,5 +223,48 @@ export const DEFAULT_FREE_TOKEN_SOURCES: readonly SeedSource[] = [
     tier: 3,
     fetchIntervalMinutes: 180,
   },
+  // ---- 活动中心（2026-12-01 加）：新闻首页抓了 44 条最后全判 not_wool，
+  // 因为首页抽出来的是资讯列表，本来就"没有可领的活动"。真活动躺在各家活动中心里，
+  // 这四个 URL 实测 200 且正文含「免费」，比新闻首页有用得多。
+  {
+    slug: 'tencent-cloud-act',
+    name: '腾讯云 活动中心',
+    sourceType: 'official_page',
+    url: 'https://cloud.tencent.com/act',
+    homepageUrl: 'https://cloud.tencent.com/',
+    vendorName: '腾讯云',
+    tier: 1,
+    fetchIntervalMinutes: 120,
+  },
+  {
+    slug: 'aliyun-activity',
+    name: '阿里云 活动中心',
+    sourceType: 'official_page',
+    url: 'https://www.aliyun.com/activity',
+    homepageUrl: 'https://www.aliyun.com/',
+    vendorName: '阿里云',
+    tier: 1,
+    fetchIntervalMinutes: 120,
+  },
+  {
+    slug: 'siliconflow-activity',
+    name: '硅基流动 活动页',
+    sourceType: 'official_page',
+    url: 'https://siliconflow.cn/activity',
+    homepageUrl: 'https://www.siliconflow.cn/',
+    vendorName: '硅基流动',
+    tier: 1,
+    fetchIntervalMinutes: 120,
+  },
+  {
+    slug: 'volcengine-activity',
+    name: '火山引擎 活动中心',
+    sourceType: 'official_page',
+    url: 'https://www.volcengine.com/activity',
+    homepageUrl: 'https://www.volcengine.com/',
+    vendorName: '火山引擎',
+    tier: 1,
+    fetchIntervalMinutes: 180,
+  },
 ] as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
