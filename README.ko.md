@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 기타:收编更新日志自动产物(含 792726124 与近期多枚) (cbdcb997f)
 - 🚀 기능/개선:超时预算随重试放大并封顶,队列水位补 retrying (792726124)
 - 🚀 기능/개선:7x24 第二刀 失败归因与重排(可重试错误用满重试次数, 参数/磁盘满类一次判死) (d01dfdac5)
 - 🔧 기타:长期记忆两端点文件补版权头与溯源水印 (541bb18c8)
@@ -2246,14 +2247,18 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 - 🐞 수정:prefer native desktop bridge for desktop_browser (cc3ddcd5c)
 - 🔧 기타:同步更新日志四语言(门自动产物) (2f7cc1776)
 - 🔧 기타:同步路由覆盖产物(302/302 契约行 → 241 屏 + 60 alias, 0 未解析) (0119fb37b)
-- 🔧 기타:清偿八条未映射 web 路由 —— 逐条如实判定并写明动态段/工作区缺口 (96bf2538d)
 - 🔧 기타:同步更新日志四语言(门自动产物) (77fcb762e)
+- 🔧 기타:清偿八条未映射 web 路由 —— 逐条如实判定并写明动态段/工作区缺口 (96bf2538d)
 - 🔧 기타:门自动产物同步 (119410aae)
 - 🐞 수정:RN 记忆页进页即拉长期记忆,小程序同源壳自动跟随 (ba22a0554)
+- 🐞 수정:worker 改回 Proactor(存储层同步化后不再需要牺牲子进程能力),long_running_command 可在 worker 内执行 (b03ff8b0b)
+- 🐞 수정:任务存储换同步连接池+线程池,解决 Proactor 下 psycopg 异步不可用(浏览器子进程与数据库不再互斥);20 单测改同步 fake (6b18aabb2)
 - 🔧 기타:同步更新日志四语言 (cbe87acf4)
 - 🔧 기타:钉住 /start 卡片登录态自动发送载荷 (4045d02cf)
+- 🚀 기능/개선:持久任务队列开 HTTP 门 /api/v1/ai/agent-tasks(提交/查询/水位,身份走已验签主体) (5707c8bc5)
+- 🔧 기타:补默认安装与 SSO cookie 运行证据 (16f52c497)
+- 🔧 기타:门自动产物同步 (9957379d1)
 - 🚀 기능/개선:长期记忆接入移动双端 UI - 我的记忆一屏两 tab 覆盖 /api/memory 与 /api/longterm-memory (a5c5f4103)
-- 🐞 수정:worker 改回 Proactor(存储层同步化后不再需要牺牲子进程能力),long_running_command 可在 worker 内执行 (b03ff8b0b)
 - 🐞 수정:worker 启动器加 -BindRepo 并修正日志路径,避免被 IHUI_AI_ROOT 带到旧副本;计划任务默认绑定本仓库 (29ca40fd1)
 - 🔧 기타:补线上 wss 与 NSIS 安装包验收证据 (0c620e316)
 - 🚀 기능/개선:八卡接入 Agent 对话与工具预选 (fb8bf8d4c)

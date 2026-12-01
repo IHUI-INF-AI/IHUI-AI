@@ -1,0 +1,478 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""实时语音流式会话(WS)—— 毫秒级上行 + 分句 TTS 边出边发 + 可打断 + 帧级审计。
+
+立因(观察 / 推断 / 未判定,AGENTS.md §0.12):
+    · 观察:本仓现网语音是**半双工回合制** —— 说完自动发、整段朗读,即
+      `engine_voice.py` 的 `POST /sessions/{sid}/turn`(音频进 → whisper → 引擎 →
+      整段 edge-tts → base64 一次返回)。`voice_barge_in.py` 已把「段间静默可打断」
+      的基线固化成判据并随 `/voice/tts/stream` 下发,`realtime_voice_session.py`
+      已把「帧准入 → 逐帧可回放」写成纯判据 —— 但两者在仓内**都没有 WS 传输层
+      接管**,判据层是生产孤儿(除测试外零引用)。
+    · 推断:对照产品(豆包一类实时语音)的能力焦点是「连续收发 + 随时打断」,
+      但外部无法证明「这次输出基于哪一轮帧读数、写入是否原子」。这一层我们不
+      靠提示词约定,靠账本。
+    · 未判定:对照内部实现未做二进制取证,不冒充取证;本模块只对齐可观察行为。
+
+本模块做三件事,缺一都不算接上:
+    ① 传输:一条 WS 承担「音频帧上行 / 事件与音频块下行」,不再走请求-响应回合。
+    ② 时延:commit 之后**不再等整段回复合成**,按句读切段逐段合成逐段下发
+       (首段合成数十字,而不是上千字一次合成),metrics 里给出 commit→首块音频
+       的真实毫秒数(firstAudioMs),不估算。
+    ③ 审计:每个二进制音频帧走一遍 `realtime_voice_session.append_frame`
+       —— 指纹由**服务端**算(客户端零负担),序号由服务端单调维护,
+       账本落内存,可逐行回放复核。这是对照产品给不出的东西。
+
+刻意不做:
+    · 不做 WebRTC/AEC —— 端侧采集与回声消除在客户端,本模块只吃 PCM 16k mono s16le。
+    · 不猜引擎 delta 事件结构:第一版回复文本按 `finalResponse` 整段拿,
+      分句合成流水下发;**引擎 delta 直连合成是下一刀**,这里不假装已经流式生成。
+    · 不落盘、不新建第二套判据(复用 realtime_voice_session / voice_barge_in)。
+
+协议(客户端 ↔ 服务端):
+    上行文本: {"type":"start","threadId":null,"sttLanguage":"zh","ttsVoice":"zh-CN-XiaoxiaoNeural","autoCommit":true}
+              {"type":"commit"} / {"type":"interrupt"} / {"type":"close"}
+    上行二进制: PCM 16kHz 单声道 16bit 小端(每次 100ms = 3200 字节为佳,不强制)
+    下行文本: ready / frame / stt / final / segment_start / segment_end / turn_end /
+              interrupted / error
+    下行二进制: 逐段 mp3 音频块(mime audio/mpeg)
+"""
+
+from __future__ import annotations
+
+import array
+import asyncio
+import hashlib
+import io
+import json
+import logging
+import time
+import uuid
+import wave
+from typing import Any
+
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
+from ..core.jwt_auth import verify_access_token
+from ..core.realtime_voice_session import ACCEPTED, BARGED_IN, append_frame
+from ..core.voice_barge_in import (
+    FRAME_HOP_MS,
+    SEGMENT_TAIL_SILENCE_MS,
+    VOICED_RMS_THRESHOLD,
+    policy_payload,
+    split_speech_segments,
+)
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+# ── 音频契约(客户端必须按这个采样率发帧;不猜、不做重采样) ─────────────────
+SAMPLE_RATE = 16000
+SAMPLE_WIDTH = 2 # s16le
+FRAME_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * FRAME_HOP_MS // 1000  # 100ms = 3200B
+
+# ── 会话状态机(第一版:输出类动作不启用「先用后动」指纹维,只审输入帧) ───────
+STATE_OPEN = "open"
+STATE_CLOSED = "closed"
+_REGISTERED_KINDS = frozenset({"audio", "vad", "commit", "interrupt", "close"})
+_POLICY: dict[str, Any] = {
+    "registered_kinds": _REGISTERED_KINDS,
+    # 空集 = 不启用 V7:本版客户端不发输出动作帧(commit/interrupt 走文本帧),
+    # 留待「客户端自算指纹」的下一刀再把 output_kinds 打开。
+    "output_kinds": frozenset(),
+    "transitions": {
+        STATE_OPEN: _REGISTERED_KINDS,
+        STATE_CLOSED: frozenset(),
+    },
+}
+_ZERO_FP = "0" * 64  # 合法指纹占位(合型即可,不进真账)
+
+_MAX_FRAMES = 100_000  # ttl(以帧序号为量纲)
+_MAX_UTTERANCE_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 60  # 单次发言上限 60s
+_VOICE_WHITELIST_FALLBACK = "zh-CN-XiaoxiaoNeural"
+
+
+# ── 可替换钩子(测试 monkeypatch 这三个,不真跑模型/网络) ──────────────────────
+
+
+async def _stt(wav_bytes: bytes, language: str | None) -> str:
+    """WAV 字节 → 文本。默认复用 engine_voice 的 faster-whisper 内核。"""
+    from .engine_voice import _transcribe_audio
+
+    return await _transcribe_audio(wav_bytes, "turn.wav", language)
+
+
+async def _engine_prompt(thread_id: str, text: str, user_id: str, role_id: int) -> str:
+    """把转写投给引擎线程,拿回整段回复文本(带令牌主体绑定)。"""
+    from .engine_voice import _engine_call
+
+    response = await _engine_call(
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "thread.prompt",
+            "params": {"threadId": thread_id, "input": text},
+        },
+        user_id,
+        role_id,
+    )
+    if response is None or "error" in response:
+        raise RuntimeError(str((response or {}).get("error", {}).get("message", "引擎执行失败")))
+    return str(response["result"].get("finalResponse") or "")
+
+
+async def _tts(text: str, voice: str) -> bytes:
+    """单段文本 → mp3 字节。默认走 edge-tts(零 key,逐段独立合成)。"""
+    import edge_tts
+
+    communicate = edge_tts.Communicate(text, voice=voice)
+    chunks: list[bytes] = []
+    async for chunk in communicate.stream():
+        if chunk.get("type") == "audio":
+            chunks.append(chunk["data"])
+    if not chunks:
+        raise RuntimeError("edge-tts 未返回音频数据")
+    return b"".join(chunks)
+
+
+async def _new_thread(user_id: str, role_id: int) -> str:
+    """建一条引擎线程(语音会话不绑线程时用)。"""
+    from .engine_voice import _engine_call
+
+    started = await _engine_call(
+        {"jsonrpc": "2.0", "id": 1, "method": "thread.start", "params": {}},
+        user_id,
+        role_id,
+    )
+    if started is None or "error" in started:
+        raise RuntimeError("建语音线程失败")
+    return str(started["result"]["threadId"])
+
+
+# ── 工具 ────────────────────────────────────────────────────────────────────
+
+
+def _pcm_to_wav(pcm: bytes) -> bytes:
+    """raw PCM(s16le mono 16k)→ 带 RIFF 头的 WAV(whisper 要文件头判格式)。"""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(SAMPLE_WIDTH)
+        w.setframerate(SAMPLE_RATE)
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+def _rms(pcm: bytes) -> float:
+    """归一化 RMS(0~1)。用于自动断句的静音判据,阈值来自 voice_barge_in 单一源。"""
+    if len(pcm) % 2:
+        pcm = pcm[:-1]
+    if not pcm:
+        return 0.0
+    samples = array.array("h", pcm)
+    total = 0
+    for v in samples:
+        total += v * v
+    return (total / len(samples)) ** 0.5 / 32768.0
+
+
+class _Conn:
+    """单连接的发送器:文本/二进制共用一把锁,避免交错写入半帧。"""
+
+    def __init__(self, ws: WebSocket) -> None:
+        self.ws = ws
+        self._lock = asyncio.Lock()
+
+    async def text(self, payload: dict[str, Any]) -> None:
+        async with self._lock:
+            await self.ws.send_text(json.dumps(payload, ensure_ascii=False))
+
+    async def binary(self, data: bytes) -> None:
+        async with self._lock:
+            await self.ws.send_bytes(data)
+
+
+def _ws_token(ws: WebSocket) -> str:
+    """握手取 token:?token= 优先,其次 Authorization: Bearer。"""
+    query_token = ws.query_params.get("token")
+    if isinstance(query_token, str) and query_token:
+        return query_token
+    header = ws.headers.get("authorization", "")
+    if header.lower().startswith("bearer "):
+        return header[7:].strip()
+    return ""
+
+
+def _coerce_role_id(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+@router.websocket("/voice/stream")
+async def voice_stream_ws(ws: WebSocket) -> None:
+    """一条连接 = 一场实时语音对话(多轮复用同一条引擎线程)。"""
+    token = _ws_token(ws)
+    payload = verify_access_token(token) if token else None
+    if payload is None:
+        await ws.close(code=1008, reason="Authentication required")
+        return
+    await ws.accept()
+
+    user_id = str(payload.get("userId") or payload.get("sub") or "")
+    role_id = _coerce_role_id(payload.get("roleId", 0))
+
+    conn = _Conn(ws)
+    session_id = f"vsl_{uuid.uuid4().hex[:12]}"
+    # 帧审计账本:每帧一行,可逐行回放(见 realtime_voice_session 模块)
+    ledger: list[dict[str, Any]] = []
+    audit_session: dict[str, Any] = {
+        "state": STATE_OPEN,
+        "current_frame_sha256": _ZERO_FP,
+        "ttl": _MAX_FRAMES,
+    }
+    seq_next = 1  # append_frame 的账本级判据要求空账本首帧 seq = 1(非 0)
+
+    buffer = bytearray()  # 未 commit 的 PCM
+    leftover = bytearray()  # 不足一帧的尾巴
+    thread_id = ""
+    tts_voice = _VOICE_WHITELIST_FALLBACK
+    stt_language: str | None = None
+    auto_commit = True
+    silent_ms = 0  # 连续静音累计
+    opened = time.time()
+    turn: asyncio.Task[Any] | None = None
+
+    async def _cancel_turn() -> None:
+        nonlocal turn
+        if turn is not None and not turn.done():
+            turn.cancel()
+            try:
+                await turn
+            except (asyncio.CancelledError, Exception):
+                pass
+        turn = None
+
+    async def _run_turn(pcm: bytes) -> None:
+        """一次发言:WAV → STT → 引擎 → 分句 TTS 逐段下发。"""
+        t0 = time.perf_counter()
+        if not pcm:
+            return
+        try:
+            wav = _pcm_to_wav(pcm)
+        except Exception as e:  # noqa: BLE001 - 编码失败回错误帧
+            await conn.text({"type": "error", "stage": "encode", "message": str(e)})
+            return
+        try:
+            transcript = (await _stt(wav, stt_language)).strip()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 - STT 失败不炸连接
+            await conn.text({"type": "error", "stage": "stt", "message": f"{type(e).__name__}: {e}"})
+            return
+        stt_ms = round((time.perf_counter() - t0) * 1000, 1)
+        if not transcript:
+            await conn.text(
+                {"type": "stt", "text": "", "note": "未检测到语音内容", "sttMs": stt_ms}
+            )
+            return
+        await conn.text({"type": "stt", "text": transcript, "sttMs": stt_ms})
+
+        try:
+            reply = await _engine_prompt(thread_id, transcript, user_id, role_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 - 引擎失败回错误帧
+            await conn.text({"type": "error", "stage": "engine", "message": f"{type(e).__name__}: {e}"})
+            return
+        reply_ms = round((time.perf_counter() - t0) * 1000, 1)
+        await conn.text({"type": "final", "text": reply, "engineMs": reply_ms})
+
+        segments = split_speech_segments(reply)
+        first_audio_ms: float | None = None
+        emitted = 0
+        for index, segment in enumerate(segments):
+            try:
+                audio = await _tts(segment, tts_voice)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # noqa: BLE001 - 某段合成失败:跳过该段,继续后面的
+                await conn.text(
+                    {
+                        "type": "error",
+                        "stage": "tts",
+                        "index": index,
+                        "message": f"{type(e).__name__}: {e}",
+                    }
+                )
+                continue
+            if first_audio_ms is None:
+                first_audio_ms = round((time.perf_counter() - t0) * 1000, 1)
+            await conn.text(
+                {"type": "segment_start", "index": index, "text": segment}
+            )
+            await conn.binary(audio)
+            await conn.text({"type": "segment_end", "index": index})
+            emitted += 1
+
+        total_ms = round((time.perf_counter() - t0) * 1000, 1)
+        await conn.text(
+            {
+                "type": "turn_end",
+                "metrics": {
+                    "sttMs": stt_ms,
+                    "engineMs": reply_ms,
+                    "firstAudioMs": first_audio_ms,
+                    "totalMs": total_ms,
+                    "segments": emitted,
+                    "frames": len(ledger),
+                },
+            }
+        )
+
+    def _audit_frame(pcm_frame: bytes) -> dict[str, Any]:
+        """服务端自算指纹 + 单调 seq → 过判据并落账,返回 verdict。"""
+        nonlocal seq_next, ledger
+        frame = {
+            "seq": seq_next,
+            "kind": "audio",
+            "frame_sha256": hashlib.sha256(pcm_frame).hexdigest(),
+        }
+        new_ledger, verdict = append_frame(ledger, frame, audit_session, _POLICY)
+        if new_ledger is not ledger:  # 只有真落账才推进
+            ledger = list(new_ledger)
+            seq_next += 1
+            audit_session["current_frame_sha256"] = frame["frame_sha256"]
+        return verdict
+
+    try:
+        await conn.text(
+            {
+                "type": "ready",
+                "sessionId": session_id,
+                "policy": policy_payload(),
+                "sampleRate": SAMPLE_RATE,
+                "frameMs": FRAME_HOP_MS,
+                "frameBytes": FRAME_BYTES,
+            }
+        )
+        while True:
+            message = await ws.receive()
+            if message["type"] == "websocket.disconnect":
+                break
+
+            if message.get("bytes") is not None:
+                pcm = message["bytes"]
+                if not pcm:
+                    continue
+                # ── 帧审计:不通过就丢弃该帧(不静默放行,回一条 frame 事件说明为什么)
+                verdict = _audit_frame(pcm)
+                if verdict["verdict"] not in (ACCEPTED, BARGED_IN):
+                    await conn.text(
+                        {
+                            "type": "frame",
+                            "seq": verdict.get("seq"),
+                            "verdict": verdict["verdict"],
+                            "reason": verdict["reason"],
+                        }
+                    )
+                    continue
+                # ── 自动断句:有声帧累计清零静音;静音超过段尾基线自动 commit
+                level = _rms(pcm)
+                if level >= VOICED_RMS_THRESHOLD:
+                    silent_ms = 0
+                else:
+                    silent_ms += FRAME_HOP_MS
+                if (
+                    auto_commit
+                    and buffer
+                    and silent_ms >= SEGMENT_TAIL_SILENCE_MS
+                    and turn is None
+                ):
+                    pcm_all = bytes(buffer)
+                    buffer.clear()
+                    silent_ms = 0
+                    if len(pcm_all) <= _MAX_UTTERANCE_BYTES:
+                        turn = asyncio.ensure_future(_run_turn(pcm_all))
+                    continue
+
+                if turn is not None and not turn.done():
+                    # 正在回复时用户又说话:音频照收,等 commit 时打断
+                    pass
+                buffer.extend(pcm)
+                if len(buffer) > _MAX_UTTERANCE_BYTES:
+                    del buffer[: len(buffer) - _MAX_UTTERANCE_BYTES]
+                continue
+
+            raw = message.get("text")
+            if not raw:
+                continue
+            try:
+                payload_obj = json.loads(raw)
+            except json.JSONDecodeError:
+                await conn.text({"type": "error", "stage": "protocol", "message": "非 JSON 文本帧"})
+                continue
+            kind = payload_obj.get("type")
+
+            if kind == "start":
+                if thread_id:
+                    await conn.text({"type": "error", "stage": "start", "message": "会话已开始"})
+                    continue
+                tts_voice = str(payload_obj.get("ttsVoice") or _VOICE_WHITELIST_FALLBACK)
+                stt_language = payload_obj.get("sttLanguage") or None
+                auto_commit = bool(payload_obj.get("autoCommit", True))
+                wanted = payload_obj.get("threadId")
+                try:
+                    thread_id = str(wanted) if wanted else await _new_thread(user_id, role_id)
+                except Exception as e:  # noqa: BLE001 - 建线程失败直接收尾
+                    await conn.text({"type": "error", "stage": "thread", "message": f"{type(e).__name__}: {e}"})
+                    break
+                await conn.text({"type": "started", "threadId": thread_id})
+                continue
+
+            if kind == "commit":
+                if turn is not None and not turn.done():
+                    await _cancel_turn()
+                    await conn.text({"type": "interrupted", "reason": "commit"})
+                pcm_all = bytes(buffer)
+                buffer.clear()
+                silent_ms = 0
+                if pcm_all:
+                    turn = asyncio.ensure_future(_run_turn(pcm_all))
+                continue
+
+            if kind == "interrupt":
+                await _cancel_turn()
+                buffer.clear()
+                silent_ms = 0
+                await conn.text({"type": "interrupted", "reason": "interrupt"})
+                continue
+
+            if kind == "close":
+                audit_session["state"] = STATE_CLOSED
+                await _cancel_turn()
+                await conn.text({"type": "closed", "sessionId": session_id})
+                break
+
+            await conn.text(
+                {"type": "error", "stage": "protocol", "message": f"未知文本帧类型: {kind!r}"}
+            )
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:  # noqa: BLE001 - 连接级异常不冒泡到 ASGI
+        logger.warning("[voice-stream] 连接异常结束: %s", e)
+    finally:
+        audit_session["state"] = STATE_CLOSED
+        await _cancel_turn()
+        logger.info(
+            "[voice-stream] 会话结束 sid=%s frames=%s ledger=%s 时长=%.1fs",
+            session_id,
+            seq_next,
+            len(ledger),
+            time.time() - opened,
+        )
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
