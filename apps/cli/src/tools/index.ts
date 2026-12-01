@@ -1677,6 +1677,34 @@ function applyToolRegistration(
   return null;
 }
 
+/**
+ * 校验失败时回灌的「参考入参」。
+ *
+ * 立因：模型把参数写错后，能看见的只有一行 violations（字段名 + 期望类型），
+ * 往往要在同一个字段上再错一两次才摸对形状。工具自己声明过正确入参（`inputExamples`），
+ * 那就把第一条示例原样回给模型——一次就够，不额外占回合。
+ *
+ * 三条边界：
+ *   - 没有示例 ⇒ 空串（绝大多数工具走这条，文案与改前逐字相同）；
+ *   - 示例序列化失败（循环引用）⇒ 空串，绝不让坏示例把拒绝路径带崩；
+ *   - 超过 200 字符 ⇒ 截断加省略号，不让 repair 文案自己变成一个大结果。
+ * 调用方只在**未耗尽**的窗口里拼接它：窗口已满时判据是「别再这样发了」，给样例等于鼓励重发。
+ */
+function formatRepairExample(tool: Tool): string {
+  const example = tool.inputExamples?.[0];
+  if (example === undefined) return '';
+  let json: string;
+  try {
+    json = JSON.stringify(example.input);
+  } catch {
+    return '';
+  }
+  if (json.length > 200) json = `${json.slice(0, 200)}...`;
+  // 单行:拒绝文案要能安全进 tool_result 的 error 字段(既有断言钉着"不含 CR/LF"),
+  // 所以这里用空格分隔而不是换行,示例本身也因此不会把错误变成多行块。
+  return ` ; example_input -> ${json}`;
+}
+
 function applyToolArgValidation(tool: Tool, call: ParsedToolCall): ToolResult | null {
   const toolArgMode = resolveToolArgValidationMode();
   if (toolArgMode === 'enforce') {
@@ -1684,12 +1712,13 @@ function applyToolArgValidation(tool: Tool, call: ParsedToolCall): ToolResult | 
     if (decision.status === 'reject') {
       const repair = noteEnforceRepairRejection(tool.name);
       const violations = formatValidationErrorsLine(decision.errors);
+      const exampleHint = repair.exhausted ? '' : formatRepairExample(tool);
       return {
         success: false,
         output: '',
         error: repair.exhausted
           ? `arg_validation_exhausted: rejection #${repair.attempt} exceeds the ${repair.max}-attempt repair window; do not re-issue this call without new information. last violations -> ${violations}`
-          : `arg_validation_failed (${repair.attempt}/${repair.max}): fix these fields and retry. violations -> ${violations}`,
+          : `arg_validation_failed (${repair.attempt}/${repair.max}): fix these fields and retry. violations -> ${violations}${exampleHint}`,
         errorType: repair.exhausted ? 'invalid_arguments_exhausted' : 'invalid_arguments',
       };
     }
