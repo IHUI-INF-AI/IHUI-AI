@@ -54,6 +54,15 @@ import {
   type ToolContentBlock,
 } from '../tools/index.js';
 import { materializeToolContent } from '../tools/result-envelope/tool-content.js';
+// 第四十轮：工具结果的时效契约 —— 模型手里的旧读数，下一轮就先核对一遍。
+import {
+  createFreshnessLedger,
+  formatFreshnessNotice,
+  freshnessEnabled,
+  nodeFreshnessProbe,
+  recordToolObservation,
+  recheckLedger,
+} from '../tools/result-freshness.js';
 import {
   MAX_PARALLEL_TOOL_CALLS_ENV,
   executeToolCallsWithDependencyGraph,
@@ -2483,6 +2492,10 @@ async function runToolLoopInner(
   let assistantText = '';
   let hadError = false;
   let iterations = 0;
+  // 第四十轮：本回合的"看见过什么"台账。开关 IHUI_RESULT_FRESHNESS=0 时不建，
+  // 整条路径逐字节回到旧行为（连一次 stat 都不做）。
+  const freshnessLedger = freshnessEnabled() ? createFreshnessLedger() : null;
+  const freshnessProbe = freshnessLedger ? nodeFreshnessProbe() : null;
   // G-633(2026-09-29):回合起点预留号。每轮循环开始时向进程级分配器原子预留,
   // 账本 turn/streamId 前缀都用它 —— 并发回合(多会话/多 agent)绝不复用同一 turnId。
   // 0 = 尚无预留(0 号永不发出,循环未启动时预建账本不会带号落盘)。
@@ -3693,6 +3706,18 @@ async function runToolLoopInner(
           durationMs,
           error: effectiveResult.error,
         });
+        // 第四十轮：记下"模型现在手里这份读数，观察时对象长什么样"。
+        // 失败的调用不登记（没读到东西）；`replayed` 的快照照样登记，但观察时刻取
+        // 快照产时刻 —— 这正是模型需要知道的"这条不是现在的读数"。
+        if (freshnessLedger && freshnessProbe) {
+          recordToolObservation(freshnessLedger, {
+            call,
+            result: effectiveResult,
+            workspacePath: opts.ctx.workspacePath,
+            turn: iterations,
+            probe: freshnessProbe,
+          });
+        }
         // 自动复审触发(2026-11-12):旁路,默认关闭。只判"该不该跑",不在此执行诊断本身
         // —— 诊断要起 tsc/eslint,放在工具循环内会拖住回合。这里只累计状态并把
         // "该审了"的事实记下,由调用方(ACP/命令层)在回合外执行。
@@ -3788,6 +3813,14 @@ async function runToolLoopInner(
           tool_call_id: call.id,
           ...(effectiveResult.content ? { contentBlocks: effectiveResult.content } : {}),
         });
+      }
+
+      // 第四十轮：结果时效复查。窗口里最近 24 条、同一对象只查一次，一条 syscall 一次；
+      // 没有需要说的就一个字都不加 —— 每轮刷一句"都新鲜"等于白烧上下文。
+      if (freshnessLedger && freshnessProbe) {
+        const findings = recheckLedger(freshnessLedger, { probe: freshnessProbe, now: Date.now() });
+        const notice = formatFreshnessNotice(findings, iterations);
+        if (notice) metaParts.push(notice);
       }
 
       // P1-2 Reminders:工具结果后自动注入系统提醒(context budget / iteration progress)
