@@ -87,7 +87,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
-- 🔧 工程/其他:补齐撤销测试文件的版权水印 (7fe69fee6)
 - 🔧 工程/其他:语音链路改走直连 LLM,首响从 8~10 秒压到 1.75 秒 (a7b7be6dc)
 - 🔧 工程/其他:收敛派生件重生成(ui-routes 968 条 / README 数字块) (f92efe970)
 - 🔧 工程/其他:宿主完整性守门与禁VHD红线(2026-12-01) (5845bb2a5)
