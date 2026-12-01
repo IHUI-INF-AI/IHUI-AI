@@ -12821,6 +12821,7 @@
     "voiceInputNativeFallback": "Browser speech service unavailable. Switched to local transcription, please try again",
     "voiceInputNetworkError": "Network error. Please check your connection and try again",
     "voiceInputStart": "Voice Input",
+    "voiceRealtime": "Realtime Voice",
     "voiceInputStop": "Stop Voice Input",
     "voiceInputSttFailed": "Transcription failed. Please retry later or check the local speech service",
     "voiceInputUnauthorized": "Login expired. Please refresh the page and try again",
