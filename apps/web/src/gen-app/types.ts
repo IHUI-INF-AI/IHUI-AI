@@ -110,7 +110,11 @@ export interface GenAppPlan {
   prompt: string
   summary: string
   pages: Array<{ id: string; path: string; title: string; kind: string; blocks: string[] }>
-  collections: Array<{ key: string; name: string; fields: Array<{ key: string; name: string; type: string; required: boolean }> }>
+  collections: Array<{
+    key: string
+    name: string
+    fields: Array<{ key: string; name: string; type: string; required: boolean }>
+  }>
   permissions: GenAppPermissions
   spec: GenAppSpec
   permissionManifest: Record<string, unknown>
@@ -121,6 +125,35 @@ export interface GenAppVersionItem {
   version: number
   createdBy: string | null
   createdAt: string
+}
+
+export interface GenAppAnalytics {
+  summary: {
+    views: number
+    publicSubmissions: number
+    conversionRate: number | null
+    favorites: number
+    recordsTotal: number
+    pending: number
+    approved: number
+    rejected: number
+    cancelled: number
+  }
+  trend: Array<{ date: string; count: number }>
+  collections: Array<{
+    key: string
+    name: string
+    total: number
+    pending: number
+    approved: number
+    rejected: number
+    cancelled: number
+  }>
+  meta: {
+    listed: boolean
+    viewsSince: string | null
+    generatedAt: string
+  }
 }
 
 export interface GenAppPermissionItem {

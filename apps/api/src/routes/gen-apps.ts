@@ -5,7 +5,7 @@
 // 生成式应用平台编辑态 API（V1 骨架）。
 
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { and, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { randomBytes } from 'node:crypto'
 import {
@@ -33,7 +33,7 @@ import {
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { error, success, parseOrThrow } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
-import { currentUser, notifyUsers } from '../services/gen-app-helpers.js'
+import { currentUser, notifyUsers, roleForUser } from '../services/gen-app-helpers.js'
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0]
 
@@ -72,9 +72,10 @@ async function validateSquareListing(
 
   const text: string[] = []
   const walk = (value: unknown, key?: string) => {
-    if (value == null) return
+    if (value === null || value === undefined) return
     if (typeof value === 'string') {
-      if (key !== 'code' && key !== 'compiledCode' && key !== 'manifest' && key !== 'source') text.push(value)
+      if (key !== 'code' && key !== 'compiledCode' && key !== 'manifest' && key !== 'source')
+        text.push(value)
       return
     }
     if (Array.isArray(value)) {
@@ -82,7 +83,8 @@ async function validateSquareListing(
       return
     }
     if (typeof value === 'object') {
-      for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) walk(child, childKey)
+      for (const [childKey, child] of Object.entries(value as Record<string, unknown>))
+        walk(child, childKey)
     }
   }
   walk(spec)
@@ -382,7 +384,10 @@ export async function genAppRoutes(server: FastifyInstance) {
             .orderBy(desc(genApps.updatedAt))
             .limit(query.pageSize)
             .offset((query.page - 1) * query.pageSize),
-          tx.select({ count: sql<number>`count(*)::int` }).from(genApps).where(and(...where)),
+          tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(genApps)
+            .where(and(...where)),
         ])
 
         return success({
@@ -422,9 +427,23 @@ export async function genAppRoutes(server: FastifyInstance) {
         const [ownedCount] = await tx
           .select({ count: sql<number>`count(*)::int` })
           .from(genApps)
-          .where(and(eq(genApps.tenantId, tenantId), eq(genApps.ownerId, user.userId), isNull(genApps.deletedAt)))
+          .where(
+            and(
+              eq(genApps.tenantId, tenantId),
+              eq(genApps.ownerId, user.userId),
+              isNull(genApps.deletedAt),
+            ),
+          )
         if (Number(ownedCount?.count ?? 0) >= quota) {
-          return reply.status(429).send(error(429, `应用数量已达上限（${quota} 个），请先删除不再使用的应用`, 'APP_QUOTA_EXCEEDED'))
+          return reply
+            .status(429)
+            .send(
+              error(
+                429,
+                `应用数量已达上限（${quota} 个），请先删除不再使用的应用`,
+                'APP_QUOTA_EXCEEDED',
+              ),
+            )
         }
 
         let slug = body.slug ?? slugify(body.name)
@@ -501,6 +520,157 @@ export async function genAppRoutes(server: FastifyInstance) {
         const app = await findReadableApp(tx, id, tenantId, user.userId)
         if (!app) return reply.status(404).send(error(404, '应用不存在'))
         return success(app)
+      })
+    },
+  )
+
+  /**
+   * 基础分析：访问、公开提交、转化率、收藏、记录状态与集合分布。
+   * 访问/公开提交来自广场元数据的累计计数；记录状态与趋势来自 gen_app_records。
+   * 仅 owner / data_manager 可读，visitor 不能看到经营数据。
+   */
+  server.get(
+    '/:id/analytics',
+    {
+      schema: buildSchema({
+        tags: ['生成式应用'],
+        summary: '读取应用基础分析',
+      }),
+    },
+    async (request, reply) => {
+      const user = currentUser(request)
+      const tenantId = requireTenant(request)
+      if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
+      const { id } = parseOrThrow(idParamSchema, request.params)
+
+      return withTenant(db, tenantId, async (tx) => {
+        const app = await findReadableApp(tx, id, tenantId, user.userId)
+        if (!app) return reply.status(404).send(error(404, '应用不存在'))
+        const role = await roleForUser(tx, app, user.userId)
+        if (role === 'visitor') {
+          return reply.status(403).send(error(403, '只有创建者或数据协作者可以查看分析'))
+        }
+
+        const [meta] = await tx
+          .select()
+          .from(genAppSquareMeta)
+          .where(and(eq(genAppSquareMeta.appId, id), eq(genAppSquareMeta.tenantId, tenantId)))
+          .limit(1)
+
+        const [statusRows, collections, collectionStatusRows] = await Promise.all([
+          tx
+            .select({ status: genAppRecords.status, count: sql<number>`count(*)::int` })
+            .from(genAppRecords)
+            .where(and(eq(genAppRecords.appId, id), eq(genAppRecords.tenantId, tenantId)))
+            .groupBy(genAppRecords.status),
+          tx
+            .select({
+              id: genAppCollections.id,
+              key: genAppCollections.key,
+              name: genAppCollections.name,
+            })
+            .from(genAppCollections)
+            .where(and(eq(genAppCollections.appId, id), eq(genAppCollections.tenantId, tenantId))),
+          tx
+            .select({
+              collectionId: genAppRecords.collectionId,
+              status: genAppRecords.status,
+              count: sql<number>`count(*)::int`,
+            })
+            .from(genAppRecords)
+            .where(and(eq(genAppRecords.appId, id), eq(genAppRecords.tenantId, tenantId)))
+            .groupBy(genAppRecords.collectionId, genAppRecords.status),
+        ])
+
+        const statusCounts: Record<string, number> = {
+          pending: 0,
+          approved: 0,
+          rejected: 0,
+          cancelled: 0,
+        }
+        for (const row of statusRows) statusCounts[String(row.status)] = Number(row.count)
+
+        const collectionCounts = new Map<string, Record<string, number>>()
+        for (const row of collectionStatusRows) {
+          const current = collectionCounts.get(row.collectionId) ?? {
+            pending: 0,
+            approved: 0,
+            rejected: 0,
+            cancelled: 0,
+          }
+          current[String(row.status)] = Number(row.count)
+          collectionCounts.set(row.collectionId, current)
+        }
+
+        const since = new Date()
+        since.setUTCDate(since.getUTCDate() - 13)
+        since.setUTCHours(0, 0, 0, 0)
+        const dayExpr = sql<string>`to_char(${genAppRecords.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`
+        const trendRows = await tx
+          .select({ date: dayExpr, count: sql<number>`count(*)::int` })
+          .from(genAppRecords)
+          .where(
+            and(
+              eq(genAppRecords.appId, id),
+              eq(genAppRecords.tenantId, tenantId),
+              gte(genAppRecords.createdAt, since),
+            ),
+          )
+          .groupBy(dayExpr)
+        const trendMap = new Map(trendRows.map((row) => [row.date, Number(row.count)]))
+        const trend: Array<{ date: string; count: number }> = []
+        for (let offset = 13; offset >= 0; offset -= 1) {
+          const day = new Date()
+          day.setUTCDate(day.getUTCDate() - offset)
+          const key = day.toISOString().slice(0, 10)
+          trend.push({ date: key, count: trendMap.get(key) ?? 0 })
+        }
+
+        const totalRecords = Object.values(statusCounts).reduce((sum, count) => sum + count, 0)
+        const views = Number(meta?.viewsCount ?? 0)
+        const publicSubmissions = Number(meta?.submissionsCount ?? 0)
+        // 公开提交可能来自 API 直调或历史测试数据，不能保证一定小于页面访问量。
+        // 访问样本不足时返回 null，避免展示 10100% 这类失真转化率。
+        const conversionRate =
+          views > 0 && publicSubmissions <= views
+            ? Math.round((publicSubmissions / views) * 1000) / 10
+            : null
+
+        return success({
+          summary: {
+            views,
+            publicSubmissions,
+            conversionRate,
+            favorites: Number(meta?.favoritesCount ?? 0),
+            recordsTotal: totalRecords,
+            pending: statusCounts.pending ?? 0,
+            approved: statusCounts.approved ?? 0,
+            rejected: statusCounts.rejected ?? 0,
+            cancelled: statusCounts.cancelled ?? 0,
+          },
+          trend,
+          collections: collections.map((collection) => {
+            const counts = collectionCounts.get(collection.id) ?? {}
+            const total = ['pending', 'approved', 'rejected', 'cancelled'].reduce(
+              (sum, key) => sum + Number(counts[key] ?? 0),
+              0,
+            )
+            return {
+              key: collection.key,
+              name: collection.name,
+              total,
+              pending: Number(counts.pending ?? 0),
+              approved: Number(counts.approved ?? 0),
+              rejected: Number(counts.rejected ?? 0),
+              cancelled: Number(counts.cancelled ?? 0),
+            }
+          }),
+          meta: {
+            listed: Boolean(meta?.listed),
+            viewsSince: meta?.createdAt?.toISOString() ?? null,
+            generatedAt: new Date().toISOString(),
+          },
+        })
       })
     },
   )
@@ -588,11 +758,16 @@ export async function genAppRoutes(server: FastifyInstance) {
           .where(eq(genAppCodeBlocks.appId, id))
         const unsafeBlock = codeRows.find((row) => row.checkStatus !== 'passed' || !row.signature)
         if (unsafeBlock) {
-          return reply.status(409).send(error(409, `自定义代码区块「${unsafeBlock.blockId}」未通过检查或未签名，不能发布`))
+          return reply
+            .status(409)
+            .send(
+              error(409, `自定义代码区块「${unsafeBlock.blockId}」未通过检查或未签名，不能发布`),
+            )
         }
         if (body.listed) {
           const listingIssue = await validateSquareListing(spec, codeRows)
-          if (listingIssue) return reply.status(409).send(error(409, listingIssue, 'SQUARE_GATE_FAILED'))
+          if (listingIssue)
+            return reply.status(409).send(error(409, listingIssue, 'SQUARE_GATE_FAILED'))
         }
 
         const nextVersion = Math.max(app.version, app.publishedVersion) + 1
@@ -697,13 +872,24 @@ export async function genAppRoutes(server: FastifyInstance) {
         const [app] = await tx
           .select()
           .from(genApps)
-          .where(and(eq(genApps.id, id), eq(genApps.tenantId, tenantId), eq(genApps.ownerId, user.userId), isNotNull(genApps.deletedAt)))
+          .where(
+            and(
+              eq(genApps.id, id),
+              eq(genApps.tenantId, tenantId),
+              eq(genApps.ownerId, user.userId),
+              isNotNull(genApps.deletedAt),
+            ),
+          )
           .limit(1)
         if (!app) return reply.status(404).send(error(404, '回收站中没有该应用'))
         const now = new Date()
         const [updated] = await tx
           .update(genApps)
-          .set({ status: app.publishedVersion > 0 ? 'published' : 'draft', deletedAt: null, updatedAt: now })
+          .set({
+            status: app.publishedVersion > 0 ? 'published' : 'draft',
+            deletedAt: null,
+            updatedAt: now,
+          })
           .where(and(eq(genApps.id, id), eq(genApps.tenantId, tenantId)))
           .returning()
         return success(updated)
@@ -720,9 +906,20 @@ export async function genAppRoutes(server: FastifyInstance) {
       if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
       return withTenant(db, tenantId, async (tx) => {
         const items = await tx
-          .select({ id: genApps.id, name: genApps.name, deletedAt: genApps.deletedAt, cover: genApps.cover })
+          .select({
+            id: genApps.id,
+            name: genApps.name,
+            deletedAt: genApps.deletedAt,
+            cover: genApps.cover,
+          })
           .from(genApps)
-          .where(and(eq(genApps.tenantId, tenantId), eq(genApps.ownerId, user.userId), isNotNull(genApps.deletedAt)))
+          .where(
+            and(
+              eq(genApps.tenantId, tenantId),
+              eq(genApps.ownerId, user.userId),
+              isNotNull(genApps.deletedAt),
+            ),
+          )
           .orderBy(desc(genApps.deletedAt))
         const now = Date.now()
         return success({
@@ -960,7 +1157,11 @@ export async function genAppRoutes(server: FastifyInstance) {
 
       return withTenant(db, tenantId, async (tx) => {
         const canManage = await canManageData(tx, id, tenantId, user.userId)
-        const [app] = await tx.select({ id: genApps.id }).from(genApps).where(eq(genApps.id, id)).limit(1)
+        const [app] = await tx
+          .select({ id: genApps.id })
+          .from(genApps)
+          .where(eq(genApps.id, id))
+          .limit(1)
         if (!app) return reply.status(404).send(error(404, '应用不存在'))
 
         const where = [
@@ -984,7 +1185,10 @@ export async function genAppRoutes(server: FastifyInstance) {
             .orderBy(desc(genAppRecords.createdAt))
             .limit(query.pageSize)
             .offset((query.page - 1) * query.pageSize),
-          tx.select({ count: sql<number>`count(*)::int` }).from(genAppRecords).where(and(...where)),
+          tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(genAppRecords)
+            .where(and(...where)),
         ])
 
         return success({
@@ -1061,14 +1265,24 @@ export async function genAppRoutes(server: FastifyInstance) {
           payload: { reason: body.reason ?? null, previousStatus: record.status },
         })
 
-        const [app] = await tx.select({ name: genApps.name }).from(genApps).where(eq(genApps.id, id)).limit(1)
+        const [app] = await tx
+          .select({ name: genApps.name })
+          .from(genApps)
+          .where(eq(genApps.id, id))
+          .limit(1)
         await notifyUsers(tx, {
           tenantId,
           appId: id,
           userIds: [record.submitterId],
           type: `review_${body.status}`,
-          title: body.status === 'approved' ? `「${app?.name ?? '应用'}」审核通过` : `「${app?.name ?? '应用'}」审核被驳回`,
-          body: body.status === 'rejected' ? `驳回原因：${body.reason ?? '未填写'}` : '你的提交已通过审核，记录已锁定。',
+          title:
+            body.status === 'approved'
+              ? `「${app?.name ?? '应用'}」审核通过`
+              : `「${app?.name ?? '应用'}」审核被驳回`,
+          body:
+            body.status === 'rejected'
+              ? `驳回原因：${body.reason ?? '未填写'}`
+              : '你的提交已通过审核，记录已锁定。',
           resourceId: recordId,
         })
 
@@ -1094,7 +1308,13 @@ export async function genAppRoutes(server: FastifyInstance) {
         const [job] = await tx
           .select()
           .from(genAppJobs)
-          .where(and(eq(genAppJobs.id, jobId), eq(genAppJobs.appId, id), eq(genAppJobs.tenantId, tenantId)))
+          .where(
+            and(
+              eq(genAppJobs.id, jobId),
+              eq(genAppJobs.appId, id),
+              eq(genAppJobs.tenantId, tenantId),
+            ),
+          )
           .limit(1)
         if (!job) return reply.status(404).send(error(404, '任务不存在'))
         return success(job)

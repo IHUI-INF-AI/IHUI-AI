@@ -90,6 +90,15 @@ await step('应用设置页', async () => {
   if (!/发布|数据|通知|版本/.test(text)) throw new Error('settings page content missing')
 })
 
+await step('应用分析标签', async () => {
+  await page.getByRole('button', { name: '分析', exact: true }).click()
+  await page.getByText('基础分析', { exact: true }).waitFor({ timeout: 30000 })
+  await page.getByText('访问量', { exact: true }).waitFor({ timeout: 30000 })
+  const text = await page.locator('body').innerText()
+  if (!/转化率|提交记录|集合分布/.test(text)) throw new Error('analytics page content missing')
+  await page.screenshot({ path: `${OUT}/gen-app-analytics-admin.png`, fullPage: true })
+})
+
 await step('公开分享页', async () => {
   await page.goto(`${WEB}/s/${SHORT_CODE}`, { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(
