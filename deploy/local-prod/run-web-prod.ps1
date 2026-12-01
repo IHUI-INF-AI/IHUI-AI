@@ -6,6 +6,10 @@
 # 要求 apps/web/.next 已由 scripts/build-next-prod.ps1 完成生产构建。
 $ErrorActionPreference = 'Stop'
 
+# 发布脚本构建期会设置 IHUI_BUILD_DIST=.next-main；该变量会随 Start-Process 继承。
+# next start 也读同一个 distDir，启动时必须清掉，否则健康检查会去找已改名后的 .next-main。
+Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
+
 # 自隐藏兜底：不管调用方用什么方式拉起（Start-Process 只要带 -RedirectStandard* 就会强制新建
 # 可见控制台、-WindowStyle Hidden 被忽略），第一个动作就把自己的控制台窗口藏起来，
 # 桌面上不再留下 pwsh 黑框。GetConsoleWindow 为 0 表示本就没有控制台（CreateNoWindow），直接跳过。
