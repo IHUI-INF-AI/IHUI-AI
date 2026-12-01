@@ -16,6 +16,8 @@
 - precheck_content: 发布前合规自检(content_compliance_tools,标题/字数/话题词/承诺词/硬引导);
 - prepare_publish_draft: 一句话出稿→合规→落草稿(pipeline_tools,先查账号再生成,合规阻断不落库);
 - list_publish_accounts / publish_preflight / create_publish_draft / get_publish_stats: 发布账号清单、只读预检、落草稿与发布统计(publish_tools,不解密凭据/不执行发布);
+- search_knowledge: 知识库检索/入库/文档清单(knowledge_tools,归属由内部凭据注入);
+- ai_tutor: AI 助教讲解/提示/出题 + 课程检索/进度(learning_tools,复用 api/ai-tutor 与 api/learn);
 - update_publish_draft: 编辑草稿(publish_tools,重新预检且仍保持 draft,不替人确认);
 - get_publish_task: 单任务详情(publish_tools,只读状态/逐平台结果/失败原因/指标,供 Agent 诊断);
 - list_publish_tasks: 发布任务队列(publish_tools,只读草稿/定时/失败任务摘要,不含正文与凭据);
@@ -74,6 +76,8 @@ from .hr_tools import (
     hr_payroll_calc,
 )
 from .init_agents_md import init_agents_md
+from .knowledge_tools import search_knowledge
+from .learning_tools import ai_tutor
 from .payroll_handoff_tools import ai_payroll_handoff
 from .pipeline_tools import prepare_publish_draft
 from .publish_tools import (
@@ -110,6 +114,8 @@ __all__ = [
     "generate_chart",
     "generate_report",
     "parse_document",
+    "search_knowledge",
+    "ai_tutor",
     "sheet_formula_eval",
     "sheet_formula_validate",
     "extract_document_assets",

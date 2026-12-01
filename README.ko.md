@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 기타:同步更新日志四语言(门自动产物) (ef451ddda)
 - 🔧 기타:同步更新日志四语言(门自动产物) (77d799b4e)
 - 🚀 기능/개선:新增 full 全圆角色，社区首页 5 处正方形正圆改走角色（零视觉变化） (7332dade4)
 - 🚀 기능/개선:agent 任务 worker 闭环(领取-心跳续租-收尾-巡检)与任务类型字段 (32cc51ad8)

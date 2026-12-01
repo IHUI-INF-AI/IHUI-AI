@@ -16,25 +16,21 @@
 //! 这条链完全绕过页面 React,主窗页面即使是一张静态壳也能工作;浏览器动作仍然
 //! 落在真正的 WebView2 上(与页面 hook 走的是同一个 Rust 执行面)。
 //!
-//! 只支持 `ws://`(本机/内网验证);生产 `wss://` 需要 TLS 层,当前先由
-//! `IHUI_DESKTOP_AGENT_WS` 明确拒绝而不是静默降级。这样验证结果不会冒充线上。
+//! 支持 `ws://` 与 `wss://`;生产 TLS 根证书走 webpki-roots,由
+//! `tokio-tungstenite` 处理握手、帧、ping/pong,避免自写 TLS/帧层。
 
 use std::{
     collections::{HashMap, HashSet},
     env,
-    io,
     sync::OnceLock,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
+use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpStream,
-    time::{sleep, timeout},
-};
+use tokio::time::{sleep, timeout};
+use tokio_tungstenite::{connect_async, tungstenite::Message};
 
 /// 与 `apps/web/src/hooks/use-agent-control.ts` 的 DESKTOP_BROWSER_ACTIONS
 /// 以及 `embedded_browser_agent.rs` 的 AGENT_ACTIONS 逐字一致。
@@ -196,139 +192,21 @@ async fn ws_ticket(client: &reqwest::Client, token: &str) -> Result<String, Stri
     Err(last)
 }
 
-fn ws_endpoint() -> Result<(String, u16, String), String> {
-    let full = env::var("IHUI_DESKTOP_AGENT_WS")
-        .unwrap_or_else(|_| format!("{}/ws/notifications", api_base().replace("http://", "ws://")));
-    if let Some(rest) = full.strip_prefix("wss://") {
-        let _ = rest;
-        return Err("当前原生桥只支持 ws://(本机验证);生产 wss 需要 TLS 层".to_string());
-    }
-    let rest = full
-        .strip_prefix("ws://")
-        .ok_or_else(|| format!("IHUI_DESKTOP_AGENT_WS 不是 ws:// URL: {full}"))?;
-    let (authority, path) = match rest.find('/') {
-        Some(i) => (&rest[..i], &rest[i..]),
-        None => (rest, "/ws/notifications"),
-    };
-    let (host, port) = match authority.rsplit_once(':') {
-        Some((h, p)) => (h.to_string(), p.parse::<u16>().unwrap_or(80)),
-        None => (authority.to_string(), 80),
-    };
-    if host.is_empty() {
-        return Err(format!("IHUI_DESKTOP_AGENT_WS 缺 host: {full}"));
-    }
-    Ok((host, port, path.to_string()))
-}
-
-async fn ws_connect(ticket: &str) -> Result<TcpStream, String> {
-    let (host, port, path) = ws_endpoint()?;
-    let mut stream = TcpStream::connect((host.as_str(), port))
-        .await
-        .map_err(|e| format!("连接 {host}:{port} 失败: {e}"))?;
-    let key = {
-        // RFC 6455 的 Sec-WebSocket-Key 必须是 16 字节随机数的 base64(24 字符);
-        // 之前用可变长度字符串当 key,@fastify/websocket 直接回 400 Bad Request。
-        let mut bytes = [0u8; 16];
-        let now = now_millis();
-        for (i, b) in bytes.iter_mut().enumerate() {
-            *b = ((now >> (i % 8 * 8)) & 0xff) as u8 ^ (std::process::id() as u8) ^ (i as u8);
-        }
-        B64.encode(bytes)
-    };
-    let sep = if path.contains('?') { '&' } else { '?' };
-    let request = format!(
-        "GET {path}{sep}token={ticket} HTTP/1.1\r\nHost: {host}:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
-    );
-    stream
-        .write_all(request.as_bytes())
-        .await
-        .map_err(|e| format!("WS 握手写入失败: {e}"))?;
-    let mut head = Vec::with_capacity(1024);
-    let mut b = [0u8; 1];
-    loop {
-        stream
-            .read_exact(&mut b)
-            .await
-            .map_err(|e| format!("WS 握手读取失败: {e}"))?;
-        head.push(b[0]);
-        if head.ends_with(b"\r\n\r\n") {
-            break;
-        }
-        if head.len() > 8192 {
-            return Err("WS 握手响应头过长".to_string());
-        }
-    }
-    let text = String::from_utf8_lossy(&head);
-    if !text.starts_with("HTTP/1.1 101") && !text.starts_with("HTTP/1.0 101") {
-        return Err(format!("WS 握手未升级: {}", text.chars().take(200).collect::<String>()));
-    }
-    Ok(stream)
-}
-
-async fn read_u8(stream: &mut TcpStream) -> io::Result<u8> {
-    let mut b = [0u8; 1];
-    stream.read_exact(&mut b).await?;
-    Ok(b[0])
-}
-
-async fn read_frame(stream: &mut TcpStream) -> Result<(u8, Vec<u8>), String> {
-    let b1 = read_u8(stream).await.map_err(|e| format!("WS 读帧失败: {e}"))?;
-    let b2 = read_u8(stream).await.map_err(|e| format!("WS 读帧失败: {e}"))?;
-    let opcode = b1 & 0x0f;
-    let masked = b2 & 0x80 != 0;
-    let mut len = (b2 & 0x7f) as usize;
-    if len == 126 {
-        let mut ext = [0u8; 2];
-        stream.read_exact(&mut ext).await.map_err(|e| format!("WS 读帧长度失败: {e}"))?;
-        len = u16::from_be_bytes(ext) as usize;
-    } else if len == 127 {
-        let mut ext = [0u8; 8];
-        stream.read_exact(&mut ext).await.map_err(|e| format!("WS 读帧长度失败: {e}"))?;
-        len = usize::try_from(u64::from_be_bytes(ext)).unwrap_or(usize::MAX);
-    }
-    if len > 4 * 1024 * 1024 {
-        return Err(format!("WS 帧过大: {len}"));
-    }
-    let mut mask = [0u8; 4];
-    if masked {
-        stream.read_exact(&mut mask).await.map_err(|e| format!("WS 读 mask 失败: {e}"))?;
-    }
-    let mut payload = vec![0u8; len];
-    stream.read_exact(&mut payload).await.map_err(|e| format!("WS 读 payload 失败: {e}"))?;
-    if masked {
-        for (i, b) in payload.iter_mut().enumerate() {
-            *b ^= mask[i % 4];
-        }
-    }
-    Ok((opcode, payload))
-}
-
-async fn write_frame(stream: &mut TcpStream, opcode: u8, payload: &[u8]) -> Result<(), String> {
-    let mask = [
-        (now_millis() % 251) as u8,
-        (std::process::id() % 251) as u8,
-        0x5a,
-        0xa5,
-    ];
-    let mut frame = Vec::with_capacity(payload.len() + 14);
-    frame.push(0x80 | opcode);
-    if payload.len() < 126 {
-        frame.push(0x80 | payload.len() as u8);
-    } else if payload.len() <= u16::MAX as usize {
-        frame.push(0x80 | 126);
-        frame.extend_from_slice(&(payload.len() as u16).to_be_bytes());
+fn ws_url(ticket: &str) -> Result<String, String> {
+    let api = api_base();
+    let default_url = if let Some(rest) = api.strip_prefix("https://") {
+        format!("wss://{rest}/ws/notifications")
+    } else if let Some(rest) = api.strip_prefix("http://") {
+        format!("ws://{rest}/ws/notifications")
     } else {
-        frame.push(0x80 | 127);
-        frame.extend_from_slice(&(payload.len() as u64).to_be_bytes());
+        return Err(format!("IHUI_DESKTOP_AGENT_API 既不是 http:// 也不是 https://: {api}"));
+    };
+    let full = env::var("IHUI_DESKTOP_AGENT_WS").unwrap_or(default_url);
+    if !full.starts_with("ws://") && !full.starts_with("wss://") {
+        return Err(format!("IHUI_DESKTOP_AGENT_WS 不是 ws/wss URL: {full}"));
     }
-    frame.extend_from_slice(&mask);
-    for (i, b) in payload.iter().enumerate() {
-        frame.push(*b ^ mask[i % 4]);
-    }
-    stream
-        .write_all(&frame)
-        .await
-        .map_err(|e| format!("WS 写帧失败: {e}"))
+    let sep = if full.contains('?') { '&' } else { '?' };
+    Ok(format!("{full}{sep}token={ticket}"))
 }
 
 fn extract_action(payload: &[u8]) -> Option<(Value, Value, Option<Value>)> {
@@ -450,57 +328,74 @@ async fn handle_action(app: &AppHandle, request: &Value, assignment: Option<&Val
     }
 }
 
+async fn dispatch_payload(
+    app: &AppHandle,
+    payload: &[u8],
+    seen: &mut HashSet<String>,
+    assignment_tokens: &mut HashMap<String, String>,
+) {
+    if let Some((request, _data, assignment)) = extract_action(payload) {
+        let request_id = request
+            .get("requestId")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        if request_id.is_empty() || seen.contains(&request_id) {
+            return;
+        }
+        seen.insert(request_id.clone());
+        if seen.len() > 1024 {
+            seen.clear();
+        }
+        if let Some(a) = &assignment {
+            if let Some(t) = a.get("token").and_then(Value::as_str) {
+                assignment_tokens.insert(request_id.clone(), t.to_string());
+            }
+        }
+        handle_action(app, &request, assignment.as_ref()).await;
+    }
+}
+
 async fn ws_loop_once(app: &AppHandle, seen: &mut HashSet<String>, assignment_tokens: &mut HashMap<String, String>) -> Result<(), String> {
     let token = agent_token(app).ok_or_else(|| "没有登录态".to_string())?;
     let client = http_client()?;
     let ticket = ws_ticket(&client, &token).await?;
-    let mut stream = ws_connect(&ticket).await?;
-    log::info!("[desktop-agent-native] WS 已连接,等待 desktop_browser 指令");
+    let url = ws_url(&ticket)?;
+    let (mut ws, resp) = connect_async(&url)
+        .await
+        .map_err(|e| format!("WS 连接失败 {}: {e}", url.split('?').next().unwrap_or("")))?;
+    log::info!(
+        "[desktop-agent-native] WS 已连接 HTTP {},等待 desktop_browser 指令",
+        resp.status()
+    );
 
     loop {
-        let frame = match timeout(WS_IDLE_TIMEOUT, read_frame(&mut stream)).await {
-            Ok(Ok((opcode, payload))) => (opcode, payload),
-            Ok(Err(e)) => return Err(e),
+        let msg = match timeout(WS_IDLE_TIMEOUT, ws.next()).await {
+            Ok(Some(Ok(msg))) => msg,
+            Ok(Some(Err(e))) => return Err(format!("WS 读消息失败: {e}")),
+            Ok(None) => return Err("WS 流结束".to_string()),
             Err(_) => {
                 // 空闲超时只发 ping,不立刻断;服务端保活帧会自然回来。
-                if let Err(e) = write_frame(&mut stream, 0x9, b"ihui-native").await {
-                    return Err(e);
-                }
+                ws.send(Message::Ping(Vec::new().into()))
+                    .await
+                    .map_err(|e| format!("WS ping 失败: {e}"))?;
                 continue;
             }
         };
-        let (opcode, payload) = frame;
-        match opcode {
-            0x1 => {
-                if let Some((request, _data, assignment)) = extract_action(&payload) {
-                    let request_id = request
-                        .get("requestId")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_string();
-                    if request_id.is_empty() || seen.contains(&request_id) {
-                        continue;
-                    }
-                    seen.insert(request_id.clone());
-                    if seen.len() > 1024 {
-                        seen.clear();
-                    }
-                    if let Some(a) = &assignment {
-                        if let Some(t) = a.get("token").and_then(Value::as_str) {
-                            assignment_tokens.insert(request_id.clone(), t.to_string());
-                        }
-                    }
-                    handle_action(app, &request, assignment.as_ref()).await;
-                }
+        match msg {
+            Message::Text(text) => {
+                dispatch_payload(app, text.as_bytes(), seen, assignment_tokens).await;
             }
-            0x8 => return Err("服务端关闭 WS".to_string()),
-            0x9 => {
-                if let Err(e) = write_frame(&mut stream, 0xA, &payload).await {
-                    return Err(e);
-                }
+            Message::Binary(binary) => {
+                dispatch_payload(app, binary.as_ref(), seen, assignment_tokens).await;
             }
-            0xA => {}
-            _ => {}
+            Message::Ping(payload) => {
+                ws.send(Message::Pong(payload))
+                    .await
+                    .map_err(|e| format!("WS pong 失败: {e}"))?;
+            }
+            Message::Close(_) => return Err("服务端关闭 WS".to_string()),
+            Message::Pong(_) | Message::Frame(_) => {}
         }
     }
 }

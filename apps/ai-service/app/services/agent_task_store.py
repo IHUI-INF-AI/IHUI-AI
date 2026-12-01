@@ -62,6 +62,10 @@ TERMINAL_STATES: frozenset[str] = frozenset(
 # 默认租约与尝试上限(秒/次);调用方可逐次覆盖
 DEFAULT_LEASE_SECONDS = 90
 DEFAULT_MAX_ATTEMPTS = 3
+# 单枚任务默认执行上限。与 background_tasks 的 300 秒对齐的是"默认值",不是天花板:
+# 持久化任务可以按单写更长(见 budget.timeout_s),但绝不能无限——没有上限的任务
+# 靠心跳永久续租,永远不会被巡检捡回来,七天二十四小时会变成"永远九天的假象"。
+DEFAULT_TASK_TIMEOUT_SECONDS = 300.0
 
 # 软依赖 psycopg(与 agent_checkpoint 同族,缺失时模块仍可导入,调用时显式不可用)
 _psycopg_rows = None
@@ -87,7 +91,7 @@ class TaskStoreUnavailable(RuntimeError):
 # ---------------------------------------------------------------------------
 
 _ENSURE_TABLE_SQLS: tuple[str, ...] = (
-    "CREATE TABLE IF NOT EXISTS agent_tasks ("
+    "CREATE TABLE IF NOT EXISTS agent_job_tasks ("
     "task_id varchar(64) PRIMARY KEY, "
     "owner_id varchar(100) NOT NULL, "
     "session_id varchar(100), "
@@ -113,15 +117,15 @@ _ENSURE_TABLE_SQLS: tuple[str, ...] = (
     "updated_at timestamptz NOT NULL DEFAULT now(), "
     "started_at timestamptz, "
     "finished_at timestamptz)",
-    "CREATE INDEX IF NOT EXISTS agent_tasks_claim_idx "
-    "ON agent_tasks (state, priority DESC, created_at ASC)",
-    "CREATE INDEX IF NOT EXISTS agent_tasks_owner_idx "
-    "ON agent_tasks (owner_id, created_at DESC)",
-    "CREATE INDEX IF NOT EXISTS agent_tasks_lease_idx "
-    "ON agent_tasks (lease_until)",
+    "CREATE INDEX IF NOT EXISTS agent_job_tasks_claim_idx "
+    "ON agent_job_tasks (state, priority DESC, created_at ASC)",
+    "CREATE INDEX IF NOT EXISTS agent_job_tasks_owner_idx "
+    "ON agent_job_tasks (owner_id, created_at DESC)",
+    "CREATE INDEX IF NOT EXISTS agent_job_tasks_lease_idx "
+    "ON agent_job_tasks (lease_until)",
     # 早期建过的表没有执行字段:补列(与 services/publish.py 同款防旧表)
-    "ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS task_type varchar(64)",
-    "ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS task_args jsonb",
+    "ALTER TABLE agent_job_tasks ADD COLUMN IF NOT EXISTS task_type varchar(64)",
+    "ALTER TABLE agent_job_tasks ADD COLUMN IF NOT EXISTS task_args jsonb",
 )
 
 _COLUMNS = (
@@ -134,12 +138,12 @@ _COLUMNS = (
 
 # 领取:候选行先按优先级取一枚并加行锁,SKIP LOCKED 让多 worker 互不阻塞。
 _CLAIM_SQL = (
-    "UPDATE agent_tasks SET state = %s, lease_owner = %s, "
+    "UPDATE agent_job_tasks SET state = %s, lease_owner = %s, "
     "lease_until = now() + make_interval(secs => %s), heartbeat_at = now(), "
     "attempt = attempt + 1, started_at = COALESCE(started_at, now()), "
     "updated_at = now() "
     "WHERE task_id = ("
-    "  SELECT task_id FROM agent_tasks "
+    "  SELECT task_id FROM agent_job_tasks "
     "  WHERE state = %s AND (deadline IS NULL OR deadline > now()) "
     "  ORDER BY priority DESC, created_at ASC "
     "  FOR UPDATE SKIP LOCKED LIMIT 1"
@@ -148,14 +152,14 @@ _CLAIM_SQL = (
 
 # 续租:CAS 双条件(仍是 running ∧ 仍是本人持有),换手后旧 worker 续不上。
 _HEARTBEAT_SQL = (
-    "UPDATE agent_tasks SET lease_until = now() + make_interval(secs => %s), "
+    "UPDATE agent_job_tasks SET lease_until = now() + make_interval(secs => %s), "
     "heartbeat_at = now(), updated_at = now() "
     "WHERE task_id = %s AND state = %s AND lease_owner = %s"
 )
 
 # 收尾:CAS 同上;用于成功/失败/超时/取消。
 _FINISH_SQL = (
-    "UPDATE agent_tasks SET state = %s, result = %s::jsonb, error_code = %s, "
+    "UPDATE agent_job_tasks SET state = %s, result = %s::jsonb, error_code = %s, "
     "error_message = %s, finished_at = now(), updated_at = now(), "
     "lease_owner = NULL, lease_until = NULL "
     "WHERE task_id = %s AND state = %s AND lease_owner = %s"
@@ -163,7 +167,7 @@ _FINISH_SQL = (
 
 # 回收:只回收"运行中且租约已过期"的行;返列表供巡检器逐条决定重投或判死。
 _REAP_SQL = (
-    "UPDATE agent_tasks SET state = %s, updated_at = now(), "
+    "UPDATE agent_job_tasks SET state = %s, updated_at = now(), "
     "lease_owner = NULL, lease_until = NULL "
     "WHERE state = %s AND lease_until IS NOT NULL AND lease_until < now() "
     "RETURNING " + _COLUMNS
@@ -171,7 +175,7 @@ _REAP_SQL = (
 
 # 重投:orphaned 且仍有剩余尝试次数 ⇒ 回队列;否则判死。
 _REQUEUE_SQL = (
-    "UPDATE agent_tasks SET state = %s, lease_owner = NULL, lease_until = NULL, "
+    "UPDATE agent_job_tasks SET state = %s, lease_owner = NULL, lease_until = NULL, "
     "updated_at = now() "
     "WHERE task_id = %s AND state = %s AND attempt < max_attempts "
     "RETURNING " + _COLUMNS
@@ -179,19 +183,19 @@ _REQUEUE_SQL = (
 
 # 判死:orphaned 且尝试次数用尽。
 _EXHAUST_SQL = (
-    "UPDATE agent_tasks SET state = %s, error_code = %s, error_message = %s, "
+    "UPDATE agent_job_tasks SET state = %s, error_code = %s, error_message = %s, "
     "finished_at = now(), updated_at = now() "
     "WHERE task_id = %s AND state = %s AND attempt >= max_attempts"
 )
 
-_GET_SQL = "SELECT " + _COLUMNS + " FROM agent_tasks WHERE task_id = %s"
+_GET_SQL = "SELECT " + _COLUMNS + " FROM agent_job_tasks WHERE task_id = %s"
 
 _LIST_BY_OWNER_SQL = (
-    "SELECT " + _COLUMNS + " FROM agent_tasks WHERE owner_id = %s "
+    "SELECT " + _COLUMNS + " FROM agent_job_tasks WHERE owner_id = %s "
     "ORDER BY created_at DESC LIMIT %s"
 )
 
-_STATS_SQL = "SELECT state, count(*) AS n FROM agent_tasks GROUP BY state"
+_STATS_SQL = "SELECT state, count(*) AS n FROM agent_job_tasks GROUP BY state"
 
 
 @dataclass
@@ -318,7 +322,7 @@ class AgentTaskStore:
 
         async with pool.connection() as conn:
             await conn.execute(
-                "INSERT INTO agent_tasks (task_id, owner_id, session_id, goal, "
+                "INSERT INTO agent_job_tasks (task_id, owner_id, session_id, goal, "
                 "acceptance, plan_snapshot, budget, artifacts_spec, task_type, "
                 "task_args, priority, "
                 "max_attempts, deadline, state) "
