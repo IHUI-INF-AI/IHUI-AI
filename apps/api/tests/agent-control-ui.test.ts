@@ -1112,5 +1112,49 @@ describe('agent-control ui category — /api/agent-control/*', () => {
       'new-shell',
     )
   })
+
+  it('㉗ desktop_browser 双桥在线时优先原生 Rust 桥,不被页面桥更晚心跳抢走', async () => {
+    const actions = ['state', 'navigate', 'screenshot']
+    await reportCapability(
+      {
+        endpoint: 'desktop',
+        instanceId: 'desktop-page-uuid',
+        desktopBrowserActions: actions,
+      },
+      USER_A,
+    )
+    await reportCapability(
+      {
+        endpoint: 'desktop',
+        instanceId: 'desktop-native-12345',
+        desktopBrowserActions: actions,
+      },
+      USER_A,
+    )
+    expect(__test__.findEndpointByCategory('desktop_browser', USER_A)?.capability.instanceId).toBe(
+      'desktop-native-12345',
+    )
+
+    // 页面桥在这一秒更晚心跳:旧实现按 lastSeen 择端会切回页面桥,真实模型的连续两次
+    // desktop_browser 调用就会一半落原生、一半落页面,出现 navigate 成功、screenshot 超时。
+    await reportCapability(
+      {
+        endpoint: 'desktop',
+        instanceId: 'desktop-page-uuid',
+        desktopBrowserActions: actions,
+      },
+      USER_A,
+    )
+    expect(__test__.findEndpointByCategory('desktop_browser', USER_A)?.capability.instanceId).toBe(
+      'desktop-native-12345',
+    )
+
+    // 原生桥超过优先窗口(疑似进程已死)才回落页面桥;不能让"优先"变成钉死死 socket。
+    const native = __test__.endpoints.get('desktop-native-12345')
+    if (native) native.lastSeen -= 120_000
+    expect(__test__.findEndpointByCategory('desktop_browser', USER_A)?.capability.instanceId).toBe(
+      'desktop-page-uuid',
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
