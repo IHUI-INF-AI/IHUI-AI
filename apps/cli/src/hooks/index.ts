@@ -56,6 +56,9 @@
  */
 
 import * as fs from 'node:fs';
+// 第五十八轮：第三方 hooks 配置互操作（Cursor .cursor/hooks.json / Claude settings.json）。
+// 只 import 值；interop 侧对本文件的引用是 `import type`，运行时无环。
+import { normalizeHooksConfig } from './interop.js';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { spawn } from 'node:child_process';
@@ -699,8 +702,20 @@ const CONFIG_SOURCE_DIRS = ['.ihui', '.claude', '.cursor'];
 function listHooksConfigPaths(cwd: string): string[] {
   const home = os.homedir();
   const paths: string[] = [];
+  // 第五十八轮：第三方配置的真实文件名。
+  // `.cursor/hooks.json` 本就在 CONFIG_SOURCE_DIRS 的扫描表里（`<dir>/hooks.json`），
+  // 缺的是 Claude Code 用的 `settings.json` / `settings.local.json` —— 这两份才有 hooks 段。
+  // 关闭开关（只关归一，不关扫描）：IHUI_HOOKS_INTEROP=0。
+  const interopOn = process.env.IHUI_HOOKS_INTEROP !== '0';
   for (const d of CONFIG_SOURCE_DIRS) paths.push(path.join(cwd, d, 'hooks.json'));
+  if (interopOn) {
+    paths.push(path.join(cwd, '.claude', 'settings.json'));
+    paths.push(path.join(cwd, '.claude', 'settings.local.json'));
+  }
   for (const d of CONFIG_SOURCE_DIRS) paths.push(path.join(home, d, 'hooks.json'));
+  if (interopOn) {
+    paths.push(path.join(home, '.claude', 'settings.json'));
+  }
   return paths;
 }
 
@@ -822,7 +837,31 @@ function readHooksConfigBundle(p: string, stat?: (path: string) => fs.Stats): Ho
   const parsed = tryParseJson(text);
   // 损坏文件返回 null,由调用方继续下一源(与旧行为一致)
   if (!isRecord(parsed)) return null;
-  return { configFile: p, config: sanitizeDiskHooksConfig(parsed), raw: parsed };
+  return { configFile: p, config: sanitizeDiskHooksConfig(externalShapedToNative(parsed)), raw: parsed };
+}
+
+/**
+ * 第三方 hooks 配置的形状识别（第五十八轮）。
+ *
+ * 判据：顶层 `hooks` 是我方事件集以外的键（Cursor 的 `preToolUse` / Claude 的 `PreToolUse`）
+ * 且**一个本仓事件名都没有** —— 这时才走归一。只要有一个键是本仓事件名，就当 native 处理，
+ * 旧行为逐字不变（这条是硬边界：本仓 700+ 条既有测试依赖 native 路径零变化）。
+ *
+ * 归一后返回 `{...config}`，形状与本仓磁盘格式一致，交给既有的 sanitize。
+ */
+function externalShapedToNative(parsed: Record<string, unknown>): Record<string, unknown> {
+  if (process.env.IHUI_HOOKS_INTEROP === '0') return parsed;
+  const hooks = parsed.hooks;
+  if (!isRecord(hooks)) return parsed;
+  const keys = Object.keys(hooks);
+  if (keys.length === 0) return parsed;
+  if (keys.some((k) => HOOK_EVENT_KEY_SET.has(k))) return parsed;
+  const normalized = normalizeHooksConfig(parsed);
+  const out: Record<string, unknown> = { ...normalized.config };
+  // 认不出的事件名不丢：留一张只读清单在配置里，`hooksDoctor` 之类可以显示
+  if (normalized.unknownEvents.length > 0) out.__unknownEvents = normalized.unknownEvents;
+  if (normalized.degraded.length > 0) out.__degraded = normalized.degraded;
+  return out;
 }
 
 function readHooksConfigFile(p: string, stat?: (path: string) => fs.Stats): HooksConfig | null {
