@@ -225,12 +225,14 @@ const MINIMAX: ClaimRecipe = {
     hint: '在刚弹出的窗口里扫码或手机号登录 MiniMax，登录完它会自己往下走',
   },
   success: {
-    // 不写 urlIncludes：进控制台后 URL 立刻就是 platform.minimax.cn，
-    // 但页面可能还在渲染、甚至已经崩成错误页——只认密钥页上的动作元素。
-    candidates: ['text=接口密钥', 'text=创建密钥', 'text=新建密钥', 'text=添加密钥'],
-    hint: '已进 MiniMax 控制台，接口密钥在这一页',
+    // 认密钥列表本身（表头「API Key ID」），不认"创建"按钮：
+    // 真机上这个账号早就有一把 ihui-ai 的 key，代领不该再建第二把，
+    // 把人送到这一页、他自己点开复制就够了。
+    candidates: ['text=API Key ID', 'text=创建 API Key'],
+    hint: '已进 API Key 页：列表里已有的那把直接可用，点右侧图标复制即可',
   },
-  // 只认拦截句：控制台里「实名认证」是常驻入口词，写裸词会一进页面就误判成撞墙
+  // 只认拦截句：页面上还有一条「实名认证功能升级公告」的常驻通知，
+  // 写裸词「实名认证」会在进入页面的一瞬间就被判成撞墙（实测踩过）。
   humanWalls: ['请先完成实名认证', '完成实名认证后', '未实名认证', '实名认证后才能', '请先实名', '人脸识别', '绑定银行卡', '短信验证'],
   steps: [
     {
@@ -240,15 +242,8 @@ const MINIMAX: ClaimRecipe = {
       candidates: ['text=API Key', 'text=接口密钥', 'text=API 密钥', 'text=密钥管理'],
       timeoutMs: 15000,
     },
-    {
-      action: 'click',
-      label: '点「创建密钥」',
-      candidates: ['text=创建密钥', 'text=新建密钥', 'text=添加密钥', 'text=创建'],
-      timeoutMs: 15000,
-      optional: true,
-    },
   ],
-  capability: '会替你打开 MiniMax 控制台并点进密钥页；实名与验证码停给你',
+  capability: '会替你打开 MiniMax 控制台并进到 API Key 页；已有密钥直接复制，需要新建再点「创建 API Key」',
 }
 
 /** 全部配方。顺序即匹配优先级（越具体的厂商越靠前）。 */
