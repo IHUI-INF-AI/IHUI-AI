@@ -33,6 +33,7 @@ import { evaluateFileAccess, toAclPath, announceGuardUnjudged } from '../sandbox
 // 本文件只消费 —— 形态表里关掉/未登记的能力面,在该形态下不得被启用,且**出声**(不静默丢工具)。
 import { announceProductFormGate, resolveProductForm } from '../lib/product-form.js';
 import { gateToolForProductForm } from './product-form-gate.js';
+import { recordPathSanitize, sanitizePathArgs } from './path-arg-sanitizer.js';
 // 79 号票运行时的唯一装配点(判定本体在 @ihui/types,本文件只消费).
 import {
   authorizeWritePath,
@@ -1784,6 +1785,13 @@ function formatRepairExample(tool: Tool): string {
 }
 
 function applyToolArgValidation(tool: Tool, call: ParsedToolCall): ToolResult | null {
+  // 第五十一轮：路径卫生。**无条件执行**（不受 IHUI_TOOL_ARG_VALIDATION 三档影响）——
+  // 它不改语义、只剥畸形外壳（引号 / file:// / 反斜杠 / 多重斜杠 / 尾随斜杠 / 首尾空白），
+  // 放进"默认关掉的 enforce 档"里等于白做。判序在校验之前：校验器看到的是规范化之后的参数。
+  const pathFix = recordPathSanitize(sanitizePathArgs(call.arguments));
+  if (pathFix.fields.length > 0) {
+    call.arguments = pathFix.args;
+  }
   const toolArgMode = resolveToolArgValidationMode();
   if (toolArgMode === 'enforce') {
     const decision = enforceValidateToolArguments(tool, call.arguments);
