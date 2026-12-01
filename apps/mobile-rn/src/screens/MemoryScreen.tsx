@@ -112,6 +112,12 @@ export function MemoryScreen() {
     void load()
   }, [load])
 
+  // 长期记忆是独立接口(/api/longterm-memory),进页就该有一次首拉 —— 此前只有手动刷新
+  // 才会命中,用户进"我的记忆"看到的永远是空区块,与 web 端同一屏的表现不一致。
+  useEffect(() => {
+    void loadLongTerm()
+  }, [loadLongTerm])
+
   const visibleEntries = useMemo(() => {
     const kw = search.trim().toLowerCase()
     return entries.filter((e) => {
