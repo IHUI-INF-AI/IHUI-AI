@@ -91,6 +91,21 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Disable broken VS optional ext scripts (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        # VS 18.12.1 镜像里 clang_cl/cmake/ConnectionManagerExe 三个可选扩展脚本会返回 1,
+        # 把 VsDevCmd 的 errcount 抬成非零,导致 vcvars64.bat 整体 exit 1。Rust 链接不需要它们。
+        run: |
+          $ext = Join-Path $env:VSINSTALLDIR 'Common7\Tools\vsdevcmd\ext'
+          foreach ($name in @('clang_cl.bat', 'cmake.bat', 'ConnectionManagerExe.bat')) {
+            $path = Join-Path $ext $name
+            if (Test-Path -LiteralPath $path) {
+              Rename-Item -LiteralPath $path -NewName "$name.disabled" -Force
+              Write-Host "disabled optional ext script: $name"
+            }
+          }
+
       - name: Build desktop bundle (tauri build)
         working-directory: apps/desktop
         # 桌面端按用户口径不签名:CI 走 tauri.ci.json 关掉 updater 产物,不再依赖签名 secret。
