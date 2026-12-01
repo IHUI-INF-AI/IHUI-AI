@@ -60,6 +60,7 @@
     "check:head-typecheck": "node scripts/check-head-typecheck.mjs",
     "check:provenance": "node scripts/provenance-ledger.mjs",
     "check:exemption-expiry": "node scripts/check-exemption-expiry.mjs --all",
+    "check:host-integrity": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ops/check-host-integrity.ps1",
     "check:task-claims": "node scripts/check-task-claims.mjs --check-gate",
     "check:aasa-health": "node scripts/check-aasa-public-health.mjs",
     "check:aasa-health:json": "node scripts/check-aasa-public-health.mjs --json",
