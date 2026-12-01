@@ -16,7 +16,11 @@
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { floatToPcm16, useRealtimeVoice, REALTIME_VOICE_FRAME_BYTES } from '@/hooks/use-realtime-voice'
+import {
+  floatToPcm16,
+  useRealtimeVoice,
+  REALTIME_VOICE_FRAME_BYTES,
+} from '@/hooks/use-realtime-voice'
 
 vi.mock('@/lib/api', () => ({
   getStreamBaseUrl: () => 'http://localhost:8802',
@@ -83,7 +87,11 @@ describe('useRealtimeVoice', () => {
     // 本机没有录音设备:让 getUserMedia 直接失败,走"仅自测"分支,不阻断协议腿
     Object.defineProperty(globalThis.navigator, 'mediaDevices', {
       configurable: true,
-      value: { getUserMedia: vi.fn().mockRejectedValue(Object.assign(new Error('no device'), { name: 'NotFoundError' })) },
+      value: {
+        getUserMedia: vi
+          .fn()
+          .mockRejectedValue(Object.assign(new Error('no device'), { name: 'NotFoundError' })),
+      },
     })
   })
 
@@ -98,14 +106,22 @@ describe('useRealtimeVoice', () => {
       await result.current.start()
     })
     await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
-    const sock = FakeSocket.instances[0]
+    const sock = FakeSocket.instances[0]!
     expect(sock.url).toContain('/ws/voice/stream?token=test-token')
     const first = JSON.parse(String(sock.sent[0])) as Record<string, unknown>
     expect(first.type).toBe('start')
     expect(first.autoCommit).toBe(true)
     expect(result.current.state).toBe('listening')
 
-    act(() => sock.emit({ type: 'ready', sessionId: 'vsl_test', sampleRate: 16000, frameMs: 100, frameBytes: 3200 }))
+    act(() =>
+      sock.emit({
+        type: 'ready',
+        sessionId: 'vsl_test',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      }),
+    )
     expect(result.current.state).toBe('listening')
   })
 
@@ -114,13 +130,20 @@ describe('useRealtimeVoice', () => {
     await act(async () => {
       await result.current.start()
     })
-    const sock = FakeSocket.instances[0]
+    const sock = FakeSocket.instances[0]!
     act(() => {
       sock.emit({ type: 'stt', text: '帮我查一下今天的日程', sttMs: 420 })
       sock.emit({ type: 'final', text: '你有两个会。', engineMs: 880 })
       sock.emit({
         type: 'turn_end',
-        metrics: { sttMs: 420, engineMs: 880, firstAudioMs: 1120, totalMs: 2400, segments: 2, frames: 14 },
+        metrics: {
+          sttMs: 420,
+          engineMs: 880,
+          firstAudioMs: 1120,
+          totalMs: 2400,
+          segments: 2,
+          frames: 14,
+        },
       })
     })
     expect(result.current.transcript).toContain('日程')
@@ -134,7 +157,7 @@ describe('useRealtimeVoice', () => {
     await act(async () => {
       await result.current.start()
     })
-    const sock = FakeSocket.instances[0]
+    const sock = FakeSocket.instances[0]!
     act(() => {
       sock.emit({ type: 'final', text: '这是一段很长的回复……', engineMs: 900 })
     })
@@ -151,7 +174,7 @@ describe('useRealtimeVoice', () => {
     await act(async () => {
       await result.current.start()
     })
-    const sock = FakeSocket.instances[0]
+    const sock = FakeSocket.instances[0]!
     act(() => {
       result.current.stop()
     })

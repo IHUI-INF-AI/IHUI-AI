@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 
 import { Card, CardContent } from '@ihui/ui-react'
+import { fetchPoolChatModels } from '@ihui/api-client'
 import { CAPABILITY_COUNT } from '@ihui/shared/capabilities'
 
 import { StartCommandBar } from '@/components/start/start-command-bar'
@@ -29,6 +30,8 @@ import { StartReview } from '@/components/start/StartReview'
 import { SchedulerBanner, type SchedulerSnapshot } from '@/components/publish/SchedulerBanner'
 import { START_SERVICES, type StartService, type StartServiceIcon } from '@/config/start-services'
 import { fetchApi } from '@/lib/api'
+import { pickPoolAutoModel } from '@/lib/pool-auto-model'
+import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 
 const ICONS: Record<StartServiceIcon, LucideIcon> = {
@@ -53,10 +56,37 @@ export default function StartClient() {
   const [overdue, setOverdue] = React.useState(0)
   const [nextScheduledAt, setNextScheduledAt] = React.useState<string | null>(null)
   const [scheduler, setScheduler] = React.useState<SchedulerSnapshot | undefined>()
+  const authToken = useAuthStore((s) => s.token)
+  const [poolAutoModelId, setPoolAutoModelId] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!authToken) return
+    let cancelled = false
+    void fetchPoolChatModels()
+      .then((pool) => {
+        if (cancelled) return
+        const chosen = pickPoolAutoModel(pool)
+        if (chosen) setPoolAutoModelId(chosen.id)
+      })
+      .catch(() => {
+        // 号池清单不可用不阻塞八卡:继续按原 auto 链路走。
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [authToken])
 
   const handoffToAgent = React.useCallback(
     (service: StartService) => {
       if (!service.agentTool) return
+      /**
+       * 八卡默认是 `auto`。平台 auto 在带工具时可能落到已耗尽额度的渠道(429),
+       * 而用户号池里已有可用账号 —— 此时优先切到号池的对话模型再执行,
+       * 不改用户显式选过的模型;没有号池模型时保持 auto 原行为。
+       */
+      if (useChatStore.getState().currentModel === 'auto' && poolAutoModelId) {
+        useChatStore.setState({ currentModel: poolAutoModelId, currentModelChannel: 'pool' })
+      }
       useChatStore.setState({
         draftInput: service.agentPrompt,
         draftAutoSend: service.agentAutoSend,
@@ -64,7 +94,7 @@ export default function StartClient() {
       })
       router.push('/chat')
     },
-    [router],
+    [poolAutoModelId, router],
   )
 
   React.useEffect(() => {
