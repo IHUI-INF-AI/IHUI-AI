@@ -144,9 +144,18 @@ async def list_durable(
 
 
 async def durable_stats(*, store: AgentTaskStore | None = None) -> dict[str, int]:
-    """按状态统计队列水位(供健康检查与看板用)。"""
+    """按状态统计队列水位(供健康检查与看板用)。
+
+    2026-12-01 第三刀追加 `retrying`:重试中的任务状态仍是 queued/running,
+    只看状态计数看不出"有活在反复试"。这个数单独量,不混进状态封闭集。
+    """
     target = store if store is not None else agent_task_store
-    return await target.stats()
+    counts = await target.stats()
+    try:
+        counts["retrying"] = await target.retrying_count()
+    except Exception:  # noqa: BLE001 - 水位读数不能因为附加指标把主指标带崩
+        counts["retrying"] = -1
+    return counts
 
 
 __test__ = {

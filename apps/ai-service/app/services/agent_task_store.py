@@ -223,6 +223,16 @@ _LIST_BY_OWNER_SQL = (
 
 _STATS_SQL = "SELECT state, count(*) AS n FROM agent_job_tasks GROUP BY state"
 
+# "重试中"的活单计数(2026-12-01 第三刀)。
+#
+# 它为什么不进 _STATS_SQL 的 GROUP BY:attempt>1 不是一种状态,而是 queued/running 的
+# 一个横切面 —— 一条任务在重试时仍然是 queued 或 running,只用状态计数永远看不出
+# "队列里有活在反复试"。状态集是本表的封闭契约,不为了多一个指标去扩它。
+_STATS_RETRYING_SQL = (
+    "SELECT count(*) AS n FROM agent_job_tasks "
+    f"WHERE attempt > 1 AND state IN ('{TASK_QUEUED}', '{TASK_RUNNING}')"
+)
+
 
 @dataclass
 class AgentTask:
@@ -608,6 +618,17 @@ class AgentTaskStore:
             result = conn.execute(_STATS_SQL)
             rows = result.fetchall()
         return {str(dict(r)["state"]): int(dict(r)["n"]) for r in rows}
+
+    async def retrying_count(self) -> int:
+        """队列里"已经重试过至少一次、还没结束"的活单数。给人看的健康指标。"""
+        return await self._call(self._retrying_count_sync)
+
+    def _retrying_count_sync(self) -> int:
+        pool = self._pool_sync()
+        with pool.connection() as conn:
+            result = conn.execute(_STATS_RETRYING_SQL)
+            row = result.fetchone()
+        return int(dict(row)["n"]) if row else 0
 
 
 agent_task_store = AgentTaskStore()

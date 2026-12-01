@@ -223,6 +223,17 @@ def test_task_timeout_seconds_reads_budget_and_falls_back():
     assert w.task_timeout_seconds(_task(budget={"timeout_s": 0})) == 1.0
 
 
+def test_task_timeout_grows_with_attempt_but_never_exceeds_cap():
+    # 同一个 300 秒预算,三次重试都是 300 秒 -> 三次全超,白烧 900 秒。
+    # 放大让"慢但能成"的任务有机会跑完,封顶防止它长期占住 worker。
+    assert w.task_timeout_seconds(_task(budget={"timeout_s": 100}, attempt=1)) == 100.0
+    assert w.task_timeout_seconds(_task(budget={"timeout_s": 100}, attempt=2)) == 150.0
+    assert w.task_timeout_seconds(_task(budget={"timeout_s": 100}, attempt=3)) == 225.0
+    assert w.task_timeout_seconds(_task(budget={"timeout_s": 3000}, attempt=3)) == 3600.0
+    # 用户显式给了超过封顶的预算,不能被"封顶"缩短成 3600 —— 那是篡改明确指令
+    assert w.task_timeout_seconds(_task(budget={"timeout_s": 86400}, attempt=2)) == 86400.0
+
+
 # ---------------- 巡检 ----------------
 
 async def test_reap_once_requeues_then_exhausts():
