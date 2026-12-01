@@ -1462,6 +1462,11 @@ _TOOL_DANGER_LEVELS: dict[str, str] = {
     # 只读 connector_call_read 不在本表,免审批。connector_write_capabilities 仅列举,
     # 也不在本表。身份由服务端 principal 注入,confirm 由 handler 恒 True。
     "connector_call_write": "high",
+    # 飞书高层写工具(2026-12-01):三个写入口必须与 connector_call_write 同档,
+    # 否则主对话流会把它们当免审批工具直接执行。
+    "feishu_doc_create": "high",
+    "feishu_sheet_write": "high",
+    "feishu_message_send": "high",
 }
 
 

@@ -969,6 +969,21 @@ async def lifespan(app: FastAPI) -> Any:
             logger.info("[connector] 启动注册连接器工具(2 读 + 2 写): %d 个", _n_conn)
     except Exception as e:
         logger.error("[connector] 启动注册异常(降级不阻断): %s", e)
+    # 飞书高层技能工具(2026-12-01 立):把读文档/建文档/查工作表/读表/写表/查多维表格/发消息
+    # 收窄成七个固定入口,底层仍走上面的连接器读写链。注册失败只降级,不阻断启动。
+    try:
+        from app.services.feishu_skills import setup_feishu_skill_tools
+
+        _n_feishu_skill = setup_feishu_skill_tools()
+        if _n_feishu_skill == 0:
+            logger.error(
+                "[feishu-skill] 飞书七个高层工具全部注册失败(0/7):对话无飞书技能入口;"
+                "服务降级但继续启动,请检查 register_external_tool 同名冲突"
+            )
+        else:
+            logger.info("[feishu-skill] 启动注册飞书高层工具: %d/7", _n_feishu_skill)
+    except Exception as e:
+        logger.error("[feishu-skill] 启动注册异常(降级不阻断): %s", e)
     try:
         from app.services.ui_action_bridge import (
             register_app_ui_tools,

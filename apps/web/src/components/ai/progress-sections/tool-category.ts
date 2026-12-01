@@ -193,6 +193,14 @@ const EXACT_MAP: Readonly<Record<string, CategoryKey>> = {
   run_skill: 'skill',
   invoke_skill: 'skill',
   skill: 'skill',
+  // 飞书高层技能工具(2026-12-01):归 MCP 类目,不新造第 19 类
+  feishu_doc_read: 'mcp',
+  feishu_doc_create: 'mcp',
+  feishu_sheet_info: 'mcp',
+  feishu_sheet_read: 'mcp',
+  feishu_sheet_write: 'mcp',
+  feishu_bitable_query: 'mcp',
+  feishu_message_send: 'mcp',
   // 任务管理
   create_task: 'task_management',
   update_task: 'task_management',

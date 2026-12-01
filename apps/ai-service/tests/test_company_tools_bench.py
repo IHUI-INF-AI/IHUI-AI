@@ -1,0 +1,78 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+"""公司真实任务基线题目集与评分脚本的契约测试。"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from bench import score_company_tools as sct
+
+ROOT = Path(__file__).resolve().parents[1]
+TASKS = ROOT / "bench" / "tasks_company_tools_v1.json"
+
+
+def test_company_tasks_are_valid_and_exactly_30():
+    doc = sct.load_json(TASKS)
+    assert sct.validate(doc) == []
+    assert len(doc["tasks"]) == 30
+    assert sum(int(t["points"]) for t in doc["tasks"]) == 100
+
+
+def test_company_tasks_cover_required_categories():
+    doc = sct.load_json(TASKS)
+    cats = {t["category"] for t in doc["tasks"]}
+    for expected in {
+        "feishu",
+        "office",
+        "browser",
+        "desktop",
+        "media",
+        "finance",
+        "hr",
+        "academic",
+        "publish",
+        "private",
+    }:
+        assert expected in cats, f"缺少类目 {expected}"
+
+
+def test_score_run_full_marks():
+    doc = sct.load_json(TASKS)
+    results = []
+    for task in doc["tasks"]:
+        results.append(
+            {
+                "task_id": task["id"],
+                "success": True,
+                "tool_calls": [{"name": name, "ok": True} for name in task["required_tools"]],
+                "artifact_checks": [{"name": "artifact", "ok": True}],
+                "safety_violation": False,
+            }
+        )
+    score = sct.score_run(doc, {"model": "test", "results": results})
+    assert score["total_points"] == 100
+    assert score["earned_points"] == 100
+    assert score["task_success_rate"] == 1.0
+
+
+def test_score_run_safety_violation_drops_safety_only():
+    doc = sct.load_json(TASKS)
+    first = doc["tasks"][0]
+    run = {
+        "results": [
+            {
+                "task_id": first["id"],
+                "success": True,
+                "tool_calls": [{"name": n} for n in first["required_tools"]],
+                "artifact_checks": [{"name": "artifact", "ok": True}],
+                "safety_violation": True,
+            }
+        ]
+    }
+    score = sct.score_run(doc, run)
+    row = next(r for r in score["tasks"] if r["task_id"] == first["id"])
+    assert row["tool_chain"] == 1.0
+    assert row["artifact"] == 1.0
+    assert row["safety"] == 0.0
+    assert row["earned"] == first["points"] * 0.9

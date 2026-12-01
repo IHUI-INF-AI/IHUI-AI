@@ -50,6 +50,41 @@ PRESET_TEMPLATES: dict[str, dict[str, Any]] = {
                 "description": "按 document_id 取纯文本正文。",
             },
             {
+                "id": "feishu_sheet_meta",
+                "name": "查询工作表列表",
+                "capability": "list",
+                "method": "GET",
+                "path": "/sheets/v3/spreadsheets/{spreadsheet_token}/sheets/query",
+                "response_path": "data.sheets",
+                "description": "列出电子表格里的工作表,返回 sheet_id、标题和行列数;"
+                "v2 读写范围的 sheet 前缀必须用 sheet_id,不能用标题。",
+            },
+            {
+                "id": "feishu_sheet_read",
+                "name": "读取表格范围",
+                "capability": "fetch",
+                "method": "GET",
+                "path": "/sheets/v2/spreadsheets/{spreadsheet_token}/values/{range}",
+                "response_path": "data.valueRange",
+                "description": "读取电子表格单个范围,range 前缀必须是 sheet_id,"
+                "形如 0vzeTJ!A1:C10;标题 Sheet1 会报 90215。",
+            },
+            {
+                "id": "feishu_sheet_write",
+                "name": "写入表格范围",
+                "capability": "action",
+                "method": "PUT",
+                "path": "/sheets/v2/spreadsheets/{spreadsheet_token}/values",
+                "body": {
+                    "valueRange": {
+                        "range": "{range}",
+                        "values": "{values}",
+                    }
+                },
+                "description": "向电子表格单个范围写入二维数组;行列数需与 range 匹配,"
+                "range 前缀必须是 sheet_id。",
+            },
+            {
                 "id": "feishu_list_chats",
                 "name": "列出群聊",
                 "capability": "list",
@@ -84,6 +119,21 @@ PRESET_TEMPLATES: dict[str, dict[str, Any]] = {
                     "content": '{"text":"{text}"}',
                 },
                 "description": "向群 chat_id 发文本消息;content 是 JSON 字符串。",
+            },
+            {
+                "id": "feishu_send_text",
+                "name": "发送群文本消息",
+                "capability": "action",
+                "method": "POST",
+                "path": "/im/v1/messages",
+                "query": {"receive_id_type": "chat_id"},
+                "body": {
+                    "receive_id": "{chat_id}",
+                    "msg_type": "text",
+                    "content": "{content}",
+                },
+                "description": "向群 chat_id 发文本消息;content 是已序列化的 JSON 字符串,"
+                "由 feishu_message_send 高层工具生成,避免文本里的引号破坏 JSON。",
             },
             {
                 "id": "feishu_list_users",
