@@ -549,9 +549,20 @@ export async function checkOfferQuotes(
 
     // 上架时没取到原话的条目，无法用原话比对，只靠页面是否明说结束来判
     if (!quote) {
-      // 上架时没抓到原话，就没有可比对的判据。页面出现「活动结束」字眼也只记一次存疑，
-      // 攒到阈值才下架：定价页常年挂着「活动结束后恢复原价」这类说明，一次就盖章等于误杀。
-      const missCount = offer.missCount + (saidEnded ? 1 : 0)
+      // 上架时没抓到原话，就没有整句可比。这里退一步用额度里的数字当弱判据：
+      // 「2000 次」「100 万 token」这类数字若还在页面上，说明条目至少没整段消失。
+      // 2026-12-01 加这条是因为实测 11 条无原话条目全部 miss_count=0、永远挂不动，
+      // 等于失效清理对它们完全失灵。
+      // 短数字（0、1）在页面上遍地都是，当不了判据，只认两位及以上的量级数字。
+      const digits = (String(offer.amountText ?? '').match(/\d[\d,]*/g) ?? []).filter(
+        (d) => d.replace(/,/g, '').length >= 2,
+      )
+      const flatPage = pageText.replace(/,/g, '')
+      const digitsAlive =
+        digits.length === 0
+          ? true
+          : digits.some((d) => flatPage.includes(d.replace(/,/g, '')))
+      const missCount = offer.missCount + (!digitsAlive || saidEnded ? 1 : 0)
       if (missCount >= MISS_THRESHOLD) {
         await endOffer(offer.id, now)
         ended++
