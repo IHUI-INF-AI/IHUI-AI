@@ -318,6 +318,7 @@ def render_markdown(doc: dict[str, Any], payload: dict[str, Any]) -> str:
     lines += [
         "",
         "15 题的可复核细节：headless 浏览器打开飞书表格后被重定向到知识库权限提示页，页面显示“暂无当前工作表查看权限”；"
+        "本机 Chrome profile 打开同一链接也只显示“登录/注册”和游客态，没有可复用的登录会话；"
         "写出了 `飞书表格.csv`，但只有 6 行状态说明加少量表头，不足 20 行真实数据，因此按阻塞不计分，不把“有文件”当成“导出成功”。",
         "",
         "16 题的可复核细节：修复 `browser_extract_dom` 精确选择器语义后，`https://we.51job.com/pc/search?keyword=AI%E6%99%BA%E8%83%BD%E4%BD%93&jobArea=010000` 的 "
