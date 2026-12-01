@@ -2227,13 +2227,18 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🚀 機能/改善:八卡执行语义显性化并补齐八卡登录态回归矩阵 (7b9cd4a91)
+- 🔧 その他:同步更新日志四语言(门自动产物) (2f7cc1776)
+- 🔧 その他:同步路由覆盖产物(302/302 契约行 → 241 屏 + 60 alias, 0 未解析) (0119fb37b)
 - 🔧 その他:同步更新日志四语言(门自动产物) (77fcb762e)
+- 🔧 その他:清偿八条未映射 web 路由 —— 逐条如实判定并写明动态段/工作区缺口 (96bf2538d)
 - 🔧 その他:门自动产物同步 (119410aae)
 - 🐞 修正:RN 记忆页进页即拉长期记忆,小程序同源壳自动跟随 (ba22a0554)
+- 🐞 修正:worker 改回 Proactor(存储层同步化后不再需要牺牲子进程能力),long_running_command 可在 worker 内执行 (b03ff8b0b)
+- 🐞 修正:任务存储换同步连接池+线程池,解决 Proactor 下 psycopg 异步不可用(浏览器子进程与数据库不再互斥);20 单测改同步 fake (6b18aabb2)
+- 🚀 機能/改善:长期记忆接入移动双端 UI - 我的记忆一屏两 tab 覆盖 /api/memory 与 /api/longterm-memory (a5c5f4103)
 - 🔧 その他:同步更新日志四语言 (cbe87acf4)
 - 🔧 その他:钉住 /start 卡片登录态自动发送载荷 (4045d02cf)
-- 🚀 機能/改善:长期记忆接入移动双端 UI - 我的记忆一屏两 tab 覆盖 /api/memory 与 /api/longterm-memory (a5c5f4103)
-- 🐞 修正:worker 改回 Proactor(存储层同步化后不再需要牺牲子进程能力),long_running_command 可在 worker 内执行 (b03ff8b0b)
 - 🐞 修正:worker 启动器加 -BindRepo 并修正日志路径,避免被 IHUI_AI_ROOT 带到旧副本;计划任务默认绑定本仓库 (29ca40fd1)
 - 🔧 その他:补线上 wss 与 NSIS 安装包验收证据 (0c620e316)
 - 🚀 機能/改善:八卡接入 Agent 对话与工具预选 (fb8bf8d4c)
