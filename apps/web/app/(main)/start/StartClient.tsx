@@ -196,11 +196,17 @@ export default function StartClient() {
                       {service.agentTool && (
                         <button
                           type="button"
+                          data-testid={`start-agent-${service.id}`}
                           onClick={() => handoffToAgent(service)}
+                          title={
+                            service.agentAutoSend
+                              ? '点击后直接执行只读查询'
+                              : '点击后预填指令，确认再发送'
+                          }
                           aria-label={`${service.title}：交给 AI ${service.agentAutoSend ? '直接执行' : '预填后确认'}`}
                           className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          AI 代做
+                          {service.agentAutoSend ? 'AI 执行' : 'AI 预填'}
                           <Sparkles className="h-3.5 w-3.5" aria-hidden />
                         </button>
                       )}
