@@ -69,6 +69,7 @@ import {
   type ToolChoice,
 } from '../tools/native-tools-body.js';
 import { createNativeToolExecutor, type ToolExecutor, type ToolExecutorKind } from '../tools/tool-executor.js';
+import { createReplayToolExecutor } from '../tools/tool-replay.js';
 import { createToolSearchTool, noteRevealedToolUsage } from '../tools/tool-search.js';
 import { createToolEmbedder } from '../tools/tool-embedding.js';
 import { composeSystemPrompt } from '../prompts/compose.js';
@@ -2386,6 +2387,21 @@ function finishTurnTrace(params: {
   }
 }
 
+/**
+ * 第三十九轮：给原生执行器套一层幂等/续跑。
+ *
+ * 只换"这条调用要不要真的执行"；权限、超时、钩子、审计仍全部走内层 executeToolCall。
+ * `IHUI_TOOL_REPLAY=0` 时逐字节回到改造前的行为（排查/对比用，默认开）。
+ */
+function maybeReplayToolExecutor(inner: ToolExecutor, workspacePath: string | undefined): ToolExecutor {
+  if (process.env.IHUI_TOOL_REPLAY === '0') return inner;
+  return createReplayToolExecutor(inner, {
+    ...(workspacePath === undefined
+      ? {}
+      : { stateDir: path.join(workspacePath, '.ihui-agent', 'state') }),
+  });
+}
+
 export async function runToolLoop(opts: RunToolLoopOptions): Promise<RunToolLoopResult> {
   let owned: ToolExecutor | undefined
   try {
@@ -2459,7 +2475,7 @@ async function runToolLoopInner(
             ? {}
             : { osSandboxRoot: opts.ptcOsSandboxRoot }),
         })
-      : createNativeToolExecutor());
+      : maybeReplayToolExecutor(createNativeToolExecutor(), baseToolCtx.workspacePath));
   if (opts.toolExecutor === undefined) onOwnedToolExecutor?.(toolExecutor)
   // G-632:异步解算启动即捕获当下分支代数 —— 解算期间 /fork、/branch、/sessions resume
   // 任何一次分支装配都会使代数 +1,落地口比对不等即作废本轮结果。

@@ -215,6 +215,21 @@ export interface ToolResult {
    */
   denial?: ToolCallDenial;
   /**
+   * 第三十九轮：这条结果不是本次执行产出的，是幂等账本复用的上一次成功结果。
+   * 结构写在这里而不是 import `tool-replay.ts` —— 那个模块反过来依赖本文件，
+   * 双向 import 会在 ESM 下把类型擦除后的初始化顺序变脆。
+   */
+  replayed?: {
+    key: string;
+    tool: string;
+    /** 命中的是哪把钥匙：调用 id，还是参数指纹 */
+    by: 'id' | 'args';
+    /** 原结果完成的时间戳 */
+    at: number;
+    /** 复用的是被截断过的快照（结果不全） */
+    truncated: boolean;
+  };
+  /**
    * 该结果不是 handler 自己产出的,而是**执行链边界**在"墙钟到点"或"外层取消"时代为结算的。
    *
    * 两个用途,缺一不可:
