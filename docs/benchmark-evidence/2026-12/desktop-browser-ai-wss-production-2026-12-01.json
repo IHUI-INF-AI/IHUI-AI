@@ -41,6 +41,21 @@
       "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-wss-production-2026-12-01.png"
     }
   },
+  "authState": {
+    "envTokenInjected": false,
+    "ssoCodeEndpoint": "POST https://api.aizhs.top/api/auth/sso/code (clientId=desktop, expiresIn=90)",
+    "deepLinkScheme": "ihui://sso?sso_code=<redacted>",
+    "instanceId": "desktop-native-7648",
+    "registeredAfterSso": true,
+    "desktopBrowserActions": 15,
+    "state": {
+      "requestId": "prod-cookie-state-4bfd0ffc",
+      "success": true,
+      "executedBy": "desktop",
+      "respondedInstance": "desktop-native-7648"
+    },
+    "note": "安装版壳未注入 IHUI_DESKTOP_AGENT_TOKEN;通过主窗内 SSO 深链写入 auth_token httpOnly cookie 后,原生桥自行注册并完成 state。"
+  },
   "installer": {
     "file": "C:\\IHUI-Build\\target\\release\\bundle\\nsis\\智汇AI_1.28.5_x64-setup.exe",
     "bytes": 37303953,
