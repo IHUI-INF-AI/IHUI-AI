@@ -1,0 +1,174 @@
+{
+  "scope": "gen-app-feature-completion-and-final-closure",
+  "generatedAt": "2026-12-02T00:21:39+08:00",
+  "status": "feature_complete_local_production_verified_public_edge_partial",
+  "supersedes": "gen-app-production-final-20261130.json (历史收尾快照；本文件的 productionHead、Web BUILD_ID、槽位颜色与功能状态为最新)",
+  "productionRepo": "D:\\DevEnv\\ihui-prod",
+  "productionHead": "8d1f8f4b038edb99f5dc2f6d4be706dd449b3215",
+  "productionHeadSubject": "feat(gen-app): 补齐应用分析、应用级配额与租户管理员审核",
+  "genAppWorkingTreeClean": true,
+  "otherWorkstreamDirtyFiles": 27,
+  "otherWorkstreamNote": "移动端/品牌/调试等并发工作流仍有未入仓改动，不属于本次 gen-app 收口，未代为提交。",
+  "release": {
+    "branch": "release/gen-app-20261130",
+    "tag": "prod-genapp-20261202-feature-closure",
+    "commit": "8d1f8f4b038edb99f5dc2f6d4be706dd449b3215",
+    "remotePush": "未推远端；未强推主分支，符合用户既有约束。"
+  },
+  "features": {
+    "analytics": {
+      "endpoint": "GET /api/gen-apps/:id/analytics",
+      "access": "owner/data_manager（公开提交统计只读）",
+      "payload": "summary.views/publicSubmissions/conversionRate/favorites/recordsTotal/pending/approved；trend 14 天；collection 分布；广场元信息",
+      "nullRule": "publicSubmissions > views 时 conversionRate 返回 null，避免伪造百分比",
+      "web": "设置页新增“分析”标签、指标卡、趋势、状态与集合分布"
+    },
+    "appQuota": {
+      "service": "apps/api/src/services/gen-app-quota.ts",
+      "defaults": {
+        "recordsPerApp": 100000,
+        "assetBytesPerApp": 2147483648
+      },
+      "env": {
+        "records": "GEN_APP_MAX_RECORDS_PER_APP",
+        "assetBytes": "GEN_APP_MAX_ASSET_BYTES_PER_APP"
+      },
+      "disable": "0 或负数不限",
+      "routes": [
+        "管理端创建/CSV 导入：429 APP_RECORD_QUOTA_EXCEEDED",
+        "公开提交：429 APP_RECORD_QUOTA_EXCEEDED",
+        "附件上传：413 APP_ASSET_QUOTA_EXCEEDED"
+      ]
+    },
+    "reportAdmin": {
+      "guard": "requireReportAdmin",
+      "behavior": "全局管理员放行；否则按当前租户成员校验，仅 owner/admin 可处置；仍按 request.tenantId 隔离"
+    }
+  },
+  "verification": {
+    "api": {
+      "active": "green:8843",
+      "standby": "blue:8842",
+      "bothRunning": true,
+      "health": {
+        "8843": 200,
+        "8842": 200,
+        "8802": 200
+      },
+      "analytics": {
+        "url": "http://127.0.0.1:8843/api/gen-apps/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/analytics",
+        "http": 200,
+        "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+        "tenantId": "17568535-5479-4a7e-9402-5fb0659a6a94",
+        "summary": {
+          "views": 1,
+          "publicSubmissions": 101,
+          "conversionRate": null,
+          "favorites": 1,
+          "recordsTotal": 2,
+          "pending": 0,
+          "approved": 2
+        },
+        "collection": {
+          "signups": 2
+        }
+      },
+      "quotaService": {
+        "records": {
+          "limit": 3,
+          "current": 2
+        },
+        "assetBytes": {
+          "limit": 1048576,
+          "current": 54294
+        },
+        "note": "以真实库计数验证服务函数；未在独立低配额 API 进程完成完整 HTTP 429/413 请求（匿名公开提交需要登录并受 CSRF/令牌策略约束），不伪写为端到端 429 已通过。"
+      }
+    },
+    "web": {
+      "buildId": "Gn4aLR23jtEq0enR3dEEF",
+      "buildBytes": 1095584715,
+      "buildFiles": 13967,
+      "buildToolchain": "Node22 LTS + Turbopack + 独立 .next-ga-build + next build --debug",
+      "buildLog": "D:\\DevEnv\\logs\\web-build-debug.out.log",
+      "buildOutput": "Compiled successfully in 4.2min; TypeScript passed; exit=0",
+      "installedSlot": "apps/web/.next-green",
+      "active": "green:8852",
+      "rollback": "blue:8851",
+      "rollbackBuildId": "1cjV-4tzOzTN2ajDXUfpk",
+      "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\web-bluegreen.json",
+      "router": "IHUI-WEB-ROUTER:8801",
+      "routerSwitchLog": "D:\\DevEnv\\logs\\svc-web-router*.log 出现 active upstream switched from blue:8851 to green:8852",
+      "uiSmoke": {
+        "passed": 6,
+        "total": 6,
+        "exit": 0,
+        "log": "D:\\DevEnv\\logs\\gen-app-ui-smoke-green.log",
+        "steps": [
+          "我的应用列表",
+          "应用工作区",
+          "应用设置页",
+          "分析标签",
+          "公开分享页",
+          "应用广场"
+        ],
+        "screenshot": "D:\\IHUI-AI\\apps\\web\\.gen-ui-preview\\gen-app-analytics-admin.png",
+        "consoleNote": "仅 localhost 跨源 /ws/ticket CORS 与一次 401，不影响步骤通过"
+      },
+      "buildSourceNote": "部署构建来自提交前工作树，提交 8d1f8f4b03 只做 == null 严格判空与格式化，运行语义相同；构建产物与最终 commit 不是逐字同源。"
+    }
+  },
+  "publicEdge": {
+    "cloudflaredFix": {
+      "problem": "Cloudflared/CloudflaredApi 服务为 Stopped，配置 --edge-ip-version 6，本机无可用 IPv6 边缘地址，日志报 there are no free edge addresses left to resolve to。",
+      "change": "两个 Windows 服务 binPath 的 --edge-ip-version 6 改为 4；未改应用代码。",
+      "result": "两个服务 Running；cloudflared-api.log 出现 Registered tunnel connection（lax01/lax08）；cloudflared.log 预检与隧道正常。",
+      "serviceConfig": "sc qc 已确认 BINARY_PATH_NAME 为 --edge-ip-version 4"
+    },
+    "probes": {
+      "https://www.aizhs.top/": 200,
+      "https://www.aizhs.top/api/health": 200,
+      "https://www.aizhs.top/api/auth/login/username": "单次 200（admin 测试账号）",
+      "https://api.aizhs.top/api/health": 200,
+      "https://api.aizhs.top/api/auth/login/username": 500,
+      "https://www.aizhs.top/api/gen-apps": "带本地登录 Bearer 时出现 200/502 交替；连续 6 次为 1×200 + 5×502",
+      "publicUiSmoke": "login 502 导致脚本未通过；不代表本机 UI 失败"
+    },
+    "diagnosis": "本机 8801/8802/8852/8843 同路径 200，Cloudflare 隧道与 EdgeOne 边缘对高频/连续自动化请求存在间歇 502；api.aizhs.top 登录 500 仍属边缘/转发层，不是本轮应用代码或数据库问题。",
+    "notClaimed": "未写成公网全部 200 或公网 UI 6/6 通过。"
+  },
+  "services": {
+    "IHUI-WEB-BLUE": "Running",
+    "IHUI-WEB-GREEN": "Running",
+    "IHUI-WEB-ROUTER": "Running",
+    "IHUI-API-GREEN": "Running",
+    "IHUI-API-BLUE": "Running",
+    "IHUI-API-ROUTER": "Running",
+    "Cloudflared": "Running",
+    "CloudflaredApi": "Running"
+  },
+  "documents": {
+    "deliveryReport": "D:\\IHUI-AI\\docs\\engineering\\gen-app-platform-delivery-report-2026-11-29.md",
+    "runbook": "D:\\IHUI-AI\\docs\\engineering\\gen-app-production-cutover-runbook-2026-11-29.md",
+    "reportSections": [
+      "4.6.31 功能补齐终局",
+      "9. 最终发布状态（2026-12-02 00:21）"
+    ]
+  },
+  "constraintsHonored": [
+    "零付费",
+    "不使用 Docker",
+    "不创建备份",
+    "生产签出未入仓改动直接落仓（仅 gen-app 本轮文件）",
+    "不重启/不强制终止核心服务；蓝绿用状态文件热切",
+    "界面文案使用业务中文",
+    "不强推远端主分支"
+  ],
+  "knownBoundaries": [
+    "公网 EdgeOne 对连续自动化探针间歇 502；api.aizhs.top 登录 500，health 200。",
+    "应用级配额只完成服务函数与真实库计数验证，未做独立低配额进程的完整 HTTP 429/413。",
+    "租户管理员举报审核分支已落代码，但没有非管理员 owner/admin 测试账号做真实端到端。",
+    "Web 部署产物来自 lint 修复前工作树，提交只改严格判空与格式化，语义一致但非逐字同源。",
+    "24h 长稳按用户明确不等未跑；对象存储仍 local 主存储 + COS/R2 备份；生产/开发共用 ihui_dev。"
+  ]
+}
