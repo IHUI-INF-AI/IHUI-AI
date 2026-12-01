@@ -469,6 +469,16 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
       patch: { type: 'string', description: '多个 SEARCH/REPLACE 块(格式: <<<<<<< SEARCH\\n...\\n=======\\n...\\n>>>>>>> REPLACE)' },
     },
     required: ['path'],
+    // 第二十二轮：执行期（本文件 523 行）本来就要求"search+replace 或 patch"，但那是在
+    // 权限检查、读基线、拍快照**之后**才判 —— 模型只发一个 path，代价是一次快照 + 一次
+    // 权限往返。把同一条规则提到校验器：shadow 档能记到"模型有多常漏组"，enforce 档直接
+    // 在进工具之前拒掉并回灌修复提示。
+    argGroups: [
+      {
+        anyOf: [['search', 'replace'], ['patch']],
+        hint: 'edit_file 要 search+replace 两个都填，或者改用一个 patch（多个 SEARCH/REPLACE 块）',
+      },
+    ],
     contract: {
       shape: { visibleToProvider: true, input: { type: 'object' } },
       permission: {

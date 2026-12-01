@@ -46,7 +46,9 @@ export interface ValidationError {
     /** P1-3:minLength / maxLength 越界 */
     | 'length_mismatch'
     /** P1-3:number 的 minimum / maximum 越界(闭区间) */
-    | 'range_mismatch';
+    | 'range_mismatch'
+    /** 第二十二轮:参数组一条都没满足(声明在 `Tool.argGroups`,只走本地校验器,不投影) */
+    | 'missing_group';
   /** 期望类型/值的描述 */
   expected: string;
   /** 实际收到的值描述(类型/字面值) */
@@ -169,6 +171,8 @@ export function resolveSchemaOrThrow(tool: Tool): ToolSchema {
       properties: rawParams as Record<string, ToolParameter>,
       required,
     },
+    // 第二十二轮:组约束原样带过来(只给 runValidation 用,不进任何 provider 投影)
+    ...(tool.argGroups ? { argGroups: tool.argGroups } : {}),
   };
 }
 
@@ -309,6 +313,29 @@ function runValidation(
         expected: '(not declared)',
         // actual 只装形态类别(describeType),不装原值 —— 与台账的隐私口径同一条线
         actual: describeType(argObj[key]),
+      });
+    }
+  }
+
+  // 4. 参数组(第二十二轮):"多字段之间怎么取舍"这条约束,类型面表达不了。
+  //    与第 1 步(required)分工明确:required 管"某个字段必须有",这里管"几组里必须凑齐一组"。
+  //    不进 schema、不进投影面 —— 加进 schema 会撞 A13 逐字节等价(第十九轮实测判红)。
+  //    空串算"在场":`replace: ""` 是合法的删除动作,不能因看着像没填而被判漏组;
+  //    `null` 算缺席,与第 2 步"可选字段传 null 等同缺席"同一条规则。
+  if (schema.argGroups && schema.argGroups.length > 0) {
+    const present = (key: string): boolean =>
+      key in argObj && argObj[key] !== undefined && argObj[key] !== null;
+    const satisfied = schema.argGroups.some((group) =>
+      group.anyOf.some((keys) => keys.every((key) => present(key))),
+    );
+    if (!satisfied) {
+      errors.push({
+        field: '(args)',
+        reason: 'missing_group',
+        // 多组时把各自的提示拼起来:模型一次就能看清"要凑哪几组里的哪一组"
+        expected: schema.argGroups.map((group) => group.hint).join(' / '),
+        // 只写"一个组都没凑齐"这个结论,不重复列缺哪几个字段 —— 那由 hint 表达
+        actual: 'none-of-groups-satisfied',
       });
     }
   }
@@ -646,6 +673,7 @@ const REASON_TEXT: Record<ValidationError['reason'], string> = {
   pattern_mismatch: '格式不符(pattern)',
   length_mismatch: '长度越界',
   range_mismatch: '数值越界',
+  missing_group: '参数组没凑齐',
 };
 
 // ==================== enforce 档:schema-aware 单次容错解析 ====================

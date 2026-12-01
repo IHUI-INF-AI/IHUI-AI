@@ -124,6 +124,27 @@ export interface ToolParameter {
   additionalProperties?: boolean | ToolParameter;
 }
 
+/**
+ * 参数组约束（2026-12-01，第二十二轮）。
+ *
+ * 立因：`edit_file` 的 `search` / `replace` / `patch` 全不是 required —— 模型只发一个
+ * `path` 也能"通过"校验，到执行期才发现没给替换内容。类型面表达不了"这两组必须二选一"，
+ * 而往 schema 里加 `minLength` / `minItems` 一类结构约束会撞 A13 投影等价性（第十九轮实测
+ * 判红、已回滚）。所以组约束做成**校验器自己的判据**，不进 provider schema：
+ *   - 不投影 ⇒ A13 逐字节等价不受影响；
+ *   - shadow 档只记账（能观测"模型有多常漏组"），enforce 档才拦；
+ *   - 缺省（不声明）= 该工具的行为与引入前逐字相同。
+ *
+ * 语义：`anyOf` 里每组是一串字段名，组内字段必须**同时在场**（`key in args` 且不为
+ * `undefined` / `null`），任意一组满足即通过。空串算"在场"——`replace: ""` 是合法的删除动作，
+ * 不能因为"看着像没填"被判成漏组。
+ */
+export interface ToolArgGroup {
+  readonly anyOf: ReadonlyArray<ReadonlyArray<string>>;
+  /** 违反时回给模型的单行修复提示（只写字段名与组结构，绝不带入参值）。 */
+  readonly hint: string;
+}
+
 export interface ToolSchema {
   name: string;
   description: string;
@@ -134,6 +155,11 @@ export interface ToolSchema {
     /** 顶层闭合声明(G-937978 起收编;嵌套层在 ToolParameter 各自声明) */
     additionalProperties?: boolean;
   };
+  /**
+   * 参数组约束（第二十二轮）。**只走校验器、不投影**：`resolveSchemaOrThrow` 原样带过来，
+   * `projectToolInputSchema` 一个字都不输出，所以 A13 投影等价性不受影响。
+   */
+  argGroups?: ReadonlyArray<ToolArgGroup>;
 }
 
 /**
@@ -396,6 +422,13 @@ export interface Tool extends ToolContractMount {
    * 缺省（省略）= 逐字节回到未引入示例前的行为。
    */
   inputExamples?: ReadonlyArray<{ readonly when: string; readonly input: Readonly<Record<string, unknown>> }>;
+  /**
+   * 参数组约束（第二十二轮）：声明"这些字段必须成组出现，任意组满足即通过"。
+   * 唯一消费方是 `argument-validator` 的 `runValidation`；不进 provider schema，
+   * 也不进 description —— 遵守的是"校验器能判、投影面不动"这条线（A13 之后立的）。
+   * 缺省（省略）= 该工具行为与引入前逐字相同。
+   */
+  argGroups?: ReadonlyArray<ToolArgGroup>;
   /**
    * 延迟装载自述位(2026-11 拍板):true = 参数 schema 默认不进常驻 prompt,只进延迟目录,
    * 由 `tool_search` 按需揭示;false = 强制常驻。
