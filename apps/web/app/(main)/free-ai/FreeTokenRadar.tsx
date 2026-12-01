@@ -50,6 +50,8 @@ import {
   type FreeTokenSummary,
 } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
+import { useAuthGate } from '@/hooks/use-auth-gate'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
 
 /** 筛选维度。 */
@@ -113,6 +115,9 @@ const LEVEL_STYLE: Record<FreeTokenCardLevel, string> = {
 
 export function FreeTokenRadar() {
   const t = useTranslations('freeAi')
+  // 登录态门（2026-12-01）：代领要落到"本人账号"，匿名点按钮只会撞 CSRF/401 拿一句技术报错。
+  // 未登录时直接弹登录框，不进代领弹窗——首触点必须是"该登录了"，不是"操作失败"。
+  const { allow: authAllow } = useAuthGate()
 
   const [data, setData] = useState<FreeTokenOffersResponse | null>(null)
   const [summary, setSummary] = useState<FreeTokenSummary | null>(null)
@@ -692,7 +697,13 @@ export function FreeTokenRadar() {
                     {offer.agentClaim?.available && !offer.claimed && (
                       <button
                         type="button"
-                        onClick={() => setClaimTarget(offer)}
+                        onClick={() => {
+                          if (!authAllow) {
+                            openLoginDialogOnce('/free-ai')
+                            return
+                          }
+                          setClaimTarget(offer)
+                        }}
                         className="inline-flex items-center gap-1 rounded-md border border-violet-400/40 px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
                         data-testid="free-token-agent-claim"
                       >

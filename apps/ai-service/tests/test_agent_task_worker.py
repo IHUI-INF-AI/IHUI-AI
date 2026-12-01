@@ -19,17 +19,17 @@ from app.services.agent_task_store import TASK_QUEUED, AgentTask
 
 
 def _task(task_id: str = "t-1", **overrides) -> AgentTask:
-    base = dict(
-        task_id=task_id,
-        owner_id="u-1",
-        goal="整理资料出一份报告",
-        session_id="s-1",
-        state=TASK_QUEUED,
-        attempt=0,
-        max_attempts=3,
-        task_type="echo",
-        task_args={"message": "ok"},
-    )
+    base = {
+        "task_id": task_id,
+        "owner_id": "u-1",
+        "goal": "整理资料出一份报告",
+        "session_id": "s-1",
+        "state": TASK_QUEUED,
+        "attempt": 0,
+        "max_attempts": 3,
+        "task_type": "echo",
+        "task_args": {"message": "ok"},
+    }
     base.update(overrides)
     return AgentTask(**base)
 
@@ -46,6 +46,10 @@ class _FakeStore:
         self.finish_result = True
         self.requeue_result = True
         self.exhaust_result = True
+        # 第二期第一刀:失败归因后的退回通道
+        self.retried: list[dict] = []
+        self.retry_result = True
+        self.retry_raises: Exception | None = None
 
     async def claim_next(self, *, worker_id: str, lease_seconds: int):
         if not self.queued:
@@ -57,9 +61,9 @@ class _FakeStore:
 
     async def heartbeat(self, *, task_id: str, worker_id: str, lease_seconds: int) -> bool:
         self.heartbeats += 1
-        if self.lose_after is not None and self.heartbeats >= self.lose_after:
-            return False
-        return True
+        return not (
+            self.lose_after is not None and self.heartbeats >= self.lose_after
+        )
 
     async def finish(self, *, task_id, worker_id, state, result=None,
                      error_code=None, error_message=None) -> bool:
@@ -77,6 +81,15 @@ class _FakeStore:
 
     async def exhaust(self, task_id: str, *, error_code="", error_message="") -> bool:
         return self.exhaust_result
+
+    async def retry_failure(self, *, task_id, worker_id, error_code, error_message):
+        self.retried.append({
+            "task_id": task_id, "worker_id": worker_id,
+            "error_code": error_code, "error_message": error_message,
+        })
+        if self.retry_raises is not None:
+            raise self.retry_raises
+        return _task(task_id) if self.retry_result else None
 
 
 # ---------------- 正常路径 ----------------
@@ -117,11 +130,13 @@ async def test_non_dict_result_is_wrapped_not_lost():
 
 # ---------------- 失败路径 ----------------
 
-async def test_executor_exception_lands_failed_terminal_state():
+async def test_permanent_executor_error_lands_failed_terminal_state():
+    # 换成 ValueError(参数类)而不是 RuntimeError:后者由分类器判为可重试、会先回队列,
+    # 本条要验的是"**永久类**错误必落终态、不留僵尸"这个不变量,不是"任何异常都落终态"。
     store = _FakeStore([_task()])
 
     async def executor(task: AgentTask) -> dict:
-        raise RuntimeError("模型返回空内容")
+        raise ValueError("模型返回空内容")
 
     worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
     await worker.run_once()
@@ -183,7 +198,10 @@ async def test_heartbeat_keeps_renewing_while_long_task_runs():
 
 
 async def test_executor_timeout_lands_timeout_terminal_state():
+    # 超时现在先走"可重试"退回;这条验的是**次数用尽的那一次**必须落 timeout 终态。
+    # 因此显式把 retry_result 关掉,模拟 CAS 不命中(attempt 已到 max_attempts)。
     store = _FakeStore([_task(budget={"timeout_s": 0.2})])
+    store.retry_result = False
 
     async def stuck_executor(task: AgentTask) -> dict:
         await asyncio.sleep(5)          # 远超 budget 上限
@@ -259,5 +277,101 @@ async def test_subprocess_guard_does_not_block_other_types(monkeypatch):
 async def test_worker_id_is_stable_per_instance():
     worker = w.AgentTaskWorker(_FakeStore(), lambda t: None, worker_id="w-test")
     assert worker.worker_id == "w-test"
-    assert "w-test" == worker.worker_id
+    assert worker.worker_id == "w-test"
+
+
+# ---------------- 失败归因与重排(第二期第一刀) ----------------
+
+async def test_retryable_failure_requeues_without_touching_terminal_state():
+    store = _FakeStore([_task()])
+
+    async def executor(task: AgentTask) -> dict:
+        raise ConnectionError("connection reset by peer")
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+
+    assert store.finished == []  # 可重试 ⇒ 不落终态
+    assert store.retried and store.retried[0]["error_code"] == "EXECUTOR_ERROR_RETRYABLE"
+    assert worker.stats["retried"] == 1
+    assert worker.stats["failed"] == 0
+
+
+async def test_permanent_failure_finishes_failed_without_spending_attempts():
+    store = _FakeStore([_task()])
+
+    async def executor(task: AgentTask) -> dict:
+        raise ValueError("root 参数非法")
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+
+    assert store.retried == []  # 参数类错误不该浪费重试次数
+    assert len(store.finished) == 1
+    row = store.finished[0]
+    assert row["state"] == "failed"
+    assert row["error_code"] == "EXECUTOR_ERROR"
+    assert "归因" in row["error_message"]
+    assert worker.stats["failed"] == 1
+
+
+async def test_retryable_failure_with_no_attempts_left_finishes_failed():
+    store = _FakeStore([_task()])
+    store.retry_result = False  # 模拟 CAS 不命中(次数用尽或已换手)
+
+    async def executor(task: AgentTask) -> dict:
+        raise ConnectionError("connection refused")
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+
+    assert len(store.finished) == 1
+    assert store.finished[0]["state"] == "failed"
+    assert worker.stats["retried"] == 0
+    assert worker.stats["failed"] == 1
+
+
+async def test_timeout_is_retried_before_giving_up():
+    store = _FakeStore([_task()])
+
+    async def executor(task: AgentTask) -> dict:
+        raise TimeoutError("模拟外部依赖超时")
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+
+    assert store.finished == []
+    assert store.retried[0]["error_code"] == "TASK_TIMEOUT"
+    assert worker.stats["retried"] == 1
+    assert worker.stats["timeout"] == 0  # 退回了就不该记成一次超时终态
+
+
+async def test_timeout_falls_back_to_terminal_when_store_refuses():
+    store = _FakeStore([_task()])
+    store.retry_result = False
+
+    async def executor(task: AgentTask) -> dict:
+        raise TimeoutError("最后一轮仍超时")
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+
+    assert store.finished[0]["state"] == "timeout"
+    assert worker.stats["timeout"] == 1
+
+
+async def test_store_failure_during_requeue_still_settles_task():
+    store = _FakeStore([_task()])
+    store.retry_raises = RuntimeError("库连接断了")
+
+    async def executor(task: AgentTask) -> dict:
+        raise ConnectionError("connection reset")
+
+    worker = w.AgentTaskWorker(store, executor, heartbeat_interval=0.01)
+    await worker.run_once()
+
+    # 退队列本身失败也必须落终态:否则任务停在 running,只有巡检能发现
+    assert len(store.finished) == 1
+    assert store.finished[0]["state"] == "failed"
+    assert worker.stats["failed"] == 1
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
