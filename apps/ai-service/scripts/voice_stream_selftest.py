@@ -1,5 +1,6 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """实时语音链路自测:在服务端进程内直跑一遍「转写 → 引擎 → 分句合成」。
 
@@ -30,6 +31,7 @@ if str(ROOT) not in sys.path:
 
 from app.core.voice_barge_in import split_speech_segments  # noqa: E402
 from app.routers import engine_voice as ev  # noqa: E402
+from app.routers import voice_stream as vs  # noqa: E402
 
 VOICE = "zh-CN-XiaoxiaoNeural"
 QUESTION = "用一句话告诉我,晚上适合做什么运动"
@@ -57,7 +59,7 @@ def _ms(t: float) -> int:
 async def main() -> int:
     print("[selftest] 1/5 合成「用户问话」(edge-tts 真实合成)")
     t = time.perf_counter()
-    question_mp3 = await ev._synthesize_speech(QUESTION, VOICE)
+    question_mp3 = await vs._tts(QUESTION, VOICE)
     synth_q_ms = _ms(time.perf_counter() - t)
     print(f"        问话 {len(question_mp3)} 字节,用时 {synth_q_ms} 毫秒")
 
@@ -70,7 +72,7 @@ async def main() -> int:
         print("        跳过 STT(模型未缓存),用问句原文顶替,sttMs 记为 -1")
     else:
         t = time.perf_counter()
-        transcript = await ev._transcribe_audio(question_mp3, "question.mp3", "zh")
+        transcript = await ev._transcribe_audio(question_mp3, "question.wav", "zh")
         stt_ms = _ms(time.perf_counter() - t)
         print(f"        转写={transcript!r},用时 {stt_ms} 毫秒")
     if not transcript.strip():
@@ -113,7 +115,7 @@ async def main() -> int:
     first_ms: int | None = None
     total_bytes = 0
     for index, seg in enumerate(segments):
-        audio = await ev._synthesize_speech(seg, VOICE)
+        audio = await vs._tts(seg, VOICE)
         total_bytes += len(audio)
         if first_ms is None:
             first_ms = _ms(time.perf_counter() - t)
@@ -122,7 +124,7 @@ async def main() -> int:
 
     print("[selftest] 对照:整段一次性合成(旧回合式口径)")
     t = time.perf_counter()
-    whole = await ev._synthesize_speech(reply, VOICE)
+    whole = await vs._tts(reply, VOICE)
     whole_ms = _ms(time.perf_counter() - t)
     print(f"        整段 {len(whole)} 字节,用时 {whole_ms} 毫秒")
 
@@ -150,3 +152,4 @@ async def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(asyncio.run(main()))
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

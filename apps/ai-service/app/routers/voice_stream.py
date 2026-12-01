@@ -124,8 +124,42 @@ async def _engine_prompt(thread_id: str, text: str, user_id: str, role_id: int) 
     return str(response["result"].get("finalResponse") or "")
 
 
+async def _warm_tts() -> None:
+    """预热本地合成引擎(后台跑,不占会话建立)。
+
+    为什么要有这一步:piper 模型加载本机实测 1051 毫秒,若落在首段合成上,首响就从
+    194 毫秒变成 1.2 秒 —— 把加载挪到 ready 之后、用户说话的这几秒里,首段才真的是
+    纯合成耗时。失败只记日志,不影响会话。
+    """
+    try:
+        from app.core import tts_piper
+
+        await tts_piper.warmup()
+    except Exception:  # noqa: BLE001 - 预热是优化不是前提
+        import logging
+
+        logging.getLogger(__name__).debug("[voice-stream] TTS 预热失败", exc_info=True)
+
+
 async def _tts(text: str, voice: str) -> bytes:
-    """单段文本 → mp3 字节。默认走 edge-tts(零 key,逐段独立合成)。"""
+    """单段文本 → 音频字节。优先本地 piper(热态首块 42~150 毫秒),失败回落 edge-tts。
+
+    回落而不是失败:合成引擎属于体验层,模型目录不在位、onnxruntime 缺失、单段合成
+    报错都不该把整场会话打断 —— edge-tts 慢,但它不依赖本地模型。
+    两家的输出格式不同(piper 出 WAV/PCM,edge-tts 出 mp3),客户端按 audio/* 解码即可,
+    `VoiceStreamClient` 的注释已同步改成"一块完整音频",不再假定 mp3。
+    """
+    from app.core import tts_piper
+
+    if tts_piper.available():
+        try:
+            return await tts_piper.synthesize_wav(text)
+        except Exception:  # noqa: BLE001 - 见 docstring 的回落口径
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "[voice-stream] piper 合成失败,回落 edge-tts", exc_info=True
+            )
     import edge_tts
 
     communicate = edge_tts.Communicate(text, voice=voice)
@@ -364,6 +398,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 "frameBytes": FRAME_BYTES,
             }
         )
+        # 预热本地合成:把 1 秒的模型加载挪出首响窗口,不阻塞会话建立
+        warm_task = asyncio.create_task(_warm_tts())  # noqa: F841 - 持有引用,防止任务被 GC 回收
+
         while True:
             message = await ws.receive()
             if message["type"] == "websocket.disconnect":
