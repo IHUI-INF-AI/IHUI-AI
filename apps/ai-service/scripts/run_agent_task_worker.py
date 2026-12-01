@@ -43,6 +43,17 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:  # 直接 `python scripts/run_agent_task_worker.py` 也能跑
     sys.path.insert(0, str(ROOT))
 
+# 独立进程不会经过 app/main.py,也就没人替我们读 apps/ai-service/.env:
+# 缺这一步,worker 启动第一条就抛"未配置 DATABASE_URL"(2026-12-01 实测踩中,
+# 日志里只有 TaskStoreUnavailable,看起来像配置丢了,实际是没加载)。
+# 显式加载且不覆盖已有环境变量:交给启动器的注入仍然优先。
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env", override=False)
+except Exception:  # noqa: BLE001 - 没装 python-dotenv 时退化为纯环境变量,不影响启动
+    pass
+
 from app.services.agent_task_store import agent_task_store  # noqa: E402
 from app.services.agent_task_worker import build_worker_from_env  # noqa: E402
 
@@ -119,5 +130,20 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except SystemExit:
+        raise
+    except BaseException:
+        # 最外层兜底:连 import 阶段崩掉也要在磁盘上留下证据。
+        # 独立进程没有控制台,stderr 可能是 None,没有这一步就只剩"进程没了"。
+        import traceback
+
+        try:
+            crash = ROOT / "logs" / "agent-task-worker.crash.log"
+            crash.parent.mkdir(parents=True, exist_ok=True)
+            crash.write_text(traceback.format_exc(), encoding="utf-8")
+        except Exception:  # noqa: BLE001 - 兜底本身不能再炸
+            pass
+        raise
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
