@@ -162,13 +162,17 @@ export function AgentScreen({
   if (error && items.length === 0) {
     return (
       <View style={styles.container}>
-        {/* 错误态仍保留返回入口(原错误分支的返回钮语义不变) */}
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
+        {/* 错误态仍保留返回入口(原错误分支的返回钮语义不变)；
+         * 但嵌在 tab 宿主里时导航头已由 NavBar 提供,再画一枚会落在
+         * 空白区中间变成无主箭头(2026-11-30 真机 v19 复现),故仅独立页渲染。 */}
+        {!nestedInScrollView ? (
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+        ) : null}
         <ErrorState
           message={error}
           onRetry={onRetry}

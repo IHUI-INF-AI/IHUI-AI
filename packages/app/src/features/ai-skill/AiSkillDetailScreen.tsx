@@ -20,6 +20,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** AI 技能详情数据(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillDetailData {
@@ -404,6 +405,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg, // px-4
       paddingBottom: rnSpacing.sm, // pb-2
       paddingTop: rnSpacing.md, // pt-3
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       fontSize: rnType.title.size, // text-base

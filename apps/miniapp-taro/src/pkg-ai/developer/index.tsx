@@ -236,7 +236,18 @@ export default function DeveloperIndex() {
       {/* RN shell: bg surface.bg */}
       <View className="min-h-screen bg-background flex flex-col">
         {/* RN NavBar: 高 44dp=88rpx(透明底、无下描边 ⇒ 透出页面底色),标题居中 18dp=36rpx semibold */}
-        <View className="h-[88rpx] flex items-center justify-center">
+        <View
+          className="h-[88rpx] flex items-center justify-center"
+          style={{
+            margin: '12rpx 20rpx 0',
+            background: 'var(--color-glass-bg)',
+            backdropFilter: 'blur(20rpx)',
+            border: '1rpx solid var(--color-border)',
+            borderRadius: '24rpx',
+            boxShadow: '0 8rpx 24rpx rgba(0, 0, 0, 0.12)',
+            boxSizing: 'border-box',
+          }}
+        >
           <Text className="text-subtitle font-semibold text-foreground">
             {tt('developer.index.myAgents', '我的智能体')}
           </Text>

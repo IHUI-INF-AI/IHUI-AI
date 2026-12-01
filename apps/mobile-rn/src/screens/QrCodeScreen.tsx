@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { Share } from 'react-native'
+import QRCode from 'react-native-qrcode-svg'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -65,6 +66,17 @@ export function QrCodeScreen() {
       onShare={onShare}
       onBack={() => navigation.goBack()}
       onRetry={reload}
+      qrNode={
+        info ? (
+          <QRCode
+            value={info.url || info.inviteCode}
+            size={200}
+            color="#0A0A0A"
+            backgroundColor="#FFFFFF"
+            ecl="M"
+          />
+        ) : undefined
+      }
       colorScheme={resolvedTheme}
     />
   )

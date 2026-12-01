@@ -29,6 +29,7 @@ import {
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
@@ -316,6 +317,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     listBody: { padding: rnSpacing['sm-loose'] },
@@ -369,6 +372,9 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       alignItems: 'center',
       marginTop: rnSpacing.sm,
+      // 2026-11-30 真机:RN 资讯页右缘悬浮把手会压住日期尾字;
+      // 元信息行整体内收 16,日期在把手左侧收口(web/小程序无把手,只是略微留白)。
+      paddingRight: rnSpacing.lg,
     },
     author: { fontSize: rnType.caption.size, color: tk.text.medium },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },

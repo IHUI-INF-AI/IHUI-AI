@@ -11,7 +11,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { MessageSquare } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '../../types'
 
@@ -143,8 +142,9 @@ export function CircleDetailScreen({
                 ) : null}
                 <Text style={styles.postMetaText}>{post.createdAt.slice(0, 10)}</Text>
                 <View style={styles.postMetaStat}>
-                  <MessageSquare size={12} color={tk.text.secondary} />
-                  <Text style={styles.postMetaText}>{post.replyCount}</Text>
+                  <Text style={styles.postMetaText}>
+                    {post.replyCount} {t('circleDetail.replies')}
+                  </Text>
                 </View>
               </View>
             </View>

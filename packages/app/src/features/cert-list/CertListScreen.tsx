@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 证书列表共享屏 — props 注入式跨端组件 */
 export type { CertListScreenProps }
@@ -80,6 +81,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     errorBar: {

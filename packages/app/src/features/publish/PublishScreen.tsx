@@ -19,6 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -354,6 +355,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flex: 1,

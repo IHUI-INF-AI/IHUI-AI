@@ -137,10 +137,12 @@ export default function SettingsScreen() {
 
   const localeOptions: SharedLocaleOption[] = [
     { value: 'zh-CN', label: t('settings.lang_zhCN') },
+    // 2026-11-30 真机:繁體中文排在韩语之后,中文用户要滑到列表最后一栏才找到,
+    // 与「简体→繁体→英→日→韩」的常用语种序不符。只调展示序,value 与选择逻辑不变。
+    { value: 'zh-TW', label: t('settings.lang_zhTW') },
     { value: 'en', label: t('settings.lang_en') },
     { value: 'ja', label: t('settings.lang_ja') },
     { value: 'ko', label: t('settings.lang_ko') },
-    { value: 'zh-TW', label: t('settings.lang_zhTW') },
   ]
 
   const themeOptions: SharedThemeOption[] = [
@@ -394,7 +396,9 @@ export default function SettingsScreen() {
                 id: user.id,
                 nickname: user.nickname,
                 avatar: user.avatar ?? null,
-                email: user.email,
+                // `enc:v1:` 是服务端响应里的加密字段,设置页只展示可读联系方式;
+                // 密文原样上屏等于把内部存储格式暴露给用户,且无法复制使用。
+                email: user.email?.startsWith('enc:') ? '' : user.email,
                 phone: user.phone,
               }
             : null

@@ -27,6 +27,7 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
+import { resolveAiWorldCoverUrl } from '../lib/ai-world-cover'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -122,13 +123,29 @@ function toEntry(e: AiWorldEntryDto): AiWorldEntry {
     kind: e.kind,
     title: e.title,
     summary: e.summary,
-    coverImage: e.coverImage,
+    coverImage: resolveAiWorldCoverUrl(e.coverImage),
     source: e.source,
     viewCount: e.viewCount,
   }
 }
 
-export function AiWorldScreen() {
+export interface AiWorldScreenProps {
+  /** 顶栏与状态栏间距（默认 6；小程序原生导航位传 0） */
+  headerTopGap?: number
+  /** 顶栏行高（默认 48；小程序原生导航位传 44） */
+  headerHeight?: number
+  /** 右侧留给微信胶囊的宽度（默认 0；小程序传入胶囊左边界到屏右的距离） */
+  headerRightInset?: number
+  /** 主题覆盖（小程序按 ThemeRoot 的 resolved 传入；RN 缺省沿用 useTheme） */
+  colorScheme?: 'light' | 'dark'
+}
+
+export function AiWorldScreen({
+  headerTopGap,
+  headerHeight,
+  headerRightInset,
+  colorScheme,
+}: AiWorldScreenProps = {}) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
@@ -293,7 +310,10 @@ export function AiWorldScreen() {
   return (
     <SharedAiWorldScreen
       t={t}
-      colorScheme={resolvedTheme}
+      colorScheme={colorScheme ?? resolvedTheme}
+      headerTopGap={headerTopGap}
+      headerHeight={headerHeight}
+      headerRightInset={headerRightInset}
       loading={loading && feed === null}
       refreshing={refreshing}
       filterLoading={filterLoading}
@@ -321,6 +341,7 @@ export function AiWorldScreen() {
       activeCategorySlug={activeCategorySlug}
       onSelectCategory={setActiveCategorySlug}
       items={items.map(toEntry)}
+      onPressEntry={(id) => navigation.navigate('AiWorldDetail', { id })}
       onRefresh={onRefresh}
       leaderboards={
         leaderboards.length > 0

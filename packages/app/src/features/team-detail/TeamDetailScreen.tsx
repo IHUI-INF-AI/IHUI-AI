@@ -10,6 +10,7 @@ import type { TeamDetailScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
 export type { TeamDetailScreenProps }
@@ -161,6 +162,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     scroll: { flex: 1 },

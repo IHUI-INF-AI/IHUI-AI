@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ChangePwdScreenProps }
@@ -201,6 +202,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'], gap: rnSpacing.md },

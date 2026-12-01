@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentSettingScreenProps }
@@ -106,6 +107,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     body: { padding: rnSpacing['md-loose'] },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },

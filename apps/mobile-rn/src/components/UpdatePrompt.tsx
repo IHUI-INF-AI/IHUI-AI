@@ -40,6 +40,7 @@ import { tryAutoApplyApk } from '../lib/auto-install'
 import { AutoInstallGuide } from './AutoInstallGuide'
 import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { Tappable } from '@ihui/ui-native'
+import { useAuthStore, selectIsAuthenticated } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */
 const CHECK_DELAY_MS = 3000
@@ -54,6 +55,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 2026-11-23:绝对定位浮层不吃父级 SafeAreaView 的 paddingTop,顶部卡片会压住状态栏。
   // 顶部横幅的 top 一律 = insets.top + 间距(与 AutoInstallGuide 同一口径)。
   const insets = useSafeAreaInsets()
+  // 登录页不能被「开启全自动更新」浮层压住:那张卡是 absolute + bottom 18%,
+  // 会把微信登录、第三方图标和注册入口一起盖死(2026-11-30 真机 SSO 失败现场)。
+  const authed = useAuthStore(selectIsAuthenticated)
 
   // APK 卡的挂载保持:isApkPromptVisible 变 false(关闭/状态推进)后,APK 卡要播完滑出动画才能卸载,
   // 否则看不到"滑回去"。apkRender 在可见时为 true、退场结束(onExited)才置 false(与 OTA 卡的 render 对称)。
@@ -239,8 +243,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
     )
   }
 
-  // 没有更新卡占浮层时,提醒一次"开启自动安装"(一次性动作,开了之后整条链才真正 0 点击)
-  if (state !== 'ready' && !downloading) return <AutoInstallGuide />
+  // 没有更新卡占浮层时,提醒一次"开启自动安装"(一次性动作,开了之后整条链才真正 0 点击)。
+  // 只对已登录用户展示:登录页本身就是要先完成登录,浮层挡住登录入口属于硬伤。
+  if (state !== 'ready' && !downloading) return authed ? <AutoInstallGuide /> : null
 
   // 退场动画播放期间 render 仍为 true,待滑出结束才卸载;此处据此放行 OTA 卡
   if (!render) return null

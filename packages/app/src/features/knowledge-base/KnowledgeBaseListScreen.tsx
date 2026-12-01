@@ -31,6 +31,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
@@ -272,6 +273,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flexShrink: 1,

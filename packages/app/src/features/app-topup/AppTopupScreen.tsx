@@ -20,6 +20,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
@@ -203,6 +204,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     scroll: { flex: 1 },

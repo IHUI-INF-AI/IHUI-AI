@@ -10,6 +10,7 @@ import type { MessageSystemItem, MessageSystemScreenProps } from '@ihui/types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 系统消息列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageSystemItem, MessageSystemScreenProps }
@@ -90,6 +91,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     errorText: {

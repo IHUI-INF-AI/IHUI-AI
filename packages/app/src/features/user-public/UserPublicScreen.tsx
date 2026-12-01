@@ -10,6 +10,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 他人主页共享屏 —— 渲染真相源(web 基准 = apps/web/app/(main)/user/[id]/PageClient.tsx)。
@@ -192,6 +193,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { ...rnType.heading, color: tk.text.primary },
     body: { padding: rnSpacing.lg },

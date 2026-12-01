@@ -21,6 +21,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
@@ -287,6 +288,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },

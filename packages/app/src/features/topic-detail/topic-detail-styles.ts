@@ -11,6 +11,7 @@
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export function createTopicDetailStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -21,6 +22,8 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     navTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     header: {

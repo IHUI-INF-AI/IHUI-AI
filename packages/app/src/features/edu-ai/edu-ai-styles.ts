@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnHue, rnRadius, rnTokens, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * edu-ai 域固定语义色板(与 web 端 tailwind sky/violet/rose/amber/emerald/indigo/fuchsia/blue/purple
@@ -176,7 +177,9 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       backgroundColor: tk.border.light,
     },
     skeletonRow: { height: 72, borderRadius: rnRadius.lg, backgroundColor: tk.border.light },
-    detailHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
+    detailHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md ,
+      ...glassHeaderStyle(tk),
+    },
     detailTitle: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,

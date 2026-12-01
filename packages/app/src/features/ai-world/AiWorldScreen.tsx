@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   FlatList,
   Image,
@@ -17,7 +17,8 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { ChevronDown } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -86,6 +87,8 @@ export interface AiWorldScreenProps {
   activeCategorySlug: string | null
   onSelectCategory: (slug: string | null) => void
   items: AiWorldEntry[]
+  /** 点击条目卡片(详情页由 wrapper 注入路由) */
+  onPressEntry?: (id: string) => void
   onRefresh: () => void
   /** 榜单 pane */
   leaderboards: AiWorldChipOption[]
@@ -100,6 +103,12 @@ export interface AiWorldScreenProps {
   onRetryRankings: () => void
   /** 主 feed 重试 */
   onRetry: () => void
+  /** 顶栏与状态栏间距（默认 6；小程序原生导航位传 0） */
+  headerTopGap?: number
+  /** 顶栏行高（默认 48；小程序原生导航位传 44） */
+  headerHeight?: number
+  /** 右侧留给微信胶囊的宽度（默认 0；小程序传入胶囊左边界到屏右的距离） */
+  headerRightInset?: number
 }
 
 const TABS: readonly AiWorldTab[] = ['tools', 'apps', 'news', 'rankings']
@@ -138,6 +147,7 @@ export function AiWorldScreen({
   activeCategorySlug,
   onSelectCategory,
   items,
+  onPressEntry,
   onRefresh,
   leaderboards,
   activeLeaderboard,
@@ -150,9 +160,13 @@ export function AiWorldScreen({
   rankError,
   onRetryRankings,
   onRetry,
+  headerTopGap = 6,
+  headerHeight = 48,
+  headerRightInset = 0,
 }: AiWorldScreenProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
+  const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
+  const [menuOpen, setMenuOpen] = useState(false)
 
   if (loading) {
     return (
@@ -170,23 +184,86 @@ export function AiWorldScreen({
 
   return (
     <View style={styles.container}>
-      {/* 顶栏:返回 + 标题 + 收藏/浏览历史入口 */}
-      <View style={styles.headerBar}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t('aiWorld.title')}
-        </Text>
-        <View style={styles.headerActions}>
-          <TouchableOpacity onPress={onPressFavorites} hitSlop={HIT_SLOP}>
-            <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onPressHistory} hitSlop={HIT_SLOP}>
-            <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
-          </TouchableOpacity>
+      {menuOpen ? (
+        <TouchableOpacity
+          activeOpacity={1}
+          style={styles.menuBackdrop}
+          onPress={() => setMenuOpen(false)}
+          accessibilityLabel={t('common.close')}
+        />
+      ) : null}
+      {/* 顶栏:整条悬浮玻璃停靠条(NavChrome 同款:左右留边、圆角、描边、投影)。
+          小程序端由 wrapper 传入原生导航位:顶距 0、行高 44、右侧让出胶囊;
+          右侧入口收进一个下拉菜单,常驻按钮贴在胶囊左边。 */}
+      <View style={[styles.headerShell, { marginTop: headerTopGap }]}>
+        <View
+          style={[
+            styles.headerBar,
+            { height: headerHeight, paddingRight: rnSpacing.lg + headerRightInset },
+          ]}
+        >
+          <View style={styles.headerLeft}>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          </View>
+          <View style={styles.headerCenter} pointerEvents="box-none">
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {t('aiWorld.title')}
+            </Text>
+          </View>
+          {headerRightInset > 0 ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.headerMenuButton}
+              onPress={() => setMenuOpen((open) => !open)}
+              accessibilityRole="button"
+              accessibilityLabel="更多"
+            >
+              <ChevronDown size={18} color={tk.text.primary} />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.headerActions}>
+              <TouchableOpacity onPress={onPressFavorites} hitSlop={HIT_SLOP}>
+                <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={onPressHistory} hitSlop={HIT_SLOP}>
+                <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
+        {menuOpen && headerRightInset > 0 ? (
+          <View
+            style={[
+              styles.menuPanel,
+              { top: headerHeight + 6, right: rnSpacing.lg + headerRightInset },
+            ]}
+          >
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.menuItem}
+              onPress={() => {
+                setMenuOpen(false)
+                onPressFavorites?.()
+              }}
+            >
+              <Text style={styles.menuItemText}>{t('aiWorld.favorites')}</Text>
+            </TouchableOpacity>
+            <View style={styles.menuDivider} />
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.menuItem}
+              onPress={() => {
+                setMenuOpen(false)
+                onPressHistory?.()
+              }}
+            >
+              <Text style={styles.menuItemText}>{t('aiWorld.history')}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </View>
 
-      {/* Tab:工具 / 应用 / 资讯 / 榜单 */}
+      {/* Tab:工具 / 应用 / 资讯 / 榜单 —— 主视图切换走白卡描边气泡,与分类 chips 区分层级 */}
       <View style={styles.tabRow}>
         {TABS.map((key) => {
           const active = key === tab
@@ -194,6 +271,7 @@ export function AiWorldScreen({
             <TouchableOpacity
               key={key}
               style={[styles.tabChip, active ? styles.tabChipActive : null]}
+              activeOpacity={0.85}
               onPress={() => onSwitchTab(key)}
             >
               <Text style={active ? styles.tabTextActive : styles.tabText}>
@@ -337,7 +415,9 @@ export function AiWorldScreen({
               )
             }
             contentContainerStyle={styles.listContent}
-            renderItem={({ item }) => <EntryCard item={item} t={t} styles={styles} />}
+            renderItem={({ item }) => (
+              <EntryCard item={item} t={t} styles={styles} onPress={onPressEntry} />
+            )}
           />
         </View>
       )}
@@ -379,21 +459,35 @@ function EntryCard({
   item,
   t,
   styles,
+  onPress,
 }: {
   item: AiWorldEntry
   t: TFunction
   styles: AiWorldStyles
+  onPress?: (id: string) => void
 }) {
+  // 远程封面 404 / 空图时 <Image> 只剩一块和卡片同色的空方块,看起来就是整列表破图。
+  // 失败后退回首字占位(首字母大写),既保留"这是个条目"的可读性,也不伪造图片。
+  const [coverFailed, setCoverFailed] = useState(false)
+  const initial = item.title.trim().charAt(0).toUpperCase() || '?'
   return (
-    <View style={styles.entryCard}>
+    <TouchableOpacity
+      style={styles.entryCard}
+      onPress={onPress ? () => onPress(item.id) : undefined}
+      activeOpacity={0.85}
+      disabled={!onPress}
+    >
       <View style={styles.entryRow}>
-        {item.coverImage ? (
-          <Image source={{ uri: item.coverImage }} style={styles.entryCover} />
-        ) : (
-          <View style={[styles.entryCoverFallback, styles.entryCoverBg]}>
-            <Text style={styles.coverFallbackText}>{t('aiWorld.kindLabel')}</Text>
-          </View>
-        )}
+        <View style={[styles.entryCoverFallback, styles.entryCoverBg]}>
+          <Text style={styles.coverInitial}>{initial}</Text>
+          {item.coverImage && !coverFailed ? (
+            <Image
+              source={{ uri: item.coverImage }}
+              style={[styles.entryCover, styles.entryCoverImage]}
+              onError={() => setCoverFailed(true)}
+            />
+          ) : null}
+        </View>
         <View style={styles.entryBody}>
           <Text style={styles.entryTitle} numberOfLines={1}>
             {item.title}
@@ -411,7 +505,7 @@ function EntryCard({
           </View>
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   )
 }
 
@@ -457,40 +551,121 @@ function RankingRow({
  * 样式:对齐原屏 NativeWind 尺寸(xxx-2 → dp,py-1.5 → 6 等),全部颜色走
  * AppThemeTokens 语义 token,零 hex。
  */
-function createStyles(tk: AppThemeTokens) {
+function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
+      position: 'relative',
     },
     pane: {
       flex: 1,
     },
-    /* 顶栏 */
+    /* 顶栏:悬浮玻璃停靠条(与底栏/其他路由 NavChrome 同一套玻璃面语汇) */
+    headerShell: {
+      marginHorizontal: 10,
+      marginTop: 6,
+      marginBottom: rnSpacing.sm,
+      borderRadius: rnRadius.lg,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: tk.border.light,
+      backgroundColor: colorScheme === 'light' ? 'rgba(255,255,255,0.72)' : tk.glass.bg,
+      ...ELEVATION_STEPS.lg,
+      shadowRadius: 10,
+      elevation: 10,
+      position: 'relative',
+      zIndex: 6,
+    },
     headerBar: {
+      height: 48,
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
       paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
+      position: 'relative',
+    },
+    headerLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    headerCenter: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     headerTitle: {
+      maxWidth: 200,
+      textAlign: 'center',
       fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.medium,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-      flexShrink: 1,
-      marginHorizontal: rnSpacing.sm,
     },
     headerActions: {
       flexDirection: 'row',
+      alignItems: 'center',
       gap: rnSpacing.md,
+      marginLeft: 'auto',
     },
     headerActionText: {
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,
     },
-    /* Tab 行 */
+    menuBackdrop: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      zIndex: 5,
+      backgroundColor: 'transparent',
+    },
+    headerMenuWrap: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      justifyContent: 'center',
+      zIndex: 2,
+    },
+    headerMenuButton: {
+      height: 32,
+      minWidth: 40,
+      marginLeft: 'auto',
+      paddingHorizontal: 8,
+      borderRadius: rnRadius.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 2,
+    },
+    menuPanel: {
+      position: 'absolute',
+      minWidth: 140,
+      paddingVertical: 4,
+      borderRadius: rnRadius.lg,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+      ...ELEVATION_STEPS.lg,
+      shadowRadius: 12,
+      elevation: 12,
+      zIndex: 10,
+    },
+    menuItem: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+    },
+    menuItemText: {
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+    },
+    menuDivider: {
+      height: StyleSheet.hairlineWidth,
+      marginHorizontal: rnSpacing.sm,
+      backgroundColor: tk.border.light,
+    },
+    /* Tab 行:主视图切换的白卡描边气泡 */
     tabRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
@@ -498,19 +673,25 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
     },
     tabChip: {
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
+      height: rnControlHeight.regular,
+      paddingHorizontal: rnSpacing['md-loose'],
+      justifyContent: 'center',
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.surface.muted,
+      backgroundColor: tk.surface.muted,
     },
     tabChipActive: {
+      borderColor: tk.stroke.default,
       backgroundColor: tk.brand.cta,
     },
     tabText: {
       fontSize: rnType.body.size,
-      color: tk.text.inverse,
+      color: tk.text.secondary,
     },
     tabTextActive: {
       fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     /* 过滤区(搜索/分类/榜单 chips) */
@@ -588,6 +769,12 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
     },
+    entryCoverImage: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      backgroundColor: 'transparent',
+    },
     entryCoverFallback: {
       width: 64,
       height: 64,
@@ -598,9 +785,10 @@ function createStyles(tk: AppThemeTokens) {
     entryCoverBg: {
       backgroundColor: tk.surface.muted,
     },
-    coverFallbackText: {
-      fontSize: rnType.label.size,
-      color: tk.text.medium,
+    coverInitial: {
+      fontSize: rnType.display.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.DEFAULT,
     },
     entryBody: {
       marginLeft: rnSpacing.md,

@@ -29,6 +29,7 @@ import { generateSsoCode } from '@ihui/api-client'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { NavChrome } from '../components/NavChrome'
 import { BackChevron } from '@ihui/rn-app'
 import { useAuthStore } from '../stores/auth-store'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
@@ -178,11 +179,18 @@ export function ChatToolsScreen() {
 
   return (
     <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
-      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-        <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
-        <Text className="max-w-[60%] truncate text-base font-medium">{t('webChat.title')}</Text>
-        <View className="w-10" />
-      </View>
+      <NavChrome>
+        <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+          <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
+          <Text
+            className="max-w-[60%] truncate text-base font-medium"
+            style={{ color: tokens.text.primary }}
+          >
+            {t('webChat.title')}
+          </Text>
+          <View className="w-10" />
+        </View>
+      </NavChrome>
 
       <View className="flex-1">
         <WebView

@@ -16,6 +16,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 学习记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { StudyRecordItem, StudyRecordScreenProps, StudyRecordStats, StudyRecordStatus }
@@ -185,6 +186,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     titleBox: { flex: 1 },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },

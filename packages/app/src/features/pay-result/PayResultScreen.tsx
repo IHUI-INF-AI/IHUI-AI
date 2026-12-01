@@ -18,6 +18,7 @@ import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 支付结果三态(对齐 miniapp PayStatus) */
 export type PayResultStatus = 'pending' | 'paid' | 'failed'
@@ -173,6 +174,8 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       height: 44,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flex: 1,

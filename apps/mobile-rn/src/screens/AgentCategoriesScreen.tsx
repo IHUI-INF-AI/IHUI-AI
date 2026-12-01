@@ -181,15 +181,14 @@ export default function AgentCategoriesScreen() {
                   <Text style={styles.itemName} numberOfLines={2}>
                     {cat.name}
                   </Text>
-                  <View style={styles.badgeRow}>
-                    {cat.isPaid ? (
+                  {cat.isPaid ? (
+                    <View style={styles.badgeRow}>
                       <View style={styles.paidBadge}>
                         <CreditCard size={10} color={tokens.warning.amberText} />
                         <Text style={styles.paidText}>{t('agentCategories.paid')}</Text>
                       </View>
-                    ) : null}
-                    <Text style={styles.meta}>{fmtDate(cat.createdAt)}</Text>
-                  </View>
+                    </View>
+                  ) : null}
                 </View>
               </View>
               {cat.description ? (

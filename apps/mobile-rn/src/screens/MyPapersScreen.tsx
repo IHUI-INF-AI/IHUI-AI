@@ -205,7 +205,22 @@ export default function MyPapersScreen() {
           </TouchableOpacity>
         </View>
       ) : rows.length === 0 ? (
-        <Text style={styles.centerText}>{t('myPapers.empty')}</Text>
+        creating ? null : (
+          <View style={styles.emptyBox}>
+            <View style={styles.emptyIcon}>
+              <FileText size={28} color={tokens.text.secondary} />
+            </View>
+            <Text style={styles.emptyTitle}>{t('myPapers.empty')}</Text>
+            <Text style={styles.emptyHint}>{t('myPapers.emptyHint')}</Text>
+            <TouchableOpacity
+              style={styles.emptyAction}
+              onPress={() => setCreating(true)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.emptyActionText}>{t('myPapers.emptyAction')}</Text>
+            </TouchableOpacity>
+          </View>
+        )
       ) : (
         <FlatList
           data={rows}
@@ -335,6 +350,46 @@ function makeStyles() {
     actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: rnSpacing.xs },
     dangerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'], gap: rnSpacing.md },
+    emptyBox: {
+      alignItems: 'center',
+      paddingTop: rnSpacing['5xl'],
+      paddingHorizontal: rnSpacing.lg,
+      gap: rnSpacing.sm,
+    },
+    emptyIcon: {
+      width: 72,
+      height: 72,
+      marginBottom: rnSpacing.xs,
+      borderRadius: 36,
+      backgroundColor: tokens.surface.muted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emptyTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    emptyHint: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: 19,
+      color: tokens.text.secondary,
+      textAlign: 'center',
+    },
+    emptyAction: {
+      height: rnControlHeight.touch,
+      marginTop: rnSpacing.md,
+      paddingHorizontal: rnSpacing['2xl'],
+      borderRadius: rnRadius.md,
+      backgroundColor: tokens.brand.cta,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emptyActionText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.brand.ctaForeground,
+    },
     centerText: {
       textAlign: 'center',
       paddingVertical: rnSpacing['5xl'],

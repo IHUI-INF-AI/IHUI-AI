@@ -173,7 +173,9 @@ export default function InvoicesScreen() {
             onPress={() => setFormOpen((v) => !v)}
             activeOpacity={0.7}
           >
-            <Plus size={14} color={tokens.brand.ctaForeground} />
+            {!formOpen ? (
+              <Plus size={14} color={tokens.brand.ctaForeground} />
+            ) : null}
             <Text style={styles.applyBtnText}>
               {formOpen ? t('common.cancel') : t('invoices.apply')}
             </Text>
@@ -243,7 +245,7 @@ export default function InvoicesScreen() {
           </View>
         ) : null}
 
-        {loading ? (
+        {formOpen ? null : loading ? (
           <ActivityIndicator style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>

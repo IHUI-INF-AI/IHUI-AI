@@ -113,7 +113,9 @@ export default function DistributionCompanyScreen() {
                 <Text style={styles.statLabel}>{t('distributionCompany.totalAmount')}</Text>
               </View>
               <View style={styles.statCell}>
-                <Text style={styles.statValue}>{summary.totalToken}</Text>
+                <Text style={styles.statValue}>
+                  {typeof summary.totalToken === 'number' ? summary.totalToken : '—'}
+                </Text>
                 <Text style={styles.statLabel}>{t('distributionCompany.totalToken')}</Text>
               </View>
             </View>

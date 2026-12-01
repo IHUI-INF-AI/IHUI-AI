@@ -10,7 +10,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Heart } from 'lucide-react-native'
 import type { NoteListItem, NoteListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 笔记列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { NoteListItem, NoteListScreenProps }
@@ -50,10 +51,17 @@ export function NoteListScreen({
         ) : null}
       </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error && items.length > 0 ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+      ) : error && items.length === 0 ? (
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
       ) : (
         <FlatList<NoteListItem>
           data={items}
@@ -101,6 +109,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     createText: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },

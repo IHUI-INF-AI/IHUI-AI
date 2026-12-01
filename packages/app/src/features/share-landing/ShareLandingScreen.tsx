@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { Tappable } from '@ihui/ui-native'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
 
@@ -323,6 +324,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     title: {
       flex: 1,

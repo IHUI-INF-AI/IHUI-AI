@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { OrderDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 订单详情共享屏 — 平台无关渲染层。
@@ -88,6 +89,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+
+      ...glassHeaderStyle(tk),
     },
     body: { padding: rnSpacing['sm-loose'] },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },

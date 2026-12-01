@@ -20,6 +20,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
@@ -276,6 +277,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     titleText: {
       fontSize: rnType.title.size,

@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 支付订单状态(字段对齐 mobile-rn PaymentScreen PaymentStatus) */
 export type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
@@ -214,7 +215,9 @@ function statusToStyle(status: PaymentOrderStatus, tk: AppThemeTokens) {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,

@@ -20,6 +20,7 @@ import type { CircleListItem, CircleListScreenProps } from '../../types'
 
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 圈子广场/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleListItem, CircleListScreenProps }
@@ -128,11 +129,13 @@ export function CircleIndexScreen({
         />
       ) : (
         <FlatList
+          key={items.length === 1 ? 'single-column' : 'two-columns'}
           data={items}
+          style={styles.list}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          numColumns={2}
-          columnWrapperStyle={styles.column}
+          numColumns={items.length === 1 ? 1 : 2}
+          columnWrapperStyle={items.length === 1 ? undefined : styles.column}
           contentContainerStyle={[styles.listContent, { paddingBottom: contentBottomPadding }]}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.2}
@@ -166,14 +169,17 @@ export function CircleIndexScreen({
           }
         />
       )}
-      <Pressable
-        onPress={onCreatePost}
-        accessibilityRole="button"
-        accessibilityLabel={t('circle.index.goPublish')}
-        style={({ pressed }) => [styles.fab, pressed ? styles.fabPressed : null]}
-      >
-        <Plus size={24} color={tk.brand.ctaForeground} />
-      </Pressable>
+      <View style={styles.publishBar}>
+        <Pressable
+          onPress={onCreatePost}
+          accessibilityRole="button"
+          accessibilityLabel={t('circle.index.goPublish')}
+          style={styles.publishButton}
+        >
+          <Plus size={18} color={tk.brand.ctaForeground} />
+          <Text style={styles.publishText}>{t('circle.index.goPublish')}</Text>
+        </Pressable>
+      </View>
     </View>
   )
 }
@@ -184,12 +190,15 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     },
+    list: { flex: 1 },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       gap: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     title: {
       fontSize: rnType.heading.size,
@@ -285,17 +294,25 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
     },
-    fab: {
-      position: 'absolute',
-      right: rnSpacing.lg,
-      bottom: rnSpacing['2xl'],
-      width: rnSpacing['3xl'],
-      height: rnSpacing['3xl'],
-      borderRadius: rnRadius['2xl'],
+    publishBar: {
+      paddingHorizontal: rnSpacing.lg,
+      paddingTop: rnSpacing.sm,
+      paddingBottom: rnSpacing['2xl'],
+      backgroundColor: tk.surface.bg,
+    },
+    publishButton: {
+      height: 48,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
-      color: tk.brand.ctaForeground,
+      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
+      gap: rnSpacing.xs,
+    },
+    publishText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
     },
     fabPressed: {
       opacity: 0.85,

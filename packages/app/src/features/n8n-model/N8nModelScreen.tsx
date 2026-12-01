@@ -12,6 +12,7 @@ import { Tappable } from '@ihui/ui-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** n8n 模型管理共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { N8nModelItem, N8nModelScreenProps, N8nModelTab }
@@ -223,6 +224,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     createBtn: {

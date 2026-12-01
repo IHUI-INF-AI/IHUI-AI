@@ -10,6 +10,7 @@ import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../..
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
@@ -41,9 +42,18 @@ export function TaskCenterScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
+  const header = (
+    <View style={styles.header}>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text style={styles.title}>{t('taskCenter.title')}</Text>
+      <Text style={styles.subtitle}>{t('taskCenter.subtitle')}</Text>
+    </View>
+  )
+
   if (loading) {
     return (
       <View style={styles.container}>
+        {header}
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       </View>
     )
@@ -56,11 +66,7 @@ export function TaskCenterScreen({
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('taskCenter.title')}</Text>
-        <Text style={styles.subtitle}>{t('taskCenter.subtitle')}</Text>
-      </View>
+      {header}
 
       <View style={styles.tabs}>
         {TABS.map((tab) => (
@@ -136,7 +142,9 @@ export function TaskCenterScreen({
                     onPress={() => onAction(task)}
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                   >
-                    <Text style={styles.actionBtnText}>{t('taskCenter.goToDo')}</Text>
+                    <Text style={[styles.actionBtnText, styles.goBtnText]}>
+                      {t('taskCenter.goToDo')}
+                    </Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -152,7 +160,9 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -242,7 +252,12 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    goBtn: { backgroundColor: tk.surface.card },
+    goBtn: {
+      backgroundColor: tk.surface.muted,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+    },
+    goBtnText: { color: tk.text.primary },
     claimedBtn: { backgroundColor: tk.surface.card },
     actionBtnText: { fontSize: rnType.body.size, color: tk.surface.light },
     claimedBtnText: { fontSize: rnType.body.size, color: tk.text.medium },

@@ -137,7 +137,18 @@ export default function CoursePlanet() {
         {/* 对齐 RN CoursePlanetScreen:root 底色 brandAccent.light → --color-brand-accent-light */}
         <View className="min-h-screen bg-[var(--color-brand-accent-light)]">
           {/* 对齐 RN NavBar:高 44dp→88rpx(透明底、无下描边 ⇒ 透出页面底色) */}
-          <View className="h-[88rpx] flex items-center px-[24rpx]">
+          <View
+          className="h-[88rpx] flex items-center px-[24rpx]"
+          style={{
+            margin: '12rpx 20rpx 0',
+            background: 'var(--color-glass-bg)',
+            backdropFilter: 'blur(20rpx)',
+            border: '1rpx solid var(--color-border)',
+            borderRadius: '24rpx',
+            boxShadow: '0 8rpx 24rpx rgba(0, 0, 0, 0.12)',
+            boxSizing: 'border-box',
+          }}
+        >
             <Text className="text-subtitle font-semibold text-foreground">
               {t('coursePlanet.title')}
             </Text>
@@ -154,7 +165,18 @@ export default function CoursePlanet() {
     return (
       <ThemeRoot>
         <View className="min-h-screen bg-[var(--color-brand-accent-light)]">
-          <View className="h-[88rpx] flex items-center px-[24rpx]">
+          <View
+          className="h-[88rpx] flex items-center px-[24rpx]"
+          style={{
+            margin: '12rpx 20rpx 0',
+            background: 'var(--color-glass-bg)',
+            backdropFilter: 'blur(20rpx)',
+            border: '1rpx solid var(--color-border)',
+            borderRadius: '24rpx',
+            boxShadow: '0 8rpx 24rpx rgba(0, 0, 0, 0.12)',
+            boxSizing: 'border-box',
+          }}
+        >
             <Text className="text-subtitle font-semibold text-foreground">
               {t('coursePlanet.title')}
             </Text>
@@ -177,7 +199,18 @@ export default function CoursePlanet() {
       {/* 对齐 RN root 底色 brandAccent.light → --color-brand-accent-light;scrollContent padding rpx(20) */}
       <View className="min-h-screen bg-[var(--color-brand-accent-light)]">
         {/* 对齐 RN NavBar:高 44dp→88rpx(透明底、无下描边 ⇒ 透出页面底色) */}
-        <View className="h-[88rpx] flex items-center px-[24rpx]">
+        <View
+          className="h-[88rpx] flex items-center px-[24rpx]"
+          style={{
+            margin: '12rpx 20rpx 0',
+            background: 'var(--color-glass-bg)',
+            backdropFilter: 'blur(20rpx)',
+            border: '1rpx solid var(--color-border)',
+            borderRadius: '24rpx',
+            boxShadow: '0 8rpx 24rpx rgba(0, 0, 0, 0.12)',
+            boxSizing: 'border-box',
+          }}
+        >
           <Text className="text-subtitle font-semibold text-foreground">
             {t('coursePlanet.title')}
           </Text>

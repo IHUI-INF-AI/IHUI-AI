@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
@@ -205,6 +206,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
@@ -231,6 +234,8 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 94, // 对齐 Uniapp fankui text_area min-height 188rpx
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.stroke.field,
       backgroundColor: tk.surface.muted,
       color: tk.text.primary,
       fontSize: rnType.body.size,
@@ -240,6 +245,8 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.stroke.field,
       backgroundColor: tk.surface.muted,
       color: tk.text.primary,
       fontSize: rnType.body.size,

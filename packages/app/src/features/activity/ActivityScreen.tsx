@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityItem, ActivityScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 活动屏/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ActivityItem, ActivityScreenProps }
@@ -78,7 +79,7 @@ export function ActivityScreen({
           ListEmptyComponent={
             <EmptyState
               title={t('activity.empty')}
-              actionLabel={t('common.retry')}
+              actionLabel={t('common.refresh')}
               onAction={onRefresh}
               colorScheme={colorScheme}
             />
@@ -154,6 +155,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     errorText: {

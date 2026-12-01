@@ -20,6 +20,19 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
+/** 后端/网关的 "error code: 502" 这类技术语不该直接给用户看,统一回落成本地文案。 */
+function friendlyError(err: unknown, fallback: string): string {
+  const message = err instanceof Error ? err.message.trim() : ''
+  if (
+    !message ||
+    /^error code:/i.test(message) ||
+    /api upstream|network request failed|request timeout|timeout of/i.test(message)
+  ) {
+    return fallback
+  }
+  return message
+}
+
 /**
  * 我的群组薄壳 —— 渲染全部委托共享屏 `packages/app/src/features/groups/GroupsScreen.tsx`。
  *
@@ -55,7 +68,7 @@ export default function GroupsScreen() {
       setGroups(res.data?.list ?? [])
     } catch (e) {
       setGroups([])
-      setError(e instanceof Error && e.message ? e.message : t('groups.loadFailed'))
+      setError(friendlyError(e, t('groups.loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -89,8 +102,9 @@ export default function GroupsScreen() {
         if (!res.success) throw new Error(res.error || t('groups.saveFailed'))
         await load()
       } catch (e) {
-        appAlert(t('common.error'), e instanceof Error && e.message ? e.message : t('groups.saveFailed'))
-        throw e
+        const message = friendlyError(e, t('groups.saveFailed'))
+        appAlert(t('common.error'), message)
+        throw new Error(message)
       }
     },
     [load, t],
@@ -106,8 +120,9 @@ export default function GroupsScreen() {
         if (!res.success) throw new Error(res.error || t('groups.saveFailed'))
         await load()
       } catch (e) {
-        appAlert(t('common.error'), e instanceof Error && e.message ? e.message : t('groups.saveFailed'))
-        throw e
+        const message = friendlyError(e, t('groups.saveFailed'))
+        appAlert(t('common.error'), message)
+        throw new Error(message)
       }
     },
     [load, t],
@@ -120,11 +135,12 @@ export default function GroupsScreen() {
         if (!res.success) throw new Error(res.error || t('groups.deleteFailed'))
         await load()
       } catch (e) {
+        const message = friendlyError(e, t('groups.deleteFailed'))
         appAlert(
           t('common.error'),
-          e instanceof Error && e.message ? e.message : t('groups.deleteFailed'),
+          message,
         )
-        throw e
+        throw new Error(message)
       }
     },
     [load, t],
@@ -141,11 +157,12 @@ export default function GroupsScreen() {
         appAlert(t('groups.addMember'), t('groups.memberAdded'))
         await load()
       } catch (e) {
+        const message = friendlyError(e, t('groups.memberAddFailed'))
         appAlert(
           t('common.error'),
-          e instanceof Error && e.message ? e.message : t('groups.memberAddFailed'),
+          message,
         )
-        throw e
+        throw new Error(message)
       }
     },
     [load, t],

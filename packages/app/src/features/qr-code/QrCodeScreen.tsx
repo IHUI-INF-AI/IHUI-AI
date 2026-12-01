@@ -10,6 +10,7 @@ import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
@@ -22,6 +23,7 @@ export function QrCodeScreen({
   onShare,
   onBack,
   onRetry,
+  qrNode,
   colorScheme = 'light',
 }: QrCodeScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
@@ -64,7 +66,7 @@ export function QrCodeScreen({
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.qrBox}>
-            <Text style={styles.qrPlaceholder}>QR</Text>
+            {qrNode ?? <Text style={styles.qrPlaceholder}>QR</Text>}
           </View>
           <Text style={styles.tip}>{t('qrCode.scanTip')}</Text>
           <Text style={styles.code}>{info.inviteCode}</Text>
@@ -86,6 +88,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },

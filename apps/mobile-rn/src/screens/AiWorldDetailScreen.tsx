@@ -32,6 +32,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { resolveAiWorldCoverUrl } from '../lib/ai-world-cover'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Route = RouteProp<RootStackParamList, 'AiWorldDetail'>
@@ -118,7 +119,7 @@ export function AiWorldDetailScreen() {
       id: world.id,
       title: world.title,
       content: world.content,
-      coverImage: world.coverImage,
+      coverImage: resolveAiWorldCoverUrl(world.coverImage),
       categoryName: world.categoryId
         ? (categories.find((c) => c.id === world.categoryId)?.name ?? null)
         : null,

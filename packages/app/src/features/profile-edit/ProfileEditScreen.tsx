@@ -20,6 +20,7 @@ import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../ty
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
@@ -359,6 +360,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     backBtn: { marginRight: rnSpacing.md },
     title: { ...rnType.heading, color: tk.text.primary },

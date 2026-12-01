@@ -22,6 +22,7 @@ import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihu
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
+import { glassHeaderStyle } from '../../theme/glass-header'
 export type { CoursePlanetScreenProps }
 
 /** 课程菜单项（由薄壳注入 8 项分类；label 已是展示文案） */
@@ -208,6 +209,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     scroll: { flex: 1 },

@@ -28,6 +28,7 @@ import type { AigcCategory, AigcFileType, AigcListItem, AigcListScreenProps } fr
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort, isCapabilityOff, resolveOptionalPort } from '../../host/ports'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
@@ -320,7 +321,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.brand.DEFAULT,
     },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

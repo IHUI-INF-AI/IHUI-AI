@@ -9,7 +9,8 @@ import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
@@ -81,7 +82,7 @@ export function CouponScreen({
         })}
       </View>
 
-      {error ? (
+      {error && items.length > 0 ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity onPress={onRefresh}>
@@ -92,6 +93,13 @@ export function CouponScreen({
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+      ) : error && items.length === 0 ? (
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('coupon.retry')}
+          colorScheme={colorScheme}
+        />
       ) : (
         <FlatList<CouponItem>
           data={items}
@@ -145,7 +153,9 @@ export function CouponScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     backBtn: { marginBottom: rnSpacing.sm },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

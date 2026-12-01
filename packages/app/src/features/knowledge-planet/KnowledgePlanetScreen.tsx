@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
+import { glassHeaderStyle } from '../../theme/glass-header'
 export type { KnowledgePlanetScreenProps }
 
 export function KnowledgePlanetScreen({
@@ -125,6 +126,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: {
       fontSize: rnType.heading.size,

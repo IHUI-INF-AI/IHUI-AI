@@ -22,6 +22,7 @@ import type { LearnCategory, LearnScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** LearnScreen props re-export(单一来源 @ihui/types) */
 export type { LearnCategory, LearnScreenProps }
@@ -244,6 +245,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: {
       fontSize: rnType.heading.size,

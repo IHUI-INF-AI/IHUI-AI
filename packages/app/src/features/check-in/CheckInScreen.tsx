@@ -11,6 +11,7 @@ import type { CheckInDay, CheckInInfo, CheckInScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 签到/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CheckInDay, CheckInInfo, CheckInScreenProps }
@@ -39,18 +40,34 @@ export function CheckInScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
+  const header = (
+    <View style={styles.header}>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text style={styles.title}>{t('checkIn.title')}</Text>
+      <Text style={styles.subtitle}>{t('checkIn.subtitle')}</Text>
+    </View>
+  )
+
   if (loading) {
-    return <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
+    return (
+      <View style={styles.container}>
+        {header}
+        <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
+      </View>
+    )
   }
 
   if (error && !info) {
     return (
-      <ErrorState
-        message={error}
-        onRetry={onRetry}
-        retryLabel={t('checkIn.retry')}
-        colorScheme={colorScheme}
-      />
+      <View style={styles.container}>
+        {header}
+        <ErrorState
+          message={error}
+          onRetry={onRetry}
+          retryLabel={t('checkIn.retry')}
+          colorScheme={colorScheme}
+        />
+      </View>
     )
   }
 
@@ -59,11 +76,7 @@ export function CheckInScreen({
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('checkIn.title')}</Text>
-        <Text style={styles.subtitle}>{t('checkIn.subtitle')}</Text>
-      </View>
+      {header}
 
       {info ? (
         <>
@@ -137,7 +150,9 @@ export function CheckInScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     statsCard: {
@@ -176,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
     },
     calendarCell: {
-      width: '13%',
+      width: '12%',
       aspectRatio: 1,
       alignItems: 'center',
       justifyContent: 'center',

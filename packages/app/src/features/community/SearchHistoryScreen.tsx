@@ -9,6 +9,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息)。
@@ -128,6 +129,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     titleBox: { flex: 1 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

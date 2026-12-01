@@ -19,6 +19,7 @@ import type { LivePlaybackScreenItem, LivePlaybackScreenProps } from '../../type
 import { GLYPH_BOX_SIZES, rnCssLight, rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
 export type { LivePlaybackScreenItem, LivePlaybackScreenProps }
@@ -148,7 +149,9 @@ export function LivePlaybackScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

@@ -24,6 +24,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** AI 技能列表条目(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillListItem {
@@ -198,6 +199,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg, // px-4
       paddingBottom: rnSpacing.sm, // pb-2
       paddingTop: rnSpacing.md, // pt-3
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       fontSize: rnType.title.size, // text-base

@@ -19,6 +19,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { NavChrome } from '../components/NavChrome'
 import { fetchApi, getAgents } from '@ihui/api-client'
 import { showHostToast } from '@ihui/shared/utils/host-toast'
 import {
@@ -278,9 +279,11 @@ export function CommunityScreen() {
 
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.navBar}>
-        <BackChevron colorScheme={resolvedTheme} onPress={goBack} label={labels.title} />
-      </View>
+      <NavChrome>
+        <View style={styles.navBar}>
+          <BackChevron colorScheme={resolvedTheme} onPress={goBack} label={labels.title} />
+        </View>
+      </NavChrome>
       {error ? (
         <View style={styles.errorBar}>
           <Text style={[styles.errorText, { color: tk.text.secondary }]}>{error}</Text>

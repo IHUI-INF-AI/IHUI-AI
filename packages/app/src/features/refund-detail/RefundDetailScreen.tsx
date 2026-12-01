@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 /**
  * 退款详情共享屏 — 平台无关渲染层。
  *
@@ -96,6 +97,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     body: { padding: rnSpacing['md-loose'] },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },

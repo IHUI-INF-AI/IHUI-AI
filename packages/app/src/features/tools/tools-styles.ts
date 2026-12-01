@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 工具中心共享屏样式(Wave2 tools 域;颜色全部走既有 token,零硬编码)。 */
 export function createToolsStyles(tk: AppThemeTokens) {
@@ -16,6 +17,8 @@ export function createToolsStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.lg },

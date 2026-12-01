@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 协议(按类型当前版)共享屏样式 — 全 token 化,零硬编码色值。 */
 export function createAgreementStyles(tk: AppThemeTokens) {
@@ -16,6 +17,8 @@ export function createAgreementStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },

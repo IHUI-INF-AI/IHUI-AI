@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 号池共享屏的样式表(按主题取色;圆角一律走 rnRadius 档,§4 守门 77) */
 export function createAccountPoolStyles(tk: AppThemeTokens) {
@@ -19,6 +20,8 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.sm,
       gap: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: {

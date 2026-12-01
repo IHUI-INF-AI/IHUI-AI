@@ -326,8 +326,8 @@ export function PlazaScreen({
                 <Globe size={48} color={tk.text.medium} />
                 <Text style={styles.emptyText}>当前赛道</Text>
                 <Text style={styles.emptyTextStrong}>千万级空白市场</Text>
-                <Text style={styles.emptyText}>不会开发?发布需求</Text>
-                <Text style={styles.emptyText}>快来抢占市场!</Text>
+                <Text style={styles.emptyText}>不会开发？发布需求</Text>
+                <Text style={styles.emptyText}>快来抢占市场！</Text>
                 <Tappable style={styles.emptyBtn} onPress={onPublish}>
                   <Text style={styles.emptyBtnText}>发布需求</Text>
                 </Tappable>
@@ -335,7 +335,7 @@ export function PlazaScreen({
             )
           }
           ListFooterComponent={
-            loadingMore ? <Text style={styles.loadingMoreText}>加载更多...</Text> : null
+            loadingMore ? <Text style={styles.loadingMoreText}>加载更多…</Text> : null
           }
         />
       )}

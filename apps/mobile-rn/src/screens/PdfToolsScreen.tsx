@@ -4,9 +4,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { rnSpacing } from '@ihui/design-tokens'
+import { tokens } from '../theme/active-tokens'
 import { useState } from 'react'
 import { ScrollView, Share, Text, TouchableOpacity, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
+import { NavChrome } from '../components/NavChrome'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
@@ -107,15 +109,19 @@ export function PdfToolsScreen() {
 
   return (
     <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
-      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-        <BackChevron
-          onPress={() => navigation.goBack()}
-          label={t('common.back')}
-          colorScheme={resolvedTheme}
-        />
-        <Text className="text-base font-medium">{t('pdfTools.title')}</Text>
-        <View className="w-8" />
-      </View>
+      <NavChrome>
+        <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+          <BackChevron
+            onPress={() => navigation.goBack()}
+            label={t('common.back')}
+            colorScheme={resolvedTheme}
+          />
+          <Text className="text-base font-medium" style={{ color: tokens.text.primary }}>
+            {t('pdfTools.title')}
+          </Text>
+          <View className="w-8" />
+        </View>
+      </NavChrome>
 
       <ScrollView
         contentContainerStyle={{ padding: rnSpacing.lg }}

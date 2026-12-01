@@ -10,6 +10,7 @@ import type { AccountCancelScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 export type { AccountCancelScreenProps }
@@ -180,6 +181,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { ...rnType.heading, color: tk.text.primary },
     scrollContent: {

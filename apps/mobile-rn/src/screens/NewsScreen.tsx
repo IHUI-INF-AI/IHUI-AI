@@ -107,20 +107,23 @@ export default function NewsScreenWrapper() {
   const insets = useSafeAreaInsets()
   const tabBarBlurTargetRef = useRef<View>(null)
 
-  /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;News 为 RootStack 独立路由) */
+  /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;News 为 MainTabs 子屏)
+   *  2026-11-30 真机:此前用 navigation.navigate('Main',...) —— screen 的 navigation 是
+   *  MainTabs 本身,tab 内没有 Main 路由,动作冒到 RootStack 后只聚焦已激活的 Main,
+   *  五颗 Tab 全部点不动(Plaza 同病)。统一改走 rootNav,与 Drawer 入口同一条路径。 */
   const handleTabChange = (key: TabBarKey): void => {
     switch (key) {
       case 'aiShop':
-        navigation.navigate('Main', { screen: 'AiMain' })
+        rootNav?.navigate('Main', { screen: 'AiMain' })
         break
       case 'home':
-        navigation.navigate('Main', { screen: 'HomeMain' })
+        rootNav?.navigate('Main', { screen: 'HomeMain' })
         break
       case 'plaza':
-        navigation.navigate('Main', { screen: 'PlazaMain' })
+        rootNav?.navigate('Main', { screen: 'PlazaMain' })
         break
       case 'mine':
-        navigation.navigate('Main', { screen: 'ProfileMain' })
+        rootNav?.navigate('Main', { screen: 'ProfileMain' })
         break
       case 'news':
         break // 当前 Tab
@@ -530,7 +533,7 @@ export default function NewsScreenWrapper() {
           keyword={keyword}
           onKeywordChange={setKeyword}
           onSearch={handleSearch}
-          searchPlaceholder={t('common.searchPlaceholder')}
+          searchPlaceholder={t('news.searchPlaceholder')}
           categories={categoriesForShared}
           selectedCategory={selectedCategory}
           onSelectCategory={handleSelectCategory}

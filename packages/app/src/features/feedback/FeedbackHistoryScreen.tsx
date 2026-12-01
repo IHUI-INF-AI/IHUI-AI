@@ -9,7 +9,8 @@ import { View, Text, ScrollView, RefreshControl, StyleSheet } from 'react-native
 import type { FeedbackHistoryScreenProps, FeedbackStatus } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export function FeedbackHistoryScreen({
   t,
@@ -39,41 +40,47 @@ export function FeedbackHistoryScreen({
         <Text style={styles.title}>{t('feedbackHistory.title')}</Text>
       </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-      {loading && items.length === 0 ? (
-        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+      {error && items.length === 0 ? (
+        <ErrorState message={error} onRetry={onRefresh} colorScheme={colorScheme} />
       ) : (
-        <ScrollView
-          contentContainerStyle={styles.listBody}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        >
-          {items.length === 0 ? (
-            <EmptyState title={t('feedbackHistory.empty')} colorScheme={colorScheme} />
+        <>
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+          {loading && items.length === 0 ? (
+            <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : (
-            items.map((item) => (
-              <PressableCard
-                key={item.id}
-                style={styles.card}
-                onPress={() => onPressItem(item.id)}
-                colorScheme={colorScheme}
-              >
-                <View style={styles.titleRow}>
-                  <Text style={styles.cardType}>{item.type}</Text>
-                  <Text style={[styles.cardStatus, { color: statusColor(item.status) }]}>
-                    {item.status}
-                  </Text>
-                </View>
-                <Text style={styles.cardContent} numberOfLines={2}>
-                  {item.content}
-                </Text>
-                <Text style={styles.cardTime}>
-                  {t('feedbackHistory.createdAt')}: {item.createdAt}
-                </Text>
-              </PressableCard>
-            ))
+            <ScrollView
+              contentContainerStyle={styles.listBody}
+              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            >
+              {items.length === 0 ? (
+                <EmptyState title={t('feedbackHistory.empty')} colorScheme={colorScheme} />
+              ) : (
+                items.map((item) => (
+                  <PressableCard
+                    key={item.id}
+                    style={styles.card}
+                    onPress={() => onPressItem(item.id)}
+                    colorScheme={colorScheme}
+                  >
+                    <View style={styles.titleRow}>
+                      <Text style={styles.cardType}>{item.type}</Text>
+                      <Text style={[styles.cardStatus, { color: statusColor(item.status) }]}>
+                        {item.status}
+                      </Text>
+                    </View>
+                    <Text style={styles.cardContent} numberOfLines={2}>
+                      {item.content}
+                    </Text>
+                    <Text style={styles.cardTime}>
+                      {t('feedbackHistory.createdAt')}: {item.createdAt}
+                    </Text>
+                  </PressableCard>
+                ))
+              )}
+            </ScrollView>
           )}
-        </ScrollView>
+        </>
       )}
     </View>
   )
@@ -88,6 +95,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     errorText: {

@@ -9,6 +9,7 @@ import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ih
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 实例/任务状态(与后端 instance status 同域)。 */
 export type WfInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -321,6 +322,8 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flex: 1,

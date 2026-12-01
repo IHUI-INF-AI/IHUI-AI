@@ -15,6 +15,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 问答列表共享屏 — props 注入式跨端组件 */
 export type { AskListScreenProps }
@@ -107,6 +108,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       marginBottom: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     action: { fontSize: rnType.display.size, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },

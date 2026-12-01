@@ -25,6 +25,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
 export type { NewsCategoryArticle, NewsCategoryScreenProps }
@@ -241,6 +242,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flexShrink: 1,

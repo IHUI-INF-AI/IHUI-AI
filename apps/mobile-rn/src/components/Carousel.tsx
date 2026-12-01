@@ -56,8 +56,9 @@ export interface CourseMetaItem {
 export interface CarouselProps {
   banner: ReadonlyArray<CarouselSlide>
   height?: number
-  /** 样式变体(与小程序端同名同义):'default' 通用 / 'course' 叠加课程标题与价格 */
-  variant?: 'default' | 'course'
+  /** 样式变体(与小程序端同名同义):'default' 通用 / 'course' 叠加课程标题与价格 /
+   *  'agent' 智能体推荐卡(左图右文,不再把方版头像拉满整条横幅裁成一张局部特写) */
+  variant?: 'default' | 'course' | 'agent'
   /** course 变体叠加数据(与小程序端同名同义,与 banner 同长) */
   courseMeta?: ReadonlyArray<CourseMetaItem>
   /** 单张 slide 宽度(分页步长)。缺省用应用框架实际宽;
@@ -131,6 +132,39 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   coursePrice: {
+    fontSize: rnType.label.size,
+    color: tokens.brand.cta,
+  },
+  /** agent 变体:方版智能体头像当缩略图用,右侧放名字与「开始对话」;
+   *  原实现直接把头像 cover 拉满整条 16:7 横幅,真机上只剩书本图标中间一条。 */
+  agentSlide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.lg,
+    paddingHorizontal: rnSpacing.lg,
+    backgroundColor: tokens.surface.muted,
+  },
+  agentAvatarWrap: {
+    width: 104,
+    height: 104,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: tokens.surface.card,
+  },
+  agentAvatar: { width: '100%', height: '100%' },
+  agentCopy: { flex: 1, justifyContent: 'center' },
+  agentKicker: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+    marginBottom: rnSpacing['2xs'],
+  },
+  agentTitle: {
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.bold,
+    color: tokens.text.primary,
+  },
+  agentCta: {
+    marginTop: rnSpacing.sm,
     fontSize: rnType.label.size,
     color: tokens.brand.cta,
   },
@@ -237,11 +271,38 @@ export default function Carousel({
             onPress={() => onItemPress?.(item, index)}
             style={{ width: slideWidth, height }}
           >
-            <Image
-              source={toImageSource(item.img)}
-              onError={() => markSourceFailed(slideKey(item.img))}
-              style={{ width: slideWidth, height, resizeMode: 'cover' }}
-            />
+            {variant === 'agent' ? (
+              <View style={[styles.agentSlide, { width: slideWidth, height }]}>
+                <View style={styles.agentAvatarWrap}>
+                  <Image
+                    source={toImageSource(item.img)}
+                    onError={() => markSourceFailed(slideKey(item.img))}
+                    style={styles.agentAvatar}
+                    resizeMode="contain"
+                  />
+                </View>
+                <View style={styles.agentCopy}>
+                  <Text style={styles.agentKicker}>{tStatic('community.banners')}</Text>
+                  <Text style={styles.agentTitle} numberOfLines={2}>
+                    {item.title ?? ''}
+                  </Text>
+                  <Text style={styles.agentCta}>{tStatic('aiAssistant.startChat')} ›</Text>
+                </View>
+              </View>
+            ) : (
+              <Image
+                source={toImageSource(item.img)}
+                onError={() => markSourceFailed(slideKey(item.img))}
+                style={{
+                  width: slideWidth,
+                  height,
+                  // 2026-11-30 真机:试过 contain,方版运营图会在 16:7 槽位里缩成一张小卡,
+                  // 两侧留出整块空底,比裁切更难看。轮播是满幅主视觉,恢复 cover;
+                  // 裁切问题由运营侧按 16:7 出图解决,端上不再牺牲首屏气势。
+                  resizeMode: 'cover',
+                }}
+              />
+            )}
             {/* course 变体:底部叠加课程标题 + 价格/免费(与小程序端同一语义槽位) */}
             {variant === 'course' && courseMeta?.[index] ? (
               <View style={styles.courseOverlay} pointerEvents="none">

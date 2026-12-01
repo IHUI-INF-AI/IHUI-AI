@@ -14,6 +14,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** VIP 金色主题(与 VipScreen 同值) */
 const VIP_GOLD = baseTokens.vip.gold
@@ -58,7 +59,7 @@ export function VipBenefitScreen({
       <ErrorState
         message={error}
         onRetry={onRetry}
-        retryLabel={t('common.back')}
+        retryLabel={t('common.retry')}
         colorScheme={colorScheme}
       />
     )
@@ -219,6 +220,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     scroll: { flex: 1 },
     scrollBody: { paddingBottom: rnSpacing['3xl'] },

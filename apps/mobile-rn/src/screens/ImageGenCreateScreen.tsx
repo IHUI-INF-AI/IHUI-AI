@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native'
 import { appAlert } from '../components/BottomPops'
+import { NavChrome } from '../components/NavChrome'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as FileSystem from '@/platform/fs'
@@ -114,15 +115,22 @@ export function ImageGenCreateScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-          <BackChevron
-            onPress={() => navigation.goBack()}
-            label={t('common.back')}
-            colorScheme={resolvedTheme}
-          />
-          <Text className="text-base font-medium">{t('imageGen.createTitle')}</Text>
-          <View className="w-8" />
-        </View>
+        <NavChrome>
+          <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+            <BackChevron
+              onPress={() => navigation.goBack()}
+              label={t('common.back')}
+              colorScheme={resolvedTheme}
+            />
+            <Text
+              className="text-base font-medium"
+              style={{ color: getRnTokens(resolvedTheme).text.primary }}
+            >
+              {t('imageGen.createTitle')}
+            </Text>
+            <View className="w-8" />
+          </View>
+        </NavChrome>
 
         <ScrollView
           contentContainerStyle={{ padding: rnSpacing.lg }}

@@ -472,6 +472,7 @@
     "closeShare": "关闭分享弹窗",
     "savingDots": "保存中...",
     "shareBtn": "分享",
+    "emailBound": "已绑定邮箱",
     "nickPlaceholder": "请输入昵称",
     "saveBtn": "保存",
     "netRetry": "网络错误,请稍后重试",
@@ -541,7 +542,7 @@
     "n8nCopyOk": "复制成功",
     "n8nCopyFail": "复制失败",
     "n8nShareFail": "分享失败",
-    "n8nGenBadge": "智汇AI生成 消耗智汇值:",
+    "n8nGenBadge": "消耗智汇值:",
     "n8nSug1": "帮我写一首诗",
     "n8nSug2": "解释量子力学",
     "n8nSug3": "写一段代码",
@@ -971,17 +972,11 @@
     "modeReviewDesc": "AI 将只读审查代码",
     "modeSpec": "规格",
     "modeSpecDesc": "AI 将从代码反向生成 spec 文档",
-    "modeSwitcherLabel": "切换 AI 模式"
-,
-    "hookFailureTitle": "Hook 执行失败:{name}",
+    "modeSwitcherLabel": "切换 AI 模式",
     "questionSubmitting": "提交中…",
     "questionSubmit": "提交",
     "questionWithdraw": "撤回",
-    "questionAnswer": "回答",
-    "questionNoSession": "无法定位会话，此题无法作答",
-    "questionFailed": "提交失败，请重试"
-,
-    "hookFailureTitle": "Hook 执行失败:{name}"
+    "questionAnswer": "回答"
   },
   "settings": {
     "title": "设置",
@@ -1137,7 +1132,7 @@
     "certList": "证书列表",
     "certApply": "讲师认证",
     "certVerify": "证书验真",
-    "sectionAi": "AI 智能体",
+    "sectionAi": "我的智能体",
     "sectionSocial": "社交",
     "favorites": "我的收藏",
     "follow": "关注与粉丝",
@@ -1150,7 +1145,7 @@
     "sectionAuth": "认证",
     "profileEdit": "编辑资料",
     "realNameAuth": "实名认证",
-    "sectionAgent": "智能体",
+    "sectionAgent": "智能体工作台",
     "agent": "智能体",
     "agentMarket": "智能体市场",
     "agentCreate": "创建智能体",
@@ -1442,6 +1437,7 @@
       "message": "{before} → {after}(移除 {removed} 条历史)"
     },
     "errorTitle": "请求出错",
+    "upstreamError": "上游服务暂时不可用，请稍后重试",
     "errorRetry": "重试",
     "loginBtn": "去登录",
     "longPress": {
@@ -1842,7 +1838,25 @@
     "empty": "暂无银行卡",
     "default": "默认",
     "holder": "持卡人",
-    "loadFailed": "加载银行卡失败"
+    "loadFailed": "加载银行卡失败",
+    "add": "添加银行卡",
+    "addFailed": "添加银行卡失败",
+    "formIncomplete": "请填写完整的银行卡信息",
+    "invalidNumber": "银行卡号格式不正确",
+    "deleteFailed": "删除银行卡失败",
+    "setDefaultFailed": "设置默认银行卡失败",
+    "bankName": "开户银行",
+    "bankNamePlaceholder": "请输入开户银行",
+    "holderPlaceholder": "请输入持卡人姓名",
+    "number": "银行卡号",
+    "numberPlaceholder": "请输入银行卡号",
+    "formDefault": "设为默认银行卡",
+    "saving": "保存中...",
+    "readOnly": "只读",
+    "readOnlyHint": "该卡为系统绑定，仅支持查看",
+    "deleteConfirm": "确定要删除这张银行卡吗?",
+    "deleting": "删除中...",
+    "setDefault": "设为默认"
   },
   "cart": {
     "title": "购物车",
@@ -1873,6 +1887,7 @@
     "submitting": "提交中..."
   },
   "community": {
+    "navTitle": "AI社区",
     "follow": "关注",
     "follower": "粉丝",
     "title": "智汇AI",
@@ -2129,7 +2144,7 @@
       "totalScore": "总分",
       "totalScoreValue": "{n} 分"
     },
-    "subtitle": "以考促学,检验学习成果",
+    "subtitle": "以考促学，检验学习成果",
     "retry": "重试",
     "end": "结束时间",
     "attempts": "考试次数",
@@ -2150,7 +2165,9 @@
     "startExam": "开始考试",
     "wrongQuestions": {
       "colTime": "添加时间"
-    }
+    },
+    "minutes": "{count} 分钟",
+    "noQuestions": "暂无题目"
   },
   "examQuestion": {
     "loadFailed": "加载试卷失败",
@@ -2455,7 +2472,7 @@
     "loadFailed": "加载二维码失败"
   },
   "ranking": {
-    "subtitle": "学习排行榜,看看你排第几",
+    "subtitle": "积分排行榜，看看你排第几",
     "retry": "重试",
     "anonymous": "匿名用户",
     "me": "我",
@@ -2822,13 +2839,13 @@
   },
   "imageGenGallery": {
     "title": "公开画廊",
-    "subtitle": "社区创作的图片作品",
+    "subtitle": "社区公开的 AI 创作",
     "empty": "暂无作品",
     "loadFailed": "画廊加载失败",
     "retry": "重试",
-    "noImage": "未存图片地址",
-    "noImageTitle": "无法预览",
-    "noImageHint": "该作品记录中没有图片地址，仅保留了提示词。",
+    "noImage": "暂无预览图",
+    "noImageTitle": "暂无预览图",
+    "noImageHint": "这条记录只保存了创作提示词，暂无可预览的图片。",
     "noMore": "没有更多了"
   },
   "imageGenHistory": {
@@ -2881,7 +2898,7 @@
     "subtitle": "管理下单时使用的收货地址",
     "add": "新增地址",
     "edit": "编辑地址",
-    "empty": "暂无收货地址,点击下方新增",
+    "empty": "暂无收货地址,点击上方新增",
     "loadFailed": "地址加载失败",
     "recipient": "收货人",
     "phone": "手机号",
@@ -3325,9 +3342,9 @@
     "textPlaceholder": "详细描述这条记忆...",
     "textRequired": "记忆内容不能为空",
     "sessionLabel": "会话 ID(可选)",
-    "sessionPlaceholder": "scope=session 时填写",
+    "sessionPlaceholder": "填写要关联的会话编号",
     "projectLabel": "项目标识(可选)",
-    "projectPlaceholder": "scope=project 时填写",
+    "projectPlaceholder": "填写要关联的项目标识",
     "submit": "创建记忆",
     "submitting": "保存中...",
     "saveFailed": "保存失败",
@@ -3511,6 +3528,8 @@
     "delete": "删除",
     "loadFailed": "试卷加载失败",
     "empty": "暂未上传试卷",
+    "emptyHint": "上传后可在考试模块关联使用",
+    "emptyAction": "上传第一份试卷",
     "reason": "审核意见",
     "status_pending": "待审核",
     "status_approved": "已通过",
@@ -3693,7 +3712,7 @@
   },
   "taskCenter": {
     "title": "任务中心",
-    "subtitle": "做任务,拿奖励",
+    "subtitle": "做任务，拿奖励",
     "retry": "重试",
     "empty": "暂无可做的任务",
     "claimed": "已领取",
@@ -3856,7 +3875,6 @@
     "flowPointsExchange": "兑换 AI 积分",
     "flowOther": "其他变动",
     "rechargeOrderNo": "订单号",
-    "incomeDetail": "收益明细",
     "overviewTitle": "统一账户",
     "commissionTotal": "累计佣金",
     "withdrawable": "可提现佣金",
@@ -4086,14 +4104,14 @@
     "checkedIn": "已签到",
     "empty": "暂无签到记录",
     "loadFailed": "加载失败",
-    "monthlyDays": "本月签到 {count} 天",
+    "monthlyDays": "本月签到",
     "retry": "重试",
     "signFailed": "签到失败",
     "signSuccess": "签到成功",
-    "streak": "连续签到 {count} 天",
+    "streak": "连续签到",
     "subtitle": "每日签到领取奖励",
     "title": "每日签到",
-    "totalDays": "累计签到 {count} 天"
+    "totalDays": "累计签到"
   },
   "circleChat": {
     "empty": "暂无消息",
@@ -4119,7 +4137,8 @@
     "members": "成员",
     "membersAction": "成员管理",
     "post": "发布帖子",
-    "posts": "帖子"
+    "posts": "帖子",
+    "replies": "回复"
   },
   "circleMember": {
     "empty": "暂无成员",
@@ -4845,7 +4864,6 @@
     "hrMyPerf": "我的绩效",
     "hrMyTraining": "我的培训",
     "hrMyExpense": "我的报销",
-    "publishAccountPool": "发布账号池",
     "news": "资讯",
     "learnTopic": "课程专题",
     "kbSearch": "知识库检索",
@@ -5022,8 +5040,7 @@
     "hrLeave": "我的请假",
     "hrPayroll": "工资条",
     "settingsAppearance": "外观与排版",
-    "appsStudio": "AI 应用台",
-    "publishAiDraft": "AI 出稿"
+    "appsStudio": "AI 应用台"
   },
   "knowledgePlanet": {
     "title": "知识星球",
@@ -6387,6 +6404,7 @@
   },
   "news": {
     "title": "AI资讯",
+    "searchPlaceholder": "搜索资讯...",
     "anonAuthor": "佚名",
     "netFail": "网络异常",
     "detailTitle": "资讯详情",
@@ -7800,7 +7818,27 @@
       "eraseCard": "数据擦除"
     },
     "groups": {
-      "title": "我的群组"
+      "title": "我的群组",
+      "createGroup": "创建群组",
+      "groupName": "群组名称",
+      "description": "群组简介",
+      "groupNameRequired": "请填写群组名称",
+      "error": "操作失败，请稍后重试",
+      "deleteTitle": "删除群组",
+      "confirmDelete": "删除后不可恢复，确定继续？",
+      "edit": "编辑群组",
+      "save": "保存",
+      "allGroups": "全部群组",
+      "empty": "暂无群组，点击上方创建",
+      "custom": "自定义",
+      "members": "成员",
+      "createdAt": "创建时间",
+      "owner": "群主",
+      "membersUnavailable": "成员信息暂不可用",
+      "userId": "用户编号",
+      "addMember": "添加成员",
+      "memberList": "成员列表",
+      "delete": "删除"
     },
     "stt": {
       "error": "转写失败"

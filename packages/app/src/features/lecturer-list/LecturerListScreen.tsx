@@ -24,6 +24,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
 export interface LecturerListItem {
@@ -237,6 +238,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flex: 1,

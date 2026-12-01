@@ -9,7 +9,8 @@ import type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps } fro
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps }
 
@@ -51,11 +52,19 @@ export function PromotionScreen({
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('promotion.title')}</Text>
       </View>
-      {error ? (
+      {error && items.length > 0 ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
         </View>
       ) : null}
+      {error && items.length === 0 && !loading ? (
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
+      ) : (
       <FlatList<PromotionCoupon>
         data={items}
         keyExtractor={(item) => item.id}
@@ -98,6 +107,7 @@ export function PromotionScreen({
           </View>
         )}
       />
+      )}
     </View>
   )
 }
@@ -111,6 +121,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },

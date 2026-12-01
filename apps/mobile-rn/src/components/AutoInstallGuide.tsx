@@ -21,7 +21,7 @@
 import { t as tStatic } from '../i18n'
 import * as React from 'react'
 import { AppState, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
-import { ShieldCheck } from 'lucide-react-native'
+import { ShieldCheck, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { Tappable } from '@ihui/ui-native'
@@ -142,6 +142,15 @@ export function AutoInstallGuide(): React.JSX.Element | null {
     void openAutoInstallSettings()
   }, [])
 
+  /**
+   * 关闭引导:只是把这次提醒收掉,不假装服务已开启。
+   * 之前卡片没有关闭出口,登录/首页都会被它盖住半屏(2026-11-30 真机巡检)。
+   */
+  const handleDismiss = React.useCallback(() => {
+    setVisible(false)
+    void ackAutoInstallGuide()
+  }, [])
+
   if (!visible) return null
 
   const restricted = status?.restrictedRisk === true
@@ -163,6 +172,15 @@ export function AutoInstallGuide(): React.JSX.Element | null {
             <Text style={styles.warning}>{tStatic('uiText.autoInstallNotDetected')}</Text>
           ) : null}
         </View>
+        <Tappable
+          onPress={handleDismiss}
+          style={styles.closeBtn}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="关闭更新引导"
+        >
+          <X size={16} color={tokens.text.medium} />
+        </Tappable>
       </View>
       <View style={styles.footer}>
         <Tappable
@@ -288,6 +306,15 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brandAccent.light,
   },
   titleWrap: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
+  closeBtn: {
+    width: rnSpacing.xl,
+    height: rnSpacing.xl,
+    marginTop: -rnSpacing['2xs'],
+    marginRight: -rnSpacing['2xs'],
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadius.md,
+  },
   title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { color: tokens.text.secondary, fontSize: rnType.label.size, lineHeight: 19 },
   warning: { color: tokens.brandAccent.deep, fontSize: rnType.label.size, lineHeight: 18 },

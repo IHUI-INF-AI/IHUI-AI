@@ -18,9 +18,10 @@ import type {
 
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
+import { glassHeaderStyle } from '../../theme/glass-header'
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageCenterItem, MessageConversationItem, MessageCenterScreenProps, MessageTab }
 
@@ -188,7 +189,9 @@ export function MessageCenterScreen({
         })}
       </ScrollView>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error && (items.length > 0 || (conversations?.length ?? 0) > 0) ? (
+        <Text style={styles.errorText}>{error}</Text>
+      ) : null}
 
       {hasCustomBody ? (
         <ScrollView
@@ -197,6 +200,17 @@ export function MessageCenterScreen({
         >
           {customBody}
         </ScrollView>
+      ) : error && items.length === 0 && (conversations?.length ?? 0) === 0 ? (
+        // 2026-11-30 真机:原先错误只有一行红字「加载失败」,既无重试也不居中,
+        // 空列表还照常显示「暂无消息」,像两套状态打架。无数据时直接走标准错误态。
+        <View style={styles.listBody}>
+          <ErrorState
+            message={error}
+            onRetry={onRefresh}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
+        </View>
       ) : loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : (
@@ -287,7 +301,11 @@ export function MessageCenterScreen({
             </View>
           ) : null}
           {items.length === 0 ? (
-            <EmptyState title={emptyText ?? t('messageCenter.empty')} colorScheme={colorScheme} />
+            <EmptyState
+              icon={<Bell size={22} color={getTokens(colorScheme).text.secondary} />}
+              title={emptyText ?? t('messageCenter.empty')}
+              colorScheme={colorScheme}
+            />
           ) : (
             items.map((item: MessageCenterItem) => (
               <NotificationCard
@@ -330,6 +348,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     headerAction: {

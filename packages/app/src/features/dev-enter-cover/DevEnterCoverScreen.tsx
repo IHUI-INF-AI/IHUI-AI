@@ -9,6 +9,7 @@ import { BackChevron } from '../../components/BackChevron'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
+import { glassHeaderStyle } from '../../theme/glass-header'
 export type { DevEnterCoverScreenProps }
 
 export function DevEnterCoverScreen({
@@ -79,6 +80,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     content: {

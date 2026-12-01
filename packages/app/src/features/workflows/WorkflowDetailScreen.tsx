@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import type { WfTriggerType, WorkflowListRow } from './WorkflowListScreen'
 import type { WfInstanceStatus, WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export interface WorkflowInfoInput {
   name: string
@@ -641,6 +642,8 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flex: 1,

@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
 export type { WithdrawScreenProps }
@@ -212,6 +213,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { ...rnType.heading, color: tk.text.primary },
     body: { padding: rnSpacing.lg },

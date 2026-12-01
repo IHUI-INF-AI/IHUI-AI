@@ -10,6 +10,7 @@ import type { SkillMarketDetailScreenProps, SkillMarketEntryView } from '@ihui/t
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export type { SkillMarketDetailScreenProps, SkillMarketEntryView }
 
@@ -225,6 +226,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flexShrink: 1,

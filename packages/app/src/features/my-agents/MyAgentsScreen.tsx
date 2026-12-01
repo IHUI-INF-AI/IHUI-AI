@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 我的智能体列表共享屏(2026-10-29 立)。
@@ -52,16 +53,33 @@ export function MyAgentsScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  if (loading && items.length === 0) return <ScreenSkeleton colorScheme={colorScheme} />
-  if (error && items.length === 0)
-    return <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
+  const header = (
+    <View style={styles.header}>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text style={styles.title}>{t('myAgentsPage.title')}</Text>
+    </View>
+  )
+
+  if (loading && items.length === 0) {
+    return (
+      <View style={styles.container}>
+        {header}
+        <ScreenSkeleton colorScheme={colorScheme} />
+      </View>
+    )
+  }
+  if (error && items.length === 0) {
+    return (
+      <View style={styles.container}>
+        {header}
+        <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
+      </View>
+    )
+  }
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('myAgentsPage.title')}</Text>
-      </View>
+      {header}
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}
@@ -106,6 +124,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     list: { padding: rnSpacing.md, gap: rnSpacing.sm },

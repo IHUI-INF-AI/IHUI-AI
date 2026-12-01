@@ -10,7 +10,8 @@ import { History } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 浏览历史共享屏 — props 注入式跨端组件
@@ -62,10 +63,17 @@ export function HistoryScreen({
         </TouchableOpacity>
       </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error && items.length > 0 ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+      ) : error && items.length === 0 ? (
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('history.refresh')}
+          colorScheme={colorScheme}
+        />
       ) : (
         <ScrollView
           contentContainerStyle={styles.listBody}
@@ -110,6 +118,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     refreshText: { fontSize: rnType.body.size, color: tk.success.deepText },

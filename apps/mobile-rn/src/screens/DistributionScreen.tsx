@@ -425,22 +425,6 @@ export function DistributionScreen() {
   return (
     <View style={shellStyles.root}>
       <ScrollView style={shellStyles.scroll} contentContainerStyle={shellStyles.scrollContent}>
-        {/* 分享二维码邀请按钮(对齐 Uniapp 分销页分享二维码入口)
-            守门 131 改型:shareBtn 无边距定高自含 ⇒ 外层不设 style(父 wrap 默认拉伸,
-            命中盒 = 原 Pressable 盒),可视盒 + pressed 淡出落内层数组形态。 */}
-        <View style={shellStyles.shareBtnWrap}>
-          <Pressable
-            onPress={() => setShareQrVisible(true)}
-            accessibilityRole="button"
-            accessibilityLabel={t('dist.shareQrA11y')}
-          >
-            {({ pressed }) => (
-              <View style={[shellStyles.shareBtn, pressed ? shellStyles.pressed : null]}>
-                <Text style={shellStyles.shareBtnText}>{tStatic('uiText.shareQrInvite')}</Text>
-              </View>
-            )}
-          </Pressable>
-        </View>
         <SharedDistributionScreen
           t={t}
           info={info}
@@ -452,6 +436,21 @@ export function DistributionScreen() {
           onRefresh={() => void load(true)}
           onWithdraw={handleWithdraw}
           onBack={() => navigation.goBack()}
+          headerAction={
+            <View style={shellStyles.shareBtnWrap}>
+              <Pressable
+                onPress={() => setShareQrVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t('dist.shareQrA11y')}
+              >
+                {({ pressed }) => (
+                  <View style={[shellStyles.shareBtn, pressed ? shellStyles.pressed : null]}>
+                    <Text style={shellStyles.shareBtnText}>{tStatic('uiText.shareQrInvite')}</Text>
+                  </View>
+                )}
+              </Pressable>
+            </View>
+          }
           onRetry={() => {
             void load()
           }}

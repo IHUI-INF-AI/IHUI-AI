@@ -16,6 +16,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 
@@ -268,6 +269,8 @@ function createStyles(tk: AppThemeTokens) {
     head: {
       paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     titleRow: {
       marginTop: rnSpacing.sm,

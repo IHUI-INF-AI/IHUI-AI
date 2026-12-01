@@ -3,7 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, FlatList, RefreshControl, Image, StyleSheet } from 'react-native'
+import {
+  View,
+  Text,
+  FlatList,
+  RefreshControl,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+} from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
@@ -11,6 +19,7 @@ import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
@@ -54,6 +63,8 @@ export function RankingScreen({
   showRanges = true,
   showStudyHours = true,
   amountFormatter,
+  footer,
+  onItemPress,
 }: RankingScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -67,22 +78,31 @@ export function RankingScreen({
     return tk.text.secondary
   }
 
+  const header = (
+    <View style={styles.header}>
+      <BackChevron
+        onPress={onBack}
+        label={t('common.back')}
+        colorScheme={colorScheme}
+        style={styles.backBtn}
+      />
+      <Text style={styles.title}>{title ?? t('ranking.title')}</Text>
+      <Text style={styles.subtitle}>{subtitle ?? t('ranking.subtitle')}</Text>
+    </View>
+  )
+
   if (loading) {
-    return <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
+    return (
+      <View style={styles.container}>
+        {header}
+        <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
+      </View>
+    )
   }
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{title ?? t('ranking.title')}</Text>
-        <Text style={styles.subtitle}>{subtitle ?? t('ranking.subtitle')}</Text>
-      </View>
+      {header}
 
       {showRanges ? (
         <CategoryInlineBar
@@ -136,30 +156,40 @@ export function RankingScreen({
         ListEmptyComponent={
           <EmptyState title={emptyText ?? t('ranking.empty')} colorScheme={colorScheme} />
         }
-        renderItem={({ item }) => (
-          <View style={[styles.card, item.isMe && styles.cardMe]}>
-            <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>#{item.rank}</Text>
-            <View style={[styles.listAvatar, { borderColor: rankColor(item.rank) }]}>
-              {item.avatar ? (
-                <Image source={{ uri: item.avatar }} style={styles.avatarImg} />
-              ) : (
-                <Text style={styles.avatarInitial}>{initials(item.nickname)}</Text>
-              )}
-            </View>
-            <View style={styles.listInfo}>
-              <Text style={styles.listName} numberOfLines={1}>
-                {item.nickname || t('ranking.anonymous')}
-                {item.isMe ? ` (${t('ranking.me')})` : ''}
-              </Text>
-              {showStudyHours ? (
-                <Text style={styles.listMeta}>
-                  {t('ranking.studyHours', { count: item.studyHours ?? 0 })}
+        ListFooterComponent={footer ? <View>{footer}</View> : null}
+        renderItem={({ item }) => {
+          const row = (
+            <View style={[styles.card, item.isMe && styles.cardMe]}>
+              <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>#{item.rank}</Text>
+              <View style={[styles.listAvatar, { borderColor: rankColor(item.rank) }]}>
+                {item.avatar ? (
+                  <Image source={{ uri: item.avatar }} style={styles.avatarImg} />
+                ) : (
+                  <Text style={styles.avatarInitial}>{initials(item.nickname)}</Text>
+                )}
+              </View>
+              <View style={styles.listInfo}>
+                <Text style={styles.listName} numberOfLines={1}>
+                  {item.nickname || t('ranking.anonymous')}
+                  {item.isMe ? ` (${t('ranking.me')})` : ''}
                 </Text>
-              ) : null}
+                {showStudyHours ? (
+                  <Text style={styles.listMeta}>
+                    {t('ranking.studyHours', { count: item.studyHours ?? 0 })}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={styles.listPoints}>{formatAmount(item.points)}</Text>
             </View>
-            <Text style={styles.listPoints}>{formatAmount(item.points)}</Text>
-          </View>
-        )}
+          )
+          return onItemPress ? (
+            <TouchableOpacity activeOpacity={0.7} onPress={() => onItemPress(item.id)}>
+              {row}
+            </TouchableOpacity>
+          ) : (
+            row
+          )
+        }}
       />
     </View>
   )
@@ -168,7 +198,9 @@ export function RankingScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     backBtn: { marginBottom: rnSpacing.sm },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

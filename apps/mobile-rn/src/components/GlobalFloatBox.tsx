@@ -23,6 +23,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Animated, Image, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { ChevronsLeft, ChevronsRight } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
+import { useAuthStore, selectIsAuthenticated } from '../stores/auth-store'
+import { navigationRef } from '../navigation/navigation-ref'
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
@@ -55,12 +57,33 @@ const LABEL_FONT_SIZE = rnType.body.size // 28rpx
 const ITEM_MARGIN = 2 // 5rpx
 const CONTENT_PADDING = 7 // 14rpx
 const RIGHT = 10 // 20rpx
-const COLLAPSE_DISTANCE = FLOAT_BOX_WIDTH + RIGHT // 收起平移距离 = 盒宽 + right 偏移,确保完全滑出屏幕右缘
+// 收起时只把面板本体滑出屏幕，保留完整 36dp 抽屉把手：
+// 旧值 59+10 把把手也裁掉一半，真机只剩一条 7px 的灰边，点按目标不可见。
+const COLLAPSE_DISTANCE = FLOAT_BOX_WIDTH
 /** 箭头灰色(取自原 zhankaiH.png 的 #8A8A8A,统一为 gray.400) */
 const ARROW_GRAY = tokens.gray[400]
 
 export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloatBoxProps) {
   const { t } = useI18n()
+  // 2026-11-30 真机:登录页右侧仍露出收起把手,压在第三方登录图标上。
+  // App.tsx 把本组件挂在 AuthProvider 之外,拿不到 useAuth;直接订阅同一份 zustand
+  // auth store(登录态唯一判据 selectIsAuthenticated,与 AuthContext 同源),未登录整块不渲染。
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
+  // 2026-11-30 真机:AI 助手页收起把手正好压在「模型:auto ›」行上,
+  // 与模型选择/齿轮抢点击。对话类页面底部本身有输入区与操作条,全局浮窗是冗余的,
+  // 按当前路由名直接不渲染;其他页面保持原样。
+  const [routeName, setRouteName] = useState<string | undefined>(
+    () => navigationRef.getCurrentRoute()?.name,
+  )
+  useEffect(() => {
+    const syncRoute = (): void => setRouteName(navigationRef.getCurrentRoute()?.name)
+    syncRoute()
+    return navigationRef.addListener('state', syncRoute)
+  }, [])
+  // 2026-11-30: getCurrentRoute() 在主 Tab 返回叶子路由(AiMain/PlazaMain/HomeMain/NewsMain/ProfileMain)。
+  // 只在这 5 个主 Tab 保留浮窗;Wallet/TokenValue/ProfileAllFunctions 等二级页一律不渲染,
+  // 避免右侧把手压住「收益明细」、套餐卡和列表行尾箭头。
+  const MAIN_TAB_ROUTES = new Set(['AiMain', 'PlazaMain', 'HomeMain', 'NewsMain', 'ProfileMain'])
   // isOpen = true 展开(浮窗在屏幕内);false 收起(浮窗滑出,只露竖条)
   // 默认收起(false),对齐 uniapp 侧边栏初始为收回状态
   const [isOpen, setIsOpen] = useState(false)
@@ -90,6 +113,15 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
   const handleFeedback = useCallback(() => {
     onFeedback?.()
   }, [onFeedback])
+
+  const isComposerRoute =
+    routeName === 'Chat' || routeName === 'Assistant' || routeName === 'AiAssistantN8n'
+  // 2026-11-30 真机:二级页(钱包/智汇值/全部功能/消息/收藏等)右侧把手会压住
+  // 「收益明细」按钮、套餐卡和列表行尾箭头。二级页本身已有返回键,浮窗不是唯一入口;
+  // 只保留在 5 个主 Tab,别的一律不渲染。
+  const isSecondaryRoute = routeName !== undefined && !MAIN_TAB_ROUTES.has(routeName)
+
+  if (!isAuthenticated || isComposerRoute || isSecondaryRoute) return null
 
   return (
     <Animated.View pointerEvents="box-none" style={[styles.root, { transform: [{ translateX }] }]}>

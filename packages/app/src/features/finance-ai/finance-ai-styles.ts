@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * finance-ai 财务部板块固定语义色板(与 web 端 tailwind emerald/blue/rose/amber/slate 同源)。
@@ -31,6 +32,8 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.xs,
+    
+      ...glassHeaderStyle(tk),
     },
     headerIcon: { color: tk.brandAccent.DEFAULT },
     headerTitle: {

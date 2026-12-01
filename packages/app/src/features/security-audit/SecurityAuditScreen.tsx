@@ -9,6 +9,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 安全审计共享屏(2026-10-29 立)—— 平台无关,只渲染列表。
@@ -115,6 +116,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     list: { padding: rnSpacing.md, gap: rnSpacing.sm },

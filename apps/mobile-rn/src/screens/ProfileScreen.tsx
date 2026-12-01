@@ -249,10 +249,10 @@ export function ProfileScreen() {
   const handleTabChange = (key: TabBarKey): void => {
     switch (key) {
       case 'aiShop':
-        navigation.navigate('AiMain')
+        rootNav?.navigate('Main', { screen: 'AiMain' })
         break
       case 'home':
-        navigation.navigate('HomeMain')
+        rootNav?.navigate('Main', { screen: 'HomeMain' })
         break
       case 'plaza':
         rootNav?.navigate('Main', { screen: 'PlazaMain' })
@@ -1151,7 +1151,10 @@ function EditProfileModal({
               onChangeText={setNickname}
               placeholder={t('profile.nickPlaceholder')}
               placeholderTextColor={tokens.text.secondary}
-              maxLength={8}
+              // 2026-11-30 真机:共享编辑资料页 maxLength=32,本弹层却写 8,
+              // 15 字的默认昵称「用户ihui6fd13d0a」一进框就被截成 8 字,直接保存会把
+              // 真实昵称写坏。两处统一到 32。
+              maxLength={32}
             />
           </View>
 
@@ -1161,7 +1164,13 @@ function EditProfileModal({
             <TextField
               colorScheme={resolvedTheme}
               style={[styles.editProfileInput, styles.editProfileInputReadOnly]}
-              value={user.email ?? t('profile.unbound')}
+              value={
+                user.email?.startsWith('enc:')
+                  ? t('profile.emailBound')
+                  : user.email?.trim()
+                    ? user.email
+                    : t('profile.unbound')
+              }
               editable={false}
               placeholderTextColor={tokens.text.secondary}
             />
@@ -1173,8 +1182,11 @@ function EditProfileModal({
             <TextField
               colorScheme={resolvedTheme}
               style={[styles.editProfileInput, styles.editProfileInputReadOnly]}
-              value={user.phone ?? t('profile.unbound')}
+              // 2026-11-30 真机:未绑定手机号的后端值是空串 '' 而非 null,
+              // `??` 不会回退,只读框渲染成一块无字白板。空串/空白统一落到「未绑定」。
+              value={user.phone?.trim() ? user.phone : t('profile.unbound')}
               editable={false}
+              placeholder={t('profile.unbound')}
               placeholderTextColor={tokens.text.secondary}
             />
           </View>

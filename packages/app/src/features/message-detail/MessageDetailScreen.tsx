@@ -10,6 +10,7 @@ import type { MessageDetailData, MessageDetailScreenProps } from '@ihui/types'
 
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 消息详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageDetailData, MessageDetailScreenProps }
@@ -85,6 +86,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     replyText: { fontSize: rnType.title.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },

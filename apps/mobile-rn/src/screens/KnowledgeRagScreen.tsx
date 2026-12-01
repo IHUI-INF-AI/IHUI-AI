@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native'
 import { appAlert } from '../components/BottomPops'
+import { NavChrome } from '../components/NavChrome'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -190,11 +191,18 @@ export function KnowledgeRagScreen() {
   const bodyCls = dark ? 'text-gray-200' : 'text-gray-700'
 
   const renderHeader = (title: string, onBack: () => void) => (
-    <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={resolvedTheme} />
-      <Text className="max-w-[60%] truncate text-base font-medium">{title}</Text>
-      <View className="w-10" />
-    </View>
+    <NavChrome>
+      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={resolvedTheme} />
+        <Text
+          className="max-w-[60%] truncate text-base font-medium"
+          style={{ color: tokens.text.primary }}
+        >
+          {title}
+        </Text>
+        <View className="w-10" />
+      </View>
+    </NavChrome>
   )
 
   const renderSearchBar = () => (

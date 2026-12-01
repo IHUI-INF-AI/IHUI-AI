@@ -9,6 +9,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 教育看板共享屏(2026-10-29 立)。
@@ -149,6 +150,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     body: { padding: rnSpacing.md, gap: rnSpacing.sm },

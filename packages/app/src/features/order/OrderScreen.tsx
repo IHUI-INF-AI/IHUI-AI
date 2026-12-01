@@ -10,9 +10,10 @@ import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../.
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 订单/Tab/Props 类型 re-export(单一来源 @ihui/types) */
 export type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab }
@@ -126,9 +127,20 @@ export function OrderScreen({
         accessibilityLabel={t('order.searchPlaceholder')}
       />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error && items.length > 0 ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      {loading && items.length === 0 ? (
+      {error && items.length === 0 ? (
+        // 2026-11-30 真机:原先「加载订单失败」只是一行红字,下面仍显示
+        // 「暂无订单信息」,既无重试也像两种状态叠在一起。无数据时直接标准错误态。
+        <View style={styles.listBody}>
+          <ErrorState
+            message={error}
+            onRetry={onRefresh}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
+        </View>
+      ) : loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : (
         <FlatList
@@ -226,6 +238,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     searchInput: {

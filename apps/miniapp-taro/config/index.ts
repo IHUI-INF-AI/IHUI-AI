@@ -551,6 +551,23 @@ export default defineConfig(async (merge) => {
                   // 壳复用腿:RN 壳目录也在 mini 编译面里(未预编译的 TS 源,默认 exclude 会
                   // 让它落进"无 loader"而 ModuleParseError;与 @ihui/* 同一条处理法)
                   path.resolve(__dirname, '..', '..', '..', 'apps', 'mobile-rn', 'src'),
+                  // 2026-11-30 小程序构建修复:RN 壳里 SecurityCenter/QrCode/Purchase 等屏
+                  // 直接 import `react-native-qrcode-svg`,该包源码是 `.js` 且含 JSX,
+                  // 默认 babel-loader exclude 会把它当纯 JS 解析 ⇒ `<G ...>` ModuleParseError。
+                  // 将其 src 目录纳入编译面;pnpm 下同时取真实路径,避免 symlink 不命中。
+                  ...(() => {
+                    // 该包在 pnpm 下不一定软链到 apps/miniapp-taro/node_modules,
+                    // 从 Node 解析入口取真实路径(src 与包根都要进编译面:
+                    // 根 index.js 还是 `export { default } from './src/index.js'`)
+                    try {
+                      const qrRoot = path.dirname(
+                        fs.realpathSync(require.resolve('react-native-qrcode-svg/package.json')),
+                      )
+                      return [qrRoot, path.join(qrRoot, 'src')]
+                    } catch {
+                      return []
+                    }
+                  })(),
                   // 2026-11-28:部分 @ihui/* junction 指向 .tmp/agent-full 镜像,其 TS 源
                   // 不在 canonical 根下;两处镜像根一并入列,避免 ModuleParseError(avatar-spec)。
                   path.resolve(__dirname, '..', '..', '..', '.tmp', 'agent-full', 'packages'),
@@ -765,6 +782,18 @@ export default defineConfig(async (merge) => {
           // 薄壳页经 @rn-shells 别名直进 RN 壳目录)
           path.resolve(__dirname, '..', '..', '..', 'packages', 'ui-native', 'src'),
           path.resolve(__dirname, '..', '..', '..', 'apps', 'mobile-rn', 'src'),
+          // 2026-11-30 H5 同一条:RN 壳页 import 的 react-native-qrcode-svg
+          // 源码是含 JSX 的 `.js`,默认 babel-loader exclude 会报 `<G ...>` 解析错。
+          ...(() => {
+            try {
+              const qrRoot = path.dirname(
+                fs.realpathSync(require.resolve('react-native-qrcode-svg/package.json')),
+              )
+              return [qrRoot, path.join(qrRoot, 'src')]
+            } catch {
+              return []
+            }
+          })(),
         ],
       },
       // 项目无 babel.config.js，webpack5 编译器需在 babel-loader 程序化注入 babel-preset-taro

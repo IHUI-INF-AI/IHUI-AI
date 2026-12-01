@@ -519,6 +519,8 @@ export interface QrCodeScreenProps {
   onShare: () => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** RN:宿主注入的真实二维码节点;缺省时共享屏才回退到 QR 占位字形 */
+  qrNode?: ReactNode
 }
 
 /** 批次 24(2026-07-29):Circle 系(圈子)4 屏 — 成员/详情/创建/聊天 */

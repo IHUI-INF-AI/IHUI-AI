@@ -128,7 +128,7 @@ export interface EmptyStateProps {
 
 export function EmptyState({
   icon,
-  glyph = '◍',
+  glyph = '✦',
   title,
   desc,
   actionLabel,

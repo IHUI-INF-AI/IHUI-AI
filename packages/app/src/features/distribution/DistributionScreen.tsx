@@ -41,6 +41,7 @@ import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export type {
   DistributionProduct,
@@ -102,6 +103,7 @@ export function DistributionScreen({
   serviceFloat,
   functionBlocks,
   qrSheet,
+  headerAction,
 }: DistributionScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -110,41 +112,6 @@ export function DistributionScreen({
 
   return (
     <View style={styles.screen}>
-      {functionBlocks?.length ? (
-        <View style={styles.functionGrid}>
-          {functionBlocks.map((block) => (
-            <Tappable
-              key={block.key}
-              style={styles.functionBlock}
-              onPress={block.onPress}
-              accessibilityRole="button"
-              accessibilityLabel={block.label}
-            >
-              <View style={styles.functionBlockIcon}>
-                {block.iconNode ??
-                  (block.iconUrl ? (
-                    <Image
-                      source={{ uri: block.iconUrl }}
-                      style={styles.functionBlockIconImg}
-                      resizeMode="contain"
-                    />
-                  ) : null)}
-              </View>
-              <View style={styles.functionBlockText}>
-                <Text style={styles.functionBlockLabel} numberOfLines={1}>
-                  {block.label}
-                </Text>
-                {block.description ? (
-                  <Text style={styles.functionBlockDesc} numberOfLines={1}>
-                    {block.description}
-                  </Text>
-                ) : null}
-              </View>
-            </Tappable>
-          ))}
-        </View>
-      ) : null}
-
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       ) : error && !info ? (
@@ -170,6 +137,43 @@ export function DistributionScreen({
             <Text style={styles.title}>{t('distribution.title')}</Text>
             <Text style={styles.subtitle}>{t('distribution.subtitle')}</Text>
           </View>
+
+          {headerAction}
+
+          {functionBlocks?.length ? (
+            <View style={styles.functionGrid}>
+              {functionBlocks.map((block) => (
+                <Tappable
+                  key={block.key}
+                  style={styles.functionBlock}
+                  onPress={block.onPress}
+                  accessibilityRole="button"
+                  accessibilityLabel={block.label}
+                >
+                  <View style={styles.functionBlockIcon}>
+                    {block.iconNode ??
+                      (block.iconUrl ? (
+                        <Image
+                          source={{ uri: block.iconUrl }}
+                          style={styles.functionBlockIconImg}
+                          resizeMode="contain"
+                        />
+                      ) : null)}
+                  </View>
+                  <View style={styles.functionBlockText}>
+                    <Text style={styles.functionBlockLabel} numberOfLines={1}>
+                      {block.label}
+                    </Text>
+                    {block.description ? (
+                      <Text style={styles.functionBlockDesc} numberOfLines={1}>
+                        {block.description}
+                      </Text>
+                    ) : null}
+                  </View>
+                </Tappable>
+              ))}
+            </View>
+          ) : null}
 
           {overviewCard ? (
             <View style={styles.overviewCard}>
@@ -289,9 +293,11 @@ export function DistributionScreen({
                 {withdrawing ? t('common.loading') : t('distribution.withdrawBtn')}
               </Text>
             </TouchableOpacity>
-            <Text style={styles.withdrawHint}>
-              {t('distribution.withdrawMin', { amount: formatPrice(info.withdrawMin ?? 0) })}
-            </Text>
+            {(info.withdrawMin ?? 0) > 0 ? (
+              <Text style={styles.withdrawHint}>
+                {t('distribution.withdrawMin', { amount: formatPrice(info.withdrawMin ?? 0) })}
+              </Text>
+            ) : null}
           </View>
 
           {/* 分佣比例(真值来自 GET /distribution/commission-rates;无值如实给空态,不补默认档位) */}
@@ -656,7 +662,9 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       marginTop: rnSpacing.sm,
     },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     levelCard: {

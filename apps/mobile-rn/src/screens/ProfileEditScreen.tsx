@@ -223,7 +223,10 @@ export function ProfileEditScreen() {
           error={avatarError}
           onPreview={onPreviewAvatar}
           nickname={nickname}
-          showUrlEntry
+          // 2026-11-30 真机:RN 编辑资料页露出「请输入头像 URL + 应用头像链接」,
+          // 是全屏 Modal 里最像开发调试区的一行。原生端已有相册/拍照两条真实上传路径,
+          // URL 入口只保留在共享 web 档;RN 收起,避免用户面对一个技术输入框。
+          showUrlEntry={false}
           colorScheme={resolvedTheme}
         />
       }

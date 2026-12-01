@@ -157,16 +157,16 @@ export function PlazaScreen() {
   const handleTabChange = (key: TabBarKey): void => {
     switch (key) {
       case 'aiShop':
-        navigation.navigate('Main', { screen: 'AiMain' })
+        rootNav?.navigate('Main', { screen: 'AiMain' })
         break
       case 'home':
-        navigation.navigate('Main', { screen: 'HomeMain' })
+        rootNav?.navigate('Main', { screen: 'HomeMain' })
         break
       case 'news':
-        navigation.navigate('Main', { screen: 'NewsMain' })
+        rootNav?.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
-        navigation.navigate('Main', { screen: 'ProfileMain' })
+        rootNav?.navigate('Main', { screen: 'ProfileMain' })
         break
       case 'plaza':
         break // 当前 Tab
@@ -457,6 +457,15 @@ export function PlazaScreen() {
         a11yLabel: t('common.menu'),
         onPress: () => setDrawerVisible(true),
       },
+      {
+        // 2026-10-28 用户定:FolderOpen「分类」换 LayoutGrid 纯图标去文字。
+        // 2026-11-30 真机:右侧「分类+身份(带文字)+搜索」三个按钮把右槽撑到标题右缘,
+        // LayoutGrid 紧贴「AI需求广场」最后一个字,看起来像标题多长了一个「品」。
+        // 分类本质是导航筛选,移到左侧菜单之后;右槽只留身份与搜索,标题恢复呼吸位。
+        icon: LayoutGrid,
+        a11yLabel: t('plaza.index.navCategory'),
+        onPress: () => setCategoryVisible(true),
+      },
     ],
     [t],
   )
@@ -471,14 +480,6 @@ export function PlazaScreen() {
             // (NavBar 左侧是「onBack ? 返回键 : null」+ leftActions.map 两段并列,非替代关系)。
             leftActions={leftActions}
             rightActions={[
-              {
-                // 2026-10-28 用户定:FolderOpen「分类」换 LayoutGrid 纯图标去文字(位置不动,
-                // 仍在右侧操作区首位,紧邻身份钮),a11yLabel 保语义
-                icon: LayoutGrid,
-                a11yLabel: t('plaza.index.navCategory'),
-                // 对齐原项目 navigation-bars showFenLei → 赛道筛选弹层(ScrollTitle + Tab)
-                onPress: () => setCategoryVisible(true),
-              },
               {
                 icon: User,
                 label: t('plaza.index.identityLabel'),

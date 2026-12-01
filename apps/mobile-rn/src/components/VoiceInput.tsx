@@ -86,19 +86,21 @@ export function VoiceInput({
   const permissionRef = useRef(false)
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY!)
 
-  // 请求麦克风权限 + 配置音频模式
-  useEffect(() => {
-    void (async () => {
-      try {
-        const status = await AudioModule.requestRecordingPermissionsAsync()
-        permissionRef.current = status.granted
-        if (status.granted) {
-          await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
-        }
-      } catch {
-        permissionRef.current = false
+  // 2026-11-30 真机:原实现挂载即 requestRecordingPermissionsAsync,进 AI 助手页
+  // 还没碰麦克风就弹系统授权框,把整页盖住。改为首次按住时才申请:
+  // 权限与 audio mode 都放到 handleLongPress 里,静默页面不再触发系统弹窗。
+  const ensurePermission = useCallback(async (): Promise<boolean> => {
+    if (permissionRef.current) return true
+    try {
+      const status = await AudioModule.requestRecordingPermissionsAsync()
+      permissionRef.current = status.granted
+      if (status.granted) {
+        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
       }
-    })()
+    } catch {
+      permissionRef.current = false
+    }
+    return permissionRef.current
   }, [])
 
   // 卸载时停止录音
@@ -182,14 +184,12 @@ export function VoiceInput({
 
   const handleLongPress = useCallback(() => {
     if (disabled || recordingRef.current) return
-    if (!permissionRef.current) {
-      onComplete?.('')
-      return
-    }
-    recordingRef.current = true
-    setRecording(true)
-    setDuration(0)
     void (async () => {
+      // 首次按住才申请权限;拒绝则静默返回,不再伪造一段空转写。
+      if (!(await ensurePermission())) return
+      recordingRef.current = true
+      setRecording(true)
+      setDuration(0)
       try {
         await recorder.prepareToRecordAsync()
         if (!recordingRef.current) {
@@ -210,7 +210,7 @@ export function VoiceInput({
         }
       }
     })()
-  }, [disabled, recorder, onComplete])
+  }, [disabled, ensurePermission, recorder, onComplete])
 
   const handlePressOut = useCallback(() => {
     if (!recordingRef.current) return

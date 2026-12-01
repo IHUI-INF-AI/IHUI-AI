@@ -70,6 +70,34 @@ export function TaskCenterScreen() {
   const handleAction = (task: TaskCenterItem) => {
     if (task.actionUrl === 'goBack') {
       navigation.goBack()
+      return
+    }
+    // 后端任务目录的 actionUrl 目前全为 null；按任务 code 落到对应页面，
+    // 否则「去完成」是一个点了没反应的死按钮。
+    switch (task.id) {
+      case 'daily_signin':
+      case 'weekly_signin':
+        navigation.navigate('CheckIn')
+        break
+      case 'daily_exam':
+      case 'weekly_exam':
+        navigation.navigate('Exam')
+        break
+      case 'daily_follow':
+        navigation.navigate('Community')
+        break
+      case 'daily_share':
+      case 'newbie_share':
+        navigation.navigate('Invite')
+        break
+      case 'newbie_profile':
+        navigation.navigate('ProfileEdit')
+        break
+      case 'newbie_realname':
+        navigation.navigate('RealNameAuth')
+        break
+      default:
+        break
     }
   }
 

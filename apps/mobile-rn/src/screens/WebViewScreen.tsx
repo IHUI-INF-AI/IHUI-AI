@@ -19,6 +19,7 @@ import { canStepBackInAdminHistory } from '../lib/webview-history'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { BackChevron } from '@ihui/rn-app'
+import { NavChrome } from '../components/NavChrome'
 
 // react-native-webview 的类型把带 ref 的 props 折叠成 never,这里按运行时能力声明句柄
 type WebViewHandle = {
@@ -222,16 +223,18 @@ export function WebViewScreen() {
 
   return (
     <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
-      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-        <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
-        <Text
-          className="max-w-[60%] truncate text-base font-medium"
-          style={{ color: tokens.text.primary }}
-        >
-          {headerTitle}
-        </Text>
-        <View className="w-10" />
-      </View>
+      <NavChrome>
+        <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+          <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
+          <Text
+            className="max-w-[60%] truncate text-base font-medium"
+            style={{ color: tokens.text.primary }}
+          >
+            {headerTitle}
+          </Text>
+          <View className="w-10" />
+        </View>
+      </NavChrome>
 
       <View className="flex-1">
         <WebView

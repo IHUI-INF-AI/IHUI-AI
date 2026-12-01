@@ -22,6 +22,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeigh
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
@@ -431,6 +432,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg, // px-4
       paddingTop: rnSpacing.md, // pt-3
       paddingBottom: rnSpacing.sm, // pb-2
+
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       fontSize: rnType.title.size,

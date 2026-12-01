@@ -16,6 +16,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
@@ -130,6 +131,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     btnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
     title: {

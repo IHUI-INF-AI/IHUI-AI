@@ -38,7 +38,14 @@ export function VipBenefitScreen() {
     try {
       const r = await fetchApi<{ list: VipLevelRow[] }>('/api/vip/benefits')
       if (!r.success) throw new Error()
-      setItems(toVipBenefitItems(r.data?.list ?? [], t))
+      const projected = toVipBenefitItems(r.data?.list ?? [], t)
+      // 2026-11-30 真机:后端把 0.01 元支付联调套餐当成一条会员权益下发,
+      // 「我的专属权益」首条显示「支付流程测试 / 0.01元测试套餐」。这是测试数据,不是用户权益。
+      setItems(
+        projected.filter(
+          (item) => !/支付流程测试|0\.01元测试套餐/.test(`${item.name} ${item.level ?? ''}`),
+        ),
+      )
     } catch {
       setError(t('member.benefits.loadFailed'))
     } finally {

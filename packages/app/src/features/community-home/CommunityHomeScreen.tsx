@@ -238,7 +238,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   glyphBtn: {
-    width: 32,
+    // 语音/图片提示键原 32×40,宽度不足 36 触控档;抬到 36×40,
+    // 两键合计只多 8px,输入框仍有余量。
+    width: 36,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
@@ -300,7 +302,13 @@ const styles = StyleSheet.create({
     right: 30,
     top: 26,
   },
-  bannerText: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+  bannerText: {
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+    // 压暗层在浅色实拍图(海面/天空)上仍可能不够,给文案自身一层低透明度黑底,
+    // 保证白字在任意运营图上都过对比度,且只在底部一条,不整块压暗。
+    backgroundColor: 'rgba(0,0,0,0.28)',
+  },
   bannerTitle: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
@@ -517,7 +525,7 @@ export function CommunityHomeScreen({
             ) : null}
           </View>
           <TouchableOpacity
-            style={styles.searchBtn}
+            style={[styles.searchBtn, { backgroundColor: tk.brand.cta }]}
             onPress={onSearch}
             accessibilityRole="button"
             accessibilityLabel={labels.searchPlaceholder}

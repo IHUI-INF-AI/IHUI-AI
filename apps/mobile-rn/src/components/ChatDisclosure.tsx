@@ -13,7 +13,7 @@ import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens
 import { useState } from 'react'
 import { Linking, StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight, Zap } from 'lucide-react-native'
-import { rnLightTokens as tokens } from '@ihui/design-tokens'
+import { tokens } from '../theme/active-tokens'
 import { sendToolApprovalResponse } from '@ihui/api-client'
 import { useI18n } from '../i18n'
 import { rpx } from '../utils/rpx'

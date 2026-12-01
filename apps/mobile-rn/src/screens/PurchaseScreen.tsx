@@ -304,8 +304,7 @@ export default function PurchaseScreen() {
                         <Text style={styles.price}>{fmtCents(plan.price)}</Text>
                       </View>
                       <Text style={styles.muted}>
-                        {t('purchase.validityDays', { days: plan.validityDays })} ·{' '}
-                        {plan.billingPeriod}
+                        {t('purchase.validityDays', { days: plan.validityDays })}
                       </Text>
                       {plan.features.slice(0, 3).map((f) => (
                         <View key={f} style={styles.featureRow}>
@@ -452,7 +451,20 @@ function makeStyles() {
       paddingVertical: rnSpacing['5xl'],
     },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    // 2026-11-30 真机:重试原是一行白字,在整块空页里看不出是按钮。
+    // 落成与 ErrorState 同形的白色胶囊,和其余错误态一致。
+    retry: {
+      height: rnControlHeight.compact,
+      lineHeight: rnControlHeight.compact,
+      paddingHorizontal: rnSpacing['2xl'],
+      borderRadius: rnControlHeight.compact / 2,
+      overflow: 'hidden',
+      backgroundColor: tokens.text.primary,
+      color: tokens.surface.bg,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      textAlign: 'center',
+    },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,

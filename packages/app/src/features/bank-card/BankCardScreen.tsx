@@ -12,6 +12,7 @@ import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
@@ -236,7 +237,8 @@ export function BankCardScreen({
         </View>
       ) : null}
 
-      <FlatList<BankCardItem>
+      {!adding ? (
+        <FlatList<BankCardItem>
         data={items}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listBody}
@@ -338,7 +340,8 @@ export function BankCardScreen({
             </View>
           )
         }}
-      />
+        />
+      ) : null}
     </View>
   )
 }
@@ -352,6 +355,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     addBtn: {

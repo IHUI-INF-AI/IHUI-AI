@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 会员偏好设置共享屏(2026-10-29 立)。
@@ -107,6 +108,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     saving: { fontSize: rnType.caption.size, color: tk.text.medium, marginLeft: 'auto' },

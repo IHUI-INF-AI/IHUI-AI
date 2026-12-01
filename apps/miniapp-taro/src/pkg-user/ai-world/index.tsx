@@ -13,11 +13,36 @@
  */
 import ThemeRoot from '@/components/ThemeRoot'
 import { AiWorldScreen as AiWorldScreenShell } from '@rn-shells/AiWorldScreen'
+import { useThemeRoot } from '@/lib/theme'
+import Taro from '@tarojs/taro'
+
+/// 原生导航位对齐：状态栏下缘就是微信原生导航行的起点；行高取 44。
+/// 胶囊宽 iOS 约 87、安卓约 96，右边距都是 7；按平台预留 76/84 + 栏内 16 + 外框 10，
+/// 让按钮右缘落在胶囊左侧约 7~8px，不再依赖 getMenuButtonBoundingClientRect。
+function readHeaderMetrics() {
+  try {
+    const systemInfo = Taro.getSystemInfoSync()
+    const isAndroid = (systemInfo.platform || '').toLowerCase() === 'android'
+    return {
+      statusBarHeight: systemInfo.statusBarHeight || 0,
+      headerRightInset: isAndroid ? 84 : 76,
+    }
+  } catch {
+    return { statusBarHeight: 0, headerRightInset: 76 }
+  }
+}
 
 export default function AiWorldPage() {
+  const { resolved } = useThemeRoot()
+  const { statusBarHeight, headerRightInset } = readHeaderMetrics()
   return (
-    <ThemeRoot>
-      <AiWorldScreenShell />
+    <ThemeRoot style={{ paddingTop: statusBarHeight }}>
+      <AiWorldScreenShell
+        colorScheme={resolved}
+        headerTopGap={0}
+        headerHeight={44}
+        headerRightInset={headerRightInset}
+      />
     </ThemeRoot>
   )
 }

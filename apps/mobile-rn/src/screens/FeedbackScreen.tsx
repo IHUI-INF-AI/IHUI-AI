@@ -19,6 +19,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as ImagePicker from '@/platform/image-picker'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FeedbackScreen as SharedFeedbackScreen } from '@ihui/rn-app'
 import { fetchApi, uploadFileMultipart } from '@ihui/api-client'
 import { useI18n } from '../i18n'
@@ -36,6 +37,7 @@ export function FeedbackScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
+  const insets = useSafeAreaInsets()
 
   const handleSubmit = async (payload: FeedbackSubmitPayload): Promise<boolean> => {
     try {
@@ -94,14 +96,22 @@ export function FeedbackScreen() {
       />
       {/* 反馈记录入口(孤儿路由修复:FeedbackHistory 注册无入口,由反馈页补挂)
           守门 131 改型:historyBtn 无边距、内容自定高 ⇒ 外层不设 style(通栏宽/命中盒不变),
-          行盒 + pressed 淡出落内层数组形态。 */}
+          行盒 + pressed 淡出落内层数组形态。
+          2026-11-30 真机:这个入口整条落在 Android 手势导航条后面,文字能看见,
+          点按被系统手势区拦掉,路由永远进不去 ⇒ 补 bottom safe-area inset。 */}
       <Pressable
         onPress={() => navigation.navigate('FeedbackHistory')}
         accessibilityRole="button"
         accessibilityLabel={t('feedbackHistory.title')}
       >
         {({ pressed }) => (
-          <View style={[styles.historyBtn, pressed ? styles.historyBtnPressed : null]}>
+          <View
+            style={[
+              styles.historyBtn,
+              { paddingBottom: rnSpacing['md-loose'] + insets.bottom },
+              pressed ? styles.historyBtnPressed : null,
+            ]}
+          >
             <Text style={styles.historyBtnText}>{tStatic('uiText.viewFeedbackHistory')}</Text>
           </View>
         )}

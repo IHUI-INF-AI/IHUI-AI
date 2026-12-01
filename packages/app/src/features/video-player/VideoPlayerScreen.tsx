@@ -15,6 +15,7 @@ import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
@@ -401,6 +402,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       backgroundColor: tk.gray.black,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flex: 1,

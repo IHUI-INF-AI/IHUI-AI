@@ -8,6 +8,7 @@ import { WebView } from 'react-native-webview'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { getArtifactDownload } from '@ihui/api-client'
 import { BackChevron } from '@ihui/rn-app'
+import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
@@ -50,16 +51,18 @@ export function ArtifactPreviewScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <BackChevron
-          onPress={() => navigation.goBack()}
-          label={t('common.back')}
-          colorScheme={resolvedTheme}
-        />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {name}
-        </Text>
-      </View>
+      <NavChrome>
+        <View style={styles.header}>
+          <BackChevron
+            onPress={() => navigation.goBack()}
+            label={t('common.back')}
+            colorScheme={resolvedTheme}
+          />
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {name}
+          </Text>
+        </View>
+      </NavChrome>
       {error ? (
         <View style={styles.center}>
           <Text style={[styles.errorText, { color: tokens.error.text }]}>

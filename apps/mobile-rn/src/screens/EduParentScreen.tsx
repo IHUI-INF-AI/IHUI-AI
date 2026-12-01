@@ -18,6 +18,7 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
 import { BackChevron, getTokens } from '@ihui/rn-app'
+import { NavChrome } from '../components/NavChrome'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tabs, Tappable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
@@ -185,31 +186,33 @@ function EduParentScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <BackChevron
-          onPress={() => navigation.goBack()}
-          label={t('common.back')}
-          colorScheme={resolvedTheme}
-        />
-        <Text style={styles.title}>{t('eduParent.title')}</Text>
-        {/* 入口:学生本人考勤 + 自签(描边取中性档,不取墨档 —— 门 83 R8) */}
-        <Tappable
-          onPress={() => navigation.navigate('EduMyAttendance')}
-          accessibilityRole="button"
-          style={{
-            marginLeft: 'auto',
-            borderWidth: 1,
-            borderColor: tk.border.medium,
-            borderRadius: rnRadius.md,
-            paddingHorizontal: rnSpacing.md,
-            paddingVertical: rnSpacing.xs,
-          }}
-        >
-          <Text style={{ color: tk.text.secondary, fontSize: rnType.label.size }}>
-            {t('eduMyAttendance.title')}
-          </Text>
-        </Tappable>
-      </View>
+      <NavChrome>
+        <View style={styles.header}>
+          <BackChevron
+            onPress={() => navigation.goBack()}
+            label={t('common.back')}
+            colorScheme={resolvedTheme}
+          />
+          <Text style={styles.title}>{t('eduParent.title')}</Text>
+          {/* 入口:学生本人考勤 + 自签(描边取中性档,不取墨档 —— 门 83 R8) */}
+          <Tappable
+            onPress={() => navigation.navigate('EduMyAttendance')}
+            accessibilityRole="button"
+            style={{
+              marginLeft: 'auto',
+              borderWidth: 1,
+              borderColor: tk.border.medium,
+              borderRadius: rnRadius.md,
+              paddingHorizontal: rnSpacing.md,
+              paddingVertical: rnSpacing.xs,
+            }}
+          >
+            <Text style={{ color: tk.text.secondary, fontSize: rnType.label.size }}>
+              {t('eduMyAttendance.title')}
+            </Text>
+          </Tappable>
+        </View>
+      </NavChrome>
       <View style={styles.tabBar}>
         <Tabs
           tabs={tabs}

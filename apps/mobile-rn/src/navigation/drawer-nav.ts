@@ -448,7 +448,10 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         ],
       },
       {
-        labelKey: 'chat.navAgent',
+        // 2026-11-30 真机:本组父项「智能体」(nav.agents) 与本项都译成「智能体」,
+        // 抽屉里上下两条同名,用户无法区分。Assistant 是对话助手,改用现有
+        // menu.assistant(我的助手),五语均有值,不新增键。
+        labelKey: 'menu.assistant',
         Icon: Puzzle,
         route: 'Assistant',
         target: { type: 'route', name: 'Assistant' },

@@ -15,6 +15,7 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
@@ -106,7 +107,7 @@ export function PromoteScreen({
           <View style={styles.linkCard}>
             <Text style={styles.linkLabel}>{t('promote.referralLink')}</Text>
             <Text style={styles.linkText} numberOfLines={1}>
-              {info.referralLink}
+              {info.referralLink || '—'}
             </Text>
             <View style={styles.linkActions}>
               <TouchableOpacity style={[styles.linkBtn, styles.copyBtn]} onPress={onCopy}>
@@ -119,7 +120,7 @@ export function PromoteScreen({
               </TouchableOpacity>
             </View>
             <Text style={styles.codeText}>
-              {t('promote.referralCode')}: {info.referralCode}
+              {t('promote.referralCode')}: {info.referralCode || '—'}
             </Text>
           </View>
 
@@ -179,7 +180,9 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       marginTop: rnSpacing.sm,
     },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     backBtn: { marginBottom: rnSpacing.sm },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

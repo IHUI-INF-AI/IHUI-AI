@@ -26,9 +26,7 @@ import { formatShortDateTime } from '../utils/date-utils'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { taroSpacing } from '@ihui/design-tokens'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -187,16 +185,6 @@ export default function TokenValueScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 记录时间范围切换(统一分类条;对齐 Uniapp token_value.vue TabBar barList: 7天/一个月/近一年/全部) */}
-      <View style={styles.studyBarWrap}>
-        <CategoryInlineBar
-          items={RANGE_ITEMS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
-          selectedId={range}
-          onSelect={(id) => setRange(id as RangeKey)}
-          colorScheme={resolvedTheme}
-          contentPaddingHorizontal={0}
-        />
-      </View>
       <View style={styles.sharedWrap}>
         <SharedTokenValueScreen
           t={t}
@@ -213,6 +201,15 @@ export default function TokenValueScreen() {
           onLoadMore={loadMore}
           loadingMore={loadingMore}
           hasMore={hasMore}
+          rangeBar={
+            <CategoryInlineBar
+              items={RANGE_ITEMS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
+              selectedId={range}
+              onSelect={(id) => setRange(id as RangeKey)}
+              colorScheme={resolvedTheme}
+              contentPaddingHorizontal={0}
+            />
+          }
           colorScheme={resolvedTheme}
         />
       </View>
@@ -222,7 +219,6 @@ export default function TokenValueScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  studyBarWrap: { paddingHorizontal: rpx(taroSpacing.lg), paddingTop: rpx(16) },
   sharedWrap: { flex: 1 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

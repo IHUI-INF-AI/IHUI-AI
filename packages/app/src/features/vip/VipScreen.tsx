@@ -23,6 +23,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
 import { VipBenefitsSection, VipPlansSection } from './VipSections'
 import { assertRequiredPort } from '../../host/ports'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 特权 id → 图标(平台无关数据只带 id,图标由共享屏兜底) */
 const FEATURE_ICONS: Record<string, AppIcon> = {
@@ -515,7 +516,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     overlayPrimaryText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { paddingBottom: rnSpacing['3xl'] },
-    header: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,

@@ -10,6 +10,7 @@ import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 考试/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ExamItem, ExamScreenProps, ExamStatus }
@@ -55,9 +56,18 @@ export function ExamScreen({
     return 'exam.inProgress'
   }
 
+  const header = (
+    <View style={styles.header}>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text style={styles.title}>{t('exam.title')}</Text>
+      <Text style={styles.subtitle}>{t('exam.subtitle')}</Text>
+    </View>
+  )
+
   if (loading) {
     return (
       <View style={styles.container}>
+        {header}
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </View>
     )
@@ -66,6 +76,7 @@ export function ExamScreen({
   if (error && items.length === 0) {
     return (
       <View style={styles.container}>
+        {header}
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -78,11 +89,7 @@ export function ExamScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('exam.title')}</Text>
-        <Text style={styles.subtitle}>{t('exam.subtitle')}</Text>
-      </View>
+      {header}
 
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -99,7 +106,9 @@ export function ExamScreen({
           const sc = statusStyle(status)
           const canStart =
             status === 'inProgress' &&
-            (item.maxAttempts === 0 || item.attemptCount < item.maxAttempts)
+            (item.questionCount ?? 0) > 0 &&
+            ((item.maxAttempts ?? 0) === 0 ||
+              (item.attemptCount ?? 0) < (item.maxAttempts ?? 0))
           return (
             <View style={styles.card}>
               <View style={styles.cardHead}>
@@ -119,7 +128,7 @@ export function ExamScreen({
               ) : null}
               <View style={styles.metaWrap}>
                 <Text style={styles.metaText}>
-                  {t('exam.duration')}:{item.duration}m
+                  {t('exam.duration')}:{t('exam.minutes', { count: item.duration })}
                 </Text>
                 <Text style={styles.metaText}>
                   {t('exam.totalScore')}:{item.totalScore}
@@ -133,7 +142,7 @@ export function ExamScreen({
                   {t('exam.questionCountLabel')}:{item.questionCount}
                 </Text>
                 <Text style={styles.metaText}>
-                  {t('exam.attempts')}:{item.attemptCount}/{item.maxAttempts || '∞'}
+                  {t('exam.attempts')}:{item.attemptCount ?? 0}/{item.maxAttempts || '∞'}
                 </Text>
               </View>
               {item.startTime ? (
@@ -153,7 +162,11 @@ export function ExamScreen({
                   disabled={!canStart}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.startBtnText}>{t('eduExamListPage.start')}</Text>
+                  <Text style={[styles.startBtnText, !canStart && styles.startBtnTextDisabled]}>
+                    {status === 'inProgress' && (item.questionCount ?? 0) === 0
+                      ? t('exam.noQuestions')
+                      : t('eduExamListPage.start')}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -167,7 +180,9 @@ export function ExamScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -236,6 +251,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     startBtnDisabled: { backgroundColor: tk.border.light },
     startBtnText: { fontSize: rnType.body.size, fontWeight: '600', color: tk.brand.ctaForeground },
+    startBtnTextDisabled: { color: tk.text.secondary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

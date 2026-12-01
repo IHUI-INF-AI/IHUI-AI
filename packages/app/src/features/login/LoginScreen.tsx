@@ -2050,12 +2050,14 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     // 2026-08-04:删除 thirdPartyTitle(冗余,分隔线"或"已足够分隔)
     // 单行约束(2026-10-07 用户定稿:快捷登录图标必须一行,不得换行孤挂):
-    // 6×48 + 5×8 = 328,360dp 窄屏(Redmi c12617d 实测可用 ~336)也放得下
+    // 2026-11-30 真机:LinuxDo 加入后变 7 个,7×44 + 6×8 = 356 > 360dp 窄屏可用宽,
+    // 第 7 个「L」孤挂到第二行居中,像一枚坏图标。间距收到 2xs:7×44 + 6×2 = 320,
+    // 恢复一行;按钮仍是 44 触控档,不靠缩小命中区换排版。
     thirdPartyGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'center',
-      gap: rnSpacing.sm,
+      gap: rnSpacing['2xs'],
     },
     // 按钮容器:固定宽度 48(适配 36×36 大图标 + padding)
     thirdPartyBtn: {

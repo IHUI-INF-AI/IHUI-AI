@@ -84,6 +84,7 @@ import {
   RefreshCw,
   Settings,
   Share2,
+  X,
 } from 'lucide-react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -116,9 +117,13 @@ import {
   normalizeTier,
   type ToolCallView,
 } from '@ihui/shared'
-import { applyStreamError, isErrorTurn, resendTargetText } from '@ihui/shared/chat'
 import {
-  rnLightTokens as tokens,
+  applyStreamError,
+  isErrorTurn,
+  looksLikeUpstreamErrorContent,
+  resendTargetText,
+} from '@ihui/shared/chat'
+import {
   rnRadius,
   rnRadiusFor,
   rnSpacing,
@@ -129,6 +134,7 @@ import {
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
+import { tokens } from '../theme/active-tokens'
 import {
   CitationList,
   InjectionDisclosure,
@@ -716,8 +722,11 @@ function MessageBubble({
   const { t } = useI18n()
   const isUser = message.role === 'user'
   const hasImages = !isUser && (message.images?.length ?? 0) > 0
-  // 失败轮:渲染错误卡片而非正文(与 web D22 / ChatScreen 同一形态)
-  const isFailed = !isUser && isErrorTurn(message)
+  // 失败轮:渲染错误卡片而非正文(与 web D22 / ChatScreen 同一形态)。
+  // 服务端偶尔把上游异常原文塞进 content 且不置 error;此处兜住这种"看起来像正常回答"的报错。
+  const upstreamContent = !isUser && looksLikeUpstreamErrorContent(message.content)
+  const isFailed = !isUser && (isErrorTurn(message) || upstreamContent)
+  const errorBodyText = upstreamContent ? t('chatAlert.upstreamError') : message.content
   // 显示/隐藏回答(对齐 Uniapp answerVisibilityStates,默认可见)
   const [answerVisible, setAnswerVisible] = useState(true)
   // 思考过程展开/收起(对齐 Uniapp agent_con1)
@@ -793,7 +802,7 @@ function MessageBubble({
                   <Text style={bubbleStyles.errorTitle}>{t('chatAlert.errorTitle')}</Text>
                 </View>
                 <Text style={bubbleStyles.errorBody} selectable>
-                  {message.content}
+                  {errorBodyText}
                 </Text>
                 {onRetry ? (
                   <TouchableOpacity
@@ -2182,12 +2191,13 @@ export default function AiAssistantN8nScreen() {
             <View style={pickerStyles.header}>
               <Text style={pickerStyles.title}>{t('chat.selectModel')}</Text>
               <TouchableOpacity
+                style={pickerStyles.closeBtn}
                 onPress={() => setShowModelPicker(false)}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={t('home.closeBtn')}
               >
-                <Text style={pickerStyles.close}>{'×'}</Text>
+                <X size={18} color={tokens.text.medium} />
               </TouchableOpacity>
             </View>
             <View style={pickerStyles.listWrap}>
@@ -2570,6 +2580,13 @@ const pickerStyles = StyleSheet.create({
     fontSize: rnType.display.size,
     color: tokens.text.medium,
     lineHeight: rnType.subtitle.lineHeight,
+  },
+  closeBtn: {
+    width: rpx(40),
+    height: rpx(40),
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadius.md,
   },
   // sheet 已有确定高度,flex:1 占满 header 之外的剩余空间(不再手写比例)
   listWrap: {

@@ -19,6 +19,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 export function createChatWorkbenchStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -30,6 +31,8 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       ...rnType.title,

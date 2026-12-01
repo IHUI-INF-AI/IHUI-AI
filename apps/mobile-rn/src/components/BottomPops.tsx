@@ -473,7 +473,10 @@ const styles = StyleSheet.create({
   confirmBtnDangerText: {
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.error.text,
+    // 2026-11-30 真机:深色档 error.bg(#7F1D1D) 上写 error.text(#FF3333),
+    // 「退出登录 · 确认」几乎黑字看不清。改用同一组的 onBg 前景(深色 #FCA5A5 /
+    // 浅色 #C0392B),与 error.bg 是成对档,对比度恢复。
+    color: tokens.error.onBg,
   } as TextStyle,
 })
 

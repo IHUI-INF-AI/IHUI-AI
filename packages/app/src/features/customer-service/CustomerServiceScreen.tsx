@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CustomerServiceInfo, CustomerServiceScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 客服共享屏 — props 注入式跨端组件 */
 export type { CustomerServiceInfo, CustomerServiceScreenProps }
@@ -48,6 +49,14 @@ export function CustomerServiceScreen({
     )
   }
 
+  // 后端在生产环境把 phone/email 脱敏成 "***"、workingHours 返回空串。
+  // 原样上屏会出现「服务时间: 」空值 + 「客服电话 ***」,像页面坏了。
+  // 端上只呈现真实可用的信息:掩码/空值整行不渲染,不伪造联系方式。
+  const phone = info.phone?.trim() && info.phone !== '***' ? info.phone : ''
+  const email = info.email?.trim() && info.email !== '***' ? info.email : ''
+  const workingHours = info.workingHours?.trim() ?? ''
+  const hasContacts = Boolean(phone || email)
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -64,29 +73,37 @@ export function CustomerServiceScreen({
               {info.online ? t('customerService.online') : t('customerService.offline')}
             </Text>
           </View>
-          <Text style={styles.workHours}>
-            {t('customerService.workingHours')}: {info.workingHours}
-          </Text>
+          {workingHours ? (
+            <Text style={styles.workHours}>
+              {t('customerService.workingHours')}: {workingHours}
+            </Text>
+          ) : null}
         </View>
 
-        <View style={styles.card}>
-          <TouchableOpacity
-            style={styles.contactRow}
-            onPress={onCall}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          >
-            <Text style={styles.label}>{t('customerService.phone')}</Text>
-            <Text style={styles.value}>{info.phone || '—'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.contactRow, styles.contactRowLast]}
-            onPress={onEmail}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          >
-            <Text style={styles.label}>{t('customerService.email')}</Text>
-            <Text style={styles.value}>{info.email || '—'}</Text>
-          </TouchableOpacity>
-        </View>
+        {hasContacts ? (
+          <View style={styles.card}>
+            {phone ? (
+              <TouchableOpacity
+                style={styles.contactRow}
+                onPress={onCall}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              >
+                <Text style={styles.label}>{t('customerService.phone')}</Text>
+                <Text style={styles.value}>{phone}</Text>
+              </TouchableOpacity>
+            ) : null}
+            {email ? (
+              <TouchableOpacity
+                style={[styles.contactRow, phone ? styles.contactRowLast : null]}
+                onPress={onEmail}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              >
+                <Text style={styles.label}>{t('customerService.email')}</Text>
+                <Text style={styles.value}>{email}</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </View>
   )
@@ -101,6 +118,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },

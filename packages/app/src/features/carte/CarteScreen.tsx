@@ -10,6 +10,7 @@ import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import type { CarteScreenProps } from '../../types'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * 社群宣传卡共享屏(RN 端唯一实现,props 注入式跨端组件)。
@@ -99,6 +100,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       paddingBottom: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     card: {

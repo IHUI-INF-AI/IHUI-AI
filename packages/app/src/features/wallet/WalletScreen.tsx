@@ -19,7 +19,8 @@ import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps }
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ScreenSkeleton, ErrorState } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
@@ -86,7 +87,7 @@ export function WalletScreen({
         <Text style={styles.title}>{t('wallet.title')}</Text>
       </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error && cards.length > 0 ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <ScrollView
         contentContainerStyle={styles.body}
@@ -95,9 +96,14 @@ export function WalletScreen({
         {loading && !balance ? (
           <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
         ) : cards.length === 0 ? (
-          <View style={styles.center}>
-            <Text style={styles.muted}>{t('wallet.loadFailed')}</Text>
-          </View>
+          // 2026-11-30 真机:余额区加载失败时,顶部红字与正中灰字各写一遍
+          // 「加载失败」,且没有重试。无卡片时统一走标准错误态。
+          <ErrorState
+            message={error || t('wallet.loadFailed')}
+            onRetry={onRefresh}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
         ) : (
           cards.map((c) => (
             <View key={c.label} style={styles.card}>
@@ -286,6 +292,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
+
+      ...glassHeaderStyle(tk),
     },
     title: {
       fontSize: rnType.heading.size,
@@ -406,11 +414,19 @@ function createStyles(tk: AppThemeTokens) {
     flowMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
     flowState: { alignItems: 'center', paddingVertical: rnSpacing.lg, gap: rnSpacing.sm },
     flowErrorText: { fontSize: rnType.label.size, color: tk.danger.deepText, textAlign: 'center' },
-    retryBtn: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
+    // 流水分区重试原为一行白字,放在大块空区里不像按钮;落成与 ErrorState 同形的小胶囊。
+    retryBtn: {
+      height: rnControlHeight.compact,
+      paddingHorizontal: rnSpacing['2xl'],
+      borderRadius: rnControlHeight.compact / 2,
+      backgroundColor: tk.text.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     retryText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
+      color: tk.surface.bg,
     },
     loginBtn: {
       height: rnControlHeight.medium,

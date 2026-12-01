@@ -20,6 +20,7 @@ import type { TFunction } from '@ihui/types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * SelfMediaScreen 自媒体助手(共享层)
@@ -366,6 +367,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
+    
+      ...glassHeaderStyle(tk),
     },
     headerTitle: {
       flex: 1,

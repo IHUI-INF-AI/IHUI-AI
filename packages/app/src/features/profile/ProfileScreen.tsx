@@ -60,6 +60,7 @@ export function ProfileScreen({
   }
 
   const statsCells = buildStatsCells(t, stats, orderCount)
+  const emailText = formatEmail(user?.email, t)
 
   return (
     <View style={styles.container}>
@@ -101,11 +102,11 @@ export function ProfileScreen({
                   })}
                 </View>
               ) : null}
-              {user?.email ? (
+              {emailText ? (
                 <View style={styles.subTextRow}>
                   <Mail size={13} color={tk.text.medium} />
                   <Text style={styles.subText} numberOfLines={1} ellipsizeMode="middle">
-                    {user.email}
+                    {emailText}
                   </Text>
                 </View>
               ) : null}
@@ -222,6 +223,22 @@ function formatPhone(phone: string): string {
     : phone
 }
 
+/**
+ * 账号邮箱只展示脱敏形态。
+ * 服务端登录响应会把邮箱加密成 `enc:v1:...`,直接把密文画到页头既看不懂也等于泄露内部字段;
+ * 已绑定但不可还原时统一显示「已绑定邮箱」,明文邮箱按 `ab****@domain` 脱敏。
+ */
+function formatEmail(email: string | null | undefined, t: (key: string) => string): string | null {
+  const raw = email?.trim()
+  if (!raw) return null
+  if (raw.startsWith('enc:')) return t('profile.emailBound')
+  const at = raw.indexOf('@')
+  if (at <= 0) return t('profile.emailBound')
+  const local = raw.slice(0, at)
+  const head = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2)
+  return `${head}****${raw.slice(at)}`
+}
+
 /** 头像:有服务端图就渲染图,否则渲染昵称首字母(保持既有降级) */
 function renderAvatar(
   avatar: string | null | undefined,
@@ -312,7 +329,9 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.error.bg,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.text },
+    // 2026-11-30 真机:error.bg(#7F1D1D) 上写 error.text(#FF3333) 是红底暗红字,
+    // 「操作失败,请稍后重试」几乎读不出来。与 BottomPops 危险键同口径改用 onBg。
+    errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
     body: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.lg,

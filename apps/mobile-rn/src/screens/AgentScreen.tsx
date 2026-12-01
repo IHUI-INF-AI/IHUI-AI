@@ -314,8 +314,10 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       if (res.success) {
         setAiModels(res.data.list ?? [])
       } else {
-        // 模型列表加载失败不阻塞页面,toast 提示(模型选择视图降级为空)
-        showToast(res.error || t('agentScreen.loadFailed'), 'warning')
+        // 模型列表加载失败不阻塞页面,toast 提示(模型选择视图降级为空)。
+        // 2026-11-30 真机 v19:直接 toast res.error 会漏出「error code: 1033」
+        // 这种后端码,用户无法理解;统一过 apiFailureToText 映射为中文短句。
+        showToast(apiFailureToText(res, t('agentScreen.loadFailed')), 'warning')
       }
     } catch {
       showToast(t('agentScreen.loadFailed'), 'warning')
@@ -334,8 +336,9 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         ])
         setAgentCategoryList([...resolveFallback(AGENT_CATEGORY_FALLBACK.slice(0, 1), t), ...sub])
       } else {
-        // 分类加载失败不阻塞页面,toast 提示(分类弹层降级为静态 fallback)
-        showToast(res?.error || t('agentScreen.loadFailed'), 'warning')
+        // 分类加载失败不阻塞页面,toast 提示(分类弹层降级为静态 fallback);
+        // 同 loadModels:不把后端原始 error code 抛给用户。
+        showToast(apiFailureToText(res, t('agentScreen.loadFailed')), 'warning')
       }
     } catch {
       showToast(t('agentScreen.loadFailed'), 'warning')
@@ -627,8 +630,11 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   }, [navigation])
   const handleDrawerGoHome = useCallback((): void => {
     setDrawerVisible(false)
-    navigation.navigate('Main', { screen: 'HomeMain' })
-  }, [navigation])
+    // 2026-11-30:screen 的 navigation 是 MainTabs,没有 Main 路由,原来的
+    // navigation.navigate('Main',...) 只会冒到 RootStack 聚焦已激活的 Main,
+    // 表现为 Drawer「首页」点了没反应。与同文件 671 起的 Tab 切换统一走 rootNav。
+    rootNav?.navigate('Main', { screen: 'HomeMain' })
+  }, [rootNav])
   const handleNavigateExtra = useCallback(
     (menu: DrawerExtraMenu): void => {
       setDrawerVisible(false)
@@ -728,6 +734,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           <View style={styles.carouselWrap}>
             <Carousel
               banner={banners}
+              variant="agent"
               onItemPress={(item) => {
                 // 点击轮播跳转对应智能体对话(banner 派生自智能体列表,link 为智能体 id;
                 // 对齐 Uniapp banner_carousel @item-click → ai_assistant)

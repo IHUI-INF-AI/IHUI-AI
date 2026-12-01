@@ -13,12 +13,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { ImageOff, Images } from 'lucide-react-native'
+import { Images, Sparkles } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
@@ -154,18 +155,18 @@ export function ImageGenGalleryScreen({
               item.imageUrl ? t('imageGenGallery.title') : t('imageGenGallery.noImage')
             }
           >
-            <View style={styles.imageBox}>
+            <View style={[styles.imageBox, !item.imageUrl && styles.noImageBox]}>
               {item.imageUrl ? (
                 <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" />
               ) : (
                 <View style={styles.placeholder}>
-                  <ImageOff size={24} color={tk.text.secondary} />
+                  <Sparkles size={24} color={tk.text.secondary} />
                   <Text style={styles.placeholderText}>{t('imageGenGallery.noImage')}</Text>
                 </View>
               )}
             </View>
             <View style={styles.cardBody}>
-              <Text style={styles.prompt} numberOfLines={2}>
+              <Text style={styles.prompt} numberOfLines={item.imageUrl ? 2 : 3}>
                 {item.content ?? ''}
               </Text>
               <Text style={styles.metaText}>{item.createdAtText}</Text>
@@ -200,7 +201,9 @@ export function ImageGenGalleryScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    navHeader: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    navHeader: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm, 
+      ...glassHeaderStyle(tk),
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
@@ -249,6 +252,10 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     image: { width: '100%', height: '100%' },
+    noImageBox: {
+      aspectRatio: undefined,
+      height: 104,
+    },
     placeholder: {
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],

@@ -29,6 +29,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { X } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
@@ -276,6 +277,17 @@ export function IntroducePopup({
           accessibilityLabel={tStatic('introducePopup.closeA11y')}
         />
         <View style={styles.sheet}>
+          {/* 2026-11-30 真机:弹层内容高于屏幕时,底部按钮会被裁掉,只剩点遮罩关闭。
+              补一个常驻右上角关闭键,避免用户找不到出口。 */}
+          <Pressable
+            style={styles.closeButton}
+            onPress={requestClose}
+            accessibilityRole="button"
+            accessibilityLabel={tStatic('introducePopup.closeA11y')}
+            hitSlop={8}
+          >
+            <X size={18} color={tokens.text.secondary} />
+          </Pressable>
           {/* 顶部装饰图(对齐原版 headertitley + headertitlet 左右双图) */}
           {showDecorations ? (
             <View style={styles.decorRow}>
@@ -369,6 +381,18 @@ const styles = StyleSheet.create({
     // 投影:模态底部弹层 → 档位 xl(原 -4/.18/16 + elevation 16)
     ...ELEVATION_STEPS.xl,
   } as ViewStyle,
+  closeButton: {
+    position: 'absolute',
+    top: rnSpacing.sm,
+    right: rnSpacing.sm,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: tokens.surface.muted,
+    zIndex: 2,
+  } as ViewStyle,
   // ── 顶部装饰图(对齐原版 370x45rpx / 288x25.96rpx) ──
   decorRow: {
     flexDirection: 'row',
@@ -447,7 +471,12 @@ const styles = StyleSheet.create({
     color: tokens.brandAccent.deep,
   } as TextStyle,
   benefitsScroll: {
-    flex: 1,
+    // 2026-11-30 真机:sheet 只有 maxHeight、没有确定高度,子项 flex:1 在 Yoga 里
+    // 拿不到可分配空间 ⇒ 权益列表整段塌成 0 高,四个变体都只剩头像/标题/按钮,
+    // 「更多权益」却还在,看起来像权益被吞了。改成有上限的固定滚动区。
+    flexGrow: 0,
+    flexShrink: 1,
+    maxHeight: 260,
     marginTop: rnSpacing.md,
   } as ViewStyle,
   benefitsContent: {
@@ -533,6 +562,8 @@ const styles = StyleSheet.create({
     height: BUTTON_HEIGHT,
     borderRadius: BUTTON_RADIUS,
     backgroundColor: tokens.gray[800],
+    borderWidth: 1,
+    borderColor: tokens.border.light,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
@@ -548,7 +579,9 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
-    color: tokens.surface.light,
+    // 2026-11-30 真机:深色主题下 surface.light=#262626 与 gray[800] 同色,
+    // 「关闭」二字直接隐形,右侧只剩一块空黑胶囊。改取 surface.onBrand(两套主题都是白)。
+    color: tokens.surface.onBrand,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })

@@ -351,7 +351,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
     <View style={styles.root}>
       <NavChrome>
         <NavBar
-          title=""
+          title={t('community.navTitle')}
           showBack={false}
           leftActions={[
             {

@@ -10,6 +10,7 @@ import type { InviteInfo, InviteRecordItem, InviteScreenProps } from '@ihui/type
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { glassHeaderStyle } from '../../theme/glass-header'
 
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { InviteInfo, InviteRecordItem, InviteScreenProps }
@@ -61,7 +62,7 @@ export function InviteScreen({
                 <View style={styles.infoCard}>
                   <View style={styles.codeRow}>
                     <Text style={styles.codeLabel}>{t('invite.inviteCode')}</Text>
-                    <Text style={styles.codeValue}>{info.inviteCode}</Text>
+                    <Text style={styles.codeValue}>{info.inviteCode || '—'}</Text>
                   </View>
                   <View style={styles.statsRow}>
                     <View style={styles.statItem}>
@@ -131,6 +132,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
+    
+      ...glassHeaderStyle(tk),
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     errorText: {

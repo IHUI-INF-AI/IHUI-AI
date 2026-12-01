@@ -202,6 +202,10 @@ export interface RankingScreenProps {
   showStudyHours?: boolean
   /** 数值格式化(默认 String);佣金榜注入 v => `¥${v}` */
   amountFormatter?: (value: number) => string
+  /** 列表底部插槽(宿主注入装饰图/说明;随列表滚动) */
+  footer?: ReactNode
+  /** 点击排名行回调(注入后行可点击,用于跳转排名详情) */
+  onItemPress?: (id: string) => void
 }
 
 /** 积分商城商品(平台注入,字段对齐 mobile-rn PointsMallScreen Product) */
@@ -646,6 +650,8 @@ export interface DistributionScreenProps {
   functionBlocks?: DistributionFunctionBlock[]
   /** 分享二维码弹层(可选;缺省不渲染;二维码载体与分享入口由宿主注入) */
   qrSheet?: DistributionQrSheet
+  /** 页头下方的宿主操作位(可选;如 RN 的「分享二维码邀请好友」按钮,必须落在返回/标题之下) */
+  headerAction?: ReactNode
 }
 
 /** 首页推荐课程项(平台注入,字段对齐 mobile-rn HomeScreen Course 子集) */

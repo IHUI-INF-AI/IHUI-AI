@@ -54,6 +54,7 @@ import {
   buildStreamErrorLabelSet,
   buildStreamErrorView,
   isErrorTurn,
+  looksLikeUpstreamErrorContent,
   resolveErrorCatalog,
   resendTargetText,
 } from '@ihui/shared/chat'
@@ -417,8 +418,11 @@ export function ChatMessageItem({
       </TouchableOpacity>
     </>
   )
-  // 失败轮:渲染错误卡片而非正文;重试只在"确实有一条可重发的用户提问"时给
-  const isFailed = !isUser && isErrorTurn(item)
+  // 失败轮:渲染错误卡片而非正文;重试只在"确实有一条可重发的用户提问"时给。
+  // 2026-11-30:兼容服务端把上游异常原文当普通正文返回的形态(此前 error 未置位,
+  // 整段 RateLimitError 会以正常回答气泡上屏)。只影响画法,不改消息语义。
+  const upstreamContent = !isUser && looksLikeUpstreamErrorContent(item.content)
+  const isFailed = !isUser && (isErrorTurn(item) || upstreamContent)
   const retryable = isFailed && resendTargetText(messages) !== null
   // D-AI-3 错误卡目录化:码在目录表里 ⇒ 标题/建议取目录词;未收录 ⇒ 保持既有 fallback
   // (判据与拼装全在共享层 buildStreamErrorView,端内不复制 15 类映射)。
@@ -426,7 +430,7 @@ export function ChatMessageItem({
     ? buildStreamErrorView({
         errorCode: item.errorCode,
         fallbackTitle: t('chatAlert.errorTitle'),
-        fallbackMessage: item.content,
+        fallbackMessage: upstreamContent ? t('chatAlert.upstreamError') : item.content,
         labels: buildStreamErrorLabelSet({
           tStream: (k) => t(`streamErrors.${k}`),
           tCatalog: (k) => t(`ai.pane.errorCatalog.${k}`),
@@ -476,7 +480,8 @@ export function ChatMessageItem({
                 </Text>
               </View>
               <Text style={styles.msgErrorBody} selectable>
-                {errorView?.detail ?? item.content}
+                {errorView?.detail ??
+                  (upstreamContent ? t('chatAlert.upstreamError') : item.content)}
               </Text>
               {(catalogNextStep ?? errorView?.actionLabel) ? (
                 <Text testID={`message-error-nextstep-${item.id}`} style={styles.msgErrorBody}>

@@ -84,6 +84,9 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-11-30**
+- 🐞 修复:紫辉光改为向内收的呼吸,避免外胀露出光缝 (622d66437)
+
 **2026-11-29**
 - 🔧 工程/其他:收敛部署前工作树快照（RN 推送与生成文件） (5c90d0ef40)
 - 🐞 修复:修复端口探测误报、部署环状态判定与告警预算文案；桌面大屏登录后重试 (a468c571c0)

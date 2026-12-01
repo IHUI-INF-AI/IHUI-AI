@@ -26,6 +26,7 @@ import {
   type VipLevel,
 } from '@ihui/api-client'
 import {
+  BackChevron,
   CategoryInlineBar,
   VipScreen as SharedVipScreen,
   type VipLevelItem2,
@@ -37,6 +38,7 @@ import { apiFailureToText } from '@ihui/shared/utils'
 import { vipBenefitLabel } from '@ihui/shared/constants'
 import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import { BottomPopup } from '../components/BottomPopup'
+import { NavChrome } from '../components/NavChrome'
 import { appAlert, BottomPops } from '../components/BottomPops'
 import { PurchaseNoticePopUp } from '../components/PurchaseNoticePopUp'
 import { IntroducePopup } from '../components/IntroducePopup'
@@ -105,6 +107,26 @@ function toVipLevel(l: VipLevel): VipLevelItem2 {
     status: l.status,
     benefits: normalizeBenefits(l.benefits),
   }
+}
+
+/**
+ * 2026-11-30 真机:后端 vip_levels 里有一条 status=1、sortOrder=0 的联调档
+ * 「0.01元测试套餐」(price=1 分 / durationDays=1 / benefits=[testPaymentFlow])。
+ * 它是支付联调数据,不是商品:此前直接进了价格卡,会员中心首屏出现
+ * 「连续包月 / ¥0.01 / 1天 / 每月自动续费」这种自相矛盾的套餐。
+ * 端上在数据入口就剔掉,价格卡与等级权益都不再被污染。
+ */
+function isTestVipLevel(l: VipLevel): boolean {
+  if (/0\.01元测试套餐/.test(l.levelName)) return true
+  const rawBenefits = l.benefits as unknown
+  return (
+    Array.isArray(rawBenefits) &&
+    rawBenefits.some((item) => {
+      if (typeof item === 'string') return item === 'testPaymentFlow'
+      if (!item || typeof item !== 'object') return false
+      return (item as { name?: unknown }).name === 'testPaymentFlow'
+    })
+  )
 }
 
 function toVipMembership(m: MembershipInfo): VipMembershipInfo {
@@ -187,22 +209,27 @@ function buildPricePlans(
     const defAmount = baseAmount
     const contAmount = Math.round(baseAmount * CONTINUOUS_DISCOUNT_RATE)
     const cycle = cycleLabel(lv.durationDays, t)
+    // 2026-11-30 真机:永久会员 durationDays=36500,原逻辑按「>93 天」一律叫
+    // 「连续包年」,卡片成了「连续包年 / 36500 天 / 每年自动续费」,还挂「试用」标。
+    // 终身档必须用等级自己的名字与「终身有效」,不能套包年/试用文案。
+    const isLifetime = lv.durationDays >= 36500 || /永久|终身/.test(lv.levelName)
     // 连续订阅档(折扣价)
     plans.push({
       id: `cont-${lv.id}`,
       tab: 'continuous',
-      cycle: t('vip.continuous', { c: cycle }),
+      cycle: isLifetime ? lv.levelName : t('vip.continuous', { c: cycle }),
       discount: t('vip.discountN', { n: Math.round(CONTINUOUS_DISCOUNT_RATE * 10) }),
-      trial: lv.durationDays >= 365 ? t('vip.trial7') : undefined,
+      trial: !isLifetime && lv.durationDays >= 365 ? t('vip.trial7') : undefined,
       amount: contAmount,
       defAmount,
-      detail: detailText(lv.durationDays, true, t),
+      detail: isLifetime ? t('vipTrader.lifetime') : detailText(lv.durationDays, true, t),
       durationDays: lv.durationDays,
       vipLevelId: lv.id,
     })
     // 按月购买档(原价)
-    const monthlyCycle =
-      lv.durationDays <= 31
+    const monthlyCycle = isLifetime
+      ? lv.levelName
+      : lv.durationDays <= 31
         ? t('vip.lvMonth')
         : lv.durationDays <= 93
           ? t('vip.lvQuarter')
@@ -213,7 +240,7 @@ function buildPricePlans(
       cycle: monthlyCycle,
       amount: baseAmount,
       defAmount,
-      detail: detailText(lv.durationDays, false, t),
+      detail: isLifetime ? t('vipTrader.lifetime') : detailText(lv.durationDays, false, t),
       durationDays: lv.durationDays,
       vipLevelId: lv.id,
     })
@@ -274,10 +301,12 @@ export function VipScreen() {
       setError('')
       const [levelsRes, membershipRes] = await Promise.all([getVipLevels(), getMembershipInfo()])
       if (levelsRes.success) {
-        const mapped = levelsRes.data.items.map(toVipLevel)
+        // 先剔除 0.01 元支付联调档,再映射等级与价格卡(见 isTestVipLevel 注释)
+        const saleLevels = levelsRes.data.items.filter((item) => !isTestVipLevel(item))
+        const mapped = saleLevels.map(toVipLevel)
         setLevels(mapped)
         // 从 VipLevel 动态生成价格档位(对齐 Uniapp getvipPrice 个性化定价)
-        setPricePlans(buildPricePlans(levelsRes.data.items, t))
+        setPricePlans(buildPricePlans(saleLevels, t))
       } else {
         setError(apiFailureToText(levelsRes, t('vip.loadFailed')))
       }
@@ -513,6 +542,18 @@ export function VipScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* 2026-11-30 真机:本屏从权益介绍/套餐卡直接起排,顶部没有返回键,
+          用户只能靠系统返回键退出。补一条与其余二级页一致的页头。 */}
+      <NavChrome>
+        <View style={styles.navBar}>
+          <BackChevron
+            onPress={() => navigation.goBack()}
+            label={t('common.back')}
+            colorScheme={resolvedTheme}
+          />
+          <Text style={styles.navTitle}>{t('menu.vip')}</Text>
+        </View>
+      </NavChrome>
       {/* 权益介绍入口(对齐 Uniapp vip_info/index.vue 行 59-71 触发入口) */}
       <View style={styles.entryCard}>
         <Text style={styles.entryTitle}>{tStatic('uiText.benefitsIntro')}</Text>
@@ -616,9 +657,11 @@ export function VipScreen() {
                       ¥{(plan.defAmount / 100).toFixed(2)}
                     </Text>
                   ) : null}
-                  <Text style={styles.planDuration}>
-                    {plan.durationDays} {tStatic('uiText.daysSuffix')}
-                  </Text>
+                  {plan.durationDays >= 36500 ? null : (
+                    <Text style={styles.planDuration}>
+                      {plan.durationDays} {tStatic('uiText.daysSuffix')}
+                    </Text>
+                  )}
                 </View>
                 {/* 立即开通按钮(对齐 Uniapp introduce-popup/index.vue 订阅 CTA,显式点击支付)
                     守门 131 改型:外层承槽位(marginTop+高度),可视盒与 pressed 淡出在内层。 */}
@@ -837,6 +880,22 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: tokens.surface.bg,
   } as ViewStyle,
+  navBar: {
+    height: rpx(56),
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: rpx(taroSpacing.lg),
+    position: 'relative',
+  } as ViewStyle,
+  navTitle: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  } as TextStyle,
   entryCard: {
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingTop: rpx(24),
@@ -861,6 +920,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   entryButton: {
     flex: 1,
+    minHeight: rpx(64),
     paddingVertical: ENTRY_BUTTON_PADDING_V,
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,

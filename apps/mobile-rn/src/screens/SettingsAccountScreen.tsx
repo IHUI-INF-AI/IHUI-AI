@@ -34,9 +34,12 @@ export function SettingsAccountScreen() {
       )
       if (!r.success) throw new Error()
       const u = r.data?.user
+      const rawEmail = u?.email ?? ''
       setAccount({
         name: u?.nickname ?? '',
-        email: u?.email ?? '',
+        // 登录态里的邮箱是 `enc:v1:...` 密文。原样塞进输入框既泄露内部字段,
+        // 保存时还会把密文当邮箱写回;这里留空并在保存时跳过空值,避免误改绑定。
+        email: rawEmail.startsWith('enc:') ? '' : rawEmail,
         phone: u?.phone ?? '',
       })
     } catch {
@@ -56,9 +59,12 @@ export function SettingsAccountScreen() {
     setError('')
     setToast('')
     try {
+      const body: { nickname: string; email?: string } = { nickname: account.name }
+      const email = account.email.trim()
+      if (email) body.email = email
       const r = await fetchApi<unknown>('/auth/me', {
         method: 'PUT',
-        body: JSON.stringify({ nickname: account.name, email: account.email }),
+        body: JSON.stringify(body),
       })
       if (!r.success) throw new Error()
       setToast(t('settingsAccount.saved'))
