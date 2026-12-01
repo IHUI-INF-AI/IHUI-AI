@@ -28,6 +28,10 @@ export interface StartService {
   readonly surfaces: readonly StartSurface[]
   /** 与首条 capability 的 agentTool 一致；null = 主能力还调不动 */
   readonly agentTool: string | null
+  /** 从卡片交给 Agent 时带进对话的起始指令；必须让用户能直接改，不替用户做危险动作 */
+  readonly agentPrompt: string
+  /** 只读查询类为 true，点卡即发；生成/写入类为 false，预填后由用户确认发送 */
+  readonly agentAutoSend: boolean
 }
 
 export const START_SERVICES: readonly StartService[] = [
@@ -47,6 +51,8 @@ export const START_SERVICES: readonly StartService[] = [
     icon: 'pen',
     surfaces: ['web'],
     agentTool: 'prepare_publish_draft',
+    agentPrompt: '写一篇关于 AI 超级 App 的公众号文章，先出草稿，不要直接发布。',
+    agentAutoSend: false,
   },
   {
     id: 'publish.dispatch',
@@ -66,6 +72,8 @@ export const START_SERVICES: readonly StartService[] = [
     icon: 'send',
     surfaces: ['web'],
     agentTool: 'create_publish_draft',
+    agentPrompt: '把最近一篇草稿创建成待发布任务，先不要分发，等我确认。',
+    agentAutoSend: false,
   },
   {
     id: 'publish.analytics',
@@ -76,6 +84,8 @@ export const START_SERVICES: readonly StartService[] = [
     icon: 'chart',
     surfaces: ['web'],
     agentTool: 'get_publish_stats',
+    agentPrompt: '看看最近 30 天的发布数据，并告诉我哪里需要优化。',
+    agentAutoSend: true,
   },
   {
     id: 'account.pool',
@@ -86,6 +96,8 @@ export const START_SERVICES: readonly StartService[] = [
     icon: 'users',
     surfaces: ['web'],
     agentTool: 'list_publish_accounts',
+    agentPrompt: '看看我有哪些发布账号，哪些掉线需要续期。',
+    agentAutoSend: true,
   },
   {
     id: 'knowledge.base',
@@ -96,6 +108,8 @@ export const START_SERVICES: readonly StartService[] = [
     icon: 'book',
     surfaces: ['web'],
     agentTool: 'search_knowledge',
+    agentPrompt: '在我的知识库里查找：账号池掉线自动续期怎么处理。请给出出处。',
+    agentAutoSend: true,
   },
   {
     id: 'media.generate',
@@ -106,6 +120,8 @@ export const START_SERVICES: readonly StartService[] = [
     icon: 'image',
     surfaces: ['web'],
     agentTool: 'image_generation',
+    agentPrompt: '生成一张 3:4 的 AI 超级 App 封面图，蓝紫渐变、干净科技感。',
+    agentAutoSend: false,
   },
   {
     id: 'edu.tutor',
@@ -116,6 +132,8 @@ export const START_SERVICES: readonly StartService[] = [
     icon: 'cap',
     surfaces: ['web'],
     agentTool: 'ai_tutor',
+    agentPrompt: '用小学三年级能听懂的话讲一下分数，再出两道练习题。',
+    agentAutoSend: false,
   },
   {
     id: 'tools.box',
@@ -133,6 +151,8 @@ export const START_SERVICES: readonly StartService[] = [
     icon: 'wrench',
     surfaces: ['web'],
     agentTool: 'parse_document',
+    agentPrompt: '我有一份文档要解析，先告诉我支持哪些格式和上传入口。',
+    agentAutoSend: false,
   },
 ]
 
