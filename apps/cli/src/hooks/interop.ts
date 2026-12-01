@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 第三方 hooks 配置的互操作层（第五十八轮）。
@@ -36,6 +37,16 @@ export interface DegradeNote {
   to: string | null
   /** 为什么降级 / 为什么不支持 */
   reason: string
+  /**
+   * 想拿到完整语义时应该配到哪个本仓事件（第五十九轮补）。
+   * 例如 Cursor 的 `beforeShellExecution` 支持 allow|deny|**ask** 三态，而本仓
+   * `preToolCall` 只有「阻断/放行」二态；`ask` 由 `permissionRequest` 承载
+   * （`runPermissionRequest` 解析 deny/allow/ask/modify 四形状，多钩子取最保守者，
+   * 调用点在 `tools/index.ts` 的工具执行前）。
+   */
+  suggestEvent?: string
+  /** 本仓该事件能表达哪些裁决（如实写，不给用户假的期待） */
+  expressible?: readonly string[]
 }
 
 export interface NormalizeResult {
@@ -96,34 +107,45 @@ const CURSOR_TO_OURS: Record<string, string> = {
 }
 
 /** Cursor 有、本仓无专用事件 → 降级承载（带理由） */
-const CURSOR_DEGRADE: Record<string, { to: string | null; reason: string }> = {
+const CURSOR_DEGRADE: Record<string, { to: string | null; reason: string; suggestEvent?: string; expressible?: readonly string[] }> = {
   beforeShellExecution: {
     to: 'preToolCall',
-    reason: '本仓无 shell 专用前置事件，落到 preToolCall + matchTool=Bash；拦截语义由 preToolCall 的 blockOnError 承载',
+    reason:
+      '本仓无 shell 专用前置事件，落到 preToolCall + matchTool=Bash；但 preToolCall 只有「阻断/放行」二态，Cursor 的三态 ask 在这一格表达不出来',
+    suggestEvent: 'permissionRequest',
+    expressible: ['allow', 'deny'],
   },
   afterShellExecution: {
     to: 'postToolCall',
-    reason: '本仓无 shell 专用后置事件，落到 postToolCall + matchTool=Bash',
+    reason: '本仓无 shell 专用后置事件，落到 postToolCall + matchTool=Bash（后置只观察，无裁决）',
+    expressible: ['observe'],
   },
   beforeMCPExecution: {
     to: 'preToolCall',
-    reason: '本仓无 MCP 专用前置事件，落到 preToolCall + matchTool=mcp:*',
+    reason:
+      '本仓无 MCP 专用前置事件，落到 preToolCall + matchTool=mcp:*；三态 ask 同样表达不出来',
+    suggestEvent: 'permissionRequest',
+    expressible: ['allow', 'deny'],
   },
   afterMCPExecution: {
     to: 'postToolCall',
-    reason: '本仓无 MCP 专用后置事件，落到 postToolCall + matchTool=mcp:*',
+    reason: '本仓无 MCP 专用后置事件，落到 postToolCall + matchTool=mcp:*（后置只观察，无裁决）',
+    expressible: ['observe'],
   },
   beforeReadFile: {
     to: 'preToolCall',
-    reason: '本仓无读文件前置事件，落到 preToolCall + matchTool=Read',
+    reason: '本仓无读文件前置事件，落到 preToolCall + matchTool=Read（allow/deny 二态够用）',
+    expressible: ['allow', 'deny'],
   },
   afterFileEdit: {
     to: 'postToolCall',
-    reason: '本仓无编辑后置事件，落到 postToolCall + matchTool=Edit',
+    reason: '本仓无编辑后置事件，落到 postToolCall + matchTool=Edit（后置只观察，无裁决）',
+    expressible: ['observe'],
   },
   afterAgentResponse: {
     to: 'turnEnd',
     reason: '本仓按轮收口，落到 turnEnd；语义是"一轮结束"而非"一次回复"，粒度更粗',
+    expressible: ['observe'],
   },
   afterAgentThought: {
     to: null,
@@ -208,6 +230,7 @@ export function normalizeHooksConfig(raw: unknown, sourceHint?: HooksConfigSourc
     if (!Array.isArray(rawDefs)) continue
     let target: string | null = null
     let degradeReason: string | null = null
+    let degradeMeta: { suggestEvent?: string; expressible?: readonly string[] } | null = null
     let forcedMatch: string | undefined
 
     if (CLAUDE_TO_OURS[rawEvent]) {
@@ -215,9 +238,15 @@ export function normalizeHooksConfig(raw: unknown, sourceHint?: HooksConfigSourc
     } else if (CURSOR_TO_OURS[rawEvent]) {
       target = CURSOR_TO_OURS[rawEvent] as string
     } else if (CURSOR_DEGRADE[rawEvent]) {
-      const d = CURSOR_DEGRADE[rawEvent] as { to: string | null; reason: string }
+      const d = CURSOR_DEGRADE[rawEvent] as {
+        to: string | null
+        reason: string
+        suggestEvent?: string
+        expressible?: readonly string[]
+      }
       target = d.to
       degradeReason = d.reason
+      degradeMeta = { suggestEvent: d.suggestEvent, expressible: d.expressible }
       if (rawEvent === 'beforeShellExecution' || rawEvent === 'afterShellExecution') forcedMatch = 'Bash'
       if (rawEvent === 'beforeMCPExecution' || rawEvent === 'afterMCPExecution') forcedMatch = 'mcp:*'
       if (rawEvent === 'beforeReadFile') forcedMatch = 'Read'
@@ -233,7 +262,15 @@ export function normalizeHooksConfig(raw: unknown, sourceHint?: HooksConfigSourc
       result.unknownEvents.push(rawEvent)
       continue
     }
-    if (degradeReason) result.degraded.push({ from: rawEvent, to: target, reason: degradeReason })
+    if (degradeReason) {
+      result.degraded.push({
+        from: rawEvent,
+        to: target,
+        reason: degradeReason,
+        ...(degradeMeta?.suggestEvent ? { suggestEvent: degradeMeta.suggestEvent } : {}),
+        ...(degradeMeta?.expressible ? { expressible: degradeMeta.expressible } : {}),
+      })
+    }
 
     const defs = expandDefs(rawDefs)
     for (const def of defs) {
@@ -290,3 +327,4 @@ export function mergeNormalized(parts: NormalizeResult[]): NormalizeResult {
   }
   return merged
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
