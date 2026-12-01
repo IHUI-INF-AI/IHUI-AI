@@ -80,6 +80,7 @@ import {
 import { createNativeToolExecutor, type ToolExecutor, type ToolExecutorKind } from '../tools/tool-executor.js';
 import { createReplayToolExecutor } from '../tools/tool-replay.js';
 import { createToolSearchTool, noteRevealedToolUsage } from '../tools/tool-search.js';
+import { recordToolSurfaceUsage } from '../tools/tool-surface.js';
 import { createToolEmbedder } from '../tools/tool-embedding.js';
 import { composeSystemPrompt } from '../prompts/compose.js';
 import { parseWelcomeMode, parseInteractionMode } from '../prompts/mode-matrix.js';
@@ -1005,6 +1006,8 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
     // 与 tool_search 命中共用同一份 revealed 与同一套预算。
     noteToolUsage: (toolName) => {
       noteRevealedToolUsage(toolName, listTools(), revealedTools);
+      // 第四十二轮:同一份"用过"事实再喂给可见面预算 —— 预算不够时优先保住这台会话真在用的工具。
+      recordToolSurfaceUsage(toolName);
     },
     // 有审批人否:缺省不传(undefined)⇒ 工具层沿用旧归因(user-declined / no-confirmation-channel)。
     approverAvailable: opts.approverAvailable,

@@ -75,9 +75,9 @@ import {
   type ToolCallDenial,
 } from '../utils/tool-denial.js';
 import { injectHostSection } from '../utils/prompt-injection-registry.js';
-import { buildToolSurface, renderStablePrefix, renderToolSchema } from './tool-surface.js'
+import { buildToolSurface, deprecationNotice, renderStablePrefix, renderToolSchema } from './tool-surface.js'
 import { isToolExamplesEnabled, lookupToolInputExamples, renderToolExampleBlock } from './tool-examples.js';
-import { resolveToolName, suggestToolNames } from './tool-name-resolve.js';
+import { normalizeToolName, resolveToolName, suggestToolNames } from './tool-name-resolve.js';
 import { auditToolRegistrationDecision, normalizeToolRegistration, permissionDecisionForRegistration, type ToolRegistration } from './tool-registration.js';
 import { BROWSER_TOOLS } from './browser.js';
 import { BROWSER_PAGE_TOOLS } from './browser-page.js';
@@ -452,6 +452,16 @@ export interface Tool extends ToolContractMount {
    * (危险动作必须让模型直接看到参数,不得先检索再确认)。
    */
   deferLoading?: boolean;
+  /**
+   * 第四十二轮：弃用声明。声明了的工具**默认不进常驻面**（仍留在 `tool_search` 目录里、
+   * 仍可被显式调用），目录行会标出建议的替代工具。目的是不让旧工具长期占着最显眼的
+   * 位置、把新工具挡住 —— 但也不硬删（硬删会打断正在依赖旧工具的工作流）。
+   */
+  deprecation?: {
+    since?: string;
+    replacement?: string;
+    reason?: string;
+  };
   execute(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult>;
 }
 
@@ -924,6 +934,26 @@ function registerTool(tool: Tool): void {
   }
   // 同归属 = 同一台服务器重连后刷新:必须允许覆盖,否则旧对象会一直挂在表上
   registry.set(tool.name, tool);
+  // 第四十二轮:归一化同名检测。完全同名已在上面拦掉;这一档此前完全静默 ——
+  // `read_file` / `readFile` 都注册成功,但模型调用时 resolveToolName 归一后命中多枚,
+  // 按"歧义不猜"的纪律返回 undefined,于是**两个名字全都不可用**,用户只看到"工具不存在"。
+  reportNormalizedNameCollision(tool);
+}
+
+/** 归一化同名的运行期检测(注册后调用;同键多枚 ⇒ 运行时必然歧义) */
+function reportNormalizedNameCollision(tool: Tool): void {
+  const key = normalizeToolName(tool.name);
+  if (!key) return;
+  const peers: string[] = [];
+  for (const other of registry.values()) {
+    if (other.name !== tool.name && normalizeToolName(other.name) === key) peers.push(other.name);
+  }
+  if (peers.length === 0) return;
+  const line =
+    `工具名归一化冲突:'${tool.name}' 与 ${peers.join(' / ')} 归一化后同名(\`${key}\`)` +
+    '—— 模型发这几个变体中的任何一个都会被判歧义、解析不到(精确名仍可用,变体名永久失败)。请改名区分。';
+  registrationConflicts.push(line);
+  console.error(`[tools] ${line}`);
 }
 
 /** 已登记的注册冲突(只读副本)。 */
@@ -2409,8 +2439,25 @@ export async function executeToolCall(
         // 上报是旁路:不得因它改变工具结果。
       }
     }
+    // 第四十二轮:弃用工具被真的调用了,就在结果尾部补一句「建议改用 X」。
+    // 不改 output 的结构、只在尾部追加一行文本:模型读到的是同一次调用结果 + 一条迁移提示。
+    // 未声明 deprecation 的工具零行为变化(当前内置工具都没有声明)。
+    const deprecated = deprecationNoticeOf(call.name);
+    if (deprecated !== null && result.success) {
+      result = { ...result, output: `${result.output}\n\n[提示] ${deprecated}` };
+    }
     return result;
   });
+}
+
+/** 按名字(含归一化兜底)找工具的弃用提示;找不到或没声明都返回 null */
+function deprecationNoticeOf(name: string): string | null {
+  const direct = registry.get(name);
+  if (direct) return deprecationNotice(direct);
+  const resolved = resolveToolName(name, Array.from(registry.keys()));
+  if (!resolved) return null;
+  const tool = registry.get(resolved);
+  return tool ? deprecationNotice(tool) : null;
 }
 
 /**
