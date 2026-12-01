@@ -695,7 +695,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 7. ✅ 压测与上线判定：5 RPS/5 并发 10 分钟 3000/3000、p95 113.9ms 已通过；24 小时低载轮按用户 2026-11-30 明确“不等”于 23:01 停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作观察样本，不写成 24h 通过，也不阻塞上线（4.6.27）。
 8. ✅ 灰度与回滚：分流器 5.0% 实测、forced canary/stable 20/20、路由级止血均可用（4.6.21）；最终 Web active=green(8852)，blue(8851) 保留 `1cjV-4tzOzTN2ajDXUfpk` 作回滚；API active=green(8843)，blue(8842) 健康 standby，两色均为本轮功能代码（4.6.31）。
 9. ✅ 监控：Prometheus 15/15 targets up、Loki ready、Alertmanager 真实邮件送达；promtail 全零 positions 已修复（4.6.21）。
-10. ✅ 生产验收：最终 Web BUILD_ID `Gn4aLR23jtEq0enR3dEEF`（1.02GB/13,967 文件）已切 active=green(8852)；本机 UI 6/6、API 分析接口 200、配额服务实测通过；本机 8801/8802/8843 全 200，公网 `https://www.aizhs.top` 根路径/health/单次登录 200，边缘高频探针存在间歇 502，`api.aizhs.top` 登录 500 作为边界记录（4.6.31）。
+10. ✅ 生产验收：最终 Web BUILD_ID `Gn4aLR23jtEq0enR3dEEF`（1.02GB/13,967 文件）已切 active=green(8852)；本机 UI 6/6、公网同源 UI 6/6、API 分析接口 200、配额服务实测通过；本机 8801/8802/8843 全 200，公网 `https://www.aizhs.top` 与 `https://api.aizhs.top` 的根/健康/登录均 200；连续高频登录探针触发 EdgeOne 间歇 502，间隔后恢复，作为边缘频控边界记录（4.6.31）。
 
 ## 8. 交付说明
 
