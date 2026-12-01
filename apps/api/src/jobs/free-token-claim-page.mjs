@@ -267,4 +267,54 @@ export async function runStep(page, step) {
     return { ok: false, detail: `${step.action} 异常：${String(e.message).slice(0, 200)}` }
   }
 }
+
+/**
+ * 单步执行 + 一次页面重载重试。
+ *
+ * 真实控制台的失败大多不是选择器写错，而是第一次进去时页面还没渲染完、或者被新手
+ * 引导浮层压着，元素在但点不到。这种失败 reload 一次往往就好了；直接判死只会让用户
+ * 白等一场。只在非 navigate 步骤上重试——navigate 本身就是在换页，重载没有意义。
+ *
+ * 重载可能把登录态弄丢（会话过期、站点自己清了 cookie），所以调用方可以传
+ * loginWallCheck：命中就如实回 hitLoginWall，别让后续步骤在登录页上瞎点。
+ */
+export async function runStepWithRecovery(
+  page,
+  step,
+  { reloadTimeoutMs = 20_000, settleMaxMs = 15_000, loginWallCheck } = {},
+) {
+  const first = await runStep(page, step)
+  if (first.ok || step.action === 'navigate') return { ...first, recovered: false }
+
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: reloadTimeoutMs })
+  } catch {
+    return { ...first, recovered: false }
+  }
+
+  try {
+    await waitForPageSettled(page, { maxMs: settleMaxMs })
+  } catch {
+    /* 等不稳也照样再试一次：下一步本来就是找元素 */
+  }
+
+  if (typeof loginWallCheck === 'function') {
+    try {
+      if (await loginWallCheck()) {
+        return {
+          ok: false,
+          recovered: true,
+          hitLoginWall: true,
+          detail: '重载后回到了登录页，登录态可能已失效',
+          firstDetail: first.detail,
+        }
+      }
+    } catch {
+      /* 判不了就当没撞墙，让下一步自己暴露问题 */
+    }
+  }
+
+  const second = await runStep(page, step)
+  return { ...second, recovered: true, firstDetail: first.detail }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
