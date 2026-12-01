@@ -2681,7 +2681,6 @@ class AgentEngine:
         # 自身已带安全约束(拒绝违法/伤害/隐私),而 2.2 万 token 的通用 prompt 会把
         # 实时通话首响推到十几秒,两者目标冲突时按调用方显式声明走语音档。
         light_mode = params.get("lightMode") is True
-        logger.warning("DEBUG-LIGHT keys=%s light=%s", sorted(params.keys()), light_mode)
         # 轻对话显式落模型(2026-12-01):语音调用方不传 model,而引擎内部把
         # model=None 当"交给 ModelRouter 选"(日志实测:无可路由模型 ⇒ 降级到
         # DEFAULT_MODELS 的慢档,首响被拉到二十秒)。实时通话要的是固定档位,

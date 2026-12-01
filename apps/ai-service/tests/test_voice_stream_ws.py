@@ -7,7 +7,8 @@
 覆盖:
     · 未鉴权:握手直接 1008 关闭
     · 主链路:ready(带 policy)→ start(started)→ 音频帧(逐帧审计落账)→ commit →
-      stt → final → segment_start/二进制/segment_end → turn_end(含 firstAudioMs)
+      stt → segment_start/二进制/segment_end(逐段)→ final → turn_end(含 firstAudioMs)
+      (真流式之后 segment 与 final 的先后不固定,final 只需早于 turn_end)
     · 打断:turn 在飞时 interrupt → 收 interrupted,turn 被取消
     · 协议错误:未知文本帧类型回 error 而不是断连
 
@@ -18,6 +19,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
 import pytest
 from fastapi import FastAPI
@@ -87,28 +89,53 @@ def test_happy_path_commit_and_stream(client):
 
         stt = ws.receive_json()
         assert stt["type"] == "stt" and stt["text"] == "你好"
-        final = ws.receive_json()
-        assert final["type"] == "final" and "今天想聊点什么" in final["text"]
 
-        seg = ws.receive_json()
-        assert seg["type"] == "segment_start"
-        assert seg["index"] == 0
-        audio = ws.receive_bytes()
-        assert audio == b"ID3-fake-mp3"
-        seg_end = ws.receive_json()
-        assert seg_end == {"type": "segment_end", "index": 0}
+        # 真流式后的时序契约(2026-12-01 第二刀):段音频与 final 谁先到**不固定**
+        # —— 生成与合成是两个协程并行,final 要等正文收完,音频只要第一句就能出。
+        # 所以按类型收到 turn_end 为止,再断言**必须成立的三件**:
+        #   ① 每段音频前有 segment_start、后有 segment_end,index 递增不重复;
+        #   ② final 一定在 turn_end 之前,且文本是完整回复;
+        #   ③ 至少有 2 段音频(分句流水,不合并成一整段一次性合成)。
+        seen: list[dict] = []
+        segments: list[int] = []
+        audio_count = 0
+        while True:
+            # TestClient 的 receive() 回的是**服务端发出**的事件,其 type 恒为
+            # "websocket.send";文本在 text、二进制在 bytes(没内容时缺键)。
+            msg = ws.receive()
+            assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+            if msg.get("text"):
+                ev = json.loads(msg["text"])
+                seen.append(ev)
+                if ev["type"] == "segment_start":
+                    segments.append(ev["index"])
+                if ev["type"] == "turn_end":
+                    break
+            elif msg.get("bytes"):
+                audio_count += 1
+                assert msg["bytes"] == b"ID3-fake-mp3"
 
-        # 分句流水:第二条句子应有自己的段(不合并成一整段一次性合成)
-        seg2 = ws.receive_json()
-        assert seg2["type"] == "segment_start" and seg2["index"] == 1
-        ws.receive_bytes()
-        assert ws.receive_json()["type"] == "segment_end"
+        finals = [e for e in seen if e["type"] == "final"]
+        assert len(finals) == 1, f"final 应恰好一条,实际 {len(finals)}"
+        assert "今天想聊点什么" in finals[0]["text"]
+        assert seen[-1]["type"] == "turn_end", "turn_end 必须是最后一条"
+        assert segments == sorted(segments) == list(range(len(segments))), (
+            f"段序号必须从 0 递增不重复,实际 {segments}"
+        )
+        assert len(segments) >= 2, f"分句流水至少 2 段,实际 {len(segments)}"
+        assert audio_count == len(segments), (
+            f"每段音频一块,段数 {len(segments)} 与音频块数 {audio_count} 不等"
+        )
+        starts = [i for i, e in enumerate(seen) if e["type"] == "segment_start"]
+        ends = [i for i, e in enumerate(seen) if e["type"] == "segment_end"]
+        assert len(starts) == len(ends) == len(segments)
+        for s, e in zip(starts, ends):
+            assert s < e, "segment_start 必须早于 segment_end"
 
-        turn_end = ws.receive_json()
-        assert turn_end["type"] == "turn_end"
+        turn_end = seen[-1]
         metrics = turn_end["metrics"]
         assert isinstance(metrics["firstAudioMs"], (int, float))
-        assert metrics["segments"] == 2
+        assert metrics["segments"] == len(segments)
         assert metrics["frames"] == 2  # 两帧音频都过了审计并落账
 
 
