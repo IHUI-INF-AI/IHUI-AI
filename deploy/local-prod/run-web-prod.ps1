@@ -20,7 +20,7 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = 'C:\IHUI-AI'
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
 $Node = 'C:\Users\Administrator\.workbuddy\binaries\node\versions\22.22.2-6\node.exe'
 if (-not (Test-Path -LiteralPath $Node)) {
   $Node = 'C:\Program Files\nodejs\node.exe'
@@ -42,8 +42,12 @@ $hostAddr = if ($env:IHUI_WEB_HOST) { $env:IHUI_WEB_HOST } else { '0.0.0.0' }
 $env:NEXT_PUBLIC_API_BASE_URL = ''
 $env:NEXT_PUBLIC_WS_BASE_URL = ''
 
+$nextBin = Join-Path $web 'node_modules\next\dist\bin\next'
+if (-not (Test-Path -LiteralPath $nextBin)) {
+  throw "run-web-prod.ps1: Next 启动器不存在: $nextBin"
+}
 Set-Location $web
-Write-Host "[IHUI-WEB] production start host=$hostAddr port=$port"
-& $Node node_modules/next/dist/bin/next start -H $hostAddr -p $port
+Write-Host "[IHUI-WEB] production start root=$Root host=$hostAddr port=$port"
+& $Node $nextBin start -H $hostAddr -p $port
 exit $LASTEXITCODE
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -10594,6 +10594,12 @@ from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
 )
 from ..tools import (  # noqa: E402
+    search_knowledge as _search_knowledge,
+)
+from ..tools import (  # noqa: E402
+    ai_tutor as _ai_tutor,
+)
+from ..tools import (  # noqa: E402
     list_publish_tasks as _list_publish_tasks,
 )
 from ..tools import (
@@ -16718,6 +16724,65 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        # 2026-12-01(超级 App 入口执行链):知识库检索/入库。只读写当前用户资料,
+        # 归属由内部服务凭据注入,不接受参数指定 owner。
+        name="search_knowledge",
+        description=(
+            "检索当前用户的知识库并返回命中片段/相似度；action=ingest 把一段文本入库，"
+            "action=docs 列文档，action=rag_context 生成可直接用于回答的上下文。"
+            "只使用已入库资料，不编造引用；知识库为空时先 ingest。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["search", "ingest", "docs", "rag_context"],
+                    "description": "默认 search",
+                },
+                "query": {"type": "string", "description": "检索问题或关键词"},
+                "title": {"type": "string", "description": "入库标题（ingest 必填）"},
+                "text": {"type": "string", "description": "入库正文（ingest 必填）"},
+                "collectionName": {"type": "string", "description": "集合名，默认 default"},
+                "topK": {"type": "integer", "minimum": 1, "maximum": 50, "description": "召回条数，默认 5"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "docs 返回条数"},
+                "offset": {"type": "integer", "minimum": 0, "description": "docs 分页偏移"},
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-01(超级 App 入口执行链):AI 助教。复用 api/ai-tutor 与 api/learn,
+        # 只读取平台已发布课程/进度;不虚构内容。
+        name="ai_tutor",
+        description=(
+            "AI 助教：explain 讲清学科概念、hint 给提示、quiz 按知识点出题；"
+            "courses/course_detail 查平台已发布课程，progress 看某门课学习进度。"
+            "课程内容以学习平台数据为准，不虚构课程或进度。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["explain", "hint", "quiz", "courses", "course_detail", "progress"],
+                    "description": "默认 explain",
+                },
+                "subject": {"type": "string", "description": "学科，如数学/语文"},
+                "question": {"type": "string", "description": "要讲解或出题的问题/知识点"},
+                "context": {"type": "object", "description": "可选的上下文对象"},
+                "count": {"type": "integer", "minimum": 1, "maximum": 20, "description": "quiz 题量"},
+                "search": {"type": "string", "description": "courses 检索关键词"},
+                "categoryId": {"type": "integer", "description": "courses 分类 id"},
+                "difficulty": {"type": "string", "description": "courses 难度"},
+                "page": {"type": "integer", "minimum": 1, "description": "courses 页码"},
+                "pageSize": {"type": "integer", "minimum": 1, "maximum": 100, "description": "courses 每页条数"},
+                "lessonId": {"type": "string", "description": "课程 id（UUID，来自 courses 返回的 id）"},
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
         # 2026-11-27(发布链路只读段):发布前预检。先内容合规,再账号/适配器/格式。
         # 不创建任务;真正发布必须由人在 /publish 页面确认。
         name="publish_preflight",
@@ -19433,6 +19498,8 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "generate_content": _generate_content,
     "precheck_content": _precheck_content,
     "list_publish_accounts": _list_publish_accounts,
+    "search_knowledge": _search_knowledge,
+    "ai_tutor": _ai_tutor,
     "list_publish_tasks": _list_publish_tasks,
     "publish_preflight": _publish_preflight,
     "create_publish_draft": _create_publish_draft,

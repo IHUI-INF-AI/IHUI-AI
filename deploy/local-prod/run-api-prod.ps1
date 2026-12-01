@@ -20,7 +20,7 @@ try {
   if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
 } catch { }
 
-$Root = 'C:\IHUI-AI'
+$Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { 'C:\IHUI-AI' }
 $ApiRoot = if ($env:IHUI_API_ROOT) {
   $env:IHUI_API_ROOT
 } elseif (Test-Path -LiteralPath 'C:\IHUI-AI\.tmp\prod-api-wt\apps\api\src\index.ts') {
@@ -69,8 +69,12 @@ if (-not $env:INTERNAL_SERVICE_AUTH_MODE) {
 $port = if ($env:IHUI_API_PORT) { [int]$env:IHUI_API_PORT } else { 8802 }
 $env:PORT = "$port"
 
+$indexTs = Join-Path $ApiRoot 'src\index.ts'
+if (-not (Test-Path -LiteralPath $indexTs)) {
+  throw "run-api-prod.ps1: API 入口不存在: $indexTs"
+}
 Set-Location $ApiRoot
-Write-Host "[IHUI-API] production start port=$port node=$Node"
-& $Node --import tsx src/index.ts
+Write-Host "[IHUI-API] production start root=$ApiRoot port=$port node=$Node"
+& $Node --import tsx $indexTs
 exit $LASTEXITCODE
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
