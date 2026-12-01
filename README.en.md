@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (77fcb762e)
 - 🔧 Chore/Other:门自动产物同步 (119410aae)
 - 🐞 Fix:RN 记忆页进页即拉长期记忆,小程序同源壳自动跟随 (ba22a0554)
 - 🔧 Chore/Other:同步更新日志四语言 (cbe87acf4)
