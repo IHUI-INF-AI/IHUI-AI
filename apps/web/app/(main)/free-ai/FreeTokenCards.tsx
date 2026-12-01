@@ -107,7 +107,8 @@ export function FreeTokenCards() {
     }
   }, [cards])
 
-  if (hidden) return null
+  // 登录态还没判完就别先挂一坨骨架：匿名访客会看到「加载中」闪一下又整块消失。
+  if (!ready || hidden) return null
 
   return (
     <section className="mt-8" data-testid="free-token-cards">
