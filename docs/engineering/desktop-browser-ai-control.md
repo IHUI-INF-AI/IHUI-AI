@@ -193,6 +193,21 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-mcp-2026-12-01.json` 与同名
 `.png`(371,795 字节,模型工具面 navigate 后由桌面 WebView2 真机截回)。
 
+**双桥择端修复(2026-12-01,生产真实模型连续两步验收)**:
+
+同一桌面壳会同时注册两条 `desktop` WS:页面 `useAgentControl` 钩子
+(`desktop-bc...`)和 Rust 原生桥(`desktop-native-<pid>`),两者都申报 15 个
+`desktopBrowserActions`。旧 `findEndpointByCategory` 只比 `lastSeen`,页面钩子每次心跳
+晚 1~3 秒就会把同一轮模型的第二次调用抢走,表现为 `navigate` 成功、
+`screenshot` 回执 `UNKNOWN` 或整单 60 秒 `TIMEOUT`。
+
+修复后 `desktop_browser` 候选端优先 `desktop-native-` 前缀实例,前提是它仍在
+90 秒心跳窗口内;超出窗口才回落页面钩子,避免原生桥进程已死时把指令钉在死 socket。
+回归用例 `agent-control-ui.test.ts::㉗` 钉住"页面钩子更晚心跳仍不能抢";2026-12-01
+生产 27/27 通过,真实模型 `agnes/agnes-3.0-flash` 在同一轮连续调用
+`navigate` + `screenshot`,两次回执均为 `desktop-native-22996`、`executedBy=desktop`
+(trace `de7e890b4845d225008c4c857551ff89`,截图 298,520 字节)。
+
 ## 发布边界(必须知道)
 
 桌面壳是薄壳,主窗加载 `https://aizhs.top/`,所以这条通路要**四个面同时更新**才在生产可用:
@@ -217,6 +232,8 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 - 新旧桌面壳同时在线:api 的择端对 `desktop_browser` 只认申报了
   `desktopBrowserActions` 的实例(旧壳不申报),所以不会把指令投进旧壳的
   黑洞等超时;全都未升级时直接返回 `TARGET_NOT_CONNECTED`,提示升级桌面端。
+- 页面钩子与原生桥同时在线:api 优先心跳窗口内的 `desktop-native-*` 原生桥;
+  页面钩子只作兜底,不能凭更晚心跳抢走同轮第二次工具调用。
 
 自检里的 `api_chain_probe`(环境变量 `IHUI_DESKTOP_BROWSER_SELFTEST_API=1`)就是给
 发布后复验用的:它用主窗真实 `auth_token` 走 JWT,先查 `/status` 断言

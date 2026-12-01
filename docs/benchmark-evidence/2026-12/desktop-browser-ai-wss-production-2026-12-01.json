@@ -41,6 +41,66 @@
       "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-wss-production-2026-12-01.png"
     }
   },
+  "multiEndpointSelection": {
+    "issue": "生产 API 同时存在 Rust 原生桥 desktop-native-22996 与页面钩子 desktop-bc09110c-8f27-4664-94a8-58bb68cffb08,两者都申报 15 个 desktopBrowserActions;旧择端按 lastSeen 取最新,页面钩子每次心跳晚 1~3 秒,导致同一轮真实模型的 navigate 落原生、screenshot 落死页面钩子,回执为 UNKNOWN 或 60 秒 TIMEOUT。",
+    "fix": {
+      "file": "apps/api/src/routes/agent-control.ts",
+      "function": "findEndpointByCategory",
+      "behavior": "desktop_browser 候选端中,instanceId 以 desktop-native- 开头的 Rust 原生桥在 90 秒心跳窗口内优先;原生桥超出窗口未心跳才回落页面钩子。其他 category 行为不变。",
+      "regressionTest": "apps/api/tests/agent-control-ui.test.ts::㉗ desktop_browser 双桥在线时优先原生 Rust 桥,不被页面桥更晚心跳抢走",
+      "testResult": "27/27 passed"
+    },
+    "deploy": {
+      "apiRoot": "C:\\IHUI-AI-deploy2\\apps\\api",
+      "entry": "src/index.ts",
+      "nodePid": 13248,
+      "port": 8802,
+      "health": "ok"
+    },
+    "statusSnapshot": {
+      "native": {
+        "instanceId": "desktop-native-22996",
+        "lastSeen": "2026-12-01T08:26:17.542Z",
+        "desktopBrowserActions": 15
+      },
+      "pageHook": {
+        "instanceId": "desktop-bc09110c-8f27-4664-94a8-58bb68cffb08",
+        "lastSeen": "2026-12-01T08:26:18.582Z",
+        "desktopBrowserActions": 15
+      },
+      "note": "页面钩子心跳仍比原生晚 1.08 秒;修复后择端仍必须选原生。"
+    },
+    "realModel": {
+      "endpoint": "POST https://api.aizhs.top/api/ai/chat/stream",
+      "model": "agnes/agnes-3.0-flash",
+      "agentTools": ["desktop_browser"],
+      "mode": "build",
+      "permissionMode": "bypass-permissions",
+      "traceId": "de7e890b4845d225008c4c857551ff89",
+      "totalCalls": 2,
+      "toolResult": [
+        {
+          "action": "navigate",
+          "url": "https://example.com",
+          "ok": true,
+          "executedBy": "desktop",
+          "respondedInstance": "desktop-native-22996",
+          "durationMs": 485
+        },
+        {
+          "action": "screenshot",
+          "ok": true,
+          "executedBy": "desktop",
+          "respondedInstance": "desktop-native-22996",
+          "width": 1942,
+          "height": 1346,
+          "imageBytes": 298520,
+          "durationMs": 264
+        }
+      ],
+      "sse": "C:\\caches\\temp\\prod-model-two-step-sse.txt"
+    }
+  },
   "authState": {
     "envTokenInjected": false,
     "ssoCodeEndpoint": "POST https://api.aizhs.top/api/auth/sso/code (clientId=desktop, expiresIn=90)",
