@@ -28868,7 +28868,18 @@
     "levelLit": "Lit",
     "levelBlue": "Blue",
     "levelGold": "Gold",
-    "levelRainbow": "Rainbow"
+    "levelRainbow": "Rainbow",
+    "radarReportOpen": "Report a freebie",
+    "radarReportTitle": "Report a freebie",
+    "radarReportDesc": "Tell us about a free allowance you found. Once verified it shows up in the list automatically. Vendor-owned pages only: community posts and third-party aggregators are not accepted.",
+    "radarReportUrlPlaceholder": "Activity page URL (https://…)",
+    "radarReportProviderPlaceholder": "Vendor name (optional)",
+    "radarReportNotePlaceholder": "Extra detail (optional), e.g. where you saw it",
+    "radarReportSubmit": "Submit",
+    "radarReportFailed": "Submit failed, try again later",
+    "radarOpenClient": "Open the desktop app",
+    "radarClientMissing": "Nothing happened? Download the app",
+    "radarClientMissingNoLink": "Not opened? Check the official download page"
   },
   "apiDocs": {
     "curlPlaceholder": "Enter cURL command to test…",

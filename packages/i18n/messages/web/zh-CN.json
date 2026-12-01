@@ -29029,7 +29029,18 @@
     "levelLit": "已点亮",
     "levelBlue": "蓝卡",
     "levelGold": "金卡",
-    "levelRainbow": "闪卡"
+    "levelRainbow": "闪卡",
+    "radarReportOpen": "提报一条羊毛",
+    "radarReportTitle": "提报一条羊毛",
+    "radarReportDesc": "报一条你看到的免费额度，核实通过后会自动出现在列表里。只收厂商自己的页面，社区帖子和第三方汇总站不收。",
+    "radarReportUrlPlaceholder": "活动页链接（https://…）",
+    "radarReportProviderPlaceholder": "厂商名（可不填）",
+    "radarReportNotePlaceholder": "补充说明（可不填），比如在哪个页面看到的",
+    "radarReportSubmit": "提交",
+    "radarReportFailed": "提交失败，稍后再试",
+    "radarOpenClient": "打开客户端去领",
+    "radarClientMissing": "没反应？去下载客户端",
+    "radarClientMissingNoLink": "没唤起？到官网下载页看看"
   },
   "apiDocs": {
     "curlPlaceholder": "输入 cURL 命令进行测试…",

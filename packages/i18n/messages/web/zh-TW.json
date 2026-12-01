@@ -29019,7 +29019,18 @@
     "levelLit": "已點亮",
     "levelBlue": "藍卡",
     "levelGold": "金卡",
-    "levelRainbow": "閃卡"
+    "levelRainbow": "閃卡",
+    "radarReportOpen": "提報一條羊毛",
+    "radarReportTitle": "提報一條羊毛",
+    "radarReportDesc": "報一條你看到的免費額度，核實通過後會自動出現在列表裡。只收廠商自己的頁面，社群貼文和第三方彙整站不收。",
+    "radarReportUrlPlaceholder": "活動頁連結（https://…）",
+    "radarReportProviderPlaceholder": "廠商名（可不填）",
+    "radarReportNotePlaceholder": "補充說明（可不填），例如在哪個頁面看到的",
+    "radarReportSubmit": "提交",
+    "radarReportFailed": "提交失敗，稍後再試",
+    "radarOpenClient": "打開客戶端去領",
+    "radarClientMissing": "沒反應？去下載客戶端",
+    "radarClientMissingNoLink": "沒喚起？到官網下載頁看看"
   },
   "apiDocs": {
     "curlPlaceholder": "輸入 cURL 命令進行測試…",
