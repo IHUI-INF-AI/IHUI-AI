@@ -17,6 +17,7 @@ import {
   MAX_INLINE_B64_BYTES,
   image_generate,
   parseImageResponse,
+  parseSize,
 } from '../src/tools/image-tools.js'
 
 const tmpDirs: string[] = []
@@ -144,5 +145,85 @@ describe('image-tools / 执行', () => {
     const r = await image_generate.execute({ prompt: '猫' }, makeCtx() as never)
     expect(r.success).toBe(false)
     expect(r.error).toContain('超过上限')
+  })
+})
+
+describe('image-tools / Pollinations 免费直连', () => {
+  it('parseSize 认 WxH，超 2048 夹住，认不出回默认', () => {
+    expect(parseSize('1024x1024')).toEqual({ width: 1024, height: 1024 })
+    expect(parseSize(' 512 × 768 ')).toEqual({ width: 512, height: 768 })
+    expect(parseSize('3000x1500')).toEqual({ width: 2048, height: 1500 })
+    expect(parseSize('乱写')).toEqual({ width: 1024, height: 1024 })
+    expect(parseSize(undefined)).toEqual({ width: 1024, height: 1024 })
+  })
+
+  it('vendor=pollinations 真走 fetch，二进制图落盘', async () => {
+    const bytes = Buffer.from('fake-jpeg-bytes-for-test')
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(bytes, { status: 200, headers: { 'content-type': 'image/jpeg' } }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const ctx = makeCtx()
+      const r = await image_generate.execute(
+        { prompt: '苹果在桌上', n: 1, size: '512x512', vendor: 'pollinations' },
+        ctx as never,
+      )
+      expect(r.success).toBe(true)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const calledUrl = String(fetchMock.mock.calls[0][0])
+      expect(calledUrl).toContain('width=512')
+      expect(calledUrl).toContain('height=512')
+      // prompt 必须整段 encodeURIComponent 过：中文要变成百分号编码，不能裸着进 query。
+      expect(calledUrl).toContain('%E8%8B%B9%E6%9E%9C')
+      expect(calledUrl).not.toContain('苹果')
+      expect(invokeApi).not.toHaveBeenCalled()
+      const hit = r.output.match(/file: (.+?) \(/)
+      expect(hit).toBeTruthy()
+      const p = hit![1].trim()
+      expect(fs.existsSync(p)).toBe(true)
+      expect(fs.readFileSync(p)).toEqual(bytes)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('返回的不是图片判失败，不把 HTML 当图存', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('<html>rate limited</html>', { status: 200, headers: { 'content-type': 'text/html' } }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const r = await image_generate.execute({ prompt: '苹果', vendor: 'pollinations' }, makeCtx() as never)
+      expect(r.success).toBe(false)
+      expect(r.error).toContain('不是图片')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('HTTP 非 2xx 判失败并带状态码', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('nope', { status: 502 }))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const r = await image_generate.execute({ prompt: '苹果', vendor: 'pollinations' }, makeCtx() as never)
+      expect(r.success).toBe(false)
+      expect(r.error).toContain('502')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('不传 vendor 时不碰 fetch，仍走本仓端点', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      vi.mocked(invokeApi).mockResolvedValue({ data: [{ url: 'https://x/a.png' }] })
+      await image_generate.execute({ prompt: '猫' }, makeCtx() as never)
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(invokeApi).toHaveBeenCalledOnce()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

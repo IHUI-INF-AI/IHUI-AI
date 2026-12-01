@@ -29,6 +29,35 @@ export const MAX_INLINE_B64_BYTES = 8 * 1024 * 1024
 /** 一次请求里最多接受多少张（防端点回一个超长数组把结果预算打爆） */
 export const MAX_IMAGES_PER_CALL = 8
 
+/**
+ * Pollinations 免费直连的基址（第六十三轮）。
+ *
+ * 为什么加这条腿：本仓 `/v1/images/generations` 要走 API Key 与上游 appkey，而实测
+ * 全仓 `.env` 与 85 行号池里都没有图像生成凭据（trae 的 35 个模型全是文本模型）。
+ * 也就是说这个入口长期只有一个"必须已有服务"的路径。Pollinations 不需要任何 key，
+ * 直接 GET 就回真图——它让"真出图"这件事在当前环境下真的能跑通，而不是只能打桩。
+ *
+ * 它的代价要写清：这是第三方免费服务，画质与稳定性都不如商用模型，且不可用于
+ * 需要版权的正式物料。正式出图仍然应该走 `vendor` 缺省的那条（本仓 API）。
+ */
+export const POLLINATIONS_IMAGE_BASE = 'https://image.pollinations.ai/prompt'
+
+/** `1024x1024` → 宽高；认不出来就回默认，不猜一个用户没要求的尺寸。 */
+export function parseSize(size: unknown): { width: number; height: number } {
+  if (typeof size === 'string') {
+    const m = /^(\d+)\s*[xX×]\s*(\d+)$/.exec(size.trim())
+    if (m) {
+      const w = Number(m[1])
+      const h = Number(m[2])
+      if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+        // Pollinations 单边上限 2048，超了会被上游截断而不是报错 —— 这里先夹住。
+        return { width: Math.min(w, 2048), height: Math.min(h, 2048) }
+      }
+    }
+  }
+  return { width: 1024, height: 1024 }
+}
+
 interface ImageDatum {
   url?: string
   b64?: string
@@ -92,6 +121,83 @@ function writeBase64Image(
   return { absPath }
 }
 
+/**
+ * Pollinations 直连出图（无 key）。
+ *
+ * 与走本仓 API 的那条路有三处不同，都必须如实处理：
+ *  - 它回的是**二进制图片**，不是 url / b64_json，所以只能落盘，没有"给个地址"这个选项；
+ *  - 尺寸由 query 决定，单边上限 2048（`parseSize` 已夹住）；
+ *  - 同一 prompt 不加 seed 会拿到同一张图，所以每张都带一个随机 seed。
+ *
+ * 失败口径与主路径一致：**不假装成功**。HTTP 非 2xx、空响应、超限，都记进 failures，
+ * 全失败时整体判失败。
+ */
+async function generateWithPollinations(
+  prompt: string,
+  size: unknown,
+  n: number,
+  workspacePath: string,
+): Promise<ToolResult> {
+  const { width, height } = parseSize(size)
+  const dir = path.join(workspacePath, '.ihui-images')
+  const lines: string[] = []
+  const failures: string[] = []
+
+  for (let i = 0; i < n; i += 1) {
+    const seed = Math.floor(Math.random() * 1_000_000)
+    const url =
+      `${POLLINATIONS_IMAGE_BASE}/${encodeURIComponent(prompt)}` +
+      `?width=${width}&height=${height}&nologo=true&seed=${seed}`
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(90_000) })
+      if (!r.ok) {
+        failures.push(`[${i + 1}] HTTP ${r.status}`)
+        continue
+      }
+      const buf = Buffer.from(await r.arrayBuffer())
+      if (buf.length === 0) {
+        failures.push(`[${i + 1}] 响应体为空`)
+        continue
+      }
+      if (buf.length > MAX_INLINE_B64_BYTES) {
+        failures.push(`[${i + 1}] ${(buf.length / 1024 / 1024).toFixed(1)}MB 超过上限，未落盘`)
+        continue
+      }
+      const contentType = r.headers.get('content-type') ?? ''
+      if (!contentType.startsWith('image/')) {
+        // 上游偶尔会在额度受限时回一段 HTML/JSON 而不是图；照实报，不把文本当图存。
+        failures.push(`[${i + 1}] 返回的不是图片（content-type=${contentType || '缺失'}）`)
+        continue
+      }
+      const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg'
+      try {
+        fs.mkdirSync(dir, { recursive: true })
+      } catch {
+        failures.push(`[${i + 1}] 创建 .ihui-images 目录失败`)
+        continue
+      }
+      const absPath = path.join(dir, `pollinations-${Date.now()}-${i + 1}.${ext}`)
+      try {
+        fs.writeFileSync(absPath, buf)
+      } catch {
+        failures.push(`[${i + 1}] 写入图片失败`)
+        continue
+      }
+      lines.push(`[${i + 1}] file: ${absPath} (${width}x${height}, ${(buf.length / 1024).toFixed(0)}KB)`)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      failures.push(`[${i + 1}] 请求失败:${msg}`)
+    }
+  }
+
+  if (lines.length === 0) {
+    return { success: false, output: '', error: `Pollinations 一张都没出成:${failures.join('；')}` }
+  }
+  const out = [`通过 Pollinations 生成 ${lines.length}/${n} 张（免费通道，画质有限）`, ...lines]
+  if (failures.length > 0) out.push(`未成功:${failures.join('；')}`)
+  return { success: true, output: out.join('\n') }
+}
+
 export const image_generate: Tool = {
   name: 'image_generate',
   description:
@@ -104,6 +210,12 @@ export const image_generate: Tool = {
     model: { type: 'string', description: '模型名;不传由服务端按 vendor 选默认' },
     style: { type: 'string', description: '风格提示(可选,是否生效取决于上游模型)' },
     quality: { type: 'string', description: '质量档(可选,取决于上游模型)' },
+    vendor: {
+      type: 'string',
+      description:
+        '出图通道。不传 = 走本仓 /v1/images/generations(需要 API Key 与上游 appkey)。' +
+        '传 "pollinations" = 走免费直连通道,无需任何密钥,真图直接落盘;画质有限,仅适合草图与占位。',
+    },
   },
   required: ['prompt'],
   dangerLevel: 'write',
@@ -130,6 +242,12 @@ export const image_generate: Tool = {
     }
     const nRaw = typeof args.n === 'number' ? args.n : Number(args.n)
     const n = Number.isFinite(nRaw) && nRaw > 0 ? Math.min(Math.floor(nRaw), MAX_IMAGES_PER_CALL) : 1
+
+    // 第六十三轮：免费直连通道。只在显式指定 vendor 时启用，默认行为逐字不变 ——
+    // 默默把请求改道第三方，等于让调用方以为自己在用本仓端点。
+    if (typeof args.vendor === 'string' && args.vendor.trim().toLowerCase() === 'pollinations') {
+      return generateWithPollinations(prompt, args.size, n, ctx.workspacePath)
+    }
 
     const body: Record<string, unknown> = { prompt, n }
     for (const key of ['model', 'size', 'style', 'quality'] as const) {
