@@ -99,6 +99,23 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 🚀 Feature/Improvement:超时预算随重试放大并封顶,队列水位补 retrying (792726124)
+- 🚀 Feature/Improvement:7x24 第二刀 失败归因与重排(可重试错误用满重试次数, 参数/磁盘满类一次判死) (d01dfdac5)
+- 🔧 Chore/Other:长期记忆两端点文件补版权头与溯源水印 (541bb18c8)
+- 🔧 Chore/Other:固化移动端数据面只读尺子(端点前缀归一/子路径导入/壳承载/props 子组件四处假阳性已修) (1b010d59c)
+- 🔧 Chore/Other:代领相关新文件补溯源水印 (b76f21582)
+- 🔧 Chore/Other:钉住配方白名单与执行器域名表同源 (9d1bf8b46)
+- 🔧 Chore/Other:五语言补齐代领文案 18 键 (303dcca14)
+- 🚀 Feature/Improvement:免费额度卡片加「让 AI 帮我领」入口与进度面板 (3538a185d)
+- 🚀 Feature/Improvement:发起代领、查进度、点继续三个接口 (73ce95b74)
+- 🚀 Feature/Improvement:代领执行器与配方白名单，改用真 Edge 加 CDP 让窗口一定可见 (eccab9f84)
+- 🐞 Fix:批修十处绕档——九处死类名(rounded-sm/3xl 落档为 none/xs/2xl,恢复 Tailwind sm 本意)与一处任意值 14px 落 xl (bf9edcec7)
+- 🚀 Feature/Improvement:代领运行表 free_token_claim_runs 与 resume 迁移 (81384185d)
+- 🔧 Chore/Other:同步更新日志四语言 (d3e9a9a61)
+- 🚀 Feature/Improvement:八卡执行语义显性化并补齐八卡登录态回归矩阵 (7b9cd4a91)
+- 🔧 Chore/Other:摘除三条缺位僵尸决策(fontSize:26/spacing:7/spacing:96)——门已不再判其缺位,账本 20→17、缺位 11→8 与门口径一一对上 (45d8d139f)
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (d65f33bb8)
+- 🐞 Fix:prefer native desktop bridge for desktop_browser (cc3ddcd5c)
 - 🔧 Chore/Other:同步更新日志四语言(门自动产物) (2f7cc1776)
 - 🔧 Chore/Other:同步路由覆盖产物(302/302 契约行 → 241 屏 + 60 alias, 0 未解析) (0119fb37b)
 - 🔧 Chore/Other:清偿八条未映射 web 路由 —— 逐条如实判定并写明动态段/工作区缺口 (96bf2538d)
