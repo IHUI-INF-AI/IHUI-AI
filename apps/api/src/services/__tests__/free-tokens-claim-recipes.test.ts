@@ -77,17 +77,28 @@ describe('配方的三条硬约束', () => {
 })
 
 describe('执行器与规则库的官方域名表必须同源', () => {
-  it('jobs/free-token-claim-executor.mjs 的 OFFICIAL_HOSTS 与 rules.ts 逐项一致', () => {
-    const p = fileURLToPath(new URL('../../jobs/free-token-claim-executor.mjs', import.meta.url))
+  // 2026-12-01 起白名单搬到了 jobs/free-token-claim-page.mjs（页面动作层拆出去好自测），
+  // 执行器本身不再自带副本。这里同时守住两件事：page 模块与 rules.ts 逐项一致，
+  // 且执行器里不能再悄悄长出第二份（两份各存一份才最容易漂移）。
+  it('jobs/free-token-claim-page.mjs 的 OFFICIAL_HOSTS 与 rules.ts 逐项一致', () => {
+    const p = fileURLToPath(new URL('../../jobs/free-token-claim-page.mjs', import.meta.url))
     const src = readFileSync(p, 'utf8')
     const block = src.match(/const OFFICIAL_HOSTS = \[(.*?)\]/s)
-    expect(block, '执行器里找不到 OFFICIAL_HOSTS 数组').toBeTruthy()
+    expect(block, '页面动作层里找不到 OFFICIAL_HOSTS 数组').toBeTruthy()
     const body = block?.[1] ?? ''
     const hosts = [...body.matchAll(/'([^']+)'/g)].map((m) => m[1])
     expect(hosts.length, '解析出来的域名数量为 0，正则可能被改坏了').toBeGreaterThan(0)
-    // 两边任何一侧偷偷加减域名，这条都会红：执行器是独立进程、不加载 TS，
-    // 复制一份是无奈之举，靠这条测试保证它不会和主规则漂移。
+    // 执行器是独立进程、不加载 TS，镜像一份是无奈之举，靠这条测试保证它不会和主规则漂移。
     expect([...hosts].sort()).toEqual([...OFFICIAL_VENDOR_HOSTS].sort())
+  })
+
+  it('执行器里不允许再出现第二份 OFFICIAL_HOSTS 副本', () => {
+    const p = fileURLToPath(new URL('../../jobs/free-token-claim-executor.mjs', import.meta.url))
+    const src = readFileSync(p, 'utf8')
+    expect(src).not.toMatch(/const OFFICIAL_HOSTS = \[/)
+    // 页面动作必须从拆出去的那层进，不允许在执行器里各写一套
+    expect(src).toMatch(/from '\.\/free-token-claim-page\.mjs'/)
+    expect(src).toMatch(/urlProbeHit/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

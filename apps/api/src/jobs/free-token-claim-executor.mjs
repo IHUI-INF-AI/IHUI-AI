@@ -36,55 +36,9 @@ import { spawn, execFileSync } from 'node:child_process'
 
 import postgres from 'postgres'
 
-/** 官方域名白名单：与 services/free-tokens/rules.ts 的 OFFICIAL_VENDOR_HOSTS 同源。
- *  这里复制一份而不是 import（执行器不加载 TS），单测比对两边一致。 */
-const OFFICIAL_HOSTS = [
-  'siliconflow.cn',
-  'siliconflow.com',
-  'cloud.tencent.com',
-  'hunyuan.tencent.com',
-  'tencent.com',
-  'moonshot.cn',
-  'moonshot.ai',
-  'kimi.com',
-  'minimaxi.com',
-  'minimax.io',
-  'minimax.cn',
-  'bigmodel.cn',
-  'zhipuai.cn',
-  'z.ai',
-  'volcengine.com',
-  'volces.com',
-  'aliyun.com',
-  'alibabacloud.com',
-  'dashscope.aliyuncs.com',
-  'baidubce.com',
-  'qianfan.baidubce.com',
-  'xfyun.cn',
-  'iflytek.com',
-  'modelscope.cn',
-  'deepseek.com',
-  'openai.com',
-  'anthropic.com',
-  'claude.ai',
-  'openrouter.ai',
-  'mistral.ai',
-  'groq.com',
-  'together.ai',
-  'fireworks.ai',
-  'perplexity.ai',
-  'x.ai',
-  'google.com',
-]
-
-function isOfficial(url) {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, '').toLowerCase()
-    return OFFICIAL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))
-  } catch {
-    return false
-  }
-}
+// 页面动作层（登录墙判定 / 成功判据 / 单步执行 / 官方域名校验）拆到独立模块：
+// 那边能被 selftest 在本地假页面上真跑一遍，这里只负责装配与状态机。
+import { isOfficial, urlProbeHit, detectHumanWall, detectSuccess, runStep } from './free-token-claim-page.mjs'
 
 /** 定位 playwright 的入口文件：版本号会变，所以扫 `.pnpm` 目录而不是写死。 */
 function resolvePlaywright() {
@@ -308,8 +262,10 @@ async function main() {
 
     // ---------- 登录墙 ----------
     const loginBlocked = async () => {
-      const url = page.url()
-      if (recipe.loginWall.urlIncludes?.some((k) => url.includes(k))) return true
+      // 用段级匹配而不是裸子串：硅基流动配方写的是 `login`，而控制台有
+      // `/console/login-history` 这种带 login 的正常页面，裸子串会把它们判成
+      // 「还在登录墙」。规则见 free-token-claim-page.mjs 的 urlProbeHit。
+      if (urlProbeHit(page.url(), recipe.loginWall.urlIncludes)) return true
       for (const sel of recipe.loginWall.candidates ?? []) {
         try {
           if (await page.locator(sel).first().isVisible({ timeout: 1500 })) return true
@@ -449,100 +405,6 @@ async function main() {
         /* 已关或已断开 */
       }
     }
-  }
-}
-
-/** 页面正文命中人工墙关键词即返回命中的那个词。 */
-async function detectHumanWall(page, words) {
-  try {
-    const text = await page.evaluate(() => (document.body ? document.body.innerText.slice(0, 4000) : ''))
-    for (const w of words) {
-      if (text.includes(w)) return w
-    }
-  } catch {
-    /* 页面还在导航中，取不到正文就当没命中 */
-  }
-  return null
-}
-
-/** 成功判据：先排除登录墙，再看 URL 片段或页面元素。 */
-async function detectSuccess(page, recipe, loginBlocked) {
-  if (await loginBlocked()) return false
-  const url = page.url()
-  if (url.includes('login')) return false
-  if (recipe.success.urlIncludes?.some((k) => url.includes(k))) return true
-  for (const sel of recipe.success.candidates ?? []) {
-    try {
-      if (await page.locator(sel).first().isVisible({ timeout: 2000 })) return true
-    } catch {
-      /* 不匹配继续试下一个 */
-    }
-  }
-  return false
-}
-
-/** 执行一步。click/fill 都按候选顺序试第一个可见的。 */
-async function runStep(page, step) {
-  const timeout = step.timeoutMs ?? 15_000
-  try {
-    if (step.action === 'navigate') {
-      if (!isOfficial(step.url)) return { ok: false, detail: `拒绝进入非官方地址 ${step.url}` }
-      await page.goto(step.url, { waitUntil: 'domcontentloaded', timeout })
-      await page.waitForTimeout(1500)
-      return { ok: true, detail: page.url() }
-    }
-
-    if (step.action === 'wait') {
-      for (const sel of step.candidates ?? []) {
-        try {
-          await page.waitForSelector(sel, { timeout: Math.min(timeout, 10_000), state: 'visible' })
-          return { ok: true, detail: `出现：${sel}` }
-        } catch {
-          /* 换下一个候选 */
-        }
-      }
-      return { ok: false, detail: '候选元素都没出现' }
-    }
-
-    // click / fill：先按候选找元素
-    let target = null
-    let usedSelector = ''
-    const deadline = Date.now() + timeout
-    while (!target && Date.now() < deadline) {
-      for (const sel of step.candidates ?? []) {
-        try {
-          const loc = page.locator(sel).first()
-          if ((await loc.count()) > 0 && (await loc.isVisible())) {
-            target = loc
-            usedSelector = sel
-            break
-          }
-        } catch {
-          /* 选择器语法或元素暂不可用，继续下一个 */
-        }
-      }
-      if (!target) await page.waitForTimeout(600)
-    }
-    if (!target) return { ok: false, detail: '候选元素都没找到' }
-
-    if (step.action === 'click') {
-      await target.click({ timeout: 8_000 }).catch(async () => {
-        // 被浮层挡住时退回 DOM 点击，不用真实鼠标轨迹
-        await target.evaluate((el) => el.click())
-      })
-      await page.waitForTimeout(1400)
-      return { ok: true, detail: `点击 ${usedSelector}` }
-    }
-
-    if (step.action === 'fill') {
-      await target.fill(step.value ?? '', { timeout: 8_000 })
-      await page.waitForTimeout(600)
-      return { ok: true, detail: `填入 ${usedSelector}` }
-    }
-
-    return { ok: false, detail: `不支持的动作 ${step.action}` }
-  } catch (e) {
-    return { ok: false, detail: `${step.action} 异常：${String(e.message).slice(0, 200)}` }
   }
 }
 
