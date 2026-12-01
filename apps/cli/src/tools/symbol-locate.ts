@@ -93,18 +93,18 @@ function offsetToLine(lineStarts: readonly number[], offset: number): number {
   return low + 1;
 }
 
-function skipLineComment(content: string, i: number): number {
+export function skipLineComment(content: string, i: number): number {
   const nl = content.indexOf('\n', i);
   return nl === -1 ? content.length : nl;
 }
 
-function skipBlockComment(content: string, i: number): number {
+export function skipBlockComment(content: string, i: number): number {
   const end = content.indexOf('*/', i + 2);
   return end === -1 ? content.length : end + 2;
 }
 
 /** 跳过单/双引号字符串；未闭合时停在行尾，绝不吞掉后续真实代码 */
-function skipQuoted(content: string, i: number): number {
+export function skipQuoted(content: string, i: number): number {
   const quote = content[i] as string;
   let j = i + 1;
   while (j < content.length) {
@@ -121,7 +121,7 @@ function skipQuoted(content: string, i: number): number {
 }
 
 /** 跳过模板字符串，`${}` 里按代码递归配对花括号 */
-function skipTemplate(content: string, i: number): number {
+export function skipTemplate(content: string, i: number): number {
   let j = i + 1;
   while (j < content.length) {
     const ch = content[j] as string;
@@ -141,7 +141,7 @@ function skipTemplate(content: string, i: number): number {
 }
 
 /** 跳过正则字面量；字符类 `[...]` 里的 `/` 不算结束符 */
-function skipRegex(content: string, i: number): number {
+export function skipRegex(content: string, i: number): number {
   let j = i + 1;
   let inClass = false;
   while (j < content.length) {
@@ -160,12 +160,57 @@ function skipRegex(content: string, i: number): number {
 }
 
 /**
- * `/` 是除号还是正则开头：看前一个有意义的字符。
- * 值位置（行首、`(`、`,`、`=`、运算符之后）才是正则；`)`、`]`、标识符之后是除号。
+ * 以关键字收尾的位置（`return`、`case`、`typeof` …）后面也是值位置，`/` 是正则开头。
+ * 这条是实测补上的：真实源码里 `return /[",\n]/.test(s)` 这种写法，只看前一个字符
+ * （`n`）会判成除号，于是把正则体当代码扫，一个 `"` 就能把后面整段吞掉 ——
+ * 仓库扫描的 7925 个文件里有 21 个就是这么被误报的。
  */
-function isRegexAllowedAfter(prev: string): boolean {
+const REGEX_KEYWORDS = new Set([
+  'return',
+  'case',
+  'typeof',
+  'instanceof',
+  'in',
+  'of',
+  'new',
+  'delete',
+  'void',
+  'do',
+  'else',
+  'yield',
+  'await',
+  'throw',
+]);
+
+/**
+ * `/` 是除号还是正则开头：看前一个有意义的字符（和它所在的词）。
+ * 值位置（行首、`(`、`,`、`=`、运算符之后、关键字之后）才是正则；
+ * `)`、`]`、普通标识符之后是除号。
+ */
+export function isRegexAllowedAfter(prev: string, prevWord = ''): boolean {
   if (prev === '') return true;
+  if (/[A-Za-z0-9_$]/.test(prev)) return REGEX_KEYWORDS.has(prevWord);
   return '(,=:[!&|?{};+-*%<>~^'.includes(prev);
+}
+
+/** 词法状态的推进：只记"上一个有意义的字符"、"它所在的词"和"中间有没有隔空白"（够判除号/正则） */
+interface LexTail {
+  prev: string;
+  word: string;
+  /** 自上一个有意义字符以来出现过空白：此时再见到标识符必须**另起一个词**，
+   * 否则 `raw` 换行后的 `return` 会被拼成 "rawreturn"，关键字判不出来。 */
+  gap: boolean;
+}
+
+function advanceTail(tail: LexTail, ch: string): void {
+  if (/\s/.test(ch)) {
+    tail.gap = true;
+    return;
+  }
+  const prevWasWord = /[A-Za-z0-9_$]/.test(tail.prev) && !tail.gap;
+  tail.word = /[A-Za-z0-9_$]/.test(ch) ? (prevWasWord ? tail.word + ch : ch) : '';
+  tail.prev = ch;
+  tail.gap = false;
 }
 
 /**
@@ -175,7 +220,7 @@ function isRegexAllowedAfter(prev: string): boolean {
 export function findClosingBrace(content: string, openIndex: number): number {
   if (content[openIndex] !== '{') return -1;
   let depth = 0;
-  let prev = '';
+  const tail: LexTail = { prev: '', word: '', gap: true };
   let i = openIndex;
   while (i < content.length) {
     const ch = content[i] as string;
@@ -189,17 +234,20 @@ export function findClosingBrace(content: string, openIndex: number): number {
     }
     if (ch === '"' || ch === "'") {
       i = skipQuoted(content, i);
-      prev = ch;
+      tail.prev = ch;
+      tail.word = '';
       continue;
     }
     if (ch === '`') {
       i = skipTemplate(content, i);
-      prev = ch;
+      tail.prev = ch;
+      tail.word = '';
       continue;
     }
-    if (ch === '/' && isRegexAllowedAfter(prev)) {
+    if (ch === '/' && isRegexAllowedAfter(tail.prev, tail.word)) {
       i = skipRegex(content, i);
-      prev = '/';
+      tail.prev = '/';
+      tail.word = '';
       continue;
     }
     if (ch === '{') depth += 1;
@@ -207,7 +255,7 @@ export function findClosingBrace(content: string, openIndex: number): number {
       depth -= 1;
       if (depth === 0) return i + 1;
     }
-    if (!/\s/.test(ch)) prev = ch;
+    advanceTail(tail, ch);
     i += 1;
   }
   return -1;

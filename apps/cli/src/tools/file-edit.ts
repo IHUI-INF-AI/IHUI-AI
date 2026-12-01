@@ -29,6 +29,7 @@ import { type Tool, type ToolResult, type ToolContext, checkPathWritePermission 
 import { deleteFileOnToolHost, writeFileOnToolHost } from '../sandbox/tool-host.js';
 import { seekSequence, type MatchLevel } from './seek-sequence.js';
 import { locateSymbol, reindentBlock, type SymbolBlock } from './symbol-locate.js';
+import { checkStructure, formatStructureIssues, isStructureGatedPath } from './structure-check.js';
 import type { CheckpointManager } from '../checkpoints/index.js';
 import type { HunkTracker } from '../checkpoints/hunk-tracker.js';
 import {
@@ -335,7 +336,8 @@ export type SearchReplaceErrorCode =
   | 'SYMBOL_NOT_FOUND'
   | 'SYMBOL_AMBIGUOUS'
   | 'SYMBOL_UNCLOSED'
-  | 'SYMBOL_USAGE';
+  | 'SYMBOL_USAGE'
+  | 'EDIT_BREAKS_STRUCTURE';
 
 interface ApplyResult {
   result: string;
@@ -1015,8 +1017,6 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
             errorType: 'SYMBOL_USAGE',
           };
         }
-        const snapshotNote = snapshotBeforeEdit(ctx, [abs], 'auto_pre_edit_file');
-
         let applied: ApplyResult;
         if (symbolBlock !== null) {
           const symbolic = applySymbolEdit(original, symbolBlock, args);
@@ -1040,6 +1040,32 @@ export function createEditFileTool(ctx: EditToolContext): Tool {
           }
           applied = appliedSearch;
         }
+
+        // 结构闸(第三十七轮):落盘之前先问一句"这份内容还站得住吗"。
+        // 只查配对(括号/字符串/模板/注释),不看语法树 —— 编译器的活不在这里干。
+        // 只在"改之前是好的"时拦:原文本来就有结构问题(正在修一个坏文件)时拦下来
+        // 等于不让人修,那是帮倒忙。
+        if (isStructureGatedPath(filePath)) {
+          const before = checkStructure(original);
+          if (before.length === 0) {
+            const after = checkStructure(applied.result);
+            if (after.length > 0) {
+              return {
+                success: false,
+                output: '',
+                error:
+                  '这次编辑会把文件结构写坏(改之前是好的),已拦下,文件一个字都没动:\n' +
+                  `${formatStructureIssues(after)}\n` +
+                  '常见原因:整体替换一个块时漏了结尾的 } / ) / ],或者新块里的字符串、模板没闭合。' +
+                  '改法:整体替换时把整块(含闭合括号)一起写;只改块内片段时用 symbol+search+replace。',
+                errorType: 'EDIT_BREAKS_STRUCTURE',
+              };
+            }
+          }
+        }
+
+        // 快照放到落盘前的最后一步:前面任何一道闸拒了,都不该先付一次磁盘复制的成本
+        const snapshotNote = snapshotBeforeEdit(ctx, [abs], 'auto_pre_edit_file');
 
         const { startLine, endLine } = computeChangedRange(original, applied.result);
         warnConflictIfAny(ctx, abs, startLine, endLine);
