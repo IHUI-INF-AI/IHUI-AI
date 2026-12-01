@@ -187,6 +187,12 @@ describe('ReadResultDedup（第四十九轮）', () => {
     commitRead(dedup);
     dedup.probe({ toolName: 'read_file', args: { path: 'src/a.ts' }, output: 'line1\nline2', ok: true, turn: 2 });
     dedup.reset();
-    expect(dedup.stats()).toEqual({ records: 0, hits: 0, savedChars: 0, eligibleTools: DEDUP_ELIGIBLE_TOOLS.length });
+    expect(dedup.stats()).toEqual({
+      records: 0,
+      hits: 0,
+      savedChars: 0,
+      eligibleTools: DEDUP_ELIGIBLE_TOOLS.length,
+      unrecoverableRetreats: 0,
+    });
   });
 });

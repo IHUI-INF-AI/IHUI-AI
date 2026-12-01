@@ -161,7 +161,7 @@ import { CONTEXT_BUDGET_THRESHOLD, DEFAULT_TRIGGER_RATIO } from '@ihui/context-c
 import { ContextGuards } from '../context-guards.js';
 import { isPromptTooLongErrorMessage, recoverAfterOverflow } from '../context-guards.js';
 import { envelopeToolResult, DEFAULT_SPILL_TTL_MS, ReadStateTracker } from '../tools/result-envelope/index.js';
-import { ReadResultDedup, fingerprintArgs } from '../tools/result-dedup.js';
+import { ReadResultDedup, fingerprintArgs, DEDUP_DEFAULT_CAPACITY } from '../tools/result-dedup.js';
 import {
   diffLineSets,
   readPriorArtifact,
@@ -169,9 +169,17 @@ import {
   shouldUseDiffView,
 } from '../tools/result-diff-view.js';
 import { formatInjectionBanner, scanForInjection } from '../tools/result-injection-guard.js';
+import { verifyArtifactRecoverable } from '../tools/artifact-recoverability.js';
 
 // 第四十九轮：只读结果复用表。会话级（一个 CLI 进程一条会话），跨回合共享。
-const readResultDedup = new ReadResultDedup();
+// 第五十四轮：折叠前加可取回性闸 —— 产物被清理/删除/越界/过期时退回全量，不再"折叠后原文永久丢失"。
+// 工作区路径要等回合开始才知道，所以这里用一个懒绑定变量，默认空串 = 不校验（保持旧行为）。
+let dedupWorkspacePath = '';
+const readResultDedup = new ReadResultDedup(DEDUP_DEFAULT_CAPACITY, {
+  recoverable: (artifactPath) =>
+    dedupWorkspacePath !== '' &&
+    verifyArtifactRecoverable(artifactPath, { workspacePath: dedupWorkspacePath }).ok,
+});
 // 流式期工具登记账本:登记 + 提前执行 + 恢复锚点(机制在 stream-tool-ledger.ts)
 import {
   StreamToolLedger,
@@ -2455,6 +2463,8 @@ async function runToolLoopInner(
   // runPreToolCall/runPostToolCall 的钩子子进程。这里一次性派生注入:有 opts.signal 才
   // 展开新对象(无 signal 时原样复用 opts.ctx,行为逐零差异);opts.ctx 在本函数内只读
   // 不写(已全量核点),浅拷贝无漂移面。
+  // 第五十四轮：可取回性闸的工作区基准（一次赋值，本回合内所有折叠判定都用它）
+  dedupWorkspacePath = opts.ctx.workspacePath
   const baseToolCtx: ToolContext = {
     ...opts.ctx,
     ...(opts.signal ? { signal: opts.signal } : {}),

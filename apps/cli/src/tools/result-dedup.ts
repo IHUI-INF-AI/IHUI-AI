@@ -51,7 +51,14 @@ export interface DedupCommitInput extends DedupProbeInput {
 export type DedupProbe =
   | {
       hit: false;
-      reason: 'ineligible' | 'failed' | 'empty' | 'first' | 'changed' | 'no-artifact';
+      reason:
+    | 'ineligible'
+    | 'failed'
+    | 'empty'
+    | 'first'
+    | 'changed'
+    | 'no-artifact'
+    | 'artifact-unrecoverable';
       /** reason='changed' 时给出上一次的产物路径：差集视图要回读它才不会少给内容 */
       previousArtifactPath?: string;
       /** reason='changed' 时给出上一次首次登记的轮次：差集文案要写"相对第几轮" */
@@ -84,6 +91,8 @@ export interface DedupStats {
   hits: number;
   savedChars: number;
   eligibleTools: number;
+  /** 第五十四轮：因产物取不回而退回全量的次数 */
+  unrecoverableRetreats: number;
 }
 
 /** 稳定指纹：参数按键排序、跳过 undefined，只取标量与标量数组（嵌套对象走 JSON 原文） */
@@ -144,11 +153,21 @@ function repeatNote(opts: {
 export class ReadResultDedup {
   private readonly capacity: number;
   private readonly records = new Map<string, DedupRecord>();
+  /**
+   * 第五十四轮：折叠前的可取回性闸。返回 false 表示"这份产物现在读不回来了"。
+   * 刻意做成注入（默认不校验）：纯内存表不该自己碰盘，测试也不需要真产物目录。
+   */
+  private readonly recoverable?: (artifactPath: string) => boolean;
   private hits = 0;
   private savedChars = 0;
+  private unrecoverableRetreats = 0;
 
-  constructor(capacity: number = DEDUP_DEFAULT_CAPACITY) {
+  constructor(
+    capacity: number = DEDUP_DEFAULT_CAPACITY,
+    options: { recoverable?: (artifactPath: string) => boolean } = {},
+  ) {
     this.capacity = Math.max(1, capacity);
+    this.recoverable = options.recoverable;
   }
 
   /** 判定这次调用要不要折叠；不改表（真正的登记在 commit） */
@@ -171,6 +190,20 @@ export class ReadResultDedup {
       };
     }
     if (!previous.artifactPath) return { hit: false, reason: 'no-artifact' };
+
+    // 第五十四轮：折叠前先验一次"产物现在还能读回来吗"（工作区内 / 普通文件 / 非空 / 未过保留期）。
+    // 取不回就退回全量，并**摘掉这条记录** —— 否则下一轮还会命中、还会退化，每次都白记一次击穿。
+    // 这一步的代价是每次命中多一次 stat；收益是"折叠后原文永久丢失"这件事在运行时不再可能。
+    if (this.recoverable && !this.recoverable(previous.artifactPath)) {
+      this.records.delete(key);
+      this.unrecoverableRetreats += 1;
+      return {
+        hit: false,
+        reason: 'artifact-unrecoverable',
+        previousArtifactPath: previous.artifactPath,
+        previousFirstTurn: previous.firstTurn,
+      };
+    }
 
     // LRU：命中即移到队尾
     this.records.delete(key);
@@ -226,6 +259,7 @@ export class ReadResultDedup {
       hits: this.hits,
       savedChars: this.savedChars,
       eligibleTools: DEDUP_ELIGIBLE_TOOLS.length,
+      unrecoverableRetreats: this.unrecoverableRetreats,
     };
   }
 
@@ -234,10 +268,14 @@ export class ReadResultDedup {
     this.records.clear();
     this.hits = 0;
     this.savedChars = 0;
+    this.unrecoverableRetreats = 0;
   }
 }
 
 /** 一行读数 */
 export function formatDedupStats(stats: DedupStats): string {
-  return `[结果复用] 记录 ${stats.records} 条 ｜ 命中 ${stats.hits} 次 ｜ 省下 ${stats.savedChars} 字符 ｜ 白名单 ${stats.eligibleTools} 枚工具`;
+  return (
+    `[结果复用] 记录 ${stats.records} 条 ｜ 命中 ${stats.hits} 次 ｜ 省下 ${stats.savedChars} 字符 ｜ 白名单 ${stats.eligibleTools} 枚工具` +
+    (stats.unrecoverableRetreats > 0 ? ` ｜ 产物取不回退回全量 ${stats.unrecoverableRetreats} 次` : '')
+  );
 }
