@@ -62,9 +62,10 @@ def task_timeout_seconds(task: AgentTask) -> float:
     return max(1.0, value)
 
 
-# 需要 asyncio 子进程的任务类型。Windows 的 SelectorEventLoop(worker 为了 psycopg
-# 必须用这个)不支持子进程;这里显式拒绝并给出可诊断的错误码,不让它变成一条
-# NotImplementedError 被当成"执行器偶发故障"反复重试。
+# 需要 asyncio 子进程的任务类型。运行时按"当前循环能不能起子进程"判定:
+# Proactor(2026-12-01 起 worker 的默认策略)支持,Selector 不支持。
+# 不支持时显式拒绝并给可诊断错误码,不让它变成一条 NotImplementedError
+# 被当成"执行器偶发故障"反复重试。
 SUBPROCESS_TASK_TYPES: frozenset[str] = frozenset({"long_running_command"})
 
 
