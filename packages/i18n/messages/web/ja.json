@@ -28742,7 +28742,18 @@
     "levelLit": "点灯",
     "levelBlue": "ブルー",
     "levelGold": "ゴールド",
-    "levelRainbow": "レインボー"
+    "levelRainbow": "レインボー",
+    "radarReportOpen": "無料枠を報告",
+    "radarReportTitle": "無料枠を報告",
+    "radarReportDesc": "見つけた無料枠を教えてください。確認が通ると自動で一覧に表示されます。対象はベンダー公式ページのみで、コミュニティ投稿や第三者まとめサイトは受け付けません。",
+    "radarReportUrlPlaceholder": "キャンペーンページのURL（https://…）",
+    "radarReportProviderPlaceholder": "ベンダー名（任意）",
+    "radarReportNotePlaceholder": "補足（任意）：どこで見たか など",
+    "radarReportSubmit": "送信",
+    "radarReportFailed": "送信に失敗しました。しばらくしてから再試行してください",
+    "radarOpenClient": "クライアントを開いて受け取る",
+    "radarClientMissing": "反応がない？クライアントをダウンロード",
+    "radarClientMissingNoLink": "起動しない？公式ダウンロードページへ"
   },
   "apiDocs": {
     "curlPlaceholder": "cURLコマンドを入力してテスト…",

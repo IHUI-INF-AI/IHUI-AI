@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
+- 📚 Docs:同步 AI 世界页签修复的近期更新条目 (982343d3e)
 - 🐞 Fix:补齐 AI 世界页签与 Star 数文案 (46ef58dea)
 - 🔧 Chore/Other:登记 @levischuck/tiny-cbor 0.2.11 补丁级碎片(13 条) (905a7d76c)
 - 🔧 Chore/Other:mask-fade 豁免续期至 2027-06-30, E2 到期门归零 (3aec436f1)

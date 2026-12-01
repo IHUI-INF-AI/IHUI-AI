@@ -164,6 +164,13 @@ export const freeTokenOffers = pgTable(
     claimUrl: text('claim_url'),
     /** web / client / app / mixed：决定按钮文案与唤起方式 */
     claimMode: varchar('claim_mode', { length: 20 }),
+    /**
+     * 客户端深链（如 workbuddy://）。有它才能「一键唤起本机客户端」；
+     * 唤不起来时前端退到 downloadUrl 的下载页——不能直接把人扔到一个装不上的商店页。
+     */
+    deepLink: text('deep_link'),
+    /** 官网下载页，深链唤不起时的兜底落点 */
+    downloadUrl: text('download_url'),
     /** 上架时照抄的 1-3 句厂商原话，巡查的唯一判据 */
     quoteSnapshot: text('quote_snapshot'),
     /** 原话归一化后的 hash，比对时先比 hash 再比文本，省一次全文比较 */
@@ -261,6 +268,44 @@ export const freeTokenCards = pgTable(
   }),
 )
 
+/**
+ * 提报表：用户送进来的羊毛线索。
+ *
+ * 为什么不直接写 candidates：candidates 的 rawHash 是由信源正文算的，提报只有 URL 和一句话，
+ * 硬塞进去会让「这条线索从哪来、抓取失败该怪谁」查不清。这里只记「谁报了哪条链接」，
+ * 处理结果与驳回理由都留在本表，通过的那一条再由维护轮复制成 candidate，走同一条判定流水线。
+ */
+export const freeTokenReports = pgTable(
+  'free_token_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    /** 登录后提报才有值；匿名提报为 null */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** 提报的链接，必须是厂商自己的页面 */
+    url: text('url').notNull(),
+    /** 一句话说明，可空 */
+    note: varchar('note', { length: 300 }),
+    /** 提报人自述的厂商名，只作判定提示，不当证据 */
+    providerHint: varchar('provider_hint', { length: 120 }),
+    /** pending / processing / accepted / rejected */
+    status: varchar('status', { length: 20 }).default('pending').notNull(),
+    /** 通过后复制出的候选 ID，用于追溯 */
+    candidateId: uuid('candidate_id').references(() => freeTokenCandidates.id, {
+      onDelete: 'set null',
+    }),
+    /** 驳回原因；用户在「我提报的」里能看到为什么没收录 */
+    rejectReason: text('reject_reason'),
+    /** 抓取尝试次数：临时故障不该立刻驳回，连试三次都打不开才收尾 */
+    attemptCount: integer('attempt_count').default(0).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  },
+  (t) => ({
+    statusIdx: index('ix_free_token_reports_status').on(t.status, t.createdAt),
+    userIdx: index('ix_free_token_reports_user').on(t.userId, t.createdAt),
+  }),
+)
+
 export type FreeTokenSource = typeof freeTokenSources.$inferSelect
 export type FreeTokenSourceInsert = typeof freeTokenSources.$inferInsert
 export type FreeTokenCandidate = typeof freeTokenCandidates.$inferSelect
@@ -271,4 +316,6 @@ export type FreeTokenClaim = typeof freeTokenClaims.$inferSelect
 export type FreeTokenClaimInsert = typeof freeTokenClaims.$inferInsert
 export type FreeTokenCard = typeof freeTokenCards.$inferSelect
 export type FreeTokenCardInsert = typeof freeTokenCards.$inferInsert
+export type FreeTokenReport = typeof freeTokenReports.$inferSelect
+export type FreeTokenReportInsert = typeof freeTokenReports.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

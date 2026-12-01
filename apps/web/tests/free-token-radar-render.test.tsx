@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ReactNode } from 'react'
 
-import { render, cleanup, screen, waitFor } from '@testing-library/react'
+import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -40,6 +40,7 @@ const { mockApi } = vi.hoisted(() => ({
     claimFreeTokenOffer: vi.fn(),
     revokeFreeTokenClaim: vi.fn(),
     listFreeTokenCards: vi.fn(),
+    createFreeTokenReport: vi.fn(),
   },
 }))
 
@@ -194,6 +195,45 @@ describe('FreeTokenRadar 渲染', () => {
     })
     render(wrap(<FreeTokenRadar />))
     expect(await screen.findByText('雷达正在扫描')).toBeTruthy()
+  })
+
+  it('点「提报一条羊毛」展开表单，填链接提交后回显服务端的说法', async () => {
+    mockApi.listFreeTokenOffers.mockResolvedValue({
+      success: true,
+      data: offersPayload([offer()]),
+    })
+    mockApi.createFreeTokenReport.mockResolvedValue({
+      success: true,
+      data: {
+        id: 'r1',
+        status: 'pending',
+        message: '收到，核实通过后会自动出现在列表里',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      },
+    })
+    render(wrap(<FreeTokenRadar />))
+    await screen.findByText('提报一条羊毛')
+    fireEvent.click(screen.getAllByText('提报一条羊毛')[0])
+    const input = await screen.findByLabelText('活动页链接（https://…）')
+    fireEvent.change(input, { target: { value: 'https://kimi.com/activity' } })
+    fireEvent.click(screen.getByText('提交'))
+    await waitFor(() => expect(mockApi.createFreeTokenReport).toHaveBeenCalled())
+    expect(await screen.findByText('收到，核实通过后会自动出现在列表里')).toBeTruthy()
+  })
+
+  it('有客户端深链时给「打开客户端去领」，不冒充普通网页链接', async () => {
+    mockApi.listFreeTokenOffers.mockResolvedValue({
+      success: true,
+      data: offersPayload([
+        offer({
+          deepLink: 'workbuddy://open?id=1',
+          downloadUrl: 'https://workbuddy.example/download',
+        }),
+      ]),
+    })
+    render(wrap(<FreeTokenRadar />))
+    const label = await screen.findByText('打开客户端去领')
+    expect(label.closest('button')).toBeTruthy()
   })
 
   it('没核实过的条目标「未核实」，不冒充已核实', async () => {

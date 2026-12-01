@@ -26,6 +26,9 @@ import {
   normalizeText,
   hashText,
   offerSlug,
+  isOfficialHost,
+  hasOfficialLink,
+  activityFingerprint,
   amountKey,
   LEVEL_THRESHOLDS,
 } from '../free-tokens/rules'
@@ -308,6 +311,54 @@ describe('文本归一化与标识', () => {
     expect(amountKey('免费体验')).toBeNull()
     expect(amountKey('')).toBeNull()
     expect(amountKey(null)).toBeNull()
+  })
+})
+
+describe('官方域名验真', () => {
+  it('官方域名与其子域都算官方', () => {
+    expect(isOfficialHost('https://siliconflow.cn/pricing')).toBe(true)
+    expect(isOfficialHost('https://docs.siliconflow.cn/cn/userguide/quickstart')).toBe(true)
+    expect(isOfficialHost('https://cloud.tencent.com/document/product/1729/97731')).toBe(true)
+  })
+
+  it('形近域名与后缀欺骗一律不算', () => {
+    // 假官网最常见的两种：换个连字符的形近域名、把官方域名塞进 query 骗人
+    expect(isOfficialHost('https://siliconflow-cn.com/free')).toBe(false)
+    expect(isOfficialHost('https://siliconflow.cn.evil.example/free')).toBe(false)
+    expect(isOfficialHost('https://evil.example/?u=siliconflow.cn')).toBe(false)
+  })
+
+  it('不是 URL 就返回 false，不抛', () => {
+    expect(isOfficialHost('不是链接')).toBe(false)
+    expect(isOfficialHost('')).toBe(false)
+  })
+
+  it('文本里直链官方页才算证据', () => {
+    expect(hasOfficialLink('活动在这 https://kimi.com/activity 自己看')).toBe(true)
+    expect(hasOfficialLink('详见 https://mp.weixin.qq.com/s/abc')).toBe(false)
+    expect(hasOfficialLink('没有链接的一段话')).toBe(false)
+  })
+})
+
+describe('活动指纹', () => {
+  const url = 'https://platform.minimaxi.com/document/price'
+
+  it('同一页、同一厂商、同一组数字 → 同一个活动（措辞不同也算）', () => {
+    const a = activityFingerprint('MiniMax', url, '前 5 张图片输入免费', '视频生成免费额度（前5张图片输入免费）')
+    const b = activityFingerprint('MiniMax', url, '前 5 张图片免费', '图片输入前5张免费')
+    expect(a).toBe(b)
+  })
+
+  it('同一页、不同额度数字 → 两个活动，不并', () => {
+    const a = activityFingerprint('MiniMax', url, '前 5 张图片免费', '图片')
+    const b = activityFingerprint('MiniMax', url, '每月 100 万 tokens', '语音')
+    expect(a).not.toBe(b)
+  })
+
+  it('一个数字都没有时退回标题前十字，不同标题不并成一条', () => {
+    const a = activityFingerprint('P', url, null, '新人礼包')
+    const b = activityFingerprint('P', url, null, '限时免费体验')
+    expect(a).not.toBe(b)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

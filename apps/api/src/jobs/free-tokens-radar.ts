@@ -21,7 +21,7 @@
  */
 
 import cron, { type ScheduledTask } from 'node-cron'
-import { and, asc, eq, or } from 'drizzle-orm'
+import { and, asc, eq, or, sql } from 'drizzle-orm'
 
 import {
   freeTokenCandidates,
@@ -377,6 +377,35 @@ export async function judgeCandidate(
 }
 
 /**
+ * 把一次判定写回候选行。
+ *
+ * radar 与「用户提报」共用这一份口径：判定结果怎么写、状态怎么流转只能有一处定义，
+ * 两处各写一份，迟早出现「同样的羊毛，雷达标 promoted、提报标 rejected」。
+ */
+export async function storeJudgement(
+  candidateId: string,
+  judged: { verdict: string; reason: string | null; offers: JudgedOffer[] },
+): Promise<void> {
+  await db
+    .update(freeTokenCandidates)
+    .set({
+      llmVerdict: judged.verdict,
+      llmReason: judged.reason,
+      llmModel: JUDGE_MODEL ?? 'default',
+      llmPayload: judged.offers.length > 0 ? { offers: judged.offers } : null,
+      offerCount: judged.offers.length,
+      status:
+        judged.verdict === 'wool'
+          ? 'promoted'
+          : judged.verdict === 'not_wool'
+            ? 'rejected'
+            : 'pending',
+      processedAt: new Date(),
+    })
+    .where(eq(freeTokenCandidates.id, candidateId))
+}
+
+/**
  * 跑一轮雷达。
  * @param opts.limit 本轮最多处理几个信源
  * @param opts.dry 只抓不写（排查信源可用性时用）
@@ -410,7 +439,13 @@ export async function syncFreeTokenRadar(
       result.fetched++
       const items = extractPageItems(html, source.url)
 
+      // 社区源的首页一翻就是几十条，全放进来会把判定配额吃干，官方源的新活动反而排不上。
+      // 每个非官方源每轮最多入 4 条，官方源不限。
+      const perSourceCap = source.tier === 1 ? Number.POSITIVE_INFINITY : 4
+      let insertedThisSource = 0
+
       for (const item of items) {
+        if (insertedThisSource >= perSourceCap) break
         const rawText = `${item.title}\n${item.text}`.slice(0, MAX_PROMPT_TEXT)
         const rawHash = hashText(`${source.id}|${rawText}`)
         const pf = prefilter(`${item.title} ${item.text}`)
@@ -435,7 +470,10 @@ export async function syncFreeTokenRadar(
           .onConflictDoNothing({ target: freeTokenCandidates.rawHash })
           .returning({ id: freeTokenCandidates.id })
 
-        if (inserted.length > 0) result.candidates++
+        if (inserted.length > 0) {
+          result.candidates++
+          insertedThisSource++
+        }
       }
 
       await db
@@ -483,9 +521,11 @@ export async function syncFreeTokenRadar(
   if (opts.dry) return result
 
   // 判定阶段：优先旧线索，补判上次模型失败/未判的
-  const pending = await db
-    .select()
+  // 判定配额按「官方源优先」排：社区线索再多，也不能把官方新活动的判定挤掉。
+  const pendingRows = await db
+    .select({ candidate: freeTokenCandidates })
     .from(freeTokenCandidates)
+    .leftJoin(freeTokenSources, eq(freeTokenCandidates.sourceId, freeTokenSources.id))
     .where(
       and(
         eq(freeTokenCandidates.status, 'pending'),
@@ -495,8 +535,9 @@ export async function syncFreeTokenRadar(
         ),
       ),
     )
-    .orderBy(asc(freeTokenCandidates.discoveredAt))
+    .orderBy(sql`COALESCE(${freeTokenSources.tier}, 3) ASC`, asc(freeTokenCandidates.discoveredAt))
     .limit(MAX_LLM_CALLS_PER_RUN)
+  const pending = pendingRows.map((r) => r.candidate)
 
   const allSources = await db
     .select({
@@ -520,23 +561,7 @@ export async function syncFreeTokenRadar(
     if (judged.verdict === 'error') result.judgeErrors++
     if (judged.verdict === 'wool') result.wool++
 
-    await db
-      .update(freeTokenCandidates)
-      .set({
-        llmVerdict: judged.verdict,
-        llmReason: judged.reason,
-        llmModel: JUDGE_MODEL ?? 'default',
-        llmPayload: judged.offers.length > 0 ? { offers: judged.offers } : null,
-        offerCount: judged.offers.length,
-        status:
-          judged.verdict === 'wool'
-            ? 'promoted'
-            : judged.verdict === 'not_wool'
-              ? 'rejected'
-              : 'pending',
-        processedAt: new Date(),
-      })
-      .where(eq(freeTokenCandidates.id, candidate.id))
+    await storeJudgement(candidate.id, judged)
   }
 
   // 判完立刻上架。上架实现只有 watch 里那一条（抓页面取原话、算核实状态、幂等 upsert），

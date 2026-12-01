@@ -28742,7 +28742,18 @@
     "levelLit": "점등",
     "levelBlue": "블루",
     "levelGold": "골드",
-    "levelRainbow": "레인보우"
+    "levelRainbow": "레인보우",
+    "radarReportOpen": "무료 한도 제보",
+    "radarReportTitle": "무료 한도 제보",
+    "radarReportDesc": "발견한 무료 한도를 알려주세요. 확인되면 자동으로 목록에 표시됩니다. 벤더 공식 페이지만 받고, 커뮤니티 게시글이나 제3자 집계 사이트는 받지 않습니다.",
+    "radarReportUrlPlaceholder": "캠페인 페이지 URL (https://…)",
+    "radarReportProviderPlaceholder": "벤더 이름(선택)",
+    "radarReportNotePlaceholder": "추가 설명(선택), 예: 어디서 봤는지",
+    "radarReportSubmit": "제출",
+    "radarReportFailed": "제출 실패, 잠시 후 다시 시도하세요",
+    "radarOpenClient": "클라이언트 열어서 받기",
+    "radarClientMissing": "반응이 없나요? 클라이언트 다운로드",
+    "radarClientMissingNoLink": "열리지 않나요? 공식 다운로드 페이지 확인"
   },
   "apiDocs": {
     "curlPlaceholder": "cURL 명령을 입력하여 테스트…",

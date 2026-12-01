@@ -119,4 +119,69 @@ export function extractPageItems(html: string, baseUrl: string, maxItems = 24): 
   }
   return items
 }
+
+/**
+ * 从页面里抽客户端深链（例如 workbuddy://）。
+ *
+ * 只认自定义协议：http(s)、data、javascript 都不算，file/mailto/tel 这类也不是「唤起客户端」。
+ * 抽不到就返回 null——宁可不给唤起按钮，也不要给一个点了没反应的假按钮。
+ */
+export function extractDeepLink(html: string): string | null {
+  const candidates = html.match(/[a-z][a-z0-9+.-]{1,20}:\/\/[^\s"'<>)\\]*/gi) ?? []
+  for (const raw of candidates) {
+    const link = raw.trim()
+    const scheme = link.slice(0, link.indexOf(':')).toLowerCase()
+    if (
+      [
+        'http',
+        'https',
+        'data',
+        'javascript',
+        'file',
+        'mailto',
+        'tel',
+        'ftp',
+        'ws',
+        'wss',
+        'blob',
+      ].includes(scheme)
+    ) {
+      continue
+    }
+    // 太短的协议头多半是正文里的误命中（如 `a://` 这种占位符）
+    if (link.length < scheme.length + 5) continue
+    return link.slice(0, 300)
+  }
+  return null
+}
+
+/**
+ * 从页面里抽官网下载页。
+ *
+ * 只认同域（含子域）的链接：跳到第三方应用商店、或者某个不相干博客的「下载」链接，
+ * 都不是「厂商官网下载页」，拿来兜底只会把用户带偏。
+ */
+export function extractDownloadUrl(html: string, baseUrl: string): string | null {
+  const $ = cheerio.load(html)
+  const baseHost = new URL(baseUrl).hostname.replace(/^www\./, '').toLowerCase()
+  let found: string | null = null
+  $('a[href]').each((_, el) => {
+    if (found) return
+    const href = ($(el).attr('href') ?? '').trim()
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return
+    const text = ($(el).text() || '').replace(/\s+/g, ' ').trim()
+    if (!/(download|下载|客户端|桌面端|desktop)/i.test(`${href} ${text}`)) return
+    let abs: URL
+    try {
+      abs = new URL(href, baseUrl)
+    } catch {
+      return
+    }
+    if (!/^https?:$/.test(abs.protocol)) return
+    const host = abs.hostname.replace(/^www\./, '').toLowerCase()
+    if (host !== baseHost && !host.endsWith(`.${baseHost}`)) return
+    found = abs.toString()
+  })
+  return found
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

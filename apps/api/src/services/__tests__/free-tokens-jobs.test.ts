@@ -21,6 +21,7 @@ import {
   normalizeJudgedOffers,
 } from '../../jobs/free-tokens-radar'
 import { pageSaysEnded, pickQuoteFromPage, quoteStillPresent } from '../../jobs/free-tokens-watch'
+import { extractDeepLink, extractDownloadUrl } from '../free-tokens/http'
 
 // 判定环节只打桩模型调用：这条链最容易错的是「模型回什么、我们怎么解」，不是 HTTP 本身。
 vi.mock('../../utils/ai-service-fetch.js', () => ({
@@ -362,6 +363,28 @@ describe('judgeCandidate 判定解包与降级', () => {
     const r = await judgeCandidate(fakeCandidate('t', 'text'), 'src', null)
     expect(r.verdict).toBe('not_wool')
     expect(r.reason).toBeTruthy()
+  })
+})
+
+describe('客户端唤起信息抽取', () => {
+  it('抽得到自定义协议，抽不到就是 null', () => {
+    expect(extractDeepLink('<a href="workbuddy://open?id=1">打开</a>')).toBe('workbuddy://open?id=1')
+    // 普通网页链接不是「唤起客户端」的证据
+    expect(extractDeepLink('<a href="https://kimi.com">官网</a>')).toBeNull()
+    expect(extractDeepLink('没有任何链接的一段话')).toBeNull()
+  })
+
+  it('只认同域的下载页，第三方下载站不算', () => {
+    expect(
+      extractDownloadUrl('<a href="/download">下载客户端</a>', 'https://workbuddy.example/free'),
+    ).toBe('https://workbuddy.example/download')
+    // 跳到别人的站（应用商店、下载站）不是「官网下载页」
+    expect(
+      extractDownloadUrl(
+        '<a href="https://third-party.example/app">下载客户端</a>',
+        'https://workbuddy.example/free',
+      ),
+    ).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
