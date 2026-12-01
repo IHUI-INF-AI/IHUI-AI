@@ -395,6 +395,19 @@ async function main() {
         result.recovered ? `${result.detail}（重载后成功；首次：${result.firstDetail}）` : result.detail,
       )
       if (!result.ok && !step.optional) {
+        // 先留一张现场图再决定怎么收场：真实站点上「点不到」到底是改版、
+        // 引导浮层还是登录态丢了，只有图能说清。截图失败不影响后续分支。
+        try {
+          if (shotDir) {
+            mkdirSync(shotDir, { recursive: true })
+            await page
+              .screenshot({ path: join(shotDir, `claim-${runId}-step${stepIndex}.png`) })
+              .catch(() => {})
+          }
+        } catch {
+          /* 排查辅助，失败就算了 */
+        }
+        logLine(`第 ${stepIndex} 步失败现场已截图（如有）`)
         if (result.hitLoginWall) {
           await finish('failed', {
             error: `第 ${stepIndex} 步「${step.label}」重试时回到了登录页，登录态可能已失效，请重新发起一次代领`,
