@@ -99,11 +99,17 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-01**
-- 🔧 Chore/Other:同步更新日志四语言 (d3e9a9a61)
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (2f7cc1776)
+- 🔧 Chore/Other:同步路由覆盖产物(302/302 契约行 → 241 屏 + 60 alias, 0 未解析) (0119fb37b)
+- 🔧 Chore/Other:清偿八条未映射 web 路由 —— 逐条如实判定并写明动态段/工作区缺口 (96bf2538d)
+- 🔧 Chore/Other:同步更新日志四语言(门自动产物) (77fcb762e)
+- 🔧 Chore/Other:门自动产物同步 (119410aae)
+- 🐞 Fix:RN 记忆页进页即拉长期记忆,小程序同源壳自动跟随 (ba22a0554)
+- 🔧 Chore/Other:同步更新日志四语言 (cbe87acf4)
 - 🔧 Chore/Other:钉住 /start 卡片登录态自动发送载荷 (4045d02cf)
-- 🔧 Chore/Other:门自动产物同步 (9957379d1)
+- 🚀 Feature/Improvement:长期记忆接入移动双端 UI - 我的记忆一屏两 tab 覆盖 /api/memory 与 /api/longterm-memory (a5c5f4103)
+- 🐞 Fix:worker 改回 Proactor(存储层同步化后不再需要牺牲子进程能力),long_running_command 可在 worker 内执行 (b03ff8b0b)
 - 🐞 Fix:worker 启动器加 -BindRepo 并修正日志路径,避免被 IHUI_AI_ROOT 带到旧副本;计划任务默认绑定本仓库 (29ca40fd1)
-- 🐞 Fix:按用户限流等连接就绪再计数，冷启动首请求不再被误判放行 (2f5c80237)
 - 🔧 Chore/Other:补线上 wss 与 NSIS 安装包验收证据 (0c620e316)
 - 🚀 Feature/Improvement:八卡接入 Agent 对话与工具预选 (fb8bf8d4c)
 - 🔧 Chore/Other:同步更新日志四语言(门自动产物) (fb6bcf7c9)
