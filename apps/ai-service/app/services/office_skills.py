@@ -1706,6 +1706,28 @@ def _pdf_batch_read_sync(files: list[Path], arguments: dict[str, Any]) -> dict[s
         finally:
             pdf.close()
 
+    invoice_summary = {
+        "invoice_count": 0,
+        "amount_total": 0.0,
+        "tax_total": 0.0,
+        "total_total": 0.0,
+    }
+    for item in results:
+        hints = item.get("invoice_hints") or {}
+        if not hints.get("发票号码"):
+            continue
+        invoice_summary["invoice_count"] += 1
+        for field, key in (
+            ("amount_total", "金额"),
+            ("tax_total", "税额"),
+            ("total_total", "价税合计"),
+        ):
+            try:
+                value = float(str(hints.get(key) or "0").replace(",", ""))
+            except ValueError:
+                value = 0.0
+            invoice_summary[field] = round(float(invoice_summary[field]) + value, 2)
+
     return {
         "ok": not errors,
         "tool": tool,
@@ -1713,6 +1735,9 @@ def _pdf_batch_read_sync(files: list[Path], arguments: dict[str, Any]) -> dict[s
         "failed_count": len(errors),
         "errors": errors,
         "total_chars": total_chars,
+        # 汇总放在 files 前面：批量结果很长，放末尾会被工具结果预览截断，
+        # 模型看不到就又会自己口算。
+        "invoice_summary": invoice_summary,
         "files": results,
     }
 
@@ -2322,7 +2347,7 @@ def _pdf_batch_tool() -> MCPTool:
         name=PDF_BATCH_TOOL,
         description=(
             "批量读取 PDF 文本：传 paths 数组或 directory+pattern，一次返回每个文件的正文、"
-            "页数、扫描件提示和发票常见字段（发票号/金额/税额/日期/购买方）。只读，不需要审批。"
+            "页数、扫描件提示、发票常见字段（发票号/金额/税额/日期/购买方）和跨文件合计。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",

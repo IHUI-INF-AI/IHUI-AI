@@ -525,6 +525,11 @@ async def test_pdf_batch_read_extracts_invoice_hints(office_dir: Path):
     assert first["invoice_hints"]["金额"] == "1000.00"
     assert first["invoice_hints"]["税额"] == "60.00"
     assert first["invoice_hints"]["购买方"] == "长春甲客户"
+    summary = result["invoice_summary"]
+    assert summary["invoice_count"] == 2
+    assert summary["amount_total"] == 3000.0
+    assert summary["tax_total"] == 180.0
+    assert summary["total_total"] == 3180.0
 
 
 @pytest.mark.asyncio

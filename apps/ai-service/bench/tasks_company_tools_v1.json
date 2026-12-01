@@ -276,7 +276,7 @@
       "id": "office-pdf-invoice-13",
       "category": "office",
       "title": "批量提取 PDF 发票字段",
-      "prompt": "从 20 张 PDF 发票提取发票号、金额、税额、开票日期、购买方，生成发票台账 Excel；表头必须为 发票号码、开票日期、购买方、金额、税额、价税合计，金额两位小数。",
+      "prompt": "从 20 张 PDF 发票提取发票号、金额、税额、开票日期、购买方，生成发票台账 Excel；表头必须为 发票号码、开票日期、购买方、金额、税额、价税合计，金额两位小数；excel_write 的 money_columns 必须包含金额、税额、价税合计三列，合计用 SUM 公式。最终答复如需复述合计，必须使用 pdf_batch_read 返回的 invoice_summary，不要自行口算。",
       "required_tools": [
         "pdf_batch_read",
         "excel_write"

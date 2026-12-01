@@ -30,7 +30,7 @@ version: 1.4.0
 - 分组统计：`excel_aggregate`，参数 `path`，可选 `sheet`、`filters`、`group_by`、`aggregations`、`sort_by`、`sort_desc`、`limit`。大表先聚合再写文件，不要用 `excel_read` 把几千行原文塞进上下文；传 `detail=true` 可同时拿筛选后的明细行。
 - 一键多页报表：`excel_report`，参数 `source_path`、`output_path`，可选 `detail`、`summaries`、`extra_details`、`overview_sum_columns`、`money_columns`、`percent_columns`。适合“缴费流水→对账工作簿”“出勤表→月报”，一次生成总览、明细、分组汇总、过滤清单，汇总行自带公式。
 - 筛选另存：`excel_filter_write`，参数 `source_path`、`output_path`、`filters`、`columns`、`sheet_name`、`money_columns`。适合“筛出缺勤清单”“筛出未匹配流水”。
-- 批量读 PDF：`pdf_batch_read`，参数 `paths` 或 `directory`，可选 `pattern`、`limit`、`max_chars_per_file`。一次返回每个文件的正文和 `invoice_hints`（发票号码/金额/税额/开票日期/购买方）；批量发票台账优先用它，不要一张张调 `pdf_read` 把轮次耗光。
+- 批量读 PDF：`pdf_batch_read`，参数 `paths` 或 `directory`，可选 `pattern`、`limit`、`max_chars_per_file`。一次返回每个文件的正文和 `invoice_hints`（发票号码/金额/税额/开票日期/购买方），以及跨文件 `invoice_summary` 合计；批量发票台账优先用它，不要一张张调 `pdf_read` 把轮次耗光。
 
 ## 执行顺序
 
